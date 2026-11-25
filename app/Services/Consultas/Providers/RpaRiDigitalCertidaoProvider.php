@@ -313,7 +313,7 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
         }
 
         return new RespostaProvider('retry', 503, $raw,
-            "RI Digital ({$etapa}): {$codigo}".($anexoId !== null ? ' no anexo '.self::mascararChave($anexoId) : '').(filled($r['mensagem'] ?? null) ? ' — '.$r['mensagem'] : ''),
+            "RI Digital ({$etapa}): {$codigo}".($anexoId !== null ? ' no anexo '.self::mascararChave($anexoId) : '').(filled($r['mensagem'] ?? null) ? ' - '.$r['mensagem'] : ''),
             billable: false, price: 0.0);
     }
 }

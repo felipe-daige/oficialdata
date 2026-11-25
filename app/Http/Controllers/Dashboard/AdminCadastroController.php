@@ -186,7 +186,7 @@ class AdminCadastroController extends Controller
         $this->opcoes->esquecer();
         $this->acoes->registrar($request->user(), null, 'cadastro_opcao_desativar', $request->string('motivo')->toString() ?: 'desativação de opção do cadastro', $opcao->only(['tipo', 'persona', 'slug']));
 
-        return redirect()->route('app.admin.cadastro.index')->with('success', 'Opção desativada — quem já respondeu continua com o rótulo.');
+        return redirect()->route('app.admin.cadastro.index')->with('success', 'Opção desativada, quem já respondeu continua com o rótulo.');
     }
 
     /** @return array<string, mixed> */

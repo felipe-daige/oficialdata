@@ -150,7 +150,7 @@ class NotificadorMovimentacoes
         $comPrazo = $criticas->firstWhere('prazo_inicio_em', '!=', null);
 
         return $comPrazo
-            ? "Prazo a partir de {$comPrazo->prazo_inicio_em->format('d/m/Y')} — processo {$numero}"
+            ? "Prazo a partir de {$comPrazo->prazo_inicio_em->format('d/m/Y')}, processo {$numero}"
             : "Movimentação relevante no processo {$numero}";
     }
 
@@ -158,7 +158,7 @@ class NotificadorMovimentacoes
     private function descricao(Processo $processo, Collection $movs): string
     {
         $linhas = $movs->take(5)->map(
-            fn (ProcessoMovimentacao $m) => $m->data->format('d/m').' — '.mb_substr($m->texto, 0, 160),
+            fn (ProcessoMovimentacao $m) => $m->data->format('d/m').' - '.mb_substr($m->texto, 0, 160),
         )->all();
 
         $texto = implode("\n", $linhas);
@@ -172,7 +172,7 @@ class NotificadorMovimentacoes
         if ($processo->possivel_lacuna && $processo->lacuna_de && $processo->lacuna_ate) {
             $texto .= "\n\n⚠️ Pode ter havido movimentação entre "
                 .$processo->lacuna_de->format('d/m/Y').' e '.$processo->lacuna_ate->format('d/m/Y')
-                .' que não conseguimos listar — esta fonte devolve apenas as 5 últimas.';
+                .' que não conseguimos listar, esta fonte devolve apenas as 5 últimas.';
         }
 
         return $texto;

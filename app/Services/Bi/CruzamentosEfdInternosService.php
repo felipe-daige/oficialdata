@@ -171,7 +171,7 @@ class CruzamentosEfdInternosService
 
             return [
                 'cnpj' => $f->cnpj,
-                'razao_social' => $f->razao_social ?? '—',
+                'razao_social' => $f->razao_social ?? '-',
                 'participante_id' => $f->participante_id ? (int) $f->participante_id : null,
                 'qtd' => (int) $f->qtd,
                 'valor_pis' => round((float) $f->valor_pis, 2),
@@ -215,7 +215,7 @@ class CruzamentosEfdInternosService
             ->map(fn ($f) => [
                 'participante_id' => $f->participante_id ? (int) $f->participante_id : null,
                 'razao_social' => $f->razao_social ?? 'Sem identificação',
-                'documento' => $f->documento ?? '—',
+                'documento' => $f->documento ?? '-',
                 'regime' => $f->regime !== null && trim((string) $f->regime) !== '' && $f->regime !== 'Não informado'
                     ? (string) $f->regime : null,
                 'qtd_notas' => (int) $f->qtd_notas,

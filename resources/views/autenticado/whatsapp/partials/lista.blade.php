@@ -33,7 +33,7 @@
                         <span class="shrink-0 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-white text-sm font-bold" style="background-color:#dc2626">{{ $c->nao_lidas }}</span>
                     @endif
                 </span>
-                <span class="block text-sm text-gray-500 truncate">{{ $c->ultima_mensagem_preview ?: '—' }}</span>
+                <span class="block text-sm text-gray-500 truncate">{{ $c->ultima_mensagem_preview ?: '-' }}</span>
                 <span class="block text-sm mt-0.5" style="color:{{ $corStatus[$c->status] ?? '#6b7280' }}">
                     {{ $rotuloStatus[$c->status] ?? $c->status }}
                     @if($c->atribuido_a)

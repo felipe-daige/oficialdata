@@ -80,7 +80,7 @@ class LeituraRelatorio
         }
 
         $partes[] = "Foram consultadas {$consultadas} fontes"
-            .($semResposta > 0 ? ", e {$semResposta} não responderam a tempo — o que elas cobrem não está avaliado neste relatório." : '.');
+            .($semResposta > 0 ? ", e {$semResposta} não responderam a tempo, o que elas cobrem não está avaliado neste relatório." : '.');
 
         $partes[] = 'Ausência de registro significa ausência na base consultada na data da consulta, não prova de inexistência. '
             .'Dados da base privada aparecem em seção própria, como indício, e não pesam na classificação.';

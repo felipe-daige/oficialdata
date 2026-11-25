@@ -176,7 +176,7 @@ class RpaCanarioCommand extends Command
             // O canário do ONR precisa do contêiner e do token; o da CNDT não — barrar os dois por
             // falta de `RPA_TOKEN` deixaria a origem que mais muda sem vigilância nenhuma.
             if ($alvo === 'onr' && ! $rpa->configurado()) {
-                $this->warn('RPA_TOKEN ausente — canário do ONR não roda. Isto não é falha do portal.');
+                $this->warn('RPA_TOKEN ausente, canário do ONR não roda. Isto não é falha do portal.');
 
                 continue;
             }
@@ -236,8 +236,8 @@ class RpaCanarioCommand extends Command
                 // 🔴 Só afirma o que ESTA corrida mediu. A de vivacidade não abriu as páginas:
                 // dizer "Forma OK" ali seria dar por boa uma conferência que não aconteceu.
                 $this->info($conferirForma
-                    ? "Forma OK — seletores {$this->valor($resultado, 'versaoSeletores')}, custo R$ 0."
-                    : 'Origem responde — vivacidade OK, custo R$ 0. (Forma já conferida nesta hora.)');
+                    ? "Forma OK, seletores {$this->valor($resultado, 'versaoSeletores')}, custo R$ 0."
+                    : 'Origem responde, vivacidade OK, custo R$ 0. (Forma já conferida nesta hora.)');
 
                 continue;
             }
@@ -283,7 +283,7 @@ class RpaCanarioCommand extends Command
             // melhora sozinha, e a próxima consulta sairia errada ou vazia, paga.
             if (RpaCanarioQuebrouAdmin::codigoDeForma($codigo)) {
                 foreach (self::ALVOS[$alvo]['fontes'] as $chave) {
-                    app(FonteSaudeService::class)->marcarFormaQuebrada($chave, $codigo.($quebradas === [] ? '' : ' — '.implode(', ', $quebradas)));
+                    app(FonteSaudeService::class)->marcarFormaQuebrada($chave, $codigo.($quebradas === [] ? '' : ' - '.implode(', ', $quebradas)));
                 }
             }
 
@@ -306,8 +306,8 @@ class RpaCanarioCommand extends Command
                     : $disjuntor->registrarFalha($codigo);
 
                 $this->comment($abriu
-                    ? 'Disjuntor da CNDT ABERTO — a fonte sai do catálogo até reaprovar.'
-                    : 'Disjuntor da CNDT segue fechado — falha transitória conta para o streak ('
+                    ? 'Disjuntor da CNDT ABERTO, a fonte sai do catálogo até reaprovar.'
+                    : 'Disjuntor da CNDT segue fechado: falha transitória conta para o streak ('
                         .$disjuntor->falhasSeguidas().' de '.config('rpa.cndt.falhas_para_abrir', 3).').');
 
                 // Enquanto a fonte continua vendendo, não há o que o operador faça — e o canário
@@ -467,7 +467,7 @@ class RpaCanarioCommand extends Command
                     ."\n\n[".HoraBr::agora().'] Resolvida pelo `rpa:canario`: a corrida passou e a fonte voltou ao catálogo.',
             ]);
 
-            $this->comment('Pendência do admin resolvida — a fonte voltou a vender.');
+            $this->comment('Pendência do admin resolvida, a fonte voltou a vender.');
         } catch (\Throwable $e) {
             // Mesma regra de sempre: o kanban nunca derruba o canário.
             Log::warning('Falha ao resolver pendência do canário', ['erro' => $e->getMessage()]);
@@ -540,7 +540,7 @@ class RpaCanarioCommand extends Command
     {
         return match (true) {
             is_bool($v) => $v ? 'true' : 'false',
-            $v === null => '—',
+            $v === null => '-',
             is_scalar($v) => (string) $v,
             default => (string) json_encode($v, JSON_UNESCAPED_UNICODE),
         };

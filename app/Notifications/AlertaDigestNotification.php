@@ -91,7 +91,7 @@ class AlertaDigestNotification extends Notification implements ShouldQueue
 
         return $mail
             ->action('Abrir central de alertas', url('/app/alertas'))
-            ->line('Resolveu algum? Marque na central — ele sai do painel e para de pesar no seu score. '
+            ->line('Resolveu algum? Marque na central, ele sai do painel e para de pesar no seu score. '
                 .'Para desligar estes avisos, vá em Configurações › Notificações.');
     }
 }

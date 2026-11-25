@@ -33,7 +33,7 @@ class EspecificacaoProtestos extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'Protestos nacionais — com data de cada título';
+        return 'Protestos nacionais, com data de cada título';
     }
 
     public function resumo(): string
@@ -45,7 +45,7 @@ class EspecificacaoProtestos extends EspecificacaoApiBase
     {
         return [
             'Responde "quando e onde esta pessoa ou empresa foi protestada": a data e o valor de cada '
-                .'título, com o cartório de cada protesto — nome, endereço, telefone, cidade e UF.',
+                .'título, com o cartório de cada protesto, nome, endereço, telefone, cidade e UF.',
             'Cobertura nacional numa chamada só, com quantidade e valor total por cartório.',
             'Para CNPJ, alcança matriz e filiais.',
             'A data é o que esta consulta tem a mais que a de resumo. Se você ainda não sabe se há '
@@ -86,7 +86,7 @@ class EspecificacaoProtestos extends EspecificacaoApiBase
         return [
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Negativa` (nada consta), `Positiva` (constam protestos) ou `INDETERMINADO` quando a origem responde sem a relação de protestos.'],
             ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => 'Atalho do veredito: `true` quando nenhum título foi encontrado.'],
-            ['caminho' => 'com_datas', 'tipo' => 'boolean', 'descricao' => 'Sempre `true` aqui — é o que distingue esta consulta da de resumo.'],
+            ['caminho' => 'com_datas', 'tipo' => 'boolean', 'descricao' => 'Sempre `true` aqui, é o que distingue esta consulta da de resumo.'],
             ['caminho' => 'total_titulos', 'tipo' => 'integer', 'descricao' => 'Quantidade de títulos protestados.'],
             ['caminho' => 'valor_total', 'tipo' => 'number', 'descricao' => 'Soma dos valores protestados, em reais.'],
             ['caminho' => 'registros[].data_protesto', 'tipo' => 'string', 'descricao' => 'Data do protesto daquele título (dd/mm/aaaa). Os títulos vêm do mais recente para o mais antigo.'],
@@ -95,7 +95,7 @@ class EspecificacaoProtestos extends EspecificacaoApiBase
             ['caminho' => 'registros[].cidade', 'tipo' => 'string', 'descricao' => 'Município do cartório.'],
             ['caminho' => 'registros[].cartorio', 'tipo' => 'string', 'descricao' => 'Nome do cartório de protesto.'],
             ['caminho' => 'cartorios[].cartorio', 'tipo' => 'string', 'descricao' => 'Cartório com protesto do consultado.'],
-            ['caminho' => 'cartorios[].endereco', 'tipo' => 'string', 'descricao' => 'Endereço do cartório — é nele que se pede a certidão do protesto.'],
+            ['caminho' => 'cartorios[].endereco', 'tipo' => 'string', 'descricao' => 'Endereço do cartório, é nele que se pede a certidão do protesto.'],
             ['caminho' => 'cartorios[].telefone', 'tipo' => 'string', 'descricao' => 'Telefone do cartório, quando a origem informa.'],
             ['caminho' => 'cartorios[].quantidade', 'tipo' => 'integer', 'descricao' => 'Quantos títulos estão naquele cartório.'],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e laudo.'],
@@ -129,7 +129,7 @@ class EspecificacaoProtestos extends EspecificacaoApiBase
                     'uf' => 'SP',
                     'cidade' => 'São Paulo',
                     'cartorio' => '3º Tabelião de Protesto de Letras e Títulos',
-                    'endereco' => 'Rua Exemplo, 100 — Centro',
+                    'endereco' => 'Rua Exemplo, 100: Centro',
                     'telefone' => '1133334444',
                     'quantidade' => 4,
                 ],
@@ -146,7 +146,7 @@ class EspecificacaoProtestos extends EspecificacaoApiBase
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'As duas respondem o mesmo conjunto de títulos; esta acrescenta a data e custa mais. '
-                        .'Se o seu fluxo só precisa saber se há protesto, a de resumo resolve — e aí você chama '
+                        .'Se o seu fluxo só precisa saber se há protesto, a de resumo resolve, e aí você chama '
                         .'esta apenas nos casos positivos. Não encadeamos por você: a chamada extra é dinheiro '
                         .'seu, e quem decide gastar é você.',
                 ],

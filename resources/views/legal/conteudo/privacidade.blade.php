@@ -39,7 +39,7 @@
 
     <div>
         <p class="text-sm font-semibold text-gray-500 mb-2">7. Registro do consentimento</p>
-        <p>Guardamos a trilha dos seus consentimentos — qual documento, qual versão, data, endereço IP e navegador usados no aceite. Essa trilha é somente de acréscimo, fica disponível para você no Centro de Privacidade e pode ser baixada em PDF, JSON ou planilha a qualquer momento.</p>
+        <p>Guardamos a trilha dos seus consentimentos, qual documento, qual versão, data, endereço IP e navegador usados no aceite. Essa trilha é somente de acréscimo, fica disponível para você no Centro de Privacidade e pode ser baixada em PDF, JSON ou planilha a qualquer momento.</p>
     </div>
 
     <div>

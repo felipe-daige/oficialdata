@@ -109,6 +109,6 @@ class PesquisaPreviaOrfaAdmin extends Notification implements ShouldQueue
             'Órfãos' => $quantos > 1 ? (string) $quantos : null,
         ]));
 
-        return $msg->linha('Não repetir o pedido — o emolumento não estorna. Conferir a listagem no portal.');
+        return $msg->linha('Não repetir o pedido, o emolumento não estorna. Conferir a listagem no portal.');
     }
 }

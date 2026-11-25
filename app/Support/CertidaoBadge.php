@@ -69,7 +69,7 @@ class CertidaoBadge
         $texto = self::extrairTexto($valor);
 
         if ($texto === '') {
-            return ['label' => '—', 'hex' => self::HEX_NEUTRO];
+            return ['label' => '-', 'hex' => self::HEX_NEUTRO];
         }
 
         $t = mb_strtolower($texto);

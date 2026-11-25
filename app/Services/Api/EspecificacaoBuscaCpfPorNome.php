@@ -37,7 +37,7 @@ class EspecificacaoBuscaCpfPorNome extends EspecificacaoSkynetBase
     {
         return [
             'Recebe um nome completo e devolve os CPFs que a base agregada associa a ele, com data de '
-                .'nascimento e sexo — o suficiente para desempatar homônimo quando você já tem alguma outra '
+                .'nascimento e sexo, o suficiente para desempatar homônimo quando você já tem alguma outra '
                 .'informação da pessoa.',
             'É a consulta que destrava a investigação: sem documento, nenhuma outra fonte do catálogo roda.',
             '🔴 Nome completo devolve várias pessoas, e a origem não diz qual é a sua. A escolha é de quem '
@@ -52,7 +52,7 @@ class EspecificacaoBuscaCpfPorNome extends EspecificacaoSkynetBase
                 'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
                 'obrigatorio' => true,
-                'descricao' => 'Documento do alvo da investigação — a quem o resultado fica associado e quem é '
+                'descricao' => 'Documento do alvo da investigação: a quem o resultado fica associado e quem é '
                     .'cobrado. NÃO é o que se pesquisa: o documento procurado é justamente o que não se tem.',
                 'exemplo' => '12345678000190',
             ],
@@ -113,7 +113,7 @@ class EspecificacaoBuscaCpfPorNome extends EspecificacaoSkynetBase
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'A busca devolve TODA pessoa com aquele nome, incluindo quem não tem relação nenhuma com o '
-                        .'seu caso. Nascimento e sexo estão ali para você desempatar — a origem não desempata.',
+                        .'seu caso. Nascimento e sexo estão ali para você desempatar, a origem não desempata.',
                     'Escolher o CPF errado contamina tudo o que vier depois: as consultas seguintes rodam '
                         .'contra outra pessoa, e o laudo fica sobre alguém que não é a parte.',
                     'Quando `total_origem` for maior que `total_registros`, a lista veio truncada e a sua '

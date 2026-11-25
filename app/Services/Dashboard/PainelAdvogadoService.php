@@ -206,7 +206,7 @@ class PainelAdvogadoService
 
                 $tribunais = $grupo
                     ->map(fn (VigilanciaParte $v) => [
-                        'rotulo' => TribunalCnj::sigla($v->tribunal).' — '.$v->grau.'º grau',
+                        'rotulo' => TribunalCnj::sigla($v->tribunal).' - '.$v->grau.'º grau',
                         'proxima' => $v->proxima_varredura_em?->format('d/m'),
                     ])
                     ->sortBy('rotulo')

@@ -16,7 +16,25 @@ class TjtoTransporte
         return isset($d['ts']) && abs(time() - (strtotime($d['ts']) ?: 0)) <= 180 && ($d['graus'][$grau] ?? false) === true;
     }
 
-    public function requisitar(int $grau, string $acao, array $campos = []): ?array
+    /**
+     * Uma página do emissor de certidões pela aba LOGADA do atendente (ação `PAGINA`). O atendente
+     * só aceita os caminhos do emissor (`cj_online`, `cj_online_off`, `cj` e o PDF), segue o
+     * redirecionamento e devolve `{http, url, corpo_base64}` (bytes crus; o PHP decodifica).
+     *
+     * O emissor é lento (envio e PDF passaram de 75 s em 23/11/2026): `$tetoS` é o teto do pedido no
+     * atendente (30 a 170 s), e a espera aqui o acompanha.
+     *
+     * @param  array<string, string>  $campos
+     * @return array<string, mixed>|null
+     */
+    public function pagina(int $grau, string $metodo, string $caminho, array $campos = [], int $tetoS = 170): ?array
+    {
+        $tetoS = max(30, min(170, $tetoS));
+
+        return $this->requisitar($grau, 'PAGINA', ['metodo' => $metodo, 'caminho' => $caminho, 'campos' => (object) $campos, 'teto_s' => $tetoS], $tetoS + 15);
+    }
+
+    public function requisitar(int $grau, string $acao, array $campos = [], int $esperaS = 90): ?array
     {
         if (! $this->disponivel($grau)) {
             return null;
@@ -27,7 +45,7 @@ class TjtoTransporte
         $resposta = self::RAIZ.'/respostas/'.$id.'.json';
         $disco->put($pedido.'.tmp', json_encode(['id' => $id, 'grau' => $grau, 'acao' => $acao, 'criado_em' => time()] + $campos));
         $disco->move($pedido.'.tmp', $pedido);
-        $limite = microtime(true) + 90;
+        $limite = microtime(true) + $esperaS;
         try {
             do {
                 if ($disco->exists($resposta)) {

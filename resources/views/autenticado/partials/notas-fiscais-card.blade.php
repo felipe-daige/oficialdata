@@ -72,15 +72,15 @@
                     @foreach($notas as $n)
                         @php
                             $origem = strtolower($n['origem'] ?? '');
-                            $origemLabel = strtoupper($n['origem'] ?? '—');
+                            $origemLabel = strtoupper($n['origem'] ?? '-');
                             $origemHex = $origem === 'efd' ? '#4338ca' : '#0f766e';
                             $tipoEntrada = ($n['tipo_operacao'] ?? '') === 'entrada';
                             $tipoHex = $tipoEntrada ? '#047857' : '#b45309';
                             $tipoLabel = $tipoEntrada ? 'Entrada' : 'Saída';
-                            $dataFormatada = $n['data_emissao'] ? \Carbon\Carbon::parse($n['data_emissao'])->format('d/m/Y') : '—';
-                            $numero = $n['numero'] ?? '—';
+                            $dataFormatada = $n['data_emissao'] ? \Carbon\Carbon::parse($n['data_emissao'])->format('d/m/Y') : '-';
+                            $numero = $n['numero'] ?? '-';
                             $serie = $n['serie'] ? ' / ' . $n['serie'] : '';
-                            $modeloLabel = $n['modelo_label'] ?? '—';
+                            $modeloLabel = $n['modelo_label'] ?? '-';
                         @endphp
                         <tr class="hover:bg-gray-50/50 transition-colors cursor-pointer nf-card-row" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}">
                             <td class="px-2 py-2">
@@ -99,11 +99,11 @@
                             @if($contexto !== 'participante')
                                 <td class="px-3 py-3 text-base leading-relaxed text-gray-700 min-w-0 break-words">
                                     @if($n['participante_id'])
-                                        <a href="/app/participante/{{ $n['participante_id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline block truncate" title="{{ $n['participante_nome'] ?? '—' }}">
-                                            {{ $n['participante_nome'] ?? '—' }}
+                                        <a href="/app/participante/{{ $n['participante_id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline block truncate" title="{{ $n['participante_nome'] ?? '-' }}">
+                                            {{ $n['participante_nome'] ?? '-' }}
                                         </a>
                                     @else
-                                        <div class="break-words" title="{{ $n['participante_nome'] ?? '—' }}">{{ $n['participante_nome'] ?? '—' }}</div>
+                                        <div class="break-words" title="{{ $n['participante_nome'] ?? '-' }}">{{ $n['participante_nome'] ?? '-' }}</div>
                                     @endif
                                     @if($n['participante_doc'])
                                         <div class="text-sm leading-relaxed font-mono text-gray-500 mt-1 break-all" title="{{ $n['participante_doc'] }}">{{ $n['participante_doc'] }}</div>
@@ -113,11 +113,11 @@
                             @if($contexto !== 'cliente')
                                 <td class="px-3 py-3 text-base leading-relaxed text-gray-700 min-w-0 break-words">
                                     @if($n['cliente_id'])
-                                        <a href="/app/cliente/{{ $n['cliente_id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline break-words block" title="{{ $n['cliente_nome'] ?? '—' }}">
-                                            {{ $n['cliente_nome'] ?? '—' }}
+                                        <a href="/app/cliente/{{ $n['cliente_id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline break-words block" title="{{ $n['cliente_nome'] ?? '-' }}">
+                                            {{ $n['cliente_nome'] ?? '-' }}
                                         </a>
                                     @else
-                                        <span class="text-gray-500">—</span>
+                                        <span class="text-gray-500">-</span>
                                     @endif
                                 </td>
                             @endif
@@ -146,15 +146,15 @@
             @foreach($notas as $n)
                 @php
                     $origem = strtolower($n['origem'] ?? '');
-                    $origemLabel = strtoupper($n['origem'] ?? '—');
+                    $origemLabel = strtoupper($n['origem'] ?? '-');
                     $origemHex = $origem === 'efd' ? '#4338ca' : '#0f766e';
                     $tipoEntrada = ($n['tipo_operacao'] ?? '') === 'entrada';
                     $tipoHex = $tipoEntrada ? '#047857' : '#b45309';
                     $tipoLabel = $tipoEntrada ? 'Entrada' : 'Saída';
-                    $dataFormatada = $n['data_emissao'] ? \Carbon\Carbon::parse($n['data_emissao'])->format('d/m/Y') : '—';
-                    $numero = $n['numero'] ?? '—';
+                    $dataFormatada = $n['data_emissao'] ? \Carbon\Carbon::parse($n['data_emissao'])->format('d/m/Y') : '-';
+                    $numero = $n['numero'] ?? '-';
                     $serie = $n['serie'] ? ' / ' . $n['serie'] : '';
-                    $modeloLabel = $n['modelo_label'] ?? '—';
+                    $modeloLabel = $n['modelo_label'] ?? '-';
                 @endphp
                 <div class="px-4 py-3 nf-card-mobile cursor-pointer" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}">
                     <div class="flex items-start justify-between gap-2 mb-2">

@@ -12,7 +12,9 @@ use App\Support\Egresso\Egresso;
 use App\Support\Oab;
 use DOMXPath;
 use GuzzleHttp\Cookie\CookieJar;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /** RichFaces com Tencent; núcleo em PjeLegado\RichFacesPje; contrato e evidências em docs/provedores/tjba/sistemas.md. */
 class TjbaPjeProvider implements ConsultaProvider
@@ -42,6 +44,9 @@ class TjbaPjeProvider implements ConsultaProvider
 
     private float $inicio = 0;
 
+    /** A soma das fatias não fechou o total da origem: refazer a partição inteira repete o resultado. */
+    private bool $fatiasNaoFecharam = false;
+
     public function nome(): string
     {
         return 'tjba_pje';
@@ -53,6 +58,7 @@ class TjbaPjeProvider implements ConsultaProvider
         $this->custo = 0;
         $this->buscas = 0;
         $this->ultimaFalhaPesquisa = null;
+        $this->fatiasNaoFecharam = false;
         $this->inicio = microtime(true);
         $grau = match ($slug) {
             'tjba-pje/primeiro-grau' => 1, 'tjba-pje/segundo-grau' => 2, default => 0
@@ -80,6 +86,23 @@ class TjbaPjeProvider implements ConsultaProvider
         $desde = (string) ($params['autuacao_desde'] ?? '1900-01-01');
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $desde)) {
             return $this->resposta('fatal', 'Data inicial de autuação inválida.');
+        }
+        // `periodos`: só estas janelas de autuação, para completar uma relação que ficou com períodos
+        // pendentes sem refazer o que já foi buscado (lote 1170, 24/11/2026).
+        $janelas = [[new \DateTimeImmutable($desde), new \DateTimeImmutable(now('America/Sao_Paulo')->toDateString())]];
+        if ($numero === '' && array_key_exists('periodos', $params)) {
+            $janelas = [];
+            foreach ((array) $params['periodos'] as $p) {
+                $de = (string) ($p['de'] ?? '');
+                $ate = (string) ($p['ate'] ?? '');
+                if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $de) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $ate) || $de > $ate) {
+                    return $this->resposta('fatal', 'Período de autuação inválido.');
+                }
+                $janelas[] = [new \DateTimeImmutable($de), new \DateTimeImmutable($ate)];
+            }
+            if ($janelas === [] || count($janelas) > 50) {
+                return $this->resposta('fatal', 'Período de autuação inválido.');
+            }
         }
         $this->base = $grau === 1 ? 'https://consultapublicapje.tjba.jus.br' : 'https://pje2g.tjba.jus.br';
         $this->ponto = $grau === 1 ? 'tjba_pje_primeiro_grau' : 'tjba_pje_segundo_grau';
@@ -115,10 +138,12 @@ class TjbaPjeProvider implements ConsultaProvider
                 } else {
                     $filtro = $documento !== '' ? ['documento' => Documento::formatar($documento)] : ['nome' => $nome];
                 }
-                $orcamento = max(1, (int) config('consultas.providers.tjba_pje.max_buscas_particao', 25));
+                // `max_buscas` do chamador só reduz o teto da config, nunca aumenta.
+                $orcamento = max(1, min((int) config('consultas.providers.tjba_pje.max_buscas_particao', 25),
+                    (int) ($params['max_buscas'] ?? PHP_INT_MAX)));
                 $pendentes = [];
                 $raiz = null;
-                $lista = $this->particionar($filtro, new \DateTimeImmutable($desde), new \DateTimeImmutable(now('America/Sao_Paulo')->toDateString()), $orcamento, $pendentes, $raiz);
+                $lista = $this->particionar($filtro, $janelas, $orcamento, $pendentes, $raiz);
             }
             $lista = array_values(array_column($lista, null, 'processo'));
             if ($lista === [] && $pendentes !== []) {
@@ -137,7 +162,20 @@ class TjbaPjeProvider implements ConsultaProvider
                     || (isset($confirmadosOab) && (isset($confirmadosOab[$cnj]) || ($p['oab_na_ficha'] ?? false)));
                 $p['busca_nominal'] = ! $p['identidade_confirmada'];
                 if ($i < $teto || $numero !== '') {
-                    $p = array_merge($p, $this->ficha($p['url'], $p['processo']));
+                    try {
+                        $p = array_merge($p, $this->ficha($p['url'], $p['processo']));
+                    } catch (\Throwable $e) {
+                        // Na busca por número a ficha É a resposta.
+                        if ($numero !== '') {
+                            throw $e;
+                        }
+                        // Na busca por parte a relação já está pronta e paga: o processo fica sem movimentos,
+                        // como os que passam do teto. Uma conexão caída jogou fora R$ 1,48 no lote 1170.
+                        Log::warning('tjba_pje.ficha.falhou', ['grau' => $grau, 'motivo' => $this->motivoSeguro($e) ?? class_basename($e)]);
+                        if ($e instanceof ConnectionException) {
+                            $teto = 0; // a saída caiu: insistir nas seguintes só gasta o tempo do job
+                        }
+                    }
                 }
             }
             unset($p);
@@ -154,11 +192,24 @@ class TjbaPjeProvider implements ConsultaProvider
                 'fichas_truncadas' => count(array_filter($lista, fn ($p) => $p['movimentacoes_nao_servidas'] ?? true)),
             ]]], true);
         } catch (\Throwable $e) {
-            // Mensagem deliberadamente genérica: exceções HTTP podem incluir tokens da sessão.
-            $motivo = get_class($e) === \RuntimeException::class ? ' '.$e->getMessage() : '';
+            $motivo = $this->motivoSeguro($e);
+            if ($motivo === null) {
+                Log::warning('tjba_pje.falha_interna', ['grau' => $grau, 'classe' => $e::class, 'linha' => $e->getLine()]);
+            }
 
-            return $this->resposta('retry', 'O PJe TJBA não confirmou uma pesquisa completa.'.$motivo.' Tente novamente.');
+            return $this->resposta('retry', 'O PJe TJBA não confirmou uma pesquisa completa.'.($motivo === null ? '' : ' '.$motivo).' Tente novamente.');
         }
+    }
+
+    /** Causa que pode ser lida por fora: a mensagem de exceção HTTP traz o endereço com token da sessão. */
+    private function motivoSeguro(\Throwable $e): ?string
+    {
+        return match (true) {
+            get_class($e) === \RuntimeException::class => $e->getMessage(),
+            $e instanceof ConnectionException => 'A conexão com a origem caiu'
+                .(preg_match('/cURL error (\d+)/', $e->getMessage(), $m) ? ' (cURL '.$m[1].')' : '').'.',
+            default => null,
+        };
     }
 
     /**
@@ -171,11 +222,25 @@ class TjbaPjeProvider implements ConsultaProvider
      * Em largura, por nível: os captchas do nível são pedidos juntos (`resolverVarios`), então o
      * tempo cresce com a PROFUNDIDADE da árvore, não com o número de buscas. Sequencial, uma OAB
      * com ~230 processos estourou o tempo do job em 17 buscas (2026-10-05).
+     *
+     * Janela de total exato (31 a 49) já trouxe 30 processos na própria página: busca primeiro só a
+     * metade recente e deixa a antiga `adiado`. Se a recente for folha e as duas listas somarem o
+     * total, a antiga já está inteira na página da janela (`dispensado`, um captcha a menos). Nas 3
+     * janelas assim do lote 1170 em que as duas metades foram buscadas, a antiga estava contida.
+     *
+     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $janelas  raízes, buscadas juntas
      */
-    private function particionar(array $filtro, \DateTimeImmutable $de, \DateTimeImmutable $ate, int &$orcamento, array &$pendentes, ?array &$raiz = null): array
+    private function particionar(array $filtro, array $janelas, int &$orcamento, array &$pendentes, ?array &$raiz = null): array
     {
-        $nos = [['de' => $de, 'ate' => $ate, 'tentativas' => 0, 'r' => null, 'filhos' => [], 'estado' => 'aberto']];
-        $fila = [0];
+        // Mais recente primeiro também entre as janelas pedidas.
+        usort($janelas, fn (array $a, array $b) => $b[0] <=> $a[0]);
+        $nos = [];
+        $fila = [];
+        foreach ($janelas as [$de, $ate]) {
+            $nos[] = ['de' => $de, 'ate' => $ate, 'tentativas' => 0, 'r' => null, 'filhos' => [], 'estado' => 'aberto', 'pai' => null];
+            $fila[] = array_key_last($nos);
+        }
+        $raizes = $fila;
         $paralelo = max(1, (int) config('consultas.providers.tjba_pje.buscas_paralelas', 8));
         while ($fila !== [] && $orcamento > 0 && ! $this->tempoEsgotado()) {
             $lote = array_splice($fila, 0, min($paralelo, $orcamento));
@@ -194,6 +259,7 @@ class TjbaPjeProvider implements ConsultaProvider
                     // Sessão derrubada e 502 são passageiros (medido): volta à fila do próximo nível.
                     if (++$nos[$id]['tentativas'] >= 3) {
                         $nos[$id]['estado'] = 'pendente';
+                        $this->liberarAdiada($nos, $fila, $id);
                     } else {
                         $fila[] = $id;
                     }
@@ -210,21 +276,46 @@ class TjbaPjeProvider implements ConsultaProvider
                     $inicio = $nos[$id]['de'];
                     $meio = $inicio->modify('+'.intdiv((int) $inicio->diff($nos[$id]['ate'])->days, 2).' days');
                     // Mais recente primeiro: se o orçamento acabar, fica pendente o acervo antigo.
-                    foreach ([[$meio->modify('+1 day'), $nos[$id]['ate']], [$inicio, $meio]] as [$a, $b]) {
-                        $nos[] = ['de' => $a, 'ate' => $b, 'tentativas' => 0, 'r' => null, 'filhos' => [], 'estado' => 'aberto'];
+                    foreach ([[$meio->modify('+1 day'), $nos[$id]['ate']], [$inicio, $meio]] as $i => [$a, $b]) {
+                        $adiada = $exato && $i === 1;
+                        $nos[] = ['de' => $a, 'ate' => $b, 'tentativas' => 0, 'r' => null, 'filhos' => [], 'estado' => $adiada ? 'adiado' : 'aberto', 'pai' => $id];
                         $nos[$id]['filhos'][] = array_key_last($nos);
-                        $fila[] = array_key_last($nos);
+                        if (! $adiada) {
+                            $fila[] = array_key_last($nos);
+                        }
                     }
                     $nos[$id]['estado'] = 'dividido';
                 }
+                $this->liberarAdiada($nos, $fila, $id);
             }
         }
 
-        if (isset($nos[0]['r'])) {
-            $raiz = ['declarados' => (int) $nos[0]['r']['total'], 'limitada' => (bool) $nos[0]['r']['limitada']];
+        if (count($raizes) === 1 && isset($nos[$raizes[0]]['r'])) {
+            $raiz = ['declarados' => (int) $nos[$raizes[0]]['r']['total'], 'limitada' => (bool) $nos[$raizes[0]]['r']['limitada']];
         }
 
-        return $this->coletar($nos, 0, $pendentes)[0];
+        $lista = [];
+        foreach ($raizes as $id) {
+            $lista = array_merge($lista, $this->coletar($nos, $id, $pendentes)[0]);
+        }
+
+        return $lista;
+    }
+
+    /** A metade recente terminou: a antiga, se adiada, é dispensada (a conta fechou) ou vai à fila. */
+    private function liberarAdiada(array &$nos, array &$fila, int $id): void
+    {
+        $pai = $nos[$id]['pai'];
+        $irma = $pai === null ? null : ($nos[$pai]['filhos'][1] ?? null);
+        if ($irma === null || $irma === $id || $nos[$irma]['estado'] !== 'adiado') {
+            return;
+        }
+        $fecha = $nos[$id]['estado'] === 'folha' && count(array_unique(array_column(
+            array_merge($nos[$pai]['r']['lista'], $nos[$id]['r']['lista']), 'url'))) === $nos[$pai]['r']['total'];
+        $nos[$irma]['estado'] = $fecha ? 'dispensado' : 'aberto';
+        if (! $fecha) {
+            $fila[] = $irma;
+        }
     }
 
     /** Junta a árvore: [lista, tem pendência]. Pai exato sem pendência precisa fechar a soma. */
@@ -233,6 +324,9 @@ class TjbaPjeProvider implements ConsultaProvider
         $no = $nos[$id];
         if ($no['estado'] === 'folha') {
             return [$no['r']['lista'], false];
+        }
+        if ($no['estado'] === 'dispensado') {
+            return [[], false]; // inteira na página da janela de cima
         }
         if ($no['estado'] !== 'dividido') {
             // 🔴 O TAMANHO do buraco, não só onde ele está. A fatia pendente quase sempre tem o
@@ -264,22 +358,30 @@ class TjbaPjeProvider implements ConsultaProvider
             // A 1ª página de uma fatia pendente (os mais antigos dela) continua sendo processo real.
             return [$no['r']['lista'] ?? [], true];
         }
-        $lista = [];
+        // A página da própria janela entra na conta: com a metade antiga dispensada, é ela que a traz.
+        $lista = $no['r']['lista'];
         $pendente = false;
+        $locais = [];
         foreach ($no['filhos'] as $filho) {
-            [$l, $p] = $this->coletar($nos, $filho, $pendentes);
+            [$l, $p] = $this->coletar($nos, $filho, $locais);
             $lista = array_merge($lista, $l);
             $pendente = $pendente || $p;
         }
-        if ($pendente) {
-            return [array_merge($no['r']['lista'], $lista), true];
+        // A origem conta AUTUAÇÕES, e o recurso interno é autuado no mesmo CNJ do principal: contar por
+        // CNJ nunca fechava (lote 1170). A ficha (`ca=`) é uma por autuação. Contar só linhas seria
+        // pior: fatias sobrepostas passariam por completas.
+        if (! $no['r']['limitada'] && $no['r']['total'] < 50) {
+            if (count(array_unique(array_column($lista, 'url'))) === $no['r']['total']) {
+                return [$lista, false]; // total exato entregue: o que ficou pendente embaixo já veio
+            }
+            if (! $pendente) {
+                $this->fatiasNaoFecharam = true;
+                throw new \RuntimeException('As fatias de data não fecharam o total da origem.');
+            }
         }
-        if (! $no['r']['limitada'] && $no['r']['total'] < 50
-            && count(array_unique(array_column($lista, 'processo'))) !== $no['r']['total']) {
-            throw new \RuntimeException('As fatias de data não fecharam o total da origem.');
-        }
+        array_push($pendentes, ...$locais);
 
-        return [$lista, false];
+        return [$lista, $pendente];
     }
 
     /**
@@ -411,7 +513,7 @@ class TjbaPjeProvider implements ConsultaProvider
 
     private function ficha(string $url, string $numero): array
     {
-        $p = $this->pje()->ficha($url, $numero, ['processoPartesPoloAtivoResumidoList', 'processoPartesPoloPassivoResumidoList']);
+        $p = $this->pje(tentativas: 2)->ficha($url, $numero, ['processoPartesPoloAtivoResumidoList', 'processoPartesPoloPassivoResumidoList']);
         $p['partes'] = implode('; ', array_merge(...array_values($p['partes_colecoes'])));
         unset($p['partes_colecoes']);
 
@@ -426,16 +528,21 @@ class TjbaPjeProvider implements ConsultaProvider
     /**
      * O núcleo é refeito por chamada: a sessão é `$this->cookies`, trocada a cada pesquisa. `??`
      * porque os testes de reflexão chamam `colecao()` antes de qualquer pesquisa.
+     *
+     * `$tentativas` repete a requisição cuja CONEXÃO caiu: só a ficha, que não usa captcha. A pesquisa
+     * não pode, o ticket do captcha é de uso único.
      */
-    private function pje(): RichFacesPje
+    private function pje(int $tentativas = 1): RichFacesPje
     {
         // 🔴 O egresso é do PONTO, não do provider: o 2º grau do TJBA é 403 pelo datacenter e abre
         // pelo residencial (medido em 02/11/2026). Sem isto a fonte nunca lê, por melhor que seja o
         // parser — foi o que manteve `tjba_pje_segundo_grau` fora desde 22/10.
         $proxy = Egresso::para($this->ponto)->url();
 
-        return new RichFacesPje($this->base ?? '', '/pje', $this->cookies ??= new CookieJar, 'TJBA — PJe',
-            fn (array $e) => $this->evidencias[] = $e, $proxy === null ? [] : ['proxy' => $proxy]);
+        return new RichFacesPje($this->base ?? '', '/pje', $this->cookies ??= new CookieJar, 'TJBA: PJe',
+            fn (array $e) => $this->evidencias[] = $e, $proxy === null ? [] : ['proxy' => $proxy],
+            tentativasTransporte: $tentativas,
+            pausaTransporteMs: (int) config('consultas.providers.tjba_pje.pausa_retentativa_ms', 5000));
     }
 
     private function mascara(string $n): string
@@ -445,6 +552,7 @@ class TjbaPjeProvider implements ConsultaProvider
 
     private function resposta(string $status, ?string $mensagem, array $raw = [], bool $confirmado = false): RespostaProvider
     {
-        return new RespostaProvider($status, 200, $raw, $mensagem, false, $this->custo, $this->evidencias, $confirmado ? true : null);
+        return new RespostaProvider($status, 200, $raw, $mensagem, false, $this->custo, $this->evidencias, $confirmado ? true : null,
+            semRetentativa: $this->fatiasNaoFecharam);
     }
 }

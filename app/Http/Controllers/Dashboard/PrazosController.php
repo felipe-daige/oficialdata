@@ -217,7 +217,7 @@ class PrazosController extends Controller
 
         $ics = IcsFeed::montar(
             $eventos,
-            Marca::nome().' — Prazos e audiências',
+            Marca::nome().', Prazos e audiências',
             // Domínio FIXO no UID, não `$request->getHost()`: o UID identifica o evento para
             // sempre no calendário de quem assinou o feed. Se ele acompanhasse o host, uma troca
             // de domínio (ou um acesso por `www.`) faria todo cliente de calendário tratar os

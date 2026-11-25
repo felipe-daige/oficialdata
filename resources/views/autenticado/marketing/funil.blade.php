@@ -70,9 +70,9 @@
                         @endphp
                         @foreach([
                             ['Cobertura', $pct($funil['contatados']).'%', 'dos cadastros receberam ao menos um contato'],
-                            ['Taxa de resposta', $taxaResposta === null ? '—' : $taxaResposta.'%', 'de quem foi contatado respondeu'],
+                            ['Taxa de resposta', $taxaResposta === null ? '-' : $taxaResposta.'%', 'de quem foi contatado respondeu'],
                             ['Conversão', $pct($funil['converteram']).'%', 'dos cadastros viraram cliente ativo'],
-                            ['1º contato em', $horas === null ? '—' : ($horas < 48 ? $fmtN($horas).' h' : $fmtN(round($horas / 24, 1)).' dias'), 'média entre o cadastro e a primeira conversa'],
+                            ['1º contato em', $horas === null ? '-' : ($horas < 48 ? $fmtN($horas).' h' : $fmtN(round($horas / 24, 1)).' dias'), 'média entre o cadastro e a primeira conversa'],
                         ] as [$rotulo, $valor, $ajuda])
                             <div class="rounded border border-gray-200 p-3">
                                 <p class="text-sm font-semibold text-gray-500">{{ $rotulo }}</p>
@@ -84,7 +84,7 @@
 
                     @if($funil['descartaram'] > 0)
                         <p class="mt-3 text-sm text-gray-500">
-                            {{ $fmtN($funil['descartaram']) }} pessoa(s) marcada(s) como sem interesse — fora da fila,
+                            {{ $fmtN($funil['descartaram']) }} pessoa(s) marcada(s) como sem interesse, fora da fila,
                             dentro do total.
                         </p>
                     @endif
@@ -108,7 +108,7 @@
                     @foreach($serie as $dia)
                         @php($rotuloDia = \Carbon\Carbon::parse($dia['dia'])->format('d/m'))
                         <div class="flex-1 flex flex-col items-center justify-end gap-0.5" style="min-width:18px"
-                             title="{{ $rotuloDia }} — {{ $fmtN($dia['cadastros']) }} cadastro(s), {{ $fmtN($dia['contatos']) }} contato(s)">
+                             title="{{ $rotuloDia }}: {{ $fmtN($dia['cadastros']) }} cadastro(s), {{ $fmtN($dia['contatos']) }} contato(s)">
                             <div class="w-full flex items-end justify-center gap-0.5" style="height:110px">
                                 <div style="width:45%; height:{{ round($dia['cadastros'] / $picoSerie * 100) }}%; min-height:{{ $dia['cadastros'] > 0 ? '3px' : '0' }}; background:#0b1f3a"></div>
                                 <div style="width:45%; height:{{ round($dia['contatos'] / $picoSerie * 100) }}%; min-height:{{ $dia['contatos'] > 0 ? '3px' : '0' }}; background:#15803d"></div>
@@ -189,7 +189,7 @@
             <p class="px-4 py-2 text-sm text-gray-500 border-t border-gray-100">
                 Contagem de trabalho, não de mérito: um lead falado três vezes conta três registros e uma
                 pessoa alcançada. <strong>Registros anteriores a 23/09/2026 aparecem no nome do dono da
-                conta</strong>, que era quem o sistema gravava como autor — quem digitou não é recuperável
+                conta</strong>, que era quem o sistema gravava como autor, quem digitou não é recuperável
                 nessas linhas. Atualizado em {{ HoraBr::agora('d/m/Y H:i') }}.
             </p>
         </div>

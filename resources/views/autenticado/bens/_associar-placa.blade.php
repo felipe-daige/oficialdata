@@ -36,7 +36,7 @@
          por classe utilitária de display — `.flex` vence `[hidden]` no Tailwind v4. --}}
     <div data-associacao-form hidden class="mt-2 rounded border border-gray-300 bg-gray-50 p-2.5">
         <p class="text-sm text-gray-600 leading-relaxed">
-            Fica gravado como <strong>informação sua</strong>, com seu nome e a data — não vira
+            Fica gravado como <strong>informação sua</strong>, com seu nome e a data, não vira
             resposta de origem oficial. Se uma consulta paga rodar depois nesta placa, o vínculo
             passa a ser o que o cadastro de veículos disser, e o seu motivo continua ao lado.
         </p>

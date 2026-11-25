@@ -222,7 +222,7 @@ class PortalTransparenciaProvider implements ConsultaProvider
         $corpo = $resp->body();
 
         return [
-            'titulo' => 'Portal da Transparência — '.$endpoint->path().' (página '.$pagina.')',
+            'titulo' => 'Portal da Transparência: '.$endpoint->path().' (página '.$pagina.')',
             'url' => "{$base}/{$endpoint->path()}",
             'metodo' => 'GET',
             'params' => [$endpoint->paramAlvo() => $doc, 'pagina' => $pagina],

@@ -144,7 +144,7 @@ class SncrCcirFonte extends FonteDadosInfoSimples
         if ($this->params($alvo)['codigo_imovel'] !== '' && $this->naturezaDeclarada($alvo) === ''
             && strlen((string) Documento::normalizar((string) ($alvo['documento'] ?? ''))) === 14) {
             return 'O CCIR precisa da natureza jurídica do titular como o SNCR a publica, e ela vem '
-                .'da ficha cadastral da Receita — consulte os dados cadastrais deste CNPJ antes.';
+                .'da ficha cadastral da Receita, consulte os dados cadastrais deste CNPJ antes.';
         }
 
         return 'O CCIR exige o código do imóvel no SNCR, a UF e o município da sede do imóvel, '

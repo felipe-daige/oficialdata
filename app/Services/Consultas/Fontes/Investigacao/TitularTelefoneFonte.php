@@ -93,7 +93,7 @@ class TitularTelefoneFonte extends FonteSkynetBase implements FonteComprovanteFi
     public function motivoSemReteste(): string
     {
         return 'A origem desta busca responde por mensagem, e uma tentativa sem resposta pode ter '
-            .'sido entregue mesmo assim — repetir sozinho mandaria a mesma pergunta duas vezes. '
+            .'sido entregue mesmo assim, repetir sozinho mandaria a mesma pergunta duas vezes. '
             .'O valor foi devolvido integralmente ao seu saldo; refazer a busca é um clique seu.';
     }
 
@@ -246,7 +246,7 @@ class TitularTelefoneFonte extends FonteSkynetBase implements FonteComprovanteFi
         }
 
         return "O telefone consta em nome de {$nome}. A base não declara desde quando nem como o "
-            .'número foi vinculado — linha portada, número reaproveitado e cadastro antigo produzem '
+            .'número foi vinculado, linha portada, número reaproveitado e cadastro antigo produzem '
             .'o mesmo registro, então trate como indício a conferir.';
     }
 }

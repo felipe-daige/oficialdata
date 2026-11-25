@@ -20,7 +20,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Saldo insuficiente — OficialData</title>
+    <title>Saldo insuficiente | OficialData</title>
     <meta name="robots" content="noindex,nofollow">
     {{-- Sem esta linha a aba cai no /favicon.ico da RAIZ. Tela de erro não estende layout
          nenhum — é onde o fallback de ícone aparece. --}}
@@ -138,7 +138,7 @@
                     <h1 class="hero__titulo" id="erro-titulo">Saldo insuficiente para concluir.</h1>
                     <p class="hero__lead">
                         A operação não foi executada e nada foi cobrado. Assim que o saldo cobrir o
-                        valor, ela roda normalmente — não é preciso refazer nenhum cadastro.
+                        valor, ela roda normalmente, não é preciso refazer nenhum cadastro.
                     </p>
                 </div>
 

@@ -42,7 +42,7 @@
             <div class="consulta-ficha__documento">
                 <span class="whitespace-nowrap">{{ $ehCpf ? 'CPF' : 'CNPJ' }} {{ $resultado['documento_formatado'] ?: 'Documento não informado' }}</span>
                 @if($municipioResultado || !empty($resultado['uf']))<span>{{ $municipioResultado }}@if($municipioResultado && !empty($resultado['uf'])) · @endif{{ $resultado['uf'] ?? '' }}</span>@endif
-                @if(!empty($resultado['consultado_em_label']) && $resultado['consultado_em_label'] !== '—')
+                @if(!empty($resultado['consultado_em_label']) && $resultado['consultado_em_label'] !== '-')
                     <span>Consultado em {{ $resultado['consultado_em_label'] }}</span>
                 @endif
             </div>
@@ -74,7 +74,7 @@
                  ontoggle="this.closest('[data-resultado-card]').querySelector('.consulta-ficha__ver-sinalizacoes').setAttribute('aria-expanded',this.open?'true':'false')">
             <summary tabindex="-1">Sinalizações para analisar</summary>
             <ul>@foreach($parecerResultado as $parecer)
-                <li><strong>{{ $parecer['badge_label'] ?? ($parecer['titulo'] ?? ($parecer['chave'] ?? 'Sinalização')) }}</strong>@if(!empty($parecer['descricao'])) — {{ $parecer['descricao'] }}@endif</li>
+                <li><strong>{{ $parecer['badge_label'] ?? ($parecer['titulo'] ?? ($parecer['chave'] ?? 'Sinalização')) }}</strong>@if(!empty($parecer['descricao'])): {{ $parecer['descricao'] }}@endif</li>
             @endforeach</ul>
             @if(!empty($resultado['mensagem_exibivel']) && $resultado['mensagem_exibivel'] !== ($resultado['resumo_texto'] ?? ''))
                 <p class="consulta-ficha__mensagem">{{ $resultado['mensagem_exibivel'] }}</p>

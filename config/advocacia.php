@@ -428,6 +428,11 @@ $fontesPublicasValidadas = [
     // TJAC/TJMS (dois graus) e TJSE (1º): homologados em 2026-10-01; gates por portal.
     'tjac_eproc_primeiro_grau',
     'tjac_eproc_segundo_grau',
+    // ✅ TJPR eproc (21/11/2026): positivo pelo Estado do PR (1º grau 1.000, no teto; 2º 85), nosso CNPJ
+    // negativo nos dois graus, fichas com trilha completa; CPF em laço fechado nos dois graus no mesmo dia
+    // (parte PF da relação do controle → CPF pela busca por nome → mesmos autos). docs/provedores/tjpr/eproc-smokes.md.
+    'tjpr_eproc_primeiro_grau',
+    'tjpr_eproc_segundo_grau',
     'tjms_eproc_primeiro_grau',
     'tjms_eproc_segundo_grau',
     'tjse_eproc_primeiro_grau',
@@ -623,6 +628,13 @@ $fontesPublicasValidadas = [
     'pdpj_processos_tjam',
     'pdpj_processos_tjpr',
     'pdpj_processos_stj',
+    // ✅ PDPJ (21/11/2026): TSE e os três TJMs pela tramitação. Rito pelo transporte de produção: controle
+    // positivo 100/100 do tribunal, nosso CNPJ `404` e CPF em laço fechado 3/3 em cada um (12/12).
+    // docs/provedores/cnj/smokes.md.
+    'pdpj_processos_tse',
+    'pdpj_processos_tjmsp',
+    'pdpj_processos_tjmmg',
+    'pdpj_processos_tjmrs',
     // PDPJ de reserva (18/11/2026): liberadas para a composição usar onde falta fonte própria; sem card.
     'pdpj_processos_tjac',
     'pdpj_processos_tjal',
@@ -1113,6 +1125,9 @@ $fontesPesquisaProcessual = [
     // TJAC/TJMS (dois graus) e TJSE (1º): homologados em 2026-10-01; gates por portal.
     'tjac_eproc_primeiro_grau',
     'tjac_eproc_segundo_grau',
+    // TJPR eproc (21/11/2026): só busca por documento. docs/provedores/tjpr/eproc-smokes.md.
+    'tjpr_eproc_primeiro_grau',
+    'tjpr_eproc_segundo_grau',
     'tjms_eproc_primeiro_grau',
     'tjms_eproc_segundo_grau',
     'tjse_eproc_primeiro_grau',
@@ -1167,6 +1182,11 @@ $fontesPesquisaProcessual = [
     'pdpj_processos_tjam',
     'pdpj_processos_tjpr',
     'pdpj_processos_stj',
+    // PDPJ (21/11/2026): TSE e os três TJMs, pela tramitação como o STJ.
+    'pdpj_processos_tse',
+    'pdpj_processos_tjmsp',
+    'pdpj_processos_tjmmg',
+    'pdpj_processos_tjmrs',
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // ✅ TJSP eproc pelo nome da parte (2026-10-02): processos NOVOS do eproc do TJSP, pela lista pública de distribuição.
@@ -1226,9 +1246,12 @@ $fontesPesquisaProcessual = [
 // tribunal, então é esta linha que faz aquele produto existir pela primeira vez.
 // Evidência: `assets-privados/smokes/2026-09-12-tjsp-sco-pf/`.
 $fontesPfValidadas = [
-    // PF TJMS homologada 12/10/2026: cível 664114 e criminal 664117; criminal sem SEEU.
+    // PF TJMS: criminal homologada em 12/10/2026 (664117, sem SEEU). Cível, falência e inventários
+    // pelo portal eproc em 23/11/2026 (pedidos 13763, 13765 e 13767, PDF aberto, CPF do dono).
     'certidao_tjms_direta',
     'certidao_tjms_criminal',
+    'certidao_tjms_falencia',
+    'certidao_tjms_inventarios',
     // TJAL — PF medido em 2026-09-12 no CPF do dono, o mesmo critério dos smokes de PF do TJSP
     // (cada envio é ato jurídico em nome do consultado). O tribunal exige RG, gênero,
     // NACIONALIDADE e ESTADO CIVIL nos três modelos, e mais mãe e nascimento na criminal — tudo
@@ -1299,7 +1322,7 @@ $prazoTjmg = [
     'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_ENTREGA,
     'texto' => 'A maioria das certidões sai na hora, em segundos. Quando o sistema do TJMG encontra '
         .'uma inconsistência, o pedido vai para análise de um servidor e o tribunal informa a '
-        .'previsão de '.$prazoDiasTjmg.' DIAS ÚTEIS, que ele pode prorrogar — um pedido de sexta '
+        .'previsão de '.$prazoDiasTjmg.' DIAS ÚTEIS, que ele pode prorrogar: um pedido de sexta '
         .'pode vencer na terça. Você não precisa esperar na tela: a consulta fica em andamento e '
         .'avisamos quando a certidão sair. Em casos raros o tribunal atribui pendência e exige '
         .'comparecimento ao Fórum da comarca com os documentos do consultado; nesse caso a '
@@ -1684,12 +1707,13 @@ return [
         // RG × CIN, o OU exclusivo de `requisitos_pf_alternativos`.
         // Diferente do TJAL: o TJMS exige NOME DO PAI também (`nmPai` obrigatório no JSON dos
         // modelos 92/94), não só mãe e nascimento.
-        // Cível PF pelo caminho próprio, após homologação e liberação específica.
-        'certidao_tjms' => ['nome', 'genero'],
+        // Cível, falência e inventários saíram do SAJ para o eproc (23/11/2026): no modo "somente com
+        // CPF" bastam nome e CPF. Criminal e crime militar seguem no SAJ.
+        'certidao_tjms' => ['nome'],
         'certidao_tjms_criminal' => ['nome', 'genero', 'nome_mae', 'nome_pai', 'birthdate'],
-        'certidao_tjms_falencia' => ['nome', 'genero'],
+        'certidao_tjms_falencia' => ['nome'],
         'certidao_tjms_crime_militar' => ['nome', 'genero', 'nome_mae', 'nome_pai', 'birthdate'],
-        'certidao_tjms_inventarios' => ['nome', 'genero'],
+        'certidao_tjms_inventarios' => ['nome'],
         'cadastro_pf' => ['birthdate'],
         'cnd_federal' => ['birthdate'],
         'bcb_valores_receber' => ['birthdate'],
@@ -1717,6 +1741,9 @@ return [
         // Os modelos 6 e 7 acrescentam a filiação materna; só o 6 pede o nascimento.
         'certidao_tjsp_criminal' => ['nome', 'genero', 'nome_mae', 'birthdate'],
         'certidao_tjsp_execucao_penal' => ['nome', 'genero', 'nome_mae'],
+        // eproc criminal: o formulário exige mãe e nascimento mesmo no modo "somente com CPF" (lido em
+        // 24/11/2026). Sem eles o caminho próprio não pede, e a compra nem deve acontecer.
+        'certidao_tjsp_criminal_eproc' => ['nome', 'nome_mae', 'birthdate'],
     ],
 
     /*
@@ -1755,12 +1782,9 @@ return [
         'certidao_tjal_civel' => [['rg'], ['cin_expedicao']],
         'certidao_tjal_falencia' => [['rg'], ['cin_expedicao']],
         'certidao_tjal_criminal' => [['rg'], ['cin_expedicao']],
-        // TJMS herda o mesmo `identidade()` (RG × CIN) da base — mesmo motivo do TJAL.
-        'certidao_tjms' => [['rg'], ['cin_expedicao']],
+        // TJMS (criminal e crime militar, SAJ) herda o mesmo `identidade()` (RG × CIN) da base.
         'certidao_tjms_criminal' => [['rg'], ['cin_expedicao']],
-        'certidao_tjms_falencia' => [['rg'], ['cin_expedicao']],
         'certidao_tjms_crime_militar' => [['rg'], ['cin_expedicao']],
-        'certidao_tjms_inventarios' => [['rg'], ['cin_expedicao']],
     ],
 
     // Campos exigidos de TODO alvo (PF ou PJ), além dos requisitos específicos de PF.
@@ -1855,13 +1879,10 @@ return [
             // "278+ processos" com aviso de relação parcial). Aberto com OK do dono do produto.
         ],
         [
-            // 🟡 2026-09-22: os 4 modelos do TJMS que faltavam (criminal, falência, crime militar,
-            // inventários), construídos sobre a mesma base do cível já vendido. Nenhum protocolo
-            // real ainda — entram aqui até o primeiro pedido de cada modelo sair e o PDF ser
-            // conferido (mesmo rito do TJAL/TJRS/TJDFT/TJRJ/TJBA acima).
-            'certidao_tjms_falencia',
+            // 🟢 TJMS falência e inventários SAÍRAM em 24/11/2026 (OK do Felipe), com PJ e PF provados
+            // pelo motor no portal eproc (pedidos 158-161, Negativas, PDFs abertos). O crime militar
+            // segue aqui: continua no SAJ e a abertura não foi decidida.
             'certidao_tjms_crime_militar',
-            'certidao_tjms_inventarios',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -2219,6 +2240,10 @@ return [
         'pdpj_processos_tjam' => 'estadual',
         'pdpj_processos_tjpr' => 'estadual',
         'pdpj_processos_stj' => 'federal',
+        'pdpj_processos_tse' => 'federal',
+        'pdpj_processos_tjmsp' => 'estadual',
+        'pdpj_processos_tjmmg' => 'estadual',
+        'pdpj_processos_tjmrs' => 'estadual',
         'pdpj_processos_tjac' => 'estadual',
         'pdpj_processos_tjal' => 'estadual',
         'pdpj_processos_tjap' => 'estadual',
@@ -2267,6 +2292,8 @@ return [
         'tjsc_eproc_segundo_grau' => 'estadual',
         'tjac_eproc_primeiro_grau' => 'estadual',
         'tjac_eproc_segundo_grau' => 'estadual',
+        'tjpr_eproc_primeiro_grau' => 'estadual',
+        'tjpr_eproc_segundo_grau' => 'estadual',
         'tjms_eproc_primeiro_grau' => 'estadual',
         'tjms_eproc_segundo_grau' => 'estadual',
         'tjse_eproc_primeiro_grau' => 'estadual',
@@ -2420,6 +2447,7 @@ return [
         'onr_mapa_registro' => 'cartorio',
         'registradores_matricula' => 'cartorio',
         'registradores_certidao' => 'cartorio',
+        'registradores_cadeia_dominial' => 'cartorio',
         'spu_dados_imoveis' => 'federal',
         'spu_certidao_imoveis' => 'federal',
         'pref_sp_valor_referencia' => 'municipal',
@@ -2584,12 +2612,15 @@ return [
      */
     // Bureau de crédito (2026-10-07): mesmo critério do protesto — dinheiro de terceiro sai da nossa
     // conta e o dado é sensível.
-    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'],
+    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial'],
 
     // Dispensa operacional explícita por conta e fonte; não concede saldo nem muda preços.
     // Nelson (conta 88): autorizado em 16/10/2026 para iniciar a integração sem mensalidade.
     'fontes_dispensa_deposito_por_conta' => [
         88 => ['pesquisa_previa_bens', 'registradores_matricula'],
+        // Jaime/Prognum (conta 123): autorizado pelo Felipe em 23/11/2026, teste da API com o saldo de
+        // R$ 40 concedido em 19/11 (manual_add não conta como depósito). O saldo segue sendo o teto.
+        123 => ['pesquisa_previa_bens', 'registradores_certidao'],
     ],
 
     /*
@@ -2694,6 +2725,20 @@ return [
     // Fonte::pronta() + Fonte::aceitaPessoa(). `tipos_pessoa` aqui descreve o destino planejado.
     'catalogo_fontes' => [
         ...\App\Services\Consultas\Tjgo\CertidoesAssistidas::metadados(),
+        // Cadeia dominial (BETA, docs/provedores/onr/cadeia-dominial.md): o cartório orça e o cliente aprova.
+        'registradores_cadeia_dominial' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Matrícula + cartório',
+            'descricao' => 'A sequência de proprietários do imóvel, certificada pelo cartório. O pedido é gratuito: '
+                .'o cartório informa o valor e você aprova antes de qualquer cobrança.',
+            'solicita_orcamento' => true,
+            'beta' => true,
+            'especificidades' => [[
+                'rotulo' => 'Valor sob aprovação', 'peso' => 4,
+                'texto' => 'O emolumento não é tabelado: o cartório analisa a matrícula e informa o valor, em geral em até 3 dias úteis. '
+                    .'Você vê emolumento, taxa e total e só então aprova. A certidão sai em até 5 dias úteis depois do pagamento ao cartório.',
+            ]],
+        ],
         'certidao_tjgo_civel_1g_pf' => [
             'descricao' => 'Certidão Cível PF do TJGO, 1º grau: negativa automática para todas as comarcas. PDF oficial conferido no localizador; exige CPF, nome, mãe e nascimento reais.',
             'uf_escopo' => ['GO'], 'tipos_pessoa' => ['PF'],
@@ -2729,17 +2774,17 @@ return [
         'certidao_tjes' => [
             'descricao' => 'Certidão Negativa do TJES, 1ª instância: uma emissão cobre cível, criminal, auditoria militar, execuções fiscais e recuperação judicial. PF e PJ.',
             'uf_escopo' => ['ES'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Só negativa', 'peso' => 4, 'texto' => 'O TJES emite "NADA CONSTA" ou recusa a emissão, inclusive por homonímia — recusa não é positiva, e nesse caso devolvemos o valor sem afirmar nada. Bases declaradas no documento: E-Jud, SIEP, PROJUDI e PJe-1G; não cobre 2ª instância (chaves próprias) nem execução penal. Família fica fora desta natureza. Validade de 30 dias pelo art. 467 do Código de Normas da Corregedoria. PF exige o nome da mãe.']],
+            'especificidades' => [['rotulo' => 'Só negativa', 'peso' => 4, 'texto' => 'O TJES emite "NADA CONSTA" ou recusa a emissão, inclusive por homonímia, recusa não é positiva, e nesse caso devolvemos o valor sem afirmar nada. Bases declaradas no documento: E-Jud, SIEP, PROJUDI e PJe-1G; não cobre 2ª instância (chaves próprias) nem execução penal. Família fica fora desta natureza. Validade de 30 dias pelo art. 467 do Código de Normas da Corregedoria. PF exige o nome da mãe.']],
         ],
         'certidao_tjes_civel_2g' => [
             'descricao' => 'Certidão Negativa CÍVEL do TJES na 2ª instância (Tribunal). Complementa a de 1ª instância, que não alcança o Tribunal. PF e PJ.',
             'uf_escopo' => ['ES'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Só negativa · 2º grau', 'peso' => 4, 'texto' => 'A negativa de 1ª instância não cobre o Tribunal, nem o contrário. O 2º grau do ES não tem a opção "todas": cível e criminal são duas emissões. Recusa por homonímia não é positiva — devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
+            'especificidades' => [['rotulo' => 'Só negativa · 2º grau', 'peso' => 4, 'texto' => 'A negativa de 1ª instância não cobre o Tribunal, nem o contrário. O 2º grau do ES não tem a opção "todas": cível e criminal são duas emissões. Recusa por homonímia não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
         ],
         'certidao_tjes_criminal_2g' => [
             'descricao' => 'Certidão Negativa CRIMINAL do TJES na 2ª instância (Tribunal). Não cobre execução penal (SEEU) nem o 1º grau. PF e PJ.',
             'uf_escopo' => ['ES'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Só negativa · 2º grau', 'peso' => 4, 'texto' => 'Cobertura criminal do estado exige esta chave MAIS a de 1ª instância; execução penal do SEEU fica fora das duas. Recusa de emissão, inclusive por homonímia, não é positiva — devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
+            'especificidades' => [['rotulo' => 'Só negativa · 2º grau', 'peso' => 4, 'texto' => 'Cobertura criminal do estado exige esta chave MAIS a de 1ª instância; execução penal do SEEU fica fora das duas. Recusa de emissão, inclusive por homonímia, não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
         ],
 
         'certidao_tjto_civel_1g' => [
@@ -2815,7 +2860,7 @@ return [
             'descricao' => 'Processos do 1º grau do Amazonas no e-SAJ, por CPF/CNPJ. Esta base responde pela origem 0001 (Fórum de Manaus); o tribunal mantém acervo em outro sistema, que esta busca não alcança.',
             'uf_escopo' => ['AM'], 'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [['rotulo' => 'Base parcial do tribunal', 'peso' => 5, 'nivel' => 'atencao',
-                'texto' => 'Medido em 02/11/2026: processos de origem 1000 e de comarcas do interior não estão nesta base, e não há fonte PJe do TJAM — numa amostra de 300 publicações recentes do tribunal, apenas 9,3% caem na origem coberta. Nada consta aqui NÃO é prova de ausência no Amazonas.',
+                'texto' => 'Medido em 02/11/2026: processos de origem 1000 e de comarcas do interior não estão nesta base, e não há fonte PJe do TJAM, numa amostra de 300 publicações recentes do tribunal, apenas 9,3% caem na origem coberta. Nada consta aqui NÃO é prova de ausência no Amazonas.',
                 'leitura' => 'Relação do acervo e-SAJ do Fórum de Manaus; o restante do tribunal não é coberto por esta fonte.']],
         ],
         'tjam_esaj_segundo_grau' => [
@@ -2935,6 +2980,34 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [['rotulo' => 'Só o último ato', 'peso' => 4,
                 'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada pelas tramitações no STJ: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
+                'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.']],
+        ],
+        'pdpj_processos_tse' => [
+            'descricao' => 'Processos que passaram pelo Tribunal Superior Eleitoral (TSE) em que o CPF ou o CNPJ figura como parte, pela base nacional do CNJ (PDPJ).',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Só o último ato', 'peso' => 4,
+                'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada pelas tramitações no TSE: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
+                'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.']],
+        ],
+        'pdpj_processos_tjmsp' => [
+            'descricao' => 'Processos do Tribunal de Justiça Militar do Estado de São Paulo (TJMSP) em que o CPF ou o CNPJ figura como parte, pela base nacional do CNJ (PDPJ).',
+            'uf_escopo' => ['SP'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Só o último ato', 'peso' => 4,
+                'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada por este tribunal: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
+                'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.']],
+        ],
+        'pdpj_processos_tjmmg' => [
+            'descricao' => 'Processos do Tribunal de Justiça Militar do Estado de Minas Gerais (TJMMG) em que o CPF ou o CNPJ figura como parte, pela base nacional do CNJ (PDPJ).',
+            'uf_escopo' => ['MG'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Só o último ato', 'peso' => 4,
+                'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada por este tribunal: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
+                'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.']],
+        ],
+        'pdpj_processos_tjmrs' => [
+            'descricao' => 'Processos do Tribunal de Justiça Militar do Estado do Rio Grande do Sul (TJMRS) em que o CPF ou o CNPJ figura como parte, pela base nacional do CNJ (PDPJ).',
+            'uf_escopo' => ['RS'], 'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Só o último ato', 'peso' => 4,
+                'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada por este tribunal: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
                 'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.']],
         ],
         'tjpe_pje_segundo_grau' => [
@@ -3063,7 +3136,7 @@ return [
         'busca_cpf_por_nome' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'documentos_label' => 'Nome completo',
-            'descricao' => 'CPF, nascimento e sexo das pessoas que correspondem a um nome completo — '
+            'descricao' => 'CPF, nascimento e sexo das pessoas que correspondem a um nome completo, '
                 .'o caminho inverso, para quando só se tem o nome da parte.',
             'especificidades' => [
                 [
@@ -3084,7 +3157,7 @@ return [
         'titular_telefone' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'documentos_label' => 'Telefone',
-            'descricao' => 'Titular de um telefone, com CPF/CNPJ e o endereço cadastrado — para a '
+            'descricao' => 'Titular de um telefone, com CPF/CNPJ e o endereço cadastrado, para a '
                 .'ponta solta que não leva a documento nenhum.',
             'especificidades' => [
                 [
@@ -3116,7 +3189,7 @@ return [
                 [
                     'rotulo' => 'Indício fraco',
                     'peso' => 5,
-                    'texto' => 'A origem não declara como o e-mail foi vinculado a cada cadastro. Endereço compartilhado, formulário preenchido por terceiro ou dado antigo geram o mesmo registro — em teste, um e-mail pessoal devolveu quem não era o titular.',
+                    'texto' => 'A origem não declara como o e-mail foi vinculado a cada cadastro. Endereço compartilhado, formulário preenchido por terceiro ou dado antigo geram o mesmo registro, em teste, um e-mail pessoal devolveu quem não era o titular.',
                 ],
                 [
                     'rotulo' => 'Pode ter vários',
@@ -3179,7 +3252,7 @@ return [
                 // e abre em painel pesquisável no clique; este texto é o resumo do tooltip e do
                 // resultado, onde não há modal.
                 'modal' => 'trf',
-                'texto' => 'Cobre as regiões 1 a 5 da Justiça Federal — 26 das 27 UFs. Minas Gerais '
+                'texto' => 'Cobre as regiões 1 a 5 da Justiça Federal, 26 das 27 UFs. Minas Gerais '
                     .'(TRF6) fica de fora. Só processos CÍVEIS: o criminal federal é a certidão '
                     .'ao lado (é outra chamada na origem, por isso outro card). '
                     .'Região que não responder na hora da emissão sai de fora da certidão; as '
@@ -3211,7 +3284,7 @@ return [
                 'peso' => 3,
                 'modal' => 'trf',
                 'texto' => 'Mesma cobertura da certidão cível: regiões 1 a 5 da Justiça Federal, 26 das '
-                    .'27 UFs, com Minas Gerais (TRF6) fora. Traz só o CRIMINAL — a regularidade '
+                    .'27 UFs, com Minas Gerais (TRF6) fora. Traz só o CRIMINAL, a regularidade '
                     .'cível é a certidão ao lado, e comprar as duas são duas emissões. Vale para '
                     .'empresa também: PJ responde criminalmente por crime ambiental e pela Lei '
                     .'Anticorrupção.',
@@ -3226,7 +3299,7 @@ return [
         'ceat_trt' => [
             // PF planejada: o CEAT aceita `cpf` nos TRTs com contrato colado (2026-08-22).
             'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Ações trabalhistas em andamento no TRT da sede do consultado — quem atesta débito é '
+            'descricao' => 'Ações trabalhistas em andamento no TRT da sede do consultado, quem atesta débito é '
                 .'a CNDT.',
             'especificidades' => [[
                 'rotulo' => '26 de 27 UFs',
@@ -3236,8 +3309,8 @@ return [
                 // texto é o do tooltip e o do resultado pós-compra, onde não há painel.
                 'modal' => 'ceat',
                 'texto' => 'Quem responde é o TRT da SEDE do consultado: 26 das 27 UFs. O Piauí '
-                    .'(TRT22) não emite CEAT. Em São Paulo a competência é por MUNICÍPIO — Grande '
-                    .'São Paulo e Baixada Santista no TRT2, todo o interior no TRT15 —, então sem '
+                    .'(TRT22) não emite CEAT. Em São Paulo a competência é por MUNICÍPIO, Grande '
+                    .'São Paulo e Baixada Santista no TRT2, todo o interior no TRT15: , então sem '
                     .'o município no cadastro a consulta fica indisponível em vez de responder pela '
                     .'região errada. TRT fora do ar na origem também deixa a consulta indisponível, '
                     .'sem cobrança. A CEAT lista ações em andamento na região; para débito '
@@ -3256,7 +3329,7 @@ return [
             // 193.576.842.641 emitida pelo TRT2, com o texto da origem dizendo "pessoa física
             // identificada" — a origem tratou como PF, não só aceitou o param.
             'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Ações trabalhistas ELETRÔNICAS (PJe) no TRT — o acervo que a CEAT de processos '
+            'descricao' => 'Ações trabalhistas ELETRÔNICAS (PJe) no TRT: o acervo que a CEAT de processos '
                 .'físicos não enxerga.',
             'especificidades' => [
                 [
@@ -3273,7 +3346,7 @@ return [
                     'rotulo' => 'Grupo econômico',
                     'peso' => 3,
                     'texto' => 'A origem consulta pela RAIZ do CNPJ (8 primeiros caracteres), então o '
-                        .'resultado cobre matriz e filiais juntas e não separa o estabelecimento — uma '
+                        .'resultado cobre matriz e filiais juntas e não separa o estabelecimento: uma '
                         .'ação encontrada pode ser de outra unidade do mesmo grupo.',
                 ],
             ],
@@ -3319,7 +3392,7 @@ return [
         ],
         'tce_sp_apenados' => [
             'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Impedimentos do TCE-SP — complementa o TCU em licitação estadual e municipal '
+            'descricao' => 'Impedimentos do TCE-SP: complementa o TCU em licitação estadual e municipal '
                 .'paulista.',
             'especificidades' => [[
                 'rotulo' => 'Só impedimentos',
@@ -3334,7 +3407,7 @@ return [
             'especificidades' => [[
                 'rotulo' => 'Tem validade',
                 'texto' => 'Diferente das consultas às bases avulsas, aqui a CGU emite uma certidão '
-                    .'com código de controle e data de validade — anexável em habilitação e licitação.',
+                    .'com código de controle e data de validade, anexável em habilitação e licitação.',
             ]],
         ],
         'cgu_cnc_agente_publico' => [
@@ -3357,7 +3430,7 @@ return [
         // Novas fontes públicas prioritárias.
         'pgfn_devedores' => [
             'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Se o CPF/CNPJ consta na Lista de Devedores da PGFN — dívida ativa da União e do '
+            'descricao' => 'Se o CPF/CNPJ consta na Lista de Devedores da PGFN: dívida ativa da União e do '
                 .'FGTS, com o valor devido.',
         ],
         'tcu_cnp' => [
@@ -3399,7 +3472,7 @@ return [
 
         // Verticais São Paulo F7–F10 — fontes de veredito com scaffold gated.
         'mte_certidao_debitos' => [
-            'descricao' => 'Certidão de débitos na fiscalização do trabalho (SIT/MTE) — multas administrativas, '
+            'descricao' => 'Certidão de débitos na fiscalização do trabalho (SIT/MTE), multas administrativas, '
                 .'não as execuções da CNDT.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => true,
@@ -3410,7 +3483,7 @@ return [
                 .'escravidão (a \\\'lista suja\\\').',
         ],
         'pref_sp_divida_ativa' => [
-            'descricao' => 'Dívida ativa da Prefeitura de São Paulo pelo SQL do imóvel ou pela placa — a busca é '
+            'descricao' => 'Dívida ativa da Prefeitura de São Paulo pelo SQL do imóvel ou pela placa, a busca é '
                 .'pelo bem.',
             'uf_escopo' => ['SP'],
             'tipos_pessoa' => [],
@@ -3436,7 +3509,7 @@ return [
                 'peso' => 3,
                 'texto' => 'CADIN do MUNICÍPIO de São Paulo: registra pendência com a Prefeitura '
                     .'paulistana (IPTU, ISS, multa municipal). Não cobre CADIN estadual, federal '
-                    .'nem outra cidade — nada consta aqui não diz nada sobre débito em outro ente.',
+                    .'nem outra cidade, nada consta aqui não diz nada sobre débito em outro ente.',
             ]],
         ],
         'mp_sp_inquerito_civil' => [
@@ -3461,7 +3534,7 @@ return [
                 'peso' => 3,
                 'texto' => 'Dívida ativa do ESTADO de São Paulo, inscrita na PGE-SP (ICMS, IPVA, '
                     .'multa estadual). Dívida ativa da União é a PGFN e a municipal é da '
-                    .'prefeitura — cada uma tem consulta própria.',
+                    .'prefeitura, cada uma tem consulta própria.',
             ]],
         ],
         'pge_sp_cndt' => [
@@ -3503,7 +3576,7 @@ return [
                     'peso' => 3,
                     'texto' => 'O SEEU é o sistema de EXECUÇÃO penal do CNJ: processos de '
                         .'cumprimento de pena. Ação penal em curso, processo cível e trabalhista '
-                        .'ficam de fora, e a adesão ao SEEU varia por tribunal — ausência aqui não '
+                        .'ficam de fora, e a adesão ao SEEU varia por tribunal: ausência aqui não '
                         .'prova ausência de execução.',
                 ],
             ],
@@ -3533,7 +3606,7 @@ return [
                 'rotulo' => 'Só município de SP',
                 'peso' => 3,
                 'texto' => 'O CCM é a inscrição municipal de quem presta serviço na cidade de São '
-                    .'Paulo. Empresa de outro município não tem CCM — tem a inscrição da prefeitura '
+                    .'Paulo. Empresa de outro município não tem CCM, tem a inscrição da prefeitura '
                     .'dela, que esta consulta não enxerga.',
             ]],
         ],
@@ -3567,7 +3640,7 @@ return [
                 'rotulo' => 'Pelo endereço',
                 'peso' => 3,
                 'texto' => 'A licença é do imóvel, não do CNPJ. O endereço vem da consulta '
-                    .'cadastral — inclua o cadastro no mesmo lote. A exigência de AVCB depende da '
+                    .'cadastral, inclua o cadastro no mesmo lote. A exigência de AVCB depende da '
                     .'ocupação e da área, então a ausência de licença não é, por si, irregularidade.',
             ]],
         ],
@@ -3578,7 +3651,7 @@ return [
             'especificidades' => [[
                 'rotulo' => 'Só SP, por cidade',
                 'peso' => 3,
-                'texto' => 'A vigilância é estadual paulista e a consulta exige o município — que '
+                'texto' => 'A vigilância é estadual paulista e a consulta exige o município, que '
                     .'vem da consulta cadastral do mesmo lote. Alvo de outro estado não é '
                     .'consultado. Atinge muito mais empresas que a AFE da ANVISA: restaurante, '
                     .'mercado, farmácia, clínica e salão precisam de licença sanitária.',
@@ -3601,7 +3674,7 @@ return [
             'especificidades' => [[
                 'rotulo' => 'Exige nº do CAR',
                 'peso' => 3,
-                'texto' => 'Descobre em qual serventia o imóvel está registrado — o passo antes de '
+                'texto' => 'Descobre em qual serventia o imóvel está registrado: o passo antes de '
                     .'pedir matrícula ou certidão de ônus. Exige o número do CAR.',
             ]],
         ],
@@ -3611,8 +3684,8 @@ return [
             // preço varia 16x entre estados. Dizer no chip evita o cliente descobrir no checkout.
             'documentos_label' => 'CPF/CNPJ + UF',
             'descricao' => 'Em quais matrículas o CPF/CNPJ do alvo aparece, varrendo os cartórios de '
-                .'registro de imóveis do estado escolhido — urbano ou rural. É a busca inversa: '
-                .'encontra o imóvel a partir da pessoa. Resultado é INDÍCIO de titularidade — diz que o documento consta '
+                .'registro de imóveis do estado escolhido, urbano ou rural. É a busca inversa: '
+                .'encontra o imóvel a partir da pessoa. Resultado é INDÍCIO de titularidade, diz que o documento consta '
                 .'na matrícula, não a que título. Uma UF por pedido; alcança registros a partir de '
                 .'01/01/1976 (antes é transcrição).',
             'especificidades' => [
@@ -3661,7 +3734,7 @@ return [
                     // 2026-08-26. Para imóvel URBANO o conselho era falso: aquela fonte só aceita
                     // número de CAR, que é cadastro RURAL — quem seguia o card não recebia nada.
                     // Quem não sabe a matrícula usa a Pesquisa Prévia, que parte do CPF/CNPJ.
-                    'texto' => 'Exige número da matrícula, cartório (1 = 1º RI), município e UF — e '
+                    'texto' => 'Exige número da matrícula, cartório (1 = 1º RI), município e UF, e '
                         .'o município é o do CARTÓRIO, não o do imóvel. Se você não tem a matrícula, '
                         .'a Pesquisa Prévia ("Pesquisa de matrículas por CPF/CNPJ") localiza as '
                         .'matrículas associadas ao documento na UF escolhida; sendo imóvel rural com CAR, o mapa do '
@@ -3676,14 +3749,14 @@ return [
                     // Texto verificado no PDF real do pedido VM030132758 (2026-08-11): a tarja
                     // diagonal do cartório diz exatamente isso. Prometer valor de certidão aqui
                     // seria vender o que o documento nega na própria cara.
-                    'texto' => 'O documento sai carimbado "PARA SIMPLES CONSULTA — NÃO VALE COMO '
+                    'texto' => 'O documento sai carimbado "PARA SIMPLES CONSULTA: NÃO VALE COMO '
                         .'CERTIDÃO". Serve para investigar e decidir; para escritura ou '
                         .'financiamento é preciso a certidão de inteiro teor.',
                 ],
                 [
                     'rotulo' => 'PDF digitalizado',
                     'texto' => 'A matrícula vem como imagem escaneada pelo cartório, do jeito que o '
-                        .'livro foi registrado — leitura humana, sem campos pesquisáveis.',
+                        .'livro foi registrado, leitura humana, sem campos pesquisáveis.',
                 ],
                 [
                     // A tarja do card diz o grupo, e o grupo dizia "Imóveis e propriedade rural"
@@ -3713,7 +3786,7 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             // Mesma razão da irmã: o CPF/CNPJ do alvo diz QUEM consulta, não o que se busca.
             'documentos_label' => 'Matrícula + cartório',
-            'descricao' => 'Certidão de inteiro teor com fé pública e assinatura do cartório — vale para '
+            'descricao' => 'Certidão de inteiro teor com fé pública e assinatura do cartório: vale para '
                 .'escritura e processo, de imóvel urbano ou rural.',
             'especificidades' => [
                 [
@@ -3747,7 +3820,7 @@ return [
                     // 2026-08-26. Para imóvel URBANO o conselho era falso: aquela fonte só aceita
                     // número de CAR, que é cadastro RURAL — quem seguia o card não recebia nada.
                     // Quem não sabe a matrícula usa a Pesquisa Prévia, que parte do CPF/CNPJ.
-                    'texto' => 'Exige número da matrícula, cartório (1 = 1º RI), município e UF — e '
+                    'texto' => 'Exige número da matrícula, cartório (1 = 1º RI), município e UF, e '
                         .'o município é o do CARTÓRIO, não o do imóvel. Se você não tem a matrícula, '
                         .'a Pesquisa Prévia ("Pesquisa de matrículas por CPF/CNPJ") localiza as '
                         .'matrículas associadas ao documento na UF escolhida; sendo imóvel rural com CAR, o mapa do '
@@ -3757,7 +3830,7 @@ return [
                     'rotulo' => 'PDF digitalizado',
                     // Mesma limitação da irmã, medida no documento real: 4 páginas, 7 imagens.
                     'texto' => 'A certidão vem como imagem escaneada pelo cartório, do jeito que o '
-                        .'livro foi registrado — leitura humana, sem campos pesquisáveis.',
+                        .'livro foi registrado, leitura humana, sem campos pesquisáveis.',
                 ],
                 [
                     // A tarja do card diz o grupo, e o grupo dizia "Imóveis e propriedade rural"
@@ -3788,7 +3861,7 @@ return [
             'especificidades' => [[
                 'rotulo' => 'Fora da matrícula',
                 'texto' => 'Terreno de marinha e ocupação de área da União não constam do registro '
-                    .'comum nem do CAR. Ocupar não é irregularidade — é vínculo patrimonial com '
+                    .'comum nem do CAR. Ocupar não é irregularidade, é vínculo patrimonial com '
                     .'foro e laudêmio.',
             ]],
         ],
@@ -3798,7 +3871,7 @@ return [
                 .'código de controle.',
             'especificidades' => [[
                 'rotulo' => 'Tem validade',
-                'texto' => 'Entrega certidão com código de controle e data de emissão — entra no '
+                'texto' => 'Entrega certidão com código de controle e data de emissão: entra no '
                     .'controle de vencimento junto com as demais certidões.',
             ]],
         ],
@@ -3814,7 +3887,7 @@ return [
             'uf_escopo' => ['SP'],
             'uf_escopo_bloqueia' => true,
             'tipos_pessoa' => ['PJ'],
-            'descricao' => 'Inteiro teor de um ato arquivado na JUCESP — o contrato social consolidado e '
+            'descricao' => 'Inteiro teor de um ato arquivado na JUCESP: o contrato social consolidado e '
                 .'suas alterações, em PDF.',
             'requer_autenticacao' => true,
             'especificidades' => [
@@ -3822,7 +3895,7 @@ return [
                     'rotulo' => 'Escolha na relação',
                     'peso' => 4,
                     'texto' => 'A entrada é o registro do ato, que sai da consulta "Documentos arquivados '
-                        .'(JUCESP)". Sem ele a consulta fica indisponível e NÃO é cobrada — um ato por '
+                        .'(JUCESP)". Sem ele a consulta fica indisponível e NÃO é cobrada, um ato por '
                         .'chamada, porque cada download é cobrado pela Junta.',
                 ],
                 [
@@ -3837,7 +3910,7 @@ return [
             'uf_escopo' => ['SP'],
             'uf_escopo_bloqueia' => true,
             'tipos_pessoa' => ['PJ'],
-            'descricao' => 'Relação dos atos arquivados na Junta Comercial de SP — constituição, alterações '
+            'descricao' => 'Relação dos atos arquivados na Junta Comercial de SP: constituição, alterações '
                 .'e consolidações do contrato social, com protocolo de cada um.',
             'requer_autenticacao' => true,
             'especificidades' => [
@@ -3851,7 +3924,7 @@ return [
                 [
                     'rotulo' => 'É a relação',
                     'peso' => 3,
-                    'texto' => 'Traz a lista dos atos com protocolo, sessão e descrição — não o documento. '
+                    'texto' => 'Traz a lista dos atos com protocolo, sessão e descrição, não o documento. '
                         .'Empresa antiga passa de mil atos; o resultado mostra os mais recentes e informa '
                         .'o total. Baixar o inteiro teor de um ato é ação à parte, e paga.',
                 ],
@@ -3868,7 +3941,7 @@ return [
                 [
                     'rotulo' => 'Certidão, não ficha',
                     'peso' => 4,
-                    'texto' => 'Documento da Junta com código de autenticidade conferível — é o que se '
+                    'texto' => 'Documento da Junta com código de autenticidade conferível: é o que se '
                         .'anexa a um parecer. A Ficha completa ao lado responde outra pergunta (o '
                         .'histórico de quem entrou e saiu do quadro societário) e não tem fé pública.',
                 ],
@@ -3908,7 +3981,7 @@ return [
         'jucesp_nire_socio' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Empresas paulistas em que o CPF/CNPJ consta como sócio ou '
-                .'administrador — o caminho inverso da ficha.',
+                .'administrador, o caminho inverso da ficha.',
             'requer_autenticacao' => true,
             'especificidades' => [
                 [
@@ -3923,7 +3996,7 @@ return [
                     'peso' => 3,
                     'texto' => 'A busca inversa varre o registro da JUCESP, a Junta Comercial de São '
                         .'Paulo: devolve as empresas PAULISTAS do sócio. Participação em empresa '
-                        .'registrada em outro estado não aparece — nada consta aqui não é ausência '
+                        .'registrada em outro estado não aparece: nada consta aqui não é ausência '
                         .'de patrimônio empresarial no país.',
                 ],
             ],
@@ -3958,7 +4031,7 @@ return [
         ],
         'ibama_debitos' => [
             'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Certidão de débitos com o IBAMA — multas ambientais registradas no Sicafi.',
+            'descricao' => 'Certidão de débitos com o IBAMA, multas ambientais registradas no Sicafi.',
         ],
         'ibama_regularidade' => [
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -3995,40 +4068,51 @@ return [
                     'modal' => 'cnd_municipal_direta',
                     'peso' => 3,
                     'texto' => 'Atende apenas os municípios listados no card. Para as demais cidades, a '
-                        .'consulta é a CND Municipal comum — e se a cidade não estiver em nenhuma das '
+                        .'consulta é a CND Municipal comum, e se a cidade não estiver em nenhuma das '
                         .'duas, não há caminho automático hoje.',
                 ],
                 [
                     'rotulo' => 'Precisa do município',
                     'texto' => 'A cidade vem do cadastro do consultado. Sem município na ficha a consulta '
-                        .'não roda — e não cobra.',
+                        .'não roda, e não cobra.',
                 ],
             ],
         ],
 
         'cetesb_licenciamento' => [
-            // 🔴 CNPJ e ponto final — não é "ainda não". O formulário da CETESB busca por CNPJ,
-            // razão social, endereço, CEP ou nº de solicitação, e NÃO tem campo de CPF (medido no
-            // HTML em 2026-08-24). Enquanto o catálogo declarava PF aqui, o card mostrava ao
-            // usuário de CPF o chip "CPF indisponível **no momento**" — prometendo, com data
-            // implícita, algo que a origem não tem. Fonte que não existe para um tipo some da
-            // vitrine daquele tipo; fonte que vai existir é que fica em manutenção.
+            // Só PJ na vitrine. Desde 24/11/2026 a origem é o e-CETESB, que TEM filtro por CPF,
+            // mas ainda não houve um CPF real com solicitação para provar o positivo; até lá PF
+            // fica fora (gate `cetesb_licenciamento_pf`), sem chip de "CPF indisponível no momento".
             'tipos_pessoa' => ['PJ'],
-            'descricao' => 'Unidades cadastradas no licenciamento ambiental da CETESB e as solicitações de '
-                .'licença de cada uma, com situação e data.',
+            // O recorte ABRE a frase: o card corta a descrição em duas linhas.
+            'descricao' => 'Desde março de 2023: solicitações de licenciamento ambiental do CNPJ no '
+                .'e-CETESB, com objeto, situação, validade e agência.',
             'uf_escopo' => ['SP'],
-            'especificidades' => [[
-                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências,
-                // e um chip cortado informa menos que nenhum. O resto da frase vive no `texto`.
-                'rotulo' => 'SP · não é certidão',
-                'peso' => 3,
-                'texto' => 'A CETESB é o órgão ambiental do estado de São Paulo: a consulta cobre '
-                    .'unidades situadas em SP, inclusive filial de empresa de outra UF. É o espelho '
-                    .'da consulta pública de licenciamento, não uma certidão — não tem código de '
-                    .'autenticidade e não atesta regularidade ambiental. Só CNPJ: a busca da origem '
-                    .'não tem campo de CPF. O ambiental federal '
-                    .'(IBAMA e CAR) são outras consultas do catálogo.',
-            ]],
+            'especificidades' => [
+                [
+                    // Condição da reabertura (Felipe, 24/11/2026): a base pública do e-CETESB começa
+                    // em 07/03/2023 e o acervo do sistema antigo não está nela. Teto de 20 chars.
+                    'rotulo' => 'Só desde 03/2023',
+                    'peso' => 3,
+                    'nivel' => 'atencao',
+                    'texto' => 'A consulta cobre as solicitações registradas no e-CETESB, o sistema de '
+                        .'licenciamento da CETESB, desde março de 2023. Licenças e processos anteriores a '
+                        .'essa data, do sistema antigo, não aparecem. Nada consta aqui não prova que a '
+                        .'empresa nunca teve licença ambiental em São Paulo.',
+                    'leitura' => 'Solicitações do e-CETESB desde março de 2023; o acervo anterior não entra.',
+                ],
+                [
+                    // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências,
+                    // e um chip cortado informa menos que nenhum. O resto da frase vive no `texto`.
+                    'rotulo' => 'SP · não é certidão',
+                    'peso' => 3,
+                    'texto' => 'A CETESB é o órgão ambiental do estado de São Paulo: a consulta cobre '
+                        .'solicitações de empreendimentos em SP, inclusive de empresa de outra UF. É o '
+                        .'espelho da consulta pública de solicitações, não uma certidão, e não atesta '
+                        .'regularidade ambiental. O ambiental federal (IBAMA e CAR) são outras consultas '
+                        .'do catálogo.',
+                ],
+            ],
         ],
 
         // ⚠️ IRMÃ da de cima, e a diferença é a CHAVE DE BUSCA, não o assunto: o licenciamento
@@ -4046,7 +4130,7 @@ return [
         'cetesb_areas_contaminadas' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Áreas contaminadas e reabilitadas cadastradas pela CETESB, com classificação, '
-                .'contaminante, meios impactados e endereço. A busca é por NOME — o cadastro não registra '
+                .'contaminante, meios impactados e endereço. A busca é por NOME, o cadastro não registra '
                 .'CNPJ nem CPF.',
             'uf_escopo' => ['SP'],
             'especificidades' => [[
@@ -4056,7 +4140,7 @@ return [
                 'texto' => 'O cadastro de áreas contaminadas da CETESB (publicado no DataGEO, a base '
                     .'de dados espaciais do estado) identifica a área por razão social e endereço, '
                     .'sem CNPJ nem CPF. O resultado é INDÍCIO: casa por nome, pode trazer homônimo e '
-                    .'não é certidão — confira endereço e município antes de atribuir a área ao '
+                    .'não é certidão: confira endereço e município antes de atribuir a área ao '
                     .'consultado. Cobre apenas o estado de São Paulo, e não atesta ausência de '
                     .'passivo ambiental.',
             ]],
@@ -4064,7 +4148,7 @@ return [
         'geosampa_melhoramento_viario' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Leis de melhoramento viário vigentes que incidem sobre o lote, pela base '
-                .'cartográfica da Prefeitura de São Paulo. Consulta pelo SQL do imóvel — é o dado '
+                .'cartográfica da Prefeitura de São Paulo. Consulta pelo SQL do imóvel, é o dado '
                 .'municipal, não a certidão.',
             'uf_escopo' => ['SP'],
             'especificidades' => [[
@@ -4072,7 +4156,7 @@ return [
                 'rotulo' => 'Dado, não certidão',
                 'peso' => 4,
                 'texto' => 'A Prefeitura de São Paulo publica o mapa de melhoramentos viários como '
-                    .'dado aberto E emite a Certidão de Melhoramento Viário no balcão — só a segunda '
+                    .'dado aberto E emite a Certidão de Melhoramento Viário no balcão, só a segunda '
                     .'tem fé pública. Esta consulta responde se o lote é atingido, segundo a base '
                     .'cartográfica do Município, e serve para triagem e parecer; ela NÃO substitui a '
                     .'certidão onde o documento for exigido. Cobre apenas o município de São Paulo, '
@@ -4082,7 +4166,7 @@ return [
         'geosampa_tombamento' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'O imóvel é tombado, ou vizinho de um tombado? Consulta CONPRESP (municipal), '
-                .'CONDEPHAAT (estadual) e IPHAN (federal) de uma vez, pelo SQL — é o dado municipal, '
+                .'CONDEPHAAT (estadual) e IPHAN (federal) de uma vez, pelo SQL, é o dado municipal, '
                 .'não a certidão.',
             'uf_escopo' => ['SP'],
             'especificidades' => [[
@@ -4090,11 +4174,11 @@ return [
                 'rotulo' => 'Dado, não certidão',
                 'peso' => 4,
                 'texto' => 'Responde as três esferas numa consulta só: se o imóvel É tombado e se está '
-                    .'em ÁREA ENVOLTÓRIA de um bem tombado — que são coisas diferentes (a envoltória '
+                    .'em ÁREA ENVOLTÓRIA de um bem tombado, que são coisas diferentes (a envoltória '
                     .'restringe altura, fachada e publicidade; o tombamento protege o próprio imóvel). '
                     .'A Prefeitura publica o mapa como dado aberto E emite a Certidão de Incidência de '
                     .'Legislação de Patrimônio Cultural no balcão: esta consulta serve para triagem e '
-                    .'parecer, e NÃO substitui a certidão. Cobre apenas o município de São Paulo — o '
+                    .'parecer, e NÃO substitui a certidão. Cobre apenas o município de São Paulo, o '
                     .'recorte do CONDEPHAAT aqui é o paulistano, não o estado inteiro.',
             ]],
         ],
@@ -4127,7 +4211,7 @@ return [
                 'rotulo' => 'Dado, não laudo',
                 'peso' => 3,
                 'texto' => 'A unidade geotécnica é CARACTERIZAÇÃO do terreno (litologia, relevo, '
-                    .'aptidão), não restrição — todo lote coberto tem uma. Restrição são solo mole e '
+                    .'aptidão), não restrição, todo lote coberto tem uma. Restrição são solo mole e '
                     .'área de risco geológico, esta com grau na escala R1 a R4; área encerrada ou em '
                     .'monitoramento entra no histórico e não conta como risco de hoje. ⚠️ A carta '
                     .'geotécnica NÃO cobre todo o município: para terreno sem cobertura a ausência de '
@@ -4139,14 +4223,14 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Há decreto de utilidade pública ou planta expropriatória sobre o lote? '
                 .'Acervo de desapropriação do Município (DUP/DIS, expropriatória e indireta), pelo SQL '
-                .'— com o número do decreto e a vigência.',
+                .', com o número do decreto e a vigência.',
             'uf_escopo' => ['SP'],
             'especificidades' => [[
                 // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
                 'rotulo' => 'Vigência importa',
                 'peso' => 4,
                 'texto' => 'O acervo guarda plantas desde 1917, e a origem NÃO publica quando o '
-                    .'decreto caduca — a resposta aplica o prazo legal de 5 anos (art. 10 do DL '
+                    .'decreto caduca, a resposta aplica o prazo legal de 5 anos (art. 10 do DL '
                     .'3.365/41) sobre o ano do dispositivo, e diz que a conclusão vem da lei, não da '
                     .'origem. Registro fora do prazo vai para o histórico (pode ter sido renovado); '
                     .'registro sem ano utilizável conta como potencial, com o decreto para '
@@ -4177,7 +4261,7 @@ return [
         'geosampa_imovel_notificado' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'O imóvel foi notificado por descumprir a função social da propriedade '
-                .'(PEUC)? Notificação vira IPTU progressivo e pode terminar em desapropriação — e '
+                .'(PEUC)? Notificação vira IPTU progressivo e pode terminar em desapropriação, e '
                 .'acompanha o bem.',
             'uf_escopo' => ['SP'],
             'especificidades' => [[
@@ -4186,8 +4270,8 @@ return [
                 'peso' => 5,
                 'texto' => 'Notificado por PEUC (Parcelamento, Edificação ou Utilização '
                     .'Compulsórios), o proprietário tem prazo para dar uso ao imóvel; descumprido, '
-                    .'entra IPTU progressivo no tempo — a alíquota sobe a cada ano até o teto legal '
-                    .'— e, esgotado o prazo, o Município pode desapropriar pagando em títulos da '
+                    .'entra IPTU progressivo no tempo: a alíquota sobe a cada ano até o teto legal '
+                    .', e, esgotado o prazo, o Município pode desapropriar pagando em títulos da '
                     .'dívida pública. A obrigação acompanha o imóvel: quem compra assume. A consulta '
                     .'traz a tipologia, a situação e se o IPTU progressivo JÁ está aplicado. É o '
                     .'dado municipal, não a certidão, e cobre só o município de São Paulo.',
@@ -4196,14 +4280,14 @@ return [
         'geosampa_tca' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Há Termo de Compromisso Ambiental sobre o lote? Obrigação de plantio ou '
-                .'preservação assumida perante a SVMA — em aberto, ela acompanha o imóvel.',
+                .'preservação assumida perante a SVMA, em aberto, ela acompanha o imóvel.',
             'uf_escopo' => ['SP'],
             'especificidades' => [[
                 'rotulo' => 'Dado, não certidão',
                 'peso' => 4,
                 'texto' => 'Para suprimir vegetação, a SVMA exige termo em que o interessado se '
                     .'compromete a plantar, transplantar, preservar ou entregar mudas ao viveiro. '
-                    .'A consulta diz quantos TCA incidem, o que foi pactuado e — o que decide — se '
+                    .'A consulta diz quantos TCA incidem, o que foi pactuado e: o que decide, se '
                     .'já há certificado de recebimento DEFINITIVO publicado: sem ele, a obrigação '
                     .'pode estar viva e passa para quem compra. É o dado municipal e não substitui '
                     .'certidão da SVMA. Cobre só o município de São Paulo.',
@@ -4212,13 +4296,13 @@ return [
         'geosampa_vegetacao_significativa' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'O lote está mapeado como de vegetação significativa? A supressão fica '
-                .'condicionada a autorização da SVMA, com compensação — muda custo e prazo de obra.',
+                .'condicionada a autorização da SVMA, com compensação, muda custo e prazo de obra.',
             'uf_escopo' => ['SP'],
             'especificidades' => [[
                 'rotulo' => 'É levantamento',
                 'peso' => 4,
                 'texto' => 'O mapeamento vem de levantamentos de épocas diferentes (a linha diz de '
-                    .'qual e de quando), não de vistoria atual — um registro de 1988 sobre lote hoje '
+                    .'qual e de quando), não de vistoria atual: um registro de 1988 sobre lote hoje '
                     .'edificado é contexto, não retrato. E o inverso vale igual: ausência no mapa '
                     .'não autoriza supressão nem dispensa a análise da SVMA. É o dado municipal, '
                     .'não a certidão, e cobre só o município de São Paulo.',
@@ -4230,18 +4314,18 @@ return [
         'cnd_obra' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'A obra tem débito previdenciário? Certidão de Regularidade Fiscal de Obra '
-                .'emitida na Receita pelo número do CNO — a dívida da obra acompanha o imóvel e cai '
+                .'emitida na Receita pelo número do CNO: a dívida da obra acompanha o imóvel e cai '
                 .'no colo de quem compra.',
             'especificidades' => [[
                 // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
                 'rotulo' => 'Exige o nº do CNO',
                 'peso' => 5,
                 'texto' => 'A entrada é o CNO (Cadastro Nacional de Obras) e, opcionalmente, a '
-                    .'aferição — e nós NÃO os derivamos: não saem do SQL do IPTU, da matrícula nem '
+                    .'aferição, e nós NÃO os derivamos: não saem do SQL do IPTU, da matrícula nem '
                     .'do CNPJ do incorporador. Quem os tem é o responsável pela obra, como o número '
                     .'do IPTU no portal da Prefeitura. O documento é a certidão oficial da Receita, '
                     .'com código de autenticidade, e cobre obras a partir de 01/06/2021 na consulta '
-                    .'de 2ª via. Sem o CNO a consulta fica indisponível — e não é cobrada.',
+                    .'de 2ª via. Sem o CNO a consulta fica indisponível, e não é cobrada.',
             ]],
         ],
 
@@ -4260,7 +4344,7 @@ return [
                 'peso' => 3,
                 'texto' => 'O SIAM é o sistema ambiental do estado de Minas Gerais: a consulta cobre '
                     .'empreendimentos situados em MG, inclusive de empresa de outra UF. É o espelho '
-                    .'da consulta pública de processos — não tem código de autenticidade e não '
+                    .'da consulta pública de processos, não tem código de autenticidade e não '
                     .'atesta regularidade ambiental. A Certidão de Regularidade Florestal do IEF e o '
                     .'ambiental federal (IBAMA, CAR) são outras consultas.',
             ]],
@@ -4279,7 +4363,7 @@ return [
         'vinculos_societarios' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Empresas em que o alvo é ou foi sócio, com cargo e datas de entrada e saída.',
-            'especificidades' => [['rotulo' => 'Indício', 'texto' => 'Base agregada, sem documento oficial — a prova da participação é a ficha da junta comercial.']],
+            'especificidades' => [['rotulo' => 'Indício', 'texto' => 'Base agregada, sem documento oficial, a prova da participação é a ficha da junta comercial.']],
         ],
         // Direct Data — mesma natureza da linha acima: DESCOBRE a placa, não prova a propriedade.
         // As duas especificidades não são acabamento. A primeira é a razão de o bem nascer em
@@ -4313,7 +4397,7 @@ return [
                 .'data do último Certificado de Registro (CRV).',
             'especificidades' => [
                 ['rotulo' => 'Dono de hoje', 'texto' => 'Diferente da busca por CPF, esta consulta parte da placa e nomeia quem consta como proprietário no registro atual.'],
-                ['rotulo' => 'Data é teto', 'texto' => 'A emissão do último CRV indica desde quando, no máximo, o dono atual detém o veículo — o CRV também é reemitido em segunda via e mudança de município, então é indício de transferência, não prova.'],
+                ['rotulo' => 'Data é teto', 'texto' => 'A emissão do último CRV indica desde quando, no máximo, o dono atual detém o veículo, o CRV também é reemitido em segunda via e mudança de município, então é indício de transferência, não prova.'],
                 ['rotulo' => 'Sem fé pública', 'texto' => 'A origem é agregador privado e não emite documento anexável. Prova de titularidade é o prontuário do Detran.'],
             ],
         ],
@@ -4362,7 +4446,7 @@ return [
             'especificidades' => [[
                 'rotulo' => 'Só o TSE, eleitoral',
                 'peso' => 3,
-                'texto' => 'Processos eleitorais no PJe do Tribunal Superior Eleitoral — a instância '
+                'texto' => 'Processos eleitorais no PJe do Tribunal Superior Eleitoral: a instância '
                     .'superior. Não cobre os TREs (a Justiça Eleitoral de cada estado) nem a Justiça '
                     .'comum: causa eleitoral que não subiu ao TSE não aparece.',
             ]],
@@ -4375,7 +4459,7 @@ return [
             'especificidades' => [[
                 'rotulo' => 'Só RJ e ES, eproc',
                 'peso' => 3,
-                'texto' => 'Justiça Federal da 2ª Região — Rio de Janeiro e Espírito Santo —, e '
+                'texto' => 'Justiça Federal da 2ª Região: Rio de Janeiro e Espírito Santo: , e '
                     .'apenas o acervo do eproc, o sistema eletrônico atual. Processo antigo, que '
                     .'ficou no Apolo, não entra nesta consulta.',
             ]],
@@ -4549,7 +4633,7 @@ return [
                 'rotulo' => 'Sem valor da causa',
                 'leitura' => 'Sem valor da causa: o TJDFT não publica esse dado em nenhum canal.',
                 'peso' => 4,
-                'texto' => '🔴 O TJDFT NÃO publica o valor da causa na consulta pública — nem na ficha do '
+                'texto' => '🔴 O TJDFT NÃO publica o valor da causa na consulta pública, nem na ficha do '
                     .'processo, nem no portal, nem na base do CNJ. Todos os demais campos vêm completos '
                     .'(foro, vara, juiz, distribuição, partes, advogados e a trilha inteira), mas o valor '
                     .'fica em branco por ausência na ORIGEM, e não por limite da consulta. Se o valor for '
@@ -4558,14 +4642,14 @@ return [
                 'rotulo' => 'Trilha completa',
                 'peso' => 3,
                 'texto' => '🟢 A consulta abre a ficha de cada processo e traz a movimentação INTEIRA desde a '
-                    .'distribuição — não só as últimas. Nos processos medidos foram 124 e 43 atos, com data, '
+                    .'distribuição, não só as últimas. Nos processos medidos foram 124 e 43 atos, com data, '
                     .'texto e o documento de cada um, além das peças públicas e dos advogados com OAB.',
             ], [
                 'rotulo' => '2.000 por busca',
                 'peso' => 2,
                 'texto' => 'O tribunal devolve no máximo 2.000 processos por busca e começa pelos mais antigos. '
                     .'Quando o alvo passa disso, a consulta refaz a busca filtrando as autuações recentes e '
-                    .'soma os conjuntos, para o que foi distribuído por último não ficar de fora — e a tela diz '
+                    .'soma os conjuntos, para o que foi distribuído por último não ficar de fora, e a tela diz '
                     .'quando isso aconteceu.',
             ], [
                 'rotulo' => 'Só o 1º grau',
@@ -4586,7 +4670,7 @@ return [
                 'rotulo' => 'Sem valor da causa',
                 'leitura' => 'Sem valor da causa: o TJDFT não publica esse dado em nenhum canal.',
                 'peso' => 4,
-                'texto' => '🔴 O TJDFT NÃO publica o valor da causa na consulta pública — nem na ficha do '
+                'texto' => '🔴 O TJDFT NÃO publica o valor da causa na consulta pública, nem na ficha do '
                     .'processo, nem no portal, nem na base do CNJ. Todos os demais campos vêm completos, mas o '
                     .'valor fica em branco por ausência na ORIGEM, e não por limite da consulta.',
             ], [
@@ -4618,7 +4702,7 @@ return [
         ],
         'protestos_resumo' => [
             'descricao' => 'Quantidade, valor total e cartórios dos títulos protestados no país inteiro. '
-                .'SEM a data dos protestos — para ver as datas, use "Protestos Nacionais — com a data de '
+                .'SEM a data dos protestos, para ver as datas, use "Protestos Nacionais, com a data de '
                 .'cada protesto". Não informa quem protestou e não é certidão de cartório.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => false,
@@ -4638,7 +4722,7 @@ return [
         ],
         'credito_score_pj' => [
             'descricao' => 'Score de crédito do CNPJ (estimativa da origem) e as negativações em bureau: credor, '
-                .'data, valor e base. Não informa protestos — para isso, use Protestos Nacionais. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+                .'data, valor e base. Não informa protestos, para isso, use Protestos Nacionais. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos_pessoa' => ['PJ'],
             'requer_autenticacao' => false,
         ],
@@ -4670,7 +4754,7 @@ return [
             'especificidades' => [[
                 'rotulo' => 'MG · só cível',
                 'peso' => 3,
-                'texto' => 'A 6ª Região da Justiça Federal é Minas Gerais — o estado que a certidão '
+                'texto' => 'A 6ª Região da Justiça Federal é Minas Gerais: o estado que a certidão '
                     .'unificada da Justiça Federal (regiões 1 a 5) NÃO cobre. Esta é só a CÍVEL: '
                     .'a criminal é a outra consulta do catálogo, porque o tribunal emite uma por vez.',
             ]],
@@ -4714,7 +4798,7 @@ return [
                     'peso' => 4,
                     'texto' => 'A certidão do TJMG é emitida POR COMARCA, não pelo estado: ela abrange '
                         .'os processos apenas da comarca pesquisada. Escolha a comarca onde o alvo atua '
-                        .'— são 298, e a do domicílio é apenas a sugestão. Certidão NEGATIVA aqui '
+                        .', são 298, e a do domicílio é apenas a sugestão. Certidão NEGATIVA aqui '
                         .'significa que não há processo EM ANDAMENTO na comarca, não que nunca houve.',
                 ],
                 // 🔴 O prazo precisa aparecer ANTES da compra, e precisa ser o prazo CERTO. Medido:
@@ -4733,7 +4817,7 @@ return [
             // religar depende de um pedido criminal real cujo PDF venha escrito CRIMINAL.
             'motivo_manutencao' => 'O formulário do TJMG estava devolvendo uma certidão CÍVEL para o '
                 .'pedido CRIMINAL, por causa de um recarregamento da tela do tribunal. Preferimos '
-                .'tirar a consulta do ar a entregar o documento errado — uma certidão cível sem '
+                .'tirar a consulta do ar a entregar o documento errado: uma certidão cível sem '
                 .'apontamentos poderia ser lida como ficha criminal limpa. A certidão CÍVEL do TJMG '
                 .'continua disponível e não é afetada.',
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -4749,7 +4833,7 @@ return [
             ],
         ],
         'tjmg_processos' => [
-            'descricao' => 'Processos em que o consultado é parte no TJMG (PJe). É a leitura do acervo — o '
+            'descricao' => 'Processos em que o consultado é parte no TJMG (PJe). É a leitura do acervo, o '
                 .'tribunal não emite certidão por esta via.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'uf_escopo' => ['MG'],
@@ -4784,7 +4868,7 @@ return [
         'certidao_tjmt_civel' => [
             'descricao' => 'Certidão Cível de 1º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
             'uf_escopo' => ['MT'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'Andamento, como réu',
@@ -4801,7 +4885,7 @@ return [
         'certidao_tjmt_criminal' => [
             'descricao' => 'Certidão Criminal de 1º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
             'uf_escopo' => ['MT'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'Andamento, como réu',
@@ -4818,7 +4902,7 @@ return [
         'certidao_tjmt_civel_2g' => [
             'descricao' => 'Certidão Cível de 2º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
             'uf_escopo' => ['MT'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => '20 anos, autor e réu',
@@ -4835,7 +4919,7 @@ return [
         'certidao_tjmt_criminal_2g' => [
             'descricao' => 'Certidão Criminal de 2º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
             'uf_escopo' => ['MT'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => '20 anos, autor e réu',
@@ -4852,7 +4936,7 @@ return [
         'certidao_tjmt_eleitoral_1g' => [
             'descricao' => 'Certidão Criminal de 1º grau para fins eleitorais do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
             'uf_escopo' => ['MT'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'Ativos e arquivados',
@@ -4868,7 +4952,7 @@ return [
         'certidao_tjmt_eleitoral_2g' => [
             'descricao' => 'Certidão para fins eleitorais de 2º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
             'uf_escopo' => ['MT'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'Lei da Ficha Limpa',
@@ -4882,7 +4966,7 @@ return [
             ]],
         ],
         'tjmt_processos' => [
-            'descricao' => 'Processos em que o consultado é parte no TJMT — PJe (1º e 2º grau), Apolo e Projudi.',
+            'descricao' => 'Processos em que o consultado é parte no TJMT, PJe (1º e 2º grau), Apolo e Projudi.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'uf_escopo' => ['MT'],
             'especificidades' => [[
@@ -4894,7 +4978,7 @@ return [
             ]],
         ],
         'trf1_pje_processos' => [
-            'descricao' => 'Processos em que o consultado é parte na Justiça Federal da 1ª Região (TRF1) — PJe, 1º e 2º grau.',
+            'descricao' => 'Processos em que o consultado é parte na Justiça Federal da 1ª Região (TRF1), PJe, 1º e 2º grau.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'uf_escopo' => ['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
             'especificidades' => [[
@@ -4999,7 +5083,7 @@ return [
             // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30, lote #815): "a empresa
             // de SP tem falência/recuperação em Alagoas?" é pergunta legítima, e o nada consta do
             // TJAL é a resposta. Mesma regra do TJRS/TJRJ — a UF vira aviso, não trava.
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Alagoas — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Alagoas, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só AL, cível',
@@ -5009,7 +5093,7 @@ return [
                 'texto' => 'Certidão do Tribunal de Justiça de Alagoas, AÇÕES CÍVEIS em andamento nas unidades '
                     .'judiciárias do estado, incluídos os Juizados Especiais. O próprio documento ressalva '
                     .'que a pesquisa NÃO abrange execução fiscal, insolvência, falência, recuperação '
-                    .'judicial e concordata — para essas, a certidão é outra. Validade de 30 dias declarada '
+                    .'judicial e concordata, para essas, a certidão é outra. Validade de 30 dias declarada '
                     .'no PDF.',
             ], [
                 'rotulo' => 'Sem eproc e 2º grau',
@@ -5029,7 +5113,7 @@ return [
             // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30, lote #815): "a empresa
             // de SP tem falência/recuperação em Alagoas?" é pergunta legítima, e o nada consta do
             // TJAL é a resposta. Mesma regra do TJRS/TJRJ — a UF vira aviso, não trava.
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Alagoas — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Alagoas, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só condenação final',
@@ -5039,7 +5123,7 @@ return [
                 'texto' => '🔴 Mais ESTREITA que a criminal do TJSP, e o PDF diz isso com todas as letras: a '
                     .'pesquisa refere-se a AÇÕES CRIMINAIS COM CONDENAÇÃO TRANSITADA EM JULGADO ou '
                     .'EXECUÇÕES PENAIS. Processo criminal em andamento, sem trânsito em julgado, NÃO '
-                    .'aparece aqui — esta certidão não equivale a uma de distribuição criminal. Validade '
+                    .'aparece aqui, esta certidão não equivale a uma de distribuição criminal. Validade '
                     .'de 30 dias declarada no PDF.',
             ], [
                 'rotulo' => 'Sem eproc e 2º grau',
@@ -5059,7 +5143,7 @@ return [
             // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30, lote #815): "a empresa
             // de SP tem falência/recuperação em Alagoas?" é pergunta legítima, e o nada consta do
             // TJAL é a resposta. Mesma regra do TJRS/TJRJ — a UF vira aviso, não trava.
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Alagoas — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Alagoas, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Complementa a cível',
@@ -5086,21 +5170,21 @@ return [
         'certidao_tjrs_civel' => [
             'descricao' => 'Certidão judicial cível NEGATIVA de 1º grau do TJRS, emitida na hora pelo portal do tribunal, com código de controle e validade de 90 dias.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só a negativa',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a '
-                    .'resposta é sempre a mesma — "o documento não pode ser fornecido por meio eletrônico" — e '
+                    .'resposta é sempre a mesma, "o documento não pode ser fornecido por meio eletrônico", e '
                     .'ela NÃO significa que exista processo: o tribunal usa o mesmo aviso para homonímia e para '
                     .'cadastro incompleto, e manda pedir a certidão no Foro. Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
+                'leitura' => 'TJRS não confere o CNPJ, só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a '
-                    .'chave da busca — o próprio documento declara que os dados "são de livre preenchimento e de '
+                    .'chave da busca, o próprio documento declara que os dados "são de livre preenchimento e de '
                     .'responsabilidade do emitente, não sendo submetidas a processo de validação pelo sistema". '
                     .'Enviamos a razão social exata do cadastro da Receita Federal.',
             ], [
@@ -5114,21 +5198,21 @@ return [
         'certidao_tjrs_falencia' => [
             'descricao' => 'Certidão judicial NEGATIVA de falência, concordata e recuperação judicial e extrajudicial do TJRS, emitida na hora pelo portal do tribunal.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só a negativa',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a '
-                    .'resposta é sempre a mesma — "o documento não pode ser fornecido por meio eletrônico" — e '
+                    .'resposta é sempre a mesma, "o documento não pode ser fornecido por meio eletrônico", e '
                     .'ela NÃO significa que exista processo: o tribunal usa o mesmo aviso para homonímia e para '
                     .'cadastro incompleto, e manda pedir a certidão no Foro. Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
+                'leitura' => 'TJRS não confere o CNPJ, só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a '
-                    .'chave da busca — o próprio documento declara que os dados "são de livre preenchimento e de '
+                    .'chave da busca, o próprio documento declara que os dados "são de livre preenchimento e de '
                     .'responsabilidade do emitente, não sendo submetidas a processo de validação pelo sistema". '
                     .'Enviamos a razão social exata do cadastro da Receita Federal.',
             ], [
@@ -5136,28 +5220,28 @@ return [
                 'peso' => 2,
                 'texto' => 'Certidão de 1º grau para ações de falência, concordata e recuperação judicial e '
                     .'extrajudicial, em todas as comarcas do Rio Grande do Sul. É documento separado da certidão '
-                    .'cível do mesmo tribunal — o título impresso nos dois é o mesmo, e só o corpo diz o que foi '
+                    .'cível do mesmo tribunal, o título impresso nos dois é o mesmo, e só o corpo diz o que foi '
                     .'pesquisado. Validade de 90 dias declarada no documento.',
             ]],
         ],
         'certidao_tjrs_familia' => [
-            'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para ações de família e sucessões — inventário, '
-                .'arrolamento e partilha —, emitida na hora, com código de controle e validade de 90 dias.',
+            'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para ações de família e sucessões, inventário, '
+                .'arrolamento e partilha, , emitida na hora, com código de controle e validade de 90 dias.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só a negativa',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
-                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .', "o documento não pode ser fornecido por meio eletrônico", e ela NÃO significa que exista processo: o '
                     .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
+                'leitura' => 'TJRS não confere o CNPJ, só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
-                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca, o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
                     .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
                     .'Receita Federal.',
@@ -5165,28 +5249,28 @@ return [
                 'rotulo' => 'Família e sucessões',
                 'peso' => 3,
                 'texto' => 'Documento próprio para o acervo de família e sucessões: inventário, arrolamento e partilha, em todas as '
-                    .'comarcas do Rio Grande do Sul. É separado da certidão cível do mesmo tribunal — o título impresso nos '
+                    .'comarcas do Rio Grande do Sul. É separado da certidão cível do mesmo tribunal, o título impresso nos '
                     .'dois é o mesmo, e só o corpo diz o que foi pesquisado.',
             ]],
         ],
         'certidao_tjrs_orfanologica' => [
-            'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para feitos orfanológicos — tutela, curatela e o '
-                .'patrimônio de órfão e de incapaz —, emitida na hora e válida por 90 dias.',
+            'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para feitos orfanológicos, tutela, curatela e o '
+                .'patrimônio de órfão e de incapaz, , emitida na hora e válida por 90 dias.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só a negativa',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
-                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .', "o documento não pode ser fornecido por meio eletrônico", e ela NÃO significa que exista processo: o '
                     .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
+                'leitura' => 'TJRS não confere o CNPJ, só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
-                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca, o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
                     .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
                     .'Receita Federal.',
@@ -5202,26 +5286,26 @@ return [
             'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para ações de insolvência civil, emitida na hora pelo '
                 .'portal do tribunal, com validade de 90 dias.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só a negativa',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
-                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .', "o documento não pode ser fornecido por meio eletrônico", e ela NÃO significa que exista processo: o '
                     .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
+                'leitura' => 'TJRS não confere o CNPJ, só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
-                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca, o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
                     .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
                     .'Receita Federal.',
             ], [
                 'rotulo' => 'Não é a falência',
-                'leitura' => 'Insolvência civil é o devedor NÃO empresário — a falência tem certidão própria.',
+                'leitura' => 'Insolvência civil é o devedor NÃO empresário, a falência tem certidão própria.',
                 'peso' => 3,
                 'texto' => '⚠️ Insolvência civil é o regime do devedor NÃO empresário. Falência, concordata e recuperação judicial '
                     .'são do empresário e saem na certidão de falências do mesmo tribunal, em documento separado. Pedir uma no '
@@ -5232,20 +5316,20 @@ return [
             'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para ações de execução patrimonial, emitida na hora pelo '
                 .'portal do tribunal, com validade de 90 dias.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só a negativa',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
-                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .', "o documento não pode ser fornecido por meio eletrônico", e ela NÃO significa que exista processo: o '
                     .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
+                'leitura' => 'TJRS não confere o CNPJ, só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
-                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca, o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
                     .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
                     .'Receita Federal.',
@@ -5253,7 +5337,7 @@ return [
                 'rotulo' => 'Credor privado',
                 'peso' => 3,
                 'texto' => 'Responde o que a certidão cível genérica não responde: há execução correndo contra o patrimônio da '
-                    .'parte? É a cobrança do credor privado — a do Estado tem certidão própria, a de execuções fiscais do '
+                    .'parte? É a cobrança do credor privado, a do Estado tem certidão própria, a de execuções fiscais do '
                     .'mesmo tribunal.',
             ]],
         ],
@@ -5261,30 +5345,30 @@ return [
             'descricao' => 'Certidão judicial NEGATIVA de 1º grau do TJRS para ações de execução fiscal, emitida na hora pelo portal '
                 .'do tribunal, com validade de 90 dias.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só a negativa',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a resposta é sempre a mesma '
-                    .'— "o documento não pode ser fornecido por meio eletrônico" — e ela NÃO significa que exista processo: o '
+                    .', "o documento não pode ser fornecido por meio eletrônico", e ela NÃO significa que exista processo: o '
                     .'tribunal usa o mesmo aviso para homonímia e para cadastro incompleto, e manda pedir a certidão no Foro. '
                     .'Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
-                'leitura' => 'TJRS não confere o CNPJ — só o nome. Confira a razão social no PDF antes de confiar na certidão.',
+                'leitura' => 'TJRS não confere o CNPJ, só o nome. Confira a razão social no PDF antes de confiar na certidão.',
                 'peso' => 4,
-                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca — o '
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a chave da busca, o '
                     .'próprio documento declara que os dados "são de livre preenchimento e de responsabilidade do emitente, '
                     .'não sendo submetidas a processo de validação pelo sistema". Enviamos a razão social exata do cadastro da '
                     .'Receita Federal.',
             ], [
                 'rotulo' => 'Ajuizada ≠ inscrita',
-                'leitura' => 'Diz o que o Fisco já levou a JUÍZO — a CND estadual diz o que ele inscreveu.',
+                'leitura' => 'Diz o que o Fisco já levou a JUÍZO, a CND estadual diz o que ele inscreveu.',
                 'peso' => 3,
                 'texto' => '⚠️ Execução fiscal AJUIZADA não é a mesma coisa que dívida ativa. A certidão de débitos estaduais diz o '
                     .'que o Fisco do RS inscreveu; esta diz o que ele já levou a juízo. Uma empresa pode estar em dia na '
-                    .'certidão de débitos e ter execução fiscal antiga correndo — e inscrição recente ainda não virou '
+                    .'certidão de débitos e ter execução fiscal antiga correndo, e inscrição recente ainda não virou '
                     .'processo.',
             ]],
         ],
@@ -5292,19 +5376,19 @@ return [
             'descricao' => 'Alvará de Folha Corrida do TJRS, emitido na hora pelo portal do tribunal, com código de controle e '
                 .'validade de 90 dias. Pessoa física.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'É de condenação',
-                'leitura' => 'Só acusa condenação TRANSITADA EM JULGADO ou pena ativa — processo em curso não aparece.',
+                'leitura' => 'Só acusa condenação TRANSITADA EM JULGADO ou pena ativa, processo em curso não aparece.',
                 'peso' => 4,
                 'texto' => '🔴 Este documento NÃO lista processos: ele certifica que não consta condenação criminal com trânsito em '
-                    .'julgado nem pena ativa. Ação criminal em CURSO contra a pessoa não aparece aqui — para isso o documento '
+                    .'julgado nem pena ativa. Ação criminal em CURSO contra a pessoa não aparece aqui, para isso o documento '
                     .'é outro.',
             ], [
                 'rotulo' => 'Exige RG e filiação',
                 'peso' => 4,
-                'texto' => '🔴 O TJRS só emite este documento com RG, órgão expedidor, nome da mãe e data de nascimento — é o que ele '
+                'texto' => '🔴 O TJRS só emite este documento com RG, órgão expedidor, nome da mãe e data de nascimento, é o que ele '
                     .'exige para identificar a pessoa, e sem isso recusa. Os dados vão impressos no documento.',
             ], [
                 'rotulo' => 'Todo o RS, 90 dias',
@@ -5317,18 +5401,18 @@ return [
             'descricao' => 'Certidão Judicial Criminal Negativa de 1º grau do TJRS, emitida na hora pelo portal do tribunal, com '
                 .'validade de 90 dias. Pessoa física.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'É de condenação',
-                'leitura' => 'Só acusa condenação TRANSITADA EM JULGADO — processo em curso não aparece.',
+                'leitura' => 'Só acusa condenação TRANSITADA EM JULGADO, processo em curso não aparece.',
                 'peso' => 4,
                 'texto' => '🔴 Certifica que não consta condenação criminal com trânsito em julgado contra a parte. NÃO é certidão de '
                     .'distribuição: ação criminal em curso não aparece. É o mesmo recorte das criminais do TJBA e do TJDFT.',
             ], [
                 'rotulo' => 'Exige RG e filiação',
                 'peso' => 4,
-                'texto' => '🔴 O TJRS só emite este documento com RG, órgão expedidor, nome da mãe e data de nascimento — é o que ele '
+                'texto' => '🔴 O TJRS só emite este documento com RG, órgão expedidor, nome da mãe e data de nascimento, é o que ele '
                     .'exige para identificar a pessoa, e sem isso recusa. Os dados vão impressos no documento.',
             ], [
                 'rotulo' => 'Todo o RS, 90 dias',
@@ -5341,7 +5425,7 @@ return [
             'descricao' => 'Certidão criminal de 2º grau do TJRS para verificação de enquadramento na Lei Complementar 135/2010 '
                 .'(Ficha Limpa). Pessoa física, emitida na hora.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'É a Ficha Limpa',
@@ -5349,18 +5433,18 @@ return [
                 'peso' => 4,
                 'texto' => '🔴 Este documento é da LEI DA FICHA LIMPA, não a certidão criminal de 2º grau genérica. O próprio PDF '
                     .'declara que "não atesta, necessariamente, a existência de condenações criminais" e que lista apenas os '
-                    .'processos que, EM TESE, gerariam inelegibilidade por condenação de órgão colegiado — o enquadramento '
+                    .'processos que, EM TESE, gerariam inelegibilidade por condenação de órgão colegiado, o enquadramento '
                     .'fica com a Justiça Eleitoral. Serve para checar candidato e exposição política, não para due diligence '
                     .'criminal ampla.',
             ], [
                 'rotulo' => 'Exige RG',
                 'peso' => 4,
-                'texto' => '🔴 Sem RG e órgão expedidor o tribunal recusa a emissão — o RG é o que identifica a pessoa no cadastro do '
+                'texto' => '🔴 Sem RG e órgão expedidor o tribunal recusa a emissão, o RG é o que identifica a pessoa no cadastro do '
                     .'2º grau. Nome da mãe e data de nascimento também são exigidos.',
             ], [
                 'rotulo' => 'Até a véspera',
                 'peso' => 2,
-                'texto' => 'O documento declara que foram considerados os registros consolidados até a data ANTERIOR à geração — o '
+                'texto' => 'O documento declara que foram considerados os registros consolidados até a data ANTERIOR à geração, o '
                     .'dia da emissão não entra. Validade de 90 dias.',
             ]],
         ],
@@ -5368,13 +5452,13 @@ return [
             'descricao' => 'Certidão cível de 2º grau do TJRS para verificação de enquadramento na Lei Complementar 135/2010 (Ficha '
                 .'Limpa). Pessoa física, emitida na hora.',
             'uf_escopo' => ['RS'],
-            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre o Rio Grande do Sul, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'É a Ficha Limpa',
                 'leitura' => 'É o documento da Ficha Limpa: lista só o que EM TESE geraria inelegibilidade.',
                 'peso' => 4,
-                'texto' => '🔴 Este documento é da LEI DA FICHA LIMPA, não a certidão cível de 2º grau genérica — que o TJRS não '
+                'texto' => '🔴 Este documento é da LEI DA FICHA LIMPA, não a certidão cível de 2º grau genérica, que o TJRS não '
                     .'emite pela internet. O PDF declara que "não atesta, necessariamente, a existência de condenações '
                     .'cíveis", que lista só o que EM TESE geraria inelegibilidade, e que a consulta "não considerou processos '
                     .'de classes incidentais e as classes processuais das Vice-Presidências". O enquadramento fica com a '
@@ -5384,7 +5468,7 @@ return [
                 'leitura' => 'O nome impresso é o do cadastro do tribunal, e pode diferir do seu.',
                 'peso' => 4,
                 'texto' => '⚠️ Este documento identifica a pessoa pelo RG no cadastro do próprio tribunal e imprime o nome COMO ELE '
-                    .'ESTÁ LÁ — que pode diferir do nome do seu cadastro, inclusive na filiação. Medido: enviado um sobrenome, '
+                    .'ESTÁ LÁ, que pode diferir do nome do seu cadastro, inclusive na filiação. Medido: enviado um sobrenome, '
                     .'o documento voltou com outro. Conferimos o RG antes de entregar; o nome não é âncora aqui.',
             ], [
                 'rotulo' => 'Exige RG',
@@ -5397,7 +5481,7 @@ return [
             'descricao' => 'Certidão de Distribuição Cível do TJBA, emitida na hora pelo Portal de Certidões do '
                 .'tribunal, cobrindo toda a Bahia em 1º grau, nos dois polos, com validade de 30 dias e sem custas.',
             'uf_escopo' => ['BA'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
                 'rotulo' => 'Só processos ativos',
@@ -5411,15 +5495,15 @@ return [
             ], [
                 'rotulo' => 'Alvo grande recorta',
                 'peso' => 3,
-                'texto' => '⚠️ Esta é a pesquisa mais pesada da família: num alvo com mais de 15 mil processos a busca nos dois polos não concluiu no tempo da origem. Quando isso acontece, a consulta é refeita apenas no POLO PASSIVO e o resultado DIZ que foi recortada — nunca devolve "nada consta" por ter desistido.',
+                'texto' => '⚠️ Esta é a pesquisa mais pesada da família: num alvo com mais de 15 mil processos a busca nos dois polos não concluiu no tempo da origem. Quando isso acontece, a consulta é refeita apenas no POLO PASSIVO e o resultado DIZ que foi recortada, nunca devolve "nada consta" por ter desistido.',
             ], [
                 'rotulo' => 'Emite a positiva',
                 'peso' => 3,
-                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um, classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
                 'peso' => 3,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe, e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_falencia' => [
@@ -5427,7 +5511,7 @@ return [
                 .'Portal de Certidões, cobrindo toda a Bahia em 1º grau. É a certidão que o art. 69, II da '
                 .'Lei 14.133/2021 exige em licitação.',
             'uf_escopo' => ['BA'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
                 'rotulo' => 'Só processos ativos',
@@ -5441,18 +5525,18 @@ return [
             ], [
                 'rotulo' => 'Emite a positiva',
                 'peso' => 3,
-                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um, classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
                 'peso' => 3,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe, e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_criminal' => [
             'descricao' => 'Certidão de Distribuição Criminal do TJBA em 1º grau, emitida na hora pelo Portal de '
                 .'Certidões, cobrindo toda a Bahia. Inclui os processos de Execuções Penais e de Auditoria Militar.',
             'uf_escopo' => ['BA'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
                 'rotulo' => 'Só condenação final',
@@ -5466,24 +5550,24 @@ return [
             ], [
                 'rotulo' => 'Emite a positiva',
                 'peso' => 3,
-                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um, classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
                 'peso' => 3,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe, e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_criminal_2g' => [
             'descricao' => 'Certidão de Distribuição Criminal do TJBA em 2º GRAU, emitida na hora pelo Portal de '
-                .'Certidões — o acervo do tribunal, não o das comarcas.',
+                .'Certidões, o acervo do tribunal, não o das comarcas.',
             'uf_escopo' => ['BA'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
                 'rotulo' => 'Aponta, não afirma',
                 'leitura' => 'Apontamento, não atestado: o tribunal manda analisar presencialmente, e pode ser homônimo.',
                 'peso' => 4,
-                'texto' => '⚠️ Quando o tribunal encontra algo em 2º grau, ele não emite uma positiva com a lista: o documento diz que "FORAM APONTADOS possíveis recursos e ou ação penal" e manda comparecer ao setor SECOMGE para análise presencial. Isso NÃO afirma que exista processo — pode ser homônimo —, e por isso o resultado sai como indeterminado, não como positivo.',
+                'texto' => '⚠️ Quando o tribunal encontra algo em 2º grau, ele não emite uma positiva com a lista: o documento diz que "FORAM APONTADOS possíveis recursos e ou ação penal" e manda comparecer ao setor SECOMGE para análise presencial. Isso NÃO afirma que exista processo, pode ser homônimo, , e por isso o resultado sai como indeterminado, não como positivo.',
             ], [
                 'rotulo' => 'Só condenação final',
                 'leitura' => 'Só condenação final: ação criminal em andamento no 2º grau não torna esta certidão positiva.',
@@ -5492,19 +5576,19 @@ return [
             ], [
                 'rotulo' => 'Sem cível de 2º grau',
                 'peso' => 4,
-                'texto' => '🔴 Esta é a ÚNICA certidão de 2º grau que o TJBA entrega hoje para pessoa jurídica. A CÍVEL de 2º grau está quebrada na origem: o portal do tribunal falha ao gravar o pedido para qualquer empresa, e um humano no site leva o mesmo erro. Não é limitação nossa, e não há como contorná-la — quem precisa da cível tem a de 1º grau.',
+                'texto' => '🔴 Esta é a ÚNICA certidão de 2º grau que o TJBA entrega hoje para pessoa jurídica. A CÍVEL de 2º grau está quebrada na origem: o portal do tribunal falha ao gravar o pedido para qualquer empresa, e um humano no site leva o mesmo erro. Não é limitação nossa, e não há como contorná-la, quem precisa da cível tem a de 1º grau.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
                 'peso' => 3,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe, e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_juizado_civel' => [
             'descricao' => 'Certidão dos Juizados Especiais Cíveis do TJBA, emitida na hora pelo Portal de '
-                .'Certidões. É acervo PRÓPRIO — não aparece na certidão cível comum —, e é onde mora o volume '
+                .'Certidões. É acervo PRÓPRIO, não aparece na certidão cível comum, , e é onde mora o volume '
                 .'de quem atende consumidor em massa.',
             'uf_escopo' => ['BA'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ', 'PF'],
             'especificidades' => [[
                 'rotulo' => 'Acervo separado',
@@ -5517,50 +5601,50 @@ return [
             ], [
                 'rotulo' => 'Emite a positiva',
                 'peso' => 3,
-                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um, classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
                 'peso' => 3,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe, e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_inventario' => [
             'descricao' => 'Certidão de Inventário e Arrolamento do TJBA, emitida na hora pelo Portal de '
                 .'Certidões, cobrindo toda a Bahia em 1º grau.',
             'uf_escopo' => ['BA'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'Só pessoa física',
                 'peso' => 3,
-                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
+                'texto' => 'O TJBA só oferece este modelo para pessoa física, ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
                 'peso' => 3,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe, e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_interdicao' => [
             'descricao' => 'Certidão de Interdição e Curatela do TJBA, emitida na hora pelo Portal de '
-                .'Certidões. Responde sobre a capacidade civil da pessoa — o que interessa antes de um '
+                .'Certidões. Responde sobre a capacidade civil da pessoa, o que interessa antes de um '
                 .'negócio que ela assina.',
             'uf_escopo' => ['BA'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'Só pessoa física',
                 'peso' => 3,
-                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
+                'texto' => 'O TJBA só oferece este modelo para pessoa física, ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
                 'peso' => 3,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe, e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_eleitoral_2g' => [
             'descricao' => 'Certidão Eleitoral de 2º grau do TJBA, emitida na hora pelo Portal de Certidões.',
             'uf_escopo' => ['BA'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'Escopo Ficha Limpa',
@@ -5569,48 +5653,48 @@ return [
             ], [
                 'rotulo' => 'Só pessoa física',
                 'peso' => 3,
-                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
+                'texto' => 'O TJBA só oferece este modelo para pessoa física, ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
                 'peso' => 3,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe, e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjba_juizado_criminal' => [
             'descricao' => 'Certidão Criminal dos Juizados Especiais do TJBA, emitida na hora pelo Portal de '
                 .'Certidões. Acervo próprio, que não aparece na certidão criminal comum.',
             'uf_escopo' => ['BA'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para pessoa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia, vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
                 'rotulo' => 'PJ fica de fora',
                 'peso' => 4,
-                'texto' => '🔴 Esta certidão existe no portal também para empresa, mas ali a origem IGNORA o modelo pedido e devolve o acervo CÍVEL — medido. Vender aquilo acusaria de crime quem só tem ação de consumo, então para pessoa jurídica esta consulta não é oferecida.',
+                'texto' => '🔴 Esta certidão existe no portal também para empresa, mas ali a origem IGNORA o modelo pedido e devolve o acervo CÍVEL, medido. Vender aquilo acusaria de crime quem só tem ação de consumo, então para pessoa jurídica esta consulta não é oferecida.',
             ], [
                 'rotulo' => 'Só pessoa física',
                 'peso' => 3,
-                'texto' => 'O TJBA só oferece este modelo para pessoa física — ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
+                'texto' => 'O TJBA só oferece este modelo para pessoa física, ele desaparece do formulário quando se escolhe Pessoa Jurídica. Para empresa não existe certidão equivalente.',
             ], [
                 'rotulo' => 'Pede RG e filiação',
                 'peso' => 3,
-                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe — e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
+                'texto' => '⚠️ Para pessoa física o TJBA exige nome, RG, órgão expedidor, nacionalidade, estado civil, endereço e nome da mãe, e IMPRIME tudo no documento, sem conferir contra base nenhuma. Sem esses dados no cadastro do alvo a consulta não é oferecida, em vez de sair com identificação inventada.',
             ]],
         ],
         'certidao_tjdft_civel' => [
             'descricao' => 'Certidão de Distribuição Cível do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
                 .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
             'uf_escopo' => ['DF'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só o polo passivo',
                 'leitura' => 'Só o polo passivo: a certidão não mostra as ações em que a parte é autora.',
                 'peso' => 4,
-                'texto' => '🔴 A certidão do TJDFT cobre APENAS os processos em que o consultado figura no POLO PASSIVO — como réu ou requerido. Ela NÃO mostra as ações em que a parte é AUTORA. Uma negativa aqui quer dizer \"não é ré em processo nenhum no DF\", que não é a mesma coisa que \"não tem processo\".',
+                'texto' => '🔴 A certidão do TJDFT cobre APENAS os processos em que o consultado figura no POLO PASSIVO, como réu ou requerido. Ela NÃO mostra as ações em que a parte é AUTORA. Uma negativa aqui quer dizer \"não é ré em processo nenhum no DF\", que não é a mesma coisa que \"não tem processo\".',
             ], [
                 'rotulo' => 'Emite a positiva',
                 'peso' => 3,
-                'texto' => '🟢 Ao contrário da maioria dos tribunais, o TJDFT emite também a certidão POSITIVA, e ela lista os processos um a um — classe, número CNJ, vara e data de distribuição. Existe ainda a POSITIVA COM EFEITOS NEGATIVOS, que consta mas não impede.',
+                'texto' => '🟢 Ao contrário da maioria dos tribunais, o TJDFT emite também a certidão POSITIVA, e ela lista os processos um a um, classe, número CNJ, vara e data de distribuição. Existe ainda a POSITIVA COM EFEITOS NEGATIVOS, que consta mas não impede.',
             ], [
                 'rotulo' => 'Todo o DF, 2 graus',
                 'peso' => 2,
@@ -5621,24 +5705,24 @@ return [
             ], [
                 'rotulo' => 'Pode ir para análise',
                 'peso' => 3,
-                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado, e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
             ]],
         ],
         'certidao_tjdft_falencia' => [
             'descricao' => 'Certidão de Distribuição de Falências e Recuperações Judiciais do TJDFT, emitida na hora '
                 .'pelo NUCER. É a certidão que o art. 69, II da Lei 14.133/2021 exige em licitação.',
             'uf_escopo' => ['DF'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só o polo passivo',
                 'leitura' => 'Só o polo passivo: a certidão não mostra as ações em que a parte é autora.',
                 'peso' => 4,
-                'texto' => '🔴 A certidão do TJDFT cobre APENAS os processos em que o consultado figura no POLO PASSIVO — como réu ou requerido. Ela NÃO mostra as ações em que a parte é AUTORA. Uma negativa aqui quer dizer \"não é ré em processo nenhum no DF\", que não é a mesma coisa que \"não tem processo\".',
+                'texto' => '🔴 A certidão do TJDFT cobre APENAS os processos em que o consultado figura no POLO PASSIVO, como réu ou requerido. Ela NÃO mostra as ações em que a parte é AUTORA. Uma negativa aqui quer dizer \"não é ré em processo nenhum no DF\", que não é a mesma coisa que \"não tem processo\".',
             ], [
                 'rotulo' => 'Emite a positiva',
                 'peso' => 3,
-                'texto' => '🟢 Ao contrário da maioria dos tribunais, o TJDFT emite também a certidão POSITIVA, e ela lista os processos um a um — classe, número CNJ, vara e data de distribuição. Existe ainda a POSITIVA COM EFEITOS NEGATIVOS, que consta mas não impede.',
+                'texto' => '🟢 Ao contrário da maioria dos tribunais, o TJDFT emite também a certidão POSITIVA, e ela lista os processos um a um, classe, número CNJ, vara e data de distribuição. Existe ainda a POSITIVA COM EFEITOS NEGATIVOS, que consta mas não impede.',
             ], [
                 'rotulo' => 'A vara especializada',
                 'peso' => 2,
@@ -5650,7 +5734,7 @@ return [
             ], [
                 'rotulo' => 'Pode ir para análise',
                 'peso' => 3,
-                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado, e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
             ]],
         ],
         'certidao_tjrj_civel' => [
@@ -5658,21 +5742,21 @@ return [
                 .'Corregedoria Geral da Justiça. Cobre 20 anos de distribuições na comarca da sede '
                 .'da empresa ou do domicílio da pessoa, com validade de 90 dias e código de conferência no site do tribunal.',
             'uf_escopo' => ['RJ'],
-            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige sede ou domicílio no estado.',
+            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro, a certidão exige sede ou domicílio no estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só uma comarca',
                 'leitura' => 'Uma comarca só: a certidão cobre a comarca da sede ou do domicílio, não o estado inteiro.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRJ emite esta certidão POR COMARCA, e a busca cobre apenas a comarca da SEDE da '
-                    .'empresa ou do DOMICÍLIO da pessoa — são 78 comarcas de interior mais Capital, Niterói e Campos dos Goytacazes. Uma negativa '
+                    .'empresa ou do DOMICÍLIO da pessoa, são 78 comarcas de interior mais Capital, Niterói e Campos dos Goytacazes. Uma negativa '
                     .'aqui quer dizer "nada consta NAQUELA comarca", e não no estado do Rio inteiro. Quem tem '
                     .'atuação em várias comarcas precisa de uma certidão por comarca.',
             ], [
                 'rotulo' => 'Pode levar dias',
                 'peso' => 3,
                 'texto' => '⚠️ A emissão não é garantida na hora: o tribunal protocola o requerimento e libera a '
-                    .'certidão depois, em prazo que o portal declara ser de até 8 dias — as duas primeiras que '
+                    .'certidão depois, em prazo que o portal declara ser de até 8 dias, as duas primeiras que '
                     .'emitimos saíram em minutos, mas isso é o melhor caso, não uma promessa. Você é avisado quando o '
                     .'documento estiver disponível, e o pedido é conferido automaticamente até lá, sem custo adicional.',
             ], [
@@ -5688,12 +5772,12 @@ return [
                 'leitura' => 'A busca é por semelhança de nome: uma positiva pode trazer homônimo.',
                 'peso' => 4,
                 'texto' => '🔴 O documento declara que a pesquisa é feita "por semelhança" a partir do nome e do '
-                    .'CPF/CNPJ informados. Isso alarga a busca — bom para a negativa, que fica mais forte —, mas uma '
+                    .'CPF/CNPJ informados. Isso alarga a busca, bom para a negativa, que fica mais forte, , mas uma '
                     .'certidão POSITIVA pode trazer feito de homônimo: confira as partes de cada processo listado '
                     .'antes de tratar o apontamento como sendo da empresa.',
             ], [
                 'rotulo' => 'Feitos em curso',
-                'leitura' => 'O documento certifica as distribuições em curso — feito já encerrado pode não constar.',
+                'leitura' => 'O documento certifica as distribuições em curso, feito já encerrado pode não constar.',
                 'peso' => 3,
                 'texto' => '⚠️ O texto da certidão diz, com estas palavras, que a pesquisa abrange "as distribuições '
                     .'EM CURSO". Processo já encerrado pode não aparecer, e uma negativa não é histórico completo.',
@@ -5701,10 +5785,10 @@ return [
         ],
         'certidao_tjrj_falencia' => [
             'descricao' => 'Certidão de Distribuição de Ações de Falência e Concordata do TJRJ, emitida pelo CJE. '
-                .'Responde pelas Varas Empresariais — falências, concordatas e recuperações judiciais e '
+                .'Responde pelas Varas Empresariais, falências, concordatas e recuperações judiciais e '
                 .'extrajudiciais. É a certidão que o art. 69, II da Lei 14.133/2021 exige em licitação.',
             'uf_escopo' => ['RJ'],
-            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige sede ou domicílio no estado.',
+            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro, a certidão exige sede ou domicílio no estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só uma comarca',
@@ -5716,7 +5800,7 @@ return [
                 'rotulo' => 'Pode levar dias',
                 'peso' => 3,
                 'texto' => '⚠️ A emissão não é garantida na hora: o tribunal protocola o requerimento e libera a '
-                    .'certidão depois, em prazo que o portal declara ser de até 8 dias — as duas primeiras que '
+                    .'certidão depois, em prazo que o portal declara ser de até 8 dias, as duas primeiras que '
                     .'emitimos saíram em minutos, mas isso é o melhor caso, não uma promessa. Você é avisado quando o '
                     .'documento estiver disponível, e o pedido é conferido automaticamente até lá, sem custo adicional.',
             ], [
@@ -5724,11 +5808,11 @@ return [
                 'leitura' => 'A busca é por semelhança de nome: uma positiva pode trazer homônimo.',
                 'peso' => 4,
                 'texto' => '🔴 O documento declara que a pesquisa é feita "por semelhança" a partir do nome e do '
-                    .'CPF/CNPJ informados. Isso alarga a busca — bom para a negativa —, mas uma certidão POSITIVA pode '
+                    .'CPF/CNPJ informados. Isso alarga a busca, bom para a negativa, , mas uma certidão POSITIVA pode '
                     .'trazer feito de homônimo: confira as partes antes de tratar o apontamento como sendo da empresa.',
             ], [
                 'rotulo' => 'Feitos em curso',
-                'leitura' => 'O documento certifica as distribuições em curso — feito já encerrado pode não constar.',
+                'leitura' => 'O documento certifica as distribuições em curso, feito já encerrado pode não constar.',
                 'peso' => 3,
                 'texto' => '⚠️ O texto da certidão diz, com estas palavras, que a pesquisa abrange "as distribuições '
                     .'EM CURSO". Falência já encerrada pode não aparecer, e uma negativa não é histórico completo.',
@@ -5737,18 +5821,18 @@ return [
                 'peso' => 2,
                 'texto' => 'Este documento pesquisa UM item do art. 22 da Consolidação Normativa da CGJ: falências, '
                     .'concordatas, recuperações judiciais e demais ações e precatórias distribuídas às varas com '
-                    .'competência empresarial. É o documento específico que o art. 69, II da Lei 14.133/2021 pede — '
+                    .'competência empresarial. É o documento específico que o art. 69, II da Lei 14.133/2021 pede, '
                     .'a certidão cível do mesmo tribunal cobre as outras dez classes.',
-                'leitura' => 'Só a matéria empresarial: é um dos onze itens do art. 22 — as outras dez classes estão na certidão cível do mesmo tribunal.',
+                'leitura' => 'Só a matéria empresarial: é um dos onze itens do art. 22, as outras dez classes estão na certidão cível do mesmo tribunal.',
                 'complemento' => 'certidao_tjrj_civel',
             ]],
         ],
         'certidao_tjrj_criminal' => [
             'descricao' => 'Certidão de Distribuição de Ações Criminais do TJRJ, emitida pelo CJE. Cobre 20 anos '
-                .'de distribuições criminais na comarca pesquisada — Criminal, Júri, Juizado Especial Criminal e '
-                .'Violência Doméstica —, com validade de 90 dias.',
+                .'de distribuições criminais na comarca pesquisada, Criminal, Júri, Juizado Especial Criminal e '
+                .'Violência Doméstica, , com validade de 90 dias.',
             'uf_escopo' => ['RJ'],
-            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige sede ou domicílio no estado.',
+            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro, a certidão exige sede ou domicílio no estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só uma comarca',
@@ -5760,7 +5844,7 @@ return [
                 'rotulo' => 'Não é antecedentes',
                 'leitura' => 'É distribuição judicial, não folha de antecedentes criminais.',
                 'peso' => 4,
-                'texto' => '🔴 Esta certidão diz o que foi DISTRIBUÍDO na Justiça da comarca — inquérito e ação penal '
+                'texto' => '🔴 Esta certidão diz o que foi DISTRIBUÍDO na Justiça da comarca, inquérito e ação penal '
                     .'em curso constam. Não é a folha de antecedentes da polícia nem a Certidão Nacional Criminal do '
                     .'gov.br (Resolução CNJ 665/2025), que é biométrica e só existe para pessoa física.',
             ], [
@@ -5772,7 +5856,7 @@ return [
                     .'processo listado antes de tratar o apontamento como sendo da empresa.',
             ], [
                 'rotulo' => 'Feitos em curso',
-                'leitura' => 'O documento certifica as distribuições em curso — feito já encerrado pode não constar.',
+                'leitura' => 'O documento certifica as distribuições em curso, feito já encerrado pode não constar.',
                 'peso' => 3,
                 'texto' => '⚠️ O texto da certidão diz que a pesquisa abrange "as distribuições EM CURSO". Processo já '
                     .'encerrado pode não aparecer, e uma negativa não é histórico completo.',
@@ -5783,16 +5867,16 @@ return [
                 'texto' => 'O documento lista sete classes: Varas Criminais, Júri, Juizados Especiais Criminais, '
                     .'Violência Doméstica e Familiar, crime organizado, crimes contra criança e adolescente e as '
                     .'Auditorias da Justiça Militar. ⚠️ A ÚLTIMA sai com a ressalva, escrita na própria certidão: '
-                    .'"informação certificada somente pelo Distribuidor da Capital" — pedida em comarca do interior, '
+                    .'"informação certificada somente pelo Distribuidor da Capital", pedida em comarca do interior, '
                     .'a certidão não responde pela Justiça Militar.',
             ]],
         ],
         'certidao_tjrj_fazendaria' => [
             'descricao' => 'Certidão de Distribuição de Ações Fazendárias do TJRJ, emitida pelo CJE: Fazenda Pública, '
                 .'execuções fiscais e dívida ativa do Estado do Rio e dos municípios. É onde aparece execução fiscal '
-                .'contra a parte — o que a certidão cível e a de falências não cobrem.',
+                .'contra a parte, o que a certidão cível e a de falências não cobrem.',
             'uf_escopo' => ['RJ'],
-            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige sede ou domicílio no estado.',
+            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro, a certidão exige sede ou domicílio no estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só uma comarca',
@@ -5812,13 +5896,13 @@ return [
                 'texto' => 'O documento lista o que pesquisou: execuções fiscais do Estado e dos Municípios e suas '
                     .'autarquias, ações e cautelares promovidas por eles, as distribuídas às varas de fazenda pública, '
                     .'a dívida ativa estadual e municipal e os juizados especiais da Fazenda Pública. ⚠️ **Dívida ativa '
-                    .'da UNIÃO não entra** — ela corre na Justiça Federal, embora o menu do portal a anuncie. E é o '
+                    .'da UNIÃO não entra**, ela corre na Justiça Federal, embora o menu do portal a anuncie. E é o '
                     .'processo JUDICIAL de cobrança: não substitui a CND, que diz se existe débito inscrito.',
                 'leitura' => 'É o processo judicial de cobrança, não o débito inscrito: quem diz se há dívida em aberto é a CND estadual.',
                 'complemento' => 'cnd_estadual',
             ], [
                 'rotulo' => 'Feitos em curso',
-                'leitura' => 'O documento certifica as distribuições em curso — feito já encerrado pode não constar.',
+                'leitura' => 'O documento certifica as distribuições em curso, feito já encerrado pode não constar.',
                 'peso' => 3,
                 'texto' => '⚠️ O texto da certidão diz que a pesquisa abrange "as distribuições EM CURSO". Execução já '
                     .'extinta pode não aparecer, e uma negativa não é histórico completo.',
@@ -5828,7 +5912,7 @@ return [
             'descricao' => 'Certidão de Distribuição Criminal do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
                 .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
             'uf_escopo' => ['DF'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só condenação final',
@@ -5838,7 +5922,7 @@ return [
             ], [
                 'rotulo' => 'Emite a positiva',
                 'peso' => 3,
-                'texto' => '🟢 Ao contrário da maioria dos tribunais, o TJDFT emite também a certidão POSITIVA, e ela lista os processos um a um — classe, número CNJ, vara e data de distribuição. Existe ainda a POSITIVA COM EFEITOS NEGATIVOS, que consta mas não impede.',
+                'texto' => '🟢 Ao contrário da maioria dos tribunais, o TJDFT emite também a certidão POSITIVA, e ela lista os processos um a um, classe, número CNJ, vara e data de distribuição. Existe ainda a POSITIVA COM EFEITOS NEGATIVOS, que consta mas não impede.',
             ], [
                 'rotulo' => 'Todo o DF, 2 graus',
                 'peso' => 2,
@@ -5850,14 +5934,14 @@ return [
             ], [
                 'rotulo' => 'Pode ir para análise',
                 'peso' => 3,
-                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado, e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
             ]],
         ],
         'certidao_tjdft_especial' => [
             'descricao' => 'Certidão ESPECIAL do TJDFT: cível e criminal num documento só, emitido na hora pelo '
                 .'NUCER, cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal. Validade de 30 dias.',
             'uf_escopo' => ['DF'],
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
                 'rotulo' => 'Contém a cível',
@@ -5878,7 +5962,7 @@ return [
                 'peso' => 3,
                 'texto' => 'O veredito é do documento inteiro: uma certidão POSITIVA aqui significa que consta '
                     .'algo, cível OU criminal, sem dizer de qual lado. Cada processo vem listado no documento '
-                    .'anexo com classe, número CNJ, vara e data — quem precisa do veredito separado por matéria '
+                    .'anexo com classe, número CNJ, vara e data, quem precisa do veredito separado por matéria '
                     .'compra a cível e a criminal em vez desta.',
             ], [
                 'rotulo' => 'Todo o DF, 2 graus',
@@ -5888,17 +5972,17 @@ return [
             ], [
                 'rotulo' => 'Pode ir para análise',
                 'peso' => 3,
-                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado, e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
             ]],
         ],
         'certidao_tjms' => [
-            'descricao' => 'Certidão cível de 1º grau do TJMS. O pedido é protocolado na hora e a certidão sai '
-                .'em até ~3 dias úteis.',
+            'descricao' => 'Certidão cível de 1º grau do TJMS. O pedido é protocolado na hora; o tribunal não declara '
+                .'prazo, e a emissão automática costuma sair em minutos.',
             'uf_escopo' => ['MS'],
             'uf_escopo_bloqueia' => false,
             // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
             // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, cível',
@@ -5909,26 +5993,27 @@ return [
                     .'cobre as comarcas do estado, pela sede do consultado. Não é certidão criminal '
                     .'e não alcança processo de outro estado nem da Justiça Federal.',
             ], [
-                'rotulo' => 'Sem eproc',
-                'leitura' => 'Não cobre o sistema EPROC do TJMS, que exige certidão complementar própria.',
-                // PESO_REQUISITO: limita a cobertura do documento — achado em 2026-09-22, lido no
-                // PRÓPRIO PDF da certidão 596652 (tests/Fixtures/SajCertidoes/tjms_certidao_civel_pj.pdf).
+                // Desde 23/11/2026 a certidão sai do portal eproc e cobre os dois acervos ("nos sistemas
+                // EPROC/SAJ", PDF 13763): a lacuna "Sem eproc" do documento do SAJ deixou de existir.
+                'rotulo' => 'Só como réu',
+                'leitura' => 'Não aponta processos em que o consultado figura como autor.',
                 'peso' => 3,
-                // ATENCAO (âmbar), não INFO (cinza) — 2026-09-22, a pedido do dono do produto:
-                // é uma LACUNA de documento (metade do acervo), não uma nota neutra de escopo.
-                // Mesmo tratamento visual do LGPD e do "Não é certidão".
                 'nivel' => 'atencao',
-                'texto' => 'O PDF do TJMS declara, por escrito: "Esta certidão não relaciona processos '
-                    .'do sistema EPROC, que deverão ser objeto de certidão complementar própria." Cobre '
-                    .'o sistema de automação principal (SAJ) — todas as comarcas, Juizados Especiais e '
-                    .'execuções fiscais inclusos —, mas não o acervo do EPROC. Não há, hoje, certidão '
-                    .'EPROC do TJMS no catálogo.',
+                'texto' => 'O PDF do TJMS declara, por escrito: "Esta certidão não aponta processos em que a '
+                    .'pessoa pesquisada figura como autor(a)." Cobre os sistemas EPROC e SAJ: todas as comarcas '
+                    .'do estado, Juizados Especiais e execuções fiscais inclusos, em 1ª instância.',
+            ], [
+                // Aceito pelo Felipe em 24/11/2026: o cliente sabe antes da compra, e o PDF segue sem edição.
+                'rotulo' => 'Solicitante no PDF',
+                'peso' => 2,
+                'texto' => 'O PDF traz a linha "Solicitado por" com o nome e o CPF mascarado do responsável pela '
+                    .'OficialData, titular da conta gov.br que faz o pedido ao tribunal. O documento é entregue '
+                    .'como o TJMS emite, sem edição, e a autenticidade se confere no portal do tribunal.',
             ]],
         ],
-        // Os 4 modelos que faltavam (2026-09-22), construídos sobre a mesma base do cível — em
-        // JANELA DE ADMIN até o primeiro protocolo real de cada um e o PDF conferido. Sem chip de
-        // "Sem eproc" ainda: essa ressalva foi lida no PDF do CÍVEL (§ acima) e não pode ser
-        // presumida como boilerplate comum aos outros 4 sem abrir o documento real de cada um.
+        // Os outros 4 modelos (2026-09-22). Só o crime militar segue em JANELA DE ADMIN. Cada card diz
+        // o que o PDF DELE declara (falência e inventários: pedidos 158-161, 24/11/2026); ressalva lida
+        // no documento do cível não é boilerplate comum.
         'certidao_tjms_criminal' => [
             'descricao' => 'Certidão criminal de 1º grau do TJMS (Ação Criminal). O pedido é protocolado na hora; '
                 .'o tribunal não declara prazo.',
@@ -5936,7 +6021,7 @@ return [
             'uf_escopo_bloqueia' => false,
             // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
             // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, criminal',
@@ -5952,20 +6037,27 @@ return [
             ]],
         ],
         'certidao_tjms_falencia' => [
-            'descricao' => 'Certidão de falência, concordata, recuperação judicial e extrajudicial do TJMS. O '
-                .'pedido é protocolado na hora; o tribunal não declara prazo.',
+            'descricao' => 'Certidão de falência, recuperação judicial e extrajudicial do TJMS. O pedido é '
+                .'protocolado na hora; o tribunal não declara prazo, e a emissão automática costuma sair em minutos.',
             'uf_escopo' => ['MS'],
             'uf_escopo_bloqueia' => false,
             // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
             // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, falência',
                 'peso' => 1,
-                'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, FALÊNCIA, CONCORDATA, '
-                    .'RECUPERAÇÃO JUDICIAL E EXTRAJUDICIAL: cobre as comarcas do estado, pela sede do '
-                    .'consultado. Não é a certidão cível de distribuição.',
+                'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, FALÊNCIA, RECUPERAÇÃO JUDICIAL '
+                    .'E EXTRAJUDICIAL, em 1ª instância, nos sistemas EPROC e SAJ: cobre todas as comarcas do '
+                    .'estado. Não é a certidão cível de distribuição.',
+            ], [
+                // Aceito pelo Felipe em 24/11/2026: o cliente sabe antes da compra, e o PDF segue sem edição.
+                'rotulo' => 'Solicitante no PDF',
+                'peso' => 2,
+                'texto' => 'O PDF traz a linha "Solicitado por" com o nome e o CPF mascarado do responsável pela '
+                    .'OficialData, titular da conta gov.br que faz o pedido ao tribunal. O documento é entregue '
+                    .'como o TJMS emite, sem edição, e a autenticidade se confere no portal do tribunal.',
             ]],
         ],
         'certidao_tjms_crime_militar' => [
@@ -5975,30 +6067,37 @@ return [
             'uf_escopo_bloqueia' => false,
             // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
             // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, crime militar',
                 'peso' => 1,
                 'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, AÇÃO DE CRIME MILITAR: cobre '
-                    .'as comarcas do estado, pela sede do consultado. Escopo estreito — não é a certidão '
+                    .'as comarcas do estado, pela sede do consultado. Escopo estreito, não é a certidão '
                     .'criminal geral.',
             ]],
         ],
         'certidao_tjms_inventarios' => [
-            'descricao' => 'Certidão de inventários e arrolamento do TJMS. O pedido é protocolado na hora; o '
-                .'tribunal não declara prazo.',
+            'descricao' => 'Certidão de inventários e arrolamentos do TJMS. O pedido é protocolado na hora; o '
+                .'tribunal não declara prazo, e a emissão automática costuma sair em minutos.',
             'uf_escopo' => ['MS'],
             'uf_escopo_bloqueia' => false,
             // Certidão ESTADUAL não se recusa pela UF da sede (2026-09-30): consulta onde o
             // cliente quiser; a UF vira aviso. Mesma regra do TJAL/TJRS/TJRJ.
-            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul — vale para empresa de qualquer estado.',
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso do Sul, vale para empresa de qualquer estado.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só MS, inventários',
                 'peso' => 1,
-                'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, INVENTÁRIOS E ARROLAMENTO: '
-                    .'cobre as comarcas do estado, pela sede do consultado.',
+                'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, INVENTÁRIOS E ARROLAMENTOS, em '
+                    .'1ª instância, nos sistemas EPROC e SAJ: cobre todas as comarcas do estado.',
+            ], [
+                // Aceito pelo Felipe em 24/11/2026: o cliente sabe antes da compra, e o PDF segue sem edição.
+                'rotulo' => 'Solicitante no PDF',
+                'peso' => 2,
+                'texto' => 'O PDF traz a linha "Solicitado por" com o nome e o CPF mascarado do responsável pela '
+                    .'OficialData, titular da conta gov.br que faz o pedido ao tribunal. O documento é entregue '
+                    .'como o TJMS emite, sem edição, e a autenticidade se confere no portal do tribunal.',
             ]],
         ],
         'falencias' => [
@@ -6023,7 +6122,7 @@ return [
                 'peso' => 3,
                 'texto' => 'Lista mandado de prisão em aberto no BNMP/CNJ. Não é atestado de '
                     .'antecedentes nem certidão criminal: processo em curso, condenação já cumprida '
-                    .'e inquérito não aparecem — só o mandado vigente registrado pelo tribunal.',
+                    .'e inquérito não aparecem, só o mandado vigente registrado pelo tribunal.',
             ]],
         ],
         // O 2º GRAU cível — o único produto da família antiga que a nova não tem. A vitrine
@@ -6036,7 +6135,7 @@ return [
         'certidao_mpsp_civel' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Certidão cível do Ministério Público de São Paulo sobre procedimentos '
-                .'extrajudiciais — improbidade, meio ambiente, consumidor, saúde e urbanismo.',
+                .'extrajudiciais, improbidade, meio ambiente, consumidor, saúde e urbanismo.',
             'especificidades' => [
                 [
                     'rotulo' => 'Teor no documento',
@@ -6050,7 +6149,7 @@ return [
                     'rotulo' => 'Não é o inquérito',
                     'peso' => 3,
                     'texto' => 'A consulta de Inquérito Civil do MP-SP, no grupo de pesquisa processual, '
-                        .'lista os procedimentos. Esta é a CERTIDÃO — o documento que se anexa a um '
+                        .'lista os procedimentos. Esta é a CERTIDÃO, o documento que se anexa a um '
                         .'parecer.',
                 ],
                 [
@@ -6065,16 +6164,16 @@ return [
         // do par cível/criminal do TRF6 e do TJMG.
         'certidao_mpsp_criminal' => [
             'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Certidão criminal do Ministério Público de São Paulo — Notícias de Fato e '
+            'descricao' => 'Certidão criminal do Ministério Público de São Paulo: Notícias de Fato e '
                 .'Procedimentos Investigatórios Criminais.',
             'especificidades' => [
                 [
                     'rotulo' => 'Não é antecedente',
-                    'leitura' => 'São procedimentos do Ministério Público — não é atestado de antecedentes criminais.',
+                    'leitura' => 'São procedimentos do Ministério Público, não é atestado de antecedentes criminais.',
                     'peso' => 4,
                     'texto' => 'É sobre procedimentos do Ministério Público, que investiga antes da ação '
                         .'penal. Não substitui o atestado de antecedentes criminais da Polícia nem a '
-                        .'certidão de distribuição do tribunal — são três coisas diferentes.',
+                        .'certidão de distribuição do tribunal, são três coisas diferentes.',
                 ],
                 [
                     'rotulo' => 'PF pede mais dados',
@@ -6108,7 +6207,7 @@ return [
                     'peso' => 3,
                     'texto' => 'Este pedido cobre apenas a matéria cível: a origem não aceita instância '
                         .'no pedido criminal. A certidão criminal de 2º grau existe e é emitida por '
-                        .'outro caminho — está no card próprio, ao lado deste.',
+                        .'outro caminho, está no card próprio, ao lado deste.',
                 ],
             ],
         ],
@@ -6137,7 +6236,7 @@ return [
                     'rotulo' => 'Sai em 5 dias úteis',
                     'peso' => 4,
                     'texto' => 'O tribunal responde por e-mail em até 5 dias úteis, contados do primeiro '
-                        .'dia útil seguinte ao pedido — não é uma certidão instantânea. Avisamos assim '
+                        .'dia útil seguinte ao pedido, não é uma certidão instantânea. Avisamos assim '
                         .'que ela sair, e o documento fica guardado em Meus Arquivos.',
                 ],
                 [
@@ -6145,7 +6244,7 @@ return [
                     'leitura' => 'Pesquisa pelo nome: nome divergente do cadastro do tribunal pode trazer certidão de outra pessoa.',
                     'peso' => 3,
                     'texto' => 'O tribunal pesquisa pelo nome/razão social informado. Nome divergente do '
-                        .'que consta no cadastro do órgão pode produzir certidão sobre outra pessoa — '
+                        .'que consta no cadastro do órgão pode produzir certidão sobre outra pessoa, '
                         .'confira o nome do consultado antes de pedir.',
                 ],
             ],
@@ -6172,9 +6271,9 @@ return [
                     'leitura' => 'Só o acervo do eproc: o cível do SAJ exige a outra certidão do TJSP.',
                     'texto' => 'O acervo cível do TJSP está dividido em dois sistemas que não se '
                         .'enxergam. Esta certidão responde pelo eproc; a "Certidão de Distribuição '
-                        .'Cível — SAJ" responde pelo outro. O próprio documento emitido diz, em '
+                        .'Cível, SAJ" responde pelo outro. O próprio documento emitido diz, em '
                         .'letras: "Necessário complementar com a certidão de distribuição Cível em '
-                        .'Geral – SAJ SGC". Para uma resposta completa sobre 1º grau, são as duas.',
+                        .'Geral, SAJ SGC". Para uma resposta completa sobre 1º grau, são as duas.',
                 ],
                 [
                     // 🔴 MEDIDO no PDF da 2502822, e é uma diferença REAL entre este produto e a
@@ -6184,14 +6283,14 @@ return [
                     // informa menos que nada. Travado por `CoberturaChipsVitrineTest`.
                     'rotulo' => 'Réu, não autor',
                     'texto' => 'A certidão declara que não aponta ordinariamente os processos em que '
-                        .'o pesquisado figura como AUTOR — ela responde por aquilo em que ele é '
+                        .'o pesquisado figura como AUTOR: ela responde por aquilo em que ele é '
                         .'acionado. Para quem investiga passivo é o que interessa; para levantar o '
                         .'que a pessoa move contra terceiros, a resposta é a pesquisa processual.',
                 ],
                 [
                     'rotulo' => 'Vale fora de SP',
                     'texto' => 'Ao contrário das certidões de comarca, esta pergunta se há processos '
-                        .'correndo em São Paulo — o consultado pode ser de qualquer estado, e é '
+                        .'correndo em São Paulo: o consultado pode ser de qualquer estado, e é '
                         .'justamente esse o caso que interessa investigar.',
                 ],
                 [
@@ -6239,7 +6338,7 @@ return [
                     // cobrindo todas as comarcas de SP.
                     'rotulo' => 'Vale fora de SP',
                     'peso' => 2,
-                    'texto' => 'Pergunta se há ações criminais correndo em São Paulo — o consultado '
+                    'texto' => 'Pergunta se há ações criminais correndo em São Paulo: o consultado '
                         .'pode ser de qualquer estado, e é justamente esse o caso que interessa '
                         .'investigar. Provado com alvo sediado em outro estado.',
                 ],
@@ -6252,7 +6351,7 @@ return [
                     'texto' => 'O tribunal pesquisa pelo nome/razão social informado e o documento '
                         .'identifica a empresa pelo nome e pela RAIZ do CNPJ, não pelo número '
                         .'completo. Nome divergente do que consta no cadastro do órgão pode produzir '
-                        .'certidão sobre outra pessoa — confira o nome do consultado antes de pedir.',
+                        .'certidão sobre outra pessoa, confira o nome do consultado antes de pedir.',
                 ],
                 [
                     'rotulo' => 'Só 1º grau',
@@ -6261,7 +6360,7 @@ return [
                     'peso' => 2,
                     'texto' => 'Responde pelas comarcas e turmas recursais, não pelo Tribunal de '
                         .'Justiça. A instância recursal é outro card ("Certidão de Distribuição '
-                        .'Criminal — 2º grau"), e uma due diligence completa costuma exigir os dois.',
+                        .'Criminal, 2º grau"), e uma due diligence completa costuma exigir os dois.',
                 ],
             ],
         ],
@@ -6279,7 +6378,7 @@ return [
                 [
                     'rotulo' => 'Certidão, não base',
                     'peso' => 4,
-                    'texto' => 'É a certidão do distribuidor — documento autenticável —, não a consulta '
+                    'texto' => 'É a certidão do distribuidor: documento autenticável: , não a consulta '
                         .'ao Banco Nacional de Falências do TST, que é a outra fonte do catálogo e '
                         .'serve como indício. Para instruir contrato ou processo, o aceito é este.',
                 ],
@@ -6294,7 +6393,7 @@ return [
                     'peso' => 2,
                     'texto' => 'A Certidão de Distribuição Cível em Geral do TJSP abrange este mesmo '
                         .'alcance. Compre esta quando o destinatário exigir a certidão específica de '
-                        .'falências pelo nome — em licitação e em cartório é o caso comum.',
+                        .'falências pelo nome, em licitação e em cartório é o caso comum.',
                 ],
             ],
         ],
@@ -6305,7 +6404,7 @@ return [
             'especificidades' => [[
                 'rotulo' => 'Só pessoa física',
                 'peso' => 3,
-                'texto' => 'O objeto da distribuição é sucessão — inventário, arrolamento, testamento —, '
+                'texto' => 'O objeto da distribuição é sucessão: inventário, arrolamento, testamento: , '
                     .'que não existe para pessoa jurídica.',
             ]],
         ],
@@ -6321,7 +6420,7 @@ return [
                     'rotulo' => 'Contém as outras 2',
                     'peso' => 4,
                     'texto' => 'O documento do TJSP declara que esta certidão abrange também '
-                        .'falências/recuperações e sucessões — ou seja, contém o alcance das outras '
+                        .'falências/recuperações e sucessões, ou seja, contém o alcance das outras '
                         .'duas certidões cíveis do catálogo. Elas só valem à parte quando o '
                         .'destinatário exige a certidão ESPECÍFICA pelo nome (é comum em licitação '
                         .'e em cartório).',
@@ -6331,7 +6430,7 @@ return [
                     'peso' => 3,
                     'texto' => 'O pedido fica em andamento e a certidão é conferida automaticamente até '
                         .'sair. Na prática o TJSP emitiu na primeira conferência, mas não declara prazo '
-                        .'— então não prometemos data.',
+                        .', então não prometemos data.',
                 ],
             ],
         ],
@@ -6356,9 +6455,9 @@ return [
                 ],
                 [
                     'rotulo' => 'Não é antecedente',
-                    'leitura' => 'Certidão do tribunal sobre ações distribuídas — não é o atestado de antecedentes da SSP-SP.',
+                    'leitura' => 'Certidão do tribunal sobre ações distribuídas, não é o atestado de antecedentes da SSP-SP.',
                     'peso' => 3,
-                    'texto' => 'É certidão do TRIBUNAL, sobre ações distribuídas — não o atestado de '
+                    'texto' => 'É certidão do TRIBUNAL, sobre ações distribuídas, não o atestado de '
                         .'antecedentes da SSP-SP, que é a outra consulta do catálogo e exige RG paulista.',
                 ],
                 [
@@ -6371,7 +6470,7 @@ return [
                     'leitura' => 'Só o acervo do SAJ: o criminal do eproc exige a outra certidão do TJSP.',
                     'peso' => 4,
                     'texto' => 'O acervo criminal do TJSP está dividido em dois sistemas que não se '
-                        .'enxergam. Esta certidão responde pelo SAJ; a "Certidão Criminal TJSP — '
+                        .'enxergam. Esta certidão responde pelo SAJ; a "Certidão Criminal TJSP, '
                         .'eproc" responde pelo outro, e o documento dela manda, em letras, '
                         .'complementar com esta. Para uma resposta completa sobre 1º grau, são as duas.',
                 ],
@@ -6400,7 +6499,7 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'uf_escopo' => ['SP'],
             'descricao' => 'Certidão da Prefeitura de São Paulo atestando a situação de todas as '
-                .'multas administrativas lançadas contra o imóvel — muro, calçada, limpeza e obra.',
+                .'multas administrativas lançadas contra o imóvel, muro, calçada, limpeza e obra.',
             'documentos_label' => 'CPF/CNPJ + SQL do imóvel',
             'especificidades' => [
                 [
@@ -6408,14 +6507,14 @@ return [
                     'peso' => 5,
                     'texto' => 'Multa administrativa lançada contra o imóvel acompanha o bem, como o '
                         .'IPTU: quem compra herda o que estiver em aberto. A certidão é emitida por '
-                        .'Código de Contribuinte — o número que aparece na Notificação de Lançamento '
-                        .'do IPTU —, e é por ele que a prefeitura reúne todos os autos do imóvel.',
+                        .'Código de Contribuinte: o número que aparece na Notificação de Lançamento '
+                        .'do IPTU, , e é por ele que a prefeitura reúne todos os autos do imóvel.',
                 ],
                 [
                     'rotulo' => 'Taxa por página',
                     'peso' => 4,
                     'texto' => 'Diferente das outras certidões da prefeitura, esta é cobrada POR '
-                        .'PÁGINA IMPRESSA, conforme a tabela pública — o valor final depende de '
+                        .'PÁGINA IMPRESSA, conforme a tabela pública: o valor final depende de '
                         .'quantos autos o imóvel tiver. O preço mostrado usa a estimativa da tabela e '
                         .'a taxa é repasse: quem fica com ela é a Prefeitura de São Paulo.',
                 ],
@@ -6424,7 +6523,7 @@ return [
                     'peso' => 3,
                     'texto' => 'Quem expede é a Subprefeitura da região do imóvel, e o prazo declarado '
                         .'é de 30 dias corridos a contar da confirmação do pagamento. Existe também '
-                        .'um extrato, com a mesma informação e sem fé pública — o que se entrega aqui '
+                        .'um extrato, com a mesma informação e sem fé pública: o que se entrega aqui '
                         .'é a CERTIDÃO, que é a que instrui escritura.',
                 ],
             ],
@@ -6447,7 +6546,7 @@ return [
                 [
                     'rotulo' => 'Taxa da prefeitura',
                     'peso' => 3,
-                    'texto' => 'O preço embute a taxa municipal, que é repasse — quem fica com ela é a '
+                    'texto' => 'O preço embute a taxa municipal, que é repasse: quem fica com ela é a '
                         .'Prefeitura de São Paulo. O prazo começa a correr da confirmação do pagamento.',
                 ],
                 [
@@ -6463,7 +6562,7 @@ return [
         'cartorio_pj_certidao' => [
             'tipos_pessoa' => ['PJ'],
             'descricao' => 'Certidão do Cartório de Registro Civil de Pessoa Jurídica (RCPJ), pela '
-                .'Central ONRTDPJ — cobre o que a Junta não registra: sociedades simples, '
+                .'Central ONRTDPJ: cobre o que a Junta não registra: sociedades simples, '
                 .'associações, fundações e organizações religiosas.',
             'especificidades' => [
                 [
@@ -6473,19 +6572,19 @@ return [
                     'texto' => 'O RCPJ e a Junta Comercial são registros DIFERENTES, não duas '
                         .'versões do mesmo. Sociedade empresária fica na Junta (peça a Certidão '
                         .'Simplificada da JUCESP); sociedade simples, associação, fundação e '
-                        .'organização religiosa ficam no cartório — e é só aqui que elas aparecem.',
+                        .'organização religiosa ficam no cartório, e é só aqui que elas aparecem.',
                 ],
                 [
                     'rotulo' => 'Atendida por pessoa',
                     'texto' => 'A central não tem porta automática para nós: o acesso por senha foi '
                         .'descontinuado e as outras duas portas exigem credencial pessoal. Cada '
                         .'pedido é requerido por uma pessoa da equipe, e a certidão chega por '
-                        .'e-mail — por isso o prazo é de dias, não de minutos.',
+                        .'e-mail, por isso o prazo é de dias, não de minutos.',
                 ],
                 [
                     'rotulo' => 'Emolumento do estado',
                     'texto' => 'A certidão sai do cartório onde a PJ está registrada, e o '
-                        .'emolumento é o da tabela DAQUELE estado — não o da sede do cliente. É '
+                        .'emolumento é o da tabela DAQUELE estado, não o da sede do cliente. É '
                         .'repasse: quem fica com ele é o cartório.',
                 ],
             ],
@@ -6497,9 +6596,9 @@ return [
             // justamente o caso que a due diligence quer achar. Avisa, não bloqueia.
             'uf_escopo' => ['SP'],
             'uf_escopo_bloqueia' => false,
-            'uf_escopo_aviso' => 'vale pela atuação em São Paulo, não pela sede — peça se o alvo '
+            'uf_escopo_aviso' => 'vale pela atuação em São Paulo, não pela sede: peça se o alvo '
                 .'opera, ou operou, atividade sujeita à fiscalização ambiental no estado.',
-            'descricao' => 'Certidão Negativa de Débitos Financeiros da CETESB — atesta multa '
+            'descricao' => 'Certidão Negativa de Débitos Financeiros da CETESB: atesta multa '
                 .'ambiental estadual em aberto contra o CPF/CNPJ, com código de autenticidade.',
             'especificidades' => [
                 [
@@ -6517,7 +6616,7 @@ return [
                     'peso' => 2,
                     'texto' => 'A certidão responde por débito financeiro do documento consultado. '
                         .'A própria CETESB ressalva que ela não considera incorporações, cisões nem '
-                        .'passivos ambientais preexistentes ligados a endereço ou imóvel — para o '
+                        .'passivos ambientais preexistentes ligados a endereço ou imóvel, para o '
                         .'imóvel, o catálogo tem as áreas contaminadas por lote.',
                 ],
                 [
@@ -6541,9 +6640,9 @@ return [
             // Frase própria porque o texto genérico do aviso ("pode não haver o que encontrar")
             // descreve fonte de LISTA, e aqui o que está em jogo é outra coisa: um requerimento
             // pago, de 30 dias, sobre uma atividade que o alvo pode simplesmente não ter no estado.
-            'uf_escopo_aviso' => 'vale pela atividade florestal em Minas Gerais, não pela sede — '
+            'uf_escopo_aviso' => 'vale pela atividade florestal em Minas Gerais, não pela sede, '
                 .'peça se o alvo explora, transporta ou consome produto florestal no estado.',
-            'descricao' => 'Certidão de Regularidade Florestal do IEF de Minas Gerais — comprova a '
+            'descricao' => 'Certidão de Regularidade Florestal do IEF de Minas Gerais: comprova a '
                 .'inexistência de débito florestal junto ao órgão. Sai Negativa, Positiva ou '
                 .'Positiva com efeitos de negativa, e vale 120 dias.',
             // O texto de manutenção saiu em 2026-08-31, quando a DAE foi achada na norma e a fonte
@@ -6556,7 +6655,7 @@ return [
                     // compra: é o dado que muda a decisão de quem tem audiência marcada.
                     'rotulo' => 'Até 30 dias',
                     'peso' => 4,
-                    'texto' => 'O IEF emite esta certidão em até 30 dias — é prazo do órgão, fixado '
+                    'texto' => 'O IEF emite esta certidão em até 30 dias: é prazo do órgão, fixado '
                         .'em portaria, não do OficialData. Você é avisado assim que ela ficar '
                         .'pronta, e ela fica guardada em Meus Arquivos. Para regularidade ambiental '
                         .'imediata, o catálogo tem as consultas do IBAMA e o CAR.',
@@ -6573,7 +6672,7 @@ return [
                     'rotulo' => 'Vale 120 dias',
                     'peso' => 2,
                     'texto' => 'É certidão com fé pública e validade de 120 dias, contada da '
-                        .'emissão pelo IEF — entra nos seus alertas de vencimento como as demais.',
+                        .'emissão pelo IEF, entra nos seus alertas de vencimento como as demais.',
                 ],
             ],
         ],
@@ -6606,7 +6705,7 @@ return [
         ],
         'obito_registro' => [
             'tipos_pessoa' => ['PF'],
-            'descricao' => 'Onde está o registro de óbito: cartório, livro e folha — a localização do '
+            'descricao' => 'Onde está o registro de óbito: cartório, livro e folha: a localização do '
                 .'assento na base nacional do registro civil, sem emitir a certidão.',
             'especificidades' => [
                 [
@@ -6616,7 +6715,7 @@ return [
                     // default PESO_NOTA e perdia o slot para o chip de prazo de entrega.
                     'peso' => 4,
                     'texto' => 'Aqui sai a LOCALIZAÇÃO do registro, não um documento com fé pública. '
-                        .'Inventário, seguro e baixa de sócio pedem a certidão — o card ao lado.',
+                        .'Inventário, seguro e baixa de sócio pedem a certidão, o card ao lado.',
                 ],
                 [
                     'rotulo' => 'Preço único no país',
@@ -6632,7 +6731,7 @@ return [
         ],
         'certidao_obito' => [
             'tipos_pessoa' => ['PF'],
-            'descricao' => 'A certidão de óbito emitida pelo cartório de registro civil — o documento '
+            'descricao' => 'A certidão de óbito emitida pelo cartório de registro civil: o documento '
                 .'com fé pública que instrui inventário, seguro e baixa de sócio falecido.',
             // A UF aparece como ESCOPO porque decide o preço (emolumento de cartório varia ~10x
             // entre estados), não porque a fonte seja regional: a cobertura é nacional.
@@ -6649,7 +6748,7 @@ return [
                 [
                     'rotulo' => 'A UF é a do óbito',
                     'texto' => 'O assento fica no cartório do lugar do falecimento ou do domicílio '
-                        .'(art. 77 da Lei 6.015/73) — não é a UF de nascimento nem a da sede.',
+                        .'(art. 77 da Lei 6.015/73), não é a UF de nascimento nem a da sede.',
                 ],
                 [
                     'rotulo' => 'Sai em dias úteis',
@@ -6715,13 +6814,13 @@ return [
         ],
         'cadastro' => [
             'descricao' => 'Ficha do CNPJ na Receita Federal: razão social, situação, endereço, CNAEs e quadro '
-                .'societário — e o raio-X tributário da mesma ficha: regime, histórico no Simples, '
+                .'societário, e o raio-X tributário da mesma ficha: regime, histórico no Simples, '
                 .'CNAEs secundários, QSA detalhado e parecer.',
         ],
         // Fora da vitrine desde 2026-09-03 (ver `grupos.fiscal`). A entrada fica para as telas que
         // renderizam lote antigo pela chave — descrição no passado, para ninguém procurar o card.
         'analise_fiscal' => [
-            'descricao' => 'Raio-X tributário da ficha da Receita — hoje incluído na Situação Cadastral, '
+            'descricao' => 'Raio-X tributário da ficha da Receita: hoje incluído na Situação Cadastral, '
                 .'sem custo.',
         ],
         'cnd_estadual_propria' => [
@@ -6752,7 +6851,7 @@ return [
                 'modal' => 'cnd_municipal',
                 'peso' => 3,
                 'texto' => 'A cobertura é parcial e a cidade vem do cadastro do consultado. Fora da '
-                    .'lista a consulta devolve indisponível — e não cobra.',
+                    .'lista a consulta devolve indisponível, e não cobra.',
             ]],
         ],
         'sintegra' => [
@@ -7025,7 +7124,7 @@ return [
         'certidao_tjsp_inventarios_direta' => 0.01,
         'certidao_tjsp_criminal_direta' => 0.01,
         'certidao_tjsp_execucao_penal_direta' => 0.01,
-        'certidao_tjms_direta' => 0.01,
+        'certidao_tjms_direta' => 0.00, // portal eproc (23/11/2026): sem captcha e sem provedor
         // ═══ Medido em 2026-09-02 por `php artisan advocacia:custos-medidos` ═══
         //
         // 73 fontes, sobre todos os logs retidos. O comando NÃO escreve aqui de propósito: preço de
@@ -7429,6 +7528,8 @@ return [
         'tjrj_eproc_segundo_grau' => 0.06,
         'tjac_eproc_primeiro_grau' => 0.06,
         'tjac_eproc_segundo_grau' => 0.06,
+        'tjpr_eproc_primeiro_grau' => 0.06,
+        'tjpr_eproc_segundo_grau' => 0.06,
         'tjms_eproc_primeiro_grau' => 0.06,
         'tjms_eproc_segundo_grau' => 0.06,
         'tjse_eproc_primeiro_grau' => 0.06,
@@ -7694,6 +7795,10 @@ return [
         'pdpj_processos_tjam' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
         'pdpj_processos_tjpr' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
         'pdpj_processos_stj' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
+        'pdpj_processos_tse' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
+        'pdpj_processos_tjmsp' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
+        'pdpj_processos_tjmmg' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
+        'pdpj_processos_tjmrs' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
         'pdpj_processos_tjac' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
         'pdpj_processos_tjal' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
         'pdpj_processos_tjap' => ['enterprise' => 0.00, 'corporativo' => 0.20, 'escritorio' => 0.30, 'profissional' => 0.50, 'essencial' => 0.60],
@@ -7960,6 +8065,20 @@ return [
             'essencial' => 0.60,
         ],
         'tjac_eproc_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjpr_eproc_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjpr_eproc_segundo_grau' => [
             'enterprise' => 0.00,
             'corporativo' => 0.20,
             'escritorio' => 0.30,
@@ -9152,6 +9271,8 @@ return [
         'tjsc_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica santa catarina segunda instancia',
         'tjac_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica acre primeira instancia',
         'tjac_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica acre segunda instancia',
+        'tjpr_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica parana primeira instancia',
+        'tjpr_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica parana segunda instancia',
         'tjms_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica mato grosso do sul primeira instancia',
         'tjms_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica mato grosso do sul segunda instancia',
         'tjse_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica sergipe primeira instancia',
@@ -9226,6 +9347,8 @@ return [
         'tjsc_eproc_segundo_grau' => 'sc santa catarina processo judicial recurso apelacao agravo eproc segunda instancia',
         'tjac_eproc_primeiro_grau' => 'ac acre rio branco processo judicial eproc acao',
         'tjac_eproc_segundo_grau' => 'ac acre processo judicial recurso apelacao agravo eproc segunda instancia',
+        'tjpr_eproc_primeiro_grau' => 'pr parana curitiba processo judicial eproc acao',
+        'tjpr_eproc_segundo_grau' => 'pr parana processo judicial recurso apelacao agravo eproc segunda instancia',
         'tjms_eproc_primeiro_grau' => 'ms mato grosso do sul campo grande processo judicial eproc acao',
         'tjms_eproc_segundo_grau' => 'ms mato grosso do sul processo judicial recurso apelacao agravo eproc segunda instancia',
         'tjse_eproc_primeiro_grau' => 'se sergipe aracaju processo judicial eproc acao',
@@ -9397,6 +9520,8 @@ return [
                 // para cá que os cards das outras duas mandam quem não sabe o número da matrícula.
                 'pesquisa_previa_bens',
                 'registradores_matricula', 'registradores_certidao',
+                // Cadeia dominial (BETA): orçamento do cartório antes da cobrança; card com CTA próprio.
+                'registradores_cadeia_dominial',
                 // Patrimônio da União e valor de referência do ITBI paulistano: não são registro,
                 // mas são perguntas sobre o IMÓVEL que ninguém procura no grupo rural. Grupo
                 // próprio para duas fontes cada seria fatiar a vitrine em baldes de um item.

@@ -59,20 +59,20 @@ class AvisoDeResultadoRetratado extends Notification implements ShouldQueue
                 .'sistema encerrou a tentativa como se tivesse dado certo.')
             ->line(Blocos::aviso(
                 'O valor voltou para o seu saldo',
-                'Devolvemos '.$valor.' — '.($plural ? 'R$ 1,00 por consulta' : 'o valor da fonte')
+                'Devolvemos '.$valor.' - '.($plural ? 'R$ 1,00 por consulta' : 'o valor da fonte')
                 .'. A devolução já está lançada no seu extrato e você não precisa pedir nada.',
                 'sucesso',
             ));
 
         if ($this->entregueDepois !== null && $this->loteDoEntregue !== null) {
             $mail->line('**Uma boa notícia junto:** a **CNDT** da consulta #'.$this->loteDoEntregue
-                .', que estava pendente desde aquele dia, foi emitida agora — '.$this->entregueDepois
+                .', que estava pendente desde aquele dia, foi emitida agora, '.$this->entregueDepois
                 .'. Ela já está na sua consulta, com o PDF para download.')
                 ->action('Ver a consulta #'.$this->loteDoEntregue, route('app.consulta.lote.show', $this->loteDoEntregue));
         }
 
         return $mail->line('As demais fontes dessas consultas foram entregues normalmente e não '
             .'foram afetadas. A falha já está corrigida.')
-            ->salutation('Obrigado pela paciência — equipe OficialData.');
+            ->salutation('Obrigado pela paciência, equipe OficialData.');
     }
 }

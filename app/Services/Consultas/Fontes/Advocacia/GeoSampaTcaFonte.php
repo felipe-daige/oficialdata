@@ -252,7 +252,7 @@ class GeoSampaTcaFonte implements Fonte, FonteSemComprovanteDaOrigem
             $texto .= " ⚠️ {$abertos} sem certificado de recebimento definitivo publicado: a "
                 .'obrigação de plantio/preservação pode estar em aberto e acompanha o imóvel.';
         } else {
-            $texto .= ' Todos com certificado de recebimento definitivo publicado — compromisso '
+            $texto .= ' Todos com certificado de recebimento definitivo publicado: compromisso '
                 .'cumprido perante a SVMA.';
         }
 

@@ -123,7 +123,7 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
             $codigo === ProxyResidencial::RECUSA_SEM_SALDO => [
                 'Recarregar o tráfego do proxy residencial (IPRoyal).',
                 'A origem não foi consultada: a saída recusou antes, com `402 Payment Required`. '
-                    .'Nenhum nó, espera ou deploy muda isso — só a recarga. As fontes que dependem '
+                    .'Nenhum nó, espera ou deploy muda isso, só a recarga. As fontes que dependem '
                     .'dessa saída voltam sozinhas na primeira chamada que passar.',
             ],
 
@@ -132,7 +132,7 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
             // mandava procurar aviso de manutenção diante de um simples `TIMEOUT`.
             in_array($codigo, RpaDisponibilidade::CODIGOS_INDISPONIVEL, true) => [
                 'A origem declarou manutenção. Conferir o aviso do órgão e esperar.',
-                'É declaração deles, não medição nossa — não há artefato nosso a corrigir.',
+                'É declaração deles, não medição nossa, não há artefato nosso a corrigir.',
             ],
 
             self::codigoDeAcesso($codigo) => $cndt
@@ -143,7 +143,7 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
                         .'caído, e não a forma.',
                 ]
                 : [
-                    'Conferir se o portal está no ar — ele não respondeu.',
+                    'Conferir se o portal está no ar, ele não respondeu.',
                     'Não há seletor nosso a corrigir. Quando voltar, rodar `rpa:canario` para provar '
                         .'que só a disponibilidade tinha caído, e não a forma.',
                 ],
@@ -157,7 +157,7 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
                 ? [
                     'Comparar a resposta da origem com o contrato e corrigir `app/Services/Consultas/Cndt/CndtOrigem.php`.',
                     'O contrato medido está em `docs/provedores/tst/cndt-tst.md` §4. A CNDT não tem '
-                        .'seletor desde 2026-09-05 — é API JSON, não navegador.',
+                        .'seletor desde 2026-09-05, é API JSON, não navegador.',
                 ]
                 : [
                     'Abrir o comprovante arquivado, comparar com a medição anterior e atualizar `docker/rpa/seletores.json`.',
@@ -202,17 +202,17 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
         };
 
         $abertura = match (true) {
-            $captcha => 'O portal está **exibindo o reCAPTCHA**. O robô detectou, avisou e parou — resolver '
+            $captcha => 'O portal está **exibindo o reCAPTCHA**. O robô detectou, avisou e parou, resolver '
                 .'captcha não é o nosso caminho. Enquanto durar, nenhum pedido sai por aqui.',
             $origemFora => 'O portal **não respondeu**. Não é a forma dele que mudou, e não há artefato '
                 .'nosso a corrigir: ou a origem está fora, ou ela não está falando com o nosso IP de '
                 .'saída. O disjuntor tira a fonte da venda sozinho e volta a liberá-la assim que uma '
-                .'chamada passar — não é preciso mexer em nada para ela voltar.',
+                .'chamada passar, não é preciso mexer em nada para ela voltar.',
             $this->formaMudou() => 'A **forma** do portal mudou: um campo de que o fluxo depende sumiu ou '
-                .'mudou de atributo. O canário valida forma, não valor — então isto NÃO significa que uma '
+                .'mudou de atributo. O canário valida forma, não valor, então isto NÃO significa que uma '
                 .'consulta deu resultado errado; significa que a próxima daria.',
             default => 'O canário reprovou por um código que não é captcha, nem origem fora, nem forma '
-                .'alterada. O que ele mediu está na ficha abaixo — ler antes de mexer em qualquer coisa.',
+                .'alterada. O que ele mediu está na ficha abaixo, ler antes de mexer em qualquer coisa.',
         };
 
         $oQueFazer = $this->oQueFazer();
@@ -251,8 +251,8 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
 
         $abertura = match (true) {
             $captcha => 'O portal está exibindo reCAPTCHA. O robô parou. Enquanto durar, nenhum pedido sai por aqui.',
-            $origemFora => 'O portal não respondeu — origem fora ou saída bloqueada, não há artefato nosso a corrigir. O disjuntor tira a fonte da venda e a devolve sozinho.',
-            $this->formaMudou() => 'A forma do portal mudou: um campo do fluxo sumiu ou trocou de atributo. Nenhuma consulta saiu errada ainda — a próxima sairia.',
+            $origemFora => 'O portal não respondeu, origem fora ou saída bloqueada, não há artefato nosso a corrigir. O disjuntor tira a fonte da venda e a devolve sozinho.',
+            $this->formaMudou() => 'A forma do portal mudou: um campo do fluxo sumiu ou trocou de atributo. Nenhuma consulta saiu errada ainda, a próxima sairia.',
             default => 'O canário reprovou por um código que não é captcha, origem fora nem forma alterada. Ler a ficha antes de mexer.',
         };
 

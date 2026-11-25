@@ -40,7 +40,7 @@ class AuditarItensCatalogo extends Command
 
         $problemas = array_sum(array_map(fn ($r) => $r['sem_codigo'] + $r['orfao_real'], $rows));
         if ($problemas > 0) {
-            $this->warn("⚠️  {$problemas} item(ns) com problema REAL (sem código ou sem catálogo em lugar nenhum) — análogo ao furo de participante. Investigar a extração do item no n8n.");
+            $this->warn("⚠️  {$problemas} item(ns) com problema REAL (sem código ou sem catálogo em lugar nenhum), análogo ao furo de participante. Investigar a extração do item no n8n.");
         } else {
             $this->info('✅ Sem órfãos reais nem itens sem código. (Órfão estrito > 0 é só versão de catálogo de outro período.)');
         }

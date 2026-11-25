@@ -29,11 +29,11 @@
         @if($href)
             <a href="{{ $href }}" data-link
                class="block text-lg font-semibold leading-relaxed text-gray-900 [overflow-wrap:anywhere] hover:text-gray-600 hover:underline">
-                {{ $nome ?: '—' }}
+                {{ $nome ?: '-' }}
             </a>
         @else
             <p class="text-lg font-semibold leading-relaxed text-gray-900 [overflow-wrap:anywhere]">
-                {{ $nome ?: '—' }}
+                {{ $nome ?: '-' }}
             </p>
         @endif
 

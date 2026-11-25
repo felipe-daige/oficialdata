@@ -220,7 +220,7 @@ class GrafoService
         'contato_telefonico' => [
             'rotulo' => 'Contato telefônico',
             'explicacao' => 'Telefone publicado no cadastro da Receita para este CNPJ. O mesmo número '
-                .'em duas empresas é o que liga uma à outra nesta tela — não é prova de sociedade.',
+                .'em duas empresas é o que liga uma à outra nesta tela, não é prova de sociedade.',
         ],
         'telefone_informado' => [
             'rotulo' => 'Telefone informado',
@@ -247,7 +247,7 @@ class GrafoService
         'possivel_mesma_pessoa' => [
             'rotulo' => 'Pode ser a mesma pessoa',
             'explicacao' => 'Duas origens escrevem nomes compatíveis para o que pode ser UMA pessoa '
-                .'— uma delas publica a forma abreviada. É hipótese: nada foi fundido, e só a sua '
+                .', uma delas publica a forma abreviada. É hipótese: nada foi fundido, e só a sua '
                 .'confirmação junta os dois nós.',
         ],
         'telefone_investigativo' => [
@@ -264,12 +264,12 @@ class GrafoService
         ],
         'telefone_pesquisado' => [
             'rotulo' => 'Número pesquisado',
-            'explicacao' => 'A busca reversa partiu deste número. Ele ENDEREÇOU a consulta — não é '
+            'explicacao' => 'A busca reversa partiu deste número. Ele ENDEREÇOU a consulta, não é '
                 .'afirmação de que a linha seja do alvo.',
         ],
         'email_pesquisado' => [
             'rotulo' => 'E-mail pesquisado',
-            'explicacao' => 'A busca reversa partiu deste endereço. Ele ENDEREÇOU a consulta — não é '
+            'explicacao' => 'A busca reversa partiu deste endereço. Ele ENDEREÇOU a consulta, não é '
                 .'afirmação de que o e-mail seja do alvo.',
         ],
         'titular_da_linha' => [
@@ -287,7 +287,7 @@ class GrafoService
             'rotulo' => 'Cadastro ligado ao e-mail',
             'explicacao' => 'A base liga este cadastro ao endereço sem declarar COMO. Medição de '
                 .'2026-08-27: um endereço pessoal conhecido devolveu quem não é o titular dele. '
-                .'É o indício mais fraco do catálogo — orienta a diligência, não identifica.',
+                .'É o indício mais fraco do catálogo, orienta a diligência, não identifica.',
         ],
         'parente_possivel' => [
             'rotulo' => 'Possível parente',
@@ -304,7 +304,7 @@ class GrafoService
         'consulta_realizada' => [
             'rotulo' => 'Consulta realizada',
             'explicacao' => 'Proveniência: este alvo foi consultado nesta fonte. Não é vínculo entre '
-                .'entidades — por isso a linha é tracejada e não tem confiança.',
+                .'entidades, por isso a linha é tracejada e não tem confiança.',
         ],
         'manual' => [
             'rotulo' => 'Vínculo manual',
@@ -511,7 +511,7 @@ class GrafoService
         $semente = (string) $investigacao->sementeDoAlvo();
         $explicacao = match ($tipo) {
             Investigacao::ALVO_PLACA => 'A investigação começou por esta placa. O registro do veículo apontou esta pessoa como proprietária ou possuidora.',
-            Investigacao::ALVO_TELEFONE => 'A investigação começou por este número. A base agregada apontou esta pessoa como titular da linha — sem data: número portado ou reaproveitado aponta o titular antigo.',
+            Investigacao::ALVO_TELEFONE => 'A investigação começou por este número. A base agregada apontou esta pessoa como titular da linha, sem data: número portado ou reaproveitado aponta o titular antigo.',
             default => 'A investigação começou por este e-mail. A base liga esta pessoa ao endereço sem declarar como; foi você quem a escolheu entre os resultados.',
         };
 
@@ -1076,7 +1076,7 @@ class GrafoService
                 // há dígito nenhum, e a tela precisa dizer isso em vez de prometer uma máscara.
                 'so_nome' => true,
                 'meta' => [
-                    'confianca' => 'Sem identidade — só o nome informado',
+                    'confianca' => 'Sem identidade, só o nome informado',
                     'situacao_busca' => $pj
                         ? 'Descubra o CNPJ para montar a rede desta empresa'
                         : 'Descubra o CPF para montar a rede desta pessoa',
@@ -1132,7 +1132,7 @@ class GrafoService
                 // nenhum, e o passo seguinte é descobrir A QUEM o identificador pertence.
                 'semente' => ['tipo' => $investigacao->alvo_tipo, 'valor' => $semente],
                 'meta' => [
-                    'confianca' => 'Sem identidade — só o '.mb_strtolower($rotuloTipo).' informado',
+                    'confianca' => 'Sem identidade, só o '.mb_strtolower($rotuloTipo).' informado',
                     'situacao_busca' => $investigacao->alvo_tipo === Investigacao::ALVO_PLACA
                         ? 'Descubra de quem é o veículo para montar a rede'
                         : 'Descubra a quem pertence este '.mb_strtolower($rotuloTipo).' para montar a rede',
@@ -1181,7 +1181,7 @@ class GrafoService
                 'raiz_provisoria' => true,
                 'exige_confirmacao' => true,
                 'meta' => array_filter([
-                    'confianca' => 'Indício — identidade ainda não comprovada',
+                    'confianca' => 'Indício: identidade ainda não comprovada',
                     'competencia' => $competencia ? 'RFB '.$this->data($competencia) : null,
                     'situacao_busca' => match ($status) {
                         'base_indisponivel' => 'Base societária temporariamente indisponível',
@@ -1266,7 +1266,7 @@ class GrafoService
             // social correta não transforma a identidade do sócio em fato confirmado.
             $no['hipotese'] = true;
             $no['meta'] = array_filter(array_merge([
-                'confianca' => 'Indício — máscara + nome; CPF não confirmado',
+                'confianca' => 'Indício: máscara + nome; CPF não confirmado',
             ], $no['meta'], [
                 'qualificacao' => $this->texto($linha['qualificacao_descricao'] ?? null),
                 'data_entrada' => $this->data($linha['data_entrada'] ?? null),
@@ -2318,8 +2318,8 @@ class GrafoService
         $no['obito_data'] = $obito['data'];
         $no['meta'] = array_merge([
             'obito' => $quando !== null
-                ? 'Falecimento em '.$quando.' ('.$obito['origem'].') — as participações compõem espólio'
-                : 'Óbito registrado ('.$obito['origem'].') — as participações compõem espólio',
+                ? 'Falecimento em '.$quando.' ('.$obito['origem'].'): as participações compõem espólio'
+                : 'Óbito registrado ('.$obito['origem'].'): as participações compõem espólio',
         ], (array) ($no['meta'] ?? []));
 
         return $no;

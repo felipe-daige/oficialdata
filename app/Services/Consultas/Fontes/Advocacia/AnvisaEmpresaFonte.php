@@ -175,7 +175,7 @@ class AnvisaEmpresaFonte extends FonteDadosInfoSimples
         $endereco = trim((string) ($empresa['endereco'] ?? ''));
         $cidade = trim((string) ($empresa['cidade_uf'] ?? ''));
 
-        $texto = trim($endereco.($endereco !== '' && $cidade !== '' ? ' — ' : '').$cidade);
+        $texto = trim($endereco.($endereco !== '' && $cidade !== '' ? ' - ' : '').$cidade);
 
         return $texto === '' ? null : $texto;
     }

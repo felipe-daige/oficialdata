@@ -29,7 +29,7 @@ class RiskScoreXlsxBuilder
 
         $xlsx->addSheet('Resumo')
             ->larguras(36, 24)
-            ->tituloMarca(ReportTheme::brandName().' — '.$relatorio['titulo'])
+            ->tituloMarca(ReportTheme::brandName().' - '.$relatorio['titulo'])
             ->subtitulo('Gerado em '.$relatorio['gerado_em']->format('d/m/Y H:i'));
 
         foreach ($relatorio['filtros'] as $rotulo => $valor) {
@@ -47,7 +47,7 @@ class RiskScoreXlsxBuilder
 
         $xlsx->addSheet('Score de Risco')
             ->larguras(16, 20, 42, 30, 16, 18, 8, 13, 22, 18, 18, 18, 18, 18, 18, 18, 20, 18, 18)
-            ->tituloMarca(ReportTheme::brandName().' — alvos por risco')
+            ->tituloMarca(ReportTheme::brandName().', alvos por risco')
             ->subtitulo('Score do pior eixo: 0 = sem apontamentos; 100 = pior. Eixo "Não consultado" não conta como limpo.')
             ->header($relatorio['colunas']);
 

@@ -28,8 +28,8 @@
                         @endif
                     </td>
                     <td data-rotulo="Classe">{{ $l['classe'] }}</td>
-                    <td data-rotulo="Comarca">{{ $l['localidade'] !== '' ? $l['localidade'] : '—' }}</td>
-                    @php [$dia, $hora] = array_pad(explode(' ', (string) ($l['distribuido_em'] ?? '—'), 2), 2, null); @endphp
+                    <td data-rotulo="Comarca">{{ $l['localidade'] !== '' ? $l['localidade'] : '-' }}</td>
+                    @php [$dia, $hora] = array_pad(explode(' ', (string) ($l['distribuido_em'] ?? '-'), 2), 2, null); @endphp
                     <td data-rotulo="Distribuição" class="rd-col-data">{{ $dia }}@if($hora)<span class="rd-hora">{{ $hora }}</span>@endif</td>
                     <td class="rd-col-detalhe">
                         <button type="button" class="rd-botao-icone rd-detalhe-botao" data-rd-detalhe aria-expanded="false" aria-controls="{{ $det }}">
@@ -43,12 +43,12 @@
                     <td colspan="5">
                         <dl class="rd-detalhes">
                             <div><dt>Grau</dt><dd>{{ $l['grau'] }}º grau</dd></div>
-                            <div><dt>Assunto</dt><dd>{{ $l['assunto'] !== '' ? $l['assunto'] : '—' }}</dd></div>
-                            <div class="rd-detalhes-largo"><dt>Órgão</dt><dd>{{ $l['orgao'] !== '' ? $l['orgao'] : '—' }}</dd></div>
-                            <div class="rd-detalhes-largo"><dt>Polo ativo</dt><dd>{{ $l['ativo'] !== '' ? $l['ativo'] : '—' }}</dd></div>
-                            <div class="rd-detalhes-largo"><dt>Polo passivo</dt><dd>{{ $l['passivo'] !== '' ? $l['passivo'] : '—' }}</dd></div>
+                            <div><dt>Assunto</dt><dd>{{ $l['assunto'] !== '' ? $l['assunto'] : '-' }}</dd></div>
+                            <div class="rd-detalhes-largo"><dt>Órgão</dt><dd>{{ $l['orgao'] !== '' ? $l['orgao'] : '-' }}</dd></div>
+                            <div class="rd-detalhes-largo"><dt>Polo ativo</dt><dd>{{ $l['ativo'] !== '' ? $l['ativo'] : '-' }}</dd></div>
+                            <div class="rd-detalhes-largo"><dt>Polo passivo</dt><dd>{{ $l['passivo'] !== '' ? $l['passivo'] : '-' }}</dd></div>
                             @if($aba === 'novos')
-                                <div><dt>Achado em</dt><dd>{{ $l['achado_em'] ?? '—' }}</dd></div>
+                                <div><dt>Achado em</dt><dd>{{ $l['achado_em'] ?? '-' }}</dd></div>
                                 <div><dt>Aviso por e-mail</dt><dd>{{ $l['notificado_em'] ? 'Enviado em '.$l['notificado_em'] : 'Ainda não enviado' }}</dd></div>
                             @else
                                 <div class="rd-detalhes-largo"><dt>Situação</dt><dd>{{ ($l['no_radar'] ?? false) ? 'Também está em Novos processos: entrou no aviso do radar.' : 'Só na prévia: anterior aos filtros atuais (ou distribuído com o radar pausado). Não gera aviso.' }}</dd></div>

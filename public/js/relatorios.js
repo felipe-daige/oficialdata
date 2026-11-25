@@ -897,7 +897,7 @@ window.initRelatorios = function () {
             tabela.querySelector('tbody').prepend(linha);
         }
         var resultado = p.cobertura_parcial ? '<span class="rel-badge" style="background-color:#b45309">Entrega parcial</span>' : p.semaforo || (p.tipo === 'bens' && p.pronto)
-            ? '<span class="rel-badge" style="background-color:' + esc(p.tipo === 'bens' ? '#1e4679' : p.semaforo_hex) + '">' + esc(p.semaforo_rotulo) + '</span>' : '—';
+            ? '<span class="rel-badge" style="background-color:' + esc(p.tipo === 'bens' ? '#1e4679' : p.semaforo_hex) + '">' + esc(p.semaforo_rotulo) + '</span>' : '-';
         var acao = '<button type="button" class="rel-btn rel-btn--secundario" data-acompanhar="' + p.id + '">' + (p.aberto ? 'Acompanhar' : 'Ver pedido') + '</button>' + (p.download_url
             ? '<a class="rel-btn rel-btn--secundario" href="' + esc(p.download_url) + '" target="_blank" rel="noopener">Baixar PDF</a>'
             : '');

@@ -67,7 +67,7 @@ class JucespDocumentosFonte extends JucespFonteBase
         }
 
         if ($uf !== 'SP') {
-            return 'A JUCESP guarda os atos de empresa registrada em SP — esta é de '.$uf.'. Nada foi cobrado.';
+            return 'A JUCESP guarda os atos de empresa registrada em SP: esta é de '.$uf.'. Nada foi cobrado.';
         }
 
         return 'A relação de documentos da JUCESP só é endereçável pelo NIRE, e este alvo ainda não tem o '

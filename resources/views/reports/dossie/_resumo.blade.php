@@ -24,7 +24,7 @@
     $valorCadastro = function (string $label) use ($cadastroItens): ?string {
         $valor = trim((string) ($cadastroItens->firstWhere('label', $label)['valor'] ?? ''));
 
-        return $valor !== '' && $valor !== '—' ? $valor : null;
+        return $valor !== '' && $valor !== '-' ? $valor : null;
     };
     $situacaoCadastro = trim((string) ($participante->situacao_cadastral ?? '')) ?: $valorCadastro('Situação cadastral') ?: 'Não consultada';
     $regimeTributario = trim((string) ($participante->regime_tributario ?? '')) ?: $valorCadastro('Regime tributário') ?: 'Não consultado';
@@ -72,7 +72,7 @@
         <table class="grid2"><tr>
             <td style="width:100%;">
                 <div class="kpi"><table><tr>
-                    <td><div class="lbl">Score de Risco</div><div class="val" style="color: {{ $scoreHex }}">{{ ($scoreNaoAvaliado || $scoreInconclusivo) ? '—' : $score['score_total'] }}</div></td>
+                    <td><div class="lbl">Score de Risco</div><div class="val" style="color: {{ $scoreHex }}">{{ ($scoreNaoAvaliado || $scoreInconclusivo) ? '-' : $score['score_total'] }}</div></td>
                     <td><div class="lbl">Classificação</div><div class="val">{{ $classificacaoLabel }}</div></td>
                 </tr></table></div>
                 @if($scoreInconclusivo)
@@ -97,7 +97,7 @@
         ['label' => 'Valor Movimentado', 'valor' => $fmt($k['valor_movimentado'])],
         ['label' => 'Entradas', 'valor' => $k['entradas_qtd'].' · '.$fmt($k['entradas_valor'])],
         ['label' => 'Saídas', 'valor' => $k['saidas_qtd'].' · '.$fmt($k['saidas_valor'])],
-        ['label' => 'Período', 'valor' => ($k['periodo_inicio'] ?? '—').' a '.($k['periodo_fim'] ?? '—')],
+        ['label' => 'Período', 'valor' => ($k['periodo_inicio'] ?? '-').' a '.($k['periodo_fim'] ?? '-')],
     ]])
 </div>
 @endif

@@ -524,7 +524,7 @@ class EfdImportacaoController extends Controller
 
                 return response()->json([
                     'success' => false,
-                    'error' => "Seu plano permite até {$limite} cliente(s) além da sua empresa. Este SPED é de um CNPJ ainda não cadastrado — faça upgrade para importá-lo.",
+                    'error' => "Seu plano permite até {$limite} cliente(s) além da sua empresa. Este SPED é de um CNPJ ainda não cadastrado, faça upgrade para importá-lo.",
                 ], Response::HTTP_FORBIDDEN);
             } else {
                 // Empresa-sujeito nova: nasce identificada com tudo que o 0000 do SPED trouxe.

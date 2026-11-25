@@ -12,7 +12,7 @@
     // Formata a célula conforme o formato declarado pela seção (mesma fonte do XLSX).
     $celula = function ($valor, ?string $formato) use ($brl, $int) {
         if ($valor === null) {
-            return '—';
+            return '-';
         }
         if ($formato === XlsxReport::FMT_BRL) {
             return $brl($valor);
@@ -24,7 +24,7 @@
             return $int($valor);
         }
 
-        return $valor === '' ? '—' : $valor;
+        return $valor === '' ? '-' : $valor;
     };
 
     $numerica = fn (?string $formato) => in_array($formato, [XlsxReport::FMT_BRL, XlsxReport::FMT_PCT, XlsxReport::FMT_INT], true);
@@ -81,7 +81,7 @@
             <div class="secao-header">
                 {{ $sec['titulo'] }}
                 @if ($truncada)
-                    <span class="meta">{{ Builder::LIMITE_PDF }} de {{ count($linhas) }} linhas — planilha traz tudo</span>
+                    <span class="meta">{{ Builder::LIMITE_PDF }} de {{ count($linhas) }} linhas: planilha traz tudo</span>
                 @endif
             </div>
             <div class="secao-body">

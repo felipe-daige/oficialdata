@@ -28,7 +28,7 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                 .'uma pessoa física ou jurídica, e devolve o PDF oficial do tribunal com brasão e código '
                 .'de autenticação.',
             '🔴 A certidão é POR COMARCA, não estadual. O próprio documento diz que abrange apenas os '
-                .'processos da comarca pesquisada — não existe "certidão '.$this->natureza().' de Minas '
+                .'processos da comarca pesquisada, não existe "certidão '.$this->natureza().' de Minas '
                 .'Gerais".',
             'Você não precisa conhecer a comarca: envie `municipio` com a cidade da pessoa, qualquer um '
                 .'dos 853 municípios de Minas, e a comarca competente é identificada pelo Guia Judiciário '
@@ -59,7 +59,7 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                 'obrigatorio_pf' => true,
                 'descricao' => 'Nome completo, como consta no documento. Vai IMPRESSO na certidão: divergência '
                     .'aqui produz um PDF com o nome errado, que o cartório de destino recusa. '
-                    .'**Obrigatório quando `cpf_cnpj` é um CPF** — a chamada sem ele é recusada com `422`, '
+                    .'**Obrigatório quando `cpf_cnpj` é um CPF**, a chamada sem ele é recusada com `422`, '
                     .'sem cobrança.',
                 'exemplo' => 'MARIA DE SOUZA LIMA',
             ],
@@ -95,7 +95,7 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
     {
         return [
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Negativa`, `Positiva`, `Em andamento` ou `Indeterminada`. É o veredito lido do título do PDF, não um campo da origem.'],
-            ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` somente quando o PDF liberado diz NEGATIVA. Pedido ainda em análise devolve `false` — ver a nota sobre 2 dias úteis.'],
+            ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` somente quando o PDF liberado diz NEGATIVA. Pedido ainda em análise devolve `false`, ver a nota sobre 2 dias úteis.'],
             ['caminho' => 'numero_solicitacao', 'tipo' => 'string', 'descricao' => 'Protocolo no RUPE (ex.: `202608270035507109`). É por ele que o andamento é consultado, e ele existe mesmo antes de a certidão sair.', 'nulo' => true],
             ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Código de autenticação impresso no PDF, para conferência no portal do tribunal.', 'nulo' => true],
             ['caminho' => 'comarca', 'tipo' => 'string', 'descricao' => 'Nome da comarca efetivamente pesquisada. Confira contra a que você pediu.', 'nulo' => true],
@@ -136,8 +136,8 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                     'O prazo é o que a cartilha da Corregedoria manda o sistema calcular, e ele corre em dias '
                         .'úteis: pedido de sexta vence na terça. Prometer "48h" ao seu cliente seria errado em '
                         .'qualquer dia de semana.',
-                    'A liberação PODE ser imediata — foi o que aconteceu no primeiro pedido real, liberado no '
-                        .'mesmo minuto —, mas imediato não é o contrato. Trate `Em andamento` como o caminho '
+                    'A liberação PODE ser imediata, foi o que aconteceu no primeiro pedido real, liberado no '
+                        .'mesmo minuto, , mas imediato não é o contrato. Trate `Em andamento` como o caminho '
                         .'normal e consulte o protocolo.',
                     'Passado o prazo de devolução sem liberação, o pedido vira "não entregue" e o valor é '
                         .'estornado. A análise é humana e a fila do tribunal não é nossa para administrar.',
@@ -147,7 +147,7 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                 'titulo' => 'Negativa não é ficha limpa histórica',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'O PDF cita o Provimento 355/2018: a certidão se refere apenas a FEITOS EM ANDAMENTO — '
+                    'O PDF cita o Provimento 355/2018: a certidão se refere apenas a FEITOS EM ANDAMENTO, '
                         .'processos ativos. Um processo encerrado no ano passado não aparece, e a certidão '
                         .'sai negativa mesmo assim.',
                     'Ler `nada_consta: true` como "nunca respondeu a processo" é o erro caro deste contrato.',
@@ -175,7 +175,7 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'O próprio sistema avisa: passados 90 dias o arquivo é apagado no tribunal. Nós arquivamos '
-                        .'na entrega, mas depois desse prazo não existe de onde baixar de novo — guarde o seu '
+                        .'na entrega, mas depois desse prazo não existe de onde baixar de novo, guarde o seu '
                         .'também.',
                 ],
             ],

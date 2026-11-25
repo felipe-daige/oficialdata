@@ -28,6 +28,12 @@
             @if ($alvo['nome'] && $alvo['documento']){{ $alvo['tipo'] }} {{ $alvo['documento'] }} · @endif{{ $painel['previstas'] }} pesquisas em {{ $painel['distintos'] }} tribunais
         </p>
         <a href="{{ route('app.consulta.lote.show', ['id' => $lote->id, 'visao' => 'completa']) }}" data-link data-no-active class="bnp-link">Ver cada pesquisa em detalhe</a>
+        {{-- Mesma busca nas filiais: abre a lista de matriz e filiais com a busca já marcada. --}}
+        @php $bnpCnpj = \App\Support\Documento::normalizar((string) ($lote->resultado_resumo['busca_nacional']['documento'] ?? '')); @endphp
+        @if(strlen((string) $bnpCnpj) === 14 && \App\Support\ConsultaPorAlvo::liberada())
+            <a href="{{ route('app.consulta.alvos', ['filiais' => $bnpCnpj, 'fonte' => \App\Support\Api\PrecoBuscaNacional::CHAVE_COTA]) }}" data-link data-no-active class="bnp-link">Buscar também nas filiais</a>
+        @endif
+        @include('autenticado.consulta.partials.busca-nacional-empresa', ['empresa' => app(\App\Services\Api\BuscaNacional\EmpresaBuscaNacional::class)->montar($lote)])
     </header>
 
     @include('autenticado.consulta.partials.busca-nacional-corpo')
@@ -71,6 +77,65 @@
             if (quadrado) quadrado.focus({ preventScroll: true });
         }
     });
+
+    // ── Resultado (busca terminada) ──
+    var filtro = { uf: '', esfera: '' };
+    function filtrar() {
+        var linhas = raiz.querySelectorAll('[data-bnr-linha]'), titulo = raiz.querySelector('[data-bnr-titulo]');
+        linhas.forEach(function (l) {
+            l.hidden = !!(filtro.uf && l.dataset.uf !== filtro.uf) || !!(filtro.esfera && l.dataset.esfera !== filtro.esfera);
+        });
+        raiz.querySelectorAll('[data-bnr-uf]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-bnr-uf') === filtro.uf ? 'true' : 'false'); });
+        raiz.querySelectorAll('[data-bnr-esfera]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-bnr-esfera') === filtro.esfera ? 'true' : 'false'); });
+        var limpar = raiz.querySelector('[data-bnr-limpar]');
+        if (limpar) limpar.hidden = !filtro.uf && !filtro.esfera;
+        if (titulo) {
+            var vazio = !Array.prototype.some.call(linhas, function (l) { return !l.hidden; });
+            titulo.textContent = filtro.uf ? (vazio ? 'Busca não achou processo em ' + filtro.uf : 'Tribunais de ' + filtro.uf)
+                : (filtro.esfera ? 'Onde há processo nesta justiça' : 'Onde há processo');
+        }
+    }
+    function carregar(lista, url, botao) {
+        if (botao) { botao.disabled = true; botao.textContent = 'Carregando...'; }
+        else { lista.innerHTML = '<li class="bnr-proc__det">Carregando...</li>'; }
+        fetch(url, { headers: { 'Accept': 'text/html' }, credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+            .then(function (html) {
+                var molde = document.createElement('ul');
+                molde.innerHTML = html.trim();
+                if (botao) botao.closest('li').remove(); else lista.innerHTML = '';
+                while (molde.firstElementChild) lista.appendChild(molde.firstElementChild);
+                lista.dataset.bnrCarregada = '1';
+            })
+            .catch(function () {
+                if (botao) { botao.disabled = false; botao.textContent = 'Não carregou. Tentar de novo'; }
+                else {
+                    lista.innerHTML = '<li class="bnr-mais"><button type="button" class="bnr-botao">Não carregou. Tentar de novo</button></li>';
+                    lista.querySelector('button').setAttribute('data-bnr-mais', url);
+                }
+            });
+    }
+    raiz.addEventListener('click', function (e) {
+        var alvo = e.target.closest('[data-bnr-uf], [data-bnr-esfera], [data-bnr-limpar], [data-bnr-mais]');
+        if (!alvo) return;
+        if (alvo.hasAttribute('data-bnr-mais')) { carregar(alvo.closest('[data-bnr-procs]'), alvo.getAttribute('data-bnr-mais'), alvo); return; }
+        var uf = alvo.getAttribute('data-bnr-uf'), esfera = alvo.getAttribute('data-bnr-esfera');
+        filtro = { uf: uf && filtro.uf !== uf ? uf : '', esfera: esfera && filtro.esfera !== esfera ? esfera : '' };
+        filtrar();
+    });
+    raiz.addEventListener('keydown', function (e) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('path[data-bnr-uf]')) {
+            e.preventDefault();
+            e.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        }
+    });
+    // `toggle` não borbulha: escuta na captura.
+    raiz.addEventListener('toggle', function (e) {
+        var d = e.target;
+        if (!d.open || !d.matches || !d.matches('[data-bnr-linha]')) return;
+        var lista = d.querySelector('[data-bnr-procs]');
+        if (lista && !lista.dataset.bnrCarregada && !lista.firstElementChild) carregar(lista, d.getAttribute('data-bnr-url'));
+    }, true);
 
     // Polling: troca o corpo inteiro e devolve o estado escolhido e os <details> abertos.
     function atualizar() {

@@ -135,7 +135,7 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
         if ($achou) {
             $mail->line(Blocos::aviso(
                 'Isto é um indício, não prova de propriedade',
-                'A Pesquisa Prévia informa que o documento aparece na matrícula — não a que título '
+                'A Pesquisa Prévia informa que o documento aparece na matrícula, não a que título '
                 .'(proprietário, credor, parte em ato). Quem confirma titularidade é a Pesquisa '
                 .'Qualificada ou a certidão de inteiro teor da matrícula.',
                 'atencao',
@@ -146,7 +146,7 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
             $mail->line(Blocos::aviso(
                 'Resultado ainda provisório na origem',
                 'O ONR continua retentando cartórios que não responderam. O resultado pode mudar até '
-                .'a busca fechar — reconfira na consulta antes de usar como conclusão.',
+                .'a busca fechar, reconfira na consulta antes de usar como conclusão.',
                 'atencao',
             ));
         }
@@ -156,7 +156,7 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
                 .'devolvido continua no seu saldo.');
         }
 
-        $mail->line('**Você não precisa pedir de novo** — este pedido já foi pago e concluído. Cada '
+        $mail->line('**Você não precisa pedir de novo**, este pedido já foi pago e concluído. Cada '
             .'nova busca é um emolumento novo de cartório.');
 
         if ($anexou) {
@@ -173,11 +173,11 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
 
         // Não culpa o ONR: no lote 889 ele respondeu, e quem não trouxe o resultado a tempo fomos nós.
         $mail->subject($this->viaApi()
-                ? 'A busca de imóveis pela API não foi entregue — o valor voltou'
-                : 'A busca de imóveis do titular não foi entregue — o valor voltou')
+                ? 'A busca de imóveis pela API não foi entregue: o valor voltou'
+                : 'A busca de imóveis do titular não foi entregue: o valor voltou')
             ->greeting('O resultado não chegou a tempo.')
             ->line('O pedido foi protocolado e pago no ONR, mas o resultado não foi entregue '
-                .'dentro do prazo. **O valor já voltou integralmente para o seu saldo** — você não '
+                .'dentro do prazo. **O valor já voltou integralmente para o seu saldo**, você não '
                 .'precisa pedir estorno nem falar com o suporte.')
             ->line(Blocos::ficha(array_filter([
                 ...$this->canal(),
@@ -199,7 +199,7 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
         }
 
         return $achou
-            ? 'O documento aparece na matrícula destes imóveis — indício, não prova de propriedade.'
+            ? 'O documento aparece na matrícula destes imóveis, indício, não prova de propriedade.'
             : 'Nenhum imóvel encontrado nos cartórios varridos.';
     }
 
@@ -218,7 +218,7 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
                 ? (string) $c['cidades_consultadas'] : null,
             'Cartórios indisponíveis' => ($c['indisponiveis'] ?? 0) > 0 ? (string) $c['indisponiveis'] : null,
             'Acervo incompleto' => ($c['acervo_incompleto'] ?? 0) > 0 ? (string) $c['acervo_incompleto'] : null,
-            'Leitura parcial' => ($c['leitura_parcial'] ?? false) ? 'Sim — a origem tem mais registros que o lido' : null,
+            'Leitura parcial' => ($c['leitura_parcial'] ?? false) ? 'Sim: a origem tem mais registros que o lido' : null,
             // A procedência do número vai junto: é da origem ou é nosso? Auditoria, não detalhe.
             'Números conferidos com o ONR' => ($c['numeros_da_origem'] ?? false) ? 'Sim' : null,
         ]);
@@ -248,11 +248,11 @@ class PesquisaPreviaProntaNotification extends Notification implements ShouldQue
                 $valor .= ' (acervo incompleto)';
             }
 
-            $linhas['Matrícula '.$matricula] = $valor !== '' ? $valor : '—';
+            $linhas['Matrícula '.$matricula] = $valor !== '' ? $valor : '-';
         }
 
         if (count($imoveis) > count($mostrar)) {
-            $linhas['E mais'] = (count($imoveis) - count($mostrar)).' imóvel(is) — lista completa no comprovante';
+            $linhas['E mais'] = (count($imoveis) - count($mostrar)).' imóvel(is): lista completa no comprovante';
         }
 
         return Blocos::ficha($linhas, 'Imóveis encontrados');

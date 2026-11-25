@@ -56,7 +56,7 @@
                     </div>
                 </div>
 
-                <p class="text-sm text-gray-600 leading-relaxed mb-4">{{ $descricao ?? 'Esta análise faz parte do BI completo, disponível nos planos pagos. Seus dados importados continuam intactos — ao assinar, a tela abre na hora com tudo calculado.' }}</p>
+                <p class="text-sm text-gray-600 leading-relaxed mb-4">{{ $descricao ?? 'Esta análise faz parte do BI completo, disponível nos planos pagos. Seus dados importados continuam intactos: ao assinar, a tela abre na hora com tudo calculado.' }}</p>
 
                 <ul class="space-y-2 mb-5">
                     @foreach($itens as $item)

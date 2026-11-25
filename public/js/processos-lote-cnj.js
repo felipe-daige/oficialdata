@@ -564,7 +564,7 @@
         var trib = no('span', null, null, 'lc-trib');
         var logo = placaLogo(l.item.tribunal, 24);
         if (logo) trib.appendChild(logo);
-        trib.appendChild(no('span', l.item.tribunal || '—'));
+        trib.appendChild(no('span', l.item.tribunal || '-'));
         el.appendChild(trib);
         // Etiqueta e ações juntas à direita: se a linha quebrar, quebram juntas, alinhadas à direita.
         var dir = no('span', null, null, 'lc-dir');

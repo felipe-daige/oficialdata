@@ -145,15 +145,15 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         $pf = $this->ehPf($alvo);
 
         if ($pf && $this->modeloPf() === null) {
-            return 'O TJBA não emite esta certidão para pessoa física — o modelo não existe no portal.';
+            return 'O TJBA não emite esta certidão para pessoa física, o modelo não existe no portal.';
         }
 
         if (! $pf && $this->modelo() === '') {
-            return 'O TJBA não emite esta certidão para pessoa jurídica — o modelo é exclusivo de PF.';
+            return 'O TJBA não emite esta certidão para pessoa jurídica, o modelo é exclusivo de PF.';
         }
 
         if ($this->documento($alvo) === '') {
-            return 'O TJBA identifica o consultado pelo CPF/CNPJ — indisponível neste alvo.';
+            return 'O TJBA identifica o consultado pelo CPF/CNPJ, indisponível neste alvo.';
         }
 
         $faltando = $pf ? $this->faltandoPf($alvo) : [];
@@ -161,11 +161,11 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         if ($faltando !== []) {
             return 'O TJBA exige, para pessoa física, dados que não estão no cadastro do alvo: '
                 .implode(', ', $faltando).'. Eles vão IMPRESSOS na certidão e o tribunal não os confere '
-                .'contra base nenhuma — por isso a fonte não é oferecida sem eles. Complete o cadastro e ela volta.';
+                .'contra base nenhuma, por isso a fonte não é oferecida sem eles. Complete o cadastro e ela volta.';
         }
 
         return 'O TJBA imprime o nome e o endereço exatamente como os recebe, sem conferir na Receita. '
-            .'Sem esses dados no cadastro do alvo, a certidão sairia identificando outra pessoa — por isso '
+            .'Sem esses dados no cadastro do alvo, a certidão sairia identificando outra pessoa, por isso '
             .'ela não é oferecida aqui. Complete o cadastro e a fonte volta.';
     }
 
@@ -279,7 +279,7 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
                 'data_validade' => $this->validade($emissao),
                 'mensagem' => 'O TJBA APONTOU possíveis registros de '.$this->objeto().' em nome da parte, mas '
                     .'não os confirma: a certidão manda comparecer ao tribunal (setor SECOMGE) para análise '
-                    .'presencial. Isso NÃO afirma que existam processos — pode ser homônimo. O documento oficial '
+                    .'presencial. Isso NÃO afirma que existam processos, pode ser homônimo. O documento oficial '
                     .'traz o mesmo teor.',
             ] + $documento);
         }
@@ -329,7 +329,7 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         } elseif ($estado === 'grande_demais') {
             $quantos = number_format(count((array) ($dados['processos'] ?? [])), 0, ',', '.');
             $bloco['comprovante_indisponivel'] = "Esta certidão tem {$quantos} processos, e o portal do TJBA não "
-                .'consegue gerar o PDF de um documento desse tamanho — nem para quem acessa pelo site. A '
+                .'consegue gerar o PDF de um documento desse tamanho, nem para quem acessa pelo site. A '
                 .'certidão existe e vale: o número e a relação completa de processos estão acima, e a '
                 .'autenticidade se confere no portal do tribunal.';
         } elseif ($estado === 'divergente') {

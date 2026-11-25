@@ -37,6 +37,11 @@ final class PrecoBuscaNacional
      */
     public static function cotar(User $dono, array $fontes): array
     {
+        // Cortesia por conta (piloto com teto, 23/11/2026): R$ 0 e sem gastar a cota do plano.
+        if (CortesiaBuscaNacional::restantes($dono) > 0) {
+            return ['coberta' => false, 'total' => 0.0, 'precos' => array_fill_keys($fontes, 0.0), 'motivo' => 'cortesia'];
+        }
+
         if (app(FranquiaCota::class)->cabeBusca($dono)) {
             return ['coberta' => true, 'total' => 0.0, 'precos' => array_fill_keys($fontes, 0.0), 'motivo' => 'cota'];
         }
@@ -50,6 +55,18 @@ final class PrecoBuscaNacional
             'precos' => self::ratear($total, $fontes),
             'motivo' => $assinante ? 'assinante' : 'avulso',
         ];
+    }
+
+    /**
+     * Quanto `$quantidade` buscas debitam agora, na ordem de `cotar()`: cortesia, cota, preço. Preço × N
+     * mostrava R$ 0 para quem tinha 2 cortesias e pedia 5.
+     */
+    public static function totalPara(User $dono, int $quantidade, int $cotaJaReservada = 0): float
+    {
+        $pagas = max(0, $quantidade - CortesiaBuscaNacional::restantes($dono));
+        $cota = max(0, app(FranquiaCota::class)->restante($dono, \App\Support\Consultas\EixoFranquia::CONSULTAS) - $cotaJaReservada);
+
+        return round(max(0, $pagas - $cota) * self::precoForaDaCota($dono), 2);
     }
 
     /** O que a busca custa a esta conta quando a cota não cobre — é o valor riscado no card da cota. */

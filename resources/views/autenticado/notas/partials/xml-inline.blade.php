@@ -19,7 +19,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div>
                     <p class="text-sm font-semibold text-gray-600 mb-1">Data de Emissão</p>
-                    <p class="text-sm text-gray-700">{{ $nota->data_emissao ? $nota->data_emissao->format('d/m/Y') : '—' }}</p>
+                    <p class="text-sm text-gray-700">{{ $nota->data_emissao ? $nota->data_emissao->format('d/m/Y') : '-' }}</p>
                 </div>
                 <div>
                     <p class="text-sm font-semibold text-gray-600 mb-1">Valor Total</p>

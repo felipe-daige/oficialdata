@@ -55,7 +55,7 @@
         Acompanhe até a conclusão e confira o campo <code class="font-mono text-slate-200">code</code> do resultado.
         @else
         O HTTP é sempre <code class="font-mono text-slate-200">200</code> quando a requisição chegou.
-        O resultado real está em <code class="font-mono text-slate-200">code</code>, no corpo — trate
+        O resultado real está em <code class="font-mono text-slate-200">code</code>, no corpo: trate
         <code class="font-mono text-slate-200">code</code>, nunca o status.
         @endif
     </p>

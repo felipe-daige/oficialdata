@@ -97,7 +97,7 @@
                     <div class="p-3 sm:p-4">
                         <div class="flex items-baseline gap-2">
                             <span class="text-2xl font-bold" style="color: {{ $p['baixo'] ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }};">
-                                {{ $temSaldo ? $brl($p['saldo']) : '—' }}
+                                {{ $temSaldo ? $brl($p['saldo']) : '-' }}
                             </span>
                             @if ($p['baixo'])
                                 <span class="text-sm font-semibold px-1.5 py-0.5 rounded"
@@ -119,7 +119,7 @@
                             </p>
                             @if ($p['precisa_conferir'])
                                 <p class="text-sm mt-1" style="color: var(--ui-tint-amber-text);">
-                                    ⚠️ A estimativa só desconta o que passou por aqui — confira no painel do provedor.
+                                    ⚠️ A estimativa só desconta o que passou por aqui, confira no painel do provedor.
                                 </p>
                             @endif
                         @endif
@@ -203,7 +203,7 @@
                         <div class="p-3 sm:p-4">
                             <div class="flex items-baseline gap-2">
                                 <span class="text-2xl font-bold" style="color: {{ $m['bloqueado'] ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }};">
-                                    {{ $m['valido_ate'] ? $m['valido_ate']->format('d/m/Y') : '—' }}
+                                    {{ $m['valido_ate'] ? $m['valido_ate']->format('d/m/Y') : '-' }}
                                 </span>
                                 <span class="text-sm text-gray-500">{{ $m['moeda'] ? $m['moeda'].' '.number_format((float) $m['valor_reais'], 2, ',', '.') : $brl($m['valor_reais']) }}/mês</span>
                             </div>
@@ -213,7 +213,7 @@
                                      Consumo medido pelo contador do egresso — aproximação para baixo. --}}
                                 <p class="text-sm mt-1" style="color: {{ $m['consumo_alto'] ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-soft)' }};">
                                     {{ $m['consumo_alto'] ? '⚠️ ' : '' }}Consumo desde o pagamento:
-                                    <strong>{{ $m['consumo_mb'] === null ? '—' : number_format($m['consumo_mb'], 1, ',', '.').' MB' }}</strong>
+                                    <strong>{{ $m['consumo_mb'] === null ? '-' : number_format($m['consumo_mb'], 1, ',', '.').' MB' }}</strong>
                                     de {{ $m['franquia_mb'] }} MB{{ $m['consumo_mb'] !== null ? ' ('.(int) round($m['consumo_mb'] * 100 / max(1, $m['franquia_mb'])).'%)' : '' }}
                                 </p>
                             @endif
@@ -227,17 +227,17 @@
                                 </p>
                             @elseif ($m['estado'] === 'sem_registro')
                                 <p class="text-sm text-gray-500 mt-1">
-                                    Nenhum pagamento registrado. Sem isso não há como avisar antes do corte — e o corte
+                                    Nenhum pagamento registrado. Sem isso não há como avisar antes do corte, e o corte
                                     para todas as fontes deste provedor de uma vez.
                                 </p>
                             @elseif ($m['estado'] === 'vencida')
                                 <p class="text-sm mt-1" style="color: var(--ui-tint-amber-text);">
-                                    ⚠️ A data passou. As fontes continuam à venda enquanto a origem responder — ela é
+                                    ⚠️ A data passou. As fontes continuam à venda enquanto a origem responder, ela é
                                     quem trava, não o calendário.
                                 </p>
                             @else
                                 <p class="text-sm text-gray-500 mt-1">
-                                    Pago em {{ $m['pago_em']?->format('d/m/Y') ?? '—' }}, cobre {{ (int) config("provedores.mensalidades.{$m['provedor']}.dias", 30) }} dias.
+                                    Pago em {{ $m['pago_em']?->format('d/m/Y') ?? '-' }}, cobre {{ (int) config("provedores.mensalidades.{$m['provedor']}.dias", 30) }} dias.
                                 </p>
                             @endif
 
@@ -300,7 +300,7 @@
                                     Valor da {{ $pp['rotulo'] }} · {{ (int) $mes['origem_chamadas'] }} chamada(s) cobrada(s){{ (int) ($mes['origem_nao_cobradas']['com_erro'] ?? 0) > 0 ? ' · '.(int) $mes['origem_nao_cobradas']['com_erro'].' com erro, não cobrada(s)' : '' }}.
                                     Nosso registro: {{ $brl($mes['ledger_total']) }} ({{ $mes['ledger_chamadas'] }} chamada(s) pelo sistema).
                                 @else
-                                    A {{ $pp['rotulo'] }} não respondeu agora — valor do nosso registro ({{ $mes['ledger_chamadas'] }} chamada(s) pelo sistema).
+                                    A {{ $pp['rotulo'] }} não respondeu agora, valor do nosso registro ({{ $mes['ledger_chamadas'] }} chamada(s) pelo sistema).
                                 @endif
                             </p>
                             @if ($mes['origem_total'] !== null && abs($mes['origem_total'] - $mes['ledger_total']) >= 0.01)
@@ -421,7 +421,7 @@
             <div class="p-3 sm:p-4">
                 <p class="text-base font-semibold text-gray-900">Margem medida</p>
                 <p class="text-xl font-bold mt-1" style="color: {{ $totalMargem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }};">
-                    {{ $medidas === [] ? '—' : $brl($totalMargem) }}
+                    {{ $medidas === [] ? '-' : $brl($totalMargem) }}
                 </p>
                 @if ($semCusto > 0)
                     <p class="text-sm mt-0.5" style="color: var(--ui-tint-amber-text);">
@@ -475,7 +475,7 @@
                                         </div>
                                     </td>
                                     <td class="px-3 py-2 text-right text-sm text-gray-500">
-                                        {{ $gp['ultimo_gasto_em'] ? $gp['ultimo_gasto_em']->timezone('America/Sao_Paulo')->format('d/m/Y H:i') : '—' }}
+                                        {{ $gp['ultimo_gasto_em'] ? $gp['ultimo_gasto_em']->timezone('America/Sao_Paulo')->format('d/m/Y H:i') : '-' }}
                                     </td>
                                 </tr>
                             @endforeach
@@ -498,7 +498,7 @@
         @endphp
         <div class="bg-white border border-gray-300 rounded mb-4 sm:mb-6" id="caminhos-ceat">
             <div class="px-3 sm:px-4 py-3 border-b border-gray-200">
-                <h2 class="text-sm font-bold text-gray-900">CEAT por TRT — por onde sai agora</h2>
+                <h2 class="text-sm font-bold text-gray-900">CEAT por TRT: por onde sai agora</h2>
                 <p class="text-sm text-gray-500 mt-0.5">
                     Física: {{ $resumoCeat['fisica_direto'] }} de {{ $resumoCeat['total'] }} pelo caminho próprio ·
                     Digital: {{ $resumoCeat['digital_direto'] }} de {{ $resumoCeat['total'] }}.
@@ -545,17 +545,17 @@
             <div class="px-3 sm:px-4 py-3 border-b border-gray-200">
                 <h2 class="text-sm font-bold text-gray-900">Margem por fonte</h2>
                 <p class="text-sm text-gray-500 mt-0.5">
-                    Pior margem primeiro. Receita de lote com várias fontes é rateada pelo preço de tabela — a coluna
+                    Pior margem primeiro. Receita de lote com várias fontes é rateada pelo preço de tabela, a coluna
                     <span class="font-semibold">rateado</span> diz quantas vezes isso aconteceu.
                     Fonte sem chamada registrada aparece como <span class="font-semibold">custo não medido</span>:
                     o registro de custo começou em <span class="font-semibold">22/08/2026</span> e venda anterior a isso
-                    tem receita conhecida e custo ausente — não é margem de 100%.
+                    tem receita conhecida e custo ausente, não é margem de 100%.
                 </p>
             </div>
 
             @if ($margens === [])
                 <p class="p-3 sm:p-4 text-sm text-gray-500">
-                    Nada no período. O ledger começou a gravar em 22/08/2026 — consultas anteriores não têm custo registrado.
+                    Nada no período. O ledger começou a gravar em 22/08/2026, consultas anteriores não têm custo registrado.
                 </p>
             @else
                 <div class="overflow-x-auto">
@@ -580,7 +580,7 @@
                                     </td>
                                     <td class="px-3 py-2 text-right text-gray-600">{{ $m['chamadas'] }}</td>
                                     <td class="px-3 py-2 text-right text-gray-600">
-                                        {{ $m['custo_medido'] ? $brl($m['custo']) : '—' }}
+                                        {{ $m['custo_medido'] ? $brl($m['custo']) : '-' }}
                                     </td>
                                     <td class="px-3 py-2 text-right text-gray-600">{{ $brl($m['receita']) }}</td>
                                     <td class="px-3 py-2 text-right font-semibold"
@@ -592,10 +592,10 @@
                                         @endif
                                     </td>
                                     <td class="px-3 py-2 text-right text-gray-600">
-                                        {{ $m['margem_pct'] === null ? '—' : number_format($m['margem_pct'], 1, ',', '.').'%' }}
+                                        {{ $m['margem_pct'] === null ? '-' : number_format($m['margem_pct'], 1, ',', '.').'%' }}
                                     </td>
                                     <td class="px-3 py-2 text-right text-gray-500 text-sm">
-                                        {{ $m['lotes_rateados'] > 0 ? $m['lotes_rateados'].'×' : '—' }}
+                                        {{ $m['lotes_rateados'] > 0 ? $m['lotes_rateados'].'×' : '-' }}
                                     </td>
                                 </tr>
                             @endforeach
@@ -609,7 +609,7 @@
         <div class="bg-white border border-gray-300 rounded">
             <div class="px-3 sm:px-4 py-3 border-b border-gray-200">
                 <h2 class="text-sm font-bold text-gray-900">Onde o dinheiro foi</h2>
-                <p class="text-sm text-gray-500 mt-0.5">Por slug da origem — é o nome que se leva para a conversa com o fornecedor.</p>
+                <p class="text-sm text-gray-500 mt-0.5">Por slug da origem, é o nome que se leva para a conversa com o fornecedor.</p>
             </div>
 
             @if ($maioresGastos === [])

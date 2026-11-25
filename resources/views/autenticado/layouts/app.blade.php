@@ -147,7 +147,7 @@
         <p class="text-sm text-gray-700 leading-relaxed">
             O tour guiado da plataforma ainda está em desenvolvimento. Se precisar de
             <strong>treinamento</strong> ou quiser <strong>tirar dúvidas</strong>, fale com o
-            suporte — a gente acompanha você na tela que precisar.
+            suporte, a gente acompanha você na tela que precisar.
         </p>
         <p class="text-sm text-gray-500 leading-relaxed mt-3">
             Enquanto isso, <kbd class="px-2 py-0.5 rounded border border-gray-300 bg-gray-50 font-sans text-sm text-gray-700">Ctrl</kbd>

@@ -62,7 +62,7 @@
       <h2>A cadeia</h2>
       <p>
         As três APIs funcionam isoladas, mas foram desenhadas para encadear. A Pesquisa Prévia
-        devolve exatamente os quatro campos que as outras duas exigem como entrada — matrícula,
+        devolve exatamente os quatro campos que as outras duas exigem como entrada, matrícula,
         cartório, município e UF.
       </p>
 
@@ -103,7 +103,7 @@
         <span class="note-label">Qual das duas últimas pedir</span>
         <p>
           O conteúdo é <em>o mesmo</em>. A diferença é jurídica: a visualização serve para decidir
-          (due diligence, triagem, análise interna); a certidão serve para <em>provar</em> — instruir
+          (due diligence, triagem, análise interna); a certidão serve para <em>provar</em>: instruir
           processo, registrar ato, fechar financiamento. Se o seu caso não vai a juízo nem a cartório,
           compare o preço e o prazo cotados para cada serviço antes de confirmar.
         </p>
@@ -111,7 +111,7 @@
 
       <p>
         A prévia responde <strong>indício, não titularidade</strong>. Ela diz que o documento aparece
-        na matrícula — pode ser proprietário atual, ex-proprietário, cônjuge que deu anuência,
+        na matrícula, pode ser proprietário atual, ex-proprietário, cônjuge que deu anuência,
         credor hipotecário ou herdeiro. Quem confirma quem é dono hoje é a matrícula ou a certidão.
       </p>
     </section>
@@ -129,7 +129,7 @@
         <div class="note note--money">
           <span class="note-label">Acesso e saldo para integrar</span>
           <p>
-            O acesso à API depende só da liberação da conta pela nossa equipe — <strong>sem plano obrigatório e
+            O acesso à API depende só da liberação da conta pela nossa equipe, <strong>sem plano obrigatório e
             sem depósito mínimo</strong>. O saldo é pré-pago, consumido nas próprias consultas, a partir de
             R$ 0,30 cada; quem assina usa primeiro as consultas do plano, sem pagar.
             O trial não concede saldo para consultas: adicione saldo antes de executar pedidos pagos.
@@ -143,7 +143,7 @@
         <p>
           O saldo é pré-pago, em reais, e cada consulta debita dele na aceitação. Recarga em
           <code>/app/saldo</code>, por Pix ou cartão. Sem saldo, o endpoint responde
-          <code>402</code> dizendo quanto falta — e não cria pedido nem cobra nada.
+          <code>402</code> dizendo quanto falta, e não cria pedido nem cobra nada.
         </p>
       </div>
 
@@ -166,7 +166,7 @@
         </div>
         <p>
           Um token só abre as fontes cujos escopos ele carrega. Token sem o escopo da rota recebe
-          <code>403</code> — inclusive ao consultar o resultado ou baixar o documento daquela consulta.
+          <code>403</code>: inclusive ao consultar o resultado ou baixar o documento daquela consulta.
         </p>
       </div>
     </section>
@@ -176,7 +176,7 @@
       <p>Todo endpoint pede o token no cabeçalho padrão:</p>
 <pre><code>Authorization: Bearer od_SEU_TOKEN_AQUI</code></pre>
 
-      <p>Confira as credenciais antes de escrever qualquer integração — essa chamada é grátis e não toca em nenhuma origem:</p>
+      <p>Confira as credenciais antes de escrever qualquer integração, essa chamada é grátis e não toca em nenhuma origem:</p>
 <pre><code><span class="c-com"># Quem sou eu, o que posso, até quando</span>
 curl {{ $base }}/v1/token \
   -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span></code></pre>
@@ -207,7 +207,7 @@ curl {{ $base }}/v1/token \
         A outra rota que não cobra. As consultas do registro de imóveis são endereçadas à serventia,
         e errar o cartório não é retrabalho: o emolumento é do cartório e <strong>não
         estorna</strong>. Use <code>GET /v1/cartorios</code> para achar a serventia e copiar os
-        campos do pedido — ela lê só o nosso catálogo medido, sem falar com o cartório.
+        campos do pedido, ela lê só o nosso catálogo medido, sem falar com o cartório.
       </p>
 <pre><code><span class="c-com"># Por cidade (uf obrigatório), por CNS, por CNM ou por parte do nome</span>
 curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"</span> \
@@ -235,7 +235,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         <span class="note-label">params_pedido</span>
         <p>
           Copie o bloco inteiro no POST da consulta. O <code>imovel_municipio</code> é a grafia
-          <strong>exata</strong> da opção do portal, e é ela que separa serventias de mesmo número —
+          <strong>exata</strong> da opção do portal, e é ela que separa serventias de mesmo número, 
           em Niterói existem dois “2º RI”. Serventia sem número de ordem publicado vem com
           <code>motivo</code> e sem <code>params_pedido</code>: não há pedido a montar para ela, e
           nós não inventamos um <code>1</code>.
@@ -243,7 +243,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         <p>
           Filtros: <code>uf</code> + <code>municipio</code>, <code>uf</code> + <code>termo</code>
           (parte do nome), <code>cns</code> (busca nacional, ignora <code>uf</code>) ou
-          <code>matricula</code> com um CNM completo — o CNM carrega o CNS do cartório, e um número
+          <code>matricula</code> com um CNM completo, o CNM carrega o CNS do cartório, e um número
           de matrícula solto não identifica serventia nenhuma. <code>servico</code> aceita
           <code>matricula</code> ou <code>certidao</code>; a cobertura das duas difere.
         </p>
@@ -258,7 +258,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
       </p>
 
       <div class="step">
-        <div class="step-head"><span class="step-num">01</span><h3>Orçar — quanto custa, e sai mesmo?</h3></div>
+        <div class="step-head"><span class="step-num">01</span><h3>Orçar, quanto custa, e sai mesmo?</h3></div>
         <p>
           Envie os mesmos dados que pretende consultar. O orçamento informa o preço previsto
           para a conta e o alvo, explica a cobrança e mostra a situação da cota.
@@ -298,7 +298,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
   }]
 }</code></pre>
         <p>
-          Quando não dá para vender, a resposta continua <code>200</code> —
+          Quando não dá para vender, a resposta continua <code>200</code> -
           <code>disponivel: false</code>, com <code>motivo</code> em português e
           <code>campos_faltando</code> nomeando o que faltou. O status HTTP fala de transporte;
           o desfecho do negócio vive no corpo. O exemplo acima ilustra uma conta sem cota
@@ -312,7 +312,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
       </div>
 
       <div class="step">
-        <div class="step-head"><span class="step-num">02</span><h3>Pedir — aqui o dinheiro sai</h3></div>
+        <div class="step-head"><span class="step-num">02</span><h3>Pedir: aqui o dinheiro sai</h3></div>
         <p>
           Envie seu token e os dados para iniciar uma nova consulta;
           você não precisa criar nem enviar outra chave. A resposta é <code>202</code>
@@ -345,14 +345,14 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
             </thead>
             <tbody>
               <tr><td class="mono">cpf_cnpj</td><td>string</td><td>obrig.</td><td>obrig.</td><td>obrig.</td><td>Com ou sem máscara</td></tr>
-              <tr><td class="mono">uf</td><td>string(2)</td><td>obrig.</td><td>—</td><td>—</td><td>Uma UF por chamada</td></tr>
-              <tr><td class="mono">nome</td><td>string</td><td>opcional</td><td>—</td><td>—</td><td>Ajuda a desambiguar</td></tr>
-              <tr><td class="mono">imovel_finalidade</td><td>integer</td><td>opcional</td><td>—</td><td>—</td><td>Padrão <code>2</code></td></tr>
-              <tr><td class="mono">imovel_matricula</td><td>string</td><td>—</td><td>obrig.</td><td>obrig.</td><td>Número da matrícula ou CNM</td></tr>
-              <tr><td class="mono">imovel_cartorio</td><td>integer</td><td>—</td><td>obrig.</td><td>obrig.</td><td><code>1</code> = 1º RI</td></tr>
-              <tr><td class="mono">imovel_municipio</td><td>string</td><td>—</td><td>obrig.</td><td>obrig.</td><td>Do <strong>cartório</strong>, não do imóvel</td></tr>
-              <tr><td class="mono">imovel_uf</td><td>string(2)</td><td>—</td><td>obrig.</td><td>obrig.</td><td>Do cartório</td></tr>
-              <tr><td class="mono">imovel_finalidade</td><td>integer</td><td>—</td><td>opcional</td><td>—</td><td>Padrão <code>2</code></td></tr>
+              <tr><td class="mono">uf</td><td>string(2)</td><td>obrig.</td><td>-</td><td>-</td><td>Uma UF por chamada</td></tr>
+              <tr><td class="mono">nome</td><td>string</td><td>opcional</td><td>-</td><td>-</td><td>Ajuda a desambiguar</td></tr>
+              <tr><td class="mono">imovel_finalidade</td><td>integer</td><td>opcional</td><td>-</td><td>-</td><td>Padrão <code>2</code></td></tr>
+              <tr><td class="mono">imovel_matricula</td><td>string</td><td>-</td><td>obrig.</td><td>obrig.</td><td>Número da matrícula ou CNM</td></tr>
+              <tr><td class="mono">imovel_cartorio</td><td>integer</td><td>-</td><td>obrig.</td><td>obrig.</td><td><code>1</code> = 1º RI</td></tr>
+              <tr><td class="mono">imovel_municipio</td><td>string</td><td>-</td><td>obrig.</td><td>obrig.</td><td>Do <strong>cartório</strong>, não do imóvel</td></tr>
+              <tr><td class="mono">imovel_uf</td><td>string(2)</td><td>-</td><td>obrig.</td><td>obrig.</td><td>Do cartório</td></tr>
+              <tr><td class="mono">imovel_finalidade</td><td>integer</td><td>-</td><td>opcional</td><td>-</td><td>Padrão <code>2</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -360,7 +360,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         <div class="note note--danger">
           <span class="note-label">imovel_finalidade é declaração legal</span>
           <p>
-            O campo é declarado <em>ao cartório</em>, em nome de quem pede — não é filtro nem
+            O campo é declarado <em>ao cartório</em>, em nome de quem pede, não é filtro nem
             preferência técnica. <code>1</code> = avaliação de crédito · <code>2</code> = investigação
             jurídica sobre o imóvel e sua titularidade (padrão) · <code>3</code> = o solicitante
             <strong>é titular de direito real</strong> sobre o imóvel.
@@ -375,7 +375,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
       <div class="step">
         <div class="step-head"><span class="step-num">03</span><h3>Acompanhar</h3></div>
         <p>
-          <strong>Não cobra e não fala com a origem</strong> — lê o que o motor já escreveu. Pode
+          <strong>Não cobra e não fala com a origem</strong>: lê o que o motor já escreveu. Pode
           consultar à vontade, respeitando o limite de requisições.
         </p>
 <pre><code>curl {{ $base }}/v1/consultas/4713 \
@@ -386,8 +386,8 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
           <table>
             <thead><tr><th>code</th><th>Significa</th><th>O que fazer</th></tr></thead>
             <tbody>
-              <tr><td class="mono">202</td><td><code>estado: "processando"</code> — ainda rodando</td><td>Aguardar <code>intervalo_consulta_segundos</code> segundos e repetir o GET no mesmo protocolo, sem nova cobrança</td></tr>
-              <tr><td class="mono">202</td><td><code>estado: "em_emissao"</code> — protocolado no cartório, documento a caminho</td><td>Idem. Vem com <code>numero_pedido</code> e <code>previsao_entrega_em</code></td></tr>
+              <tr><td class="mono">202</td><td><code>estado: "processando"</code>: ainda rodando</td><td>Aguardar <code>intervalo_consulta_segundos</code> segundos e repetir o GET no mesmo protocolo, sem nova cobrança</td></tr>
+              <tr><td class="mono">202</td><td><code>estado: "em_emissao"</code>: protocolado no cartório, documento a caminho</td><td>Idem. Vem com <code>numero_pedido</code> e <code>previsao_entrega_em</code></td></tr>
               <tr><td class="mono">200</td><td>Terminou, com o resultado</td><td>Ler os dados; baixar o documento, se houver</td></tr>
               <tr><td class="mono">6xx</td><td>Terminou sem entregar</td><td>Ver a tabela de códigos</td></tr>
             </tbody>
@@ -397,7 +397,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         <div class="note note--danger">
           <span class="note-label">Não pare no primeiro 202 com estado em_emissao</span>
           <p>
-            A certidão de inteiro teor <em>sempre</em> passa por esse estado — o cartório leva cerca
+            A certidão de inteiro teor <em>sempre</em> passa por esse estado, o cartório leva cerca
             de 4 horas úteis (expediente 9h–16h, seg–sex). O <code>200</code> com o documento chega
             depois. Quem trata <code>em_emissao</code> como desfecho final paga a certidão e nunca a
             recebe.
@@ -409,7 +409,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
           </p>
         </div>
 
-        <p>Exemplo de <code>200</code> concluído — os campos vêm na raiz de <code>data[0]</code>:</p>
+        <p>Exemplo de <code>200</code> concluído: os campos vêm na raiz de <code>data[0]</code>:</p>
 <pre><code>{
   <span class="c-key">"code"</span>: 200,
   <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: true, <span class="c-key">"price"</span>: {{ number_format($precoCertidao, 2, '.', '') }} },
@@ -435,7 +435,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
           <span class="note-label">Use documento_url, nunca site_receipts</span>
           <p>
             <code>site_receipts[]</code> é a URL <em>na origem</em>, e ela <strong>expira em cerca de
-            7 dias</strong> — está ali para auditoria. <code>documento_url</code> aponta para o nosso
+            7 dias</strong>: está ali para auditoria. <code>documento_url</code> aponta para o nosso
             arquivo, autentica com o mesmo Bearer e não expira. Guardar o link errado transforma todo
             documento pago em link morto na semana seguinte.
           </p>
@@ -480,7 +480,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
           <p>
             Documento ilegível responde <code>611</code> e falha nossa responde <code>615</code>:
             nos dois o valor volta ao saldo. Certidão ainda em emissão recebe <code>409</code> sem
-            cobrança — peça a leitura depois da entrega. A leitura é automatizada e não substitui a
+            cobrança, peça a leitura depois da entrega. A leitura é automatizada e não substitui a
             certidão nem a conferência profissional.
           </p>
         </div>
@@ -508,7 +508,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         para rodar no navegador.</p>
       @foreach ($exemplosGuia as $exemplo)
       <details>
-        <summary>{{ $exemplo['rotulo'] }} — token, dados e acompanhamento</summary>
+        <summary>{{ $exemplo['rotulo'] }}: token, dados e acompanhamento</summary>
         <pre style="max-height: 28rem; overflow: auto;"><code>{{ $exemplo['codigo'] }}</code></pre>
       </details>
       @endforeach
@@ -523,7 +523,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         <span class="note-label">Cuidado com o retry automático da sua biblioteca HTTP</span>
         <p>
           Um timeout de rede <em>do seu lado</em> não significa que o pedido não foi protocolado do
-          nosso — significa apenas que você não viu a resposta. Confira o histórico antes de reenviar.
+          nosso, significa apenas que você não viu a resposta. Confira o histórico antes de reenviar.
         </p>
       </div>
     </section>
@@ -535,7 +535,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         na Pesquisa Prévia, R$ {{ number_format($taxasOnr['registradores_matricula'], 2, ',', '.') }}
         na Visualização e R$ {{ number_format($taxasOnr['registradores_certidao'], 2, ',', '.') }} no Inteiro Teor.
         Some o emolumento e o custo de execução aplicável. Pedidos de cartório <strong>não consomem a cota</strong>
-        do plano: com assinatura, paga-se o emolumento mais a taxa do seu plano, sem custo de execução —
+        do plano: com assinatura, paga-se o emolumento mais a taxa do seu plano, sem custo de execução, 
         {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}
         (pesquisa prévia, visualização e inteiro teor). Não há faixas de volume.
         Acordos vigentes podem alterar o orçamento da conta. Orçamento e acompanhamento não cobram novamente.
@@ -555,7 +555,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         </table>
       </div>
       <p>
-        Valores medidos no 1º RI de Taquaritinga/SP. Cada serventia tem a sua tabela — sempre orce
+        Valores medidos no 1º RI de Taquaritinga/SP. Cada serventia tem a sua tabela, sempre orce
         antes.
       </p>
 
@@ -573,10 +573,10 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         <span class="note-label">Uma UF por chamada</span>
         <p>
           A origem busca por estado, não nacionalmente. Varredura Brasil inteiro são 26 chamadas e
-          26 cobranças — de R$ {{ number_format(min($ufs), 2, ',', '.') }} a R$ {{ number_format(max($ufs), 2, ',', '.') }} cada. Não existe parâmetro que faça isso numa só.
+          26 cobranças, de R$ {{ number_format(min($ufs), 2, ',', '.') }} a R$ {{ number_format(max($ufs), 2, ',', '.') }} cada. Não existe parâmetro que faça isso numa só.
         </p>
         <p>
-          O <strong>Maranhão está fora</strong>: a origem devolve emolumento R$ 0,00 — preço
+          O <strong>Maranhão está fora</strong>: a origem devolve emolumento R$ 0,00, preço
           desconhecido, não gratuito. O orçamento responde <code>disponivel: false</code> nessa UF.
         </p>
       </div>
@@ -586,7 +586,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
       <h2>Códigos e dinheiro</h2>
       <p>
         O status HTTP fala de <strong>transporte</strong>. O desfecho do negócio vive em
-        <code>code</code>, no corpo — inclusive quando a resposta HTTP é <code>200</code>. Assim
+        <code>code</code>, no corpo: inclusive quando a resposta HTTP é <code>200</code>. Assim
         <code>404</code> de rota errada nunca se confunde com "nada consta".
       </p>
 
@@ -614,8 +614,8 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
             <tr><td class="mono">612</td><td>nada consta</td><td>Procurou e não achou ocorrência</td><td><strong>Sim</strong></td></tr>
             <tr><td class="mono">611</td><td>indeterminado</td><td>A origem não conseguiu concluir por dados insuficientes</td><td>Sim</td></tr>
             <tr><td class="mono">608 · 619 · 620</td><td>erro do alvo</td><td>A origem respondeu recusando o alvo</td><td><strong>Sim</strong></td></tr>
-            <tr><td class="mono">600 · 605 · 609 · 610 · 613 · 614 · 615 · 618</td><td>transitório</td><td>Origem instável ou fora do ar</td><td>Não — estornado</td></tr>
-            <tr><td class="mono">601 · 602 · 603 · 604 · 606 · 607 · 617 · 621 · 622</td><td>fatal</td><td>Falha conclusiva</td><td>Não — estornado</td></tr>
+            <tr><td class="mono">600 · 605 · 609 · 610 · 613 · 614 · 615 · 618</td><td>transitório</td><td>Origem instável ou fora do ar</td><td>Não: estornado</td></tr>
+            <tr><td class="mono">601 · 602 · 603 · 604 · 606 · 607 · 617 · 621 · 622</td><td>fatal</td><td>Falha conclusiva</td><td>Não: estornado</td></tr>
           </tbody>
         </table>
       </div>
@@ -624,7 +624,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         <span class="note-label">612 é resposta, não falha</span>
         <p>
           "Nada consta" é trabalho feito: o cartório foi consultado e respondeu que não há ocorrência.
-          Ele é cobrado, e vem com comprovante — que é justamente a peça que sustenta um laudo de
+          Ele é cobrado, e vem com comprovante, que é justamente a peça que sustenta um laudo de
           ausência de bens. Não trate <code>612</code> como erro na sua integração.
         </p>
       </div>
@@ -639,7 +639,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
       @if (\App\Services\Api\WebhookApiService::ativo())
       <h2>Webhook</h2>
       <p>
-        Opcional, e <strong>não substitui o acompanhamento</strong> — quem não tem endereço público
+        Opcional, e <strong>não substitui o acompanhamento</strong>: quem não tem endereço público
         precisa conseguir integrar do mesmo jeito. Configure em <code>/app/apis/tokens</code>; o
         endereço precisa ser HTTPS.
       </p>
@@ -666,7 +666,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
         <li>Até 5 tentativas, com espera de 10s, 60s, 5min e 10min. Responda <code>2xx</code> rápido e processe depois.</li>
       </ul>
       @else
-      <h2>Webhook — Em breve</h2>
+      <h2>Webhook: Em breve</h2>
       <p>O webhook ainda não está disponível. Acompanhe a conclusão pelo protocolo em
         <code>GET /v1/consultas/{protocolo}</code>, respeitando o intervalo indicado na resposta.</p>
       @endif
@@ -700,7 +700,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
           Por isso a API aceita até <strong>{{ $emVooConta }} consultas em andamento</strong> por conta.
           A partir daí responde <code>429</code> com <code>Retry-After</code>, sem cobrar e sem criar
           protocolo: espere uma concluir e repita os <strong>mesmos dados</strong>
-          — essa recusa não fica gravada como resposta do pedido. Para lotes grandes, envie em ondas de {{ $emVooConta }}.
+, essa recusa não fica gravada como resposta do pedido. Para lotes grandes, envie em ondas de {{ $emVooConta }}.
           Se o seu volume for maior de forma sustentada, fale conosco
           antes de contratar: ampliar a capacidade é operacional do nosso lado e
           <strong>não muda uma linha da sua integração</strong>.
@@ -727,7 +727,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
       <p>
         Na Pesquisa Prévia, um item de <code>imoveis[]</code> com <code>matricula: null</code>
         significa que o cartório devolveu "matrícula não informada". <strong>O imóvel existe</strong> e
-        o documento consta nele — o que falta é o número.
+        o documento consta nele, o que falta é o número.
       </p>
 
       <h3>Ler "nada consta" sem olhar a cobertura</h3>
@@ -735,7 +735,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
         A resposta traz um bloco <code>cobertura</code> com quantos cartórios responderam, quantos
         estavam fora do ar e se a busca fechou. <code>nada_consta</code> só vem <code>true</code>
         quando a busca <em>fechou</em> sem achado. Com <code>cobertura.retries_pendentes: true</code>
-        ou <code>cobertura.leitura_parcial: true</code>, um "não achamos" não cobre o estado inteiro —
+        ou <code>cobertura.leitura_parcial: true</code>, um "não achamos" não cobre o estado inteiro, 
         e não sustenta laudo.
       </p>
 
@@ -755,7 +755,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
       <h3>Mandar o município do imóvel</h3>
       <p>
         <code>imovel_municipio</code> é o do <strong>cartório</strong>. Um imóvel em Fernando Prestes
-        pode estar registrado em Taquaritinga — e é Taquaritinga que vai no campo. Se você não sabe
+        pode estar registrado em Taquaritinga, e é Taquaritinga que vai no campo. Se você não sabe
         qual é, a Pesquisa Prévia devolve exatamente esse dado.
       </p>
     </section>
@@ -767,7 +767,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
         <li>Retry automático <strong>desligado</strong> nos <code>POST /v1/consultas/*</code>.</li>
         <li>Em caso de timeout do POST, conferir histórico antes de reenviar; depois do protocolo, acompanhamento por GET.</li>
         <li>Você orça antes de pedir, e mostra o preço a quem decide.</li>
-        <li>O acompanhamento continua enquanto <code>code</code> for <code>202</code> — incluindo <code>em_emissao</code>.</li>
+        <li>O acompanhamento continua enquanto <code>code</code> for <code>202</code>: incluindo <code>em_emissao</code>.</li>
         <li><code>numero_pedido</code> gravado do seu lado assim que aparece.</li>
         <li>Você guarda <code>documento_url</code>, não <code>site_receipts</code>.</li>
         <li>Conciliação por <code>header.billable</code> e <code>header.price</code>, não por status HTTP.</li>
@@ -783,7 +783,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
     <footer>
       <p>
         OficialData · API v1 · Documento de integração para parceiros.
-        Preços conferidos em {{ $hoje }} e sujeitos a alteração das tabelas de emolumento estaduais —
+        Preços conferidos em {{ $hoje }} e sujeitos a alteração das tabelas de emolumento estaduais, 
         o orçamento é sempre a fonte da verdade. Dúvidas: cite o <code>request_id</code> da chamada.
       </p>
     </footer>

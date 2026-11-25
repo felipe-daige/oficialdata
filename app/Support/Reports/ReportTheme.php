@@ -69,7 +69,7 @@ final class ReportTheme
         $r = mb_strtoupper(trim((string) $regime));
 
         return match (true) {
-            $r === '', $r === '—', str_contains($r, 'NÃO CONSULTADO'), str_contains($r, 'NAO CONSULTADO') => self::NEUTRO,
+            $r === '', $r === '-', str_contains($r, 'NÃO CONSULTADO'), str_contains($r, 'NAO CONSULTADO') => self::NEUTRO,
             str_contains($r, 'SIMPLES') || str_contains($r, 'MEI') => '#0f766e',
             str_contains($r, 'PRESUMIDO') => self::ALERTA,
             str_contains($r, 'REAL') => self::OUTRO,

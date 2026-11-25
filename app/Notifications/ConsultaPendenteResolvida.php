@@ -158,7 +158,7 @@ class ConsultaPendenteResolvida extends Notification implements ShouldQueue
                 : 'Os **'.$documentos.' documentos** vão anexos a este e-mail, num único arquivo ZIP.');
         }
 
-        $mail->line('**Você não precisou fazer nada e não foi cobrado de novo** — o valor da consulta '
+        $mail->line('**Você não precisou fazer nada e não foi cobrado de novo**: o valor da consulta '
                 .'original ficou reservado enquanto tentávamos, e só foi confirmado agora que o '
                 .'resultado chegou.')
             // `app.consulta.lote.show` — a rota /app/consulta/resultado/{id} NÃO existe;
@@ -176,7 +176,7 @@ class ConsultaPendenteResolvida extends Notification implements ShouldQueue
      */
     private function valorDaLinha(array $item): string
     {
-        $documento = trim((string) ($item['documento'] ?? '')) ?: '—';
+        $documento = trim((string) ($item['documento'] ?? '')) ?: '-';
         $status = $item['status'] ?? null;
 
         if ($status === null || trim($status) === '') {

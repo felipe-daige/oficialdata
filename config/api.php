@@ -175,6 +175,8 @@ return [
         'esaj', 'eproc', 'projudi', 'projudi_tjgo', 'saj_certidoes', 'pje_certidoes',
         'pje_consulta_api', 'trf4_consulta', 'tjba_pje', 'tjba_projudi', 'tjrr_projudi', 'tjpa_processos', 'pdpj', 'tjba_certidoes',
         'tjrj_certidoes', 'tjmt_sec', 'tjmg_pje', 'rpa_tjmg', 'rpa_trf6', 'rpa_cndt',
+        // Portal eproc de certidões (TJSP e, desde 23/11/2026, TJMS): HTTP direto com a sessão gov.br da casa.
+        'eproc_certidoes',
         'sicar_wfs', 'sicar_demonstrativo',
         // 🔴 **Os dezenove portais de SEFAZ são caminho NOSSO**, um por UF. Quatro já estavam aqui;
         // os outros quinze entraram em 10/11/2026, quando a `cnd_estadual` saiu de
@@ -194,6 +196,14 @@ return [
         'rfb_certidoes', 'cnj_improbidade', 'assistido',
         // Portal público lido por HTTP direto (sem provedor no caminho) e dump que roda aqui dentro.
         'cetesb', 'datageo', 'siam', 'rfb_dump',
+        // APIs de processos por tribunal (22/11/2026): consulta pública do PJe 2.x (TJDFT, TJPE,
+        // TJRN, TJPB, TRF3, TRF1), PJe 1.x por portal (AP, MA, RO, TRF5; PE pelo residencial nosso),
+        // TJCE PJe e a Consulta Processual do TJMT. Origem pública, sem fatura de terceiro.
+        'pje_consulta_publica', 'pje_legado', 'tjce_pje', 'tjmt_consulta', 'trf1_pje',
+        // APIs de certidão por tribunal (22/11/2026): certidão gratuita na origem, emitida por robô
+        // ou HTTP nosso. Custo nosso de nó, proxy residencial (TJES, TJGO) ou captcha (TJGO), sem
+        // revenda: CJF, TJES, TRF3, TJDFT (API pública do NUCER), TJGO, TJRS e TJTO.
+        'rpa_cjf', 'rpa_tjes', 'rpa_trf3', 'tjdft_certidoes', 'tjgo_certidoes', 'tjrs_certidoes', 'tjto_certidoes',
     ],
 
     /*
@@ -453,6 +463,10 @@ return [
         'preco_avulso' => (float) env('API_BUSCA_NACIONAL_PRECO_AVULSO', 3.90),
         'preco_assinante' => (float) env('API_BUSCA_NACIONAL_PRECO_ASSINANTE', 2.90),
         'preco_reaproveitado' => (float) env('API_BUSCA_NACIONAL_PRECO_REAPROVEITADO', 0.30),
+        // Cortesia por CONTA com teto de buscas, no formato `conta:buscas` separado por vírgula
+        // (Felipe, 23/11/2026: piloto pela plataforma, 2 buscas). Abre a busca para a conta e cota
+        // R$ 0 sem gastar a cota do plano enquanto sobrar cortesia. `App\Support\Api\CortesiaBuscaNacional`.
+        'cortesia' => (string) env('API_BUSCA_NACIONAL_CORTESIA', ''),
         'janela_reaproveitamento_h' => 24,
         'fila' => env('API_BUSCA_NACIONAL_FILA', 'api-busca'),
         'intervalo_consulta_segundos' => 60,

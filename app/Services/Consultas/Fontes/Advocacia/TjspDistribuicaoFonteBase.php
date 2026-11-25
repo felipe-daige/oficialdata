@@ -150,12 +150,12 @@ abstract class TjspDistribuicaoFonteBase extends FonteCertidaoInfoSimples implem
 
         if ($this->nomeDe($alvo) === '') {
             return $this->ehPf($alvo)
-                ? 'O TJSP exige o nome completo do consultado — indisponível no cadastro deste CPF.'
-                : 'O TJSP exige a razão social do consultado — indisponível no cadastro deste CNPJ.';
+                ? 'O TJSP exige o nome completo do consultado, indisponível no cadastro deste CPF.'
+                : 'O TJSP exige a razão social do consultado, indisponível no cadastro deste CNPJ.';
         }
 
         return 'Para certidão de pessoa física o TJSP exige '.implode(' e ', $this->faltandoPf($alvo))
-            .' do consultado — complete o cadastro deste CPF. Sem esse dado a origem recusa o '
+            .' do consultado, complete o cadastro deste CPF. Sem esse dado a origem recusa o '
             .'pedido, e a recusa é cobrada.';
     }
 
@@ -327,7 +327,7 @@ abstract class TjspDistribuicaoFonteBase extends FonteCertidaoInfoSimples implem
                 'mensagem' => $indeterminada
                     ? ($this->texto($data['mensagem'] ?? null)
                         ?: 'O TJSP não conseguiu emitir a certidão negativa para este pedido. '
-                          .'O resultado é indeterminado — não afirma que constam feitos.')
+                          .'O resultado é indeterminado, não afirma que constam feitos.')
                     : ($data['mensagem'] ?? null),
             ],
         ];

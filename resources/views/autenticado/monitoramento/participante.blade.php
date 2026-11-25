@@ -12,7 +12,7 @@
         default => ['label' => $situacaoUpper ?: 'NÃO CONSULTADA', 'hex' => '#6b7280'],
     };
     $regimeLabel = trim((string) ($participante->regime_tributario ?? ''));
-    $regimeLabel = $regimeLabel !== '' && $regimeLabel !== '—' ? $regimeLabel : 'Não consultado';
+    $regimeLabel = $regimeLabel !== '' && $regimeLabel !== '-' ? $regimeLabel : 'Não consultado';
     $regimeBadge = ['label' => mb_strtoupper($regimeLabel), 'hex' => \App\Support\Reports\ReportTheme::regimeHex($regimeLabel)];
     $returnToUrl = $returnToUrl ?? '/app/dashboard';
     // Proveniência de participante que trocou de dono sozinho (o cliente que o guardava foi
@@ -99,6 +99,14 @@
         data-perfil-acoes-superiores
     >
         <x-perfil.editar :url="route('app.participante.editar', $participante->id)" />
+        {{-- Matriz e filiais pelo radical (25/11/2026). docs/produtos/consulta-cnpj/filiais.md --}}
+        @if(\App\Support\ConsultaPorAlvo::liberada() && strlen((string) $participante->documento) === 14)
+            <a href="{{ route('app.consulta.alvos', ['filiais' => $participante->documento]) }}" data-link
+               class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 font-medium text-gray-700 hover:bg-gray-50 xl:w-auto">
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5M9 10h.01M15 10h.01"/></svg>
+                <span>Consultar filiais</span>
+            </a>
+        @endif
         @unless($participante->is_cpf)
             <a href="/app/consultas?participantes={{ $participante->id }}" data-link
                class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 font-medium text-gray-700 hover:bg-gray-50 xl:w-auto">
@@ -153,9 +161,9 @@
                 <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: #047857">Assinatura Ativa</span>
             </x-slot:acao>
             <x-cockpit.dados :itens="[
-                ['label' => 'Plano', 'valor' => $assinaturaAtiva->plano->nome ?? '—'],
+                ['label' => 'Plano', 'valor' => $assinaturaAtiva->plano->nome ?? '-'],
                 ['label' => 'Frequência', 'valor' => ucfirst((string) $assinaturaAtiva->frequencia)],
-                ['label' => 'Próxima Execução', 'valor' => $assinaturaAtiva->proxima_execucao_em?->format('d/m/Y H:i') ?? '—'],
+                ['label' => 'Próxima Execução', 'valor' => $assinaturaAtiva->proxima_execucao_em?->format('d/m/Y H:i') ?? '-'],
                 ['label' => 'Última Execução', 'valor' => $assinaturaAtiva->ultima_execucao_em?->format('d/m/Y H:i') ?? 'Nunca'],
                 ['label' => 'Custo por Execução', 'valor' => \App\Support\Dinheiro::brl($assinaturaAtiva->plano->custo_creditos ?? 0), 'mono' => true],
             ]" />
@@ -191,9 +199,9 @@
             <div>
                 <label class="block text-sm font-semibold text-gray-600 mb-2">Frequência</label>
                 <select name="frequencia" id="select-frequencia" class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400" required>
-                    <option value="diario" @disabled($freqMinDias > 1)>Diária @if($freqMinDias > 1)— requer plano superior @endif</option>
-                    <option value="semanal" @disabled($freqMinDias > 7)>Semanal @if($freqMinDias > 7)— requer plano superior @endif</option>
-                    <option value="quinzenal" @disabled($freqMinDias > 15) @selected($freqMinDias <= 15)>Quinzenal @if($freqMinDias > 15)— requer plano superior @endif</option>
+                    <option value="diario" @disabled($freqMinDias > 1)>Diária @if($freqMinDias > 1): requer plano superior @endif</option>
+                    <option value="semanal" @disabled($freqMinDias > 7)>Semanal @if($freqMinDias > 7): requer plano superior @endif</option>
+                    <option value="quinzenal" @disabled($freqMinDias > 15) @selected($freqMinDias <= 15)>Quinzenal @if($freqMinDias > 15): requer plano superior @endif</option>
                     <option value="mensal" @selected($freqMinDias > 15)>Mensal</option>
                 </select>
                 @if($freqMinDias > 1)

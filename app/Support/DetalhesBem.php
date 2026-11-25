@@ -388,6 +388,6 @@ final class DetalhesBem
             }
         }
 
-        return $principal.($complemento !== '' ? ' — '.$complemento : '');
+        return $principal.($complemento !== '' ? ' - '.$complemento : '');
     }
 }

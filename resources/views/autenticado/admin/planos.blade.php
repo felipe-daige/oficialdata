@@ -14,7 +14,7 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Planos</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Planos</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'planos'])
@@ -54,13 +54,13 @@
                                     <span class="font-semibold text-gray-900">{{ $p->nome }}</span>
                                     <span class="block text-sm text-gray-500">{{ $p->codigo }}</span>
                                 </td>
-                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Mensal">{{ $p->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO ? 'Por acordo' : ($p->preco_mensal_centavos > 0 ? 'R$ '.number_format($p->preco_mensal_centavos / 100, 2, ',', '.') : '—') }}</td>
-                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Anual">{{ $p->preco_anual_centavos > 0 ? 'R$ '.number_format($p->preco_anual_centavos / 100, 2, ',', '.') : '—' }}</td>
-                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Consultas/mês">{{ $p->capability('consultas_inclusas_mes') ?? '—' }}</td>
-                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Certidões/mês">{{ $p->capability('certidoes_inclusas_mes') ?? '—' }}</td>
-                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Processos">{{ $p->capability('processos_monitorados_inclusos') ?? '—' }}</td>
+                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Mensal">{{ $p->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO ? 'Por acordo' : ($p->preco_mensal_centavos > 0 ? 'R$ '.number_format($p->preco_mensal_centavos / 100, 2, ',', '.') : '-') }}</td>
+                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Anual">{{ $p->preco_anual_centavos > 0 ? 'R$ '.number_format($p->preco_anual_centavos / 100, 2, ',', '.') : '-' }}</td>
+                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Consultas/mês">{{ $p->capability('consultas_inclusas_mes') ?? '-' }}</td>
+                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Certidões/mês">{{ $p->capability('certidoes_inclusas_mes') ?? '-' }}</td>
+                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Processos">{{ $p->capability('processos_monitorados_inclusos') ?? '-' }}</td>
                                 <td class="px-3 py-2.5 text-right text-gray-700" data-label="Acessos">{{ $p->assentos_inclusos >= 9999 ? 'Sob medida' : number_format((int) $p->assentos_inclusos, 0, ',', '.') }}</td>
-                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Assento extra">{{ $p->preco_assento_extra_centavos > 0 ? 'R$ '.number_format($p->preco_assento_extra_centavos / 100, 2, ',', '.') : '—' }}</td>
+                                <td class="px-3 py-2.5 text-right text-gray-700" data-label="Assento extra">{{ $p->preco_assento_extra_centavos > 0 ? 'R$ '.number_format($p->preco_assento_extra_centavos / 100, 2, ',', '.') : '-' }}</td>
                                 <td class="px-3 py-2.5 text-right text-gray-700" data-label="Arquivos">{{ $fmtStorage($p) }}</td>
                                 <td class="px-3 py-2.5 text-center" data-label="Ativo">
                                     @if($p->is_active)

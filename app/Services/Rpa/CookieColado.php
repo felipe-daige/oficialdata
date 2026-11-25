@@ -60,7 +60,7 @@ class CookieColado
             return [
                 'cookie' => null,
                 'erro' => 'Vieram só cookies de analytics/consentimento ('.implode(', ', $nomes).'). '
-                    .'Falta o cookie de sessão do portal — pegue uma requisição para `ridigital.org.br` '
+                    .'Falta o cookie de sessão do portal: pegue uma requisição para `ridigital.org.br` '
                     .'feita DEPOIS de você logar.',
             ];
         }

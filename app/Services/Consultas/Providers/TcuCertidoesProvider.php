@@ -392,7 +392,7 @@ class TcuCertidoesProvider implements ConsultaProvider
         $corpo = $resp->body();
 
         return [
-            'titulo' => 'TCU — '.$url,
+            'titulo' => 'TCU: '.$url,
             'url' => $url,
             'metodo' => $metodo,
             'params' => $params,

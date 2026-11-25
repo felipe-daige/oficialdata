@@ -43,7 +43,7 @@ class RadarDistribuicaoService
     ];
 
     /** Texto canônico do alcance; nunca prometer "todos os processos de SP". */
-    public const ROTULO_COBERTURA = 'SP · TJSP · eproc — cobertura parcial';
+    public const ROTULO_COBERTURA = 'SP · TJSP · eproc: cobertura parcial';
 
     public const EXPLICACAO_COBERTURA = 'Inclui os processos presentes na lista pública de distribuição do eproc/TJSP, nos graus selecionados. Não inclui processos do e-SAJ, da Justiça Federal ou da Justiça do Trabalho.';
 

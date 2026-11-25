@@ -37,7 +37,7 @@
             @endif
         </div>
         <div>
-            <h3 class="font-semibold text-gray-900">3. {{ $previa ? 'Inicie a pesquisa' : 'Faça o pedido' }} — este passo cobra</h3>
+            <h3 class="font-semibold text-gray-900">3. {{ $previa ? 'Inicie a pesquisa' : 'Faça o pedido' }}, este passo cobra</h3>
             <p>Não precisa de script ou identificador extra no Postman. Mantenha o Bearer Token e envie os dados em <strong>Body → raw → JSON</strong>.</p>
             <p>Envie <code class="font-mono" style="overflow-wrap: anywhere">POST {{ $baseApi }}{{ $spec->caminho() }}</code> com o mesmo JSON do orçamento.</p>
             @if ($previa)
@@ -54,7 +54,7 @@
             </ul>
         </div>
         <div>
-            <h3 class="font-semibold text-gray-900">4. Busque o resultado — sem nova cobrança</h3>
+            <h3 class="font-semibold text-gray-900">4. Busque o resultado, sem nova cobrança</h3>
             <p>Depois do intervalo indicado, envie o GET abaixo com o mesmo token. Troque <code>4713</code> pelo protocolo recebido no passo 3. O GET não precisa de Body.</p>
             <pre class="font-mono text-xs overflow-x-auto border border-gray-200 rounded p-3">GET {{ $baseApi }}/v1/consultas/4713
 Authorization: Bearer SEU_TOKEN</pre>

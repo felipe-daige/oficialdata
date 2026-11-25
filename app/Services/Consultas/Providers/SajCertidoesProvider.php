@@ -215,7 +215,7 @@ class SajCertidoesProvider implements ConsultaProvider
             $token = (string) $this->captcha()->resolverRecaptchaV3($siteKey, $urlFormulario, $this->acaoRecaptcha($formulario));
 
             if ($token === '') {
-                return $this->resposta('retry', 'O captcha do SAJ não foi resolvido — nada foi protocolado.');
+                return $this->resposta('retry', 'O captcha do SAJ não foi resolvido, nada foi protocolado.');
             }
 
             $this->custo += (float) config('consultas.providers.saj_certidoes.custo_captcha', 0.0);
@@ -241,7 +241,7 @@ class SajCertidoesProvider implements ConsultaProvider
         if ($envio === null) {
             // Ambíguo: a resposta não chegou, o ato pode existir. O reteste passa pelo aviso de
             // duplicidade antes de enviar, então não vira um segundo pedido.
-            Log::warning('saj: envio do pedido sem resposta — o tribunal pode ter protocolado', $contexto);
+            Log::warning('saj: envio do pedido sem resposta: o tribunal pode ter protocolado', $contexto);
 
             return $this->resposta('retry', 'O SAJ não respondeu ao envio do pedido.');
         }
@@ -286,7 +286,7 @@ class SajCertidoesProvider implements ConsultaProvider
         }
 
         return str_contains($recado, self::RECUSA_CAPTCHA)
-            ? $this->resposta('retry', 'O SAJ recusou o captcha — nada foi protocolado. '.$recado)
+            ? $this->resposta('retry', 'O SAJ recusou o captcha, nada foi protocolado. '.$recado)
             : $this->resposta('fatal', $recado);
     }
 

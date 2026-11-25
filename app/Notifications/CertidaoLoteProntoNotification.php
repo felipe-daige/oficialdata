@@ -147,7 +147,7 @@ class CertidaoLoteProntoNotification extends Notification implements ShouldQueue
      */
     private function valorDaLinha(array $item): string
     {
-        $documento = trim((string) ($item['documento'] ?? '')) ?: '—';
+        $documento = trim((string) ($item['documento'] ?? '')) ?: '-';
         $status = $item['status'] ?? null;
 
         if ($status === null || trim($status) === '') {

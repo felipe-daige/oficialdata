@@ -48,8 +48,8 @@ class EstimarRegimeIndefinido extends Command
                 vendas12m: $vendas12m,
             );
 
-            $nota = 'estimado — '.$base;
-            $this->info("  {$tipo} #{$alvo->id}: {$regime} — {$base}");
+            $nota = 'estimado: '.$base;
+            $this->info("  {$tipo} #{$alvo->id}: {$regime}: {$base}");
 
             if (! $dry) {
                 $alvo->forceFill([

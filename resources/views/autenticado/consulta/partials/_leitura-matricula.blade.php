@@ -146,8 +146,8 @@
                 @forelse((array) ($d['cadeia'] ?? []) as $t)
                     <li class="border-t pt-2 text-sm leading-relaxed" style="border-color: var(--ui-border-soft); color: var(--ui-text)">
                         <span class="font-mono">{{ $t['ato'] }}</span> · {{ $t['data'] ?? 'sem data' }} · {{ $L::FORMAS[$t['forma']] ?? $t['forma'] }}@if(filled($t['valor'] ?? null)) · {{ $t['valor'] }}@endif
-                        <br><span style="color: var(--ui-text-muted)">De:</span> {{ $pessoas($t['transmitentes'] ?? []) ?: '—' }}
-                        <br><span style="color: var(--ui-text-muted)">Para:</span> {{ $pessoas($t['adquirentes'] ?? []) ?: '—' }}
+                        <br><span style="color: var(--ui-text-muted)">De:</span> {{ $pessoas($t['transmitentes'] ?? []) ?: '-' }}
+                        <br><span style="color: var(--ui-text-muted)">Para:</span> {{ $pessoas($t['adquirentes'] ?? []) ?: '-' }}
                     </li>
                 @empty
                     <li class="text-sm" style="color: var(--ui-text-muted)">Nenhuma transmissão identificada no documento.</li>
@@ -164,11 +164,11 @@
                     @forelse((array) ($d['cadeia'] ?? []) as $t)
                         <tr class="border-t align-top" style="border-color: var(--ui-border-soft)">
                             <td class="py-1 pr-3 font-mono whitespace-nowrap">{{ $t['ato'] }}</td>
-                            <td class="py-1 pr-3 whitespace-nowrap">{{ $t['data'] ?? '—' }}</td>
+                            <td class="py-1 pr-3 whitespace-nowrap">{{ $t['data'] ?? '-' }}</td>
                             <td class="py-1 pr-3">{{ $L::FORMAS[$t['forma']] ?? $t['forma'] }}@if(filled($t['observacao'] ?? null)) <span style="color: var(--ui-text-muted)">({{ $t['observacao'] }})</span>@endif</td>
-                            <td class="py-1 pr-3">{{ $pessoas($t['transmitentes'] ?? []) ?: '—' }}</td>
-                            <td class="py-1 pr-3">{{ $pessoas($t['adquirentes'] ?? []) ?: '—' }}</td>
-                            <td class="py-1 whitespace-nowrap">{{ $t['valor'] ?? '—' }}</td>
+                            <td class="py-1 pr-3">{{ $pessoas($t['transmitentes'] ?? []) ?: '-' }}</td>
+                            <td class="py-1 pr-3">{{ $pessoas($t['adquirentes'] ?? []) ?: '-' }}</td>
+                            <td class="py-1 whitespace-nowrap">{{ $t['valor'] ?? '-' }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="py-1" style="color: var(--ui-text-muted)">Nenhuma transmissão identificada no documento.</td></tr>
@@ -181,7 +181,7 @@
                 @foreach((array) $d['onus_cancelados'] as $o)
                     <p class="mt-1 text-sm" style="color: var(--ui-text)">
                         <span class="font-mono">{{ $o['ato'] }}</span> · {{ $L::TIPOS_ONUS[$o['tipo']] ?? $o['tipo'] }}@if(filled($o['credor'] ?? null)) · {{ $o['credor'] }}@endif
-                        · cancelado em <span class="font-mono">{{ $o['ato_cancelamento'] ?? '—' }}</span>@if(filled($o['data_cancelamento'] ?? null)) ({{ $o['data_cancelamento'] }})@endif
+                        · cancelado em <span class="font-mono">{{ $o['ato_cancelamento'] ?? '-' }}</span>@if(filled($o['data_cancelamento'] ?? null)) ({{ $o['data_cancelamento'] }})@endif
                     </p>
                 @endforeach
             @endif

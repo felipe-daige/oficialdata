@@ -46,8 +46,8 @@ class MatriculaLerSmokeCommand extends Command
         $cfg = (array) config('cartorio.leitura_matricula');
 
         $this->table(['Medida', 'Valor'], [
-            ['Status', $saida['status'].($saida['motivo'] ? ' — '.$saida['motivo'] : '')],
-            ['Modelo', $m['modelo'] ?? '—'],
+            ['Status', $saida['status'].($saida['motivo'] ? ' - '.$saida['motivo'] : '')],
+            ['Modelo', $m['modelo'] ?? '-'],
             ['Páginas / bytes', ($m['paginas'] ?? '?').' / '.number_format((int) ($m['bytes'] ?? 0), 0, ',', '.')],
             ['Tempo (s)', $m['segundos'] ?? 0],
             ['Tokens entrada / saída', ($m['tokens_entrada'] ?? 0).' / '.($m['tokens_saida'] ?? 0)],
@@ -55,7 +55,7 @@ class MatriculaLerSmokeCommand extends Command
             ['Campos derrubados pela trava', $saida['recusados']],
             ['Itens descartados (sem ato ou sem transmissão)', $m['sem_ato'] ?? 0],
             ['Donos atuais / cadeia / ônus vigentes / cancelados', count($leitura['proprietarios_atuais'] ?? []).' / '.count($leitura['cadeia'] ?? []).' / '.count($leitura['onus_vigentes'] ?? []).' / '.count($leitura['onus_cancelados'] ?? [])],
-            ['Alertas', $leitura ? implode(' · ', array_column($leitor->alertas($leitura), 'codigo')) ?: 'nenhum' : '—'],
+            ['Alertas', $leitura ? implode(' · ', array_column($leitor->alertas($leitura), 'codigo')) ?: 'nenhum' : '-'],
         ]);
 
         if ((float) ($m['custo_reais'] ?? 0) > (float) $cfg['meta_custo_reais'] || (float) ($m['segundos'] ?? 0) > (float) $cfg['meta_segundos']) {

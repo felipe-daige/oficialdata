@@ -23,7 +23,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Erro no servidor — OficialData</title>
+    <title>Erro no servidor | OficialData</title>
     <meta name="robots" content="noindex,nofollow">
     {{-- Sem esta linha a aba cai no /favicon.ico da RAIZ. Tela de erro não estende layout
          nenhum — é onde o fallback de ícone aparece. --}}

@@ -37,7 +37,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tentativas demais — OficialData</title>
+    <title>Tentativas demais | OficialData</title>
     <meta name="robots" content="noindex,nofollow">
     {{-- Sem esta linha a aba cai no /favicon.ico da RAIZ. Tela de erro não estende layout
          nenhum — é onde o fallback de ícone aparece. --}}
@@ -155,7 +155,7 @@
                     <h1 class="hero__titulo" id="erro-titulo">Tentativas demais em pouco tempo.</h1>
                     <p class="hero__lead">
                         Um limite automático segurou as próximas tentativas. Não é bloqueio de conta,
-                        nada foi perdido e nada foi cobrado — a espera passa sozinha.
+                        nada foi perdido e nada foi cobrado, a espera passa sozinha.
                     </p>
                 </div>
 

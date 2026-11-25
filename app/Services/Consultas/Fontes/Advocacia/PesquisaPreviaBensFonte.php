@@ -71,7 +71,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
 
     public function mensagemEspera(): string
     {
-        return 'o serviço de registro de imóveis está varrendo os cartórios de registro de imóveis do estado — costuma '
+        return 'o serviço de registro de imóveis está varrendo os cartórios de registro de imóveis do estado, costuma '
             .'responder em cerca de 1 minuto';
     }
 
@@ -257,7 +257,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
     {
         return 'Esta busca protocola um pedido pago no serviço de registro de imóveis, e por isso não é repetida '
             .'automaticamente: o valor foi devolvido e o pedido, se chegou a existir, é conferido '
-            .'pela reconciliação. Se quiser tentar de novo, refaça a busca — nenhum pedido ficou '
+            .'pela reconciliação. Se quiser tentar de novo, refaça a busca, nenhum pedido ficou '
             .'pela metade.';
     }
 
@@ -430,7 +430,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
             'status' => 'Não consultada',
             'status_consulta' => 'INDISPONIVEL',
             'mensagem' => $motivo !== '' ? $motivo : match ($status) {
-                'nao_aplicavel' => 'A Pesquisa Prévia não se aplica a este alvo — nada foi pedido ao serviço de registro de imóveis.',
+                'nao_aplicavel' => 'A Pesquisa Prévia não se aplica a este alvo, nada foi pedido ao serviço de registro de imóveis.',
                 default => 'A Pesquisa Prévia não chegou a ser pedida ao serviço de registro de imóveis. Nenhum emolumento foi gasto.',
             },
         ]);
@@ -480,7 +480,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
         $ressalvas = [];
         if ($provisorio) {
             // Primeira da lista de propósito: muda o STATUS do resultado, não é detalhe de alcance.
-            $ressalvas[] = 'a origem ainda tem cartório para retentar — resultado PROVISÓRIO, reconfira antes de concluir';
+            $ressalvas[] = 'a origem ainda tem cartório para retentar, resultado PROVISÓRIO, reconfira antes de concluir';
         }
         if ($indisponiveis > 0) {
             $ressalvas[] = "{$indisponiveis} estava(m) indisponível(is) no momento da busca";
@@ -489,7 +489,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
             $ressalvas[] = "{$acervoIncompleto} tem acervo incompleto";
         }
         if ($parcial) {
-            $ressalvas[] = 'a leitura do resultado veio incompleta — reconfira antes de concluir';
+            $ressalvas[] = 'a leitura do resultado veio incompleta: reconfira antes de concluir';
         }
 
         $cauda = $ressalvas === [] ? '' : ' Ressalvas: '.implode('; ', $ressalvas).'.';
@@ -523,7 +523,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
         // `NOTA_FONTE_DADOS` e na especificação da API.
         return "O documento do alvo aparece em {$achados} {$plural}, em {$serventias} cartórios "
             .'consultados. ATENÇÃO: isto NÃO quer dizer que ele seja dono desses imóveis, nem que '
-            .'sejam dele hoje — é APONTAMENTO no Indicador Pessoal do cartório, onde o nome fica '
+            .'sejam dele hoje, é APONTAMENTO no Indicador Pessoal do cartório, onde o nome fica '
             .'em qualquer papel (inclusive ex-proprietário) e o retorno não traz a data do ato. '
             ."Quem confirma a titularidade atual é a Pesquisa Qualificada ou a certidão de inteiro teor.{$cauda}";
     }

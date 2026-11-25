@@ -763,7 +763,7 @@ class WhatsappController extends Controller
                 ? response()->json(['conversa_id' => $existente->id, 'ja_existia' => true])
                 : redirect()
                     ->route('app.whatsapp.index', ['conversa' => $existente->id])
-                    ->with('aviso', 'Esta pessoa já foi abordada — a conversa está aberta aqui.');
+                    ->with('aviso', 'Esta pessoa já foi abordada, a conversa está aberta aqui.');
         }
 
         try {

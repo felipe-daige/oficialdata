@@ -24,13 +24,13 @@ class VerificarMensalidadesProvedoresCommand extends Command
     {
         foreach ($mensalidades->provedores() as $provedor) {
             $s = $mensalidades->situacao($provedor);
-            $ate = $s['valido_ate']?->format('d/m/Y') ?? '—';
+            $ate = $s['valido_ate']?->format('d/m/Y') ?? '-';
 
             $this->line(match ($s['estado']) {
                 MensalidadeProvedorService::ESTADO_SEM_REGISTRO => "· {$provedor}: sem pagamento registrado.",
                 MensalidadeProvedorService::ESTADO_EM_DIA => "✓ {$provedor}: em dia até {$ate} ({$s['dias_restantes']} dia(s)).",
                 MensalidadeProvedorService::ESTADO_VENCENDO => "⚠ {$provedor}: vence em {$s['dias_restantes']} dia(s) ({$ate}).",
-                default => "⚠ {$provedor}: vencida em {$ate}".($s['bloqueado'] ? ' — fontes fora da venda.' : '.'),
+                default => "⚠ {$provedor}: vencida em {$ate}".($s['bloqueado'] ? ', fontes fora da venda.' : '.'),
             });
         }
 

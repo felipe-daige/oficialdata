@@ -7,6 +7,7 @@ use App\Services\Consultas\Dto\RespostaProvider;
 use App\Support\Documento;
 use App\Support\Oab;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /** API do portal oficial, com filtro estrito SAJPG/SAJSG. docs/provedores/tjba/sistemas.md. */
@@ -57,11 +58,23 @@ class TjbaSajProvider implements ConsultaProvider
             return $this->resposta('fatal', 'Informe número, CPF/CNPJ, nome completo ou OAB.');
         }
 
+        // 🔴 Os dois graus pedem a MESMA URL (`cpfCnpj/{doc}`, ver abaixo): se o outro grau acabou de
+        // ficar sem resposta nela, esta chamada esperaria os mesmos 45 s para falhar igual. Medido
+        // na campanha da busca nacional (22/11/2026): até 241 s por busca, nenhum resgate.
+        $marca = 'tjba_saj:sem_resposta:'.sha1($path);
+        $falhouNoOutro = Cache::get($marca);
+        if (is_string($falhouNoOutro) && $falhouNoOutro !== $slug) {
+            return $this->resposta('retry', 'A API do TJBA não respondeu à pesquisa.');
+        }
+
         $paginas = [];
         $response = $this->get($path);
         if ($response === null || ! in_array($response->status(), [200, 204], true)) {
+            Cache::put($marca, $slug, 120);
+
             return $this->resposta('retry', 'A API do TJBA não respondeu à pesquisa.');
         }
+        Cache::forget($marca);
         $paginas[] = $this->evidencia($path, $response);
         if ($response->status() === 204) {
             return $this->resposta('nao_encontrado', 'Nenhum processo deste alvo no acervo SAJ consultado.', paginas: $paginas, http: 204);
@@ -245,7 +258,7 @@ class TjbaSajProvider implements ConsultaProvider
     {
         $body = $response->body();
 
-        return ['titulo' => 'TJBA — consulta do acervo SAJ', 'url' => $this->base().'/'.$path,
+        return ['titulo' => 'TJBA: consulta do acervo SAJ', 'url' => $this->base().'/'.$path,
             'metodo' => 'GET', 'params' => [], 'http' => $response->status(), 'bytes' => strlen($body),
             'sha256' => hash('sha256', $body), 'formato' => 'json', 'corpo' => $body];
     }

@@ -1,7 +1,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Bases locais</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Bases locais</h1>
 <x-admin.ajuda>
 Bases públicas carregadas no nosso banco e consultadas sem custo de provedor. Cada uma é
                 recarregada sozinha na data agendada; o botão pede uma carga agora, que o scheduler executa em
@@ -57,10 +57,10 @@ Bases públicas carregadas no nosso banco e consultadas sem custo de provedor. C
                         </dd>
 
                         <dt class="text-gray-500">Linhas</dt>
-                        <dd class="text-gray-900">{{ $b['publicada'] ? number_format((int) $b['publicada']->linhas, 0, ',', '.') : '—' }}</dd>
+                        <dd class="text-gray-900">{{ $b['publicada'] ? number_format((int) $b['publicada']->linhas, 0, ',', '.') : '-' }}</dd>
 
                         <dt class="text-gray-500">Tamanho</dt>
-                        <dd class="text-gray-900">{{ $b['tamanho'] !== null ? number_format($b['tamanho'] / 1073741824, 1, ',', '.').' GB' : '—' }}</dd>
+                        <dd class="text-gray-900">{{ $b['tamanho'] !== null ? number_format($b['tamanho'] / 1073741824, 1, ',', '.').' GB' : '-' }}</dd>
 
                         <dt class="text-gray-500">Próxima execução</dt>
                         <dd class="text-gray-900">{{ $b['proxima']->format('d/m/Y H:i') }}</dd>
@@ -78,7 +78,7 @@ Bases públicas carregadas no nosso banco e consultadas sem custo de provedor. C
                         <p class="text-sm font-semibold" style="color:#1d4ed8">Carga em andamento agora.</p>
                     @elseif($b['pedido'])
                         <p class="text-sm font-semibold" style="color:#1d4ed8">
-                            {{ $b['pedido']['forcar'] ? 'Recarga forçada' : 'Atualização' }} pedida — aguardando o scheduler.
+                            {{ $b['pedido']['forcar'] ? 'Recarga forçada' : 'Atualização' }} pedida, aguardando o scheduler.
                         </p>
                     @endif
 

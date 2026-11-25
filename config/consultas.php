@@ -152,24 +152,26 @@ return [
             'timeout' => (int) env('CNPJWS_TIMEOUT', 15),
             'reserva_do_cadastro' => (bool) env('CNPJWS_RESERVA_CADASTRO', true),
         ],
-        // CETESB — licenciamento ambiental do estado de São Paulo, RASPADO por HTTP direto.
+        // CETESB, licenciamento ambiental do estado de São Paulo, pela API JSON pública do
+        // e-CETESB ("Consulta pública de solicitações"), desde 24/11/2026. O ASP legado
+        // `processo_consulta.asp` saiu do ar em 20/10/2026.
         //
-        // Não é provedor comercial: não há token, não há contrato e não há fatura. A origem é o
-        // formulário público `processo_consulta.asp`, medido em 2026-08-23 respondendo `200` a
-        // `curl` puro do container do app — sem WAF, sem captcha, sem login. Por isso NÃO passa
-        // pelo container de RPA: chromium aqui seria peso morto. Contrato e medições em
-        // `docs/provedores/cetesb/cetesb.md`.
+        // Não é provedor comercial: não há token, não há contrato e não há fatura. Sem WAF, sem
+        // captcha, sem login, medido do container do app. NÃO passa pelo container de RPA.
+        // 🔴 A base começa em 07/03/2023. Contrato e medições em `docs/provedores/cetesb/cetesb.md`.
         //
-        // ⚠️ O RESTO do domínio `cetesb.sp.gov.br` está atrás de AWS WAF Bot Control. O caminho
-        // aberto é ESTE, e só ele — não generalizar para outras telas da CETESB sem medir.
+        // ⚠️ O RESTO do domínio `cetesb.sp.gov.br` está atrás de AWS WAF Bot Control. Não
+        // generalizar para outras telas da CETESB sem medir.
         'cetesb' => [
-            'base_url' => env('CETESB_BASE_URL', 'https://licenciamento.cetesb.sp.gov.br/cetesb'),
+            'base_url' => env('CETESB_BASE_URL', 'https://e.cetesb.sp.gov.br/portal-servicos-backend/v1/public/requisitions'),
             'timeout' => (int) env('CETESB_TIMEOUT', 45),
-            // Teto de unidades cuja ficha é aberta no nível 2. A consulta é grátis, mas cada
-            // unidade é UMA requisição a um servidor público: a Telefônica devolve 11, e sem teto
-            // um conglomerado poderia disparar centenas em rajada. Acima do teto a relação vem
-            // completa e as fichas ficam truncadas, com o total declarado no resultado.
-            'max_unidades' => (int) env('CETESB_MAX_UNIDADES', 12),
+            // Tamanho da página da lista (uma requisição). Acima disso o resultado declara quantas
+            // solicitações ficaram de fora; nunca pagina em rajada.
+            'max_lista' => (int) env('CETESB_MAX_LISTA', 200),
+            // Teto de solicitações cujo detalhe é aberto. A consulta é grátis, mas cada detalhe é
+            // UMA requisição a um servidor público. Acima do teto a relação vem completa e os
+            // detalhes ficam truncados, com o total declarado no resultado.
+            'max_fichas' => (int) env('CETESB_MAX_FICHAS', 12),
             // Pausa entre requisições, em milissegundos. Educação com origem pública gratuita —
             // é o que mantém a porta aberta.
             'pausa_ms' => (int) env('CETESB_PAUSA_MS', 350),
@@ -676,6 +678,10 @@ return [
         ],
         // Contrato medido: docs/provedores/tjto/certidoes.md; nunca herda gate processual.
         'tjto_certidoes' => [
+            // 23/11/2026: o emissor (`acao=cj_online`) passou a exigir login gov.br. Ligado, cada
+            // página vem pela aba logada do `tjto-atendente.mjs` (ação PAGINA). Nasce DESLIGADO: ainda
+            // sem emissão provada, e o pedido sai no nome do titular da sessão gov.br.
+            'via_sessao' => (bool) env('TJTO_CERTIDOES_VIA_SESSAO', false),
             'capacidades' => [
                 1 => [
                     'civel' => [
@@ -782,6 +788,11 @@ return [
                 'tjam' => ['jtr' => '804'],
                 'tjpr' => ['jtr' => '816'],
                 'stj' => ['jtr' => '300'],
+                // 21/11/2026: TSE (J=6) e TJMs (J=9), JTR = J + TR medido no PDPJ.
+                'tse' => ['jtr' => '600'],
+                'tjmsp' => ['jtr' => '926'],
+                'tjmmg' => ['jtr' => '913'],
+                'tjmrs' => ['jtr' => '921'],
                 // Reservas (18/11/2026): só onde falta fonte própria. JTR = J + TR.
                 'tjac' => ['jtr' => '801'],
                 'tjal' => ['jtr' => '802'],
@@ -818,6 +829,9 @@ return [
             'pagina_maxima' => (int) env('PDPJ_PAGINA_MAXIMA', 20),
             'batimento_max_s' => 300,
             'espera_s' => 60,
+            // `pdpj:vigiar-recusa` (24/11/2026): avisa os admins quando esta fração dos pedidos da
+            // janela falhou. Simulado em 20–24/11: acusaria 8 das 12 horas com uso, e não 23/11 14h e 16h.
+            'vigia' => ['minutos' => 60, 'minimo' => 10, 'taxa' => 0.5, 'silencio_horas' => 6],
         ],
         'tjba_certidoes' => [
             'carteira_cnpj_habilitada' => (bool) env('TJBA_CARTEIRA_CNPJ_HABILITADA', false),
@@ -872,9 +886,10 @@ return [
             // Os que barram o IPv4 da VPS (403/405) e respondem pelo residencial — egresso declarado
             // por tribunal em `App\Support\Egresso\Catalogo` (ponto `trt{n}_pje_certidoes`). Sem o
             // residencial ligado, o ponto RECUSA e a vendida segue: nunca sair direto para levar 403.
+            // 15 desde 24/11/2026: `GET /propriedades` deu 403 pela VPS e 200 pelo residencial (lote 1170).
             'trts_residencial' => array_values(array_filter(array_map('intval', explode(',', (string) env(
                 'PJE_CERTIDOES_TRTS_RESIDENCIAL',
-                '1,2,4,5,7,12,13,14,17,19,21,22',
+                '1,2,4,5,7,12,13,14,15,17,19,21,22',
             ))))),
             // TRTs cuja CEAT OFICIAL (a `ceat_trt`, "física") é o próprio app do PJe — a revenda já
             // entregava ele (4, 6, 10, 12, 17, 23 medidos nas respostas reais; 9, 13, 14, 16, 19 pela
@@ -976,6 +991,8 @@ return [
         'eproc_certidoes' => [
             'portais' => [
                 'tjsp' => env('EPROC_CERTIDOES_TJSP_URL', 'https://certidoes.tjsp.jus.br'),
+                // TJMS (23/11/2026): cível, falências e inventários, que o SAJ retirou. Provado em PJ e PF.
+                'tjms' => env('EPROC_CERTIDOES_TJMS_URL', 'https://certidoes.tjms.jus.br'),
                 // ⚠️ TJSC responde os MESMOS caminhos (medido em 2026-09-12: mesma página, mesma
                 // rota `/identificarSolicitante`), mas nada dele foi exercido — entra quando houver
                 // um pedido real para conferir.
@@ -991,6 +1008,12 @@ return [
             // só vale com a sessão gov.br viva (`SessaoEprocGovbr`); desligar devolve o pedido à
             // revenda sem deploy. Ver `docs/verticais/advocacia/certidoes-govbr-eproc.md` §4.2.3.
             'protocolo_direto' => (bool) env('EPROC_CERTIDOES_PROTOCOLO_DIRETO', false),
+            // Teto de pedidos por dia (São Paulo) ao portal, tela e API somadas. Todo pedido sai pela
+            // conta gov.br da casa, com o nome do dono no PDF: 50 no TJMS por decisão do Felipe em
+            // 24/11/2026. Zero desliga. Atingido, a venda é recusada antes do débito.
+            'teto_diario' => [
+                'tjms' => (int) env('EPROC_CERTIDOES_TJMS_TETO_DIARIO', 50),
+            ],
         ],
 
         'tjrj_certidoes' => [
@@ -1507,6 +1530,25 @@ return [
                  * TJSE 2º grau NÃO entra: o eproc dele não tem acervo (vazio para INSS, BB e uma
                  * OAB com 1.000+ no 1º grau; o 2º grau publica pelo sistema próprio).
                  */
+                /*
+                 * TJPR — eproc em migração (21/11/2026). O Projudi segue com o grosso do acervo (e fora da
+                 * busca nacional por nota de reCAPTCHA); a consulta pública do eproc responde `200` sem login,
+                 * do datacenter, com o captcha de imagem do Infra. Medido pelo Estado do PR: 1º grau 1.000
+                 * (bate no teto), 2º grau 85. docs/provedores/tjpr/eproc-smokes.md.
+                 */
+                'tjpr' => [
+                    'primeiro-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJPR_1G_HABILITADO', true),
+                        'url' => env('EPROC_TJPR_1G_URL', 'https://eproc1g.tjpr.jus.br'),
+                        'app' => 'eproc',
+                        'teto_relacao' => 1000,
+                    ],
+                    'segundo-grau' => [
+                        'habilitado' => (bool) env('EPROC_TJPR_2G_HABILITADO', true),
+                        'url' => env('EPROC_TJPR_2G_URL', 'https://eproc2g.tjpr.jus.br'),
+                        'app' => 'eproc',
+                    ],
+                ],
                 'tjac' => [
                     'primeiro-grau' => [
                         'habilitado' => (bool) env('EPROC_TJAC_1G_HABILITADO', false),
@@ -2708,6 +2750,11 @@ return [
     // NUNCA hardcodar a senha: fica só no .env do host (fora do git). Sem credencial, as fontes
     // `registradores/*` ficam INDISPONÍVEL (não chamam, não cobram, não protocolam pedido pago).
     'registradores' => [
+        // Cadeia dominial (tipo 18), BETA: docs/provedores/onr/cadeia-dominial.md. Desligada por padrão;
+        // o robô tem portão próprio (`RPA_ONR_CADEIA_PERMITIR`).
+        'cadeia_dominial' => [
+            'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO', false),
+        ],
         'direta' => [
             'protocolo' => [
                 'matricula' => (bool) env('CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO', false),
@@ -3153,6 +3200,8 @@ return [
         'tjsc_eproc_segundo_grau' => 'a consulta do TJSC abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjac_eproc_primeiro_grau' => 'a consulta do TJAC abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjac_eproc_segundo_grau' => 'a consulta do TJAC abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjpr_eproc_primeiro_grau' => 'a consulta do TJPR abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjpr_eproc_segundo_grau' => 'a consulta do TJPR abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjms_eproc_primeiro_grau' => 'a consulta do TJMS abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjms_eproc_segundo_grau' => 'a consulta do TJMS abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjse_eproc_primeiro_grau' => 'a consulta do TJSE abre a ficha de cada processo e pode levar cerca de 1 minuto',
@@ -3456,6 +3505,7 @@ return [
         'registradores_matricula' => 'cadastrais',
         'registradores_matricula_direta' => 'cadastrais',
         'registradores_certidao' => 'cadastrais',
+        'registradores_cadeia_dominial' => 'cadastrais',
         'registradores_certidao_direta' => 'cadastrais',
         'spu_dados_imoveis' => 'cadastrais',
         'spu_certidao_imoveis' => 'cadastrais',
@@ -3479,21 +3529,21 @@ return [
     // federais). Fallback = a própria chave quando não mapeada.
     'fonte_nome' => [
         ...array_map(fn (array $m) => $m['nome'], \App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES),
-        'certidao_tjgo_civel_1g_pf' => 'Certidão Cível — 1º grau, PF (TJGO)',
-        'certidao_tjgo_criminal_1g_pf' => 'Certidão Criminal — 1º grau, PF (TJGO)',
-        'certidao_tjgo_civel_2g_pf' => 'Certidão Cível — 2º grau, PF (TJGO)',
-        'certidao_tjgo_criminal_2g_pf' => 'Certidão Criminal — 2º grau, PF (TJGO)',
-        'certidao_tjgo_civel_2g_pj' => 'Certidão Cível — 2º grau, PJ (TJGO)',
-        'certidao_tjgo_criminal_2g_pj' => 'Certidão Criminal — 2º grau, PJ (TJGO)',
-        'certidao_tjto_civel_1g' => 'Certidão Cível — 1º grau, eproc (TJTO)',
-        'certidao_tjto_criminal_1g' => 'Certidão Criminal — 1º grau, eproc (TJTO)',
-        'certidao_tjto_falencia_1g' => 'Certidão Falência e Recuperações — 1º grau, eproc (TJTO)',
-        'certidao_tjto_execucao_fiscal_1g' => 'Certidão Execuções Fiscais — 1º grau, eproc (TJTO)',
-        'certidao_tjto_geral_1g' => 'Certidão Geral — 1º grau, eproc (TJTO)',
-        'certidao_tjto_tutela_curatela_1g' => 'Certidão Tutela e Curatela — 1º grau, eproc (TJTO)',
-        'certidao_tjto_civel_2g' => 'Certidão Cível — 2º grau, eproc (TJTO)',
-        'certidao_tjto_criminal_2g' => 'Certidão Criminal — 2º grau, eproc (TJTO)',
-        'certidao_tjto_geral_2g' => 'Certidão Geral — 2º grau, eproc (TJTO)',
+        'certidao_tjgo_civel_1g_pf' => 'Certidão Cível: 1º grau, PF (TJGO)',
+        'certidao_tjgo_criminal_1g_pf' => 'Certidão Criminal: 1º grau, PF (TJGO)',
+        'certidao_tjgo_civel_2g_pf' => 'Certidão Cível: 2º grau, PF (TJGO)',
+        'certidao_tjgo_criminal_2g_pf' => 'Certidão Criminal: 2º grau, PF (TJGO)',
+        'certidao_tjgo_civel_2g_pj' => 'Certidão Cível: 2º grau, PJ (TJGO)',
+        'certidao_tjgo_criminal_2g_pj' => 'Certidão Criminal: 2º grau, PJ (TJGO)',
+        'certidao_tjto_civel_1g' => 'Certidão Cível: 1º grau, eproc (TJTO)',
+        'certidao_tjto_criminal_1g' => 'Certidão Criminal: 1º grau, eproc (TJTO)',
+        'certidao_tjto_falencia_1g' => 'Certidão Falência e Recuperações: 1º grau, eproc (TJTO)',
+        'certidao_tjto_execucao_fiscal_1g' => 'Certidão Execuções Fiscais: 1º grau, eproc (TJTO)',
+        'certidao_tjto_geral_1g' => 'Certidão Geral: 1º grau, eproc (TJTO)',
+        'certidao_tjto_tutela_curatela_1g' => 'Certidão Tutela e Curatela: 1º grau, eproc (TJTO)',
+        'certidao_tjto_civel_2g' => 'Certidão Cível: 2º grau, eproc (TJTO)',
+        'certidao_tjto_criminal_2g' => 'Certidão Criminal: 2º grau, eproc (TJTO)',
+        'certidao_tjto_geral_2g' => 'Certidão Geral: 2º grau, eproc (TJTO)',
         // 🔴 Era "Fonte Investigativa" — nome que descrevia a NOSSA intenção, não o que o cliente
         // recebe. Quem lia a vitrine sem já conhecer a fonte não descobria que ali estão endereços,
         // telefones, e-mails, parentes e sociedades de um CPF. As irmãs da mesma ponte já nomeiam a
@@ -3523,8 +3573,8 @@ return [
         'cnd_federal_direta' => 'CND Federal (Receita/PGFN)',
         'cndt' => 'CNDT (débitos trabalhistas)',
         'crf_fgts' => 'CRF FGTS (Caixa)',
-        'cnd_estadual' => 'CND Estadual — InfoSimples',
-        'cnd_estadual_propria' => 'CND Estadual — própria',
+        'cnd_estadual' => 'CND Estadual: InfoSimples',
+        'cnd_estadual_propria' => 'CND Estadual: própria',
         'cnd_municipal' => 'CND Municipal',
         'sintegra' => 'SINTEGRA',
         'ccc_ie' => 'Inscrição Estadual (CCC)',
@@ -3537,15 +3587,15 @@ return [
         'certidao_trf6_civel_direta' => 'Certidão Cível da Justiça Federal de Minas Gerais (TRF6)',
         'certidao_trf6_criminal_direta' => 'Certidão Criminal da Justiça Federal de Minas Gerais (TRF6)',
         'certidao_mpt_direta' => 'Certidão MPT',
-        'ceat_trt_digital_direta' => 'CEAT Digital — Ações Trabalhistas eletrônicas (PJe)',
+        'ceat_trt_digital_direta' => 'CEAT Digital: Ações Trabalhistas eletrônicas (PJe)',
         ...array_combine(
             array_map(fn (int $n) => "ceat_trt_digital_nacional_trt{$n}", range(1, 24)),
-            array_map(fn (int $n) => "CEAT Digital — TRT{$n}", range(1, 24)),
+            array_map(fn (int $n) => "CEAT Digital: TRT{$n}", range(1, 24)),
         ),
-        'ceat_trt_direta' => 'CEAT — Ações Trabalhistas (TRT da sede)',
+        'ceat_trt_direta' => 'CEAT: Ações Trabalhistas (TRT da sede)',
         ...array_combine(
             array_map(fn (int $n) => "ceat_trt_nacional_trt{$n}", [1, 2, 3, 5, 7, 11, 15, 18, 21]),
-            array_map(fn (int $n) => "CEAT física — TRT{$n}", [1, 2, 3, 5, 7, 11, 15, 18, 21]),
+            array_map(fn (int $n) => "CEAT física: TRT{$n}", [1, 2, 3, 5, 7, 11, 15, 18, 21]),
         ),
         'certidao_trf' => 'Certidão Justiça Federal (TRFs)',
         'certidao_trf_criminal' => 'Certidão Criminal da Justiça Federal (TRFs)',
@@ -3553,8 +3603,8 @@ return [
         'certidao_trf_direta' => 'Certidão Justiça Federal (TRFs)',
         'certidao_trf_criminal_direta' => 'Certidão Criminal da Justiça Federal (TRFs)',
         'certidao_trf_eleitoral' => 'Certidão Eleitoral da Justiça Federal (TRFs)',
-        'ceat_trt' => 'CEAT — Ações Trabalhistas (TRT da sede)',
-        'ceat_trt_digital' => 'CEAT Digital — Ações Trabalhistas eletrônicas (PJe)',
+        'ceat_trt' => 'CEAT: Ações Trabalhistas (TRT da sede)',
+        'ceat_trt_digital' => 'CEAT Digital: Ações Trabalhistas eletrônicas (PJe)',
         'certidao_mpt' => 'Certidão MPT (feitos trabalhistas)',
         'certidao_mpf' => 'Certidão MPF',
         // Sem "(2 etapas)" no nome: a vitrine já mostra o chip "2 etapas" no rodapé do card, e o
@@ -3611,17 +3661,17 @@ return [
         // precisa das DUAS (o TJSP manda complementar uma com a outra). Enquanto se chamou
         // "Certidão Cível TJSP" era indistinguível da irmã do SAJ — e foi assim que ela passou por
         // duplicata e ficou fora da vitrine. Travado por `TjspPedidoCertidaoFonteTest`.
-        'certidao_tjsp' => 'Certidão de Distribuição Cível — eproc (TJSP)',
-        'certidao_tjsp_civel_2grau' => 'Certidão de Distribuição Cível — 2º grau, eproc (TJSP)',
-        'certidao_tjsp_criminal_2grau' => 'Certidão de Distribuição Criminal — 2º grau, por e-mail ao DEPRO (TJSP)',
-        'certidao_tjsp_criminal_eproc' => 'Certidão de Distribuição Criminal — eproc (TJSP)',
+        'certidao_tjsp' => 'Certidão de Distribuição Cível: eproc (TJSP)',
+        'certidao_tjsp_civel_2grau' => 'Certidão de Distribuição Cível: 2º grau, eproc (TJSP)',
+        'certidao_tjsp_criminal_2grau' => 'Certidão de Distribuição Criminal: 2º grau, por e-mail ao DEPRO (TJSP)',
+        'certidao_tjsp_criminal_eproc' => 'Certidão de Distribuição Criminal: eproc (TJSP)',
         // O rótulo diz o OBJETO da distribuição, não o modelo da origem: é por ele que o comprador
         // reconhece o documento que o cartório/contrato pede.
-        'certidao_tjsp_falencias' => 'Certidão de Falências e Recuperações — SAJ (TJSP)',
-        'certidao_tjsp_inventarios' => 'Certidão de Inventários e Testamentos — SAJ (TJSP)',
-        'certidao_tjsp_civel' => 'Certidão de Distribuição Cível — SAJ (TJSP)',
-        'certidao_tjsp_criminal' => 'Certidão de Distribuição Criminal — SAJ (TJSP)',
-        'certidao_tjsp_execucao_penal' => 'Certidão de Execução Criminal — SAJ (TJSP)',
+        'certidao_tjsp_falencias' => 'Certidão de Falências e Recuperações: SAJ (TJSP)',
+        'certidao_tjsp_inventarios' => 'Certidão de Inventários e Testamentos: SAJ (TJSP)',
+        'certidao_tjsp_civel' => 'Certidão de Distribuição Cível: SAJ (TJSP)',
+        'certidao_tjsp_criminal' => 'Certidão de Distribuição Criminal: SAJ (TJSP)',
+        'certidao_tjsp_execucao_penal' => 'Certidão de Execução Criminal: SAJ (TJSP)',
         // TJAL entrou sem rótulo e o `NomeFonte` humanizava o slug: "Certidão Tjal Civel", sem
         // acento e com a sigla em caixa baixa, na vitrine, na investigação e no PDF. Mesmo padrão
         // das do TJSP acima — o objeto da distribuição, não o "modelo 38/39/40" do portal.
@@ -3629,14 +3679,14 @@ return [
         'certidao_tjal_criminal' => 'Certidão de Distribuição Criminal (TJAL)',
         'certidao_tjal_falencia' => 'Certidão de Falências e Recuperações (TJAL)',
         // Mesmo nome de PRODUTO dos caminhos diretos: a rota de execução é detalhe nosso.
-        'certidao_tjsp_direta' => 'Certidão de Distribuição Cível — eproc (TJSP)',
+        'certidao_tjsp_direta' => 'Certidão de Distribuição Cível: eproc (TJSP)',
         'certidao_tjsp_civel_2grau_direta' => 'Certidão Cível 2º Grau (TJSP)',
-        'certidao_tjsp_criminal_eproc_direta' => 'Certidão de Distribuição Criminal — eproc (TJSP)',
-        'certidao_tjsp_falencias_direta' => 'Certidão de Falências e Recuperações — SAJ (TJSP)',
-        'certidao_tjsp_inventarios_direta' => 'Certidão de Inventários e Testamentos — SAJ (TJSP)',
-        'certidao_tjsp_civel_direta' => 'Certidão de Distribuição Cível — SAJ (TJSP)',
-        'certidao_tjsp_criminal_direta' => 'Certidão de Distribuição Criminal — SAJ (TJSP)',
-        'certidao_tjsp_execucao_penal_direta' => 'Certidão de Execução Criminal — SAJ (TJSP)',
+        'certidao_tjsp_criminal_eproc_direta' => 'Certidão de Distribuição Criminal: eproc (TJSP)',
+        'certidao_tjsp_falencias_direta' => 'Certidão de Falências e Recuperações: SAJ (TJSP)',
+        'certidao_tjsp_inventarios_direta' => 'Certidão de Inventários e Testamentos: SAJ (TJSP)',
+        'certidao_tjsp_civel_direta' => 'Certidão de Distribuição Cível: SAJ (TJSP)',
+        'certidao_tjsp_criminal_direta' => 'Certidão de Distribuição Criminal: SAJ (TJSP)',
+        'certidao_tjsp_execucao_penal_direta' => 'Certidão de Execução Criminal: SAJ (TJSP)',
         'certidao_tjsc' => 'Certidão TJSC',
         'certidao_tjes' => 'Certidão Negativa TJES (1ª instância)',
         'certidao_tjes_civel_2g' => 'Certidão Negativa Cível TJES (2ª instância)',
@@ -3658,36 +3708,36 @@ return [
         'certidao_florestal_mg' => 'Certidão de Regularidade Florestal (IEF-MG)',
         'cetesb_cnd' => 'Certidão Negativa de Débitos Ambientais (CETESB-SP)',
         'cartorio_pj_certidao' => 'Certidão do Cartório de Registro Civil de PJ (RCPJ)',
-        'svma_certidao_ambiental' => 'Certidão Ambiental — multas e denúncias (SVMA-SP)',
-        'pref_sp_multas_unai' => 'Certidão de Auto de Multa — UNAI (Prefeitura de SP)',
+        'svma_certidao_ambiental' => 'Certidão Ambiental: multas e denúncias (SVMA-SP)',
+        'pref_sp_multas_unai' => 'Certidão de Auto de Multa: UNAI (Prefeitura de SP)',
         'certidao_mpsp_civel' => 'Certidão Cível (MPSP)',
         'certidao_mpsp_criminal' => 'Certidão Criminal (MPSP)',
         'sefaz_mg_protesto' => 'Protesto de Dívida Ativa de Minas Gerais (SEFAZ-MG)',
-        'certidao_tcu' => 'TCU — Consolidada (inidôneos/inabilitados)',
-        'improbidade' => 'CNJ — Improbidade Administrativa',
+        'certidao_tcu' => 'TCU: Consolidada (inidôneos/inabilitados)',
+        'improbidade' => 'CNJ: Improbidade Administrativa',
         'ceis' => 'CEIS (inidôneas e suspensas)',
         'cnep' => 'CNEP (Lei Anticorrupção)',
-        'cgu_cnc' => 'CGU — Certidão Negativa Correcional',
-        'cgu_cnc_agente_publico' => 'CGU — Certidão Correcional de agente público',
+        'cgu_cnc' => 'CGU: Certidão Negativa Correcional',
+        'cgu_cnc_agente_publico' => 'CGU: Certidão Correcional de agente público',
         'cepim' => 'CEPIM (entidades privadas impedidas)',
         'leniencia' => 'Acordos de Leniência (CGU)',
         'ceaf' => 'CEAF (expulsões da administração federal)',
-        'tce_sp_apenados' => 'TCE-SP — Certidão de Apenados',
+        'tce_sp_apenados' => 'TCE-SP: Certidão de Apenados',
         // "Nacionais" no rótulo é o que separa esta da irmã paulista na vitrine: as duas viviam
         // como "Protestos em Cartório", e o cliente escolhia pela sigla entre parênteses. O
         // ALCANCE é a diferença que importa na hora de comprar, então ele vai no nome.
         // Duas consultas, mesma relação de títulos: a diferença vendida é a DATA, e ela vai no nome
         // (Felipe, 2026-10-07). Sollos #217 × #39/#40 — ver ProtestosFonte e ProtestosResumoFonte.
-        'protestos' => 'Protestos Nacionais — com a data de cada protesto',
-        'protestos_resumo' => 'Protestos Nacionais — resumo, sem datas',
-        'cadin_nacional' => 'Dívida ativa — CADIN Nacional (União, FGTS, Previdência)',
-        'credito_score_pf' => 'Score de crédito e negativações — CPF',
-        'credito_score_pj' => 'Score de crédito e risco — CNPJ',
+        'protestos' => 'Protestos Nacionais, com a data de cada protesto',
+        'protestos_resumo' => 'Protestos Nacionais: resumo, sem datas',
+        'cadin_nacional' => 'Dívida ativa: CADIN Nacional (União, FGTS, Previdência)',
+        'credito_score_pf' => 'Score de crédito e negativações: CPF',
+        'credito_score_pj' => 'Score de crédito e risco: CNPJ',
         'cadastro_quod' => 'Cadastro em bureau de crédito (Quod)',
         'renda_presumida' => 'Renda presumida e classe econômica',
         // "Nacional" no rótulo é o alcance, que é a decisão de compra — e o que separa esta
         // da `ConsultaVeicularEstadual`, que entra por PLACA e é outro produto.
-        'historico_veicular' => 'Veículos por CPF/CNPJ — Nacional',
+        'historico_veicular' => 'Veículos por CPF/CNPJ: Nacional',
         'cenprot_sp_protestos' => 'Protestos em Cartório de São Paulo (CENPROT-SP)',
         'falencias' => 'Falências e Recuperações (TST)',
         'cadastro_pf' => 'Cadastro e situação do CPF (Receita Federal)',
@@ -3695,7 +3745,7 @@ return [
         // uma responde SE, a outra responde QUEM. Vendidas com o mesmo nome, o comprador levaria a
         // cara achando que a barata não existia — ou a barata achando que teria os herdeiros.
         'obito' => 'Óbito por CPF (data do falecimento)',
-        'obito_registro' => 'Registro de Óbito — busca do assento (cartório, livro e folha)',
+        'obito_registro' => 'Registro de Óbito: busca do assento (cartório, livro e folha)',
         'certidao_obito' => 'Certidão de Óbito (cartório de registro civil)',
         'obito_parentescos' => 'Óbito e Parentesco (herdeiros e sociedades)',
         'quitacao_eleitoral' => 'Quitação Eleitoral (TSE)',
@@ -3711,8 +3761,8 @@ return [
         'geosampa_desapropriacao' => 'Desapropriação do imóvel em São Paulo (GeoSampa/PIDE)',
         'geosampa_metro_cptm' => 'Metrô e CPTM sobre o imóvel em São Paulo (GeoSampa)',
         'cnd_obra' => 'Certidão de Regularidade Fiscal de Obra (CNO)',
-        'geosampa_imovel_notificado' => 'Imóvel Notificado por Função Social — PEUC (GeoSampa)',
-        'geosampa_tca' => 'Termo de Compromisso Ambiental — TCA (GeoSampa/SVMA)',
+        'geosampa_imovel_notificado' => 'Imóvel Notificado por Função Social: PEUC (GeoSampa)',
+        'geosampa_tca' => 'Termo de Compromisso Ambiental: TCA (GeoSampa/SVMA)',
         'geosampa_vegetacao_significativa' => 'Vegetação Significativa do lote (GeoSampa)',
         // Mesmo nome da `cnd_municipal`, de propósito: os dois são o MESMO produto, e este rótulo
         // aparece na barra de progresso e no histórico. "(prefeitura direta)" ali contava ao
@@ -3723,37 +3773,37 @@ return [
         // ao comprador qual caminho respondeu o pedido dele — informação nossa, não dele.
         'cnd_estadual_direta_mg' => 'CND Estadual',
         'mandado_prisao' => 'Mandados de Prisão vigentes (CNJ/BNMP)',
-        'pgfn_devedores' => 'Dívida Ativa — Lista de Devedores PGFN',
-        'tcu_cnp' => 'TCU — Certidão Negativa de Processo',
-        'tcu_cni_inidoneo' => 'TCU — Certidão de Inidôneo',
-        'tcu_cni_inabilitado' => 'TCU — Certidão de Inabilitado',
-        'tcu_contas_irregulares' => 'TCU — Contas Julgadas Irregulares',
-        'tcu_contas_irregulares_eleitoral' => 'TCU — Contas Irregulares (fins eleitorais)',
-        'bcb_valores_receber' => 'Banco Central — Valores a Receber',
-        'inpi_marcas_titular' => 'INPI — Marcas por titular',
-        'ibama_embargos' => 'IBAMA — Certidão de Embargos',
-        'ibama_debitos' => 'IBAMA — Certidão de Débitos',
-        'ibama_regularidade' => 'IBAMA — Certificado de Regularidade',
-        'ibama_autuacoes' => 'IBAMA — Autuações Ambientais',
-        'sigef_parcelas' => 'INCRA/SIGEF — Parcelas por titular',
-        'sigef_detalhes_parcela' => 'INCRA/SIGEF — Detalhe e registro da parcela',
+        'pgfn_devedores' => 'Dívida Ativa: Lista de Devedores PGFN',
+        'tcu_cnp' => 'TCU: Certidão Negativa de Processo',
+        'tcu_cni_inidoneo' => 'TCU: Certidão de Inidôneo',
+        'tcu_cni_inabilitado' => 'TCU: Certidão de Inabilitado',
+        'tcu_contas_irregulares' => 'TCU: Contas Julgadas Irregulares',
+        'tcu_contas_irregulares_eleitoral' => 'TCU: Contas Irregulares (fins eleitorais)',
+        'bcb_valores_receber' => 'Banco Central: Valores a Receber',
+        'inpi_marcas_titular' => 'INPI: Marcas por titular',
+        'ibama_embargos' => 'IBAMA: Certidão de Embargos',
+        'ibama_debitos' => 'IBAMA: Certidão de Débitos',
+        'ibama_regularidade' => 'IBAMA: Certificado de Regularidade',
+        'ibama_autuacoes' => 'IBAMA: Autuações Ambientais',
+        'sigef_parcelas' => 'INCRA/SIGEF: Parcelas por titular',
+        'sigef_detalhes_parcela' => 'INCRA/SIGEF: Detalhe e registro da parcela',
         'vinculos_societarios' => 'Vínculos societários (participações)',
         'participacao_societaria' => 'Participação societária (Receita Federal, base nacional)',
-        'car_imovel' => 'CAR — Dados e polígono do imóvel',
-        'cafir_imovel' => 'Receita Federal — CAFIR do imóvel',
-        'nirf_imovel' => 'Receita Federal — Certidão NIRF/CIB',
-        'sncr_ccir' => 'SNCR — Certificado CCIR',
-        'tse_processos' => 'TSE/PJe — Processos por parte',
-        'trf2_processos' => 'TRF2 — Processos por parte',
-        'trf5_processos' => 'TRF5 — Processos por parte',
-        'tjsp_primeiro_grau' => 'TJSP / e-SAJ — Processos do 1º grau',
-        'tjsp_segundo_grau' => 'TJSP / e-SAJ — Processos do 2º grau',
-        'tjrj_processos' => 'TJRJ — Processos por parte',
+        'car_imovel' => 'CAR: Dados e polígono do imóvel',
+        'cafir_imovel' => 'Receita Federal: CAFIR do imóvel',
+        'nirf_imovel' => 'Receita Federal: Certidão NIRF/CIB',
+        'sncr_ccir' => 'SNCR: Certificado CCIR',
+        'tse_processos' => 'TSE/PJe: Processos por parte',
+        'trf2_processos' => 'TRF2: Processos por parte',
+        'trf5_processos' => 'TRF5: Processos por parte',
+        'tjsp_primeiro_grau' => 'TJSP / e-SAJ: Processos do 1º grau',
+        'tjsp_segundo_grau' => 'TJSP / e-SAJ: Processos do 2º grau',
+        'tjrj_processos' => 'TJRJ: Processos por parte',
         // O eproc é OUTRO acervo do mesmo tribunal (o legado `tjrj_processos` está bloqueado na
         // origem): o rótulo precisa dizer qual sistema, senão as duas linhas ficam idênticas na
         // tela de escolha. Sem esta entrada o `fonte_nome` caía no fallback e a modal de busca
         // por documento mostrava o slug cru `tjrj_eproc_processos`.
-        'tjrj_eproc_processos' => 'TJRJ / eproc — Processos por parte',
+        'tjrj_eproc_processos' => 'TJRJ / eproc: Processos por parte',
         /*
          * As quatro e-SAJ que ENTRAM na vitrine (as gêmeas do TJSP ficam fora — ver
          * `$fontesPesquisaProcessual` em `config/advocacia.php`). Sem rótulo aqui, `fonte_nome`
@@ -3772,221 +3822,227 @@ return [
          * convivem a fonte paga e esta, lendo o mesmo tribunal por origens diferentes.
          */
         // Sistema explícito em todos os cards: tribunal / e-SAJ ou eproc, seguido do grau.
-        'tjsp_esaj_primeiro_grau' => 'TJSP / e-SAJ — Processos do 1º grau',
-        'tjsp_esaj_segundo_grau' => 'TJSP / e-SAJ — Processos do 2º grau',
-        'tjal_esaj_primeiro_grau' => 'TJAL / e-SAJ — Processos do 1º grau (Alagoas)',
-        'tjce_esaj_primeiro_grau' => 'TJCE / e-SAJ — Processos do 1º grau (Ceará)',
-        'tjce_pje_primeiro_grau' => 'TJCE / PJe — Processos do 1º grau (Ceará)',
-        'tjce_pje_segundo_grau' => 'TJCE / PJe — Processos do 2º grau (Ceará)',
-        'tjap_pje_primeiro_grau' => 'TJAP / PJe — Processos do 1º grau (Amapá)',
-        'tjap_pje_segundo_grau' => 'TJAP / PJe — Processos do 2º grau (Amapá)',
-        'tjma_pje_primeiro_grau' => 'TJMA / PJe — Processos do 1º grau (Maranhão)',
-        'tjma_pje_segundo_grau' => 'TJMA / PJe — Processos do 2º grau (Maranhão)',
-        'tjro_pje_primeiro_grau' => 'TJRO / PJe — Processos do 1º grau (Rondônia)',
-        'tjro_pje_segundo_grau' => 'TJRO / PJe — Processos do 2º grau (Rondônia)',
-        'tjpe_pje_primeiro_grau' => 'TJPE / PJe — Processos do 1º grau (Pernambuco)',
-        'tjpe_pje_segundo_grau' => 'TJPE / PJe — Processos do 2º grau (Pernambuco)',
-        'trf5_pje_segundo_grau' => 'TRF5 / PJe — Processos do 2º grau (AL, CE, PB, PE, RN e SE)',
-        'trf5_pje_primeiro_grau' => 'TRF5 / PJe — Processos do 1º grau (AL, CE, PB, PE, RN e SE)',
-        'trf3_pje_primeiro_grau' => 'TRF3 / PJe — Processos do 1º grau (SP e MS)',
-        'trf3_pje_segundo_grau' => 'TRF3 / PJe — Processos do 2º grau (SP e MS)',
-        'tjrn_pje_primeiro_grau' => 'TJRN / PJe — Processos do 1º grau (Rio Grande do Norte)',
-        'tjrn_pje_segundo_grau' => 'TJRN / PJe — Processos do 2º grau (Rio Grande do Norte)',
-        'tjpb_pje_primeiro_grau' => 'TJPB / PJe — Processos do 1º grau (Paraíba)',
-        'tjrr_projudi_primeiro_grau' => 'TJRR / Projudi — Processos do 1º grau (Roraima)',
-        'tjpa_processos_primeiro_grau' => 'TJPA / Consulta Unificada — Processos (Pará)',
-        'pdpj_processos_tjes' => 'TJES / PDPJ (CNJ) — Processos (Espírito Santo)',
-        'pdpj_processos_tjpi' => 'TJPI / PDPJ (CNJ) — Processos (Piauí)',
-        'pdpj_processos_tjrs' => 'TJRS / PDPJ (CNJ) — Processos (Rio Grande do Sul)',
-        'pdpj_processos_tjam' => 'TJAM / PDPJ (CNJ) — Processos (Amazonas)',
-        'pdpj_processos_tjpr' => 'TJPR / PDPJ (CNJ) — Processos (Paraná)',
-        'pdpj_processos_stj' => 'STJ / PDPJ (CNJ) — Processos (Superior Tribunal de Justiça)',
-        'pdpj_processos_tjac' => 'TJAC / PDPJ (CNJ) — Processos (Acre)',
-        'pdpj_processos_tjal' => 'TJAL / PDPJ (CNJ) — Processos (Alagoas)',
-        'pdpj_processos_tjap' => 'TJAP / PDPJ (CNJ) — Processos (Amapá)',
-        'pdpj_processos_tjba' => 'TJBA / PDPJ (CNJ) — Processos (Bahia)',
-        'pdpj_processos_tjce' => 'TJCE / PDPJ (CNJ) — Processos (Ceará)',
-        'pdpj_processos_tjdft' => 'TJDFT / PDPJ (CNJ) — Processos (Distrito Federal e dos Territórios)',
-        'pdpj_processos_tjgo' => 'TJGO / PDPJ (CNJ) — Processos (Goiás)',
-        'pdpj_processos_tjma' => 'TJMA / PDPJ (CNJ) — Processos (Maranhão)',
-        'pdpj_processos_tjmt' => 'TJMT / PDPJ (CNJ) — Processos (Mato Grosso)',
-        'pdpj_processos_tjms' => 'TJMS / PDPJ (CNJ) — Processos (Mato Grosso do Sul)',
-        'pdpj_processos_tjmg' => 'TJMG / PDPJ (CNJ) — Processos (Minas Gerais)',
-        'pdpj_processos_tjpa' => 'TJPA / PDPJ (CNJ) — Processos (Pará)',
-        'pdpj_processos_tjpb' => 'TJPB / PDPJ (CNJ) — Processos (Paraíba)',
-        'pdpj_processos_tjpe' => 'TJPE / PDPJ (CNJ) — Processos (Pernambuco)',
-        'pdpj_processos_tjrj' => 'TJRJ / PDPJ (CNJ) — Processos (Rio de Janeiro)',
-        'pdpj_processos_tjrn' => 'TJRN / PDPJ (CNJ) — Processos (Rio Grande do Norte)',
-        'pdpj_processos_tjro' => 'TJRO / PDPJ (CNJ) — Processos (Rondônia)',
-        'pdpj_processos_tjrr' => 'TJRR / PDPJ (CNJ) — Processos (Roraima)',
-        'pdpj_processos_tjsc' => 'TJSC / PDPJ (CNJ) — Processos (Santa Catarina)',
-        'pdpj_processos_tjse' => 'TJSE / PDPJ (CNJ) — Processos (Sergipe)',
-        'pdpj_processos_tjsp' => 'TJSP / PDPJ (CNJ) — Processos (São Paulo)',
-        'pdpj_processos_tjto' => 'TJTO / PDPJ (CNJ) — Processos (Tocantins)',
-        'pdpj_processos_trf1' => 'TRF1 / PDPJ (CNJ) — Processos (1ª Região)',
-        'pdpj_processos_trf2' => 'TRF2 / PDPJ (CNJ) — Processos (2ª Região)',
-        'pdpj_processos_trf3' => 'TRF3 / PDPJ (CNJ) — Processos (3ª Região)',
-        'pdpj_processos_trf4' => 'TRF4 / PDPJ (CNJ) — Processos (4ª Região)',
-        'pdpj_processos_trf5' => 'TRF5 / PDPJ (CNJ) — Processos (5ª Região)',
-        'pdpj_processos_trf6' => 'TRF6 / PDPJ (CNJ) — Processos (6ª Região)',
+        'tjsp_esaj_primeiro_grau' => 'TJSP / e-SAJ: Processos do 1º grau',
+        'tjsp_esaj_segundo_grau' => 'TJSP / e-SAJ: Processos do 2º grau',
+        'tjal_esaj_primeiro_grau' => 'TJAL / e-SAJ: Processos do 1º grau (Alagoas)',
+        'tjce_esaj_primeiro_grau' => 'TJCE / e-SAJ: Processos do 1º grau (Ceará)',
+        'tjce_pje_primeiro_grau' => 'TJCE / PJe: Processos do 1º grau (Ceará)',
+        'tjce_pje_segundo_grau' => 'TJCE / PJe: Processos do 2º grau (Ceará)',
+        'tjap_pje_primeiro_grau' => 'TJAP / PJe: Processos do 1º grau (Amapá)',
+        'tjap_pje_segundo_grau' => 'TJAP / PJe: Processos do 2º grau (Amapá)',
+        'tjma_pje_primeiro_grau' => 'TJMA / PJe: Processos do 1º grau (Maranhão)',
+        'tjma_pje_segundo_grau' => 'TJMA / PJe: Processos do 2º grau (Maranhão)',
+        'tjro_pje_primeiro_grau' => 'TJRO / PJe: Processos do 1º grau (Rondônia)',
+        'tjro_pje_segundo_grau' => 'TJRO / PJe: Processos do 2º grau (Rondônia)',
+        'tjpe_pje_primeiro_grau' => 'TJPE / PJe: Processos do 1º grau (Pernambuco)',
+        'tjpe_pje_segundo_grau' => 'TJPE / PJe: Processos do 2º grau (Pernambuco)',
+        'trf5_pje_segundo_grau' => 'TRF5 / PJe: Processos do 2º grau (AL, CE, PB, PE, RN e SE)',
+        'trf5_pje_primeiro_grau' => 'TRF5 / PJe: Processos do 1º grau (AL, CE, PB, PE, RN e SE)',
+        'trf3_pje_primeiro_grau' => 'TRF3 / PJe: Processos do 1º grau (SP e MS)',
+        'trf3_pje_segundo_grau' => 'TRF3 / PJe: Processos do 2º grau (SP e MS)',
+        'tjrn_pje_primeiro_grau' => 'TJRN / PJe: Processos do 1º grau (Rio Grande do Norte)',
+        'tjrn_pje_segundo_grau' => 'TJRN / PJe: Processos do 2º grau (Rio Grande do Norte)',
+        'tjpb_pje_primeiro_grau' => 'TJPB / PJe: Processos do 1º grau (Paraíba)',
+        'tjrr_projudi_primeiro_grau' => 'TJRR / Projudi: Processos do 1º grau (Roraima)',
+        'tjpa_processos_primeiro_grau' => 'TJPA / Consulta Unificada: Processos (Pará)',
+        'pdpj_processos_tjes' => 'TJES / PDPJ (CNJ): Processos (Espírito Santo)',
+        'pdpj_processos_tjpi' => 'TJPI / PDPJ (CNJ): Processos (Piauí)',
+        'pdpj_processos_tjrs' => 'TJRS / PDPJ (CNJ): Processos (Rio Grande do Sul)',
+        'pdpj_processos_tjam' => 'TJAM / PDPJ (CNJ): Processos (Amazonas)',
+        'pdpj_processos_tjpr' => 'TJPR / PDPJ (CNJ): Processos (Paraná)',
+        'pdpj_processos_stj' => 'STJ / PDPJ (CNJ): Processos (Superior Tribunal de Justiça)',
+        'pdpj_processos_tse' => 'TSE / PDPJ (CNJ): Processos (Tribunal Superior Eleitoral)',
+        'pdpj_processos_tjmsp' => 'TJMSP / PDPJ (CNJ), Processos (Tribunal de Justiça Militar do Estado de São Paulo)',
+        'pdpj_processos_tjmmg' => 'TJMMG / PDPJ (CNJ), Processos (Tribunal de Justiça Militar do Estado de Minas Gerais)',
+        'pdpj_processos_tjmrs' => 'TJMRS / PDPJ (CNJ), Processos (Tribunal de Justiça Militar do Estado do Rio Grande do Sul)',
+        'pdpj_processos_tjac' => 'TJAC / PDPJ (CNJ): Processos (Acre)',
+        'pdpj_processos_tjal' => 'TJAL / PDPJ (CNJ): Processos (Alagoas)',
+        'pdpj_processos_tjap' => 'TJAP / PDPJ (CNJ): Processos (Amapá)',
+        'pdpj_processos_tjba' => 'TJBA / PDPJ (CNJ): Processos (Bahia)',
+        'pdpj_processos_tjce' => 'TJCE / PDPJ (CNJ): Processos (Ceará)',
+        'pdpj_processos_tjdft' => 'TJDFT / PDPJ (CNJ): Processos (Distrito Federal e dos Territórios)',
+        'pdpj_processos_tjgo' => 'TJGO / PDPJ (CNJ): Processos (Goiás)',
+        'pdpj_processos_tjma' => 'TJMA / PDPJ (CNJ): Processos (Maranhão)',
+        'pdpj_processos_tjmt' => 'TJMT / PDPJ (CNJ): Processos (Mato Grosso)',
+        'pdpj_processos_tjms' => 'TJMS / PDPJ (CNJ): Processos (Mato Grosso do Sul)',
+        'pdpj_processos_tjmg' => 'TJMG / PDPJ (CNJ): Processos (Minas Gerais)',
+        'pdpj_processos_tjpa' => 'TJPA / PDPJ (CNJ): Processos (Pará)',
+        'pdpj_processos_tjpb' => 'TJPB / PDPJ (CNJ): Processos (Paraíba)',
+        'pdpj_processos_tjpe' => 'TJPE / PDPJ (CNJ): Processos (Pernambuco)',
+        'pdpj_processos_tjrj' => 'TJRJ / PDPJ (CNJ): Processos (Rio de Janeiro)',
+        'pdpj_processos_tjrn' => 'TJRN / PDPJ (CNJ): Processos (Rio Grande do Norte)',
+        'pdpj_processos_tjro' => 'TJRO / PDPJ (CNJ): Processos (Rondônia)',
+        'pdpj_processos_tjrr' => 'TJRR / PDPJ (CNJ): Processos (Roraima)',
+        'pdpj_processos_tjsc' => 'TJSC / PDPJ (CNJ): Processos (Santa Catarina)',
+        'pdpj_processos_tjse' => 'TJSE / PDPJ (CNJ): Processos (Sergipe)',
+        'pdpj_processos_tjsp' => 'TJSP / PDPJ (CNJ): Processos (São Paulo)',
+        'pdpj_processos_tjto' => 'TJTO / PDPJ (CNJ): Processos (Tocantins)',
+        'pdpj_processos_trf1' => 'TRF1 / PDPJ (CNJ): Processos (1ª Região)',
+        'pdpj_processos_trf2' => 'TRF2 / PDPJ (CNJ): Processos (2ª Região)',
+        'pdpj_processos_trf3' => 'TRF3 / PDPJ (CNJ): Processos (3ª Região)',
+        'pdpj_processos_trf4' => 'TRF4 / PDPJ (CNJ): Processos (4ª Região)',
+        'pdpj_processos_trf5' => 'TRF5 / PDPJ (CNJ): Processos (5ª Região)',
+        'pdpj_processos_trf6' => 'TRF6 / PDPJ (CNJ): Processos (6ª Região)',
         // Reserva por grau (18/11/2026): `_g1`/`_g2`, só no grau que a fonte própria não cobre.
-        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s, int $g) => strtoupper($s)." / PDPJ (CNJ) — Processos do {$g}º grau"),
-        'tjac_esaj_primeiro_grau' => 'TJAC / e-SAJ — Processos do 1º grau (Acre)',
-        'tjam_esaj_primeiro_grau' => 'TJAM / e-SAJ — Processos do 1º grau (Amazonas)',
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s, int $g) => strtoupper($s)." / PDPJ (CNJ): Processos do {$g}º grau"),
+        'tjac_esaj_primeiro_grau' => 'TJAC / e-SAJ: Processos do 1º grau (Acre)',
+        'tjam_esaj_primeiro_grau' => 'TJAM / e-SAJ: Processos do 1º grau (Amazonas)',
         // O 2º grau da família e-SAJ nasceu sem rótulo (expansão de 2026-09-02) e caía no fallback
         // humanizado: a lista "Onde procurar" do modal de busca por CPF/CNPJ mostrava
         // "Tjal Esaj Segundo Grau" ao lado de "TJAL — Processos do 1º grau (Alagoas)".
-        'tjal_esaj_segundo_grau' => 'TJAL / e-SAJ — Processos do 2º grau (Alagoas)',
-        'tjce_esaj_segundo_grau' => 'TJCE / e-SAJ — Processos do 2º grau (Ceará)',
-        'tjac_esaj_segundo_grau' => 'TJAC / e-SAJ — Processos do 2º grau (Acre)',
-        'tjam_esaj_segundo_grau' => 'TJAM / e-SAJ — Processos do 2º grau (Amazonas)',
-        'tjms_esaj_primeiro_grau' => 'TJMS / e-SAJ — Processos do 1º grau (Mato Grosso do Sul)',
-        'tjms_esaj_segundo_grau' => 'TJMS / e-SAJ — Processos do 2º grau (Mato Grosso do Sul)',
+        'tjal_esaj_segundo_grau' => 'TJAL / e-SAJ: Processos do 2º grau (Alagoas)',
+        'tjce_esaj_segundo_grau' => 'TJCE / e-SAJ: Processos do 2º grau (Ceará)',
+        'tjac_esaj_segundo_grau' => 'TJAC / e-SAJ: Processos do 2º grau (Acre)',
+        'tjam_esaj_segundo_grau' => 'TJAM / e-SAJ: Processos do 2º grau (Amazonas)',
+        'tjms_esaj_primeiro_grau' => 'TJMS / e-SAJ: Processos do 1º grau (Mato Grosso do Sul)',
+        'tjms_esaj_segundo_grau' => 'TJMS / e-SAJ: Processos do 2º grau (Mato Grosso do Sul)',
         // PJe: o rótulo diz o ACERVO, não só o tribunal — em Minas convivem duas fontes do
         // mesmo TJ lendo sistemas diferentes, e "TJMG" sozinho não distinguiria as duas na trilha.
         // ⚠️ O rótulo dizia "(acervo eletrônico)" para separá-la da paga `tjmg_processos`. Medido
         // em 2026-09-03: as duas leem o MESMO portal (uma redireciona para a outra), então o
         // parêntese afirmava uma distinção que não existe — e a paga saiu da prateleira.
         'tjmg_pje_processos' => 'Processos no TJMG (Minas Gerais)',
-        'tjma_pje_processos' => 'TJMA/PJe — Processos por parte (Maranhão)',
-        'tjpe_pje_processos' => 'TJPE/PJe — Processos por parte (Pernambuco)',
+        'tjma_pje_processos' => 'TJMA/PJe: Processos por parte (Maranhão)',
+        'tjpe_pje_processos' => 'TJPE/PJe: Processos por parte (Pernambuco)',
         // As federais dizem a REGIÃO e o alcance: "TRF1" sozinho não diz a um advogado de Goiás
         // que o tribunal dele está incluído.
-        'trf1_pje_processos' => 'TRF1/PJe — Processos na Justiça Federal (13 estados e DF)',
-        'trf6_pje_processos' => 'TRF6/PJe — Processos na Justiça Federal (Minas Gerais)',
+        'trf1_pje_processos' => 'TRF1/PJe: Processos na Justiça Federal (13 estados e DF)',
+        'trf6_pje_processos' => 'TRF6/PJe: Processos na Justiça Federal (Minas Gerais)',
         // O rótulo diz o SISTEMA porque as duas fontes leem o mesmo tribunal: a do eproc é a que
         // responde pelo acervo de verdade (1º grau, medido), e a do PJe é a que ela substituiu.
-        'trf6_eproc_segundo_grau' => 'TRF6 / eproc — Processos do 2º grau (Minas Gerais)',
-        'trf2_eproc_rj_primeiro_grau' => 'TRF2 / eproc — Processos do 1º grau (Rio de Janeiro)',
-        'trf2_eproc_es_primeiro_grau' => 'TRF2 / eproc — Processos do 1º grau (Espírito Santo)',
-        'trf2_eproc_segundo_grau' => 'TRF2 / eproc — Processos do 2º grau (RJ e ES)',
-        'tjto_eproc_primeiro_grau' => 'TJTO / eproc — Processos do 1º grau',
-        'tjto_eproc_segundo_grau' => 'TJTO / eproc — Processos do 2º grau',
-        'trf6_eproc_processos' => 'TRF6 / eproc — Processos na Justiça Federal (Minas Gerais)',
-        'trf4_processos_primeiro_grau' => 'TRF4 — Processos do 1º grau na Justiça Federal (PR, RS e SC)',
-        'trf4_processos_segundo_grau' => 'TRF4 — Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',
-        'tjsp_eproc_distribuicao' => 'TJSP / eproc — Processos do 1º e 2º grau (desde jul/2025)',
+        'trf6_eproc_segundo_grau' => 'TRF6 / eproc: Processos do 2º grau (Minas Gerais)',
+        'trf2_eproc_rj_primeiro_grau' => 'TRF2 / eproc: Processos do 1º grau (Rio de Janeiro)',
+        'trf2_eproc_es_primeiro_grau' => 'TRF2 / eproc: Processos do 1º grau (Espírito Santo)',
+        'trf2_eproc_segundo_grau' => 'TRF2 / eproc: Processos do 2º grau (RJ e ES)',
+        'tjto_eproc_primeiro_grau' => 'TJTO / eproc: Processos do 1º grau',
+        'tjto_eproc_segundo_grau' => 'TJTO / eproc: Processos do 2º grau',
+        'trf6_eproc_processos' => 'TRF6 / eproc: Processos na Justiça Federal (Minas Gerais)',
+        'trf4_processos_primeiro_grau' => 'TRF4: Processos do 1º grau na Justiça Federal (PR, RS e SC)',
+        'trf4_processos_segundo_grau' => 'TRF4: Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',
+        'tjsp_eproc_distribuicao' => 'TJSP / eproc: Processos do 1º e 2º grau (desde jul/2025)',
         // O sistema identifica o acervo mesmo quando há uma única fonte do tribunal.
-        'tjmg_eproc_primeiro_grau' => 'TJMG / eproc — Processos do 1º grau (Minas Gerais)',
-        'tjpr_scmpp_primeiro_grau' => 'TJPR — Processo por número CNJ (1º grau)',
-        'tjpr_scmpp_segundo_grau' => 'TJPR — Processo por número CNJ (2º grau)',
-        'tjpr_projudi_primeiro_grau' => 'TJPR — Processos do 1º grau (Paraná)',
-        'tjpr_projudi_segundo_grau' => 'TJPR — Processos do 2º grau (Paraná)',
+        'tjmg_eproc_primeiro_grau' => 'TJMG / eproc: Processos do 1º grau (Minas Gerais)',
+        'tjpr_scmpp_primeiro_grau' => 'TJPR: Processo por número CNJ (1º grau)',
+        'tjpr_scmpp_segundo_grau' => 'TJPR: Processo por número CNJ (2º grau)',
+        'tjpr_projudi_primeiro_grau' => 'TJPR: Processos do 1º grau (Paraná)',
+        'tjpr_projudi_segundo_grau' => 'TJPR: Processos do 2º grau (Paraná)',
         // Busca ÚNICA pros dois graus — a origem não marca instância por linha, então o rótulo
         // não diz "1º grau" como os irmãos acima.
-        'tjgo_projudi_processos' => 'TJGO — Processos (Goiás)',
-        'tjmt_processos' => 'TJMT — Processos (Mato Grosso)',
-        'tjrs_eproc_primeiro_grau' => 'TJRS / eproc — Processos do 1º grau (Rio Grande do Sul)',
-        'tjsc_eproc_primeiro_grau' => 'TJSC / eproc — Processos do 1º grau (Santa Catarina)',
-        'tjmg_eproc_segundo_grau' => 'TJMG / eproc — Processos do 2º grau (Minas Gerais)',
-        'tjrs_eproc_segundo_grau' => 'TJRS / eproc — Processos do 2º grau (Rio Grande do Sul)',
-        'tjsc_eproc_segundo_grau' => 'TJSC / eproc — Processos do 2º grau (Santa Catarina)',
-        'tjac_eproc_primeiro_grau' => 'TJAC / eproc — Processos do 1º grau (Acre)',
-        'tjal_eproc_primeiro_grau' => 'TJAL / eproc — Processos do 1º grau (Alagoas)',
-        'tjal_eproc_segundo_grau' => 'TJAL / eproc — Processos do 2º grau (Alagoas)',
-        'tjac_eproc_segundo_grau' => 'TJAC / eproc — Processos do 2º grau (Acre)',
-        'tjms_eproc_primeiro_grau' => 'TJMS / eproc — Processos do 1º grau (Mato Grosso do Sul)',
-        'tjms_eproc_segundo_grau' => 'TJMS / eproc — Processos do 2º grau (Mato Grosso do Sul)',
-        'tjse_eproc_primeiro_grau' => 'TJSE / eproc — Processos do 1º grau (Sergipe)',
-        'tjba_eproc_primeiro_grau' => 'TJBA / eproc — Processos do 1º grau (Bahia)',
-        'tjto_sproc_historico' => 'TJTO / SPROC — Histórico cível',
-        'tjba_saj_primeiro_grau' => 'TJBA / SAJ — Histórico do 1º grau (Bahia)',
-        'tjba_saj_segundo_grau' => 'TJBA / SAJ — Histórico do 2º grau (Bahia)',
-        'tjba_pje_primeiro_grau' => 'TJBA / PJe — Processos do 1º grau (Bahia)',
-        'tjba_projudi_primeiro_grau' => 'TJBA / Projudi — Processos públicos ativos do 1º grau (Bahia)',
-        'tjba_carteira_cnpj' => 'TJBA — Descoberta cível adicional por CNPJ (1º grau)',
-        'tjba_carteira_falencias_cnpj' => 'TJBA — Recuperação e falência por CNPJ (1º grau)',
-        'tjba_pje_segundo_grau' => 'TJBA / PJe — Processos do 2º grau (Bahia)',
-        'tjrj_eproc_primeiro_grau' => 'TJRJ / eproc — Processos do 1º grau (Rio de Janeiro)',
-        'tjrj_eproc_segundo_grau' => 'TJRJ / eproc — Processos do 2º grau (Rio de Janeiro)',
+        'tjgo_projudi_processos' => 'TJGO: Processos (Goiás)',
+        'tjmt_processos' => 'TJMT: Processos (Mato Grosso)',
+        'tjrs_eproc_primeiro_grau' => 'TJRS / eproc: Processos do 1º grau (Rio Grande do Sul)',
+        'tjsc_eproc_primeiro_grau' => 'TJSC / eproc: Processos do 1º grau (Santa Catarina)',
+        'tjmg_eproc_segundo_grau' => 'TJMG / eproc: Processos do 2º grau (Minas Gerais)',
+        'tjrs_eproc_segundo_grau' => 'TJRS / eproc: Processos do 2º grau (Rio Grande do Sul)',
+        'tjsc_eproc_segundo_grau' => 'TJSC / eproc: Processos do 2º grau (Santa Catarina)',
+        'tjac_eproc_primeiro_grau' => 'TJAC / eproc: Processos do 1º grau (Acre)',
+        'tjal_eproc_primeiro_grau' => 'TJAL / eproc: Processos do 1º grau (Alagoas)',
+        'tjal_eproc_segundo_grau' => 'TJAL / eproc: Processos do 2º grau (Alagoas)',
+        'tjac_eproc_segundo_grau' => 'TJAC / eproc: Processos do 2º grau (Acre)',
+        'tjpr_eproc_primeiro_grau' => 'TJPR / eproc: Processos do 1º grau (Paraná)',
+        'tjpr_eproc_segundo_grau' => 'TJPR / eproc: Processos do 2º grau (Paraná)',
+        'tjms_eproc_primeiro_grau' => 'TJMS / eproc: Processos do 1º grau (Mato Grosso do Sul)',
+        'tjms_eproc_segundo_grau' => 'TJMS / eproc: Processos do 2º grau (Mato Grosso do Sul)',
+        'tjse_eproc_primeiro_grau' => 'TJSE / eproc: Processos do 1º grau (Sergipe)',
+        'tjba_eproc_primeiro_grau' => 'TJBA / eproc: Processos do 1º grau (Bahia)',
+        'tjto_sproc_historico' => 'TJTO / SPROC: Histórico cível',
+        'tjba_saj_primeiro_grau' => 'TJBA / SAJ: Histórico do 1º grau (Bahia)',
+        'tjba_saj_segundo_grau' => 'TJBA / SAJ: Histórico do 2º grau (Bahia)',
+        'tjba_pje_primeiro_grau' => 'TJBA / PJe: Processos do 1º grau (Bahia)',
+        'tjba_projudi_primeiro_grau' => 'TJBA / Projudi: Processos públicos ativos do 1º grau (Bahia)',
+        'tjba_carteira_cnpj' => 'TJBA: Descoberta cível adicional por CNPJ (1º grau)',
+        'tjba_carteira_falencias_cnpj' => 'TJBA: Recuperação e falência por CNPJ (1º grau)',
+        'tjba_pje_segundo_grau' => 'TJBA / PJe: Processos do 2º grau (Bahia)',
+        'tjrj_eproc_primeiro_grau' => 'TJRJ / eproc: Processos do 1º grau (Rio de Janeiro)',
+        'tjrj_eproc_segundo_grau' => 'TJRJ / eproc: Processos do 2º grau (Rio de Janeiro)',
         // ⚠️ O rótulo diz 1º grau porque é o que foi medido. O TJDFT não publica host de 2º grau e
         // nenhuma origem `0000` apareceu nas 90 linhas lidas — ver `TjdftPjePrimeiroGrauFonte`.
-        'tjdft_pje_primeiro_grau' => 'TJDFT — Processos do 1º grau (Distrito Federal)',
-        'tjdft_pje_segundo_grau' => 'TJDFT — Processos do 2º grau (Distrito Federal)',
+        'tjdft_pje_primeiro_grau' => 'TJDFT: Processos do 1º grau (Distrito Federal)',
+        'tjdft_pje_segundo_grau' => 'TJDFT: Processos do 2º grau (Distrito Federal)',
         // Justiça do Trabalho pela API pública do `pjekz` — 22 TRTs, os dois graus. O rótulo diz
         // o GRAU porque as duas fontes do mesmo tribunal leem acervos distintos (Vara × Gabinete).
-        'trt1_pje_consulta_api_primeiro_grau' => 'TRT1/PJe — Processos trabalhistas, 1º grau (Rio de Janeiro)',
-        'trt1_pje_consulta_api_segundo_grau' => 'TRT1/PJe — Processos trabalhistas, 2º grau (Rio de Janeiro)',
-        'trt2_pje_consulta_api_primeiro_grau' => 'TRT2/PJe — Processos trabalhistas, 1º grau (São Paulo — capital e Grande SP)',
-        'trt2_pje_consulta_api_segundo_grau' => 'TRT2/PJe — Processos trabalhistas, 2º grau (São Paulo — capital e Grande SP)',
-        'trt4_pje_consulta_api_primeiro_grau' => 'TRT4/PJe — Processos trabalhistas, 1º grau (Rio Grande do Sul)',
-        'trt4_pje_consulta_api_segundo_grau' => 'TRT4/PJe — Processos trabalhistas, 2º grau (Rio Grande do Sul)',
-        'trt5_pje_consulta_api_primeiro_grau' => 'TRT5/PJe — Processos trabalhistas, 1º grau (Bahia)',
-        'trt5_pje_consulta_api_segundo_grau' => 'TRT5/PJe — Processos trabalhistas, 2º grau (Bahia)',
-        'trt6_pje_consulta_api_primeiro_grau' => 'TRT6/PJe — Processos trabalhistas, 1º grau (Pernambuco)',
-        'trt6_pje_consulta_api_segundo_grau' => 'TRT6/PJe — Processos trabalhistas, 2º grau (Pernambuco)',
-        'trt7_pje_consulta_api_primeiro_grau' => 'TRT7/PJe — Processos trabalhistas, 1º grau (Ceará)',
-        'trt7_pje_consulta_api_segundo_grau' => 'TRT7/PJe — Processos trabalhistas, 2º grau (Ceará)',
-        'trt8_pje_consulta_api_primeiro_grau' => 'TRT8/PJe — Processos trabalhistas, 1º grau (Pará e Amapá)',
-        'trt8_pje_consulta_api_segundo_grau' => 'TRT8/PJe — Processos trabalhistas, 2º grau (Pará e Amapá)',
-        'trt9_pje_consulta_api_primeiro_grau' => 'TRT9/PJe — Processos trabalhistas, 1º grau (Paraná)',
-        'trt9_pje_consulta_api_segundo_grau' => 'TRT9/PJe — Processos trabalhistas, 2º grau (Paraná)',
-        'trt10_pje_consulta_api_primeiro_grau' => 'TRT10/PJe — Processos trabalhistas, 1º grau (Distrito Federal e Tocantins)',
-        'trt10_pje_consulta_api_segundo_grau' => 'TRT10/PJe — Processos trabalhistas, 2º grau (Distrito Federal e Tocantins)',
-        'trt11_pje_consulta_api_primeiro_grau' => 'TRT11/PJe — Processos trabalhistas, 1º grau (Amazonas e Roraima)',
-        'trt11_pje_consulta_api_segundo_grau' => 'TRT11/PJe — Processos trabalhistas, 2º grau (Amazonas e Roraima)',
-        'trt12_pje_consulta_api_primeiro_grau' => 'TRT12/PJe — Processos trabalhistas, 1º grau (Santa Catarina)',
-        'trt12_pje_consulta_api_segundo_grau' => 'TRT12/PJe — Processos trabalhistas, 2º grau (Santa Catarina)',
-        'trt13_pje_consulta_api_primeiro_grau' => 'TRT13/PJe — Processos trabalhistas, 1º grau (Paraíba)',
-        'trt13_pje_consulta_api_segundo_grau' => 'TRT13/PJe — Processos trabalhistas, 2º grau (Paraíba)',
-        'trt14_pje_consulta_api_primeiro_grau' => 'TRT14/PJe — Processos trabalhistas, 1º grau (Rondônia e Acre)',
-        'trt14_pje_consulta_api_segundo_grau' => 'TRT14/PJe — Processos trabalhistas, 2º grau (Rondônia e Acre)',
-        'trt15_pje_consulta_api_primeiro_grau' => 'TRT15/PJe — Processos trabalhistas, 1º grau (São Paulo — Campinas e interior)',
-        'trt15_pje_consulta_api_segundo_grau' => 'TRT15/PJe — Processos trabalhistas, 2º grau (São Paulo — Campinas e interior)',
-        'trt16_pje_consulta_api_primeiro_grau' => 'TRT16/PJe — Processos trabalhistas, 1º grau (Maranhão)',
-        'trt16_pje_consulta_api_segundo_grau' => 'TRT16/PJe — Processos trabalhistas, 2º grau (Maranhão)',
-        'trt17_pje_consulta_api_primeiro_grau' => 'TRT17/PJe — Processos trabalhistas, 1º grau (Espírito Santo)',
-        'trt17_pje_consulta_api_segundo_grau' => 'TRT17/PJe — Processos trabalhistas, 2º grau (Espírito Santo)',
-        'trt18_pje_consulta_api_primeiro_grau' => 'TRT18/PJe — Processos trabalhistas, 1º grau (Goiás)',
-        'trt18_pje_consulta_api_segundo_grau' => 'TRT18/PJe — Processos trabalhistas, 2º grau (Goiás)',
-        'trt19_pje_consulta_api_primeiro_grau' => 'TRT19/PJe — Processos trabalhistas, 1º grau (Alagoas)',
-        'trt19_pje_consulta_api_segundo_grau' => 'TRT19/PJe — Processos trabalhistas, 2º grau (Alagoas)',
-        'trt20_pje_consulta_api_primeiro_grau' => 'TRT20/PJe — Processos trabalhistas, 1º grau (Sergipe)',
-        'trt20_pje_consulta_api_segundo_grau' => 'TRT20/PJe — Processos trabalhistas, 2º grau (Sergipe)',
-        'trt21_pje_consulta_api_primeiro_grau' => 'TRT21/PJe — Processos trabalhistas, 1º grau (Rio Grande do Norte)',
-        'trt21_pje_consulta_api_segundo_grau' => 'TRT21/PJe — Processos trabalhistas, 2º grau (Rio Grande do Norte)',
-        'trt22_pje_consulta_api_primeiro_grau' => 'TRT22/PJe — Processos trabalhistas, 1º grau (Piauí)',
-        'trt22_pje_consulta_api_segundo_grau' => 'TRT22/PJe — Processos trabalhistas, 2º grau (Piauí)',
-        'trt23_pje_consulta_api_primeiro_grau' => 'TRT23/PJe — Processos trabalhistas, 1º grau (Mato Grosso)',
-        'trt23_pje_consulta_api_segundo_grau' => 'TRT23/PJe — Processos trabalhistas, 2º grau (Mato Grosso)',
-        'trt24_pje_consulta_api_primeiro_grau' => 'TRT24/PJe — Processos trabalhistas, 1º grau (Mato Grosso do Sul)',
-        'trt24_pje_consulta_api_segundo_grau' => 'TRT24/PJe — Processos trabalhistas, 2º grau (Mato Grosso do Sul)',
+        'trt1_pje_consulta_api_primeiro_grau' => 'TRT1/PJe: Processos trabalhistas, 1º grau (Rio de Janeiro)',
+        'trt1_pje_consulta_api_segundo_grau' => 'TRT1/PJe: Processos trabalhistas, 2º grau (Rio de Janeiro)',
+        'trt2_pje_consulta_api_primeiro_grau' => 'TRT2/PJe: Processos trabalhistas, 1º grau (São Paulo: capital e Grande SP)',
+        'trt2_pje_consulta_api_segundo_grau' => 'TRT2/PJe: Processos trabalhistas, 2º grau (São Paulo: capital e Grande SP)',
+        'trt4_pje_consulta_api_primeiro_grau' => 'TRT4/PJe: Processos trabalhistas, 1º grau (Rio Grande do Sul)',
+        'trt4_pje_consulta_api_segundo_grau' => 'TRT4/PJe: Processos trabalhistas, 2º grau (Rio Grande do Sul)',
+        'trt5_pje_consulta_api_primeiro_grau' => 'TRT5/PJe: Processos trabalhistas, 1º grau (Bahia)',
+        'trt5_pje_consulta_api_segundo_grau' => 'TRT5/PJe: Processos trabalhistas, 2º grau (Bahia)',
+        'trt6_pje_consulta_api_primeiro_grau' => 'TRT6/PJe: Processos trabalhistas, 1º grau (Pernambuco)',
+        'trt6_pje_consulta_api_segundo_grau' => 'TRT6/PJe: Processos trabalhistas, 2º grau (Pernambuco)',
+        'trt7_pje_consulta_api_primeiro_grau' => 'TRT7/PJe: Processos trabalhistas, 1º grau (Ceará)',
+        'trt7_pje_consulta_api_segundo_grau' => 'TRT7/PJe: Processos trabalhistas, 2º grau (Ceará)',
+        'trt8_pje_consulta_api_primeiro_grau' => 'TRT8/PJe: Processos trabalhistas, 1º grau (Pará e Amapá)',
+        'trt8_pje_consulta_api_segundo_grau' => 'TRT8/PJe: Processos trabalhistas, 2º grau (Pará e Amapá)',
+        'trt9_pje_consulta_api_primeiro_grau' => 'TRT9/PJe: Processos trabalhistas, 1º grau (Paraná)',
+        'trt9_pje_consulta_api_segundo_grau' => 'TRT9/PJe: Processos trabalhistas, 2º grau (Paraná)',
+        'trt10_pje_consulta_api_primeiro_grau' => 'TRT10/PJe: Processos trabalhistas, 1º grau (Distrito Federal e Tocantins)',
+        'trt10_pje_consulta_api_segundo_grau' => 'TRT10/PJe: Processos trabalhistas, 2º grau (Distrito Federal e Tocantins)',
+        'trt11_pje_consulta_api_primeiro_grau' => 'TRT11/PJe: Processos trabalhistas, 1º grau (Amazonas e Roraima)',
+        'trt11_pje_consulta_api_segundo_grau' => 'TRT11/PJe: Processos trabalhistas, 2º grau (Amazonas e Roraima)',
+        'trt12_pje_consulta_api_primeiro_grau' => 'TRT12/PJe: Processos trabalhistas, 1º grau (Santa Catarina)',
+        'trt12_pje_consulta_api_segundo_grau' => 'TRT12/PJe: Processos trabalhistas, 2º grau (Santa Catarina)',
+        'trt13_pje_consulta_api_primeiro_grau' => 'TRT13/PJe: Processos trabalhistas, 1º grau (Paraíba)',
+        'trt13_pje_consulta_api_segundo_grau' => 'TRT13/PJe: Processos trabalhistas, 2º grau (Paraíba)',
+        'trt14_pje_consulta_api_primeiro_grau' => 'TRT14/PJe: Processos trabalhistas, 1º grau (Rondônia e Acre)',
+        'trt14_pje_consulta_api_segundo_grau' => 'TRT14/PJe: Processos trabalhistas, 2º grau (Rondônia e Acre)',
+        'trt15_pje_consulta_api_primeiro_grau' => 'TRT15/PJe: Processos trabalhistas, 1º grau (São Paulo: Campinas e interior)',
+        'trt15_pje_consulta_api_segundo_grau' => 'TRT15/PJe: Processos trabalhistas, 2º grau (São Paulo: Campinas e interior)',
+        'trt16_pje_consulta_api_primeiro_grau' => 'TRT16/PJe: Processos trabalhistas, 1º grau (Maranhão)',
+        'trt16_pje_consulta_api_segundo_grau' => 'TRT16/PJe: Processos trabalhistas, 2º grau (Maranhão)',
+        'trt17_pje_consulta_api_primeiro_grau' => 'TRT17/PJe: Processos trabalhistas, 1º grau (Espírito Santo)',
+        'trt17_pje_consulta_api_segundo_grau' => 'TRT17/PJe: Processos trabalhistas, 2º grau (Espírito Santo)',
+        'trt18_pje_consulta_api_primeiro_grau' => 'TRT18/PJe: Processos trabalhistas, 1º grau (Goiás)',
+        'trt18_pje_consulta_api_segundo_grau' => 'TRT18/PJe: Processos trabalhistas, 2º grau (Goiás)',
+        'trt19_pje_consulta_api_primeiro_grau' => 'TRT19/PJe: Processos trabalhistas, 1º grau (Alagoas)',
+        'trt19_pje_consulta_api_segundo_grau' => 'TRT19/PJe: Processos trabalhistas, 2º grau (Alagoas)',
+        'trt20_pje_consulta_api_primeiro_grau' => 'TRT20/PJe: Processos trabalhistas, 1º grau (Sergipe)',
+        'trt20_pje_consulta_api_segundo_grau' => 'TRT20/PJe: Processos trabalhistas, 2º grau (Sergipe)',
+        'trt21_pje_consulta_api_primeiro_grau' => 'TRT21/PJe: Processos trabalhistas, 1º grau (Rio Grande do Norte)',
+        'trt21_pje_consulta_api_segundo_grau' => 'TRT21/PJe: Processos trabalhistas, 2º grau (Rio Grande do Norte)',
+        'trt22_pje_consulta_api_primeiro_grau' => 'TRT22/PJe: Processos trabalhistas, 1º grau (Piauí)',
+        'trt22_pje_consulta_api_segundo_grau' => 'TRT22/PJe: Processos trabalhistas, 2º grau (Piauí)',
+        'trt23_pje_consulta_api_primeiro_grau' => 'TRT23/PJe: Processos trabalhistas, 1º grau (Mato Grosso)',
+        'trt23_pje_consulta_api_segundo_grau' => 'TRT23/PJe: Processos trabalhistas, 2º grau (Mato Grosso)',
+        'trt24_pje_consulta_api_primeiro_grau' => 'TRT24/PJe: Processos trabalhistas, 1º grau (Mato Grosso do Sul)',
+        'trt24_pje_consulta_api_segundo_grau' => 'TRT24/PJe: Processos trabalhistas, 2º grau (Mato Grosso do Sul)',
         // O rótulo diz HISTÓRICO e diz CNJ: é o que separa esta fonte, atrasada e completa, das
         // consultas ao vivo do tribunal, que são recentes e (no PJe) cortadas.
-        'datajud_historico' => 'CNJ/DataJud — Histórico completo do processo',
-        'trt_processos' => 'Justiça do Trabalho — Processos (TRTs)',
-        'receita_situacao_fiscal' => 'Receita Federal — Situação Fiscal',
+        'datajud_historico' => 'CNJ/DataJud: Histórico completo do processo',
+        'trt_processos' => 'Justiça do Trabalho: Processos (TRTs)',
+        'receita_situacao_fiscal' => 'Receita Federal: Situação Fiscal',
         // Verticais São Paulo F7–F10 — scaffolds de veredito.
-        'mte_certidao_debitos' => 'MTE — Certidão de Débitos Trabalhistas',
-        'mte_certidao_debitos_direta' => 'MTE — Certidão de Débitos Trabalhistas',
-        'sit_trabalho_escravo' => 'SIT — Trabalho Escravo',
-        'pref_sp_divida_ativa' => 'Prefeitura de São Paulo — Dívida Ativa',
-        'pref_sp_cadin' => 'Prefeitura de São Paulo — CADIN',
-        'mp_sp_inquerito_civil' => 'MP-SP — Inquérito Civil',
-        'pge_sp_divida_ativa' => 'PGE-SP — Dívida Ativa',
-        'pge_sp_cndt' => 'PGE-SP — Certidão Negativa de Débitos Tributários',
-        'carf_processo' => 'CARF — Processo',
-        'comprot_processo' => 'COMPROT — Processo',
-        'cade_processos' => 'CADE — Processos',
-        'cvm_processo_administrativo' => 'CVM — Processo Administrativo',
-        'cnj_seeu_processos' => 'CNJ/SEEU — Processos',
-        'ofac_sancoes' => 'OFAC — Sanções',
-        'onu_sancoes' => 'ONU — Sanções',
-        'icij_offshore_leaks' => 'ICIJ — Offshore Leaks',
+        'mte_certidao_debitos' => 'MTE: Certidão de Débitos Trabalhistas',
+        'mte_certidao_debitos_direta' => 'MTE: Certidão de Débitos Trabalhistas',
+        'sit_trabalho_escravo' => 'SIT: Trabalho Escravo',
+        'pref_sp_divida_ativa' => 'Prefeitura de São Paulo: Dívida Ativa',
+        'pref_sp_cadin' => 'Prefeitura de São Paulo: CADIN',
+        'mp_sp_inquerito_civil' => 'MP-SP: Inquérito Civil',
+        'pge_sp_divida_ativa' => 'PGE-SP: Dívida Ativa',
+        'pge_sp_cndt' => 'PGE-SP: Certidão Negativa de Débitos Tributários',
+        'carf_processo' => 'CARF: Processo',
+        'comprot_processo' => 'COMPROT: Processo',
+        'cade_processos' => 'CADE: Processos',
+        'cvm_processo_administrativo' => 'CVM: Processo Administrativo',
+        'cnj_seeu_processos' => 'CNJ/SEEU: Processos',
+        'ofac_sancoes' => 'OFAC: Sanções',
+        'onu_sancoes' => 'ONU: Sanções',
+        'icij_offshore_leaks' => 'ICIJ: Offshore Leaks',
 
         // Verticais São Paulo F7–F10 — fontes de dado/gov/cart ainda em manutenção.
-        'pref_sp_ccm' => 'Prefeitura de São Paulo — CCM',
-        'jucesp_ficha' => 'JUCESP — Ficha cadastral (quadro societário)',
-        'jucesp_completa' => 'JUCESP — Ficha completa (histórico de atos)',
-        'jucesp_simplificada' => 'JUCESP — Certidão Simplificada',
-        'jucesp_documentos' => 'JUCESP — Documentos arquivados (contrato social e alterações)',
-        'jucesp_documento' => 'JUCESP — Inteiro teor de ato arquivado',
-        'jucesp_nire_socio' => 'JUCESP — Empresas do sócio (busca inversa)',
-        'jucesp_nire_socio_direta' => 'JUCESP — Empresas do sócio (busca inversa)',
-        'anvisa_empresa' => 'ANVISA — Autorização de Funcionamento (AFE)',
-        'pm_sp_licenca_bombeiros' => 'Bombeiros SP — AVCB/CLCB do endereço',
-        'sivisa_sp' => 'SIVISA-SP — Licença sanitária estadual',
-        'car_demonstrativo' => 'CAR — Demonstrativo (Reserva Legal e APP)',
+        'pref_sp_ccm' => 'Prefeitura de São Paulo: CCM',
+        'jucesp_ficha' => 'JUCESP: Ficha cadastral (quadro societário)',
+        'jucesp_completa' => 'JUCESP: Ficha completa (histórico de atos)',
+        'jucesp_simplificada' => 'JUCESP: Certidão Simplificada',
+        'jucesp_documentos' => 'JUCESP: Documentos arquivados (contrato social e alterações)',
+        'jucesp_documento' => 'JUCESP: Inteiro teor de ato arquivado',
+        'jucesp_nire_socio' => 'JUCESP: Empresas do sócio (busca inversa)',
+        'jucesp_nire_socio_direta' => 'JUCESP: Empresas do sócio (busca inversa)',
+        'anvisa_empresa' => 'ANVISA: Autorização de Funcionamento (AFE)',
+        'pm_sp_licenca_bombeiros' => 'Bombeiros SP: AVCB/CLCB do endereço',
+        'sivisa_sp' => 'SIVISA-SP: Licença sanitária estadual',
+        'car_demonstrativo' => 'CAR: Demonstrativo (Reserva Legal e APP)',
         // O nome diz a ENTRADA, não só a saída: a fonte só aceita `car` e CAR é Cadastro
         // Ambiental RURAL. O título anterior ('ONR — Cartório e matrícula do imóvel') deixava
         // o card indistinguível das fontes de matrícula, e mandava quem tem imóvel urbano
@@ -3996,10 +4052,11 @@ return [
         'registradores_matricula' => 'Visualização da matrícula',
         'registradores_matricula_direta' => 'Visualização da matrícula',
         'registradores_certidao' => 'Certidão de inteiro teor da matrícula',
+        'registradores_cadeia_dominial' => 'Certidão de cadeia dominial',
         'registradores_certidao_direta' => 'Certidão de inteiro teor da matrícula',
-        'spu_dados_imoveis' => 'SPU — Imóveis da União do titular',
-        'spu_certidao_imoveis' => 'SPU — Certidão de imóveis da União',
-        'pref_sp_valor_referencia' => 'Prefeitura de São Paulo — Valor de Referência',
+        'spu_dados_imoveis' => 'SPU: Imóveis da União do titular',
+        'spu_certidao_imoveis' => 'SPU: Certidão de imóveis da União',
+        'pref_sp_valor_referencia' => 'Prefeitura de São Paulo: Valor de Referência',
     ],
 
     // Atributos de consultas_incluidas que NÃO são fontes — renderizados inline a partir dos
@@ -4784,6 +4841,10 @@ return [
         'pdpj_processos_tjam' => 1.00,
         'pdpj_processos_tjpr' => 1.00,
         'pdpj_processos_stj' => 1.00,
+        'pdpj_processos_tse' => 1.00,
+        'pdpj_processos_tjmsp' => 1.00,
+        'pdpj_processos_tjmmg' => 1.00,
+        'pdpj_processos_tjmrs' => 1.00,
         'pdpj_processos_tjac' => 1.00,
         'pdpj_processos_tjal' => 1.00,
         'pdpj_processos_tjap' => 1.00,
@@ -4865,6 +4926,7 @@ return [
         // a única que conhecemos, sem virar preço de venda — quem cobra é `precoPara()`.
         'registradores_certidao' => (float) env('CONSULTA_CREDITOS_REGISTRADORES_CERTIDAO', 130.00),
         'registradores_certidao_direta' => (float) env('CONSULTA_CREDITOS_REGISTRADORES_CERTIDAO', 130.00),
+        'registradores_cadeia_dominial' => 0.0, // preço sob orçamento, cobrado na aprovação
         'spu_dados_imoveis' => (float) env('CONSULTA_CREDITOS_SPU_DADOS_IMOVEIS', 1.00),
         'spu_certidao_imoveis' => (float) env('CONSULTA_CREDITOS_SPU_CERTIDAO_IMOVEIS', 1.00),
         'pref_sp_valor_referencia' => (float) env('CONSULTA_CREDITOS_PREF_SP_VALOR_REFERENCIA', 0.20),
@@ -5086,6 +5148,28 @@ return [
         ],
     ],
 
+    // Orçamento de custo por consulta (Felipe, 24/11/2026: "não pode exceder o que o usuário paga").
+    // Fonte de custo VARIÁVEL recebe o que ainda cabe do pago (menos imposto e reserva) e, sem espaço
+    // para uma busca, nem é chamada. `App\Support\Consultas\OrcamentoCustoConsulta`.
+    'orcamento_custo' => [
+        // Só o PJe do TJBA varia (até 40 captchas de R$ 0,04 por chamada). Lista vazia desliga.
+        'fontes' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'CONSULTAS_ORCAMENTO_FONTES', 'tjba_pje_primeiro_grau,tjba_pje_segundo_grau'
+        ))))),
+        // Custo dos outros ~100 tribunais da busca nacional: R$ 0,77 a 0,93 medido de 20 a 24/11.
+        'reserva_busca_nacional' => (float) env('CONSULTAS_ORCAMENTO_RESERVA_NACIONAL', 0.95),
+        // Unidade de cota sem mensalidade conhecida: a menor da escada (Parceiro, R$ 699 ÷ 480).
+        'valor_unidade_padrao' => (float) env('CONSULTAS_ORCAMENTO_UNIDADE_PADRAO', 1.46),
+    ],
+
+    // Botão "Completar" da lista incompleta por período de autuação (24/11/2026): fontes que pesquisam
+    // por janelas (`periodos` no provider) e gravam as janelas no bloco. `ComplementoPeriodosService`.
+    'complemento_periodos' => [
+        'fontes' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'CONSULTAS_COMPLEMENTO_FONTES', 'tjba_pje_primeiro_grau,tjba_pje_segundo_grau'
+        ))))),
+    ],
+
     // Reconsulta de fontes com falha transitória (classe `retry`, ex. código 600).
     // 'desconto_pct' = desconto sobre o preço do PLANO na reconsulta (cobrada por CNPJ afetado).
     // Retry é ilimitado. Re-falha da classe `retry` é estornada (provedor não fatura instabilidade
@@ -5104,6 +5188,14 @@ return [
         'auto' => [
             'max_tentativas' => (int) env('CONSULTAS_AUTO_RETRY_TENTATIVAS', 2),
             'cooldown_segundos' => (int) env('CONSULTAS_AUTO_RETRY_COOLDOWN', 15),
+
+            // Fonte que já custou isto no alvo não é repetida de novo (0 desliga). R$ 2,00 deixa UMA
+            // repetição da chamada mais cara do PJe do TJBA (R$ 1,60): na refação do lote 1170 a 1ª
+            // falhou (R$ 1,48) e a 2ª trouxe 188 processos. Busca comum custa R$ 0,04 e não é tocada.
+            'teto_gasto_reais' => (float) env('CONSULTAS_AUTO_RETRY_TETO_GASTO', 2.00),
+
+            // ⚠️ O teto acima é por fonte e só barra a próxima repetição. Quem garante que a consulta
+            // inteira não custa mais do que o cliente pagou é o orçamento (`orcamento_custo`, abaixo).
 
             /*
              * Teto POR FONTE — o `max_tentativas` acima é só o default de quem não está aqui.
@@ -5141,6 +5233,17 @@ return [
                 'certidao_tjrs_inelegibilidade_civel' => (int) env('CONSULTAS_AUTO_RETRY_TJRS_2G', 3),
                 'tjpr_projudi_primeiro_grau' => (int) env('CONSULTAS_AUTO_RETRY_PROJUDI', 3),
                 'tjpr_projudi_segundo_grau' => (int) env('CONSULTAS_AUTO_RETRY_PROJUDI', 3),
+                // 🔴 ZERO, medido (campanha da busca nacional, 22/11/2026): sem resposta, cada
+                // tentativa espera o timeout inteiro (45 s) e em 14 falhas nenhuma tentativa extra
+                // resgatou a origem; nos smokes de 10/11 o timeout foi 10/10 determinístico por alvo.
+                'tjba_saj_primeiro_grau' => (int) env('CONSULTAS_AUTO_RETRY_TJBA_SAJ', 0),
+                'tjba_saj_segundo_grau' => (int) env('CONSULTAS_AUTO_RETRY_TJBA_SAJ', 0),
+                // PDPJ (CNJ): `503` intermitente por pedido. Em 23/11/2026 a 1ª repetição resgatou 22
+                // de 35 e a 2ª, 8 de 13 (~62% cada); nos dias ruins (20 a 22/11), ~30% cada. R$ 0.
+                ...array_fill_keys(
+                    array_map(fn ($f) => $f->chave(), \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::instancias()),
+                    (int) env('CONSULTAS_AUTO_RETRY_PDPJ', 3),
+                ),
             ],
         ],
 
@@ -5206,7 +5309,7 @@ return [
                 'icone' => '🔧',
                 'responsavel' => 'plataforma',
                 'reconsulta_util' => false,
-                'orientacao' => 'A integração desta consulta está com problema de configuração no OficialData. Não é nada no documento consultado e reconsultar não resolve — nossa equipe já tem o registro.',
+                'orientacao' => 'A integração desta consulta está com problema de configuração no OficialData. Não é nada no documento consultado e reconsultar não resolve, nossa equipe já tem o registro.',
             ],
             'integracao_desatualizada' => [
                 'rotulo' => 'Consulta desatualizada',

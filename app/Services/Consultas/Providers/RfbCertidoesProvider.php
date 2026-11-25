@@ -240,7 +240,7 @@ class RfbCertidoesProvider implements ConsultaProvider
         return new RespostaProvider('retry', 0, [
             '_codigo' => $codigo,
             '_tentativas' => $tentativas,
-            'mensagem' => 'A emissão direta na Receita não concluiu desta vez. Nada foi cobrado — '
+            'mensagem' => 'A emissão direta na Receita não concluiu desta vez. Nada foi cobrado, '
                 .'tente novamente em alguns minutos.',
         ], 'A Receita não liberou a emissão desta vez. O valor não foi cobrado.',
             billable: false, price: 0.0);

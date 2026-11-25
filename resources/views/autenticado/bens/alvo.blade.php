@@ -109,7 +109,7 @@
     }
     $ressalvaResumo = $ressalvaResumo === []
         ? 'Esta busca não trouxe tudo.'
-        : 'Esta busca não trouxe tudo — '.implode(' · ', $ressalvaResumo).'.';
+        : 'Esta busca não trouxe tudo: '.implode(' · ', $ressalvaResumo).'.';
 
     $documento = $documento ?? '';
     $docFmt = strlen($documento) === 11
@@ -459,7 +459,7 @@
                         <strong>Relação parcial:</strong>
                         {{ implode(' · ', $coberturaReal['truncada_sem_expansao']) }}.
                         A origem tem mais registros do que os exibidos e ainda não conseguimos trazer o
-                        restante — o número acima é <strong>o mínimo</strong>, não o total. Para o
+                        restante, o número acima é <strong>o mínimo</strong>, não o total. Para o
                         levantamento completo, a consulta direta na origem é o caminho.
                     </p>
                 @endif
@@ -494,7 +494,7 @@
                     <p class="text-sm mt-1.5 leading-relaxed">
                         <strong>{{ count($nuncaConsultadas) === 1 ? 'Base nunca consultada para este documento:' : 'Bases nunca consultadas para este documento:' }}</strong>
                         {{ implode(' · ', $nuncaConsultadas) }}.
-                        Ausência aqui é ausência de <em>consulta</em>, não de bem — e a busca continua
+                        Ausência aqui é ausência de <em>consulta</em>, não de bem, e a busca continua
                         logo abaixo, base por base.
                     </p>
                 @endif
@@ -518,7 +518,7 @@
                     Nenhuma busca patrimonial foi feita para este documento ainda.
                 </p>
                 <p class="text-sm text-gray-600 mt-1 max-w-2xl leading-relaxed">
-                    A tela está vazia porque nada foi consultado — não porque as bases responderam
+                    A tela está vazia porque nada foi consultado, não porque as bases responderam
                     que não há bens. Escolha abaixo onde procurar; cada base é cobrada à parte e o
                     débito acontece no painel de consultas.
                 </p>
@@ -527,7 +527,7 @@
                     Nenhum bem localizado nas bases consultadas.
                 </p>
                 <p class="text-sm text-gray-600 mt-1 max-w-2xl leading-relaxed">
-                    Isso significa que este documento não aparece no escopo consultado — <strong>não</strong>
+                    Isso significa que este documento não aparece no escopo consultado, <strong>não</strong>
                     que a pessoa não tenha bens. Veículos e contas bancárias continuam fora das bases
                     acessíveis; imóveis urbanos são localizados pela Pesquisa Nacional de Bens do serviço de registro de imóveis,
                     por UF, e comprovados pela visualização da matrícula ou pela certidão de inteiro teor.
@@ -963,7 +963,7 @@
                                                             @if($registroSuspeito)
                                                                 <strong>Registro não confirmado pelo INCRA.</strong>
                                                                 A matrícula consta do cadastro, mas o INCRA não
-                                                                confirma que ela corresponde a esta parcela —
+                                                                confirma que ela corresponde a esta parcela, 
                                                                 pedir o documento antes de checar é gastar
                                                                 emolumento por conta e risco.
                                                             @else
@@ -1085,7 +1085,7 @@
         </summary>
         <ul class="px-4 pb-3 pt-2 space-y-1 border-t border-gray-200">
             @foreach($cobertura['fora_de_alcance'] as $limite)
-                <li class="text-sm leading-relaxed text-gray-600">— {{ $limite }}</li>
+                <li class="text-sm leading-relaxed text-gray-600">, {{ $limite }}</li>
             @endforeach
         </ul>
     </details>

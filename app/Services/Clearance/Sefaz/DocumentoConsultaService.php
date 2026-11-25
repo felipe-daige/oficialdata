@@ -75,7 +75,7 @@ class DocumentoConsultaService
         // não pode regredir por causa do cert. Log alto: se isto disparar, o contrato do
         // parâmetro está errado e precisa de ajuste (ver docs/produtos/clearance/certificado-a1.md).
         if ($cert !== null && in_array($statusFinal, ['erro_participante', 'fatal'], true)) {
-            Log::warning('Clearance: consulta com certificado recusada — refazendo sem certificado', [
+            Log::warning('Clearance: consulta com certificado recusada: refazendo sem certificado', [
                 'slug' => $slug,
                 'cliente_id' => $clienteId,
                 'code' => $resp->httpCode,

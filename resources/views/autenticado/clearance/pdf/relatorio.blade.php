@@ -11,7 +11,7 @@
 @endphp
 @extends('reports.layout')
 
-@section('titulo', 'Clearance DF-e — Lote #'.($r['capa']['lote_id'] ?? ''))
+@section('titulo', 'Clearance DF-e, Lote #'.($r['capa']['lote_id'] ?? ''))
 @section('rodape_hash', strtoupper(substr((string) ($r['hash'] ?? ''), 0, 12)))
 
 @section('meta')
@@ -77,7 +77,7 @@
     <div class="secao">
         <div class="secao-header">Resumo Executivo</div>
         <div class="secao-body">
-            <div class="card-slate" style="background:#f9fafb;">{{ $r['resumo']['veredito']['mensagem'] ?? '—' }}</div>
+            <div class="card-slate" style="background:#f9fafb;">{{ $r['resumo']['veredito']['mensagem'] ?? '-' }}</div>
         </div>
         @include('reports.partials._kpi-strip', ['itens' => [
             ['label' => 'Documentos auditados', 'valor' => $r['resumo']['total_documentos']],
@@ -95,7 +95,7 @@
                 <thead><tr><th>Componente</th><th class="right">Valor</th></tr></thead>
                 <tbody>
                     <tr><td>Crédito / imposto exposto (divergências críticas)</td><td class="right">{{ $r['exposicao']['base_label'] }}</td></tr>
-                    <tr><td>Multa de ofício (75% — art. 44, I, Lei 9.430/96)</td><td class="right">{{ $r['exposicao']['multa_label'] }}</td></tr>
+                    <tr><td>Multa de ofício (75%, art. 44, I, Lei 9.430/96)</td><td class="right">{{ $r['exposicao']['multa_label'] }}</td></tr>
                     <tr><td style="font-weight:bold; color:#111827;">Exposição total estimada</td><td class="right" style="font-weight:bold; color:#dc2626;">{{ $r['exposicao']['total_label'] }}</td></tr>
                 </tbody>
             </table>
@@ -108,7 +108,7 @@
     {{-- ===== CONCENTRAÇÃO DE RISCO ===== --}}
     @if ($r['concentracao']->isNotEmpty())
         <div class="secao">
-            <div class="secao-header">Concentração de Risco — Principais Emitentes</div>
+            <div class="secao-header">Concentração de Risco: Principais Emitentes</div>
             <div class="secao-body">
                 <table class="table">
                     <thead><tr><th style="width:5%;">#</th><th>Emitente</th><th>CNPJ</th><th class="center">Divergências</th><th class="right">Valor exposto</th></tr></thead>
@@ -142,15 +142,15 @@
                             {{ $doc->tipo_documento ?? 'NFE' }} {{ $doc->numero ?? '' }}/{{ $doc->serie ?? '' }}
                             <span class="badge" style="background-color: {{ $sevHex[$s] ?? '#6b7280' }};">{{ $sevLabel[$s] ?? ucfirst($s) }}</span>
                         </div>
-                        <div class="small" style="word-wrap:break-word;">Chave: {{ $doc->chave_acesso ?? '—' }}</div>
-                        <div style="margin:4px 0;">{{ $doc->emit_nome ?? '—' }} · <x-documento-pdf :valor="$doc->emit_cnpj ?? null" /></div>
+                        <div class="small" style="word-wrap:break-word;">Chave: {{ $doc->chave_acesso ?? '-' }}</div>
+                        <div style="margin:4px 0;">{{ $doc->emit_nome ?? '-' }} · <x-documento-pdf :valor="$doc->emit_cnpj ?? null" /></div>
                         <table class="table" style="table-layout:fixed;">
                             <thead><tr><th style="width:65%;">Indicador</th><th class="right" style="width:35%;">Resultado</th></tr></thead>
                             <tbody>
-                                <tr><td>Valor declarado</td><td class="right">{{ $doc->declarado_valor_label ?? '—' }}</td></tr>
-                                <tr><td>Valor SEFAZ</td><td class="right">{{ $doc->valor_total_label ?? '—' }}</td></tr>
-                                <tr><td>Diferença (Δ)</td><td class="right">{{ $doc->delta_valor_label ?? '—' }}</td></tr>
-                                <tr><td>Decadência</td><td class="right">{{ $doc->decadencia_label ?? '—' }}</td></tr>
+                                <tr><td>Valor declarado</td><td class="right">{{ $doc->declarado_valor_label ?? '-' }}</td></tr>
+                                <tr><td>Valor SEFAZ</td><td class="right">{{ $doc->valor_total_label ?? '-' }}</td></tr>
+                                <tr><td>Diferença (Δ)</td><td class="right">{{ $doc->delta_valor_label ?? '-' }}</td></tr>
+                                <tr><td>Decadência</td><td class="right">{{ $doc->decadencia_label ?? '-' }}</td></tr>
                                 <tr><td><strong>Exposição estimada</strong></td><td class="right"><strong>{{ $fmt($doc->exposicao_base ?? 0) }}</strong></td></tr>
                             </tbody>
                         </table>
@@ -166,7 +166,7 @@
     {{-- ===== ANEXO: SEM DIVERGÊNCIA ===== --}}
     @if ($r['sem_divergencia']->isNotEmpty())
         <div class="secao">
-            <div class="secao-header">Anexo — Documentos sem Divergência <span class="meta">{{ $r['sem_divergencia']->count() }}</span></div>
+            <div class="secao-header">Anexo: Documentos sem Divergência <span class="meta">{{ $r['sem_divergencia']->count() }}</span></div>
             <div class="secao-body">
                 <div class="muted small" style="margin-bottom:4px;">Evidência de cobertura: documentos auditados que conferem com a SEFAZ dentro da tolerância de ruído (R$&nbsp;{{ number_format($r['metodologia']['tolerancia_absoluta'], 2, ',', '.') }} ou {{ $r['metodologia']['tolerancia_percentual'] }}%).</div>
                 <table class="table">
@@ -175,8 +175,8 @@
                         @foreach ($r['sem_divergencia'] as $doc)
                             <tr>
                                 <td>{{ ($doc->tipo_documento ?? 'NFE') }} {{ $doc->numero ?? '' }}/{{ $doc->serie ?? '' }}</td>
-                                <td>{{ $doc->emit_nome ?? '—' }}</td>
-                                <td class="right">{{ $doc->valor_total_label ?? '—' }}</td>
+                                <td>{{ $doc->emit_nome ?? '-' }}</td>
+                                <td class="right">{{ $doc->valor_total_label ?? '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -215,7 +215,7 @@
                             Dossiê das contrapartes ({{ count($r['dossies']) }})
                         </div>
                         <div style="font-size:9pt;color:#6b7280;padding:6px 2px 0;">
-                            Um dossiê por CNPJ que figura como contraparte nos documentos deste lote — situação cadastral,
+                            Um dossiê por CNPJ que figura como contraparte nos documentos deste lote, situação cadastral,
                             certidões, movimentação e score. Mesmo conteúdo do dossiê individual do participante.
                         </div>
                     </div>

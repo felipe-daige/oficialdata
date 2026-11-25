@@ -57,11 +57,11 @@ class AtendimentoAssistidoPendenteAdmin extends Notification implements ShouldQu
     {
         $mail = Blocos::comEtiqueta(new MailMessage, 'Aguarda protocolo', Blocos::NAVY);
 
-        $mail->subject("[OficialData] Pedido #{$this->pedidoId} aguarda protocolo — {$this->fonte}")
+        $mail->subject("[OficialData] Pedido #{$this->pedidoId} aguarda protocolo: {$this->fonte}")
             ->greeting('Um pedido entrou na fila de atendimento assistido.')
             ->line('O cliente **já pagou**, e o prazo do órgão só começa a correr quando alguém '
                 .'protocolar. Enquanto a fila fica parada, o relógio que corre é o da expectativa '
-                .'dele — não o do balcão.')
+                .'dele, não o do balcão.')
             ->line(Blocos::ficha(array_filter([
                 'Pedido' => "#{$this->pedidoId}",
                 'Fonte' => $this->fonte,

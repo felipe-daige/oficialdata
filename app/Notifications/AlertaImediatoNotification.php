@@ -109,7 +109,7 @@ class AlertaImediatoNotification extends Notification implements ShouldQueue
             $mail->line(Blocos::destaque(
                 '<strong style="color: #111827;">Por que não deixar pra depois</strong><br>'
                 .'Certidão positiva trava licitação e crédito. Nota de fornecedor irregular é candidata '
-                .'a glosa — o crédito tomado pode ser exigido de volta, com multa.',
+                .'a glosa, o crédito tomado pode ser exigido de volta, com multa.',
                 Blocos::VERMELHO
             ));
         }
@@ -130,6 +130,6 @@ class AlertaImediatoNotification extends Notification implements ShouldQueue
             ->line($this->processoId > 0
                 ? 'A mudança está datada na linha do tempo do processo. Para arquivar o aviso, marque '
                     .'como resolvido na central de alertas.'
-                : 'Já tratou? Marque como resolvido na central — ele sai do painel e para de pesar no seu score.');
+                : 'Já tratou? Marque como resolvido na central, ele sai do painel e para de pesar no seu score.');
     }
 }

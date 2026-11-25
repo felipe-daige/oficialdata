@@ -500,10 +500,10 @@ class ValidacaoContabilService
             ->map(fn ($r) => [
                 'situacao' => $r->situacao,
                 'origem' => strtoupper((string) $r->origem),
-                'numero' => (string) ($r->numero ?: '—'),
+                'numero' => (string) ($r->numero ?: '-'),
                 'chave' => (string) $r->chave,
-                'cliente' => (string) ($r->cliente_nome ?: '—'),
-                'contraparte' => (string) ($r->contraparte ?: '—'),
+                'cliente' => (string) ($r->cliente_nome ?: '-'),
+                'contraparte' => (string) ($r->contraparte ?: '-'),
                 'valor' => (float) $r->valor,
                 'consultado_em' => $r->consultado_em,
             ])

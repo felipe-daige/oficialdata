@@ -22,7 +22,7 @@ use App\Models\RelatorioPedido;
  */
 class ParecerLocacao
 {
-    public const SUGESTAO = 'Sugestão: aprovar com garantia — fiador, seguro-fiança ou caução. '
+    public const SUGESTAO = 'Sugestão: aprovar com garantia, fiador, seguro-fiança ou caução. '
         .'Nenhum dado isolado de bureau justifica recusar o pretendente.';
 
     /** @return array{cor: string, rotulo: string, gatilhos: list<array{cor: string, texto: string}>, renda_multiplo: ?float, sugestao: ?string} */
@@ -41,7 +41,7 @@ class ParecerLocacao
             $vermelho[] = 'Ação de despejo ou cobrança de aluguel contra o pretendente: '.(int) $loc['reu'].' processo(s)';
         }
         if ((int) ($loc['sem_polo'] ?? 0) > 0) {
-            $amarelo[] = 'Ação de locação em que a origem não informou o polo: '.(int) $loc['sem_polo'].' processo(s) — verificar se o pretendente é réu';
+            $amarelo[] = 'Ação de locação em que a origem não informou o polo: '.(int) $loc['sem_polo'].' processo(s): verificar se o pretendente é réu';
         }
         if ((int) ($f['outros_reu'] ?? 0) > 0) {
             $amarelo[] = 'Outro processo cível em que o pretendente pode ser réu: '.(int) $f['outros_reu'];
@@ -115,7 +115,7 @@ class ParecerLocacao
             RelatorioPedido::SEMAFORO_VERMELHO => 'Alto risco',
             RelatorioPedido::SEMAFORO_AMARELO => 'Aprovar com garantia',
             RelatorioPedido::SEMAFORO_VERDE => 'Aprovar',
-            default => '—',
+            default => '-',
         };
     }
 
@@ -154,10 +154,10 @@ class ParecerLocacao
         }
 
         $score = isset($c['score']) && $c['score'] !== null ? (int) $c['score'] : null;
-        $texto = 'Score '.($score ?? '—').(filled($c['faixa'] ?? null) ? ' ('.$c['faixa'].')' : '');
+        $texto = 'Score '.($score ?? '-').(filled($c['faixa'] ?? null) ? ' ('.$c['faixa'].')' : '');
         match (self::faixaScore($score, $c['faixa'] ?? null)) {
-            'alto' => $vermelho[] = $texto.' — faixa de alto risco da origem',
-            'intermediaria' => $amarelo[] = $texto.' — faixa intermediária da origem',
+            'alto' => $vermelho[] = $texto.', faixa de alto risco da origem',
+            'intermediaria' => $amarelo[] = $texto.', faixa intermediária da origem',
             default => null,
         };
 

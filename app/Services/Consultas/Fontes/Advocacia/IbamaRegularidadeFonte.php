@@ -43,7 +43,7 @@ class IbamaRegularidadeFonte extends FonteCertidaoInfoSimples
             return $this->blocoFiltrado([
                 'status' => 'SEM_REGISTRO',
                 'conseguiu_emitir' => false,
-                'mensagem' => 'Sem inscrição no Cadastro Técnico Federal do IBAMA — não há certificado a emitir.',
+                'mensagem' => 'Sem inscrição no Cadastro Técnico Federal do IBAMA, não há certificado a emitir.',
                 'mensagem_origem' => $this->mensagem($raw),
                 'comprovante' => $this->comprovanteDe($raw),
             ]);

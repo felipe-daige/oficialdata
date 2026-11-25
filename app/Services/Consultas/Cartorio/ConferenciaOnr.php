@@ -98,7 +98,7 @@ class ConferenciaOnr
         // Sem `found` a resposta não é a que conhecemos — formato novo é "não conferido", não
         // "documento inválido".
         if (! array_key_exists('found', $corpo)) {
-            Log::warning('ConferenciaOnr: resposta sem o campo `found` — formato pode ter mudado');
+            Log::warning('ConferenciaOnr: resposta sem o campo `found`: formato pode ter mudado');
 
             return null;
         }

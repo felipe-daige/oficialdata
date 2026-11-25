@@ -22,7 +22,7 @@
 <x-processos.acompanhamento
     prefixo="banner-progresso"
     :titulo="$bannerTitulo ?? 'Consultando o tribunal…'"
-    :detalhe="$bannerDetalhe ?? 'Pode deixar esta página aberta — ela se atualiza sozinha.'"
+    :detalhe="$bannerDetalhe ?? 'Pode deixar esta página aberta, ela se atualiza sozinha.'"
     :class="($bannerVisivel ?? false) ? '' : 'hidden'"
     :dados="$bannerDados"
     :centro="['rotulo' => 'Consulta por número', 'tipo' => 'Processo judicial',

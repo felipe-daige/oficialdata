@@ -17,14 +17,14 @@ $camadas = [
         'referencias' => ['cnm' => 'cnm'], 'identificadores' => ['cnm' => 'cnm'], 'filtros' => [],
     ],
     'transferencias_2025' => [
-        'nome' => 'Referências de transferências — jul/2025', 'servico' => 'ctm_doi_geocoded',
+        'nome' => 'Referências de transferências: jul/2025', 'servico' => 'ctm_doi_geocoded',
         'id' => 'objectid', 'tipo' => 'ponto', 'espacial' => false, 'maximo' => 1000,
         'campos' => ['objectid', 'id', 'matricula', 'cnm', 'cns', 'municipio_cod_ibge'],
         'referencias' => ['matricula' => 'matricula', 'cnm' => 'cnm', 'cns' => 'cns'],
         'identificadores' => [], 'filtros' => ['cns' => 'cns', 'ibge' => 'municipio_cod_ibge'],
     ],
     'sigef' => [
-        'nome' => 'Parcelas rurais — SIGEF', 'servico' => 'SIGEF_Atualizado',
+        'nome' => 'Parcelas rurais: SIGEF', 'servico' => 'SIGEF_Atualizado',
         'aliases' => ['mosaicos_rurais'],
         'id' => 'fid', 'tipo' => 'poligono', 'espacial' => true, 'maximo' => 2000,
         'campos' => ['fid', 'registro_m', 'codigo_cns', 'parcela_co', 'codigo_imo', 'nome_area', 'municipio_', 'uf_id', 'status', 'situacao_i', 'data_aprov'],
@@ -33,7 +33,7 @@ $camadas = [
         'filtros' => ['cns' => 'codigo_cns'],
     ],
     'snci' => [
-        'nome' => 'Parcelas rurais — SNCI', 'servico' => 'snci_competencias_matriculas',
+        'nome' => 'Parcelas rurais: SNCI', 'servico' => 'snci_competencias_matriculas',
         'id' => 'fid', 'tipo' => 'poligono', 'espacial' => true, 'maximo' => 2000,
         'campos' => ['fid', 'matriculas', 'codigocns', 'num_certif', 'cod_imovel', 'nome_imove', 'uf_municip', 'ativo'],
         'referencias' => ['matriculas_literal' => 'matriculas', 'cns' => 'codigocns', 'certificado_snci' => 'num_certif', 'ccir' => 'cod_imovel'],
@@ -54,7 +54,7 @@ $camadas = [
         'referencias' => [], 'identificadores' => [], 'filtros' => [],
     ],
     'municipios' => [
-        'nome' => 'Limites municipais — IBGE', 'servico' => 'br_municipios_2022',
+        'nome' => 'Limites municipais: IBGE', 'servico' => 'br_municipios_2022',
         'id' => 'fid', 'tipo' => 'poligono', 'espacial' => false, 'maximo' => 2000,
         'campos' => ['fid', 'cd_mun', 'nm_mun', 'sigla_uf'],
         'referencias' => [], 'identificadores' => [], 'filtros' => ['ibge' => 'cd_mun', 'uf' => 'sigla_uf'],
@@ -71,7 +71,7 @@ foreach ($camadas as $chave => &$camada) {
         'continuacao' => $camada['espacial'] && $chave !== 'competencia',
     ];
     $observacoes['onr_mapa']['mapa/'.$chave] = [
-        'chave' => 'onr_mapa_'.$chave, 'nome' => 'Mapa ONR — '.$camada['nome'],
+        'chave' => 'onr_mapa_'.$chave, 'nome' => 'Mapa ONR: '.$camada['nome'],
         'habilitada' => $camada['espacial'],
     ];
 }

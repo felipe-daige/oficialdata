@@ -95,7 +95,7 @@
        rótulo do catálogo carrega o grupo porque no Ctrl+K ele aparece solto; aqui o grupo já é o
        crumb anterior. Gêmeo de Breadcrumb::semPrefixoDoGrupo(). */
     function semPrefixoDoGrupo(label, grupo) {
-        var prefixos = [grupo + ' — ', grupo + ' - '];
+        var prefixos = [grupo + ': ', grupo + ' — ', grupo + ' - '];
         for (var i = 0; i < prefixos.length; i++) {
             if (label.indexOf(prefixos[i]) === 0) return label.slice(prefixos[i].length);
         }

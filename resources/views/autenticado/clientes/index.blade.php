@@ -408,7 +408,7 @@
 <x-modal-painel id="modal-excluir" titulo="Excluir cliente?" largura="28rem"
                 fechar-id="btn-cancelar-exclusao">
     <div class="space-y-2">
-        <p class="text-sm text-gray-700"><span class="font-medium" id="modal-excluir-documento"></span> — <span id="modal-excluir-nome"></span></p>
+        <p class="text-sm text-gray-700"><span class="font-medium" id="modal-excluir-documento"></span> - <span id="modal-excluir-nome"></span></p>
         <p class="text-sm text-gray-500 leading-relaxed">O cliente será removido permanentemente. Os participantes vinculados serão mantidos.</p>
         <p class="text-sm font-medium" style="color: var(--ui-tint-red-text)">Esta ação não pode ser desfeita.</p>
     </div>

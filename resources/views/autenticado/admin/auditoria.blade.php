@@ -1,7 +1,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Auditoria</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Auditoria</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'auditoria'])
@@ -20,8 +20,8 @@
                 @forelse($logs as $log)
                     <tr>
                         <td class="px-3 py-2 text-sm text-gray-500" data-label="Data">{{ optional($log->created_at)->format('d/m/Y H:i') }}</td>
-                        <td class="px-3 py-2 text-gray-900" data-label="Operador">{{ $log->admin->name ?? '—' }}</td>
-                        <td class="px-3 py-2 text-gray-700" data-label="Alvo">{{ $log->alvo->name ?? '—' }}</td>
+                        <td class="px-3 py-2 text-gray-900" data-label="Operador">{{ $log->admin->name ?? '-' }}</td>
+                        <td class="px-3 py-2 text-gray-700" data-label="Alvo">{{ $log->alvo->name ?? '-' }}</td>
                         <td class="px-3 py-2" data-label="Ação">
                             <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#334155">{{ $log->acao }}</span>
                         </td>

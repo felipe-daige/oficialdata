@@ -88,7 +88,7 @@ class AdminMapasController extends Controller
 
         return back()->with('status', $valor > 0
             ? 'Teto mensal definido em R$ '.number_format($valor, 2, ',', '.').'. Ao ser atingido, a prévia de endereço para de emitir imagem e o nó volta a ser texto.'
-            : 'Teto removido. O gasto com imagens passa a não ter freio — só a franquia do Google limita.');
+            : 'Teto removido. O gasto com imagens passa a não ter freio, só a franquia do Google limita.');
     }
 
     private function mes(Request $request): Carbon

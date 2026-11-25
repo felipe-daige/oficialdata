@@ -89,7 +89,7 @@ class Semaforo
             RelatorioPedido::SEMAFORO_VERMELHO => 'Alto risco',
             RelatorioPedido::SEMAFORO_AMARELO => 'Atenção',
             RelatorioPedido::SEMAFORO_VERDE => 'Sem apontamentos',
-            default => '—',
+            default => '-',
         };
     }
 

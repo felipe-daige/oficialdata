@@ -44,7 +44,7 @@
                 <h2 class="text-sm font-bold text-gray-500 mb-3">O que fica fora</h2>
                 <ul class="space-y-2 text-sm text-gray-700">
                     <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> O CPF do sócio: a Receita publica mascarado (<code>***123456**</code>), então o nó aparece com nome, mas não é consultável até alguém informar o número</li>
-                    <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Expansão automática da rede inteira — cada passo é um clique, porque cada passo pode custar</li>
+                    <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Expansão automática da rede inteira, cada passo é um clique, porque cada passo pode custar</li>
                     <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Veículos e contas bancárias, que não têm base pública por titular</li>
                 </ul>
             </div>

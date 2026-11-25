@@ -52,10 +52,10 @@ class GeoSampaGeotecnicoFonte implements Fonte, FonteSemComprovanteDaOrigem
      * que decide se o terreno exige contenção antes de qualquer obra.
      */
     private const GRAUS = [
-        'r1' => 'R1 — baixo',
-        'r2' => 'R2 — médio',
-        'r3' => 'R3 — alto',
-        'r4' => 'R4 — muito alto',
+        'r1' => 'R1: baixo',
+        'r2' => 'R2: médio',
+        'r3' => 'R3: alto',
+        'r4' => 'R4: muito alto',
     ];
 
     /** Estados administrativos do mapeamento — não são grau de risco vivo. */
@@ -183,7 +183,7 @@ class GeoSampaGeotecnicoFonte implements Fonte, FonteSemComprovanteDaOrigem
                 'mensagem' => 'Não foram identificadas restrições geotécnicas sobre o lote (solo mole '
                     .'ou área de risco geológico), e a carta geotécnica não retornou unidade para ele. '
                     .'⚠️ A carta geotécnica não cobre todo o município de São Paulo, então a ausência '
-                    .'de unidade não atesta ausência de restrição — para terreno sem cobertura, a '
+                    .'de unidade não atesta ausência de restrição, para terreno sem cobertura, a '
                     .'avaliação geotécnica é da área técnica.',
                 'consultado_em' => now()->toIso8601String(),
             ]);
@@ -358,7 +358,7 @@ class GeoSampaGeotecnicoFonte implements Fonte, FonteSemComprovanteDaOrigem
 
             if ($inativas > 0) {
                 $frase .= ' ⚠️ Há '.$inativas.' área de risco mapeada com situação encerrada ou em '
-                    .'monitoramento — importa ao histórico, mas não é risco ativo.';
+                    .'monitoramento, importa ao histórico, mas não é risco ativo.';
             }
 
             return $frase.$ressalva;

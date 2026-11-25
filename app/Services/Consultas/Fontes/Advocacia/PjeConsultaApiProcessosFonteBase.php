@@ -103,7 +103,7 @@ abstract class PjeConsultaApiProcessosFonteBase implements Fonte, FonteAutoDescr
     public function origemPorExtenso(): string
     {
         return 'O Tribunal Regional do Trabalho '.$this->regiaoPorExtenso()
-            .' ('.strtoupper($this->tribunal()).' — '.$this->grau().'º grau)';
+            .' ('.strtoupper($this->tribunal()).' - '.$this->grau().'º grau)';
     }
 
     /**
@@ -351,7 +351,7 @@ abstract class PjeConsultaApiProcessosFonteBase implements Fonte, FonteAutoDescr
             ),
             'ultima_movimentacao' => $ultima === null
                 ? ''
-                : $ultima['data'].' — '.mb_strimwidth($ultima['texto'], 0, 180, '…'),
+                : $ultima['data'].' - '.mb_strimwidth($ultima['texto'], 0, 180, '…'),
             /*
              * Número seco, SEM o "de N" que o PJe legado imprimia.
              *

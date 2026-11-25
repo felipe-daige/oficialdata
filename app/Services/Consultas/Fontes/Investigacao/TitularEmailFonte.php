@@ -92,7 +92,7 @@ class TitularEmailFonte extends FonteSkynetBase implements FonteComprovanteFicha
     public function motivoSemReteste(): string
     {
         return 'A origem desta busca responde por mensagem, e uma tentativa sem resposta pode ter '
-            .'sido entregue mesmo assim — repetir sozinho mandaria a mesma pergunta duas vezes. '
+            .'sido entregue mesmo assim, repetir sozinho mandaria a mesma pergunta duas vezes. '
             .'O valor foi devolvido integralmente ao seu saldo; refazer a busca é um clique seu.';
     }
 
@@ -182,7 +182,7 @@ class TitularEmailFonte extends FonteSkynetBase implements FonteComprovanteFicha
 
         return [[
             'titulo' => 'Cadastros associados ao e-mail',
-            'meta' => 'indício fraco — não identifica',
+            'meta' => 'indício fraco, não identifica',
             'itens' => [
                 [
                     'rotulo' => 'Natureza do resultado',
@@ -223,7 +223,7 @@ class TitularEmailFonte extends FonteSkynetBase implements FonteComprovanteFicha
             $frase .= " A origem informou {$total} no total e devolveu apenas os primeiros.";
         }
 
-        return $frase.' A base não declara COMO o endereço foi vinculado — formulário preenchido por '
+        return $frase.' A base não declara COMO o endereço foi vinculado: formulário preenchido por '
             .'terceiro, e-mail reaproveitado e cadastro antigo produzem o mesmo registro. Trate como '
             .'pista a conferir, nunca como identificação.';
     }

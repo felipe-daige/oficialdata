@@ -29,7 +29,7 @@ class RpaCobrancaCommand extends Command
     public function handle(RpaClient $rpa): int
     {
         if (! $rpa->configurado()) {
-            $this->error('RPA_TOKEN ausente no .env — o container recusaria a chamada.');
+            $this->error('RPA_TOKEN ausente no .env, o container recusaria a chamada.');
 
             return self::FAILURE;
         }
@@ -45,15 +45,15 @@ class RpaCobrancaCommand extends Command
 
         $vendor = $resposta['vendorStatus'] ?? null;
         $this->table(['Item', 'Valor'], [
-            ['protocolo', (string) ($resposta['protocolo'] ?? '—')],
-            ['status do pagamento', (string) ($resposta['status'] ?? '—')],
-            ['forma', (string) ($resposta['formaPagamento'] ?? '—')],
+            ['protocolo', (string) ($resposta['protocolo'] ?? '-')],
+            ['status do pagamento', (string) ($resposta['status'] ?? '-')],
+            ['forma', (string) ($resposta['formaPagamento'] ?? '-')],
             ['valor', 'R$ '.number_format((float) ($resposta['valor'] ?? 0), 2, ',', '.')],
-            ['pago em', (string) ($resposta['pagoEm'] ?? '—')],
-            ['vence em', (string) ($resposta['venceEm'] ?? '—')],
+            ['pago em', (string) ($resposta['pagoEm'] ?? '-')],
+            ['vence em', (string) ($resposta['venceEm'] ?? '-')],
             // Campo do SIPE, mostrado cru: vem nulo até em pedido que deu certo, então não vale
             // como prova de nada — está aqui só para o chamado no ONR.
-            ['vendor_status (SIPE)', $vendor === null ? '—' : (string) $vendor],
+            ['vendor_status (SIPE)', $vendor === null ? '-' : (string) $vendor],
         ]);
 
         // 🔴 `vendor_status` NÃO serve de sinal: o pedido que deu certo (PB260800060888, respondido
@@ -70,7 +70,7 @@ class RpaCobrancaCommand extends Command
         }
 
         if (($resposta['status'] ?? null) === 'Efetivado') {
-            $this->error('Esta cobrança JÁ está Efetivada — pagar de novo seria cobrar duas vezes.');
+            $this->error('Esta cobrança JÁ está Efetivada, pagar de novo seria cobrar duas vezes.');
 
             return self::FAILURE;
         }
@@ -88,7 +88,7 @@ class RpaCobrancaCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info('Pago. Status da pesquisa: '.($pago['status'] ?? '—'));
+        $this->info('Pago. Status da pesquisa: '.($pago['status'] ?? '-'));
 
         return self::SUCCESS;
     }

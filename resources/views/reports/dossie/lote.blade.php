@@ -10,8 +10,8 @@
 
 @php $c1 = $grupos[0]['dossie']['cliente'] ?? null; @endphp
 @section('titulo', count($grupos) === 1
-    ? 'Dossiê — '.($c1->razao_social ?: $c1->documento)
-    : 'Dossiê em Lote — '.count($grupos).' clientes')
+    ? 'Dossiê, '.($c1->razao_social ?: $c1->documento)
+    : 'Dossiê em Lote, '.count($grupos).' clientes')
 @section('rodape_hash', \App\Support\PdfReport::hashDocumento('dossie-lote', ...$idsClientes))
 @section('meta')
     <div class="mono">{{ count($grupos) }} {{ count($grupos) === 1 ? 'cliente' : 'clientes' }} · {{ $totalParticipantes }} {{ $totalParticipantes === 1 ? 'participante' : 'participantes' }}</div>
@@ -55,7 +55,7 @@
                         @endphp
                         <tr>
                             <td class="mono">{{ $loop->iteration }}</td>
-                            <td>{{ $c->razao_social ?: ($c->nome_fantasia ?: '—') }}<br><x-documento-pdf :valor="$c->documento" /> · {{ $c->uf ?: '—' }}</td>
+                            <td>{{ $c->razao_social ?: ($c->nome_fantasia ?: '-') }}<br><x-documento-pdf :valor="$c->documento" /> · {{ $c->uf ?: '-' }}</td>
                             <td class="center"><span class="badge" style="background-color: {{ $hex }};">{{ $clsLabel }}</span></td>
                             <td class="right">
                                 {{ count($g['participantes']) }}@if ($g['participantes_total'] > count($g['participantes']))<span class="muted"> de {{ $g['participantes_total'] }}</span>@endif
@@ -67,7 +67,7 @@
             <div class="small muted" style="margin-top:6px;">
                 Participantes limitados ao top {{ $top }} por volume EFD de cada cliente (escolha na geração).
                 @if (! empty($truncado))
-                    Documento também limitado a {{ \App\Services\Clientes\DossieLoteBuilder::TETO_ITENS }} dossiês por geração — gere lotes menores para o conteúdo completo.
+                    Documento também limitado a {{ \App\Services\Clientes\DossieLoteBuilder::TETO_ITENS }} dossiês por geração, gere lotes menores para o conteúdo completo.
                 @endif
             </div>
         </div>
@@ -78,7 +78,7 @@
         @php $c = $g['dossie']['cliente']; @endphp
         <div style="page-break-before:always;">
             <div class="secao-header" style="background:#374151;letter-spacing: 0;">
-                Cliente {{ $loop->iteration }}/{{ count($grupos) }} — {{ $c->razao_social ?: $c->documento }}
+                Cliente {{ $loop->iteration }}/{{ count($grupos) }}: {{ $c->razao_social ?: $c->documento }}
                 <span class="meta mono"><x-documento-pdf :valor="$c->documento" /></span>
             </div>
             <div style="height:8px;"></div>
@@ -88,7 +88,7 @@
         @foreach ($g['participantes'] as $d)
             <div style="page-break-before:always;">
                 <div class="secao-header" style="background:#6b7280;letter-spacing: 0;">
-                    Participante — {{ $d['participante']->razao_social ?: $d['participante']->documento }}
+                    Participante: {{ $d['participante']->razao_social ?: $d['participante']->documento }}
                     <span class="meta">vinculado a {{ $c->razao_social ?: $c->documento }}</span>
                 </div>
                 <div style="height:8px;"></div>

@@ -38,18 +38,18 @@
                     </div>
                     <div class="rounded border border-gray-200 px-2.5 py-2">
                         <p class="text-sm font-semibold text-gray-600">SEFAZ</p>
-                        <p class="text-sm font-mono font-semibold text-gray-900 mt-0.5">{{ $resultado->valor_total_label ?? '—' }}</p>
+                        <p class="text-sm font-mono font-semibold text-gray-900 mt-0.5">{{ $resultado->valor_total_label ?? '-' }}</p>
                     </div>
                     <div class="rounded border border-gray-200 px-2.5 py-2">
                         <p class="text-sm font-semibold text-gray-600">Diferença</p>
-                        <p class="text-sm font-mono font-semibold mt-0.5" style="color: {{ $severidade['hex'] ?? 'var(--ui-text-soft)' }}">{{ $resultado->delta_valor_label ?? '—' }}</p>
+                        <p class="text-sm font-mono font-semibold mt-0.5" style="color: {{ $severidade['hex'] ?? 'var(--ui-text-soft)' }}">{{ $resultado->delta_valor_label ?? '-' }}</p>
                         @if(isset($resultado->delta_percentual_label))
                             <p class="text-sm text-gray-500">{{ $resultado->delta_percentual_label }}</p>
                         @endif
                     </div>
                     <div class="rounded border border-gray-200 px-2.5 py-2">
                         <p class="text-sm font-semibold text-gray-600">Consulta</p>
-                        <p class="text-sm text-gray-900 mt-0.5">{{ $resultado->consultado_em_label ?? '—' }}</p>
+                        <p class="text-sm text-gray-900 mt-0.5">{{ $resultado->consultado_em_label ?? '-' }}</p>
                         @if($resultado->natureza_operacao ?? null)
                             <p class="text-sm text-gray-500 mt-0.5">{{ $resultado->natureza_operacao }}</p>
                         @endif
@@ -143,7 +143,7 @@
                 <p class="text-sm font-semibold text-gray-600">Documento fiscal</p>
                 <p class="text-sm font-mono text-gray-900 mt-0.5 break-all">{{ $nota->chave ?? 'Chave não informada' }}</p>
                 <p class="text-sm text-gray-500 mt-1">
-                    Emissão: {{ $dataEmissao?->format('d/m/Y') ?? '—' }}
+                    Emissão: {{ $dataEmissao?->format('d/m/Y') ?? '-' }}
                     · Total: R$ {{ number_format((float) $nota->valor_total, 2, ',', '.') }}
                     @if($nota->tributos_total !== null)
                         · Tributos: R$ {{ number_format((float) $nota->tributos_total, 2, ',', '.') }}

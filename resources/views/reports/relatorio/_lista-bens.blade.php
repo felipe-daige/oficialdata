@@ -42,11 +42,11 @@
                 @if($descricaoBem !== '' && !$descricaoRepetida)<div class="nota">{{ $descricaoBem }}</div>@endif
                 @if(isset($bem['tambem_visto_em']))<div class="nota">Também visto em {{ $formatarData($bem['tambem_visto_em']) }} na base própria.</div>@endif
             </td>
-            <td><span class="nota">{{ $referenciaBem !== $matriculaBem ? $referenciaBem : '—' }}</span>@if(!$vinculoAberto)<div class="nota">{{ $vinculoBem }}</div>@endif</td>
+            <td><span class="nota">{{ $referenciaBem !== $matriculaBem ? $referenciaBem : '-' }}</span>@if(!$vinculoAberto)<div class="nota">{{ $vinculoBem }}</div>@endif</td>
             <td>@if($matriculaBem !== '' && $vinculoAberto)
                 @include('reports.relatorio._links-matricula')
             @else
-                <span class="nota">{{ $matriculaBem === '' ? 'Matrícula não informada' : '—' }}</span>
+                <span class="nota">{{ $matriculaBem === '' ? 'Matrícula não informada' : '-' }}</span>
             @endif</td>
         </tr>
     @endforeach

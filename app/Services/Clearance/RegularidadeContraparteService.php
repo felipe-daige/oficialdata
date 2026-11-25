@@ -215,7 +215,7 @@ class RegularidadeContraparteService
 
         $situacao = strtoupper(trim((string) ($dados['situacao_cadastral'] ?? '')));
         $cadastral = match (true) {
-            $situacao === '' => ['label' => '—', 'hex' => CertidaoBadge::HEX_NEUTRO],
+            $situacao === '' => ['label' => '-', 'hex' => CertidaoBadge::HEX_NEUTRO],
             in_array($situacao, ['BAIXADA', 'INAPTA', 'SUSPENSA', 'NULA'], true) => ['label' => $situacao, 'hex' => CertidaoBadge::HEX_IRREGULAR],
             $situacao === 'ATIVA' => ['label' => 'Ativa', 'hex' => CertidaoBadge::HEX_REGULAR],
             default => ['label' => $situacao, 'hex' => CertidaoBadge::HEX_OUTRO],

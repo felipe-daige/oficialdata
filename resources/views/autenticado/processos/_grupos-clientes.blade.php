@@ -84,7 +84,7 @@
                     <button type="button" class="acervo-carteira__linha {{ $conserto ? 'acervo-carteira__linha--conserto' : '' }} {{ $q['parado'] && ! $conserto ? 'acervo-carteira__linha--parado' : '' }}"
                             data-abrir-grupo="{{ $grupoChave }}" data-grupo-alvo="grupo-{{ str_replace(':', '-', $grupoChave) }}">
                         <span class="acervo-carteira__cliente">
-                            <span class="acervo-carteira__avatar" aria-hidden="true">{{ $conserto ? '—' : \App\Support\Iniciais::de($g['nome']) }}</span>
+                            <span class="acervo-carteira__avatar" aria-hidden="true">{{ $conserto ? '-' : \App\Support\Iniciais::de($g['nome']) }}</span>
                             <span class="acervo-carteira__nome">
                                 <strong>{{ $g['nome'] }}</strong>
                                 @if($g['nao_vistas'] > 0 || $semMonitoramento > 0)
@@ -97,7 +97,7 @@
                             </span>
                         </span>
                         <span class="acervo-carteira__processos"><strong>{{ number_format($g['total'], 0, ',', '.') }}<span class="acervo-sr"> {{ $g['total'] === 1 ? 'processo' : 'processos' }}</span></strong><small>{{ $tribunaisTexto($g) }}</small></span>
-                        <span class="acervo-carteira__recentes {{ $g['recentes'] > 0 ? '' : 'acervo-carteira__recentes--zero' }}">{{ $g['recentes'] > 0 ? number_format($g['recentes'], 0, ',', '.') : '—' }}<span class="acervo-sr"> mexeram em 30 dias</span></span>
+                        <span class="acervo-carteira__recentes {{ $g['recentes'] > 0 ? '' : 'acervo-carteira__recentes--zero' }}">{{ $g['recentes'] > 0 ? number_format($g['recentes'], 0, ',', '.') : '-' }}<span class="acervo-sr"> mexeram em 30 dias</span></span>
                         <span class="acervo-carteira__mov">
                             @if($g['ultima'])
                                 <span class="acervo-carteira__mov-topo">

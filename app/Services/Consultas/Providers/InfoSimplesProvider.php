@@ -24,7 +24,7 @@ class InfoSimplesProvider implements ConsultaProvider
         if (! $this->documentoPermitido($params)) {
             return new RespostaProvider(
                 'nao_aplicavel', 0, [],
-                'Modo teste InfoSimples: documento fora da allowlist — não consultado (sem cobrança).'
+                'Modo teste InfoSimples: documento fora da allowlist, não consultado (sem cobrança).'
             );
         }
 

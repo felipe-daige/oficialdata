@@ -51,7 +51,7 @@ final class PrefillCadastroService
             return $this->resposta(
                 tipoPessoa: 'PJ',
                 status: $status,
-                aviso: 'A Receita Federal ainda não publicou esse CNPJ. Empresa aberta há poucos dias costuma demorar a aparecer — você pode seguir com o cadastro.',
+                aviso: 'A Receita Federal ainda não publicou esse CNPJ. Empresa aberta há poucos dias costuma demorar a aparecer, você pode seguir com o cadastro.',
             );
         }
 

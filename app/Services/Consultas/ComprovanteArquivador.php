@@ -36,6 +36,9 @@ class ComprovanteArquivador
      */
     private const TAMANHO_MAXIMO_DOCUMENTO_BYTES = 64 * 1024 * 1024;
 
+    /** Matrículas listadas no PDF da Pesquisa Prévia; acima disso o dompdf estoura 256 MB. */
+    public const PESQUISA_PREVIA_LINHAS_PDF = 300;
+
     /**
      * Preserva o ponteiro do comprovante que está sendo SUBSTITUÍDO, em `comprovantes_anteriores`.
      *
@@ -157,24 +160,24 @@ class ComprovanteArquivador
 
     /** Rótulos amigáveis por chave de fonte (mesmas chaves de resultado_dados). */
     private const ROTULOS_FONTE = [
-        'certidao_tjgo_civel_1g_pf' => 'TJGO — Cível, 1º grau, PF',
-        'certidao_tjgo_criminal_1g_pf' => 'TJGO — Criminal, 1º grau, PF',
-        'certidao_tjgo_civel_2g_pf' => 'TJGO — Cível, 2º grau, PF',
-        'certidao_tjgo_criminal_2g_pf' => 'TJGO — Criminal, 2º grau, PF',
-        'certidao_tjgo_civel_2g_pj' => 'TJGO — Cível, 2º grau, PJ',
-        'certidao_tjgo_criminal_2g_pj' => 'TJGO — Criminal, 2º grau, PJ',
-        'certidao_tjes' => 'TJES — 1ª instância (cível, criminal, militar, fiscal, recuperação)',
-        'certidao_tjes_civel_2g' => 'TJES — Cível, 2ª instância',
-        'certidao_tjes_criminal_2g' => 'TJES — Criminal, 2ª instância',
-        'certidao_tjto_civel_1g' => 'TJTO — Cível, 1º grau',
-        'certidao_tjto_criminal_1g' => 'TJTO — Criminal, 1º grau',
-        'certidao_tjto_falencia_1g' => 'TJTO — Falência e Recuperações, 1º grau',
-        'certidao_tjto_execucao_fiscal_1g' => 'TJTO — Execuções Fiscais, 1º grau',
-        'certidao_tjto_geral_1g' => 'TJTO — Geral, 1º grau',
-        'certidao_tjto_tutela_curatela_1g' => 'TJTO — Tutela e Curatela, 1º grau',
-        'certidao_tjto_civel_2g' => 'TJTO — Cível, 2º grau',
-        'certidao_tjto_criminal_2g' => 'TJTO — Criminal, 2º grau',
-        'certidao_tjto_geral_2g' => 'TJTO — Geral, 2º grau',
+        'certidao_tjgo_civel_1g_pf' => 'TJGO: Cível, 1º grau, PF',
+        'certidao_tjgo_criminal_1g_pf' => 'TJGO: Criminal, 1º grau, PF',
+        'certidao_tjgo_civel_2g_pf' => 'TJGO: Cível, 2º grau, PF',
+        'certidao_tjgo_criminal_2g_pf' => 'TJGO: Criminal, 2º grau, PF',
+        'certidao_tjgo_civel_2g_pj' => 'TJGO: Cível, 2º grau, PJ',
+        'certidao_tjgo_criminal_2g_pj' => 'TJGO: Criminal, 2º grau, PJ',
+        'certidao_tjes' => 'TJES: 1ª instância (cível, criminal, militar, fiscal, recuperação)',
+        'certidao_tjes_civel_2g' => 'TJES: Cível, 2ª instância',
+        'certidao_tjes_criminal_2g' => 'TJES: Criminal, 2ª instância',
+        'certidao_tjto_civel_1g' => 'TJTO: Cível, 1º grau',
+        'certidao_tjto_criminal_1g' => 'TJTO: Criminal, 1º grau',
+        'certidao_tjto_falencia_1g' => 'TJTO: Falência e Recuperações, 1º grau',
+        'certidao_tjto_execucao_fiscal_1g' => 'TJTO: Execuções Fiscais, 1º grau',
+        'certidao_tjto_geral_1g' => 'TJTO: Geral, 1º grau',
+        'certidao_tjto_tutela_curatela_1g' => 'TJTO: Tutela e Curatela, 1º grau',
+        'certidao_tjto_civel_2g' => 'TJTO: Cível, 2º grau',
+        'certidao_tjto_criminal_2g' => 'TJTO: Criminal, 2º grau',
+        'certidao_tjto_geral_2g' => 'TJTO: Geral, 2º grau',
         'cadastro' => 'Cadastro CNPJ',
         'cnd_federal' => 'CND Federal',
         'cnd_estadual' => 'CND Estadual',
@@ -696,7 +699,15 @@ class ComprovanteArquivador
                 $cobertura['numeros_da_origem'] = true;
             }
 
+            // 🔴 TETO DE LINHAS NO PDF (2026-11-24, lote 1174). O dompdf cresce mais que linear com a
+            // tabela: 200 linhas = 64 MB, 400 = 110 MB, 800 estoura os 256 MB. OOM é FATAL, o catch
+            // abaixo não pega, o worker morre e a entrega tardia nunca grava o card (a SABESP trouxe
+            // 1.810 matrículas e matou worker 9 vezes). A lista completa fica no card.
+            $imoveisTodos = array_values((array) ($bloco['imoveis'] ?? []));
+            $imoveisNoPdf = array_slice($imoveisTodos, 0, self::PESQUISA_PREVIA_LINHAS_PDF);
+
             $pdf = \App\Support\PdfReport::render('reports.pesquisa-previa-onr', [
+                'imoveisTotal' => count($imoveisTodos),
                 'ocorrencia' => (bool) ($bloco['ocorrencia'] ?? false),
                 'totalRegistros' => (int) ($bloco['total_registros'] ?? 0),
                 'mensagem' => (string) ($bloco['mensagem'] ?? ''),
@@ -713,7 +724,7 @@ class ComprovanteArquivador
                     'uf' => (string) (((array) $i)['uf'] ?? ''),
                     'acervo_incompleto' => (bool) (((array) $i)['acervo_incompleto'] ?? false),
                     'indisponivel' => (bool) (((array) $i)['indisponivel'] ?? false),
-                ], array_values((array) ($bloco['imoveis'] ?? []))),
+                ], $imoveisNoPdf),
                 'cobertura' => $cobertura,
                 // Recibo do emolumento: prova de que o ato foi pago, com a data que o ONR registrou.
                 // A InfoSimples não entrega isto em fonte nenhuma — aqui dá, então vai.
@@ -796,12 +807,12 @@ class ComprovanteArquivador
                 'documento' => $this->documentoFormatado($documento),
                 'competencia' => $this->competenciaBr($bloco['competencia'] ?? null),
                 'confianca' => ($bloco['confianca'] ?? 'INDICIO') === 'INDICIO'
-                    ? 'Indício — não é prova de titularidade'
+                    ? 'Indício, não é prova de titularidade'
                     : (string) $bloco['confianca'],
                 // O critério muda com o tipo de documento, e é ele que explica por que o resultado
                 // é indício: CNPJ de sócio a Receita publica inteiro, CPF ela mascara.
                 'criterio' => strlen(Documento::normalizar($documento) ?? '') === 14
-                    ? 'CNPJ do sócio, publicado sem máscara pela Receita — chave exata'
+                    ? 'CNPJ do sócio, publicado sem máscara pela Receita: chave exata'
                     : 'Máscara do CPF publicada pela Receita (6 dígitos do meio) somada ao nome completo',
                 'ativas' => array_map(fn ($p) => $this->linhaParticipacaoPdf((array) $p), $ativas),
                 'encerradas' => array_map(fn ($p) => $this->linhaParticipacaoPdf((array) $p), $encerradas),

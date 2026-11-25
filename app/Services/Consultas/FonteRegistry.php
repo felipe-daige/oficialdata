@@ -12,6 +12,15 @@ class FonteRegistry
     /** @var array<string, Fonte> sub-atributo de consultas_incluidas => Fonte que o fornece */
     private array $porAtributo = [];
 
+    /** @var list<class-string> classes de fonte que sumiram do disco com o processo de pé */
+    private array $ausentes = [];
+
+    /** @return list<class-string> */
+    public function ausentes(): array
+    {
+        return $this->ausentes;
+    }
+
     /**
      * Memo de {@see self::insumoGratuito()} — `indisponivel()` roda em laço por atributo, e a
      * resposta depende de `custoCreditos()`, que em fonte de repasse consulta tabela de preço.
@@ -27,6 +36,13 @@ class FonteRegistry
     public function __construct(array $fontes = [], private array $observacoesTecnicas = [])
     {
         foreach ($fontes as $f) {
+            // Classe apagada com o processo de pé: fica fora do mapa, e a chave dela cai no caminho
+            // "sem fonte" do job (falha interna, valor devolvido). Ver `Fontes\FonteAusente`.
+            if ($f instanceof Fontes\FonteAusente) {
+                $this->ausentes[] = $f::class;
+
+                continue;
+            }
             $this->fontes[$f->chave()] = $f;
             foreach ($f->fornece() as $atributo) {
                 $this->porAtributo[$atributo] = $f;

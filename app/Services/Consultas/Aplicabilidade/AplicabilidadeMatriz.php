@@ -75,7 +75,69 @@ class AplicabilidadeMatriz
             ];
         }
 
-        return new Matriz($fontes, $linhas, $ordem);
+        return new Matriz($fontes, $this->umaVezPorRaiz($linhas, $fontes), $ordem);
+    }
+
+    /**
+     * Matriz e filiais no mesmo pedido: a fonte que vale para a raiz fica num estabelecimento só, a matriz
+     * ou, sem ela, o primeiro da lista. Vem por último para só excluir a irmã quando há quem rode.
+     *
+     * @param  array<string, array{alvo: array<string, mixed>, aplicaveis: list<string>, exclusoes: array<string, mixed>}>  $linhas
+     * @param  list<string>  $fontes
+     * @return array<string, array{alvo: array<string, mixed>, aplicaveis: list<string>, exclusoes: array<string, mixed>}>
+     */
+    private function umaVezPorRaiz(array $linhas, array $fontes): array
+    {
+        foreach (array_intersect($fontes, \App\Support\Consultas\FontesDaRaiz::CHAVES) as $fonte) {
+            $porRaiz = [];
+            foreach ($linhas as $chaveAlvo => $linha) {
+                $documento = (string) Documento::normalizar((string) ($linha['alvo']['documento'] ?? $linha['alvo']['cnpj'] ?? ''));
+                if (strlen($documento) === 14 && in_array($fonte, $linha['aplicaveis'], true)) {
+                    $porRaiz[substr($documento, 0, 8)][$chaveAlvo] = $documento;
+                }
+            }
+
+            foreach ($porRaiz as $irmaos) {
+                $matrizes = array_filter($irmaos, static fn (string $d) => ! \App\Support\Cnpj::ehFilial($d));
+                $fica = array_key_first($matrizes) ?? array_key_first($irmaos);
+
+                foreach (array_diff_key($irmaos, [$fica => true]) as $chaveAlvo => $documento) {
+                    $linhas[$chaveAlvo]['aplicaveis'] = array_values(array_diff($linhas[$chaveAlvo]['aplicaveis'], [$fonte]));
+                    $linhas[$chaveAlvo]['exclusoes'][$fonte] = $this->exclusao(
+                        Matriz::COBERTA_PELA_RAIZ,
+                        \App\Support\NomeFonte::de($fonte).' vale para a empresa inteira e está sendo consultada em '
+                            .\App\Support\Cnpj::formatar($irmaos[$fica]).'.',
+                    );
+                }
+            }
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * Linha da API por tribunal que vende o CAMINHO PRÓPRIO (`certidao_tjms_direta`,
+     * `certidao_tjsp_civel_direta`...): a chave direta não tem card, então não está em
+     * `chavesDisponiveis()`, e sem isto toda chamada voltava `602` "indisponível" (achado em 24/11/2026,
+     * com 9 dessas APIs abertas). Vale a chave comercial à venda, mais `pronta()`, pausa e manutenção da
+     * própria direta. A tela não muda: ela valida a seleção contra `chavesDisponiveis()` antes daqui.
+     *
+     * @param  list<string>  $disponiveis
+     */
+    private function caminhoProprioAVenda(string $chave, array $disponiveis): bool
+    {
+        $comercial = array_search($chave, \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
+
+        if (! is_string($comercial) || ! in_array($comercial, $disponiveis, true)) {
+            return false;
+        }
+
+        $direta = $this->catalogo->fonteDe($chave);
+
+        return $direta !== null
+            && $direta->pronta()
+            && ! app(\App\Services\Consultas\FonteRegistry::class)->indisponivel($chave)
+            && ! CatalogoFontesAvulsas::emManutencao($chave);
     }
 
     /**
@@ -101,7 +163,7 @@ class AplicabilidadeMatriz
                 return $this->exclusao(Matriz::INDISPONIVEL, 'Consulta própria disponível somente para administradores.');
             }
             if (trim((string) ($alvo['uf'] ?? '')) === '') {
-                return $this->exclusao(Matriz::FALTA_DADO, 'Informe a UF da CND Estadual — própria.', ['uf']);
+                return $this->exclusao(Matriz::FALTA_DADO, 'Informe a UF da CND Estadual, própria.', ['uf']);
             }
             $propria = app(\App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva(
                 new \App\Services\Consultas\Fontes\CndEstadualPropriaFonte, $alvo,
@@ -148,7 +210,7 @@ class AplicabilidadeMatriz
             return null;
         }
 
-        if (! $estadualPropria && ! in_array($chave, $disponiveis, true)) {
+        if (! $estadualPropria && ! in_array($chave, $disponiveis, true) && ! $this->caminhoProprioAVenda($chave, $disponiveis)) {
             return $this->exclusao(
                 Matriz::INDISPONIVEL,
                 $nome.' está indisponível no momento e não será consultada.',

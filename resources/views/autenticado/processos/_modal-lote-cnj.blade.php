@@ -180,7 +180,7 @@
                 <label for="lote-cnj-periodo" class="block text-base font-semibold text-gray-900 mb-1.5">Com que frequência verificar</label>
                 <select id="lote-cnj-periodo"
                         class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                    <option value="" data-curto="Automática">Automático — diário, afrouxando se o processo ficar parado</option>
+                    <option value="" data-curto="Automática">Automático: diário, afrouxando se o processo ficar parado</option>
                     @foreach(\App\Models\Processo::PERIODOS as $dias => $opt)
                         <option value="{{ $dias }}" data-curto="{{ $opt['label'] }}">{{ $opt['label'] }}{{ $opt['recomendado'] ? ' (recomendado)' : '' }}</option>
                     @endforeach

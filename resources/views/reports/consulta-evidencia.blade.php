@@ -111,7 +111,7 @@
         consulta de forma reproduzível.
         @if($capturas->isNotEmpty())
             As imagens reproduzem a tela da origem renderizada a partir dos bytes recebidos na
-            consulta — não de uma visita posterior ao portal.
+            consulta, não de uma visita posterior ao portal.
         @endif
     </div>
         @include('reports.partials._fecho', ['conferenciaUrl' => \App\Support\Documento\Conferencia::url('doc', $hashDoc)])

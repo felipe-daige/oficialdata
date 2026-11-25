@@ -26,13 +26,13 @@
                 </select>
             </label>
             <label>Comarca ou unidade competente <input name="comarca" required maxlength="160" value="{{ old('comarca') }}" placeholder="Informe a comarca pretendida"></label>
-            <label>Área — para certidões de análise manual
+            <label>Área, para certidões de análise manual
                 <select name="area"><option value="">Conforme a modalidade escolhida</option><option @selected(old('area') === 'Cível')>Cível</option><option @selected(old('area') === 'Criminal')>Criminal</option></select>
             </label>
-            <label>Nome da mãe — nas modalidades exclusivas PF <input name="nome_mae" maxlength="200" value="{{ old('nome_mae') }}"></label>
-            <label>Nascimento — nas modalidades exclusivas PF <input name="nascimento" type="date" value="{{ old('nascimento') }}"></label>
-            <label>Número do processo — narrativa ou execução <input name="processo" maxlength="120" value="{{ old('processo') }}"></label>
-            <label>OAB/UF, complemento, período e tipo — prática forense <input name="oab_periodo" maxlength="500" value="{{ old('oab_periodo') }}" placeholder="Quantitativa ou normal/detalhada"></label>
+            <label>Nome da mãe: nas modalidades exclusivas PF <input name="nome_mae" maxlength="200" value="{{ old('nome_mae') }}"></label>
+            <label>Nascimento: nas modalidades exclusivas PF <input name="nascimento" type="date" value="{{ old('nascimento') }}"></label>
+            <label>Número do processo: narrativa ou execução <input name="processo" maxlength="120" value="{{ old('processo') }}"></label>
+            <label>OAB/UF, complemento, período e tipo: prática forense <input name="oab_periodo" maxlength="500" value="{{ old('oab_periodo') }}" placeholder="Quantitativa ou normal/detalhada"></label>
         </div>
         <label style="margin-top:14px">Finalidade e conteúdo necessário
             <textarea name="finalidade" required maxlength="1000" rows="3" placeholder="Descreva o conteúdo pretendido; em processo físico, informe também a serventia.">{{ old('finalidade') }}</textarea>
@@ -48,7 +48,7 @@
             $estado = match($pedido->estado) {
                 'orcamento' => 'Aguardando orçamento', 'aguarda_aprovacao' => $expirou ? 'Orçamento expirado' : 'Aguardando sua aprovação',
                 'solicitada', 'processando', 'disponivel' => 'Em atendimento', 'baixada' => 'Documento entregue',
-                'cancelado' => 'Cancelado sem cobrança', 'falhou' => 'Emissão encerrada — confira o resultado', default => 'Em acompanhamento',
+                'cancelado' => 'Cancelado sem cobrança', 'falhou' => 'Emissão encerrada: confira o resultado', default => 'Em acompanhamento',
             };
         @endphp
         <article class="tjgo-box">

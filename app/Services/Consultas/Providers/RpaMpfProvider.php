@@ -55,7 +55,7 @@ class RpaMpfProvider implements ConsultaProvider
             return $this->falha(
                 'fatal',
                 'O MPF não emitiu a certidão'.($recado !== '' ? ": \"{$recado}\"" : '').'. O documento sequer '
-                    .'chegou a ser pesquisado — isso não diz nada sobre existirem procedimentos. Nada foi cobrado.',
+                    .'chegou a ser pesquisado, isso não diz nada sobre existirem procedimentos. Nada foi cobrado.',
                 origemRespondeu: true,
             );
         }

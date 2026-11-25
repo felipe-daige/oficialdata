@@ -10,7 +10,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Comparativo de planos (prévia)</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Comparativo de planos (prévia)</h1>
 <x-admin.ajuda>
 Quanto cada cliente pagaria em cada plano pelas consultas que ele realmente fez, com os preços de hoje.
                 O card abaixo é o que o cliente veria. Só admin enxerga esta tela.
@@ -127,8 +127,8 @@ Quanto cada cliente pagaria em cada plano pelas consultas que ele realmente fez,
                                     <td class="px-4 py-2">{{ $c['r']['plano_atual'] }}</td>
                                     <td class="px-4 py-2 text-right">{{ $c['r']['consultas'] }}</td>
                                     <td class="px-4 py-2 text-right">{{ $brl($c['r']['gasto_gratuito']) }}</td>
-                                    <td class="px-4 py-2">{{ $mm['nome'] ?? '—' }}</td>
-                                    <td class="px-4 py-2 text-right">{{ $mm ? $brl($mm['economia']) : '—' }}</td>
+                                    <td class="px-4 py-2">{{ $mm['nome'] ?? '-' }}</td>
+                                    <td class="px-4 py-2 text-right">{{ $mm ? $brl($mm['economia']) : '-' }}</td>
                                     <td class="px-4 py-2">
                                         @if($c['mostraria'])
                                             <span class="text-white text-sm rounded px-1.5" style="background-color:#047857">apareceria</span>

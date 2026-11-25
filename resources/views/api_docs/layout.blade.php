@@ -20,7 +20,7 @@
     $urlGuia = \App\Support\Marca::urlApi('/guia');
     $marca = \App\Support\Marca::nome();
     $ogImage = \App\Support\Marca::url('/images/og/oficialdata-api-20261018-hq.png');
-    $ogImageAlt = 'OficialData API — Dados oficiais. Na sua aplicação.';
+    $ogImageAlt = 'OficialData API, Dados oficiais. Na sua aplicação.';
 @endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -29,7 +29,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @include('partials.theme-head')
 
-    <title>{{ $seo['title'] ?? 'Documentação da API — '.$marca }}</title>
+    <title>{{ $seo['title'] ?? 'Documentação da API: '.$marca }}</title>
     <meta name="description" content="{{ $seo['description'] ?? 'Endpoints, parâmetros, envelope de resposta e códigos de erro da API de consultas do '.$marca.'.' }}">
     <link rel="canonical" href="{{ $seo['canonical'] ?? url()->current() }}">
     <meta name="robots" content="index,follow">
@@ -40,7 +40,7 @@
     <meta property="og:site_name" content="{{ $marca }}">
     <meta property="og:locale" content="pt_BR">
     <meta property="og:url" content="{{ $seo['canonical'] ?? url()->current() }}">
-    <meta property="og:title" content="{{ $seo['title'] ?? 'Documentação da API — '.$marca }}">
+    <meta property="og:title" content="{{ $seo['title'] ?? 'Documentação da API: '.$marca }}">
     <meta property="og:description" content="{{ $seo['description'] ?? 'Endpoints, parâmetros e envelope da API de consultas.' }}">
     <meta property="og:image" content="{{ $ogImage }}">
     <meta property="og:image:secure_url" content="{{ $ogImage }}">
@@ -49,7 +49,7 @@
     <meta property="og:image:height" content="1260">
     <meta property="og:image:alt" content="{{ $ogImageAlt }}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $seo['title'] ?? 'Documentação da API — '.$marca }}">
+    <meta name="twitter:title" content="{{ $seo['title'] ?? 'Documentação da API: '.$marca }}">
     <meta name="twitter:description" content="{{ $seo['description'] ?? 'Endpoints, parâmetros e envelope da API de consultas.' }}">
     <meta name="twitter:image" content="{{ $ogImage }}">
     <meta name="twitter:image:alt" content="{{ $ogImageAlt }}">

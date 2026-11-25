@@ -507,7 +507,7 @@ class BuscaBensController extends Controller
             'municipios' => $municipios,
             'total_municipios' => count($municipios),
             'total_cartorios' => array_sum(array_map(fn ($x) => count($x['cartorios']), $municipios)),
-            'fonte' => 'Cascata pública do serviço de registro de imóveis, serviço de certidão de inteiro teor — cartórios que '
+            'fonte' => 'Cascata pública do serviço de registro de imóveis, serviço de certidão de inteiro teor, cartórios que '
                 .'atendem o documento no município. A prévia varre os cartórios integrados ao PNB, '
                 .'cujo rol a origem não publica.',
         ]);
@@ -546,22 +546,22 @@ class BuscaBensController extends Controller
             // traz. Omiti-los aqui transformaria expectativa em reclamação — e, no vertical
             // advocacia, em decisão processual tomada sobre informação que nunca existiu.
             'fora_de_alcance' => [
-                'Contas bancárias, investimentos e saldos — nenhuma base pública expõe isso por documento.',
+                'Contas bancárias, investimentos e saldos, nenhuma base pública expõe isso por documento.',
                 // 🔴 A frase anterior dizia "imóvel rural não certificado não aparece nesta busca",
                 // e ela nasceu quando a única porta rural era o SIGEF. Com a Pesquisa Nacional de
                 // Bens no ar isso deixou de ser verdade: o registro de imóveis matricula a fazenda
                 // e o apartamento na mesma serventia, e a prévia varre o Indicador Pessoal sem
                 // separar zona. O que continua fora é o que nunca chegou ao registro.
-                'Imóvel que nunca foi matriculado nem georreferenciado — posse sem registro e '
+                'Imóvel que nunca foi matriculado nem georreferenciado: posse sem registro e '
                     .'fazenda fora do SIGEF não estão em base nenhuma que se consulte por CPF/CNPJ.',
-                'Aeronave (ANAC/RAB), embarcação (Tribunal Marítimo) e escritura (CENSEC/CEP) — '
+                'Aeronave (ANAC/RAB), embarcação (Tribunal Marítimo) e escritura (CENSEC/CEP), '
                     .'registros públicos ainda sem porta consultável por documento no catálogo.',
-                'Registros anteriores a 1º/01/1976 — atos daquela época são "transcrição", fora de '
+                'Registros anteriores a 1º/01/1976: atos daquela época são "transcrição", fora de '
                     .'qualquer busca registral moderna.',
             ],
             'regra_de_leitura' => 'Não localizar um bem significa que ele não apareceu no escopo '
-                .'consultado — não que a pessoa não o tenha. A Pesquisa Nacional de Bens localiza a '
-                .'matrícula como indício, sem dizer se o imóvel é urbano ou rural — o registro não '
+                .'consultado, não que a pessoa não o tenha. A Pesquisa Nacional de Bens localiza a '
+                .'matrícula como indício, sem dizer se o imóvel é urbano ou rural: o registro não '
                 .'separa zona; a visualização ou a certidão de inteiro teor é o documento que '
                 .'comprova o registro atual.',
         ];

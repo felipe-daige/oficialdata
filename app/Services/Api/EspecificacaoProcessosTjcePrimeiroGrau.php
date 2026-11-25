@@ -16,6 +16,12 @@ namespace App\Services\Api;
  */
 class EspecificacaoProcessosTjcePrimeiroGrau extends EspecificacaoEsajProcessos
 {
+    /** Aberta em 21/11/2026: prova com processo (Petrobras: 132; Vale: 2, números 8.06) e sem processo (CNPJ da casa). */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     protected function tribunal(): string
     {
         return 'tjce';
@@ -51,6 +57,18 @@ class EspecificacaoProcessosTjcePrimeiroGrau extends EspecificacaoEsajProcessos
                 'paragrafos' => [
                     'Este tribunal não existe no catálogo dos provedores de consulta processual do mercado. '
                         .'A leitura é nossa, direto do portal (esaj.tjce.jus.br), e é por isso que ela existe a algum preço.',
+                ],
+            ],
+            // O PJe recebe o processo novo (`3…`) e o migrado (`0…`, mesmo número); o e-SAJ fica com o
+            // `0…` e não vê o `3…` (docs/provedores/tjce/README.md, 24/10/2026). A linha PJe da tabela
+            // (`config/api_tribunais.php`) leva a nota espelhada.
+            [
+                'titulo' => 'O 1º grau do Ceará tem dois sistemas',
+                'nivel' => 'atencao',
+                'paragrafos' => [
+                    'Esta API lê o e-SAJ, onde ficam os processos antigos (número começando em 0). O processo novo '
+                        .'nasce no PJe (número começando em 3) e não aparece aqui. Para cobrir o tribunal, chame também '
+                        .'`processos-tjce-pje-primeiro-grau`. O processo migrado aparece nas duas com o mesmo número: junte pelo número CNJ.',
                 ],
             ],
         ];

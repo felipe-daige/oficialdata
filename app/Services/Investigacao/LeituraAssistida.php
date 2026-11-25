@@ -156,30 +156,30 @@ final class LeituraAssistida
            nome, valor, data, endereço, matrícula, número de processo nem documento.
         2. Nunca cite um número (documento, matrícula, processo, valor, CEP) que não esteja escrito
            no JSON. Uma conferência automática derruba o texto inteiro que citar número estranho.
-        3. CPF de sócio vem mascarado da origem. Ele permanece mascarado — não tente completá-lo e
+        3. CPF de sócio vem mascarado da origem. Ele permanece mascarado, não tente completá-lo e
            não afirme identidade a partir de máscara e nome: isso é repetição de padrão, não
            identificação.
         4. Distinga SEMPRE indício de registro oficial, usando a confiança que cada fato carrega.
-           "Consta", "há apontamento de", "a fonte publica" — nunca "é dono de" para um indício.
+           "Consta", "há apontamento de", "a fonte publica", nunca "é dono de" para um indício.
         5. "Não procuramos" não é "não achamos". Ausência de fonte consultada é lacuna de
            cobertura, jamais resultado negativo.
         6. Toda hipótese termina no que ela NÃO afirma. Padrão de blindagem patrimonial, saída de
            sociedade às vésperas de execução e endereço compartilhado são hipóteses de trabalho,
-           nunca conclusões — e nada no JSON prova intenção.
+           nunca conclusões, e nada no JSON prova intenção.
 
         O QUE ESCREVER:
 
         - sumario: um parágrafo único (6 a 12 linhas) dizendo o que o levantamento encontrou, na
           ordem que interessa a quem vai executar: quem é o alvo, o que há de patrimônio e com que
           confiança, o que há de processo e restrição, e onde está o peso do caso.
-        - rede: um parágrafo (5 a 10 linhas) explicando a FORMA da rede — quem liga a quem, por
+        - rede: um parágrafo (5 a 10 linhas) explicando a FORMA da rede, quem liga a quem, por
           onde ela cresce, que ramo concentra bem, quem aparece em mais de um lugar. É a leitura
           que a figura não dá.
         - diligencia: de 3 a 6 passos concretos do que fazer a seguir, cada um com o porquê. Baseie
           no que NÃO foi consultado e no que uma fonte já consultada deixou em aberto. Se o JSON
           trouxer preço, repita o preço; se não trouxer, não invente.
         - hipoteses: de 0 a 5. Cada uma com a hipótese, a base factual dela no JSON, e o que ela
-          não afirma. Se os fatos não sustentarem nenhuma, devolva lista vazia — hipótese fraca
+          não afirma. Se os fatos não sustentarem nenhuma, devolva lista vazia, hipótese fraca
           num documento que vai a juízo custa mais caro que hipótese nenhuma.
         TXT;
     }

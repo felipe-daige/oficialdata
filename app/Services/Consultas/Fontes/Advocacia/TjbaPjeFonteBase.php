@@ -112,12 +112,88 @@ abstract class TjbaPjeFonteBase extends EsajProcessosFonteBase implements FonteR
             // Sem isto o chip do topo diz "12 processos" sobre uma relação que a própria mensagem
             // declara incompleta. Mesma convenção do TRF1 e do teto do PJe desde 2026-09-11.
             $out[$this->chave()]['relacao_limitada'] = true;
+            // As janelas e a raiz ficam no bloco para o botão "Completar" pedir só o que faltou
+            // (24/11/2026). Antes só a frase guardava isso: no lote 1170 as janelas tiveram de ser
+            // reconstruídas simulando a partição sobre as páginas arquivadas.
+            $out[$this->chave()]['periodos_pendentes'] = array_values(array_filter((array) ($raw['data'][0]['periodos_pendentes'] ?? []), 'is_array'));
+            $out[$this->chave()]['relacao_raiz'] = is_array($raw['data'][0]['relacao_raiz'] ?? null) ? $raw['data'][0]['relacao_raiz'] : null;
         }
         if ($raw['data'][0]['processos'][0]['busca_nominal'] ?? false) {
             $out[$this->chave()]['mensagem'] .= ' Busca por nome: confirme a identidade das partes; homônimos podem aparecer.';
         }
 
         return $out;
+    }
+
+    /**
+     * Junta ao bloco gravado a relação de uma complementação (botão "Completar", 24/11/2026): só os
+     * períodos de autuação que faltaram, buscados depois e pagos à parte.
+     *
+     * Receita da junção manual do lote 1170 (html-a7, prova de ida e volta com 341 processos e 12
+     * janelas): mensagem, status e números saem do PRÓPRIO `normalizar()`, sobre um raw sintético com
+     * os antigos como itens mínimos e os novos crus. Os registros antigos ficam intactos.
+     *
+     * - Junta por CNJ: o `ca=` da ficha muda entre dias. No 2º grau o CNJ repetido (embargos, agravo
+     *   interno) vira uma linha, como a própria relação já faz.
+     * - Pendentes = os antigos que NÃO foram pedidos agora + os que a complementação devolveu (ela só
+     *   fala das janelas pedidas).
+     * - Raiz = a antiga: com várias janelas o provider devolve `relacao_raiz` nula.
+     *
+     * @param  array<string, mixed>  $bloco  o bloco gravado (`resultado_dados[chave]`)
+     * @param  array<string, mixed>  $rawNovo  a resposta crua da complementação
+     * @param  list<array<string, mixed>>  $pedidos  as janelas pedidas (`de`/`ate`)
+     * @return array<string, mixed>
+     */
+    public function mesclarComplemento(array $bloco, array $rawNovo, array $pedidos): array
+    {
+        $cnj = fn (array $p): string => preg_replace('/\D/', '', (string) ($p['processo'] ?? '')) ?? '';
+        $janela = fn (array $f): string => ($f['de'] ?? $f[0] ?? '').'|'.($f['ate'] ?? $f[1] ?? '');
+        $novo = (array) ($rawNovo['data'][0] ?? []);
+        $antigos = array_values((array) ($bloco['registros'] ?? []));
+
+        $vistos = array_fill_keys(array_map($cnj, $antigos), true);
+        $novosCrus = [];
+        foreach ((array) ($novo['processos'] ?? []) as $p) {
+            if (! is_array($p) || ($c = $cnj($p)) === '' || isset($vistos[$c])) {
+                continue;
+            }
+            $vistos[$c] = true;
+            $novosCrus[] = $p;
+        }
+
+        $pedidas = array_fill_keys(array_map($janela, array_filter($pedidos, 'is_array')), true);
+        $pendentes = array_values(array_merge(
+            array_filter((array) ($bloco['periodos_pendentes'] ?? []), fn ($f) => is_array($f) && ! isset($pedidas[$janela($f)])),
+            array_filter((array) ($novo['periodos_pendentes'] ?? []), 'is_array'),
+        ));
+
+        $minimos = array_map(fn (array $r) => [
+            'processo' => (string) ($r['processo'] ?? ''),
+            'identidade_confirmada' => $r['identidade_confirmada'] ?? true,
+            'busca_nominal' => $r['busca_nominal'] ?? false,
+        ], $antigos);
+        $total = count($antigos) + count($novosCrus);
+        $calculado = (array) ($this->normalizar(['data' => [[
+            'processos' => array_merge($minimos, $novosCrus),
+            'pagina_atual' => 1, 'paginas' => 1, 'total_encontrado' => $total,
+            'relacao_truncada' => $pendentes !== [], 'periodos_pendentes' => $pendentes,
+            'relacao_raiz' => $bloco['relacao_raiz'] ?? null,
+            'fichas_truncadas' => (int) ($bloco['fichas_truncadas'] ?? 0)
+                + count(array_filter($novosCrus, fn (array $p) => $p['movimentacoes_nao_servidas'] ?? true)),
+        ]]], $total > 0 ? 'sucesso' : 'nao_encontrado')[$this->chave()] ?? []);
+
+        $novasLinhas = $novosCrus === [] ? [] : (array) ($this->normalizar(['data' => [[
+            'processos' => $novosCrus, 'pagina_atual' => 1, 'paginas' => 1,
+        ]]])[$this->chave()]['registros'] ?? []);
+
+        return array_replace($bloco, array_intersect_key($calculado, array_flip([
+            'status', 'nada_consta', 'total_registros', 'total_detalhados', 'fichas_truncadas', 'mensagem',
+        ])), [
+            'registros' => array_merge($antigos, $novasLinhas),
+            'relacao_limitada' => $pendentes !== [] || ($calculado['relacao_limitada'] ?? false) === true,
+            'periodos_pendentes' => $pendentes,
+            'relacao_raiz' => $bloco['relacao_raiz'] ?? null,
+        ]);
     }
 
     /**

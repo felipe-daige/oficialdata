@@ -272,12 +272,12 @@ abstract class SajDistribuicaoDiretaFonteBase implements FonteCertidaoDireta, Fo
 
             return $uf === ''
                 ? "O {$sigla} só distribui processo em {$ufs}, e a UF da sede não veio no cadastro deste alvo. Nada foi cobrado."
-                : "O {$sigla} só distribui processo em {$ufs}, e este alvo é de {$uf} — a certidão não cobriria os processos dele. Nada foi cobrado.";
+                : "O {$sigla} só distribui processo em {$ufs}, e este alvo é de {$uf}, a certidão não cobriria os processos dele. Nada foi cobrado.";
         }
 
         if (! $this->ehPf($alvo)) {
             return $this->modeloAceitaPj()
-                ? "O {$sigla} exige a razão social do consultado — indisponível no cadastro deste CNPJ."
+                ? "O {$sigla} exige a razão social do consultado, indisponível no cadastro deste CNPJ."
                 : "Esta certidão do {$sigla} só existe para pessoa física.";
         }
 
@@ -290,11 +290,11 @@ abstract class SajDistribuicaoDiretaFonteBase implements FonteCertidaoDireta, Fo
         }
 
         if ($this->nomeDe($alvo) === '') {
-            return "O {$sigla} exige o nome completo do consultado — indisponível no cadastro deste CPF.";
+            return "O {$sigla} exige o nome completo do consultado, indisponível no cadastro deste CPF.";
         }
 
         return "Para certidão de pessoa física o {$sigla} exige ".implode(' e ', $this->faltandoPf($alvo))
-            .' do consultado — complete o cadastro deste CPF.';
+            .' do consultado, complete o cadastro deste CPF.';
     }
 
     public function params(array $alvo): array
@@ -526,7 +526,7 @@ abstract class SajDistribuicaoDiretaFonteBase implements FonteCertidaoDireta, Fo
                     ?? ($negativa
                         ? trim('Pesquisou: '.$registros.($dataBase !== '' ? ", com dados do tribunal até {$dataBase}." : '.'))
                         : 'O TJSP emitiu a certidão, mas o texto não traz "NADA CONSTAR". O resultado '
-                          .'é indeterminado — leia o documento anexo, que pode listar feitos.'),
+                          .'é indeterminado, leia o documento anexo, que pode listar feitos.'),
             ],
         ];
     }

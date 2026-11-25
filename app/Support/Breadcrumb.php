@@ -275,7 +275,7 @@ class Breadcrumb
      */
     private static function semPrefixoDoGrupo(string $label, string $grupo): string
     {
-        foreach ([$grupo.' — ', $grupo.' - '] as $prefixo) {
+        foreach ([$grupo.': ', $grupo.' — ', $grupo.' - '] as $prefixo) {
             if (str_starts_with($label, $prefixo)) {
                 return substr($label, strlen($prefixo));
             }

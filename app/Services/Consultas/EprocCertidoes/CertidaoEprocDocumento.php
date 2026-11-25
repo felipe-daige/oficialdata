@@ -77,7 +77,9 @@ final class CertidaoEprocDocumento
      */
     public function nadaConsta(): ?bool
     {
-        if (! preg_match('/verific(?:amos|ou-se\s+que)\s+(.{0,80}?)\s+em\s+nome\s+de/iu', $this->texto, $m)) {
+        // 🔴 `\s*`, nunca `\s+`: o extrator junta sem espaço as linhas do mesmo stream, e a quebra do
+        // criminal com SEEU (24/11/2026, pedido 3233867) entrega "em nomede:".
+        if (! preg_match('/verific(?:amos|ou-se\s*que)\s*(.{0,80}?)\s*em\s*nome\s*de/iu', $this->texto, $m)) {
             return null;
         }
 
@@ -105,7 +107,18 @@ final class CertidaoEprocDocumento
      */
     public function registros(): ?string
     {
-        return $this->capturar('/registros\s+de\s+distribui\S+\s+de\s+(.+?)\s*no\s*sistema\s*eproc/u');
+        // TJSP criminal por CPF (pedido 3233867, 24/11/2026): "AÇÕES CRIMINAIS – SISTEMA EPROC e EXECUÇÕES
+        // CRIMINAIS - SISTEMA SEEU". Vem ANTES da fórmula antiga, que neste texto casaria o "no
+        // sistema eproc" do rodapé e engoliria nome e CPF na natureza (que vai para a mensagem).
+        if (preg_match('/registros\s+de\s+distribui\S+\s+de\s+(.{1,120}?)\s*[–-]\s*SISTEMA\s*EPROC(?:\s*e\s*(.{1,120}?)\s*[–-]\s*SISTEMA\s*SEEU)?/iu', $this->texto, $m)) {
+            return trim($m[1]).' (eproc)'.(trim($m[2] ?? '') !== '' ? ' e '.trim($m[2]).' (SEEU)' : '');
+        }
+
+        // TJSP: "no sistema eproc". TJMS: "nos sistemas EPROC/SAJ" (23/11/2026), e a quebra de linha do
+        // PDF dele cola "E EXTRAJUDICIAL".
+        $registros = $this->capturar('/registros\s+de\s+distribui\S+\s+de\s+(.+?)\s*n(?:o|os)\s*sistemas?\s*eproc/iu');
+
+        return $registros === null ? null : str_replace('EEXTRAJUDICIAL', 'E EXTRAJUDICIAL', $registros);
     }
 
     /** A instância que o cabeçalho declara — é ela que distingue os dois produtos cíveis. */

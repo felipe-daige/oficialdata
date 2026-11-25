@@ -140,7 +140,7 @@ class ResolverAlvoPorSemente
     {
         if ($alvoTipo === Investigacao::ALVO_PLACA && ($candidato['tipo_pessoa'] ?? null) === 'PJ') {
             return 'O veículo está registrado em nome de uma empresa. Locadora, frota e financeira '
-                .'aparecem no lugar de quem usa o carro — confirme se é ela que você quer investigar.';
+                .'aparecem no lugar de quem usa o carro, confirme se é ela que você quer investigar.';
         }
 
         return null;
@@ -221,7 +221,7 @@ class ResolverAlvoPorSemente
                 if (! RespostaSkynet::reconhecida($comando->comando(), $resposta['texto'])) {
                     throw new RuntimeException(
                         'A origem respondeu fora do formato conhecido e a busca não pôde ser lida. '
-                        .'Nada foi cobrado — tente de novo em alguns minutos.'
+                        .'Nada foi cobrado, tente de novo em alguns minutos.'
                     );
                 }
             } catch (Throwable $e) {

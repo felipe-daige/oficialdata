@@ -12,7 +12,7 @@
  </div>
  <div>
  <p class="text-sm font-semibold text-gray-600 mb-0.5">{{ $importacao->cliente->tipo_pessoa === 'PJ' ? 'CNPJ' : 'CPF' }}</p>
- <p class="text-sm font-mono text-gray-900">{{ $importacao->cliente->documento_formatado ?? $importacao->cliente->documento ?? '—' }}</p>
+ <p class="text-sm font-mono text-gray-900">{{ $importacao->cliente->documento_formatado ?? $importacao->cliente->documento ?? '-' }}</p>
  </div>
  <div>
  <p class="text-sm font-semibold text-gray-600 mb-0.5">Tipo</p>

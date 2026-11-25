@@ -228,13 +228,13 @@ class FichaParser
             }
 
             if (($doc = $this->documentoDe($parte['login'] ?? null)) !== null) {
-                $linha .= ' — '.$doc;
+                $linha .= ' - '.$doc;
             }
 
             $advogados = $this->advogados($parte['representantes'] ?? []);
 
             if ($advogados !== []) {
-                $linha .= ' — adv. '.implode(', ', $advogados);
+                $linha .= ', adv. '.implode(', ', $advogados);
             }
 
             $linhas[] = $linha;

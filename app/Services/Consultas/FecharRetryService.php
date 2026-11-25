@@ -117,7 +117,7 @@ class FecharRetryService
                 $lote->user,
                 $estorno,
                 type: 'consulta_retry_refund',
-                description: 'Estorno de R$ '.number_format($estorno, 2, ',', '.')." — reconsulta sem sucesso no lote #{$lote->id}",
+                description: 'Estorno de R$ '.number_format($estorno, 2, ',', '.').", reconsulta sem sucesso no lote #{$lote->id}",
                 source: $lote,
             );
         }

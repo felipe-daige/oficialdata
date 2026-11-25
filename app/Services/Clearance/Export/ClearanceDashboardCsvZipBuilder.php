@@ -76,8 +76,8 @@ class ClearanceDashboardCsvZipBuilder
         $linhas[] = ['Valor pendente de verificação (R$)', (float) $r['valor_pendente']];
         $linhas[] = ['Notas bloqueantes', (int) $r['notas_bloqueantes']];
         $linhas[] = ['Exposição bloqueante (R$)', (float) $r['valor_bloqueante']];
-        $linhas[] = ['Backlog — notas a verificar', (int) $b['notas']];
-        $linhas[] = ['Backlog — custo estimado (R$)', (float) $b['custo_reais']];
+        $linhas[] = ['Backlog: notas a verificar', (int) $b['notas']];
+        $linhas[] = ['Backlog: custo estimado (R$)', (float) $b['custo_reais']];
 
         return $linhas;
     }
@@ -86,7 +86,7 @@ class ClearanceDashboardCsvZipBuilder
     {
         return array_map(
             fn (array $linha) => array_map(function ($v) {
-                if ($v === '—') {
+                if ($v === '-') {
                     return '';
                 }
                 if (is_float($v)) {

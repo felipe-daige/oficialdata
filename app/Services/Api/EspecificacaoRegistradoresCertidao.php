@@ -60,7 +60,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
             'Solicita ao registro de imóveis a certidão de inteiro teor da matrícula e devolve o PDF '
                 .'oficial, assinado digitalmente pelo oficial do registro. É o documento com FÉ PÚBLICA: '
                 .'oponível a terceiros, aceito para instruir processo, registrar ato e fechar negócio.',
-            'O conteúdo é o mesmo da Visualização de Matrícula — titular, ônus, penhoras, cadeia de atos. '
+            'O conteúdo é o mesmo da Visualização de Matrícula, titular, ônus, penhoras, cadeia de atos. '
                 .'O que se paga a mais é a assinatura do cartório e o valor jurídico que ela carrega. Se o '
                 .'seu caso é decisão interna ou triagem, a visualização entrega o mesmo texto em minutos e '
                 .'por uma fração do preço.',
@@ -89,14 +89,14 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
     {
         return [
             ['caminho' => 'status_consulta', 'tipo' => 'string', 'descricao' => '`EM_EMISSAO` enquanto o cartório processa, `SUCESSO` quando o PDF chega, `INDISPONIVEL` quando o pedido foi aceito sem protocolo (caso em que o valor volta integralmente).'],
-            ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Emitida` no documento entregue. É o estado do DOCUMENTO, não um veredito sobre o imóvel — inteiro teor não é certidão negativa.', 'nulo' => true],
+            ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Emitida` no documento entregue. É o estado do DOCUMENTO, não um veredito sobre o imóvel, inteiro teor não é certidão negativa.', 'nulo' => true],
             ['caminho' => 'identificadores.numero_pedido', 'tipo' => 'string', 'descricao' => 'Protocolo no cartório. Acompanhe o protocolo da nossa API por GET; não repita o pedido para obter o documento.', 'nulo' => true],
             ['caminho' => 'previsao_entrega_em', 'tipo' => 'string (ISO 8601)', 'descricao' => 'Quando o documento deve estar pronto, já calculado em horas ÚTEIS do expediente do cartório.', 'nulo' => true],
             ['caminho' => 'medicao_entrega', 'tipo' => 'object', 'descricao' => 'No GET concluído pelo robô próprio: pdf_validado_em (ISO 8601), segundos_desde_inicio_pedido, segundos_desde_protocolo_confirmado (pode ser null), ultima_conferencia_sem_pdf_em (quando houver) e intervalo_conferencia_segundos = 30. Mede quando encontramos o PDF válido; não afirma o instante exato de emissão. Fila, duração da leitura e intervalo acrescentam atraso.', 'nulo' => true],
             ['caminho' => 'documento_url', 'tipo' => 'string (URL)', 'descricao' => '🔴 A ENTREGA. Aponta para o nosso arquivo, autentica com o mesmo Bearer e NÃO expira. A URL da origem morre em 7 dias.', 'nulo' => true],
             ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Código do validador de assinatura do serviço de registro de imóveis, impresso na camada de texto do PDF. É por ele que um terceiro confere a autenticidade.', 'nulo' => true],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela: no `EM_EMISSAO` traz protocolo, prazo e previsão; no `SUCESSO`, a confirmação de fé pública.'],
-            ['caminho' => 'site_receipts[]', 'tipo' => 'array<string>', 'descricao' => '⚠️ URL do PDF NA ORIGEM. Expira em 7 dias — conferência e auditoria, não o seu link.'],
+            ['caminho' => 'site_receipts[]', 'tipo' => 'array<string>', 'descricao' => '⚠️ URL do PDF NA ORIGEM. Expira em 7 dias, conferência e auditoria, não o seu link.'],
         ];
     }
 
@@ -150,7 +150,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                         .'do cartório continua em horas úteis. Após a entrega, `medicao_entrega` informa o tempo observado até o PDF válido.',
                     'O prazo publicado é de cerca de '.$this->prazoHorasRotulo().', e ele corre apenas dentro '
                         .'do expediente da serventia ('.$this->expedienteRotulo().'). Um pedido feito às 15h '
-                        .'de sexta não vence às 19h — vence na segunda de manhã.',
+                        .'de sexta não vence às 19h, vence na segunda de manhã.',
                     '`previsao_entrega_em` já vem com essa conta feita, em ISO-8601. Use esse campo para '
                         .'prometer prazo ao seu usuário final, nunca uma soma de horas sua.',
                     'O prazo é do cartório, e a fila dele não é nossa para administrar. Alguns entregam em '
@@ -158,7 +158,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                 ],
             ],
             [
-                'titulo' => 'Enquanto processa, a origem responde "nada aqui" — e isso é normal',
+                'titulo' => 'Enquanto processa, a origem responde "nada aqui", e isso é normal',
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'Durante toda a fila do cartório, a rota de download da origem devolve o pedido como '
@@ -190,7 +190,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'Esta certidão reproduz o que está registrado na matrícula. Ela não afirma que o imóvel '
-                        .'está livre de ônus nem que o titular nada deve — quem lê o conteúdo e conclui é '
+                        .'está livre de ônus nem que o titular nada deve: quem lê o conteúdo e conclui é '
                         .'você.',
                     'Por isso não existe `nada_consta` nesta resposta. `status: Emitida` significa que o '
                         .'documento saiu, não que ele é favorável.',
@@ -201,7 +201,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'A certidão tem prazo de validade declarado pelo cartório, mas ele está na camada de '
-                        .'imagem do PDF — não sai em campo estruturado. Nós não o extraímos, e por isso esta '
+                        .'imagem do PDF, não sai em campo estruturado. Nós não o extraímos, e por isso esta '
                         .'API não entra no nosso alerta de vencimento de certidões.',
                     'Preferimos não devolver campo nenhum a devolver uma data chutada: alerta na data errada '
                         .'sobre um documento de fé pública é pior que alerta nenhum. Confira a validade no '

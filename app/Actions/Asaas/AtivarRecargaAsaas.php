@@ -59,7 +59,7 @@ class AtivarRecargaAsaas
                 'billingType' => 'CREDIT_CARD',
                 'value' => $regra['valor'],
                 'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
-                'description' => 'OficialData — 1ª recarga automática '.Dinheiro::brl($regra['valor']),
+                'description' => 'OficialData: 1ª recarga automática '.Dinheiro::brl($regra['valor']),
                 'externalReference' => 'deposito:'.$payment->id,
             ]);
         } catch (RequestException $e) {

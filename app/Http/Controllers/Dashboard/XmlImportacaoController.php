@@ -373,14 +373,14 @@ class XmlImportacaoController extends Controller
             ->where(fn ($q) => $q->whereNull('xml_notas_itens.ncm')->orWhere('xml_notas_itens.ncm', ''))
             ->count();
         if ($itensSemNcm > 0) {
-            $alertas[] = ['sev' => 'alerta', 'titulo' => 'Itens sem NCM', 'detalhe' => "{$itensSemNcm} item(ns) sem código NCM — pode comprometer classificação fiscal e catálogo."];
+            $alertas[] = ['sev' => 'alerta', 'titulo' => 'Itens sem NCM', 'detalhe' => "{$itensSemNcm} item(ns) sem código NCM, pode comprometer classificação fiscal e catálogo."];
         }
         $notasValorZero = $base()->where('valor_total', '<=', 0)->count();
         if ($notasValorZero > 0) {
             $alertas[] = ['sev' => 'alerta', 'titulo' => 'Notas com valor zero', 'detalhe' => "{$notasValorZero} nota(s) com valor total igual a zero."];
         }
         if ($resumoTributario['devolucoes'] > 0) {
-            $alertas[] = ['sev' => 'info', 'titulo' => 'Devoluções no lote', 'detalhe' => "{$resumoTributario['devolucoes']} nota(s) de devolução (finalidade 4) — confira o impacto no faturamento."];
+            $alertas[] = ['sev' => 'info', 'titulo' => 'Devoluções no lote', 'detalhe' => "{$resumoTributario['devolucoes']} nota(s) de devolução (finalidade 4), confira o impacto no faturamento."];
         }
         $semParticipante = $base()->whereNull('emit_participante_id')->whereNull('dest_participante_id')->count();
         if ($semParticipante > 0) {

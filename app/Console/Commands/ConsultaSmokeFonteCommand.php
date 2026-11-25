@@ -49,19 +49,19 @@ class ConsultaSmokeFonteCommand extends Command
         .' {--uf= : UF (nascimento/sede, conforme a fonte)}'
         .' {--ano= : ano-base (ibama_autuacoes)}'
         .' {--sql= : SQL do imóvel, 11 dígitos (fontes municipais de imóvel de São Paulo)}'
-        .' {--cno= : CNO da obra, 12 dígitos com DV (cnd_obra) — quem o tem é o responsável pela obra}'
-        .' {--afericao= : aferição da obra, 3 dígitos (cnd_obra) — padrão 000}'
-        .' {--nire= : NIRE da empresa (JUCESP — endereça UMA empresa, sem passar pela busca)}'
-        .' {--codigo-imovel= : código do imóvel no SNCR (sncr_ccir) — sai do sigef_detalhes_parcela}'
-        .' {--uf-sede= : UF da SEDE DO IMÓVEL (sncr_ccir) — não é a do cartório}'
+        .' {--cno= : CNO da obra, 12 dígitos com DV (cnd_obra), quem o tem é o responsável pela obra}'
+        .' {--afericao= : aferição da obra, 3 dígitos (cnd_obra): padrão 000}'
+        .' {--nire= : NIRE da empresa (JUCESP, endereça UMA empresa, sem passar pela busca)}'
+        .' {--codigo-imovel= : código do imóvel no SNCR (sncr_ccir), sai do sigef_detalhes_parcela}'
+        .' {--uf-sede= : UF da SEDE DO IMÓVEL (sncr_ccir), não é a do cartório}'
         .' {--municipio-sede= : município da SEDE DO IMÓVEL (sncr_ccir)}'
         .' {--car= : nº de inscrição no Cadastro Ambiental Rural (car_imovel, car_demonstrativo, onr_mapa_registro)}'
         .' {--cib= : CIB do imóvel rural (cafir_imovel, nirf_imovel)}'
-        .' {--nirf= : NIRF do imóvel rural (nirf_imovel — tem precedência sobre o CIB)}'
-        .' {--natureza-juridica= : natureza do titular declarante (sncr_ccir — o select "Pessoa Titular Declarante" do SNCR)}'
-        .' {--parcela= : código (UUID) da parcela SIGEF — sai de sigef_parcelas, nunca digitado}'
-        .' {--protocolo= : protocolo do ato arquivado na JUCESP (jucesp_documento) — sai de jucesp_documentos}'
-        .' {--registro= : registro do ato arquivado na JUCESP (jucesp_documento) — OBRIGATÓRIO na origem, sai de jucesp_documentos}'
+        .' {--nirf= : NIRF do imóvel rural (nirf_imovel: tem precedência sobre o CIB)}'
+        .' {--natureza-juridica= : natureza do titular declarante (sncr_ccir, o select "Pessoa Titular Declarante" do SNCR)}'
+        .' {--parcela= : código (UUID) da parcela SIGEF, sai de sigef_parcelas, nunca digitado}'
+        .' {--protocolo= : protocolo do ato arquivado na JUCESP (jucesp_documento), sai de jucesp_documentos}'
+        .' {--registro= : registro do ato arquivado na JUCESP (jucesp_documento), OBRIGATÓRIO na origem, sai de jucesp_documentos}'
         .' {--genero= : MASCULINO|FEMININO (atestado da SSP-SP)}'
         .' {--rg= : RG sem o dígito (atestado da SSP-SP)}'
         .' {--nacionalidade= : nacionalidade do consultado (TJAL exige; texto livre na tela)}'
@@ -69,27 +69,31 @@ class ConsultaSmokeFonteCommand extends Command
         .' {--rg-digito= : dígito de controle do RG}'
         .' {--rg-expedicao= : expedição do RG, ISO AAAA-MM-DD}'
         .' {--cin-expedicao= : expedição da CIN, ISO AAAA-MM-DD (alternativa ao RG)}'
+        .' {--orgao-expedidor= : órgão expedidor do RG (TJBA e TJRS exigem em PF)}'
+        .' {--uf-rg= : UF de expedição do RG (TJRS exige em PF)}'
+        .' {--logradouro= : logradouro do endereço da PF (TJRS exige; em PJ vem do --com-cadastro)}'
+        .' {--numero-endereco= : número do endereço da PF (TJRS exige)}'
         .' {--data-consulta= : data de referência ISO AAAA-MM-DD (pref_sp_valor_referencia)}'
         .' {--data-inicio= : início do intervalo ISO AAAA-MM-DD (comprot_processo)}'
         .' {--data-fim= : fim do intervalo ISO AAAA-MM-DD (comprot_processo)}'
         .' {--processo= : número do processo (cade_processos)}'
-        .' {--comarca= : comarca regional (tjrj_processos — OBRIGATÓRIA na origem 1)}'
-        .' {--competencia= : competência da busca processual (tjrj_processos — OBRIGATÓRIA na origem 1)}'
+        .' {--comarca= : comarca regional (tjrj_processos: OBRIGATÓRIA na origem 1)}'
+        .' {--competencia= : competência da busca processual (tjrj_processos, OBRIGATÓRIA na origem 1)}'
         .' {--origem= : origem/instância da busca processual (tjrj_processos: 1/2/3)}'
-        .' {--ano-inicial= : ano inicial da janela de busca (tjrj_processos — default da origem é 2025)}'
+        .' {--ano-inicial= : ano inicial da janela de busca (tjrj_processos, default da origem é 2025)}'
         .' {--ano-final= : ano final da janela de busca (tjrj_processos)}'
         .' {--abertura= : data de abertura da PJ ISO AAAA-MM-DD (bcb_valores_receber PJ)}'
         .' {--municipio= : município do alvo}'
         .' {--com-cadastro : roda o cadastro (minhareceita, grátis p/ PJ) ANTES e injeta uf/município/'
-        .'razão/abertura no alvo — espelha produção (o cadastro roda junto com a fonte no lote real)}'
-        .' {--pagina= : página da relação (fontes paginadas — cada página é uma chamada PAGA)}'
-        .' {--dump= : grava o JSON cru COMPLETO da resposta neste caminho — reler é grátis, repetir a'
+        .'razão/abertura no alvo, espelha produção (o cadastro roda junto com a fonte no lote real)}'
+        .' {--pagina= : página da relação (fontes paginadas, cada página é uma chamada PAGA)}'
+        .' {--dump= : grava o JSON cru COMPLETO da resposta neste caminho, reler é grátis, repetir a'
         .' chamada custa outra consulta}'
-        .' {--registrar-pedido : fontes de 2 ETAPAS — cria o CertidaoPedido da etapa 1 para o sweep colher a etapa 2 (sem isto o protocolo fica órfão no tribunal); exige --user}'
-        .' {--user= : id do usuário — dono do pedido em --registrar-pedido e origem do cpf_solicitante (CEAT), como no job}'
+        .' {--registrar-pedido : fontes de 2 ETAPAS, cria o CertidaoPedido da etapa 1 para o sweep colher a etapa 2 (sem isto o protocolo fica órfão no tribunal); exige --user}'
+        .' {--user= : id do usuário, dono do pedido em --registrar-pedido e origem do cpf_solicitante (CEAT), como no job}'
         .' {--force : pula a confirmação interativa (execução não-interativa)}';
 
-    protected $description = 'Consulta UMA fonte no InfoSimples e imprime o contrato cru — sem cobrar saldo nem persistir';
+    protected $description = 'Consulta UMA fonte no InfoSimples e imprime o contrato cru, sem cobrar saldo nem persistir';
 
     public function handle(FonteRegistry $registry, ProviderResolver $resolver): int
     {
@@ -158,6 +162,10 @@ class ConsultaSmokeFonteCommand extends Command
             'rg_digito' => $this->option('rg-digito'),
             'rg_expedicao' => $this->option('rg-expedicao'),
             'cin_expedicao' => $this->option('cin-expedicao'),
+            'orgao_expedidor' => $this->option('orgao-expedidor'),
+            'uf_rg' => $this->option('uf-rg'),
+            'logradouro' => $this->option('logradouro'),
+            'numero_endereco' => $this->option('numero-endereco'),
             'data_consulta' => $this->option('data-consulta'),
             'data_inicio' => $this->option('data-inicio'),
             'data_fim' => $this->option('data-fim'),
@@ -222,7 +230,7 @@ class ConsultaSmokeFonteCommand extends Command
         $paga
             ? $this->warn('⚠️  Isto faz 1 consulta PAGA ao '.match ($fonte->provider()) {
                 'directdata' => 'Direct Data (preço de TABELA do catálogo, R$ 1,80–4,55 conforme a API)',
-                'sollos' => 'Sollos (preço da consulta na conta — docs/provedores/sollos/catalogo.md)',
+                'sollos' => 'Sollos (preço da consulta na conta: docs/provedores/sollos/catalogo.md)',
                 default => 'InfoSimples (~R$0,20–0,26)',
             }.'. Não cobra saldo nem persiste.')
             : $this->info("Origem GRATUITA ({$fonte->provider()}): a chamada não custa nada. Não cobra saldo nem persiste.");
@@ -270,7 +278,7 @@ class ConsultaSmokeFonteCommand extends Command
 
                 if (! $noCadastro) {
                     $this->error("Documento {$docParam} não está no cadastro do usuário {$userId} "
-                        .'(nem cliente, nem participante). Abortado ANTES da chamada paga — cadastre o alvo e refaça.');
+                        .'(nem cliente, nem participante). Abortado ANTES da chamada paga, cadastre o alvo e refaça.');
 
                     return self::FAILURE;
                 }
@@ -278,7 +286,7 @@ class ConsultaSmokeFonteCommand extends Command
         }
         $this->line('Params enviados: '.json_encode($this->mascarar($params), JSON_UNESCAPED_UNICODE));
         if ($paga) {
-            $this->line('Allowlist de teste cobre o documento? '.($coberto ? 'SIM' : 'NÃO — provider vai BLOQUEAR sem chamar'));
+            $this->line('Allowlist de teste cobre o documento? '.($coberto ? 'SIM' : 'NÃO: provider vai BLOQUEAR sem chamar'));
         }
 
         if ($paga && $allowlist === []) {
@@ -287,7 +295,7 @@ class ConsultaSmokeFonteCommand extends Command
         }
 
         if (! $coberto) {
-            $this->error('Documento fora da allowlist de teste — a chamada seria bloqueada sem testar nada. Abortado.');
+            $this->error('Documento fora da allowlist de teste, a chamada seria bloqueada sem testar nada. Abortado.');
 
             return self::FAILURE;
         }
@@ -331,7 +339,7 @@ class ConsultaSmokeFonteCommand extends Command
             // "nada consta". O smoke é a única chance de ver isso sem pagar de novo.
             $totalData = count((array) ($raw['data'] ?? []));
             $this->line('data: '.$totalData.' entrada(s)'.($totalData > 1
-                ? '  ⚠️  o normalizador lê só a [0] — conferir se a origem paginou por registro'
+                ? '  ⚠️  o normalizador lê só a [0]: conferir se a origem paginou por registro'
                 : ''));
             $this->line('data[0] chaves: '.implode(', ', array_keys($data0)));
 
@@ -364,7 +372,7 @@ class ConsultaSmokeFonteCommand extends Command
 
         if ($atoNaOrigem && $resp->status === 'sucesso') {
             if (! $this->option('registrar-pedido')) {
-                $this->warn('⚠️  Pedido PROTOCOLADO e NÃO registrado — anote a correlação acima (numero_pedido/'
+                $this->warn('⚠️  Pedido PROTOCOLADO e NÃO registrado, anote a correlação acima (numero_pedido/'
                     .'data_pedido) ou ele fica órfão. Rode com --registrar-pedido --user=<id> da próxima vez.');
             } elseif ($duasEtapas) {
                 $this->registrarPedido($fonte, $alvo, $raw, $docParam);
@@ -411,7 +419,7 @@ class ConsultaSmokeFonteCommand extends Command
 
         if ($registro === null) {
             $this->error("Documento {$documento} não está no cadastro do usuário {$userId} "
-                .'(nem cliente, nem participante). Pedido NÃO registrado — cadastre o alvo e refaça.');
+                .'(nem cliente, nem participante). Pedido NÃO registrado, cadastre o alvo e refaça.');
 
             return;
         }
@@ -428,7 +436,7 @@ class ConsultaSmokeFonteCommand extends Command
         );
 
         if ($pedido === null) {
-            $this->error('A etapa 1 não devolveu as chaves de correlação que a fonte espera — '
+            $this->error('A etapa 1 não devolveu as chaves de correlação que a fonte espera, '
                 .'pedido NÃO registrado. Confira `extrairCorrelacao()` contra o dump.');
 
             return;
@@ -491,7 +499,7 @@ class ConsultaSmokeFonteCommand extends Command
         );
 
         if ($pedido === null) {
-            $this->error('A fonte não devolveu chaves de correlação de e-mail — pedido NÃO registrado. '
+            $this->error('A fonte não devolveu chaves de correlação de e-mail, pedido NÃO registrado. '
                 .'Confira `correlacaoEmail()` contra o dump.');
 
             return;

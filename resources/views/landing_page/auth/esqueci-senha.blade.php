@@ -23,7 +23,7 @@
                 Esqueceu a senha?
             </h1>
             <p class="mt-2 text-[15px] text-gray-500">
-                Informe o e-mail da conta. Enviamos um link para você criar uma senha nova — ele vale por 60 minutos.
+                Informe o e-mail da conta. Enviamos um link para você criar uma senha nova, ele vale por 60 minutos.
             </p>
 
             <div id="esqueci-senha-alert" class="mt-5 hidden rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert"></div>
@@ -73,7 +73,7 @@
 
     @include('landing_page.partials.auth-aside', [
         'titulo' => 'Uma senha nova,<br><span style="color: #0b1f3a">e nada mais muda.</span>',
-        'texto' => 'Consultas, monitoramentos, prazos e comprovantes continuam onde estavam — você só escolhe uma senha nova. Trocar a senha derruba os cookies de "lembrar-me" antigos.',
+        'texto' => 'Consultas, monitoramentos, prazos e comprovantes continuam onde estavam, você só escolhe uma senha nova. Trocar a senha derruba os cookies de "lembrar-me" antigos.',
         'selo' => 'Link de uso único, válido por 60 minutos',
     ])
 </section>

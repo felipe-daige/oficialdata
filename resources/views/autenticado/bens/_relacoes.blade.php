@@ -70,7 +70,7 @@
                             $rel['totais']['pessoas'] > 0 ? $rel['totais']['pessoas'].' '.($rel['totais']['pessoas'] === 1 ? 'pessoa' : 'pessoas') : null,
                             $rel['totais']['contatos'] > 0 ? $rel['totais']['contatos'].' '.($rel['totais']['contatos'] === 1 ? 'contato' : 'contatos') : null,
                         ]))) }}
-                        — do que já está no seu acervo, sem consultar nada.
+, do que já está no seu acervo, sem consultar nada.
                     </span>
                 </span>
             </span>
@@ -87,7 +87,7 @@
                  truncada na página 1: a lista parece completa. --}}
             <p class="px-4 py-2 text-sm leading-relaxed border-b border-gray-200"
                style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">
-                A rede foi cortada no limite de nós desta leitura — há mais vínculos do que os
+                A rede foi cortada no limite de nós desta leitura, há mais vínculos do que os
                 listados. O quadro de investigação abre o restante.
             </p>
         @endif
@@ -161,7 +161,7 @@
                                     {{-- 🔴 A frase que impede o 2º grau de virar vínculo direto. --}}
                                     @if($linha['via'])
                                         <p class="text-sm leading-relaxed mt-0.5 border-l-2 border-gray-200 pl-2 text-gray-500">
-                                            Não se liga direto a este documento — aparece <strong>por meio de {{ $linha['via'] }}</strong>.
+                                            Não se liga direto a este documento: aparece <strong>por meio de {{ $linha['via'] }}</strong>.
                                         </p>
                                     @endif
                                 </div>

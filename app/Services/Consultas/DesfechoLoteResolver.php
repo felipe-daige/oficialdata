@@ -90,7 +90,10 @@ class DesfechoLoteResolver
             $fatias = max(1, (int) ($lote->resultado_resumo['busca_nacional']['fatias'] ?? 1));
             $porFatia = (int) ceil((int) config('queue.connections.database.retry_after', 90) / 60);
 
-            return max($this->janelaMinutos(), (int) config('api.busca_nacional.janela_lote_minutos', 90), $fatias * $porFatia + 10);
+            // Busca que espera outra da mesma conta: uma janela por busca na frente.
+            $naFrente = max(0, (int) ($lote->resultado_resumo['busca_nacional']['posicao_fila'] ?? 0));
+
+            return max($this->janelaMinutos(), (int) config('api.busca_nacional.janela_lote_minutos', 90), $fatias * $porFatia + 10) * ($naFrente + 1);
         }
 
         return $this->janelaMinutos();

@@ -33,7 +33,7 @@ final class ClienteListagemXlsxBuilder
 
         $xlsx->addSheet('Clientes')
             ->larguras(38, 20, 8, 6, 16, 20, 18, 16, 14)
-            ->tituloMarca(ReportTheme::brandName().' — Carteira de Clientes')
+            ->tituloMarca(ReportTheme::brandName().', Carteira de Clientes')
             ->subtitulo('Gerado em '.$dados['gerado_em'].' · '.$total.' '.($total === 1 ? 'cliente' : 'clientes'))
             ->header(['Cliente', 'Documento', 'Tipo', 'UF', 'Situação', 'Regime', 'Movimentado', 'Regularidade', 'Últ. consulta']);
 

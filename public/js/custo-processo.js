@@ -93,7 +93,7 @@
         const autosave = window.criarAutosaveCalculo(root, {
             tipo: 'custo',
             snapshot: () => ({ editor: 'custo', etapa: String(etapa), dados: payload() }),
-            titulo: () => 'Custo do processo — ' + new Date().toLocaleDateString('pt-BR'),
+            titulo: () => 'Custo do processo: ' + new Date().toLocaleDateString('pt-BR'),
         });
         if (autosave.recuperado) Object.assign(estado, autosave.recuperado.dados);
         const etapas = [
@@ -315,7 +315,7 @@
         function renderMemoria() {
             atualizarBotoesExport();
             if (!memoria) {
-                el('total').textContent = '—';
+                el('total').textContent = '-';
                 el('periodo').textContent = 'Aguardando recálculo';
                 ['totais', 'categorias', 'fluxo', 'avisos'].forEach(nome => { el(nome).style.visibility = 'hidden'; });
                 lista.querySelectorAll('[data-i="total"], [data-i="detalhe"]').forEach(alvo => { alvo.style.visibility = 'hidden'; });

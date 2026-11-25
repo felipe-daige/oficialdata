@@ -9,7 +9,7 @@
     href="{{ $href }}"
     data-link
     data-sidebar-group-item
-    @if($lock) title="{{ $rotulo }} — recurso de plano pago" @endif
+    @if($lock) title="{{ $rotulo }}: recurso de plano pago" @endif
     @if($suffixTitle) aria-label="{{ $suffixTitle }}" @endif
     {{ $attributes->merge(['class' => 'sidebar__group-menu-item']) }}
 >

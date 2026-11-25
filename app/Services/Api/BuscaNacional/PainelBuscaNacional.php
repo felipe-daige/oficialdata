@@ -40,7 +40,7 @@ class PainelBuscaNacional
 
     public const ESFERAS = ['estadual', 'federal', 'trabalhista'];
 
-    public function __construct(private readonly ProjecaoBuscaNacional $projecao) {}
+    public function __construct(private readonly ProjecaoBuscaNacional $projecao, private readonly ResultadoBuscaNacional $resultado) {}
 
     public static function ehBuscaNacional(ConsultaLote $lote): bool
     {
@@ -72,6 +72,19 @@ class PainelBuscaNacional
                 continue;
             }
             $pesquisas[] = $this->pesquisa($t, $semDesfecho, $agora);
+        }
+
+        // "Completar" da lista incompleta por período (PJe do TJBA, 24/11/2026): a mesma oferta do
+        // card da visão completa, de quem cobra (`ComplementoPeriodosService`).
+        $complementaveis = \App\Services\Consultas\ComplementoPeriodosService::fontes();
+        if ($terminal && $complementaveis !== [] && ($primeira = $linhas->first()) !== null) {
+            $resultado = ConsultaResultado::find($primeira->id);
+            foreach ($pesquisas as &$p) {
+                if ($resultado !== null && $p['estado'] === 'processo' && in_array($p['fonte'], $complementaveis, true)) {
+                    $p['complemento'] = app(\App\Services\Consultas\ComplementoPeriodosService::class)->oferta($resultado, $p['fonte']);
+                }
+            }
+            unset($p);
         }
 
         $estados = array_count_values(array_column($pesquisas, 'estado'));
@@ -108,6 +121,13 @@ class PainelBuscaNacional
             'pesquisas' => $pesquisas,
             'achados' => $achados,
             'ufs' => $this->ufs($pesquisas),
+            // Terminada, a tela troca o mapa ao vivo pelo resultado consolidado.
+            'resultado' => $lote->isFinalizado() ? $this->resultado->montar($lote) : null,
+            // Sistemas que a busca não pesquisou: "nada encontrado" só vale para o que rodou (25/11/2026).
+            // A composição custa ~1 s por processo; a tela é reaberta muitas vezes e o lote não muda mais.
+            'alcance' => $lote->isFinalizado()
+                ? \Illuminate\Support\Facades\Cache::remember('busca-nacional:alcance:v2:'.$lote->getKey(), 600, fn () => app(AlcanceBuscaNacional::class)->lacunas($lote))
+                : [],
         ];
     }
 
@@ -140,7 +160,7 @@ class PainelBuscaNacional
             'sigla' => $t['tribunal'] ?? null,
             'grau' => $t['grau'] ?? null,
             'esfera' => match (substr($segmentos[0] ?? '', 0, 1)) {
-                '8' => 'estadual',
+                '8', '9' => 'estadual',
                 '4' => 'federal',
                 '5' => 'trabalhista',
                 default => 'superior',

@@ -16,7 +16,7 @@
     'dataSintese' => \App\Support\HoraBr::de($processo->ultima_verificacao_em ?? $processo->ultima_vez_visto_em),
     'procedenciaSintese' => 'Dados do processo e eventos armazenados; cálculos usam parâmetros definidos pelo escritório',
     'indicadoresSintese' => array_filter([
-        ['label' => 'Valor da ação', 'valor' => $processo->valor_acao !== null ? 'R$ '.number_format((float) $processo->valor_acao, 2, ',', '.') : '—'],
+        ['label' => 'Valor da ação', 'valor' => $processo->valor_acao !== null ? 'R$ '.number_format((float) $processo->valor_acao, 2, ',', '.') : '-'],
         !empty($calculoSalvo) ? ['label' => 'Total do débito salvo', 'valor' => $brl($calculoSalvo['memoria']['total_geral_cents'])] : null,
         ['label' => 'Eventos no recorte', 'valor' => $eventos->count()],
     ]),
@@ -34,34 +34,34 @@
             <tr>
                 <td>
                     <div class="ident-k">Classe</div>
-                    <div class="ident-v">{{ $processo->classe ?: '—' }}</div>
+                    <div class="ident-v">{{ $processo->classe ?: '-' }}</div>
                 </td>
                 <td>
                     <div class="ident-k">Assunto</div>
-                    <div class="ident-v">{{ $processo->assunto ?: '—' }}</div>
+                    <div class="ident-v">{{ $processo->assunto ?: '-' }}</div>
                 </td>
             </tr>
             <tr>
                 <td>
                     <div class="ident-k">Área</div>
-                    <div class="ident-v">{{ $processo->area ?: '—' }}</div>
+                    <div class="ident-v">{{ $processo->area ?: '-' }}</div>
                 </td>
                 <td>
                     <div class="ident-k">Distribuição</div>
-                    <div class="ident-v">{{ $processo->distribuicao_em?->format('d/m/Y') ?: '—' }}</div>
+                    <div class="ident-v">{{ $processo->distribuicao_em?->format('d/m/Y') ?: '-' }}</div>
                 </td>
             </tr>
             <tr>
                 <td>
                     <div class="ident-k">Valor da ação</div>
                     <div class="ident-v">
-                        {{ $processo->valor_acao ? 'R$ '.number_format((float) $processo->valor_acao, 2, ',', '.') : '—' }}
+                        {{ $processo->valor_acao ? 'R$ '.number_format((float) $processo->valor_acao, 2, ',', '.') : '-' }}
                     </div>
                 </td>
                 <td>
                     <div class="ident-k">Tribunal · Grau</div>
                     <div class="ident-v">
-                        {{ $processo->tribunal ?: '—' }}@if($processo->grau) · {{ $processo->grau }}º grau @endif
+                        {{ $processo->tribunal ?: '-' }}@if($processo->grau) · {{ $processo->grau }}º grau @endif
                     </div>
                 </td>
             </tr>
@@ -147,7 +147,7 @@
                 {{-- Quem assina o número é o usuário: os parâmetros são dele, e o documento precisa
                      dizer isso a quem o recebe. --}}
                 Parâmetros definidos no cálculo salvo do escritório.
-                @if(!empty($memoria['defasado']))<strong>Índice ainda não publicado para todo o período</strong> — o valor cobre até a última competência disponível.@endif
+                @if(!empty($memoria['defasado']))<strong>Índice ainda não publicado para todo o período</strong>: o valor cobre até a última competência disponível.@endif
             </div>
         </div>
     </div>
@@ -179,7 +179,7 @@
                 {{-- Sem espaço antes do ponto final: a diretiva quebrada em duas linhas deixava
                      " ." no PDF. --}}
                 Correção de {{ $brl($previaValor['correcao_cents']) }}@if(!empty($previaValor['corrigido_ate'])) · índice disponível até {{ $previaValor['corrigido_ate'] }}@endif.
-                <strong>Não inclui juros, multa, custas ou honorários</strong> — o valor da causa é o
+                <strong>Não inclui juros, multa, custas ou honorários</strong>: o valor da causa é o
                 declarado na distribuição, não o débito apurado do processo.
             </div>
         </div>
@@ -193,21 +193,21 @@
             <tr>
                 <td>
                     <div class="ident-k">Foro</div>
-                    <div class="ident-v">{{ $processo->foro ?: '—' }}</div>
+                    <div class="ident-v">{{ $processo->foro ?: '-' }}</div>
                 </td>
                 <td>
                     <div class="ident-k">Vara</div>
-                    <div class="ident-v">{{ $processo->vara ?: '—' }}</div>
+                    <div class="ident-v">{{ $processo->vara ?: '-' }}</div>
                 </td>
             </tr>
             <tr>
                 <td>
                     <div class="ident-k">Juiz</div>
-                    <div class="ident-v">{{ $processo->juiz ?: '—' }}</div>
+                    <div class="ident-v">{{ $processo->juiz ?: '-' }}</div>
                 </td>
                 <td>
                     <div class="ident-k">Controle</div>
-                    <div class="ident-v mono">{{ $processo->extras['controle'] ?? '—' }}</div>
+                    <div class="ident-v mono">{{ $processo->extras['controle'] ?? '-' }}</div>
                 </td>
             </tr>
         </table>
@@ -259,8 +259,8 @@
                         <tr>
                             <td class="mono">{{ $v->numeroFormatado() }}</td>
                             <td>{{ $v->rotulo() }}</td>
-                            <td>{{ trim(implode(' — ', array_filter([$v->classe, $v->motivo]))) ?: '—' }}</td>
-                            <td class="center">{{ $v->vinculado_em?->format('d/m/Y') ?: '—' }}</td>
+                            <td>{{ trim(implode(': ', array_filter([$v->classe, $v->motivo]))) ?: '-' }}</td>
+                            <td class="center">{{ $v->vinculado_em?->format('d/m/Y') ?: '-' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -299,7 +299,7 @@
                                 <strong>{{ $ev['titulo'] }}</strong>
                                 @if(($ev['tipo'] ?? null) === 'alteracao')
                                     <div class="small muted">
-                                        de {{ $ev['de'] ?: '—' }} para {{ $ev['para'] ?: '—' }}
+                                        de {{ $ev['de'] ?: '-' }} para {{ $ev['para'] ?: '-' }}
                                         · detectado nesta data (o tribunal não informa quando mudou)
                                     </div>
                                 @elseif(!empty($ev['texto']) && $ev['texto'] !== $ev['titulo'])
@@ -317,7 +317,7 @@
             <div class="small muted" style="margin-top:6px;">
                 O tribunal devolve apenas as 5 últimas movimentações por consulta: a trilha de
                 andamentos começa em
-                {{ $processo->primeira_vez_em?->format('d/m/Y') ?? '—' }}, quando este processo passou
+                {{ $processo->primeira_vez_em?->format('d/m/Y') ?? '-' }}, quando este processo passou
                 a ser acompanhado. Petições, audiências e histórico de classes vêm com profundidade
                 maior na mesma resposta.
             </div>

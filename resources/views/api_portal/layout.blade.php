@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex,nofollow">
-    <title>{{ $portalEntrada ? 'Escolha seu espaço' : 'Portal da API' }} — OficialData</title>
+    <title>{{ $portalEntrada ? 'Escolha seu espaço' : 'Portal da API' }} | OficialData</title>
     @include('partials.theme-head')
     @vite(['resources/css/app.css'])
     <link rel="stylesheet" href="{{ asset('css/aviso-cadastro.css') }}?v={{ filemtime(public_path('css/aviso-cadastro.css')) }}">

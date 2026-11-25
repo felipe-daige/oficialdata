@@ -33,7 +33,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Acesso negado — OficialData</title>
+    <title>Acesso negado | OficialData</title>
     <meta name="robots" content="noindex,nofollow">
     {{-- Sem esta linha a aba cai no /favicon.ico da RAIZ. Tela de erro não estende layout
          nenhum — é onde o fallback de ícone aparece. --}}
@@ -152,7 +152,7 @@
                     <p class="hero__lead">
                         @if($__contexto && ! $__ehDono)
                             As permissões da sua conta são definidas por quem administra {{ $__contexto->account()->nome }}.
-                            Nada foi perdido — o acesso volta assim que o módulo for liberado.
+                            Nada foi perdido, o acesso volta assim que o módulo for liberado.
                         @elseif($__contexto)
                             Se isto for limite do seu plano, o ajuste está em Planos. Caso tenha
                             chegado por um link antigo, use um dos caminhos abaixo.
@@ -208,7 +208,7 @@
                         <div class="bloco">
                             <p class="bloco__label">Responsável pela conta</p>
                             <p class="bloco__texto">
-                                {{ trim($__dono->name.' '.($__dono->sobrenome ?? '')) }} —
+                                {{ trim($__dono->name.' '.($__dono->sobrenome ?? '')) }}, 
                                 <a href="mailto:{{ $__dono->email }}">{{ $__dono->email }}</a>
                             </p>
                         </div>

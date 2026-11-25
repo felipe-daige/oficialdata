@@ -110,7 +110,7 @@ abstract class CertidaoTjmgFonte implements Fonte, FonteCoberturaAlvo, FonteDocu
     public function motivoIndisponivel(array $alvo): string
     {
         if ($this->nome($alvo) === '') {
-            return 'O TJMG pesquisa pelo nome exatamente como informado — o cadastro deste alvo está sem nome.';
+            return 'O TJMG pesquisa pelo nome exatamente como informado, o cadastro deste alvo está sem nome.';
         }
 
         if ($this->comarcaId($alvo) === null) {
@@ -120,7 +120,7 @@ abstract class CertidaoTjmgFonte implements Fonte, FonteCoberturaAlvo, FonteDocu
             // (`EscopoConsulta::CAMPO_COMARCA`) isto deixou de ser um beco — há onde escolher.
             return $municipio === ''
                 ? 'A certidão do TJMG é por comarca: escolha a comarca em "Onde consultar".'
-                : "A certidão do TJMG é por comarca, e não reconhecemos {$municipio} como município de Minas Gerais — escolha a comarca competente em \"Onde consultar\".";
+                : "A certidão do TJMG é por comarca, e não reconhecemos {$municipio} como município de Minas Gerais, escolha a comarca competente em \"Onde consultar\".";
         }
 
         return 'Certidão do TJMG indisponível para este alvo.';
@@ -166,7 +166,7 @@ abstract class CertidaoTjmgFonte implements Fonte, FonteCoberturaAlvo, FonteDocu
                 .'(qualquer município de Minas Gerais; a comarca competente é identificada '
                 .'automaticamente) ou, se preferir, `comarca_id`. Nada foi protocolado nem cobrado.'
             : "A certidão do TJMG é por comarca, e `municipio` \"{$municipio}\" não foi reconhecido "
-                .'como município de Minas Gerais — confira a grafia ou envie `comarca_id`. Nada foi '
+                .'como município de Minas Gerais, confira a grafia ou envie `comarca_id`. Nada foi '
                 .'protocolado nem cobrado.';
     }
 

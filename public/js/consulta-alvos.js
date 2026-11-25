@@ -198,10 +198,12 @@
                 }
                 var nome = i.nome || i.doc || rotuloProvisorio(i.ref);
                 var doc = i.refsGrupo ? '' : (i.doc && i.doc !== nome ? i.doc : '');
+                var cnpj = !i.refsGrupo && digitos(i.doc).length === 14 ? digitos(i.doc) : '';
                 return '<li class="ca-rel-item"><span class="ca-rel-ord">' + String(n + 1).padStart(2, '0') + '</span>'
                     + '<div class="ca-rel-corpo"><div class="ca-rel-nome">' + esc(nome) + '</div>'
                     + (doc ? '<div class="ca-rel-doc">' + esc(doc) + '</div>' : '')
-                    + '<div class="ca-rel-flags">' + flags.join('') + '</div></div>'
+                    + '<div class="ca-rel-flags">' + flags.join('') + '</div>'
+                    + (cnpj ? '<button type="button" class="ca-link ca-rel-filiais" data-filiais="' + esc(cnpj) + '">Ver filiais</button>' : '') + '</div>'
                     + '<button type="button" class="ca-rm" data-rm="' + esc(i.ref) + '" aria-label="Tirar ' + esc(nome) + ' da relação">' + ICO.x + '</button></li>';
             }).join('');
 
@@ -888,13 +890,14 @@
                         ['Abertura', fmtData(f.data_inicio_atividade)],
                         ['Porte', f.porte],
                         ['CNAE principal', f.cnae_principal],
-                    ].map(function (p) { return '<div><div class="ca-k">' + p[0] + '</div><div class="ca-v">' + esc(p[1] || '—') + '</div></div>'; }).join('') + '</div>'
+                    ].map(function (p) { return '<div><div class="ca-k">' + p[0] + '</div><div class="ca-v">' + esc(p[1] || '-') + '</div></div>'; }).join('') + '</div>'
                     : '<div class="ca-previa-rod"><span class="ca-sub">A ficha pública não respondeu agora. Dá para adicionar mesmo assim.</span></div>';
                 var acao = j.na_carteira ? 'Já está na sua carteira.' : 'Fora da sua carteira. Na hora de adicionar, você escolhe como guardar.';
                 previa.innerHTML = '<div class="ca-previa">' + topo + campos
                     + '<div class="ca-previa-rod"><span class="ca-sub">' + esc(acao) + '</span>'
                     + '<button type="button" class="ca-btn-pri" data-add-doc="' + esc(doc) + '"' + (jaNaRelacao ? ' disabled' : '') + '>'
-                    + (jaNaRelacao ? 'Já está na relação' : 'Adicionar à relação') + '</button></div></div>';
+                    + (jaNaRelacao ? 'Já está na relação' : 'Adicionar à relação') + '</button>'
+                    + '<button type="button" class="ca-btn" data-filiais="' + esc(doc) + '">Ver matriz e filiais</button></div></div>';
                 previa.dataset.nomeSugerido = nome;
             });
         }
@@ -1010,6 +1013,11 @@
                     html += '<div class="ca-previa"><div class="ca-previa-rod">'
                         + '<span class="ca-sub">CPF ' + esc(fmtDoc(termo)) + ' fora da sua carteira. Na hora de adicionar, você escolhe como guardar.</span>'
                         + '<button type="button" class="ca-btn-pri" data-add-doc="' + esc(digitos(termo)) + '">Adicionar à relação</button></div></div>';
+                } else if (soDigitos && n === 8) {
+                    // Radical do CNPJ: os 8 primeiros caracteres são a empresa inteira.
+                    html += '<div class="ca-previa"><div class="ca-previa-rod">'
+                        + '<span class="ca-sub">' + esc(digitos(termo).replace(/^(\d{2})(\d{3})(\d{3})$/, '$1.$2.$3')) + ' é o radical de um CNPJ. Veja a matriz e as filiais dessa empresa.</span>'
+                        + '<button type="button" class="ca-btn-pri" data-filiais="' + esc(digitos(termo)) + '">Ver matriz e filiais</button></div></div>';
                 } else if (!hits.length) {
                     html += '<p class="ca-dica">' + (soDigitos
                         ? 'Nenhum documento da sua carteira tem “' + esc(digitos(termo)) + '”. ' + esc(faltamDigitos(n)) + ' Com o número completo dá para consultar alguém de fora.'
@@ -1440,7 +1448,7 @@
                 detalhe.closest('.ca-nome-cel').classList.toggle('ca-identificacao-aberta', aberto);
                 return;
             }
-            var t = e.target.closest('[data-atencao],#ca-desfazer-btn,[data-modo],[data-seg],tr[data-ref],[data-rm],[data-add-doc],[data-add-ref],[data-sug-ref],[data-levar],#ca-atencao-add,#ca-limpar,#ca-continuar,#ca-mob-continuar,#ca-mob-ver,[data-cfa-ir-fontes]');
+            var t = e.target.closest('[data-atencao],#ca-desfazer-btn,[data-modo],[data-seg],tr[data-ref],[data-rm],[data-add-doc],[data-add-ref],[data-sug-ref],[data-filiais],[data-levar],#ca-atencao-add,#ca-limpar,#ca-continuar,#ca-mob-continuar,#ca-mob-ver,[data-cfa-ir-fontes]');
             if (!t || !raiz.contains(t)) return;
             if (t.dataset.atencao) { filtroAtencao = t.dataset.atencao; $$('[data-atencao]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); }); carregarCarteira(); return; }
             if (t.id === 'ca-desfazer-btn' && removidos) { relacao = removidos; removidos = null; renderRelacao(); renderCarteira(); return; }
@@ -1456,6 +1464,7 @@
             if (t.dataset.addDoc) { adicionarDocumento(t.dataset.addDoc); return; }
             if (t.dataset.addRef) { alternarPorRef(t.dataset.addRef, true); return; }
             if (t.dataset.sugRef) { escolherSugestao(t.dataset.sugRef); return; }
+            if (t.dataset.filiais) { filiais.abrir(t.dataset.filiais); return; }
             if (t.id === 'ca-atencao-add') { adicionarAtencaoVisiveis(); return; }
             if (t.dataset.levar) {
                 trocarModo('digitar');
@@ -1487,6 +1496,17 @@
             filtroTimer = setTimeout(carregarCarteira, 300);
         });
 
+        var filiais = window.criarConsultaFiliais ? window.criarConsultaFiliais(raiz, {
+            req: req, esc: esc, badge: badge, erroDe: erroDe, fmtDoc: fmtDoc, naRelacao: naRelacao, itemDeResposta: itemDeResposta,
+            livres: function () { return Math.max(0, LIMITE - refsExpandidas().length); },
+            docNaRelacao: function (doc) { return relacao.some(function (i) { return !i.refsGrupo && digitos(i.doc) === doc; }); },
+            adicionarVarios: function (itens) {
+                itens.forEach(function (item) { adicionar(item, true); });
+                renderRelacao(); renderCarteira();
+                if (itens.length) limparCampo();
+            },
+        }) : { abrir: function () {} };
+
         contarSeg('grupos', grupos.length);
         renderTipos(null);
         renderRelacao();
@@ -1498,6 +1518,7 @@
             campo.value = raiz.dataset.documentoInicial;
             campo.dispatchEvent(new Event('input', { bubbles: true }));
         }
+        if (raiz.dataset.filiaisInicial) filiais.abrir(raiz.dataset.filiaisInicial);
         // Matrícula digitada na porta pública (ConsultaPretendida): o modal de matrícula abre com
         // o número, associado à empresa própria, como quem clica no chip "Matrícula".
         if (raiz.dataset.matriculaInicial && raiz.dataset.empresaPropria) {

@@ -46,28 +46,28 @@ return [
     'modelos' => [
         [
             'slug' => 'boas-vindas-advogado',
-            'titulo' => 'Boas-vindas — advogado',
+            'titulo' => 'Boas-vindas: advogado',
             'quando' => 'Primeiro contato de quem declarou advocacia no cadastro.',
             'personas' => ['advogado'],
-            'assunto' => 'OficialData — o que mais consome seu tempo hoje?',
+            'assunto' => 'OficialData, o que mais consome seu tempo hoje?',
             // 🔴 Só `{primeiro_nome}` e `{agente}`: os dois sempre resolvem. Placeholder vazio
             // descarta o modelo inteiro, e aí a pessoa cairia no genérico sem ninguém perceber.
             'texto' => "Olá, {primeiro_nome}! Sou a Clara, assistente de IA do OficialData. Vi que você criou sua conta.\n\nO que mais consome seu tempo hoje: acompanhar processo e prazo, tirar certidão da parte contrária ou localizar bens para executar? Me diga também quais tribunais você mais usa.\n\nPode responder por aqui: sua resposta será analisada pela nossa equipe e uma pessoa vai continuar a conversa com você.",
         ],
         [
             'slug' => 'boas-vindas-imobiliaria',
-            'titulo' => 'Boas-vindas — imobiliária',
+            'titulo' => 'Boas-vindas: imobiliária',
             'quando' => 'Primeiro contato de quem declarou imobiliária ou corretagem.',
             'personas' => ['imobiliaria'],
-            'assunto' => 'OficialData — o que você checa antes de fechar?',
+            'assunto' => 'OficialData, o que você checa antes de fechar?',
             'texto' => "Olá, {primeiro_nome}! Sou a Clara, assistente de IA do OficialData. Vi que você criou sua conta.\n\nO que mais te trava hoje: checar o vendedor antes da escritura, levantar matrícula e inteiro teor do imóvel ou avaliar candidato à locação? Me diga também em quais cidades você trabalha.\n\nPode responder por aqui: sua resposta será analisada pela nossa equipe e uma pessoa vai continuar a conversa com você.",
         ],
         [
             'slug' => 'boas-vindas-contador',
-            'titulo' => 'Boas-vindas — contador',
+            'titulo' => 'Boas-vindas: contador',
             'quando' => 'Primeiro contato de quem declarou contabilidade.',
             'personas' => ['contador'],
-            'assunto' => 'OficialData — como é seu fechamento hoje?',
+            'assunto' => 'OficialData, como é seu fechamento hoje?',
             'texto' => "Olá, {primeiro_nome}! Sou a Clara, assistente de IA do OficialData. Vi que você criou sua conta.\n\nO que pesa mais na sua rotina: regularidade e certidão de cliente, conferir nota contra a SEFAZ ou o fechamento a partir do SPED? Se tiver prefeitura ou estado que dá mais trabalho para emitir certidão, me diga qual.\n\nPode responder por aqui: sua resposta será analisada pela nossa equipe e uma pessoa vai continuar a conversa com você.",
         ],
         [
@@ -82,7 +82,7 @@ return [
             // "Posso ajudar em alguma coisa?" é pergunta de sim ou não: convida o "não, obrigado"
             // e não descobre nada. Duas perguntas abertas no lugar — o que precisa resolver e qual
             // fonte falta — que é o que decide se a plataforma serve para a pessoa.
-            'assunto' => 'OficialData — o que você precisa resolver?',
+            'assunto' => 'OficialData, o que você precisa resolver?',
             'texto' => "Olá, {primeiro_nome}! Sou a Clara, assistente de IA do OficialData. Vi que você criou sua conta.\n\nO que você precisa resolver primeiro: certidão de alguém, acompanhamento de processo, matrícula de imóvel, levantamento de bens ou dado fiscal? Se tiver tribunal ou cartório específico, me diga qual.\n\nPode responder por aqui: sua resposta será analisada pela nossa equipe e uma pessoa vai continuar a conversa com você.",
         ],
         [
@@ -90,7 +90,7 @@ return [
             'titulo' => 'Pelo que a pessoa quer fazer',
             'quando' => 'Primeiro contato de quem respondeu o questionário do cadastro.',
             'personas' => [],
-            'assunto' => 'OficialData — {objetivo}',
+            'assunto' => 'OficialData: {objetivo}',
             // Reconhece o que a pessoa disse e pergunta COMO ela resolve isso hoje: a resposta
             // diz se a plataforma encurta o caminho dela ou não, o que "posso te chamar hoje?"
             // nunca revelou.
@@ -101,40 +101,40 @@ return [
             'titulo' => 'Convite para demonstração',
             'quando' => 'Quem respondeu e quer entender a plataforma inteira.',
             'personas' => [],
-            'assunto' => 'OficialData — demonstração de 15 minutos',
+            'assunto' => 'OficialData: demonstração de 15 minutos',
             // Perguntar QUAL caso, e não qual horário, faz a demonstração valer: chega pronta com
             // o problema da pessoa, e a resposta já é a descoberta que interessa. "Qual consulta
             // você mais faz" fechava isso nas consultas e deixava processo, imóvel e SPED fora.
-            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Consigo te mostrar a plataforma em 15 minutos — e prefiro rodar um caso de verdade do seu dia a dia, não uma demonstração genérica.\n\nQual caso eu uso? Pode ser uma certidão, um processo para acompanhar, uma matrícula ou um arquivo fiscal. Já deixo pronto.",
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Consigo te mostrar a plataforma em 15 minutos, e prefiro rodar um caso de verdade do seu dia a dia, não uma demonstração genérica.\n\nQual caso eu uso? Pode ser uma certidão, um processo para acompanhar, uma matrícula ou um arquivo fiscal. Já deixo pronto.",
         ],
         [
             'slug' => 'sem-resposta',
             'titulo' => 'Retomada (sem resposta)',
             'quando' => 'Segunda tentativa depois de silêncio.',
             'personas' => [],
-            'assunto' => 'OficialData — ainda posso ajudar?',
+            'assunto' => 'OficialData, ainda posso ajudar?',
             // A saída explícita fica: quem não quer ser procurado precisa de um jeito fácil de
             // dizer isso, e é o que separa retomada de insistência.
-            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Passando de novo para não te deixar sem resposta.\n\nSe for útil, me diz o que você precisa — uma certidão, um processo para acompanhar, uma matrícula, um levantamento de bens — que eu faço o primeiro com você. Se não for o momento, é só dizer que eu paro os contatos.",
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Passando de novo para não te deixar sem resposta.\n\nSe for útil, me diz o que você precisa, uma certidão, um processo para acompanhar, uma matrícula, um levantamento de bens, que eu faço o primeiro com você. Se não for o momento, é só dizer que eu paro os contatos.",
         ],
         [
             'slug' => 'sem-primeira-consulta',
             'titulo' => 'Criou a conta e não usou',
             'quando' => 'Cadastro antigo que nunca chegou a rodar nada.',
             'personas' => [],
-            'assunto' => 'OficialData — te ajudo com o primeiro?',
+            'assunto' => 'OficialData, te ajudo com o primeiro?',
             // Quem criou conta e não usou tem um motivo, e ele é a informação mais valiosa que
             // existe aqui — perguntar o que a pessoa precisava descobre o obstáculo em vez de
             // repetir a oferta que já não funcionou. E o obstáculo costuma ser fonte que falta,
             // por isso a pergunta não se limita a consulta.
-            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Sua conta está criada mas ainda sem uso.\n\nO que você precisava resolver quando se cadastrou, e o que faltou aqui dentro? Se ainda fizer sentido, eu faço o primeiro com você — leva dois minutos e você sai com o documento na mão.",
+            'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Sua conta está criada mas ainda sem uso.\n\nO que você precisava resolver quando se cadastrou, e o que faltou aqui dentro? Se ainda fizer sentido, eu faço o primeiro com você, leva dois minutos e você sai com o documento na mão.",
         ],
         [
             'slug' => 'escritorio',
             'titulo' => 'Escritório (equipe)',
             'quando' => 'Advogado ou contador com equipe.',
             'personas' => ['advogado', 'contador'],
-            'assunto' => 'OficialData — contas para a equipe do escritório',
+            'assunto' => 'OficialData: contas para a equipe do escritório',
             // Duas perguntas que decidem a proposta: como o escritório faz hoje, e de quantos
             // acessos precisa. "Faz sentido eu te mostrar?" só admitia sim ou não.
             'texto' => "Olá, {primeiro_nome}! Aqui é {agente}, do OficialData. Trabalhamos com escritórios que precisam de certidão, acompanhamento processual, prazo e levantamento de bens no mesmo lugar, com a equipe toda na mesma conta.\n\nComo o {empresa} faz isso hoje, e quantas pessoas precisariam de acesso?",

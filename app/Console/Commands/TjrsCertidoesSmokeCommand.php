@@ -26,17 +26,17 @@ class TjrsCertidoesSmokeCommand extends Command
     protected $signature = 'tjrs:smoke
         {tipo : tipoDocumento do formulário (0..11) ou "todos"}
         {documento : CNPJ (14) ou CPF (11), só números}
-        {nome : razão social ou nome, EXATO — é a chave da pesquisa no TJRS}
+        {nome : razão social ou nome, EXATO, é a chave da pesquisa no TJRS}
         {--endereco= : logradouro + número (o formulário exige para 1º grau)}
-        {--sexo=M : PF — M|F}
-        {--mae= : PF — nome da mãe}
-        {--pai= : PF — nome do pai (a origem não exige)}
-        {--nascimento= : PF — dd/mm/aaaa}
-        {--rg= : PF — número do RG (máx. 13)}
-        {--orgao= : PF — órgão expedidor (máx. 3 na origem: "SSP")}
-        {--uf-rg= : PF — UF do RG}
-        {--nacionalidade= : PF — CÓDIGO (1 = Brasileiro). Vazio = não enviar}
-        {--estado-civil= : PF — CÓDIGO (1 = Solteiro, 2 = Casado). Vazio = não enviar}
+        {--sexo=M : PF, M|F}
+        {--mae= : PF, nome da mãe}
+        {--pai= : PF, nome do pai (a origem não exige)}
+        {--nascimento= : PF, dd/mm/aaaa}
+        {--rg= : PF, número do RG (máx. 13)}
+        {--orgao= : PF, órgão expedidor (máx. 3 na origem: "SSP")}
+        {--uf-rg= : PF, UF do RG}
+        {--nacionalidade= : PF, CÓDIGO (1 = Brasileiro). Vazio = não enviar}
+        {--estado-civil= : PF, CÓDIGO (1 = Solteiro, 2 = Casado). Vazio = não enviar}
         {--dir=assets-privados/tjrs-smoke : onde salvar os PDFs emitidos}';
 
     protected $description = 'Recon gratuito: emite certidão real do TJRS por tipoDocumento, sem cobrar saldo nem persistir.';
@@ -47,19 +47,19 @@ class TjrsCertidoesSmokeCommand extends Command
         '1' => 'Criminal de 2º Grau (LC 135/2010)',
         '2' => 'Criminal Negativa (1º grau)',
         '3' => 'Cível Negativa 1º Grau',
-        '4' => 'Cível 1º Grau — Família e Sucessões',
-        '5' => 'Cível 1º Grau — Orfanológica',
-        '6' => 'Cível 1º Grau — Insolvência civil',
-        '7' => 'Cível 1º Grau — Falência',
-        '8' => 'Cível 1º Grau — Execuções Patrimoniais',
-        '9' => 'Cível 1º Grau — Execuções Fiscais',
+        '4' => 'Cível 1º Grau: Família e Sucessões',
+        '5' => 'Cível 1º Grau: Orfanológica',
+        '6' => 'Cível 1º Grau: Insolvência civil',
+        '7' => 'Cível 1º Grau: Falência',
+        '8' => 'Cível 1º Grau: Execuções Patrimoniais',
+        '9' => 'Cível 1º Grau: Execuções Fiscais',
         '10' => 'Cível de 2º Grau (LC 135/2010)',
         '11' => 'Quantitativo de Serventias (não é certidão de parte)',
     ];
 
     public function handle(TjrsCertidoesProvider $provider): int
     {
-        $this->warn('Smoke: NÃO cobra saldo, NÃO persiste — mas EMITE certidão real no TJRS (custo R$ 0).');
+        $this->warn('Smoke: NÃO cobra saldo, NÃO persiste, mas EMITE certidão real no TJRS (custo R$ 0).');
 
         $documento = preg_replace('/[^A-Za-z0-9]/', '', (string) $this->argument('documento'));
 
@@ -128,7 +128,7 @@ class TjrsCertidoesSmokeCommand extends Command
         $this->line(sprintf('status: <comment>%s</comment> · %d ms', $r->status, $ms));
 
         if ($r->status !== 'sucesso') {
-            $this->line('recado da origem: '.trim((string) ($r->mensagem ?? (array_filter((array) ($r->raw['errors'] ?? []))[0] ?? '—'))));
+            $this->line('recado da origem: '.trim((string) ($r->mensagem ?? (array_filter((array) ($r->raw['errors'] ?? []))[0] ?? '-'))));
 
             return;
         }
@@ -145,10 +145,10 @@ class TjrsCertidoesSmokeCommand extends Command
         $this->line(sprintf(
             'nada_consta: %s · código: %s · emissão: %s · validade: %s dias · doc impresso: %s',
             var_export($dados['nada_consta'] ?? null, true),
-            $dados['certidao_codigo'] ?? '—',
-            $dados['emissao_data'] ?? '—',
-            $dados['validade_dias'] ?? '—',
-            $dados['documento_certidao'] ?? '—',
+            $dados['certidao_codigo'] ?? '-',
+            $dados['emissao_data'] ?? '-',
+            $dados['validade_dias'] ?? '-',
+            $dados['documento_certidao'] ?? '-',
         ));
 
         if ($pdf === '') {

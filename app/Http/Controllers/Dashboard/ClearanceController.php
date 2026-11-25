@@ -634,10 +634,10 @@ class ClearanceController extends Controller
         $dest = Documento::normalizar((string) ($nota->dest_cnpj ?? ''));
 
         if (strlen($emit) === 14) {
-            $lados[] = ['lado' => 'emit', 'papel' => 'Emitente', 'cnpj' => $emit, 'cnpj_fmt' => $fmtCnpj($emit), 'nome' => $nota->emit_nome ?: '—'];
+            $lados[] = ['lado' => 'emit', 'papel' => 'Emitente', 'cnpj' => $emit, 'cnpj_fmt' => $fmtCnpj($emit), 'nome' => $nota->emit_nome ?: '-'];
         }
         if (strlen($dest) === 14 && $dest !== $emit) {
-            $lados[] = ['lado' => 'dest', 'papel' => 'Destinatário', 'cnpj' => $dest, 'cnpj_fmt' => $fmtCnpj($dest), 'nome' => $nota->dest_nome ?: '—'];
+            $lados[] = ['lado' => 'dest', 'papel' => 'Destinatário', 'cnpj' => $dest, 'cnpj_fmt' => $fmtCnpj($dest), 'nome' => $nota->dest_nome ?: '-'];
         }
 
         // Lado mascarado pela SEFAZ (consulta sem certificado): tenta identificar o cadastro
@@ -1186,7 +1186,7 @@ class ClearanceController extends Controller
                 'status_label' => 'JA_NO_ACERVO',
                 'status_hex' => $this->statusHexConsultaDfe('JA_NO_ACERVO'),
                 'valor_total' => $nota->valor_total,
-                'valor_total_label' => $nota->valor_total !== null ? 'R$ '.number_format((float) $nota->valor_total, 2, ',', '.') : '—',
+                'valor_total_label' => $nota->valor_total !== null ? 'R$ '.number_format((float) $nota->valor_total, 2, ',', '.') : '-',
                 'data_emissao' => $nota->data_emissao,
                 'data_emissao_label' => optional($nota->data_emissao)->format('d/m/Y H:i'),
                 'emit_nome' => $nota->emit_razao_social,
@@ -1228,7 +1228,7 @@ class ClearanceController extends Controller
             'status_label' => 'JA_NO_ACERVO',
             'status_hex' => $this->statusHexConsultaDfe('JA_NO_ACERVO'),
             'valor_total' => $nota->valor_total,
-            'valor_total_label' => $nota->valor_total !== null ? 'R$ '.number_format((float) $nota->valor_total, 2, ',', '.') : '—',
+            'valor_total_label' => $nota->valor_total !== null ? 'R$ '.number_format((float) $nota->valor_total, 2, ',', '.') : '-',
             'data_emissao' => $nota->data_emissao,
             'data_emissao_label' => optional($nota->data_emissao)->format('d/m/Y'),
             'emit_nome' => $emitente,
@@ -2309,7 +2309,7 @@ class ClearanceController extends Controller
             'valor_total' => $valor,
             'valor_total_label' => $valor !== null
                 ? 'R$ '.number_format((float) $valor, 2, ',', '.')
-                : '—',
+                : '-',
             'data_emissao' => $snapshot->data_emissao ?? null,
             'emit_nome' => $snapshot->emit_nome ?? null,
             'emit_cnpj' => $snapshot->emit_cnpj ?? null,
@@ -2918,7 +2918,7 @@ class ClearanceController extends Controller
                 $resultado->status_hex = $this->statusHexConsultaDfe($status);
                 $resultado->valor_total_label = is_numeric($resultado->valor_total)
                     ? 'R$ '.number_format((float) $resultado->valor_total, 2, ',', '.')
-                    : '—';
+                    : '-';
                 $resultado->momento_consulta = $this->formatarDataConsulta(
                     $resultado->consultado_em ?: $resultado->created_at
                 );
@@ -3220,7 +3220,7 @@ class ClearanceController extends Controller
             $resultado->status_hex = $this->statusHexConsultaDfe($status);
             $resultado->valor_total_label = $resultado->valor_total !== null
                 ? 'R$ '.number_format((float) $resultado->valor_total, 2, ',', '.')
-                : '—';
+                : '-';
             $resultado->data_emissao_label = $this->formatarDataCurta($resultado->data_emissao);
             $resultado->consultado_em_label = $this->formatarDataConsulta($resultado->consultado_em ?: $resultado->created_at);
             $resultado->participante_label = $resultado->dest_nome
@@ -3312,7 +3312,7 @@ class ClearanceController extends Controller
             'valor_total' => $nota->valor_total,
             'valor_total_label' => $nota->valor_total !== null
                 ? 'R$ '.number_format((float) $nota->valor_total, 2, ',', '.')
-                : '—',
+                : '-',
             'data_emissao' => $this->formatarDataCurta($nota->data_emissao),
             'emit' => $nota->emit_nome ?: $nota->emit_cnpj,
             'emit_cnpj' => $nota->emit_cnpj ?? null,
@@ -3462,7 +3462,7 @@ class ClearanceController extends Controller
                 'valor_prestacao_label' => $brl($snap->valor_prestacao),
                 'nfes_referenciadas_count' => (int) ($snap->nfes_referenciadas_count ?? 0),
                 'componentes' => collect($componentes)
-                    ->map(fn ($c) => ['nome' => $c['nome'] ?? '—', 'valor' => $c['valor'] ?? null])
+                    ->map(fn ($c) => ['nome' => $c['nome'] ?? '-', 'valor' => $c['valor'] ?? null])
                     ->values()
                     ->all(),
                 'partes' => collect([
@@ -3513,7 +3513,7 @@ class ClearanceController extends Controller
                 ->all(),
             'produtos' => collect($produtos)
                 ->map(fn ($p) => [
-                    'descricao' => $p['descricao'] ?? ($p['nome'] ?? '—'),
+                    'descricao' => $p['descricao'] ?? ($p['nome'] ?? '-'),
                     'ncm' => $p['ncm'] ?? null,
                     'cfop' => $p['cfop'] ?? null,
                     'quantidade' => $p['quantidade'] ?? ($p['qtd'] ?? null),
@@ -3542,7 +3542,7 @@ class ClearanceController extends Controller
             'valor_total' => $nota->valor_total,
             'valor_total_label' => $nota->valor_total !== null
                 ? 'R$ '.number_format((float) $nota->valor_total, 2, ',', '.')
-                : '—',
+                : '-',
             'data_emissao' => optional($nota->data_emissao)->format('d/m/Y H:i'),
             'emit' => $nota->emit_razao_social ?: $nota->emit_documento,
             'emit_cnpj' => $nota->emit_documento,

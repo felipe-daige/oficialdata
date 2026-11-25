@@ -48,7 +48,7 @@ abstract class EspecificacaoEsajProcessos extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return sprintf('Processos judiciais — %s %dº grau', strtoupper($this->tribunal()), $this->grau());
+        return sprintf('Processos judiciais: %s %dº grau', strtoupper($this->tribunal()), $this->grau());
     }
 
     public function resumo(): string
@@ -72,7 +72,7 @@ abstract class EspecificacaoEsajProcessos extends EspecificacaoApiBase
             ),
             'Aceita os dois endereçamentos: o CPF/CNPJ da parte (devolve a relação, paginada) ou o número '
                 .'CNJ de um processo (devolve a ficha daquele feito, sem paginar).',
-            'Leitura direta do portal público do tribunal — não é certidão, não tem validade nem fé pública. '
+            'Leitura direta do portal público do tribunal, não é certidão, não tem validade nem fé pública. '
                 .'A origem é gratuita; o preço cobre a automação, o parsing e o arquivamento.',
         ];
     }
@@ -136,7 +136,7 @@ abstract class EspecificacaoEsajProcessos extends EspecificacaoApiBase
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Positiva` (há processos), `Negativa` (nenhum) ou `INDETERMINADO` quando a origem não serviu a relação. Parte sem processo é resposta, não falha.'],
             ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => 'Atalho do veredito: `true` quando a relação veio vazia.'],
             ['caminho' => 'total_registros', 'tipo' => 'integer', 'descricao' => '⚠️ O total que a ORIGEM declara para o documento, não o que coube nesta página.'],
-            ['caminho' => 'total_detalhados', 'tipo' => 'integer', 'descricao' => 'Quantos processos tiveram a ficha aberta nesta consulta — é o tamanho de `registros[]`.'],
+            ['caminho' => 'total_detalhados', 'tipo' => 'integer', 'descricao' => 'Quantos processos tiveram a ficha aberta nesta consulta, é o tamanho de `registros[]`.'],
             ['caminho' => 'registros[].processo', 'tipo' => 'string', 'descricao' => 'Número CNJ do processo.'],
             ['caminho' => 'registros[].classe', 'tipo' => 'string', 'descricao' => 'Classe processual, como o tribunal a nomeia.'],
             ['caminho' => 'registros[].assunto', 'tipo' => 'string', 'descricao' => 'Assunto do feito.'],
@@ -146,9 +146,9 @@ abstract class EspecificacaoEsajProcessos extends EspecificacaoApiBase
             ['caminho' => 'registros[].distribuicao', 'tipo' => 'string', 'descricao' => 'Data de distribuição (1º grau).'],
             ['caminho' => 'registros[].recebido_em', 'tipo' => 'string', 'descricao' => '⚠️ Só no 2º grau, e de propósito: a 2ª instância não tem distribuição, tem ingresso do recurso no tribunal.'],
             ['caminho' => 'registros[].juiz', 'tipo' => 'string', 'descricao' => 'Magistrado do feito (1º grau).'],
-            ['caminho' => 'registros[].relator', 'tipo' => 'string', 'descricao' => 'Relator (2º grau) — chave separada de `juiz` porque chamar desembargador de juiz é errado.'],
+            ['caminho' => 'registros[].relator', 'tipo' => 'string', 'descricao' => 'Relator (2º grau), chave separada de `juiz` porque chamar desembargador de juiz é errado.'],
             ['caminho' => 'registros[].partes', 'tipo' => 'string', 'descricao' => 'As partes numa string, com o RÓTULO que o tribunal usou (`Agravante: Fulano; Agravado: Sicrano`), não uma lista fechada de polos.'],
-            ['caminho' => 'registros[].parte_consultada', 'tipo' => 'string', 'descricao' => '🔴 Quem foi consultado e em que polo (`Impetrado: …`) — responde "meu alvo processa ou é processado?". Vazia quando a origem não publica a parte naquela linha, e silêncio da origem é silêncio nosso.'],
+            ['caminho' => 'registros[].parte_consultada', 'tipo' => 'string', 'descricao' => '🔴 Quem foi consultado e em que polo (`Impetrado: …`), responde "meu alvo processa ou é processado?". Vazia quando a origem não publica a parte naquela linha, e silêncio da origem é silêncio nosso.'],
             ['caminho' => 'registros[].situacao', 'tipo' => 'string', 'descricao' => 'Desfecho do cabeçalho ("Extinto", "Remetido a Outro Tribunal"). Não existe na fonte paga do mesmo acervo.'],
             ['caminho' => 'registros[].apensos', 'tipo' => 'string', 'descricao' => 'Processos apensados, quando a ficha os conta.'],
             ['caminho' => 'registros[].processo_principal', 'tipo' => 'string', 'descricao' => 'O principal, quando este é incidente. Não é a mesma relação que `apensos`.'],
@@ -189,7 +189,7 @@ abstract class EspecificacaoEsajProcessos extends EspecificacaoApiBase
                     'partes' => 'Reqte: Fulano de Tal; Reqda: Empresa Exemplo S.A.',
                     'parte_consultada' => 'Reqda: Empresa Exemplo S.A.',
                     'situacao' => 'Extinto',
-                    'ultima_movimentacao' => '14/08/2026 — Certidão de Publicação Expedida',
+                    'ultima_movimentacao' => '14/08/2026: Certidão de Publicação Expedida',
                     'total_movimentacoes' => '37',
                 ],
             ],
@@ -218,7 +218,7 @@ abstract class EspecificacaoEsajProcessos extends EspecificacaoApiBase
                 'titulo' => 'A relação é da PARTE, e o portal casa o documento como texto',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'O portal indexa por documento de QUALQUER parte do processo — inclusive terceiros, '
+                    'O portal indexa por documento de QUALQUER parte do processo, inclusive terceiros, '
                         .'peritos e interessados. Um processo devolvido não significa que o alvo é autor ou réu: '
                         .'confira `partes[].rotulo` antes de atribuir posição.',
                     'A relação vem paginada de 25 em 25. Documento de parte grande passa de mil processos: '

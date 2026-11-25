@@ -267,7 +267,7 @@ class ProjudiTjgoResultadoParser
         if ($eventos !== []) {
             $registro['ultimas_movimentacoes'] = array_map(fn (array $e) => [
                 'data' => $e['data'],
-                'movimento' => $e['complemento'] === '' ? $e['titulo'] : $e['titulo'].' — '.$e['complemento'],
+                'movimento' => $e['complemento'] === '' ? $e['titulo'] : $e['titulo'].' - '.$e['complemento'],
                 'evento' => $e['numero'],
             ], $eventos);
         }

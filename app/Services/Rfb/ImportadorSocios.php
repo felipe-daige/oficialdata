@@ -77,7 +77,7 @@ class ImportadorSocios
         $zip = new ZipArchive;
 
         if ($zip->open($caminhoZip) !== true) {
-            throw new RuntimeException("Não abriu o zip `{$caminhoZip}` — download truncado?");
+            throw new RuntimeException("Não abriu o zip `{$caminhoZip}`, download truncado?");
         }
 
         $nome = $zip->getNameIndex(0);

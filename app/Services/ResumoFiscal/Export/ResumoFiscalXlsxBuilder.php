@@ -55,7 +55,7 @@ final class ResumoFiscalXlsxBuilder
     {
         $xlsx->addSheet('Visão do Mês')
             ->larguras(34, 20, 16)
-            ->tituloMarca(ReportTheme::brandName().' — Fechamento Fiscal')
+            ->tituloMarca(ReportTheme::brandName().', Fechamento Fiscal')
             ->subtitulo($ctx);
 
         $resumo = $d['resumo'];
@@ -84,7 +84,7 @@ final class ResumoFiscalXlsxBuilder
         }
 
         if ($k['saldo_liquido']['parcial'] ?? false) {
-            $xlsx->vazio('Competência incompleta — apenas uma das EFDs foi importada.');
+            $xlsx->vazio('Competência incompleta, apenas uma das EFDs foi importada.');
         }
     }
 

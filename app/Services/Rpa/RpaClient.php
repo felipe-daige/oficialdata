@@ -105,6 +105,13 @@ class RpaClient
             'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CREDITO_INDISPONIVEL',
             'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE', 'NAO_AUTORIZADO'],
         '/onr/certidao/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'JA_EXISTE'],
+        // Cadeia dominial (tipo 18, BETA): docs/provedores/onr/cadeia-dominial.md.
+        '/onr/cadeia/preparar' => ['TIPO_INDISPONIVEL'],
+        '/onr/cadeia/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'CHAVE_DIVERGENTE', 'PROTOCOLO_DESLIGADO',
+            'TIPO_INDISPONIVEL', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'PEDIDO_INVALIDO', 'NAO_AUTORIZADO'],
+        '/onr/cadeia/carrinho' => ['ORCADO', 'AGUARDANDO_CARTORIO', 'CANCELADO', 'DESCONHECIDO'],
+        '/onr/cadeia/quitar' => ['QUITADO', 'RECUSADO_SEM_ATO', 'NAO_PRONTO', 'AMBIGUO', 'CHAVE_DIVERGENTE',
+            'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'NAO_AUTORIZADO'],
     ];
 
     public function configurado(): bool
@@ -260,6 +267,38 @@ class RpaClient
         }
 
         return $this->chamar('post', '/onr/certidao/pedido', $pedido, 300);
+    }
+
+    /** Cadeia dominial: anda o formulário até a confirmação e diz se o cartório oferece o tipo 18. Não pede. */
+    public function riCadeiaPreparar(array $imovel): array
+    {
+        return $this->chamar('post', '/onr/cadeia/preparar', $imovel, 180);
+    }
+
+    /** Pedido a R$ 0, não idempotente no portal: chave, intenção e `AutorizacaoAtoPago` ANTES desta chamada. */
+    public function riCadeiaPedido(array $pedido): array
+    {
+        if (! \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::habilitada()) {
+            return ['estado' => 'PROTOCOLO_DESLIGADO'];
+        }
+
+        return $this->chamar('post', '/onr/cadeia/pedido', $pedido, 300);
+    }
+
+    /** Lê o orçamento no carrinho (só "Gerar Pagamento", que não debita). */
+    public function riCadeiaCarrinho(array $pedido): array
+    {
+        return $this->chamar('post', '/onr/cadeia/carrinho', $pedido, 240);
+    }
+
+    /** 🔴 O ato que DEBITA a conta ONR. Só com `AutorizacaoAtoPago` (rota `cadeia-quitar`) até o valor aprovado. */
+    public function riCadeiaQuitar(array $pedido): array
+    {
+        if (! \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::habilitada()) {
+            return ['estado' => 'PROTOCOLO_DESLIGADO'];
+        }
+
+        return $this->chamar('post', '/onr/cadeia/quitar', $pedido, 360);
     }
 
     /** Intenção durável do MESMO ato, por chave; não abre navegador nem faz pedido. */
@@ -1512,7 +1551,7 @@ class RpaClient
     private function chamar(string $metodo, string $rota, array $corpo = [], ?int $timeout = null): array
     {
         if (! $this->configurado()) {
-            return $this->falha('RPA_NAO_CONFIGURADO', 'RPA_TOKEN ausente — o container recusaria a chamada.');
+            return $this->falha('RPA_NAO_CONFIGURADO', 'RPA_TOKEN ausente, o container recusaria a chamada.');
         }
 
         try {

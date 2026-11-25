@@ -74,7 +74,7 @@ final class CertidaoTjgoDocumento
                     || ! str_contains($t, 'não positivam a certidão as ações que correm em segredo de justiça e as ações que versam sobre processos de jurisdição voluntária;')) {
                     return null;
                 }
-                $acervos = ['Sistemas informatizados de Primeiro Grau — todas as comarcas'];
+                $acervos = ['Sistemas informatizados de Primeiro Grau: todas as comarcas'];
                 $exclusoes = ['SEEU', 'Segredo de justiça e jurisdição voluntária não positivam'];
             } else {
                 if ($exclui || ! str_contains($t, 'AÇÃO PENAL e/ou EXECUÇÃO PENAL, em andamento')
@@ -83,7 +83,7 @@ final class CertidaoTjgoDocumento
                     || ! str_contains($t, 'Vara da Auditoria Militar, nos Juizados Especiais Criminais e no Sistema Eletrônico de Execução Unificado - SEEU;')) {
                     return null;
                 }
-                $acervos = ['Sistemas informatizados de Primeiro Grau — todas as comarcas', 'Vara da Auditoria Militar', 'Juizados Especiais Criminais', 'SEEU'];
+                $acervos = ['Sistemas informatizados de Primeiro Grau: todas as comarcas', 'Vara da Auditoria Militar', 'Juizados Especiais Criminais', 'SEEU'];
                 $exclusoes = [];
             }
 
@@ -101,7 +101,7 @@ final class CertidaoTjgoDocumento
             return null;
         }
 
-        return ['grau' => 2, 'acervos' => array_merge(['SSG', 'Processo Digital', 'Justiça Militar Estadual — 2º grau'], $seeu ? ['SEEU'] : []),
+        return ['grau' => 2, 'acervos' => array_merge(['SSG', 'Processo Digital', 'Justiça Militar Estadual: 2º grau'], $seeu ? ['SEEU'] : []),
             'exclusoes' => $seeu ? [] : ['SEEU'], 'abrangencia' => ($tipo === 'civel' ? 'Cível' : 'Criminal').' de 2º grau; SSG, Processo Digital e competência militar de 2º grau. '.($seeu ? 'Inclui consulta SEEU conforme PDF.' : 'Exclui SEEU.')];
     }
 }

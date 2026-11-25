@@ -150,7 +150,7 @@ class PendenciaService
         $minutos = ConsultaPendencia::minutosDaTentativa($pendencia->tentativas);
 
         if ($minutos === null || ($pendencia->expira_em && $pendencia->expira_em->isPast())) {
-            $this->estornar($pendencia, 'Não foi possível obter o resultado dentro do prazo — valor devolvido.');
+            $this->estornar($pendencia, 'Não foi possível obter o resultado dentro do prazo, valor devolvido.');
 
             return;
         }
@@ -205,7 +205,7 @@ class PendenciaService
                     $valor,
                     type: 'consulta_refund',
                     description: 'Estorno de R$ '.number_format($valor, 2, ',', '.')
-                        ." — {$fresca->fonte} indisponível no lote #{$fresca->referencia_id}",
+                        .", {$fresca->fonte} indisponível no lote #{$fresca->referencia_id}",
                     source: $fresca->lote,
                 );
             }

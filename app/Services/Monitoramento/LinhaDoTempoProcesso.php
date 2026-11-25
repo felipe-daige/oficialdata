@@ -90,7 +90,7 @@ class LinhaDoTempoProcesso
             .'Há números de eventos não apresentados pelo tribunal; o histórico exibido pode estar incompleto.',
         'ultimos_10_eventos_publicos' => 'A consulta pública do eproc mostra só os 10 eventos mais '
             .'recentes. O que veio antes existe, mas o tribunal só o entrega mediante login no '
-            .'processo — não é ausência de movimentação.',
+            .'processo, não é ausência de movimentação.',
     ];
 
     /** Tier da movimentação → grupo do filtro. */
@@ -315,7 +315,7 @@ class LinhaDoTempoProcesso
                 $contagem['total'],
                 $contagem['visiveis'],
                 $faltam === 1 ? 'O ato restante existe' : "Os {$faltam} atos restantes existem",
-                'e não são ausência de movimentação — o tribunal só os entrega mediante login.',
+                'e não são ausência de movimentação, o tribunal só os entrega mediante login.',
             );
         }
 
@@ -375,7 +375,7 @@ class LinhaDoTempoProcesso
             'data' => $data,
             'titulo' => 'Daqui em diante o processo corre no '.$sistema,
             'texto' => 'O tribunal transferiu este processo para o '.$sistema.' nesta data, então a '
-                .'trilha desta origem não cresce mais — a ausência de atos novos aqui não é '
+                .'trilha desta origem não cresce mais: a ausência de atos novos aqui não é '
                 .'ausência de movimentação. O histórico seguinte existe no sistema novo e na base '
                 .'do CNJ (DataJud), que publica o processo inteiro por número.',
             'cor' => self::COR_TRAVA,
@@ -690,7 +690,7 @@ class LinhaDoTempoProcesso
                 ? 'Este processo não tem monitoramento próprio. Ele vem sendo relido de carona com '
                     .'outro processo monitorado da mesma parte, e essa leitura para sem aviso quando '
                     .'o outro parar.'
-                : 'Este processo não tem monitoramento — o tribunal não é relido por conta dele.',
+                : 'Este processo não tem monitoramento, o tribunal não é relido por conta dele.',
             'cor' => self::COR_TRAVA,
             'badge' => 'Assine para ver',
             'travado' => true,
@@ -959,7 +959,7 @@ class LinhaDoTempoProcesso
                 'data' => $this->data($historico['data'] ?? null),
                 'titulo' => trim((string) ($historico['tipo'] ?? 'Classe')).' de classe',
                 'texto' => trim((string) ($historico['classe'] ?? ''))
-                    .($motivo !== '' && $motivo !== '-' ? " — {$motivo}" : ''),
+                    .($motivo !== '' && $motivo !== '-' ? ", {$motivo}" : ''),
                 'cor' => self::GRUPOS['alteracao']['cor'],
                 'badge' => 'Classe',
                 'nova' => false,
@@ -1022,7 +1022,7 @@ class LinhaDoTempoProcesso
                 // inteiro numa captura, o eproc devolve 10 e declara. Descrever a janela aqui
                 // voltaria a envelhecer na próxima origem; o que não envelhece é dizer que tudo
                 // abaixo veio de UMA leitura, e deixar o limite para o marco que o mede.
-                'texto' => 'Veio da busca no tribunal. Tudo abaixo chegou nesta primeira leitura — '
+                'texto' => 'Veio da busca no tribunal. Tudo abaixo chegou nesta primeira leitura, '
                     .'movimentações, petições e classes.',
                 'cor' => self::GRUPOS['marco']['cor'],
                 'badge' => 'Descoberta',
@@ -1071,13 +1071,13 @@ class LinhaDoTempoProcesso
                     'texto' => $carona
                         ? 'Este processo NÃO tem monitoramento próprio. Ele vem sendo relido de '
                             .'carona junto com outro processo monitorado da mesma parte neste '
-                            .'tribunal — por isso a trilha continua. Essa leitura não é garantida: '
+                            .'tribunal, por isso a trilha continua. Essa leitura não é garantida: '
                             .'ela para no dia em que o outro processo deixar de ser monitorado, '
                             .'sem aviso, e por isso não emitimos alerta de movimentação daqui. '
                             .'Ative o monitoramento para ter cobertura própria e ser avisado.'
                         : 'Este processo não está sendo monitorado: o tribunal não é '
                             .'reconsultado desde esta leitura, então movimentação, prazo e audiência '
-                            .'novos não aparecem — e a ausência deles aqui não significa que não '
+                            .'novos não aparecem, e a ausência deles aqui não significa que não '
                             .'existam. Ative o monitoramento para a trilha continuar.',
                     'cor' => self::COR_TRAVA,
                     'badge' => $carona ? 'Sem alerta próprio' : 'Sem monitoramento',

@@ -39,7 +39,7 @@ class TelegramPonteCommand extends Command
             $this->components->error("[{$e->codigo}] {$e->getMessage()}");
 
             if ($e->esperarSegundos() > 0) {
-                $this->line("Volte em {$e->esperarSegundos()}s. O prazo é do servidor do Telegram — reiniciar o container não o encurta.");
+                $this->line("Volte em {$e->esperarSegundos()}s. O prazo é do servidor do Telegram, reiniciar o container não o encurta.");
             }
 
             return self::FAILURE;
@@ -52,14 +52,14 @@ class TelegramPonteCommand extends Command
         $fila = $s['fila'] ?? [];
 
         if (($s['conta'] ?? null) !== null) {
-            $this->components->info("Conta: {$s['conta']['nome']} @".($s['conta']['usuario'] ?? '—')." (id {$s['conta']['id']})");
+            $this->components->info("Conta: {$s['conta']['nome']} @".($s['conta']['usuario'] ?? '-')." (id {$s['conta']['id']})");
         } else {
             $this->components->warn('Sem conta conectada: '.($s['motivo'] ?? '?').' '.($s['detalhe'] ?? ''));
         }
 
         $this->line('Peers permitidos: '.(implode(', ', $s['peers_permitidos'] ?? []) ?: '(nenhum)'));
         $this->line(sprintf(
-            'Enviadas — minuto %d/%d · hora %d/%d · dia %d/%d',
+            'Enviadas: minuto %d/%d · hora %d/%d · dia %d/%d',
             $fila['minuto'] ?? 0, $fila['tetos']['minuto'] ?? 0,
             $fila['hora'] ?? 0, $fila['tetos']['hora'] ?? 0,
             $fila['dia'] ?? 0, $fila['tetos']['dia'] ?? 0,

@@ -19,7 +19,7 @@ class CadastroPfSmoke extends Command
     public function handle(RpaClient $rpa): int
     {
         $r = $rpa->cadastroPfConsultar((string) $this->argument('cpf'), (string) $this->argument('nascimento'));
-        $estado = (string) ($r['estado'] ?? '—');
+        $estado = (string) ($r['estado'] ?? '-');
 
         $this->line("estado: {$estado}");
 

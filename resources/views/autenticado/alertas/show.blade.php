@@ -251,7 +251,7 @@
                      header, detalhe abre sob demanda. --}}
                 @foreach(($detCert['certidoes'] ?? []) as $cert)
                     @php $hex = $sevHex[$cert['severidade'] ?? ''] ?? '#9ca3af'; @endphp
-                    <x-card-retratil :titulo="$cert['label'] ?? '—'" :acento="$hex">
+                    <x-card-retratil :titulo="$cert['label'] ?? '-'" :acento="$hex">
                         <x-slot:badges>
                             <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white shrink-0" style="background-color: {{ $hex }}">{{ $cert['status'] ?? 'Positiva' }}</span>
                         </x-slot:badges>
@@ -746,7 +746,7 @@
             <p class="text-sm leading-5 text-gray-700">
                 Pode marcar sem medo: os alertas são recalculados a partir dos seus dados.
                 Se o problema <strong>ainda aparecer</strong> na próxima verificação, o alerta
-                <strong>reaparece sozinho</strong> — resolver não esconde um problema que não foi corrigido.
+                <strong>reaparece sozinho</strong>: resolver não esconde um problema que não foi corrigido.
             </p>
         </div>
 

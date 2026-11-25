@@ -124,7 +124,7 @@ class VigilanciaParte extends Model
         $parte = $this->participante ?? $this->cliente;
 
         return trim((string) ($parte->razao_social ?? ''))
-            ?: (trim((string) ($parte->nome ?? '')) ?: (string) ($parte->documento ?? '—'));
+            ?: (trim((string) ($parte->nome ?? '')) ?: (string) ($parte->documento ?? '-'));
     }
 
     /**

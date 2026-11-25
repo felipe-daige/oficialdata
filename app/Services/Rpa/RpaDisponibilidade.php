@@ -123,7 +123,7 @@ class RpaDisponibilidade
     private function abrir(string $codigo, int $seguidas): bool
     {
         Cache::put(self::CHAVE, now()->addMinutes(self::MINUTOS), self::MINUTOS * 60);
-        Log::warning('RPA/ONR indisponível — disjuntor aberto', [
+        Log::warning('RPA/ONR indisponível: disjuntor aberto', [
             'minutos' => self::MINUTOS,
             'codigo' => $codigo,
             'falhas_seguidas' => $seguidas,

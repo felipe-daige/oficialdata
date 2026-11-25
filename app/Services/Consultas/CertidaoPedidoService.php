@@ -683,7 +683,7 @@ class CertidaoPedidoService
     {
         $retido = $this->tirarDaPastaDoCliente($pedido, $arquivoPath);
 
-        Log::warning('CertidaoPedido: documento provisório retido — PDF sem o código do validador', [
+        Log::warning('CertidaoPedido: documento provisório retido: PDF sem o código do validador', [
             'pedido' => $pedido->id,
             'tipo' => $pedido->tipo,
             'protocolo' => ((array) ($pedido->correlacao ?? []))['numero_pedido'] ?? null,
@@ -1033,7 +1033,7 @@ class CertidaoPedidoService
         if ($estornado !== null) {
             $bloco['mensagem'] = trim((string) ($bloco['mensagem'] ?? ''))
                 .' Este documento chegou depois de o valor ter sido devolvido ao seu saldo, e '
-                .'NÃO houve nova cobrança — ele é seu, sem custo.';
+                .'NÃO houve nova cobrança, ele é seu, sem custo.';
         }
 
         try {
@@ -1071,7 +1071,7 @@ class CertidaoPedidoService
                 // o dinheiro; o emolumento saiu do nosso saldo no portal e o cartório não devolve.
                 // Nível `error` de propósito: `info` some no volume e este é o evento que responde
                 // "quanto custou entregar sem receber".
-                Log::error('CertidaoPedido entregue APÓS estorno — prejuízo assumido, sem recobrança', [
+                Log::error('CertidaoPedido entregue APÓS estorno: prejuízo assumido, sem recobrança', [
                     'pedido' => $pedido->id,
                     'user' => $pedido->user_id,
                     'tipo' => $pedido->tipo,
@@ -1092,7 +1092,7 @@ class CertidaoPedidoService
         } catch (\Throwable $e) {
             // Certidão já existe (paga/recebida) mas a persistência falhou: guarda o veredito e
             // marca DISPONIVEL. O sweep retoma o concluir SEM re-consultar/re-arquivar.
-            Log::error('CertidaoPedido: falha ao concluir após emissão — retoma sem re-pagar', [
+            Log::error('CertidaoPedido: falha ao concluir após emissão: retoma sem re-pagar', [
                 'pedido' => $pedido->id, 'erro' => $e->getMessage(),
             ]);
             $pedido->update([
@@ -1302,7 +1302,7 @@ class CertidaoPedidoService
             'status_consulta' => 'INDISPONIVEL',
             'consultado_em' => now()->toIso8601String(),
             'mensagem' => $motivo.($cobrou
-                ? ' O valor já voltou integralmente para o seu saldo — não é preciso pedir estorno.'
+                ? ' O valor já voltou integralmente para o seu saldo, não é preciso pedir estorno.'
                 : ' Nada foi cobrado por ela.'),
         ]);
         $this->avisarRenovacao($pedido);
@@ -1371,7 +1371,7 @@ class CertidaoPedidoService
             ]),
             'consultado_em' => now()->toIso8601String(),
             'mensagem' => 'O pedido não foi concluído e o valor já voltou integralmente para o seu '
-                .'saldo — não é preciso pedir estorno. Motivo: '.$erro,
+                .'saldo, não é preciso pedir estorno. Motivo: '.$erro,
         ]);
     }
 
@@ -1440,7 +1440,7 @@ class CertidaoPedidoService
             $valor,
             type: 'consulta_refund',
             description: 'Estorno de R$ '.number_format($valor, 2, ',', '.')
-                ." — certidão não emitida ({$pedido->tipo}, pedido #{$pedido->getKey()})",
+                .", certidão não emitida ({$pedido->tipo}, pedido #{$pedido->getKey()})",
             source: $pedido,
         );
 
@@ -1510,7 +1510,7 @@ class CertidaoPedidoService
             return;
         }
 
-        Log::error('CertidaoPedido morto com protocolo VIVO na origem — documento pago e não buscado', [
+        Log::error('CertidaoPedido morto com protocolo VIVO na origem: documento pago e não buscado', [
             'pedido' => $pedido->id,
             'user' => $pedido->user_id,
             'tipo' => $pedido->tipo,

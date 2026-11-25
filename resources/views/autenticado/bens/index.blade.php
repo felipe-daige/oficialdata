@@ -466,7 +466,7 @@
                                     <a href="{{ $hrefBuscarImoveis }}" data-link data-no-active
                                        class="inline-flex items-center justify-center rounded border bg-white px-3 py-2 text-sm font-semibold hover:bg-blue-50"
                                        style="border-color: var(--ui-tint-action-border); color: var(--ui-action)"
-                                       title="Pesquisa Nacional de Bens — a única porta que acha imóvel com matrícula, urbano ou rural, a partir do CPF/CNPJ. Roda por estado: abre o painel de busca deste alvo para você escolher a UF e ver o emolumento.">
+                                       title="Pesquisa Nacional de Bens: a única porta que acha imóvel com matrícula, urbano ou rural, a partir do CPF/CNPJ. Roda por estado: abre o painel de busca deste alvo para você escolher a UF e ver o emolumento.">
                                         Buscar imóveis
                                     </a>
                                 @endif
@@ -545,7 +545,7 @@
                                                         </td>
 
                                                         <td class="px-4 py-4 align-top" data-label="Onde está registrado">
-                                                            <p class="text-base leading-relaxed text-gray-700">{{ $onde ?: '—' }}</p>
+                                                            <p class="text-base leading-relaxed text-gray-700">{{ $onde ?: '-' }}</p>
                                                             @if($praca !== '')
                                                                 <p class="mt-0.5 text-sm text-gray-500">{{ $praca }}</p>
                                                             @endif
@@ -576,7 +576,7 @@
 
                                                         <td class="px-4 py-4 align-top" data-label="Documento">
                                                             @if($documentosBem === [])
-                                                                <span class="text-sm text-gray-500">—</span>
+                                                                <span class="text-sm text-gray-500">-</span>
                                                             @else
                                                                 <div class="space-y-1.5">
                                                                     @foreach($documentosBem as $documentoRegistral)
@@ -655,7 +655,7 @@
 
             <p class="border-t border-gray-200 px-4 py-4 text-sm leading-relaxed text-gray-500">
                 <strong class="font-semibold text-gray-600">Como ler:</strong>
-                a coluna <em>Evidência</em> diz quanto o achado vale como prova — “Possível imóvel” é a matrícula
+                a coluna <em>Evidência</em> diz quanto o achado vale como prova, “Possível imóvel” é a matrícula
                 ligada ao documento sem confirmação de titularidade. Quem confirma dono é a matrícula ou a certidão,
                 pedidas no dossiê do alvo.
             </p>

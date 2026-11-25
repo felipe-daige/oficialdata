@@ -35,7 +35,7 @@ class ParticipanteGrupoController extends Controller
                 ->get()
                 ->map(fn ($p) => [
                     'id' => $p->id,
-                    'nome' => $p->razao_social ?? $p->nome_fantasia ?? '—',
+                    'nome' => $p->razao_social ?? $p->nome_fantasia ?? '-',
                     'documento' => \App\Support\Cnpj::formatar((string) $p->documento),
                 ])
                 ->values();

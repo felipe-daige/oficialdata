@@ -18,9 +18,11 @@ class HistoricoConsultaPresenter
      *
      * @param  array{fontes_ok:int, fontes_falha:int}|null  $contagemFontes  agregado de
      *                                                                       `DesfechoLoteResolver::contagemPorLote()`
+     * @param  array<string, mixed>|null  $painelNacional  `PainelBuscaNacional::montar()` quando o lote
+     *                                                     é a busca processual nacional
      * @return array<string, mixed>
      */
-    public function paraLote(ConsultaLote $lote, ?array $contagemFontes = null, array $estadosFontes = []): array
+    public function paraLote(ConsultaLote $lote, ?array $contagemFontes = null, array $estadosFontes = [], ?array $painelNacional = null): array
     {
         $desfecho = $this->desfecho->paraLote($lote, $contagemFontes);
 
@@ -195,7 +197,8 @@ class HistoricoConsultaPresenter
             'tier' => $resumo['tier'] ?? null,
         ]);
 
-        return [
+        $linha = [
+            'busca_nacional' => $painelNacional !== null,
             'status' => $status,
             'desfecho' => $desfecho['codigo'],
             'produto' => [
@@ -247,6 +250,86 @@ class HistoricoConsultaPresenter
                 ? 'Hoje'
                 : ($lote->created_at->isYesterday() ? 'Ontem' : $lote->created_at->format('d/m')),
         ];
+
+        return $painelNacional === null ? $linha : $this->comBuscaNacional($linha, $painelNacional, $desfecho);
+    }
+
+    /**
+     * Busca processual nacional (23/11/2026, lote #1170): a linha dizia "Avulsa · 103 fontes" e
+     * contava as pesquisas no vocabulário de certidão ("4 irregulares"). Agora o badge diz o que é,
+     * e o resultado usa os números da tela do lote (`PainelBuscaNacional`, o mesmo desfecho da API):
+     * duas leituras do mesmo lote não podem discordar.
+     *
+     * 🔴 Nenhuma pesquisa some do resumo: os contadores juntos somam TODAS as pesquisas da busca
+     * (com processo + sem processo + inconclusivas + sem resposta + na fila). O detalhe de cada uma
+     * fica na tela do lote e em `?visao=completa` (atalho "Ver cada pesquisa" no menu da linha).
+     *
+     * @param  array<string, mixed>  $linha
+     * @param  array<string, mixed>  $painel
+     * @param  array<string, mixed>  $desfecho
+     * @return array<string, mixed>
+     */
+    private function comBuscaNacional(array $linha, array $painel, array $desfecho): array
+    {
+        $num = fn (int $n): string => number_format($n, 0, ',', '.');
+        $previstas = (int) $painel['previstas'];
+        $grupos = $painel['grupos'];
+        $comProcesso = (int) $painel['resumo']['com_processo'];
+        $processos = (int) $painel['resumo']['processos'];
+
+        $linha['produto']['nome'] = 'Busca nacional';
+        $linha['produto']['hex'] = '#1e3a8a';
+        $linha['produto']['detalhe'] = $num($previstas).' '.($previstas === 1 ? 'pesquisa' : 'pesquisas');
+        $linha['produto']['detalhe_titulo'] = 'Busca processual nacional: '.$num($previstas)
+            .($previstas === 1 ? ' pesquisa' : ' pesquisas').' em '.$num((int) $painel['distintos']).' tribunais'
+            // A célula corta a origem no desktop ("103 pesquisas · Co…"): o tooltip a repete inteira.
+            .' · '.$linha['produto']['origem_titulo'];
+
+        $estados = [];
+        foreach ([
+            ['processo', $comProcesso, 'com processo', 'com processo', '#1d4ed8'],
+            ['nada', (int) $grupos['sem_processo'], 'sem processo', 'sem processo', '#64748b'],
+            ['inconclusivo', (int) $grupos['inconclusivos'], 'inconclusiva', 'inconclusivas', '#b45309'],
+            ['falhou', (int) $grupos['falhas'], 'não respondeu', 'não responderam', '#dc2626'],
+            ['fila', (int) $grupos['na_fila'], 'na fila', 'na fila', '#94a3b8'],
+        ] as [$estado, $total, $singular, $plural, $hex]) {
+            if ($total > 0) {
+                $estados[] = ['label' => $num($total).' '.($total === 1 ? $singular : $plural), 'estado' => $estado, 'hex' => $hex];
+            }
+        }
+
+        $terminal = (bool) $painel['terminal'];
+        // "Não concluída" também sai do painel: nenhuma pesquisa com desfecho. O `$desfecho` genérico
+        // conta `_fontes_meta`, e a tela do lote conta a projeção; a linha segue a tela do lote.
+        $erro = $terminal && $comProcesso + (int) $grupos['sem_processo'] + (int) $grupos['inconclusivos'] === 0;
+
+        // Lote que fechou sem entregar nada mantém o título de falha ("Expirou sem resposta").
+        if (! $terminal) {
+            $titulo = $num((int) $painel['feitas']).' de '.$num($previstas).' pesquisas';
+        } elseif ($erro) {
+            $titulo = $desfecho['codigo'] === DesfechoLoteResolver::ERRO ? $linha['resultado']['titulo'] : 'Não concluída';
+        } else {
+            $titulo = $comProcesso > 0
+                ? $num($processos).' '.($processos === 1 ? 'processo achado' : 'processos achados')
+                : 'Nenhum processo';
+        }
+
+        $linha['resultado']['titulo'] = $titulo;
+        $linha['resultado']['estados'] = $estados;
+        $linha['resultado']['detalhe'] = ! $terminal && $painel['agora'] !== []
+            ? 'Pesquisando agora: '.implode(', ', $painel['agora'])
+            : ($terminal ? $linha['resultado']['detalhe'] : null);
+        $linha['resultado']['hex'] = match (true) {
+            ! $terminal, $erro, (int) $grupos['falhas'] > 0, (int) $grupos['inconclusivos'] > 0 => '#b45309',
+            $comProcesso > 0 => '#1d4ed8',
+            default => '#047857',
+        };
+        // Mesmo critério das demais linhas: concluída, o filete e o selo seguem a cor do resultado.
+        if ($terminal && ! $erro) {
+            $linha['status']['hex'] = $linha['resultado']['hex'];
+        }
+
+        return $linha;
     }
 
     /** Contagens visuais por fonte e alvo, em uma leitura para a página inteira. */

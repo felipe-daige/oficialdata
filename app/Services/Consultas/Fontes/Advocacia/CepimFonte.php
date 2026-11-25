@@ -171,8 +171,8 @@ class CepimFonte extends FonteListaInfoSimples implements FonteComercial, FonteS
         return new ManifestoFonte(
             chave: $this->chave(),
             versao: 'v1',
-            nomePublico: 'CEPIM — Entidades Privadas Sem Fins Lucrativos Impedidas (Portal da Transparência/CGU)',
-            orgao: 'Controladoria-Geral da União — CGU',
+            nomePublico: 'CEPIM, Entidades Privadas Sem Fins Lucrativos Impedidas (Portal da Transparência/CGU)',
+            orgao: 'Controladoria-Geral da União: CGU',
             descricao: 'Consulta o Cadastro de Entidades Privadas Sem Fins Lucrativos Impedidas por '
                 .'CNPJ na API oficial de dados abertos do Portal da Transparência.',
             jurisdicao: ['BR'],
@@ -181,7 +181,7 @@ class CepimFonte extends FonteListaInfoSimples implements FonteComercial, FonteS
             codigos: [
                 new ManifestoCodigo(200, 'sucesso', 'veredito emitido (Negativa = nada consta; Positiva = constam N impedimentos)', estorna: false, retenta: false),
                 new ManifestoCodigo(613, 'retry', 'API da CGU instável, 403/429 (rate-limit), timeout, chave ausente/401, ou varredura interrompida numa página > 1', estorna: true, retenta: true),
-                new ManifestoCodigo(606, 'fatal', 'alvo sem CNPJ válido, ou registro devolvido não bate com o alvo — defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
+                new ManifestoCodigo(606, 'fatal', 'alvo sem CNPJ válido, ou registro devolvido não bate com o alvo, defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
             ],
             marcadores: [
                 'origem gratuita: a CGU não cobra; o preço cobre a automação e a varredura completa',

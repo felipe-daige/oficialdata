@@ -1,4 +1,4 @@
-<p>Escritório contábil opera com dados sensíveis o tempo todo: CPFs, CNPJs, folha, faturamento, contratos. A LGPD se aplica diretamente — o problema é que muita rotina ainda passa longe dos requisitos mínimos de tratamento.</p>
+<p>Escritório contábil opera com dados sensíveis o tempo todo: CPFs, CNPJs, folha, faturamento, contratos. A LGPD se aplica diretamente, o problema é que muita rotina ainda passa longe dos requisitos mínimos de tratamento.</p>
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Pontos críticos</h2>
 
@@ -22,7 +22,7 @@
 <ul class="list-disc pl-6 space-y-2 my-4">
     <li><strong>Operador</strong> quando trata dado apenas para executar serviço do cliente</li>
     <li><strong>Controlador</strong> quando decide finalidade (ex.: dado de funcionários internos, leads comerciais)</li>
-    <li>o contrato precisa deixar isso explícito — papel misto é comum</li>
+    <li>o contrato precisa deixar isso explícito: papel misto é comum</li>
 </ul>
 
 <div class="blog-data-card">
@@ -52,9 +52,9 @@
     <li>rever contrato de prestação para declarar base legal e papéis</li>
     <li>segregar acesso por cliente e por função</li>
     <li>substituir envio por e-mail/WhatsApp por canal com controle</li>
-    <li>documentar plano de resposta a incidente — simples, objetivo</li>
+    <li>documentar plano de resposta a incidente: simples, objetivo</li>
 </ol>
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Conclusão</h2>
 
-<p>LGPD não precisa virar projeto de consultoria para o escritório andar. Quatro ajustes — contrato, acesso, canais e incidente — já saem do ponto zero. O resto é maturidade de processo, não complexidade regulatória.</p>
+<p>LGPD não precisa virar projeto de consultoria para o escritório andar. Quatro ajustes, contrato, acesso, canais e incidente, já saem do ponto zero. O resto é maturidade de processo, não complexidade regulatória.</p>

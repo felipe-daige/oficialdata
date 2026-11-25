@@ -5,15 +5,30 @@ namespace App\Services\Consultas\Providers;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Dto\TjtoCertidaoConsultaV1;
+use App\Services\Consultas\Eproc\TjtoTransporte;
 use App\Services\Consultas\Tjto\CertidaoTjtoDocumento;
+use App\Services\Consultas\Tjto\PaginaTjto;
 use GuzzleHttp\Cookie\CookieJar;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
-/** Emissor público TJTO, cookie isolado por operação; nenhum uso do Chrome/gov.br. */
+/**
+ * Emissor de certidões do TJTO (eproc, `acao=cj_online`).
+ *
+ * 🔴 Desde 23/11/2026 o emissor redireciona para o login gov.br do tribunal
+ * (`acao=tjto@md_tjto_logar_com_govbr/paginaLogin`). Com `via_sessao` ligado (desligado por padrão), cada página
+ * vem pela aba LOGADA do `tjto-atendente.mjs` (`TjtoTransporte::pagina`), a mesma sessão dos
+ * processos; o HTTP direto, com cookie isolado por operação, fica para quando o emissor voltar a
+ * ser público. A leitura das páginas é a mesma nos dois caminhos ({@see PaginaTjto}).
+ */
 class TjtoCertidoesProvider implements ConsultaProvider
 {
     public const COMPETENCIAS = ['geral' => 1, 'civel' => 2, 'criminal' => 3, 'falencia' => 4, 'execucao_fiscal' => 5, 'tutela_curatela' => 6];
+
+    private int $grau = 0;
+
+    private string $base = '';
+
+    public function __construct(private ?TjtoTransporte $transporte = null) {}
 
     public function nome(): string
     {
@@ -37,8 +52,15 @@ class TjtoCertidoesProvider implements ConsultaProvider
             return $this->falha('fatal', 'Modalidade sujeita a requerimento/custas ainda não homologados.');
         }
         $base = "https://eproc{$grau}.tjto.jus.br/eprocV2_prod_{$grau}grau/";
+        [$this->grau, $this->base] = [$grau, $base];
+        if ($this->viaSessao() && ! $this->transporte()->disponivel($grau)) {
+            return $this->falha('retry', 'A sessão gov.br do TJTO não está disponível; nada foi emitido.');
+        }
         $jar = new CookieJar;
         $form = $this->chamar($base.'externo_controlador.php?acao=cj_online', $jar);
+        if ($form?->login) {
+            return $this->falha('retry', 'A sessão gov.br do TJTO caiu; nada foi emitido. O atendente refaz o login.');
+        }
         $html = $this->html($form);
         if ($html === null || ! str_contains($html, 'name="txtCpfCnpj"')
             || ! preg_match('/name="competencia"[^>]*value="'.self::COMPETENCIAS[$tipo].'"/', $html)) {
@@ -95,22 +117,43 @@ class TjtoCertidoesProvider implements ConsultaProvider
         ]]], billable: false, price: 0.0, origemRespondeu: true);
     }
 
-    private function chamar(string $url, CookieJar $jar, ?array $campos = null): ?Response
+    private function chamar(string $url, CookieJar $jar, ?array $campos = null): ?PaginaTjto
     {
+        if ($this->viaSessao()) {
+            // Só caminhos do emissor deste grau; o atendente repete a allowlist do lado dele.
+            if (! str_starts_with($url, $this->base)) {
+                return null;
+            }
+
+            return PaginaTjto::doAtendente($this->transporte()->pagina(
+                $this->grau, $campos === null ? 'GET' : 'POST', substr($url, strlen($this->base)), $campos ?? [],
+            ), $this->grau);
+        }
+
         try {
             $http = Http::withOptions(['cookies' => $jar, 'allow_redirects' => false])
                 ->withUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/153.0.0.0 Safari/537.36')
                 ->connectTimeout(10)->timeout(60);
 
-            return $campos === null ? $http->get($url) : $http->asForm()->post($url, $campos);
+            return PaginaTjto::daResposta($campos === null ? $http->get($url) : $http->asForm()->post($url, $campos));
         } catch (\Throwable) {
             return null;
         }
     }
 
-    private function html(?Response $r): ?string
+    private function viaSessao(): bool
     {
-        if (! $r?->successful() || strlen($r->body()) > 5 * 1024 * 1024) {
+        return (bool) config('consultas.providers.tjto_certidoes.via_sessao', false);
+    }
+
+    private function transporte(): TjtoTransporte
+    {
+        return $this->transporte ??= app(TjtoTransporte::class);
+    }
+
+    private function html(?PaginaTjto $r): ?string
+    {
+        if (! $r?->successful() || $r->login || strlen($r->body()) > 5 * 1024 * 1024) {
             return null;
         }
 

@@ -19,7 +19,7 @@ window.initRelatorioImovel = function () {
     var acervo = $('rel-imovel-acervo');
 
     function csrf() { var m = document.querySelector('meta[name="csrf-token"]'); return m ? m.getAttribute('content') : ''; }
-    function invalidar() { orcamentoImovel = null; $('rel-imovel-pagar').disabled = true; $('rel-imovel-preco').textContent = '—'; $('rel-imovel-preco-det').textContent = ''; }
+    function invalidar() { orcamentoImovel = null; $('rel-imovel-pagar').disabled = true; $('rel-imovel-preco').textContent = '-'; $('rel-imovel-preco-det').textContent = ''; }
     function addVendedor() {
         if (lista.children.length >= maxVend) return;
         var no = tpl.content.firstElementChild.cloneNode(true);

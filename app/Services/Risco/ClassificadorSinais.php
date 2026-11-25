@@ -211,7 +211,7 @@ class ClassificadorSinais
 
         return $total > 0
             ? new Sinal('cetesb_areas_contaminadas', Eixo::AMBIENTAL, Gravidade::GRAVE, $total.' área(s) contaminada(s) na CETESB', quantidade: $total, data: $this->data($bloco))
-            : new Sinal('cetesb_areas_contaminadas', Eixo::AMBIENTAL, Gravidade::LIMPO, 'CETESB — áreas contaminadas', data: $this->data($bloco));
+            : new Sinal('cetesb_areas_contaminadas', Eixo::AMBIENTAL, Gravidade::LIMPO, 'CETESB: áreas contaminadas', data: $this->data($bloco));
     }
 
     private function porVeredito(string $chave, array $bloco): ?Sinal
@@ -224,7 +224,7 @@ class ClassificadorSinais
         $hex = CertidaoBadge::classificar($bloco, aplicarIndeterminado: true)['hex'];
         // O rótulo de catálogo às vezes traz o fornecedor ("CND Estadual — InfoSimples"); o
         // cliente lê o motivo, e fornecedor não é informação dele.
-        $nome = (string) preg_replace('/\s+—\s+InfoSimples$/iu', '', NomeFonte::de($chave));
+        $nome = (string) preg_replace('/(?:\s+—\s+|:\s+)InfoSimples$/iu', '', NomeFonte::de($chave));
         $valor = $this->valor($bloco);
         $quantidade = $this->quantidade($bloco);
         $data = $this->data($bloco);

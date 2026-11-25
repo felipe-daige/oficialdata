@@ -64,7 +64,7 @@ class CertidoesVincularOrfaosCommand extends Command
 
             $tipos = $grupo->pluck('tipo')->unique()->values();
             $this->line(sprintf(
-                '%s · %s (%s): %d certidão(ões) — %s',
+                '%s · %s (%s): %d certidão(ões): %s',
                 $aplicar ? 'VINCULANDO' : 'ensaio',
                 $documento,
                 $alvoTipo,
@@ -127,7 +127,7 @@ class CertidoesVincularOrfaosCommand extends Command
         $this->newLine();
         $aplicar
             ? $this->info("{$criados} lote(s) criado(s). Nenhum débito lançado no ledger.")
-            : $this->warn('ENSAIO — nada gravado. Repita com --aplicar.');
+            : $this->warn('ENSAIO, nada gravado. Repita com --aplicar.');
 
         return self::SUCCESS;
     }

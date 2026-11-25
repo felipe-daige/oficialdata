@@ -80,13 +80,13 @@
         [
             'cat' => 'documentos',
             'q' => 'Quais arquivos posso importar e o que exatamente é extraído?',
-            'a' => 'EFD ICMS/IPI, EFD Contribuições (PIS/COFINS) e XML de NF-e e CT-e. Do SPED saem participantes (registro 0150), notas e itens por bloco (C, D, A), catálogo de produtos (0200 com NCM, CFOP, CST e alíquotas), apuração de ICMS e IPI (bloco E), apuração de PIS/COFINS (bloco M) e retenções na fonte (F600). Tudo fica navegável até o documento de origem — nenhum número da plataforma é um número solto.',
+            'a' => 'EFD ICMS/IPI, EFD Contribuições (PIS/COFINS) e XML de NF-e e CT-e. Do SPED saem participantes (registro 0150), notas e itens por bloco (C, D, A), catálogo de produtos (0200 com NCM, CFOP, CST e alíquotas), apuração de ICMS e IPI (bloco E), apuração de PIS/COFINS (bloco M) e retenções na fonte (F600). Tudo fica navegável até o documento de origem, nenhum número da plataforma é um número solto.',
             'link' => ['label' => 'Documentos e acervo fiscal', 'url' => route('solucoes.ferramenta', ['ferramenta' => 'fiscal']).'#documentos'],
         ],
         [
             'cat' => 'documentos',
             'q' => 'Quanto tempo leva a importação de um SPED?',
-            'a' => 'Um SPED de PIS/COFINS típico leva cerca de 5 minutos, com progresso por bloco em tempo real na tela — você acompanha participantes, notas, itens e apurações sendo extraídos. Arquivos maiores levam mais, e a plataforma sinaliza sozinha se uma importação travar, em vez de deixar você olhando para uma barra parada.',
+            'a' => 'Um SPED de PIS/COFINS típico leva cerca de 5 minutos, com progresso por bloco em tempo real na tela, você acompanha participantes, notas, itens e apurações sendo extraídos. Arquivos maiores levam mais, e a plataforma sinaliza sozinha se uma importação travar, em vez de deixar você olhando para uma barra parada.',
         ],
         [
             'cat' => 'documentos',
@@ -97,7 +97,7 @@
         [
             'cat' => 'consultas',
             'q' => 'O que a consulta de CNPJ verifica?',
-            'a' => 'Na escada fiscal são '.$fiscalSourceCount.' fontes em uma única consulta: cadastro da Receita Federal (situação, CNAEs, QSA, capital, regime), CND Federal (PGFN/RFB), CND Estadual (SEFAZ), CND Municipal (prefeitura do participante), CNDT (TST), CRF do FGTS (Caixa) e SINTEGRA (inscrição estadual). O resultado vem normalizado, com data, origem e status por fonte — e vira Score de Risco e alerta quando algo vence ou fica irregular.',
+            'a' => 'Na escada fiscal são '.$fiscalSourceCount.' fontes em uma única consulta: cadastro da Receita Federal (situação, CNAEs, QSA, capital, regime), CND Federal (PGFN/RFB), CND Estadual (SEFAZ), CND Municipal (prefeitura do participante), CNDT (TST), CRF do FGTS (Caixa) e SINTEGRA (inscrição estadual). O resultado vem normalizado, com data, origem e status por fonte, e vira Score de Risco e alerta quando algo vence ou fica irregular.',
             'link' => ['label' => 'Consulta e monitoramento de CNPJ', 'url' => route('solucoes.ferramenta', ['ferramenta' => 'monitoramento']).'#regularidade'],
         ],
         [
@@ -113,7 +113,7 @@
         [
             'cat' => 'juridico',
             'q' => 'Como funcionam as consultas jurídicas por CPF ou CNPJ?',
-            'a' => 'Você escolhe no catálogo apenas as fontes necessárias para o caso — tribunais, sanções, certidões, cadastros e outras bases disponíveis — e informa um ou mais alvos. Cada fonte devolve seu próprio status, registros e evidências. Correspondências nominais e resultados de listas são sinais para revisão humana: a plataforma nunca transforma um nome parecido em conclusão automática.',
+            'a' => 'Você escolhe no catálogo apenas as fontes necessárias para o caso, tribunais, sanções, certidões, cadastros e outras bases disponíveis, e informa um ou mais alvos. Cada fonte devolve seu próprio status, registros e evidências. Correspondências nominais e resultados de listas são sinais para revisão humana: a plataforma nunca transforma um nome parecido em conclusão automática.',
             'link' => ['label' => 'Conhecer a operação para advogados', 'url' => route('solucoes.vertical', ['vertical' => 'advogados'])],
         ],
         [
@@ -129,7 +129,7 @@
         [
             'cat' => 'imobiliario',
             'q' => 'O que entra no dossiê para uma operação imobiliária?',
-            'a' => 'A apuração começa pela pessoa — cadastro, regularidade, processos, sanções e certidões — e pode avançar para as fontes do imóvel, como dados rurais, bens da União, localização registral, visualização da matrícula e certidão de inteiro teor. A disponibilidade e o preço registral dependem do cartório e são confirmados antes do pedido.',
+            'a' => 'A apuração começa pela pessoa, cadastro, regularidade, processos, sanções e certidões, e pode avançar para as fontes do imóvel, como dados rurais, bens da União, localização registral, visualização da matrícula e certidão de inteiro teor. A disponibilidade e o preço registral dependem do cartório e são confirmados antes do pedido.',
             'link' => ['label' => 'Conhecer a operação para imobiliárias', 'url' => route('solucoes.vertical', ['vertical' => 'imobiliarias'])],
         ],
         [
@@ -156,8 +156,8 @@
             'a' => match (true) {
                 // Preço único (estado atual): lote e busca avulsa fazem a mesma chamada oficial
                 // e gravam o mesmo snapshot — cobrar diferente seria cobrar pelo caminho, não pelo trabalho.
-                $buscaAvulsaAtiva && $precoClearanceLote === $precoClearanceAvulsa => 'Um preço só: '.$precoClearanceLote.' por documento, debitado do saldo em reais. Vale tanto para validar uma nota que já está no seu acervo quanto para buscar uma chave avulsa que a plataforma ainda não conhece — os dois caminhos fazem a mesma consulta oficial e guardam o mesmo snapshot, então não faria sentido cobrar diferente. Antes de rodar um lote você vê o custo total; e se a chave já estiver no acervo, a plataforma avisa em vez de cobrar de novo.',
-                $buscaAvulsaAtiva => 'O clearance sobre documento que já está no seu acervo custa '.$precoClearanceLote.' por documento. A busca avulsa por chave — quando o documento ainda não está na plataforma — custa '.$precoClearanceAvulsa.'. Se a chave já estiver no seu acervo, a plataforma avisa antes e oferece o caminho mais barato em vez de cobrar o mais caro.',
+                $buscaAvulsaAtiva && $precoClearanceLote === $precoClearanceAvulsa => 'Um preço só: '.$precoClearanceLote.' por documento, debitado do saldo em reais. Vale tanto para validar uma nota que já está no seu acervo quanto para buscar uma chave avulsa que a plataforma ainda não conhece, os dois caminhos fazem a mesma consulta oficial e guardam o mesmo snapshot, então não faria sentido cobrar diferente. Antes de rodar um lote você vê o custo total; e se a chave já estiver no acervo, a plataforma avisa em vez de cobrar de novo.',
+                $buscaAvulsaAtiva => 'O clearance sobre documento que já está no seu acervo custa '.$precoClearanceLote.' por documento. A busca avulsa por chave, quando o documento ainda não está na plataforma, custa '.$precoClearanceAvulsa.'. Se a chave já estiver no seu acervo, a plataforma avisa antes e oferece o caminho mais barato em vez de cobrar o mais caro.',
                 default => 'O clearance sobre documento que já está no seu acervo custa '.$precoClearanceLote.' por documento, cobrado do saldo em reais. O preço aparece antes da execução e você confirma o custo total do lote antes de rodar.',
             },
             'link' => ['label' => 'Preços por documento', 'url' => route('precos').'#clearance'],
@@ -165,7 +165,7 @@
         [
             'cat' => 'reforma',
             'q' => 'O que a OficialData faz sobre a Reforma Tributária?',
-            'a' => 'Ela transforma o que você já escriturou em uma estimativa financeira de crédito IBS/CBS: volume de entradas × alíquota do ano da transição × fator do regime do fornecedor. O resultado é dividido em crédito potencial, crédito aproveitável e valor em risco — este último é o que vem de fornecedor no Simples, MEI ou com regime indefinido. É uma estimativa parametrizável para planejamento, não apuração oficial nem garantia de aproveitamento.',
+            'a' => 'Ela transforma o que você já escriturou em uma estimativa financeira de crédito IBS/CBS: volume de entradas × alíquota do ano da transição × fator do regime do fornecedor. O resultado é dividido em crédito potencial, crédito aproveitável e valor em risco, este último é o que vem de fornecedor no Simples, MEI ou com regime indefinido. É uma estimativa parametrizável para planejamento, não apuração oficial nem garantia de aproveitamento.',
             'link' => ['label' => 'Reforma e crédito IBS/CBS', 'url' => route('solucoes.vertical', ['vertical' => 'contadores']).'#reforma'],
         ],
         [
@@ -191,7 +191,7 @@
         [
             'cat' => 'precos',
             'q' => 'Quanto custa consultar um CNPJ?',
-            'a' => 'Depende da profundidade. A consulta cadastral básica é gratuita e não consome saldo. A partir daí o preço é fixo por produto: '.$precoValidacao.' por CNPJ na Validação (regime, QSA, CNAEs, parecer fiscal) e '.$precoCompliance.' por CNPJ no Compliance, que reúne as '.$fiscalSourceCount.' fontes — algo em torno de '.$brl(round(((float) ($products->firstWhere('slug', 'compliance')['price'] ?? 5)) / $fiscalSourceCount, 2)).' por fonte consultada.',
+            'a' => 'Depende da profundidade. A consulta cadastral básica é gratuita e não consome saldo. A partir daí o preço é fixo por produto: '.$precoValidacao.' por CNPJ na Validação (regime, QSA, CNAEs, parecer fiscal) e '.$precoCompliance.' por CNPJ no Compliance, que reúne as '.$fiscalSourceCount.' fontes: algo em torno de '.$brl(round(((float) ($products->firstWhere('slug', 'compliance')['price'] ?? 5)) / $fiscalSourceCount, 2)).' por fonte consultada.',
             'link' => ['label' => 'Ver o catálogo de fontes e os kits', 'url' => route('precos').'#precos-consumo'],
         ],
         [
@@ -207,13 +207,13 @@
         [
             'cat' => 'seguranca',
             'q' => 'E a LGPD? Consigo exportar e excluir meus dados?',
-            'a' => 'Sim. A plataforma tem centro de privacidade com registro de consentimentos, exportação dos seus dados e solicitação de exclusão. A exclusão é irreversível por definição, então ela passa por confirmação explícita — e o que você exportou continua seu, nos formatos PDF, XLSX e CSV.',
+            'a' => 'Sim. A plataforma tem centro de privacidade com registro de consentimentos, exportação dos seus dados e solicitação de exclusão. A exclusão é irreversível por definição, então ela passa por confirmação explícita, e o que você exportou continua seu, nos formatos PDF, XLSX e CSV.',
             'link' => ['label' => 'Política de privacidade', 'url' => url('/privacidade')],
         ],
         [
             'cat' => 'seguranca',
             'q' => 'O que acontece se eu parar de usar a plataforma?',
-            'a' => 'Os dados continuam disponíveis para exportação por um período, e depois são removidos. Se você voltar, basta reimportar os arquivos SPED: a plataforma reprocessa a base e os cruzamentos do zero, porque tudo o que ela mostra é derivado dos seus documentos — nada depende de um histórico que só existe dentro dela.',
+            'a' => 'Os dados continuam disponíveis para exportação por um período, e depois são removidos. Se você voltar, basta reimportar os arquivos SPED: a plataforma reprocessa a base e os cruzamentos do zero, porque tudo o que ela mostra é derivado dos seus documentos, nada depende de um histórico que só existe dentro dela.',
         ],
     ];
 
@@ -388,7 +388,7 @@
                 <h1 id="faq-title">As respostas <em>antes</em> de você criar a conta.</h1>
                 <p class="faq-hero-copy">
                     O que a plataforma importa, o que ela consulta, quanto custa cada coisa e o que acontece
-                    com os seus dados. {{ $totalFaqs }} perguntas respondidas sem rodeio — incluindo as
+                    com os seus dados. {{ $totalFaqs }} perguntas respondidas sem rodeio, incluindo as
                     ressalvas que a maioria dos fornecedores prefere não escrever.
                 </p>
                 <div class="faq-hero-facts">

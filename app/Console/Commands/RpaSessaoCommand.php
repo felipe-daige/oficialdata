@@ -26,7 +26,7 @@ class RpaSessaoCommand extends Command
     public function handle(RpaClient $rpa): int
     {
         if (! $rpa->configurado()) {
-            $this->error('RPA_TOKEN ausente no .env — o container recusaria a chamada.');
+            $this->error('RPA_TOKEN ausente no .env, o container recusaria a chamada.');
 
             return self::FAILURE;
         }
@@ -55,7 +55,7 @@ class RpaSessaoCommand extends Command
             $this->comment('A senha é maior que o `maxlength` do campo ('
                 .($credencial['tamanhoSenha'] ?? '?').' × '.($credencial['maxlengthCampoMedido'] ?? '?').'). '
                 .'Não impede o login: o RPA preenche por atribuição, não por digitação, e o formulário '
-                .'serializa o valor inteiro. Sinal de que a senha foi definida por outro canal — e a '
+                .'serializa o valor inteiro. Sinal de que a senha foi definida por outro canal, e a '
                 .'primeira hipótese a conferir se o portal passar a recusar.');
         }
 
@@ -66,7 +66,7 @@ class RpaSessaoCommand extends Command
             return self::SUCCESS;
         }
 
-        $this->comment('Abrindo sessão — isto gasta um login no portal.');
+        $this->comment('Abrindo sessão, isto gasta um login no portal.');
         $r = $rpa->abrirSessao((bool) $this->option('forcar'));
 
         if (EstadoLeitura::de($r['estado'] ?? null) === EstadoLeitura::SUCESSO) {

@@ -27,7 +27,7 @@
             <p class="text-sm text-gray-600 leading-relaxed">
                 Esta tela responde a uma pergunta só: <strong>quanto vou gastar se aceitar este processo</strong>.
                 Você descreve o período, lança as linhas de custo com o valor que cada uma tem
-                <em>na sua banca</em>, e a tela soma tudo ao longo do tempo — com a conta de cada linha aberta,
+                <em>na sua banca</em>, e a tela soma tudo ao longo do tempo, com a conta de cada linha aberta,
                 exportável em PDF e Excel.
             </p>
 
@@ -41,7 +41,7 @@
                     aproveitamento de tempo, não deduz custo-hora a partir de salário e encargos, e não decide
                     sozinha que fatia da sua estrutura pertence a este processo. Esses números dependem da
                     realidade da sua banca e só você os tem. <strong>Ela fornece os campos; você preenche os
-                    valores.</strong> O único ajuste de proporção é a alocação — e ela é um botão seu.
+                    valores.</strong> O único ajuste de proporção é a alocação, e ela é um botão seu.
                 </p>
             </div>
 
@@ -54,8 +54,8 @@
                     multiplicadores de tempo, <strong>editáveis e à vista</strong>:
                 </p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1 list-disc pl-4">
-                    <li><strong>Dias úteis por mês</strong> — padrão {{ $__diasPadrao }}. Converte horas <em>por dia</em> em horas no mês.</li>
-                    <li><strong>Semanas por mês</strong> — padrão {{ $__semanasPadrao }} (52 ÷ 12). Converte horas <em>por semana</em> em horas no mês.</li>
+                    <li><strong>Dias úteis por mês</strong>: padrão {{ $__diasPadrao }}. Converte horas <em>por dia</em> em horas no mês.</li>
+                    <li><strong>Semanas por mês</strong>: padrão {{ $__semanasPadrao }} (52 ÷ 12). Converte horas <em>por semana</em> em horas no mês.</li>
                 </ul>
                 <p class="text-sm text-gray-500 leading-relaxed mt-2">
                     Eles ficam visíveis porque são premissa, não regra: se sua banca conta 22 dias, troque.
@@ -105,15 +105,15 @@
 
             {{-- 3. Frequência --}}
             <div>
-                <p class="text-sm font-semibold text-gray-500 mb-2">3. Frequência — só nas linhas por hora</p>
+                <p class="text-sm font-semibold text-gray-500 mb-2">3. Frequência, só nas linhas por hora</p>
                 <p class="text-sm text-gray-600 leading-relaxed mb-2">
                     Diz em que ritmo as horas se repetem. É o que transforma "4 horas" em "4 horas durante 18 meses":
                 </p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1 list-disc pl-4">
-                    <li><strong>{{ ucfirst($__freqs['dia']) }}</strong> — multiplica por dias úteis × meses</li>
-                    <li><strong>{{ ucfirst($__freqs['semana']) }}</strong> — multiplica por semanas/mês × meses</li>
-                    <li><strong>{{ ucfirst($__freqs['mes']) }}</strong> — multiplica pelos meses</li>
-                    <li><strong>{{ ucfirst($__freqs['total']) }}</strong> — não multiplica por nada: é o esforço fechado que você já estimou (ex.: 30 h para redigir a inicial)</li>
+                    <li><strong>{{ ucfirst($__freqs['dia']) }}</strong>: multiplica por dias úteis × meses</li>
+                    <li><strong>{{ ucfirst($__freqs['semana']) }}</strong>: multiplica por semanas/mês × meses</li>
+                    <li><strong>{{ ucfirst($__freqs['mes']) }}</strong>: multiplica pelos meses</li>
+                    <li><strong>{{ ucfirst($__freqs['total']) }}</strong>: não multiplica por nada: é o esforço fechado que você já estimou (ex.: 30 h para redigir a inicial)</li>
                 </ul>
                 <p class="text-sm text-gray-500 leading-relaxed mt-2">
                     Use <em>{{ $__freqs['total'] }}</em> para tarefas de uma vez só (petição inicial, recurso, sustentação) e
@@ -137,10 +137,10 @@
 
             {{-- 5. Alocação --}}
             <div>
-                <p class="text-sm font-semibold text-gray-500 mb-2">5. Alocação — quanto deste custo é deste processo</p>
+                <p class="text-sm font-semibold text-gray-500 mb-2">5. Alocação, quanto deste custo é deste processo</p>
                 <p class="text-sm text-gray-600 leading-relaxed">
                     Percentual por linha, <strong>100% por padrão</strong>. Serve para o custo compartilhado: se você toca
-                    30 processos, o aluguel inteiro não é deste caso. Coloque a fatia que julgar justa — a tela mostra o
+                    30 processos, o aluguel inteiro não é deste caso. Coloque a fatia que julgar justa, a tela mostra o
                     valor bruto e o valor já alocado lado a lado, então a conta continua auditável.
                 </p>
                 <p class="text-sm text-gray-500 leading-relaxed mt-2">
@@ -151,14 +151,14 @@
 
             {{-- 6. Reembolsável --}}
             <div>
-                <p class="text-sm font-semibold text-gray-500 mb-2">6. Reembolsável — sai do caixa, mas volta</p>
+                <p class="text-sm font-semibold text-gray-500 mb-2">6. Reembolsável, sai do caixa, mas volta</p>
                 <p class="text-sm text-gray-600 leading-relaxed">
                     Marque as linhas que o cliente adianta ou devolve (custas, perícia, viagem). Elas continuam somando
-                    no total — porque o dinheiro sai do seu bolso na hora — mas a tela separa dois números:
+                    no total, porque o dinheiro sai do seu bolso na hora, mas a tela separa dois números:
                 </p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1 list-disc pl-4 mt-2">
-                    <li><strong>Custo total no período</strong> — tudo que você desembolsa</li>
-                    <li><strong>Custo líquido</strong> — o que de fato não volta: total menos reembolsável</li>
+                    <li><strong>Custo total no período</strong>: tudo que você desembolsa</li>
+                    <li><strong>Custo líquido</strong>: o que de fato não volta: total menos reembolsável</li>
                 </ul>
             </div>
 
@@ -166,13 +166,13 @@
             <div>
                 <p class="text-sm font-semibold text-gray-500 mb-2">7. Categorias e o catálogo de linhas</p>
                 <p class="text-sm text-gray-600 leading-relaxed mb-2">
-                    O editor traz um catálogo de linhas prontas — <strong>com descrição e formato, sem valor</strong>.
+                    O editor traz um catálogo de linhas prontas, <strong>com descrição e formato, sem valor</strong>.
                     Você adiciona com um clique e digita quanto custa na sua banca:
                 </p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1 list-disc pl-4">
                     @foreach($__catalogo as $__slug => $__grupo)
                         <li>
-                            <strong>{{ $__grupo['rotulo'] }}</strong> ({{ count($__grupo['itens']) }} linhas sugeridas) — {{ $__grupo['nota'] }}
+                            <strong>{{ $__grupo['rotulo'] }}</strong> ({{ count($__grupo['itens']) }} linhas sugeridas): {{ $__grupo['nota'] }}
                         </li>
                     @endforeach
                 </ul>
@@ -189,7 +189,7 @@
                     <li><strong>Custo total no período</strong> e <strong>custo líquido</strong> (descontado o reembolsável)</li>
                     <li><strong>Quebra por categoria</strong>, com percentual de cada uma sobre o total</li>
                     <li><strong>Total de horas de equipe</strong> no período</li>
-                    <li><strong>Média por mês</strong> e <strong>fluxo mensal</strong> — quando o dinheiro sai, mês a mês, com acumulado</li>
+                    <li><strong>Média por mês</strong> e <strong>fluxo mensal</strong>: quando o dinheiro sai, mês a mês, com acumulado</li>
                     <li><strong>Memória linha a linha</strong>, com a multiplicação escrita por extenso</li>
                     <li>Exportação em <strong>PDF</strong> e <strong>Excel</strong> (3 abas: custos, resumo e fluxo)</li>
                 </ul>
@@ -197,11 +197,11 @@
 
             {{-- 9. Escopo --}}
             <div class="rounded border border-gray-200 bg-gray-50 px-3 py-2.5">
-                <p class="text-sm font-semibold text-gray-500 mb-1">Escopo — o que fica de fora</p>
+                <p class="text-sm font-semibold text-gray-500 mb-1">Escopo: o que fica de fora</p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1 list-disc pl-4">
                     <li>Isto é <strong>estimativa de custo, não proposta de honorário</strong>. A tela não sugere preço nem margem.</li>
                     <li>Não calcula risco de sucumbência, probabilidade de êxito nem valor da causa.</li>
-                    <li>Não corrige valores no tempo: R$ 1.000 no mês 1 e no mês 40 somam igual. Para trazer valores de datas diferentes para uma data só, use a <strong>Atualização de Débito Judicial</strong> — é a calculadora irmã, e as duas são <strong>independentes</strong>: nenhum total de uma entra na outra.</li>
+                    <li>Não corrige valores no tempo: R$ 1.000 no mês 1 e no mês 40 somam igual. Para trazer valores de datas diferentes para uma data só, use a <strong>Atualização de Débito Judicial</strong>: é a calculadora irmã, e as duas são <strong>independentes</strong>: nenhum total de uma entra na outra.</li>
                     <li>Os valores são os que <strong>você</strong> informou. A qualidade da estimativa é a qualidade das suas premissas.</li>
                 </ul>
             </div>

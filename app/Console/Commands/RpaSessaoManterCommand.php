@@ -39,7 +39,7 @@ class RpaSessaoManterCommand extends Command
         }
         if (($situacao['sessao']['existe'] ?? false) !== true) {
             app(JuntasSessaoVigia::class)->registrarManutencao('onr', null);
-            $this->comment('Sem sessão importada — nada a manter.');
+            $this->comment('Sem sessão importada, nada a manter.');
 
             return self::SUCCESS;
         }

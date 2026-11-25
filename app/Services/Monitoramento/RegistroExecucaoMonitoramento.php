@@ -249,7 +249,7 @@ class RegistroExecucaoMonitoramento
 
     public static function rotuloOab(OabMonitorada $oab): string
     {
-        return trim("OAB {$oab->numero}{$oab->complemento}/{$oab->uf}".($oab->titular_nome ? " — {$oab->titular_nome}" : ''));
+        return trim("OAB {$oab->numero}{$oab->complemento}/{$oab->uf}".($oab->titular_nome ? ", {$oab->titular_nome}" : ''));
     }
 
     /**

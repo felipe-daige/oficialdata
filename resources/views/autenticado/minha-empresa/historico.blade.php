@@ -9,7 +9,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <div>
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Histórico de Consultas</h1>
-                <p class="mt-1 text-sm text-gray-500">{{ $empresa->razao_social ?? $empresa->nome }} — <span class="font-mono">{{ $empresa->documento_formatado }}</span></p>
+                <p class="mt-1 text-sm text-gray-500">{{ $empresa->razao_social ?? $empresa->nome }}, <span class="font-mono">{{ $empresa->documento_formatado }}</span></p>
             </div>
             <div>
                 <a href="/app/consultas?clientes={{ $empresa->id }}" data-link class="inline-flex items-center gap-2 px-3 py-2 rounded bg-gray-800 hover:bg-gray-700 text-white text-sm font-semibold transition">
@@ -89,7 +89,7 @@
                                         @if($consulta->isSucesso())
                                             <span class="text-lg font-bold font-mono" style="color: {{ $scoreHex }}">{{ ($scoreData['classificacao'] ?? '') === 'inconclusivo' ? 'N/C' : $scoreData['score_total'] }}</span>
                                         @else
-                                            <span class="text-gray-500">—</span>
+                                            <span class="text-gray-500">-</span>
                                         @endif
                                     </td>
                                     <td class="px-3 py-3 whitespace-nowrap text-right text-sm" data-label="Ações">

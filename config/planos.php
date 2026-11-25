@@ -199,6 +199,8 @@ return [
         'tjrj_eproc_segundo_grau',
         'tjac_eproc_primeiro_grau',
         'tjac_eproc_segundo_grau',
+        'tjpr_eproc_primeiro_grau',
+        'tjpr_eproc_segundo_grau',
         'tjms_eproc_primeiro_grau',
         'tjms_eproc_segundo_grau',
         'tjse_eproc_primeiro_grau',

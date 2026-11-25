@@ -150,7 +150,7 @@
                         cartao.falhar({
                             estado: 'Sem conexão',
                             frase: 'Conexão perdida com o servidor.',
-                            detalhe: 'A importação continua rodando — atualize a página para ver o resultado.',
+                            detalhe: 'A importação continua rodando, atualize a página para ver o resultado.',
                         });
                     }
                 }

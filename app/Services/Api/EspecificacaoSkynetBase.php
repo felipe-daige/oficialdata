@@ -50,7 +50,7 @@ abstract class EspecificacaoSkynetBase extends EspecificacaoApiBase
                 'paragrafos' => [
                     'Nada que sai daqui tem fé pública. É agregação de bases de terceiro: pode estar '
                         .'desatualizada, pode estar errada, e não vira documento anexável.',
-                    'Serve para achar o fio — o endereço para citar, o telefone para intimar, a empresa para '
+                    'Serve para achar o fio, o endereço para citar, o telefone para intimar, a empresa para '
                         .'investigar. Quem PROVA é a certidão, que é outro produto e cobra de novo.',
                 ],
             ],
@@ -59,7 +59,7 @@ abstract class EspecificacaoSkynetBase extends EspecificacaoApiBase
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'A origem recebe a pergunta como MENSAGEM, e mensagem é at-most-once. Silêncio não '
-                        .'significa que a pergunta não chegou — significa só que a resposta não voltou.',
+                        .'significa que a pergunta não chegou, significa só que a resposta não voltou.',
                     'Em caso de timeout, confira o histórico antes de reenviar: cada POST inicia uma nova '
                         .'consulta.',
                 ],

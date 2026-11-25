@@ -51,10 +51,10 @@ class ImprobidadeSmokeCommand extends Command
         if (is_array($d0)) {
             $veredito = ($d0['certidao_negativa'] ?? false)
                 ? 'NEGATIVA'
-                : (($d0['certidao_positiva'] ?? false) ? 'POSITIVA' : '—');
+                : (($d0['certidao_positiva'] ?? false) ? 'POSITIVA' : '-');
 
             $this->line('veredito: '.$veredito
-                .'  registros: '.($d0['registros'] ?? '—')
+                .'  registros: '.($d0['registros'] ?? '-')
                 .'  certidao_codigo: '.($d0['certidao_codigo'] ?? 'null')
                 .'  provider_efetivo: '.($d0['_provider_efetivo'] ?? 'cnj')
                 .'  certidao_oficial: '.var_export($d0['_certidao_oficial'] ?? null, true));

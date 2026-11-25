@@ -58,7 +58,7 @@
                 </div>
                 <p class="mt-2 flex items-center gap-1.5 text-sm text-gray-500">
                     <span class="inline-block h-2 w-2 flex-shrink-0 rounded-full" style="background-color:#f59e0b"></span>
-                    Minas Gerais (TRF6) não entra na certidão unificada — nada é certificado lá.
+                    Minas Gerais (TRF6) não entra na certidão unificada, nada é certificado lá.
                 </p>
             </div>
 
@@ -111,7 +111,7 @@
     </x-slot:corpo>
 
     <x-slot:rodape>
-        <p class="text-sm leading-snug text-gray-500">Só processos cíveis. Região que não responder na hora da emissão fica de fora — as consultadas constam no PDF.</p>
+        <p class="text-sm leading-snug text-gray-500">Só processos cíveis. Região que não responder na hora da emissão fica de fora, as consultadas constam no PDF.</p>
         <x-acoes-modal fechar="event.stopPropagation(); window.fecharCoberturaTrf && window.fecharCoberturaTrf()"
                        rotulo-cancelar="Fechar" class="justify-end mt-2" />
     </x-slot:rodape>

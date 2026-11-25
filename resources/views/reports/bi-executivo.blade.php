@@ -1,6 +1,6 @@
 @extends('reports.layout')
 
-@section('titulo', 'BI Fiscal — Relatório Executivo')
+@section('titulo', 'BI Fiscal, Relatório Executivo')
 @section('rodape_hash', \App\Support\PdfReport::hashDocumento('bi', json_encode($relatorio['periodo'] ?? [])))
 {{-- Rótulo que a página pública `/v/{codigo}` exibe ao conferir este PDF. --}}
 @section('rodape_doc_tipo', 'bi')
@@ -71,13 +71,13 @@
         <div style="background-color:#fffbeb;border:1px solid #fde68a;padding:8px;margin-bottom:12px;">
             @if ($semFiscal->isNotEmpty())
                 <span style="color:#92400e;font-size:9pt;display:block;">
-                    &#9888; {{ $semFiscal->count() }} {{ $semFiscal->count() === 1 ? 'mês' : 'meses' }} sem EFD ICMS/IPI — entradas incompletas: {{ $semFiscal->pluck('label')->implode(', ') }}
+                    &#9888; {{ $semFiscal->count() }} {{ $semFiscal->count() === 1 ? 'mês' : 'meses' }} sem EFD ICMS/IPI, entradas incompletas: {{ $semFiscal->pluck('label')->implode(', ') }}
                 </span>
             @endif
 
             @if ($semContrib->isNotEmpty())
                 <span style="color:#92400e;font-size:9pt;display:block;">
-                    &#9888; {{ $semContrib->count() }} {{ $semContrib->count() === 1 ? 'mês' : 'meses' }} sem EFD PIS/COFINS — receita/tributos incompletos: {{ $semContrib->pluck('label')->implode(', ') }}
+                    &#9888; {{ $semContrib->count() }} {{ $semContrib->count() === 1 ? 'mês' : 'meses' }} sem EFD PIS/COFINS, receita/tributos incompletos: {{ $semContrib->pluck('label')->implode(', ') }}
                 </span>
             @endif
         </div>
@@ -119,7 +119,7 @@
                                     <tr>
                                         <td>{{ $it['razao'] }}<br><x-documento-pdf :valor="$it['cnpj']" />
                                             @if($temPapel)<div class="small muted">Papel: {{ $it['papel'] }}</div>@endif
-                                            <div class="small muted">CFOPs: {{ count($it['cfops']) ? implode(' · ', $it['cfops']) : '—' }}</div>
+                                            <div class="small muted">CFOPs: {{ count($it['cfops']) ? implode(' · ', $it['cfops']) : '-' }}</div>
                                         </td>
                                         <td>
                                             @if ($it['classificacao'])
@@ -207,7 +207,7 @@
                     <div class="secao-body">
                         @if ($chave === 'uf' && $modo === 'portfolio' && ($cc['sem_uf'] ?? 0) > 0)
                             <div style="background-color:#fffbeb;border:1px solid #fde68a;padding:6px;font-size:9pt;color:#92400e;margin-bottom:6px;">
-                                &#9888; {{ $cc['sem_uf'] }} participantes sem UF ({{ $cc['sem_uf_cnpj'] ?? 0 }} CNPJ, {{ $cc['sem_uf_cpf'] ?? 0 }} CPF) — distribuição geográfica incompleta. CPF não tem UF de estabelecimento (esperado); consulte os {{ $cc['sem_uf_cnpj'] ?? 0 }} CNPJ para enriquecer.
+                                &#9888; {{ $cc['sem_uf'] }} participantes sem UF ({{ $cc['sem_uf_cnpj'] ?? 0 }} CNPJ, {{ $cc['sem_uf_cpf'] ?? 0 }} CPF), distribuição geográfica incompleta. CPF não tem UF de estabelecimento (esperado); consulte os {{ $cc['sem_uf_cnpj'] ?? 0 }} CNPJ para enriquecer.
                             </div>
                         @endif
                         <table class="table">
@@ -229,7 +229,7 @@
                                                 <div style="background-color:{{ $hex }};height:5px;width:{{ $w }}%;"></div>
                                             </div>
                                         </td>
-                                        <td class="right">{{ $l[2] ?? '—' }}</td>
+                                        <td class="right">{{ $l[2] ?? '-' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -249,7 +249,7 @@
             @if ($sec)
                 <div class="secao">
                     <div class="secao-header">{{ $sec['titulo'] }}
-                        @if ($total > $capPdf)<span class="meta">{{ $capPdf }} de {{ $total }} — planilhas trazem tudo</span>@endif
+                        @if ($total > $capPdf)<span class="meta">{{ $capPdf }} de {{ $total }}: planilhas trazem tudo</span>@endif
                     </div>
                     <div class="secao-body">
                         @include('reports.bi-executivo-tabela', ['sec' => ['colunas' => $sec['colunas'], 'linhas' => $visiveis]])
@@ -269,7 +269,7 @@
                                     @php
                                         $cls = $sec['classificacoes'][$i] ?? null;
                                         $hex = \App\Support\Reports\ReportTheme::riscoHex($cls);
-                                        $comScore = $cls && $cls !== 'inconclusivo' && $l[10] !== '—';
+                                        $comScore = $cls && $cls !== 'inconclusivo' && $l[10] !== '-';
                                     @endphp
                                     <tr>
                                         <td>{{ $l[0] }}<br><x-documento-pdf :valor="$l[1]" /> · {{ $l[2] }}</td>
@@ -293,13 +293,13 @@
                     <div class="secao-body">
                         @if (in_array($chave, ['riscos-notas', 'riscos-fornecedores'], true) && empty($sec['linhas']) && ($cc['sem_consulta'] ?? 0) > 0)
                             <div style="background-color:#fffbeb;border:1px solid #fde68a;padding:6px;font-size:9pt;color:#92400e;">
-                                &#9888; {{ $cc['sem_consulta'] }} de {{ $cc['total'] }} participantes nunca consultados ({{ $cc['sem_consulta_cnpj'] ?? 0 }} CNPJ, {{ $cc['sem_consulta_cpf'] ?? 0 }} CPF) — risco não avaliado (sem dado de certidão/cadastro).
+                                &#9888; {{ $cc['sem_consulta'] }} de {{ $cc['total'] }} participantes nunca consultados ({{ $cc['sem_consulta_cnpj'] ?? 0 }} CNPJ, {{ $cc['sem_consulta_cpf'] ?? 0 }} CPF), risco não avaliado (sem dado de certidão/cadastro).
                             </div>
                         @endif
 
                         @if ($chave === 'uf' && $modo === 'portfolio' && ($cc['sem_uf'] ?? 0) > 0)
                             <div style="background-color:#fffbeb;border:1px solid #fde68a;padding:6px;font-size:9pt;color:#92400e;margin-bottom:6px;">
-                                &#9888; {{ $cc['sem_uf'] }} participantes sem UF ({{ $cc['sem_uf_cnpj'] ?? 0 }} CNPJ, {{ $cc['sem_uf_cpf'] ?? 0 }} CPF) — distribuição geográfica incompleta. CPF não tem UF de estabelecimento (esperado); consulte os {{ $cc['sem_uf_cnpj'] ?? 0 }} CNPJ para enriquecer.
+                                &#9888; {{ $cc['sem_uf'] }} participantes sem UF ({{ $cc['sem_uf_cnpj'] ?? 0 }} CNPJ, {{ $cc['sem_uf_cpf'] ?? 0 }} CPF), distribuição geográfica incompleta. CPF não tem UF de estabelecimento (esperado); consulte os {{ $cc['sem_uf_cnpj'] ?? 0 }} CNPJ para enriquecer.
                             </div>
                         @endif
 

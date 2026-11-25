@@ -17,7 +17,7 @@ class DjenDescobrirPorNomeCommand extends Command
     protected $signature = 'djen:descobrir-por-nome
         {nome : nome ou razão social da parte, como aparece na publicação}
         {--tribunal= : sigla do tribunal (ex.: TJES); vazio = Brasil}
-        {--documento= : CPF/CNPJ do alvo, quando conhecido — reforça a identidade}
+        {--documento= : CPF/CNPJ do alvo, quando conhecido, reforça a identidade}
         {--dias=365 : janela de publicação}
         {--mostrar=20 : quantos processos listar}';
 

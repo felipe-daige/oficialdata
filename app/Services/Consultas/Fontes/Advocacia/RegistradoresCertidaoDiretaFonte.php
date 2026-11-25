@@ -133,7 +133,7 @@ class RegistradoresCertidaoDiretaFonte extends RegistradoresCertidaoFonte implem
             'identificadores' => array_filter(['numero_pedido' => $protocolo], fn ($v) => $v !== ''),
             'mensagem' => 'O portal demorou a responder, mas o pedido foi protocolado no cartório'
                 .($protocolo !== '' ? ' sob o protocolo '.$protocolo : '')
-                .'. O emolumento já foi pago e a certidão é entregue assim que o cartório a emitir — não peça '
+                .'. O emolumento já foi pago e a certidão é entregue assim que o cartório a emitir, não peça '
                 .'de novo, seria um segundo pedido cobrado pelo mesmo imóvel.',
         ]];
     }

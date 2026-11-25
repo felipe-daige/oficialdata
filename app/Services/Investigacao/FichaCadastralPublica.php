@@ -131,7 +131,7 @@ class FichaCadastralPublica
             'capital_social' => $dados['capital_social'] ?? null,
             'data_inicio_atividade' => $dados['data_inicio_atividade'] ?? null,
             'cnae_principal' => is_array($cnae)
-                ? implode(' — ', array_filter([(string) ($cnae['codigo'] ?? ''), (string) ($cnae['descricao'] ?? '')]))
+                ? implode(' - ', array_filter([(string) ($cnae['codigo'] ?? ''), (string) ($cnae['descricao'] ?? '')]))
                 : null,
             'municipio' => $endereco['municipio'] ?? null,
             'uf' => $endereco['uf'] ?? null,
@@ -222,7 +222,7 @@ class FichaCadastralPublica
             $endereco['bairro'] ?? null,
         ]));
         $cidade = implode('/', array_filter([$endereco['municipio'] ?? null, $endereco['uf'] ?? null]));
-        $texto = implode(' — ', array_filter([$linha, $cidade, $endereco['cep'] ?? null]));
+        $texto = implode(' · ', array_filter([$linha, $cidade, $endereco['cep'] ?? null]));
 
         return $texto !== '' ? $texto : null;
     }

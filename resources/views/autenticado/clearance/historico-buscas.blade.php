@@ -119,7 +119,7 @@
                                 $detalheId = 'historico-busca-detalhe-'.strtolower($tipoDocumento).'-'.$consulta->id;
                                 $valorTotalLabel = is_numeric($consulta->valor_total)
                                     ? 'R$ '.number_format((float) $consulta->valor_total, 2, ',', '.')
-                                    : '—';
+                                    : '-';
                                 $dataConsulta = ($consulta->consultado_em ?? $consulta->created_at)
                                     ? \Carbon\Carbon::parse($consulta->consultado_em ?? $consulta->created_at)
                                     : null;
@@ -140,15 +140,15 @@
                                 <td class="px-3 py-3.5">
                                     <div class="flex w-full min-w-0 items-start gap-3">
                                         <div class="w-12 shrink-0 border-r border-gray-200 pr-3 text-center" title="{{ $consulta->momento_consulta }}">
-                                            <p class="text-sm font-bold uppercase text-gray-500">{{ $dataLabel ?? '—' }}</p>
-                                            <p class="mt-0.5 text-sm font-semibold text-gray-900">{{ $dataConsulta?->format('H:i') ?? '—' }}</p>
+                                            <p class="text-sm font-bold uppercase text-gray-500">{{ $dataLabel ?? '-' }}</p>
+                                            <p class="mt-0.5 text-sm font-semibold text-gray-900">{{ $dataConsulta?->format('H:i') ?? '-' }}</p>
                                         </div>
                                         <div class="min-w-0">
                                             <div class="flex flex-wrap items-center gap-1.5">
                                                 <span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">{{ $tipoDocumentoLabel }}</span>
                                                 <p class="text-sm font-semibold text-gray-900">{{ $consulta->numero ? 'Nº '.$consulta->numero : 'Documento fiscal' }}</p>
                                             </div>
-                                            <p class="mt-1 text-sm text-gray-500">Série {{ $consulta->serie ?: '—' }} · emissão {{ $consulta->data_emissao ?: '—' }}</p>
+                                            <p class="mt-1 text-sm text-gray-500">Série {{ $consulta->serie ?: '-' }} · emissão {{ $consulta->data_emissao ?: '-' }}</p>
                                             <p class="mt-1 truncate font-mono text-sm text-gray-500" title="{{ $consulta->chave_acesso }}">Chave …{{ substr((string) $consulta->chave_acesso, -12) }}</p>
                                         </div>
                                     </div>
@@ -156,7 +156,7 @@
                                 <td class="px-3 py-3 text-sm text-gray-700" data-label="Operação">
                                     <p class="max-w-[340px] truncate font-semibold text-gray-900" title="{{ $operacaoTitulo }}">{{ $operacaoTitulo }}</p>
                                     @if($emitDocumentoLabel || $destDocumentoLabel)
-                                        <p class="mt-1 text-sm font-mono text-gray-500">{{ $emitDocumentoLabel ?: '—' }} → {{ $destDocumentoLabel ?: '—' }}</p>
+                                        <p class="mt-1 text-sm font-mono text-gray-500">{{ $emitDocumentoLabel ?: '-' }} → {{ $destDocumentoLabel ?: '-' }}</p>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3 text-sm text-gray-700" data-label="Cliente / Vínculos">
@@ -198,7 +198,7 @@
                                             <div class="p-3">
                                                 <p class="text-sm font-semibold text-gray-600">Documento</p>
                                                 <p class="text-sm font-semibold text-gray-900 mt-1">{{ $tipoDocumentoLabel }}{{ $consulta->numero ? ' nº '.$consulta->numero : '' }}</p>
-                                                <p class="text-sm text-gray-500 mt-0.5">Série {{ $consulta->serie ?: '—' }} · emissão {{ $consulta->data_emissao ?: '—' }}</p>
+                                                <p class="text-sm text-gray-500 mt-0.5">Série {{ $consulta->serie ?: '-' }} · emissão {{ $consulta->data_emissao ?: '-' }}</p>
                                             </div>
                                             <div class="p-3">
                                                 <p class="text-sm font-semibold text-gray-600">Valor</p>

@@ -13,7 +13,7 @@
 @endsection
 
 @section('rodape_nota')
-    Reúne o que esta conta consultou sobre este documento — <strong>não é certidão, não prova
+    Reúne o que esta conta consultou sobre este documento, <strong>não é certidão, não prova
     titularidade e não afirma identidade de sócio com CPF mascarado</strong>. A ficha declara o que
     não afirma.
 @endsection
@@ -41,9 +41,9 @@
                     <tbody>
                         @foreach($ficha['proveniencia'] as $linha)
                             <tr>
-                                <td class="small mono">{{ $linha['consultado_em'] ? \Carbon\Carbon::parse($linha['consultado_em'])->format('d/m/Y H:i') : '—' }}</td>
+                                <td class="small mono">{{ $linha['consultado_em'] ? \Carbon\Carbon::parse($linha['consultado_em'])->format('d/m/Y H:i') : '-' }}</td>
                                 <td class="small mono">{{ $linha['protocolo'] }}</td>
-                                <td class="small">{{ $linha['fontes'] ? implode(' · ', $linha['fontes']) : '—' }}</td>
+                                <td class="small">{{ $linha['fontes'] ? implode(' · ', $linha['fontes']) : '-' }}</td>
                                 <td class="small">
                                     {{ $linha['status'] }}
                                     @if($linha['erro'])
@@ -57,7 +57,7 @@
                 </table>
                 <div class="small muted" style="margin-top:4px;">
                     Custo é rateio do lote; <strong>*</strong> marca a linha dividida entre mais de um
-                    alvo. Execução com erro foi tentada e não respondida — não é resultado negativo.
+                    alvo. Execução com erro foi tentada e não respondida, não é resultado negativo.
                 </div>
             </div>
         </div>

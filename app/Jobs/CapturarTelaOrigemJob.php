@@ -14,6 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -111,25 +112,46 @@ class CapturarTelaOrigemJob implements ShouldQueue
             return;
         }
 
-        $arquivo = $arquivador->arquivarEvidenciaNadaConsta(
-            $this->userId,
-            $this->chaveFonte,
-            $this->rotulo,
-            [
-                'documento' => $documento,
-                'alvo_nome' => $this->alvoNome,
-                'mensagem' => (string) ($bloco['mensagem'] ?? ''),
-                'registros' => (array) ($bloco['registros'] ?? []),
-                'colunas' => $this->colunasDaFonte($registry),
-                // 🔴 Sem as fichas, fonte-ficha (sem `registros`) saía "Nada consta" nesta segunda
-                // versão do PDF — lote 814, SPU com 5 imóveis. E sem a hora da consulta, o
-                // documento datava pela hora desta emissão.
-                'fichas' => $this->fichasDaFonte($registry, $bloco),
-                'consultado_em' => $bloco['consultado_em'] ?? null,
-                'procedencia' => (array) ($bloco['origem_paginas'] ?? []),
-                'capturas' => $capturas,
-            ],
-        );
+        // 🔴 A foto abre cada PNG em pixels (1366×1700 = 9,3 MB) e a relação grande pesa junto. Lote 1170
+        // (24/11/2026): o worker-2 estourou os 256 MB no meio da imagem e morreu; refeito no terminal com
+        // folga, o job chegou a 276 MB (738 linhas, 124 páginas de procedência). Estouro de memória é
+        // fatal, nenhum catch pega: a folga é dada antes, e sem folga quem desiste é a foto.
+        $limiteDoWorker = (string) ini_get('memory_limit');
+        try {
+            if (! $this->comFolgaDeMemoria($capturas)) {
+                Log::warning('captura de tela da origem sem memória para o PDF', [
+                    'fonte' => $this->chaveFonte, 'lote' => $this->loteId,
+                    'uso_mb' => (int) round(memory_get_usage(true) / 1048576), 'limite' => ini_get('memory_limit'),
+                ]);
+                Storage::disk('local')->deleteDirectory($pasta);
+
+                return;
+            }
+
+            $arquivo = $arquivador->arquivarEvidenciaNadaConsta(
+                $this->userId,
+                $this->chaveFonte,
+                $this->rotulo,
+                [
+                    'documento' => $documento,
+                    'alvo_nome' => $this->alvoNome,
+                    'mensagem' => (string) ($bloco['mensagem'] ?? ''),
+                    'registros' => (array) ($bloco['registros'] ?? []),
+                    'colunas' => $this->colunasDaFonte($registry),
+                    // 🔴 Sem as fichas, fonte-ficha (sem `registros`) saía "Nada consta" nesta segunda
+                    // versão do PDF — lote 814, SPU com 5 imóveis. E sem a hora da consulta, o
+                    // documento datava pela hora desta emissão.
+                    'fichas' => $this->fichasDaFonte($registry, $bloco),
+                    'consultado_em' => $bloco['consultado_em'] ?? null,
+                    'procedencia' => (array) ($bloco['origem_paginas'] ?? []),
+                    'capturas' => $capturas,
+                ],
+            );
+        } finally {
+            // Se o uso já passou do limite antigo, o PHP recusa e o worker sai sozinho no fim do job
+            // (`--memory`), que é o desfecho certo para processo inchado.
+            ini_set('memory_limit', $limiteDoWorker);
+        }
 
         // As PNG do container são insumo, não acervo: já viraram bytes dentro do PDF. Deixá-las no
         // volume dobraria o armazenamento de cada consulta sem ninguém apontar para elas.
@@ -139,29 +161,39 @@ class CapturarTelaOrigemJob implements ShouldQueue
             return;
         }
 
-        // Releitura ANTES de gravar: outras fontes do mesmo lote podem ter escrito no
-        // `resultado_dados` no intervalo, e gravar a cópia velha apagaria o trabalho delas.
-        $resultado->refresh();
-        $dados = (array) $resultado->resultado_dados;
-        $anterior = (array) ($dados[$this->chaveFonte] ?? []);
+        // Releitura ANTES de gravar, e com a linha TRAVADA até o `save()`: outras fontes do mesmo
+        // lote escrevem no `resultado_dados` enquanto a imagem é feita, e gravar a cópia velha
+        // apagaria o trabalho delas. Só reler não bastava: entre a releitura e o `save()` do JSON
+        // inteiro, uma fatia gravou o TJRO PJe 2º do lote #1161 e sumiu (22/11/2026).
+        $anexou = DB::transaction(function () use ($resultado, $arquivo): bool {
+            $travada = ConsultaResultado::whereKey($resultado->id)->lockForUpdate()->first();
+            $dados = (array) $travada?->resultado_dados;
+            $anterior = (array) ($dados[$this->chaveFonte] ?? []);
 
-        if (($anterior['comprovante_sintetico'] ?? false) !== true) {
+            if ($travada === null || ($anterior['comprovante_sintetico'] ?? false) !== true) {
+                return false;
+            }
+
+            $dados[$this->chaveFonte]['comprovante_arquivo'] = $arquivo['path'];
+            $dados[$this->chaveFonte]['comprovante_arquivado_em'] = $arquivo['arquivado_em'];
+            $dados[$this->chaveFonte]['comprovante_com_tela'] = true;
+
+            // O sintético sem imagem continua no disco (documento de consulta não se apaga) e passa a
+            // constar como versão anterior — senão vira arquivo sem origem na central do cliente.
+            $dados[$this->chaveFonte] = ComprovanteArquivador::preservarComprovanteAnterior(
+                $anterior,
+                $dados[$this->chaveFonte],
+            );
+
+            $travada->resultado_dados = $dados;
+            $travada->save();
+
+            return true;
+        });
+
+        if (! $anexou) {
             return;
         }
-
-        $dados[$this->chaveFonte]['comprovante_arquivo'] = $arquivo['path'];
-        $dados[$this->chaveFonte]['comprovante_arquivado_em'] = $arquivo['arquivado_em'];
-        $dados[$this->chaveFonte]['comprovante_com_tela'] = true;
-
-        // O sintético sem imagem continua no disco (documento de consulta não se apaga) e passa a
-        // constar como versão anterior — senão vira arquivo sem origem na central do cliente.
-        $dados[$this->chaveFonte] = ComprovanteArquivador::preservarComprovanteAnterior(
-            $anterior,
-            $dados[$this->chaveFonte],
-        );
-
-        $resultado->resultado_dados = $dados;
-        $resultado->save();
 
         Log::info('comprovante com imagem da tela da origem anexado', [
             'resultado_id' => $resultado->id,
@@ -318,6 +350,45 @@ class CapturarTelaOrigemJob implements ShouldQueue
         }
 
         return $saida;
+    }
+
+    /**
+     * Sobe o limite para `captura.memoria_mb` (nunca desce) e diz se cabe o PDF: o uso atual, os
+     * pixels das fotos com folga de 3× (imagem, cópia e saída) e 192 MB para a relação e a
+     * procedência. Medido no lote 1170: pico de 276 MB com 8,3 milhões de pixels e 738 linhas.
+     *
+     * @param  list<array{imagens: list<string>}>  $capturas
+     */
+    private function comFolgaDeMemoria(array $capturas): bool
+    {
+        $bytes = function (string $valor): int {
+            $valor = trim($valor);
+            if ($valor === '' || $valor === '-1') {
+                return -1;
+            }
+            $n = (int) $valor;
+
+            return match (strtoupper(substr($valor, -1))) {
+                'G' => $n * 1073741824, 'M' => $n * 1048576, 'K' => $n * 1024, default => $n,
+            };
+        };
+        $teto = max(1, (int) config('consultas.comprovantes.paginas_origem.captura.memoria_mb', 512)) * 1048576;
+        $limite = $bytes((string) ini_get('memory_limit'));
+        if ($limite !== -1 && $limite < $teto && ini_set('memory_limit', (string) $teto) !== false) {
+            $limite = $teto;
+        }
+        if ($limite === -1) {
+            return true;
+        }
+        $pixels = 0;
+        foreach ($capturas as $captura) {
+            foreach ((array) ($captura['imagens'] ?? []) as $uri) {
+                $info = @getimagesizefromstring((string) base64_decode(substr((string) $uri, (int) strpos((string) $uri, ',') + 1)));
+                $pixels += $info ? (int) $info[0] * (int) $info[1] : 0;
+            }
+        }
+
+        return memory_get_usage(true) + $pixels * 4 * 3 + 192 * 1048576 <= $limite;
     }
 
     /**

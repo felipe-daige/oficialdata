@@ -41,7 +41,7 @@ final class UserAgentResumo
         $ua = trim((string) $userAgent);
 
         if ($ua === '') {
-            return '—';
+            return '-';
         }
 
         $navegador = self::primeiro($ua, self::NAVEGADORES);

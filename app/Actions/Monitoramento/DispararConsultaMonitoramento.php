@@ -77,8 +77,8 @@ class DispararConsultaMonitoramento
 
         // O extrato diz o que o cliente comprou: na renovação, qual certidão de quem.
         $descricao = $assinatura->ehRenovacao()
-            ? 'Renovação automática — '.\App\Support\NomeFonte::de((string) ($assinatura->fontesSelecionadas()[0] ?? '')).' de '.$assinatura->nomeDoAlvo()
-            : "Monitoramento contínuo — assinatura #{$assinatura->id}";
+            ? 'Renovação automática: '.\App\Support\NomeFonte::de((string) ($assinatura->fontesSelecionadas()[0] ?? '')).' de '.$assinatura->nomeDoAlvo()
+            : "Monitoramento contínuo: assinatura #{$assinatura->id}";
 
         if ($custo > 0 && ! $this->saldoService->deduct($user, $custo, 'monitoramento_assinatura', $descricao, $consulta)) {
             $consulta->marcarErro('saldo_insuficiente', 'Saldo insuficiente no disparo do ciclo.');

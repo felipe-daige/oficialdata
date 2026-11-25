@@ -41,7 +41,7 @@ class ConfirmarTrocaEmailNotification extends Notification implements ShouldQueu
         return $mail
             ->subject('Confirme seu novo e-mail de acesso')
             ->greeting('Olá, '.$this->nome.'.')
-            ->line('Pediram para trocar o e-mail de acesso da conta OficialData para **'.$this->novoEmail.'** — este endereço.')
+            ->line('Pediram para trocar o e-mail de acesso da conta OficialData para **'.$this->novoEmail.'**, este endereço.')
             ->line(\App\Support\Mail\Blocos::destaque(
                 'Nada mudou ainda. A troca só vale <strong>depois</strong> que você confirmar por aqui: até lá, '
                 .'o login continua sendo feito pelo e-mail antigo. É assim de propósito, para que um endereço '
@@ -49,6 +49,6 @@ class ConfirmarTrocaEmailNotification extends Notification implements ShouldQueu
             ))
             ->action('Confirmar este e-mail', $url)
             ->line('O link vale por 60 minutos e só pode ser usado uma vez.')
-            ->line('Se não foi você, ignore — sem a confirmação, nada muda na conta.');
+            ->line('Se não foi você, ignore, sem a confirmação, nada muda na conta.');
     }
 }

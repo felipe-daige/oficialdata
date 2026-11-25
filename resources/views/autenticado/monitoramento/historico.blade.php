@@ -274,7 +274,7 @@
                 // renderiza; sem badge (payload antigo), degrada pra neutro em vez de chutar.
                 const cardCertidao = function (titulo, fonte) {
                     if (!fonte) return '';
-                    const badge = fonte.badge || { label: (fonte.status || '—'), hex: '#9ca3af' };
+                    const badge = fonte.badge || { label: (fonte.status || '-'), hex: '#9ca3af' };
                     let body = '<p class="text-sm text-gray-700">Status: <span class="font-medium">' + (fonte.status || badge.label) + '</span></p>';
                     if (badge.motivo || fonte.motivo) {
                         body += '<p class="text-sm text-gray-500 leading-snug">' + (badge.motivo || fonte.motivo) + '</p>';

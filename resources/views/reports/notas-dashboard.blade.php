@@ -24,7 +24,7 @@
             return $int($valor);
         }
 
-        return $valor === '' || $valor === null ? '—' : $valor;
+        return $valor === '' || $valor === null ? '-' : $valor;
     };
 
     $numerica = fn (?string $formato) => in_array($formato, [XlsxReport::FMT_BRL, XlsxReport::FMT_PCT, XlsxReport::FMT_INT], true);
@@ -104,7 +104,7 @@
             <div class="secao-header">
                 {{ $sec['titulo'] }}
                 @if ($truncada)
-                    <span class="meta">{{ Builder::LIMITE_PDF }} de {{ count($linhas) }} linhas — planilha traz tudo</span>
+                    <span class="meta">{{ Builder::LIMITE_PDF }} de {{ count($linhas) }} linhas: planilha traz tudo</span>
                 @endif
             </div>
             <div class="secao-body">

@@ -52,7 +52,7 @@ class CatalogoCustoProcesso
             ],
             'deslocamento' => [
                 'rotulo' => 'Deslocamento',
-                'nota' => 'Audiência, sustentação oral, diligência. Costuma ser reembolsável — confira o contrato.',
+                'nota' => 'Audiência, sustentação oral, diligência. Costuma ser reembolsável, confira o contrato.',
                 'itens' => [
                     self::avulso('Passagem aérea / rodoviária', true),
                     self::avulso('Hospedagem', true),
@@ -63,7 +63,7 @@ class CatalogoCustoProcesso
             ],
             'judicial' => [
                 'rotulo' => 'Custos judiciais',
-                'nota' => 'Desembolsos do processo. Quase sempre reembolsáveis pelo cliente — saem do seu caixa, mas voltam.',
+                'nota' => 'Desembolsos do processo. Quase sempre reembolsáveis pelo cliente, saem do seu caixa, mas voltam.',
                 'itens' => [
                     self::avulso('Custas iniciais', true),
                     self::avulso('Taxa de distribuição', true),

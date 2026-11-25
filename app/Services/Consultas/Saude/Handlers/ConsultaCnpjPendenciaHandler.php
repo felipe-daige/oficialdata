@@ -76,6 +76,6 @@ class ConsultaCnpjPendenciaHandler implements PendenciaHandler
         $nome = \App\Support\NomeFonte::de($pendencia->fonte);
         $doc = (string) $pendencia->alvo_documento;
 
-        return $doc !== '' ? "{$nome} — {$doc}" : $nome;
+        return $doc !== '' ? "{$nome}: {$doc}" : $nome;
     }
 }

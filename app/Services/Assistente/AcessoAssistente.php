@@ -37,6 +37,12 @@ class AcessoAssistente
         if ($ator === null || $dono === null || $impersonando) {
             return false;
         }
+        // Abertura geral (21/11/2026, decisão do Felipe): toda pessoa autenticada conversa, dona ou membro.
+        // `assistente.aberto_para_todos = false` volta ao piloto (admin + lista abaixo) sem deploy. O freio
+        // de uso por plano mora em `PoliticaUso::limiteDiario`, não aqui.
+        if (config('assistente.aberto_para_todos')) {
+            return true;
+        }
         // Admin, só na própria conta: nem um administrador opera a Clara dentro da conta de outra pessoa.
         if ($ator->is_admin && (int) $ator->id === (int) $dono->id) {
             return true;

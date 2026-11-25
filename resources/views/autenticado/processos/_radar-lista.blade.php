@@ -4,7 +4,7 @@
 @php
     $resumoDe = function ($r) {
         $classes = (array) $r->classes;
-        $linhas = ['Classe: '.($classes[0] ?? '—').(count($classes) > 1 ? ' (+'.(count($classes) - 1).')' : '')];
+        $linhas = ['Classe: '.($classes[0] ?? '-').(count($classes) > 1 ? ' (+'.(count($classes) - 1).')' : '')];
         $assuntos = (array) ($r->assuntos ?? []);
         $localidades = (array) ($r->localidades ?? []);
 
@@ -22,7 +22,7 @@
     @foreach($radares as $i => $r)
         @php
             $resumo = $resumoDe($r);
-            $uf = \App\Services\Monitoramento\RadarDistribuicaoService::ufDoTribunal($r->tribunal) ?? '—';
+            $uf = \App\Services\Monitoramento\RadarDistribuicaoService::ufDoTribunal($r->tribunal) ?? '-';
             $busca = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(implode(' ', [$r->nome, ...(array) $r->classes, ...(array) ($r->assuntos ?? []), ...(array) ($r->localidades ?? [])])));
         @endphp
         <li data-rd-item data-ordem="{{ $i }}" data-nome="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($r->nome)) }}" data-achados="{{ (int) $r->achados_count }}" data-busca="{{ $busca }}">

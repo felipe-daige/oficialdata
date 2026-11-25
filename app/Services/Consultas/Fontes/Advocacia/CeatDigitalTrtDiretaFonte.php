@@ -32,6 +32,9 @@ class CeatDigitalTrtDiretaFonte implements \App\Services\Consultas\Contracts\Fon
     /** Teto de números gravados no bloco. A contagem segue completa em `total_processos`. */
     public const MAX_PROCESSOS_GRAVADOS = 500;
 
+    /** Título da seção da certidão com a consulta ao Banco Nacional de Devedores Trabalhistas. */
+    public const GRUPO_BNDT = 'BNDT';
+
     public function chave(): string
     {
         return 'ceat_trt_digital_direta';
@@ -142,7 +145,14 @@ class CeatDigitalTrtDiretaFonte implements \App\Services\Consultas\Contracts\Fon
         }
 
         $negativa = $veredito === CeatPjeDocumento::NEGATIVA;
-        [$porVara, $total] = $this->limitar((array) ($dados['processos_por_vara'] ?? []));
+        // "BNDT" é a consulta da certidão ao cadastro NACIONAL de devedores, não uma vara: somada, dava ao
+        // TRT4 53 ações quando ele tinha 1 (lote 1170, 24/11/2026).
+        $grupos = (array) ($dados['processos_por_vara'] ?? []);
+        $ehBndt = fn (array $g): bool => trim((string) ($g['vara'] ?? '')) === self::GRUPO_BNDT;
+        $bndt = array_slice(array_values(array_unique(array_merge(...array_values(array_map(
+            fn (array $g) => array_map('strval', (array) ($g['processos'] ?? [])), array_filter($grupos, $ehBndt),
+        )) ?: [[]]))), 0, self::MAX_PROCESSOS_GRAVADOS);
+        [$porVara, $total] = $this->limitar(array_values(array_filter($grupos, fn (array $g) => ! $ehBndt($g))));
         // O legado DECLARA o total pelo DOCUMENTO; ele vale sobre a contagem da lista, que no TRT1
         // inclui a seção "só pelo nome" (possível homônimo, fora do total).
         $homonimos = (int) ($dados['processos_por_nome'] ?? 0);
@@ -175,17 +185,21 @@ class CeatDigitalTrtDiretaFonte implements \App\Services\Consultas\Contracts\Fon
             'processos_por_vara' => $porVara,
             'processos_truncados' => $total + $homonimos > count($numeros),
             'processos_por_nome' => $homonimos,
+            'bndt' => $bndt,
             'nomes_associados' => array_values((array) ($dados['nomes_associados'] ?? [])),
             'comprovante' => null,
             'comprovante_bytes_base64' => $dados['comprovante_bytes_base64'] ?? null,
-            'mensagem' => $negativa
+            'mensagem' => ($negativa
                 ? "O Tribunal Regional do Trabalho{$regional} certificou que não constam ações trabalhistas {$noAcervo}."
                 : "O Tribunal Regional do Trabalho{$regional} certificou {$total} ".($total === 1 ? 'ação trabalhista' : 'ações trabalhistas')." {$noAcervo}"
                     .($total + $homonimos > count($numeros)
                         ? '. Abaixo, as '.count($numeros).' primeiras; a relação completa está no documento anexo.'
                         : ', listadas abaixo.')
                     .($homonimos > 0
-                        ? " Outras {$homonimos} aparecem só pela busca por nome e podem ser de homônimo — conferir antes de atribuir ao consultado."
+                        ? " Outras {$homonimos} aparecem só pela busca por nome e podem ser de homônimo, conferir antes de atribuir ao consultado."
+                        : ''))
+                    .($bndt !== []
+                        ? ' No Banco Nacional de Devedores Trabalhistas (BNDT) '.(count($bndt) === 1 ? 'consta 1 processo' : 'constam '.count($bndt).' processos').', de todo o país.'
                         : ''),
         ]);
     }

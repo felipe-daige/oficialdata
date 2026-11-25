@@ -82,7 +82,7 @@ final class VinculoParticipante
             [
                 'valor' => self::CLIENTE,
                 'titulo' => 'Salvar como parte relacionada a um cliente meu',
-                'ajuda' => 'Fica guardado sob um cliente que você já gerencia — escolha qual logo abaixo.',
+                'ajuda' => 'Fica guardado sob um cliente que você já gerencia, escolha qual logo abaixo.',
             ],
         ];
     }

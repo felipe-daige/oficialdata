@@ -123,7 +123,7 @@ class TjspCriminalSegundoGrauFonte extends FonteCertidaoInfoSimples implements F
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return 'A Certidão Criminal de 2º grau do TJSP é emitida sobre um CPF ou CNPJ — informe o '
+        return 'A Certidão Criminal de 2º grau do TJSP é emitida sobre um CPF ou CNPJ: informe o '
             .'documento do consultado. Nada foi cobrado.';
     }
 
@@ -228,6 +228,6 @@ class TjspCriminalSegundoGrauFonte extends FonteCertidaoInfoSimples implements F
      */
     private function finalidadeDe(array $alvo): string
     {
-        return trim((string) ($alvo['finalidade'] ?? '')) ?: 'Due diligence — verificação de antecedentes para negócio jurídico.';
+        return trim((string) ($alvo['finalidade'] ?? '')) ?: 'Due diligence, verificação de antecedentes para negócio jurídico.';
     }
 }

@@ -34,7 +34,7 @@ class LimparQuarentenaCertidoes extends Command
     {
         $itens = CertidaoEmailQuarentena::acionaveis()->orderBy('recebido_em')->get();
         if ($itens->isEmpty()) {
-            $this->info('Fila vazia — nada a reavaliar.');
+            $this->info('Fila vazia, nada a reavaliar.');
 
             return self::SUCCESS;
         }
@@ -55,9 +55,9 @@ class LimparQuarentenaCertidoes extends Command
 
             $linhas[] = [
                 $item->id,
-                $item->recebido_em?->format('d/m/Y H:i') ?? '—',
-                $codigo ?: '—',
-                mb_strimwidth($leitura?->titular() ?: '—', 0, 34, '…'),
+                $item->recebido_em?->format('d/m/Y H:i') ?? '-',
+                $codigo ?: '-',
+                mb_strimwidth($leitura?->titular() ?: '-', 0, 34, '…'),
                 $entregue ? 'arquiva (já entregue)' : 'FICA na fila',
             ];
         }

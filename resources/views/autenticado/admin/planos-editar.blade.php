@@ -255,7 +255,7 @@
                             <input type="number" min="0.30" max="10" step="0.05" name="cap_preco_avulsa_infosimples" value="{{ old('cap_preco_avulsa_infosimples', $caps['preco_avulsa_infosimples'] ?? 1.00) }}" class="{{ $inputCls }}">
                             <p class="text-sm text-gray-500 mt-1">
                                 Preço FIXO por fonte da vitrine à la carte (<code>CatalogoFontesAvulsas</code>). Eixo
-                                PRÓPRIO — SUBSTITUI o desconto acima nesta categoria, não soma. Exclui repasse ONR e
+                                PRÓPRIO, SUBSTITUI o desconto acima nesta categoria, não soma. Exclui repasse ONR e
                                 <code>vinculos_societarios</code>. Teto de custo medido: R$0,30. Escada atual: Corporativo
                                 R$0,40 · Escritório R$0,60 · Equipe R$0,80 · demais R$1,00.
                             </p>
@@ -265,12 +265,12 @@
                             <input type="number" min="0.25" max="10" step="0.05" name="cap_preco_varredura_processo" value="{{ old('cap_preco_varredura_processo', $caps['preco_varredura_processo'] ?? 1.00) }}" class="{{ $inputCls }}">
                             <p class="text-sm text-gray-500 mt-1">
                                 Preço FIXO por verificação do monitoramento processual (<code>PrecoMonitoramento</code>).
-                                Eixo PRÓPRIO — SUBSTITUI o desconto acima nesta cobrança, não soma. Custo real:
+                                Eixo PRÓPRIO, SUBSTITUI o desconto acima nesta cobrança, não soma. Custo real:
                                 R$0,20/varredura na maioria das fontes, <strong>R$0,24 no TJRJ</strong> (medido no
                                 <code>header.price</code>). MESMA escada da InfoSimples avulsa: Corporativo R$0,40 ·
                                 Escritório R$0,60 · Equipe R$0,80 · demais R$1,00.
                                 <strong>No Corporativo este número quase não é usado</strong>: o plano é AO CUSTO
-                                (<code>advocacia.planos_ao_custo</code>) e paga o repasse da fonte — ele só vale ali
+                                (<code>advocacia.planos_ao_custo</code>) e paga o repasse da fonte, ele só vale ali
                                 para fonte sem custo medido em <code>advocacia.custo_provedor</code>.
                             </p>
                         </div>
@@ -339,7 +339,7 @@
         if (!hint) return;
         if (algum) {
             hint.style.color = 'var(--ui-tint-green-text)';
-            hint.innerHTML = 'PDF <strong>limpo</strong> (sem marca d\'água) — este plano tem export pago.';
+            hint.innerHTML = 'PDF <strong>limpo</strong> (sem marca d\'água), este plano tem export pago.';
         } else {
             hint.style.color = 'var(--ui-tint-amber-text)';
             hint.innerHTML = 'PDF é sempre liberado. <strong>Sem nenhum formato marcado</strong>, o PDF sai com <strong>marca d\'água</strong> (plano gratuito). Marque ≥1 formato para PDF limpo.';

@@ -114,7 +114,7 @@ class PmSpLicencaBombeirosFonte extends FonteDadosInfoSimples
     public function motivoIndisponivel(array $alvo): string
     {
         return 'O AVCB é consultado pelo ENDEREÇO do imóvel. O endereço completo (logradouro, número '
-            .'e município) vem da consulta cadastral — inclua a consulta de cadastro no mesmo lote, '
+            .'e município) vem da consulta cadastral, inclua a consulta de cadastro no mesmo lote, '
             .'ou complete o endereço na ficha do alvo.';
     }
 

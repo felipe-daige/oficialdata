@@ -210,7 +210,7 @@ abstract class CertidaoTrfFonteBase extends FonteCertidaoInfoSimples implements 
             $status = \App\Support\CertidaoBadge::STATUS_EM_ANDAMENTO;
             $mensagem = 'Pedido aceito pelo CJF. A certidão não sai na hora: o sistema unificado a '
                 .'entrega por e-mail em até ~6h. O OficialData recebe automaticamente, arquiva o PDF '
-                .'em Meus Arquivos e avisa você quando ficar pronta — não é preciso refazer a consulta.';
+                .'em Meus Arquivos e avisa você quando ficar pronta, não é preciso refazer a consulta.';
         }
 
         // Parcial (INDETERMINADO = certidão NÃO emitida): explicita quais regiões não responderam.

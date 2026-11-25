@@ -187,7 +187,7 @@ class EfdImportacao extends Model
         // Fallback: calcular a partir dos timestamps (importações antigas)
         if ($seconds === null) {
             if (! $this->iniciado_em || ! $this->concluido_em) {
-                return '—';
+                return '-';
             }
             $seconds = (int) $this->iniciado_em->diffInSeconds($this->concluido_em);
         }

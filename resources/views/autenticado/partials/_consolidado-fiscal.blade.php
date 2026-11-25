@@ -50,10 +50,10 @@
                             @foreach($g['linhas'] as $l)
                                 <tr class="hover:bg-gray-50 transition-colors">
                                     <td class="px-3 py-3">
-                                        <span class="px-1.5 py-1 rounded text-sm font-bold text-white font-mono" style="background-color: #4338ca">{{ $l->cfop ?? '—' }}</span>
+                                        <span class="px-1.5 py-1 rounded text-sm font-bold text-white font-mono" style="background-color: #4338ca">{{ $l->cfop ?? '-' }}</span>
                                     </td>
-                                    <td class="px-3 py-3 font-mono text-base text-gray-600">{{ $l->cst_icms ?? '—' }}</td>
-                                    <td class="px-3 py-3 text-right font-mono text-base text-gray-600">{{ $l->aliquota_icms !== null ? number_format((float) $l->aliquota_icms, 2, ',', '.') . '%' : '—' }}</td>
+                                    <td class="px-3 py-3 font-mono text-base text-gray-600">{{ $l->cst_icms ?? '-' }}</td>
+                                    <td class="px-3 py-3 text-right font-mono text-base text-gray-600">{{ $l->aliquota_icms !== null ? number_format((float) $l->aliquota_icms, 2, ',', '.') . '%' : '-' }}</td>
                                     <td class="px-3 py-3 text-right font-mono text-base text-gray-700">{{ number_format((int) $l->notas, 0, ',', '.') }}</td>
                                     <td class="px-3 py-3 text-right font-mono text-base font-semibold text-gray-900">R$&nbsp;{{ number_format((float) $l->operacao, 2, ',', '.') }}</td>
                                     <td class="px-3 py-3 text-right font-mono text-base text-gray-600">R$&nbsp;{{ number_format((float) $l->bc, 2, ',', '.') }}</td>

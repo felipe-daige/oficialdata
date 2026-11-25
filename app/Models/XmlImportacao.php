@@ -105,7 +105,7 @@ class XmlImportacao extends Model
 
         if ($seconds === null) {
             if (! $this->iniciado_em || ! $this->concluido_em) {
-                return '—';
+                return '-';
             }
             $seconds = (int) $this->iniciado_em->diffInSeconds($this->concluido_em);
         }
@@ -179,7 +179,7 @@ class XmlImportacao extends Model
     {
         $this->update([
             'status' => 'erro',
-            'erro_mensagem' => 'Importação interrompida — o processamento ficou sem resposta. Tente reenviar o arquivo.',
+            'erro_mensagem' => 'Importação interrompida, o processamento ficou sem resposta. Tente reenviar o arquivo.',
         ]);
     }
 

@@ -1,10 +1,10 @@
 @props([
-    // Fontes de busca por documento habilitadas. Vazio esconde o botão do meio — e aí a cobertura
+    // Fontes de busca por documento habilitadas. Vazio esconde o botão do meio, e aí a cobertura
     // toma a linha inteira do celular, senão sobra uma célula vazia ao lado dela.
     'fontesBusca' => [],
     'inline' => false,
     // Quais ações a tela oferece. A vigilância não cadastra processo (ela assina PARTE), então
-    // entra só com a cobertura — e a mesma fileira serve as três telas sem cópia de markup.
+    // entra só com a cobertura, e a mesma fileira serve as três telas sem cópia de markup.
     'busca' => true,
     'monitorar' => true,
     // Controle de abertura da cobertura. Cada tela tem o seu (o painel e o acervo usam o toggler
@@ -107,7 +107,7 @@
             <div id="bloco-oab-buscar-processos" hidden class="text-sm rounded px-3 py-2"
                  style="background-color: var(--ui-tint-action-bg)">
                 Você passa a receber <strong>toda intimação publicada no DJEN</strong> para esta OAB, em qualquer
-                tribunal, no mesmo dia &mdash; sem custo. A lista de processos é montada a partir das publicações
+                tribunal, no mesmo dia, sem custo. A lista de processos é montada a partir das publicações
                 e da busca nos tribunais.
             </div>
         </div>

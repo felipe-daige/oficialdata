@@ -192,7 +192,7 @@ class InvestigacaoController extends Controller
         ],
         'participacao_societaria' => [
             'titulo' => 'Em que empresas é sócio',
-            'explica' => 'Empresas em que o documento é ou foi sócio, com data de entrada. Vem do dump mensal da Receita — por isso é indício, não prova.',
+            'explica' => 'Empresas em que o documento é ou foi sócio, com data de entrada. Vem do dump mensal da Receita, por isso é indício, não prova.',
             'tipos' => ['PF', 'PJ'],
         ],
         'sintegra' => [
@@ -202,7 +202,7 @@ class InvestigacaoController extends Controller
             'avaliar_aplicabilidade' => true,
         ],
         'jucesp_completa' => [
-            'titulo' => 'JUCESP — ficha completa e histórico',
+            'titulo' => 'JUCESP: ficha completa e histórico',
             'explica' => 'Para empresas registradas em São Paulo: quadro societário atual e histórico dos atos arquivados na Junta Comercial.',
             'tipos' => ['PJ'],
             // O contrato da própria fonte conhece a cobertura SP-only. Fora dela, a oferta segue
@@ -216,7 +216,7 @@ class InvestigacaoController extends Controller
         'credito_score_pf' => [
             'titulo' => 'Score e negativações (Boa Vista/SCPC)',
             'explica' => 'Score de crédito do CPF (estimativa da origem) e as negativações em bureau: credor, data e valor. '
-                .'Base privada — não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+                .'Base privada, não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos' => ['PF'],
             'avaliar_aplicabilidade' => true,
             'na_previa' => false,
@@ -224,7 +224,7 @@ class InvestigacaoController extends Controller
         'credito_score_pj' => [
             'titulo' => 'Score e negativações (Boa Vista/SCPC)',
             'explica' => 'Score de crédito do CNPJ (estimativa da origem) e as negativações em bureau: credor, data e valor. '
-                .'Não traz protestos. Base privada — não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+                .'Não traz protestos. Base privada, não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos' => ['PJ'],
             'avaliar_aplicabilidade' => true,
             'na_previa' => false,
@@ -275,7 +275,7 @@ class InvestigacaoController extends Controller
         'historico_veicular' => [
             'titulo' => 'Veículos no nome (nacional)',
             'explica' => 'Veículos relacionados ao CPF/CNPJ no país inteiro, com placa, chassi e município. '
-                .'A base é anual e não informa data de aquisição — aponta o vínculo, não prova propriedade atual.',
+                .'A base é anual e não informa data de aquisição, aponta o vínculo, não prova propriedade atual.',
             'tipos' => ['PF', 'PJ'],
         ],
         'bcb_valores_receber' => [
@@ -1502,7 +1502,7 @@ class InvestigacaoController extends Controller
                 'campo' => 'finalidade',
                 'error' => "Descreva a finalidade desta investigação (mínimo de {$minFinalidade} caracteres). "
                     .'A lei exige finalidade declarada para guardar o alvo como cliente. '
-                    .'Prefere abrir agora? Deixe o nome em branco — o quadro abre com o cadastro pendente.',
+                    .'Prefere abrir agora? Deixe o nome em branco, o quadro abre com o cadastro pendente.',
                 'base_legal' => config('advocacia.sensivel.base_legal'),
             ], 422);
         }
@@ -1859,7 +1859,7 @@ class InvestigacaoController extends Controller
             'aviso' => match (true) {
                 $tipo === Investigacao::ALVO_EMAIL && $candidatos !== [] => 'A origem não declara COMO ligou o endereço a cada cadastro: endereço compartilhado, '
                     .'formulário preenchido por terceiro e dado antigo produzem o mesmo registro. '
-                    .'Nenhum dos nomes é apontado como titular do e-mail — confira antes de adotar um como alvo.',
+                    .'Nenhum dos nomes é apontado como titular do e-mail, confira antes de adotar um como alvo.',
                 $confirmar !== null => $confirmar,
                 default => null,
             },
@@ -1881,7 +1881,7 @@ class InvestigacaoController extends Controller
 
         if ($tamanho === 11) {
             return 'CPF '.Cpf::formatar($documento).' inválido: os dígitos verificadores não conferem. '
-                .'Confira os números — ou use a máscara ***123456** se você só tem os 6 dígitos publicados pela Receita.';
+                .'Confira os números, ou use a máscara ***123456** se você só tem os 6 dígitos publicados pela Receita.';
         }
 
         if ($tamanho === 14) {
@@ -2007,7 +2007,7 @@ class InvestigacaoController extends Controller
                 // a empresa que é SÓCIA de outra. Silenciar isso faria "nada consta" parecer
                 // "esta empresa não existe".
                 'aviso' => 'A base da Receita usada aqui lista apenas empresas que participam do '
-                    .'quadro societário de outras. Empresa que não é sócia de ninguém não aparece — '
+                    .'quadro societário de outras. Empresa que não é sócia de ninguém não aparece, '
                     .'nesse caso, informe o CNPJ direto.',
             ]);
         }

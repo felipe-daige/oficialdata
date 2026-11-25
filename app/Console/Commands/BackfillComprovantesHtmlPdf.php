@@ -40,14 +40,14 @@ class BackfillComprovantesHtmlPdf extends Command
         $sumidos = count($paths) - count($noDisco);
 
         $this->info(sprintf(
-            '%d comprovante(s) .html referenciado(s) — %d no disco, %d sem arquivo (pulados).',
+            '%d comprovante(s) .html referenciado(s), %d no disco, %d sem arquivo (pulados).',
             count($paths),
             count($noDisco),
             $sumidos,
         ));
 
         if (! $aplicar) {
-            $this->warn('DRY-RUN — nada gravado. Rode com --force para aplicar.');
+            $this->warn('DRY-RUN, nada gravado. Rode com --force para aplicar.');
             foreach ($noDisco as $p) {
                 $this->line('  converteria: '.$p);
             }

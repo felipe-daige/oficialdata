@@ -156,7 +156,7 @@ class AprofundamentoEmpresas
             $valor = round(max(0, $qtd - $encontradas) * (float) data_get($comp, 'preco.aprofundamento.unitario', 0), 2);
             if ($valor > 0) {
                 app(SaldoService::class)->add(User::findOrFail($linha->user_id), $valor,
-                    type: RelatorioPedidoService::TIPO_ESTORNO, description: 'Estorno de empresas não encontradas — relatório #'.$linha->id, source: $linha);
+                    type: RelatorioPedidoService::TIPO_ESTORNO, description: 'Estorno de empresas não encontradas: relatório #'.$linha->id, source: $linha);
             }
             $comp['estornos_parciais']['empresas'] = $valor;
             $linha->update(['composicao' => $comp]);

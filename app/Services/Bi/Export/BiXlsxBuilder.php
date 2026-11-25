@@ -101,7 +101,7 @@ class BiXlsxBuilder
 
         $xlsx->addSheet('Resumo')
             ->larguras(42, 16)
-            ->tituloMarca(ReportTheme::brandName().' — BI Fiscal · Relatório Executivo', 2)
+            ->tituloMarca(ReportTheme::brandName().', BI Fiscal · Relatório Executivo', 2)
             ->subtitulo($modo.' · Período: '.($p['inicio'] ?? 'Todos').' a '.($p['fim'] ?? 'Todos').' · Gerado em '.HoraBr::agora())
             ->header(['Indicador', 'Valor']);
 
@@ -118,11 +118,11 @@ class BiXlsxBuilder
         if ($sc) {
             // Valores 100% numéricos na coluna (alinhamento consistente):
             // nada de "6 / 48" — irregulares e ativos viram linhas próprias.
-            $xlsx->linhaKV('Score da carteira — % regular', (float) $sc['percentual_regular'], XlsxReport::FMT_PCT)
-                ->linhaKV('Score da carteira — irregulares', (int) $sc['irregulares'], XlsxReport::FMT_INT)
-                ->linhaKV('Score da carteira — participantes ativos', (int) $sc['participantes_ativos'], XlsxReport::FMT_INT)
-                ->linhaKV('Score da carteira — % em risco', (float) $sc['percentual_em_risco'], XlsxReport::FMT_PCT)
-                ->linhaKV('Score da carteira — valor em risco', $brl($sc['valor_total_em_risco_brl']), XlsxReport::FMT_BRL);
+            $xlsx->linhaKV('Score da carteira: % regular', (float) $sc['percentual_regular'], XlsxReport::FMT_PCT)
+                ->linhaKV('Score da carteira: irregulares', (int) $sc['irregulares'], XlsxReport::FMT_INT)
+                ->linhaKV('Score da carteira: participantes ativos', (int) $sc['participantes_ativos'], XlsxReport::FMT_INT)
+                ->linhaKV('Score da carteira: % em risco', (float) $sc['percentual_em_risco'], XlsxReport::FMT_PCT)
+                ->linhaKV('Score da carteira: valor em risco', $brl($sc['valor_total_em_risco_brl']), XlsxReport::FMT_BRL);
         }
 
         $cc = $relatorio['cobertura_consulta'] ?? [];
@@ -147,7 +147,7 @@ class BiXlsxBuilder
 
         $todos = collect(array_merge($semFiscal, $semContrib, $gap))->unique()->sort()->values();
         if ($todos->isEmpty()) {
-            $xlsx->vazio('Cobertura completa no período — nenhum mês sem EFD.');
+            $xlsx->vazio('Cobertura completa no período, nenhum mês sem EFD.');
 
             return;
         }
@@ -290,14 +290,14 @@ class BiXlsxBuilder
             for ($i = 1, $n = count($sec['colunas']); $i < $n; $i++) {
                 // "—" nas colunas não somáveis (texto/percentual) — célula cinza
                 // vazia parece defeito, travessão comunica "não se aplica".
-                $totais[$i] = $somas[$i] ?? '—';
+                $totais[$i] = $somas[$i] ?? '-';
                 $t = $spec['tipos'][$i] ?? 't';
                 if (isset($somas[$i]) && isset(self::FMT[$t])) {
                     $formatosTotais[$i] = self::FMT[$t];
                 }
             }
             if ($barIdx !== null) {
-                $totais[] = '—'; // barra não se aplica ao total
+                $totais[] = '-'; // barra não se aplica ao total
             }
             $xlsx->totais($totais, $formatosTotais);
         }
@@ -340,7 +340,7 @@ class BiXlsxBuilder
 
             foreach ($linhas as $linha) {
                 $valor = array_values($linha)[$i] ?? '';
-                $len = mb_strlen((string) $valor) + ($valor === '' || $valor === '—' ? 0 : $folgaFormato);
+                $len = mb_strlen((string) $valor) + ($valor === '' || $valor === '-' ? 0 : $folgaFormato);
                 if ($len > $max) {
                     $max = $len;
                 }
@@ -364,7 +364,7 @@ class BiXlsxBuilder
         $formatos = [];
         foreach (array_values($linha) as $i => $v) {
             $t = $tipos[$i] ?? 't';
-            if ($t === 't' || $v === '—' || $v === null || $v === '') {
+            if ($t === 't' || $v === '-' || $v === null || $v === '') {
                 $valores[$i] = $v;
 
                 continue;

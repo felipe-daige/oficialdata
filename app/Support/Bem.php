@@ -149,7 +149,7 @@ class Bem
     ];
 
     public const DOMINIOS_EXPLICACAO = [
-        self::DOMINIO_PARTICULAR => 'O terreno não é da União — propriedade plena, sem foro nem laudêmio.',
+        self::DOMINIO_PARTICULAR => 'O terreno não é da União, propriedade plena, sem foro nem laudêmio.',
         self::DOMINIO_UNIAO => 'Terreno de marinha, aforamento ou ocupação: o domínio é da União, '
             .'e a transferência gera foro e laudêmio. Quem ocupa não é dono.',
     ];
@@ -245,7 +245,7 @@ class Bem
     public const VINCULOS_EXPLICACAO = [
         self::VINCULO_PROPRIETARIO => 'O registro aponta o alvo como dono do bem.',
         self::VINCULO_EX_PROPRIETARIO => 'O alvo já foi dono, e o registro guarda essa passagem. Não é patrimônio atual.',
-        self::VINCULO_CREDOR => 'O alvo tem garantia ou crédito sobre o bem — o dono é outro.',
+        self::VINCULO_CREDOR => 'O alvo tem garantia ou crédito sobre o bem, o dono é outro.',
         self::VINCULO_USUFRUTUARIO => 'O alvo usa e frui o bem; a propriedade é de terceiro.',
         self::VINCULO_LOCADOR => 'O alvo loca o bem. Locação registrada não transfere propriedade.',
         self::VINCULO_OCUPANTE => 'O terreno é da União e o alvo consta como ocupante/foreiro. '
@@ -257,13 +257,13 @@ class Bem
         self::VINCULO_EX_SOCIO => 'O alvo constava no quadro societário e deixou de constar. '
             .'A data é a competência em que a saída foi detectada, não a do arquivamento na junta.',
         self::VINCULO_ADMINISTRADOR => 'O alvo consta no quadro publicado pela Receita como quem '
-            .'administra ou representa a empresa — administrador, diretor, presidente, conselheiro '
+            .'administra ou representa a empresa, administrador, diretor, presidente, conselheiro '
             .'ou procurador. Responde por atos de gestão; participação no capital é outra coisa e '
             .'esta linha não a afirma.',
         self::VINCULO_EX_ADMINISTRADOR => 'Constava como administrador ou representante e deixou de '
             .'constar. A data é a competência em que a saída foi detectada, não a do arquivamento na junta.',
         self::VINCULO_INDETERMINADO => 'A fonte ligou o bem ao documento sem dizer a que título. '
-            .'Pode ser dono, ex-dono, credor, usufrutuário ou locador — só a confirmação registral resolve.',
+            .'Pode ser dono, ex-dono, credor, usufrutuário ou locador, só a confirmação registral resolve.',
     ];
 
     // ------------------------------------------------------------- confiança
@@ -301,7 +301,7 @@ class Bem
     public const CONFIANCAS_EXPLICACAO = [
         self::CONFIANCA_CONFIRMADO => 'Vínculo ativo verificado no registro de imóveis.',
         self::CONFIANCA_REGISTRO_OFICIAL => 'O bem consta no cadastro oficial dessa classe de bem, '
-            .'em nome do alvo. Vale o que o cadastro diz — não substitui a matrícula.',
+            .'em nome do alvo. Vale o que o cadastro diz, não substitui a matrícula.',
         self::CONFIANCA_INDICIO => 'A busca ligou o bem ao documento, mas não confirmou a que título. '
             .'Confirmar exige pesquisa qualificada ou a matrícula.',
         self::CONFIANCA_DECLARADO => 'Cadastro preenchido pelo próprio interessado, sem conferência do órgão.',

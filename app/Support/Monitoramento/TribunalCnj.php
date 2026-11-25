@@ -71,38 +71,38 @@ class TribunalCnj
         '8.27' => ['TJTO', 'Tocantins'],
 
         // Justiça Federal (J=4) — TR = número da região. TRF4 não tem endpoint no catálogo.
-        '4.01' => ['TRF1', 'Federal — 1ª Região'],
-        '4.02' => ['TRF2', 'Federal — RJ e ES'],
-        '4.03' => ['TRF3', 'Federal — SP e MS'],
-        '4.04' => ['TRF4', 'Federal — RS, SC e PR'],
-        '4.05' => ['TRF5', 'Federal — 5ª Região (Nordeste)'],
-        '4.06' => ['TRF6', 'Federal — MG'],
+        '4.01' => ['TRF1', 'Federal: 1ª Região'],
+        '4.02' => ['TRF2', 'Federal: RJ e ES'],
+        '4.03' => ['TRF3', 'Federal: SP e MS'],
+        '4.04' => ['TRF4', 'Federal: RS, SC e PR'],
+        '4.05' => ['TRF5', 'Federal: 5ª Região (Nordeste)'],
+        '4.06' => ['TRF6', 'Federal: MG'],
 
         // Justiça do Trabalho (J=5) — TR = número da região. TRT3 e TRT23 não têm endpoint.
-        '5.01' => ['TRT1', 'Trabalho — Rio de Janeiro'],
-        '5.02' => ['TRT2', 'Trabalho — São Paulo (capital e Grande SP)'],
-        '5.03' => ['TRT3', 'Trabalho — Minas Gerais'],
-        '5.04' => ['TRT4', 'Trabalho — Rio Grande do Sul'],
-        '5.05' => ['TRT5', 'Trabalho — Bahia'],
-        '5.06' => ['TRT6', 'Trabalho — Pernambuco'],
-        '5.07' => ['TRT7', 'Trabalho — Ceará'],
-        '5.08' => ['TRT8', 'Trabalho — Pará e Amapá'],
-        '5.09' => ['TRT9', 'Trabalho — Paraná'],
-        '5.10' => ['TRT10', 'Trabalho — Distrito Federal e Tocantins'],
-        '5.11' => ['TRT11', 'Trabalho — Amazonas e Roraima'],
-        '5.12' => ['TRT12', 'Trabalho — Santa Catarina'],
-        '5.13' => ['TRT13', 'Trabalho — Paraíba'],
-        '5.14' => ['TRT14', 'Trabalho — Rondônia e Acre'],
-        '5.15' => ['TRT15', 'Trabalho — interior de São Paulo (Campinas)'],
-        '5.16' => ['TRT16', 'Trabalho — Maranhão'],
-        '5.17' => ['TRT17', 'Trabalho — Espírito Santo'],
-        '5.18' => ['TRT18', 'Trabalho — Goiás'],
-        '5.19' => ['TRT19', 'Trabalho — Alagoas'],
-        '5.20' => ['TRT20', 'Trabalho — Sergipe'],
-        '5.21' => ['TRT21', 'Trabalho — Rio Grande do Norte'],
-        '5.22' => ['TRT22', 'Trabalho — Piauí'],
-        '5.23' => ['TRT23', 'Trabalho — Mato Grosso'],
-        '5.24' => ['TRT24', 'Trabalho — Mato Grosso do Sul'],
+        '5.01' => ['TRT1', 'Trabalho: Rio de Janeiro'],
+        '5.02' => ['TRT2', 'Trabalho: São Paulo (capital e Grande SP)'],
+        '5.03' => ['TRT3', 'Trabalho: Minas Gerais'],
+        '5.04' => ['TRT4', 'Trabalho: Rio Grande do Sul'],
+        '5.05' => ['TRT5', 'Trabalho: Bahia'],
+        '5.06' => ['TRT6', 'Trabalho: Pernambuco'],
+        '5.07' => ['TRT7', 'Trabalho: Ceará'],
+        '5.08' => ['TRT8', 'Trabalho: Pará e Amapá'],
+        '5.09' => ['TRT9', 'Trabalho: Paraná'],
+        '5.10' => ['TRT10', 'Trabalho: Distrito Federal e Tocantins'],
+        '5.11' => ['TRT11', 'Trabalho: Amazonas e Roraima'],
+        '5.12' => ['TRT12', 'Trabalho: Santa Catarina'],
+        '5.13' => ['TRT13', 'Trabalho: Paraíba'],
+        '5.14' => ['TRT14', 'Trabalho: Rondônia e Acre'],
+        '5.15' => ['TRT15', 'Trabalho: interior de São Paulo (Campinas)'],
+        '5.16' => ['TRT16', 'Trabalho: Maranhão'],
+        '5.17' => ['TRT17', 'Trabalho: Espírito Santo'],
+        '5.18' => ['TRT18', 'Trabalho: Goiás'],
+        '5.19' => ['TRT19', 'Trabalho: Alagoas'],
+        '5.20' => ['TRT20', 'Trabalho: Sergipe'],
+        '5.21' => ['TRT21', 'Trabalho: Rio Grande do Norte'],
+        '5.22' => ['TRT22', 'Trabalho: Piauí'],
+        '5.23' => ['TRT23', 'Trabalho: Mato Grosso'],
+        '5.24' => ['TRT24', 'Trabalho: Mato Grosso do Sul'],
 
         // Superior Tribunal de Justiça (J=3, TR=00). Entrou na busca nacional pelo PDPJ em 18/11/2026
         // sem esta linha, e a resposta da API dizia `"tribunal": "3.00"` (corrigido em 20/11/2026).
@@ -111,7 +111,14 @@ class TribunalCnj
 
         // Justiça Eleitoral (J=6) — só o TSE. Os TREs têm o mesmo problema de ordem dos estaduais
         // e nenhum endpoint no catálogo.
-        '6.00' => ['TSE', 'Eleitoral — Tribunal Superior'],
+        '6.00' => ['TSE', 'Eleitoral: Tribunal Superior'],
+
+        // Justiça Militar estadual (J=9): só os três estados com TJM próprio. O `TR` é o mesmo da
+        // Justiça Estadual — MEDIDO em 21/11/2026 pelo PDPJ: 100/100 números `9.26` no TJMSP, com
+        // tramitação `TJMSP` (idem `9.13` TJMMG e `9.21` TJMRS). docs/provedores/cnj/smokes.md.
+        '9.13' => ['TJMMG', 'Militar: Minas Gerais'],
+        '9.21' => ['TJMRS', 'Militar: Rio Grande do Sul'],
+        '9.26' => ['TJMSP', 'Militar: São Paulo'],
     ];
 
     /** Sigla do tribunal, ou o próprio segmento quando não catalogado. */
@@ -173,7 +180,8 @@ class TribunalCnj
     /**
      * UFs alcançadas pela jurisdição do tribunal — o mapa da cobertura pinta por estado.
      *
-     * Estadual: a UF da própria sigla (TJDFT → DF). Federal: a região inteira. Trabalho e Eleitoral
+     * Estadual: a UF da própria sigla (TJDFT → DF); militar estadual idem (TJMSP → SP). Federal: a
+     * região inteira. Trabalho e Eleitoral
      * voltam vazios: a vigilância, único consumidor, só busca por documento em TJ e TRF.
      *
      * @return list<string>
@@ -184,6 +192,11 @@ class TribunalCnj
             $sigla = self::MAPA[$segmento][0] ?? null;
 
             return $sigla === null ? [] : [$sigla === 'TJDFT' ? 'DF' : substr($sigla, 2)];
+        }
+        if (str_starts_with($segmento, '9.')) {
+            $sigla = self::MAPA[$segmento][0] ?? null;
+
+            return $sigla === null ? [] : [substr($sigla, 3)];
         }
 
         return self::REGIOES_FEDERAIS[$segmento] ?? [];

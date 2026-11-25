@@ -47,7 +47,7 @@ class ComprovantesReligarPonteirosCommand extends Command
         $this->aplicar = (bool) $this->option('aplicar');
 
         if (! $this->aplicar) {
-            $this->warn('ENSAIO — nada será gravado. Use --aplicar para valer.');
+            $this->warn('ENSAIO, nada será gravado. Use --aplicar para valer.');
         }
 
         $usuarios = User::query()
@@ -71,7 +71,7 @@ class ComprovantesReligarPonteirosCommand extends Command
             ['(a) ponteiro na chave errada', $totais['chave_errada']],
             ['(b) só a URL da central', $totais['url_da_central']],
             ['(c) passada anterior religada', $totais['passada_anterior']],
-            ['— rótulo ambíguo, deixado como está', $totais['ambiguos']],
+            [', rótulo ambíguo, deixado como está', $totais['ambiguos']],
         ]);
 
         return self::SUCCESS;

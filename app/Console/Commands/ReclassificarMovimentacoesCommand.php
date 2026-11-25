@@ -87,7 +87,7 @@ class ReclassificarMovimentacoesCommand extends Command
                     $this->line(sprintf(
                         '  #%d %s  prazo %s → %s  tier %s → %s',
                         $mov->id,
-                        $mov->data?->format('d/m/Y') ?? '—',
+                        $mov->data?->format('d/m/Y') ?? '-',
                         $prazoAtual ?? 'null',
                         $sinais['prazo_inicio_em'] ?? 'null',
                         $mov->tier,

@@ -55,7 +55,7 @@ class CertidaoEnviarWhatsappCommand extends Command
         $aviso = $notificacao->toWhatsapp($destinatario);
         $this->line('Para: '.$destinatario->name.' · '.$destinatario->telefone
             .' · avisos '.($destinatario->whatsapp_avisos ? 'ligados' : 'DESLIGADOS'));
-        $this->line('Anexo: '.($aviso->nomeArquivo ?? '—'));
+        $this->line('Anexo: '.($aviso->nomeArquivo ?? '-'));
         $this->newLine();
         $this->line($aviso->texto);
 

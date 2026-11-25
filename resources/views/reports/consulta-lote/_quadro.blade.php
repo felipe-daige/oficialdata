@@ -27,7 +27,7 @@
                         <div class="quadro-destaque-titulo" style="color: {{ $corDestaque }};">{{ $tituloDestaque }}</div>
                         @foreach($linhasDestaque as $linhaDestaque)
                             <div class="quadro-destaque-linha">
-                                <strong>{{ $linhaDestaque['titulo'] }}</strong> — {{ $linhaDestaque['rotulo'] }}@if($linhaDestaque['fatos']) · {{ implode(' · ', $linhaDestaque['fatos']) }}@endif
+                                <strong>{{ $linhaDestaque['titulo'] }}</strong>: {{ $linhaDestaque['rotulo'] }}@if($linhaDestaque['fatos']) · {{ implode(' · ', $linhaDestaque['fatos']) }}@endif
                                 @if($linhaDestaque['motivo'] !== '')<div class="quadro-destaque-motivo">{{ $linhaDestaque['motivo'] }}</div>@endif
                             </div>
                         @endforeach
@@ -61,7 +61,7 @@
                                 @if($linhaQuadro['marcas'])<sup class="quadro-marca">{{ implode(', ', $linhaQuadro['marcas']) }}</sup>@endif
                             </td>
                             <td><span class="semi" style="color: {{ $linhaQuadro['situacao'] === 'dados' ? '#334155' : $linhaQuadro['hex'] }};">{{ $linhaQuadro['rotulo'] }}</span>@if($linhaQuadro['cartao']) <span class="quadro-complemento">· detalhe {{ str_pad((string) $linhaQuadro['cartao'], 2, '0', STR_PAD_LEFT) }}</span>@endif</td>
-                            @if($grupoQuadro['com_registros'])<td style="text-align:right;">{{ $linhaQuadro['registros'] ?? '—' }}</td>@endif
+                            @if($grupoQuadro['com_registros'])<td style="text-align:right;">{{ $linhaQuadro['registros'] ?? '-' }}</td>@endif
                         </tr>
                     @endforeach
                     </tbody>

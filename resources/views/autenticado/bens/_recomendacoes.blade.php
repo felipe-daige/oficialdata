@@ -75,7 +75,7 @@
             <span class="min-w-0 flex-1">
                 <span class="block text-sm font-semibold text-gray-900">Ampliar a busca</span>
                 <span class="block text-sm text-gray-600 leading-relaxed">
-                    {{ implode(' · ', $recResumo) }} — nada é consultado sem o seu clique.
+                    {{ implode(' · ', $recResumo) }}, nada é consultado sem o seu clique.
                 </span>
             </span>
         </summary>
@@ -179,7 +179,7 @@
                             </div>
 
                             <p class="text-sm text-gray-500 leading-relaxed mt-0.5">
-                                É a única porta que acha imóvel com matrícula — urbano ou rural — a
+                                É a única porta que acha imóvel com matrícula, urbano ou rural, a
                                 partir do CPF/CNPJ. Roda por
                                 <strong>estado</strong>: cada UF é um pedido e uma cobrança, e o
                                 emolumento varia 16x entre elas.
@@ -205,7 +205,7 @@
                                         <option value="" data-preco="0">Escolha o estado…</option>
                                         @foreach($recPreviaUfs as $ufOpcao)
                                             <option value="{{ $ufOpcao['uf'] }}" data-preco="{{ number_format((float) $ufOpcao['preco'], 2, '.', '') }}">
-                                                {{ $ufOpcao['nome'] }} — {{ $recBrl($ufOpcao['preco']) }}
+                                                {{ $ufOpcao['nome'] }}: {{ $recBrl($ufOpcao['preco']) }}
                                             </option>
                                         @endforeach
                                     </select>

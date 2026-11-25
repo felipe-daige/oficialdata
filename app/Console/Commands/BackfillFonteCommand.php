@@ -46,7 +46,7 @@ class BackfillFonteCommand extends Command
                             {--lote=* : restringe a estes lotes (default: todos)}
                             {--limite=200 : teto de linhas nesta passagem}
                             {--dry-run : lista o que seria re-executado, sem chamar a origem}
-                            {--alvo-corrigido : libera as linhas paradas em 608 — use SÓ depois de corrigir o cadastro do alvo}
+                            {--alvo-corrigido : libera as linhas paradas em 608, use SÓ depois de corrigir o cadastro do alvo}
                             {--avisar-cliente : manda ao dono do lote o e-mail de entrega diferida (1 por lote, com o kit anexo)}';
 
     protected $description = 'Re-executa uma fonte em resultados já pagos que ficaram sem veredito, substituindo o bloco no lugar';
@@ -103,7 +103,7 @@ class BackfillFonteCommand extends Command
 
         if ($statusAlvo === self::SEM_PROCEDENCIA && ! $sinteticoPossivel) {
             $this->error(
-                "A fonte {$chave} emite o documento da PRÓPRIA origem — o comprovante é dela, não nosso, "
+                "A fonte {$chave} emite o documento da PRÓPRIA origem, o comprovante é dela, não nosso, "
                 .'e nunca teve `origem_paginas`. `--status=SEM_PROCEDENCIA` só vale para fonte cujo '
                 .'comprovante é sintético.'
             );
@@ -149,7 +149,7 @@ class BackfillFonteCommand extends Command
 
         if ($porOutroCaminho !== []) {
             $this->comment(sprintf(
-                '  ↳ quem roda de verdade: %s (caminho direto — a chave vendida continua sendo %s).',
+                '  ↳ quem roda de verdade: %s (caminho direto, a chave vendida continua sendo %s).',
                 implode(', ', $porOutroCaminho), $chave,
             ));
         }
@@ -225,7 +225,7 @@ class BackfillFonteCommand extends Command
             if (! is_array($blocoNovo) || $vazio || $semProva
                 || ($statusAlvo !== self::SEM_PROCEDENCIA && $this->veredito($blocoNovo) === $statusAlvo)) {
                 $this->warn(sprintf(
-                    '  res#%s · origem voltou %s (code %s) — bloco ANTIGO preservado.',
+                    '  res#%s · origem voltou %s (code %s), bloco ANTIGO preservado.',
                     $item['id'], $this->veredito($blocoNovo) ?? 'sem bloco', $resposta->httpCode,
                 ));
                 $mantidos++;
@@ -424,7 +424,7 @@ class BackfillFonteCommand extends Command
 
                 $this->line("  lote {$loteId}: aviso enviado a {$destinatario->email} (".count($itens).' fonte(s)).');
             } catch (\Throwable $e) {
-                $this->warn("  lote {$loteId}: falha ao avisar — {$e->getMessage()}");
+                $this->warn("  lote {$loteId}: falha ao avisar: {$e->getMessage()}");
             }
         }
     }

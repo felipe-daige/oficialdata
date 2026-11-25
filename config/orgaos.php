@@ -911,6 +911,7 @@ return [
         // Caminhos próprios do RI Digital: o card leva a chave que RODOU, então a marca é a mesma da vendida.
         'registradores_matricula_direta' => 'onr',
         'registradores_certidao_direta' => 'onr',
+        'registradores_cadeia_dominial' => 'onr',
         // A Pesquisa Prévia sai do MESMO ONR que as três acima (é o serviço 6 do PNB, contra o
         // mesmo balcão), e ficava sem marca no card só porque a chave nunca foi mapeada aqui.
         'pesquisa_previa_bens' => 'onr',
@@ -997,6 +998,8 @@ return [
         'tjrs_eproc_segundo_grau' => 'tjrs',
         'tjsc_eproc_segundo_grau' => 'tjsc',
         'tjac_eproc_primeiro_grau' => 'tjac',
+        'tjpr_eproc_primeiro_grau' => 'tjpr',
+        'tjpr_eproc_segundo_grau' => 'tjpr',
         'tjac_eproc_segundo_grau' => 'tjac',
         'tjto_sproc_historico' => 'tjto',
         'certidao_tjgo_civel_1g_pf' => 'tjgo',
@@ -1023,6 +1026,11 @@ return [
         'pdpj_processos_tjam' => 'tjam',
         'pdpj_processos_tjpr' => 'tjpr',
         'pdpj_processos_stj' => 'stj',
+        'pdpj_processos_tse' => 'tse',
+        // TJMs sem marca local: a base que responde é a do CNJ (PDPJ).
+        'pdpj_processos_tjmsp' => 'cnj',
+        'pdpj_processos_tjmmg' => 'cnj',
+        'pdpj_processos_tjmrs' => 'cnj',
         'pdpj_processos_tjac' => 'tjac',
         'pdpj_processos_tjal' => 'tjal',
         'pdpj_processos_tjap' => 'tjap',

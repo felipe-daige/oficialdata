@@ -156,7 +156,7 @@ class PesquisaPreviaService
             return [
                 'pode' => false, 'codigo' => 'DUPLICATA_NA_ORIGEM',
                 'motivo' => 'Já existe pedido para este documento no portal do ONR '
-                    .'(protocolo '.($duplicata['protocolo'] ?? '—').', '.($duplicata['status'] ?? 'em aberto')
+                    .'(protocolo '.($duplicata['protocolo'] ?? '-').', '.($duplicata['status'] ?? 'em aberto')
                     .'). Protocolar de novo pagaria o emolumento outra vez, e ele não estorna.',
             ];
         }

@@ -623,3 +623,30 @@ tr.is-on .ca-cx svg { display: block; }
 .ca .ca-nome-candidato > span { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .ca .ca-nome-candidato b { font-size: 16px; }
 @media (max-width: 640px) { .ca .ca-nome-head, .ca .ca-nome-corpo { padding: 16px; } .ca .ca-nome-acoes .ca-btn-pri { width: 100%; } .ca .ca-nome-status { padding: 0 16px 16px; } }
+
+/* Matriz e filiais (25/11/2026). Reusa o modal `.ca-nome-modal`; docs/produtos/consulta-cnpj/filiais.md */
+.ca .ca-fil-resumo { font-size: 16px; font-weight: 600; color: var(--ca-ink); }
+.ca .ca-fil-marcar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Coluna: só o corpo rola, cabeçalho e botão de adicionar ficam sempre à vista (no celular o botão sumia). */
+.ca #ca-filiais-modal[open] { display: flex; flex-direction: column; overflow: hidden; }
+.ca #ca-filiais-modal .ca-nome-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.ca .ca-fil-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ca .ca-fil-item { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; border: 1px solid var(--ca-line); border-radius: 10px; cursor: pointer; }
+.ca .ca-fil-item:has(input:checked) { border-color: var(--ca-primary); background: var(--ca-primary-soft); }
+.ca .ca-fil-item.is-dentro { cursor: default; opacity: .75; }
+.ca .ca-fil-item input { width: 18px; height: 18px; accent-color: var(--ca-primary); }
+.ca .ca-fil-id { display: grid; gap: 2px; min-width: 0; }
+.ca .ca-fil-doc { font-size: 16px; font-weight: 600; color: var(--ca-ink); }
+.ca .ca-fil-selos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.ca .ca-fil-item:has(input:checked) .ca-badge:is([data-tom="mute"], [data-tom="info"]) { background-color: var(--ca-surface) !important; }
+.ca .ca-fil-status:empty { display: none; }
+.ca .ca-fil-rodape { flex: 0 0 auto; display: grid; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--ca-line); background: var(--ca-surface-2); border-radius: 0 0 16px 16px; }
+.ca .ca-fil-rodape .ca-btn-pri { justify-self: end; }
+.ca .ca-rel-filiais { margin-top: 4px; font-size: 14px; min-height: 32px; }
+@media (max-width: 640px) {
+    .ca .ca-fil-item { grid-template-columns: 20px minmax(0, 1fr); }
+    .ca .ca-fil-selos { grid-column: 2; justify-content: flex-start; }
+    .ca .ca-fil-rodape { padding: 14px 16px; }
+    .ca .ca-fil-rodape .ca-btn-pri { justify-self: stretch; }
+    .ca .ca-fil-marcar .ca-btn, .ca .ca-rel-filiais { min-height: 44px; }
+}

@@ -84,7 +84,7 @@ class TjgoCertidaoAssistidaFonte extends FonteCertidaoInfoSimples implements Fon
 
     public function balcaoOperador(): string
     {
-        return 'TJGO — distribuidor competente indicado no orçamento aprovado';
+        return 'TJGO: distribuidor competente indicado no orçamento aprovado';
     }
 
     public function camposOperador(): array

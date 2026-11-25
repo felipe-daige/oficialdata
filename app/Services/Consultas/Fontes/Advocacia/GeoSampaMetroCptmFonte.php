@@ -153,7 +153,7 @@ class GeoSampaMetroCptmFonte implements Fonte, FonteSemComprovanteDaOrigem
                 'mensagem' => 'O lote não está em área de influência do Metrô ou da CPTM, nem sobre '
                     .'traçado de linha projetada, segundo a base cartográfica do Município de São '
                     .'Paulo. ⚠️ Esta é uma TRIAGEM: a consulta oficial de desapropriação é feita ao '
-                    .'Metrô (portal GOV.BR) e à CPTM, por requerimento com protocolo — esta resposta '
+                    .'Metrô (portal GOV.BR) e à CPTM, por requerimento com protocolo: esta resposta '
                     .'não a substitui.',
                 'consultado_em' => now()->toIso8601String(),
             ]);
@@ -262,7 +262,7 @@ class GeoSampaMetroCptmFonte implements Fonte, FonteSemComprovanteDaOrigem
     {
         $ressalva = ' ⚠️ Esta é uma TRIAGEM pela base cartográfica do Município: a consulta oficial de '
             .'desapropriação é feita ao Metrô (portal GOV.BR) e à CPTM, por requerimento com '
-            .'protocolo — esta resposta não a substitui.';
+            .'protocolo, esta resposta não a substitui.';
 
         if ($precisao === 'aproximada') {
             $ressalva = ' ⚠️ Verificação APROXIMADA: o lote é grande demais para o filtro exato, então '

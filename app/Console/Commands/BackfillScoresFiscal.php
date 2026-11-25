@@ -95,7 +95,7 @@ class BackfillScoresFiscal extends Command
             $this->relatarTransicoes($riskScoreService);
         }
 
-        $this->info("{$prefixo}Scores recalculados — participantes: {$participantes}, clientes: {$clientes}");
+        $this->info("{$prefixo}Scores recalculados, participantes: {$participantes}, clientes: {$clientes}");
 
         return self::SUCCESS;
     }

@@ -66,7 +66,7 @@ class CeatRpaProvider implements ConsultaProvider
         $cpf = preg_replace('/\D/', '', (string) ($params['cpf_solicitante'] ?? '')) ?? '';
 
         if ($trt === 18 && ($nome === '' || strlen($cpf) !== 11)) {
-            return $this->resposta('fatal', 'A CEAT do TRT18 exige o nome completo e o CPF de quem pede — preencha no seu perfil. Nada foi cobrado.', 0.0);
+            return $this->resposta('fatal', 'A CEAT do TRT18 exige o nome completo e o CPF de quem pede, preencha no seu perfil. Nada foi cobrado.', 0.0);
         }
 
         $r = $this->rpa()->ceatEmitir($trt, $documento, $trt === 18 ? $nome : null, $trt === 18 ? $cpf : null);

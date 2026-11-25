@@ -140,7 +140,8 @@ class CertidaoOnrPedidoService
             || (float) ($preparo['saldo'] ?? -1) < $emolumento
             || ($preparo['credito_disponivel'] ?? false) !== true
             || ! preg_match('/^\d{6}$/D', (string) ($preparo['cns'] ?? ''))) {
-            return $this->recusarAntesDoAto($pedido, 'A preparação ou a cotação do ONR não foi confirmada. Nenhum pedido foi enviado.',
+            return $this->recusarAntesDoAto($pedido, ImovelDivergenteOnr::motivo($preparo)
+                ?? 'A preparação ou a cotação do ONR não foi confirmada. Nenhum pedido foi enviado.',
                 $this->resumoPreparo($preparo, $emolumento));
         }
         // Sem autorização da produção o robô recusa o ato — ver AutorizacaoAtoPago (20/10/2026).

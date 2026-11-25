@@ -14,7 +14,7 @@
 @endsection
 
 @section('rodape_nota')
-    Relatório do que esta conta consultou e localizou no período — <strong>não é certidão e não
+    Relatório do que esta conta consultou e localizou no período, <strong>não é certidão e não
     prova titularidade</strong>. Bem localizado por busca de titular é apontamento da origem, não
     ato registral. Base que não foi consultada não produziu resultado negativo.
 @endsection
@@ -51,7 +51,7 @@
                     <div style="margin-bottom:9px;">
                         <div style="font-weight:bold;">
                             {{ $grupo['itens']->first()->descricao ? $grupo['documento'] : $grupo['documento'] }}
-                            <span class="small muted">— {{ $grupo['itens']->count() }} bem(ns)</span>
+                            <span class="small muted">, {{ $grupo['itens']->count() }} bem(ns)</span>
                         </div>
                         <table class="table">
                             <thead>
@@ -92,9 +92,9 @@
                             <tr>
                                 <td class="small">{{ $certidao->orgao ?: $certidao->tipo }}</td>
                                 <td class="small mono">{{ $certidao->alvo_documento }}</td>
-                                <td class="small mono">{{ $certidao->emitida_em?->format('d/m/Y') ?: '—' }}</td>
-                                <td class="small mono">{{ $certidao->valida_ate?->format('d/m/Y') ?: '—' }}</td>
-                                <td class="small mono">{{ $certidao->certidao_codigo ?: '—' }}</td>
+                                <td class="small mono">{{ $certidao->emitida_em?->format('d/m/Y') ?: '-' }}</td>
+                                <td class="small mono">{{ $certidao->valida_ate?->format('d/m/Y') ?: '-' }}</td>
+                                <td class="small mono">{{ $certidao->certidao_codigo ?: '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -115,8 +115,8 @@
                                 <td class="small mono">{{ $processo->numero_formatado ?: $processo->numero_cnj }}</td>
                                 <td class="small">{{ $processo->tribunal }}</td>
                                 <td class="small">{{ $processo->classe }}</td>
-                                <td class="small right mono">{{ $processo->valor_acao > 0 ? \App\Support\Dinheiro::brl((float) $processo->valor_acao) : '—' }}</td>
-                                <td class="small mono">{{ $processo->distribuicao_em?->format('d/m/Y') ?: '—' }}</td>
+                                <td class="small right mono">{{ $processo->valor_acao > 0 ? \App\Support\Dinheiro::brl((float) $processo->valor_acao) : '-' }}</td>
+                                <td class="small mono">{{ $processo->distribuicao_em?->format('d/m/Y') ?: '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -147,10 +147,10 @@
                     <tbody>
                         @foreach($execucoes as $execucao)
                             <tr>
-                                <td class="small mono">{{ $execucao['consultado_em'] ? \Carbon\Carbon::parse($execucao['consultado_em'])->format('d/m/Y H:i') : '—' }}</td>
+                                <td class="small mono">{{ $execucao['consultado_em'] ? \Carbon\Carbon::parse($execucao['consultado_em'])->format('d/m/Y H:i') : '-' }}</td>
                                 <td class="small mono">{{ $execucao['protocolo'] }}</td>
-                                <td class="small">{{ $execucao['alvo'] ?: '—' }}</td>
-                                <td class="small">{{ $execucao['fontes'] ? implode(' · ', $execucao['fontes']) : '—' }}</td>
+                                <td class="small">{{ $execucao['alvo'] ?: '-' }}</td>
+                                <td class="small">{{ $execucao['fontes'] ? implode(' · ', $execucao['fontes']) : '-' }}</td>
                                 <td class="small">
                                     {{ $execucao['status'] }}
                                     @if($execucao['erro'])
@@ -165,7 +165,7 @@
                 <div class="small muted" style="margin-top:4px;">
                     O custo é <strong>rateio do lote</strong>: o débito é gravado por pedido, não por
                     fonte, e um pedido pode cobrir vários alvos. <strong>*</strong> marca a linha
-                    dividida. Execução com situação de erro foi <strong>tentada e não respondida</strong> —
+                    dividida. Execução com situação de erro foi <strong>tentada e não respondida</strong>: 
                     não é resultado negativo.
                 </div>
             @endif

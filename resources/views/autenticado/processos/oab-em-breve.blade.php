@@ -24,7 +24,7 @@
                 O acompanhamento pela OAB do advogado está em preparação e ainda não foi liberado para a sua
                 conta. Quando abrir, você informa as OABs do escritório e recebe
                 <strong>toda intimação publicada para elas no Diário de Justiça Eletrônico Nacional</strong>,
-                em qualquer tribunal do país, no mesmo dia &mdash; e a lista dos processos em que elas aparecem.
+                em qualquer tribunal do país, no mesmo dia, e a lista dos processos em que elas aparecem.
             </p>
         </div>
         <div class="px-4 sm:px-6 py-4 text-sm text-gray-600">

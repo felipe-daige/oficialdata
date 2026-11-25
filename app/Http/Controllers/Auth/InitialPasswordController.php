@@ -26,7 +26,7 @@ class InitialPasswordController extends Controller
 
         return response()->view('landing_page.layouts.auth', [
             'initialView' => 'auth.senha-inicial',
-            'seo' => ['title' => 'Defina sua senha — OficialData', 'robots' => 'noindex,nofollow'],
+            'seo' => ['title' => 'Defina sua senha | OficialData', 'robots' => 'noindex,nofollow'],
         ])->header('Cache-Control', 'no-store');
     }
 

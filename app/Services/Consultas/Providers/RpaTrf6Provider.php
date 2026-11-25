@@ -99,7 +99,7 @@ class RpaTrf6Provider implements ConsultaProvider
             return $this->falha(
                 'fatal',
                 'O TRF6 recusou o documento ("'.trim((string) ($eproc['erro'] ?? '')).'"). Ele sequer chegou a ser '
-                    .'pesquisado — isso não diz nada sobre existirem processos. Nada foi cobrado.',
+                    .'pesquisado, isso não diz nada sobre existirem processos. Nada foi cobrado.',
                 origemRespondeu: true,
             );
         }

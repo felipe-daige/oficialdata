@@ -125,7 +125,7 @@ class TemposFontesService
     ];
 
     /** Rótulo da linha de pedido sem UF gravada — fica no fim, nunca some da conta. */
-    public const SEM_UF = '—';
+    public const SEM_UF = '-';
 
     /**
      * Tempo de entrega das matrículas POR UF (2026-11-13): "quanto demora no estado X?" é a pergunta

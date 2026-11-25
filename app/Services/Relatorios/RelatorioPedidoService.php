@@ -351,7 +351,7 @@ class RelatorioPedidoService
                 $nosso = $emolumento !== null ? round(max(0, (float) $linha->preco_cobrado - (float) $emolumento - $jaDevolvido), 2) : 0;
                 if ($nosso > 0 && ($owner = User::find($linha->user_id)) !== null) {
                     $this->saldo->add($owner, $nosso, type: self::TIPO_ESTORNO,
-                        description: 'Estorno do serviço não entregue — relatório #'.$linha->id.'; emolumento em conferência', source: $linha);
+                        description: 'Estorno do serviço não entregue: relatório #'.$linha->id.'; emolumento em conferência', source: $linha);
                     $comp['estornos_parciais']['servico_imovel'] = (float) data_get($comp, 'estornos_parciais.servico_imovel', 0) + $nosso;
                 }
                 $comp['estorno_reconciliacao'] = ['motivo' => $motivo, 'solicitado_em' => now()->toIso8601String()];
@@ -370,7 +370,7 @@ class RelatorioPedidoService
                     $owner,
                     $valor,
                     type: self::TIPO_ESTORNO,
-                    description: 'Estorno de R$ '.number_format($valor, 2, ',', '.').' — relatório #'.$linha->id.': '.$motivo,
+                    description: 'Estorno de R$ '.number_format($valor, 2, ',', '.').', relatório #'.$linha->id.': '.$motivo,
                     source: $linha,
                 );
             }
@@ -420,7 +420,7 @@ class RelatorioPedidoService
             $valor = (float) ($comp['preco']['imoveis_por_uf'][$uf] ?? 0);
             if ($valor > 0) {
                 $this->saldo->add(User::findOrFail($linha->user_id), $valor, type: self::TIPO_ESTORNO,
-                    description: 'Estorno UF '.$uf.' não paga na origem — relatório #'.$linha->id, source: $linha);
+                    description: 'Estorno UF '.$uf.' não paga na origem: relatório #'.$linha->id, source: $linha);
             }
             $comp['estornos_ufs'][$uf] = $valor;
             $linha->update(['composicao' => $comp]);

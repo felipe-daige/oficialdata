@@ -12,7 +12,7 @@
 @endphp
 <div class="bg-white rounded border border-gray-300 mt-6" id="apuracao-pis-cofins-section">
  <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
- <span class="text-base font-semibold text-gray-900">Apuração PIS/COFINS — Bloco M</span>
+ <span class="text-base font-semibold text-gray-900">Apuração PIS/COFINS: Bloco M</span>
  <span class="px-2.5 py-1 text-sm font-semibold rounded text-white" style="{{ $regimeBadge[0] }}">{{ $regimeBadge[1] }}</span>
  </div>
  <div class="p-6">
@@ -127,7 +127,7 @@
  <tbody class="divide-y divide-gray-100">
  @foreach($ac->pis_detalhes['items'] as $cst)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 font-mono font-medium">{{ $cst['COD_CONT'] ?? $cst['cst'] ?? '—' }}</td>
+ <td class="px-3 py-1.5 font-mono font-medium">{{ $cst['COD_CONT'] ?? $cst['cst'] ?? '-' }}</td>
  <td class="px-3 py-1.5 text-right font-mono">R$&nbsp;{{ number_format((float)($cst['VL_BC_CONT'] ?? $cst['base_calculo'] ?? 0), 2, ',', '.') }}</td>
  <td class="px-3 py-1.5 text-right font-mono">{{ number_format((float)($cst['ALIQ_PIS'] ?? $cst['aliquota'] ?? 0), 4, ',', '.') }}%</td>
  <td class="px-3 py-1.5 text-right font-mono font-semibold">R$&nbsp;{{ number_format((float)($cst['VL_CONT_APUR'] ?? $cst['valor_contribuicao'] ?? $cst['VL_CONT'] ?? 0), 2, ',', '.') }}</td>
@@ -158,7 +158,7 @@
  <tbody class="divide-y divide-gray-100">
  @foreach($ac->cofins_detalhes['items'] as $cst)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 font-mono font-medium">{{ $cst['COD_CONT'] ?? $cst['cst'] ?? '—' }}</td>
+ <td class="px-3 py-1.5 font-mono font-medium">{{ $cst['COD_CONT'] ?? $cst['cst'] ?? '-' }}</td>
  <td class="px-3 py-1.5 text-right font-mono">R$&nbsp;{{ number_format((float)($cst['VL_BC_CONT'] ?? $cst['base_calculo'] ?? 0), 2, ',', '.') }}</td>
  <td class="px-3 py-1.5 text-right font-mono">{{ number_format((float)($cst['ALIQ_COFINS'] ?? $cst['aliquota'] ?? 0), 4, ',', '.') }}%</td>
  <td class="px-3 py-1.5 text-right font-mono font-semibold">R$&nbsp;{{ number_format((float)($cst['VL_CONT_APUR'] ?? $cst['valor_contribuicao'] ?? $cst['VL_CONT'] ?? 0), 2, ',', '.') }}</td>
@@ -195,8 +195,8 @@
  <tbody class="divide-y divide-gray-100">
  @foreach($ac->pis_nao_tributado['items'] as $nt)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 font-mono font-medium">{{ $nt['CST_PIS'] ?? $nt['cst'] ?? '—' }}</td>
- <td class="px-3 py-1.5">{{ $nt['NAT_REC'] ?? $nt['natureza_receita'] ?? '—' }}</td>
+ <td class="px-3 py-1.5 font-mono font-medium">{{ $nt['CST_PIS'] ?? $nt['cst'] ?? '-' }}</td>
+ <td class="px-3 py-1.5">{{ $nt['NAT_REC'] ?? $nt['natureza_receita'] ?? '-' }}</td>
  <td class="px-3 py-1.5 text-right font-mono">R$&nbsp;{{ number_format((float)($nt['VL_REC'] ?? $nt['valor'] ?? 0), 2, ',', '.') }}</td>
  <td class="px-3 py-1.5 text-right font-mono">R$&nbsp;{{ number_format((float)($nt['VL_REC_COFINS'] ?? $nt['valor_cofins'] ?? 0), 2, ',', '.') }}</td>
  </tr>
@@ -236,7 +236,7 @@
  <tbody class="divide-y divide-gray-100">
  @foreach($ac->pis_creditos_nc['items'] as $cr)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 font-mono">{{ $cr['COD_CRED'] ?? $cr['tipo'] ?? '—' }}</td>
+ <td class="px-3 py-1.5 font-mono">{{ $cr['COD_CRED'] ?? $cr['tipo'] ?? '-' }}</td>
  <td class="px-3 py-1.5 text-right font-mono">R$&nbsp;{{ number_format((float)($cr['VL_BC_PIS'] ?? $cr['base_calculo'] ?? 0), 2, ',', '.') }}</td>
  <td class="px-3 py-1.5 text-right font-mono">{{ number_format((float)($cr['ALIQ_PIS'] ?? $cr['aliquota'] ?? 0), 4, ',', '.') }}%</td>
  <td class="px-3 py-1.5 text-right font-mono font-semibold">R$&nbsp;{{ number_format((float)($cr['VL_CRED'] ?? $cr['valor'] ?? 0), 2, ',', '.') }}</td>
@@ -267,7 +267,7 @@
  <tbody class="divide-y divide-gray-100">
  @foreach($ac->cofins_creditos_nc['items'] as $cr)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 font-mono">{{ $cr['COD_CRED'] ?? $cr['tipo'] ?? '—' }}</td>
+ <td class="px-3 py-1.5 font-mono">{{ $cr['COD_CRED'] ?? $cr['tipo'] ?? '-' }}</td>
  <td class="px-3 py-1.5 text-right font-mono">R$&nbsp;{{ number_format((float)($cr['VL_BC_COFINS'] ?? $cr['base_calculo'] ?? 0), 2, ',', '.') }}</td>
  <td class="px-3 py-1.5 text-right font-mono">{{ number_format((float)($cr['ALIQ_COFINS'] ?? $cr['aliquota'] ?? 0), 4, ',', '.') }}%</td>
  <td class="px-3 py-1.5 text-right font-mono font-semibold">R$&nbsp;{{ number_format((float)($cr['VL_CRED'] ?? $cr['valor'] ?? 0), 2, ',', '.') }}</td>

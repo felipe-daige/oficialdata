@@ -70,7 +70,7 @@
         {{-- Quem corta é o teto da CONTA, não a origem: há a quem pedir o resto. --}}
         <p class="mt-2 text-sm leading-relaxed text-gray-500">
             O tribunal informou {{ number_format($exp['total_paginas_origem'], 0, ',', '.') }} páginas no total.
-            Pela plataforma, carregamos até {{ $exp['teto_da_conta'] }} páginas por consulta —
+            Pela plataforma, carregamos até {{ $exp['teto_da_conta'] }} páginas por consulta, 
             <a href="{{ $exp['contato_url'] }}" data-link class="font-semibold hover:underline" style="color:var(--ui-action)">fale com o suporte</a>
             para receber a relação completa.
         </p>
@@ -107,7 +107,7 @@
                     class="auth-control inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-lg px-4 text-sm font-bold text-white shadow-sm transition hover:opacity-90 sm:flex-1"
                     style="background-color:var(--ui-action)"
                     onclick="window.expandirPaginasConsulta && window.expandirPaginasConsulta(this)">
-                {{ $expPaginas === 1 ? 'Carregar 1 página' : 'Carregar '.$expPaginas.' páginas' }} — {{ $exp['preco_label'] }}
+                {{ $expPaginas === 1 ? 'Carregar 1 página' : 'Carregar '.$expPaginas.' páginas' }}: {{ $exp['preco_label'] }}
             </button>
         </div>
     </div>

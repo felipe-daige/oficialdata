@@ -102,7 +102,7 @@ class OrcamentoCertidao
                 'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(),
                 'fontes_selecionadas' => [$p->tipo], 'processado_em' => now(),
             ]);
-            $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Certidão TJGO — orçamento #'.$p->id.' aprovado', $lote, parcelaSemCortesia: $parcelaSemCortesia), 'Não foi possível debitar o saldo.');
+            $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Certidão TJGO: orçamento #'.$p->id.' aprovado', $lote, parcelaSemCortesia: $parcelaSemCortesia), 'Não foi possível debitar o saldo.');
             if ($p->participante_id) {
                 $lote->participantes()->attach($p->participante_id);
             }

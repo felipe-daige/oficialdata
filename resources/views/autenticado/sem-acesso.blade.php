@@ -22,7 +22,7 @@
                     <p class="text-sm font-semibold" style="color:var(--ui-tint-amber-text)">O que fazer agora</p>
                     <p class="text-sm mt-1" style="color:var(--ui-tint-amber-text)">
                         Peça a liberação para quem administra a conta. Assim que um módulo for marcado,
-                        ele aparece no menu lateral automaticamente — não é preciso criar outro login.
+                        ele aparece no menu lateral automaticamente, não é preciso criar outro login.
                     </p>
                 </div>
 

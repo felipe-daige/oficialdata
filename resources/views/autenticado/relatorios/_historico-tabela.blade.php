@@ -10,7 +10,7 @@
                             <td class="rel-tabela__alvo"><div><strong>{{ $h['nome'] ?: $h['documento'] }}</strong><br><span class="rel-ajuda">{{ $h['documento'] }} · {{ $h['tipo_rotulo'] }}@if(!empty($h['ufs'])) · {{ implode(', ', $h['ufs']) }}@endif</span></div></td>
                             <td data-rotulo="Pedido em">{{ $h['pedido_em'] }}</td>
                             <td data-rotulo="Situação">{{ !empty($h['arquivo_expirado']) ? 'PDF expirado' : $h['rotulo'] }}@if($h['estornado']) · valor devolvido @endif</td>
-                            <td data-rotulo="Resultado">@if(!empty($h['cobertura_parcial']))<span class="rel-badge" style="background-color:#b45309">Entrega parcial</span>@elseif(($h['tipo'] ?? 'essencial') === 'bens' && $h['pronto'])<span class="rel-badge" style="background-color:#1e4679">{{ $h['semaforo_rotulo'] }}</span>@elseif($h['semaforo'])<span class="rel-badge" style="background-color: {{ $h['semaforo_hex'] }}">{{ $h['semaforo_rotulo'] }}</span>@else — @endif</td>
+                            <td data-rotulo="Resultado">@if(!empty($h['cobertura_parcial']))<span class="rel-badge" style="background-color:#b45309">Entrega parcial</span>@elseif(($h['tipo'] ?? 'essencial') === 'bens' && $h['pronto'])<span class="rel-badge" style="background-color:#1e4679">{{ $h['semaforo_rotulo'] }}</span>@elseif($h['semaforo'])<span class="rel-badge" style="background-color: {{ $h['semaforo_hex'] }}">{{ $h['semaforo_rotulo'] }}</span>@else: @endif</td>
                             <td data-rotulo="Valor">{{ $h['preco_label'] }}</td>
                             <td data-rotulo=""><div class="rel-historico-acoes">
                                 @if($paginaHistorico ?? false)

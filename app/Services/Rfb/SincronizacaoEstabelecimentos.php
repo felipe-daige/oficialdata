@@ -128,7 +128,7 @@ class SincronizacaoEstabelecimentos
             $nome = sprintf($padrao, $indice);
 
             if (! isset($disponiveis[$nome])) {
-                throw new RuntimeException("A competência {$competencia} não tem `{$nome}` — layout mudou?");
+                throw new RuntimeException("A competência {$competencia} não tem `{$nome}`, layout mudou?");
             }
 
             $saida[$nome] = $disponiveis[$nome];

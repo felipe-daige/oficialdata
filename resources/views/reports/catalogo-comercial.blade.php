@@ -487,7 +487,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
         <h1 class="capa__titulo">Consulte a fonte oficial, não o que dizem sobre ela.</h1>
 
         <p class="capa__sub">
-            <b>{{ $peca['total'] }} fontes</b> em {{ count($peca['grupos']) }} categorias —
+            <b>{{ $peca['total'] }} fontes</b> em {{ count($peca['grupos']) }} categorias, 
             tribunais, receitas, cartórios, órgãos ambientais e cadastros de sanção. Toda consulta
             parte de um CPF ou CNPJ e devolve o comprovante da origem.
         </p>
@@ -573,7 +573,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
     <div class="indice-folha__nota">
         <p>
             Uma due diligence precisa das <strong>três esferas</strong>. Federal, estadual e
-            municipal são certidões independentes, emitidas por órgãos diferentes — faltar uma é o
+            municipal são certidões independentes, emitidas por órgãos diferentes, faltar uma é o
             furo mais comum de um dossiê.
         </p>
         @if($peca['total_api'] > 0)
@@ -744,7 +744,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
                 <div class="cta__razao">
                     <h3>Fonte que falha não cobra</h3>
                     <p>Origem fora do ar devolve a consulta como indisponível e estorna o valor daquela
-                       fonte — não o lote inteiro, e não depois de reclamar.</p>
+                       fonte, não o lote inteiro, e não depois de reclamar.</p>
                 </div>
             @else
                 <div class="cta__razao">

@@ -172,7 +172,7 @@ class LenienciaFonte extends FonteListaInfoSimples implements FonteComercial, Fo
             chave: $this->chave(),
             versao: 'v1',
             nomePublico: 'Acordos de Leniência (Lei Anticorrupção, Portal da Transparência/CGU)',
-            orgao: 'Controladoria-Geral da União — CGU',
+            orgao: 'Controladoria-Geral da União: CGU',
             descricao: 'Consulta os acordos de leniência firmados com a CGU (Lei 12.846/2013) por '
                 .'CNPJ na API oficial de dados abertos do Portal da Transparência. A relação traz '
                 .'1 acordo por item; o alvo consultado aparece entre as empresas do acordo.',
@@ -182,7 +182,7 @@ class LenienciaFonte extends FonteListaInfoSimples implements FonteComercial, Fo
             codigos: [
                 new ManifestoCodigo(200, 'sucesso', 'veredito emitido (Negativa = nada consta; Positiva = constam N acordos)', estorna: false, retenta: false),
                 new ManifestoCodigo(613, 'retry', 'API da CGU instável, 403/429 (rate-limit), timeout, chave ausente/401, ou varredura interrompida numa página > 1', estorna: true, retenta: true),
-                new ManifestoCodigo(606, 'fatal', 'alvo sem CNPJ válido, ou registro devolvido não bate com o alvo — defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
+                new ManifestoCodigo(606, 'fatal', 'alvo sem CNPJ válido, ou registro devolvido não bate com o alvo, defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
             ],
             marcadores: [
                 'origem gratuita: a CGU não cobra; o preço cobre a automação e a varredura completa',

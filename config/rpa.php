@@ -462,10 +462,10 @@ return [
         // ✅ 2026-08-30 (Felipe): os quatro abaixo são dos smokes de 19–20/08 no CPF 44227304873,
         // baixados como custo de desenvolvimento. Não reprotocolar nenhum.
         'orfaos_reconhecidos' => [
-            'PB260800065476' => 'Smoke de 20/08 — custo de desenvolvimento (2026-08-30)',
-            'PB260800065387' => 'Smoke de 19/08 — custo de desenvolvimento (2026-08-30)',
-            'PB260800065245' => 'Smoke de 19/08, cancelado na origem e cobrado — custo de desenvolvimento (2026-08-30)',
-            'PB260800060888' => 'Smoke de 19/08 — custo de desenvolvimento (2026-08-30)',
+            'PB260800065476' => 'Smoke de 20/08: custo de desenvolvimento (2026-08-30)',
+            'PB260800065387' => 'Smoke de 19/08: custo de desenvolvimento (2026-08-30)',
+            'PB260800065245' => 'Smoke de 19/08, cancelado na origem e cobrado, custo de desenvolvimento (2026-08-30)',
+            'PB260800060888' => 'Smoke de 19/08: custo de desenvolvimento (2026-08-30)',
         ],
 
         // Conta do ONR que protocola. A fila serial é chaveada por ela, então somar contas vira

@@ -11,9 +11,9 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $ehPersonalizado ? 'Editar acordo' : 'Conceder acordo' }} — {{ $nomeDono }}</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $ehPersonalizado ? 'Editar acordo' : 'Conceder acordo' }}: {{ $nomeDono }}</h1>
             <p class="text-sm text-gray-500 mt-0.5">
-                {{ $alvo->email }} · {{ $assentos['usados'] }} de {{ $assentos['inclusos'] }} {{ $assentos['inclusos'] === 1 ? 'assento ocupado' : 'assentos ocupados' }} — todos herdam estas condições.
+                {{ $alvo->email }} · {{ $assentos['usados'] }} de {{ $assentos['inclusos'] }} {{ $assentos['inclusos'] === 1 ? 'assento ocupado' : 'assentos ocupados' }}, todos herdam estas condições.
             </p>
         </div>
 
@@ -35,9 +35,9 @@
 
         @if($assinatura && ! $ehPersonalizado)
             <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-600" style="border-left-color: var(--ui-tint-amber-text)">
-                Esta conta tem hoje a assinatura <strong>{{ $assinatura->plan?->nome ?? '—' }}</strong>. Salvar aqui a <strong>substitui</strong> pelo acordo personalizado; ao fim do prazo a conta cai no Gratuito, não volta ao plano anterior.
+                Esta conta tem hoje a assinatura <strong>{{ $assinatura->plan?->nome ?? '-' }}</strong>. Salvar aqui a <strong>substitui</strong> pelo acordo personalizado; ao fim do prazo a conta cai no Gratuito, não volta ao plano anterior.
                 @if($assinatura->asaas_subscription_id)
-                    <br><strong>Há cobrança recorrente no Asaas</strong> — ela segue gerando faturas até ser cancelada.
+                    <br><strong>Há cobrança recorrente no Asaas</strong>: ela segue gerando faturas até ser cancelada.
                 @endif
             </div>
         @endif
@@ -61,7 +61,7 @@
                     <label class="block text-sm font-medium text-gray-600">
                         Início
                         <input type="datetime-local" name="iniciada_em" value="{{ old('iniciada_em', $inicio->format('Y-m-d\TH:i')) }}" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
-                        <span class="block text-sm text-gray-500 mt-1">Conta criada em {{ optional($alvo->created_at)->format('d/m/Y H:i') ?? '—' }}.</span>
+                        <span class="block text-sm text-gray-500 mt-1">Conta criada em {{ optional($alvo->created_at)->format('d/m/Y H:i') ?? '-' }}.</span>
                     </label>
                     <label class="block text-sm font-medium text-gray-600">
                         Assentos extras cobrados

@@ -135,7 +135,7 @@
                     <div class="sm:col-span-2">
                         <label class="block text-sm font-semibold text-gray-600 mb-1">Nome do cálculo (opcional)</label>
                         <input type="text" data-campo="titulo" maxlength="255"
-                               placeholder="Ex.: Reclamatória trabalhista — Cliente X"
+                               placeholder="Ex.: Reclamatória trabalhista: Cliente X"
                                class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     </div>
                     <div>
@@ -147,7 +147,7 @@
                         <label class="block text-sm font-semibold text-gray-600 mb-1">Cliente (opcional)</label>
                         <select data-campo="cliente_id"
                                 class="auth-control w-full border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                            <option value="">— Sem vínculo —</option>
+                            <option value="">, Sem vínculo, </option>
                             @foreach($clientes as $cli)
                                 <option value="{{ $cli['id'] }}">{{ $cli['nome'] }}</option>
                             @endforeach
@@ -199,7 +199,7 @@
                 </div>
                 <div class="p-4 space-y-2">
                     <p class="text-sm text-gray-500">
-                        Clique para adicionar a linha já com o formato certo. <b>Nenhuma vem com valor</b> — quanto
+                        Clique para adicionar a linha já com o formato certo. <b>Nenhuma vem com valor</b>: quanto
                         custa cada coisa só você sabe.
                     </p>
                     @foreach($catalogo as $slug => $grupo)

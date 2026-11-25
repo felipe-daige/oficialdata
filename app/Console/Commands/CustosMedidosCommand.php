@@ -122,7 +122,7 @@ class CustosMedidosCommand extends Command
                 $d['slug'],
                 $d['n'],
                 'R$ '.number_format($d['custo'], 2, ',', '.'),
-                $d['config'] === null ? '—' : 'R$ '.number_format((float) $d['config'], 2, ',', '.'),
+                $d['config'] === null ? '-' : 'R$ '.number_format((float) $d['config'], 2, ',', '.'),
                 match (true) {
                     $d['config'] === null => 'FALTA',
                     abs((float) $d['config'] - $d['custo']) < 0.005 => 'ok',
@@ -146,19 +146,19 @@ class CustosMedidosCommand extends Command
 
         if ($multiEtapa !== []) {
             $this->newLine();
-            $this->warn('Fontes de MAIS DE UMA chamada ('.count($multiEtapa).') — ficam fora da tabela de custo:');
+            $this->warn('Fontes de MAIS DE UMA chamada ('.count($multiEtapa).'): ficam fora da tabela de custo:');
 
             foreach ($multiEtapa as $chave => $dados) {
-                $this->line(sprintf('  %s — R$ %s por ETAPA em %d chamada(s)', $chave, number_format($dados['max'], 2, ',', '.'), $dados['n']));
+                $this->line(sprintf('  %s: R$ %s por ETAPA em %d chamada(s)', $chave, number_format($dados['max'], 2, ',', '.'), $dados['n']));
             }
         }
 
         if ($semChave !== []) {
             $this->newLine();
-            $this->warn('Slugs sem fonte no registry ('.count($semChave).') — não viram linha de preço:');
+            $this->warn('Slugs sem fonte no registry ('.count($semChave).'), não viram linha de preço:');
 
             foreach ($semChave as $slug => $dados) {
-                $this->line(sprintf('  %s — R$ %s em %d chamada(s)', $slug, number_format($dados['max'], 2, ',', '.'), $dados['n']));
+                $this->line(sprintf('  %s: R$ %s em %d chamada(s)', $slug, number_format($dados['max'], 2, ',', '.'), $dados['n']));
             }
         }
 

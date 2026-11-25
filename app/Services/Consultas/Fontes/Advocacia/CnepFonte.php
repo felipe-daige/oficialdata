@@ -102,8 +102,8 @@ class CnepFonte extends FonteListaInfoSimples implements FonteComercial, FonteSe
         return new ManifestoFonte(
             chave: $this->chave(),
             versao: 'v1',
-            nomePublico: 'CNEP — Cadastro Nacional de Empresas Punidas (Lei Anticorrupção, Portal da Transparência/CGU)',
-            orgao: 'Controladoria-Geral da União — CGU',
+            nomePublico: 'CNEP, Cadastro Nacional de Empresas Punidas (Lei Anticorrupção, Portal da Transparência/CGU)',
+            orgao: 'Controladoria-Geral da União: CGU',
             descricao: 'Consulta o Cadastro Nacional de Empresas Punidas pela Lei 12.846/2013 (Lei '
                 .'Anticorrupção) por CPF ou CNPJ na API oficial de dados abertos do Portal da '
                 .'Transparência, varrendo todas as páginas da relação de punições vigentes.',
@@ -113,11 +113,11 @@ class CnepFonte extends FonteListaInfoSimples implements FonteComercial, FonteSe
             codigos: [
                 new ManifestoCodigo(200, 'sucesso', 'veredito emitido (Negativa = nada consta; Positiva = constam N punições)', estorna: false, retenta: false),
                 new ManifestoCodigo(613, 'retry', 'API da CGU instável, 403/429 (rate-limit), timeout, chave ausente/401, ou varredura interrompida numa página > 1', estorna: true, retenta: true),
-                new ManifestoCodigo(606, 'fatal', 'alvo sem CPF/CNPJ válido, ou registro devolvido não bate com o alvo (a API não valida entrada) — defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
+                new ManifestoCodigo(606, 'fatal', 'alvo sem CPF/CNPJ válido, ou registro devolvido não bate com o alvo (a API não valida entrada), defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
             ],
             marcadores: [
                 'origem gratuita: a CGU não cobra; o preço cobre a automação e a varredura completa de páginas',
-                'sem fallback: falha do caminho nativo vira retry sem cobrar — não compõe a InfoSimples',
+                'sem fallback: falha do caminho nativo vira retry sem cobrar, não compõe a InfoSimples',
                 'relação completa: varre todas as páginas; no teto de segurança marca "constam pelo menos N"',
                 'sem certidão oficial: a CGU não emite certidão por esta API; o comprovante é o print do motor',
             ],

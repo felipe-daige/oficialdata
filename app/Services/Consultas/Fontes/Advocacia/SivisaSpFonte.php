@@ -106,12 +106,12 @@ class SivisaSpFonte extends FonteDadosInfoSimples
         $uf = strtoupper(trim((string) ($alvo['uf'] ?? '')));
 
         if ($uf !== '' && $uf !== 'SP') {
-            return 'O SIVISA é a vigilância sanitária do estado de São Paulo — o alvo está em '
+            return 'O SIVISA é a vigilância sanitária do estado de São Paulo: o alvo está em '
                 .$uf.'. A licença sanitária de outro estado não é consultada aqui.';
         }
 
         return 'A licença sanitária é consultada por MUNICÍPIO. O município vem da consulta '
-            .'cadastral — inclua o cadastro no mesmo lote, ou complete o município na ficha do alvo.';
+            .'cadastral, inclua o cadastro no mesmo lote, ou complete o município na ficha do alvo.';
     }
 
     /**

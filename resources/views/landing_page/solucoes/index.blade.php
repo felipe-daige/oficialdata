@@ -50,7 +50,7 @@
                 <h1 id="solutions-title" class="sol-serif">Um documento entra. Uma <em>decisão sai.</em></h1>
                 <p class="sol-hero-copy">
                     Consulte fontes oficiais, explore relações na investigação, faça cálculos e
-                    acompanhe mudanças. Escolha a ferramenta para o seu próximo passo — os dados,
+                    acompanhe mudanças. Escolha a ferramenta para o seu próximo passo, os dados,
                     documentos e o histórico permanecem conectados à rotina do escritório.
                 </p>
                 <div class="sol-hero-actions">
@@ -175,7 +175,7 @@
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
                 <div><span class="sol-kicker">Por onde entrar</span><h2 class="sol-heading">Escolha pela pergunta que você faz todo dia.</h2></div>
-                <p>Cada página mostra a operação inteira daquele papel: o que entra, quanto custa, o que chega sozinho e o que fica fora do escopo. A conta é a mesma — a visão da área logada é trocável a qualquer momento.</p>
+                <p>Cada página mostra a operação inteira daquele papel: o que entra, quanto custa, o que chega sozinho e o que fica fora do escopo. A conta é a mesma, a visão da área logada é trocável a qualquer momento.</p>
             </header>
             <div class="sol-doors" data-sol-reveal>
                 @foreach($verticais as $vertical)
@@ -199,18 +199,18 @@
 
     @include('landing_page.solucoes._fontes', [
         'id' => 'fontes',
-        // Sem destaque a ordem vira a do config, que abre em "Pessoa física" — grupo com as
+        // Sem destaque a ordem vira a do config, que abre em "Pessoa física", grupo com as
         // fontes sensíveis. Péssima primeira leitura para quem não sabe ainda o que o produto é.
         'destaque' => ['fiscal', 'processual', 'judicial', 'integridade', 'passivo', 'imoveis_registro', 'imoveis_rural'],
         'titulo' => 'Toda origem oficial que a plataforma consulta.',
-        'texto' => 'É a mesma lista que a área logada usa para vender — publicada aqui inteira, com o estado real de cada grupo. Nenhuma fonte em manutenção aparece como se fosse contratável.',
+        'texto' => 'É a mesma lista que a área logada usa para vender, publicada aqui inteira, com o estado real de cada grupo. Nenhuma fonte em manutenção aparece como se fosse contratável.',
     ])
 
     @include('landing_page.solucoes._atlas', [
         'id' => 'base',
         'kicker' => 'A base comum',
         'titulo' => 'O que existe uma vez só e serve às três operações.',
-        'texto' => 'Não são módulos vendidos à parte. É a mesma carteira, o mesmo saldo, a mesma trilha — o que muda entre as verticais é o empacotamento, nunca a permissão.',
+        'texto' => 'Não são módulos vendidos à parte. É a mesma carteira, o mesmo saldo, a mesma trilha, o que muda entre as verticais é o empacotamento, nunca a permissão.',
         'cards' => [
             ['Carteira', 'Clientes e contrapartes', 'Cada consulta nasce ligada a um cliente dono, e o histórico acompanha a relação em vez do usuário.'],
             ['Equipe', 'Assentos e convites', 'Convide o time e mantenha uma conta só, com a mesma carteira e o mesmo saldo.'],
@@ -226,6 +226,6 @@
     @include('landing_page.solucoes._cta-final', [
         'kicker' => 'A plataforma cresce com a sua operação',
         'titulo' => 'Comece pelo documento que já está na sua mesa.',
-        'texto' => 'Crie a conta com '.\App\Support\TrialOferta::comCondicao().'. Importe uma escrituração, consulte um CNPJ ou busque os processos de uma parte — e veja o resto da plataforma reagir a isso.',
+        'texto' => 'Crie a conta com '.\App\Support\TrialOferta::comCondicao().'. Importe uma escrituração, consulte um CNPJ ou busque os processos de uma parte, e veja o resto da plataforma reagir a isso.',
     ])
 </div>

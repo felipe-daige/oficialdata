@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
     <meta name="referrer" content="no-referrer">
-    <title>{{ $indoParaApi ? 'Abrindo o espaço API' : 'Abrindo a plataforma' }} — OficialData</title>
+    <title>{{ $indoParaApi ? 'Abrindo o espaço API' : 'Abrindo a plataforma' }} | OficialData</title>
     @include('partials.theme-head')
     @if($indoParaApi)
         <x-api-favicon />

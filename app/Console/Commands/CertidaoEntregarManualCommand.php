@@ -25,8 +25,8 @@ class CertidaoEntregarManualCommand extends Command
 {
     protected $signature = 'certidoes:entregar-manual
         {pedido : id em certidao_pedidos}
-        {arquivo : PDF — caminho no servidor ou no disco local (ex.: arquivos/1/certidao.pdf)}
-        {--sem-codigo : entrega mesmo sem o código do validador — só depois de abrir o PDF e conferir}
+        {arquivo : PDF, caminho no servidor ou no disco local (ex.: arquivos/1/certidao.pdf)}
+        {--sem-codigo : entrega mesmo sem o código do validador, só depois de abrir o PDF e conferir}
         {--force : não pede confirmação}';
 
     protected $description = 'Entrega manualmente o PDF de um pedido de certidão de duas etapas (cartão, e-mail, WhatsApp e API)';
@@ -55,9 +55,9 @@ class CertidaoEntregarManualCommand extends Command
 
         $this->table(['Campo', 'Valor'], [
             ['Pedido', '#'.$pedido->id.' · '.$pedido->tipo.' · '.$pedido->estado],
-            ['Protocolo', (string) ($correlacao['numero_pedido'] ?? $correlacao['protocolo'] ?? '—')],
+            ['Protocolo', (string) ($correlacao['numero_pedido'] ?? $correlacao['protocolo'] ?? '-')],
             ['Alvo', (string) $pedido->alvo_documento],
-            ['Lote', (string) ($pedido->consulta_lote_id ?? '—')],
+            ['Lote', (string) ($pedido->consulta_lote_id ?? '-')],
             ['PDF', number_format(strlen($pdf), 0, ',', '.').' bytes'],
             ['Código do validador', $codigo ?? ($fonte instanceof FonteCodigoNoPdf ? 'NÃO ENCONTRADO' : 'não se aplica')],
         ]);

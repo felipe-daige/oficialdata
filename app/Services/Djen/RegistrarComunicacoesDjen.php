@@ -119,7 +119,7 @@ class RegistrarComunicacoesDjen
     /** @return array{0: string, 1: string, 2: string} data, rótulo e hash da movimentação da comunicação */
     private function identidade(array $it): array
     {
-        $rotulo = trim(($it['tipoComunicacao'] ?? 'Comunicação').' publicada no DJEN — '.($it['nomeOrgao'] ?? ''), ' —');
+        $rotulo = trim(($it['tipoComunicacao'] ?? 'Comunicação').' publicada no DJEN: '.($it['nomeOrgao'] ?? ''), ' :');
 
         return [$it['data_disponibilizacao'], $rotulo, ProcessoMovimentacao::hashDe($it['data_disponibilizacao'], 'djen #'.$it['id'])];
     }

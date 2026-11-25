@@ -191,7 +191,7 @@ final class DossiePacote
         $emissor = PdfReport::emissor();
 
         return <<<TXT
-        DOSSIÊ DE INVESTIGAÇÃO — PACOTE DE ANEXOS
+        DOSSIÊ DE INVESTIGAÇÃO, PACOTE DE ANEXOS
         {$emissor}
 
         Caso ..............: {$manifesto['dossie']['caso']}
@@ -200,10 +200,10 @@ final class DossiePacote
         Documento .........: {$manifesto['dossie']['hash_documento']}
 
         CONTEÚDO
-          {$manifesto['dossie']['arquivo']} — o relatório
-          anexos/ — {$anexos} documento(s) original(is)
-          manifesto.json — origem, tamanho e SHA-256 de cada peça
-          SHA256SUMS — conferência por linha de comando
+          {$manifesto['dossie']['arquivo']}, o relatório
+          anexos/, {$anexos} documento(s) original(is)
+          manifesto.json, origem, tamanho e SHA-256 de cada peça
+          SHA256SUMS, conferência por linha de comando
 
         COMO CONFERIR A INTEGRIDADE
           Descompacte e rode, na raiz do pacote:
@@ -223,7 +223,7 @@ final class DossiePacote
         LIMITES DESTE DOSSIÊ
           Não é certidão, não prova titularidade e não afirma identidade de sócio com CPF
           mascarado. Cada ficha declara o que não afirma; a folha de cobertura declara o que não
-          foi procurado — e "não procuramos" nunca é "não achamos".
+          foi procurado, e "não procuramos" nunca é "não achamos".
         TXT;
     }
 }

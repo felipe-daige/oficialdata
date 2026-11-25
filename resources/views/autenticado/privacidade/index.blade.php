@@ -84,14 +84,14 @@
                         $user->marketing_opt_in ? $VERDE : $CINZA,
                         $user->marketing_opt_in
                             ? 'Você recebe novidades e conteúdo. Dá para revogar a qualquer momento.'
-                            : 'E-mails do serviço (alertas, cobrança) continuam — eles não dependem deste consentimento.',
+                            : 'E-mails do serviço (alertas, cobrança) continuam, eles não dependem deste consentimento.',
                     ],
                     [
                         'Conta',
                         $exclusaoPendente ? 'Exclusão solicitada' : 'Ativa',
                         $exclusaoPendente ? $VERMELHO : $VERDE,
                         $exclusaoPendente
-                            ? 'Pedido aberto e ainda não processado — pode ser cancelado enquanto pendente.'
+                            ? 'Pedido aberto e ainda não processado, pode ser cancelado enquanto pendente.'
                             : 'Nenhum pedido de exclusão em aberto.',
                     ],
                 ] as [$rotulo, $estado, $cor, $ajuda])
@@ -158,7 +158,7 @@
                                 <p class="text-sm font-semibold text-gray-900">Conta</p>
                                 <p class="text-sm text-gray-500 mt-0.5 break-words">{{ $user->email }}</p>
                             </div>
-                            <span class="text-sm text-gray-500 shrink-0 text-right">desde {{ $fmtDia($user->created_at) ?? '—' }}</span>
+                            <span class="text-sm text-gray-500 shrink-0 text-right">desde {{ $fmtDia($user->created_at) ?? '-' }}</span>
                         </div>
 
                         {{-- Termos + Política: uma linha cada, com versão aceita × vigente.
@@ -184,11 +184,11 @@
                                         <p class="text-sm font-semibold text-gray-900">{{ $doc }}</p>
                                         <p class="text-sm text-gray-500 mt-0.5">
                                             @if($aceiteDoc)
-                                                Aceito em {{ $fmtData($aceiteDoc->created_at) }} · versão {{ $versaoAceita ?? $aceiteDoc->versao ?? '—' }}
+                                                Aceito em {{ $fmtData($aceiteDoc->created_at) }} · versão {{ $versaoAceita ?? $aceiteDoc->versao ?? '-' }}
                                             @elseif($semRegistroAceite)
-                                                Sem data de aceite registrada · sua conta consta na versão {{ $versaoAceita ?? '—' }}
+                                                Sem data de aceite registrada · sua conta consta na versão {{ $versaoAceita ?? '-' }}
                                             @else
-                                                Aceito em {{ $fmtData($user->terms_accepted_at) }} · versão {{ $versaoAceita ?? '—' }}
+                                                Aceito em {{ $fmtData($user->terms_accepted_at) }} · versão {{ $versaoAceita ?? '-' }}
                                             @endif
                                             @unless($versaoEmDia)
                                                 <span style="color: {{ $AMBAR }}">· vigente agora é a v{{ $versaoVigente }}</span>
@@ -218,12 +218,12 @@
                         @if($versaoDefasada)
                             <div class="px-4 py-3 text-sm" style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">
                                 Atualizamos o texto desde o seu último aceite. Use o botão
-                                <strong>Ler e aceitar</strong> na linha do documento — ele abre o texto aqui mesmo
+                                <strong>Ler e aceitar</strong> na linha do documento, ele abre o texto aqui mesmo
                                 e registra o aceite na sua trilha.
                             </div>
                         @elseif($semRegistroAceite)
                             <div class="px-4 py-3 text-sm text-gray-500" style="background-color: var(--ui-surface-muted)">
-                                Sua conta é anterior à trilha de consentimento, por isso não há data de aceite gravada. Nada precisa ser feito — o texto vigente é o mesmo que consta na conta.
+                                Sua conta é anterior à trilha de consentimento, por isso não há data de aceite gravada. Nada precisa ser feito, o texto vigente é o mesmo que consta na conta.
                             </div>
                         @endif
 
@@ -237,9 +237,9 @@
                                     <p class="text-sm font-semibold text-gray-900">Comunicações de marketing</p>
                                     <p class="text-sm text-gray-500 mt-0.5">
                                         @if($user->marketing_opt_in)
-                                            Novidades, conteúdo e ofertas por e-mail{{ $fmtData($user->marketing_opt_in_at) ? ' — autorizado em '.$fmtData($user->marketing_opt_in_at) : '' }}.
+                                            Novidades, conteúdo e ofertas por e-mail{{ $fmtData($user->marketing_opt_in_at) ? ', autorizado em '.$fmtData($user->marketing_opt_in_at) : '' }}.
                                         @else
-                                            Você não recebe e-mails de marketing. E-mails do serviço (alertas, cobrança) continuam — eles não dependem deste consentimento.
+                                            Você não recebe e-mails de marketing. E-mails do serviço (alertas, cobrança) continuam, eles não dependem deste consentimento.
                                         @endif
                                     </p>
                                 </div>
@@ -310,7 +310,7 @@
                                             @endif
                                         </p>
                                         <p class="text-sm text-gray-500 mt-0.5">
-                                            {{ $fmtData($log->created_at) ?? '—' }}
+                                            {{ $fmtData($log->created_at) ?? '-' }}
                                             @if($log->ip)<span class="text-gray-300">·</span> IP {{ $log->ip }}@endif
                                         </p>
                                     </div>
@@ -369,7 +369,7 @@
                         <span class="text-base font-semibold text-gray-900">Outros direitos do titular</span>
                     </div>
                     <div class="p-4">
-                        <p class="text-sm text-gray-600">Correção, anonimização, informação sobre compartilhamento e revisão de decisões automatizadas não têm botão próprio aqui — são pedidos atendidos pela equipe.</p>
+                        <p class="text-sm text-gray-600">Correção, anonimização, informação sobre compartilhamento e revisão de decisões automatizadas não têm botão próprio aqui, são pedidos atendidos pela equipe.</p>
                         <div class="mt-3 flex flex-col sm:flex-row gap-2">
                             <a href="mailto:{{ \App\Support\Marca::emailContato() }}?subject=Solicita%C3%A7%C3%A3o%20LGPD" class="auth-control cursor-pointer flex-1 inline-flex items-center justify-center gap-1.5 rounded border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">{{ \App\Support\Marca::emailContato() }}
                             </a>
@@ -397,7 +397,7 @@
                                 <button type="submit" class="auth-control cursor-pointer w-full inline-flex items-center justify-center rounded text-sm font-bold text-white hover:opacity-90" style="background-color: #374151">Cancelar pedido</button>
                             </form>
                         @else
-                            <p class="text-sm text-gray-600">O pedido é registrado para processamento — nada é apagado no clique, e dá para cancelar enquanto estiver pendente.</p>
+                            <p class="text-sm text-gray-600">O pedido é registrado para processamento, nada é apagado no clique, e dá para cancelar enquanto estiver pendente.</p>
 
                             <ul class="mt-3 space-y-1.5 text-sm text-gray-600">
                                 @foreach([
@@ -425,7 +425,7 @@
                                 @elseif(!$contaLgpd['eh_dono'])
                                     <div class="mt-3 p-3 text-sm" style="border-left:4px solid #1d4ed8;background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text)">
                                         Isto <strong>encerra o seu acesso</strong> a <strong>{{ $contaLgpd['conta'] }}</strong> e apaga os seus dados pessoais.
-                                        A conta, o saldo e os documentos fiscais continuam com o responsável — eles não são seus.
+                                        A conta, o saldo e os documentos fiscais continuam com o responsável, eles não são seus.
                                         Seu assento volta para a equipe quando o pedido for processado.
                                     </div>
                                 @endif

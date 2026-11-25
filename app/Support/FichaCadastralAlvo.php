@@ -39,7 +39,7 @@ final class FichaCadastralAlvo
 
         $cnae = trim((string) $entidade->cnae_principal);
         $cnaeDescricao = trim((string) $entidade->cnae_principal_descricao);
-        $cnaeLinha = trim($cnae.($cnae !== '' && $cnaeDescricao !== '' ? ' — ' : '').$cnaeDescricao);
+        $cnaeLinha = trim($cnae.($cnae !== '' && $cnaeDescricao !== '' ? ' - ' : '').$cnaeDescricao);
 
         $capital = $entidade->capital_social !== null ? (float) $entidade->capital_social : null;
 

@@ -38,6 +38,9 @@ final class FatiasBuscaNacional
         $porFatia = [
             'pje_certidoes' => max(1, (int) config('api.busca_nacional.ceat_por_fatia', 8)),
             'ceat_direta' => max(1, (int) config('api.busca_nacional.ceat_fisica_por_fatia', 2)),
+            // Um grau do PJe do TJBA já leva até ~850 s (partição por data, captcha por busca): os dois
+            // no mesmo job passavam do `retry_after` e a fila reentregava a fatia (lote 1170, 23/11/2026).
+            'tjba_pje' => 1,
         ];
         foreach ($grupos as $provider => $chaves) {
             $tamanho = $porFatia[$provider] ?? null;

@@ -256,7 +256,7 @@ class ResumoOperacao
         $comparar = fn (string $chave, bool $dinheiro = true) => $antes === null ? ''
             : ' (semana anterior '.($dinheiro ? $this->reais($antes[$chave]) : $antes[$chave]).')';
 
-        $l = ["*OficialData — {$titulo}*", ''];
+        $l = ["*OficialData: {$titulo}*", ''];
 
         $recomendacoes = $this->citados ?? collect();
         if (! $semanal && ! $d['movimento']) {

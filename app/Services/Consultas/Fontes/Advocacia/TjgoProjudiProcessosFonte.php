@@ -195,7 +195,7 @@ class TjgoProjudiProcessosFonte extends EsajProcessosFonteBase
         $paginas = (int) ($dados['paginas'] ?? 1);
         if ($paginas > (int) ($dados['pagina_atual'] ?? 1)) {
             $bloco[$this->chave()]['mensagem'] = sprintf(
-                '%d processo(s) nesta página. O tribunal tem %s páginas de resultados (até %d cada) — as demais podem ser carregadas.',
+                '%d processo(s) nesta página. O tribunal tem %s páginas de resultados (até %d cada), as demais podem ser carregadas.',
                 count($linhas),
                 number_format($paginas, 0, ',', '.'),
                 $this->paginasPorChamada(),
@@ -237,7 +237,7 @@ class TjgoProjudiProcessosFonte extends EsajProcessosFonteBase
         if ($grau === 2) {
             $orgao = trim((string) ($registro['vara'] ?? ''));
 
-            return $orgao === '' ? '2º grau' : "2º grau — {$orgao}";
+            return $orgao === '' ? '2º grau' : "2º grau: {$orgao}";
         }
 
         if ($grau !== 1) {
@@ -256,7 +256,7 @@ class TjgoProjudiProcessosFonte extends EsajProcessosFonteBase
             $data = ($recurso['distribuido_em'] ?? '') !== '' ? " em {$recurso['distribuido_em']}" : '';
 
             // Sem "à"/"ao": o órgão pode ser Câmara, Gabinete ou Órgão Especial.
-            return "1º grau · recurso{$classe} distribuído{$data} — {$recurso['orgao']}";
+            return "1º grau · recurso{$classe} distribuído{$data}: {$recurso['orgao']}";
         }
 
         return '1º grau';

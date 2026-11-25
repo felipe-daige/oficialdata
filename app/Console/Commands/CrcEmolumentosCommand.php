@@ -28,7 +28,7 @@ class CrcEmolumentosCommand extends Command
     {
         $tabela = (array) config('crc.emolumentos_uf', []);
         if ($tabela === []) {
-            $this->error('Tabela vazia — `certidao_obito` fica indisponível até haver emolumento.');
+            $this->error('Tabela vazia, `certidao_obito` fica indisponível até haver emolumento.');
 
             return self::FAILURE;
         }
@@ -59,7 +59,7 @@ class CrcEmolumentosCommand extends Command
         foreach ($tabela as $uf => $local) {
             $origem = $this->emolumentoNaOrigem((string) $uf);
             if ($origem === null) {
-                $this->warn(sprintf('%s: origem não respondeu — tabela local mantida.', $uf));
+                $this->warn(sprintf('%s: origem não respondeu, tabela local mantida.', $uf));
 
                 continue;
             }
@@ -79,7 +79,7 @@ class CrcEmolumentosCommand extends Command
         // com a data da medição atualizada, para o histórico dizer desde quando cobramos o quê.
         $this->info($divergiu === 0
             ? 'Nenhuma divergência. Tabela em dia.'
-            : sprintf('%d UF(s) divergiram — atualize config/crc.php e a data da medição.', $divergiu));
+            : sprintf('%d UF(s) divergiram, atualize config/crc.php e a data da medição.', $divergiu));
 
         return self::SUCCESS;
     }

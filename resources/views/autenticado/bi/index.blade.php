@@ -490,8 +490,8 @@
             <div id="ficha-participante" class="hidden bg-white rounded border border-gray-300 overflow-hidden p-4 sm:p-6 scroll-mt-4">
                 <div class="flex items-start justify-between mb-4">
                     <div>
-                        <h3 class="text-lg font-semibold text-gray-900" id="ficha-nome">—</h3>
-                        <p class="text-sm text-gray-500 mt-0.5" id="ficha-cnpj">—</p>
+                        <h3 class="text-lg font-semibold text-gray-900" id="ficha-nome">-</h3>
+                        <p class="text-sm text-gray-500 mt-0.5" id="ficha-cnpj">-</p>
                     </div>
                     <button id="fechar-ficha" class="text-gray-500 hover:text-gray-600 text-xl leading-none">&times;</button>
                 </div>
@@ -503,27 +503,27 @@
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
                         <div class="bg-gray-50 rounded p-3 text-center">
                             <p class="text-sm font-semibold text-gray-600 mb-1">Notas</p>
-                            <p class="text-lg font-bold text-gray-900" id="ficha-total-notas">—</p>
+                            <p class="text-lg font-bold text-gray-900" id="ficha-total-notas">-</p>
                         </div>
                         <div class="bg-gray-50 rounded p-3 text-center">
                             <p class="text-sm font-semibold text-gray-600 mb-1">Entradas</p>
-                            <p class="text-lg font-bold text-gray-900" id="ficha-entradas">—</p>
+                            <p class="text-lg font-bold text-gray-900" id="ficha-entradas">-</p>
                         </div>
                         <div class="bg-gray-50 rounded p-3 text-center">
                             <p class="text-sm font-semibold text-gray-600 mb-1">Saídas</p>
-                            <p class="text-lg font-bold text-gray-900" id="ficha-saidas">—</p>
+                            <p class="text-lg font-bold text-gray-900" id="ficha-saidas">-</p>
                         </div>
                         <div class="bg-gray-50 rounded p-3 text-center">
                             <p class="text-sm font-semibold text-gray-600 mb-1">Tributos</p>
-                            <p class="text-lg font-bold text-gray-900" id="ficha-tributos">—</p>
+                            <p class="text-lg font-bold text-gray-900" id="ficha-tributos">-</p>
                         </div>
                         <div class="bg-gray-50 rounded p-3 text-center">
                             <p class="text-sm font-semibold text-gray-600 mb-1">Ticket Médio</p>
-                            <p class="text-lg font-bold text-gray-900" id="ficha-ticket">—</p>
+                            <p class="text-lg font-bold text-gray-900" id="ficha-ticket">-</p>
                         </div>
                         <div class="bg-gray-50 rounded p-3 text-center">
                             <p class="text-sm font-semibold text-gray-600 mb-1">Última Consulta</p>
-                            <p class="text-sm font-bold text-gray-900" id="ficha-ultima-consulta">—</p>
+                            <p class="text-sm font-bold text-gray-900" id="ficha-ultima-consulta">-</p>
                         </div>
                     </div>
 
@@ -563,19 +563,19 @@
             <div id="score-carteira" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6 mb-6">
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-5 text-center">
                     <p class="text-sm font-semibold text-gray-600 mb-1">Participantes</p>
-                    <p class="text-lg font-bold text-gray-900" id="score-total-participantes">—</p>
+                    <p class="text-lg font-bold text-gray-900" id="score-total-participantes">-</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-5 text-center">
                     <p class="text-sm font-semibold text-gray-600 mb-1">Irregulares</p>
-                    <p class="text-lg font-bold text-gray-900" id="score-irregulares">—</p>
+                    <p class="text-lg font-bold text-gray-900" id="score-irregulares">-</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-5 text-center">
                     <p class="text-sm font-semibold text-gray-600 mb-1">% Regular</p>
-                    <p class="text-lg font-bold text-gray-900" id="score-percentual-regular">—</p>
+                    <p class="text-lg font-bold text-gray-900" id="score-percentual-regular">-</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-5 text-center">
                     <p class="text-sm font-semibold text-gray-600 mb-1">Valor em Risco</p>
-                    <p class="text-lg font-bold text-gray-900" id="score-valor-risco">—</p>
+                    <p class="text-lg font-bold text-gray-900" id="score-valor-risco">-</p>
                 </div>
             </div>
 
@@ -673,19 +673,19 @@
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6" id="apn-kpis">
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-5 text-center">
                     <p class="text-sm font-semibold text-gray-600 mb-1">Declarado (devido)</p>
-                    <p class="text-lg font-bold text-gray-900" id="apn-declarado">—</p>
+                    <p class="text-lg font-bold text-gray-900" id="apn-declarado">-</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-5 text-center">
                     <p class="text-sm font-semibold text-gray-600 mb-1">Computado (notas)</p>
-                    <p class="text-lg font-bold text-gray-900" id="apn-computado">—</p>
+                    <p class="text-lg font-bold text-gray-900" id="apn-computado">-</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-5 text-center">
                     <p class="text-sm font-semibold text-gray-600 mb-1">Divergência</p>
-                    <p class="text-lg font-bold text-gray-900" id="apn-delta">—</p>
+                    <p class="text-lg font-bold text-gray-900" id="apn-delta">-</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-5 text-center">
                     <p class="text-sm font-semibold text-gray-600 mb-1">Divergência %</p>
-                    <p class="text-lg font-bold text-gray-900" id="apn-delta-pct">—</p>
+                    <p class="text-lg font-bold text-gray-900" id="apn-delta-pct">-</p>
                 </div>
             </div>
 
@@ -742,7 +742,7 @@
             {{-- Como funciona / regras de negócio do BI Fiscal --}}
             <details class="bg-white rounded border border-gray-300 mb-6 group">
                 <summary class="cursor-pointer select-none px-4 py-3 flex items-center justify-between bg-gray-50 border-b border-gray-200 list-none">
-                    <span class="text-base font-semibold text-gray-900">Como funciona — regras de cálculo do BI Fiscal</span>
+                    <span class="text-base font-semibold text-gray-900">Como funciona: regras de cálculo do BI Fiscal</span>
                     <span class="text-sm text-gray-500 group-open:hidden">mostrar</span>
                     <span class="text-sm text-gray-500 hidden group-open:inline">ocultar</span>
                 </summary>
@@ -757,7 +757,7 @@
                     </div>
                     <div>
                         <p class="font-semibold text-gray-900 mb-1">CFOPs que não compõem faturamento</p>
-                        <p class="mb-2">Notas de remessa/retorno de conserto, devolução e uso/consumo geram documento fiscal com valor, mas <strong>não são receita de venda nem compra comercial</strong>. A nota <strong>inteira</strong> sai da base comercial — faturamento, aquisições, volume de notas e ticket médio — quando qualquer item carrega um destes CFOPs. A <strong>carga tributária</strong> (imposto a recolher) <strong>não</strong> é afetada: o tributo dessas operações continua real. CFOPs:</p>
+                        <p class="mb-2">Notas de remessa/retorno de conserto, devolução e uso/consumo geram documento fiscal com valor, mas <strong>não são receita de venda nem compra comercial</strong>. A nota <strong>inteira</strong> sai da base comercial, faturamento, aquisições, volume de notas e ticket médio, quando qualquer item carrega um destes CFOPs. A <strong>carga tributária</strong> (imposto a recolher) <strong>não</strong> é afetada: o tributo dessas operações continua real. CFOPs:</p>
                         <div class="flex flex-wrap gap-1.5">
                             @foreach ($cfopsForaFaturamento as $cfop)
                                 <span class="inline-flex items-center gap-1 rounded px-2 py-1 text-sm" style="background-color: var(--ui-surface-strong); color: var(--ui-text-soft);" title="{{ $cfopLabels[$cfop] ?? '' }}">

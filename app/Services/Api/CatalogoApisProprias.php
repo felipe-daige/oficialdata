@@ -45,6 +45,7 @@ class CatalogoApisProprias
         EspecificacaoPesquisaPreviaBens::class,
         EspecificacaoRegistradoresMatricula::class,
         EspecificacaoRegistradoresCertidao::class,
+        EspecificacaoRegistradoresCadeiaDominial::class,
 
         // Certidões: origem gratuita, o preço paga a automação e o arquivamento.
         EspecificacaoCertidaoTjmgCivel::class,
@@ -138,6 +139,21 @@ class CatalogoApisProprias
         EspecificacaoConfirmacaoVeicular::class,
     ];
 
+    /**
+     * Famílias das APIs cadastradas por LINHA em `config/api_tribunais.php` (21/11/2026): uma API
+     * por tribunal e grau, sem uma classe por tribunal. A chave é o `familia` da linha.
+     *
+     * @var array<string, class-string<\App\Services\Api\Tabela\EspecificacaoPorLinha&EspecificacaoApi>>
+     */
+    public const FAMILIAS = [
+        'esaj' => EspecificacaoEsajProcessosPorLinha::class,
+        'eproc' => EspecificacaoEprocProcessosPorLinha::class,
+        'pje' => EspecificacaoPjeProcessosPorLinha::class,
+        'avulsa' => EspecificacaoProcessosAvulsaPorLinha::class,
+        // Certidão de tribunal, uma API por certidão (`api_tribunais.certidoes`, 22/11/2026).
+        'certidao' => EspecificacaoCertidaoTribunalPorLinha::class,
+    ];
+
     /** @var array<string, EspecificacaoApi>|null */
     private ?array $memo = null;
 
@@ -152,9 +168,7 @@ class CatalogoApisProprias
         }
 
         $out = [];
-        foreach (self::ESPECIFICACOES as $classe) {
-            /** @var EspecificacaoApi $spec */
-            $spec = app($classe);
+        foreach ($this->especificacoes() as [$classe, $spec]) {
 
             // 🔴 Slug repetido ESTOURA, e isto não é zelo: este mapa é indexado por slug e é o
             // ROTEADOR de `/v1/consultas/{slug}`, então a segunda spec com o mesmo slug apagaria a
@@ -176,6 +190,31 @@ class CatalogoApisProprias
         }
 
         return $this->memo = $out;
+    }
+
+    /**
+     * As classes de `ESPECIFICACOES` e, depois delas, uma spec por linha da tabela de tribunais.
+     *
+     * @return iterable<array{0: string, 1: EspecificacaoApi}>
+     */
+    private function especificacoes(): iterable
+    {
+        foreach (self::ESPECIFICACOES as $classe) {
+            yield [$classe, app($classe)];
+        }
+
+        $linhas = array_merge(
+            (array) config('api_tribunais.processos', []),
+            (array) config('api_tribunais.certidoes', []),
+        );
+
+        foreach ($linhas as $linha) {
+            $linha = \App\Services\Api\Tabela\LinhaApiTribunal::deArray((array) $linha);
+            $familia = self::FAMILIAS[$linha->familia]
+                ?? throw new \LogicException("Família \"{$linha->familia}\" desconhecida em config/api_tribunais.php.");
+
+            yield [$familia.' ('.$linha->tribunal.' '.$linha->grau.'º grau)', app($familia)->comLinha($linha)];
+        }
     }
 
     /**

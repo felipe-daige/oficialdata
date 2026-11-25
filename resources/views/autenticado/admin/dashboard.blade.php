@@ -167,7 +167,7 @@
                     <a href="{{ route('app.admin.armazenamento.index') }}" data-link class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50">
                         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:{{ $disco['status_cor'] }}"></span>
                         <span class="min-w-0 flex-1">
-                            <span class="block text-sm font-semibold text-gray-900">Disco da VPS — {{ $disco['status_label'] }}</span>
+                            <span class="block text-sm font-semibold text-gray-900">Disco da VPS: {{ $disco['status_label'] }}</span>
                             <span class="block text-sm text-gray-500 leading-snug">
                                 @if($disco['disponivel'])
                                     {{ number_format((float) $disco['percentual'], 1, ',', '.') }}% ocupado · {{ $disco['usado_formatado'] }} de {{ $disco['total_formatado'] }}
@@ -196,13 +196,13 @@
                         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:{{ $_mapasCor }}"></span>
                         <span class="min-w-0 flex-1">
                             <span class="block text-sm font-semibold text-gray-900">
-                                Google Maps — {{ $_mapas['atingido'] ? 'teto atingido' : ($_mapasPct === null ? 'sem teto definido' : 'dentro do teto') }}
+                                Google Maps: {{ $_mapas['atingido'] ? 'teto atingido' : ($_mapasPct === null ? 'sem teto definido' : 'dentro do teto') }}
                             </span>
                             <span class="block text-sm text-gray-500 leading-snug">
                                 @if($_mapas['atingido'])
                                     a prévia de endereço parou de emitir imagem
                                 @elseif($_mapasPct === null)
-                                    gasto sem freio — defina um teto mensal
+                                    gasto sem freio, defina um teto mensal
                                 @else
                                     {{ $_mapasPct }}% de R$ {{ number_format($_mapas['teto'], 2, ',', '.') }} no mês
                                 @endif
@@ -220,7 +220,7 @@
                      Repetir aqui a contagem de problemas já criou contradição na tela, porque
                      `problemasCount()` não aplica o overlay de pausa por env. --}}
                 <div class="border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500">
-                    {{ $fmtN($operacao['integracoes_auto_fora']) }} fechada(s) pela detecção automática — a origem caiu e a venda já está bloqueada.
+                    {{ $fmtN($operacao['integracoes_auto_fora']) }} fechada(s) pela detecção automática, a origem caiu e a venda já está bloqueada.
                 </div>
             @endif
         </section>

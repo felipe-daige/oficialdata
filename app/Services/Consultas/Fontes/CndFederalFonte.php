@@ -35,7 +35,7 @@ class CndFederalFonte extends FonteCertidaoInfoSimples implements FonteComDiagno
             'rotulo' => 'Certidão não emitida pela internet',
             'texto' => 'A Receita Federal informou que as informações disponíveis sobre este '
                 .'contribuinte são insuficientes para emitir a certidão pela internet. Isso NÃO '
-                .'significa débito nem irregularidade — significa que a emissão online não estava '
+                .'significa débito nem irregularidade: significa que a emissão online não estava '
                 .'disponível para este documento. A regularização/emissão é feita em uma unidade '
                 .'da Receita; repetir a consulta devolve a mesma resposta.',
             'responsavel' => 'origem',

@@ -36,7 +36,7 @@ class EspecificacaoCndt extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'Certidão Negativa de Débitos Trabalhistas (CNDT) — TST';
+        return 'Certidão Negativa de Débitos Trabalhistas (CNDT): TST';
     }
 
     /**
@@ -79,7 +79,7 @@ class EspecificacaoCndt extends EspecificacaoApiBase
             $this->manifesto()->descricao,
             'A emissão é GRATUITA e sem login no TST (Lei 12.440/2011, validade de 180 dias). O que '
                 .'se paga aqui é a automação do captcha, a leitura e a classificação do PDF e o '
-                .'arquivamento do documento — a origem apaga o arquivo depois de um tempo.',
+                .'arquivamento do documento, a origem apaga o arquivo depois de um tempo.',
             '🔴 "Positiva com Efeitos de Negativa" é situação REGULAR: existe débito trabalhista, mas '
                 .'garantido por depósito/penhora ou com exigibilidade suspensa. Só a "Positiva" pura '
                 .'acusa débito exigível. Use o campo `regular`, não `classe != NEGATIVA`.',
@@ -143,14 +143,14 @@ class EspecificacaoCndt extends EspecificacaoApiBase
         return [
             ['caminho' => 'versao', 'tipo' => 'string', 'descricao' => 'Versão deste contrato de resposta (`v1`).'],
             ['caminho' => 'classe', 'tipo' => 'string', 'descricao' => '`NEGATIVA`, `POSITIVA_COM_EFEITO_NEGATIVA` ou `POSITIVA`. Lido do título do PDF.'],
-            ['caminho' => 'regular', 'tipo' => 'boolean', 'descricao' => '`false` somente na `POSITIVA` pura — a positiva com efeitos de negativa é regular.'],
+            ['caminho' => 'regular', 'tipo' => 'boolean', 'descricao' => '`false` somente na `POSITIVA` pura, a positiva com efeitos de negativa é regular.'],
             ['caminho' => 'conseguiu_emitir_negativa', 'tipo' => 'boolean', 'descricao' => '`true` só quando a certidão saiu NEGATIVA.'],
             ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Número da certidão no TST (ex.: `73893848/2026`), para conferência no portal.', 'nulo' => true],
             ['caminho' => 'emissao_data', 'tipo' => 'date', 'descricao' => 'Data de emissão, em ISO-8601.', 'nulo' => true],
             ['caminho' => 'data_validade', 'tipo' => 'date', 'descricao' => 'Validade (180 dias da emissão), em ISO-8601.', 'nulo' => true],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e laudo.'],
             ['caminho' => 'validador_url', 'tipo' => 'string (URL)', 'descricao' => 'Página do TST onde qualquer pessoa confere a certidão pelo `certidao_codigo`.', 'nulo' => true],
-            ['caminho' => 'documento_url', 'tipo' => 'string (URL)', 'descricao' => '🔴 A ENTREGA: o PDF oficial que arquivamos. Autentica com o mesmo Bearer e NÃO expira — o TST apaga o arquivo dele depois de um tempo.', 'nulo' => true],
+            ['caminho' => 'documento_url', 'tipo' => 'string (URL)', 'descricao' => '🔴 A ENTREGA: o PDF oficial que arquivamos. Autentica com o mesmo Bearer e NÃO expira, o TST apaga o arquivo dele depois de um tempo.', 'nulo' => true],
         ];
     }
 
@@ -227,7 +227,7 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'São três desfechos, não dois. `POSITIVA_COM_EFEITO_NEGATIVA` significa que existe débito '
-                        .'trabalhista, mas garantido por depósito/penhora ou com exigibilidade suspensa — a '
+                        .'trabalhista, mas garantido por depósito/penhora ou com exigibilidade suspensa: a '
                         .'Justiça do Trabalho equipara essa situação à negativa.',
                     'Ler `classe != NEGATIVA` como "tem dívida trabalhista" reprova um alvo regular num '
                         .'parecer. O campo `regular` já resolve isso: só a `POSITIVA` pura é `false`.',
@@ -241,7 +241,7 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                         .'Consulte `GET /v1/consultas/{protocolo}` a cada poucos segundos: ele NÃO cobra e não '
                         .'fala com o TST. Enquanto roda responde `202`; quando termina, `200` com a certidão '
                         .'(ou um `6xx` dizendo o que houve).',
-                    'Medido no robô (não é SLA): cerca de 13 s do pedido aceito ao PDF arquivado — desafio '
+                    'Medido no robô (não é SLA): cerca de 13 s do pedido aceito ao PDF arquivado, desafio '
                         .'anti-robô, leitura e emissão. A fila pode somar alguns segundos.',
                     'O `header.billable` já vem `true` no `202`: o valor foi debitado na aceitação. Não some o '
                         .'preço de novo quando o `200` chegar.',

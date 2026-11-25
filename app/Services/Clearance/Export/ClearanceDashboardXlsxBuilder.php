@@ -48,7 +48,7 @@ class ClearanceDashboardXlsxBuilder
 
             $xlsx->addSheet(self::ABAS[$chave] ?? $chave)
                 ->larguras(...$this->larguras($sec['colunas']))
-                ->tituloMarca(ReportTheme::brandName().' — '.$sec['titulo'])
+                ->tituloMarca(ReportTheme::brandName().' - '.$sec['titulo'])
                 ->subtitulo($sec['nota'] ?? '');
 
             if (empty($sec['linhas'])) {
@@ -81,7 +81,7 @@ class ClearanceDashboardXlsxBuilder
 
         $xlsx->addSheet('Resumo')
             ->larguras(44, 26)
-            ->tituloMarca(ReportTheme::brandName().' — '.$relatorio['titulo'])
+            ->tituloMarca(ReportTheme::brandName().' - '.$relatorio['titulo'])
             ->subtitulo('Gerado em '.$relatorio['gerado_em']->format('d/m/Y H:i'));
 
         foreach ($relatorio['filtros'] as $rotulo => $valor) {
@@ -101,8 +101,8 @@ class ClearanceDashboardXlsxBuilder
         $xlsx->linhaKV('Exposição bloqueante (R$)', (float) $r['valor_bloqueante'], XlsxReport::FMT_BRL, $r['valor_bloqueante'] > 0 ? ReportTheme::IRREGULAR : null);
 
         $xlsx->linhaKV('', '');
-        $xlsx->linhaKV('Backlog — notas a verificar', (int) $b['notas'], XlsxReport::FMT_INT);
-        $xlsx->linhaKV('Backlog — custo estimado (R$)', (float) $b['custo_reais'], XlsxReport::FMT_BRL);
+        $xlsx->linhaKV('Backlog: notas a verificar', (int) $b['notas'], XlsxReport::FMT_INT);
+        $xlsx->linhaKV('Backlog: custo estimado (R$)', (float) $b['custo_reais'], XlsxReport::FMT_BRL);
     }
 
     private function larguras(array $colunas): array

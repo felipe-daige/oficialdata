@@ -83,7 +83,7 @@ class SincronizacaoDevedoresPgfn
             }
 
             if ($linhas === 0) {
-                throw new RuntimeException("O trimestre {$trimestre} não produziu nenhuma linha — origem vazia?");
+                throw new RuntimeException("O trimestre {$trimestre} não produziu nenhuma linha, origem vazia?");
             }
 
             $log('indexando');

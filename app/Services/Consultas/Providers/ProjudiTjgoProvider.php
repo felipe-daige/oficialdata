@@ -213,7 +213,7 @@ class ProjudiTjgoProvider implements ConsultaProvider
             return new RespostaProvider('sucesso', $r->status(), ['data' => [[
                 'processos' => [$ficha], 'pagina_atual' => 1, 'paginas' => 1,
                 'fichas_truncadas' => 0, 'resultados_restritos' => 0, 'consulta_numero_direta' => true,
-            ]]], billable: false, price: 0.0, paginas: array_merge([['sigla' => 'TJGO', 'titulo' => 'TJGO — ficha pública por número', 'url' => $base.'/BuscaProcesso', 'metodo' => 'GET', 'params' => ['PaginaAtual' => '2', 'ProcessoNumero' => $numero], 'http' => $r->status(), 'bytes' => strlen($r->body()), 'sha256' => hash('sha256', $r->body()), 'html' => $html]], $responsaveis['paginas']), origemRespondeu: true);
+            ]]], billable: false, price: 0.0, paginas: array_merge([['sigla' => 'TJGO', 'titulo' => 'TJGO: ficha pública por número', 'url' => $base.'/BuscaProcesso', 'metodo' => 'GET', 'params' => ['PaginaAtual' => '2', 'ProcessoNumero' => $numero], 'http' => $r->status(), 'bytes' => strlen($r->body()), 'sha256' => hash('sha256', $r->body()), 'html' => $html]], $responsaveis['paginas']), origemRespondeu: true);
         } catch (\Throwable) {
             return null;
         }

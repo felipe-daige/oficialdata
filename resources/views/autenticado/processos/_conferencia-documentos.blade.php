@@ -10,7 +10,7 @@
                         ->filter(fn ($prova) => is_array($prova) && !empty($prova['papel_documental']) && in_array((int) ($prova['grau'] ?? 0), [1, 2], true))
                         ->map(fn ($prova) => $prova['grau'].'º grau: '.$prova['papel_documental'])->unique();
                 @endphp
-                <p>{{ $papeisPublicados->isEmpty() ? 'Polo não comprovado para este documento.' : 'Papéis publicados — '.$papeisPublicados->implode('; ').'.' }}</p>
+                <p>{{ $papeisPublicados->isEmpty() ? 'Polo não comprovado para este documento.' : 'Papéis publicados, '.$papeisPublicados->implode('; ').'.' }}</p>
             </div>
             <div class="tjsp-documentos__acoes">
                 <button type="button" data-tjsp-decisao="sim" data-processo="{{ $processo->id }}" data-vinculo="{{ $vinculo->id }}">Confirmar vínculo</button>

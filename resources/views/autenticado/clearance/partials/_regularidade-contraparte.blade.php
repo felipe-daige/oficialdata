@@ -61,7 +61,7 @@
                     </div>
 
                     @if($c['pendente'])
-                        <p class="text-sm text-gray-500">Consulta em andamento — a regularidade aparece aqui assim que as fontes responderem.</p>
+                        <p class="text-sm text-gray-500">Consulta em andamento, a regularidade aparece aqui assim que as fontes responderem.</p>
                     @else
                         <div class="flex flex-wrap gap-1.5 mb-2">
                             @foreach($c['certidoes'] as $cert)
@@ -80,9 +80,9 @@
                                 </p>
                                 @if($notasAlerta->isNotEmpty())
                                     <p class="text-sm mt-1" style="color: var(--ui-tint-red-text)">
-                                        {{ $notasAlerta->count() }} nota(s) AUTORIZADA(S) na SEFAZ desta contraparte —
+                                        {{ $notasAlerta->count() }} nota(s) AUTORIZADA(S) na SEFAZ desta contraparte, 
                                         crédito fiscal exposto a glosa. Notas:
-                                        <span class="font-mono">{{ $notasAlerta->pluck('numero')->filter()->take(6)->implode(', ') ?: '—' }}</span>
+                                        <span class="font-mono">{{ $notasAlerta->pluck('numero')->filter()->take(6)->implode(', ') ?: '-' }}</span>
                                     </p>
                                 @endif
                             </div>
@@ -120,7 +120,7 @@
         <div class="px-4 py-2 border-t" style="border-color: var(--ui-border-soft); background-color: var(--ui-surface-muted)">
             <p class="text-sm text-gray-500">
                 Fontes: situação cadastral (Receita Federal), SINTEGRA (inscrição estadual) e CND Federal (PGFN).
-                Regularidade é a <strong>de hoje</strong> — não a da data de emissão (certidão retroativa não existe).
+                Regularidade é a <strong>de hoje</strong>: não a da data de emissão (certidão retroativa não existe).
             </p>
         </div>
     </div>

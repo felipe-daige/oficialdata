@@ -5,11 +5,11 @@
 
     $fmtRs = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
     $fmtPct = fn ($v) => number_format((float) $v, 1, ',', '.').'%';
-    $fmtData = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->format('d/m/Y') : '—';
+    $fmtData = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->format('d/m/Y') : '-';
 
     // Cor da seta de delta: subir imposto a recolher é ruim (vermelho), descer é bom (verde).
     $deltaCor = fn ($pct) => $pct > 0 ? ReportTheme::IRREGULAR : ($pct < 0 ? ReportTheme::OK : ReportTheme::NEUTRO);
-    $deltaSeta = fn ($pct) => $pct > 0 ? '▲' : ($pct < 0 ? '▼' : '—');
+    $deltaSeta = fn ($pct) => $pct > 0 ? '▲' : ($pct < 0 ? '▼' : '-');
 
     $sevMeta = [
         'alta' => ['label' => 'Alta', 'hex' => ReportTheme::IRREGULAR],
@@ -22,7 +22,7 @@
     $nomeCliente = $cliente->razao_social ?: $cliente->nome;
 @endphp
 
-@section('titulo', 'Fechamento Fiscal — '.$nomeCliente)
+@section('titulo', 'Fechamento Fiscal: '.$nomeCliente)
 
 @section('meta')
     <div>{{ $competenciaLabel }}</div>
@@ -102,7 +102,7 @@
                                 <td>
                                     {{ $label }}
                                     @if($label === 'Saldo líquido' && ($kpi['parcial'] ?? false))
-                                        <span class="muted small">(competência incompleta — só uma EFD presente)</span>
+                                        <span class="muted small">(competência incompleta, só uma EFD presente)</span>
                                     @endif
                                 </td>
                                 <td class="right mono">{{ $fmtRs($kpi['valor']) }}</td>
@@ -163,7 +163,7 @@
 
     {{-- ── Está Batendo? (cruzamentos) ── --}}
     <div class="secao">
-        <div class="secao-header">Está Batendo? — Declarado × Notas</div>
+        <div class="secao-header">Está Batendo? Declarado × Notas</div>
         <div class="secao-body">
             @php
                 $cz = $cruzamentos;
@@ -263,7 +263,7 @@
                                         <div class="muted small" style="margin-top:2px;">{{ $a['descricao'] }}</div>
                                     @endif
                                 </td>
-                                <td class="right mono">{{ isset($a['valor']) ? $fmtRs($a['valor']) : '—' }}</td>
+                                <td class="right mono">{{ isset($a['valor']) ? $fmtRs($a['valor']) : '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

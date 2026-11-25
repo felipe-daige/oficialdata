@@ -142,7 +142,7 @@ class ParametrosConsulta
 
             $lista[] = [
                 'label' => $label,
-                'valor' => $varia ? count($distintos).' valores — um por alvo' : $distintos[0],
+                'valor' => $varia ? count($distintos).' valores: um por alvo' : $distintos[0],
                 'varia' => $varia,
             ];
         }

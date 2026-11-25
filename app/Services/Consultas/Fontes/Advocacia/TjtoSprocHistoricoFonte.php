@@ -121,7 +121,7 @@ class TjtoSprocHistoricoFonte extends EsajProcessosFonteBase
             $movimentos = $registro['ultimas_movimentacoes'] ?? [];
             if (! ($registro['movimentacoes_nao_servidas'] ?? true)) {
                 $registro['total_movimentacoes'] = count($movimentos);
-                $registro['ultima_movimentacao'] = isset($movimentos[0]) ? $movimentos[0]['data'].' — '.$movimentos[0]['movimento'] : '';
+                $registro['ultima_movimentacao'] = isset($movimentos[0]) ? $movimentos[0]['data'].' - '.$movimentos[0]['movimento'] : '';
             }
             $registro['partes'] = implode('; ', array_map(fn ($p) => ($p['tipo'] ?? '').': '.($p['nome'] ?? ''), $registro['partes'] ?? []));
         }

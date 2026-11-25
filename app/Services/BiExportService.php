@@ -180,7 +180,7 @@ class BiExportService
                 return [
                     'papel' => null,
                     'cnpj' => (string) $r['cnpj_cpf'],
-                    'razao' => $r['razao_social'] ?: '—',
+                    'razao' => $r['razao_social'] ?: '-',
                     'score_total' => $scores[$pid]['score_total'] ?? null,
                     'classificacao' => $scores[$pid]['classificacao'] ?? null,
                     'volume' => (float) $r['total_valor'],
@@ -222,7 +222,7 @@ class BiExportService
             return [
                 'papel' => $x['papel'],
                 'cnpj' => (string) $r['cnpj'],
-                'razao' => $r['razao_social'] ?: '—',
+                'razao' => $r['razao_social'] ?: '-',
                 'score_total' => $pid !== null ? ($scores[$pid]['score_total'] ?? null) : null,
                 'classificacao' => $pid !== null ? ($scores[$pid]['classificacao'] ?? null) : null,
                 'volume' => (float) $r['total'],
@@ -273,23 +273,23 @@ class BiExportService
             $classificacoes[] = $classificacao;
 
             $linhas[] = [
-                $p->razao_social ?: '—',
+                $p->razao_social ?: '-',
                 (string) $p->documento,
-                $p->uf ?: '—',
+                $p->uf ?: '-',
                 (int) $k['total_notas'],
                 $this->brl((float) $k['valor_movimentado']),
                 (int) $k['entradas_qtd'],
                 $this->brl((float) $k['entradas_valor']),
                 (int) $k['saidas_qtd'],
                 $this->brl((float) $k['saidas_valor']),
-                $p->situacao_cadastral ?? '—',
-                $scores[$p->id]['score_total'] ?? '—',
+                $p->situacao_cadastral ?? '-',
+                $scores[$p->id]['score_total'] ?? '-',
                 $classificacao ? ($classificacao === 'inconclusivo' ? 'consulta incompleta' : $classificacao) : \App\Support\Documento::rotuloSemConsulta((string) $p->documento, 'nunca consultado'),
             ];
         }
 
         return [
-            'titulo' => 'Participantes — entradas × saídas (todos)',
+            'titulo' => 'Participantes: entradas × saídas (todos)',
             'colunas' => $colunas,
             'linhas' => $linhas,
             'classificacoes' => $classificacoes,
@@ -300,9 +300,9 @@ class BiExportService
     {
         $colunas = ['Data', 'Chave', 'Participante', 'Tipo', 'Valor'];
         $linhas = array_map(fn ($r) => [
-            $r['data_emissao'] ?: '—',
-            $r['chave'] ?: '—',
-            ($r['razao_social'] ?: '—').($r['cnpj_cpf'] ? ' ('.$r['cnpj_cpf'].')' : ''),
+            $r['data_emissao'] ?: '-',
+            $r['chave'] ?: '-',
+            ($r['razao_social'] ?: '-').($r['cnpj_cpf'] ? ' ('.$r['cnpj_cpf'].')' : ''),
             $r['tipo'] === 'E' ? 'Entrada' : 'Saída',
             $this->brl($r['valor']),
         ], $this->bi->getTopNotas($userId, $ini, $fim, $cli, 15));
@@ -322,17 +322,17 @@ class BiExportService
             : (MovimentoClienteUnificadoQuery::produtosPorCliente($userId, [$cli], null)[$cli] ?? []);
 
         $linhas = array_map(fn ($r) => [
-            $r['cod_item'], $r['descricao'], $r['ncm'] ?: '—', $this->brl($r['valor']), $r['qtd'],
+            $r['cod_item'], $r['descricao'], $r['ncm'] ?: '-', $this->brl($r['valor']), $r['qtd'],
         ], $itens);
 
-        return ['titulo' => 'Itens do catálogo (acumulado) — todos', 'colunas' => $colunas, 'linhas' => $linhas];
+        return ['titulo' => 'Itens do catálogo (acumulado): todos', 'colunas' => $colunas, 'linhas' => $linhas];
     }
 
     private function datasetUf(int $userId, ?string $ini, ?string $fim, ?int $cli): array
     {
         $colunas = ['UF', 'Faturamento', 'Qtd notas'];
         $linhas = array_map(fn ($r) => [
-            $r['uf'] ?: '—', $this->brl($r['total']), $r['qtd_notas'],
+            $r['uf'] ?: '-', $this->brl($r['total']), $r['qtd_notas'],
         ], $this->bi->getFaturamentoPorUf($userId, $ini, $fim, $cli));
 
         return ['titulo' => 'Faturamento por UF', 'colunas' => $colunas, 'linhas' => $linhas];
@@ -342,7 +342,7 @@ class BiExportService
     {
         $colunas = ['Mês', 'Valor devoluções', 'Qtd'];
         $linhas = array_map(fn ($r) => [
-            $r['mes_formatado'] ?: '—', $this->brl($r['valor_devolucoes']), $r['qtd_devolucoes'],
+            $r['mes_formatado'] ?: '-', $this->brl($r['valor_devolucoes']), $r['qtd_devolucoes'],
         ], $this->bi->getDevolucoes($userId, $ini, $fim, $cli));
 
         return ['titulo' => 'Devoluções', 'colunas' => $colunas, 'linhas' => $linhas];
@@ -352,8 +352,8 @@ class BiExportService
     {
         $colunas = ['Data', 'CNPJ/CPF', 'Razão social', 'Situação', 'Tipo', 'Valor'];
         $linhas = array_map(fn ($r) => [
-            $r['data_emissao'] ?: '—', $r['cnpj_cpf'], $r['razao_social'] ?: '—',
-            $r['situacao'] ?: '—', $r['tipo_nota'] === 'E' ? 'Entrada' : 'Saída', $this->brl($r['vl_doc']),
+            $r['data_emissao'] ?: '-', $r['cnpj_cpf'], $r['razao_social'] ?: '-',
+            $r['situacao'] ?: '-', $r['tipo_nota'] === 'E' ? 'Entrada' : 'Saída', $this->brl($r['vl_doc']),
         ], array_slice($this->bi->getNotasEmRisco($userId, $ini, $fim), 0, 20));
 
         return ['titulo' => 'Notas em risco (participante irregular)', 'colunas' => $colunas, 'linhas' => $linhas];
@@ -363,7 +363,7 @@ class BiExportService
     {
         $colunas = ['CNPJ/CPF', 'Razão social', 'Situação', 'Qtd notas', 'Valor em risco'];
         $linhas = array_map(fn ($r) => [
-            $r['cnpj_cpf'], $r['razao_social'] ?: '—', $r['situacao'] ?: '—',
+            $r['cnpj_cpf'], $r['razao_social'] ?: '-', $r['situacao'] ?: '-',
             $r['total_notas'], $this->brl($r['valor_em_risco']),
         ], array_slice($this->bi->getFornecedoresIrregulares($userId, $ini, $fim), 0, 20));
 
@@ -394,15 +394,15 @@ class BiExportService
         foreach ($sec['itens'] ?? [] as $it) {
             $classificacoes[] = $it['classificacao'] ?? null;
             $linhas[] = array_values(array_filter([
-                $modoCliente ? ($it['papel'] ?? '—') : null,
+                $modoCliente ? ($it['papel'] ?? '-') : null,
                 $it['cnpj'],
                 $it['razao'],
                 $it['classificacao'] ? ($it['classificacao'] === 'inconclusivo' ? 'consulta incompleta' : $it['classificacao']) : \App\Support\Documento::rotuloSemConsulta((string) $it['cnpj'], 'nunca consultado'),
-                $it['score_total'] ?? '—',
+                $it['score_total'] ?? '-',
                 $it['volume_brl'],
                 $it['notas'],
-                $modoCliente ? null : ($it['ticket_brl'] ?? '—'),
-                count($it['cfops']) ? implode(' · ', $it['cfops']) : '—',
+                $modoCliente ? null : ($it['ticket_brl'] ?? '-'),
+                count($it['cfops']) ? implode(' · ', $it['cfops']) : '-',
             ], fn ($v) => $v !== null));
         }
 

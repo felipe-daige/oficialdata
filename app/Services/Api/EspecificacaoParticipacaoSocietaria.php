@@ -22,6 +22,12 @@ class EspecificacaoParticipacaoSocietaria extends EspecificacaoApiBase
         return 'participacao-societaria';
     }
 
+    /** Aberta em 21/11/2026: 27 consultas de 7 clientes em 60 dias, 100%, base local, R$ 0 de origem. */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     public function chaveFonte(): ?string
     {
         return 'participacao_societaria';
@@ -41,11 +47,11 @@ class EspecificacaoParticipacaoSocietaria extends EspecificacaoApiBase
     {
         return [
             'Responde a pergunta inversa do cartão CNPJ: em vez de "quem são os sócios desta empresa", '
-                .'responde "de que empresas esta pessoa é sócia" — cobertura nacional, incluindo as '
+                .'responde "de que empresas esta pessoa é sócia": cobertura nacional, incluindo as '
                 .'participações já encerradas.',
             'A base é o quadro de sócios dos dados abertos da Receita Federal, carregado por nós. Não há '
                 .'chamada a origem externa nenhuma no caminho: a consulta é feita no nosso banco.',
-            '🔴 Para pessoa física o vínculo é INDÍCIO, não confirmação — a Receita publica o CPF mascarado. '
+            '🔴 Para pessoa física o vínculo é INDÍCIO, não confirmação, a Receita publica o CPF mascarado. '
                 .'Leia a primeira nota antes de integrar.',
         ];
     }
@@ -83,12 +89,12 @@ class EspecificacaoParticipacaoSocietaria extends EspecificacaoApiBase
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Positiva` quando há participação, `Negativa` quando não há.'],
             ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` quando o alvo não aparece em nenhum quadro societário da competência carregada.'],
             ['caminho' => 'confianca', 'tipo' => 'string', 'descricao' => '🔴 `INDICIO` para pessoa física (casamento por máscara + nome). Não existe valor que a faça voltar `CONFIRMADO`.'],
-            ['caminho' => 'competencia', 'tipo' => 'string', 'descricao' => '🔴 O mês do arquivo da Receita que está carregado. É a data a que a resposta se refere — não é hoje.'],
+            ['caminho' => 'competencia', 'tipo' => 'string', 'descricao' => '🔴 O mês do arquivo da Receita que está carregado. É a data a que a resposta se refere, não é hoje.'],
             ['caminho' => 'total_ativas', 'tipo' => 'integer', 'descricao' => 'Participações vigentes na competência.'],
-            ['caminho' => 'total_encerradas', 'tipo' => 'integer', 'descricao' => 'Participações que sumiram entre dois snapshots — saída detectada por diferença, com resolução mensal.'],
+            ['caminho' => 'total_encerradas', 'tipo' => 'integer', 'descricao' => 'Participações que sumiram entre dois snapshots, saída detectada por diferença, com resolução mensal.'],
             ['caminho' => 'total_registros', 'tipo' => 'integer', 'descricao' => 'Soma das duas.'],
             ['caminho' => 'detalhadas[]', 'tipo' => 'array', 'descricao' => 'Uma entrada por empresa ativa: CNPJ, razão social, qualificação do sócio e data de entrada.'],
-            ['caminho' => 'encerradas[]', 'tipo' => 'array', 'descricao' => 'Idem para as encerradas, com `saida_detectada_em` — o MÊS em que a linha desapareceu do arquivo, não a data do ato.'],
+            ['caminho' => 'encerradas[]', 'tipo' => 'array', 'descricao' => 'Idem para as encerradas, com `saida_detectada_em`, o MÊS em que a linha desapareceu do arquivo, não a data do ato.'],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e laudo, já com a competência.'],
         ];
     }
@@ -131,8 +137,8 @@ class EspecificacaoParticipacaoSocietaria extends EspecificacaoApiBase
                     'A Receita publica o CPF do sócio mascarado (`***342537**`). São seis dígitos: milhares de '
                         .'pessoas compartilham a mesma máscara no Brasil.',
                     'O casamento é feito por máscara MAIS nome completo, e por isso `confianca` volta sempre '
-                        .'`INDICIO`. Tratar como confirmado — e afirmar num laudo que fulano é sócio de uma '
-                        .'empresa — é o erro caro deste contrato.',
+                        .'`INDICIO`. Tratar como confirmado, e afirmar num laudo que fulano é sócio de uma '
+                        .'empresa, é o erro caro deste contrato.',
                     'Alvo PF sem `nome` faz a consulta ser recusada antes de cobrar. É deliberado: devolver os '
                         .'homônimos de máscara seria pior que não responder.',
                     'Para CNPJ não há máscara nenhuma, e o vínculo é exato.',
@@ -146,7 +152,7 @@ class EspecificacaoParticipacaoSocietaria extends EspecificacaoApiBase
                         .'dias. O campo `competencia` diz exatamente a que mês a resposta se refere.',
                     'Alvo em litígio recente é justamente o caso em que essa defasagem decide: uma saída de '
                         .'sociedade feita no mês passado ainda não está aqui. Para isso existe a consulta paga '
-                        .'de vínculos societários, que traz data de fim — as duas coexistem de propósito.',
+                        .'de vínculos societários, que traz data de fim, as duas coexistem de propósito.',
                 ],
             ],
             [
@@ -154,7 +160,7 @@ class EspecificacaoParticipacaoSocietaria extends EspecificacaoApiBase
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'O arquivo não tem data de saída de sócio. Ela é calculada comparando dois snapshots '
-                        .'mensais, então `saida_detectada_em` é o MÊS em que a linha sumiu — nunca a data do '
+                        .'mensais, então `saida_detectada_em` é o MÊS em que a linha sumiu, nunca a data do '
                         .'ato societário.',
                     'Serve para saber que saiu, não para provar quando saiu.',
                 ],

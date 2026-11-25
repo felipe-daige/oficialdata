@@ -10,6 +10,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Support\Api\ChavesDaFonte;
 use App\Support\Documento;
 use App\Support\NomeFonte;
+use App\Support\Trilha\CodigoDesfecho;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -60,12 +61,16 @@ class TrilhaConsultasService
     /** Da entrega para a falha — a ordem em que o cabeçalho do lote lê os desfechos. */
     private const ORDEM_DESFECHO = ['em_emissao', 'sucesso', 'nao_encontrado', 'parcial', 'indeterminado', 'sem_emissao', 'erro_participante', 'retry', 'fatal'];
 
+    /** Desfechos em que a origem respondeu sobre o alvo (contagem da busca nacional). */
+    private const RESPONDEU = ['sucesso', 'nao_encontrado', 'indeterminado', 'parcial', 'em_emissao'];
+
     /** Resultado de parte (região/tribunal) que NÃO entregou — ver `parcial` em `montarBase()`. */
     private const PARTES_SEM_ENTREGA = ['nao_emitida', 'ilegivel'];
 
     public function __construct(
         private FonteRegistry $registry,
         private AuditoriaReceitaService $auditoria = new AuditoriaReceitaService,
+        private TrilhaBuscaNacional $buscaNacional = new TrilhaBuscaNacional,
     ) {}
 
     /**
@@ -101,6 +106,8 @@ class TrilhaConsultasService
                 l.origem,
                 l.resultado_resumo->>'modo' AS resumo_modo,
                 l.resultado_resumo->>'tier' AS resumo_tier,
+                l.resultado_resumo->>'api_slug' AS resumo_api_slug,
+                l.resultado_resumo->'busca_nacional'->'fontes' AS resumo_nacional_fontes,
                 EXISTS (SELECT 1 FROM monitoramento_consultas mc WHERE mc.consulta_lote_id = l.id) AS eh_monitoramento,
                 l.creditos_cobrados,
                 l.created_at AS lote_criado_em,
@@ -108,6 +115,8 @@ class TrilhaConsultasService
                 u.name AS user_nome,
                 u.email AS user_email,
                 count(*) AS fontes,
+                count(DISTINCT f.chave) AS fontes_distintas,
+                min(f.chave) AS primeira_fonte,
                 count(DISTINCT r.id) AS alvos,
                 min(x.alvo_nome) AS alvo_nome,
                 min(x.alvo_documento) AS alvo_documento,
@@ -124,6 +133,9 @@ class TrilhaConsultasService
         $estornos = $this->estornosPorLote($loteIds);
         $bonus = $this->bonusPorLote($loteIds);
         $internos = array_flip($this->lotesInternos($loteIds));
+        $nacionais = $this->nacionais($registros);
+        // Filtro de LINHA aberto: o que sobrou dentro do pedido não é o pedido inteiro.
+        $recortado = array_filter(array_intersect_key($filtros, array_flip(['fonte', 'status', 'codigo'])), 'filled') !== [];
 
         $itens = collect($registros)->map(fn ($r) => $this->montarCabecalho(
             $r,
@@ -132,6 +144,8 @@ class TrilhaConsultasService
             (float) ($estornos[(int) $r->id] ?? 0),
             $bonus[(int) $r->id] ?? null,
             isset($internos[(int) $r->id]),
+            $nacionais[(int) $r->id] ?? null,
+            $recortado,
         ));
 
         return new LengthAwarePaginator($this->comExecutores($itens), $total, $porPagina, $pagina, [
@@ -295,7 +309,8 @@ class TrilhaConsultasService
                 x.meta->'backfill'->>'em' AS reexecucao_em,
                 x.meta->'backfill'->>'motivo' AS reexecucao_motivo,
                 x.meta->'backfill'->>'status_anterior' AS reexecucao_status_anterior,
-                (x.meta->'backfill'->>'codigo_anterior')::int AS reexecucao_codigo_anterior
+                (x.meta->'backfill'->>'codigo_anterior')::int AS reexecucao_codigo_anterior,
+                l.fontes_selecionadas
             {$base}{$recorte}
             ORDER BY r.consultado_em DESC NULLS LAST, r.id DESC, f.chave", $bind);
 
@@ -335,6 +350,8 @@ class TrilhaConsultasService
             // A sequência só diz algo quando houve MAIS DE UMA chamada: uma só já está na coluna
             // Código, e repeti-la ali viraria ruído em toda linha da tela.
             $linha->codigos_chamadas = $exato && count($doPar['codigos']) > 1 ? $doPar['codigos'] : null;
+            $linha->chamadas_rotulos = $linha->codigos_chamadas !== null
+                ? CodigoDesfecho::sequencia($doPar['detalhe']) : null;
 
             // Tempo pela MESMA regra do custo: `fonte_chamadas` também só tem (lote, fonte). Num lote
             // de vários alvos a linha fica `null` em vez de ratear.
@@ -430,10 +447,16 @@ class TrilhaConsultasService
      * @param  float|null  $bonus  quanto do cobrado líquido saiu de saldo promocional; `null` =
      *                             débito sem rateio no ledger (receita não medida)
      * @param  bool  $interna  lote de conta nossa (`lotesInternos()`): sem margem, fica fora do dinheiro
+     * @param  object|null  $nacional  o item de `TrilhaBuscaNacional::dosLotes()` deste lote
+     * @param  bool  $recortado  há filtro de linha (fonte, resultado, código): a contagem é do recorte
      */
-    private function montarCabecalho(object $r, array $desfechos, ?array $custos, float $estornado, ?float $bonus, bool $interna = false): object
+    private function montarCabecalho(object $r, array $desfechos, ?array $custos, float $estornado, ?float $bonus, bool $interna = false, ?object $nacional = null, bool $recortado = false): object
     {
         $alvos = (int) $r->alvos;
+        if ($nacional !== null) {
+            $nacional->recortado = $recortado;
+            $nacional->responderam = array_sum(array_intersect_key($desfechos, array_flip(self::RESPONDEU)));
+        }
 
         // 🔴 `creditos_cobrados` é o BRUTO da abertura do lote: não desconta o estorno por fonte
         // que não entregou. A regra é a mesma do `ExtratoConsumoService`, que já lê o ledger em vez
@@ -468,6 +491,14 @@ class TrilhaConsultasService
                 ? 'Aguardando emissão' : $r->status,
             'origem' => $r->origem,
             'tela' => $this->telaDe($r),
+            // O que foi pedido, quando tem nome: o produto (busca nacional) ou a única fonte do
+            // pedido. Sob filtro de linha sobra uma fonte de um pedido maior, e o nome mentiria.
+            'produto' => match (true) {
+                $nacional !== null => TrilhaBuscaNacional::PRODUTO,
+                ! $recortado && (int) $r->fontes_distintas === 1 => NomeFonte::de($r->primeira_fonte),
+                default => null,
+            },
+            'nacional' => $nacional,
             'alvos' => $alvos,
             // O alvo só identifica o pedido quando ele tem UM: com dois, o `min()` devolveria o
             // primeiro em ordem alfabética passando por "o alvo do lote", que é mentira.
@@ -477,6 +508,8 @@ class TrilhaConsultasService
             'desfechos' => $desfechos,
             'custo' => $medido ? $custo : null,
             'custo_medido' => $medido,
+            'custo_falha' => round((float) ($custos['falha'] ?? 0), 2),
+            'maior_custo' => $this->maiorCusto($custos),
             'cobrado' => $cobrado,
             'estornado' => $estornado,
             'bonus' => $bonus,
@@ -495,6 +528,46 @@ class TrilhaConsultasService
                     ->diffInMilliseconds(\Illuminate\Support\Carbon::parse($r->lote_processado_em)))
                 : null,
         ];
+    }
+
+    /**
+     * As buscas processuais nacionais da página, com o que foi pedido e nunca rodou.
+     *
+     * @param  list<object>  $registros
+     * @return array<int, object>
+     */
+    private function nacionais(array $registros): array
+    {
+        $pedidas = [];
+        $abertos = [];
+        foreach ($registros as $r) {
+            $fontes = json_decode((string) $r->resumo_nacional_fontes, true);
+            if (! is_array($fontes) || ! TrilhaBuscaNacional::ehNacional($r->resumo_api_slug, $fontes !== [])) {
+                continue;
+            }
+            $pedidas[(int) $r->id] = array_values(array_map('strval', $fontes));
+            $abertos[(int) $r->id] = in_array($r->status, self::STATUS_EM_VOO, true);
+        }
+
+        return $this->buscaNacional->dosLotes($pedidas, $abertos);
+    }
+
+    /**
+     * A fonte que concentrou o gasto do pedido (metade ou mais, de R$ 1,00 para cima) — o "foi tudo
+     * TJBA" que só aparecia abrindo o pedido e procurando no meio de 70 fontes.
+     *
+     * @param  array{total: float, por_fonte: array<string, array{soma: float, chamadas: int}>}|null  $custos
+     */
+    private function maiorCusto(?array $custos): ?object
+    {
+        if ($custos === null || $custos['total'] < 1 || count($custos['por_fonte']) < 2) {
+            return null;
+        }
+        $somas = array_map(fn (array $f) => $f['soma'], $custos['por_fonte']);
+        arsort($somas);
+        $pct = (int) round(reset($somas) / $custos['total'] * 100);
+
+        return $pct < 50 ? null : (object) ['nome' => NomeFonte::de((string) array_key_first($somas)), 'custo' => round(reset($somas), 2), 'pct' => $pct];
     }
 
     /**
@@ -635,6 +708,9 @@ class TrilhaConsultasService
 
         $linhas = DB::table('provedor_custos')
             ->selectRaw('consulta_lote_id, fonte_chave, SUM(custo_reais) AS soma, COUNT(*) AS chamadas,'
+                // Pago por chamada que não entregou nada: no lote 1170, R$ 8,96 de R$ 10,67.
+                ." COALESCE(SUM(custo_reais) FILTER (WHERE status IN ('retry', 'fatal')), 0) AS falha,"
+                ." json_agg(json_build_object('code', code, 'status', status) ORDER BY created_at, id) AS detalhe,"
                 // Um código por chamada, na ordem do RELÓGIO e não do id: a sequência conta a
                 // história ("607 depois 200"), e trocar a ordem inverteria o sentido dela.
                 .' array_agg(code ORDER BY created_at, id) AS codigos')
@@ -646,6 +722,7 @@ class TrilhaConsultasService
         foreach ($linhas as $linha) {
             $lote = (int) $linha->consulta_lote_id;
             $out[$lote]['total'] = ($out[$lote]['total'] ?? 0) + (float) $linha->soma;
+            $out[$lote]['falha'] = ($out[$lote]['falha'] ?? 0) + (float) $linha->falha;
 
             // Chamada de slug fora do catálogo (probe de descoberta) entra no total do lote e não
             // tem fonte para atribuir. Some do rateio por fonte, nunca do dinheiro.
@@ -654,12 +731,16 @@ class TrilhaConsultasService
                     'soma' => (float) $linha->soma,
                     'chamadas' => (int) $linha->chamadas,
                     'codigos' => $this->codigosDoAgregado($linha->codigos ?? null),
+                    'detalhe' => array_map(fn (array $c) => [
+                        'code' => isset($c['code']) ? (int) $c['code'] : null,
+                        'status' => $c['status'] ?? null,
+                    ], (array) json_decode((string) $linha->detalhe, true)),
                 ];
             }
         }
 
         foreach ($out as $lote => $dados) {
-            $out[$lote] = ['total' => $dados['total'], 'por_fonte' => $dados['por_fonte'] ?? []];
+            $out[$lote] = ['total' => $dados['total'], 'falha' => $dados['falha'], 'por_fonte' => $dados['por_fonte'] ?? []];
         }
 
         return $out;
@@ -768,6 +849,8 @@ class TrilhaConsultasService
                 l.created_at, l.fontes_selecionadas, l.origem,
                 l.resultado_resumo->>'modo' AS resumo_modo,
                 l.resultado_resumo->>'tier' AS resumo_tier,
+                l.resultado_resumo->>'api_slug' AS resumo_api_slug,
+                (l.resultado_resumo->'busca_nacional') IS NOT NULL AS tem_nacional,
                 EXISTS (SELECT 1 FROM monitoramento_consultas mc WHERE mc.consulta_lote_id = l.id) AS eh_monitoramento,
                 u.name AS user_nome, u.email AS user_email,
                 (SELECT count(*) FROM consulta_resultados r WHERE r.consulta_lote_id = l.id) AS concluidos
@@ -790,6 +873,7 @@ class TrilhaConsultasService
                 'user_email' => $r->user_email,
                 'status' => $r->status,
                 'tela' => $this->telaDe($r),
+                'produto' => TrilhaBuscaNacional::ehNacional($r->resumo_api_slug, (bool) $r->tem_nacional) ? TrilhaBuscaNacional::PRODUTO : null,
                 'total' => $total,
                 'concluidos' => $concluidos,
                 'percentual' => $total > 0 ? (int) round($concluidos / $total * 100) : 0,
@@ -1244,8 +1328,15 @@ class TrilhaConsultasService
             'user_email' => $r->user_email,
             'fonte_chave' => $r->fonte_chave,
             'fonte_nome' => NomeFonte::de($r->fonte_chave),
+            // O cadastral grátis entra sozinho em alvo PJ (`fontesExecutaveisPara()`). Sem o aviso, a
+            // trilha lia como escolha do cliente (lote 1174).
+            'automatica' => $r->fonte_chave === 'cadastro'
+                && ($escolhidas = json_decode((string) ($r->fontes_selecionadas ?? ''), true))
+                && is_array($escolhidas) && ! in_array('cadastro', $escolhidas, true),
             'codigo' => $codigo,
             'codigo_derivado' => $derivado,
+            'codigo_rotulo' => CodigoDesfecho::de($codigo, $status),
+            'codigo_http' => CodigoDesfecho::escondeHttp($codigo, $status) ? $codigo : null,
             'status' => $status,
             // O resultado de CADA parte (hoje: TRF1–TRF5 da Certidão Unificada do CJF). É o que
             // separa "a chamada deu 200" de "todos os tribunais emitiram".
@@ -1278,6 +1369,7 @@ class TrilhaConsultasService
             // Preenchido por `atribuirCusto()`, do ledger: um código por chamada paga, do mais
             // antigo para o mais novo. É a prova que sobrevive à limpeza do `_fontes_erro`.
             'codigos_chamadas' => null,
+            'chamadas_rotulos' => null,
             // 🔴 `error_message` é UMA coluna do RESULTADO (o alvo), não uma por fonte — quem a
             // escreve é a última fonte que não entregou bloco. Só pode aparecer ao lado da fonte
             // que de fato falhou, e quem sabe disso é `_fontes_erro`, que só nasce na falha e é

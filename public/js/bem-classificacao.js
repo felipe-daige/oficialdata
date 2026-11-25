@@ -180,7 +180,7 @@
             + '<button type="button" data-classificacao-abrir class="text-sm text-blue-700 underline underline-offset-2 hover:text-blue-900 cursor-pointer">'
             + (temAlgo ? 'Alterar' : 'Classificar') + '</button></div>'
             + '<div data-classificacao-form hidden class="mt-1.5 rounded border border-gray-300 bg-gray-50 p-2">'
-            + '<p class="text-sm text-gray-600 leading-snug">O que a matrícula diz sobre este imóvel? Fica gravado como informação sua — não vira resposta de origem oficial.</p>'
+            + '<p class="text-sm text-gray-600 leading-snug">O que a matrícula diz sobre este imóvel? Fica gravado como informação sua, não vira resposta de origem oficial.</p>'
             + '<div class="mt-1.5 flex flex-wrap items-end gap-2">'
             + '<label class="flex flex-col gap-0.5"><span class="text-sm font-semibold text-gray-500">Zona</span>'
             + '<select data-classificacao-zona class="rounded border border-gray-300 bg-white px-2 text-sm text-gray-800" style="height:30px">'

@@ -202,7 +202,7 @@ async function separar(origem, de, ate, molde) {
         if (totalMiolo !== total - 2) {
             throw new Error(
                 `as passadas divergiram: ${total} páginas sem cabeçalho, miolo numerado com `
-                + `${totalMiolo} (esperado ${total - 2}) — a costura trocaria conteúdo. `
+                + `${totalMiolo} (esperado ${total - 2}), a costura trocaria conteúdo. `
                 + 'Conferir a altura de .capa/.cta em desfazerSangria().',
             );
         }

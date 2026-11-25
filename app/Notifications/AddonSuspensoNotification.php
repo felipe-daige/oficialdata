@@ -34,7 +34,7 @@ class AddonSuspensoNotification extends Notification implements ShouldQueue
             ->line('A renovação mensal do add-on **'.$this->addon.'** foi cancelada porque seu saldo não cobriu a cobrança.')
             ->line(Blocos::destaque(
                 '<strong style="color: #111827;">Nada foi apagado.</strong><br>'
-                .'Membros da equipe e arquivos continuam onde estão — apenas novos convites ou uploads acima da '
+                .'Membros da equipe e arquivos continuam onde estão, apenas novos convites ou uploads acima da '
                 .'capacidade atual ficam bloqueados até você recontratar o add-on.',
                 Blocos::VERMELHO
             ))

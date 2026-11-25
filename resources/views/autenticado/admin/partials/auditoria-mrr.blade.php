@@ -3,13 +3,13 @@
     // inline por regra dura do DS (Tailwind v4 compila cor para oklch() e não pinta em todo browser).
     $estilos = [
         'cliente' => ['cor' => '#047857', 'nota' => 'Somente assinaturas vigentes com pagamento confirmado.'],
-        'interna' => ['cor' => '#6b7280', 'nota' => 'Nossa própria operação usando o produto — não é receita.'],
+        'interna' => ['cor' => '#6b7280', 'nota' => 'Nossa própria operação usando o produto, não é receita.'],
         'vencida' => ['cor' => '#b45309', 'nota' => 'Prazo terminou e o status continua ativa: nada rebaixa plano pago sozinho.'],
         'sem_pagamento' => ['cor' => '#b45309', 'nota' => 'Fora do MRR. Valor contratado não comprova recebimento.'],
     ];
 @endphp
 
-<x-modal-painel id="modal-auditoria-mrr" titulo="MRR — de onde vem cada real" largura="48rem">
+<x-modal-painel id="modal-auditoria-mrr" titulo="MRR: de onde vem cada real" largura="48rem">
     <x-slot:subtitulo>{{ $fmtR($mrr['total']) }} de {{ $mrr['contagem_pagante'] }} cliente(s) com mensalidade · {{ $mrr['contagem'] }} cliente(s) em {{ $mrr['contagem_geral'] }} assinatura(s) ativa(s)</x-slot:subtitulo>
 
     <x-slot:corpo>

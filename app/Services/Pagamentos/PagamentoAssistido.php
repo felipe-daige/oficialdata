@@ -35,7 +35,7 @@ class PagamentoAssistido implements PagamentoOrigem
             // depois, e é essa releitura (não o insert em si) que decide o resultado.
             DB::table('admin_pendencias')->insertOrIgnore([
                 'chave' => $chave,
-                'titulo' => "Pagar guia {$guia->identificador} — R$ ".number_format($guia->valor, 2, ',', '.'),
+                'titulo' => "Pagar guia {$guia->identificador}: R$ ".number_format($guia->valor, 2, ',', '.'),
                 'dados' => json_encode([
                     'origem' => $guia->origem,
                     'valor' => $guia->valor,

@@ -28,6 +28,13 @@ class ConsultaComprovanteController extends Controller
         $bloco = data_get($resultado->resultado_dados, $fonte);
         abort_unless(is_array($bloco), 404, 'Comprovante não encontrado para esta fonte.');
 
+        // Lista completa da Pesquisa Prévia: a tela e o PDF mostram só as primeiras matrículas.
+        if ($request->boolean('planilha')) {
+            abort_unless($fonte === 'pesquisa_previa_bens' && ! empty($bloco['imoveis']), 404);
+
+            return $this->planilhaPrevia($bloco);
+        }
+
         $request->validate([MatriculaCopiaLeitura::PARAMETRO => ['sometimes', 'in:0,1,true,false']]);
         $copiaLeitura = $request->boolean(MatriculaCopiaLeitura::PARAMETRO);
         abort_if($copiaLeitura && ! MatriculaCopiaLeitura::aceitaFonte($fonte), 422,
@@ -106,6 +113,31 @@ class ConsultaComprovanteController extends Controller
         }
 
         abort(404, 'O comprovante não está disponível no arquivo local nem na origem.');
+    }
+
+    private function planilhaPrevia(array $bloco): StreamedResponse
+    {
+        // Texto que começa com operador viraria fórmula ao abrir a planilha.
+        $texto = fn (mixed $v): string => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;
+
+        $linhas = array_map(fn ($i) => [
+            $texto($i['matricula'] ?? ''),
+            $texto($i['cartorio'] ?? ''),
+            $texto($i['cns'] ?? ''),
+            $texto($i['uf'] ?? ''),
+            implode('; ', array_filter([
+                ($i['acervo_incompleto'] ?? false) ? 'acervo incompleto' : '',
+                ($i['indisponivel'] ?? false) ? 'serventia indisponível na busca' : '',
+            ])),
+        ], array_values(array_filter((array) $bloco['imoveis'], 'is_array')));
+
+        $documento = preg_replace('/[^A-Za-z0-9]/', '', (string) ($bloco['pesquisado_documento'] ?? ''));
+
+        return \App\Support\CsvExport::download(
+            'pesquisa-previa-'.($documento ?: 'matriculas').'.csv',
+            ['Matrícula', 'Cartório', 'CNS', 'UF', 'Ressalva'],
+            $linhas,
+        );
     }
 
     private function pathDoUsuario(mixed $path): bool

@@ -1,6 +1,6 @@
 @props([
     'titulo' => '',
-    // Rótulo em caixa-alta pequena ACIMA do título — quando o título é o OBJETO da decisão
+    // Rótulo em caixa-alta pequena ACIMA do título, quando o título é o OBJETO da decisão
     // (nº do processo, "2 fontes com falha") e a ação vai no rótulo.
     'rotulo' => null,
     'subtitulo' => null,

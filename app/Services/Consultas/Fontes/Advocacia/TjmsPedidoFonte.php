@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria;
+use App\Services\Consultas\Contracts\FonteVendaBloqueada;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Concerns\FalhaTransitoriaEtapa2;
 use App\Services\Consultas\Fontes\Concerns\VereditoNadaConsta;
@@ -20,7 +21,7 @@ use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
  * TJMS é MS-only. `comarca`/`modelo` exigem GRAFIA EXATA do site de origem (doc alerta: grafia
  * errada falha silenciosamente) — vêm de config/advocacia.php e são validadas por smoke pago.
  */
-class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapas, FonteEtapa2FalhaTransitoria
+class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapas, FonteEtapa2FalhaTransitoria, FonteVendaBloqueada
 {
     use FalhaTransitoriaEtapa2;
     use VereditoNadaConsta;
@@ -75,6 +76,23 @@ class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapa
                 ? $direta : null;
     }
 
+    /**
+     * Com o caminho próprio ligado, a revenda não é plano B nem para PJ: ela pede o modelo "WEB - Ação
+     * Cível", que o SAJ do TJMS retirou (23/11/2026). Sessão caída ou dado faltando recusa sem cobrar.
+     */
+    private function diretaLigada(): ?TjmsCivelDiretaFonte
+    {
+        $direta = CaminhoDiretoResolver::certidaoDiretaDe($this->chave());
+
+        return $direta instanceof TjmsCivelDiretaFonte && $direta->protocoloPronto() ? $direta : null;
+    }
+
+    /** Quem bloqueia é o caminho próprio: sem a sessão dele, a compra é recusada antes do débito. */
+    public function motivoVendaBloqueada(array $alvo): ?string
+    {
+        return $this->diretaLigada()?->motivoVendaBloqueada($alvo);
+    }
+
     private function alvoPf(array $alvo): bool
     {
         return strtoupper((string) ($alvo['tipo_pessoa'] ?? '')) === 'PF'
@@ -85,6 +103,9 @@ class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapa
     {
         if ($this->alvoPf($alvo)) {
             return $this->diretaPf()?->aplicavelPara($alvo) ?? false;
+        }
+        if (($direta = $this->diretaLigada()) !== null) {
+            return $direta->aplicavelPara($alvo);
         }
 
         // MS-only (comarcas do TJMS) + razão social + comarca resolvível + e-mail de sistema.
@@ -100,14 +121,17 @@ class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapa
             return $this->diretaPf()?->motivoIndisponivel($alvo)
                 ?? 'O TJMS oferece certidão cível para CPF; a emissão para pessoa física ainda não está liberada nesta plataforma.';
         }
+        if (($direta = $this->diretaLigada()) !== null) {
+            return $direta->motivoIndisponivel($alvo);
+        }
         if (strtoupper(trim((string) ($alvo['uf'] ?? ''))) !== 'MS') {
             return 'Certidão do TJMS só se aplica a empresas de Mato Grosso do Sul.';
         }
         if (trim((string) ($alvo['razao_social'] ?? '')) === '') {
-            return 'TJMS exige a razão social do consultado — indisponível no cadastro deste CNPJ.';
+            return 'TJMS exige a razão social do consultado, indisponível no cadastro deste CNPJ.';
         }
 
-        return 'TJMS exige a comarca da sede — não foi possível resolver a comarca deste município.';
+        return 'TJMS exige a comarca da sede, não foi possível resolver a comarca deste município.';
     }
 
     public function params(array $alvo): array

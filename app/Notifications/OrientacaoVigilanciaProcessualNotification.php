@@ -44,7 +44,7 @@ class OrientacaoVigilanciaProcessualNotification extends Notification implements
         $mail = Blocos::comEtiqueta(new MailMessage, 'Orientação de uso');
 
         return $mail
-            ->subject('Monitoramento do '.$this->tribunal.' na sua conta — caminho recomendado')
+            ->subject('Monitoramento do '.$this->tribunal.' na sua conta: caminho recomendado')
             ->greeting($notifiable->name.', tudo bem?')
             ->line(
                 'Revisando as contas, vimos que a de vocês tem um monitoramento ativo do '

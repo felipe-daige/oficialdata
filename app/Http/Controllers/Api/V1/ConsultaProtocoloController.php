@@ -96,6 +96,24 @@ class ConsultaProtocoloController extends Controller
             ], $request);
         }
 
+        // Cadeia dominial (BETA): antes da emissão o estado é do PEDIDO (orçamento, aprovação), não do lote.
+        if ($chaveFonte === \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE) {
+            $pedido = \App\Models\CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', $chaveFonte)->first();
+            $previos = [...\App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial::PREVIOS, \App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial::CANCELADO];
+            if ($pedido !== null && in_array($pedido->estado, $previos, true)) {
+                $cancelado = $pedido->estado === \App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial::CANCELADO;
+                $aprovado = isset($pedido->correlacao['aprovado_em']) && ! $cancelado;
+
+                return RespostaApi::json($cancelado ? 200 : 202, RespostaApi::envelope(
+                    code: $cancelado ? 200 : 202,
+                    codeMessage: $cancelado ? 'Pedido encerrado sem cobrança.' : 'Pedido em andamento.',
+                    data: [\App\Http\Controllers\Api\V1\CadeiaDominialController::projetar($pedido)],
+                    billable: $aprovado, price: $aprovado ? (float) ($pedido->alvo_contexto['preco']['total'] ?? 0) : 0.0,
+                    request: $request,
+                ), $request);
+            }
+        }
+
         $preco = (float) ($lote->creditos_cobrados ?? 0);
 
         // Ainda rodando: `202` também no acompanhamento. O cliente distingue "espere mais" de
@@ -256,8 +274,14 @@ class ConsultaProtocoloController extends Controller
             // 🔴 `billable` sai do que a ORIGEM cobrou, e o estorno de falha estornável já rodou no
             // fechamento do lote. Códigos que não estornam (`erro_participante`: 608, 619, 620)
             // seguem faturados — a origem respondeu, recusando.
-            $faturado = in_array($codigo, (array) config('consultas.codigos.erro_participante', [608, 619, 620]), true)
-                || $codigo === 612;
+            // As três classes em que a origem RESPONDEU e o fechamento não estorna, lidas do mesmo
+            // mapa do motor. O 611 (`indeterminado`) ficava de fora e saía `billable: false,
+            // price: 0` sem devolução nenhuma (teste em `ProtocoloCaminhoDiretoApiTest`, 21/11/2026).
+            $faturado = in_array($codigo, array_merge(
+                (array) config('consultas.codigos.erro_participante', [608, 619, 620]),
+                (array) config('consultas.codigos.nao_encontrado', [612]),
+                (array) config('consultas.codigos.indeterminado', [611]),
+            ), true);
 
             // O saldo caiu no `202`; sem dizer que voltou, `price: 0` sozinho foi lido como cobrança.
             // Só afirma o estorno que o ledger registrou.

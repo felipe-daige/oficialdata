@@ -86,8 +86,8 @@ class TrilhaMonitoramentoService
         UNION ALL
         SELECT 'parte', v.id, v.user_id,
             -- Espelho de `VigilanciaParte::nomeDaParte()`.
-            CASE WHEN pa.id IS NOT NULL THEN coalesce(nullif(trim(pa.razao_social), ''), pa.documento, '—')
-                ELSE coalesce(nullif(trim(c.razao_social), ''), nullif(trim(c.nome), ''), c.documento, '—') END,
+            CASE WHEN pa.id IS NOT NULL THEN coalesce(nullif(trim(pa.razao_social), ''), pa.documento, '-')
+                ELSE coalesce(nullif(trim(c.razao_social), ''), nullif(trim(c.nome), ''), c.documento, '-') END,
             NULL, v.created_at,
             CASE WHEN v.status = 'cancelada' THEN coalesce(x.encerrado_em, v.updated_at) END,
             v.status = 'cancelada' AND x.encerrado_em IS NULL,
@@ -100,7 +100,7 @@ class TrilhaMonitoramentoService
         LEFT JOIN (SELECT alvo_id, max(encerrado_em) AS encerrado_em FROM monitoramento_encerramentos
             WHERE tipo = 'parte' GROUP BY alvo_id) x ON x.alvo_id = v.id
         UNION ALL
-        SELECT 'oab', o.id, o.user_id, trim('OAB ' || o.numero || o.complemento || '/' || o.uf || coalesce(' — ' || o.titular_nome, '')),
+        SELECT 'oab', o.id, o.user_id, trim('OAB ' || o.numero || o.complemento || '/' || o.uf || coalesce(', ' || o.titular_nome, '')),
             'djen', o.created_at, NULL, false, 'ativo', NULL, NULL
         FROM oabs_monitoradas o
         UNION ALL
@@ -363,7 +363,7 @@ class TrilhaMonitoramentoService
 
     /** Grupo pelo nome; cliente e participante pela razão social, e o documento quando não há nome. */
     private const ALVO_CERTIDAO_SQL = "coalesce(g.nome, nullif(trim(pa.razao_social), ''), nullif(trim(c.razao_social), ''),
-        nullif(trim(c.nome), ''), pa.documento, c.documento, '—')";
+        nullif(trim(c.nome), ''), pa.documento, c.documento, '-')";
 
     private function baseCertidoes(array $filtros): \Illuminate\Database\Query\Builder
     {
@@ -509,7 +509,7 @@ class TrilhaMonitoramentoService
             Execucao::TIPO_OAB => 'OAB monitorada',
             default => $r->tipo,
         };
-        $r->fonte_nome = $r->fonte_chave ? $this->nomeFonte($r->fonte_chave) : '—';
+        $r->fonte_nome = $r->fonte_chave ? $this->nomeFonte($r->fonte_chave) : '-';
         $r->desfecho_rotulo = $this->rotuloDesfecho($r->tipo, $r->desfecho, (int) $r->novidades, $detalhes);
         $r->valor_cobrado = $r->valor_cobrado !== null ? (float) $r->valor_cobrado : null;
         $r->valor_estornado = (float) $r->valor_estornado;

@@ -2,15 +2,15 @@
     $pricing = app(\App\Services\PricingCatalogService::class);
     $fmtR = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
     $fmtN = fn ($v) => number_format((float) $v, 0, ',', '.');
-    $fmtData = fn ($v) => $v ? \Carbon\Carbon::parse($v)->format('d/m/Y') : '—';
-    $fmtDataHora = fn ($v) => $v ? \Carbon\Carbon::parse($v)->format('d/m/Y H:i') : '—';
+    $fmtData = fn ($v) => $v ? \Carbon\Carbon::parse($v)->format('d/m/Y') : '-';
+    $fmtDataHora = fn ($v) => $v ? \Carbon\Carbon::parse($v)->format('d/m/Y H:i') : '-';
     $fmtInputDataHora = fn ($v) => $v ? \Carbon\Carbon::parse($v)->format('Y-m-d\TH:i') : '';
-    $quandoSessao = fn ($ts) => $ts ? \Carbon\Carbon::createFromTimestamp((int) $ts)->format('d/m/Y H:i') : '—';
+    $quandoSessao = fn ($ts) => $ts ? \Carbon\Carbon::createFromTimestamp((int) $ts)->format('d/m/Y H:i') : '-';
     $fmtDoc = function ($v) {
         $d = preg_replace('/\D/', '', (string) $v);
         return strlen($d) === 14
             ? substr($d, 0, 2).'.'.substr($d, 2, 3).'.'.substr($d, 5, 3).'/'.substr($d, 8, 4).'-'.substr($d, 12, 2)
-            : ($v ?: '—');
+            : ($v ?: '-');
     };
     $statusLabel = [
         'approved' => 'Aprovado',
@@ -151,7 +151,7 @@
         @if($assento->ehAssento())
             <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-700" style="border-left-color:var(--ui-tint-green-text)">
                 <span class="font-semibold">Assento{{ $assento->papel() ? ' ('.$assento->papel().')' : '' }} da conta de {{ $assento->rotuloDono() }}.</span>
-                Não tem saldo próprio: consome o caixa do titular, hoje em {{ $fmtR($assento->caixaDono()) }} — {{ $assento->rotuloCota() }}.
+                Não tem saldo próprio: consome o caixa do titular, hoje em {{ $fmtR($assento->caixaDono()) }}, {{ $assento->rotuloCota() }}.
                 <a href="{{ route('app.admin.usuarios.show', $assento->donoId()) }}" data-link class="font-semibold underline" style="color:var(--ui-tint-action-text)">Abrir titular #{{ $assento->donoId() }}</a>
             </div>
         @endif
@@ -175,7 +175,7 @@
                 ['Consultas', $fmtN($kpis['qtd_consultas']), $fmtN($uso['consultas_30d'] ?? 0).' nos últimos 30 dias', '#1d4ed8'],
                 ['Importações', $fmtN($kpis['qtd_importacoes']), $fmtN($uso['importacoes_30d'] ?? 0).' nos últimos 30 dias', '#4338ca'],
                 ['Participantes', $fmtN($uso['participantes_total'] ?? 0), $fmtN($uso['monitoramentos_ativos'] ?? 0).' monitorado(s)', '#0f766e'],
-                ['Última sessão', $sessao ? $quandoSessao($sessao->last_activity) : '—', $sessao->ip_address ?? 'sem sessão registrada', '#334155'],
+                ['Última sessão', $sessao ? $quandoSessao($sessao->last_activity) : '-', $sessao->ip_address ?? 'sem sessão registrada', '#334155'],
             ] as [$label, $valor, $sub, $cor])
                 <div class="bg-white rounded border border-gray-300 border-l-4 p-3 min-w-0" style="border-left-color: {{ $cor }}">
                     <p class="text-sm font-semibold text-gray-600">{{ $label }}</p>
@@ -197,11 +197,11 @@
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">WhatsApp</dt><dd class="text-gray-900 text-right tabular-nums">{{ \App\Support\TelefoneBr::formatar($usuario->telefone) ?: 'sem celular' }} · {{ $usuario->telefone_verificado_em ? 'confirmado em '.$fmtDataHora($usuario->telefone_verificado_em) : 'não confirmado' }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Status de acesso</dt><dd class="text-gray-900 text-right">{{ $usuario->bloqueado_em ? 'Bloqueado desde '.$fmtDataHora($usuario->bloqueado_em) : 'Ativo' }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Permissão</dt><dd class="text-gray-900 text-right">{{ $usuario->is_admin ? 'Administrador' : ($usuario->ehMarketing() ? 'Marketing' : 'Usuário comum') }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Trial</dt><dd class="text-gray-900 text-right">{{ $conta['trial_status'] ?? '—' }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Pedido de trial</dt><dd class="text-gray-900 text-right"><a href="/app/admin/qualificacoes?status=todos" data-link class="underline">{{ $conta['bonus_status'] ?? '—' }}</a></dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Trial</dt><dd class="text-gray-900 text-right">{{ $conta['trial_status'] ?? '-' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Pedido de trial</dt><dd class="text-gray-900 text-right"><a href="/app/admin/qualificacoes?status=todos" data-link class="underline">{{ $conta['bonus_status'] ?? '-' }}</a></dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Expiração do trial</dt><dd class="text-gray-900 text-right">{{ $fmtData($conta['trial_expira_em'] ?? null) }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Última sessão</dt><dd class="text-gray-900 text-right">{{ $sessao ? $quandoSessao($sessao->last_activity) : '—' }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">IP / navegador</dt><dd class="text-gray-900 text-right">{{ $sessao ? (($sessao->ip_address ?: '—').' · '.\Illuminate\Support\Str::limit($sessao->user_agent ?: 'sem user-agent', 42)) : '—' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Última sessão</dt><dd class="text-gray-900 text-right">{{ $sessao ? $quandoSessao($sessao->last_activity) : '-' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">IP / navegador</dt><dd class="text-gray-900 text-right">{{ $sessao ? (($sessao->ip_address ?: '-').' · '.\Illuminate\Support\Str::limit($sessao->user_agent ?: 'sem user-agent', 42)) : '-' }}</dd></div>
                     </dl>
                 </div>
 
@@ -268,7 +268,7 @@
                         <div class="p-4">
                             <p class="text-sm font-semibold text-gray-600">Pago aprovado</p>
                             <p class="text-lg font-bold text-gray-900">{{ $fmtR($financeiro['total_pago'] ?? 0) }}</p>
-                            <p class="text-sm text-gray-500">Última compra: {{ ($financeiro['ultima_compra_em'] ?? null) ? $fmtData($financeiro['ultima_compra_em']) : '—' }}</p>
+                            <p class="text-sm text-gray-500">Última compra: {{ ($financeiro['ultima_compra_em'] ?? null) ? $fmtData($financeiro['ultima_compra_em']) : '-' }}</p>
                         </div>
                         <div class="p-4">
                             <p class="text-sm font-semibold text-gray-600">Consumo</p>
@@ -298,7 +298,7 @@
                                 <td class="px-3 py-2" data-label="Tipo"><span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">{{ $mov->type }}</span></td>
                                 <td class="px-3 py-2 text-right font-mono font-semibold" data-label="Movimento" style="color:{{ ((float) $mov->amount) >= 0 ? 'var(--ui-tint-green-text)' : 'var(--ui-tint-red-text)' }}">{{ ((float) $mov->amount) >= 0 ? '+' : '' }}{{ $fmtN($mov->amount) }}</td>
                                 <td class="px-3 py-2 text-right font-mono text-gray-900" data-label="Saldo após">{{ $fmtN($mov->balance_after) }}</td>
-                                <td class="px-3 py-2 text-sm text-gray-500" data-label="Descrição">{{ $mov->description ?: '—' }}</td>
+                                <td class="px-3 py-2 text-sm text-gray-500" data-label="Descrição">{{ $mov->description ?: '-' }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="px-3 py-6 text-center text-gray-500 text-sm">Sem movimentos de saldo.</td></tr>
@@ -324,7 +324,7 @@
                                 <td class="px-3 py-2 w-40 text-sm text-gray-500" data-label="Data">{{ $fmtDataHora($ev['data'] ?? null) }}</td>
                                 <td class="px-3 py-2 w-36" data-label="Tipo"><span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:{{ $tipoCor[$ev['tipo']] ?? '#374151' }}">{{ $tipoLabel[$ev['tipo']] ?? $ev['tipo'] }}</span></td>
                                 <td class="px-3 py-2 text-gray-800" data-label="Título">{{ $ev['titulo'] }}</td>
-                                <td class="px-3 py-2 text-sm text-gray-500" data-label="Detalhe">{{ $ev['detalhe'] ?: '—' }}</td>
+                                <td class="px-3 py-2 text-sm text-gray-500" data-label="Detalhe">{{ $ev['detalhe'] ?: '-' }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="4" class="px-3 py-6 text-center text-gray-500 text-sm">Sem atividade registrada.</td></tr>
@@ -459,7 +459,7 @@
                         @if($assento->ehAssento())
                             <div class="rounded border border-gray-200 p-3 space-y-2" style="border-left-width:2px; border-left-color:var(--ui-tint-green-text)">
                                 <p class="text-sm font-semibold text-gray-600">Ajuste de saldo</p>
-                                <p class="text-sm text-gray-700">Este usuário é assento e não tem carteira própria — creditar aqui não daria saldo a ninguém.</p>
+                                <p class="text-sm text-gray-700">Este usuário é assento e não tem carteira própria, creditar aqui não daria saldo a ninguém.</p>
                                 <p class="text-sm text-gray-500">O caixa é do titular {{ $assento->rotuloDono() }} ({{ $assento->donoEmail() }}), hoje em {{ $fmtR($assento->caixaDono()) }}.</p>
                                 <a data-admin-button="primary" href="{{ route('app.admin.usuarios.show', $assento->donoId()) }}" data-link class="admin-action w-full inline-flex items-center justify-center text-sm hover:opacity-90" >Ajustar saldo do titular</a>
                             </div>
@@ -590,13 +590,13 @@
                                 <label class="block text-sm font-semibold text-gray-600">Acesso à API</label>
                                 <p class="text-sm text-gray-500">
                                     @if(! ($contaApi ?? null))
-                                        Este usuário não é dono de uma conta — a liberação é da conta, não da pessoa.
+                                        Este usuário não é dono de uma conta, a liberação é da conta, não da pessoa.
                                     @elseif($apiLiberada)
                                         Liberado em {{ \App\Support\HoraBr::de($contaApi->api_liberada_em) }}. Retirar deixa os tokens dormentes, sem apagá-los.
                                     @elseif($contaApi->api_pedida_em)
                                         <strong>Pedido pelo cliente em {{ \App\Support\HoraBr::de($contaApi->api_pedida_em) }}</strong> (chat ou tela /app/apis). Liberar aqui atende o pedido; nada foi aberto automaticamente.
                                     @else
-                                        Fechado. Desde 16/10/2026 a liberação é a única porta da API — com ela, a conta usa a API com ou sem plano; sem ela, o cliente recebe 403 sem cobrança.
+                                        Fechado. Desde 16/10/2026 a liberação é a única porta da API, com ela, a conta usa a API com ou sem plano; sem ela, o cliente recebe 403 sem cobrança.
                                     @endif
                                 </p>
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled(! ($contaApi ?? null))>
@@ -614,7 +614,7 @@
                                 <label class="block text-sm font-semibold text-gray-600">Clara (assistente IA)</label>
                                 <p class="text-sm text-gray-500">
                                     @if(! ($contaApi ?? null))
-                                        Este usuário não é dono de uma conta — a liberação é da conta, não da pessoa.
+                                        Este usuário não é dono de uma conta, a liberação é da conta, não da pessoa.
                                     @elseif($claraLiberada)
                                         Liberada em {{ \App\Support\HoraBr::de($contaApi->assistente_liberado_em) }}. Dono e membros conversam; o uso aparece em <a href="{{ route('app.admin.assistente.conversas', ['busca' => $usuario->email]) }}" data-link data-no-active class="underline">Conversas do assistente</a>.
                                     @else
@@ -638,7 +638,7 @@
                                 <label class="block text-sm font-semibold text-gray-600">Fontes sensíveis</label>
                                 <p class="text-sm text-gray-500">
                                     @if(! ($contaApi ?? null))
-                                        Este usuário não é dono de uma conta — a liberação é da conta, não da pessoa.
+                                        Este usuário não é dono de uma conta, a liberação é da conta, não da pessoa.
                                     @else
                                         Dado pessoal de terceiro. O que ficar desmarcado é revogado no mesmo ato; membros da conta herdam.
                                     @endif
@@ -690,10 +690,10 @@
                         <p class="text-lg font-semibold text-gray-900">Perfil de cadastro</p>
                     </div>
                     <dl class="p-4 space-y-3 text-sm" data-ficha-cadastro>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Profissão</dt><dd class="text-gray-900 text-right">{{ $profissao ?? '—' }}@if($usuario->persona_outro) <span class="text-gray-500">({{ $usuario->persona_outro }})</span>@endif</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Profissão</dt><dd class="text-gray-900 text-right">{{ $profissao ?? '-' }}@if($usuario->persona_outro) <span class="text-gray-500">({{ $usuario->persona_outro }})</span>@endif</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Nome completo</dt><dd class="text-gray-900 text-right break-words">{{ $nomeCompleto }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">CPF</dt><dd class="text-gray-900 text-right">{{ $usuario->cpf ? \App\Support\Documento::formatar($usuario->cpf) : '—' }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Telefone</dt><dd class="text-gray-900 text-right">{{ $usuario->telefone ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">CPF</dt><dd class="text-gray-900 text-right">{{ $usuario->cpf ? \App\Support\Documento::formatar($usuario->cpf) : '-' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Telefone</dt><dd class="text-gray-900 text-right">{{ $usuario->telefone ?: '-' }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500 shrink-0">E-mail</dt><dd class="text-gray-900 text-right min-w-0"><span class="break-all">{{ $usuario->email }}</span> <span class="block text-gray-500">{{ $usuario->email_verified_at ? 'confirmado em '.$fmtDataHora($usuario->email_verified_at) : 'não confirmado' }}</span></dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Cadastro em</dt><dd class="text-gray-900 text-right">{{ $fmtDataHora($usuario->created_at) }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Marketing</dt><dd class="text-gray-900 text-right">{{ $usuario->marketing_opt_in ? 'aceita'.($usuario->marketing_opt_in_at ? ' desde '.$fmtDataHora($usuario->marketing_opt_in_at) : '') : 'não aceita' }}</dd></div>
@@ -706,23 +706,23 @@
                                 </dd>
                             </div>
                         @endforeach
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Empresa</dt><dd class="text-gray-900 text-right">{{ $usuario->empresa ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Empresa</dt><dd class="text-gray-900 text-right">{{ $usuario->empresa ?: '-' }}</dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">CNPJ</dt><dd class="text-gray-900 text-right">{{ $fmtDoc($usuario->cnpj) }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Cargo</dt><dd class="text-gray-900 text-right">{{ $usuario->cargo ?: '—' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Cargo</dt><dd class="text-gray-900 text-right">{{ $usuario->cargo ?: '-' }}</dd></div>
                         @php
                             // Rótulos pelo serviço: com o vocabulário sobreposto no painel do cadastro,
                             // ler o config mostrava o slug cru de quem respondeu uma opção do admin.
                             $opcoesCadastro = app(\App\Services\Cadastro\CadastroOpcoesService::class);
                             $objetivosDaPersona = $opcoesCadastro->objetivos((string) $usuario->persona);
                         @endphp
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Faturamento anual</dt><dd class="text-gray-900 text-right">{{ $opcoesCadastro->faturamentos()[$usuario->faturamento_anual] ?? ($usuario->faturamento_anual ?: '—') }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Consultas por mês</dt><dd class="text-gray-900 text-right">{{ $opcoesCadastro->volumes()[$usuario->volume_consultas_mes] ?? ($usuario->volume_consultas_mes ?: '—') }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Faturamento anual</dt><dd class="text-gray-900 text-right">{{ $opcoesCadastro->faturamentos()[$usuario->faturamento_anual] ?? ($usuario->faturamento_anual ?: '-') }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Consultas por mês</dt><dd class="text-gray-900 text-right">{{ $opcoesCadastro->volumes()[$usuario->volume_consultas_mes] ?? ($usuario->volume_consultas_mes ?: '-') }}</dd></div>
                         {{-- Objetivo do cadastro: o slug é o mesmo em mais de uma persona, então o rótulo
                              sai da lista da persona do titular e cai no slug cru se ele mudou de perfil. --}}
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Objetivo inicial</dt><dd class="text-gray-900 text-right">{{ $objetivosDaPersona[$usuario->objetivo_inicial]['label'] ?? ($usuario->objetivo_inicial ?: '—') }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Como conheceu</dt><dd class="text-gray-900 text-right">{{ config('cadastro.origens.'.$usuario->origem_cadastro) ?? ($usuario->origem_cadastro ?: '—') }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Campanha</dt><dd class="text-gray-900 text-right">{{ collect([($usuario->origem_utm ?? [])['utm_source'] ?? null, ($usuario->origem_utm ?? [])['utm_campaign'] ?? null])->filter()->implode(' · ') ?: '—' }}</dd></div>
-                        <div class="flex justify-between gap-3"><dt class="text-gray-500">OAB</dt><dd class="text-gray-900 text-right">{{ $usuario->oab_numero ? $usuario->oab_numero.'/'.$usuario->oab_uf : '—' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Objetivo inicial</dt><dd class="text-gray-900 text-right">{{ $objetivosDaPersona[$usuario->objetivo_inicial]['label'] ?? ($usuario->objetivo_inicial ?: '-') }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Como conheceu</dt><dd class="text-gray-900 text-right">{{ config('cadastro.origens.'.$usuario->origem_cadastro) ?? ($usuario->origem_cadastro ?: '-') }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">Campanha</dt><dd class="text-gray-900 text-right">{{ collect([($usuario->origem_utm ?? [])['utm_source'] ?? null, ($usuario->origem_utm ?? [])['utm_campaign'] ?? null])->filter()->implode(' · ') ?: '-' }}</dd></div>
+                        <div class="flex justify-between gap-3"><dt class="text-gray-500">OAB</dt><dd class="text-gray-900 text-right">{{ $usuario->oab_numero ? $usuario->oab_numero.'/'.$usuario->oab_uf : '-' }}</dd></div>
                         {{-- LEGADO: só aparece para quem se cadastrou antes de 2026-08-16. --}}
                         @if($usuario->desafio_principal)
                             <div class="flex justify-between gap-3"><dt class="text-gray-500">Desafio principal</dt><dd class="text-gray-900 text-right">{{ config('cadastro.desafios.'.$usuario->desafio_principal, $usuario->desafio_principal) }}</dd></div>
@@ -743,7 +743,7 @@
                             <tr>
                                 <td class="px-3 py-2 text-sm text-gray-500" data-label="Data">{{ $fmtDataHora($log->created_at) }}</td>
                                 <td class="px-3 py-2" data-label="Ação"><span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">{{ $log->acao }}</span></td>
-                                <td class="px-3 py-2 text-sm text-gray-700" data-label="Motivo">{{ $log->motivo }} <span class="text-gray-500">· {{ $log->admin->name ?? '—' }}</span></td>
+                                <td class="px-3 py-2 text-sm text-gray-700" data-label="Motivo">{{ $log->motivo }} <span class="text-gray-500">· {{ $log->admin->name ?? '-' }}</span></td>
                             </tr>
                         @empty
                             <tr><td colspan="3" class="px-3 py-6 text-center text-gray-500 text-sm">Sem ações administrativas.</td></tr>

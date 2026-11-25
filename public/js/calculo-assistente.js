@@ -55,7 +55,7 @@
         if (estado.fluxo !== 'sentenca' || !r.valor_cents || !r.data_base) return;
         const caso = r.caso === 'outro' && (r.caso_outro || '').trim() ? r.caso_outro.trim() : (CASOS_ANTIGOS[r.caso] || 'valor da condenação');
         const detalhe = r.juros_desde === 'outra' && (r.juros_outra || '').trim() ? ' · Juros desde: ' + r.juros_outra.trim() : '';
-        const lista = [{ descricao: 'Condenação — ' + caso + detalhe, natureza: 'principal', situacao: 'devido', valor_cents: r.valor_cents, data_correcao: r.data_base, data_juros: r.data_juros || r.data_base }];
+        const lista = [{ descricao: 'Condenação: ' + caso + detalhe, natureza: 'principal', situacao: 'devido', valor_cents: r.valor_cents, data_correcao: r.data_base, data_juros: r.data_juros || r.data_base }];
         if (r.tem_custas === true && Array.isArray(r.custas)) {
             r.custas.forEach((c) => {
                 const desc = (c.descricao || '').trim() && (!c.tipo || c.tipo === 'outra') ? c.descricao.trim() : (TIPOS_CUSTAS_ANTIGOS[c.tipo] || 'Custas e despesas processuais');
@@ -336,7 +336,7 @@
                     const suc = r.sucumbencia === 'nao' ? 'Sem sucumbenciais' : (r.sucumbencia === 'percentual' ? r.sucumbencia_pct + '%' : BRL.format((r.sucumbencia_fixo_cents || 0) / 100));
                     return suc + (r.intimado_523 ? ' · art. 523' : '');
                 }
-                case 'valor': return r.valor_cents ? BRL.format(r.valor_cents / 100) + (r.pagamento === 'parcelado' ? ' · ' + (r.quantidade_parcelas || '—') + ' parcelas' : ' até ' + dataBr(r.data_calculo)) : '';
+                case 'valor': return r.valor_cents ? BRL.format(r.valor_cents / 100) + (r.pagamento === 'parcelado' ? ' · ' + (r.quantidade_parcelas || '-') + ' parcelas' : ' até ' + dataBr(r.data_calculo)) : '';
                 case 'indices': return r.juros ? (r.indice || '').toUpperCase() + (r.juros === 'mensal' ? ' + ' + NUM2.format(r.juros_taxa_mensal || 0) + '% a.m.' : ', sem juros') : '';
                 default: return '';
             }
@@ -491,7 +491,7 @@
     function tituloSugerido(estado) {
         const nome = estado.fluxo === 'sentenca' ? 'Cumprimento de sentença' : 'Atualização de valor';
         const partes = [estado.meta.parte_autora, estado.meta.parte_re].filter(Boolean).join(' × ');
-        return nome + ' — ' + (partes || new Date().toLocaleDateString('pt-BR'));
+        return nome + ' - ' + (partes || new Date().toLocaleDateString('pt-BR'));
     }
 
     async function postar(url, corpoJson, extraHeaders) {
@@ -639,7 +639,7 @@
     function limparResultado(root) {
         root.querySelector('[data-el="parcelas-resultado"]').classList.add('hidden');
         root.querySelector('[data-el="lista-parcelas"]').innerHTML = '';
-        root.querySelector('[data-el="total"]').textContent = '—';
+        root.querySelector('[data-el="total"]').textContent = '-';
         root.querySelector('[data-el="decomposicao"]').innerHTML = '';
         root.querySelector('[data-el="barra"]').innerHTML = '';
         root.querySelector('[data-el="defasado"]').classList.add('hidden');

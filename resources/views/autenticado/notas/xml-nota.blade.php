@@ -82,7 +82,7 @@
             <div class="grid grid-cols-2 lg:grid-cols-5 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div class="p-4">
                     <p class="text-sm font-semibold text-gray-600">Emissao</p>
-                    <p class="text-lg font-bold text-gray-900">{{ $nota->data_emissao ? $nota->data_emissao->format('d/m/Y') : '—' }}</p>
+                    <p class="text-lg font-bold text-gray-900">{{ $nota->data_emissao ? $nota->data_emissao->format('d/m/Y') : '-' }}</p>
                     <p class="text-sm text-gray-500">{{ $nota->data_emissao ? $nota->data_emissao->format('H:i') : 'Horario nao informado' }}</p>
                 </div>
                 <div class="p-4">

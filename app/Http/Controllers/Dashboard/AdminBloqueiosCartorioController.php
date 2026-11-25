@@ -75,7 +75,7 @@ class AdminBloqueiosCartorioController extends Controller
         $bloqueio = CartorioDocumentoPedido::find($id);
 
         if (! $bloqueio) {
-            return back()->with('erro', 'Bloqueio não encontrado — talvez já tenha sido liberado.');
+            return back()->with('erro', 'Bloqueio não encontrado, talvez já tenha sido liberado.');
         }
 
         $dados = $request->validate([
@@ -104,7 +104,7 @@ class AdminBloqueiosCartorioController extends Controller
 
         return back()->with('sucesso', "Matrícula {$matricula} liberada para nova venda. "
             .'⚠️ Se o cartório ainda considerar o pedido anterior vigente, a próxima tentativa volta '
-            .'com recusa FATURADA (~R$ 0,28) — o valor do cliente é estornado, mas a chamada é paga.');
+            .'com recusa FATURADA (~R$ 0,28), o valor do cliente é estornado, mas a chamada é paga.');
     }
 
     /** @return array<string,mixed> */

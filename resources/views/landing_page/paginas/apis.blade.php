@@ -73,7 +73,7 @@
                 <p class="od-api__aviso">
                     <strong>A API está em construção.</strong>
                     Todas as consultas abaixo já rodam hoje dentro da plataforma, pela tela. O que ainda não
-                    existe é a porta de integração — e este catálogo é exatamente o contrato que ela vai
+                    existe é a porta de integração, e este catálogo é exatamente o contrato que ela vai
                     expor. Se você quer integrar, <a href="/agendar" style="color:#fff;">fale com a gente</a>:
                     a ordem de liberação segue quem pediu.
                 </p>
@@ -81,11 +81,11 @@
                 <p class="od-api__aviso">
                     <strong>{{ $apisAbertas }} {{ $apisAbertas === 1 ? 'consulta já responde' : 'consultas já respondem' }} por API.</strong>
                     Autenticação por <code>Bearer</code>, orçamento antes da cobrança e resultado por
-                    protocolo — a documentação está em
+                    protocolo, a documentação está em
                     <a href="{{ $urlDocs ?? '' }}" style="color:#fff;text-decoration:underline;">api.oficialdata.com.br</a>.
                     As demais consultas deste catálogo rodam hoje pela tela e ainda não têm porta de
                     integração; se você precisa de uma delas,
-                    <a href="/agendar" style="color:#fff;">fale com a gente</a> — a ordem de liberação
+                    <a href="/agendar" style="color:#fff;">fale com a gente</a>, a ordem de liberação
                     segue quem pediu.
                 </p>
             @endif
@@ -190,7 +190,7 @@
                                 <span class="od-api-card__preco">
                                     {{ $moeda($fonte['preco']) }}
                                     @if ($fonte['preco_a_partir_de'])
-                                        <small>a partir de — varia por cartório</small>
+                                        <small>a partir de: varia por cartório</small>
                                     @else
                                         <small>por consulta</small>
                                     @endif
@@ -223,7 +223,7 @@
             <h2 class="od-api__secao-titulo">Códigos de retorno</h2>
             <p class="od-api__secao-sub">
                 O mesmo mapa que o motor usa para classificar em produção. A resposta HTTP é sempre
-                <span class="od-api__mono">200</span> — o resultado real está no campo
+                <span class="od-api__mono">200</span>: o resultado real está no campo
                 <span class="od-api__mono">code</span> do corpo. A coluna que costuma faltar em catálogo
                 de API é a do dinheiro: aqui ela vem junto.
             </p>
@@ -256,7 +256,7 @@
             @if ($codigosPermanentes !== [])
                 <p class="od-api__secao-sub" style="margin-top:1.25rem;">
                     <strong>Permanentes:</strong> {{ implode(' e ', $codigosPermanentes) }} não se curam
-                    sozinhos — a fonte sai do ar na hora e um humano é avisado, em vez de a chamada
+                    sozinhos, a fonte sai do ar na hora e um humano é avisado, em vez de a chamada
                     entrar numa escada de retentativa que nunca vai dar certo.
                 </p>
             @endif
@@ -267,7 +267,7 @@
         <div class="od-api__wrap">
             <h2>Quer integrar alguma destas?</h2>
             <p>
-                Conte qual consulta e qual volume. A ordem de liberação da API segue a demanda real —
+                Conte qual consulta e qual volume. A ordem de liberação da API segue a demanda real, 
                 e quem pede antes ajuda a definir o formato do contrato.
             </p>
             <a class="od-button od-button--primary" href="/agendar">Falar sobre integração</a>

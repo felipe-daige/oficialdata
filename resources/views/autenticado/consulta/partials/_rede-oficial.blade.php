@@ -7,7 +7,7 @@
     <div class="rede-stage">
         <header class="rede-head">
             <div><p class="rede-status" data-rede-status role="status">Aguardando execução</p><h2>Fontes conectadas.<br> Seu dossiê toma forma.</h2><p>As respostas aparecem abaixo conforme chegam. Selecione uma fonte para rever seus dados.</p></div>
-            <div class="rede-tempo"><strong data-rede-tempo>—</strong><span>tempo decorrido</span></div>
+            <div class="rede-tempo"><strong data-rede-tempo>-</strong><span>tempo decorrido</span></div>
         </header>
         <div class="rede-map">
             <span class="rede-caption">Rede OficialData</span><span class="rede-caption-right" data-rede-ordem></span>

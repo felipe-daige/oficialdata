@@ -274,7 +274,7 @@
         if (cardEl) {
             if (semFiscal.length > 0) {
                 const labels = semFiscal.map(m => m.label).join(', ');
-                cardEl.textContent = `⚠ ${semFiscal.length} ${semFiscal.length === 1 ? 'mês sem' : 'meses sem'} EFD ICMS/IPI — entradas incompletas`;
+                cardEl.textContent = `⚠ ${semFiscal.length} ${semFiscal.length === 1 ? 'mês sem' : 'meses sem'} EFD ICMS/IPI, entradas incompletas`;
                 cardEl.setAttribute('title', `Meses sem o arquivo fiscal: ${labels}`);
                 cardEl.classList.remove('hidden');
             } else {
@@ -313,7 +313,7 @@
             const cnpj = cc.sem_consulta_cnpj || 0, cpf = cc.sem_consulta_cpf || 0;
             avisos.consulta.push({
                 titulo: `${cc.sem_consulta} de ${cc.total} participantes nunca consultados`,
-                detalhe: `${cnpj} CNPJ · ${cpf} CPF. Risco não avaliado — a distribuição de risco desta tela ignora esses participantes.`,
+                detalhe: `${cnpj} CNPJ · ${cpf} CPF. Risco não avaliado, a distribuição de risco desta tela ignora esses participantes.`,
             });
         }
 
@@ -566,7 +566,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
                 </svg>
                 <p class="text-sm font-medium text-gray-600 mb-1">Faturamento por UF indisponível</p>
-                <p class="text-sm text-gray-500 mb-4 max-w-xs">A UF do destinatário vem do cadastro. Faça uma <strong>consulta de CNPJ</strong> para enriquecer seus participantes — o <strong>plano grátis</strong> já traz a UF.</p>
+                <p class="text-sm text-gray-500 mb-4 max-w-xs">A UF do destinatário vem do cadastro. Faça uma <strong>consulta de CNPJ</strong> para enriquecer seus participantes, o <strong>plano grátis</strong> já traz a UF.</p>
                 <a href="/app/consultas" data-link class="inline-flex items-center gap-2 px-6 py-3 rounded bg-gray-800 text-white text-sm font-semibold hover:bg-gray-700 transition shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     Consultar CNPJs (plano grátis)
@@ -1095,7 +1095,7 @@
             return `<tr class="hover:bg-gray-50 transition-colors participante-row" data-id="${p.participante_id}">
                 <td class="px-2 sm:px-4 py-2 sm:py-3 text-gray-500 font-mono text-sm">${rank}</td>
                 <td class="px-2 sm:px-4 py-2 sm:py-3">
-                    <div class="font-medium text-gray-900">${p.razao_social || p.cnpj_cpf || '—'}${irregularBadge}${regimeBadge}</div>
+                    <div class="font-medium text-gray-900">${p.razao_social || p.cnpj_cpf || '-'}${irregularBadge}${regimeBadge}</div>
                     <div class="text-sm text-gray-500 mt-0.5">${p.cnpj_cpf || ''}</div>
                     <div class="mt-1 h-1.5 rounded-full bg-gray-100 w-full max-w-xs">
                         <div class="h-1.5 rounded-full bg-gray-400" style="width:${pctBarra}%"></div>
@@ -1203,8 +1203,8 @@
         const p = data.participante || {};
         const r = data.resumo || {};
 
-        setKpi('ficha-nome', p.razao_social || p.cnpj_cpf || '—');
-        setKpi('ficha-cnpj', p.cnpj_cpf || '—');
+        setKpi('ficha-nome', p.razao_social || p.cnpj_cpf || '-');
+        setKpi('ficha-cnpj', p.cnpj_cpf || '-');
         setKpi('ficha-total-notas', r.total_notas || 0);
         setKpi('ficha-entradas', formatCompactCurrency(r.total_entradas || 0));
         setKpi('ficha-saidas', formatCompactCurrency(r.total_saidas || 0));
@@ -1241,7 +1241,7 @@
                 tbody.innerHTML = notas.map(n => {
                     const corTipoStyle = n.tipo_nota === 'E' ? 'background-color: #047857' : 'background-color: #b45309';
                     const corTipo = 'text-white';
-                    const numSerie = (n.numero || '—') + (n.serie ? ' / ' + n.serie : '');
+                    const numSerie = (n.numero || '-') + (n.serie ? ' / ' + n.serie : '');
                     const sefazUrl = n.chave_acesso
                         ? `https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=completa&tipoConteudo=XbSeqxE8pl8=&nfe=${n.chave_acesso}`
                         : null;
@@ -1282,8 +1282,8 @@
                         <td class="px-3 py-2 text-gray-900 font-medium whitespace-nowrap">${numSerie}</td>
                         <td class="px-3 py-2 text-gray-600 whitespace-nowrap">${n.data_emissao}</td>
                         <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-sm font-medium ${corTipo}" style="${corTipoStyle}">${n.tipo_nota}</span></td>
-                        <td class="px-3 py-2 text-gray-500 whitespace-nowrap">${n.modelo || '—'}</td>
-                        <td class="px-3 py-2 text-gray-500">${n.cfop || '—'}</td>
+                        <td class="px-3 py-2 text-gray-500 whitespace-nowrap">${n.modelo || '-'}</td>
+                        <td class="px-3 py-2 text-gray-500">${n.cfop || '-'}</td>
                         <td class="px-3 py-2 text-right font-medium text-gray-800 whitespace-nowrap">${formatCurrency(n.vl_doc)}</td>
                         <td class="px-3 py-2 text-center">${acaoBtn}</td>
                     </tr>`;
@@ -1426,16 +1426,16 @@
             buildTableHtml: (pageItems) => {
                 const linhas = pageItems.map(p => `<tr class="hover:bg-gray-50">
                     <td class="px-2 sm:px-4 py-2 sm:py-3">
-                        <div class="font-medium text-gray-900">${p.razao_social || p.cnpj_cpf || '—'}</div>
+                        <div class="font-medium text-gray-900">${p.razao_social || p.cnpj_cpf || '-'}</div>
                         <div class="text-sm text-gray-500">${p.cnpj_cpf || ''}</div>
                     </td>
                     <td class="px-2 sm:px-4 py-2 sm:py-3 text-center">
-                        <span class="px-2 py-0.5 rounded text-sm text-white" style="background-color: #dc2626">${p.situacao || '—'}</span>
+                        <span class="px-2 py-0.5 rounded text-sm text-white" style="background-color: #dc2626">${p.situacao || '-'}</span>
                     </td>
-                    <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-500">${p.regime || '—'}</td>
+                    <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-500">${p.regime || '-'}</td>
                     <td class="px-2 sm:px-4 py-2 sm:py-3 text-right font-semibold text-red-700">${formatCurrency(p.valor_em_risco)}</td>
                     <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-600">${p.total_notas}</td>
-                    <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-500 text-sm">${p.ultima_nota || '—'}</td>
+                    <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-500 text-sm">${p.ultima_nota || '-'}</td>
                 </tr>`).join('');
                 return `<table class="min-w-[650px] w-full divide-y divide-gray-200 text-sm sm:text-sm">
                         <thead class="bg-gray-50">
@@ -1470,12 +1470,12 @@
                         : '';
                     return `<tr class="hover:bg-gray-50">
                         <td class="px-2 sm:px-4 py-2 sm:py-3">
-                            <div class="font-medium text-gray-900">${p.razao_social || p.cnpj_cpf || '—'}${badge}</div>
+                            <div class="font-medium text-gray-900">${p.razao_social || p.cnpj_cpf || '-'}${badge}</div>
                             <div class="text-sm text-gray-500">${p.cnpj_cpf || ''}</div>
                         </td>
-                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-600">${p.regime_atual || '—'}</td>
-                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-600">${p.situacao_atual || '—'}</td>
-                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-500 text-sm">${p.ultima_atualizacao || '—'}</td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-600">${p.regime_atual || '-'}</td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-600">${p.situacao_atual || '-'}</td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-500 text-sm">${p.ultima_atualizacao || '-'}</td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-600">${p.total_notas}</td>
                     </tr>`;
                 }).join('');
@@ -1506,14 +1506,14 @@
                 const linhas = pageItems.map(n => {
                     const corTipoStyle = n.tipo_nota === 'E' ? 'background-color: #047857' : 'background-color: #b45309';
                     return `<tr class="hover:bg-gray-50/50 transition-colors">
-                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-gray-500 text-sm">${n.data_emissao || '—'}</td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-gray-500 text-sm">${n.data_emissao || '-'}</td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3"><span class="px-1.5 py-0.5 rounded text-sm font-medium text-white" style="${corTipoStyle}">${n.tipo_nota}</span></td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3">
-                            <div class="font-medium text-gray-900 text-sm">${n.razao_social || n.cnpj_cpf || '—'}</div>
+                            <div class="font-medium text-gray-900 text-sm">${n.razao_social || n.cnpj_cpf || '-'}</div>
                             <div class="text-sm text-gray-500">${n.cnpj_cpf || ''}</div>
                         </td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3 text-center">
-                            <span class="px-2 py-0.5 rounded text-sm text-white" style="background-color: #dc2626">${n.situacao || '—'}</span>
+                            <span class="px-2 py-0.5 rounded text-sm text-white" style="background-color: #dc2626">${n.situacao || '-'}</span>
                         </td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-500">${{notas_servicos:'Serviços',notas_mercadorias:'Mercadorias',notas_transportes:'Transportes'}[n.bloco] || n.bloco}</td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3 text-right font-semibold text-gray-900">${formatCurrency(n.vl_doc)}</td>
@@ -1647,7 +1647,7 @@
             buildTableHtml: (pageItems) => {
                 const linhas = pageItems.map(r => {
                     const hex = r.tipo === 'entrada' ? '#2563eb' : (r.tipo === 'saida' ? '#16a34a' : '#9ca3af');
-                    const tipoLabel = r.tipo === 'entrada' ? 'Entrada' : (r.tipo === 'saida' ? 'Saída' : '—');
+                    const tipoLabel = r.tipo === 'entrada' ? 'Entrada' : (r.tipo === 'saida' ? 'Saída' : '-');
                     return `<tr>
                         <td class="px-3 py-2 text-gray-700">${r.descricao}</td>
                         <td class="px-3 py-2 text-center"><span class="inline-block px-2 py-0.5 rounded text-white text-sm" style="background-color:${hex}">${tipoLabel}</span></td>
@@ -1942,7 +1942,7 @@
                                 <h2 class="text-base font-bold text-gray-900 leading-snug">Esta aba faz parte do BI completo</h2>
                             </div>
                         </div>
-                        <p class="text-sm text-gray-600 leading-relaxed mb-4">Tributos, riscos, apuração × notas e CFOP são análises do BI completo, disponível nos planos pagos. Seus dados importados continuam intactos — ao assinar, a aba abre na hora com tudo calculado.</p>
+                        <p class="text-sm text-gray-600 leading-relaxed mb-4">Tributos, riscos, apuração × notas e CFOP são análises do BI completo, disponível nos planos pagos. Seus dados importados continuam intactos, ao assinar, a aba abre na hora com tudo calculado.</p>
                         <ul class="space-y-2 mb-5">
                             ${['Análises avançadas sobre o que você já importou', 'Alertas e divergências apontados automaticamente', 'Exportação em planilha nos planos com Excel/CSV'].map(t => `<li class="flex items-start gap-2 text-sm text-gray-700"><svg class="w-4 h-4 shrink-0 mt-px" style="color:#047857" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span>${t}</span></li>`).join('')}
                         </ul>

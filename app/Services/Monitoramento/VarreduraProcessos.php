@@ -175,7 +175,7 @@ class VarreduraProcessos
             // ar no momento") — texto duplicado em duas linhas seguidas parece defeito de render.
             $this->progresso->indisponivel(
                 $grupo,
-                'O monitoramento segue ativo e tentamos de novo automaticamente — nada foi '
+                'O monitoramento segue ativo e tentamos de novo automaticamente: nada foi '
                     .'cobrado por esta tentativa.',
             );
 
@@ -491,7 +491,7 @@ class VarreduraProcessos
                 }
                 try {
                     $this->saldo->add($user, $mensal, 'monitoramento_processo_refund',
-                        "Estorno do monitoramento de {$processo->numero_formatado} — {$motivo}", $processo);
+                        "Estorno do monitoramento de {$processo->numero_formatado}: {$motivo}", $processo);
                     $atual->update(['cobrado_ate' => null]);
                 } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::warning('Falha ao estornar mensalidade de processo', [
@@ -516,7 +516,7 @@ class VarreduraProcessos
                         $processo,
                     ),
                     'monitoramento_processo_refund',
-                    "Estorno da verificação de {$processo->numero_formatado} — {$motivo}",
+                    "Estorno da verificação de {$processo->numero_formatado}: {$motivo}",
                     $processo,
                 );
             } catch (\Throwable $e) {

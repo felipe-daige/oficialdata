@@ -124,7 +124,7 @@
 
                 @if(!empty($notaResultado['consulta_lote_id']))
                     <x-export-menu id="modal-exportar-busca-avulsa" titulo="Exportar documento"
-                                   descricao="Resultado da consulta deste documento — mesmo conteúdo da tela."
+                                   descricao="Resultado da consulta deste documento: mesmo conteúdo da tela."
                                    overlay="download-overlay-busca-avulsa"
                                    class="w-full whitespace-nowrap xl:w-auto">
                         <x-export-grupo label="Documento" />
@@ -132,7 +132,7 @@
                             :path="route('app.clearance.buscar.resultado-pdf', ['consultaLoteId' => $notaResultado['consulta_lote_id']])"
                             modalId="modal-exportar-busca-avulsa"
                             overlay="download-overlay-busca-avulsa"
-                            descricao="Situação na SEFAZ, partes, eventos, totais e itens — pronto para enviar." />
+                            descricao="Situação na SEFAZ, partes, eventos, totais e itens, pronto para enviar." />
                         <x-export-grupo label="Planilhas" />
                         <x-export-option format="xlsx"
                             :path="route('app.clearance.buscar.resultado-xlsx', ['consultaLoteId' => $notaResultado['consulta_lote_id']])"
@@ -165,26 +165,26 @@
                         </div>
                         <div class="border border-gray-200 rounded p-3 bg-gray-50/60">
                             <p class="text-sm font-semibold text-gray-600">Situação</p>
-                            <p class="text-sm font-bold text-gray-900 mt-1">{{ $notaResultado['situacao'] ?? '—' }}</p>
+                            <p class="text-sm font-bold text-gray-900 mt-1">{{ $notaResultado['situacao'] ?? '-' }}</p>
                         </div>
                         <div class="border border-gray-200 rounded p-3 bg-gray-50/60">
                             <p class="text-sm font-semibold text-gray-600">Valor total</p>
-                            <p class="text-sm font-bold text-gray-900 font-mono mt-1 whitespace-nowrap">{{ $notaResultado['valor_total_label'] ?? '—' }}</p>
+                            <p class="text-sm font-bold text-gray-900 font-mono mt-1 whitespace-nowrap">{{ $notaResultado['valor_total_label'] ?? '-' }}</p>
                         </div>
                         <div class="border border-gray-200 rounded p-3 bg-gray-50/60">
                             <p class="text-sm font-semibold text-gray-600">Emissão</p>
-                            <p class="text-sm font-bold text-gray-900 mt-1">{{ $notaResultado['data_emissao'] ?? '—' }}</p>
+                            <p class="text-sm font-bold text-gray-900 mt-1">{{ $notaResultado['data_emissao'] ?? '-' }}</p>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
                         <div class="border border-gray-200 rounded p-3">
                             <p class="text-sm font-semibold text-gray-600">Emitente</p>
-                            <p class="text-sm text-gray-900 mt-1">{{ $notaResultado['emit'] ?? '—' }}</p>
+                            <p class="text-sm text-gray-900 mt-1">{{ $notaResultado['emit'] ?? '-' }}</p>
                         </div>
                         <div class="border border-gray-200 rounded p-3">
                             <p class="text-sm font-semibold text-gray-600">Destinatário / Tomador</p>
-                            <p class="text-sm text-gray-900 mt-1">{{ $notaResultado['dest'] ?? '—' }}</p>
+                            <p class="text-sm text-gray-900 mt-1">{{ $notaResultado['dest'] ?? '-' }}</p>
                             @if(!empty($notaResultado['dest_identificado_acervo']))
                                 <span class="inline-block mt-1 px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #0e7490;">Identificado no seu acervo</span>
                             @endif
@@ -194,11 +194,11 @@
                     <div class="grid grid-cols-1 lg:grid-cols-[1fr,240px] gap-2">
                         <div class="border border-gray-200 rounded p-3">
                             <p class="text-sm font-semibold text-gray-600">Chave consultada</p>
-                            <p class="text-sm text-gray-900 font-mono break-all mt-1">{{ $notaResultado['nfe_id'] ?? $chaveConsultada ?? '—' }}</p>
+                            <p class="text-sm text-gray-900 font-mono break-all mt-1">{{ $notaResultado['nfe_id'] ?? $chaveConsultada ?? '-' }}</p>
                         </div>
                         <div class="border border-gray-200 rounded p-3">
                             <p class="text-sm font-semibold text-gray-600">Cliente associado</p>
-                            <p class="text-sm text-gray-900 mt-1">{{ $notaResultado['cliente_nome'] ?? ($lote->cliente?->razao_social ?? '—') }}</p>
+                            <p class="text-sm text-gray-900 mt-1">{{ $notaResultado['cliente_nome'] ?? ($lote->cliente?->razao_social ?? '-') }}</p>
                         </div>
                     </div>
 
@@ -215,7 +215,7 @@
                                         <p class="text-sm mt-0.5" style="color: var(--ui-tint-action-text);">
                                             A SEFAZ oculta parte dos dados nesse tipo de consulta: CNPJ e nome da contraparte aparecem mascarados, descrições de itens vêm reduzidas e totais/tributos não são informados.
                                             @if(!empty($detalhes['certificado_cadastrado']))
-                                                Seu certificado A1 já está cadastrado — a consulta completa com certificado será usada assim que estiver disponível na plataforma.
+                                                Seu certificado A1 já está cadastrado, a consulta completa com certificado será usada assim que estiver disponível na plataforma.
                                             @else
                                                 Com um certificado digital A1 cadastrado, a consulta retorna o documento completo.
                                             @endif
@@ -240,29 +240,29 @@
                             <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
                                 <div class="px-3 py-2.5 col-span-2 lg:col-span-1">
                                     <p class="text-sm font-semibold text-gray-600">Natureza da operação</p>
-                                    <p class="text-sm text-gray-900 mt-1">{{ $detalhes['natureza_operacao'] ?? '—' }}</p>
+                                    <p class="text-sm text-gray-900 mt-1">{{ $detalhes['natureza_operacao'] ?? '-' }}</p>
                                 </div>
                                 @if($isCteResultado)
                                     <div class="px-3 py-2.5">
                                         <p class="text-sm font-semibold text-gray-600">Tipo de serviço / CFOP</p>
-                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['tipo_servico'] ?? '—' }}{{ !empty($detalhes['cfop']) ? ' · CFOP '.$detalhes['cfop'] : '' }}</p>
+                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['tipo_servico'] ?? '-' }}{{ !empty($detalhes['cfop']) ? ' · CFOP '.$detalhes['cfop'] : '' }}</p>
                                     </div>
                                     <div class="px-3 py-2.5">
                                         <p class="text-sm font-semibold text-gray-600">Modal / Trajeto</p>
-                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['modal'] ?? '—' }}{{ !empty($detalhes['trajeto']) ? ' · '.$detalhes['trajeto'] : '' }}</p>
+                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['modal'] ?? '-' }}{{ !empty($detalhes['trajeto']) ? ' · '.$detalhes['trajeto'] : '' }}</p>
                                     </div>
                                     <div class="px-3 py-2.5">
                                         <p class="text-sm font-semibold text-gray-600">Valor da carga</p>
-                                        <p class="text-sm text-gray-900 font-mono mt-1">{{ $detalhes['valor_carga_label'] ?? '—' }}</p>
+                                        <p class="text-sm text-gray-900 font-mono mt-1">{{ $detalhes['valor_carga_label'] ?? '-' }}</p>
                                     </div>
                                 @else
                                     <div class="px-3 py-2.5">
                                         <p class="text-sm font-semibold text-gray-600">Tipo de operação</p>
-                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['tipo_operacao'] ?? '—' }}</p>
+                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['tipo_operacao'] ?? '-' }}</p>
                                     </div>
                                     <div class="px-3 py-2.5">
                                         <p class="text-sm font-semibold text-gray-600">Versão XML</p>
-                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['versao_xml'] ?? '—' }}</p>
+                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['versao_xml'] ?? '-' }}</p>
                                     </div>
                                     <div class="px-3 py-2.5">
                                         <p class="text-sm font-semibold text-gray-600">Abrangência</p>
@@ -280,7 +280,7 @@
                             <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-gray-200">
                                 <div class="px-3 py-2.5">
                                     <p class="text-sm font-semibold text-gray-600">Emitente</p>
-                                    <p class="text-sm text-gray-900 mt-1">{{ $detalhes['emit']['nome'] ?? '—' }}</p>
+                                    <p class="text-sm text-gray-900 mt-1">{{ $detalhes['emit']['nome'] ?? '-' }}</p>
                                     <p class="text-sm text-gray-500 font-mono">{{ $detalhes['emit']['documento'] ?? '' }}</p>
                                     <p class="text-sm text-gray-500">
                                         {{ !empty($detalhes['emit']['ie']) ? 'IE '.$detalhes['emit']['ie'] : '' }}
@@ -292,7 +292,7 @@
                                         @forelse($detalhes['partes'] ?? [] as $parte)
                                             <div>
                                                 <p class="text-sm font-semibold text-gray-600">{{ $parte['papel'] }}</p>
-                                                <p class="text-sm text-gray-900">{{ $parte['nome'] ?? '—' }}</p>
+                                                <p class="text-sm text-gray-900">{{ $parte['nome'] ?? '-' }}</p>
                                                 <p class="text-sm text-gray-500 font-mono">{{ $parte['documento'] ?? '' }}{{ !empty($parte['local']) ? ' · '.$parte['local'] : '' }}</p>
                                                 @if(!empty($parte['identificado_acervo']))
                                                     <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #0e7490;">Identificado no seu acervo</span>
@@ -305,7 +305,7 @@
                                 @else
                                     <div class="px-3 py-2.5">
                                         <p class="text-sm font-semibold text-gray-600">Destinatário</p>
-                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['dest']['nome'] ?? '—' }}</p>
+                                        <p class="text-sm text-gray-900 mt-1">{{ $detalhes['dest']['nome'] ?? '-' }}</p>
                                         <p class="text-sm text-gray-500 font-mono">{{ $detalhes['dest']['documento'] ?? '' }}</p>
                                         <p class="text-sm text-gray-500">{{ $detalhes['dest']['local'] ?? '' }}</p>
                                         @if(!empty($detalhes['dest']['identificado_acervo']))
@@ -356,7 +356,7 @@
                                     @foreach($detalhes['componentes'] as $componente)
                                         <div class="px-3 py-2.5">
                                             <p class="text-sm font-semibold text-gray-600">{{ $componente['nome'] }}</p>
-                                            <p class="text-sm text-gray-900 font-mono mt-1">{{ $componente['valor'] !== null ? 'R$ '.$componente['valor'] : '—' }}</p>
+                                            <p class="text-sm text-gray-900 font-mono mt-1">{{ $componente['valor'] !== null ? 'R$ '.$componente['valor'] : '-' }}</p>
                                         </div>
                                     @endforeach
                                     @if(($detalhes['nfes_referenciadas_count'] ?? 0) > 0)
@@ -415,10 +415,10 @@
                                             @foreach($detalhes['produtos'] as $produto)
                                                 <tr>
                                                     <td class="px-3 py-2 text-gray-900">{{ $produto['descricao'] }}</td>
-                                                    <td class="px-3 py-2 text-gray-600 font-mono">{{ $produto['ncm'] ?? '—' }}</td>
-                                                    <td class="px-3 py-2 text-gray-600 font-mono">{{ $produto['cfop'] ?? '—' }}</td>
-                                                    <td class="px-3 py-2 text-gray-600 text-right">{{ $produto['quantidade'] ?? '—' }}</td>
-                                                    <td class="px-3 py-2 text-gray-900 font-mono text-right">{{ $produto['valor'] ?? '—' }}</td>
+                                                    <td class="px-3 py-2 text-gray-600 font-mono">{{ $produto['ncm'] ?? '-' }}</td>
+                                                    <td class="px-3 py-2 text-gray-600 font-mono">{{ $produto['cfop'] ?? '-' }}</td>
+                                                    <td class="px-3 py-2 text-gray-600 text-right">{{ $produto['quantidade'] ?? '-' }}</td>
+                                                    <td class="px-3 py-2 text-gray-900 font-mono text-right">{{ $produto['valor'] ?? '-' }}</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
@@ -431,12 +431,12 @@
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
                             <div class="border border-gray-200 rounded p-3 bg-gray-50/60">
                                 <p class="text-sm font-semibold text-gray-600">Consultado em</p>
-                                <p class="text-sm text-gray-900 mt-1">{{ $notaResultado['consultado_em'] ?? '—' }}</p>
+                                <p class="text-sm text-gray-900 mt-1">{{ $notaResultado['consultado_em'] ?? '-' }}</p>
                             </div>
                             @if($isCteResultado)
                                 <div class="border border-gray-200 rounded p-3 bg-gray-50/60">
                                     <p class="text-sm font-semibold text-gray-600">Valor da prestação</p>
-                                    <p class="text-sm text-gray-900 font-mono mt-1">{{ $detalhes['valor_prestacao_label'] ?? '—' }}</p>
+                                    <p class="text-sm text-gray-900 font-mono mt-1">{{ $detalhes['valor_prestacao_label'] ?? '-' }}</p>
                                 </div>
                             @endif
                             @if(!empty($detalhes['comprovante_url']))
@@ -480,7 +480,7 @@
                                             @endif
                                         </div>
                                         @if(!empty($parte['mascarado']))
-                                            <p class="text-sm text-gray-500">CNPJ mascarado pela SEFAZ (consulta sem certificado) — para cadastrar como cliente, use o CNPJ completo em Cadastros → Clientes.</p>
+                                            <p class="text-sm text-gray-500">CNPJ mascarado pela SEFAZ (consulta sem certificado), para cadastrar como cliente, use o CNPJ completo em Cadastros → Clientes.</p>
                                         @else
                                             <button type="button"
                                                     data-classificar-lado="{{ $parte['lado'] }}"

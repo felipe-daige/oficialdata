@@ -51,7 +51,7 @@ class FonteIndisponivelAdmin extends Notification implements ShouldQueue
         $mail->subject(($this->permanente ? '[AÇÃO] ' : '[OficialData] ')."{$this->nome} saiu da venda")
             ->greeting("{$this->nome} está indisponível.")
             ->line($this->permanente
-                ? 'O provedor respondeu com um código **permanente** — o endpoint não existe mais no '
+                ? 'O provedor respondeu com um código **permanente**: o endpoint não existe mais no '
                     .'catálogo ou não está habilitado na conta. **Isto não se recupera sozinho**: a '
                     .'sonda automática não vai reabrir a fonte, é preciso agir no painel da InfoSimples.'
                 : 'A detecção automática tirou a fonte da venda porque a origem oficial parou de '
@@ -65,7 +65,7 @@ class FonteIndisponivelAdmin extends Notification implements ShouldQueue
             ]), 'Ocorrência'));
 
         if ($this->pendenciasAfetadas > 0) {
-            $mail->line('As consultas já feitas ficaram **penduradas com o valor retido** — elas são '
+            $mail->line('As consultas já feitas ficaram **penduradas com o valor retido**: elas são '
                 .'reentregues sozinhas quando a origem voltar, e estornadas se não voltar dentro do prazo.');
         }
 

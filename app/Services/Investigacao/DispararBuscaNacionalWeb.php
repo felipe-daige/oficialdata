@@ -62,6 +62,14 @@ class DispararBuscaNacionalWeb
         $fontes = $matriz->fontesDe($alvo);
         abort_if($fontes === [], 422, 'Nenhum tribunal da busca nacional atende este documento agora. Nada foi cobrado.');
 
+        // Uma busca de cada vez por conta: matriz e filiais juntas ocupariam os dois robôs da fila e
+        // estourariam a janela do lote. Todas nascem e são cobradas agora; cada uma começa quando a
+        // anterior fecha (`ProcessarConsultaJob::aguardaBuscaAnterior`).
+        $anterior = ConsultaLote::where('user_id', $dono->id)
+            ->whereNotNull('resultado_resumo->busca_nacional')
+            ->whereIn('status', [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO])
+            ->latest('id')->first(['id', 'resultado_resumo']);
+
         $execucao = $this->executor->executar($dono, $matriz, [
             'tab_id' => (string) Str::uuid(),
             'rotulo' => 'Busca processual nacional',
@@ -70,6 +78,8 @@ class DispararBuscaNacionalWeb
             'busca_nacional' => true,
             'fatias' => FatiasBuscaNacional::de($fontes),
             'fila' => (string) config('api.busca_nacional.fila', 'api-busca'),
+            'aguarda_lote' => $anterior?->id,
+            'posicao_fila' => $anterior === null ? 0 : (int) ($anterior->resultado_resumo['busca_nacional']['posicao_fila'] ?? 0) + 1,
             // Sensível: a finalidade da diligência (herdada do quadro) vai para a trilha LGPD do lote.
             'finalidade_sensivel' => $finalidade,
             // Origem da TELA (ex. 'investigacao'); quem chama amarra o `investigacao_id` depois.

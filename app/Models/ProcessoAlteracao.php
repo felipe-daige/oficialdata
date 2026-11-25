@@ -152,7 +152,7 @@ class ProcessoAlteracao extends Model
         // Papel ausente de um dos lados vira `—`, o mesmo vazio de `formatar()`: parte que entrou
         // ou saiu é justamente o caso que o diff por papel existe para tornar legível.
         return implode(' · ', array_map(
-            fn (string $papel) => $papel.': '.($mapa[$papel] ?? '—'),
+            fn (string $papel) => $papel.': '.($mapa[$papel] ?? '-'),
             $papeis,
         ));
     }
@@ -171,7 +171,7 @@ class ProcessoAlteracao extends Model
     public function formatar(?string $valor): string
     {
         if ($valor === null || trim($valor) === '') {
-            return '—';
+            return '-';
         }
 
         if ($this->campo === 'valor_acao' && is_numeric($valor)) {

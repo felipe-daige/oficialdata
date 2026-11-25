@@ -99,7 +99,7 @@ class AdminProvedoresController extends Controller
         // acabar antes da conta.
         $aviso = $marco->divergencia_reais !== null && abs((float) $marco->divergencia_reais) >= 0.01
             ? sprintf(
-                'Saldo registrado. ⚠️ Divergência de R$ %s contra o estimado — houve gasto fora do ledger ou preço diferente do declarado.',
+                'Saldo registrado. ⚠️ Divergência de R$ %s contra o estimado, houve gasto fora do ledger ou preço diferente do declarado.',
                 number_format((float) $marco->divergencia_reais, 2, ',', '.'),
             )
             : 'Saldo registrado.';
@@ -133,7 +133,7 @@ class AdminProvedoresController extends Controller
 
         return redirect()->route('app.admin.provedores')->with('status', sprintf(
             'Mensalidade registrada. As fontes deste provedor voltaram à venda e o próximo vencimento é %s.',
-            $linha->valido_ate?->format('d/m/Y') ?? '—',
+            $linha->valido_ate?->format('d/m/Y') ?? '-',
         ));
     }
 

@@ -40,7 +40,7 @@ final class ParticipanteListagemXlsxBuilder
 
         $xlsx->addSheet('Participantes')
             ->larguras(38, 20, 6, 16, 20, 14, 10, 18, 16, 14)
-            ->tituloMarca(ReportTheme::brandName().' — Participantes')
+            ->tituloMarca(ReportTheme::brandName().', Participantes')
             ->subtitulo('Gerado em '.$dados['gerado_em'].' · '.$total.' '.($total === 1 ? 'participante' : 'participantes'))
             ->header(['Participante', 'Documento', 'UF', 'Situação', 'Regime', 'Relação fiscal', 'Notas', 'Movimentado', 'Regularidade', 'Últ. consulta']);
 

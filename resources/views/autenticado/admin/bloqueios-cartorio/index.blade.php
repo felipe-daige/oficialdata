@@ -1,11 +1,11 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Bloqueios de cartório</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Bloqueios de cartório</h1>
 <x-admin.ajuda>
 Imóveis que <strong>não podem ser vendidos agora</strong>: o cartório recusa um segundo pedido da mesma
                 matrícula enquanto o anterior está vigente, e a recusa é <strong>cobrada pela origem sem entregar
-                documento</strong>. Como intermediamos com uma conta única, o bloqueio vale para a plataforma inteira —
+                documento</strong>. Como intermediamos com uma conta única, o bloqueio vale para a plataforma inteira, 
                 o pedido anterior pode ser de outro cliente.
 </x-admin.ajuda>
         </div>
@@ -27,7 +27,7 @@ Imóveis que <strong>não podem ser vendidos agora</strong>: o cartório recusa 
                 Janela em uso: <strong>{{ $janela }} dias</strong> a partir do pedido
                 (<code class="text-sm">CONSULTAS_REGISTRADORES_JANELA_BLOQUEIO_DIAS</code>).
                 <strong>Este prazo é uma estimativa</strong>, não uma regra publicada pelo ONR: ele acompanha a validade
-                do link do documento. Se o cartório liberar antes, estamos recusando venda legítima — use
+                do link do documento. Se o cartório liberar antes, estamos recusando venda legítima, use
                 <em>Liberar</em>. Se liberar depois, a venda passa e volta recusada, com estorno automático para o
                 cliente e a chamada paga por nós.
             </p>
@@ -41,7 +41,7 @@ Imóveis que <strong>não podem ser vendidos agora</strong>: o cartório recusa 
             </div>
 
             @if($vigentes->isEmpty())
-                <p class="px-4 py-5 text-sm text-gray-500">Nenhum imóvel bloqueado — todas as matrículas estão liberadas para venda.</p>
+                <p class="px-4 py-5 text-sm text-gray-500">Nenhum imóvel bloqueado, todas as matrículas estão liberadas para venda.</p>
             @else
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
@@ -72,7 +72,7 @@ Imóveis que <strong>não podem ser vendidos agora</strong>: o cartório recusa 
                                         <p class="text-sm text-gray-500 mt-1">{{ $b['user'] }}</p>
                                     </td>
                                     <td class="px-4 py-3">
-                                        <p class="text-sm font-mono text-gray-700">{{ $b['numero_pedido'] ?? '—' }}</p>
+                                        <p class="text-sm font-mono text-gray-700">{{ $b['numero_pedido'] ?? '-' }}</p>
                                         @if($b['lote_id'])
                                             <a href="/app/consulta/lote/{{ $b['lote_id'] }}" data-link
                                                class="text-sm text-gray-500 hover:text-gray-900 hover:underline">lote #{{ $b['lote_id'] }}</a>
@@ -88,13 +88,13 @@ Imóveis que <strong>não podem ser vendidos agora</strong>: o cartório recusa 
                                     </td>
                                     <td class="px-4 py-3 text-right">
                                         <form method="POST" action="{{ route('app.admin.bloqueios-cartorio.liberar', $b['id']) }}"
-                                              onsubmit="return this.motivo.value.trim().length >= 5 || (alert('Escreva o motivo — ele fica no log e explica uma cobrança futura.'), false)">
+                                              onsubmit="return this.motivo.value.trim().length >= 5 || (alert('Escreva o motivo, ele fica no log e explica uma cobrança futura.'), false)">
                                             @csrf
                                             <div class="flex items-center justify-end gap-1.5">
                                                 <input type="text" name="motivo" maxlength="200" placeholder="motivo"
                                                        class="auth-control w-40 border border-gray-300 rounded px-2 text-sm" />
                                                 <button data-admin-button="primary" type="submit"
-                                                        onclick="return confirm('Liberar a matrícula {{ $b['matricula'] }} para nova venda?\n\nSe o cartório ainda considerar o pedido anterior vigente, a próxima tentativa volta recusada — o cliente é estornado, mas a chamada é paga por nós.')"
+                                                        onclick="return confirm('Liberar a matrícula {{ $b['matricula'] }} para nova venda?\n\nSe o cartório ainda considerar o pedido anterior vigente, a próxima tentativa volta recusada: o cliente é estornado, mas a chamada é paga por nós.')"
                                                         class="text-sm">
                                                     Liberar
                                                 </button>
@@ -115,7 +115,7 @@ Imóveis que <strong>não podem ser vendidos agora</strong>: o cartório recusa 
                     <h2 class="text-sm font-bold text-gray-700">Já liberados pelo tempo</h2>
                     {{-- Não bloqueiam mais nada; ficam porque explicam "por que ontem eu não conseguia"
                          sem exigir consulta ao banco. --}}
-                    <p class="text-sm text-gray-500 mt-0.5">Histórico recente — não impedem venda.</p>
+                    <p class="text-sm text-gray-500 mt-0.5">Histórico recente, não impedem venda.</p>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
@@ -126,7 +126,7 @@ Imóveis que <strong>não podem ser vendidos agora</strong>: o cartório recusa 
                                         Matrícula {{ $b['matricula'] }} · {{ $b['cartorio'] }}º RI de {{ $b['municipio'] }}/{{ $b['uf'] }}
                                     </td>
                                     <td class="px-4 py-2 text-sm">{{ $b['origem_label'] }}</td>
-                                    <td class="px-4 py-2 text-sm font-mono">{{ $b['numero_pedido'] ?? '—' }}</td>
+                                    <td class="px-4 py-2 text-sm font-mono">{{ $b['numero_pedido'] ?? '-' }}</td>
                                     <td class="px-4 py-2 text-sm whitespace-nowrap">{{ $b['observado_em'] }}</td>
                                 </tr>
                             @endforeach

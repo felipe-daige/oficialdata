@@ -38,7 +38,7 @@ class ApiFilaParadaAdmin extends Notification implements ShouldQueue
 
         return "Conferir o processo: `docker top oficialdata-{$worker}-1 -eo pid,etimes,cmd`. Sem processo, "
             ."subir com `docker compose --profile worker up -d --no-deps {$worker}` (nunca recriar o `app`). "
-            ."Processo vivo e fila parada: `docker logs --tail 100 oficialdata-{$worker}-1` — um job preso no "
+            ."Processo vivo e fila parada: `docker logs --tail 100 oficialdata-{$worker}-1`, um job preso no "
             .'robô segura a fila até o `--timeout=600`.';
     }
 
@@ -58,7 +58,7 @@ class ApiFilaParadaAdmin extends Notification implements ShouldQueue
             : "[OficialData] Fila do assistente parada há {$this->idadeMinutos} min")
             ->greeting($api ? 'A fila da API pública parou de andar.' : 'A fila do assistente parou de andar.')
             ->line($api
-                ? 'Há consulta paga e aceita esperando um worker. O cliente recebeu protocolo e está acompanhando — nada falha do lado dele, só não anda.'
+                ? 'Há consulta paga e aceita esperando um worker. O cliente recebeu protocolo e está acompanhando, nada falha do lado dele, só não anda.'
                 : 'Há turno do assistente esperando um worker. A tela fica aguardando a resposta, sem erro.')
             ->line(Blocos::ficha([
                 'Fila' => $this->fila,

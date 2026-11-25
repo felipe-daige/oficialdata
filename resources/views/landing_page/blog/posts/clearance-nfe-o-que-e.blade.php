@@ -54,7 +54,7 @@
     <li>centralize os XMLs em um repositório único por cliente</li>
     <li>rode verificação em lote contra a SEFAZ antes do fechamento</li>
     <li>cruze o resultado com o que já foi escriturado na EFD</li>
-    <li>transforme as divergências em fila de trabalho — não em e-mail avulso</li>
+    <li>transforme as divergências em fila de trabalho, não em e-mail avulso</li>
 </ol>
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Conclusão</h2>

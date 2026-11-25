@@ -45,7 +45,7 @@ final class ResumoBensPdf
                 $fonte = $grupo->first();
                 $ufs = $grupo->pluck('uf')->filter()->unique()->implode(', ');
 
-                return $fonte['fonte'].($ufs !== '' ? ' ('.$ufs.')' : '').' — '.self::situacao($fonte['situacao'] ?? null);
+                return $fonte['fonte'].($ufs !== '' ? ' ('.$ufs.')' : '').' - '.self::situacao($fonte['situacao'] ?? null);
             })->values()->all();
         $pendenciasEmpresas = collect($empresas)->flatMap(fn ($empresa) => $empresa['fontes'] ?? [])
             ->reject(fn ($fonte) => in_array($fonte['situacao'] ?? null, ['positiva', 'negativa'], true))->count();

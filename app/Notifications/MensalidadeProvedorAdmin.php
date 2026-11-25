@@ -74,14 +74,14 @@ class MensalidadeProvedorAdmin extends Notification implements ShouldQueue
         );
 
         $mail->subject(($vencida ? '[AÇÃO] ' : '[OficialData] ')
-                ."Mensalidade do {$this->rotulo} — ".($vencida ? 'vencida, fontes fora do ar' : 'vence em breve'))
+                ."Mensalidade do {$this->rotulo}: ".($vencida ? 'vencida, fontes fora do ar' : 'vence em breve'))
             ->greeting($vencida
                 ? "A assinatura do {$this->rotulo} venceu."
                 : "A assinatura do {$this->rotulo} está para vencer.");
 
         $mail->line($vencida
             ? 'A origem recusou a consulta dizendo que o plano expirou. **As fontes abaixo saíram da '
-                .'venda** e voltam sozinhas assim que o pagamento for registrado no painel — nenhum '
+                .'venda** e voltam sozinhas assim que o pagamento for registrado no painel: nenhum '
                 .'cliente é cobrado enquanto isso, e quem já tinha consultado foi estornado.'
             : 'Ainda está tudo no ar. O aviso existe para o pagamento acontecer antes do corte: **no '
                 .'dia em que vence, as fontes param todas de uma vez**, porque a origem passa a '
@@ -90,7 +90,7 @@ class MensalidadeProvedorAdmin extends Notification implements ShouldQueue
         $mail->line(Blocos::ficha(array_filter([
             'Provedor' => $this->rotulo,
             'Valor' => $this->valor().' por mês',
-            'Consumo desde o pagamento' => $this->consumo() ?? '—',
+            'Consumo desde o pagamento' => $this->consumo() ?? '-',
             'Válida até' => $this->validoAte?->format('d/m/Y'),
             'Faltam' => $this->diasRestantes !== null && $this->diasRestantes >= 0 ? "{$this->diasRestantes} dia(s)" : null,
             'Fontes afetadas' => $this->fontes !== [] ? implode(', ', $this->fontes) : null,
@@ -109,7 +109,7 @@ class MensalidadeProvedorAdmin extends Notification implements ShouldQueue
 
         $msg = Mensagem::make(
             "Mensalidade do {$this->rotulo}",
-            $vencida ? '🔴 Vencida — fontes fora do ar' : '🟡 Vence em breve',
+            $vencida ? '🔴 Vencida: fontes fora do ar' : '🟡 Vence em breve',
         );
 
         $msg->linha($vencida

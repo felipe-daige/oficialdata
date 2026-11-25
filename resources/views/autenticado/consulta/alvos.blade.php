@@ -30,6 +30,7 @@
      data-grupos='@json($grupos)'
      data-empresa-propria="{{ $empresaPropriaRef ?? '' }}"
      data-documento-inicial="{{ $documentoInicial ?? '' }}"
+     data-filiais-inicial="{{ $filiaisInicial ?? '' }}"
      data-matricula-inicial="{{ $matriculaInicial ?? '' }}"
      data-repasse="{{ $repasse ?? '' }}">
     <header class="ca-head">
@@ -190,6 +191,30 @@
         <button type="button" class="ca-mob-btn" id="ca-mob-continuar" disabled>Escolher fontes</button>
     </div>
     @include('autenticado.consulta.partials._modal-especifica')
+    {{-- Matriz e filiais pelo radical do CNPJ. consulta-filiais.js. docs/produtos/consulta-cnpj/filiais.md --}}
+    <dialog id="ca-filiais-modal" class="ca-nome-modal" aria-labelledby="ca-fil-titulo"
+            data-url="{{ route('app.consulta.filiais') }}" data-url-guardar="{{ route('app.consulta.filiais.guardar') }}"
+            data-lote="{{ \App\Actions\Consultas\GuardarFiliais::MAX_POR_CHAMADA }}">
+        <div class="ca-nome-head"><h2 id="ca-fil-titulo">Matriz e filiais</h2><button type="button" class="ca-btn ca-modal-fechar" data-fil-fechar aria-label="Fechar matriz e filiais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+        <div class="ca-nome-corpo">
+            <p class="ca-fil-resumo" id="ca-fil-resumo"></p>
+            <p class="ca-aviso" id="ca-fil-aviso" hidden>A Receita não confirmou todos os estabelecimentos agora. Pode haver filial fora da lista.</p>
+            <div class="ca-fil-marcar" role="group" aria-label="Marcar">
+                <span class="ca-sub">Marcar:</span>
+                <button type="button" class="ca-btn" data-fil-marcar="todas">Todas</button>
+                <button type="button" class="ca-btn" data-fil-marcar="ativas">Só ativas</button>
+                <button type="button" class="ca-btn" data-fil-marcar="matriz">Só a matriz</button>
+            </div>
+            <ul class="ca-fil-lista" id="ca-fil-lista"></ul>
+            <button type="button" class="ca-btn" id="ca-fil-mais" hidden>Carregar mais</button>
+            <p class="ca-sub ca-fil-status" id="ca-fil-status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="ca-fil-rodape">
+            <p class="ca-sub">Ver a lista não custa nada. Cada CNPJ marcado é consultado e cobrado como um CNPJ.</p>
+            <p class="ca-aviso" id="ca-fil-limite" role="alert" hidden></p>
+            <button type="button" class="ca-btn-pri" id="ca-fil-adicionar" disabled>Marque quem consultar</button>
+        </div>
+    </dialog>
     <dialog id="ca-imovel-modal" class="ca-nome-modal" aria-labelledby="ca-imovel-titulo" aria-describedby="ca-imovel-ajuda">
         <div class="ca-nome-head"><h2 id="ca-imovel-titulo">Qual documento você quer cotar?</h2><button type="button" class="ca-btn ca-modal-fechar" data-imovel-fechar aria-label="Fechar escolha de documento" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
         <div class="ca-nome-corpo">
@@ -219,4 +244,5 @@
 <script src="{{ asset('js/consulta-barra.js') }}?v={{ filemtime(public_path('js/consulta-barra.js')) }}" data-spa-init="initConsultaBarra"></script>
 <script src="{{ asset('js/pix-primeira-consulta.js') }}?v={{ filemtime(public_path('js/pix-primeira-consulta.js')) }}"></script>
 <script src="{{ asset('js/consulta-especifica.js') }}?v={{ filemtime(public_path('js/consulta-especifica.js')) }}"></script>
+<script src="{{ asset('js/consulta-filiais.js') }}?v={{ filemtime(public_path('js/consulta-filiais.js')) }}"></script>
 <script src="{{ asset('js/consulta-alvos.js') }}?v={{ filemtime(public_path('js/consulta-alvos.js')) }}" data-spa-init="initConsultaAlvos"></script>

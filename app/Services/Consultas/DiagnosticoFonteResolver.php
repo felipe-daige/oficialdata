@@ -170,22 +170,22 @@ class DiagnosticoFonteResolver
      * @var array<int, array{0: string, 1: string}> código => [label, descrição]
      */
     private const DIAGNOSTICO_CODIGO = [
-        601 => ['Indisponível (configuração)', 'A integração do OficialData com o provedor de consultas está com problema de autenticação. Não é nada no documento consultado e repetir não resolve — nossa equipe já tem o registro da falha.'],
+        601 => ['Indisponível (configuração)', 'A integração do OficialData com o provedor de consultas está com problema de autenticação. Não é nada no documento consultado e repetir não resolve, nossa equipe já tem o registro da falha.'],
         602 => ['Indisponível (configuração)', 'Esta consulta aponta para um serviço que o provedor não reconhece mais. É um problema nosso, não do documento; repetir não resolve.'],
         603 => ['Consulta não habilitada', 'Este serviço ainda não está habilitado no nosso contrato com o provedor. Não é nada no documento consultado, e repetir não resolve enquanto a habilitação não sair.'],
         604 => ['Indisponível (configuração)', 'A consulta não passou na validação do provedor antes de chegar ao órgão. É um problema nosso; repetir não resolve.'],
-        606 => ['Consulta incompleta', 'Faltou um dado obrigatório que o órgão exige para esta consulta. É uma falha nossa de integração — repetir agora falharia igual e seria cobrado de novo.'],
-        607 => ['Dado em formato inválido', 'O órgão recusou o formato de um dos dados enviados. É uma falha nossa de integração — repetir agora falharia igual e seria cobrado de novo.'],
+        606 => ['Consulta incompleta', 'Faltou um dado obrigatório que o órgão exige para esta consulta. É uma falha nossa de integração, repetir agora falharia igual e seria cobrado de novo.'],
+        607 => ['Dado em formato inválido', 'O órgão recusou o formato de um dos dados enviados. É uma falha nossa de integração, repetir agora falharia igual e seria cobrado de novo.'],
         // O `608` nasceu como `if` hardcoded no presenter, escrito para os antecedentes criminais da
         // PF — a origem que o usa com mais frequência. Continua aqui, palavra por palavra, porque é
         // o texto que TODA fonte renderiza hoje e esta feature não é revisão de copy; o mesmo texto
         // passou a ser declarado por `AntecedentesPfFonte`, dona real dele. ⚠️ Nas fontes GOV.BR o
         // `608` pode ser a credencial do SOLICITANTE recusada, e aí falar em "ficha do alvo" está
         // errado — divergência registrada na spec, sem override até haver evidência.
-        608 => ['Dados recusados pela origem', 'O órgão recusou os dados informados — nome, nome da mãe e data de nascimento precisam bater exatamente com o cadastro oficial do CPF. Corrija a ficha do alvo antes de repetir: sem correção a consulta falha de novo e é cobrada mesmo assim.'],
+        608 => ['Dados recusados pela origem', 'O órgão recusou os dados informados: nome, nome da mãe e data de nascimento precisam bater exatamente com o cadastro oficial do CPF. Corrija a ficha do alvo antes de repetir: sem correção a consulta falha de novo e é cobrada mesmo assim.'],
         617 => ['Provedor sobrecarregado', 'O provedor de consultas sinalizou sobrecarga e pediu contato. Não repita: nossa equipe precisa acionar o prestador.'],
         619 => ['Consulta desatualizada', 'O órgão mudou o formulário desta consulta e a nossa integração ainda não acompanhou. Repetir falharia igual e seria cobrado; a correção é nossa.'],
-        620 => ['Bloqueada na origem', 'O órgão recusou especificamente esta consulta e o erro tende a persistir — normalmente falta uma autorização prévia no portal do próprio órgão. Repetir sem resolver isso falha de novo e é cobrado.'],
+        620 => ['Bloqueada na origem', 'O órgão recusou especificamente esta consulta e o erro tende a persistir, normalmente falta uma autorização prévia no portal do próprio órgão. Repetir sem resolver isso falha de novo e é cobrado.'],
         621 => ['Comprovante indisponível', 'A consulta chegou ao órgão, mas o provedor não conseguiu gerar o documento de comprovação. Refaça mais tarde se precisar do comprovante.'],
         622 => ['Consulta repetida em excesso', 'Este mesmo documento foi consultado nesta fonte vezes demais em pouco tempo e o provedor bloqueou temporariamente. Aguarde antes de tentar de novo.'],
     ];

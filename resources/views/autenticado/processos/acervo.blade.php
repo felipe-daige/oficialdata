@@ -106,7 +106,7 @@
                 </p>
                 <p class="text-sm text-gray-600 mt-0.5">
                     Encontramos movimentação nova depois da descoberta. Assine o monitoramento para
-                    ver o que aconteceu e ser avisado das próximas — {{ \App\Support\Dinheiro::brl($precoVarredura) }} por {{ $unidadeVarredura }}.
+                    ver o que aconteceu e ser avisado das próximas, {{ \App\Support\Dinheiro::brl($precoVarredura) }} por {{ $unidadeVarredura }}.
                 </p>
             </div>
 

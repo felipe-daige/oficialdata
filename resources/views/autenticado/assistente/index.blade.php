@@ -26,7 +26,7 @@
                     <span data-titulo-atual>{{ $conversaTitulo ?: 'Nova conversa' }}</span>
                     <small>Clara · Assistente IA</small>
                 </h1>
-                <span class="assistente__selo-piloto">Piloto privado</span>
+                <span class="assistente__selo-piloto">{{ config('assistente.aberto_para_todos') ? 'Beta' : 'Piloto privado' }}</span>
                 {{-- Atalho do admin para o painel de uso (conversas, incompletos, custo por turno). Decide pelo ATOR:
                      quando a Clara abrir para todos, cliente não vê este botão; a rota segue barrada pelo EnsureAdmin. --}}
                 @php $atorAssistente = app()->bound(\App\Support\AccountContext::class) ? app(\App\Support\AccountContext::class)->actor() : auth()->user(); @endphp

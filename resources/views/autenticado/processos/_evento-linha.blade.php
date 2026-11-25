@@ -11,7 +11,7 @@
      */
     $cor = $ev['cor'] ?? '#4338ca';
     $texto = $ev['texto'] ?? null;
-    $titulo = $ev['titulo'] ?? '—';
+    $titulo = $ev['titulo'] ?? '-';
     // Teor completo só quando acrescenta algo ao título — em ato curto ("Conclusos para Sentença")
     // o texto É o título, e repetir criaria um "ler mais" que não abre nada.
     $temTeor = $texto !== null && trim($texto) !== '' && trim($texto) !== trim($titulo);
@@ -132,12 +132,12 @@
             @if(isset($ev['de']) || isset($ev['para']))
                 <div class="mt-1.5 flex items-start gap-2 flex-wrap text-sm leading-snug">
                     <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-500 line-through break-words">
-                        {{ \Illuminate\Support\Str::limit($ev['de'] ?? '—', 120) }}
+                        {{ \Illuminate\Support\Str::limit($ev['de'] ?? '-', 120) }}
                     </span>
                     <span class="text-gray-500">&rarr;</span>
                     <span class="px-2 py-0.5 rounded text-gray-900 font-semibold break-words"
                           style="background-color: var(--ui-tint-green-bg)">
-                        {{ \Illuminate\Support\Str::limit($ev['para'] ?? '—', 120) }}
+                        {{ \Illuminate\Support\Str::limit($ev['para'] ?? '-', 120) }}
                     </span>
                 </div>
             @endif
@@ -193,7 +193,7 @@
                     @foreach($ev['previa']['linhas'] as $linha)
                         <div class="flex items-center gap-2">
                             <span class="shrink-0 text-sm font-mono text-gray-500" style="width:38px">
-                                {{ $linha['data']?->format('d/m') ?? '—' }}
+                                {{ $linha['data']?->format('d/m') ?? '-' }}
                             </span>
 
                             {{-- Ponto na cor do grupo: mesmo vocabulário dos chips do filtro, então
@@ -235,7 +235,7 @@
                         Monitorar este processo
                     @endif
                     @if(!empty($ev['preco_varredura']))
-                        — R$ {{ number_format($ev['preco_varredura'], 2, ',', '.') }} por {{ $ev['unidade_varredura'] ?? 'verificação' }}
+, R$ {{ number_format($ev['preco_varredura'], 2, ',', '.') }} por {{ $ev['unidade_varredura'] ?? 'verificação' }}
                     @endif
                 </button>
             @endif

@@ -137,7 +137,7 @@ class ParteDoProcesso
             return [null, $propria->id];
         }
 
-        Log::warning('Processo novo sem parte e sem empresa própria — nasceu em "Sem vínculo"', [
+        Log::warning('Processo novo sem parte e sem empresa própria: nasceu em "Sem vínculo"', [
             'user_id' => $userId,
             'numero_cnj' => $numeroCnj,
         ]);

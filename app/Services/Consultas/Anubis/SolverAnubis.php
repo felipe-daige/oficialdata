@@ -31,7 +31,7 @@ class SolverAnubis
         $binario = (string) ($cfg['binario'] ?? '');
 
         if (! is_file($binario) || ! is_executable($binario)) {
-            throw new AnubisFalhou("Solver do Anubis ausente em {$binario} — rodar app/Services/Consultas/Anubis/bin/build.sh no host.");
+            throw new AnubisFalhou("Solver do Anubis ausente em {$binario}, rodar app/Services/Consultas/Anubis/bin/build.sh no host.");
         }
 
         $threads = max(1, (int) ($cfg['threads'] ?? 2));

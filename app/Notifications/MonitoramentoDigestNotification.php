@@ -576,13 +576,13 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
                 $vesperas === 1
                     ? 'Um prazo começa a correr amanhã'
                     : $vesperas.' prazos começam a correr amanhã',
-                'A data é o INÍCIO da contagem, não o vencimento — o prazo final depende do ato e '
+                'A data é o INÍCIO da contagem, não o vencimento: o prazo final depende do ato e '
                     .'do rito, e não é calculado aqui.',
                 'atencao',
             ));
 
             $mail->line(Blocos::listaAlertas(array_map(fn (array $v) => [
-                'titulo' => $v['processo'].' — '.$v['detalhe']
+                'titulo' => $v['processo'].' - '.$v['detalhe']
                     .' · começa em '.$v['data']->format('d/m/Y'),
                 'severidade' => 'media',
                 'valor_risco' => 0.0,
@@ -622,7 +622,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         foreach ($this->grupos as $nome => $itens) {
-            $mail->line('**'.$nome.'** — '.count($itens).' '.$this->substantivoDoGrupo($nome, count($itens)));
+            $mail->line('**'.$nome.'**: '.count($itens).' '.$this->substantivoDoGrupo($nome, count($itens)));
 
             $mostrados = array_slice($itens, 0, self::ITENS_POR_GRUPO);
             $mail->line(Blocos::listaAlertas(array_map(
@@ -660,8 +660,8 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             $mail->line(match (true) {
                 // Na cadência padrão a promessa vale e precisa ser lembrada — mas prometer prazo e
                 // decisão a quem só monitora consulta é falar de um produto que ele não contratou.
-                $this->cadencia === 'imediato' && $temProcesso => 'Prazos e decisões não esperam este resumo — eles são avisados na hora.',
-                $this->cadencia === 'imediato' => 'Mudança grave é avisada na hora — este resumo junta o que ficaria só na Central.',
+                $this->cadencia === 'imediato' && $temProcesso => 'Prazos e decisões não esperam este resumo, eles são avisados na hora.',
+                $this->cadencia === 'imediato' => 'Mudança grave é avisada na hora, este resumo junta o que ficaria só na Central.',
                 $this->cadencia === 'diario' => 'Você escolheu receber tudo uma vez por dia, inclusive prazos e decisões. '
                     .'Para voltar ao aviso na hora, mude a cadência em Configurações › Notificações.',
                 // Semanal só recebe este e-mail por causa da véspera: a data já está marcada e não

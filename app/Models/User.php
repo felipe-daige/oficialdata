@@ -531,7 +531,16 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function podeBuscaNacional(): bool
     {
-        return $this->is_admin || $this->getKey() === 1;
+        // Conta em cortesia (piloto com teto de buscas) entra enquanto sobrar cortesia.
+        return $this->buscasNacionaisPermitidas() !== 0;
+    }
+
+    /** Quantas buscas nacionais a conta pode pedir agora: `null` = sem teto; cortesia = o que sobra dela. */
+    public function buscasNacionaisPermitidas(): ?int
+    {
+        return $this->is_admin || $this->getKey() === 1
+            ? null
+            : \App\Support\Api\CortesiaBuscaNacional::restantes($this);
     }
 
     /**

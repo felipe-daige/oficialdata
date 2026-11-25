@@ -37,7 +37,7 @@
                 <p class="text-base font-semibold text-gray-900">Documento legal</p>
                 <h3 id="legal-leitor-titulo" class="text-base font-bold text-gray-900 mt-0.5">Carregando…</h3>
                 <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                    <span id="legal-leitor-versao" class="px-1.5 py-0.5 rounded text-sm font-bold tracking-wide text-white" style="background-color: #0b1f3a">VERSÃO —</span>
+                    <span id="legal-leitor-versao" class="px-1.5 py-0.5 rounded text-sm font-bold tracking-wide text-white" style="background-color: #0b1f3a">VERSÃO, </span>
                     <span id="legal-leitor-vigencia" class="text-sm text-gray-500"></span>
                 </div>
             </div>

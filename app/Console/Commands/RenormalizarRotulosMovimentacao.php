@@ -75,7 +75,7 @@ class RenormalizarRotulosMovimentacao extends Command
         }
 
         if (! $aplicar) {
-            $this->warn('Simulação — nada foi gravado. Rode com --force para aplicar.');
+            $this->warn('Simulação, nada foi gravado. Rode com --force para aplicar.');
 
             return self::SUCCESS;
         }

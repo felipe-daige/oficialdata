@@ -87,7 +87,7 @@ final class RessalvaDeLeitura
 
         $label = CertidaoBadge::classificar($status)['label'] ?? '';
 
-        return in_array($label, ['Indisponível', '—', CertidaoBadge::STATUS_EM_ANDAMENTO], true)
+        return in_array($label, ['Indisponível', '-', CertidaoBadge::STATUS_EM_ANDAMENTO], true)
             ? []
             : self::de($chave);
     }

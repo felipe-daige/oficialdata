@@ -25,8 +25,8 @@
                  style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
                 <p class="font-semibold text-sm">O monitoramento para agora</p>
                 <p class="mt-1">
-                    Não consultamos mais este processo no tribunal. Movimentação nova &mdash;
-                    inclusive a que <strong>abre prazo</strong> &mdash; deixa de ser detectada, e a
+                    Não consultamos mais este processo no tribunal. Movimentação nova, 
+                    inclusive a que <strong>abre prazo</strong>: deixa de ser detectada, e a
                     cobrança deste processo para.
                 </p>
             </div>

@@ -37,7 +37,7 @@
     $tituloPreview = trim((string) ($alertaPreview['titulo'] ?? ''));
     $descricaoPreview = trim((string) ($alertaPreview['descricao'] ?? $alertaPreview['mensagem'] ?? ''));
     $textoPreview = $alertaPreview
-        ? trim($tituloPreview.($tituloPreview && $descricaoPreview ? ' — ' : '').$descricaoPreview)
+        ? trim($tituloPreview.($tituloPreview && $descricaoPreview ? ' - ' : '').$descricaoPreview)
         : 'Nenhum alerta operacional no momento.';
     $labelPreview = $tipoPreview === 'alta' ? 'ALTA' : 'CRÍTICO';
 @endphp

@@ -1,4 +1,4 @@
-<p>A auditoria fiscal deixou de ser humana. Hoje o fisco cruza em segundos EFD, NF-e, DCTFWeb, cadastro e certidões — e chega em divergências que antes levariam meses para aparecer. O escritório que revisa só antes da entrega ainda está no jogo. O que só revisa depois de receber malha, não.</p>
+<p>A auditoria fiscal deixou de ser humana. Hoje o fisco cruza em segundos EFD, NF-e, DCTFWeb, cadastro e certidões, e chega em divergências que antes levariam meses para aparecer. O escritório que revisa só antes da entrega ainda está no jogo. O que só revisa depois de receber malha, não.</p>
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">O que já é cruzado automaticamente</h2>
 
@@ -49,4 +49,4 @@
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Conclusão</h2>
 
-<p>Não dá para competir em velocidade com a auditoria digital fazendo revisão manual. Dá para competir em antecipação: se o escritório já roda esses mesmos cruzamentos antes de entregar, a maior parte do trabalho do fisco vira confirmação — não descoberta.</p>
+<p>Não dá para competir em velocidade com a auditoria digital fazendo revisão manual. Dá para competir em antecipação: se o escritório já roda esses mesmos cruzamentos antes de entregar, a maior parte do trabalho do fisco vira confirmação, não descoberta.</p>

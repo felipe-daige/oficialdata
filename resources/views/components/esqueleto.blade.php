@@ -1,5 +1,5 @@
 @props([
-    /* forma: texto | tabela | cards | grafico | detalhe — o desenho do que vai chegar */
+    /* forma: texto | tabela | cards | grafico | detalhe, o desenho do que vai chegar */
     'forma' => 'texto',
     /* quantas repetições da unidade da forma */
     'linhas' => 4,

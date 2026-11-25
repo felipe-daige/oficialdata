@@ -657,7 +657,7 @@ class MonitoramentoController extends Controller
                 $detalhes = [];
                 foreach ($barradas as $chave => $motivo) {
                     $nome = \App\Support\NomeFonte::de($chave);
-                    $detalhes[] = $nome.' — '
+                    $detalhes[] = $nome.' - '
                         .(\App\Services\Advocacia\CatalogoFontesAvulsas::MOTIVO_NAO_MONITORAVEL_LABEL[$motivo] ?? $motivo);
                 }
 
@@ -732,7 +732,7 @@ class MonitoramentoController extends Controller
             if (! empty($participanteIds) || ! empty($clienteIds)) {
                 return response()->json([
                     'success' => false,
-                    'error' => 'Monitore o grupo OU alvos individuais — não os dois no mesmo pedido.',
+                    'error' => 'Monitore o grupo OU alvos individuais, não os dois no mesmo pedido.',
                 ], Response::HTTP_BAD_REQUEST);
             }
             $grupo = ParticipanteGrupo::where('id', $grupoId)->where('user_id', $user->id)->first();

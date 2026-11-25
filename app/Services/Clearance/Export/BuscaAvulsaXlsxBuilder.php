@@ -44,32 +44,32 @@ class BuscaAvulsaXlsxBuilder
 
         $xlsx->addSheet('Documento')
             ->larguras(32, 60)
-            ->tituloMarca('Clearance — Consulta de documento fiscal', 2)
-            ->subtitulo('Consultado na SEFAZ em '.($nota['consultado_em'] ?? '—'))
-            ->linhaKV('Chave de acesso', $nota['nfe_id'] ?? '—')
+            ->tituloMarca('Clearance: Consulta de documento fiscal', 2)
+            ->subtitulo('Consultado na SEFAZ em '.($nota['consultado_em'] ?? '-'))
+            ->linhaKV('Chave de acesso', $nota['nfe_id'] ?? '-')
             ->linhaKV('Tipo', ($nota['tipo_documento'] ?? 'NFE').(! empty($nota['modelo']) ? ' (modelo '.$nota['modelo'].')' : ''))
-            ->linhaKV('Situação', $nota['situacao'] ?? '—', null, $nota['situacao_hex'] ?? null)
-            ->linhaKV('Número / Série', trim(($nota['numero'] ?? '—').' / '.($nota['serie'] ?? '—')))
-            ->linhaKV('Emissão', $nota['data_emissao'] ?? '—')
-            ->linhaKV('Valor total', $nota['valor_total'] !== null ? (float) $nota['valor_total'] : '—', $nota['valor_total'] !== null ? XlsxReport::FMT_BRL : null)
-            ->linhaKV('Natureza da operação', $d['natureza_operacao'] ?? '—')
-            ->linhaKV('Abrangência', ($d['consulta_sem_certificado'] ?? false) ? 'Consulta pública (sem certificado — dados parcialmente mascarados pela SEFAZ)' : 'Consulta completa')
-            ->linhaKV('Cliente associado', $nota['cliente_nome'] ?? '—')
+            ->linhaKV('Situação', $nota['situacao'] ?? '-', null, $nota['situacao_hex'] ?? null)
+            ->linhaKV('Número / Série', trim(($nota['numero'] ?? '-').' / '.($nota['serie'] ?? '-')))
+            ->linhaKV('Emissão', $nota['data_emissao'] ?? '-')
+            ->linhaKV('Valor total', $nota['valor_total'] !== null ? (float) $nota['valor_total'] : '-', $nota['valor_total'] !== null ? XlsxReport::FMT_BRL : null)
+            ->linhaKV('Natureza da operação', $d['natureza_operacao'] ?? '-')
+            ->linhaKV('Abrangência', ($d['consulta_sem_certificado'] ?? false) ? 'Consulta pública (sem certificado: dados parcialmente mascarados pela SEFAZ)' : 'Consulta completa')
+            ->linhaKV('Cliente associado', $nota['cliente_nome'] ?? '-')
             ->linhaKV('', '')
-            ->linhaKV('Emitente', ($d['emit']['nome'] ?? '—').'  '.($d['emit']['documento'] ?? ''))
-            ->linhaKV('Emitente — IE / Local', trim(($d['emit']['ie'] ?? '').'  '.($d['emit']['local'] ?? '')) ?: '—');
+            ->linhaKV('Emitente', ($d['emit']['nome'] ?? '-').'  '.($d['emit']['documento'] ?? ''))
+            ->linhaKV('Emitente: IE / Local', trim(($d['emit']['ie'] ?? '').'  '.($d['emit']['local'] ?? '')) ?: '-');
 
         if ($isCte) {
             foreach ($d['partes'] ?? [] as $parte) {
                 $xlsx->linhaKV(
                     $parte['papel'].(! empty($parte['identificado_acervo']) ? ' (identificado no acervo)' : ''),
-                    trim(($parte['nome'] ?? '—').'  '.($parte['documento'] ?? '').'  '.($parte['local'] ?? ''))
+                    trim(($parte['nome'] ?? '-').'  '.($parte['documento'] ?? '').'  '.($parte['local'] ?? ''))
                 );
             }
         } else {
             $xlsx->linhaKV(
                 'Destinatário'.(! empty($d['dest']['identificado_acervo']) ? ' (identificado no acervo)' : ''),
-                trim(($d['dest']['nome'] ?? '—').'  '.($d['dest']['documento'] ?? '').'  '.($d['dest']['local'] ?? ''))
+                trim(($d['dest']['nome'] ?? '-').'  '.($d['dest']['documento'] ?? '').'  '.($d['dest']['local'] ?? ''))
             );
         }
 
@@ -77,7 +77,7 @@ class BuscaAvulsaXlsxBuilder
         if (! empty($d['totais'])) {
             $xlsx->linhaKV('', '');
             foreach ($d['totais'] as $t) {
-                $xlsx->linhaKV('Total — '.$t['label'], $t['valor']);
+                $xlsx->linhaKV('Total: '.$t['label'], $t['valor']);
             }
         }
     }
@@ -96,10 +96,10 @@ class BuscaAvulsaXlsxBuilder
 
         foreach ($eventos as $ev) {
             $xlsx->linha([
-                $ev['label'] ?? '—',
-                $ev['data_label'] ?? '—',
-                $ev['descricao'] ?? ($ev['label'] ?? '—'),
-                $ev['protocolo'] ?? '—',
+                $ev['label'] ?? '-',
+                $ev['data_label'] ?? '-',
+                $ev['descricao'] ?? ($ev['label'] ?? '-'),
+                $ev['protocolo'] ?? '-',
             ], [0 => $ev['hex'] ?? null]);
         }
     }
@@ -119,7 +119,7 @@ class BuscaAvulsaXlsxBuilder
                 ->header(['Componente', 'Valor']);
 
             foreach ($d['componentes'] as $c) {
-                $xlsx->linha([$c['nome'] ?? '—', $c['valor'] ?? '—']);
+                $xlsx->linha([$c['nome'] ?? '-', $c['valor'] ?? '-']);
             }
 
             return;
@@ -136,11 +136,11 @@ class BuscaAvulsaXlsxBuilder
 
         foreach ($d['produtos'] as $p) {
             $xlsx->linha([
-                $p['descricao'] ?? '—',
-                $p['ncm'] ?? '—',
-                $p['cfop'] ?? '—',
-                $p['quantidade'] ?? '—',
-                $p['valor'] ?? '—',
+                $p['descricao'] ?? '-',
+                $p['ncm'] ?? '-',
+                $p['cfop'] ?? '-',
+                $p['quantidade'] ?? '-',
+                $p['valor'] ?? '-',
             ]);
         }
     }

@@ -260,10 +260,10 @@ class MonitoramentoAssinatura extends Model
     public function nomeDoAlvo(): string
     {
         if ($this->grupo_id) {
-            return (string) ($this->grupo?->nome ?? '—');
+            return (string) ($this->grupo?->nome ?? '-');
         }
 
-        return (string) ($this->alvo()?->razao_social ?? '—');
+        return (string) ($this->alvo()?->razao_social ?? '-');
     }
 
     /**

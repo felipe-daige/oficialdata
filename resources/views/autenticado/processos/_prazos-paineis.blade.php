@@ -80,7 +80,7 @@
         <p id="pz-monitoramento-inicial" class="pz-nota"></p>
         <label for="pz-monitoramento-periodo">Frequência de verificação</label>
         <select id="pz-monitoramento-periodo">
-            <option value="">Automático — diário, espaçando se não houver movimentações</option>
+            <option value="">Automático: diário, espaçando se não houver movimentações</option>
             @foreach(\App\Models\Processo::PERIODOS as $dias => $opcao)
                 <option value="{{ $dias }}">{{ $opcao['label'] }}</option>
             @endforeach

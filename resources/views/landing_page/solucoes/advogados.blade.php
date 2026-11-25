@@ -72,7 +72,7 @@
                 <span class="sol-kicker sol-kicker--light">OficialData para escritórios de advocacia</span>
                 <h1 id="solutions-title" class="sol-serif">O escritório inteiro.<br><em>Com o motor de dados por dentro.</em></h1>
                 <p class="sol-hero-copy">
-                    Clientes, tarefas, prazos, conversas da equipe e arquivos no mesmo lugar — e,
+                    Clientes, tarefas, prazos, conversas da equipe e arquivos no mesmo lugar, e,
                     por baixo, a consulta às fontes oficiais, a certidão, a investigação, a busca
                     processual e o cálculo que o seu sistema de gestão manda você buscar fora.
                     O trabalho e a informação que o sustenta param de morar em dois sistemas.
@@ -141,9 +141,9 @@
 
     @include('landing_page.solucoes._atlas', [
         'id' => 'gestao',
-        'kicker' => '01 — A rotina do escritório',
+        'kicker' => '01. A rotina do escritório',
         'titulo' => 'O dia do escritório cabe num sistema só.',
-        'texto' => 'Carteira de clientes, tarefas com responsável, conversas da equipe, prazos, arquivos e permissões — a mesma base que as consultas, os processos e os cálculos alimentam. Não são dois sistemas conversando: é um só, e por isso o resultado de uma consulta já nasce no cliente certo, com a trilha de quem a pediu.',
+        'texto' => 'Carteira de clientes, tarefas com responsável, conversas da equipe, prazos, arquivos e permissões, a mesma base que as consultas, os processos e os cálculos alimentam. Não são dois sistemas conversando: é um só, e por isso o resultado de uma consulta já nasce no cliente certo, com a trilha de quem a pediu.',
         'cards' => [
             ['Tarefas', 'Responsáveis e revisão', 'Delegue tarefas avulsas ou ligadas a cliente, consulta, investigação e processo. Prioridade, prazo de entrega, execução e revisão com histórico.'],
             ['Conversas', 'Chat interno da equipe', 'Converse sobre o caso, mencione colegas e compartilhe anexos privados sem precisar abrir tarefa.'],
@@ -160,8 +160,8 @@
     <section id="descoberta" class="sol-section sol-section--soft">
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
-                <div><span class="sol-kicker">02 — Descoberta</span><h2 class="sol-heading">Comece pelo documento da parte, não pelo número do processo.</h2></div>
-                <p>Informe CPF ou CNPJ e receba a relação de processos nos tribunais cobertos. A cobertura é declarada por tribunal e grau — o que não está coberto aparece dito, em vez de sumir num resultado vazio.</p>
+                <div><span class="sol-kicker">02: Descoberta</span><h2 class="sol-heading">Comece pelo documento da parte, não pelo número do processo.</h2></div>
+                <p>Informe CPF ou CNPJ e receba a relação de processos nos tribunais cobertos. A cobertura é declarada por tribunal e grau, o que não está coberto aparece dito, em vez de sumir num resultado vazio.</p>
             </header>
 
             <div class="sol-journey" data-sol-reveal>
@@ -187,8 +187,8 @@
     <section id="monitoramento" class="sol-section">
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
-                <div><span class="sol-kicker">03 — Monitoramento</span><h2 class="sol-heading">Dois produtos, duas perguntas diferentes.</h2></div>
-                <p>Monitorar processo responde “o que aconteceu no processo X?”. Vigiar a parte responde “entrou ação nova contra ela?”. São cobranças separadas porque são varreduras diferentes — e a segunda é a que evita revelia.</p>
+                <div><span class="sol-kicker">03: Monitoramento</span><h2 class="sol-heading">Dois produtos, duas perguntas diferentes.</h2></div>
+                <p>Monitorar processo responde “o que aconteceu no processo X?”. Vigiar a parte responde “entrou ação nova contra ela?”. São cobranças separadas porque são varreduras diferentes, e a segunda é a que evita revelia.</p>
             </header>
 
             <div class="sol-price-grid" data-sol-reveal>
@@ -206,7 +206,7 @@
                         <small>Por parte</small>
                         <strong>@brl($precoVigilancia)</strong>
                         <b>por parte vigiada / mês, por tribunal e grau</b>
-                        <p>Varredura da relação da parte na frequência que você escolher, em dia útil. Processo que aparece pela primeira vez é notificado como novo — antes de a citação chegar ao escritório.</p>
+                        <p>Varredura da relação da parte na frequência que você escolher, em dia útil. Processo que aparece pela primeira vez é notificado como novo, antes de a citação chegar ao escritório.</p>
                         <em>@brl($precoVigilancia) verificando 1x por mês, @brl($precoVigilanciaDiario) verificando todo dia útil (@brl($precoVigilanciaEquipe) a partir do plano Equipe). Linha de base é montada logo após a contratação, para o primeiro alerta ser novidade de verdade.</em>
                     </article>
                 @endif
@@ -223,7 +223,7 @@
                 <div>
                     <span class="sol-kicker">O que chega até você</span>
                     <h3 class="sol-heading" style="font-size:clamp(1.7rem,2.6vw,2.3rem)">O alerta traz o ato, não um aviso de que algo mudou.</h3>
-                    <p class="sol-lead">A movimentação é classificada e o e-mail carrega o teor. Nos dias sem novidade, o resumo periódico diz que a varredura rodou — silêncio de sistema e silêncio de tribunal deixam de ser a mesma coisa.</p>
+                    <p class="sol-lead">A movimentação é classificada e o e-mail carrega o teor. Nos dias sem novidade, o resumo periódico diz que a varredura rodou, silêncio de sistema e silêncio de tribunal deixam de ser a mesma coisa.</p>
                     <div class="sol-reform-bullets" style="color:var(--sol-ink)">
                         <div class="sol-reform-bullet" style="color:#536071">Alerta imediato ou digest, na cadência que o escritório escolher.</div>
                         <div class="sol-reform-bullet" style="color:#536071">Linha do tempo com classe, partes, valor da ação, audiências e apensos.</div>
@@ -234,7 +234,7 @@
                     <div class="sol-timeline">
                         <div class="sol-timeline-row sol-timeline-row--alert">
                             <small>hoje</small>
-                            <span>Sentença publicada — prazo de recurso começa em 11/08</span>
+                            <span>Sentença publicada: prazo de recurso começa em 11/08</span>
                             <b>prazo</b>
                         </div>
                         <div class="sol-timeline-row">
@@ -249,11 +249,11 @@
                         </div>
                         <div class="sol-timeline-row">
                             <small>01/08</small>
-                            <span>Processo novo contra cliente vigiado — execução fiscal, 1º grau</span>
+                            <span>Processo novo contra cliente vigiado: execução fiscal, 1º grau</span>
                             <b>parte vigiada</b>
                         </div>
                     </div>
-                    <div class="sol-note">A cobrança acontece antes da consulta e a espera diz em que etapa está. Consulta que falha na origem devolve o valor — não fica saldo preso em varredura que não aconteceu.</div>
+                    <div class="sol-note">A cobrança acontece antes da consulta e a espera diz em que etapa está. Consulta que falha na origem devolve o valor, não fica saldo preso em varredura que não aconteceu.</div>
                 </div>
             </div>
         </div>
@@ -262,21 +262,21 @@
     <section id="prazos" class="sol-section sol-section--paper">
         <div class="sol-shell sol-split">
             <div data-sol-reveal>
-                <span class="sol-kicker">04 — Agenda de prazos</span>
+                <span class="sol-kicker">04: Agenda de prazos</span>
                 <h2 class="sol-heading">O prazo vai até onde você já organiza o dia.</h2>
-                <p class="sol-lead">O classificador extrai a data de publicação do teor do ato — um dado que é futuro em relação à movimentação. Dá para avisar antes de o prazo começar a correr, em vez de depois.</p>
+                <p class="sol-lead">O classificador extrai a data de publicação do teor do ato, um dado que é futuro em relação à movimentação. Dá para avisar antes de o prazo começar a correr, em vez de depois.</p>
                 <div class="sol-reform-bullets" style="color:var(--sol-ink)">
                     <div class="sol-reform-bullet" style="color:#536071">Agenda abre pelo que vem, não pelo que já passou.</div>
                     <div class="sol-reform-bullet" style="color:#536071">Feed <code>.ics</code> por token: Google Agenda e Outlook assinam e atualizam sozinhos, sem login.</div>
-                    <div class="sol-reform-bullet" style="color:#536071">Audiência marcada entra junto — é o compromisso mais caro de perder.</div>
+                    <div class="sol-reform-bullet" style="color:#536071">Audiência marcada entra junto, é o compromisso mais caro de perder.</div>
                     <div class="sol-reform-bullet" style="color:#536071">A agenda declara de quem é cada compromisso e onde a cobertura ainda não alcança.</div>
                 </div>
             </div>
             <div class="sol-timeline" data-sol-reveal style="align-self:center">
-                <div class="sol-timeline-row"><small>seg 11/08</small><span>Recurso — Ação de cobrança nº 1004…-62.2026</span><b>início do prazo</b></div>
-                <div class="sol-timeline-row sol-timeline-row--alert"><small>qui 14/08</small><span>Contestação — Execução fiscal nº 0041…-62.2006</span><b>vence em 3 d</b></div>
+                <div class="sol-timeline-row"><small>seg 11/08</small><span>Recurso: Ação de cobrança nº 1004…-62.2026</span><b>início do prazo</b></div>
+                <div class="sol-timeline-row sol-timeline-row--alert"><small>qui 14/08</small><span>Contestação: Execução fiscal nº 0041…-62.2006</span><b>vence em 3 d</b></div>
                 <div class="sol-timeline-row"><small>seg 22/09</small><span>Audiência de conciliação · Foro Central</span><b>audiência</b></div>
-                <div class="sol-timeline-row"><small>—</small><span>2 partes sem cobertura no tribunal do processo</span><b>lacuna</b></div>
+                <div class="sol-timeline-row"><small>-</small><span>2 partes sem cobertura no tribunal do processo</span><b>lacuna</b></div>
             </div>
         </div>
     </section>
@@ -284,7 +284,7 @@
     <section id="calculos" class="sol-section">
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
-                <div><span class="sol-kicker">05 — Cálculos judiciais</span><h2 class="sol-heading">Duas perguntas, dois motores. Nenhum total cruza para o outro.</h2></div>
+                <div><span class="sol-kicker">05: Cálculos judiciais</span><h2 class="sol-heading">Duas perguntas, dois motores. Nenhum total cruza para o outro.</h2></div>
                 <p>Quanto vale hoje um valor de outra data é uma pergunta. Quanto custa tocar o processo é outra, com insumos próprios. Somar as duas produziria um número que não significa nada.</p>
             </header>
             <div class="sol-feature-grid" data-sol-reveal>
@@ -297,7 +297,7 @@
                 <article class="sol-feature-card">
                     <div class="sol-feature-top"><span class="sol-feature-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h10M18 15v6m3-3h-6"/></svg></span><span class="sol-feature-state">Em produção</span></div>
                     <h3>Custas processuais</h3>
-                    <p>Quanto o escritório gasta para tocar o caso no período, com custo total e custo líquido — a conta que decide se o processo se paga.</p>
+                    <p>Quanto o escritório gasta para tocar o caso no período, com custo total e custo líquido, a conta que decide se o processo se paga.</p>
                     <span class="sol-feature-meta">Cálculo salvo no processo · PDF em lote</span>
                 </article>
             </div>
@@ -309,7 +309,7 @@
         'id' => 'fontes',
         'destaque' => ['processual', 'judicial', 'passivo', 'integridade', 'pessoa_fisica'],
         'titulo' => 'O contencioso não para no tribunal.',
-        'texto' => 'Processo é uma fonte entre muitas. A mesma seleção que busca ações da parte levanta certidão, dívida ativa, protesto, sanção e patrimônio — sem plano, com preço por fonte e comprovante arquivado em cada uma.',
+        'texto' => 'Processo é uma fonte entre muitas. A mesma seleção que busca ações da parte levanta certidão, dívida ativa, protesto, sanção e patrimônio, sem plano, com preço por fonte e comprovante arquivado em cada uma.',
     ])
 
     <section class="sol-section">
@@ -321,7 +321,7 @@
 
     <section class="sol-section">
         <div class="sol-shell">
-            <div class="sol-note" data-sol-reveal>Cobertura é declarada, não presumida: a plataforma diz em quais tribunais e graus a parte está coberta — e onde ainda não está.</div>
+            <div class="sol-note" data-sol-reveal>Cobertura é declarada, não presumida: a plataforma diz em quais tribunais e graus a parte está coberta, e onde ainda não está.</div>
             <h2>Relatórios e organização do escritório</h2>
             <p>Conheça os <a href="/solucoes/relatorios" class="sol-text-link">relatórios e dossiês</a> e o detalhe de <a href="/solucoes/escritorio" class="sol-text-link">clientes, tarefas e conversas da equipe</a>.</p>
         </div>

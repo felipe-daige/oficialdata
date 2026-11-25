@@ -39,7 +39,7 @@ class AntecedentesPfFonte extends FonteCertidaoInfoSimples implements FonteComDi
 
         return [
             'rotulo' => 'Dados recusados pela origem',
-            'texto' => 'O órgão recusou os dados informados — nome, nome da mãe e data de '
+            'texto' => 'O órgão recusou os dados informados: nome, nome da mãe e data de '
                 .'nascimento precisam bater exatamente com o cadastro oficial do CPF. Corrija '
                 .'a ficha do alvo antes de repetir: sem correção a consulta falha de novo e é '
                 .'cobrada mesmo assim.',

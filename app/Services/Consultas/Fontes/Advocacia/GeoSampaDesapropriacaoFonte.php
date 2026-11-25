@@ -170,7 +170,7 @@ class GeoSampaDesapropriacaoFonte implements Fonte, FonteSemComprovanteDaOrigem
                 'total_registros' => 0,
                 'registros' => [],
                 'mensagem' => 'Não consta decreto de utilidade pública ou interesse social, nem planta '
-                    .'expropriatória, sobre o lote — segundo o acervo de plantas de desapropriação do '
+                    .'expropriatória, sobre o lote: segundo o acervo de plantas de desapropriação do '
                     .'Município de São Paulo. A consulta é do dado municipal e não substitui a Certidão '
                     .'de Desapropriação emitida pela Prefeitura.',
                 'consultado_em' => now()->toIso8601String(),
@@ -377,7 +377,7 @@ class GeoSampaDesapropriacaoFonte implements Fonte, FonteSemComprovanteDaOrigem
         if ($indefinidos > 0) {
             $partes[] = $indefinidos.' '.($indefinidos === 1 ? 'registro' : 'registros')
                 .' sem ano de decreto utilizável na origem, em que não foi possível aplicar a regra '
-                .'de caducidade — confira o dispositivo citado';
+                .'de caducidade: confira o dispositivo citado';
         }
 
         $caducadosNota = $caducados > 0

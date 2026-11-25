@@ -10,7 +10,7 @@ Interrompemos a recarga automática do seu saldo. Motivo informado pelo provedor
 {!! \App\Support\Mail\Blocos::destaque(e($motivo), \App\Support\Mail\Blocos::AMBAR) !!}
 
 **O que isso muda agora:** nada é cobrado automaticamente até você regularizar. Se o saldo acabar,
-as consultas e o **monitoramento contínuo** dos seus CNPJs param de rodar — e uma mudança de
+as consultas e o **monitoramento contínuo** dos seus CNPJs param de rodar, e uma mudança de
 situação cadastral pode passar despercebida.
 
 <x-mail::button :url="url('/app/saldo')">

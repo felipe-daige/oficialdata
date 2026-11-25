@@ -90,7 +90,7 @@ final class FaixaPrecoApi
 
         throw new LogicException(
             "Provider '{$provider}' (fonte '{$chaveFonte}') não está classificado em "
-            .'api.provedores_proprios nem em api.provedores_pagos — sem isso a faixa de preço da API '
+            .'api.provedores_proprios nem em api.provedores_pagos, sem isso a faixa de preço da API '
             .'seria um chute. Classifique o provider antes de publicar a fonte.'
         );
     }

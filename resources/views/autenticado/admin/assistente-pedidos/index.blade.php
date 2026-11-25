@@ -2,7 +2,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Pedidos do assistente</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Pedidos do assistente</h1>
 <x-admin.ajuda>
 O que as pessoas pedem ao assistente, agrupado por intenção, com quem pediu. Por padrão só contam clientes: o que a equipe (admin) digita testando fica de fora, a menos que você marque "Incluir equipe". "Lacuna" é onde ele não resolveu sozinho; é aí que falta uma solução pronta. Documentos aparecem mascarados e os pedidos são apagados após {{ (int) config('assistente.pedidos_retencao_dias', 180) }} dias.
 </x-admin.ajuda>

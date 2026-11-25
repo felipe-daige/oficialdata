@@ -25,7 +25,7 @@ class PortalComprovanteSmokeCommand extends Command
     protected $signature = 'portal-transparencia:comprovante'
         .' {cadastro : ceis|cnep|ceaf|leniencia|cepim}'
         .' {nome : nome do sancionado, como a API da CGU o publica}'
-        .' {documento : CPF/CNPJ do alvo, só dígitos — usado só para casar com a máscara da origem}'
+        .' {documento : CPF/CNPJ do alvo, só dígitos, usado só para casar com a máscara da origem}'
         .' {--so-localizar : para na URL de detalhe, sem acionar o contêiner de RPA}';
 
     protected $description = 'Recon: localiza e imprime a página de detalhe da sanção no Portal da Transparência.';
@@ -46,7 +46,7 @@ class PortalComprovanteSmokeCommand extends Command
         }
 
         if (! config('consultas.providers.portal_transparencia.comprovante_oficial', false)) {
-            $this->warn('PORTAL_TRANSPARENCIA_COMPROVANTE_OFICIAL está desligado — ligue no .env (e config:cache) para rodar.');
+            $this->warn('PORTAL_TRANSPARENCIA_COMPROVANTE_OFICIAL está desligado, ligue no .env (e config:cache) para rodar.');
 
             return self::FAILURE;
         }

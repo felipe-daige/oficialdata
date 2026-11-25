@@ -126,7 +126,7 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
             ->line($this->quemEmitiu().' concluiu a emissão da certidão solicitada. '
                 .($anexou
                     ? 'O **PDF está anexo a este e-mail** e a via oficial também ficou arquivada na sua conta.'
-                    : 'Ela já está **arquivada na sua conta**'.($link !== null ? ' — acesse pelo botão abaixo.' : '.')));
+                    : 'Ela já está **arquivada na sua conta**'.($link !== null ? ', acesse pelo botão abaixo.' : '.')));
 
         // 🔴 O alcance desta certidão — ver `RessalvaDeLeitura`. Este é o e-mail que mais precisa:
         // ele estampa "Negativa" em cartão grande e é o documento que o cliente encaminha.
@@ -180,7 +180,7 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
         }
 
         $mail->line($anexou
-            ? 'A mesma via fica guardada no seu **Meus Arquivos**, junto ao resultado da consulta — '
+            ? 'A mesma via fica guardada no seu **Meus Arquivos**, junto ao resultado da consulta, '
                 .'use-a se este e-mail se perder.'
             : 'O documento fica guardado no seu **Meus Arquivos**, junto ao resultado da consulta.')
             ->salutation('Aviso automático · OficialData');
@@ -253,10 +253,10 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
         return match ($label) {
             // 🔴 "Nada consta" sem qualificação é a frase que sai do e-mail para o parecer.
             'Regular' => $comRessalva
-                ? 'Nada consta dentro do alcance desta certidão — leia a ressalva abaixo antes de concluir.'
+                ? 'Nada consta dentro do alcance desta certidão, leia a ressalva abaixo antes de concluir.'
                 : 'Nada consta contra o documento consultado na base do órgão.',
             'Irregular' => 'Há apontamentos: abra o documento para ver o detalhamento.',
-            'Indeterminada' => 'O órgão não conseguiu concluir a emissão online — verifique o documento.',
+            'Indeterminada' => 'O órgão não conseguiu concluir a emissão online, verifique o documento.',
             default => 'Confira o documento para o teor completo.',
         };
     }

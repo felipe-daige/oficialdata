@@ -80,7 +80,7 @@
                             <span class="block truncate text-sm text-gray-500">{{ $donoEmail }}</span>
                         </span>
                         <span class="shrink-0 text-right">
-                            <span class="block text-sm font-semibold text-gray-900 tabular-nums">{{ $dono->lotes ?: '—' }}</span>
+                            <span class="block text-sm font-semibold text-gray-900 tabular-nums">{{ $dono->lotes ?: '-' }}</span>
                             @if($assentos->isNotEmpty())
                                 <span class="block text-sm text-gray-500">na conta</span>
                             @endif
@@ -98,7 +98,7 @@
                             {{-- Zero vira travessão: "não consultou" é uma resposta, e ela fica
                                  quieta para os números de verdade saltarem na coluna. --}}
                             <span class="shrink-0 text-sm tabular-nums {{ $p->lotes > 0 ? 'font-semibold text-gray-900' : 'text-gray-500' }}"
-                                  @if(! $p->lotes) title="nenhuma consulta" @endif>{{ $p->lotes > 0 ? $p->lotes : '—' }}</span>
+                                  @if(! $p->lotes) title="nenhuma consulta" @endif>{{ $p->lotes > 0 ? $p->lotes : '-' }}</span>
                         </button>
                     @endforeach
                 </div>

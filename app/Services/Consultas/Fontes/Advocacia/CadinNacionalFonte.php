@@ -71,7 +71,7 @@ class CadinNacionalFonte extends FonteSollosBase implements FonteSemComprovanteD
 
     protected function origemBase(): string
     {
-        return 'Base agregada do CADIN Nacional (fornecedor privado) — não é certidão.';
+        return 'Base agregada do CADIN Nacional (fornecedor privado), não é certidão.';
     }
 
     protected function mapearSucesso(array $r): array

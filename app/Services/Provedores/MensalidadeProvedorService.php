@@ -348,7 +348,7 @@ class MensalidadeProvedorService
         $whatsapp = trim((string) config('support.whatsapp_url'));
 
         $texto = 'Esta busca depende de uma origem que está temporariamente indisponível para a '
-            .'plataforma inteira — não é um problema com o documento consultado. Nada foi cobrado de '
+            .'plataforma inteira, não é um problema com o documento consultado. Nada foi cobrado de '
             .'você, e a nossa equipe já foi avisada automaticamente.';
 
         return $whatsapp === ''

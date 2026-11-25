@@ -19,9 +19,9 @@ use Illuminate\Console\Command;
  */
 class ClearanceSmokeCommand extends Command
 {
-    protected $signature = 'clearance:smoke {chave : Chave de acesso (44 dígitos)} {tipo=nfe : nfe|cte} {--cliente= : ID do cliente — usa o certificado A1 dele, se houver}';
+    protected $signature = 'clearance:smoke {chave : Chave de acesso (44 dígitos)} {tipo=nfe : nfe|cte} {--cliente= : ID do cliente, usa o certificado A1 dele, se houver}';
 
-    protected $description = 'Consulta uma chave na SEFAZ (InfoSimples) e imprime o snapshot — sem cobrar nem persistir';
+    protected $description = 'Consulta uma chave na SEFAZ (InfoSimples) e imprime o snapshot, sem cobrar nem persistir';
 
     public function handle(DocumentoConsultaService $svc, CertificadoDigitalService $certs): int
     {
@@ -63,22 +63,22 @@ class ClearanceSmokeCommand extends Command
             ['persistível', $s->persistivel ? 'sim' : 'NÃO'],
             ['estornável', $s->estornavel ? 'sim' : 'não'],
             ['billable', $s->billable ? 'sim' : 'não'],
-            ['infosimples_code', $c['infosimples_code'] ?? '—'],
-            ['infosimples_msg', $c['infosimples_code_message'] ?? '—'],
-            ['error_code', $s->errorCode ?? '—'],
-            ['error_message', $s->errorMessage ?? '—'],
-            ['valor_total', $c['valor_total'] ?? ($c['valor_prestacao'] ?? '—')],
-            ['data_emissao', $c['data_emissao'] ?? '—'],
-            ['emit_cnpj', $c['emit_cnpj'] ?? '—'],
-            ['emit_nome', $c['emit_nome'] ?? '—'],
-            ['dest_cnpj (mascarado?)', $c['dest_cnpj'] ?? '—'],
+            ['infosimples_code', $c['infosimples_code'] ?? '-'],
+            ['infosimples_msg', $c['infosimples_code_message'] ?? '-'],
+            ['error_code', $s->errorCode ?? '-'],
+            ['error_message', $s->errorMessage ?? '-'],
+            ['valor_total', $c['valor_total'] ?? ($c['valor_prestacao'] ?? '-')],
+            ['data_emissao', $c['data_emissao'] ?? '-'],
+            ['emit_cnpj', $c['emit_cnpj'] ?? '-'],
+            ['emit_nome', $c['emit_nome'] ?? '-'],
+            ['dest_cnpj (mascarado?)', $c['dest_cnpj'] ?? '-'],
             // Prova do certificado: completa = a SEFAZ devolveu tributos/itens/contraparte reais.
             ['nfe_completa', ($c['nfe_completa'] ?? false) ? 'SIM' : 'não'],
             ['consulta_sem_certificado', ($c['consulta_sem_certificado'] ?? true) ? 'sim (pública)' : 'NÃO (assinada)'],
         ]);
 
         if ($s->persistivel) {
-            $this->info("✓ Resultado persistível ({$s->status}) — o pipeline está OK.");
+            $this->info("✓ Resultado persistível ({$s->status}), o pipeline está OK.");
         } else {
             $this->error("✗ NÃO persistível ({$s->status}). Veja infosimples_code/msg acima p/ a causa.");
         }

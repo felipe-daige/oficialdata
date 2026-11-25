@@ -2,7 +2,7 @@
     'chave' => '',        // chave da fonte (`orgaos.siglas`)
     'nome' => '',         // nome da fonte, para derivar a sigla quando não há curadoria
     'sigla' => null,      // atalho: passa a sigla pronta e pula a resolução
-    'cor' => '#1e4679',   // base da placa — a cor da categoria do card
+    'cor' => '#1e4679',   // base da placa, a cor da categoria do card
     'px' => 44,           // lado da placa
     'raio' => null,       // border-radius; padrão = 18% do lado, como o `rounded-lg` do slot
 ])

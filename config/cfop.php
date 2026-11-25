@@ -123,11 +123,11 @@ return [
 
         // ===== ENTRADAS DO EXTERIOR (3xxx) ===================================
 
-        '3101' => 'Compra para industrialização — importação direta',
-        '3102' => 'Compra para comercialização — importação direta',
-        '3201' => 'Devolução de venda — exportação',
-        '3551' => 'Compra de bem para o ativo imobilizado — importação direta',
-        '3556' => 'Compra de material para uso ou consumo — importação direta',
+        '3101' => 'Compra para industrialização: importação direta',
+        '3102' => 'Compra para comercialização: importação direta',
+        '3201' => 'Devolução de venda: exportação',
+        '3551' => 'Compra de bem para o ativo imobilizado: importação direta',
+        '3556' => 'Compra de material para uso ou consumo: importação direta',
 
         // ===== SAÍDAS ESTADUAIS (5xxx) =======================================
 
@@ -278,19 +278,19 @@ return [
 
         // ===== SAÍDAS PARA O EXTERIOR (7xxx) =================================
 
-        '7101' => 'Venda de produção do estabelecimento — exportação',
-        '7102' => 'Venda de mercadoria adquirida de terceiros — exportação',
-        '7105' => 'Venda de produção do estabelecimento que não deva por ele transitar — exportação',
-        '7106' => 'Venda de mercadoria adquirida de terceiros que não deva por ele transitar — exportação',
+        '7101' => 'Venda de produção do estabelecimento: exportação',
+        '7102' => 'Venda de mercadoria adquirida de terceiros: exportação',
+        '7105' => 'Venda de produção do estabelecimento que não deva por ele transitar: exportação',
+        '7106' => 'Venda de mercadoria adquirida de terceiros que não deva por ele transitar, exportação',
         '7127' => 'Venda de produção do estabelecimento sob o regime aduaneiro especial de drawback',
-        '7201' => 'Devolução de compra para industrialização — exportação',
-        '7202' => 'Devolução de compra para comercialização — exportação',
+        '7201' => 'Devolução de compra para industrialização: exportação',
+        '7202' => 'Devolução de compra para comercialização: exportação',
         '7211' => 'Devolução de compras para industrialização sob o regime aduaneiro especial de drawback',
-        '7301' => 'Transferência de produção do estabelecimento — exportação',
-        '7302' => 'Transferência de mercadoria adquirida de terceiros — exportação',
+        '7301' => 'Transferência de produção do estabelecimento: exportação',
+        '7302' => 'Transferência de mercadoria adquirida de terceiros: exportação',
         '7501' => 'Exportação de mercadorias recebidas com fim específico de exportação',
-        '7551' => 'Venda de bem do ativo imobilizado — exportação',
-        '7930' => 'Lançamento efetuado a título de devolução de bem do ativo imobilizado — exportação',
-        '7949' => 'Outra saída de mercadoria ou prestação de serviço não especificado — exportação',
+        '7551' => 'Venda de bem do ativo imobilizado: exportação',
+        '7930' => 'Lançamento efetuado a título de devolução de bem do ativo imobilizado, exportação',
+        '7949' => 'Outra saída de mercadoria ou prestação de serviço não especificado: exportação',
     ],
 ];

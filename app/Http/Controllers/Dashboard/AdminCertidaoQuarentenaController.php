@@ -121,7 +121,7 @@ class AdminCertidaoQuarentenaController extends Controller
 
         if ($pedido === null) {
             return back()->withErrors([
-                'pedido_id' => 'Esse pedido não é do mesmo órgão do PDF em quarentena — casar os dois entregaria o documento errado.',
+                'pedido_id' => 'Esse pedido não é do mesmo órgão do PDF em quarentena, casar os dois entregaria o documento errado.',
             ]);
         }
 

@@ -38,7 +38,7 @@
         <h1 class="od-heading od-heading--compact">Fale com quem<br>opera a plataforma.</h1>
         <p class="od-lead">
             Dúvida sobre preço, sobre uma fonte específica ou sobre como isso encaixa na sua rotina?
-            Chame no WhatsApp ou mande um e-mail — respondemos pelo mesmo canal.
+            Chame no WhatsApp ou mande um e-mail, respondemos pelo mesmo canal.
             Esta página não agenda horário automaticamente e não cria conta.
         </p>
 
@@ -65,7 +65,7 @@
             <ul style="margin: 0; padding: 0; list-style: none; display: grid; gap: 12px">
                 @foreach([
                     'Dimensionar saldo e assinatura para o seu volume de consultas.',
-                    'Saber se a fonte que você precisa está no catálogo — e quanto custa a chamada.',
+                    'Saber se a fonte que você precisa está no catálogo, e quanto custa a chamada.',
                     'Entender SPED, monitoramento processual, clearance e compliance na sua rotina.',
                 ] as $motivo)
                     <li style="display: flex; gap: 12px; color: var(--od-ink); font-size: 16px; line-height: 1.6">

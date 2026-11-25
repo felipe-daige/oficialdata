@@ -88,11 +88,11 @@ class TjscPedidoCertidaoFonte extends FonteGovBrInfoSimples implements FonteDuas
 
         if ($this->nomeDe($alvo) === '') {
             return $this->ehPf($alvo)
-                ? 'O TJSC exige o nome completo do consultado — indisponível no cadastro deste CPF.'
-                : 'O TJSC exige a razão social do consultado — indisponível no cadastro deste CNPJ.';
+                ? 'O TJSC exige o nome completo do consultado, indisponível no cadastro deste CPF.'
+                : 'O TJSC exige a razão social do consultado, indisponível no cadastro deste CNPJ.';
         }
 
-        return 'O TJSC exige UF e município do consultado — indisponíveis no cadastro.';
+        return 'O TJSC exige UF e município do consultado, indisponíveis no cadastro.';
     }
 
     public function params(array $alvo): array

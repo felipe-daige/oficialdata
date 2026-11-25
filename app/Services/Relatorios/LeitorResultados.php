@@ -110,7 +110,7 @@ class LeitorResultados
         }
 
         $badge = CertidaoBadge::classificar($bloco, $chave === 'cnd_federal');
-        $rotulo = $badge['label'] ?? '—';
+        $rotulo = $badge['label'] ?? '-';
 
         if (! empty($badge['indeterminado'])) {
             return self::INDETERMINADA;
@@ -120,7 +120,7 @@ class LeitorResultados
             'Regular', 'Não encontrada', 'Sem registro' => self::NEGATIVA,
             'Irregular' => self::POSITIVA,
             'Indeterminada', 'Autorização pendente', CertidaoBadge::STATUS_EM_ANDAMENTO => self::INDETERMINADA,
-            'Indisponível', '—' => $erro !== null || ($meta['status'] ?? null) !== 'sucesso'
+            'Indisponível', '-' => $erro !== null || ($meta['status'] ?? null) !== 'sucesso'
                 ? self::NAO_RESPONDEU : $this->porRegistros($bloco),
             default => $this->porRegistros($bloco),
         };

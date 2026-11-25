@@ -53,7 +53,7 @@ class TjgoCertidaoSmoke extends Command
                     'sha256' => hash('sha256', $bytes), 'tamanho' => strlen($bytes)];
             }
             $disco->put($diretorio.'/manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), 'private');
-            $this->info($resultado['motivo'].' — evidência privada: '.$disco->path($diretorio));
+            $this->info($resultado['motivo'].', evidência privada: '.$disco->path($diretorio));
             $this->warn('Sem certidão homologada, cobrança a cliente ou declaração de nada consta.');
 
             return $resultado['motivo'] === 'FORMULARIO_CONFERIDO' ? self::SUCCESS : self::FAILURE;

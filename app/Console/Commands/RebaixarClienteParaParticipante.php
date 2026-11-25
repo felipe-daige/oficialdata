@@ -78,7 +78,7 @@ class RebaixarClienteParaParticipante extends Command
         $executar = (bool) $this->option('force');
 
         if (! $executar) {
-            $this->warn('MODO SIMULAÇÃO — nada é gravado. Repita com --force para executar.');
+            $this->warn('MODO SIMULAÇÃO, nada é gravado. Repita com --force para executar.');
         }
 
         $ok = 0;
@@ -95,7 +95,7 @@ class RebaixarClienteParaParticipante extends Command
             }
 
             $rotulo = trim((string) ($cliente->razao_social ?: $cliente->nome)) ?: $cliente->documento;
-            $this->line("<options=bold>cliente {$cliente->id}</> — {$rotulo} ({$cliente->documento})");
+            $this->line("<options=bold>cliente {$cliente->id}</>: {$rotulo} ({$cliente->documento})");
 
             if ($motivo = $this->bloqueio($cliente)) {
                 $this->line("  <fg=red>✗</> bloqueado: {$motivo}");

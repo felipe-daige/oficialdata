@@ -56,9 +56,9 @@ class SemaforoImovel
             $tipo = (string) ($o['tipo'] ?? '');
             $nome = LeituraMatricula::TIPOS_ONUS[$tipo] ?? $tipo;
             if (in_array($tipo, self::ONUS_VERMELHO, true)) {
-                $g[] = [$v, "{$nome} em vigor (".($o['ato'] ?? '—').').'];
+                $g[] = [$v, "{$nome} em vigor (".($o['ato'] ?? '-').').'];
             } elseif (in_array($tipo, self::ONUS_AMARELO, true)) {
-                $g[] = [$a, "{$nome} em vigor (".($o['ato'] ?? '—').'): condiciona a venda.'];
+                $g[] = [$a, "{$nome} em vigor (".($o['ato'] ?? '-').'): condiciona a venda.'];
             }
         }
 
@@ -119,7 +119,7 @@ class SemaforoImovel
             RelatorioPedido::SEMAFORO_VERMELHO => 'Não compre sem resolver',
             RelatorioPedido::SEMAFORO_AMARELO => 'Atenção',
             RelatorioPedido::SEMAFORO_VERDE => 'Sem impedimento encontrado',
-            default => '—',
+            default => '-',
         };
     }
 }

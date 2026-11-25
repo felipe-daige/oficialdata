@@ -84,7 +84,7 @@
 
     <table class="pp-indicadores">
         <tr>
-            <td><p class="pp-numero">{{ $cobertura['cartorios_consultados'] ?? '—' }}</p><p>Cartórios consultados</p></td>
+            <td><p class="pp-numero">{{ $cobertura['cartorios_consultados'] ?? '-' }}</p><p>Cartórios consultados</p></td>
             <td><p class="pp-numero">{{ $cobertura['indisponiveis'] ?? 0 }}</p><p>Indisponíveis na busca</p></td>
             <td><p class="pp-numero">{{ $cobertura['acervo_incompleto'] ?? 0 }}</p><p>Com acervo incompleto</p></td>
         </tr>
@@ -106,9 +106,9 @@
                     <tbody>
                     @foreach($imoveis as $imovel)
                         <tr>
-                            <td class="pp-matricula-numero">{{ $imovel['matricula'] ?: '—' }}</td>
+                            <td class="pp-matricula-numero">{{ $imovel['matricula'] ?: '-' }}</td>
                             <td>
-                                {{ $imovel['cartorio'] ?: '—' }}
+                                {{ $imovel['cartorio'] ?: '-' }}
                                 @if($imovel['acervo_incompleto'] || $imovel['indisponivel'])
                                     <br><span class="muted" style="font-size:9pt;">
                                         Atenção: {{ collect([
@@ -118,12 +118,15 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="mono">{{ $imovel['cns'] ?: '—' }}</td>
-                            <td>{{ $imovel['uf'] ?: '—' }}</td>
+                            <td class="mono">{{ $imovel['cns'] ?: '-' }}</td>
+                            <td>{{ $imovel['uf'] ?: '-' }}</td>
                         </tr>
                     @endforeach
                     </tbody>
                 </table>
+                @if(($imoveisTotal ?? count($imoveis)) > count($imoveis))
+                    <p class="pp-nota">Este documento lista as primeiras {{ number_format(count($imoveis), 0, ',', '.') }} de {{ number_format($imoveisTotal, 0, ',', '.') }} matrículas lidas. A lista completa está na planilha, no resultado da consulta no OficialData.</p>
+                @endif
             </div>
         </div>
     @endif
@@ -133,15 +136,15 @@
         <div class="secao-body">
             <table class="ident">
                 <tr>
-                    <td><p class="ident-k">Protocolo na origem</p><p class="ident-v">{{ $protocolo ?: '—' }}</p></td>
-                    <td><p class="ident-k">Pesquisa na origem</p><p class="ident-v">{{ $dataPesquisa ?: '—' }}</p></td>
+                    <td><p class="ident-k">Protocolo na origem</p><p class="ident-v">{{ $protocolo ?: '-' }}</p></td>
+                    <td><p class="ident-k">Pesquisa na origem</p><p class="ident-v">{{ $dataPesquisa ?: '-' }}</p></td>
                 </tr>
                 <tr>
-                    <td><p class="ident-k">Solicitante</p><p class="ident-v">{{ $solicitante ?: '—' }}</p></td>
+                    <td><p class="ident-k">Solicitante</p><p class="ident-v">{{ $solicitante ?: '-' }}</p></td>
                     <td><p class="ident-k">Relatório gerado em</p><p class="ident-v">{{ $emitidoEm }}</p></td>
                 </tr>
             </table>
-            <p class="pp-nota">Nome informado na solicitação; a única chave da busca é o CPF/CNPJ. Fonte: Pesquisa Prévia — Penhora Nacional de Bens, serviço de registro de imóveis.</p>
+            <p class="pp-nota">Nome informado na solicitação; a única chave da busca é o CPF/CNPJ. Fonte: Pesquisa Prévia, Penhora Nacional de Bens, serviço de registro de imóveis.</p>
         </div>
     </div>
 
@@ -158,13 +161,13 @@
                      este número passa do total de cartórios sempre que há ocorrência. Rotular como
                      "cartórios" foi o que inflou o alcance de 59 para 76 no lote 353. --}}
                 <tr>
-                    <td><p class="ident-k">Linhas devolvidas pela origem</p><p class="ident-v">{{ $cobertura['linhas_na_origem'] ?? $cobertura['cartorios_na_origem'] ?? '—' }}</p></td>
-                    <td><p class="ident-k">Cidades alcançadas</p><p class="ident-v">{{ $cobertura['cidades_consultadas'] ?? '—' }}</p></td>
+                    <td><p class="ident-k">Linhas devolvidas pela origem</p><p class="ident-v">{{ $cobertura['linhas_na_origem'] ?? $cobertura['cartorios_na_origem'] ?? '-' }}</p></td>
+                    <td><p class="ident-k">Cidades alcançadas</p><p class="ident-v">{{ $cobertura['cidades_consultadas'] ?? '-' }}</p></td>
                 </tr>
                 @if(($cobertura['com_ocorrencia'] ?? null) !== null)
                     <tr>
                         <td><p class="ident-k">Cartórios com ocorrência</p><p class="ident-v">{{ $cobertura['com_ocorrencia'] }}</p></td>
-                        <td><p class="ident-k">Cartórios sem ocorrência</p><p class="ident-v">{{ $cobertura['sem_ocorrencia'] ?? '—' }}</p></td>
+                        <td><p class="ident-k">Cartórios sem ocorrência</p><p class="ident-v">{{ $cobertura['sem_ocorrencia'] ?? '-' }}</p></td>
                     </tr>
                 @endif
                 @if($cobertura['numeros_da_origem'] ?? false)
@@ -191,7 +194,7 @@
                 <tr><td colspan="2"><p class="pp-nota">Nome repetido pela origem sem conferência contra o documento.@if(($statusOrigem ?? '') !== '') Situação na origem: <strong>{{ $statusOrigem }}</strong>.@endif</p></td></tr>
                 @if($cobertura['leitura_parcial'] ?? false)
                     <tr>
-                        <td colspan="2"><p class="pp-nota"><strong>Leitura incompleta</strong> — reconfira antes de concluir.</p></td>
+                        <td colspan="2"><p class="pp-nota"><strong>Leitura incompleta</strong>: reconfira antes de concluir.</p></td>
                     </tr>
                 @endif
             </table>
@@ -207,7 +210,7 @@
                 <table class="ident">
                     <tr>
                         <td><p class="ident-k">Valor do emolumento</p><p class="ident-v">R$ {{ number_format((float) $recibo['valor'], 2, ',', '.') }}</p></td>
-                        <td><p class="ident-k">Efetivado em</p><p class="ident-v">{{ ($recibo['data_efetivacao'] ?? '') !== '' ? \Illuminate\Support\Carbon::parse($recibo['data_efetivacao'])->timezone(config('app.timezone'))->format('d/m/Y H:i') : '—' }}</p></td>
+                        <td><p class="ident-k">Efetivado em</p><p class="ident-v">{{ ($recibo['data_efetivacao'] ?? '') !== '' ? \Illuminate\Support\Carbon::parse($recibo['data_efetivacao'])->timezone(config('app.timezone'))->format('d/m/Y H:i') : '-' }}</p></td>
                     </tr>
                     @if(($recibo['protocolo'] ?? '') !== '')
                         <tr><td colspan="2"><p class="pp-nota">Protocolo do recibo: {{ $recibo['protocolo'] }}</p></td></tr>

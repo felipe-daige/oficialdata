@@ -101,7 +101,7 @@ class TelegramTesteCommand extends Command
             return self::FAILURE;
         }
 
-        $this->line('Chats que já falaram com o bot — copie o id para TELEGRAM_CHAT_ID:');
+        $this->line('Chats que já falaram com o bot: copie o id para TELEGRAM_CHAT_ID:');
 
         foreach ($chats as $id => $nome) {
             $this->line("  {$id}  {$nome}");
@@ -120,7 +120,7 @@ class TelegramTesteCommand extends Command
             ->filter(fn (User $u) => $u->routeNotificationForTelegram() !== null);
 
         if ($roteiam->isEmpty()) {
-            $this->components->warn('Nenhum admin roteia para o Telegram — as notificações reais não vão chegar. Confira TELEGRAM_OPERADOR_USER_ID.');
+            $this->components->warn('Nenhum admin roteia para o Telegram, as notificações reais não vão chegar. Confira TELEGRAM_OPERADOR_USER_ID.');
 
             return;
         }

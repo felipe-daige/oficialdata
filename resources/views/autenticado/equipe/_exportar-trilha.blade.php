@@ -48,18 +48,18 @@
 @endphp
 
 <x-export-menu :id="$modalId" titulo="Exportar trilha"
-               descricao="O arquivo segue exatamente os filtros aplicados nesta tela — pessoa, período e tipo de evento."
+               descricao="O arquivo segue exatamente os filtros aplicados nesta tela: pessoa, período e tipo de evento."
                :overlay="$overlay">
     <x-export-grupo label="Documento" />
     <x-export-option format="pdf" path="{{ route('app.equipe.atividade.exportar-pdf', [], false) }}"
         :query="$queryFixa" :extras="$extras" :modal-id="$modalId" :overlay="$overlay"
-        descricao="Quem fez o quê, quando e de qual IP — pronto para anexar num processo ou responder a um titular." />
+        descricao="Quem fez o quê, quando e de qual IP: pronto para anexar num processo ou responder a um titular." />
 
     <x-export-grupo label="Planilhas" />
     @if($podeExcel)
         <x-export-option format="xlsx" path="{{ route('app.equipe.atividade.exportar-xlsx', [], false) }}"
             :query="$queryFixa" :extras="$extras" :modal-id="$modalId" :overlay="$overlay"
-            descricao="Leva também método, rota, caminho, status HTTP e dispositivo — o dado técnico que sustenta a evidência." />
+            descricao="Leva também método, rota, caminho, status HTTP e dispositivo: o dado técnico que sustenta a evidência." />
     @else
         {{-- Não some da tela: o gate aqui é de PLANO, não de permissão. Item que desaparece
              ensina que o recurso não existe; item que explica vira caminho de upgrade. --}}
@@ -73,7 +73,7 @@
                 </svg>
             </span>
             <span class="min-w-0">
-                <span class="block text-sm font-semibold text-gray-500">Planilha Excel (.xlsx) — depende do plano</span>
+                <span class="block text-sm font-semibold text-gray-500">Planilha Excel (.xlsx): depende do plano</span>
                 <span class="block text-sm text-gray-500">Ver planos. O PDF acima sai em qualquer plano e cobre quem fez o quê, quando e de onde.</span>
             </span>
         </a>
@@ -82,7 +82,7 @@
     @if($podeCsv)
         <x-export-option format="csv" path="{{ route('app.equipe.atividade.exportar-csv', [], false) }}"
             :query="$queryFixa" :extras="$extras" :modal-id="$modalId" :overlay="$overlay"
-            descricao="Mesmas colunas do XLSX, em texto puro — para abrir em qualquer ferramenta." />
+            descricao="Mesmas colunas do XLSX, em texto puro, para abrir em qualquer ferramenta." />
     @else
         <a href="{{ route('app.planos') }}" data-link
            onclick="document.getElementById('{{ $modalId }}').classList.add('hidden')"
@@ -94,7 +94,7 @@
                 </svg>
             </span>
             <span class="min-w-0">
-                <span class="block text-sm font-semibold text-gray-500">Texto separado por ponto e vírgula (.csv) — depende do plano</span>
+                <span class="block text-sm font-semibold text-gray-500">Texto separado por ponto e vírgula (.csv): depende do plano</span>
                 <span class="block text-sm text-gray-500">Ver planos. O PDF acima sai em qualquer plano.</span>
             </span>
         </a>

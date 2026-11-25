@@ -48,6 +48,9 @@
         : intdiv($p['minutos'], 60).' h'.($p['minutos'] % 60 > 0 ? ' '.($p['minutos'] % 60).' min' : '');
 @endphp
 <div class="bnp-corpo" data-bnp-corpo data-terminal="{{ $p['terminal'] ? '1' : '0' }}">
+@if ($p['resultado'] !== null)
+    @include('autenticado.consulta.partials.busca-nacional-resultado')
+@else
 
     <section class="bnp-faixa" aria-label="Andamento da busca">
         <div class="bnp-prog">
@@ -178,35 +181,98 @@
             </section>
 
             @php
+                // "Sem processo" e "Na fila" chegam a 90 pesquisas: em vez de uma linha por pesquisa
+                // ("TJSP · 1º grau", "TJSP · 2º grau", seis linhas de TJBA, uma por sistema), uma
+                // etiqueta por TRIBUNAL, agrupada por esfera e com os graus juntos. Grau só aparece quando é
+                // parcial ("TJMG 2º grau"): 1º e 2º é o padrão, dito na nota do rodapé, e repetido em toda
+                // etiqueta virava ruído. "Não responderam" e "Inconclusivas" seguem em linhas porque cada
+                // uma traz o seu motivo. O número do resumo conta o que aparece ao abrir (etiquetas ou
+                // linhas), não as pesquisas. Rótulo e número não quebram linha (pedido do Felipe, 23/11).
                 $grupos = [
-                    ['chave' => 'sem_processo', 'rotulo' => 'Sem processo', 'estados' => ['nada']],
-                    ['chave' => 'inconclusivos', 'rotulo' => 'Inconclusivas', 'estados' => ['inconclusivo']],
-                    ['chave' => 'falhas', 'rotulo' => 'Não responderam, sem cobrança', 'estados' => ['falhou']],
-                    ['chave' => 'na_fila', 'rotulo' => 'Na fila ou pesquisando', 'estados' => ['fila', 'pesquisando']],
+                    ['chave' => 'sem_processo', 'rotulo' => 'Sem processo', 'estados' => ['nada'], 'etiquetas' => true],
+                    ['chave' => 'inconclusivos', 'rotulo' => 'Inconclusivas', 'estados' => ['inconclusivo'], 'etiquetas' => false],
+                    ['chave' => 'falhas', 'rotulo' => 'Não responderam', 'estados' => ['falhou'], 'etiquetas' => false, 'aviso' => true],
+                    ['chave' => 'na_fila', 'rotulo' => 'Na fila ou pesquisando', 'estados' => ['fila', 'pesquisando'], 'etiquetas' => true],
                 ];
+                $grauTxt = function (string $esfera, array $graus): string {
+                    if (! in_array($esfera, ['estadual', 'federal'], true)) {
+                        return '';
+                    }
+                    $ambos = in_array('', $graus, true) || (in_array('1', $graus, true) && in_array('2', $graus, true));
+
+                    return $ambos ? '' : (in_array('2', $graus, true) ? '2º grau' : (in_array('1', $graus, true) ? '1º grau' : ''));
+                };
+                $tribunaisDo = function (array $estados) use ($p, $grauTxt): array {
+                    $porEsfera = array_fill_keys(['estadual', 'federal', 'trabalhista', 'superior'], []);
+                    foreach ($p['pesquisas'] as $q) {
+                        if (! in_array($q['estado'], $estados, true)) {
+                            continue;
+                        }
+                        $sigla = $q['sigla'] ?? $q['fonte'];
+                        $t = $porEsfera[$q['esfera']][$sigla] ?? ['sigla' => $sigla, 'graus' => [], 'pesquisando' => false];
+                        $t['graus'][] = (string) ($q['grau'] ?? '');
+                        $t['pesquisando'] = $t['pesquisando'] || $q['estado'] === 'pesquisando';
+                        $porEsfera[$q['esfera']][$sigla] = $t;
+                    }
+                    foreach ($porEsfera as $esfera => $lista) {
+                        uasort($lista, fn (array $a, array $b) => ($b['pesquisando'] <=> $a['pesquisando']) ?: strnatcmp($a['sigla'], $b['sigla']));
+                        $porEsfera[$esfera] = array_map(fn (array $t) => $t + ['grau' => $grauTxt($esfera, $t['graus'])], $lista);
+                    }
+
+                    return array_filter($porEsfera);
+                };
             @endphp
             <section class="bnp-cartao bnp-grupos" aria-label="Demais pesquisas">
                 @foreach ($grupos as $g)
                     @continue($p['grupos'][$g['chave']] === 0)
+                    @php
+                        $tribunais = $g['etiquetas'] ? $tribunaisDo($g['estados']) : [];
+                        $linhas = $g['etiquetas'] ? [] : array_values(array_filter($p['pesquisas'], fn (array $q) => in_array($q['estado'], $g['estados'], true)));
+                        $qtd = $g['etiquetas'] ? array_sum(array_map('count', $tribunais)) : count($linhas);
+                        $unidade = $g['etiquetas'] ? ($qtd === 1 ? 'tribunal' : 'tribunais') : ($qtd === 1 ? 'pesquisa' : 'pesquisas');
+                    @endphp
                     <details class="bnp-grupo" data-bnp-det="grupo:{{ $g['chave'] }}">
                         <summary>
                             <i class="bnp-grupo__marca" data-grupo="{{ $g['chave'] }}" aria-hidden="true"></i>
                             <span class="bnp-grupo__rotulo">{{ $g['rotulo'] }}</span>
-                            <span class="bnp-grupo__n">{{ $p['grupos'][$g['chave']] }}</span>
+                            <span class="bnp-grupo__n" title="{{ $qtd }} {{ $unidade }}"><span aria-hidden="true">{{ $num($qtd) }}</span><span class="bnp-sr">{{ $qtd }} {{ $unidade }}</span></span>
                         </summary>
-                        <ul class="bnp-grupo__lista">
-                            @foreach ($p['pesquisas'] as $q)
-                                @continue(! in_array($q['estado'], $g['estados'], true))
-                                <li>
-                                    <span class="bnp-linha__titulo">{{ $q['sigla'] ?? $q['fonte'] }} · {{ $alcance($q) }}</span>
-                                    @if ($q['estado'] === 'falhou' && $q['mensagem'])
-                                        <span class="bnp-linha__det">{{ $q['mensagem'] }}</span>
-                                    @elseif ($q['estado'] === 'pesquisando')
-                                        <span class="bnp-status" data-estado="pesquisando">pesquisando agora</span>
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
+                        @if ($g['etiquetas'])
+                            <div class="bnp-grupo__corpo">
+                                @foreach ($tribunais as $esfera => $lista)
+                                    <div class="bnp-esfera">
+                                        <p class="bnp-esfera__nome"><i class="bnp-esfera__marca" data-esfera="{{ $esfera }}" aria-hidden="true"></i>{{ $esfera === 'superior' ? 'Tribunais superiores' : $esferaNome[$esfera] }}</p>
+                                        <ul class="bnp-tags">
+                                            @foreach ($lista as $t)
+                                                <li class="bnp-tag" @if ($t['pesquisando']) data-pesquisando @endif>
+                                                    @if ($t['pesquisando'])<i class="bnp-tag__pulso" aria-hidden="true"></i>@endif
+                                                    <strong>{{ $t['sigla'] }}</strong>
+                                                    @if ($t['grau'] !== '')<span>{{ $t['grau'] }}</span>@endif
+                                                    @if ($t['pesquisando'])<span class="bnp-sr">, pesquisando agora</span>@endif
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            @if (! empty($g['aviso']))
+                                <p class="bnp-grupo__aviso">{{ $qtd === 1 ? 'Não foi cobrada.' : 'Não foram cobradas.' }}</p>
+                            @endif
+                            <ul class="bnp-grupo__linhas">
+                                @foreach ($linhas as $q)
+                                    <li>
+                                        <span class="bnp-chip" data-esfera="{{ $q['esfera'] }}" aria-hidden="true">{{ $chip[$q['esfera']] }}</span>
+                                        <span class="bnp-linha__texto">
+                                            <span class="bnp-linha__titulo">{{ $q['sigla'] ?? $q['fonte'] }} · {{ $alcance($q) }}</span>
+                                            @if ($q['mensagem'])
+                                                <span class="bnp-linha__det">{{ $q['mensagem'] }}</span>
+                                            @endif
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
                     </details>
                 @endforeach
             </section>
@@ -214,4 +280,5 @@
             <p class="bnp-nota">TJ e TRF em 1º e 2º grau; a Justiça do Trabalho entra pela CEAT de cada TRT. Tribunal que não responde não é cobrado.</p>
         </div>
     </div>
+@endif
 </div>

@@ -230,7 +230,7 @@
                                     <input type="text" value="{{ $regimeRfb }}{{ $participante->regime_tributario_origem === \App\Services\Consultas\RegimeEstimadoResolver::ORIGEM ? ' (estimado)' : '' }}" readonly
                                         class="w-full px-3 py-2 border border-gray-200 rounded text-sm bg-gray-50 text-gray-600">
                                     <p class="mt-1 text-sm text-gray-500">
-                                        Vem da consulta cadastral{{ $participante->regime_tributario_nota ? ' — '.$participante->regime_tributario_nota : '' }}.
+                                        Vem da consulta cadastral{{ $participante->regime_tributario_nota ? ', '.$participante->regime_tributario_nota : '' }}.
                                     </p>
                                 </div>
                             @endif
@@ -254,7 +254,7 @@
                                     <option value="">Selecione…</option>
                                     @foreach($clientes as $cliente)
                                         <option value="{{ $cliente->id }}" {{ $clienteIdVal == $cliente->id ? 'selected' : '' }}>
-                                            {{ $cliente->razao_social ?? $cliente->nome }} ({{ $cliente->documento }}){{ $cliente->is_empresa_propria ? ' — minha empresa' : '' }}
+                                            {{ $cliente->razao_social ?? $cliente->nome }} ({{ $cliente->documento }}){{ $cliente->is_empresa_propria ? ', minha empresa' : '' }}
                                         </option>
                                     @endforeach
                                 </select>

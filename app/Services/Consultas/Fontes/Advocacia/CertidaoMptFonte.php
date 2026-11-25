@@ -37,8 +37,8 @@ class CertidaoMptFonte extends FonteCertidaoInfoSimples
     public function motivoIndisponivel(array $alvo): string
     {
         return strtoupper((string) ($alvo['tipo_pessoa'] ?? 'PJ')) === 'PF'
-            ? 'A certidão do MPT exige a UF do domicílio — informe a UF na ficha deste CPF.'
-            : 'A certidão do MPT exige a UF da sede — UF indisponível no cadastro deste CNPJ.';
+            ? 'A certidão do MPT exige a UF do domicílio, informe a UF na ficha deste CPF.'
+            : 'A certidão do MPT exige a UF da sede, UF indisponível no cadastro deste CNPJ.';
     }
 
     public function params(array $alvo): array

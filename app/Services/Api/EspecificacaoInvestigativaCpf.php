@@ -39,7 +39,7 @@ class EspecificacaoInvestigativaCpf extends EspecificacaoSkynetBase
         return [
             'Responde "quem é e onde encontro": a ficha cadastral agregada de um CPF, com os endereços '
                 .'conhecidos, os telefones com operadora, os e-mails, a filiação e os parentes.',
-            'É a consulta que fecha a lacuna entre identificar alguém e conseguir alcançá-lo — citação, '
+            'É a consulta que fecha a lacuna entre identificar alguém e conseguir alcançá-lo, citação, '
                 .'intimação, penhora, notificação extrajudicial.',
             '🔴 Nada aqui tem fé pública, e nada aqui vira documento. Leia as notas antes de integrar.',
         ];
@@ -61,12 +61,12 @@ class EspecificacaoInvestigativaCpf extends EspecificacaoSkynetBase
     public function camposResposta(): array
     {
         return [
-            ['caminho' => 'status_consulta', 'tipo' => 'string', 'descricao' => '`SUCESSO`, `NAO_ENCONTRADO` ou `INDISPONIVEL`. CPF sem ficha é resposta, não falha — e não se cobra de novo pela mesma pergunta já respondida.'],
+            ['caminho' => 'status_consulta', 'tipo' => 'string', 'descricao' => '`SUCESSO`, `NAO_ENCONTRADO` ou `INDISPONIVEL`. CPF sem ficha é resposta, não falha, e não se cobra de novo pela mesma pergunta já respondida.'],
             ['caminho' => 'nome', 'tipo' => 'string', 'descricao' => 'Nome na base agregada. Compare com o nome que você já tem: divergência é o primeiro sinal de ficha errada.', 'nulo' => true],
             ['caminho' => 'nascimento', 'tipo' => 'date', 'descricao' => 'Data de nascimento.', 'nulo' => true],
             ['caminho' => 'idade', 'tipo' => 'integer', 'descricao' => 'Idade calculada.', 'nulo' => true],
             ['caminho' => 'sexo', 'tipo' => 'string', 'descricao' => 'Sexo como consta na base.', 'nulo' => true],
-            ['caminho' => 'mae', 'tipo' => 'string', 'descricao' => 'Nome da mãe — o desempatador clássico de homônimo.', 'nulo' => true],
+            ['caminho' => 'mae', 'tipo' => 'string', 'descricao' => 'Nome da mãe, o desempatador clássico de homônimo.', 'nulo' => true],
             ['caminho' => 'pai', 'tipo' => 'string', 'descricao' => 'Nome do pai.', 'nulo' => true],
             ['caminho' => 'estado_civil', 'tipo' => 'string', 'descricao' => 'Estado civil declarado na base.', 'nulo' => true],
             ['caminho' => 'nacionalidade', 'tipo' => 'string', 'descricao' => 'Nacionalidade.', 'nulo' => true],
@@ -78,7 +78,7 @@ class EspecificacaoInvestigativaCpf extends EspecificacaoSkynetBase
             ['caminho' => 'enderecos[]', 'tipo' => 'array', 'descricao' => 'Endereços conhecidos, do mais recente ao mais antigo segundo a base. Não há garantia de que o primeiro seja o atual.'],
             ['caminho' => 'telefones[]', 'tipo' => 'array', 'descricao' => 'Telefones com operadora quando a base informa.'],
             ['caminho' => 'emails[]', 'tipo' => 'array', 'descricao' => 'E-mails vinculados.'],
-            ['caminho' => 'parentes[]', 'tipo' => 'array', 'descricao' => 'Parentes com grau de parentesco. 🔴 São terceiros que não são parte — trate com o mesmo cuidado do alvo.'],
+            ['caminho' => 'parentes[]', 'tipo' => 'array', 'descricao' => 'Parentes com grau de parentesco. 🔴 São terceiros que não são parte, trate com o mesmo cuidado do alvo.'],
             ['caminho' => 'societario[]', 'tipo' => 'array', 'descricao' => 'Vínculos societários que a base conhece. Para o quadro da Receita, use a API de participação societária.'],
             ['caminho' => 'total_enderecos', 'tipo' => 'integer', 'descricao' => 'Quantidade de endereços devolvidos.'],
             ['caminho' => 'total_telefones', 'tipo' => 'integer', 'descricao' => 'Quantidade de telefones devolvidos.'],
@@ -122,7 +122,7 @@ class EspecificacaoInvestigativaCpf extends EspecificacaoSkynetBase
                 'paragrafos' => [
                     'A base ordena por recência do CADASTRO, não por mudança real. Um endereço de dez anos '
                         .'atrás recadastrado ontem sobe para o topo.',
-                    'Quando o objetivo é diligência de citação, vale mandar mais de um endereço no mandado — é '
+                    'Quando o objetivo é diligência de citação, vale mandar mais de um endereço no mandado, é '
                         .'para isso que a lista completa volta, e não só o primeiro item.',
                 ],
             ],
@@ -131,7 +131,7 @@ class EspecificacaoInvestigativaCpf extends EspecificacaoSkynetBase
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'A lista de parentes é dado pessoal de gente que não é parte no seu caso. Ela existe porque '
-                        .'desempata homônimo e localiza quem se mudou — não para virar lista de contatos.',
+                        .'desempata homônimo e localiza quem se mudou, não para virar lista de contatos.',
                     'Vizinhos, que a origem também devolve, são descartados por nós antes de chegar aqui.',
                 ],
             ],

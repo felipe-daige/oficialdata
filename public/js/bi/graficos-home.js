@@ -106,7 +106,7 @@
         chartBlocos = new Chart(canvas, {
             type: 'doughnut',
             data: {
-                labels: ['Bloco A — PIS/COFINS', 'Bloco C — ICMS/IPI', 'Bloco D — Transporte'],
+                labels: ['Bloco A: PIS/COFINS', 'Bloco C: ICMS/IPI', 'Bloco D: Transporte'],
                 datasets: [{
                     data: [valorA, valorC, valorD],
                     backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'],

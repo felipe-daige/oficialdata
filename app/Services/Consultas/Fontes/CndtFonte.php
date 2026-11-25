@@ -91,7 +91,7 @@ class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, Fo
             chave: $this->chave(),
             versao: 'v1',
             nomePublico: 'Certidão Negativa de Débitos Trabalhistas (CNDT)',
-            orgao: 'Tribunal Superior do Trabalho — Conselho Superior da Justiça do Trabalho (TST/CSJT)',
+            orgao: 'Tribunal Superior do Trabalho, Conselho Superior da Justiça do Trabalho (TST/CSJT)',
             descricao: 'Emite a CNDT em nome de um CPF ou CNPJ direto do portal oficial do TST '
                 .'(cndt-certidao.tst.jus.br) e classifica o PDF nos três desfechos legais: negativa, '
                 .'positiva com efeitos de negativa (regular) e positiva.',
@@ -102,8 +102,8 @@ class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, Fo
                 new ManifestoCodigo(200, 'sucesso', 'certidão emitida (negativa, positiva com efeitos de negativa, ou positiva)', estorna: false, retenta: false),
                 new ManifestoCodigo(613, 'retry', 'captcha não resolvido no teto de tentativas, sessão JSF expirada, ou a origem serviu o ramo reCAPTCHA de contingência', estorna: true, retenta: true),
                 new ManifestoCodigo(615, 'retry', 'portal do TST fora do ar ou instável', estorna: true, retenta: true),
-                new ManifestoCodigo(604, 'fatal', 'layout JSF da origem mudou (forma inesperada / seletor ausente) — precisa de correção nossa', estorna: true, retenta: false),
-                new ManifestoCodigo(606, 'fatal', 'certidão emitida mas o PDF não pôde ser classificado, ou o alvo chegou sem CPF/CNPJ válido — defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
+                new ManifestoCodigo(604, 'fatal', 'layout JSF da origem mudou (forma inesperada / seletor ausente), precisa de correção nossa', estorna: true, retenta: false),
+                new ManifestoCodigo(606, 'fatal', 'certidão emitida mas o PDF não pôde ser classificado, ou o alvo chegou sem CPF/CNPJ válido, defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
             ],
             marcadores: [
                 'retry-bounded: reemissão é grátis na origem; cada tentativa custa 1 solve de OCR; sem idempotency_key obrigatória',

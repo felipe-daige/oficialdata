@@ -30,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Rede de último recurso: classe de fonte apagada com o processo de pé vira FonteAusente
+        // em vez de derrubar o registro inteiro (23/11/2026, 18 min de consultas em erro).
+        \App\Services\Consultas\Fontes\FonteAusente::registrarRede();
+
         // Uma instância por requisição/job: o memo do catálogo de ofertas evita remontá-lo a cada
         // bem do quadro de investigação (~10 s → < 1 s no quadro de 149 nós) sem vazar entre contas.
         $this->app->scoped(\App\Services\Patrimonio\OfertasPatrimonio::class);
@@ -278,6 +282,8 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoDiretaFonte,
+            // Cadeia dominial (BETA): pedido por orçamento, fora do carrinho genérico.
+            new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
             // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes
@@ -438,7 +444,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjspCivelDistribuicaoDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspExecucaoPenalDiretaFonte,
-            // TJMS pelo mesmo SAJ: caminho de execução da `certidao_tjms` (cível, modelo 91).
+            // TJMS pelo portal eproc (23/11/2026; era o SAJ): caminho de execução da `certidao_tjms`, cível.
             new \App\Services\Consultas\Fontes\Advocacia\TjmsCivelDiretaFonte,
             // TJMS, os 4 modelos que faltavam (2026-09-22). Produto NOVO: sem revenda a substituir,
             // então não entram em `CAMINHOS_DIRETOS` — mesmo desenho do TJAL.
@@ -736,6 +742,10 @@ class AppServiceProvider extends ServiceProvider
              */
             new \App\Services\Consultas\Fontes\Advocacia\TjacEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjacEprocSegundoGrauFonte,
+            // TJPR — eproc em migração (21/11/2026): só busca por documento, sem disputar número
+            // com o Projudi (prefixo do sequencial não medido).
+            new \App\Services\Consultas\Fontes\Advocacia\TjprEprocPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjprEprocSegundoGrauFonte,
             /*
              * TJAL — eproc DEPOIS do e-SAJ do mesmo tribunal, pela mesma razão do TJAC: sem número,
              * o roteador devolve a primeira vendável, e em Alagoas o acervo grande ainda é o do SAJ
@@ -1012,7 +1022,7 @@ class AppServiceProvider extends ServiceProvider
                 ->line('Recebemos um pedido para redefinir a senha da sua conta OficialData.')
                 ->action('Criar uma nova senha', $url)
                 ->line('O link vale por 60 minutos e só pode ser usado uma vez.')
-                ->line('Se não foi você, ignore este e-mail — sua senha continua a mesma e ninguém teve acesso à conta.');
+                ->line('Se não foi você, ignore este e-mail, sua senha continua a mesma e ninguém teve acesso à conta.');
         });
 
         VerifyEmail::toMailUsing(function (object $notifiable, string $url) {

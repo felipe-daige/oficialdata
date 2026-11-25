@@ -80,7 +80,7 @@ class ParticipanteFiscalResumoService
                 // Empresa própria de conta PF nasce sem `razao_social`: cair em '—' escondia
                 // justamente o vínculo com o dono da conta. `nome` é o segundo nome do MESMO
                 // cadastro, não um palpite.
-                'empresa_nome' => trim((string) ($empresas[$eid]->razao_social ?? '')) ?: trim((string) ($empresas[$eid]->nome ?? '')) ?: '—',
+                'empresa_nome' => trim((string) ($empresas[$eid]->razao_social ?? '')) ?: trim((string) ($empresas[$eid]->nome ?? '')) ?: '-',
                 'is_empresa_propria' => (bool) ($empresas[$eid]->is_empresa_propria ?? false),
                 'valor_entrada' => 0.0, 'valor_saida' => 0.0, 'qtd' => 0,
             ];

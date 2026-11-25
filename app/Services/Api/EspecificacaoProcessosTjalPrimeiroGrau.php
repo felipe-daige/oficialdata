@@ -15,6 +15,12 @@ namespace App\Services\Api;
  */
 class EspecificacaoProcessosTjalPrimeiroGrau extends EspecificacaoEsajProcessos
 {
+    /** Aberta em 21/11/2026: prova com processo (Petrobras: 49; Vale: 2, números 8.02) e sem processo (CNPJ da casa). */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     protected function tribunal(): string
     {
         return 'tjal';

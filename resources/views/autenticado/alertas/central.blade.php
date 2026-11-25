@@ -1069,7 +1069,7 @@
             html += '<span class="hidden sm:inline-flex">' + classeBadge(primeiro.tipo) + '</span>';
             var clienteGrupo = clienteComumDoGrupo(items);
             if (clienteGrupo) {
-                html += '<span class="hidden sm:inline text-sm text-gray-500 truncate">— ' + escapeHtml(clienteGrupo) + '</span>';
+                html += '<span class="hidden sm:inline text-sm text-gray-500 truncate">, ' + escapeHtml(clienteGrupo) + '</span>';
             }
             html += '</div>';
             html += '<div class="alertas-grupo-meta flex items-center gap-2 flex-shrink-0">';
@@ -1324,7 +1324,7 @@
         html += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
         html += '<span class="alerta-action-label hidden sm:inline">Ignorar</span>';
         html += '</button>';
-        html += '<button class="alerta-whatsapp-disabled inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-gray-500 bg-gray-100 rounded cursor-not-allowed opacity-60" disabled title="Em breve — integração WhatsApp">';
+        html += '<button class="alerta-whatsapp-disabled inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-gray-500 bg-gray-100 rounded cursor-not-allowed opacity-60" disabled title="Em breve: integração WhatsApp">';
         html += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>';
         html += '<svg class="w-3 h-3 -ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>';
         html += '</button>';
@@ -1608,7 +1608,7 @@
             if (c.severidade) {
                 body += '<p class="text-sm text-gray-500">Severidade do apontamento: ' + escapeHtml(c.severidade) + '</p>';
             }
-            html += cardRetratilHtml(escapeHtml(c.label || '—'), badge, body, cor);
+            html += cardRetratilHtml(escapeHtml(c.label || '-'), badge, body, cor);
         });
         html += '</div>';
 

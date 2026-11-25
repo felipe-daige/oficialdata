@@ -297,7 +297,7 @@
                         @foreach(['valor' => 'Valor pago', 'forma' => 'Forma de pagamento', 'data' => 'Confirmado em', 'referencia' => 'Transação Asaas', 'adicionado' => 'Saldo adicionado', 'saldo' => 'Saldo atual'] as $campo => $rotulo)
                             <div class="flex justify-between gap-3">
                                 <dt class="text-gray-600">{{ $rotulo }}</dt>
-                                <dd id="saldo-recibo-{{ $campo }}" class="text-gray-900 font-semibold text-right break-words min-w-0">—</dd>
+                                <dd id="saldo-recibo-{{ $campo }}" class="text-gray-900 font-semibold text-right break-words min-w-0">-</dd>
                             </div>
                         @endforeach
                     </dl>
@@ -895,7 +895,7 @@
             var c = d.comprovante;
             var campos = { valor: brl(c.valor_pago), forma: c.forma, data: c.confirmado_em,
                 referencia: c.referencia, adicionado: brl(c.saldo_adicionado), saldo: brl(c.saldo_atual) };
-            Object.keys(campos).forEach(function (k) { $('saldo-recibo-' + k).textContent = campos[k] || '—'; });
+            Object.keys(campos).forEach(function (k) { $('saldo-recibo-' + k).textContent = campos[k] || '-'; });
             pararPolling();
             estado.statusUrl = null;
             document.querySelectorAll('[data-topbar-saldo], [data-sidebar-saldo], [data-saldo-atual]').forEach(function (el) { el.textContent = brl(c.saldo_atual); });

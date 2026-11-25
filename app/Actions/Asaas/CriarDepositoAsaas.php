@@ -90,7 +90,7 @@ class CriarDepositoAsaas
                 'value' => $valor,
                 // Vencimento curto: Pix e cartão caem na hora; o boleto ganha o dia seguinte.
                 'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
-                'description' => 'OficialData — saldo '.Dinheiro::brl($valor),
+                'description' => 'OficialData: saldo '.Dinheiro::brl($valor),
                 'externalReference' => 'deposito:'.$payment->id,
             ]);
         } catch (RequestException $e) {
@@ -164,7 +164,7 @@ class CriarDepositoAsaas
                 'billingType' => 'CREDIT_CARD',
                 'value' => $valor,
                 'dueDate' => Carbon::now('America/Sao_Paulo')->toDateString(),
-                'description' => 'OficialData — saldo '.Dinheiro::brl($valor),
+                'description' => 'OficialData: saldo '.Dinheiro::brl($valor),
                 'externalReference' => 'deposito:'.$payment->id,
                 'creditCardToken' => $cartao->asaas_card_token,
             ]);

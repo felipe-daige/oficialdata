@@ -302,11 +302,11 @@ class SiamProcessosFonte implements Fonte, FonteSemComprovanteDaOrigem
             : ", em {$empreendedores} cadastros de empreendedor.";
 
         if (! empty($raw['caminho_empreendedor_indisponivel'])) {
-            $texto .= ' A busca por empreendedor não respondeu — a relação pode estar incompleta.';
+            $texto .= ' A busca por empreendedor não respondeu, a relação pode estar incompleta.';
         }
 
         if (! empty($raw['caminho_empreendimento_indisponivel'])) {
-            $texto .= ' A busca por empreendimento não respondeu — a relação pode estar incompleta.';
+            $texto .= ' A busca por empreendimento não respondeu, a relação pode estar incompleta.';
         }
 
         return $texto.$this->notaDescartados($raw);

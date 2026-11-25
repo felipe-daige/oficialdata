@@ -9,7 +9,7 @@
     $referenciaFiscal = ! empty($cockpit['meta']['referencia']) ? \Carbon\Carbon::parse($cockpit['meta']['referencia']) : null;
     $dadosDesatualizados = (bool) ($cockpit['meta']['dados_desatualizados'] ?? false);
     $periodoAncorado = (bool) ($cockpit['meta']['ancorado'] ?? false);
-    $escopoInicial = "Todos os clientes — {$periodoAtual} meses";
+    $escopoInicial = "Todos os clientes: {$periodoAtual} meses";
     if ($periodoAncorado && $referenciaFiscal) {
         $escopoInicial .= ' até '.$referenciaFiscal->format('m/Y');
     }

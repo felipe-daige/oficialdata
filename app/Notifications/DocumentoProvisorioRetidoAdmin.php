@@ -83,7 +83,7 @@ class DocumentoProvisorioRetidoAdmin extends Notification implements ShouldQueue
             ]), 'Pedido'))
             ->line('Se o PDF for o recibo do pedido, não há nada a fazer: a certidão chega numa das '
                 .'próximas conferências. Se for a certidão verdadeira sem o link do validador, a origem '
-                .'mudou o layout — entregue com `'.$this->comando().' --sem-codigo` depois de conferir o '
+                .'mudou o layout: entregue com `'.$this->comando().' --sem-codigo` depois de conferir o '
                 .'PDF, e ajuste a leitura. Se o prazo do cartório vencer só com o recibo, chega um segundo aviso.')
             ->salutation('Aviso automático · OficialData');
     }

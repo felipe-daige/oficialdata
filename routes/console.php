@@ -89,6 +89,8 @@ Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlap
 // fontes preservam suas agendas em minutos/expediente. withoutOverlapping
 // evita dois sweeps concorrentes empilhando dispatches.
 Schedule::command('certidoes:verificar-pedidos')->everyThirtySeconds()->withoutOverlapping(10);
+// Cadeia dominial (BETA): pedido R$ 0, orçamento do cartório, prazo e quitação reagendada. Inerte com o portão fechado.
+Schedule::command('onr:conferir-orcamentos')->everyFifteenMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:reconciliar-cartorio')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:compensar-cobertura')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:retencao --registrar --excluir-vencidos')->dailyAt('03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(30);
@@ -309,6 +311,8 @@ Schedule::command('rpa:sessao-manter')->hourly()->withoutOverlapping(90);
 // bloqueio do laço do `schedule:work` a cada 20 min, igual aos outros comandos HTTP-only da lista
 // acima (nenhum deles usa background). Lock de 5 min segue como segunda trava contra corrida dupla.
 Schedule::command('tjsp-eproc:sessao-manter')->cron('*/20 * * * *')->withoutOverlapping(5);
+// TJMS (23/11/2026): sessão própria, janela de 2 h. Fora do minuto do TJSP/TJSC para não disputar o RPA.
+Schedule::command('tjsp-eproc:sessao-manter --tribunal=tjms')->cron('10,30,50 * * * *')->withoutOverlapping(5);
 // Índice da Lista de Distribuição do eproc do TJSP (2026-10-02): ontem e anteontem — o 2º dia pega
 // os lançamentos tardios (30/09 tinha 11.271 à noite e 11.273 na manhã seguinte). runInBackground:
 // a coleta leva ~2 min e não pode prender o laço do schedule:work. docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
@@ -364,6 +368,7 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
 // Vigia do gasto do assistente (tetos por faixa, dia comercial em SP): acusa conta acima do teto.
 Schedule::command('assistente:vigiar-gasto')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('pdpj:vigiar-recusa')->everyFifteenMinutes()->withoutOverlapping(5);
 Schedule::command('analista:derivar-desistencias')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('analista:classificar')->hourlyAt(5)->withoutOverlapping();
 // Poda do rastro de uso (retencao em `analista.eventos_retencao_dias`, 180 dias). O volume e o

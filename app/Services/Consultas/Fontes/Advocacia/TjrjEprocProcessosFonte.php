@@ -65,7 +65,7 @@ class TjrjEprocProcessosFonte extends FonteListaInfoSimples implements FonteAuto
 
     public function origemPorExtenso(): string
     {
-        return 'O Tribunal de Justiça do Rio de Janeiro (TJRJ — acervo eproc)';
+        return 'O Tribunal de Justiça do Rio de Janeiro (TJRJ: acervo eproc)';
     }
 
     // Aliases porque os dois métodos do trait viram ramo do contrato de DOIS modos deste

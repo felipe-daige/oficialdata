@@ -20,7 +20,7 @@ class LerInboxCertidoes extends Command
     public function handle(InboxReader $reader, CertidaoEmailIngestor $ingestor): int
     {
         if (! $reader->disponivel()) {
-            $this->warn('Inbox de certidões indisponível (lib webklex/php-imap ausente ou sem creds IMAP) — nada a fazer.');
+            $this->warn('Inbox de certidões indisponível (lib webklex/php-imap ausente ou sem creds IMAP), nada a fazer.');
 
             return self::SUCCESS;
         }

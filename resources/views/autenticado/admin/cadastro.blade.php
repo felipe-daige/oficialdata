@@ -12,7 +12,7 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Cadastro</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Cadastro</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'cadastro'])
@@ -35,7 +35,7 @@
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
                 <span class="text-base font-semibold text-gray-900">
-                    Funil — últimos {{ $dias }} dias (desde {{ $desde->format('d/m/Y') }})
+                    Funil: últimos {{ $dias }} dias (desde {{ $desde->format('d/m/Y') }})
                 </span>
                 <div class="flex items-center gap-1.5">
                     @foreach([7, 14, 30, 90] as $opcaoDias)
@@ -49,7 +49,7 @@
                 @if($totalEtapa1 === 0)
                     <p class="text-sm text-gray-500">
                         Nenhuma visita registrada no período. A contagem começa na primeira vez que alguém abre
-                        <code>/cadastro</code> depois do deploy — não há dado retroativo.
+                        <code>/cadastro</code> depois do deploy, não há dado retroativo.
                     </p>
                 @else
                     <div class="space-y-2.5">
@@ -101,7 +101,7 @@
                                 </tbody>
                             </table>
                             <p class="mt-2 text-sm text-gray-500">
-                                O perfil é o que estava marcado quando a etapa foi alcançada — quem troca de perfil no meio conta nas duas linhas.
+                                O perfil é o que estava marcado quando a etapa foi alcançada, quem troca de perfil no meio conta nas duas linhas.
                             </p>
                         </div>
                     @endif
@@ -112,7 +112,7 @@
         @if($personasSemObjetivo)
             <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-700" style="border-left-color: var(--ui-tint-amber-text)">
                 <strong>Perfis fora do ar:</strong> {{ implode(', ', $personasSemObjetivo) }}.
-                Perfil sem nenhum objetivo ativo não aparece no cadastro — quem o escolhesse chegaria à
+                Perfil sem nenhum objetivo ativo não aparece no cadastro, quem o escolhesse chegaria à
                 última etapa sem nada para marcar e não conseguiria criar conta. Cadastre ao menos um
                 objetivo para cada um.
             </div>
@@ -122,7 +122,7 @@
             <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-700" style="border-left-color: var(--ui-tint-amber-text)">
                 <strong>Faturamento sem dono:</strong> {{ implode(', ', $faturamentoOrfaos) }}.
                 Esses perfis estão em <code>config('cadastro.faturamento_personas')</code> (regra fiscal, fica no código)
-                mas não existem mais na lista de perfis — ninguém está respondendo faturamento por eles.
+                mas não existem mais na lista de perfis, ninguém está respondendo faturamento por eles.
                 Renomeie o perfil de volta ou peça o ajuste da regra.
             </div>
         @endif
@@ -141,7 +141,7 @@
                     </p>
                     <ul class="list-disc pl-5 text-sm text-gray-500 space-y-0.5">
                         <li>A precedência é por <strong>tipo</strong>: cadastrar uma persona faz a lista inteira de personas passar a sair daqui.</li>
-                        <li>Slug é o que persiste em <code>users.persona</code> e <code>users.objetivo_inicial</code> — trocar o slug de uma opção viva reescreve o vocabulário do histórico.</li>
+                        <li>Slug é o que persiste em <code>users.persona</code> e <code>users.objetivo_inicial</code>: trocar o slug de uma opção viva reescreve o vocabulário do histórico.</li>
                     </ul>
                     <form method="POST" action="{{ route('app.admin.cadastro.importar') }}">
                         @csrf
@@ -176,7 +176,7 @@
                                                 @unless($opcao->ativo)<span class="ml-1 text-sm text-gray-500">inativa</span>@endunless
                                                 @if($opcao->ajuda)<span class="block text-sm text-gray-500">{{ $opcao->ajuda }}</span>@endif
                                             </td>
-                                            @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<td class="px-3 py-2 font-mono text-sm text-gray-600">{{ $opcao->destino }}</td><td class="px-3 py-2 text-sm text-gray-600">{{ data_get(config('cadastro.intencoes'), $opcao->intencao.'.label', $opcao->intencao ? $opcao->intencao : '— fora dos cartões') }}</td>@endif
+                                            @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<td class="px-3 py-2 font-mono text-sm text-gray-600">{{ $opcao->destino }}</td><td class="px-3 py-2 text-sm text-gray-600">{{ data_get(config('cadastro.intencoes'), $opcao->intencao.'.label', $opcao->intencao ? $opcao->intencao : ': fora dos cartões') }}</td>@endif
                                             <td class="px-3 py-2 text-right tabular-nums text-gray-600">{{ $opcao->ordem }}</td>
                                             <td class="px-3 py-2 text-right">
                                                 <details class="inline-block text-left">
@@ -195,7 +195,7 @@
                                                             <input name="destino" value="{{ $opcao->destino }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm font-mono">
                                                             <label class="block text-sm text-gray-500">Cartão da etapa 2</label>
                                                             <select name="intencao" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
-                                                                <option value="">— fora dos cartões (saída de escape)</option>
+                                                                <option value="">, fora dos cartões (saída de escape)</option>
                                                                 @foreach(config('cadastro.intencoes', []) as $slugIntencao => $cartao)
                                                                     <option value="{{ $slugIntencao }}" @selected($opcao->intencao === $slugIntencao)>{{ $cartao['label'] }}</option>
                                                                 @endforeach
@@ -223,7 +223,7 @@
                                             </td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="6" class="px-3 py-3 text-gray-500">Nenhuma opção deste tipo — a tela pública fica sem esta lista.</td></tr>
+                                        <tr><td colspan="6" class="px-3 py-3 text-gray-500">Nenhuma opção deste tipo, a tela pública fica sem esta lista.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -248,7 +248,7 @@
                             <div>
                                 <label class="block text-sm text-gray-500">Perfil (só objetivo)</label>
                                 <select name="persona" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
-                                    <option value="">—</option>
+                                    <option value="">-</option>
                                     @foreach($personasDoServico as $p)
                                         <option value="{{ $p['slug'] }}">{{ $p['slug'] }}</option>
                                     @endforeach
@@ -273,7 +273,7 @@
                             <div>
                                 <label class="block text-sm text-gray-500">Cartão da etapa 2 (só objetivo)</label>
                                 <select name="intencao" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
-                                    <option value="">— fora dos cartões (saída de escape)</option>
+                                    <option value="">, fora dos cartões (saída de escape)</option>
                                     @foreach(config('cadastro.intencoes', []) as $slugIntencao => $cartao)
                                         <option value="{{ $slugIntencao }}">{{ $cartao['label'] }}</option>
                                     @endforeach

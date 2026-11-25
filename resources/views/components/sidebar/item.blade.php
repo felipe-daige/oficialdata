@@ -19,7 +19,7 @@
 @endphp
 
 @if($temAtalho)<div class="sidebar__item-linha">@endif
-<a href="{{ $href }}" data-link @if(! $conta)data-sidebar-link @endif title="{{ $lock ? $rotulo.' — recurso de plano pago' : $rotulo }}" {{ $attributes->merge(['class' => 'sidebar__item'.($temAtalho ? ' sidebar__item--com-atalho' : '')]) }}>
+<a href="{{ $href }}" data-link @if(! $conta)data-sidebar-link @endif title="{{ $lock ? $rotulo.', recurso de plano pago' : $rotulo }}" {{ $attributes->merge(['class' => 'sidebar__item'.($temAtalho ? ' sidebar__item--com-atalho' : '')]) }}>
     @if($icon)
         {{ $icon }}
     @endif

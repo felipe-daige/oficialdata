@@ -235,7 +235,7 @@ class ExpandirPaginasJob implements ShouldQueue
                     $valor,
                     type: 'consulta_refund',
                     description: 'Estorno de R$ '.number_format($valor, 2, ',', '.')
-                        ." — {$falhas} página(s) não entregue(s) na expansão #{$lote->id}",
+                        .", {$falhas} página(s) não entregue(s) na expansão #{$lote->id}",
                     source: $lote,
                 );
             }

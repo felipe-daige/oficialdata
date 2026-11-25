@@ -26,7 +26,7 @@ class EspecificacaoCarImovel extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'CAR — dados e polígono do imóvel';
+        return 'CAR: dados e polígono do imóvel';
     }
 
     public function resumo(): string

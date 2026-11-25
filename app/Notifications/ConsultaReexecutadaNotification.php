@@ -63,10 +63,10 @@ class ConsultaReexecutadaNotification extends Notification implements ShouldQueu
             ->greeting('O que faltava já chegou.')
             ->line($umaSo
                 ? 'Uma das fontes da sua consulta não trouxe resultado na hora, por uma falha **nossa** '
-                    .'na chamada ao órgão — não do órgão. Corrigimos, refizemos a consulta e o '
+                    .'na chamada ao órgão, não do órgão. Corrigimos, refizemos a consulta e o '
                     .'resultado já está no seu histórico.'
                 : 'Algumas fontes da sua consulta não trouxeram resultado na hora, por uma falha '
-                    .'**nossa** nas chamadas aos órgãos — não dos órgãos. Corrigimos, refizemos as '
+                    .'**nossa** nas chamadas aos órgãos, não dos órgãos. Corrigimos, refizemos as '
                     .'consultas e os resultados já estão no seu histórico.')
             ->line(Blocos::ficha(
                 collect($this->itens)
@@ -99,7 +99,7 @@ class ConsultaReexecutadaNotification extends Notification implements ShouldQueu
             ? 'Você **não precisou fazer nada e não pagou por esta entrega**: o estorno de '
                 .'**'.\App\Support\Dinheiro::brl($this->estornado).'** feito na consulta original '
                 .'continua no seu saldo, e a emissão de agora saiu por nossa conta.'
-            : 'Você **não precisou fazer nada e não foi cobrado de novo** — esta entrega saiu por '
+            : 'Você **não precisou fazer nada e não foi cobrado de novo**, esta entrega saiu por '
                 .'nossa conta.')
             ->action('Ver resultado', route('app.consulta.lote.show', $this->loteId));
 
@@ -112,7 +112,7 @@ class ConsultaReexecutadaNotification extends Notification implements ShouldQueu
         // Formatado: quem lê é o dono do documento, e `00764859943` não é como ninguém lê o
         // próprio CPF.
         $bruto = trim((string) ($item['documento'] ?? ''));
-        $documento = $bruto !== '' ? \App\Support\Documento::formatar($bruto) : '—';
+        $documento = $bruto !== '' ? \App\Support\Documento::formatar($bruto) : '-';
         $status = $item['status'] ?? null;
 
         if ($status === null || trim($status) === '') {

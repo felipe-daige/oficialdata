@@ -24,19 +24,19 @@
                 <article class="px-4 py-4 transition-colors hover:bg-gray-50">
                     <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                         <div class="min-w-0 flex-1">
-                            <p class="text-sm font-semibold text-gray-600">Item {{ $item->numero_item ?? '—' }}</p>
-                            <p class="mt-1 text-sm font-semibold leading-snug text-gray-900">{{ $item->descricao ?: ($cat?->descr_item ?? '—') }}</p>
-                            <p class="mt-1 text-sm font-mono text-gray-500">Código {{ $item->codigo_item ?? '—' }}</p>
+                            <p class="text-sm font-semibold text-gray-600">Item {{ $item->numero_item ?? '-' }}</p>
+                            <p class="mt-1 text-sm font-semibold leading-snug text-gray-900">{{ $item->descricao ?: ($cat?->descr_item ?? '-') }}</p>
+                            <p class="mt-1 text-sm font-mono text-gray-500">Código {{ $item->codigo_item ?? '-' }}</p>
                         </div>
                         <div class="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-start">
-                            <span class="font-mono text-sm font-bold text-gray-900">R$&nbsp;{{ $item->valor_total !== null ? number_format($item->valor_total, 2, ',', '.') : '—' }}</span>
+                            <span class="font-mono text-sm font-bold text-gray-900">R$&nbsp;{{ $item->valor_total !== null ? number_format($item->valor_total, 2, ',', '.') : '-' }}</span>
                             <div class="flex flex-wrap justify-end gap-1">
                                 @if($cat && $cat->cod_ncm)
                                     <span class="rounded px-1.5 py-0.5 text-sm font-bold text-white" style="background-color: #4338ca" title="NCM do catálogo">{{ $cat->cod_ncm }}</span>
                                 @elseif($cat && $cat->exigeNcm())
-                                    <span class="rounded px-1.5 py-0.5 text-sm font-bold text-white" style="background-color: #b45309" title="Tipo {{ $cat->tipo_item }} ({{ $cat->tipo_label }}) é mercadoria/produto — NCM deveria estar preenchido no 0200">NCM faltando</span>
+                                    <span class="rounded px-1.5 py-0.5 text-sm font-bold text-white" style="background-color: #b45309" title="Tipo {{ $cat->tipo_item }} ({{ $cat->tipo_label }}) é mercadoria/produto, NCM deveria estar preenchido no 0200">NCM faltando</span>
                                 @elseif($cat)
-                                    <span class="rounded px-1.5 py-0.5 text-sm font-medium text-gray-600" style="background-color: var(--ui-canvas)" title="Tipo {{ $cat->tipo_item }} ({{ $cat->tipo_label }}) — NCM não é exigido p/ este tipo de item">não exige NCM</span>
+                                    <span class="rounded px-1.5 py-0.5 text-sm font-medium text-gray-600" style="background-color: var(--ui-canvas)" title="Tipo {{ $cat->tipo_item }} ({{ $cat->tipo_label }}): NCM não é exigido p/ este tipo de item">não exige NCM</span>
                                 @else
                                     <span class="text-sm font-semibold text-amber-600" title="Sem catálogo 0200">sem cat.</span>
                                 @endif
@@ -50,20 +50,20 @@
                     <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t border-gray-200 pt-3 text-sm">
                         <div class="min-w-24">
                             <dt class="text-sm font-semibold text-gray-600">Quantidade</dt>
-                            <dd class="mt-0.5 text-gray-700">{{ $item->quantidade !== null ? number_format($item->quantidade, 2, ',', '.') : '—' }} {{ $item->unidade_medida ?? '' }}</dd>
+                            <dd class="mt-0.5 text-gray-700">{{ $item->quantidade !== null ? number_format($item->quantidade, 2, ',', '.') : '-' }} {{ $item->unidade_medida ?? '' }}</dd>
                         </div>
                         <div class="min-w-16">
                             <dt class="text-sm font-semibold text-gray-600">CFOP</dt>
-                            <dd class="mt-0.5 font-mono text-gray-700">{{ $item->cfop ?? '—' }}</dd>
+                            <dd class="mt-0.5 font-mono text-gray-700">{{ $item->cfop ?? '-' }}</dd>
                         </div>
                         <div class="min-w-24">
                             <dt class="text-sm font-semibold text-gray-600">Valor unitário</dt>
-                            <dd class="mt-0.5 font-mono text-gray-700">{{ $item->valor_unitario !== null ? number_format($item->valor_unitario, 2, ',', '.') : '—' }}</dd>
+                            <dd class="mt-0.5 font-mono text-gray-700">{{ $item->valor_unitario !== null ? number_format($item->valor_unitario, 2, ',', '.') : '-' }}</dd>
                         </div>
                         <div class="min-w-36 flex-1">
                             <dt class="text-sm font-semibold text-gray-600">Alíquota item / catálogo</dt>
                             <dd class="mt-0.5 font-mono {{ $div ? 'text-amber-700 font-semibold' : 'text-gray-700' }}">
-                                {{ $item->aliquota_icms !== null ? number_format((float) $item->aliquota_icms, 1, ',', '.') . '%' : '—' }}
+                                {{ $item->aliquota_icms !== null ? number_format((float) $item->aliquota_icms, 1, ',', '.') . '%' : '-' }}
                                 @if($cat && $cat->aliq_icms !== null)
                                     <span class="text-gray-500">/ {{ number_format((float) $cat->aliq_icms, 1, ',', '.') }}%</span>
                                 @endif
@@ -79,7 +79,7 @@
                         ] as $tributoItem)
                             <div class="min-w-20">
                                 <dt class="text-sm text-gray-500">{{ $tributoItem['label'] }}</dt>
-                                <dd class="mt-0.5 font-mono text-sm font-semibold text-gray-700">R$&nbsp;{{ $tributoItem['valor'] !== null ? number_format($tributoItem['valor'], 2, ',', '.') : '—' }}</dd>
+                                <dd class="mt-0.5 font-mono text-sm font-semibold text-gray-700">R$&nbsp;{{ $tributoItem['valor'] !== null ? number_format($tributoItem['valor'], 2, ',', '.') : '-' }}</dd>
                             </div>
                         @endforeach
                     </dl>
@@ -90,12 +90,12 @@
                             <div class="hidden mt-2 pt-2 border-t border-gray-200 text-sm space-y-2">
                                 <p class="text-gray-700">{{ $cat->descr_item }}</p>
                                 <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-gray-500">
-                                    <span>NCM <span class="font-mono text-gray-700">{{ $cat->cod_ncm ?: '—' }}</span></span>
+                                    <span>NCM <span class="font-mono text-gray-700">{{ $cat->cod_ncm ?: '-' }}</span></span>
                                     <span>Tipo <span class="text-gray-700">{{ $cat->tipo_item }} · {{ $cat->tipo_label }}</span></span>
-                                    <span>Unidade <span class="text-gray-700">{{ $cat->unid_inv ?: '—' }}</span></span>
-                                    <span>Alíq. cat. <span class="text-gray-700">{{ $cat->aliq_icms !== null ? number_format((float) $cat->aliq_icms, 2, ',', '.') . '%' : '—' }}</span></span>
-                                    <span>Cód. barras <span class="font-mono text-gray-700">{{ $cat->cod_barra ?: '—' }}</span></span>
-                                    <span>Cód. genérico <span class="font-mono text-gray-700">{{ $cat->cod_gen ?: '—' }}</span></span>
+                                    <span>Unidade <span class="text-gray-700">{{ $cat->unid_inv ?: '-' }}</span></span>
+                                    <span>Alíq. cat. <span class="text-gray-700">{{ $cat->aliq_icms !== null ? number_format((float) $cat->aliq_icms, 2, ',', '.') . '%' : '-' }}</span></span>
+                                    <span>Cód. barras <span class="font-mono text-gray-700">{{ $cat->cod_barra ?: '-' }}</span></span>
+                                    <span>Cód. genérico <span class="font-mono text-gray-700">{{ $cat->cod_gen ?: '-' }}</span></span>
                                 </div>
                                 <button type="button" data-cat-hist="{{ $cat->cod_item }}" data-cat-cliente="{{ $cat->cliente_id }}" class="font-medium text-indigo-600 hover:underline">Histórico, movimentação e drift ▾</button>
                                 <div class="cat-hist-panel hidden border border-gray-200 rounded bg-gray-50/50"></div>
@@ -112,13 +112,13 @@
             <span class="text-gray-500">COFINS <span class="font-mono text-gray-700">{{ number_format($tabCofins, 2, ',', '.') }}</span></span>
         </div>
     @elseif($nota->consolidados->isNotEmpty())
-        <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 text-sm text-gray-500">Escriturada por C190 (consolidado) — sem detalhe por item / catálogo.</div>
+        <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 text-sm text-gray-500">Escriturada por C190 (consolidado), sem detalhe por item / catálogo.</div>
         <div class="divide-y divide-gray-200" data-itens-lista>
             @foreach($nota->consolidados as $consolidado)
                 <article class="px-4 py-4 transition-colors hover:bg-gray-50">
                     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <span class="px-1.5 py-0.5 rounded text-sm font-bold text-white" style="background-color: #4338ca">CFOP {{ $consolidado->cfop ?? '—' }}</span>
-                        <span class="text-sm text-gray-500">CST {{ $consolidado->cst_icms ?? '—' }} · {{ $consolidado->aliquota_icms !== null ? number_format((float) $consolidado->aliquota_icms, 2, ',', '.') . '%' : '—' }}</span>
+                        <span class="px-1.5 py-0.5 rounded text-sm font-bold text-white" style="background-color: #4338ca">CFOP {{ $consolidado->cfop ?? '-' }}</span>
+                        <span class="text-sm text-gray-500">CST {{ $consolidado->cst_icms ?? '-' }} · {{ $consolidado->aliquota_icms !== null ? number_format((float) $consolidado->aliquota_icms, 2, ',', '.') . '%' : '-' }}</span>
                     </div>
                     <dl class="flex flex-wrap gap-x-10 gap-y-3">
                         <div class="min-w-28"><dt class="text-sm uppercase text-gray-500">Operação</dt><dd class="font-mono text-sm font-semibold text-gray-900">R$&nbsp;{{ number_format((float) ($consolidado->valor_operacao ?? 0), 2, ',', '.') }}</dd></div>

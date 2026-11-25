@@ -1,7 +1,10 @@
 <?php
 
 return [
-    // Usa a infraestrutura e credencial existentes. Gate é fixo no servidor: somente ator id 1.
+    // Usa a infraestrutura e credencial existentes. Gate: `AcessoAssistente::permitidoPara`.
+    // Aberto a toda pessoa autenticada desde 21/11/2026; `false` volta ao piloto (admin + contas liberadas
+    // na ficha, `accounts.assistente_liberado_em`) — config:cache em app/workers/scheduler + restart dos workers.
+    'aberto_para_todos' => (bool) env('ASSISTENTE_ABERTO_PARA_TODOS', true),
     'modelo' => env('ASSISTENTE_MODELO', env('ANALISTA_MODELO', 'gpt-6-luna')),
     // Orçamento de um turno: o que passar disso encerra o turno com os resultados já lidos.
     'rodadas_max' => 3,
@@ -34,11 +37,12 @@ return [
     'mensagens_dia' => (int) env('ASSISTENTE_MENSAGENS_DIA', 40),
     'tokens_dia' => (int) env('ASSISTENTE_TOKENS_DIA', 200000),
     // Limite POR PLANO para a abertura geral (decisão de 18/11/2026: não vender cota de mensagem;
-    // Gratuito com teto pequeno de porta de entrada, pagos "ilimitado com uso justo"). DESLIGADO até a
-    // abertura: com `false` valem `mensagens_dia`/`tokens_dia` acima, iguais para todos.
-    // Custo de referência (gpt-6-luna, ~R$ 0,01 por pergunta): 200 mil tokens/dia ≈ R$ 0,11 no pior caso;
-    // 1,5 milhão ≈ R$ 0,80. A chave é o `codigo` do plano (EntitlementService::planFor); `*` = qualquer outro.
-    'limites_por_plano_ativo' => (bool) env('ASSISTENTE_LIMITES_POR_PLANO', false),
+    // Gratuito com teto pequeno de porta de entrada, pagos "ilimitado com uso justo"). LIGADO na abertura
+    // geral de 21/11/2026; com `false` valem `mensagens_dia`/`tokens_dia` acima, iguais para todos.
+    // Custo medido no piloto (gpt-6-luna, 10 turnos): média R$ 0,008, máx R$ 0,011, ~12,5 mil tokens por
+    // turno — Gratuito ≈ R$ 0,08/dia por pessoa no pior caso, pago ≈ R$ 0,80. A chave é o `codigo` do plano
+    // (EntitlementService::planFor, da CONTA); `*` = qualquer outro. O contador é por pessoa (ator).
+    'limites_por_plano_ativo' => (bool) env('ASSISTENTE_LIMITES_POR_PLANO', true),
     'limites_por_plano' => [
         'free' => ['mensagens' => 10, 'tokens' => 200000],
         '*' => ['mensagens' => 100, 'tokens' => 1500000],

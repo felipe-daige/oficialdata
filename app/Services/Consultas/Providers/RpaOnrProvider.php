@@ -117,7 +117,7 @@ class RpaOnrProvider implements ConsultaProvider, ProviderReconferivel
             // (`fatal` é falha estornável) e o caso vai para a reconciliação e o chamado.
             PesquisaPreviaPedido::DIVERGENTE => new RespostaProvider(
                 'fatal', 502, ['pedido_id' => $pedido->id, 'protocolo' => $pedido->protocolo],
-                'O ONR debitou o emolumento e não confirmou o pedido. Registrado para reconciliação — não repita.',
+                'O ONR debitou o emolumento e não confirmou o pedido. Registrado para reconciliação, não repita.',
                 billable: true, price: (float) ($pedido->valor_orcado ?? 0),
             ),
 

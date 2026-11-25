@@ -219,14 +219,14 @@ class CertidaoMultasUnaiFonte extends FonteCertidaoInfoSimples implements FonteA
     {
         return [
             'Abrir o Portal SP156 e buscar o serviço "Certidão de Auto de Multa".',
-            'Informar o Código de Contribuinte do imóvel (o SQL abaixo) — é por ele que a '
+            'Informar o Código de Contribuinte do imóvel (o SQL abaixo): é por ele que a '
                 .'prefeitura reúne TODOS os autos do imóvel.',
             'Conferir se a subprefeitura sugerida é a da região do imóvel; o portal costuma '
                 .'roteá-la sozinho pelo endereço.',
             'Emitir a guia e pagar. ⚠️ O prazo de 30 dias corridos só começa a correr depois do '
                 .'pagamento confirmado.',
             'Registrar o número do protocolo aqui na fila, no campo abaixo.',
-            'Quando a certidão sair, anexá-la por aqui — se ela vier no e-mail do pedido, o robô '
+            'Quando a certidão sair, anexá-la por aqui, se ela vier no e-mail do pedido, o robô '
                 .'faz isso sozinho.',
         ];
     }

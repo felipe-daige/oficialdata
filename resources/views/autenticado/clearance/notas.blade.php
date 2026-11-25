@@ -170,7 +170,7 @@
                         <div class="relative pl-10">
                             <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-sm font-bold flex items-center justify-center" style="background-color: #2563eb;">1</span>
                             <p class="text-sm font-semibold text-gray-900">Seleção</p>
-                            <p class="text-sm text-gray-600 mt-0.5">Você escolhe notas por filtro, importação ou seleção manual — e confirma o tier de validação.</p>
+                            <p class="text-sm text-gray-600 mt-0.5">Você escolhe notas por filtro, importação ou seleção manual, e confirma o tier de validação.</p>
                         </div>
                         <div class="relative pl-10">
                             <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-sm font-bold flex items-center justify-center" style="background-color: #2563eb;">2</span>
@@ -225,17 +225,17 @@
                                 </tr>
                                 <tr>
                                     <td class="py-2 px-3 font-medium text-gray-900">NFS-e</td>
-                                    <td class="py-2 px-3" data-label="Modelo">—</td>
+                                    <td class="py-2 px-3" data-label="Modelo">-</td>
                                     <td class="py-2 px-3" data-label="Chave">Municipal / 50 dig. nacional</td>
                                     <td class="py-2 px-3" data-label="Status"><span class="inline-block px-2 py-0.5 rounded text-white text-sm font-semibold" style="background-color: #6b7280;">Fora de escopo</span></td>
-                                    <td class="py-2 px-3 text-gray-500" data-label="Observação">Sem fonte nacional unificada — ver nota abaixo.</td>
+                                    <td class="py-2 px-3 text-gray-500" data-label="Observação">Sem fonte nacional unificada, ver nota abaixo.</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
                     <div class="mt-3 rounded border border-gray-200 p-3" style="background-color: var(--ui-tint-amber-bg);">
                         <p class="text-sm font-semibold text-gray-700 mb-1">Por que NFS-e fica de fora?</p>
-                        <p class="text-sm text-gray-600 leading-relaxed">Cada município emite NFS-e com código de verificação próprio (normalmente 8–9 caracteres alfanuméricos) e expõe APIs diferentes. A única fonte nacional disponível hoje exige <strong>NFS-e Nacional</strong> (chave de 50 dígitos), padrão que a maioria das prefeituras ainda não adotou. Por isso o Clearance não lista NFS-e nesta tela — elas continuam visíveis em Notas Fiscais e no Dashboard, sem cruzamento externo.</p>
+                        <p class="text-sm text-gray-600 leading-relaxed">Cada município emite NFS-e com código de verificação próprio (normalmente 8–9 caracteres alfanuméricos) e expõe APIs diferentes. A única fonte nacional disponível hoje exige <strong>NFS-e Nacional</strong> (chave de 50 dígitos), padrão que a maioria das prefeituras ainda não adotou. Por isso o Clearance não lista NFS-e nesta tela, elas continuam visíveis em Notas Fiscais e no Dashboard, sem cruzamento externo.</p>
                     </div>
                 </div>
 
@@ -312,11 +312,11 @@
                     </summary>
                     <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
                         <div>
-                            <label class="block text-sm font-semibold text-gray-500 leading-4">Emissão — De</label>
+                            <label class="block text-sm font-semibold text-gray-500 leading-4">Emissão: De</label>
                             <input type="date" name="periodo_de" value="{{ $filtros['periodo_de'] ?? '' }}" class="mt-1 w-full border border-gray-300 rounded px-2 py-1.5 text-sm">
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-500 leading-4">Emissão — Até</label>
+                            <label class="block text-sm font-semibold text-gray-500 leading-4">Emissão: Até</label>
                             <input type="date" name="periodo_ate" value="{{ $filtros['periodo_ate'] ?? '' }}" class="mt-1 w-full border border-gray-300 rounded px-2 py-1.5 text-sm">
                         </div>
                         <div>
@@ -392,7 +392,7 @@
             <div class="rounded border bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2" style="border-color: var(--ui-border-soft)">
                 <p class="text-sm text-gray-600">
                     <strong class="text-gray-900">Certificado digital A1:</strong>
-                    com o certificado da empresa cadastrado, a consulta vem completa (tributos, itens com NCM/CFOP/CST, XML e contraparte sem máscara) — <strong>sem custo adicional por nota</strong>.
+                    com o certificado da empresa cadastrado, a consulta vem completa (tributos, itens com NCM/CFOP/CST, XML e contraparte sem máscara), <strong>sem custo adicional por nota</strong>.
                 </p>
                 <a href="/app/minha-empresa#certificado-digital" target="_blank" rel="noopener"
                    class="text-sm font-semibold whitespace-nowrap px-2.5 py-1 rounded text-white" style="background-color: #1f2937">Cadastrar certificado</a>
@@ -627,7 +627,7 @@
                  já é o total — não há cobrança posterior. --}}
             <div id="modal-confirm-regularidade" class="hidden rounded p-3" style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border)">
                 <p class="text-sm" style="color: var(--ui-tint-green-text)">
-                    <strong>Inclui a regularidade da contraparte</strong> de cada nota — situação cadastral, SINTEGRA (IE) e CND Federal. Sem cobrança adicional: o valor acima é o total.
+                    <strong>Inclui a regularidade da contraparte</strong> de cada nota, situação cadastral, SINTEGRA (IE) e CND Federal. Sem cobrança adicional: o valor acima é o total.
                 </p>
             </div>
         </div>

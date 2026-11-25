@@ -537,16 +537,16 @@
 
         const imp = data.importacao || {};
         const identico = data.caso === 'identico';
-        const periodo = (imp.periodo_inicio || '—') + ' a ' + (imp.periodo_fim || '—');
+        const periodo = (imp.periodo_inicio || '-') + ' a ' + (imp.periodo_fim || '-');
 
         document.getElementById('modal-duplicidade-titulo').textContent =
             identico ? 'Arquivo já importado' : 'Período já importado';
         document.getElementById('modal-duplicidade-mensagem').textContent = identico
-            ? 'Este arquivo idêntico já foi importado. Nada mudou no conteúdo. Você pode reimportar mesmo assim — isso substitui a importação anterior.'
+            ? 'Este arquivo idêntico já foi importado. Nada mudou no conteúdo. Você pode reimportar mesmo assim, isso substitui a importação anterior.'
             : 'Já existe uma importação deste período. Substituir pela nova versão remove a anterior e reprocessa com este arquivo.';
-        document.getElementById('modal-duplicidade-tipo').textContent = imp.tipo_efd || '—';
+        document.getElementById('modal-duplicidade-tipo').textContent = imp.tipo_efd || '-';
         document.getElementById('modal-duplicidade-periodo').textContent = periodo;
-        document.getElementById('modal-duplicidade-data').textContent = imp.criada_em || '—';
+        document.getElementById('modal-duplicidade-data').textContent = imp.criada_em || '-';
 
         const avisoRetif = document.getElementById('modal-duplicidade-aviso-retificadora');
         avisoRetif.classList.toggle('hidden', !(!identico && data.retificadora));

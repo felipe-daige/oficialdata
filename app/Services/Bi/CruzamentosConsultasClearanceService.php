@@ -51,8 +51,8 @@ class CruzamentosConsultasClearanceService
         $candidatos = $scores
             ->map(fn (ParticipanteScore $s) => [
                 'participante_id' => $s->participante_id,
-                'razao_social' => $s->participante?->razao_social ?? '—',
-                'documento' => $s->participante?->documento ?? '—',
+                'razao_social' => $s->participante?->razao_social ?? '-',
+                'documento' => $s->participante?->documento ?? '-',
                 'motivos' => $this->motivosIrregularidade($s),
                 'ultima_consulta_em' => $s->ultima_consulta_em,
             ])
@@ -86,8 +86,8 @@ class CruzamentosConsultasClearanceService
             return [
                 'chave_acesso' => $n->chave_acesso,
                 'numero' => $n->numero,
-                'emit_nome' => $n->emit_nome ?? '—',
-                'emit_cnpj' => $n->emit_cnpj ?? '—',
+                'emit_nome' => $n->emit_nome ?? '-',
+                'emit_cnpj' => $n->emit_cnpj ?? '-',
                 'valor' => $n->valor_total !== null ? (float) $n->valor_total : null,
                 'situacao_emitente' => $situacoesPorCnpj[$cnpj] ?? null,
                 'consultado_em' => $n->consultado_em,

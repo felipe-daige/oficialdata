@@ -21,7 +21,7 @@
 
     $solutionCatalog = [
         ['name' => 'Due diligence do vendedor', 'description' => 'Regularidade fiscal, execuções, dívida ativa e integridade do vendedor PJ ou PF antes da escritura.', 'anchor' => 'dossie'],
-        ['name' => 'Rastreio de execução e insolvência', 'description' => 'Ações e execuções em curso, protesto e dívida ativa — os sinais de fraude à execução.', 'anchor' => 'execucao'],
+        ['name' => 'Rastreio de execução e insolvência', 'description' => 'Ações e execuções em curso, protesto e dívida ativa, os sinais de fraude à execução.', 'anchor' => 'execucao'],
         ['name' => 'Consultas de imóvel rural e da União', 'description' => 'INCRA/SIGEF, CAR, CAFIR e SPU a partir do titular ou do imóvel.', 'anchor' => 'imovel'],
         ['name' => 'Certidões com validade acompanhada', 'description' => 'Alerta antes de vencer e re-emissão em um clique, para o pacote não vencer na véspera da assinatura.', 'anchor' => 'validade'],
         ['name' => 'Carteira e equipe da imobiliária', 'description' => 'Clientes, corretores, saldo em reais e arquivos organizados por transação.', 'anchor' => 'gestao'],
@@ -122,7 +122,7 @@
     <section id="dossie" class="sol-section sol-section--soft">
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
-                <div><span class="sol-kicker">01 — Due diligence do vendedor</span><h2 class="sol-heading">O pacote que o despachante leva dias para montar, numa seleção só.</h2></div>
+                <div><span class="sol-kicker">01: Due diligence do vendedor</span><h2 class="sol-heading">O pacote que o despachante leva dias para montar, numa seleção só.</h2></div>
                 <p>Você marca as fontes, vê o total antes de executar e recebe cada comprovante em PDF, arquivado junto ao cliente da transação. Sem plano e sem mensalidade: o preço é por fonte consultada.</p>
             </header>
 
@@ -148,7 +148,7 @@
                 </div>
                 <div>
                     <h3 class="sol-heading" style="font-size:clamp(1.55rem,2.4vw,2rem)">Vendedor pessoa física</h3>
-                    <p class="sol-lead">No residencial a maioria dos vendedores é PF — e o conjunto de fontes é outro, porque quatro delas só existem para CNPJ.</p>
+                    <p class="sol-lead">No residencial a maioria dos vendedores é PF, e o conjunto de fontes é outro, porque quatro delas só existem para CNPJ.</p>
                     <div class="sol-kit-grid">
                         @foreach([
                             ['Cadastro da pessoa', 'Situação do CPF na Receita Federal'],
@@ -164,7 +164,7 @@
                             </div>
                         @endforeach
                     </div>
-                    <div class="sol-note">Fonte que só aceita CNPJ não é executada — nem cobrada — quando o alvo é pessoa física. O que não se aplica aparece dito, em vez de voltar “nada consta” a preço cheio.</div>
+                    <div class="sol-note">Fonte que só aceita CNPJ não é executada, nem cobrada, quando o alvo é pessoa física. O que não se aplica aparece dito, em vez de voltar “nada consta” a preço cheio.</div>
                 </div>
             </div>
         </div>
@@ -173,16 +173,16 @@
     <section id="execucao" class="sol-section">
         <div class="sol-shell sol-split">
             <div data-sol-reveal>
-                <span class="sol-kicker">02 — Execução e passivo</span>
+                <span class="sol-kicker">02: Execução e passivo</span>
                 <h2 class="sol-heading">Fraude à execução é o achado que derruba o negócio.</h2>
-                <p class="sol-lead">Certidão negativa de tributo não responde se existe ação de execução em curso. É a relação de processos da parte que responde — e ela é consultada pelo mesmo documento do vendedor, sem número de processo em mãos.</p>
+                <p class="sol-lead">Certidão negativa de tributo não responde se existe ação de execução em curso. É a relação de processos da parte que responde, e ela é consultada pelo mesmo documento do vendedor, sem número de processo em mãos.</p>
                 <div class="sol-reform-bullets" style="color:var(--sol-ink)">
                     <div class="sol-reform-bullet" style="color:#536071">Relação de ações e execuções da parte em 1º e 2º grau.</div>
                     <div class="sol-reform-bullet" style="color:#536071">Protesto em cartório e dívida ativa estadual e municipal.</div>
                     <div class="sol-reform-bullet" style="color:#536071">{{ $fontesPassivo }} fontes de passivo e {{ $fontesJudiciais }} de certidão judicial disponíveis agora.</div>
                     <div class="sol-reform-bullet" style="color:#536071">Achado abre o registro, com data, origem e o comprovante que sustenta a recusa.</div>
                 </div>
-                <div class="sol-note">Cobertura processual é declarada por tribunal e grau. Parte de fora da cobertura aparece como lacuna — não como “nada consta”, que seria um falso negativo cobrado a preço cheio.</div>
+                <div class="sol-note">Cobertura processual é declarada por tribunal e grau. Parte de fora da cobertura aparece como lacuna, não como “nada consta”, que seria um falso negativo cobrado a preço cheio.</div>
             </div>
             <div data-sol-reveal>
                 <div class="sol-timeline">
@@ -200,7 +200,7 @@
     <section id="imovel" class="sol-section sol-section--paper">
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
-                <div><span class="sol-kicker">03 — Consultas de imóvel</span><h2 class="sol-heading">Do mapa do registro à matrícula e à certidão de inteiro teor.</h2></div>
+                <div><span class="sol-kicker">03: Consultas de imóvel</span><h2 class="sol-heading">Do mapa do registro à matrícula e à certidão de inteiro teor.</h2></div>
                 <p>{{ $fontesImoveis }} fontes do grupo de imóveis estão disponíveis agora. A plataforma cobre imóvel rural, patrimônio da União e o fluxo registral pelo Registro de Imóveis, sempre conforme o serviço e o cartório atendido.</p>
             </header>
             <div class="sol-feature-grid" data-sol-reveal>
@@ -213,7 +213,7 @@
                 <article class="sol-feature-card">
                     <div class="sol-feature-top"><span class="sol-feature-state">Disponível</span></div>
                     <h3>Imóveis da União</h3>
-                    <p>Relação de imóveis da União vinculados ao titular e a certidão correspondente — o caso que costuma aparecer tarde demais em terreno de marinha.</p>
+                    <p>Relação de imóveis da União vinculados ao titular e a certidão correspondente, o caso que costuma aparecer tarde demais em terreno de marinha.</p>
                     <span class="sol-feature-meta">SPU · comprovante em PDF</span>
                 </article>
                 <article class="sol-feature-card">
@@ -236,21 +236,21 @@
     <section id="validade" class="sol-section">
         <div class="sol-shell sol-split">
             <div data-sol-reveal>
-                <span class="sol-kicker">04 — Validade e alertas</span>
+                <span class="sol-kicker">04: Validade e alertas</span>
                 <h2 class="sol-heading">Certidão vencida na véspera da assinatura é problema resolvido.</h2>
-                <p class="sol-lead">Toda certidão emitida entra num registro com data de emissão, validade e a origem daquela validade — se veio da própria certidão ou da regra do órgão. Órgão sem prazo conhecido fica sem validade de propósito: alerta errado é pior que alerta nenhum.</p>
+                <p class="sol-lead">Toda certidão emitida entra num registro com data de emissão, validade e a origem daquela validade, se veio da própria certidão ou da regra do órgão. Órgão sem prazo conhecido fica sem validade de propósito: alerta errado é pior que alerta nenhum.</p>
                 <div class="sol-reform-bullets" style="color:var(--sol-ink)">
                     <div class="sol-reform-bullet" style="color:#536071">Avisos em 15, 7 e 1 dia antes do vencimento, e um quando vence.</div>
                     <div class="sol-reform-bullet" style="color:#536071">Re-emissão em um clique a partir do próprio alerta.</div>
                     <div class="sol-reform-bullet" style="color:#536071">O PDF fica em Meus Arquivos, ligado ao cliente e à consulta que o gerou.</div>
-                    <div class="sol-reform-bullet" style="color:#536071">Refaz só o documento vencido — não o pacote inteiro.</div>
+                    <div class="sol-reform-bullet" style="color:#536071">Refaz só o documento vencido, não o pacote inteiro.</div>
                 </div>
             </div>
             <div class="sol-timeline" data-sol-reveal style="align-self:center">
                 <div class="sol-timeline-row"><small>14/09</small><span>CND Federal · vendedor da unidade 142</span><b>válida</b></div>
                 <div class="sol-timeline-row sol-timeline-row--alert"><small>21/08</small><span>CND Municipal · vence em 15 dias</span><b>re-emitir</b></div>
                 <div class="sol-timeline-row"><small>03/10</small><span>CNDT · vendedor da unidade 142</span><b>válida</b></div>
-                <div class="sol-timeline-row"><small>—</small><span>Certidão de órgão sem prazo publicado</span><b>sem validade</b></div>
+                <div class="sol-timeline-row"><small>-</small><span>Certidão de órgão sem prazo publicado</span><b>sem validade</b></div>
             </div>
         </div>
     </section>
@@ -264,9 +264,9 @@
 
     @include('landing_page.solucoes._atlas', [
         'id' => 'gestao',
-        'kicker' => '05 — Carteira e equipe',
+        'kicker' => '05, Carteira e equipe',
         'titulo' => 'Uma imobiliária é uma carteira com várias transações abertas.',
-        'texto' => 'O produto já trata carteira, equipe, saldo e arquivos — é a mesma base que o escritório contábil usa para administrar dezenas de clientes.',
+        'texto' => 'O produto já trata carteira, equipe, saldo e arquivos, é a mesma base que o escritório contábil usa para administrar dezenas de clientes.',
         'cards' => [
             ['Carteira', 'Um cliente por transação', 'Cada vendedor, comprador ou locatário consultado nasce vinculado ao cliente dono, e o histórico fica com ele.'],
             ['Equipe', 'Corretores com assento', 'Convide o time, com a mesma carteira e o mesmo saldo sob uma conta só.'],

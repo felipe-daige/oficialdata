@@ -89,7 +89,7 @@ class CnsServentiasCommand extends Command
                 $conflitos++;
                 $this->warn("Conflito {$uf} {$slug} {$ordinal}º: registros divergem no CNS ("
                     .implode(', ', array_map(fn ($c, $n) => "{$c} em {$n} registro(s)", array_keys($contagem), $contagem))
-                    .') — nada gravado');
+                    .'): nada gravado');
 
                 continue;
             }
@@ -110,7 +110,7 @@ class CnsServentiasCommand extends Command
                 $conflitos++;
                 $this->warn("Sem par único {$uf} {$slug} {$ordinal}º (CNS {$cns}): "
                     .($serventias->isEmpty() ? 'nenhuma serventia na tabela' : $serventias->count().' serventias casam')
-                    .' — nada gravado');
+                    .', nada gravado');
 
                 continue;
             }
@@ -131,7 +131,7 @@ class CnsServentiasCommand extends Command
                 $conflitos++;
                 $this->warn("Conflito {$identidade}: registros divergem no CNS ("
                     .implode('; ', array_map(fn ($c, $k) => "{$c} via ".implode(', ', $k), array_keys($dados['cns']), $dados['cns']))
-                    .') — nada gravado');
+                    .'): nada gravado');
 
                 continue;
             }
@@ -141,14 +141,14 @@ class CnsServentiasCommand extends Command
 
             if ($armazenados->count() > 1) {
                 $conflitos++;
-                $this->warn("Conflito {$identidade}: as linhas já divergem entre si ({$armazenados->implode(', ')}) — nada gravado");
+                $this->warn("Conflito {$identidade}: as linhas já divergem entre si ({$armazenados->implode(', ')}), nada gravado");
 
                 continue;
             }
 
             if ($armazenados->isNotEmpty()) {
                 if ($armazenados->first() !== $cns) {
-                    $this->warn("{$identidade} já tem CNS {$armazenados->first()}; a pesquisa prévia diz {$cns} — mantido o armazenado");
+                    $this->warn("{$identidade} já tem CNS {$armazenados->first()}; a pesquisa prévia diz {$cns}, mantido o armazenado");
                 }
                 if ($grupo->whereNull('cns')->isEmpty() || $armazenados->first() !== $cns) {
                     $puladas++;
@@ -164,7 +164,7 @@ class CnsServentiasCommand extends Command
             if (count($serventias) > 1) {
                 $conflitos++;
                 $this->warn("Conflito: o CNS {$cns} apareceu para ".count($serventias).' serventias ('
-                    .implode('; ', array_map(fn ($s) => $s[0], $serventias)).') — nada gravado');
+                    .implode('; ', array_map(fn ($s) => $s[0], $serventias)).'): nada gravado');
 
                 continue;
             }

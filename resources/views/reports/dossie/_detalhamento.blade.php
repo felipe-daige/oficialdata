@@ -22,7 +22,7 @@
 
 @if($comFiscalDossie)
 <div class="secao">
-    <div class="secao-header">Detalhamento — Impostos (EFD)</div>
+    <div class="secao-header">Detalhamento: Impostos (EFD)</div>
     @include('reports.partials._kpi-strip', ['itens' => [
         ['label' => 'ICMS', 'valor' => $fmt($imp['icms'])],
         ['label' => 'PIS', 'valor' => $fmt($imp['pis'])],
@@ -32,13 +32,13 @@
 </div>
 
 <div class="secao">
-    <div class="secao-header">Detalhamento — Por CST (ICMS)</div>
+    <div class="secao-header">Detalhamento: Por CST (ICMS)</div>
     <div class="secao-body">
         <table class="tab">
             <thead><tr><th>CST</th><th class="right">Qtd</th><th class="right">Valor</th></tr></thead>
             <tbody>
             @forelse($movimentacao['por_cst'] as $c)
-                <tr><td class="mono">{{ $c['cst'] ?: '—' }}</td><td class="right">{{ $c['qtd'] }}</td><td class="right">{{ $fmt($c['valor']) }}</td></tr>
+                <tr><td class="mono">{{ $c['cst'] ?: '-' }}</td><td class="right">{{ $c['qtd'] }}</td><td class="right">{{ $fmt($c['valor']) }}</td></tr>
             @empty
                 <tr><td colspan="3" style="color:#475569;">Sem itens EFD.</td></tr>
             @endforelse

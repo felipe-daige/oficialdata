@@ -22,7 +22,11 @@ class DadosCertidoesTjms
             return [];
         }
 
-        return array_merge(['nome', 'rg', 'rg_digito', 'cin_expedicao', 'genero'], $criminal ? ['nome_mae', 'nome_pai', 'nascimento_iso'] : []);
+        // A cível sai do portal eproc no modo "somente com CPF" (23/11/2026): basta o nome. Identidade,
+        // gênero e filiação são exigências do SAJ, onde a criminal continua.
+        return $criminal
+            ? ['nome', 'rg', 'rg_digito', 'cin_expedicao', 'genero', 'nome_mae', 'nome_pai', 'nascimento_iso']
+            : ['nome'];
     }
 
     public function validar(array $dados, array $campos): array

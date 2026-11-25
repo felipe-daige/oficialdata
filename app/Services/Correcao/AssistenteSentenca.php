@@ -218,7 +218,7 @@ final class AssistenteSentenca
         } else {
             // Formato antigo: uma condenação (caso + valor) e a lista de custas à parte.
             $caso = $r['caso'] === 'outro' ? trim($r['caso_outro'] ?? '') : '';
-            $descricao = 'Condenação — '.($caso !== '' ? $caso : self::CASOS[$r['caso']]);
+            $descricao = 'Condenação: '.($caso !== '' ? $caso : self::CASOS[$r['caso']]);
             $marcoJuros = $r['juros_desde'] ?? null;
             $detalheJuros = $marcoJuros === 'outra' ? trim($r['juros_outra'] ?? '') : '';
             if ($detalheJuros !== '') {
@@ -341,7 +341,7 @@ final class AssistenteSentenca
                     : $primeiro->copy()->addMonthsNoOverflow($i);
                 $lancamentos[] = [
                     'tipo' => 'debito',
-                    'descricao' => 'Parcela '.($i + 1).'/'.$quantidade.' — vencimento '.$vencimento->format('d/m/Y'),
+                    'descricao' => 'Parcela '.($i + 1).'/'.$quantidade.', vencimento '.$vencimento->format('d/m/Y'),
                     'valor_cents' => intdiv($valor, $quantidade) + ($i < $valor % $quantidade ? 1 : 0),
                     'data' => $r['data_base'],
                     'data_inicio_juros' => $comJuros ? ($r['data_juros'] ?? null) : null,

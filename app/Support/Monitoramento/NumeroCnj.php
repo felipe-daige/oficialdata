@@ -130,7 +130,7 @@ final class NumeroCnj
         // TCU: `NNN.NNN/AAAA-D` (ex.: 015.398/2002-5, lista de contas irregulares).
         if (preg_match('/^\d{3}\.\d{3}\/(\d{4})-\d$/', trim($numero), $m)) {
             return [
-                ['rotulo' => 'Órgão', 'valor' => 'TCU — Tribunal de Contas da União'],
+                ['rotulo' => 'Órgão', 'valor' => 'TCU: Tribunal de Contas da União'],
                 ['rotulo' => 'Natureza', 'valor' => 'Processo administrativo de controle externo (não é judicial)'],
                 ['rotulo' => 'Ano de autuação', 'valor' => $m[1]],
             ];

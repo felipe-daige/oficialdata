@@ -3,26 +3,26 @@
     'titulo',
     'subtitulo' => null,
     // Largura máxima da caixa em CSS (`max-width`), não em classe: `sm:max-w-xl` e afins não estão
-    // todos no CSS compilado, e classe ausente falha em silêncio — a caixa iria a largura cheia.
+    // todos no CSS compilado, e classe ausente falha em silêncio, a caixa iria a largura cheia.
     'largura' => '36rem',
     'z' => 50,
     // Expressão JS de fechamento. Quem tem controlador próprio passa o dele (a vigilância devolve
     // o scroll e coordena três caixas); quem não tem herda o `modalPainel(id, false)` daqui.
     'fechar' => null,
     // Id do botão X, para as telas cujo JS liga o handler por `getElementById` em vez de `onclick`.
-    // Com ele o X não recebe onclick nenhum — quem fecha é o script da tela.
+    // Com ele o X não recebe onclick nenhum, quem fecha é o script da tela.
     'fecharId' => null,
     // Quem trata o Esc. Por padrão é o componente, EXCETO quando a tela trouxe controlador próprio
     // (`fechar`), que costuma coordenar mais de uma caixa. `:esc-externo="true"` tira o Esc daqui
-    // também para quem só nomeia o X (`fecharId`) mas tem o próprio handler de tecla — é o caso das
+    // também para quem só nomeia o X (`fecharId`) mas tem o próprio handler de tecla, é o caso das
     // telas de processos, cujo Esc fecha o modal de cima da pilha e devolve o scroll junto.
     'escExterno' => null,
     // Como o clique no FUNDO se comporta (decisão de 2026-10-27, pedido do Felipe):
-    //   true        — fecha, igual ao X e ao Esc. É o padrão, inclusive em confirmação destrutiva:
+    //   true, fecha, igual ao X e ao Esc. É o padrão, inclusive em confirmação destrutiva:
     //                 o fundo nunca CONFIRMA nada, ele desiste, e desistir é a saída segura.
-    //   'confirma'  — pede um segundo clique. Só para formulário com dado já digitado (documento,
+    //   'confirma', pede um segundo clique. Só para formulário com dado já digitado (documento,
     //                 senha, lista colada), onde fechar não é desistir, é apagar trabalho.
-    //   false       — ignora o clique. Sobrou para o painel que traz `onclick` PRÓPRIO no bag
+    //   false, ignora o clique. Sobrou para o painel que traz `onclick` PRÓPRIO no bag
     //                 (os de cobertura, que precisam de `stopPropagation` por abrirem sobre outro
     //                 modal). Não usar para prender o usuário na caixa.
     'fundo' => true,

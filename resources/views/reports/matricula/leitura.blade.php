@@ -33,7 +33,7 @@ p { margin-bottom: 3mm; line-height: 1.6; }
 <td style="padding-bottom:2.5mm;">@include('reports.partials._marca-cabecalho', ['titulo' => 'Leitura da matrícula'])</td>
 <td class="r" style="font-size:9pt; padding-bottom:2.5mm;">Protocolo <span class="mono">{{ $hashDoc }}</span></td>
 </tr></table>
-<div class="ft"><b>Matrícula {{ $im['matricula'] ?? '—' }}</b> · {{ $im['cartorio'] ?? '' }} · emitido em {{ $emitidoEm }}</div>
+<div class="ft"><b>Matrícula {{ $im['matricula'] ?? '-' }}</b> · {{ $im['cartorio'] ?? '' }} · emitido em {{ $emitidoEm }}</div>
 
 <p class="titulo-doc">Leitura da matrícula{{ filled($im['matricula'] ?? null) ? ' '.$im['matricula'] : '' }}</p>
 <p class="mut">{{ $im['cartorio'] ?? 'Cartório não identificado' }} · leitura #{{ $leitura->id }} · emitida em {{ $emitidoEm }}</p>

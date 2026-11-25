@@ -251,7 +251,7 @@ class CndFederalDiretaFonte implements Fonte, FonteDocumentoVigente
             return $this->bloco([
                 'status' => 'INDETERMINADO',
                 'mensagem' => $this->texto($raw, 'mensagem')
-                    ?? 'A emissão direta na Receita não concluiu desta vez. Nada foi cobrado — tente novamente em alguns minutos.',
+                    ?? 'A emissão direta na Receita não concluiu desta vez. Nada foi cobrado, tente novamente em alguns minutos.',
                 'tentativas_captcha' => isset($raw['_tentativas']) ? (int) $raw['_tentativas'] : null,
                 'consultado_em' => now()->toIso8601String(),
             ]);

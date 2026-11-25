@@ -14,7 +14,7 @@
     $irregularesVis = $irregularesTrunc ? array_slice($irregulares, 0, Builder::LIMITE_PDF) : $irregulares;
     $canceladasVis = $canceladasTrunc ? array_slice($canceladas, 0, Builder::LIMITE_PDF) : $canceladas;
 
-    $moeda = fn ($v) => $v === null ? '—' : 'R$ '.number_format((float) $v, 2, ',', '.');
+    $moeda = fn ($v) => $v === null ? '-' : 'R$ '.number_format((float) $v, 2, ',', '.');
 @endphp
 
 @section('titulo', 'Cruzamentos Fiscais')
@@ -82,7 +82,7 @@
         <div class="secao-header">
             Fornecedor irregular × compras
             @if ($irregularesTrunc)
-                <span class="meta">{{ Builder::LIMITE_PDF }} de {{ count($irregulares) }} linhas — planilhas trazem tudo</span>
+                <span class="meta">{{ Builder::LIMITE_PDF }} de {{ count($irregulares) }} linhas: planilhas trazem tudo</span>
             @endif
         </div>
         <div class="secao-body">
@@ -178,15 +178,15 @@
         <div class="secao-header">Metodologia e fontes <span class="meta">auditabilidade</span></div>
         <div class="secao-body small muted" style="line-height:1.6;">
             <b>Regularidade dos fornecedores:</b> lida de <span class="mono">participante_scores</span>, a projeção da última
-            consulta de CNPJ — a mesma fonte do Score de Risco e da Central de Alertas, por isso os números nunca divergem entre as telas.
+            consulta de CNPJ, a mesma fonte do Score de Risco e da Central de Alertas, por isso os números nunca divergem entre as telas.
             Um fornecedor é irregular quando a última consulta apontou certidão positiva (CND Federal, Estadual ou CNDT) ou situação
             cadastral BAIXADA, INAPTA, SUSPENSA ou NULA.<br>
             <b>Volume de compras:</b> entradas do SPED (EFD), deduplicadas pela regra canônica de movimento por participante
             (a mesma nota escriturada no ICMS/IPI e no PIS/COFINS conta uma vez), somadas às entradas de XML importado cujo emitente
             é o fornecedor (exceto devoluções); quando a chave já existe no EFD, o XML não é contado de novo.<br>
             <b>Notas canceladas:</b> snapshot da SEFAZ em <span class="mono">nfe_consultas</span> (via Clearance), cruzado com a
-            situação do emitente na última consulta. Cobertura esparsa — só aparece o que já passou pelo Clearance.<br>
-            <b>Datas de consulta</b> são o carimbo da última verificação de cada CNPJ/documento — este relatório serve como registro
+            situação do emitente na última consulta. Cobertura esparsa, só aparece o que já passou pelo Clearance.<br>
+            <b>Datas de consulta</b> são o carimbo da última verificação de cada CNPJ/documento, este relatório serve como registro
             de diligência do adquirente no recorte informado. Gerado em {{ $relatorio['gerado_em']->format('d/m/Y H:i') }}.
         </div>
     </div>

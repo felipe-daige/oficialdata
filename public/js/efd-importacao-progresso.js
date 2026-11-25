@@ -11,7 +11,7 @@
         const importacaoId = container.dataset.importacaoId || '';
 
         if (!importacaoId) {
-            console.error('[EFD progresso] importacao_id ausente — abortando SSE');
+            console.error('[EFD progresso] importacao_id ausente: abortando SSE');
             return;
         }
 
@@ -290,7 +290,7 @@
                         cartao.falhar({
                             estado: 'Sem conexão',
                             frase: 'Conexão perdida com o servidor.',
-                            detalhe: 'A importação continua rodando — atualize a página para ver o progresso.',
+                            detalhe: 'A importação continua rodando, atualize a página para ver o progresso.',
                         });
                     }
                 }

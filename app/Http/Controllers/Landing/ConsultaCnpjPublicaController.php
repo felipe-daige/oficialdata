@@ -44,7 +44,7 @@ class ConsultaCnpjPublicaController extends Controller
         }
 
         return $this->pagina('paginas.consulta', [
-            'title' => 'Consulta CNPJ grátis | Cartão CNPJ, sócios e regime tributário — '.Marca::nome(),
+            'title' => 'Consulta CNPJ grátis | Cartão CNPJ, sócios e regime tributário, '.Marca::nome(),
             'description' => 'Consulte qualquer CNPJ do Brasil de graça: razão social, situação cadastral, CNAEs, quadro societário, regime tributário e histórico do Simples. Exporte em PDF, CSV ou JSON.',
             'canonical' => Marca::url('/consulta'),
         ], [
@@ -66,7 +66,7 @@ class ConsultaCnpjPublicaController extends Controller
 
         if ($resultado['status'] === 'nao_encontrado') {
             return $this->pagina('paginas.consulta', [
-                'title' => 'CNPJ '.Cnpj::formatar($cnpj).' não encontrado — '.Marca::nome(),
+                'title' => 'CNPJ '.Cnpj::formatar($cnpj).' não encontrado: '.Marca::nome(),
                 'description' => 'A base da Receita Federal não tem registro para este CNPJ.',
                 'canonical' => Marca::url('/consulta'),
                 // Página sem conteúdo não entra no índice: 60 milhões de URLs possíveis, e só as
@@ -80,14 +80,14 @@ class ConsultaCnpjPublicaController extends Controller
 
         if ($resultado['status'] === 'indisponivel') {
             return $this->pagina('paginas.consulta', [
-                'title' => 'Consulta CNPJ temporariamente indisponível — '.Marca::nome(),
+                'title' => 'Consulta CNPJ temporariamente indisponível, '.Marca::nome(),
                 'description' => 'A origem da Receita Federal não respondeu.',
                 'canonical' => Marca::url('/consulta'),
                 'robots' => 'noindex,follow',
             ], [
                 // "Não respondeu" não é "nada consta". Dizer que a empresa não existe porque a
                 // origem caiu é o erro que produz decisão errada do outro lado da tela.
-                'erro' => 'A base da Receita Federal não respondeu agora. Tente de novo em alguns minutos — o CNPJ não foi descartado.',
+                'erro' => 'A base da Receita Federal não respondeu agora. Tente de novo em alguns minutos, o CNPJ não foi descartado.',
                 'cnpjInformado' => $cnpj,
             ], status: 503);
         }
@@ -102,7 +102,7 @@ class ConsultaCnpjPublicaController extends Controller
         }
 
         return $this->pagina('paginas.consulta', [
-            'title' => $nome.' — CNPJ '.Cnpj::formatar($cnpj).' | '.Marca::nome(),
+            'title' => $nome.', CNPJ '.Cnpj::formatar($cnpj).' | '.Marca::nome(),
             'description' => $this->resumo($dados),
             'canonical' => Marca::url('/consulta/'.$cnpj),
             'og_type' => 'article',
@@ -124,7 +124,7 @@ class ConsultaCnpjPublicaController extends Controller
         $socios = $this->sociosPessoaFisica($cnpj);
 
         return $this->pagina('paginas.consulta-remocao', [
-            'title' => 'Pedido de remoção de dados de sócio — CNPJ '.Cnpj::formatar($cnpj).' | '.Marca::nome(),
+            'title' => 'Pedido de remoção de dados de sócio: CNPJ '.Cnpj::formatar($cnpj).' | '.Marca::nome(),
             'description' => 'Canal para o titular pedir a remoção do próprio nome da página pública deste CNPJ.',
             'canonical' => Marca::url('/consulta/'.$cnpj.'/remocao'),
             'robots' => 'noindex,nofollow',
@@ -199,7 +199,7 @@ class ConsultaCnpjPublicaController extends Controller
         }
 
         return $this->pagina('paginas.consulta', [
-            'title' => 'Consulta CNPJ temporariamente indisponível — '.Marca::nome(),
+            'title' => 'Consulta CNPJ temporariamente indisponível, '.Marca::nome(),
             'description' => 'Muitas consultas neste momento.',
             'canonical' => Marca::url('/consulta/'.$cnpj),
             'robots' => 'noindex,follow',

@@ -29,7 +29,7 @@ class SmokeCndEstadualDiretaCommand extends Command
         .' {--cnpj= : CNPJ do alvo (14 dígitos)}'
         .' {--cpf= : CPF do alvo (11 dígitos)}'
         .' {--ie= : inscrição estadual, onde a origem aceitar}'
-        .' {--confirmo : executa de verdade — SEM esta flag o comando só mostra o que faria}';
+        .' {--confirmo : executa de verdade: SEM esta flag o comando só mostra o que faria}';
 
     protected $description = 'Emite a CND estadual pelo caminho próprio de uma UF (ato real) e mede tempo, desfecho e custo.';
 

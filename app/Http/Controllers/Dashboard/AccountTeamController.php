@@ -370,7 +370,7 @@ class AccountTeamController extends Controller
             if ($nova < $consumido) {
                 return back()->withErrors([
                     'cota_reais' => 'Esta pessoa já consumiu R$ '.number_format($consumido, 2, ',', '.')
-                        .'. O teto não pode ficar abaixo disso — use este valor para zerar o disponível.',
+                        .'. O teto não pode ficar abaixo disso, use este valor para zerar o disponível.',
                 ]);
             }
         }

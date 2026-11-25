@@ -77,7 +77,8 @@ Route::prefix('v1')
         $integraveis = array_keys(array_filter(
             $catalogoRotas->todas(),
             fn ($spec) => $catalogoRotas->roteavel($spec)
-                && ! $spec instanceof \App\Services\Api\Contracts\EspecificacaoMultiFonte,
+                && ! $spec instanceof \App\Services\Api\Contracts\EspecificacaoMultiFonte
+                && ! $spec instanceof \App\Services\Api\Contracts\EspecificacaoRotaPropria,
         ));
 
         $buscaNacional = $catalogoRotas->porSlug(\App\Services\Api\EspecificacaoBuscaProcessualNacional::SLUG);
@@ -89,6 +90,20 @@ Route::prefix('v1')
             Route::post("/consultas/{$slugBusca}", \App\Http\Controllers\Api\V1\BuscaProcessualNacionalController::class)
                 ->middleware(["api.escopo:{$slugBusca}", 'api.idempotencia'])
                 ->name("consultas.{$slugBusca}");
+        }
+
+        // Cadeia dominial (BETA): pedido grátis, orçamento do cartório e aprovação. Controllers próprios.
+        $cadeia = $catalogoRotas->porSlug(\App\Services\Api\EspecificacaoRegistradoresCadeiaDominial::SLUG);
+        if ($cadeia !== null && $catalogoRotas->roteavel($cadeia)) {
+            $slugCadeia = $cadeia->slug();
+            Route::post("/orcamento/{$slugCadeia}", [\App\Http\Controllers\Api\V1\CadeiaDominialController::class, 'orcar'])
+                ->middleware("api.escopo:{$slugCadeia}")->name("orcamento.{$slugCadeia}");
+            Route::post("/consultas/{$slugCadeia}", [\App\Http\Controllers\Api\V1\CadeiaDominialController::class, 'pedir'])
+                ->middleware("api.escopo:{$slugCadeia}")->name("consultas.{$slugCadeia}");
+            Route::post('/consultas/{protocolo}/aprovar', [\App\Http\Controllers\Api\V1\CadeiaDominialController::class, 'aprovar'])
+                ->where('protocolo', '[0-9]+')->middleware("api.escopo:{$slugCadeia}")->name('consultas.cadeia.aprovar');
+            Route::post('/consultas/{protocolo}/cancelar', [\App\Http\Controllers\Api\V1\CadeiaDominialController::class, 'cancelar'])
+                ->where('protocolo', '[0-9]+')->middleware("api.escopo:{$slugCadeia}")->name('consultas.cadeia.cancelar');
         }
 
         foreach ($integraveis as $slugApi) {

@@ -4,9 +4,9 @@
 
         <div class="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-admin-intro>
             <div>
-                <h1 class="sr-only" data-admin-title>Admin — Perguntas e pautas</h1>
+                <h1 class="sr-only" data-admin-title>Admin: Perguntas e pautas</h1>
 <x-admin.ajuda>
-Perguntas de negócio ("tem como pagar?") apontam para as fontes que as respondem; pautas por intenção são listas ordenadas de perguntas. As {{ $totalUniverso }} perguntas do universo incluem as derivadas do catálogo (processos e certidões por tribunal), que não aparecem na tabela abaixo: para corrigir o texto de uma delas, crie uma pergunta com a MESMA chave — a do banco vence a derivada, sem deploy.
+Perguntas de negócio ("tem como pagar?") apontam para as fontes que as respondem; pautas por intenção são listas ordenadas de perguntas. As {{ $totalUniverso }} perguntas do universo incluem as derivadas do catálogo (processos e certidões por tribunal), que não aparecem na tabela abaixo: para corrigir o texto de uma delas, crie uma pergunta com a MESMA chave, a do banco vence a derivada, sem deploy.
 </x-admin.ajuda>
             </div>
             <div class="flex gap-2 flex-shrink-0">

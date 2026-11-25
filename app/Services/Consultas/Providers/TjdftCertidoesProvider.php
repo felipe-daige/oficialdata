@@ -208,7 +208,7 @@ class TjdftCertidoesProvider implements ConsultaProvider
         return $this->resposta(
             'fatal',
             'O TJDFT não emitiu a certidão na hora: o pedido foi encaminhado para análise de servidor '
-                .'do NUCER, que responde por e-mail em até 24 h. 🔴 Isso NÃO é um veredito — a análise '
+                .'do NUCER, que responde por e-mail em até 24 h. 🔴 Isso NÃO é um veredito, a análise '
                 .'existe para separar o consultado de homônimos, e pode terminar em certidão negativa. '
                 .'Nada foi cobrado.',
             origemRespondeu: true,

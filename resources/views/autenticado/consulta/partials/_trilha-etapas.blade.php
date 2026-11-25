@@ -60,7 +60,7 @@
                                 {{ $rotulo }}
                             @endif
                         </span>
-                        <span class="{{ $prefixo }}-passo-resumo hidden min-w-0 truncate text-sm text-gray-500 lg:inline">—</span>
+                        <span class="{{ $prefixo }}-passo-resumo hidden min-w-0 truncate text-sm text-gray-500 lg:inline">-</span>
                     </span>
                 </button>
             </li>

@@ -284,3 +284,48 @@ html:has(.ca-categorias), html:has(#consulta-fontes-container[data-fluxo-alvos="
     #consulta-fontes-container[data-fluxo-alvos="1"] #modo-selecao { flex-wrap:nowrap; overflow-x:auto; margin-bottom:8px; padding-bottom:4px; }
     #consulta-fontes-container[data-fluxo-alvos="1"] .modo-aba { flex-shrink:0; }
 }
+
+/* Topo da etapa Fontes: QUEM (alvo) e, colado nele, QUAIS fontes (23/11/2026). A faixa
+   `#cfa-alvo-fontes` mostra as marcas das fontes escolhidas e abre o painel de selecionados. */
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo-catalogo .cfa-contexto { max-width:min(100%, 980px); }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvo-fontes { display:flex; align-items:center; gap:10px; flex:0 1 auto; min-width:0; max-width:440px; min-height:44px; margin:0; padding:6px 12px; border:0; border-left:1px solid var(--ui-border); background:transparent; color:var(--ui-text); font-size:14px; line-height:1.4; text-align:left; cursor:pointer; align-self:stretch; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvo-fontes:hover:not(:disabled) { background:var(--ui-tint-action-bg); }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvo-fontes:disabled { cursor:default; color:var(--ui-text-muted); }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvo-fontes-logos { display:flex; align-items:center; gap:4px; flex-shrink:0; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvo-fontes-logos:empty { display:none; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvo-fontes-texto { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvo-fontes-texto b { font-weight:600; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvo-fontes-texto span { color:var(--ui-text-muted); }
+
+/* Marca da fonte fora do card: cópia da marca do catálogo reduzida por `scale` (JS). */
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-logo { position:relative; display:inline-block; flex-shrink:0; overflow:hidden; border-radius:7px; background:var(--ui-surface); }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-logo--sigla { display:inline-grid; place-items:center; font-size:12px; font-weight:700; color:var(--ui-action); background:var(--ui-tint-action-bg); }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-logo--mais { display:inline-grid; place-items:center; width:28px; height:28px; font-size:12px; font-weight:600; color:var(--ui-text-soft); background:var(--ui-surface-muted); }
+
+/* Painel de selecionados enxuto: marca · nome numa linha · preço, e dois ícones. */
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista { padding:4px 0; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item { display:flex; flex-wrap:nowrap; align-items:center; gap:12px; padding:8px 8px 8px 14px; border-bottom:1px solid var(--ui-border-soft); }
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item:last-child { border-bottom:0; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item > .cfa-item-texto { flex:1 1 0; min-width:0; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:15px; font-weight:600; line-height:1.35; color:var(--ui-text); overflow-wrap:anywhere; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item p { margin:2px 0 0; font-size:14px; line-height:1.4; color:var(--ui-text-muted); font-variant-numeric:tabular-nums; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item-aviso { color:var(--ui-tint-amber-text); }
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item-acao { display:inline-grid; place-items:center; flex-shrink:0; width:36px; height:36px; min-height:36px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--ui-text-muted); text-decoration:none; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item-acao svg { width:18px; height:18px; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item-acao + .cfa-item-acao { margin-left:-8px; }
+@media (hover:hover) {
+    #consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item-acao:hover { background:var(--ui-surface-muted); color:var(--ui-text); }
+    #consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item-acao.cfa-remover:hover { background:var(--ui-tint-red-bg); color:var(--ui-tint-red-text); }
+}
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-relacao .cfa-cabecalho { border-bottom:1px solid var(--ui-border-soft); }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-relacao .cfa-rodape { border-top:1px solid var(--ui-border-soft); }
+
+@media (max-width:640px) {
+    /* Celular: a faixa de fontes desce para uma linha própria, inteira, sob o nome do alvo. */
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo-catalogo .cfa-contexto:has(.cfa-alvo-fontes) { flex-wrap:wrap; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvo-fontes { order:3; flex:1 0 100%; max-width:none; border-left:0; border-top:1px solid var(--ui-border); border-radius:0 0 9px 9px; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-contexto:has(.cfa-alvo-fontes) .cfa-voltar-alvos { border-radius:0 9px 0 0; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-contexto:has(.cfa-alvo-fontes) .cfa-alvos-detalhes > summary { border-radius:9px 0 0 0; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item-acao { width:44px; height:44px; min-height:44px; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] #cfa-lista .cfa-item-acao + .cfa-item-acao { margin-left:-4px; }
+}

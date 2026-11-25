@@ -5,10 +5,10 @@ namespace App\Services\Api;
 /**
  * TJSP, 2º grau (`esaj.tjsp.jus.br/cposg`) — outro acervo do mesmo portal, com contrato próprio.
  *
- * 🔴 **Só endereça por NÚMERO de processo.** Medido em 2026-09-01: `cbPesquisa=DOCPARTE` com um
- * CNPJ que tem 1.000 processos no 1º grau devolveu "Não existem informações disponíveis" aqui. A
- * busca por parte não indexa neste acervo, e por isso `cpf_cnpj` não é parâmetro desta API —
- * publicá-lo seria vender uma varredura que nunca acha nada.
+ * **Aceita documento e número**, como o 1º grau. Esta spec dizia que o acervo não indexa por
+ * documento; era um alvo negativo lido como limite da origem (ver `TjspEsajSegundoGrauFonte`).
+ *
+ * Por número, o que o e-SAJ não tem é perguntado ao eproc (host próprio do 2º grau).
  *
  * ⚠️ A ficha do `cposg` vem sem movimentação: os atos são carregados por AJAX, de 5 em 5. Quem
  * pagina é o nosso provider — a resposta já sai com a trilha inteira (19 atos em 4 páginas no
@@ -16,6 +16,16 @@ namespace App\Services\Api;
  */
 class EspecificacaoProcessosTjspSegundoGrau extends EspecificacaoEsajProcessos
 {
+    /**
+     * Aberta em 24/11/2026, depois da correção do número inexistente (saía `retry`). Por documento:
+     * INSS 29979036000140 (503) e CNPJ da casa (vazio), R$ 0. Por número: 4014334-97.2025.8.26.0000
+     * (eproc) e 9999990-09.2025.8.26.0000 (inexistente), R$ 0,01 de captcha cada.
+     */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     protected function tribunal(): string
     {
         return 'tjsp';
@@ -36,38 +46,31 @@ class EspecificacaoProcessosTjspSegundoGrau extends EspecificacaoEsajProcessos
         return 2;
     }
 
-    /**
-     * Sem `cpf_cnpj`: ver o 🔴 do topo. Só o número do processo, e obrigatório.
-     */
-    public function parametros(): array
-    {
-        return [
-            [
-                'nome' => 'processo',
-                'tipo' => 'string',
-                'obrigatorio' => true,
-                'descricao' => 'Número CNJ do recurso/incidente no 2º grau. Este acervo NÃO indexa por '
-                    .'documento da parte — a busca por CPF/CNPJ existe apenas no 1º grau.',
-                'exemplo' => '2210819-07.2025.8.26.0000',
-            ],
-        ];
-    }
-
-    public function exemploRequisicao(): array
-    {
-        return ['processo' => '2210819-07.2025.8.26.0000'];
-    }
-
     protected function notasDoTribunal(): array
     {
         return [
             [
-                'titulo' => 'A relação por parte não existe aqui',
-                'nivel' => 'critico',
+                'titulo' => 'Documento que começa com zero',
+                'nivel' => 'atencao',
                 'paragrafos' => [
-                    'Mande o número do processo. Um CPF/CNPJ enviado a esta API não devolve relação vazia '
-                        .'por acaso: o acervo do 2º grau não é indexado por documento de parte. Para varrer '
-                        .'uma parte, use a API do 1º grau e suba pelos números que ela devolver.',
+                    'A busca por parte do 2º grau não localiza CPF/CNPJ que começa com zero. Nesse caso a '
+                        .'resposta é `INDETERMINADO`, nunca "nada consta": use o número do processo ou a API do 1º grau.',
+                ],
+            ],
+            [
+                'titulo' => 'Número não localizado e segredo de justiça',
+                'nivel' => 'atencao',
+                'paragrafos' => [
+                    'A busca por número consulta o e-SAJ e o eproc. Processo em segredo de justiça não aparece '
+                        .'na base pública, então um número não localizado não prova que o processo não existe.',
+                ],
+            ],
+            [
+                'titulo' => 'Busca por parte lê o e-SAJ',
+                'nivel' => 'atencao',
+                'paragrafos' => [
+                    'A relação por CPF/CNPJ cobre as Câmaras e o Colégio Recursal no e-SAJ. Recurso que nasceu no '
+                        .'eproc só é alcançado pelo número.',
                 ],
             ],
         ];

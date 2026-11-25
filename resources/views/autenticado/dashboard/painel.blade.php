@@ -15,8 +15,8 @@
 @php
     $subtitulo = [
         'contador' => 'Painel operacional da carteira fiscal',
-        'advogado' => 'Painel processual — prazos, movimentações e vigilância',
-        'imobiliaria' => 'Painel de negócio — matrículas, bens e regularidade das partes',
+        'advogado' => 'Painel processual: prazos, movimentações e vigilância',
+        'imobiliaria' => 'Painel de negócio: matrículas, bens e regularidade das partes',
     ][$visao] ?? 'Painel operacional';
 @endphp
 

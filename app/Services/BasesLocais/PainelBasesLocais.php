@@ -26,7 +26,7 @@ class PainelBasesLocais
     public const BASES = [
         'pgfn' => [
             'rotulo' => 'Dívida Ativa (PGFN)',
-            'descricao' => 'Dados abertos trimestrais da PGFN — alimenta a fonte "Dívida Ativa — Lista de Devedores PGFN".',
+            'descricao' => 'Dados abertos trimestrais da PGFN, alimenta a fonte "Dívida Ativa, Lista de Devedores PGFN".',
             'ledger' => 'pgfn_carga',
             'versao' => 'trimestre',
             'prefixo' => 'pgfn_inscricoes_',
@@ -35,7 +35,7 @@ class PainelBasesLocais
         ],
         'rfb_socios' => [
             'rotulo' => 'Sócios (Receita)',
-            'descricao' => 'Quadro societário dos dados abertos do CNPJ — alimenta a participação societária.',
+            'descricao' => 'Quadro societário dos dados abertos do CNPJ, alimenta a participação societária.',
             'ledger' => 'rfb_carga',
             'versao' => 'competencia',
             'prefixo' => 'socios_',

@@ -93,7 +93,7 @@ class TjrjProcessosFonte extends FonteListaInfoSimples implements FonteProcessua
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return 'O TJRJ exige comarca regional e competência na busca por parte — a consulta não '
+        return 'O TJRJ exige comarca regional e competência na busca por parte: a consulta não '
             .'cobre o estado inteiro numa chamada. Informe as duas para consultar.';
     }
 

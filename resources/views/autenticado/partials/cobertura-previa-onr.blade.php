@@ -52,8 +52,8 @@
     // 🔴 `Carbon::parse('')` devolve HOJE. Data ausente tem de aparecer como ausente ("—"), nunca
     // como medição de hoje — é exatamente a promessa sem lastro que o `medido_em` existe para
     // impedir. Vale para as duas datas.
-    $ppMedidoEmFmt = $ppMedidoEm !== '' ? \Illuminate\Support\Carbon::parse($ppMedidoEm)->format('d/m/Y') : '—';
-    $ppRegistroMinimoFmt = $ppRegistroMinimo !== '' ? \Illuminate\Support\Carbon::parse($ppRegistroMinimo)->format('d/m/Y') : '—';
+    $ppMedidoEmFmt = $ppMedidoEm !== '' ? \Illuminate\Support\Carbon::parse($ppMedidoEm)->format('d/m/Y') : '-';
+    $ppRegistroMinimoFmt = $ppRegistroMinimo !== '' ? \Illuminate\Support\Carbon::parse($ppRegistroMinimo)->format('d/m/Y') : '-';
 
     $ppRodape = 'Só alcança registro a partir de '.$ppRegistroMinimoFmt
         .' (antes disso é transcrição, e fica fora)'
@@ -101,7 +101,7 @@
                 @if($ppComPreco->count() > 0)
                     <p class="mt-2 text-sm leading-relaxed text-gray-500">
                         Emolumento de {{ \App\Support\Dinheiro::brl($ppComPreco->min('valor')) }} a
-                        {{ \App\Support\Dinheiro::brl($ppComPreco->max('valor')) }} por estado pesquisado —
+                        {{ \App\Support\Dinheiro::brl($ppComPreco->max('valor')) }} por estado pesquisado, 
                         <strong class="text-gray-700">cada UF é um pedido e uma cobrança</strong>.
                         @if($ppSemPreco > 0)
                             {{ $ppSemPreco }} {{ $ppSemPreco === 1 ? 'UF ainda não tem' : 'UFs ainda não têm' }}
@@ -224,11 +224,11 @@
 
             var medido = dados.medido_em
                 ? new Date(dados.medido_em + 'T00:00:00').toLocaleDateString('pt-BR')
-                : '—';
+                : '-';
 
             caixa.innerHTML =
                 '<p class="mb-1 text-sm leading-relaxed" style="color:var(--ui-tint-amber-text)">'
-                + '<strong>' + dados.total_cartorios + ' cartórios em ' + dados.total_municipios + ' municípios</strong> — '
+                + '<strong>' + dados.total_cartorios + ' cartórios em ' + dados.total_municipios + ' municípios</strong>: '
                 + 'medidos na cascata do serviço de registro de imóveis (serviço de certidão), que é quem atende o DOCUMENTO no município. '
                 + 'A prévia varre os cartórios integrados ao PNB, e a origem não publica esse rol: os números são '
                 + 'próximos, mas são medições diferentes.</p>'

@@ -135,12 +135,12 @@ class ConferirTribunalCommand extends Command
     private function receita(Fonte $fonte, string $documento): void
     {
         $this->newLine();
-        $this->line('── RECEITA MANUAL — repita ESTA busca no portal ──');
+        $this->line('── RECEITA MANUAL: repita ESTA busca no portal ──');
 
         [$base, $caderno] = $this->portalDaFonte($fonte);
 
         if ($base === null) {
-            $this->line("  Origem: {$fonte->provider()} (formulário com sessão — abra pelo menu do portal)");
+            $this->line("  Origem: {$fonte->provider()} (formulário com sessão: abra pelo menu do portal)");
             $this->line("  Busque por documento da parte: {$documento}");
             $this->newLine();
 
@@ -222,7 +222,7 @@ class ConferirTribunalCommand extends Command
         if ($registros === []) {
             $this->line('── SEM REGISTROS ──');
             $this->line('  Confira no portal se ele também diz que nada consta. Vazio × vazio com alvo de');
-            $this->line('  OUTRO estado não prova nada — o alvo precisa ser local do tribunal.');
+            $this->line('  OUTRO estado não prova nada, o alvo precisa ser local do tribunal.');
             $this->newLine();
 
             return;
@@ -237,7 +237,7 @@ class ConferirTribunalCommand extends Command
                 (string) ($l['processo'] ?? '-'),
                 mb_strimwidth((string) ($l['classe'] ?? '-'), 0, 28, '…'),
                 mb_strimwidth((string) ($l['vara'] ?? $l['foro'] ?? '-'), 0, 24, '…'),
-                mb_strimwidth((string) ($l['partes'] ?? '—'), 0, 46, '…'),
+                mb_strimwidth((string) ($l['partes'] ?? '-'), 0, 46, '…'),
                 '',
             ])->all(),
         );

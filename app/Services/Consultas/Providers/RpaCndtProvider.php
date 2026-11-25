@@ -92,7 +92,7 @@ class RpaCndtProvider implements ConsultaProvider
         // disjuntor abrir chega aqui — devolve `retry` sem cobrar, e o motor pendura/reagenda.
         if ($this->disponibilidade->degradada()) {
             return new RespostaProvider('retry', 0, ['_motivo' => 'cndt_degradada:'.$this->disponibilidade->motivo()],
-                'A emissão de CNDT está temporariamente indisponível. O valor não foi cobrado — a consulta será retomada automaticamente.',
+                'A emissão de CNDT está temporariamente indisponível. O valor não foi cobrado, a consulta será retomada automaticamente.',
                 billable: false, price: 0.0);
         }
 

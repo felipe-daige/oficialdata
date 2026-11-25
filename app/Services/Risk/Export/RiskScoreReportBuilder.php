@@ -212,7 +212,7 @@ class RiskScoreReportBuilder
                 $entrada && $saida => 'Ambos',
                 $entrada => 'Fornecedor',
                 $saida => 'Comprador',
-                default => '—',
+                default => '-',
             };
         })->all();
     }
@@ -223,10 +223,10 @@ class RiskScoreReportBuilder
             'status' => 'Avaliado',
             'cnpj' => $score->alvo_documento,
             'razao_social' => $score->alvo_nome,
-            'nome_fantasia' => $score->alvo_nome_fantasia ?: '—',
+            'nome_fantasia' => $score->alvo_nome_fantasia ?: '-',
             'tipo' => $score->alvo_tipo === 'cliente' ? 'Cliente' : 'Participante',
-            'papel' => $score->participante_id ? ($papeis[$score->participante_id] ?? '—') : '—',
-            'uf' => $score->alvo_uf ?: '—',
+            'papel' => $score->participante_id ? ($papeis[$score->participante_id] ?? '-') : '-',
+            'uf' => $score->alvo_uf ?: '-',
             'score_total' => $score->score_total,
             'classificacao' => self::CLASSIFICACAO_LABELS[$score->classificacao] ?? 'Não Avaliado',
             'classificacao_codigo' => $score->classificacao,
@@ -236,8 +236,8 @@ class RiskScoreReportBuilder
                 app(\App\Services\RiskScoreService::class)->detalharEixos($score->eixos),
             ),
             'credito_reforma' => $this->creditoLabel($score->score_credito_reforma),
-            'ultima_consulta' => $score->ultima_consulta_em?->format('d/m/Y H:i') ?? '—',
-            'proxima_consulta' => $score->proxima_consulta_em?->format('d/m/Y') ?? '—',
+            'ultima_consulta' => $score->ultima_consulta_em?->format('d/m/Y H:i') ?? '-',
+            'proxima_consulta' => $score->proxima_consulta_em?->format('d/m/Y') ?? '-',
         ];
     }
 
@@ -249,18 +249,18 @@ class RiskScoreReportBuilder
             'status' => 'Não consultado',
             'cnpj' => $this->formatarCnpj($alvo->documento),
             'razao_social' => $alvo->razao_social ?: 'N/A',
-            'nome_fantasia' => $alvo->nome_fantasia ?: '—',
+            'nome_fantasia' => $alvo->nome_fantasia ?: '-',
             'tipo' => $tipo,
-            'papel' => $alvo->tipo === 'participante' ? ($papeis[$alvo->id] ?? '—') : '—',
-            'uf' => $alvo->uf ?: '—',
+            'papel' => $alvo->tipo === 'participante' ? ($papeis[$alvo->id] ?? '-') : '-',
+            'uf' => $alvo->uf ?: '-',
             'score_total' => null,
             'classificacao' => 'Não Avaliado',
             'classificacao_codigo' => null,
             'motivo' => 'Ainda não consultado',
             'eixos' => [],
-            'credito_reforma' => '—',
-            'ultima_consulta' => '—',
-            'proxima_consulta' => '—',
+            'credito_reforma' => '-',
+            'ultima_consulta' => '-',
+            'proxima_consulta' => '-',
         ];
     }
 
@@ -276,7 +276,7 @@ class RiskScoreReportBuilder
             $registro['uf'],
             $registro['score_total'],
             $registro['classificacao'],
-            ...array_map(fn (string $eixo) => $registro['eixos'][$eixo] ?? '—', \App\Services\Risco\Eixo::TODOS),
+            ...array_map(fn (string $eixo) => $registro['eixos'][$eixo] ?? '-', \App\Services\Risco\Eixo::TODOS),
             $registro['credito_reforma'],
             $registro['ultima_consulta'],
             $registro['proxima_consulta'],

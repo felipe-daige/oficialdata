@@ -38,7 +38,7 @@ class EspecificacaoTitularEmail extends EspecificacaoSkynetBase
                 .'nascimento e sexo.',
             'É a ponta solta que sobra depois do telefone: o endereço aparece numa procuração, num contrato, '
                 .'num anúncio ou no cabeçalho de uma petição, e não leva a documento nenhum.',
-            '🔴 O vínculo é A CONFERIR, sempre. Esta é a mais fraca das buscas — leia a primeira nota.',
+            '🔴 O vínculo é A CONFERIR, sempre. Esta é a mais fraca das buscas, leia a primeira nota.',
         ];
     }
 
@@ -49,7 +49,7 @@ class EspecificacaoTitularEmail extends EspecificacaoSkynetBase
                 'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
                 'obrigatorio' => true,
-                'descricao' => 'Documento do alvo da investigação — a quem o resultado fica associado e quem é cobrado. NÃO é o que se pesquisa.',
+                'descricao' => 'Documento do alvo da investigação, a quem o resultado fica associado e quem é cobrado. NÃO é o que se pesquisa.',
                 'exemplo' => '12345678909',
             ],
             [
@@ -67,7 +67,7 @@ class EspecificacaoTitularEmail extends EspecificacaoSkynetBase
         return [
             ['caminho' => 'status_consulta', 'tipo' => 'string', 'descricao' => '`SUCESSO`, `NAO_ENCONTRADO` ou `INDISPONIVEL`.'],
             ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` quando o endereço não bate com cadastro nenhum.'],
-            ['caminho' => 'candidatos[]', 'tipo' => 'array', 'descricao' => '🔴 A resposta de verdade: uma entrada por pessoa ligada ao endereço, com `documento`, `nome`, `nascimento` e `sexo`. É LISTA mesmo quando vem uma só — o primeiro item não é "o titular".'],
+            ['caminho' => 'candidatos[]', 'tipo' => 'array', 'descricao' => '🔴 A resposta de verdade: uma entrada por pessoa ligada ao endereço, com `documento`, `nome`, `nascimento` e `sexo`. É LISTA mesmo quando vem uma só, o primeiro item não é "o titular".'],
             ['caminho' => 'documento', 'tipo' => 'string', 'descricao' => 'CPF do primeiro candidato, por conveniência. Não use como resposta se `total_registros` for maior que 1.', 'nulo' => true],
             ['caminho' => 'nome', 'tipo' => 'string', 'descricao' => 'Nome do primeiro candidato, pela mesma ressalva.', 'nulo' => true],
             ['caminho' => 'total_registros', 'tipo' => 'integer', 'descricao' => 'Quantos candidatos vieram. Maior que 1 significa que a origem não desempata.'],
@@ -108,10 +108,10 @@ class EspecificacaoTitularEmail extends EspecificacaoSkynetBase
                 'paragrafos' => [
                     'Medido em 2026-08-27: um endereço pessoal conhecido devolveu uma pessoa que não é a '
                         .'titular dele. O segundo endereço testado devolveu duas pessoas.',
-                    'A base liga e-mail a cadastro por caminhos que não declara — formulário preenchido por '
+                    'A base liga e-mail a cadastro por caminhos que não declara, formulário preenchido por '
                         .'terceiro, endereço reaproveitado, dado velho, e-mail de um familiar.',
                     'Por isso `candidatos[]` é lista mesmo com um item só. Apresentar o primeiro nome como "o '
-                        .'titular do e-mail" é afirmar o que a origem não afirma — e é o erro que este '
+                        .'titular do e-mail" é afirmar o que a origem não afirma, e é o erro que este '
                         .'contrato existe para impedir.',
                 ],
             ],

@@ -55,7 +55,7 @@ class EspecificacaoConfirmacaoVeicular extends EspecificacaoSkynetBase
                 'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
                 'obrigatorio' => true,
-                'descricao' => 'Documento do alvo da investigação — a quem o resultado fica associado e quem é cobrado. NÃO é o que se pesquisa.',
+                'descricao' => 'Documento do alvo da investigação, a quem o resultado fica associado e quem é cobrado. NÃO é o que se pesquisa.',
                 'exemplo' => '12345678909',
             ],
             [
@@ -75,9 +75,9 @@ class EspecificacaoConfirmacaoVeicular extends EspecificacaoSkynetBase
             ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` quando a placa não retorna veículo.'],
             ['caminho' => 'placa', 'tipo' => 'string', 'descricao' => 'A placa como a origem devolveu.', 'nulo' => true],
             ['caminho' => 'situacao', 'tipo' => 'string', 'descricao' => 'Situação do veículo na base.', 'nulo' => true],
-            ['caminho' => 'proprietario_nome', 'tipo' => 'string', 'descricao' => '🔴 Quem consta como PROPRIETÁRIO hoje. Pode ser um terceiro — leia a nota.', 'nulo' => true],
+            ['caminho' => 'proprietario_nome', 'tipo' => 'string', 'descricao' => '🔴 Quem consta como PROPRIETÁRIO hoje. Pode ser um terceiro, leia a nota.', 'nulo' => true],
             ['caminho' => 'proprietario_documento', 'tipo' => 'string', 'descricao' => 'Documento do proprietário.', 'nulo' => true],
-            ['caminho' => 'possuidor_nome', 'tipo' => 'string', 'descricao' => 'Possuidor, quando difere do proprietário — o caso do arrendamento e da alienação fiduciária.', 'nulo' => true],
+            ['caminho' => 'possuidor_nome', 'tipo' => 'string', 'descricao' => 'Possuidor, quando difere do proprietário, o caso do arrendamento e da alienação fiduciária.', 'nulo' => true],
             ['caminho' => 'possuidor_documento', 'tipo' => 'string', 'descricao' => 'Documento do possuidor.', 'nulo' => true],
             ['caminho' => 'emissao_ultimo_crv', 'tipo' => 'date', 'descricao' => '🔴 A data-teto da informação: quando o último CRV foi emitido. Uma transferência posterior a ela pode não estar refletida.', 'nulo' => true],
             ['caminho' => 'atualizado_em', 'tipo' => 'date', 'descricao' => 'Atualização declarada pela base.', 'nulo' => true],
@@ -93,7 +93,7 @@ class EspecificacaoConfirmacaoVeicular extends EspecificacaoSkynetBase
             ['caminho' => 'especie', 'tipo' => 'string', 'descricao' => 'Espécie.', 'nulo' => true],
             ['caminho' => 'combustivel', 'tipo' => 'string', 'descricao' => 'Combustível.', 'nulo' => true],
             ['caminho' => 'origem', 'tipo' => 'string', 'descricao' => 'Origem (nacional ou importado).', 'nulo' => true],
-            ['caminho' => 'restricoes[]', 'tipo' => 'array', 'descricao' => 'Restrições registradas — alienação, roubo/furto, judicial, administrativa. É o que decide se o bem serve de garantia.'],
+            ['caminho' => 'restricoes[]', 'tipo' => 'array', 'descricao' => 'Restrições registradas, alienação, roubo/furto, judicial, administrativa. É o que decide se o bem serve de garantia.'],
             ['caminho' => 'total_restricoes', 'tipo' => 'integer', 'descricao' => 'Quantidade de restrições.'],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e laudo.'],
         ];
@@ -137,7 +137,7 @@ class EspecificacaoConfirmacaoVeicular extends EspecificacaoSkynetBase
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'A pergunta é sobre a placa, não sobre o alvo. Se o veículo foi vendido, quem volta é o '
-                        .'comprador — alguém que não tem relação nenhuma com a sua investigação e que não '
+                        .'comprador: alguém que não tem relação nenhuma com a sua investigação e que não '
                         .'pediu nada a ninguém.',
                     'Medido em 2026-08-27: dos três veículos que a base ligou ao CPF de um alvo real, os três '
                         .'estavam em nome de outras pessoas. Esse é o caso NORMAL, não a exceção.',

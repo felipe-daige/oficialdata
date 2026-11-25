@@ -261,7 +261,7 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
                     .'conta sem habilitação morre em `403`, antes de qualquer efeito e sem cobrança.',
                 'Você é o controlador do tratamento que faz com o resultado. A base legal da consulta é '
                     .'do sistema; o uso que você dá ao dado, e a finalidade dele, são seus e você responde '
-                    .'por eles — inclusive perante o titular.',
+                    .'por eles, inclusive perante o titular.',
                 'Guarde do seu lado o motivo de cada diligência. Nós registramos a chamada e o token que '
                     .'a pediu; o propósito não é mais declarado na requisição, então ele existe apenas nos '
                     .'seus registros.',

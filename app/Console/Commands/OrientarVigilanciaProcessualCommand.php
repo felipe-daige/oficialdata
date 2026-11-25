@@ -53,10 +53,10 @@ class OrientarVigilanciaProcessualCommand extends Command
         $corpo = $this->corpoWhatsapp($user, $tribunal, $alvo);
 
         if (! $this->option('enviar')) {
-            $this->info('SECO — nada foi enviado. Para enviar, repita com --enviar.');
+            $this->info('SECO, nada foi enviado. Para enviar, repita com --enviar.');
             $this->newLine();
             $this->line('Destinatário: '.$user->name.' <'.$user->email.'> · WhatsApp '.($telefone ?: 'SEM TELEFONE'));
-            $this->line('Assunto: Monitoramento do '.$tribunal.' na sua conta — caminho recomendado');
+            $this->line('Assunto: Monitoramento do '.$tribunal.' na sua conta: caminho recomendado');
             $this->newLine();
             $this->line('WhatsApp:');
             $this->line($corpo);
@@ -65,7 +65,7 @@ class OrientarVigilanciaProcessualCommand extends Command
         }
 
         if (! Cache::add($this->chaveTrava($user), now()->toIso8601String(), now()->addDays(self::TRAVA_DIAS))) {
-            $this->warn('Já enviado para o usuário '.$user->id.' — trava ativa. Nada feito.');
+            $this->warn('Já enviado para o usuário '.$user->id.', trava ativa. Nada feito.');
 
             return self::SUCCESS;
         }
@@ -74,7 +74,7 @@ class OrientarVigilanciaProcessualCommand extends Command
         $this->info('E-mail enviado para '.$user->email.'.');
 
         if ($telefone === '') {
-            $this->warn('Usuário sem telefone — WhatsApp não enviado.');
+            $this->warn('Usuário sem telefone, WhatsApp não enviado.');
 
             return self::SUCCESS;
         }

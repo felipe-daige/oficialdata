@@ -262,7 +262,7 @@ class AlertaCentralService
                 'severidade' => 'alta',
                 'participante_id' => $f->participante_id,
                 'cliente_id' => $f->cliente_id,
-                'titulo' => "Fornecedor irregular com {$f->total_notas} nota(s) — R$ {$valorFormatado} em risco",
+                'titulo' => "Fornecedor irregular com {$f->total_notas} nota(s), R$ {$valorFormatado} em risco",
                 'descricao' => "{$f->razao_social} ({$f->documento}) esta com situacao {$f->situacao_cadastral} e possui {$f->total_notas} nota(s) fiscal(is) vinculadas totalizando R$ {$valorFormatado}.",
                 'total_afetados' => (int) $f->total_notas,
                 'valor_risco' => (float) $f->valor_em_risco,
@@ -886,7 +886,7 @@ class AlertaCentralService
             'consulta_vencida' => array_merge($base, [
                 'tipo' => 'consulta_vencida',
                 'severidade' => 'media',
-                'titulo' => "Consulta vencida — {$p->razao_social}",
+                'titulo' => "Consulta vencida: {$p->razao_social}",
                 'descricao' => "Ultima consulta realizada ha mais de 90 dias ({$p->ultima_consulta_em->format('d/m/Y')}). Recomendamos atualizar os dados cadastrais.",
                 'total_afetados' => 1,
                 'detalhes' => [
@@ -899,7 +899,7 @@ class AlertaCentralService
             'nunca_consultado' => array_merge($base, [
                 'tipo' => 'nunca_consultado',
                 'severidade' => 'baixa',
-                'titulo' => "Participante nunca consultado — {$p->razao_social}",
+                'titulo' => "Participante nunca consultado: {$p->razao_social}",
                 'descricao' => "{$p->razao_social} ({$p->documento}) possui notas fiscais mas nunca teve seus dados cadastrais verificados.",
                 'total_afetados' => 1,
                 'detalhes' => [
@@ -1272,20 +1272,20 @@ class AlertaCentralService
         if ($vencida) {
             $vencidaHa = max(1, -$dias);
             $prazoTxt = $vencidaHa === 1
-                ? 'venceu ontem — '.$venceEm->format('d/m/Y')
-                : "venceu há {$vencidaHa} dias — ".$venceEm->format('d/m/Y');
+                ? 'venceu ontem: '.$venceEm->format('d/m/Y')
+                : "venceu há {$vencidaHa} dias: ".$venceEm->format('d/m/Y');
         } elseif ($dias === 0) {
             $prazoTxt = 'vence hoje ('.$venceEm->format('d/m/Y').')';
         } elseif ($dias === 1) {
-            $prazoTxt = 'vence em 1 dia — '.$venceEm->format('d/m/Y');
+            $prazoTxt = 'vence em 1 dia: '.$venceEm->format('d/m/Y');
         } else {
-            $prazoTxt = "vence em {$dias} dias — ".$venceEm->format('d/m/Y');
+            $prazoTxt = "vence em {$dias} dias: ".$venceEm->format('d/m/Y');
         }
 
         $descricao = "{$alvo['razao_social']} ({$alvo['documento']}): a certidão {$primeira['label']} {$prazoTxt}."
             .($outrasLabels !== '' ? ' Outras certidões no período: '.$outrasLabels.'.' : '')
             .($vencida
-                ? ' Re-emita para voltar à regularidade — certidão vencida costuma travar licitação, contrato e financiamento.'
+                ? ' Re-emita para voltar à regularidade, certidão vencida costuma travar licitação, contrato e financiamento.'
                 : ' Renove antes do vencimento para manter a regularidade em dia.');
 
         return [
@@ -1294,7 +1294,7 @@ class AlertaCentralService
             'severidade' => $severidade,
             'participante_id' => $alvo['participante_id'],
             'cliente_id' => $alvo['cliente_id'],
-            'titulo' => "{$tipoTxt} com certidão vencendo — {$alvo['razao_social']}",
+            'titulo' => "{$tipoTxt} com certidão vencendo: {$alvo['razao_social']}",
             'descricao' => $descricao,
             'total_afetados' => count($alvo['certidoes']),
             'vence_em' => $venceEm->toDateString(),
@@ -1402,14 +1402,14 @@ class AlertaCentralService
         if (str_starts_with($item['faixa'], 'pos')) {
             $vencidaHa = -$dias;
             $prazoTxt = $vencidaHa === 1
-                ? 'venceu ontem — '.$venceEm->format('d/m/Y')
-                : "venceu há {$vencidaHa} dias — ".$venceEm->format('d/m/Y');
+                ? 'venceu ontem: '.$venceEm->format('d/m/Y')
+                : "venceu há {$vencidaHa} dias: ".$venceEm->format('d/m/Y');
         } elseif ($dias === 0) {
             $prazoTxt = 'vence hoje ('.$venceEm->format('d/m/Y').')';
         } elseif ($dias === 1) {
-            $prazoTxt = 'vence amanhã — '.$venceEm->format('d/m/Y');
+            $prazoTxt = 'vence amanhã: '.$venceEm->format('d/m/Y');
         } else {
-            $prazoTxt = "vence em {$dias} dias — ".$venceEm->format('d/m/Y');
+            $prazoTxt = "vence em {$dias} dias: ".$venceEm->format('d/m/Y');
         }
 
         $reemitirUrl = $reemiteEmUmClique
@@ -1428,7 +1428,7 @@ class AlertaCentralService
             'severidade' => $item['faixa'] === (string) $item['faixa_larga'] ? 'media' : 'alta',
             'participante_id' => $certidao->participante_id,
             'cliente_id' => $certidao->cliente_id,
-            'titulo' => "Certidão {$nomeFonte} {$prazoTxt} — {$razao}",
+            'titulo' => "Certidão {$nomeFonte} {$prazoTxt}: {$razao}",
             'descricao' => "{$razao} ({$certidao->alvo_documento}): a certidão {$nomeFonte}"
                 .($certidao->orgao ? " ({$certidao->orgao})" : '')
                 ." {$prazoTxt}. "
@@ -1601,14 +1601,14 @@ class AlertaCentralService
 
             if (($alvo['valor_12m'] ?? 0) > 0) {
                 $descricao .= " Você comprou R$ {$recenteFmt} desse fornecedor nos últimos 12 meses"
-                    ." — R$ {$glosavelFmt} na janela de 5 anos (exposição sujeita a glosa de crédito),"
+                    .", R$ {$glosavelFmt} na janela de 5 anos (exposição sujeita a glosa de crédito),"
                     ." R$ {$totalFmt} no total ({$qtdNotas} nota(s)).";
             } elseif (($alvo['valor_5anos'] ?? 0) > 0) {
                 $descricao .= " Sem compras nos últimos 12 meses, mas R$ {$glosavelFmt} na janela de 5 anos"
                     ." (exposição sujeita a glosa de crédito). Total histórico: R$ {$totalFmt}.";
             } else {
                 $descricao .= " Você comprou R$ {$totalFmt} desse fornecedor no total ({$qtdNotas} nota(s)),"
-                    .' mas nada nos últimos 5 anos — fora da janela de decadência, sem exposição a glosa.';
+                    .' mas nada nos últimos 5 anos, fora da janela de decadência, sem exposição a glosa.';
             }
         }
 
@@ -1618,7 +1618,7 @@ class AlertaCentralService
             'severidade' => $alvo['severidade'],
             'participante_id' => $alvo['participante_id'],
             'cliente_id' => $alvo['cliente_id'],
-            'titulo' => "{$tipoTxt} com certidão positiva — {$alvo['razao_social']}",
+            'titulo' => "{$tipoTxt} com certidão positiva: {$alvo['razao_social']}",
             'descricao' => $descricao,
             // "afetados" = nº de certidões positivas (não de notas); a exposição em notas vai no detalhe.
             'total_afetados' => $qtdCertidoes,

@@ -111,7 +111,7 @@ class ParecerFiscalService
         $nomes = implode(', ', array_filter($sociosPj));
 
         $descricao = "{$quantidade} {$sufixo} no QSA".($nomes !== '' ? " ({$nomes})" : '')
-            .'. Estrutura de holding ou empresa controlada — atenção a operações intragrupo e preços de transferência.';
+            .'. Estrutura de holding ou empresa controlada, atenção a operações intragrupo e preços de transferência.';
 
         return [
             'chave' => 'socio_pj',
@@ -143,7 +143,7 @@ class ParecerFiscalService
             'chave' => 'historico_simples',
             'severidade' => 'media',
             'titulo' => 'Histórico no Simples Nacional',
-            'descricao' => "Empresa foi optante do Simples Nacional entre {$inicio} e {$fim}. Operações nesse período têm tratamento diferente de PIS/COFINS e ICMS — conferir alíquotas e créditos por período.",
+            'descricao' => "Empresa foi optante do Simples Nacional entre {$inicio} e {$fim}. Operações nesse período têm tratamento diferente de PIS/COFINS e ICMS, conferir alíquotas e créditos por período.",
             'hex' => self::COR_MEDIA,
             'icone' => 'clock',
         ];

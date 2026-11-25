@@ -26,8 +26,8 @@
                 <tbody class="divide-y divide-gray-100">
                     @foreach($produtosPerfil as $produto)
                         <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-2.5 text-gray-700 sm:px-5">{{ $produto['descricao'] ?? $produto['cod_item'] ?? '—' }}</td>
-                            <td class="px-4 py-2.5 font-mono text-gray-500">{{ $produto['ncm'] ?? '—' }}</td>
+                            <td class="px-4 py-2.5 text-gray-700 sm:px-5">{{ $produto['descricao'] ?? $produto['cod_item'] ?? '-' }}</td>
+                            <td class="px-4 py-2.5 font-mono text-gray-500">{{ $produto['ncm'] ?? '-' }}</td>
                             <td class="px-4 py-2.5 text-right font-mono text-gray-500">{{ number_format((float) ($produto['qtd'] ?? 0), 2, ',', '.') }}</td>
                             <td class="px-4 py-2.5 text-right font-mono font-semibold text-gray-900 sm:px-5">{{ \App\Support\Dinheiro::brl($produto['valor'] ?? 0) }}</td>
                         </tr>

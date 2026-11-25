@@ -528,7 +528,7 @@ class TjbaProjudiProvider implements ConsultaProvider
         }
         $pdf = str_starts_with($r->body(), '%PDF-');
         $html = $pdf ? $r->body() : (mb_check_encoding($r->body(), 'UTF-8') ? $r->body() : mb_convert_encoding($r->body(), 'UTF-8', 'ISO-8859-1'));
-        $this->evidencias[] = ['titulo' => 'TJBA — Projudi', 'url' => self::BASE.$path,
+        $this->evidencias[] = ['titulo' => 'TJBA: Projudi', 'url' => self::BASE.$path,
             'metodo' => $params === null ? 'GET' : 'POST', 'params' => [], 'http' => $r->status(),
             'bytes' => strlen($r->body()), 'sha256' => hash('sha256', $r->body()), 'html' => $pdf ? null : $html];
 

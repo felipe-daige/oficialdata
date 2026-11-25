@@ -188,7 +188,7 @@ abstract class CertidaoTrf6DiretaFonteBase implements Fonte, FonteDocumentoOfici
             'status' => 'INDETERMINADO',
             'status_consulta' => 'INDETERMINADO',
             'sistemas' => $sistemas,
-            'mensagem' => "O TRF6 não entregou a certidão do {$faltou}. Sem ela não dá para afirmar que nada consta — "
+            'mensagem' => "O TRF6 não entregou a certidão do {$faltou}. Sem ela não dá para afirmar que nada consta, "
                 .'isso não diz nada sobre existirem processos.',
         ] + $arquivo);
     }

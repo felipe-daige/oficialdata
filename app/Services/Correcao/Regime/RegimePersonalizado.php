@@ -114,7 +114,7 @@ class RegimePersonalizado implements RegimeCalculo
                     $defasado = $r['defasado'];
                     $corrigidoAte = $r['corrigido_ate'];
                 } catch (IndiceIndisponivelException $e) {
-                    $erro = 'Não foi possível corrigir agora — exibindo valores nominais.';
+                    $erro = 'Não foi possível corrigir agora, exibindo valores nominais.';
                 }
             }
 
@@ -136,7 +136,7 @@ class RegimePersonalizado implements RegimeCalculo
                             $avisos[$aviso] = $aviso;
                         }
                     } catch (IndiceIndisponivelException $e) {
-                        $erro = 'Não foi possível corrigir agora — exibindo valores nominais.';
+                        $erro = 'Não foi possível corrigir agora, exibindo valores nominais.';
                     }
                 } elseif ($fase->jurosIndice !== null) {
                     // Juros indexados (ex.: poupança): fator acumulado da série no
@@ -161,7 +161,7 @@ class RegimePersonalizado implements RegimeCalculo
                             $avisos[$rj['aviso']] = $rj['aviso'];
                         }
                     } catch (IndiceIndisponivelException $e) {
-                        $erro = 'Não foi possível corrigir agora — exibindo valores nominais.';
+                        $erro = 'Não foi possível corrigir agora, exibindo valores nominais.';
                     }
                 } elseif ($fase->taxaMensal > 0) {
                     $dias = (int) $segDe->diffInDays($segAte);
@@ -264,7 +264,7 @@ class RegimePersonalizado implements RegimeCalculo
     {
         $labels = [];
         foreach ($fases as $f) {
-            $base = ($f->indice !== null && $f->indice !== 'nenhum') ? CatalogoIndices::rotulo($f->indice) : '—';
+            $base = ($f->indice !== null && $f->indice !== 'nenhum') ? CatalogoIndices::rotulo($f->indice) : '-';
             if ($f->jurosIndice !== null) {
                 $base .= ' + '.($f->jurosIndice === 'poupanca_juros'
                     ? 'Poupança (BCB), só os juros'

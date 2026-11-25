@@ -90,12 +90,12 @@ class DivergenciaService
                 $sinais['motivos']
             )));
             if ($motivos === [] && $severidade === 'ok') {
-                $motivos = ['Documento confere com a SEFAZ — sem divergência.'];
+                $motivos = ['Documento confere com a SEFAZ, sem divergência.'];
             }
 
             $linha = (object) array_merge((array) $snapshot, [
                 'declarado_valor' => $declaradoValor,
-                'declarado_valor_label' => $declaradoValor !== null ? 'R$ '.number_format($declaradoValor, 2, ',', '.') : '—',
+                'declarado_valor_label' => $declaradoValor !== null ? 'R$ '.number_format($declaradoValor, 2, ',', '.') : '-',
                 'delta_valor' => $deltaValor,
                 'delta_valor_label' => 'R$ '.number_format($deltaValor, 2, ',', '.'),
                 'delta_percentual' => $deltaPct,
@@ -205,10 +205,10 @@ class DivergenciaService
         $valor = 'R$ '.number_format($valorDivergente, 2, ',', '.');
 
         if ($criticas > 0) {
-            return "{$criticas} ".($criticas === 1 ? 'divergência crítica' : 'divergências críticas')." encontrada(s) — {$valor} em exposição fiscal.";
+            return "{$criticas} ".($criticas === 1 ? 'divergência crítica' : 'divergências críticas')." encontrada(s), {$valor} em exposição fiscal.";
         }
 
-        return "{$revisar} ".($revisar === 1 ? 'divergência' : 'divergências')." a revisar — {$valor}.";
+        return "{$revisar} ".($revisar === 1 ? 'divergência' : 'divergências')." a revisar, {$valor}.";
     }
 
     /**
@@ -250,7 +250,7 @@ class DivergenciaService
         };
         $conferencias[] = [
             'campo' => 'CNPJ contraparte',
-            'declarado' => $contra ? $this->fmtCnpj($contra) : '—',
+            'declarado' => $contra ? $this->fmtCnpj($contra) : '-',
             'sefaz' => $this->ladosSefaz($snapshot->emit_cnpj ?? null, $snapshot->dest_cnpj ?? null, fn ($v) => $this->fmtCnpj(preg_replace('/[^\d*]/', '', (string) $v))),
             'status' => $cnpjStatus,
         ];
@@ -276,7 +276,7 @@ class DivergenciaService
         };
         $conferencias[] = [
             'campo' => 'Razão social',
-            'declarado' => $nome ?: '—',
+            'declarado' => $nome ?: '-',
             'sefaz' => $this->ladosSefaz($snapshot->emit_nome ?? null, $snapshot->dest_nome ?? null),
             'status' => $nomeStatus,
         ];
@@ -303,7 +303,7 @@ class DivergenciaService
         };
         $conferencias[] = [
             'campo' => 'UF',
-            'declarado' => $uf !== '' ? $uf : '—',
+            'declarado' => $uf !== '' ? $uf : '-',
             'sefaz' => $this->ladosSefaz($ufEmit ?: null, $ufDest ?: null),
             'status' => $ufStatus,
         ];
@@ -334,8 +334,8 @@ class DivergenciaService
         }
         $conferencias[] = [
             'campo' => 'Inscrição Estadual',
-            'declarado' => $ie !== '' ? $ie : '—',
-            'sefaz' => $emitIe !== '' ? $emitIe : '—',
+            'declarado' => $ie !== '' ? $ie : '-',
+            'sefaz' => $emitIe !== '' ? $emitIe : '-',
             'status' => $ieStatus,
             'nota' => $ieNota,
         ];
@@ -356,8 +356,8 @@ class DivergenciaService
         };
         $conferencias[] = [
             'campo' => 'Data de emissão',
-            'declarado' => $dDecl ? $this->fmtData($dDecl) : '—',
-            'sefaz' => $dSefaz ? $this->fmtData($dSefaz) : '—',
+            'declarado' => $dDecl ? $this->fmtData($dDecl) : '-',
+            'sefaz' => $dSefaz ? $this->fmtData($dSefaz) : '-',
             'status' => $dataStatus,
         ];
         if ($declarado && $relevante && $dDecl && $dSefaz && $dDecl !== $dSefaz) {
@@ -384,8 +384,8 @@ class DivergenciaService
         $declModelo = $declarado['modelo'] ?? null;
 
         // Número + Série num card só (identidade sequencial do documento).
-        $numSerieDecl = $declNumero !== null ? ('Nº '.$declNumero.($declSerie !== null ? ' / Série '.$declSerie : '')) : '—';
-        $numSerieSefaz = $sefazNumero !== null ? ('Nº '.$sefazNumero.($sefazSerie !== null ? ' / Série '.$sefazSerie : '')) : '—';
+        $numSerieDecl = $declNumero !== null ? ('Nº '.$declNumero.($declSerie !== null ? ' / Série '.$declSerie : '')) : '-';
+        $numSerieSefaz = $sefazNumero !== null ? ('Nº '.$sefazNumero.($sefazSerie !== null ? ' / Série '.$sefazSerie : '')) : '-';
         $numDifere = $declNumero !== null && $sefazNumero !== null && $this->normNum($declNumero) !== $this->normNum($sefazNumero);
         $serieDifere = $declSerie !== null && $sefazSerie !== null && $this->normNum($declSerie) !== $this->normNum($sefazSerie);
         $numSerieStatus = match (true) {
@@ -416,8 +416,8 @@ class DivergenciaService
         };
         $conferencias[] = [
             'campo' => 'Modelo',
-            'declarado' => $declModelo ?? '—',
-            'sefaz' => $sefazModelo ?? '—',
+            'declarado' => $declModelo ?? '-',
+            'sefaz' => $sefazModelo ?? '-',
             'status' => $modeloStatus,
         ];
         if ($modeloStatus === 'difere') {
@@ -448,14 +448,14 @@ class DivergenciaService
             $partes[] = "D: {$d}";
         }
 
-        return $partes === [] ? '—' : implode(' · ', $partes);
+        return $partes === [] ? '-' : implode(' · ', $partes);
     }
 
     /** Formata CNPJ de 14 dígitos; mantém como está se tiver máscara '*' ou tamanho inesperado. */
     private function fmtCnpj(string $c): string
     {
         if (strlen($c) !== 14 || str_contains($c, '*')) {
-            return $c !== '' ? $c : '—';
+            return $c !== '' ? $c : '-';
         }
 
         return substr($c, 0, 2).'.'.substr($c, 2, 3).'.'.substr($c, 5, 3).'/'.substr($c, 8, 4).'-'.substr($c, 12, 2);
@@ -688,7 +688,7 @@ class DivergenciaService
             $sinais['motivos']
         )));
         if ($motivos === [] && $severidade === 'ok') {
-            $motivos = ['Documento confere com a SEFAZ — sem divergência.'];
+            $motivos = ['Documento confere com a SEFAZ, sem divergência.'];
         }
 
         return [

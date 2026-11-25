@@ -77,7 +77,7 @@ class DossieInvestigacaoSpike extends Command
         $ausentes = count(array_filter($anexos, fn ($a) => ! $a['existe']));
 
         $this->table(['medida', 'valor'], [
-            ['investigação', $investigacao->id.' — '.$investigacao->alvo_documento],
+            ['investigação', $investigacao->id.' - '.$investigacao->alvo_documento],
             ['anexos (ausentes)', count($anexos).' ('.$ausentes.')'],
             ['eventos na cronologia', count($dados['cronologia'] ?? [])],
             ['fichas', count($dados['fichas'])],

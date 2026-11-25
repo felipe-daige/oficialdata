@@ -38,7 +38,7 @@ class EspecificacaoTitularTelefone extends EspecificacaoSkynetBase
         return [
             'Busca reversa de telefone: recebe um número e devolve quem a base registra como titular, com '
                 .'CPF e endereço.',
-            'O telefone é a ponta solta mais comum de um processo — chega pelo contrato, pela petição da outra '
+            'O telefone é a ponta solta mais comum de um processo, chega pelo contrato, pela petição da outra '
                 .'parte, por um anúncio ou por um boletim. Dá para ligar, mas não para endereçar. Esta '
                 .'consulta fecha isso.',
             '🔴 Devolve endereço residencial de uma pessoa. É a mais invasiva das buscas da ponte.',
@@ -52,7 +52,7 @@ class EspecificacaoTitularTelefone extends EspecificacaoSkynetBase
                 'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
                 'obrigatorio' => true,
-                'descricao' => 'Documento do alvo da investigação — a quem o resultado fica associado e quem é '
+                'descricao' => 'Documento do alvo da investigação: a quem o resultado fica associado e quem é '
                     .'cobrado. NÃO é o que se pesquisa.',
                 'exemplo' => '12345678909',
             ],
@@ -74,7 +74,7 @@ class EspecificacaoTitularTelefone extends EspecificacaoSkynetBase
             ['caminho' => 'telefone', 'tipo' => 'string', 'descricao' => 'O número como a origem o devolveu. Confira contra o que você mandou.', 'nulo' => true],
             ['caminho' => 'titular_nome', 'tipo' => 'string', 'descricao' => 'Quem a base registra como titular.', 'nulo' => true],
             ['caminho' => 'titular_documento', 'tipo' => 'string', 'descricao' => 'CPF do titular.', 'nulo' => true],
-            ['caminho' => 'endereco', 'tipo' => 'string', 'descricao' => 'O endereço em uma linha só, pronto para mandado e para petição — montado por nós, com as partes ausentes suprimidas.', 'nulo' => true],
+            ['caminho' => 'endereco', 'tipo' => 'string', 'descricao' => 'O endereço em uma linha só, pronto para mandado e para petição, montado por nós, com as partes ausentes suprimidas.', 'nulo' => true],
             ['caminho' => 'logradouro', 'tipo' => 'string', 'descricao' => 'Logradouro.', 'nulo' => true],
             ['caminho' => 'numero', 'tipo' => 'string', 'descricao' => 'Número.', 'nulo' => true],
             ['caminho' => 'complemento', 'tipo' => 'string', 'descricao' => 'Complemento.', 'nulo' => true],
@@ -120,7 +120,7 @@ class EspecificacaoTitularTelefone extends EspecificacaoSkynetBase
                 'paragrafos' => [
                     'A base liga número a cadastro por caminhos que não declara: linha portada, número '
                         .'reaproveitado, cadastro antigo, formulário preenchido por um parente.',
-                    'A resposta certa a se extrair daqui é "o titular CONSTA como sendo esta pessoa" — que é '
+                    'A resposta certa a se extrair daqui é "o titular CONSTA como sendo esta pessoa", que é '
                         .'exatamente a pergunta útil quando se quer saber se o telefone da petição é do réu ou '
                         .'de um terceiro. Afirmar mais que isso é afirmar o que a origem não afirma.',
                 ],

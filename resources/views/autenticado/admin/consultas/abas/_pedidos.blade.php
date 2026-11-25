@@ -10,6 +10,8 @@
                     @foreach($emAndamento as $voo)
                         <li data-em-andamento="{{ $voo->id }}">
                             <a href="{{ route('app.admin.consultas', ['lote' => $voo->id]) }}" data-link data-no-active class="font-mono hover:underline">#{{ $voo->id }}</a>
+                            @if($voo->produto)· <strong>{{ $voo->produto }}</strong>@endif
+
                             · {{ $voo->concluidos }} de {{ $voo->total }} alvos · {{ $voo->fontes }} {{ $voo->fontes === 1 ? 'fonte' : 'fontes' }}
                             · <a href="{{ route('app.admin.consultas', ['user' => $voo->user_id]) }}" data-link data-no-active class="hover:underline" title="{{ $voo->user_email }}">{{ $voo->user_nome }}</a>
                             · {{ Dinheiro::brl($voo->cobrado) }} cobrado

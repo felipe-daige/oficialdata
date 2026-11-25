@@ -36,7 +36,7 @@ class LandingPageController extends Controller
             'description' => 'Consultas de CPF/CNPJ, investigação, monitoramento processual, cálculos judiciais e relatórios. Organize clientes, tarefas, equipe e arquivos no mesmo sistema.',
             'canonical' => Marca::url().'/',
             'og_type' => 'website',
-            'og_title' => 'Consulte uma vez. Acompanhe o que muda. — OficialData',
+            'og_title' => 'Consulte uma vez. Acompanhe o que muda. OficialData',
         ], [
             'verticais' => VerticaisSolucoes::all(),
             'demonstracoes' => DemonstracoesPublicas::all(),
@@ -57,7 +57,7 @@ class LandingPageController extends Controller
             'initialView' => 'paginas.sobre',
             'themeClass' => $this->themeClass,
             'seo' => [
-                'title' => 'Sobre a OficialData — consultas, relatórios e escritório',
+                'title' => 'Sobre a OficialData: consultas, relatórios e escritório',
                 'description' => 'Conheça a OficialData: consultas, investigação, processos, cálculos, relatórios e organização de escritórios. Recursos, disponibilidade, preços e contato.',
                 'canonical' => Marca::url('/sobre'),
             ],
@@ -71,7 +71,7 @@ class LandingPageController extends Controller
 
         if ($ferramenta === 'consultas') {
             return $this->renderLanding($request, 'solucoes.consultas', [
-                'title' => 'Consultas de CPF, CNPJ e bens — OficialData',
+                'title' => 'Consultas de CPF, CNPJ e bens | OficialData',
                 'description' => 'Consulte dados cadastrais, certidões, processos e bens. Escolha as fontes, confira o preço e receba resultados, comprovantes e relatório em PDF.',
                 'canonical' => Marca::url('/solucoes/consultas'),
             ], [
@@ -86,7 +86,7 @@ class LandingPageController extends Controller
 
         if ($ferramenta === 'investigacao') {
             return $this->renderLanding($request, 'solucoes.investigacao', [
-                'title' => 'Investigação de CPF e CNPJ: vínculos e bens — OficialData',
+                'title' => 'Investigação de CPF e CNPJ: vínculos e bens | OficialData',
                 'description' => $produto['resumo'],
                 'canonical' => Marca::url('/solucoes/investigacao'),
             ], ['produto' => $produto, 'demo' => DemonstracoesPublicas::all()['investigacao']]);
@@ -94,7 +94,7 @@ class LandingPageController extends Controller
 
         if ($ferramenta === 'monitoramento') {
             return $this->renderLanding($request, 'solucoes.processos', [
-                'title' => 'Monitoramento processual por CPF, CNPJ e OAB — OficialData',
+                'title' => 'Monitoramento processual por CPF, CNPJ e OAB | OficialData',
                 'description' => 'Busque processos por CPF, CNPJ, OAB ou número. Acompanhe movimentações, vigie novas ações e organize histórico, publicações e agenda nos tribunais cobertos.',
                 'canonical' => Marca::url('/solucoes/monitoramento'),
             ], ['produto' => $produto, 'demo' => DemonstracoesPublicas::all()['processos']]);
@@ -102,10 +102,10 @@ class LandingPageController extends Controller
 
         return $this->renderLanding($request, $ferramenta === 'relatorios' ? 'solucoes.relatorios' : 'solucoes.ferramenta', [
             'title' => match ($ferramenta) {
-                'calculadoras' => 'Cálculos judiciais e processuais com PDF — OficialData',
-                'escritorio' => 'Organização do escritório de advocacia e equipe — OficialData',
-                'relatorios' => 'Relatórios de CPF, CNPJ e processos — OficialData',
-                default => $produto['nome'].' — OficialData',
+                'calculadoras' => 'Cálculos judiciais e processuais com PDF | OficialData',
+                'escritorio' => 'Organização do escritório de advocacia e equipe | OficialData',
+                'relatorios' => 'Relatórios de CPF, CNPJ e processos | OficialData',
+                default => $produto['nome'].', OficialData',
             },
             'description' => $produto['resumo'],
             'canonical' => Marca::url('/solucoes/'.$ferramenta),
@@ -142,11 +142,11 @@ class LandingPageController extends Controller
     public function duvidas(Request $request, PricingCatalogService $pricingCatalogService)
     {
         return $this->renderLanding($request, 'paginas.duvidas', [
-            'title' => 'Dúvidas Frequentes — OficialData',
+            'title' => 'Dúvidas Frequentes | OficialData',
             'description' => 'Respostas sobre consultas, monitoramento, SPED, processos, certidões, preços em reais e segurança dos dados na OficialData.',
             'canonical' => Marca::url().'/duvidas',
             'og_type' => 'website',
-            'og_title' => 'Perguntas frequentes — OficialData',
+            'og_title' => 'Perguntas frequentes | OficialData',
         ], [
             // As respostas citam preço, fontes e disponibilidade de módulo: puxamos do catálogo
             // para o FAQ não virar uma segunda fonte de verdade que envelhece sozinha.
@@ -165,11 +165,11 @@ class LandingPageController extends Controller
         $planos = SubscriptionPlan::allActive();
 
         return $this->renderLanding($request, 'paginas.precos', [
-            'title' => 'Preços — OficialData | Assinaturas, consultas e saldo em reais',
+            'title' => 'Preços | OficialData | Assinaturas, consultas e saldo em reais',
             'description' => 'Entenda assinaturas, recursos recorrentes e consultas por uso na OficialData. Comece com saldo grátis, sem cartão.',
             'canonical' => Marca::url().'/precos',
             'og_type' => 'website',
-            'og_title' => 'Planos e preços transparentes — OficialData',
+            'og_title' => 'Planos e preços transparentes | OficialData',
         ], [
             'pricingData' => $pricingCatalogService->getLandingPricingData(),
             'subscriptionPlans' => $planos,

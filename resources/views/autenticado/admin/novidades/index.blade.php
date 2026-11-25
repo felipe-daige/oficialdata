@@ -57,7 +57,7 @@
                                         <p class="text-sm text-gray-500 mt-1 break-all">Saiba mais → {{ $n->url }}</p>
                                     @endif
                                     <p class="text-sm text-gray-500 mt-2">
-                                        Escrita por {{ $n->criadoPor?->name ?? '—' }} em {{ $n->created_at->format('d/m/Y') }}
+                                        Escrita por {{ $n->criadoPor?->name ?? '-' }} em {{ $n->created_at->format('d/m/Y') }}
                                     </p>
                                 </div>
 
@@ -182,7 +182,7 @@
                     <h2 class="text-sm font-bold text-gray-900">Como o usuário vê</h2>
                     <ul class="mt-2 space-y-1.5 text-sm text-gray-600 list-disc list-inside">
                         <li>Foguete na topbar, com badge do que a pessoa ainda não leu.</li>
-                        <li>Abrir o painel marca tudo como lido — o badge não volta.</li>
+                        <li>Abrir o painel marca tudo como lido, o badge não volta.</li>
                         <li>Novidade publicada ANTES do cadastro não entra no badge de quem acabou de chegar.</li>
                         <li>Rascunho não aparece para ninguém.</li>
                     </ul>

@@ -116,7 +116,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 // a API recusa na entrada sem ele (`ExecutarConsultaController`).
                 'obrigatorio_pf' => true,
                 'descricao' => 'Nome do alvo. **Obrigatório quando `cpf_cnpj` é um CPF** (a origem não aceita o '
-                    .'pedido sem ele) — a chamada sem nome é recusada com 422, sem cobrança. Para CNPJ é opcional: '
+                    .'pedido sem ele), a chamada sem nome é recusada com 422, sem cobrança. Para CNPJ é opcional: '
                     .'usamos a razão social da Receita Federal. Volta na resposta como `pesquisado_nome`, para conferência.',
                 'exemplo' => 'EMPRESA EXEMPLO LTDA',
             ],
@@ -290,7 +290,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nivel' => 'info',
                 'paragrafos' => [
                     'Os pedidos entram em fila. `limites.teto_hora` diz a capacidade; acima dela a espera cresce.',
-                    'A resposta `202` traz o protocolo e `intervalo_consulta_segundos`. Espere esse intervalo e busque o resultado com GET — é orientação de espera, não prazo garantido.',
+                    'A resposta `202` traz o protocolo e `intervalo_consulta_segundos`. Espere esse intervalo e busque o resultado com GET, é orientação de espera, não prazo garantido.',
                 ],
             ],
             [
@@ -358,6 +358,18 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
         ];
     }
 
+    /**
+     * Texto sob os números de limites na documentação canônica (21/11/2026). Era impresso pela
+     * view em TODA API, inclusive onde não vale (CNDT, CND estadual); agora só a spec que tem fila
+     * por sessão diz isso.
+     */
+    public function observacaoLimites(): string
+    {
+        return 'A origem exige sessão única por conta, então os pedidos andam em fila: acima do teto por hora a espera cresce, '
+            .'e paralelizar do seu lado não acelera. Para volume maior, combine antes. A busca alcança registros a partir de '
+            .$this->registroMinimoBr().'; livro de transcrição anterior fica fora.';
+    }
+
     /** Cobertura medida na origem, não copiada. @return array{ufs: int, cartorios: int, indisponiveis: int, medida_em: string|null, ufs_vendaveis: int} */
     public function cobertura(): array
     {
@@ -387,7 +399,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
         $validos = array_filter($this->precos(), fn ($p) => $p !== null && $p > 0);
 
         if ($validos === []) {
-            return '—';
+            return '-';
         }
 
         return number_format(max($validos) / min($validos), 1, ',', '.');

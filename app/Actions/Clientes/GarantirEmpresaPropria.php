@@ -46,7 +46,7 @@ class GarantirEmpresaPropria
         $documento = $user->cnpj ?: $user->cpf;
 
         if (! $documento) {
-            Log::warning('Usuário sem documento (CNPJ/CPF) — empresa própria não criada', [
+            Log::warning('Usuário sem documento (CNPJ/CPF): empresa própria não criada', [
                 'user_id' => $user->id,
             ]);
 

@@ -3,9 +3,9 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Atendimento assistido</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Atendimento assistido</h1>
 <x-admin.ajuda>
-Pedidos já <strong>pagos</strong> de fontes cuja origem não tem porta automática — o requerimento é
+Pedidos já <strong>pagos</strong> de fontes cuja origem não tem porta automática, o requerimento é
                 protocolado por nós. Cada linha é um cliente esperando: protocole, registre o número e, quando o
                 documento chegar, entregue por aqui. Se a origem mandar o PDF para o e-mail do pedido, o robô entrega
                 sozinho e a linha some.
@@ -71,7 +71,7 @@ Pedidos já <strong>pagos</strong> de fontes cuja origem não tem porta automát
 
                         @if($sujeitoValor !== null)
                             <p class="text-sm mt-1">
-                                <span class="text-gray-500">Investigar na origem —</span>
+                                <span class="text-gray-500">Investigar na origem, </span>
                                 <span class="text-gray-500">{{ $sujeitoRotulo }}:</span>
                                 <strong class="font-mono text-base text-gray-900">{{ $sujeitoValor }}</strong>
                             </p>
@@ -207,7 +207,7 @@ Pedidos já <strong>pagos</strong> de fontes cuja origem não tem porta automát
                                class="w-full text-sm border border-gray-300 rounded px-2 py-1.5">
 
                         <button data-admin-button="primary" type="submit" class="mt-3 text-sm cursor-pointer" >Salvar protocolo</button>
-                        <p class="mt-1.5 text-sm text-gray-500 leading-snug">Registrar não encerra o pedido — o prazo começa aqui.</p>
+                        <p class="mt-1.5 text-sm text-gray-500 leading-snug">Registrar não encerra o pedido, o prazo começa aqui.</p>
                     </form>
 
                     @include('autenticado.admin.atendimento-assistido._entregar', ['pedido' => $pedido])
@@ -224,7 +224,7 @@ Pedidos já <strong>pagos</strong> de fontes cuja origem não tem porta automát
                         <form method="POST" action="{{ route('app.admin.atendimento-assistido.avisar', $pedido) }}" class="mt-2 border border-gray-200 rounded p-2">
                             @csrf
                             <p class="text-sm text-gray-500 mb-2 leading-snug">
-                                Manda o roteiro completo por e-mail — portal, o que preencher e o passo a passo.
+                                Manda o roteiro completo por e-mail, portal, o que preencher e o passo a passo.
                             </p>
 
                             <div class="grid gap-1 sm:grid-cols-2">
@@ -259,7 +259,7 @@ Pedidos já <strong>pagos</strong> de fontes cuja origem não tem porta automát
              órgão e a DAE já foi paga. Entregar aqui NÃO recobra — só põe o documento na mão de
              quem pagou por ele. --}}
         @if($expirados->isNotEmpty())
-            <h2 class="text-sm font-bold text-gray-900 mt-6 mb-1">Prazo vencido — ainda dá para entregar ({{ $expirados->count() }})</h2>
+            <h2 class="text-sm font-bold text-gray-900 mt-6 mb-1">Prazo vencido: ainda dá para entregar ({{ $expirados->count() }})</h2>
             <p class="text-sm text-gray-500 mb-2">
                 O valor já voltou ao saldo do cliente e <strong>não há nova cobrança</strong>. Se o documento chegou,
                 entregue: ele foi pago e é dele.

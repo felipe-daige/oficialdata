@@ -50,7 +50,7 @@
         @else
             Já consumiu <strong class="text-gray-600">R$ {{ number_format($cota['consumido'], 2, ',', '.') }}</strong>
             desde {{ optional($membership->cota_definida_em)->format('d/m/Y') ?? 'o início' }}.
-            O teto não pode ficar abaixo do consumido — reduzir até esse valor zera o disponível.
+            O teto não pode ficar abaixo do consumido, reduzir até esse valor zera o disponível.
         @endif
     </p>
 </form>

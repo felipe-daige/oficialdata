@@ -38,7 +38,7 @@ return [
         'advogado' => ['label' => 'Sou advogado(a) / escritório', 'ajuda' => 'Atendo clientes e partes em processos'],
         'contador' => ['label' => 'Sou contador / escritório', 'ajuda' => 'Atendo várias empresas (clientes)'],
         'imobiliaria' => ['label' => 'Sou imobiliária / corretor', 'ajuda' => 'Avalio vendedores, compradores e locatários'],
-        'outro' => ['label' => 'Outra área', 'ajuda' => 'Me conte qual — a plataforma atende mais gente'],
+        'outro' => ['label' => 'Outra área', 'ajuda' => 'Me conte qual: a plataforma atende mais gente'],
     ],
 
     // Personas que veem (e precisam responder) o faturamento. Fonte única lida pelo formulário,
@@ -167,7 +167,7 @@ return [
             ],
             'socios-vinculos' => [
                 'label' => 'Sócios e vínculos',
-                'ajuda' => 'Quem se liga a quem — a rede do documento antes de pedir a penhora.',
+                'ajuda' => 'Quem se liga a quem, a rede do documento antes de pedir a penhora.',
                 'destino' => '/app/investigacao',
                 'intencao' => 'investigar',
             ],
@@ -266,7 +266,7 @@ return [
             ],
             'socios-vinculos' => [
                 'label' => 'Sócios e vínculos',
-                'ajuda' => 'Quem se liga a quem — a rede societária e patrimonial do documento.',
+                'ajuda' => 'Quem se liga a quem, a rede societária e patrimonial do documento.',
                 'destino' => '/app/investigacao',
                 'intencao' => 'investigar',
             ],

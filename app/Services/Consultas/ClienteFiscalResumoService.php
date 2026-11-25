@@ -92,7 +92,7 @@ class ClienteFiscalResumoService
             $cid = (int) $r->cliente_id;
             $pid = (int) $r->participante_id;
             $contra[$cid][$pid] ??= [
-                'nome' => $r->razao_social ?? '—', 'is_propria' => false,
+                'nome' => $r->razao_social ?? '-', 'is_propria' => false,
                 'valor_entrada' => 0.0, 'valor_saida' => 0.0,
             ];
             if ($r->tipo_operacao === 'entrada') {

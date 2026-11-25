@@ -29,7 +29,7 @@
         $normalizado = mb_strtolower($label);
 
         return match (true) {
-            $label === '' => '—',
+            $label === '' => '-',
             $normalizado === 'regular' => 'Regular',
             str_contains($normalizado, 'positiva com efeitos') => 'Pendência',
             str_contains($normalizado, 'positiva') || str_contains($normalizado, 'irregular') => 'Irregular',
@@ -271,7 +271,7 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
         linha.innerHTML = '';
         var aviso = document.createElement('p');
         aviso.className = 'py-2.5 text-sm text-gray-700';
-        aviso.textContent = (json.nome || rotulo) + ' — ' + verbo + ' ' + papel + '.';
+        aviso.textContent = (json.nome || rotulo) + ' - ' + verbo + ' ' + papel + '.';
         linha.appendChild(aviso);
     }).catch(function () {
         botao.disabled = false;
@@ -389,7 +389,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
             };
             $regimeItem = $cadastroItens->firstWhere('label', 'Regime tributário');
             $regimeValor = trim((string) ($regimeItem['valor'] ?? ''));
-            $regimeConsultado = $regimeItem !== null && $regimeValor !== '' && $regimeValor !== '—';
+            $regimeConsultado = $regimeItem !== null && $regimeValor !== '' && $regimeValor !== '-';
             $regimeLabel = $regimeConsultado ? $regimeValor : 'Não consultado';
             $regimeHex = \App\Support\Reports\ReportTheme::regimeHex($regimeLabel);
             $regimeTooltip = $regimeConsultado
@@ -1022,6 +1022,15 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                                     Mostrar mais {{ $registrosRestantes }} {{ $registrosRestantes === 1 ? 'registro' : 'registros' }}
                                                 </button>
                                             @endif
+                                            @if(! empty($lista['planilha']))
+                                                <div class="mt-2 border-t border-gray-200 pt-2.5">
+                                                    <a href="{{ $lista['planilha']['url'] }}" download data-planilha-completa
+                                                       class="inline-flex min-h-11 items-center rounded border px-3 py-1.5 text-sm font-semibold hover:underline"
+                                                       style="border-color: var(--ui-tint-action-border); background-color: var(--ui-tint-action-bg); color: var(--ui-action)">
+                                                        Baixar planilha com as {{ number_format($lista['planilha']['total'], 0, ',', '.') }} matrículas
+                                                    </a>
+                                                </div>
+                                            @endif
                                             @if(! empty($lista['vigilancia_resultado_id']))
                                                 {{-- A vigilância é do ALVO, não do processo: um atalho por lista. Abre
                                                      a escolha do tribunal (todos os que vigiam por CPF/CNPJ, com o preço
@@ -1139,7 +1148,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                         <div class="rounded border px-2.5 py-2 flex items-start gap-2" style="background-color:var(--ui-tint-amber-bg); border-color:var(--ui-tint-amber-border);">
                                             <svg class="h-3.5 w-3.5 mt-[1px] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
                                             <div class="min-w-0">
-                                                <p class="text-sm font-semibold leading-snug" style="color:var(--ui-tint-amber-text)">Pedido em andamento — aguardando emissão</p>
+                                                <p class="text-sm font-semibold leading-snug" style="color:var(--ui-tint-amber-text)">Pedido em andamento: aguardando emissão</p>
                                                 @if(!empty($bloco['mensagem']))
                                                     <p class="text-sm leading-relaxed mt-1" style="color:var(--ui-tint-amber-text); overflow-wrap: anywhere">{{ $bloco['mensagem'] }}</p>
                                                 @endif
@@ -1245,6 +1254,10 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                         ])
                                     @endif
 
+                                    @if(!empty($bloco['complemento_periodos']))
+                                        @include('autenticado.consulta.partials._complemento-periodos-oferta', ['comp' => $bloco['complemento_periodos']])
+                                    @endif
+
                                     @if(!empty($bloco['emissao_ficha']))
                                         {{-- JUCESP: por CNPJ a origem só BUSCA e devolve os NIREs; a ficha
                                              (capital, objeto social, quadro societário) sai apenas quando a
@@ -1270,7 +1283,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                                             style="border-color:var(--ui-tint-red-border)">
                                                         @foreach($fic['nires'] as $opcao)
                                                             <option value="{{ $opcao['nire'] }}">
-                                                                {{ $opcao['nire'] }}@if(!empty($opcao['nome'])) — {{ $opcao['nome'] }}@endif
+                                                                {{ $opcao['nire'] }}@if(!empty($opcao['nome'])): {{ $opcao['nome'] }}@endif
                                                             </option>
                                                         @endforeach
                                                     </select>
@@ -1283,7 +1296,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                                         class="inline-flex min-h-10 items-center gap-1 rounded px-3 py-2 text-sm font-semibold text-white"
                                                         style="background-color:#b45309"
                                                         onclick="window.emitirFichaJucesp && window.emitirFichaJucesp(this)">
-                                                    Ver a ficha desta empresa — {{ $fic['preco_label'] }}
+                                                    Ver a ficha desta empresa: {{ $fic['preco_label'] }}
                                                 </button>
                                             </div>
                                             <p class="mt-1.5 text-sm leading-relaxed" style="color:var(--ui-tint-amber-text)">
@@ -1326,7 +1339,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
         if (!pendentes.length || ++voltas > MAX_VOLTAS) {
             clearInterval(window.__comprovanteATempo);
             if (pendentes.length) {
-                pendentes.forEach(function (el) { el.lastChild.textContent = ' Documento ainda a caminho — recarregue a página mais tarde'; });
+                pendentes.forEach(function (el) { el.lastChild.textContent = ' Documento ainda a caminho: recarregue a página mais tarde'; });
             }
             return;
         }

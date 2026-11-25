@@ -70,7 +70,7 @@
             <div class="min-w-0 flex-1">
                 <p class="text-sm font-semibold text-gray-900">Seu período de teste terminou</p>
                 <p class="text-sm text-gray-500 mt-1">
-                    Encerrado em {{ optional($tExp)->format('d/m/Y') }}. Adicione saldo para voltar às consultas pagas — crédito comprado não expira.
+                    Encerrado em {{ optional($tExp)->format('d/m/Y') }}. Adicione saldo para voltar às consultas pagas, crédito comprado não expira.
                 </p>
             </div>
         @endif

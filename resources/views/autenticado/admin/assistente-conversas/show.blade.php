@@ -11,7 +11,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Conversa do assistente</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Conversa do assistente</h1>
 <x-admin.ajuda>
 A conversa como a pessoa viu: o que ela escreveu, o que a Clara respondeu e os dados dos cartões. Documentos aparecem sem máscara. Esta leitura foi registrada na Auditoria.
 </x-admin.ajuda>

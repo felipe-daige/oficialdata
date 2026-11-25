@@ -148,12 +148,12 @@ class CeatDigitalTrtFonte extends CeatTrtFonte
         if ($this->trtPara($alvo) === null) {
             if ($uf === 'SP' && trim((string) ($alvo['municipio'] ?? '')) === '') {
                 return 'A CEAT eletrônica em SP depende do município da sede para separar TRT2 '
-                    .'(Grande São Paulo e Baixada Santista) de TRT15 (interior) — município '
+                    .'(Grande São Paulo e Baixada Santista) de TRT15 (interior): município '
                     .'indisponível no cadastro deste CNPJ.';
             }
 
             return 'O acervo ELETRÔNICO da Justiça do Trabalho só é consultável no TRT2 (Grande São '
-                .'Paulo e Baixada Santista), no TRT7 (CE) e no TRT10 (DF/TO) — os demais tribunais '
+                .'Paulo e Baixada Santista), no TRT7 (CE) e no TRT10 (DF/TO): os demais tribunais '
                 .'não publicam o serviço. A CEAT (processos físicos) e a CNDT seguem disponíveis.';
         }
 

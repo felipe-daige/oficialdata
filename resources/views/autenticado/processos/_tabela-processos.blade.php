@@ -118,12 +118,12 @@
                         <span class="acervo-sr" data-copiar-rotulo aria-live="polite">Copiar</span>
                     </button>
                     @if($p->monitoramento_pausado_motivo === 'saldo')
-                        <span class="acervo-selo" style="background-color: #b45309">Pausado — sem saldo</span>
+                        <span class="acervo-selo" style="background-color: #b45309">Pausado, sem saldo</span>
                     @elseif($p->monitoramento_pausado_motivo === 'cobertura')
                         <span class="acervo-selo" style="background-color: #6b7280">Tribunal indisponível</span>
                     @elseif($p->monitoramento_pausado_motivo === 'migrado')
                         <span class="acervo-selo" style="background-color: #6b7280"
-                              title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso.">Pausado — migrou para o {{ (($p->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}</span>
+                              title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso.">Pausado: migrou para o {{ (($p->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}</span>
                     @endif
                 </div>
             </div>
@@ -153,7 +153,7 @@
             </div>
 
             <div class="acervo-linha__trib" role="cell">
-                <strong>{{ $p->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal) : '—' }}@if($p->grau)<span> · {{ (int) $p->grau }}º</span>@endif</strong>
+                <strong>{{ $p->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal) : '-' }}@if($p->grau)<span> · {{ (int) $p->grau }}º</span>@endif</strong>
                 {{-- Sistema do tribunal onde o processo é lido. Some no celular com os demais `span`. --}}
                 <x-sistema-processual :codigo="\App\Support\Monitoramento\SistemaProcessual::doProcesso($p)" compacto />
                 @if($comarca !== '')<span class="acervo-trunc" title="{{ trim(collect([$p->foro, $p->vara])->filter()->implode(' · ')) }}">{{ $comarca }}</span>@endif
@@ -188,10 +188,10 @@
                               title="{{ ($prazoRel['em_curso'] ? 'Prazo em curso' : 'Prazo ainda não começou').' · '.$prazo->format('d/m/Y') }}">{{ 'Prazo '.$prazoRel['rotulo'] }}</span>
                     @endif
                     @if($p->possivel_lacuna && $p->lacuna_de && $p->lacuna_ate)
-                        <span class="acervo-alerta" title="Pode ter havido movimentação entre {{ $p->lacuna_de->format('d/m/Y') }} e {{ $p->lacuna_ate->format('d/m/Y') }} que não conseguimos listar — esta fonte devolve apenas as 5 últimas.">Pode faltar movimentação</span>
+                        <span class="acervo-alerta" title="Pode ter havido movimentação entre {{ $p->lacuna_de->format('d/m/Y') }} e {{ $p->lacuna_ate->format('d/m/Y') }} que não conseguimos listar, esta fonte devolve apenas as 5 últimas.">Pode faltar movimentação</span>
                     @endif
                     @if($verificadoDiverge)
-                        <span class="acervo-apagado" title="Ficou de fora da última varredura deste acervo">verificado {{ $p->ultima_verificacao_em?->format('d/m') ?? '—' }}</span>
+                        <span class="acervo-apagado" title="Ficou de fora da última varredura deste acervo">verificado {{ $p->ultima_verificacao_em?->format('d/m') ?? '-' }}</span>
                     @endif
                 </div>
                 @if($travadas > 0)

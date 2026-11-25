@@ -184,7 +184,7 @@ class EspecificacaoBuscaProcessualNacional extends EspecificacaoApiBase implemen
             ['caminho' => 'resumo.tribunais_previstos', 'tipo' => 'integer', 'descricao' => 'Pesquisas que a busca pretendia fazer: uma por linha de `tribunais[]` (tribunal, grau e sistema). Um tribunal com dois graus ou dois sistemas conta mais de uma.'],
             ['caminho' => 'resumo.tribunais_distintos', 'tipo' => 'integer', 'descricao' => 'Tribunais diferentes entre as pesquisas previstas: cada tribunal conta uma vez, qualquer que seja o número de graus ou sistemas.'],
             ['caminho' => 'resumo.tribunais_consultados', 'tipo' => 'integer', 'descricao' => 'Pesquisas que responderam (com ou sem processo).'],
-            ['caminho' => 'resumo.tribunais_com_falha', 'tipo' => 'integer', 'descricao' => 'Pesquisas que falharam — não cobradas.'],
+            ['caminho' => 'resumo.tribunais_com_falha', 'tipo' => 'integer', 'descricao' => 'Pesquisas que falharam, não cobradas.'],
             ['caminho' => 'resumo.tribunais_com_processo', 'tipo' => 'integer', 'descricao' => 'Pesquisas em que a parte tem processo.'],
             ['caminho' => 'resumo.total_processos', 'tipo' => 'integer', 'descricao' => 'Processos que os tribunais dizem existir (soma de `total_registros`), inclusive os das páginas seguintes.'],
             ['caminho' => 'resumo.processos_entregues', 'tipo' => 'integer', 'descricao' => 'Processos detalhados nesta resposta (soma dos `registros` da página 1 de cada tribunal).'],

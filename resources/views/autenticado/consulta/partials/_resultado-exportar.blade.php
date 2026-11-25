@@ -2,7 +2,7 @@
      resultado não há o que exportar, então o botão nem aparece. --}}
 @if($lote->hasResultados())
                         <x-export-menu id="modal-export-lote" label="Gerar relatório" titulo="Gerar relatório da consulta"
-                                       descricao="Resultado deste lote de consultas — mesmo conteúdo da tela."
+                                       descricao="Resultado deste lote de consultas: mesmo conteúdo da tela."
                                        overlay="download-overlay-lote"
                                        class="consulta-resultado__exportar whitespace-nowrap">
                             <x-slot:icone>
@@ -16,6 +16,6 @@
                                 modalId="modal-export-lote"
                                 overlay="download-overlay-lote"
                                 senha
-                                descricao="Relatório do lote com o parecer por CNPJ — pronto para enviar." />
+                                descricao="Relatório do lote com o parecer por CNPJ, pronto para enviar." />
                         </x-export-menu>
 @endif

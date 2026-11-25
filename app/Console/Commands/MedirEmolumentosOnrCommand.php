@@ -49,7 +49,7 @@ class MedirEmolumentosOnrCommand extends Command
         foreach ($pedidas !== [] ? $pedidas : Uf::TODAS as $uf) {
             $municipios = CoberturaOnr::cartoriosDaUf($uf);
             if ($municipios === []) {
-                $this->warn("{$uf}: sem snapshot de cartórios — rode onr:medir-cartorios --uf={$uf}");
+                $this->warn("{$uf}: sem snapshot de cartórios: rode onr:medir-cartorios --uf={$uf}");
 
                 continue;
             }
@@ -83,7 +83,7 @@ class MedirEmolumentosOnrCommand extends Command
             }
 
             if ($medidos === []) {
-                $this->warn("{$uf}: nada medido — mantendo a medição anterior");
+                $this->warn("{$uf}: nada medido: mantendo a medição anterior");
 
                 continue;
             }
@@ -96,10 +96,10 @@ class MedirEmolumentosOnrCommand extends Command
                 '%s %4d municípios · visualização %s–%s · inteiro teor %s–%s · %.0fs',
                 $uf,
                 count($medidos),
-                $vis ? number_format(min($vis), 2, ',', '.') : '—',
-                $vis ? number_format(max($vis), 2, ',', '.') : '—',
-                $cer ? number_format(min($cer), 2, ',', '.') : '—',
-                $cer ? number_format(max($cer), 2, ',', '.') : '—',
+                $vis ? number_format(min($vis), 2, ',', '.') : '-',
+                $vis ? number_format(max($vis), 2, ',', '.') : '-',
+                $cer ? number_format(min($cer), 2, ',', '.') : '-',
+                $cer ? number_format(max($cer), 2, ',', '.') : '-',
                 microtime(true) - $inicio,
             ));
         }
@@ -136,7 +136,7 @@ class MedirEmolumentosOnrCommand extends Command
             ksort($ufs);
 
             $php = "<?php\n\n"
-                ."// GERADO por `php artisan onr:medir-emolumentos` — não editar à mão.\n"
+                ."// GERADO por `php artisan onr:medir-emolumentos`, não editar à mão.\n"
                 ."// Emolumento (R\$, sem margem) de visualização e inteiro teor no 1º RI de cada município,\n"
                 ."// pela tabela pública do RI Digital. null = o serviço não é atendido ali. Data POR UF.\n\n"
                 .'return '.$this->exportar(['ufs' => $ufs]).";\n";

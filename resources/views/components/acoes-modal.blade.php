@@ -1,5 +1,5 @@
 @props([
-    // Expressão JS do "cancelar". Sem ela o botão de saída não aparece — modal informativo tem só
+    // Expressão JS do "cancelar". Sem ela o botão de saída não aparece, modal informativo tem só
     // o X da faixa e o slot principal.
     'fechar' => null,
     'fecharId' => null,

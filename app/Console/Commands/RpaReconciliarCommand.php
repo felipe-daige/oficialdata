@@ -72,10 +72,10 @@ class RpaReconciliarCommand extends Command
             $conferido = $servico->conferir($pedido);
 
             $linhas[] = [
-                $conferido->protocolo ?? '—',
+                $conferido->protocolo ?? '-',
                 $antes,
                 $conferido->estado,
-                $conferido->status_pagamento ?? '—',
+                $conferido->status_pagamento ?? '-',
                 $conferido->debitou() ? 'sim' : 'não',
             ];
 
@@ -86,7 +86,7 @@ class RpaReconciliarCommand extends Command
 
         if ($divergentes > 0) {
             // O aviso é o produto: divergente = dinheiro nosso do lado deles sem serviço entregue.
-            $this->warn("🔴 {$divergentes} pedido(s) DIVERGENTE(s): pago e sem serviço na origem. Abrir chamado no ONR — não repetir pagamento.");
+            $this->warn("🔴 {$divergentes} pedido(s) DIVERGENTE(s): pago e sem serviço na origem. Abrir chamado no ONR, não repetir pagamento.");
         }
 
         return self::SUCCESS;
@@ -141,11 +141,11 @@ class RpaReconciliarCommand extends Command
             $this->table(
                 ['protocolo', 'pedido local', 'documento', 'status', 'valor'],
                 array_map(fn (array $a) => [
-                    $a['protocolo'], $a['pedido_id'], $a['documento'], $a['status'] ?? '—', $a['valor'] ?? '—',
+                    $a['protocolo'], $a['pedido_id'], $a['documento'], $a['status'] ?? '-', $a['valor'] ?? '-',
                 ], $resumo['adotados']),
             );
             $this->line($aplicar
-                ? 'Protocolo gravado nas linhas acima — eram pedidos nossos que perderam o vínculo.'
+                ? 'Protocolo gravado nas linhas acima, eram pedidos nossos que perderam o vínculo.'
                 : 'Rode com --aplicar para gravar o protocolo nessas linhas.');
         }
 
@@ -156,8 +156,8 @@ class RpaReconciliarCommand extends Command
             $this->table(
                 ['protocolo', 'documento', 'nome', 'status', 'valor', 'pedido em', 'decisão'],
                 array_map(fn (array $o) => [
-                    $o['protocolo'], $o['documento'], $o['nome'] ?? '—',
-                    $o['status'] ?? '—', $o['valor'] ?? '—', $o['pedido_em'] ?? '—',
+                    $o['protocolo'], $o['documento'], $o['nome'] ?? '-',
+                    $o['status'] ?? '-', $o['valor'] ?? '-', $o['pedido_em'] ?? '-',
                     $o['reconhecido'] ?? '🔴 NOVO',
                 ], $resumo['orfaos']),
             );
@@ -166,7 +166,7 @@ class RpaReconciliarCommand extends Command
 
             if ($novos !== []) {
                 $this->warn(sprintf(
-                    '🔴 %d pedido(s) NOVO(s) pago(s) no ONR SEM linha nossa%s. Não repetir o pedido — o emolumento não estorna.',
+                    '🔴 %d pedido(s) NOVO(s) pago(s) no ONR SEM linha nossa%s. Não repetir o pedido, o emolumento não estorna.',
                     count($novos),
                     $totalNovos > 0 ? sprintf(' (R$ %s expostos)', number_format($totalNovos, 2, ',', '.')) : '',
                 ));
@@ -175,7 +175,7 @@ class RpaReconciliarCommand extends Command
                     $this->line('Admins avisados por e-mail e Telegram.');
                 }
             } else {
-                $this->line('Nenhum órfão novo — os listados acima já têm decisão registrada em `rpa.onr.orfaos_reconhecidos`.');
+                $this->line('Nenhum órfão novo, os listados acima já têm decisão registrada em `rpa.onr.orfaos_reconhecidos`.');
             }
         }
 

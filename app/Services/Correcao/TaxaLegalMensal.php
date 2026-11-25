@@ -60,7 +60,7 @@ class TaxaLegalMensal
     public static function aviso(array $mesesSemTaxa): ?string
     {
         return $mesesSemTaxa === [] ? null
-            : 'Taxa Legal ainda sem número para '.implode(', ', $mesesSemTaxa).' — juros desse(s) mês(es) não entraram.';
+            : 'Taxa Legal ainda sem número para '.implode(', ', $mesesSemTaxa).', juros desse(s) mês(es) não entraram.';
     }
 
     /** Taxa Legal do mês em %: oficial do BCB; senão SELIC − IPCA (mínimo 0); senão null. */

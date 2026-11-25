@@ -99,19 +99,19 @@ class ProbeDadosImovelCommand extends Command
         $this->line('data[0] chaves: '.implode(', ', array_keys($data)));
 
         if (isset($data['contribuintes'])) {
-            $this->line('contribuintes: '.count((array) $data['contribuintes']).' registro(s) — valores OMITIDOS (PII)');
+            $this->line('contribuintes: '.count((array) $data['contribuintes']).' registro(s): valores OMITIDOS (PII)');
         }
 
         $this->newLine();
         $this->line(match (true) {
             $code === 200 => '✅ VEREDITO: credencial de SISTEMA consulta imóvel de terceiro. '
-                .'Lado imóvel é INVESTIGAÇÃO e escala — segue o rito normal de plugar fonte.',
+                .'Lado imóvel é INVESTIGAÇÃO e escala, segue o rito normal de plugar fonte.',
             $code === 608 => '🔴 VEREDITO: a origem recusou a credencial. Se a mensagem citar permissão/'
                 .'titularidade, o lado imóvel vira AUTOSSERVIÇO (credencial por cliente).',
-            $code === 603 => '🔴 Serviço não habilitado na conta InfoSimples — preencher o formulário. '
+            $code === 603 => '🔴 Serviço não habilitado na conta InfoSimples, preencher o formulário. '
                 .'A pergunta da F0 continua sem resposta.',
             default => '⏸️  Inconclusivo (origem indisponível/instável). Não cobrou. Refazer em '
-                .'horário comercial — só o 200 ou o 608 respondem a F0.',
+                .'horário comercial, só o 200 ou o 608 respondem a F0.',
         });
 
         return self::SUCCESS;

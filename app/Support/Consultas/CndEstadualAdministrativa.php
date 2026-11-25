@@ -80,7 +80,7 @@ final class CndEstadualAdministrativa
             foreach ($ufs as $uf) {
                 if (! \App\Support\Uf::valida(is_string($uf) ? $uf : null)) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
-                        $campo => 'Selecione ao menos um estado válido para a CND Estadual — própria.',
+                        $campo => 'Selecione ao menos um estado válido para a CND Estadual, própria.',
                     ]);
                 }
             }

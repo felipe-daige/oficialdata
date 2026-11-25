@@ -4,29 +4,39 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
+use App\Support\Documento;
 
 /**
- * Licenciamento ambiental da CETESB (estado de São Paulo), por CNPJ ou CPF.
+ * Licenciamento ambiental da CETESB (estado de São Paulo), por CNPJ ou CPF, pela consulta pública
+ * de solicitações do e-CETESB (desde 24/11/2026; o ASP legado saiu do ar em 20/10/2026).
  *
  * 🔴 **É fonte de DADO, não de veredito.** Ter licenciamento na CETESB é o estado NORMAL de quem
- * opera atividade regulada — a ausência é que pode ser o problema. Tratar como fonte de lista
+ * opera atividade regulada; a ausência é que pode ser o problema. Tratar como fonte de lista
  * (`Negativa = nada consta` / `Positiva = N ocorrências`) acusaria de irregularidade justamente
  * a empresa em dia, que é o erro do `certidao_tcu` de 2026-07-29 com o sinal invertido. Por isso
  * o contrato é `status_consulta`, como no `pref_sp_ccm`, e nenhum Positiva/Negativa é emitido.
  *
- * Também **não é certidão**: a CETESB não devolve documento com código de autenticidade por esta
- * tela, então a fonte não alimenta `certidoes` nem os alertas de vencimento. O que ela entrega é o
- * espelho da consulta pública — as unidades cadastradas do documento e as solicitações de cada uma.
+ * 🔴 **Recorte: a base do e-CETESB começa em 07/03/2023** (`COBERTURA_DESDE`). Licença emitida antes
+ * pelo sistema SD legado não aparece, então TODO resultado, inclusive o sucesso, diz o recorte. Foi
+ * a condição da reabertura (Felipe, 24/11/2026: "vende com o aviso de 03/2023").
  *
- * Cobertura: **só o estado de São Paulo.** A CETESB é o órgão ambiental paulista; unidade em outra
- * UF simplesmente não está na base, e o ambiental FEDERAL (IBAMA, CAR) é outro conjunto de fontes.
- * A consulta é feita mesmo assim quando o alvo é de fora — a empresa pode ter filial em SP, e é
- * justamente esse o caso que se quer descobrir.
+ * Também **não é certidão**: o comprovante é nosso. O e-CETESB devolve o link do PDF emitido em cada
+ * solicitação (`documento_url`), que fica no dado e no comprovante, não na linha do card.
  *
- * Contrato medido: `docs/provedores/cetesb/cetesb.md`. Origem gratuita — custo de provedor R$ 0.
+ * Cobertura: **só o estado de São Paulo.** A consulta é feita mesmo quando o alvo é de fora: a
+ * empresa pode ter unidade em SP, e é justamente esse o caso que se quer descobrir.
+ *
+ * Contrato medido: `docs/provedores/cetesb/cetesb.md`. Origem gratuita, custo de provedor R$ 0.
  */
 class CetesbLicenciamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
 {
+    /** Solicitação mais antiga da base pública do e-CETESB, medida em 24/11/2026. */
+    public const COBERTURA_DESDE = '2023-03-07';
+
+    private const RECORTE = 'A consulta cobre as solicitações registradas no e-CETESB, o sistema de '
+        .'licenciamento da CETESB, desde março de 2023; licenças e processos anteriores a essa data não '
+        .'aparecem aqui.';
+
     public function chave(): string
     {
         return 'cetesb_licenciamento';
@@ -55,26 +65,16 @@ class CetesbLicenciamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
     public function params(array $alvo): array
     {
         return [
-            'documento' => preg_replace(
-                '/\D/',
-                '',
+            'documento' => Documento::normalizar(
                 (string) ($alvo['documento'] ?? $alvo['cnpj'] ?? $alvo['cpf'] ?? ''),
             ),
         ];
     }
 
     /**
-     * 🔴 **PF NÃO EXISTE NESTA ORIGEM — medido no HTML do formulário em 2026-08-24, custo R$ 0.**
-     * `processo_consulta.asp` oferece 5 campos de busca: `sd` (nº da solicitação), **`cgc`, rotulado
-     * CNPJ e com `maxlength="14"`**, `razao` (razão social), `endereco` e `cep`. **Não há campo de
-     * CPF.** O `cgc` engole 11 dígitos porque 11 < 14, não porque aceite pessoa física — e por isso
-     * o CPF real testado voltou `200` com ZERO unidades: entrou num índice de CNPJ e não casou.
-     *
-     * Isso encerra a pendência antiga ("achar um CPF real com processo"): não há CPF que resolva,
-     * porque não existe entrada por CPF. `aceitaPessoa()` fica em PJ e o gate
-     * `cetesb_licenciamento_pf` só faria sentido se a CETESB publicasse uma busca por pessoa física.
-     *
-     * 💡 Não explorado: o campo `razao` permite **busca por nome**, caminho que não usamos hoje.
+     * O e-CETESB TEM filtro por CPF (`cpf`, medido em 24/11/2026: aceito, com e sem máscara). O que
+     * falta é um CPF real COM solicitação para provar o positivo PF; até lá o gate
+     * `cetesb_licenciamento_pf` segue fechado e a fonte vende para PJ.
      */
     public function aceitaPessoa(): array
     {
@@ -84,25 +84,27 @@ class CetesbLicenciamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
     }
 
     /**
-     * A CETESB não emite documento por esta tela — o comprovante é nosso, com estas colunas.
+     * O comprovante é nosso, com estas colunas.
      *
      * @return array<string, string>
      */
     public function colunasComprovante(): array
     {
         return [
-            'unidade' => 'Unidade',
-            'municipio' => 'Município',
-            'endereco' => 'Endereço',
-            'atividade' => 'Atividade',
-            'cadastro_cetesb' => 'Cadastro CETESB',
-            'sd' => 'SD',
-            'data' => 'Data da SD',
-            'processo' => 'Processo',
+            'solicitacao' => 'Solicitação',
+            'data' => 'Enviada em',
             'objeto' => 'Objeto',
-            'documento' => 'Documento',
             'situacao' => 'Situação',
             'desde' => 'Desde',
+            'validade' => 'Validade',
+            'processo' => 'Processo',
+            'documento' => 'Documento',
+            'empreendimento' => 'Empreendimento',
+            'municipio' => 'Município',
+            'endereco' => 'Endereço',
+            'agencia' => 'Agência',
+            'cadastro' => 'Cadastro CETESB',
+            'documento_url' => 'PDF na CETESB',
         ];
     }
 
@@ -120,27 +122,35 @@ class CetesbLicenciamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
         );
     }
 
+    /**
+     * 🔴 DV conferido aqui: a origem devolve `200` com zero para documento inválido, e esse zero
+     * viraria "nada consta" cobrado.
+     */
     public function aplicavelPara(array $alvo): bool
     {
-        return $this->params($alvo)['documento'] !== '';
+        return Documento::valido($this->params($alvo)['documento']);
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return 'A consulta da CETESB precisa do CNPJ ou CPF do consultado.';
+        return 'A consulta da CETESB precisa de um CNPJ ou CPF válido do consultado.';
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
         if ($status === 'sucesso') {
+            $registros = $this->registros($raw);
+            $total = max((int) ($raw['total_solicitacoes'] ?? 0), count($registros));
+
             return $this->bloco([
                 'status_consulta' => 'SUCESSO',
-                'total_unidades' => (int) ($raw['total_unidades'] ?? 0),
-                'registros' => $this->registros($raw),
-                'total_solicitacoes' => $this->totalSolicitacoes($raw),
-                'fichas_omitidas' => $this->contar($raw, 'ficha_omitida'),
-                'fichas_indisponiveis' => $this->contar($raw, 'ficha_indisponivel'),
-                'mensagem' => $this->resumo($raw),
+                'total_solicitacoes' => $total,
+                'registros' => $registros,
+                'solicitacoes_omitidas' => max(0, $total - count($registros)),
+                'fichas_omitidas' => $this->contar($raw, '_ficha_omitida'),
+                'fichas_indisponiveis' => $this->contar($raw, '_ficha_indisponivel'),
+                'cobertura_desde' => self::COBERTURA_DESDE,
+                'mensagem' => $this->resumo($raw, $total, count($registros)),
                 'consultado_em' => now()->toIso8601String(),
             ]);
         }
@@ -148,12 +158,13 @@ class CetesbLicenciamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
         if ($status === 'nao_encontrado') {
             return $this->bloco([
                 'status_consulta' => 'NAO_ENCONTRADO',
-                'total_unidades' => 0,
-                'registros' => [],
                 'total_solicitacoes' => 0,
-                // Texto deliberadamente descritivo: NÃO afirma regularidade. Não constar no
-                // licenciamento pode significar atividade não sujeita a licença — ou o contrário.
-                'mensagem' => 'Nenhuma unidade deste documento consta no licenciamento da CETESB. '
+                'registros' => [],
+                'cobertura_desde' => self::COBERTURA_DESDE,
+                // Texto deliberadamente descritivo: NÃO afirma regularidade. Não constar pode
+                // significar atividade não sujeita a licença, licença anterior a 2023, ou o contrário.
+                'mensagem' => 'Nenhuma solicitação deste documento consta no e-CETESB desde março de 2023. '
+                    .'Licenças e processos anteriores a essa data não aparecem nesta consulta. '
                     .'A consulta cobre apenas o estado de São Paulo e não atesta regularidade ambiental.',
                 'consultado_em' => now()->toIso8601String(),
             ]);
@@ -171,18 +182,13 @@ class CetesbLicenciamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
     }
 
     /**
-     * Achata unidade × solicitação numa TABELA — uma linha por solicitação de licença.
+     * Uma linha por solicitação, lista + ficha achatadas: `blocoConsultaPublica` lê `registros[]`
+     * plano. Aninhado, o presenter cairia no `blocoCertidao` e descartaria tudo.
      *
-     * A origem é hierárquica (unidade → solicitações), mas o card do resultado renderiza por
-     * `blocoConsultaPublica`, que lê `registros[]` plano e rotula coluna a coluna. Emitir o
-     * aninhamento faria o presenter cair no `default` (`blocoCertidao`) e DESCARTAR tudo — o card
-     * sairia com badge e nenhuma linha, que é exatamente o bug de 2026-07-29 das fontes de lista.
-     *
-     * 🔴 Unidade SEM solicitação também vira linha. Ela está cadastrada na CETESB, e some do card
-     * se a linha depender de existir processo — o cadastro é justamente parte do que se consulta.
-     *
-     * ⚠️ Coluna nova aqui exige rótulo em `ResultadoDetalhePresenter::blocoConsultaPublica` —
-     * chave sem rótulo é descartada silenciosamente.
+     * ⚠️ Coluna nova aqui exige rótulo em `ResultadoDetalhePresenter::blocoConsultaPublica`, e a
+     * chave não pode colidir com rótulo de outra fonte: `unidade` e `cadastro_cetesb` já foram
+     * sobrescritos lá ("Unidade geotécnica", "Consta na CETESB"). `cadastro` e `documento_url`
+     * ficam SEM rótulo de propósito: entram no comprovante e no dado, não na linha do card.
      *
      * @return list<array<string, string>>
      */
@@ -190,94 +196,107 @@ class CetesbLicenciamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
     {
         $linhas = [];
 
-        foreach ((array) ($raw['unidades'] ?? []) as $unidade) {
-            $cadastro = (array) ($unidade['cadastro'] ?? []);
+        foreach ((array) ($raw['solicitacoes'] ?? []) as $item) {
+            $item = (array) $item;
+            $ficha = (array) ($item['_ficha'] ?? []);
+            $local = is_array($ficha['venture'] ?? null) ? $ficha['venture'] : (array) ($ficha['property'] ?? []);
+            $endereco = (array) ($local['address'] ?? []);
 
-            $base = array_filter([
-                'unidade' => $cadastro['razao_social'] ?? $unidade['razao_social'] ?? null,
-                'municipio' => $cadastro['municipio'] ?? $unidade['municipio'] ?? null,
-                'endereco' => $this->endereco($cadastro, $unidade),
-                'atividade' => $cadastro['atividade'] ?? null,
-                'cadastro_cetesb' => $cadastro['cadastro_cetesb'] ?? null,
-            ], fn ($v) => $v !== null && $v !== '');
+            $linha = [
+                'solicitacao' => $item['requisitionNumber'] ?? $item['id'] ?? null,
+                'data' => $item['submittedAt'] ?? null,
+                'objeto' => $this->objeto($item),
+                'situacao' => $item['status'] ?? $ficha['status'] ?? null,
+                'desde' => $ficha['statusUpdateAt'] ?? null,
+                'validade' => $ficha['expirationAt'] ?? null,
+                'processo' => $item['numEAmbiente'] ?? $ficha['procedureNumber'] ?? null,
+                'documento' => $ficha['documentNumber'] ?? null,
+                'empreendimento' => $local['name'] ?? $item['empreendimentoNome'] ?? $item['propriedadeNome'] ?? null,
+                'municipio' => $endereco['cityName'] ?? $ficha['ventureCity'] ?? null,
+                'endereco' => $this->endereco($endereco),
+                'agencia' => $ficha['department'] ?? null,
+                'cadastro' => $ficha['registerCetesb'] ?? $local['registrationNumber'] ?? null,
+                'documento_url' => $this->pdfEmitido($ficha),
+            ];
 
-            $solicitacoes = (array) ($unidade['solicitacoes'] ?? []);
-
-            if ($solicitacoes === []) {
-                // Diz POR QUE não há processo listado: nenhum, ou a ficha não foi aberta. Sem esta
-                // distinção "vazio" mentiria nas unidades cortadas pelo teto de `max_unidades`.
-                $linhas[] = $base + ['situacao' => match (true) {
-                    ! empty($unidade['ficha_omitida']) => 'Detalhamento não aberto (limite da consulta)',
-                    ! empty($unidade['ficha_indisponivel']) => 'Detalhamento indisponível na origem',
-                    default => 'Sem solicitação registrada',
-                }];
-
-                continue;
+            if (! empty($item['_ficha_omitida'])) {
+                $linha['detalhe'] = 'Detalhamento não aberto (limite da consulta)';
+            } elseif (! empty($item['_ficha_indisponivel'])) {
+                $linha['detalhe'] = 'Detalhamento indisponível na origem';
             }
 
-            foreach ($solicitacoes as $solicitacao) {
-                $linhas[] = $base + array_filter([
-                    'sd' => $solicitacao['sd'] ?? null,
-                    'data' => $solicitacao['sd_data'] ?? null,
-                    'processo' => $solicitacao['processo'] ?? null,
-                    'objeto' => $solicitacao['objeto'] ?? null,
-                    'documento' => $solicitacao['documento'] ?? null,
-                    'situacao' => $solicitacao['situacao'] ?? null,
-                    'desde' => $solicitacao['desde'] ?? null,
-                ], fn ($v) => $v !== null && $v !== '');
-            }
+            // Espaço colapsado: a origem junta objetos relacionados com ",  ".
+            $linhas[] = array_map(
+                fn ($v) => trim((string) preg_replace('/\s+/u', ' ', (string) $v)),
+                array_filter($linha, fn ($v) => is_scalar($v) && trim((string) $v) !== ''),
+            );
         }
 
         return $linhas;
     }
 
-    /** Logradouro, número e bairro numa coluna só — três colunas quase vazias piorariam a tabela. */
-    private function endereco(array $cadastro, array $unidade): ?string
+    private function objeto(array $item): ?string
     {
+        $principal = trim((string) ($item['object'] ?? ''));
+        $relacionados = trim((string) ($item['relatedObjects'] ?? ''));
+
+        $partes = array_filter([$principal, $relacionados], fn ($v) => $v !== '');
+
+        return $partes === [] ? null : implode('; ', $partes);
+    }
+
+    /** Logradouro, bairro e CEP numa coluna só. Telefone do empreendimento nunca entra. */
+    private function endereco(array $endereco): ?string
+    {
+        $cep = preg_replace('/\D/', '', (string) ($endereco['cep'] ?? ''));
+
         $partes = array_filter([
-            trim(($cadastro['logradouro'] ?? $unidade['logradouro'] ?? '').' '.($cadastro['numero'] ?? '')),
-            $cadastro['bairro'] ?? null,
-            $cadastro['cep'] ?? null,
-        ], fn ($v) => is_string($v) && trim($v) !== '');
+            trim(((string) ($endereco['street'] ?? '')).' '.((string) ($endereco['number'] ?? ''))),
+            trim((string) ($endereco['neighborhood'] ?? '')),
+            strlen($cep) === 8 ? substr($cep, 0, 5).'-'.substr($cep, 5) : $cep,
+        ], fn ($v) => $v !== '');
 
         return $partes === [] ? null : implode(' · ', $partes);
     }
 
-    private function totalSolicitacoes(array $raw): int
+    private function pdfEmitido(array $ficha): ?string
     {
-        return array_sum(array_map(
-            fn (array $u) => count((array) ($u['solicitacoes'] ?? [])),
-            (array) ($raw['unidades'] ?? []),
-        ));
+        foreach ((array) ($ficha['documents'] ?? []) as $doc) {
+            $doc = (array) $doc;
+            $link = (string) ($doc['link'] ?? '');
+            if (! empty($doc['issued']) && str_starts_with($link, 'https://')) {
+                return $link;
+            }
+        }
+
+        return null;
     }
 
     private function contar(array $raw, string $marcador): int
     {
         return count(array_filter(
-            (array) ($raw['unidades'] ?? []),
-            fn (array $u) => ! empty($u[$marcador]),
+            (array) ($raw['solicitacoes'] ?? []),
+            fn ($s) => ! empty(((array) $s)[$marcador]),
         ));
     }
 
-    private function resumo(array $raw): string
+    private function resumo(array $raw, int $total, int $listadas): string
     {
-        $unidades = (int) ($raw['total_unidades'] ?? 0);
-        $solicitacoes = $this->totalSolicitacoes($raw);
+        $texto = $total === 1
+            ? '1 solicitação no licenciamento da CETESB.'
+            : "{$total} solicitações no licenciamento da CETESB.";
 
-        $texto = $unidades === 1
-            ? '1 unidade cadastrada na CETESB'
-            : "{$unidades} unidades cadastradas na CETESB";
-
-        $texto .= $solicitacoes === 1
-            ? ', com 1 solicitação de licenciamento.'
-            : ", com {$solicitacoes} solicitações de licenciamento.";
-
-        $omitidas = $this->contar($raw, 'ficha_omitida');
-        if ($omitidas > 0) {
-            $texto .= " O detalhamento de {$omitidas} unidade(s) não foi aberto por limite da consulta.";
+        if ($total > $listadas) {
+            $fora = $total - $listadas;
+            $texto .= " Listadas as {$listadas} mais recentes; {$fora} ficaram de fora por limite da consulta.";
         }
 
-        return $texto;
+        $omitidas = $this->contar($raw, '_ficha_omitida');
+        if ($omitidas > 0) {
+            $texto .= " O detalhamento de {$omitidas} solicitação(ões) não foi aberto por limite da consulta.";
+        }
+
+        return $texto.' '.self::RECORTE;
     }
 
     /** @return array<string, mixed> */

@@ -15,7 +15,7 @@
     $mapa = preg_replace_callback(
         '/<g class="rel-mapa__estado" data-mapa-uf="([A-Z]{2})"[^>]*>/',
         fn ($m) => isset(Radar::COBERTURAS[$m[1]])
-            ? '<g class="rd-mapa-uf rd-mapa-uf--disponivel" data-rd-mapa-uf="'.$m[1].'" role="checkbox" tabindex="0" aria-checked="false" aria-label="'.e($m[1].' — '.Uf::nome($m[1])).'">'
+            ? '<g class="rd-mapa-uf rd-mapa-uf--disponivel" data-rd-mapa-uf="'.$m[1].'" role="checkbox" tabindex="0" aria-checked="false" aria-label="'.e($m[1].' - '.Uf::nome($m[1])).'">'
             : '<g class="rd-mapa-uf" data-rd-mapa-uf="'.$m[1].'" aria-hidden="true">',
         $mapa,
     );

@@ -64,15 +64,15 @@
         ],
         $cnaePrincipal ? [
             'q' => 'Qual a atividade principal deste CNPJ?',
-            'a' => 'CNAE '.$cnaePrincipal['codigo'].' — '.$cnaePrincipal['descricao'].($cnaesSecundarios->isNotEmpty() ? ', além de '.$cnaesSecundarios->count().' atividade(s) secundária(s).' : '.'),
+            'a' => 'CNAE '.$cnaePrincipal['codigo'].' - '.$cnaePrincipal['descricao'].($cnaesSecundarios->isNotEmpty() ? ', além de '.$cnaesSecundarios->count().' atividade(s) secundária(s).' : '.'),
         ] : null,
         [
             'q' => 'Onde fica a sede?',
-            'a' => trim($enderecoCompleto.' — '.($endereco['bairro'] ?? '').', '.($endereco['municipio'] ?? '').'/'.($endereco['uf'] ?? '').(($endereco['cep'] ?? null) ? ', CEP '.$endereco['cep'] : '')),
+            'a' => trim($enderecoCompleto.' - '.($endereco['bairro'] ?? '').', '.($endereco['municipio'] ?? '').'/'.($endereco['uf'] ?? '').(($endereco['cep'] ?? null) ? ', CEP '.$endereco['cep'] : '')),
         ],
         [
             'q' => 'Esta consulta serve como certidão negativa?',
-            'a' => 'Não. É o cadastro público da Receita Federal. Não substitui CND federal, estadual, municipal, CRF do FGTS nem CNDT — essas são emitidas pelos respectivos órgãos.',
+            'a' => 'Não. É o cadastro público da Receita Federal. Não substitui CND federal, estadual, municipal, CRF do FGTS nem CNDT, essas são emitidas pelos respectivos órgãos.',
         ],
         [
             'q' => 'Consultar este CNPJ é gratuito?',
@@ -281,7 +281,7 @@
                     ] as $rotulo => $valor)
                         <div style="display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #f3f4f6;padding-bottom:.6rem;">
                             <dt style="color:#6b7280;">{{ $rotulo }}</dt>
-                            <dd style="text-align:right;font-weight:600;color:#111827;">{{ $valor ?: '—' }}</dd>
+                            <dd style="text-align:right;font-weight:600;color:#111827;">{{ $valor ?: '-' }}</dd>
                         </div>
                     @endforeach
                     @if($dados['eh_filial'])
@@ -307,7 +307,7 @@
                 </p>
                 <p style="margin-top:.9rem;border-radius:8px;background:#f9fafb;padding:.75rem 1rem;font-size: 0.875rem;color:#6b7280;">
                     Situação cadastral <strong>não é regularidade fiscal</strong>. Uma empresa ativa pode ter
-                    débito inscrito, FGTS irregular ou débito trabalhista — isso só aparece nas certidões de
+                    débito inscrito, FGTS irregular ou débito trabalhista, isso só aparece nas certidões de
                     cada órgão, que esta página não emite.
                 </p>
             </article>
@@ -356,7 +356,7 @@
                     ] as $rotulo => $valor)
                         <div style="display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #f3f4f6;padding-bottom:.6rem;">
                             <dt style="color:#6b7280;">{{ $rotulo }}</dt>
-                            <dd style="text-align:right;font-weight:600;color:#111827;">{{ $valor ?: '—' }}</dd>
+                            <dd style="text-align:right;font-weight:600;color:#111827;">{{ $valor ?: '-' }}</dd>
                         </div>
                     @endforeach
                 </dl>
@@ -376,7 +376,7 @@
                                 @foreach($historicoRegime as $linha)
                                     <tr style="border-bottom:1px solid #f3f4f6;">
                                         <td style="padding:.5rem 1rem .5rem 0;font-family:ui-monospace,monospace;">{{ $linha['ano'] }}</td>
-                                        <td style="padding:.5rem 0;">{{ $linha['forma'] ?: '—' }}</td>
+                                        <td style="padding:.5rem 0;">{{ $linha['forma'] ?: '-' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -421,13 +421,13 @@
                                         {{-- `data-rotulo` é o cabeçalho da coluna repetido: no celular a linha
                                              vira cartão, o <thead> some e sem o rótulo a data ficaria solta. --}}
                                         <td data-rotulo="Nome" class="od-tabela__nome">
-                                            <span style="font-weight:600;">{{ $socio['nome'] ?: '—' }}</span>
+                                            <span style="font-weight:600;">{{ $socio['nome'] ?: '-' }}</span>
                                             @if($rotuloTipo)
                                                 <span style="display:block;margin-top:.15rem;font-size: 0.875rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:{{ $tipoSocio === 'PJ' ? '#133a73' : '#065f46' }};">{{ $rotuloTipo }}</span>
                                             @endif
                                         </td>
-                                        <td data-rotulo="Qualificação">{{ $socio['qualificacao'] ?: '—' }}</td>
-                                        <td data-rotulo="Entrada" class="od-tabela__mono">{{ $dataBr($socio['data_entrada'] ?? null) ?: '—' }}</td>
+                                        <td data-rotulo="Qualificação">{{ $socio['qualificacao'] ?: '-' }}</td>
+                                        <td data-rotulo="Entrada" class="od-tabela__mono">{{ $dataBr($socio['data_entrada'] ?? null) ?: '-' }}</td>
                                         <td class="od-tabela__acoes">
                                             {{-- Consultar abre o catálogo já no documento DESTE sócio; monitorar
                                                  leva ao cadastro. Os dois em toda linha de propósito: a plataforma
@@ -480,7 +480,7 @@
                             Cada sócio pode ser consultado e monitorado
                         </p>
                         <p style="margin-top:.35rem;font-size: 0.875rem;color:#6b7280;">
-                            {{ $totalPf }} fontes aceitam CPF e {{ $totalPj }} aceitam CNPJ — sócio pessoa física e
+                            {{ $totalPf }} fontes aceitam CPF e {{ $totalPj }} aceitam CNPJ, sócio pessoa física e
                             sócio holding têm caminho próprio. <strong style="color:#374151;">Monitorar</strong> é o
                             outro lado: em vez de consultar de novo, a plataforma avisa quando algo muda.
                         </p>
@@ -500,7 +500,7 @@
                             </a>
                         </div>
                         <p style="margin-top:.7rem;font-size: 0.875rem;color:#6b7280;">
-                            Esta página não mostra o documento do sócio — nem a Receita publica ele inteiro.
+                            Esta página não mostra o documento do sócio, nem a Receita publica ele inteiro.
                             A consulta acontece dentro da plataforma, com o documento que você já tem.
                         </p>
                     </div>
@@ -528,7 +528,7 @@
                 <p style="margin-top:.6rem;font-size:.875rem;color:#374151;">
                     Origem: dados abertos da Receita Federal, servidos por
                     <a href="https://minhareceita.org" rel="nofollow noopener" target="_blank" style="text-decoration:underline;">minhareceita.org</a>.
-                    A RFB republica a base uma vez por mês — um CNPJ aberto ou alterado nos últimos dias pode
+                    A RFB republica a base uma vez por mês, um CNPJ aberto ou alterado nos últimos dias pode
                     ainda não constar.
                     @if($consultadoEm)
                         Consulta desta página: {{ \Illuminate\Support\Carbon::parse($consultadoEm)->format('d/m/Y H:i') }}.
@@ -536,9 +536,9 @@
                 </p>
                 <ul style="margin-top:.75rem;padding-left:1.25rem;list-style:disc;font-size:.875rem;color:#374151;line-height:1.8;">
                     <li><strong>Não é certidão.</strong> Não substitui CND federal, estadual, municipal, FGTS ou CNDT.</li>
-                    <li><strong>Não lista as filiais</strong> do mesmo CNPJ raiz — a base aberta é consultada por estabelecimento.</li>
+                    <li><strong>Não lista as filiais</strong> do mesmo CNPJ raiz, a base aberta é consultada por estabelecimento.</li>
                     <li><strong>Não traz CPF de sócio.</strong> A própria RFB publica o CPF mascarado; esta página não republica nem o mascarado.</li>
-                    <li><strong>Não tem inscrição estadual ou municipal</strong> — nenhuma das duas está no cadastro federal.</li>
+                    <li><strong>Não tem inscrição estadual ou municipal</strong>: nenhuma das duas está no cadastro federal.</li>
                 </ul>
             </article>
 
@@ -583,7 +583,7 @@
                     @endforeach
                 </dl>
                 <p style="margin-top:.9rem;border-top:1px solid #f3f4f6;padding-top:.75rem;font-size: 0.875rem;color:#6b7280;">
-                    Tudo nesta coluna é dado real da consulta — nada aqui está bloqueado por cadastro.
+                    Tudo nesta coluna é dado real da consulta, nada aqui está bloqueado por cadastro.
                 </p>
             </div>
 
@@ -770,7 +770,7 @@
         <div style="margin-top:1.5rem;display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));">
             @foreach([
                 ['Cartão CNPJ completo', 'Razão social, nome fantasia, natureza jurídica, porte, capital social e data de abertura.'],
-                ['Situação cadastral', 'Ativa, baixada, suspensa ou inapta — com o motivo que a Receita registrou.'],
+                ['Situação cadastral', 'Ativa, baixada, suspensa ou inapta, com o motivo que a Receita registrou.'],
                 ['Endereço e contato', 'Logradouro, número, complemento, bairro, município, UF, CEP e telefones.'],
                 ['Atividades econômicas', 'CNAE principal e todas as secundárias, com código e descrição.'],
                 ['Quadro societário', 'Sócios e administradores, qualificação e data de entrada na sociedade.'],
@@ -786,7 +786,7 @@
         <div style="margin-top:2.5rem;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb;padding:1.5rem;">
             <h3 style="font-size:1rem;font-weight:700;color:#111827;">Grátis de verdade</h3>
             <p style="margin-top:.5rem;font-size:.875rem;color:#374151;">
-                Sem cadastro, sem cartão e sem limite diário. O dado é público — vem dos dados abertos da
+                Sem cadastro, sem cartão e sem limite diário. O dado é público, vem dos dados abertos da
                 Receita Federal, republicados mensalmente. O download em PDF, CSV e JSON também é livre.
                 Não é certidão e não substitui CND.
             </p>

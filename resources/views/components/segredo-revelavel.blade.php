@@ -76,7 +76,7 @@
 <noscript>
     <p class="text-sm leading-relaxed mt-2" style="color: var(--ui-tint-red-text);">
         Os botões acima dependem de JavaScript. Como este segredo só aparece uma vez, ele vai aqui em
-        claro — selecione e copie antes de sair da página.
+        claro, selecione e copie antes de sair da página.
     </p>
     <code class="block text-sm leading-relaxed bg-white border border-gray-300 rounded px-2 py-2 mt-1 font-mono break-all select-all">{{ $valor }}</code>
 </noscript>

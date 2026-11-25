@@ -104,7 +104,7 @@ final class ParteOperacaoPresenter
             $entidade?->cnae_principal_descricao,
             $fallback['cnae_principal_descricao'] ?? null,
         );
-        $cnaeTitle = collect([$cnaeCodigo, $cnaeDescricao])->filter()->implode(' — ');
+        $cnaeTitle = collect([$cnaeCodigo, $cnaeDescricao])->filter()->implode(' - ');
         $endereco = collect([
             self::primeiroValor($entidade?->endereco, $fallback['endereco'] ?? null),
             self::primeiroValor($entidade?->numero, $fallback['numero'] ?? null),

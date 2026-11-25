@@ -96,8 +96,8 @@ window.initAssistente = () => {
     // de São Paulo, imprimiria 2 de novembro — um dia a menos exatamente no dado que a tela afirma.
     const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     const ymd = valor => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor || '')); return m ? { a: +m[1], m: +m[2], d: +m[3] } : null; };
-    const dia = valor => { const p = ymd(valor); return p ? `${p.d} de ${MESES[p.m - 1]}` : '—'; };
-    const diaAno = valor => { const p = ymd(valor); return p ? `${dia(valor)} de ${p.a}` : '—'; };
+    const dia = valor => { const p = ymd(valor); return p ? `${p.d} de ${MESES[p.m - 1]}` : '-'; };
+    const diaAno = valor => { const p = ymd(valor); return p ? `${dia(valor)} de ${p.a}` : '-'; };
     function janelaRotulo(de, ate) {
         const a = ymd(de), b = ymd(ate);
         if (!a || !b) return 'período informado';
@@ -588,7 +588,7 @@ window.initAssistente = () => {
             const alvo = alvoEscolhido ? ` · alvo ${alvoEscolhido.nome}` : '';
             // Ato de cartorio marcado sem preco fechado: o total e piso, e o rotulo diz isso.
             rotuloTotal.textContent = marcadas.some(c => (fontes.find(x => x.chave === c.value) || {}).a_partir_de) ? 'Total das marcadas, a partir de' : 'Total das marcadas';
-            valor.textContent = marcadas.length ? brl(total) : '—';
+            valor.textContent = marcadas.length ? brl(total) : '-';
             resumo.textContent = marcadas.length
                 ? `${plural(marcadas.length, 'fonte marcada', 'fontes marcadas')} de ${caixas.length}`
                     + (naCota ? ` · ${naCota} na cota do plano` : '') + alvo
@@ -1447,7 +1447,7 @@ window.initAssistente = () => {
                 if (a.cartorio && a.preco_conta !== undefined) box.append(el('p', `Nesta conta: emolumento + ${brl(a.preco_conta)}.`, 'assistente__fonte-exige'));
                 if ((a.parametros || []).length) {
                     const det = el('details'); det.open = true; det.append(el('summary', `Parâmetros (${a.parametros.length})`));
-                    a.parametros.forEach(pr => det.append(el('p', `${pr.nome}${pr.obrigatorio ? ' (obrigatório)' : ' (opcional)'} — ${pr.descricao || ''}`, 'assistente__fonte-exige')));
+                    a.parametros.forEach(pr => det.append(el('p', `${pr.nome}${pr.obrigatorio ? ' (obrigatório)' : ' (opcional)'}, ${pr.descricao || ''}`, 'assistente__fonte-exige')));
                     box.append(det);
                 }
                 box.append(el('p', a.latencia_p95_s ? `Tempo medido: p50 ${a.latencia_p50_s}s · p95 ${a.latencia_p95_s}s.` : 'Tempo de resposta ainda não medido para esta API.', 'assistente__fonte-exige'));

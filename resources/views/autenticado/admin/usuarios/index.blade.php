@@ -1,13 +1,13 @@
 @php
     $fmtN = fn ($v) => number_format((float) $v, 0, ',', '.');
-    $quando = fn ($ts) => $ts ? \Carbon\Carbon::createFromTimestamp((int) $ts)->format('d/m/Y H:i') : '—';
+    $quando = fn ($ts) => $ts ? \Carbon\Carbon::createFromTimestamp((int) $ts)->format('d/m/Y H:i') : '-';
     $emReais = fn ($valor) => \App\Support\Dinheiro::brl((float) $valor);
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3" data-admin-intro>
             <div>
-                <h1 class="sr-only" data-admin-title>Admin — Usuários</h1>
+                <h1 class="sr-only" data-admin-title>Admin: Usuários</h1>
                 <p class="text-sm text-gray-500 mt-0.5">
                     <span class="text-gray-500">{{ $fmtN($usuarios->total()) }} usuários</span>
                 </p>
@@ -124,7 +124,7 @@
                         </td>
                         {{-- Empresa --}}
                         <td class="admin-user-card__company px-3 py-2.5 text-gray-700" data-label="Empresa">
-                            <span class="block break-words">{{ $u->empresa ?: '—' }}</span>
+                            <span class="block break-words">{{ $u->empresa ?: '-' }}</span>
                             @if($u->cnpj)<span class="block text-sm text-gray-500 font-mono">{{ $u->cnpj }}</span>@endif
                         </td>
                         {{-- Plano --}}
@@ -156,7 +156,7 @@
                                  escreveu. Quais fontes são, a ficha diz. --}}
                             @unless($u->is_admin)
                                 <span class="block text-sm mt-0.5 {{ ($u->sensiveis_liberadas ?? 0) > 0 ? 'text-emerald-700' : 'text-gray-400' }}">
-                                    Sensíveis {{ ($u->sensiveis_liberadas ?? 0) > 0 ? $u->sensiveis_liberadas : '—' }}
+                                    Sensíveis {{ ($u->sensiveis_liberadas ?? 0) > 0 ? $u->sensiveis_liberadas : '-' }}
                                 </span>
                             @endunless
                         </td>

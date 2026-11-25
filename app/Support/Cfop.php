@@ -26,12 +26,12 @@ class Cfop
 
         $desc = config("cfop.descricoes.{$codigo}");
         if ($desc) {
-            return "{$codigo} — {$desc}";
+            return "{$codigo} - {$desc}";
         }
 
         $familia = config('cfop.familias.'.substr($codigo, 0, 1));
 
-        return $familia ? "{$codigo} — {$familia}" : $codigo;
+        return $familia ? "{$codigo} - {$familia}" : $codigo;
     }
 
     /**

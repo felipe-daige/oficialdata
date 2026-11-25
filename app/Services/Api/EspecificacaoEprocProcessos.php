@@ -107,7 +107,7 @@ abstract class EspecificacaoEprocProcessos extends EspecificacaoEsajProcessos
                     sprintf(
                         'O portal lista no máximo %s processos por documento e ESCREVE esse limite na '
                             .'própria página. Documento de parte muito grande bate no teto, e o que ficou de '
-                            .'fora não existe para esta consulta — não é página a mais para pedir.',
+                            .'fora não existe para esta consulta, não é página a mais para pedir.',
                         number_format($teto, 0, ',', '.'),
                     ),
                     'Compare `total_processos` com o teto antes de concluir que a relação é completa. Bater '

@@ -69,7 +69,7 @@ final class TrilhaExportBuilder
         $xlsx = XlsxReport::paraArquivo($tmp);
         $xlsx->addSheet('Trilha')
             ->larguras(18, 26, 30, 14, 18, 52, 12, 10, 40, 30, 12, 16, 40)
-            ->tituloMarca(ReportTheme::brandName().' — Trilha de atividade · '.$conta)
+            ->tituloMarca(ReportTheme::brandName().', Trilha de atividade · '.$conta)
             ->subtitulo(sprintf(
                 'Gerado em %s · últimos %d dia(s) · %s · %s',
                 HoraBr::agora(),

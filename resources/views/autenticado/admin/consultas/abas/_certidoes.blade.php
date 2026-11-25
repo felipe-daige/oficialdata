@@ -6,7 +6,7 @@
              disparos dela no expandir. Antes a lista de disparos vinha separada, abaixo. --}}
             <section class="bg-white rounded border border-gray-300 overflow-hidden trilha-caixa" aria-labelledby="trilha-certidoes-titulo" data-trilha-certidoes>
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="trilha-certidoes-titulo" class="text-base font-semibold text-gray-900">Certidões monitoradas — CNPJ e CPF <span class="font-normal text-gray-500">· em monitoramento primeiro</span></h2>
+                    <h2 id="trilha-certidoes-titulo" class="text-base font-semibold text-gray-900">Certidões monitoradas: CNPJ e CPF <span class="font-normal text-gray-500">· em monitoramento primeiro</span></h2>
                     <span class="text-sm text-gray-500">Clique numa assinatura para ver os disparos dela</span>
                 </div>
                 <div class="overflow-x-auto">
@@ -52,12 +52,12 @@
                                     <div class="text-sm text-gray-500">{{ $cert->alvo_tipo_rotulo }}</div>
                                 </td>
                                 <td class="px-3 py-2 align-top text-gray-700 trilha-mcel--acompanha" data-col="acompanha">
-                                    <div class="text-gray-900">{{ implode(', ', $cert->fontes_nomes) ?: '—' }}</div>
+                                    <div class="text-gray-900">{{ implode(', ', $cert->fontes_nomes) ?: '-' }}</div>
                                     <div class="text-sm text-gray-500">{{ $cert->modo_rotulo }}</div>
                                 </td>
                                 {{-- Início e fim numa coluna só: com as duas, a tabela não cabia ao lado da sidebar. --}}
                                 <td class="px-3 py-2 align-top whitespace-nowrap tabular-nums trilha-mcel--periodo" data-col="periodo">
-                                    <div class="text-gray-700">desde {{ $_fmt($cert->inicio) ?? '—' }}</div>
+                                    <div class="text-gray-700">desde {{ $_fmt($cert->inicio) ?? '-' }}</div>
                                     @if($cert->fim)
                                         <div class="text-gray-700" title="O cancelamento não grava a hora: é a última alteração da assinatura.">até ≈ {{ $_fmt($cert->fim) }}</div>
                                     @elseif($cert->situacao === 'ativo' && $cert->proxima_execucao_em)

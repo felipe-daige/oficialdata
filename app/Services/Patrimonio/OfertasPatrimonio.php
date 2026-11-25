@@ -69,7 +69,7 @@ class OfertasPatrimonio
             'spu_certidao_imoveis' => [
                 'titulo' => 'Certidão da SPU',
                 'explicacao' => 'Transforma a ficha do imóvel da União em documento oponível, com '
-                    .'código de controle e data de emissão. Mesma relação de imóveis — o que muda é '
+                    .'código de controle e data de emissão. Mesma relação de imóveis, o que muda é '
                     .'ter um documento na mão.',
                 'tipos' => [Bem::TIPO_IMOVEL_UNIAO],
                 // Preço de tabela: a certidão da SPU não é repasse de emolumento.
@@ -78,7 +78,7 @@ class OfertasPatrimonio
             'sigef_detalhes_parcela' => [
                 'titulo' => 'Onde a fazenda está registrada',
                 'explicacao' => 'A busca acha a parcela certificada, mas não diz o município nem o '
-                    .'cartório — e sem os dois não dá para pedir a matrícula. Este passo traz os dois, '
+                    .'cartório, e sem os dois não dá para pedir a matrícula. Este passo traz os dois, '
                     .'mais a situação do registro no INCRA.',
                 'tipos' => [Bem::TIPO_IMOVEL_RURAL],
                 // Preço de tabela: é chamada de API, não emolumento de cartório.
@@ -92,9 +92,9 @@ class OfertasPatrimonio
                 'ja_entregue_se' => 'cartorio',
             ],
             'sncr_ccir' => [
-                'titulo' => 'CCIR — o cadastro do imóvel no INCRA',
+                'titulo' => 'CCIR: o cadastro do imóvel no INCRA',
                 'explicacao' => 'Certificado de Cadastro de Imóvel Rural: área declarada, titulares '
-                    .'e situação das taxas. É o passo seguinte ao detalhe da parcela — o código do '
+                    .'e situação das taxas. É o passo seguinte ao detalhe da parcela, o código do '
                     .'imóvel no SNCR, que só o INCRA publica, já vai preenchido.',
                 'tipos' => [Bem::TIPO_IMOVEL_RURAL],
                 // Preço de tabela: é chamada de API, não emolumento de cartório.
@@ -304,14 +304,14 @@ class OfertasPatrimonio
             // dizer a MESMA coisa, e é ela que separa "documento que esclarece" de "documento que
             // pode descrever outro imóvel".
             $oferta['ressalva'] = match (true) {
-                $incraNaoConfirma => 'O INCRA não confirma que esta matrícula é desta parcela — o '
+                $incraNaoConfirma => 'O INCRA não confirma que esta matrícula é desta parcela: o '
                     .'documento pode descrever outro imóvel, e o emolumento não volta.',
                 // 🔴 O município que o CCIR pede é o da SEDE DO IMÓVEL; o que este bem guarda é o do
                 // CARTÓRIO (`registro.municipio_uf` do SIGEF), e a comarca do registro nem sempre é
                 // o município da fazenda. Por isso ele NÃO viaja preenchido (ver `url()`) e a
                 // ressalva diz por quê: `606` na InfoSimples é FATURADO.
                 $chave === 'sncr_ccir' => 'O município do CCIR é o da sede do imóvel, não o do '
-                    .'cartório — confira antes de executar: consulta recusada por município errado '
+                    .'cartório: confira antes de executar: consulta recusada por município errado '
                     .'é cobrada do mesmo jeito.',
                 default => null,
             };

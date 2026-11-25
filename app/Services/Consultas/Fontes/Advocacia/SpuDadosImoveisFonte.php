@@ -112,7 +112,7 @@ class SpuDadosImoveisFonte extends FonteDadosInfoSimples implements FonteComprov
         }
 
         $linhas = array_map(
-            fn ($i) => trim(implode(' — ', array_filter([
+            fn ($i) => trim(implode(' - ', array_filter([
                 (string) (((array) $i)['rip'] ?? ''),
                 (string) (((array) $i)['endereco'] ?? ''),
             ]))),

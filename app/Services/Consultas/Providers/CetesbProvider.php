@@ -2,37 +2,37 @@
 
 namespace App\Services\Consultas\Providers;
 
-use App\Services\Consultas\Cetesb\LicenciamentoParser;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Support\Documento;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
- * CETESB — licenciamento ambiental do estado de São Paulo.
+ * CETESB, licenciamento ambiental do estado de São Paulo, pela API pública do e-CETESB.
  *
- * Gêmeo do `MinhaReceitaProvider` na forma (origem gratuita, `billable: false`) e oposto dele no
- * conteúdo: em vez de JSON, ASP dos anos 2000. O HTML nunca sai daqui — quem entrega o `raw` já
- * entrega ESTRUTURA, montada pelo `LicenciamentoParser`, para a `Fonte` normalizar sem saber que
- * do outro lado existe uma tabela com `<font>` aninhado.
+ * Gêmeo do `MinhaReceitaProvider` na forma (origem gratuita, `billable: false`). Desde 24/11/2026
+ * fala com o JSON da "Consulta pública de solicitações" do e-CETESB (Softplan); o ASP legado
+ * (`processo_consulta.asp`) saiu do ar em 20/10/2026 e não tem casa nova conhecida. Contrato medido
+ * em `docs/provedores/cetesb/cetesb.md`. Duas chamadas encadeadas:
+ *   1. `GET {base}/?cnpj|cpf=&page=0&size=` → `Page` do Spring com as solicitações do interessado;
+ *   2. `GET {base}/{id}` → agência, validade, empreendimento e documentos de UMA solicitação.
  *
- * São duas telas encadeadas (contrato medido em `docs/provedores/cetesb/cetesb.md`):
- *   1. `POST processo_resultado.asp` com `cgc` → a relação de unidades do documento;
- *   2. `GET processo_resultado2.asp?nmuncp&nseqnc&cgc` → cadastro e solicitações de UMA unidade.
+ * 🔴 **A base começa em 07/03/2023.** O que veio antes (sistema SD legado) não está aqui; a Fonte
+ * diz o recorte em todo resultado.
  *
- * 🔴 **Ausência de unidade NÃO é falha.** A CETESB responde `200` com "Nenhuma Ocorrência
- * Encontrada", e essa é a negativa legítima (`nao_encontrado`). O que não pode acontecer é o
- * inverso: página que mudou de layout e não casa em NENHUM dos dois lados vira `retry`, nunca
- * "nada consta" — inventar negativa numa fonte ambiental é o mesmo erro do `certidao_tcu`
- * (docs/provedores/infosimples/README.md §5.8), só que sem cobrança para doer e avisar.
+ * 🔴 **Documento inválido também volta `200` com zero.** Por isso o DV é conferido ANTES de chamar:
+ * zero de documento não validado seria "nada consta" inventado, o erro do `certidao_tcu`.
+ *
+ * 🔴 **Ausência de solicitação NÃO é falha** (`nao_encontrado`). Envelope fora do `Page` é layout
+ * mudado e vira `retry`, nunca negativa.
  */
 class CetesbProvider implements ConsultaProvider
 {
-    // A tela É o comprovante nesta origem (o ASP não emite documento nenhum): guardamos o HTML de
-    // cada requisição com URL, params e SHA-256, para o PDF dizer de onde o dado veio.
-    use \App\Services\Consultas\Providers\Concerns\ColetaPaginasDaOrigem;
+    public const BASE_URL = 'https://e.cetesb.sp.gov.br/portal-servicos-backend/v1/public/requisitions';
 
-    public function __construct(private LicenciamentoParser $parser = new LicenciamentoParser) {}
+    /** @var list<array<string, mixed>> */
+    private array $paginas = [];
 
     public function nome(): string
     {
@@ -41,90 +41,93 @@ class CetesbProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
-        $this->zerarPaginas();
+        $this->paginas = [];
 
         $documento = Documento::normalizar((string) ($params['documento'] ?? ''));
-        $base = rtrim((string) config('consultas.providers.cetesb.base_url'), '/');
+
+        if (! Documento::valido($documento)) {
+            return $this->falha('erro_participante', 0, 'A consulta da CETESB precisa de um CNPJ ou CPF válido.');
+        }
+
+        $base = rtrim((string) config('consultas.providers.cetesb.base_url', self::BASE_URL), '/');
         $timeout = (int) config('consultas.providers.cetesb.timeout', 45);
+        $teto = max(1, (int) config('consultas.providers.cetesb.max_lista', 200));
 
-        $corpo = [
-            'sd' => '',
-            // A grafia do campo é `cgc`, herdada da época em que CNPJ se chamava CGC. O
-            // formulário não separa PF de PJ — é o mesmo input para os dois.
-            'cgc' => $documento,
-            'razao' => '',
-            'endereco' => '',
-            'cep' => '',
-            'Submit' => 'Consulte ...',
-        ];
+        // O formulário tem os dois campos; mandar CPF no `cnpj` volta zero, não erro.
+        $filtro = Documento::ehCpf($documento) ? 'cpf' : 'cnpj';
+        $query = [$filtro => $documento, 'page' => 0, 'size' => $teto];
 
-        $lista = Http::timeout($timeout)
-            ->withHeaders($this->cabecalhos($base))
-            ->asForm()
-            ->post("{$base}/processo_resultado.asp", $corpo);
+        try {
+            $lista = $this->get("{$base}/", $query, $timeout);
+        } catch (\Throwable) {
+            return $this->falha('retry', 0, 'A CETESB não respondeu.');
+        }
 
-        $this->coletarPagina('Pesquisa por documento', 'POST', "{$base}/processo_resultado.asp", $corpo, $lista);
+        $this->coletar('Consulta pública de solicitações', "{$base}/", $query, $lista);
 
         if ($lista->status() >= 500) {
             return $this->falha('retry', $lista->status(), 'A CETESB não respondeu.');
         }
 
-        // 202 é a assinatura do AWS WAF Bot Control, que guarda o RESTO do domínio. Se ele um dia
-        // cobrir também esta tela, é aqui que aparece — e vira indisponibilidade, não negativa.
         if ($lista->status() !== 200) {
             return $this->falha('retry', $lista->status(), 'A CETESB recusou a consulta.');
         }
 
-        $html = $lista->body();
-        $unidades = $this->parser->unidades($html);
+        $pagina = $lista->json();
 
-        if ($unidades === []) {
-            return $this->parser->semOcorrencia($html)
-                ? new RespostaProvider(
-                    'nao_encontrado',
-                    200,
-                    ['documento' => $documento, 'unidades' => [], 'total_unidades' => 0],
-                    'Nenhuma ocorrência encontrada no licenciamento da CETESB.',
-                    billable: false,
-                    price: 0.0,
-                    paginas: $this->paginasColetadas(),
-                )
-                : $this->falha('retry', 200, 'A CETESB respondeu num formato não reconhecido.');
+        if (! is_array($pagina) || ! is_array($pagina['content'] ?? null) || ! is_int($pagina['totalElements'] ?? null)) {
+            return $this->falha('retry', 200, 'A CETESB respondeu num formato não reconhecido.');
         }
 
-        $raw = [
-            'documento' => $documento,
-            'total_unidades' => count($unidades),
-            'unidades' => $this->comFichas($base, $timeout, $documento, $unidades),
-        ];
+        $itens = array_values(array_filter($pagina['content'], 'is_array'));
+        $total = max((int) $pagina['totalElements'], count($itens));
+
+        if ($total === 0) {
+            return new RespostaProvider(
+                'nao_encontrado',
+                200,
+                ['documento' => $documento, 'filtro' => $filtro, 'total_solicitacoes' => 0, 'solicitacoes' => []],
+                'Nenhuma solicitação encontrada no licenciamento da CETESB.',
+                billable: false,
+                price: 0.0,
+                paginas: $this->paginas,
+                origemRespondeu: true,
+            );
+        }
 
         return new RespostaProvider(
             'sucesso',
             200,
-            $raw,
+            [
+                'documento' => $documento,
+                'filtro' => $filtro,
+                'total_solicitacoes' => $total,
+                'solicitacoes' => $this->comFichas($base, $timeout, $itens),
+            ],
             billable: false,
             price: 0.0,
-            // Depois do `comFichas`: as fichas do nível 2 são páginas da origem como qualquer outra.
-            paginas: $this->paginasColetadas(),
+            paginas: $this->paginas,
+            origemRespondeu: true,
         );
     }
 
     /**
-     * Abre a ficha (nível 2) das primeiras `max_unidades`. A relação sai INTEIRA de qualquer jeito;
-     * o teto corta só o detalhamento, e quem passou do teto fica marcado — o resultado nunca
-     * insinua que a unidade não tem processo só porque não foi aberta.
+     * Abre o detalhe das primeiras `max_fichas` solicitações. A relação sai INTEIRA de qualquer
+     * jeito; o teto corta só o detalhamento, e quem passou dele fica marcado.
      *
-     * @param  list<array<string, string>>  $unidades
+     * @param  list<array<string, mixed>>  $itens
      * @return list<array<string, mixed>>
      */
-    private function comFichas(string $base, int $timeout, string $documento, array $unidades): array
+    private function comFichas(string $base, int $timeout, array $itens): array
     {
-        $teto = max(0, (int) config('consultas.providers.cetesb.max_unidades', 12));
+        $teto = max(0, (int) config('consultas.providers.cetesb.max_fichas', 12));
         $pausa = max(0, (int) config('consultas.providers.cetesb.pausa_ms', 350)) * 1000;
 
-        foreach ($unidades as $i => $unidade) {
-            if ($i >= $teto) {
-                $unidades[$i]['ficha_omitida'] = true;
+        foreach ($itens as $i => $item) {
+            $id = (string) ($item['id'] ?? '');
+
+            if ($i >= $teto || $id === '') {
+                $itens[$i]['_ficha_omitida'] = true;
 
                 continue;
             }
@@ -133,64 +136,71 @@ class CetesbProvider implements ConsultaProvider
                 usleep($pausa);
             }
 
-            $query = [
-                'nmuncp' => $unidade['municipio_codigo'],
-                'nseqnc' => $unidade['sequencia'],
-                'cgc' => $documento,
-            ];
+            $url = "{$base}/".rawurlencode($id);
 
             try {
-                $ficha = Http::timeout($timeout)
-                    ->withHeaders($this->cabecalhos($base))
-                    ->get("{$base}/processo_resultado2.asp", $query);
+                $ficha = $this->get($url, [], $timeout);
             } catch (\Throwable) {
-                // Ficha que não abre não derruba a consulta: a unidade EXISTE — isso o nível 1 já
-                // provou — e some do detalhamento, não da relação.
-                $unidades[$i]['ficha_indisponivel'] = true;
+                // A solicitação EXISTE (a lista provou); some do detalhamento, não da relação.
+                $itens[$i]['_ficha_indisponivel'] = true;
 
                 continue;
             }
 
-            $this->coletarPagina(
-                'Ficha da unidade '.trim((string) ($unidade['municipio'] ?? $unidade['sequencia'] ?? '')),
-                'GET',
-                "{$base}/processo_resultado2.asp",
-                $query,
-                $ficha,
-            );
+            $this->coletar('Solicitação '.$id, $url, [], $ficha);
 
-            if ($ficha->status() !== 200) {
-                $unidades[$i]['ficha_indisponivel'] = true;
+            $detalhe = $ficha->status() === 200 ? $ficha->json() : null;
+
+            if (! is_array($detalhe)) {
+                $itens[$i]['_ficha_indisponivel'] = true;
 
                 continue;
             }
 
-            $unidades[$i] += $this->parser->unidade($ficha->body());
+            $itens[$i]['_ficha'] = $detalhe;
         }
 
-        return array_values($unidades);
+        return array_values($itens);
+    }
+
+    private function get(string $url, array $query, int $timeout): Response
+    {
+        return Http::timeout($timeout)
+            ->withHeaders([
+                'User-Agent' => (string) config(
+                    'consultas.providers.cetesb.user_agent',
+                    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+                ),
+            ])
+            ->acceptJson()
+            ->get($url, $query);
     }
 
     /**
-     * `Referer` e `User-Agent` de navegador. Não é disfarce: o ASP legado da CETESB devolve o
-     * formulário vazio para requisição sem referer, e sem UA o WAF do domínio vizinho reage.
-     *
-     * @return array<string, string>
+     * Evidência da origem: a API não tem tela, então o que se arquiva é o JSON cru, com URL,
+     * params e SHA-256. `formato: json` impede o job de captura de fotografá-lo como "tela".
      */
-    private function cabecalhos(string $base): array
+    private function coletar(string $titulo, string $url, array $params, Response $resposta): void
     {
-        return [
-            'User-Agent' => (string) config(
-                'consultas.providers.cetesb.user_agent',
-                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-            ),
-            'Referer' => "{$base}/processo_consulta.asp",
-            'Accept' => 'text/html,application/xhtml+xml',
+        $corpo = $resposta->body();
+        $limite = max(0, (int) config('consultas.comprovantes.paginas_origem.max_bytes_pagina', 2_000_000));
+
+        $this->paginas[] = [
+            'titulo' => 'CETESB: '.$titulo,
+            'principal' => true,
+            'url' => $url,
+            'metodo' => 'GET',
+            'params' => array_map('strval', $params),
+            'http' => $resposta->status(),
+            'bytes' => strlen($corpo),
+            'sha256' => hash('sha256', $corpo),
+            'formato' => 'json',
+            'corpo' => strlen($corpo) <= $limite ? $corpo : null,
         ];
     }
 
     private function falha(string $status, int $code, string $mensagem): RespostaProvider
     {
-        return new RespostaProvider($status, $code, [], $mensagem, billable: false, price: 0.0);
+        return new RespostaProvider($status, $code, [], $mensagem, billable: false, price: 0.0, paginas: $this->paginas);
     }
 }

@@ -91,7 +91,7 @@
 
         <p class="mt-6 text-center text-sm text-gray-500">
             <a href="{{ url('/') }}" class="underline hover:text-gray-700">{{ \App\Support\Marca::nome() }}</a>
-            — consultas e monitoramento em fontes oficiais
+: consultas e monitoramento em fontes oficiais
         </p>
     </div>
 </section>

@@ -75,7 +75,7 @@ O formulário registra um pedido, sem liberar saldo ou trial. Analise as respost
                     @elseif($dispLegado !== '')
                         disponível {{ $dispLegado }}
                     @else
-                        —
+, 
                     @endif
                     @if(($r['canal_preferido'] ?? null)) · prefere {{ mb_strtolower($rot('canal_preferido')) }} @endif
                 </p>
@@ -87,7 +87,7 @@ O formulário registra um pedido, sem liberar saldo ou trial. Analise as respost
                         <dd class="mb-1 sm:mb-0">{{ $rot($campo) }}</dd>
                     @endforeach
                     <dt class="text-gray-500">Site/Instagram</dt>
-                    <dd class="break-words">{{ ($r['site_ou_instagram'] ?? '') !== '' ? $r['site_ou_instagram'] : '—' }}</dd>
+                    <dd class="break-words">{{ ($r['site_ou_instagram'] ?? '') !== '' ? $r['site_ou_instagram'] : '-' }}</dd>
                     <dt class="text-gray-500">Cadastro</dt>
                     <dd>{{ $u?->persona }} · {{ $u?->objetivo_inicial }} · {{ $u?->volume_consultas_mes }}</dd>
                 </dl>

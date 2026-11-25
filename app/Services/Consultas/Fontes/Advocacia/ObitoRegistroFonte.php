@@ -143,7 +143,7 @@ class ObitoRegistroFonte extends FonteCertidaoInfoSimples implements FonteAtendi
             'data_validade' => null,
             'nada_consta' => null,
             'mensagem' => 'Busca do registro na fila do cartório de registro civil. Avisamos com o '
-                .'resultado — e, se houver assento, com o cartório, livro e folha para pedir a certidão.',
+                .'resultado, e, se houver assento, com o cartório, livro e folha para pedir a certidão.',
         ];
     }
 
@@ -188,7 +188,7 @@ class ObitoRegistroFonte extends FonteCertidaoInfoSimples implements FonteAtendi
     {
         return [
             'Fazer a busca do assento pelo nome e, quando houver, pela data do óbito e nome da mãe.',
-            'Anotar cartório, livro e folha — é o que a certidão exige e o que esta consulta entrega.',
+            'Anotar cartório, livro e folha, é o que a certidão exige e o que esta consulta entrega.',
             'Registrar o protocolo/localizador aqui na fila.',
             'Entregar o resultado por aqui quando concluir.',
         ];

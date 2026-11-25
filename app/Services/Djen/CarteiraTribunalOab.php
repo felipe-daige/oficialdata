@@ -48,7 +48,7 @@ class CarteiraTribunalOab
         $unidades = array_map(fn ($f) => ['sigla' => $f->siglaCurta(), 'nome' => $this->nomeDe($f)], $fontes);
         $militancia = $fontesPendentes === [] && ($oab->complemento ?? '') === '' && config('monitoramento_oab.tjba_militancia') && in_array('BA', $oab->estados ?? [$oab->uf], true);
         if ($militancia) {
-            array_unshift($unidades, ['sigla' => 'TJBA', 'nome' => 'TJBA — Militância']);
+            array_unshift($unidades, ['sigla' => 'TJBA', 'nome' => 'TJBA: Militância']);
         }
         $this->progresso->carteiraInicio($oab, $unidades);
 
@@ -121,11 +121,11 @@ class CarteiraTribunalOab
     private function nomeDe(EsajProcessosFonteBase $fonte): string
     {
         if ($fonte->chave() === 'tjgo_projudi_processos') {
-            return 'TJGO — Projudi público, 1º e 2º grau';
+            return 'TJGO: Projudi público, 1º e 2º grau';
         }
 
         if ($fonte->chave() === 'tjmt_processos') {
-            return 'TJMT — Consulta Processual, 1º e 2º grau';
+            return 'TJMT: Consulta Processual, 1º e 2º grau';
         }
 
         return explode('-', $fonte->siglaCurta())[0].' '.($fonte->grausAtendidos()[0] ?? 1).'º grau';

@@ -35,7 +35,7 @@ class EmissaoRepresadaNotification extends Notification implements ShouldQueue
 
         $mail->subject('[OficialData] Sua emissão está na fila')
             ->greeting('Recebemos seu pedido e ele está garantido.')
-            ->line('O documento ainda não foi emitido pelo cartório. **Você não precisa fazer nada** — '
+            ->line('O documento ainda não foi emitido pelo cartório. **Você não precisa fazer nada**, '
                 .'a emissão sai automaticamente e avisamos assim que o documento estiver disponível.');
 
         if (trim($this->descricao) !== '') {

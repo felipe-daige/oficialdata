@@ -219,7 +219,7 @@ class EsajProvider implements ConsultaProvider
                 // trilha velha com cara de "nada de novo". Ver `MigracaoDeSistema`.
                 if (($params['sistema'] ?? '') === 'eproc') {
                     return $this->naSaidaDoEproc(fn () => $this->porNumeroNoEproc($portal, $numero))
-                        ?? new RespostaProvider('retry', 0, [], 'O processo migrou para o eproc e a porta do eproc não respondeu agora.', billable: false, price: 0.0);
+                        ?? new RespostaProvider('retry', 0, [], 'O processo migrou para o eproc e a porta do eproc não respondeu agora.', billable: false, price: $this->custoCaptcha);
                 }
 
                 return $this->porNumero($portal, $numero, (string) ($params['codigo'] ?? ''), (string) ($params['foro'] ?? ''));
@@ -288,8 +288,15 @@ class EsajProvider implements ConsultaProvider
             // 🔴 "Não está no e-SAJ" NÃO é "não existe no tribunal". O TJSP roda DOIS sistemas
             // desde a migração para o eproc, e o portal do e-SAJ só enxerga o próprio acervo.
             // Antes de afirmar ausência, pergunta-se à outra porta do MESMO tribunal.
-            return $this->naSaidaDoEproc(fn () => $this->porNumeroNoEproc($portal, $numero))
-                ?? $this->vazio(['processos' => [], 'pagina_atual' => 1, 'paginas' => 1], 'Processo não localizado neste tribunal.');
+            if (($noEproc = $this->naSaidaDoEproc(fn () => $this->porNumeroNoEproc($portal, $numero))) !== null) {
+                return $noEproc;
+            }
+
+            // 🔴 A porta existe e não respondeu (sem saída, captcha ou página ilegível): é `retry`. Até
+            // 24/11/2026 isto virava "não localizado", e apagou os nativos do eproc por 19 dias.
+            return $this->portaDoEproc($portal) !== null
+                ? new RespostaProvider('retry', 0, [], 'O processo não está no e-SAJ e a porta do eproc não respondeu agora.', billable: false, price: $this->custoCaptcha, paginas: $this->paginasColetadas())
+                : $this->vazio(['processos' => [], 'pagina_atual' => 1, 'paginas' => 1], 'Processo não localizado neste tribunal.');
         }
 
         if ($this->parser->acessoRestrito($this->corpo($resposta))) {
@@ -369,7 +376,7 @@ class EsajProvider implements ConsultaProvider
         }
 
         $jar = new CookieJar;
-        $formulario = $this->pegar('Consulta por chave — formulário', $url, [], principal: false, viaProxy: true, jar: $jar);
+        $formulario = $this->pegar('Consulta por chave: formulário', $url, [], principal: false, viaProxy: true, jar: $jar);
 
         if ($formulario === null) {
             return null;
@@ -387,7 +394,7 @@ class EsajProvider implements ConsultaProvider
 
         $this->custoCaptcha += (float) ($config['custo_captcha'] ?? 0.0);
 
-        $resposta = $this->postar('Consulta por chave — processo', $url, [
+        $resposta = $this->postar('Consulta por chave: processo', $url, [
             'txtNumProcesso' => $this->comMascara($numero),
             'txtNumChaveDocumento' => $chave,
             'hdnInfraCaptcha' => '1',
@@ -426,6 +433,30 @@ class EsajProvider implements ConsultaProvider
     }
 
     /**
+     * A porta do eproc deste tribunal e caderno, ou `null` quando ela não existe ou não foi medida.
+     *
+     * @return array{instancia: string, url: string, sitekey: string, config: array<string, mixed>}|null
+     */
+    private function portaDoEproc(array $portal): ?array
+    {
+        $config = $portal['unificada'] ?? null;
+
+        if (! is_array($config)) {
+            return null;
+        }
+
+        $instancia = (string) ($config['instancias'][$portal['grau_slug']] ?? '');
+        // 🔴 Cada instância tem o PRÓPRIO host (o `data-url` da opção no formulário público). Postar
+        // `TJSP` no host do 1º grau gasta o captcha e devolve "não localizado" — medido em 2026-10-20.
+        $url = (string) ($config['urls'][$portal['grau_slug']] ?? $config['url'] ?? '');
+        $sitekey = (string) ($config['sitekey'] ?? '');
+
+        // ⚠️ Caderno sem instância medida NÃO tenta adivinhar o código. `instancia` errada devolve
+        // o formulário com `200`, e o retry seguinte repetiria o mesmo gasto de captcha.
+        return $instancia === '' || $url === '' || $sitekey === '' ? null : compact('instancia', 'url', 'sitekey', 'config');
+    }
+
+    /**
      * A SEGUNDA porta do TJSP — a Consulta Processual Unificada, que alcança o acervo do eproc.
      *
      * ## Por que existe
@@ -449,40 +480,23 @@ class EsajProvider implements ConsultaProvider
      * ⚠️ **Sai obrigatoriamente pelo proxy BR, mesmo o TJSP respondendo direto no e-SAJ.** O token
      * do Turnstile é amarrado ao IP que o resolveu: resolver por um endereço e postar por outro
      * devolve recusa SILENCIOSA — o portal responde `200` com o formulário e esconde o motivo num
-     * `<textarea id="txaInfraValidacao" style="display:none">`. Sem proxy configurado, esta porta
-     * não abre e o desfecho volta a ser o do e-SAJ.
+     * `<textarea id="txaInfraValidacao" style="display:none">`.
      *
-     * Devolve `null` quando a porta não se aplica (tribunal sem unificada, caderno não medido,
-     * proxy desligado) — e aí quem chamou segue com o desfecho do e-SAJ, sem inventar nada.
+     * Devolve `null` quando a porta não se aplica (ver `portaDoEproc()`) ou não respondeu. Quem chamou
+     * separa os dois: só a que não se aplica deixa valer o "não localizado" do e-SAJ.
      */
     private function porNumeroNoEproc(array $portal, string $numero): ?RespostaProvider
     {
-        $config = $portal['unificada'] ?? null;
-
-        if (! is_array($config)) {
+        if (($porta = $this->portaDoEproc($portal)) === null || $this->saidaEproc === null) {
             return null;
         }
 
-        $instancia = (string) ($config['instancias'][$portal['grau_slug']] ?? '');
-        // 🔴 Cada instância tem o PRÓPRIO host (o `data-url` da opção no formulário público). Postar
-        // `TJSP` no host do 1º grau gasta o captcha e devolve "não localizado" — medido em 2026-10-20.
-        $url = (string) ($config['urls'][$portal['grau_slug']] ?? $config['url'] ?? '');
-        $sitekey = (string) ($config['sitekey'] ?? '');
-
-        // ⚠️ Caderno sem instância medida NÃO tenta adivinhar o código. `instancia` errada devolve
-        // o formulário com `200`, e o retry seguinte repetiria o mesmo gasto de captcha.
-        if ($instancia === '' || $url === '' || $sitekey === '') {
-            return null;
-        }
-
-        if ($this->saidaEproc === null) {
-            return null;
-        }
+        ['instancia' => $instancia, 'url' => $url, 'sitekey' => $sitekey, 'config' => $config] = $porta;
 
         $jar = new CookieJar;
 
         // 1. A página do formulário: dela sai o prefixo de cookie que o POST precisa devolver.
-        $formulario = $this->pegar('Consulta unificada — formulário', $url, [], principal: false, viaProxy: true, jar: $jar);
+        $formulario = $this->pegar('Consulta unificada: formulário', $url, [], principal: false, viaProxy: true, jar: $jar);
 
         if ($formulario === null) {
             return null;
@@ -507,7 +521,7 @@ class EsajProvider implements ConsultaProvider
         $this->custoCaptcha += (float) ($config['custo_captcha'] ?? 0.0);
 
         // 3. O POST. `hdnInfraCaptcha` é cosmético — quem o backend valida é o `cf-turnstile-response`.
-        $resposta = $this->postar('Consulta unificada — processo', $url, [
+        $resposta = $this->postar('Consulta unificada: processo', $url, [
             'instancia' => $instancia,
             'num_processo' => $this->comMascara($numero),
             'hdnInfraCaptcha' => '1',
@@ -525,6 +539,16 @@ class EsajProvider implements ConsultaProvider
         // O erro do eproc mora num textarea invisível. Sem ler, "instância inválida" e "captcha
         // incorreto" passariam por "não achei" — e um deles é falha NOSSA, não ausência do processo.
         if (($erro = $this->eproc->erroDeclarado($corpo)) !== null) {
+            // 🔴 O host do 2º grau escreve a ausência no MESMO textarea. Lida como recusa, todo número
+            // inexistente saía `retry`: 30 de 30 entre 21/10 e 23/11/2026, com captcha pago em cada.
+            // "Na base pública" inclui o sigiloso, e a ressalva vai até a tela e a API.
+            if ($this->eproc->naoLocalizado($erro)) {
+                $mensagem = 'Processo não localizado na base pública deste tribunal, nem no e-SAJ nem no eproc. '
+                    .'Processo em segredo de justiça também não aparece nessa base.';
+
+                return $this->vazio(['processos' => [], 'pagina_atual' => 1, 'paginas' => 1, 'ressalva_vazio' => $mensagem], $mensagem);
+            }
+
             return $this->falhaDaPorta($erro);
         }
 
@@ -1391,7 +1415,10 @@ class EsajProvider implements ConsultaProvider
             // A segunda porta do tribunal (eproc), quando existe e quando ela cobre ESTE caderno.
             'unificada' => is_array($portal) ? ($portal['consulta_unificada'] ?? null) : null,
             // A segunda porta do MESMO portal — outro caderno do mesmo host. Ver `comColegioRecursal()`.
-            'colegio_recursal' => is_array($portal) ? ($portal['colegio_recursal'] ?? null) : null,
+            // 🔴 Só no 2º grau: o Colégio Recursal é instância recursal e o `cposgcr` só aceita os
+            // campos do 2º grau. No 1º grau ele ia com `dadosConsulta.*`, voltava o formulário e
+            // todo vazio do TJSP 1º grau saía INDETERMINADO (11/11 a 23/11/2026).
+            'colegio_recursal' => is_array($portal) && $partes[2] === 'segundo-grau' ? ($portal['colegio_recursal'] ?? null) : null,
             'grau_slug' => $partes[2],
             // Captcha é gasto NOSSO: viaja com o portal para `custoCaptcha` nascer declarado.
             'custo_captcha' => is_array($portal) ? (float) ($portal['custo_captcha'] ?? 0.0) : 0.0,

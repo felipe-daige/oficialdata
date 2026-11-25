@@ -790,7 +790,7 @@ class ClienteController extends Controller
         }
 
         $fmtRs = fn ($v) => number_format((float) $v, 2, ',', '.');
-        $limpa = fn ($v) => ($v === null || $v === '—') ? '' : $v;
+        $limpa = fn ($v) => ($v === null || $v === '-') ? '' : $v;
 
         $colunas = ['Cliente', 'Documento', 'Tipo', 'UF', 'Situação', 'Regime', 'Movimentado (R$)', 'Regularidade', 'Últ. consulta'];
         $linhas = array_map(fn (array $c) => [

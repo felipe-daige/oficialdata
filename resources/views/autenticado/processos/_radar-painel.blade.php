@@ -92,7 +92,7 @@
         </button>
         <span class="rd-chip-cobertura" title="{{ Radar::ROTULO_COBERTURA }}">
             <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
-            <span><span class="rd-sr">Cobertura: </span>{{ $uf ?? '—' }} · {{ \App\Support\Uf::nome($uf) }}</span>
+            <span><span class="rd-sr">Cobertura: </span>{{ $uf ?? '-' }} · {{ \App\Support\Uf::nome($uf) }}</span>
         </span>
         <a href="{{ route('app.processos.radar.edit', $radar->id) }}" class="rd-botao" data-link data-no-active data-rd-chave="editar">
             <svg width="16" height="16" class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>

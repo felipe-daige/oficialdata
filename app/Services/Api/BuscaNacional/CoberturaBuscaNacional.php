@@ -135,14 +135,15 @@ class CoberturaBuscaNacional
         }
 
         foreach ($mapa as $uf => $porTribunal) {
-            // TJ antes do TRF dentro da UF.
-            uksort($porTribunal, fn ($a, $b) => [! str_starts_with($a, '8.'), $a] <=> [! str_starts_with($b, '8.'), $b]);
+            // TJ (e TJM, `9.`) antes do TRF dentro da UF.
+            $estadual = fn (string $s) => str_starts_with($s, '8.') || str_starts_with($s, '9.');
+            uksort($porTribunal, fn ($a, $b) => [! $estadual($a), $a] <=> [! $estadual($b), $b]);
             foreach ($porTribunal as $segmento => $celula) {
                 $ceat = (bool) ($celula['ceat'] ?? false);
                 $rotuloCeat = $this->rotuloCeat($celula, $fora, (int) substr($segmento, 2));
                 $esfera = match (true) {
                     $ceat => 'trabalhista',
-                    str_starts_with($segmento, '8.') => 'estadual',
+                    $estadual($segmento) => 'estadual',
                     default => 'federal',
                 };
                 $algum = $celula['PJ'] !== [] || $celula['PF'] !== [];

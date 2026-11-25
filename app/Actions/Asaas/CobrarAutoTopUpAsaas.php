@@ -62,7 +62,7 @@ class CobrarAutoTopUpAsaas
                 'billingType' => 'CREDIT_CARD',
                 'value' => $valor,
                 'dueDate' => Carbon::now('America/Sao_Paulo')->toDateString(),
-                'description' => 'OficialData — recarga automática de '.Dinheiro::brl($valor),
+                'description' => 'OficialData: recarga automática de '.Dinheiro::brl($valor),
                 'externalReference' => 'deposito:'.$payment->id,
                 'creditCardToken' => $token,
             ]);

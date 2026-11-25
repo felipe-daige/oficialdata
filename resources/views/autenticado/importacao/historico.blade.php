@@ -96,8 +96,8 @@
                             <td class="px-3 py-3.5">
                                 <div class="flex w-full min-w-0 items-start gap-3">
                                     <div class="w-12 shrink-0 border-r border-gray-200 pr-3 text-center" title="{{ $data?->format('d/m/Y H:i') }}">
-                                        <p class="text-sm font-bold uppercase text-gray-500">{{ $preview['data_label'] ?? '—' }}</p>
-                                        <p class="mt-0.5 text-sm font-semibold text-gray-900">{{ $data?->format('H:i') ?? '—' }}</p>
+                                        <p class="text-sm font-bold uppercase text-gray-500">{{ $preview['data_label'] ?? '-' }}</p>
+                                        <p class="mt-0.5 text-sm font-semibold text-gray-900">{{ $data?->format('H:i') ?? '-' }}</p>
                                     </div>
                                     <div class="min-w-0 max-w-[390px]">
                                         <a href="{{ $preview['href'] }}" data-link class="block truncate text-sm font-semibold text-gray-900 hover:text-gray-600 hover:underline" title="{{ $preview['titulo'] }}">{{ $preview['titulo'] }}</a>
@@ -133,7 +133,7 @@
                                 @if($preview['competencia'])
                                     <span class="inline-block whitespace-nowrap rounded px-2 py-0.5 text-sm font-bold text-gray-800" style="background-color: var(--ui-canvas)">{{ $preview['competencia'] }}</span>
                                 @else
-                                    <span class="text-sm text-gray-500">—</span>
+                                    <span class="text-sm text-gray-500">-</span>
                                 @endif
                             </td>
                             <td data-label="Status" class="px-3 py-3 text-center">

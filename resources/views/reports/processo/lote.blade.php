@@ -52,7 +52,7 @@
                 @endif
                 @foreach($buscaRelatorio['fontes'] as $fonteBusca)
                     <div style="margin-top:8px; page-break-inside:avoid;">
-                        <strong>{{ $fonteBusca['nome'] }} — {{ $fonteBusca['rotulo'] }}</strong>
+                        <strong>{{ $fonteBusca['nome'] }}: {{ $fonteBusca['rotulo'] }}</strong>
                         @if($fonteBusca['limite_contratado'] ?? null)
                             <p>Escopo contratado: {{ $fonteBusca['limite_contratado'] }}</p>
                         @endif
@@ -100,7 +100,7 @@
                             <tr>
                                 <td class="mono">{{ ($volumesRelatorio['inicio'] ?? 0) + $loop->iteration }}</td>
                                 <td class="mono" style="white-space:nowrap;">{{ $p->numero_formatado ?: $p->numero_cnj }}</td>
-                                <td>{{ $p->classe ?: '—' }}<div class="small muted">{{ $p->area ?: '—' }}</div></td>
+                                <td>{{ $p->classe ?: '-' }}<div class="small muted">{{ $p->area ?: '-' }}</div></td>
                                 <td class="center">
                                     @if($p->monitorado)
                                         <span class="badge" style="background-color: #047857;">Sim</span>

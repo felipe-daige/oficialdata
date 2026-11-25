@@ -211,7 +211,7 @@
             html += '<p class="italic ' + (minha ? 'text-white/80' : 'text-gray-500') + ' text-sm mb-0.5">[' + escapeHtml(m.tipo) + ']</p>';
         }
         if (m.corpo || !m.midia) {
-            html += '<p class="whitespace-pre-wrap break-words">' + escapeHtml(m.corpo || '—') + '</p>';
+            html += '<p class="whitespace-pre-wrap break-words">' + escapeHtml(m.corpo || '-') + '</p>';
         }
         html += '<p class="text-sm mt-0.5 ' + (minha ? 'text-white/70' : 'text-gray-400') + '">' + formatarHora(m.criado_em) + '</p>';
         bolha.innerHTML = html;
@@ -272,7 +272,7 @@
         if (telEl) {
             telEl.textContent = conversa.telefone_e164
                 ? conversa.telefone_e164
-                : 'Sem telefone — contato com privacidade @lid ativada';
+                : 'Sem telefone: contato com privacidade @lid ativada';
         }
     }
 
@@ -345,7 +345,7 @@
         // do overlay — falha de rede aparecia como "modal vazio", sem pista nenhuma.
         const erro = $('wa-perfil-erro');
         const nome = $('wa-perfil-nome');
-        if (nome) nome.textContent = '—';
+        if (nome) nome.textContent = '-';
         if (erro) {
             erro.textContent = mensagem;
             erro.classList.remove('hidden');
@@ -429,7 +429,7 @@
         if (telefone) {
             telefone.textContent = data.telefone
                 ? data.telefone
-                : 'Sem telefone disponível — contato com privacidade @lid ativada';
+                : 'Sem telefone disponível: contato com privacidade @lid ativada';
         }
         if (status) {
             if (data.status) {

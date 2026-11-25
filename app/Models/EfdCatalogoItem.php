@@ -50,7 +50,7 @@ class EfdCatalogoItem extends Model
     /** Rótulo do tipo do item (ex.: "Outras"); '—' se desconhecido. */
     public function getTipoLabelAttribute(): string
     {
-        return self::TIPO_ITEM_LABELS[$this->tipo_item] ?? '—';
+        return self::TIPO_ITEM_LABELS[$this->tipo_item] ?? '-';
     }
 
     /** NCM é exigido p/ este item? (mercadoria/produto). NCM em branco em item que

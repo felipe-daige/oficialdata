@@ -66,7 +66,7 @@
         <div class="rel-preco">
             <div>
                 <span class="rel-ajuda">Total do relatório</span>
-                <div class="rel-preco__valor" id="rel-imovel-preco" aria-live="polite">—</div>
+                <div class="rel-preco__valor" id="rel-imovel-preco" aria-live="polite">-</div>
                 <div class="rel-preco__det" id="rel-imovel-preco-det"></div>
             </div>
             <div class="rel-navegacao-acoes">

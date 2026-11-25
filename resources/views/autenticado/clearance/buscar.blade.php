@@ -182,7 +182,7 @@
                                 </tr>
                                 <tr>
                                     <td class="py-2 px-3 font-medium text-gray-900">NFS-e</td>
-                                    <td class="py-2 px-3" data-label="Modelo">—</td>
+                                    <td class="py-2 px-3" data-label="Modelo">-</td>
                                     <td class="py-2 px-3" data-label="Chave">Municipal</td>
                                     <td class="py-2 px-3" data-label="Status"><span class="inline-block px-2 py-0.5 rounded text-white text-sm font-semibold" style="background-color: #6b7280;">Em breve</span></td>
                                     <td class="py-2 px-3 text-gray-500" data-label="Observação">Fora do fluxo atual de consulta avulsa.</td>
@@ -257,7 +257,7 @@
                                 </span>
                             </label>
 
-                            <label class="documento-tipo-card is-disabled border rounded p-3" data-document-type-card="nfse" aria-disabled="true" title="Em breve — NFS-e ainda não disponível">
+                            <label class="documento-tipo-card is-disabled border rounded p-3" data-document-type-card="nfse" aria-disabled="true" title="Em breve: NFS-e ainda não disponível">
                                 <input type="radio" name="documento_tipo" value="nfse" class="sr-only documento-tipo" disabled>
                                 <span class="flex items-start justify-between gap-2">
                                     <span class="block">
@@ -340,14 +340,14 @@
                                 <label id="busca-card-basico" for="busca-tier-basico" class="busca-plan-card flex items-start gap-2 cursor-pointer rounded border bg-white px-3 py-2.5 transition" data-tier="basico" style="border-color: #1f2937">
                                     <input type="radio" name="busca_tier" id="busca-tier-basico" value="basico" class="mt-0.5 h-4 w-4" style="accent-color: var(--ui-tint-action-text)" checked>
                                     <span class="text-sm text-gray-700">
-                                        <strong class="text-gray-900">Clearance</strong> — @brl($precoBasico)/doc<br>
+                                        <strong class="text-gray-900">Clearance</strong>: @brl($precoBasico)/doc<br>
                                         <span class="text-gray-500">Confere o documento na SEFAZ.</span>
                                     </span>
                                 </label>
                                 <label id="busca-card-full" for="busca-tier-full" class="busca-plan-card flex items-start gap-2 cursor-pointer rounded border bg-white px-3 py-2.5 transition" data-tier="full" style="border-color: var(--ui-border)">
                                     <input type="radio" name="busca_tier" id="busca-tier-full" value="full" class="mt-0.5 h-4 w-4" style="accent-color: var(--ui-tint-action-text)">
                                     <span class="text-sm text-gray-700">
-                                        <strong class="text-gray-900">Clearance completo</strong> — @brl($precoFull)/doc<br>
+                                        <strong class="text-gray-900">Clearance completo</strong>: @brl($precoFull)/doc<br>
                                         <span class="text-gray-500"><strong>Tudo do Clearance</strong> + regularidade da contraparte (situação cadastral, SINTEGRA e CND Federal).</span>
                                     </span>
                                 </label>
@@ -617,7 +617,7 @@
             <div id="modal-precheck-caminho" class="hidden rounded p-2.5 border" style="border-color: var(--ui-tint-green-border); background-color: var(--ui-tint-green-bg);">
                 <p class="text-sm font-semibold" style="color: var(--ui-tint-green-text);">Clearance da nota</p>
                 <p id="modal-precheck-preco-clearance" class="text-base font-bold mt-0.5" style="color: var(--ui-tint-green-text);"></p>
-                <p class="text-sm mt-0.5" style="color: var(--ui-tint-green-text);">Mesma consulta oficial, mesmo preço da busca avulsa — e o resultado fica ligado à nota do seu acervo.</p>
+                <p class="text-sm mt-0.5" style="color: var(--ui-tint-green-text);">Mesma consulta oficial, mesmo preço da busca avulsa, e o resultado fica ligado à nota do seu acervo.</p>
             </div>
 
             <p id="modal-precheck-mensagem" class="text-sm text-gray-600"></p>

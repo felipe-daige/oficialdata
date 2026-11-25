@@ -31,6 +31,7 @@
 .bnp-faixa { display:flex; flex-direction:column; gap:14px; padding:16px; background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:12px; }
 .bnp-prog { display:flex; flex-direction:column; gap:8px; min-width:0; }
 .bnp-prog__topo { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.bnp-prog__topo > .bnp-meta { flex-shrink:0; white-space:nowrap; }
 .bnp-prog__titulo { margin:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; font-size:16px; color:var(--ui-text-soft); }
 .bnp-prog__titulo strong { color:var(--ui-text); }
 .bnp-prog__texto { margin:0; font-size:15px; line-height:1.5; color:var(--ui-text); }
@@ -39,9 +40,12 @@
 .bnp-barra { height:10px; border-radius:999px; background:var(--ui-surface-muted); border:1px solid var(--ui-border); overflow:hidden; }
 .bnp-barra__cheia { height:100%; border-radius:999px; background:var(--ui-tint-action-text); transition:width .4s ease; }
 .bnp-barra__cheia[data-fim] { background:var(--ui-tint-green-text); }
-.bnp-numeros { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
-.bnp-numero { display:flex; flex-direction:column; gap:2px; padding:12px; background:var(--ui-surface-muted); border:1px solid var(--ui-border); border-radius:10px; min-width:0; }
-.bnp-numero__valor { font-size:22px; font-weight:800; line-height:1.1; color:var(--ui-tint-action-text); }
+/* Número e rótulo na MESMA linha, sem quebra (pedido do Felipe, 23/11): se não couber, a caixa
+ * inteira desce para a linha de baixo e as da linha esticam; o texto nunca parte ao meio. */
+.bnp-numeros { display:flex; flex-wrap:wrap; gap:8px; }
+.bnp-numero { flex:1 1 auto; display:flex; flex-direction:row; align-items:baseline; gap:7px; padding:10px 14px; white-space:nowrap;
+  background:var(--ui-surface-muted); border:1px solid var(--ui-border); border-radius:10px; }
+.bnp-numero__valor { font-size:20px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; color:var(--ui-tint-action-text); }
 .bnp-numero__valor[data-falha] { color:var(--ui-tint-red-text); }
 .bnp-numero__rotulo { font-size:14px; line-height:1.3; color:var(--ui-text-soft); }
 
@@ -145,24 +149,173 @@
 .bnp-grupo { border-bottom:1px solid var(--ui-border); }
 .bnp-grupo:last-child { border-bottom:0; }
 .bnp-grupo > summary { display:flex; align-items:center; gap:12px; min-height:56px; padding:0 16px; font-size:15px; font-weight:500; color:var(--ui-text); }
-.bnp-grupo__rotulo { flex:1; }
-.bnp-grupo__n { font-weight:700; color:var(--ui-text-soft); }
+/* Rótulo e contador nunca quebram linha: no celular estreito o rótulo corta com reticências. */
+.bnp-grupo__rotulo { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bnp-grupo__n { flex-shrink:0; min-width:32px; padding:2px 10px; box-sizing:border-box; text-align:center; white-space:nowrap; border-radius:999px;
+  font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; background:var(--ui-surface-muted); border:1px solid var(--ui-border); color:var(--ui-text-soft); }
+.bnp-grupo[open] > summary .bnp-grupo__n { background:var(--ui-surface); border-color:var(--ui-border-strong); color:var(--ui-text); }
+.bnp-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0, 0, 0, 0); white-space:nowrap; border:0; }
 .bnp-grupo__marca { width:10px; height:10px; border-radius:50%; flex-shrink:0; box-sizing:border-box; display:inline-block; background:var(--ui-border-strong); }
 .bnp-grupo__marca[data-grupo=inconclusivos] { background:var(--ui-tint-amber-text); }
 .bnp-grupo__marca[data-grupo=falhas] { background:var(--ui-tint-red-text); border-radius:2px; }
 .bnp-grupo__marca[data-grupo=na_fila] { background:transparent; border:1.5px dashed var(--ui-border-strong); }
-.bnp-grupo__lista { list-style:none; margin:0; padding:0 16px 12px; display:flex; flex-direction:column; gap:8px; }
-.bnp-grupo__lista li { display:flex; flex-direction:column; gap:2px; }
+/* Alcance da busca: nota discreta no fim, não grupo ao lado do resultado (25/11/2026). */
+.bnr-alcance-nota { margin:6px 0 0; font-size:14px; line-height:1.5; color:var(--ui-text-muted); }
+.bnr-alcance-nota summary { width:fit-content; cursor:pointer; color:var(--ui-text-soft); text-decoration:underline; text-underline-offset:3px; }
+.bnr-alcance-nota summary:focus-visible { outline:2px solid var(--ui-tint-action-text); outline-offset:2px; border-radius:2px; }
+.bnr-alcance-nota p { margin:6px 0 0; }
+
+/* Sem processo / Na fila: uma etiqueta por tribunal, por esfera (cor da esfera = a dos pontos do mapa). */
+.bnp-grupo__corpo { display:flex; flex-direction:column; gap:16px; padding:4px 16px 16px; }
+.bnp-esfera { display:flex; flex-direction:column; gap:8px; }
+.bnp-esfera__nome { margin:0; display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; color:var(--ui-text-soft); }
+.bnp-esfera__marca { width:8px; height:8px; flex-shrink:0; border-radius:50%; display:inline-block; background:var(--ui-border-strong); }
+.bnp-esfera__marca[data-esfera=estadual] { background:var(--ui-tint-action-text); }
+.bnp-esfera__marca[data-esfera=federal] { background:var(--ui-tint-green-text); }
+.bnp-esfera__marca[data-esfera=trabalhista] { background:var(--ui-tint-amber-text); }
+.bnp-tags { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+.bnp-tag { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; min-height:32px; padding:0 10px; box-sizing:border-box; border-radius:8px;
+  font-size:14px; line-height:1; color:var(--ui-text-muted); background:var(--ui-surface-muted); border:1px solid var(--ui-border); }
+.bnp-tag strong { font-weight:700; color:var(--ui-text); }
+.bnp-tag[data-pesquisando] { background:var(--ui-tint-action-bg); border-color:var(--ui-tint-action-text); color:var(--ui-tint-action-text); }
+.bnp-tag[data-pesquisando] strong { color:var(--ui-tint-action-text); }
+.bnp-tag__pulso { width:7px; height:7px; flex-shrink:0; border-radius:50%; background:var(--ui-tint-action-text); animation:bnp-pulso 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bnp-tag__pulso { animation:none; } }
+
+/* Inconclusivas / Não responderam: uma linha por pesquisa, com o motivo. */
+.bnp-grupo__aviso { margin:0; padding:0 16px 10px; font-size:14px; color:var(--ui-text-soft); }
+.bnp-grupo__linhas { list-style:none; margin:0; padding:0 16px 4px; display:flex; flex-direction:column; }
+.bnp-grupo__linhas li { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--ui-border); }
 
 .bnp-nota { margin:0; font-size:14px; line-height:1.5; color:var(--ui-text-muted); }
+
+/* Celular bem estreito (320 px): menos respiro no resumo para o rótulo caber inteiro, sem quebrar. */
+/* Celular: os três números numa caixa só, um por linha, em vez de três caixas altas empilhadas. */
+@container (max-width:519px) {
+  .bnp-numeros { flex-direction:column; gap:0; background:var(--ui-surface-muted); border:1px solid var(--ui-border); border-radius:10px; overflow:hidden; }
+  .bnp-numero { padding:9px 14px; background:transparent; border:0; border-radius:0; }
+  .bnp-numero + .bnp-numero { border-top:1px solid var(--ui-border); }
+}
+
+@container (max-width:359px) {
+  .bnp-grupo > summary { gap:8px; padding:0 12px; }
+  .bnp-grupo__corpo, .bnp-grupo__linhas { padding-left:12px; padding-right:12px; }
+  .bnp-grupo__aviso { padding-left:12px; padding-right:12px; }
+}
 
 /* Coluna larga: andamento numa faixa, mapa à esquerda, painel e listas à direita. */
 @container (min-width:880px) {
   .bnp-cab__nome { font-size:26px; }
   .bnp-faixa { flex-direction:row; align-items:center; gap:24px; padding:18px 20px; }
   .bnp-prog { flex:1 1 auto; }
-  .bnp-numeros { flex:0 0 440px; }
+  .bnp-numeros { flex:0 0 auto; flex-wrap:nowrap; }
   .bnp-colunas { flex-direction:row; align-items:flex-start; gap:20px; }
   .bnp-mapa { flex:0 0 380px; box-sizing:border-box; position:sticky; top:16px; }
   .bnp-lado { flex:1 1 auto; }
 }
+
+/* ── Resultado (busca terminada), 24/11/2026: protótipo aprovado pelo Felipe. Só tokens `--ui-*`. ── */
+.bnr-topo, .bnr-avisos { padding:20px; border-radius:14px; border:1px solid var(--ui-border); background:var(--ui-surface); }
+.bnr-topo { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:16px 20px; align-items:center; }
+.bnr-total { margin:0; font-size:clamp(28px, 6cqi, 42px); line-height:1.05; font-weight:800; letter-spacing:-.02em; color:var(--ui-text); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.bnr-total__det { margin:6px 0 0; font-size:17px; line-height:1.45; color:var(--ui-text-soft); }
+.bnr-acoes { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; }
+.bnr-botao { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:0 18px; box-sizing:border-box; border-radius:10px; border:1px solid var(--ui-border-strong); background:var(--ui-surface); color:var(--ui-text); font:inherit; font-size:15px; font-weight:600; text-decoration:none; text-align:center; cursor:pointer; }
+.bnr-botao:hover { border-color:var(--ui-tint-action-text); }
+.bnr-botao[data-cheio], .bnr-botao[data-cheio]:hover { background:var(--ui-action-solido, #1e4679); border-color:var(--ui-action-solido, #1e4679); color:#fff; }
+.bnr-botao[data-cheio]:hover { filter:brightness(1.12); }
+.bnr-botao[disabled] { opacity:.6; cursor:default; }
+.bnr-botao:focus-visible, .bnr-esfera:focus-visible, .bnr-quadro:focus-visible { outline:2px solid var(--ui-focus, var(--ui-tint-action-text)); outline-offset:2px; }
+
+.bnr-esferas { grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+.bnr-esfera { display:flex; flex-direction:column; gap:2px; min-height:64px; padding:10px 14px; border-radius:10px; border:1px solid var(--ui-border); background:var(--ui-surface-muted); color:var(--ui-text); font:inherit; text-align:left; cursor:pointer; }
+.bnr-esfera:not([disabled]):hover { border-color:var(--ui-tint-action-text); }
+.bnr-esfera[disabled] { cursor:default; }
+.bnr-esfera[aria-pressed=true] { background:var(--ui-tint-action-bg); border-color:var(--ui-tint-action-text); box-shadow:inset 0 0 0 1px var(--ui-tint-action-text); }
+.bnr-esfera__nome { display:inline-flex; align-items:center; gap:8px; font-size:15px; font-weight:600; color:var(--ui-text-soft); }
+.bnr-esfera__nome i { width:11px; height:11px; flex-shrink:0; border-radius:3px; background:var(--bnr-cor); }
+.bnr-esfera__n { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; }
+.bnr-topo [data-esfera], .bnr-trib [data-esfera] { --bnr-cor:var(--ui-text-muted); }
+.bnr-topo [data-esfera=estadual], .bnr-trib [data-esfera=estadual] { --bnr-cor:var(--ui-tint-action-text); }
+.bnr-topo [data-esfera=trabalhista], .bnr-trib [data-esfera=trabalhista] { --bnr-cor:var(--ui-tint-amber-text); }
+.bnr-topo [data-esfera=federal], .bnr-trib [data-esfera=federal] { --bnr-cor:var(--ui-tint-green-text); }
+
+.bnr-avisos { background:var(--ui-tint-amber-bg); border-color:var(--ui-tint-amber-border, var(--ui-tint-amber-text)); }
+.bnr-avisos .bnp-h2 { color:var(--ui-tint-amber-text); }
+.bnr-avisos ul { margin:10px 0 0; padding-left:20px; list-style:disc; display:flex; flex-direction:column; gap:6px; font-size:16px; line-height:1.5; color:var(--ui-text); }
+
+.bnr-linha { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; }
+/* 720 px: abaixo disso o gráfico por ano desce e o mapa fica com a linha toda (letra nunca < 14 px). */
+.bnr-mapa { flex:999 1 720px; min-width:0; }
+.bnr-anos { flex:1 1 280px; min-width:0; }
+.bnr-nota { margin:0; font-size:14px; line-height:1.5; color:var(--ui-text-soft); }
+.bnr-nota a { color:var(--ui-tint-action-text); font-weight:600; }
+
+/* Mapa: posições medidas com 1 a 6 dígitos. Abaixo de 700 px de área os números ficariam < 14 px: vira grade. */
+.bnr-brasil { display:none; width:100%; max-width:860px; margin:0 auto; font-size:15px; font-weight:600; }
+.bnr-brasil path { stroke:var(--ui-border-strong); stroke-width:.8; cursor:pointer; }
+.bnr-brasil path:hover { stroke:var(--ui-text); stroke-width:1.6; }
+.bnr-brasil path:focus { outline:none; }
+.bnr-brasil path:focus-visible, .bnr-brasil path[aria-pressed=true] { stroke:var(--ui-text); stroke-width:2.6; }
+.bnr-brasil line { stroke:var(--ui-border-strong); stroke-width:1; pointer-events:none; }
+.bnr-brasil text { fill:var(--ui-text); pointer-events:none; }
+.bnr-brasil__n { font-weight:800; }
+.bnr-mapa [data-tom="0"] { --bnr-tom:var(--ui-surface-muted); }
+.bnr-mapa [data-tom="1"] { --bnr-tom:color-mix(in srgb, var(--ui-tint-action-text) 12%, var(--ui-surface)); }
+.bnr-mapa [data-tom="2"] { --bnr-tom:color-mix(in srgb, var(--ui-tint-action-text) 22%, var(--ui-surface)); }
+.bnr-mapa [data-tom="3"] { --bnr-tom:color-mix(in srgb, var(--ui-tint-action-text) 33%, var(--ui-surface)); }
+.bnr-mapa [data-tom="4"] { --bnr-tom:color-mix(in srgb, var(--ui-tint-action-text) 45%, var(--ui-surface)); }
+.bnr-brasil path { fill:var(--bnr-tom); }
+.bnr-quadros { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px; width:100%; max-width:420px; margin:0 auto; }
+.bnr-quadro { aspect-ratio:1; min-height:44px; min-width:0; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:9px; border:1px solid var(--ui-border); background:var(--bnr-tom); color:var(--ui-text); font:inherit; font-size:14px; font-weight:600; line-height:1.15; cursor:pointer; }
+.bnr-quadro__n { font-weight:800; white-space:nowrap; }
+.bnr-quadro[data-aviso] { background:var(--ui-tint-red-bg); border-color:var(--ui-tint-red-text); color:var(--ui-tint-red-text); }
+.bnr-quadro[aria-pressed=true] { outline:3px solid var(--ui-tint-action-text); outline-offset:1px; }
+@container (min-width:760px) {
+  .bnr-brasil { display:block; }
+  .bnr-quadros { display:none; }
+}
+
+.bnr-anos ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.bnr-anos li { display:grid; grid-template-columns:76px minmax(0, 1fr) auto; gap:10px; align-items:center; font-size:15px; color:var(--ui-text-soft); }
+.bnr-anos__trilho { height:13px; border-radius:4px; background:var(--ui-surface-muted); }
+.bnr-anos__trilho span { display:block; height:100%; border-radius:4px; background:var(--ui-tint-action-text); }
+.bnr-anos__n { min-width:34px; text-align:right; font-weight:700; color:var(--ui-text); font-variant-numeric:tabular-nums; }
+
+.bnr-lista__topo { flex-wrap:wrap; }
+.bnr-trib { border-top:1px solid var(--ui-border); }
+.bnr-trib[hidden] { display:none; }
+.bnr-trib > summary { display:grid; grid-template-columns:68px minmax(0, 1fr) auto 16px; gap:14px; align-items:center; min-height:62px; padding:8px 2px; list-style:none; cursor:pointer; }
+.bnr-trib > summary::-webkit-details-marker { display:none; }
+.bnr-trib > summary:focus-visible { outline:2px solid var(--ui-focus, var(--ui-tint-action-text)); outline-offset:2px; border-radius:6px; }
+.bnr-trib > summary::after { content:''; width:8px; height:8px; margin-bottom:4px; border-right:2px solid var(--ui-text-muted); border-bottom:2px solid var(--ui-text-muted); transform:rotate(45deg); }
+.bnr-trib[open] > summary::after { transform:rotate(225deg); margin:4px 0 0; }
+.bnr-trib__sigla { padding:6px 2px; text-align:center; border-radius:8px; border:1px solid var(--bnr-cor); font-size:14px; font-weight:700; color:var(--ui-text); white-space:nowrap; }
+.bnr-trib__texto { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.bnr-trib__nome { font-size:16px; font-weight:600; color:var(--ui-text); }
+.bnr-trib__det { font-size:15px; color:var(--ui-text-soft); }
+.bnr-trib__n { font-size:20px; font-weight:800; color:var(--ui-text); font-variant-numeric:tabular-nums; }
+.bnr-trib > section { margin:0 0 12px; }
+.bnr-procs { list-style:none; margin:0; padding:0 0 12px; display:flex; flex-direction:column; }
+.bnr-proc { display:flex; flex-direction:column; gap:2px; padding:10px 0; border-top:1px solid var(--ui-border); }
+.bnr-proc__numero { font-size:16px; font-weight:600; color:var(--ui-text); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.bnr-proc__det { font-size:15px; line-height:1.45; color:var(--ui-text-soft); }
+/* Campo por linha, com rótulo (25/11/2026): a linha única separada por "·" era difícil de ler. */
+.bnr-proc__topo { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; }
+.bnr-proc__data { font-size:14px; color:var(--ui-text-soft); }
+.bnr-proc__classe { font-size:15px; line-height:1.45; color:var(--ui-text); }
+.bnr-proc__campos { display:grid; grid-template-columns:max-content minmax(0, 1fr); gap:2px 12px; margin:2px 0 0; font-size:14px; line-height:1.45; }
+.bnr-proc__campos > div { display:contents; }
+.bnr-proc__campos dt { color:var(--ui-text-soft); }
+.bnr-proc__campos dd { margin:0; color:var(--ui-text); overflow-wrap:anywhere; }
+.bnr-mais { padding-top:12px; }
+@container (max-width:639px) {
+  .bnr-topo { grid-template-columns:minmax(0, 1fr); padding:16px; }
+  .bnr-acoes { flex-direction:column; }
+  .bnr-esferas { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .bnr-esfera { padding:10px 12px; }
+  .bnr-avisos { padding:16px; }
+  .bnr-mapa { padding:12px; }
+  .bnr-trib > summary { grid-template-columns:60px minmax(0, 1fr) auto 14px; gap:10px; }
+}
+@container (max-width:319px) { .bnr-esferas { grid-template-columns:minmax(0, 1fr); } }

@@ -79,7 +79,7 @@
             <div class="border-b border-gray-200 px-4 py-2.5">
                 <p class="text-sm leading-relaxed" style="color: var(--ui-tint-amber-text)">
                     <strong>O município é o do cartório, não o do imóvel.</strong> Procure pela
-                    serventia onde a matrícula está registrada — imóvel de distrito ou de município
+                    serventia onde a matrícula está registrada, imóvel de distrito ou de município
                     novo costuma estar no cartório da comarca vizinha.
                 </p>
                 {{-- Sem repetir os números de `so_certidao`/`ufs_divergentes`: a legenda logo abaixo
@@ -88,7 +88,7 @@
                     Abra um estado para ver os <strong class="text-gray-800">municípios atendidos</strong>.
                     <strong class="text-gray-800">Visualização</strong> e
                     <strong class="text-gray-800">certidão de inteiro teor</strong> têm coberturas
-                    diferentes — troque a aba antes de concluir que o município está fora.
+                    diferentes, troque a aba antes de concluir que o município está fora.
                 </p>
             </div>
 
@@ -136,7 +136,7 @@
     <x-slot:rodape>
         <p class="text-sm leading-relaxed text-gray-500">
             O município é o do <strong class="font-semibold text-gray-700">cartório</strong> onde a matrícula está registrada, que pode não ser o do imóvel.
-            Medido no portal do serviço de registro de imóveis em {{ $onrResumo['medido_em'] !== '' ? \Illuminate\Support\Carbon::parse($onrResumo['medido_em'])->format('d/m/Y') : '—' }}.
+            Medido no portal do serviço de registro de imóveis em {{ $onrResumo['medido_em'] !== '' ? \Illuminate\Support\Carbon::parse($onrResumo['medido_em'])->format('d/m/Y') : '-' }}.
         </p>
         <x-acoes-modal fechar="event.stopPropagation(); window.fecharCoberturaOnr && window.fecharCoberturaOnr()"
                        rotulo-cancelar="Fechar" class="justify-end mt-2" />
@@ -245,7 +245,7 @@
             el.style.cursor = 'pointer';
             el.setAttribute('role', 'button');
             el.setAttribute('tabindex', '0');
-            el.title = quantos + ' cartórios neste município — clique para ver quais';
+            el.title = quantos + ' cartórios neste município: clique para ver quais';
 
             var contador = document.createElement('span');
             contador.className = 'ml-0.5 rounded px-1 font-semibold';
@@ -268,7 +268,7 @@
                     var lista = mapa && mapa[String(item.nome).toUpperCase()];
                     if (!lista || !lista.length) {
                         caixaRol.textContent = 'Rol desta UF ainda não medido. São ' + quantos
-                            + ' cartórios — confirme o número no portal do serviço de registro de imóveis antes de pedir.';
+                            + ' cartórios, confirme o número no portal do serviço de registro de imóveis antes de pedir.';
                         return;
                     }
                     caixaRol.textContent = '';
@@ -287,7 +287,7 @@
                     var nota = document.createElement('span');
                     nota.className = 'mt-1 block';
                     nota.style.color = 'var(--ui-tint-amber-text)';
-                    nota.textContent = 'Nem todos emitem inteiro teor — o valor é confirmado ao pedir.';
+                    nota.textContent = 'Nem todos emitem inteiro teor, o valor é confirmado ao pedir.';
                     caixaRol.appendChild(nota);
                 });
             };
@@ -418,7 +418,7 @@
                 vazio.className = 'py-6 text-center text-sm text-gray-500';
                 vazio.innerHTML = 'Nenhum município com esse nome no serviço de registro de imóveis.<br>'
                     + '<span class="text-sm">Lembre que o município é o do CARTÓRIO onde a matrícula está registrada, que pode não ser o do imóvel.'
-                    + (servico === 'matricula' ? ' Parte dos municípios só emite a certidão de inteiro teor — experimente a outra aba.' : '')
+                    + (servico === 'matricula' ? ' Parte dos municípios só emite a certidão de inteiro teor, experimente a outra aba.' : '')
                     + '</span>';
                 lista.appendChild(vazio);
             }

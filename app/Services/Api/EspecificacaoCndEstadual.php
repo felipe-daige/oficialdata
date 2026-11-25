@@ -60,7 +60,7 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'CND Estadual — execução própria por UF';
+        return 'CND Estadual: execução própria por UF';
     }
 
     public function integravel(): bool
@@ -88,7 +88,7 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
             sprintf(
                 'Atende hoje %s. A cobertura é essa porque cada SEFAZ é um sistema diferente, com login '
                     .'próprio, e aqui só roda o que integramos na origem: UF fora da lista é recusada na '
-                    .'entrada, com código próprio e SEM cobrança — nunca cai num caminho revendido por baixo.',
+                    .'entrada, com código próprio e SEM cobrança, nunca cai num caminho revendido por baixo.',
                 count($ufs) === 1 ? $ufs[0] : implode(', ', array_slice($ufs, 0, -1)).' e '.end($ufs),
             ),
             'Escopo, identidade, prazo e ressalvas são os do documento de cada estado: uma negativa não '

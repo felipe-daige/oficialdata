@@ -141,8 +141,8 @@ class ConsultaReportService
         $rotulos = array_map(fn (string $chave) => $this->rotuloColunaFonte($chave), $fontes);
 
         return count($rotulos) <= 3
-            ? 'À la carte — '.implode(', ', $rotulos)
-            : 'À la carte — '.count($rotulos).' fontes';
+            ? 'À la carte: '.implode(', ', $rotulos)
+            : 'À la carte: '.count($rotulos).' fontes';
     }
 
     /**
@@ -236,8 +236,8 @@ class ConsultaReportService
                 'razao_social' => $dados['razao_social'] ?? ($dados['cadastro_pf']['nome'] ?? null) ?? $alvo?->razao_social ?? $alvo?->nome ?? $contexto['nome'] ?? null,
                 'nome_fantasia' => $dados['nome_fantasia'] ?? $alvo?->nome_fantasia,
                 'uf' => $alvo?->uf ?: ($dados['endereco']['uf'] ?? null) ?: ($contexto['uf'] ?? null),
-                'situacao_cadastral' => $situacao !== '' ? $situacao : '—',
-                'regime_tributario' => $ehCpf ? null : ($resultado->getRegimeTributarioLabel() ?: '—'),
+                'situacao_cadastral' => $situacao !== '' ? $situacao : '-',
+                'regime_tributario' => $ehCpf ? null : ($resultado->getRegimeTributarioLabel() ?: '-'),
                 'status' => $resultado->status,
                 'status_consulta' => $resultado->status,
                 'enderecos_investigativos' => $resultado->status === ConsultaResultado::STATUS_SUCESSO

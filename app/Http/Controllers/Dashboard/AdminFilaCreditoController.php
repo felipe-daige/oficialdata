@@ -81,7 +81,7 @@ class AdminFilaCreditoController extends Controller
 
         return back()->with('sucesso', sprintf(
             'Processamento de %d pedido(s) enviado para a fila. Cada emissão leva alguns minutos; '
-            .'acompanhe nesta tela — a lista abaixo vai sendo atualizada conforme os protocolos saem.',
+            .'acompanhe nesta tela, a lista abaixo vai sendo atualizada conforme os protocolos saem.',
             $naFila
         ));
     }
@@ -103,7 +103,7 @@ class AdminFilaCreditoController extends Controller
         $saldo = $this->fila->consultarSaldo($provedor);
 
         if ($saldo['valor'] === null) {
-            return back()->with('aviso', 'O provedor não devolveu saldo agora — pode ser conta que '
+            return back()->with('aviso', 'O provedor não devolveu saldo agora: pode ser conta que '
                 .'não expõe crédito ou instabilidade na origem. A chamada foi feita; nada foi cobrado '
                 .'do cliente nem protocolado.');
         }

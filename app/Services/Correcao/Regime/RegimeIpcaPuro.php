@@ -35,7 +35,7 @@ class RegimeIpcaPuro implements RegimeCalculo
         try {
             $r = $this->correcao->corrigir($valorCents, CorrecaoMonetaria::mesBase($de), $ate->copy()->startOfMonth(), 'ipca');
         } catch (IndiceIndisponivelException $e) {
-            return [...$vazio, 'erro' => 'Não foi possível corrigir agora — exibindo valores nominais.'];
+            return [...$vazio, 'erro' => 'Não foi possível corrigir agora, exibindo valores nominais.'];
         }
 
         return [
@@ -52,7 +52,7 @@ class RegimeIpcaPuro implements RegimeCalculo
 
     public function rotulo(): string
     {
-        return 'IPCA (IBGE) — só correção, sem juros';
+        return 'IPCA (IBGE), só correção, sem juros';
     }
 
     public function baseLegal(): string

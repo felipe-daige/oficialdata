@@ -109,7 +109,7 @@
 
             for (var i = 0; i < 3; i++) {
                 if (!/[A-Z]/.test(v.charAt(i))) {
-                    return (i + 1) + 'ª posição deve ser LETRA — você digitou "' + v.charAt(i) + '".';
+                    return (i + 1) + 'ª posição deve ser LETRA: você digitou "' + v.charAt(i) + '".';
                 }
             }
 
@@ -117,7 +117,7 @@
             for (var j = 0; j < casasDigito.length; j++) {
                 var pos = casasDigito[j];
                 if (!/[0-9]/.test(v.charAt(pos))) {
-                    return (pos + 1) + 'ª posição deve ser NÚMERO — você digitou "' + v.charAt(pos) + '".';
+                    return (pos + 1) + 'ª posição deve ser NÚMERO: você digitou "' + v.charAt(pos) + '".';
                 }
             }
 
@@ -319,7 +319,7 @@
         // Estes 4 NÃO vão para o perfil durável: são o mínimo necessário por
         // consulta e RG de terceiro guardado é exposição sem ganho (minimização).
         { chave: 'genero', label: 'Gênero (documento)', opcoes: [
-            { valor: '', label: '—' },
+            { valor: '', label: '-' },
             { valor: 'MASCULINO', label: 'Masculino' },
             { valor: 'FEMININO', label: 'Feminino' }
         ] },
@@ -331,7 +331,7 @@
         // o portal não os separa por busca — e ficam fora da lista de propósito: oferecer uma
         // opção sem código seria prometer uma certidão que o motor vai recusar.
         { chave: 'nacionalidade', label: 'Nacionalidade', opcoes: [
-            { valor: '', label: '—' },
+            { valor: '', label: '-' },
             { valor: 'Brasileira', label: 'Brasileira' },
             { valor: 'Afegane', label: 'Afegane' },
             { valor: 'Albanês', label: 'Albanês' },
@@ -525,7 +525,7 @@
             { valor: 'Zimbabuano', label: 'Zimbabuano' }
         ] },
         { chave: 'estado_civil', label: 'Estado civil', opcoes: [
-            { valor: '', label: '—' },
+            { valor: '', label: '-' },
             { valor: 'Solteiro', label: 'Solteiro' },
             { valor: 'Casado', label: 'Casado' },
             { valor: 'União Estável', label: 'União estável' },

@@ -148,7 +148,7 @@ class CndtDisponibilidade
         Cache::put(self::CHAVE, now()->addMinutes($minutos), $minutos * 60);
         Cache::put(self::CHAVE_MOTIVO, $codigo, $minutos * 60);
 
-        Log::warning('RPA/CNDT degradada — disjuntor aberto (sem fallback automático)', [
+        Log::warning('RPA/CNDT degradada: disjuntor aberto (sem fallback automático)', [
             'minutos' => $minutos,
             'codigo' => $codigo,
             'falhas_seguidas' => $seguidas,

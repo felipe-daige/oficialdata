@@ -29,7 +29,7 @@ class AssinaturaConcederSaldo extends Command
 
         foreach ($assinaturas as $sub) {
             $conceder->conceder($sub, primeiraComoCompra: false);
-            $this->info("✓ assinatura #{$sub->id} (user {$sub->user_id}) — saldo concedido");
+            $this->info("✓ assinatura #{$sub->id} (user {$sub->user_id}): saldo concedido");
         }
 
         $this->line("Concessões: {$assinaturas->count()}");

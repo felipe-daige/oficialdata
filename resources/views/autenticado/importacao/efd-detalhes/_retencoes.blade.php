@@ -4,7 +4,7 @@
 @if(isset($retencoesFonte) && $retencoesFonte->isNotEmpty())
 <div class="bg-white rounded border border-gray-300 mt-6" id="retencoes-section">
  <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
- <span class="text-base font-semibold text-gray-900">Retenções na Fonte PIS/COFINS — F600</span>
+ <span class="text-base font-semibold text-gray-900">Retenções na Fonte PIS/COFINS: F600</span>
  <p class="text-sm text-gray-500 mt-0.5">{{ $retencoesFonte->count() }} retenções encontradas</p>
  </div>
  <div class="p-6">
@@ -46,7 +46,7 @@
  @foreach($retencoesFonte as $ret)
  <tr class="hover:bg-gray-50 transition-colors">
  <td class="px-4 py-2.5 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $ret->cnpj_formatado }}</td>
- <td class="px-4 py-2.5 text-sm text-gray-700">{{ $ret->data_retencao?->format('d/m/Y') ?? '—' }}</td>
+ <td class="px-4 py-2.5 text-sm text-gray-700">{{ $ret->data_retencao?->format('d/m/Y') ?? '-' }}</td>
  <td class="px-4 py-2.5 text-sm text-gray-700">
  <span class="font-medium">{{ $ret->tributo_formatado }}</span>
  <span class="block text-sm text-gray-500">{{ $ret->natureza_formatada }}</span>
@@ -67,7 +67,7 @@
  <div class="bg-gray-50 rounded p-4 space-y-2">
  <div class="flex justify-between items-start">
  <span class="text-sm font-mono text-gray-900">{{ $ret->cnpj_formatado }}</span>
- <span class="text-sm text-gray-500">{{ $ret->data_retencao?->format('d/m/Y') ?? '—' }}</span>
+ <span class="text-sm text-gray-500">{{ $ret->data_retencao?->format('d/m/Y') ?? '-' }}</span>
  </div>
  <div class="flex justify-between items-center text-sm">
  <span class="text-gray-600">{{ $ret->tributo_formatado }} <span class="text-gray-500">· {{ $ret->natureza_formatada }}</span></span>

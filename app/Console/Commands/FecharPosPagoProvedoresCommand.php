@@ -23,7 +23,7 @@ class FecharPosPagoProvedoresCommand extends Command
             $mes = $s['anterior'];
             $this->line(sprintf('· %s · %s: R$ %s (%s)%s', $s['rotulo'], $mes['rotulo'],
                 number_format($mes['origem_total'] ?? $mes['ledger_total'], 2, ',', '.'), $mes['estado'],
-                $mes['origem_total'] === null ? ' — origem não respondeu, valor do nosso registro' : ''));
+                $mes['origem_total'] === null ? ', origem não respondeu, valor do nosso registro' : ''));
         }
 
         $avisados = $posPago->avisarFechamento((bool) $this->option('forcar'));

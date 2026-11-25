@@ -938,7 +938,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         $corpo = $resposta->body();
 
         return [
-            'titulo' => 'PJe Consulta Pública — página '.((int) ($query['page'] ?? 0) + 1),
+            'titulo' => 'PJe Consulta Pública: página '.((int) ($query['page'] ?? 0) + 1),
             'url' => $url,
             'metodo' => 'GET',
             'params' => $query,

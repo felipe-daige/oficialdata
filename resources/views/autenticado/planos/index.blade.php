@@ -221,7 +221,7 @@
                                             @if($valor === true)
                                                 <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--ui-tint-green-text)" role="img" aria-label="Incluído"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                             @elseif($valor === false)
-                                                <span class="text-gray-300 text-sm" aria-label="Não incluído">—</span>
+                                                <span class="text-gray-300 text-sm" aria-label="Não incluído">-</span>
                                             @else
                                                 <span class="text-sm text-gray-800">{{ $valor }}</span>
                                             @endif

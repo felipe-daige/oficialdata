@@ -144,7 +144,7 @@ function avaliarSenha(senha) {
 }
 
 const NIVEIS = {
-    vazio: { rotulo: '—', cor: '#6b7280', largura: 0 },
+    vazio: { rotulo: '-', cor: '#6b7280', largura: 0 },
     fraca: { rotulo: 'Fraca', cor: '#dc2626', largura: 33 },
     media: { rotulo: 'Média', cor: '#b45309', largura: 66 },
     forte: { rotulo: 'Forte', cor: '#047857', largura: 100 },

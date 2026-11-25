@@ -64,7 +64,7 @@
     $indicadoresEmpresa = [
         [
             'label' => 'Score de Risco',
-            'valor' => $temScoreValor ? $score->score_total.' / 100' : '—',
+            'valor' => $temScoreValor ? $score->score_total.' / 100' : '-',
             'badge' => $scoreBadge,
             'sub' => $score?->ultima_consulta_em ? 'Avaliado em '.$score->ultima_consulta_em->format('d/m/Y') : 'Ainda não avaliado',
         ],

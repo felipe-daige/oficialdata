@@ -21,7 +21,7 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Acordos personalizados</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Acordos personalizados</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'acordos'])
@@ -38,13 +38,13 @@
 
         @if($planoPersonalizado === null)
             <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-700" style="border-left-color: #b91c1c">
-                O plano <strong>Personalizado</strong> não existe no catálogo — sem ele nenhuma concessão pode ser gravada.
+                O plano <strong>Personalizado</strong> não existe no catálogo, sem ele nenhuma concessão pode ser gravada.
                 Rode <code>php artisan db:seed --class=Database\\Seeders\\PlanoPersonalizadoSeeder</code>.
             </div>
         @endif
 
         <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-600" style="border-left-color: var(--ui-tint-amber-text)">
-            <strong>Cortesia não cobre emolumento de cartório.</strong> Ela zera a tabela inteira — consultas, monitoramento, dossiê e clearance —, mas a fonte de repasse (matrícula, inteiro teor, pesquisa prévia de bens, certidão de óbito) sai ao <strong>custo com margem zero</strong>: o valor é do cartório, não nosso. Para zerar também isso, use a exceção por fonte na edição.
+            <strong>Cortesia não cobre emolumento de cartório.</strong> Ela zera a tabela inteira, consultas, monitoramento, dossiê e clearance, , mas a fonte de repasse (matrícula, inteiro teor, pesquisa prévia de bens, certidão de óbito) sai ao <strong>custo com margem zero</strong>: o valor é do cartório, não nosso. Para zerar também isso, use a exceção por fonte na edição.
         </div>
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
@@ -81,7 +81,7 @@
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-gray-700" data-label="Assentos">
                                     {{ $assentosPorDono[$s->user_id]['usados'] ?? 1 }}
-                                    <span class="text-gray-400">/ {{ $assentosPorDono[$s->user_id]['inclusos'] ?? '—' }}</span>
+                                    <span class="text-gray-400">/ {{ $assentosPorDono[$s->user_id]['inclusos'] ?? '-' }}</span>
                                 </td>
                                 <td class="px-3 py-2.5 text-gray-700" data-label="Cobrança">
                                     {{ $modos[$acordo['modo_consultas'] ?? 'normal'] ?? $acordo['modo_consultas'] }}
@@ -90,7 +90,7 @@
                                     @endif
                                 </td>
                                 <td class="px-3 py-2.5 text-gray-700" data-label="Vigência">
-                                    {{ $s->iniciada_em ? $s->iniciada_em->format('d/m/Y') : '—' }}
+                                    {{ $s->iniciada_em ? $s->iniciada_em->format('d/m/Y') : '-' }}
                                     →
                                     {{ ! empty($acordo['termina_em']) ? \Carbon\Carbon::parse($acordo['termina_em'])->format('d/m/Y H:i') : 'sem prazo' }}
                                 </td>
@@ -117,12 +117,12 @@
 
         <div class="bg-white rounded border border-gray-300 p-3 sm:p-4">
             <h2 class="text-base font-semibold text-gray-900">Conceder um acordo novo</h2>
-            <p class="text-sm text-gray-500 mt-0.5 mb-3">Escolha a conta responsável. Os membros dela herdam as condições — não conceda por membro.</p>
+            <p class="text-sm text-gray-500 mt-0.5 mb-3">Escolha a conta responsável. Os membros dela herdam as condições, não conceda por membro.</p>
             <form method="GET" action="{{ route('app.admin.acordos.index') }}" data-form-acordo-novo class="flex flex-col sm:flex-row gap-2">
                 <label class="sr-only" for="acordo-novo-dono">Conta responsável</label>
                 <select id="acordo-novo-dono" name="dono" class="w-full sm:max-w-lg text-sm py-2.5 px-3 border border-gray-300 rounded">
                     @forelse($contas as $c)
-                        <option value="{{ $c->id }}">{{ $c->empresa ?: trim($c->name.' '.$c->sobrenome) }} — {{ $c->email }}</option>
+                        <option value="{{ $c->id }}">{{ $c->empresa ?: trim($c->name.' '.$c->sobrenome) }}: {{ $c->email }}</option>
                     @empty
                         <option value="">Todas as contas já têm acordo</option>
                     @endforelse

@@ -133,7 +133,7 @@ abstract class TjrsDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         if (! in_array($this->ehPf($alvo) ? 'PF' : 'PJ', $this->aceitaPessoa(), true)) {
             return $this->ehPf($alvo)
                 ? 'Esta certidão do TJRS é de pessoa jurídica.'
-                : 'Este documento do TJRS só é emitido para pessoa física — o formulário do tribunal '
+                : 'Este documento do TJRS só é emitido para pessoa física: o formulário do tribunal '
                     .'não publica campo de CNPJ nele, e o pedido por CNPJ é recusado na origem.';
         }
 
@@ -150,7 +150,7 @@ abstract class TjrsDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
             + (array) config('advocacia.rotulos_campos', []);
         $nomes = array_map(fn (string $c): string => (string) ($rotulos[$c] ?? $c), $faltando);
 
-        return 'O requerimento do TJRS exige '.implode(', ', $nomes).' — indisponível no cadastro '
+        return 'O requerimento do TJRS exige '.implode(', ', $nomes).', indisponível no cadastro '
             .($this->ehPf($alvo) ? 'deste CPF.' : 'deste CNPJ.');
     }
 

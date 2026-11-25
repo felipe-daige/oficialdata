@@ -36,7 +36,7 @@ final class Conferencia
 
     /** Tipos aceitos → rótulo mostrado na página pública. Slug curto porque entra no QR. */
     public const TIPOS = [
-        'bi' => 'BI Fiscal — Relatório Executivo',
+        'bi' => 'BI Fiscal: Relatório Executivo',
         'lote' => 'Consulta de CNPJs em lote',
         'part' => 'Dossiê do participante',
         'cli' => 'Dossiê do cliente',
@@ -117,7 +117,7 @@ final class Conferencia
 
         if ($appKey === '') {
             // Sem APP_KEY o HMAC vira constante pública e o código deixa de provar qualquer coisa.
-            Log::warning('Conferencia: APP_KEY vazia — código de conferência não é confiável.');
+            Log::warning('Conferencia: APP_KEY vazia, código de conferência não é confiável.');
         }
 
         return hash_hmac('sha256', 'documento-conferencia', $appKey);

@@ -39,7 +39,7 @@
         @if(!empty($cruzamentos) && (($cruzamentos['irregulares_qtd'] ?? 0) + ($cruzamentos['canceladas_qtd'] ?? 0)) > 0)
             <a href="/app/bi/cruzamentos" data-link class="block bg-white rounded border border-gray-300 border-l-4 mb-6 p-4 hover:border-gray-400 transition-colors" style="border-left-color: var(--ui-tint-red-text)">
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-base font-semibold text-gray-900">Risco de fornecedores — Consultas × Clearance</span>
+                    <span class="text-base font-semibold text-gray-900">Risco de fornecedores: Consultas × Clearance</span>
                     <span class="text-sm text-blue-600">Ver detalhe →</span>
                 </div>
                 <div class="grid grid-cols-2 gap-4">

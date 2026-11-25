@@ -23,7 +23,7 @@
             'Emissão' => $gerado_em,
             'Responsável pela emissão' => \Illuminate\Support\Str::limit((string) ($emitente ?? \App\Support\Marca::nome()), 70),
             'Cliente vinculado' => !empty($capa['cliente']) ? \Illuminate\Support\Str::limit((string) $capa['cliente'], 70) : null,
-            'Contratação' => $compra_label ? \Illuminate\Support\Str::limit((string) preg_replace('/^À la carte — /u', '', (string) $compra_label), 70) : null,
+            'Contratação' => $compra_label ? \Illuminate\Support\Str::limit((string) preg_replace('/^À la carte(?: —|:) /u', '', (string) $compra_label), 70) : null,
         ], fn ($v) => filled($v));
     @endphp
     @include('reports.partials._capa-parecer', [

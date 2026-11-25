@@ -71,12 +71,12 @@ final class ClienteListagemBuilder
             $classe = $docParaClasse[$doc] ?? null;
 
             return [
-                'nome' => $c->razao_social ?: ($c->nome ?: '—'),
+                'nome' => $c->razao_social ?: ($c->nome ?: '-'),
                 'documento' => $c->documento_formatado,
-                'tipo' => $c->tipo_pessoa ?: '—',
-                'uf' => $c->uf ?: '—',
-                'situacao' => $c->situacao_cadastral ?: '—',
-                'regime' => $c->regime_tributario ?: '—',
+                'tipo' => $c->tipo_pessoa ?: '-',
+                'uf' => $c->uf ?: '-',
+                'situacao' => $c->situacao_cadastral ?: '-',
+                'regime' => $c->regime_tributario ?: '-',
                 'movimentado' => (float) ($mov->valor ?? 0),
                 'ultima_nota' => $mov?->ultima ? Carbon::parse($mov->ultima)->format('m/Y') : null,
                 // CPF não é consultável como PJ → não é "não consultado", é pessoa física.

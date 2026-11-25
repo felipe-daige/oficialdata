@@ -84,7 +84,7 @@ class OnrMapaRegistroImoveisFonte extends FonteDadosInfoSimples
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return 'O mapa do serviço de registro de imóveis é consultado pelo número do CAR do imóvel. Informe o CAR no alvo — '
+        return 'O mapa do serviço de registro de imóveis é consultado pelo número do CAR do imóvel. Informe o CAR no alvo, '
             .'a busca por endereço depende de um código gerado pela própria origem e ainda não está '
             .'disponível aqui.';
     }

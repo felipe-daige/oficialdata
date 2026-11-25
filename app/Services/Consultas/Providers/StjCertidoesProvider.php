@@ -121,7 +121,7 @@ class StjCertidoesProvider implements ConsultaProvider
 
             return $this->resposta(
                 'fatal',
-                "O STJ não emitiu a certidão: \"{$recado}\". O documento sequer chegou a ser pesquisado — "
+                "O STJ não emitiu a certidão: \"{$recado}\". O documento sequer chegou a ser pesquisado, "
                     .'isso não diz nada sobre existirem processos. Nada foi cobrado.',
                 origemRespondeu: true,
             );

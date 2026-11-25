@@ -149,7 +149,7 @@
                 @if(!empty($ficha['ultima_consulta']))
                     Última consulta em {{ $ficha['ultima_consulta'] }}
                 @else
-                    Dados da Receita são read-only aqui — atualizam pela consulta cadastral.
+                    Dados da Receita são read-only aqui, atualizam pela consulta cadastral.
                 @endif
             </p>
             @if(!empty($ficha['editar_url']))

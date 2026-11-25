@@ -43,12 +43,12 @@
  <tbody class="divide-y divide-gray-100" id="tbody-catalogo">
  @foreach($catalogoItens as $item)
  <tr class="hover:bg-gray-50/50 transition-colors" data-cod="{{ strtolower($item->cod_item ?? '') }}" data-desc="{{ strtolower($item->descr_item ?? '') }}" data-ncm="{{ $item->cod_ncm ?? '' }}">
- <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $item->cod_item ?? '—' }}</td>
- <td class="px-3 py-3 text-sm text-gray-900 max-w-[320px] truncate" title="{{ $item->descr_item ?? '' }}">{{ $item->descr_item ?? '—' }}</td>
- <td class="px-3 py-3 text-sm font-mono text-gray-700">{{ $item->cod_ncm ?? '—' }}</td>
- <td class="px-3 py-3 text-sm text-gray-700">{{ $item->tipo_item ?? '—' }}</td>
- <td class="px-3 py-3 text-sm text-gray-700">{{ $item->unid_inv ?? '—' }}</td>
- <td class="px-3 py-3 text-sm text-right font-mono text-gray-700">{{ $item->aliq_icms ? number_format($item->aliq_icms, 2, ',', '.') . '%' : '—' }}</td>
+ <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $item->cod_item ?? '-' }}</td>
+ <td class="px-3 py-3 text-sm text-gray-900 max-w-[320px] truncate" title="{{ $item->descr_item ?? '' }}">{{ $item->descr_item ?? '-' }}</td>
+ <td class="px-3 py-3 text-sm font-mono text-gray-700">{{ $item->cod_ncm ?? '-' }}</td>
+ <td class="px-3 py-3 text-sm text-gray-700">{{ $item->tipo_item ?? '-' }}</td>
+ <td class="px-3 py-3 text-sm text-gray-700">{{ $item->unid_inv ?? '-' }}</td>
+ <td class="px-3 py-3 text-sm text-right font-mono text-gray-700">{{ $item->aliq_icms ? number_format($item->aliq_icms, 2, ',', '.') . '%' : '-' }}</td>
  </tr>
  @endforeach
  </tbody>
@@ -59,9 +59,9 @@
  <div class="md:hidden divide-y divide-gray-100" id="mobile-catalogo">
  @foreach($catalogoItens as $item)
  <div class="px-4 py-3" data-cod="{{ strtolower($item->cod_item ?? '') }}" data-desc="{{ strtolower($item->descr_item ?? '') }}" data-ncm="{{ $item->cod_ncm ?? '' }}">
- <p class="text-sm font-medium text-gray-900">{{ $item->descr_item ?? '—' }}</p>
+ <p class="text-sm font-medium text-gray-900">{{ $item->descr_item ?? '-' }}</p>
  <div class="flex items-center gap-3 mt-1 text-sm text-gray-500">
- <span class="font-mono">{{ $item->cod_item ?? '—' }}</span>
+ <span class="font-mono">{{ $item->cod_item ?? '-' }}</span>
  @if($item->cod_ncm)<span>&middot;</span><span>NCM: {{ $item->cod_ncm }}</span>@endif
  @if($item->aliq_icms)<span>&middot;</span><span>ICMS: {{ number_format($item->aliq_icms, 2, ',', '.') }}%</span>@endif
  </div>

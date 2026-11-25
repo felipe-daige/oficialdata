@@ -10,8 +10,8 @@
 @endphp
 
 @section('titulo', count($dossies) === 1
-    ? 'Dossiê — '.($p1->razao_social ?: $p1->documento)
-    : 'Dossiê em Lote — '.count($dossies).' participantes')
+    ? 'Dossiê, '.($p1->razao_social ?: $p1->documento)
+    : 'Dossiê em Lote, '.count($dossies).' participantes')
 @section('rodape_hash', \App\Support\PdfReport::hashDocumento('dossie-part-lote', ...$ids))
 @section('meta')
     <div class="mono">{{ count($dossies) }} {{ count($dossies) === 1 ? 'participante' : 'participantes' }}</div>
@@ -54,7 +54,7 @@
                         @endphp
                         <tr>
                             <td class="mono">{{ $loop->iteration }}</td>
-                            <td>{{ $p->razao_social ?: ($p->nome_fantasia ?: '—') }}<br><x-documento-pdf :valor="$p->documento" /> · {{ $p->uf ?: '—' }}</td>
+                            <td>{{ $p->razao_social ?: ($p->nome_fantasia ?: '-') }}<br><x-documento-pdf :valor="$p->documento" /> · {{ $p->uf ?: '-' }}</td>
                             <td class="center"><span class="badge" style="background-color: {{ $hex }};">{{ $clsLabel }}</span></td>
                         </tr>
                     @endforeach
@@ -63,7 +63,7 @@
             @if (! empty($truncado))
                 <div class="small muted" style="margin-top:6px;">
                     Documento limitado a {{ \App\Services\Clientes\DossieLoteBuilder::TETO_ITENS }} dossiês por geração
-                    (os de maior volume EFD entram primeiro) — gere lotes menores para o conteúdo completo.
+                    (os de maior volume EFD entram primeiro), gere lotes menores para o conteúdo completo.
                 </div>
             @endif
         </div>
@@ -74,7 +74,7 @@
         @php $p = $d['participante']; @endphp
         <div style="page-break-before:always;">
             <div class="secao-header" style="background:#374151;letter-spacing: 0;">
-                Participante {{ $loop->iteration }}/{{ count($dossies) }} — {{ $p->razao_social ?: $p->documento }}
+                Participante {{ $loop->iteration }}/{{ count($dossies) }}: {{ $p->razao_social ?: $p->documento }}
                 <span class="meta mono"><x-documento-pdf :valor="$p->documento" /></span>
             </div>
             <div style="height:8px;"></div>

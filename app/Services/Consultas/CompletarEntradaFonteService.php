@@ -156,7 +156,7 @@ class CompletarEntradaFonteService
         } catch (\Throwable $e) {
             if ($preco > 0) {
                 $this->saldo->add($lote->user, $preco, 'consulta_retry_refund',
-                    "Estorno — falha ao continuar a consulta #{$lote->id}", $lote);
+                    "Estorno: falha ao continuar a consulta #{$lote->id}", $lote);
             }
             $lote->status = ConsultaLote::STATUS_CONCLUIDO;
             $lote->save();

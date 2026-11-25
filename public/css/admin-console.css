@@ -216,6 +216,56 @@
 }
 .trilha-pedidos-fontes > tbody > tr + tr > td { border-top: 1px solid var(--ui-border); }
 .trilha-pedidos-fontes td { vertical-align: top; }
+/* Pedido grande (busca nacional, ~103 fontes): um grupo por desfecho, falha primeiro (23/11/2026). */
+.trilha-pedidos .trilha-maior-custo { max-width: 130px; margin-left: auto; white-space: normal; }
+.trilha-onde-custou {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 18px;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    background-color: var(--ui-surface);
+    font-size: 14px;
+    color: var(--ui-text);
+}
+.trilha-onde-custou__rotulo { font-weight: 600; color: var(--ui-text-soft); }
+.trilha-grupo + .trilha-grupo { margin-top: 8px; }
+.trilha-grupo__cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    background-color: var(--ui-surface);
+    cursor: pointer;
+    list-style: none;
+}
+.trilha-grupo__cab::-webkit-details-marker { display: none; }
+.trilha-grupo__cab::before { content: "▸"; color: var(--ui-text-soft); }
+.trilha-grupo[open] > .trilha-grupo__cab::before { content: "▾"; }
+.trilha-grupo[open] > .trilha-grupo__cab { margin-bottom: 4px; }
+.trilha-grupo__cab:hover { background-color: var(--ui-surface-strong); }
+.trilha-grupo__cab:focus-visible { outline: 2px solid var(--ui-tint-action-text); outline-offset: 2px; }
+.trilha-grupo__conta { font-size: 14px; color: var(--ui-text-soft); }
+.trilha-nao-consultadas {
+    columns: 320px;
+    column-gap: 24px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    background-color: var(--ui-surface);
+    list-style: none;
+    font-size: 14px;
+    color: var(--ui-text);
+}
+.trilha-nao-consultadas > li { padding: 2px 0; break-inside: avoid; }
 @media (max-width: 640px) {
     .trilha-pedidos > thead,
     .trilha-pedidos-fontes > thead { display: none; }
@@ -263,7 +313,9 @@
     .trilha-pedidos .trilha-pcel--cobrado::before { content: "Cobrado"; }
     .trilha-pedidos .trilha-pcel--margem::before { content: "Margem"; }
     .trilha-pedidos .trilha-pcel--tempo .text-sm,
+    .trilha-pedidos .trilha-pcel--custo .text-sm,
     .trilha-pedidos .trilha-pcel--cobrado .text-sm { font-size: 12px; }
+    .trilha-pedidos .trilha-maior-custo { margin-left: 0; overflow-wrap: anywhere; }
     .trilha-pedidos .trilha-fontes { display: block; }
     .trilha-pedidos .trilha-fontes[hidden] { display: none !important; }
     .trilha-pedidos .trilha-fontes > td { display: block; padding: 0 8px 8px !important; }

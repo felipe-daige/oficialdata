@@ -136,7 +136,7 @@ class RepositorioDumpRfb
             // estava ESTRANGULANDO as conexões (206 a ~20 KB/s), não recusando.
             throw new RuntimeException(
                 "Download de `{$arquivo}` falhou em ".count($faltando)." faixa(s) após {$tentativas} tentativas"
-                .($this->ultimosErros !== [] ? ' — '.implode('; ', array_unique($this->ultimosErros)) : '').'.',
+                .($this->ultimosErros !== [] ? ' - '.implode('; ', array_unique($this->ultimosErros)) : '').'.',
             );
         }
 

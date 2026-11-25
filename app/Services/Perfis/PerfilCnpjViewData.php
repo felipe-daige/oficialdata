@@ -85,7 +85,7 @@ class PerfilCnpjViewData
             $enderecoCompleto .= ($enderecoCompleto ? ', ' : '').$numero;
         }
         if ($complemento) {
-            $enderecoCompleto .= ($enderecoCompleto ? ' — ' : '').$complemento;
+            $enderecoCompleto .= ($enderecoCompleto ? ' - ' : '').$complemento;
         }
 
         $contato = [

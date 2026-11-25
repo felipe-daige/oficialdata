@@ -37,7 +37,7 @@
                          lista de dentro do modal — a faixa é o resumo dela, não outro objeto. --}}
                     <span class="px-2 py-1 rounded text-sm font-semibold"
                           style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-action)"
-                          title="{{ $item['descricao'] }} — {{ implode(' e ', array_map(fn ($g) => $g.'º grau', $item['graus'])) }}">
+                          title="{{ $item['descricao'] }}: {{ implode(' e ', array_map(fn ($g) => $g.'º grau', $item['graus'])) }}">
                         {{ $item['sigla'] }}
                         <span class="font-normal" style="color: #4a6f9e">{{ implode('/', array_map(fn ($g) => $g.'º', $item['graus'])) }}</span>
                     </span>

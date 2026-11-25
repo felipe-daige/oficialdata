@@ -37,6 +37,15 @@ final class TelaOrigemConsulta
 
     public const OUTRA = 'outra';
 
+    /** Rota da tela chamada por programa (sem Referer e com user-agent de cliente HTTP). */
+    public const SCRIPT = 'script';
+
+    /**
+     * Clientes HTTP que se declaram no user-agent. Lista fechada de propósito: navegador que esconde
+     * o Referer continua sem origem, em vez de virar "script" por dedução.
+     */
+    private const CLIENTE_HTTP = '/^(node|undici|axios|node-fetch|got|curl|wget|python|aiohttp|httpx|go-http-client|okhttp|java|postmanruntime|insomnia|guzzlehttp)\b/i';
+
     /** Primeiro segmento depois de `/app/` → código. Só telas que criam lote. */
     private const POR_SEGMENTO = [
         'consulta' => 'consultas',
@@ -62,6 +71,9 @@ final class TelaOrigemConsulta
     private const ROTULOS = [
         self::API => 'API',
         'consultas' => 'Consultas',
+        // Legado: a busca nacional da tela gravou `consulta` (singular, fora de `POR_SEGMENTO`) até
+        // 23/11/2026, e o histórico exibia o código cru. Os disparos passaram a gravar `consultas`.
+        'consulta' => 'Consultas',
         'investigacao' => 'Investigação',
         'processos' => 'Processos',
         'patrimonio' => 'Patrimônio',
@@ -75,6 +87,7 @@ final class TelaOrigemConsulta
         self::MONITORAMENTO_AUTO => 'Monitoramento automático',
         self::RENOVACAO_CERTIDAO => 'Renovação de certidão',
         self::OUTRA => 'Outra tela',
+        self::SCRIPT => 'Fora da tela (script)',
     ];
 
     /** Código da tela que fez a requisição, ou null quando não há Referer da própria origem. */
@@ -82,7 +95,7 @@ final class TelaOrigemConsulta
     {
         $referer = (string) $request->headers->get('referer', '');
         if ($referer === '') {
-            return null;
+            return preg_match(self::CLIENTE_HTTP, trim((string) $request->userAgent())) === 1 ? self::SCRIPT : null;
         }
 
         $host = parse_url($referer, PHP_URL_HOST);

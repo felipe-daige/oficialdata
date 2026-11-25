@@ -29,7 +29,7 @@
         {{-- `data-lote` é o mesmo texto no plural, trocado pelo JS quando o modal abre em lote. --}}
         <p class="text-sm text-gray-600 leading-relaxed" data-vincular-texto
            data-lote="Sem cliente, cada um destes processos é consultado sozinho. Vinculados ao cliente, eles entram na mesma consulta dos outros processos dele. Quem já estiver vinculado não é alterado.">
-            Sem cliente, este processo é consultado sozinho — uma cobrança só dele. Vinculado à parte,
+            Sem cliente, este processo é consultado sozinho, uma cobrança só dele. Vinculado à parte,
             ele entra na mesma consulta dos outros processos dela.
         </p>
 

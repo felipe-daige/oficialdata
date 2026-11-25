@@ -14,7 +14,7 @@
         default => $situacaoUpper ? ['label' => $situacaoUpper, 'hex' => '#6b7280'] : null,
     };
     $regimeLabel = trim((string) ($participante->regime_tributario ?? ''));
-    $regimeLabel = $regimeLabel !== '' && $regimeLabel !== '—' ? $regimeLabel : 'Não consultado';
+    $regimeLabel = $regimeLabel !== '' && $regimeLabel !== '-' ? $regimeLabel : 'Não consultado';
     $regimeBadge = ['label' => mb_strtoupper($regimeLabel), 'hex' => \App\Support\Reports\ReportTheme::regimeHex($regimeLabel)];
 @endphp
 <div class="min-h-screen bg-gray-100" id="risk-detail-container">
@@ -61,7 +61,7 @@
                             $hex = $riskSvc->getCorClassificacao($classif);
                         @endphp
                         <div class="text-center flex-shrink-0">
-                            <div class="text-3xl font-bold font-mono" style="color: {{ $hex }}">{{ $inconclusivo || $score->score_total === null ? '—' : $score->score_total }}</div>
+                            <div class="text-3xl font-bold font-mono" style="color: {{ $hex }}">{{ $inconclusivo || $score->score_total === null ? '-' : $score->score_total }}</div>
                             <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white mt-1" style="background-color: {{ $hex }}">
                                 {{ $riskSvc->getLabelClassificacao($classif) }}
                             </span>
@@ -69,7 +69,7 @@
                         </div>
                     @else
                         <div class="text-center flex-shrink-0">
-                            <div class="text-3xl font-bold text-gray-500 font-mono">—</div>
+                            <div class="text-3xl font-bold text-gray-500 font-mono">-</div>
                             <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white mt-1" style="background-color: #9ca3af">
                                 Não Avaliado
                             </span>
@@ -153,7 +153,7 @@
                         </div>
                         <div class="px-4 py-3">
                             <dt class="text-sm font-semibold text-gray-600">Origem</dt>
-                            <dd class="text-sm text-gray-700 mt-0.5">{{ $origemLabel ?? ($participante->origem_tipo ?? '—') }}</dd>
+                            <dd class="text-sm text-gray-700 mt-0.5">{{ $origemLabel ?? ($participante->origem_tipo ?? '-') }}</dd>
                         </div>
                     </dl>
                 </div>
@@ -189,7 +189,7 @@
                 @endphp
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-                        <span class="text-base font-semibold text-gray-900">Crédito IBS/CBS — Reforma</span>
+                        <span class="text-base font-semibold text-gray-900">Crédito IBS/CBS: Reforma</span>
                         <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $crCor }}">{{ $cr['gera_credito'] ?? 'Regime não identificado' }}</span>
                     </div>
                     <dl class="divide-y divide-gray-100">
@@ -201,7 +201,7 @@
                             <dt class="text-sm font-semibold text-gray-600">Crédito em risco</dt>
                             <dd class="text-base font-bold font-mono mt-0.5" style="color: {{ $crCor }}">
                                 @if(($cr['credito_em_risco'] ?? null) === null)
-                                    —
+, 
                                 @else
                                     R$&nbsp;{{ number_format($cr['credito_em_risco'], 2, ',', '.') }}
                                 @endif
@@ -223,7 +223,7 @@
                             <p>
                                 <span class="font-semibold">2. Crédito em risco</span> = potencial × (1 − fator do regime do fornecedor):
                                 @if($crFator === null)
-                                    <span class="font-mono">regime não identificado — sem estimativa.</span>
+                                    <span class="font-mono">regime não identificado, sem estimativa.</span>
                                 @else
                                     <span class="font-mono whitespace-nowrap">R$ {{ number_format($cr['credito_potencial'] ?? 0, 2, ',', '.') }} × {{ number_format(1 - $crFator, 2, ',', '.') }} = R$ {{ number_format($cr['credito_em_risco'] ?? 0, 2, ',', '.') }}</span>
                                 @endif
@@ -235,7 +235,7 @@
                             </p>
                         </div>
                         <p class="mt-2 text-sm leading-relaxed" style="color: var(--ui-text-faint);">
-                            Estimativa de risco — não confirma recolhimento. O valor é o <strong>acumulado do período
+                            Estimativa de risco, não confirma recolhimento. O valor é o <strong>acumulado do período
                             escriturado no seu acervo</strong> (não uma taxa anual): importou mais SPED, o volume e o
                             risco crescem juntos. Cenário de impacto pleno da Reforma (vigência total em 2033, alíquota
                             {{ number_format((float) config('reforma.aliquota_referencia') * 100, 1, ',', '.') }}%).
@@ -267,7 +267,7 @@
                         <div class="mt-4 text-sm text-gray-500">
                             Última atualização: {{ $score->ultima_consulta_em->format('d/m/Y H:i') }}
                             @if($score->isDesatualizado())
-                                <span class="ml-2 font-semibold" style="color: var(--ui-tint-amber-text)">(Desatualizado — mais de 30 dias)</span>
+                                <span class="ml-2 font-semibold" style="color: var(--ui-tint-amber-text)">(Desatualizado: mais de 30 dias)</span>
                             @endif
                         </div>
                         @endif
@@ -316,7 +316,7 @@
                      da Consulta CNPJ (substitui o dump JSON de dados_consultados). --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-base font-semibold text-gray-900">Última consulta — fontes consultadas</span>
+                        <span class="text-base font-semibold text-gray-900">Última consulta: fontes consultadas</span>
                     </div>
                     <div class="p-5">
                         @if(!empty($detalheConsultaHtml))

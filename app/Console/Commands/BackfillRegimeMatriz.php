@@ -83,7 +83,7 @@ class BackfillRegimeMatriz extends Command
                 continue;
             }
 
-            $this->info("  {$tipo} #{$alvo->id} {$cnpj}: {$regime}".($nota ? " — {$nota}" : ''));
+            $this->info("  {$tipo} #{$alvo->id} {$cnpj}: {$regime}".($nota ? ", {$nota}" : ''));
 
             if (! $dry) {
                 $alvo->forceFill([

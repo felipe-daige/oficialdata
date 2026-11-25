@@ -68,7 +68,7 @@ class ConsultaPretendidaController extends Controller
             $fontes = array_values(array_filter(array_map(fn ($c) => $porChave[$c] ?? null, self::FONTES_MATRICULA)));
 
             return $this->pagina($request, $seo + [
-                'title' => 'Consultar a matrícula '.$matricula.' — '.Marca::nome(),
+                'title' => 'Consultar a matrícula '.$matricula.' - '.Marca::nome(),
                 'description' => 'Visualização e certidão de inteiro teor da matrícula, com preço por cartório.',
             ], [
                 'modo' => 'matricula',
@@ -80,7 +80,7 @@ class ConsultaPretendidaController extends Controller
         $fontes = ResumoFontesPublicas::catalogoPublico('PF');
 
         return $this->pagina($request, $seo + [
-            'title' => 'Consultas disponíveis para este CPF — '.Marca::nome(),
+            'title' => 'Consultas disponíveis para este CPF: '.Marca::nome(),
             'description' => 'Fontes oficiais que aceitam CPF, com preço por consulta.',
         ], [
             'modo' => 'cpf',

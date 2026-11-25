@@ -411,7 +411,7 @@
 
             <div class="ca-res-hero">
                 <span data-el="rotulo-total" class="ca-rotulo">{{ $fluxo === 'sentenca' ? 'Total do débito' : 'Valor atualizado' }}</span>
-                <p data-el="total" class="text-3xl sm:text-4xl font-bold text-gray-900 font-mono leading-tight">—</p>
+                <p data-el="total" class="text-3xl sm:text-4xl font-bold text-gray-900 font-mono leading-tight">-</p>
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2 text-sm text-gray-600">
                     <label data-el="periodo-resultado" class="inline-flex items-center gap-2">atualizado até
                         <input type="date" data-el="data-resultado" data-r="data_calculo" aria-label="Data do cálculo" class="auth-control inline-block w-auto px-2 border border-gray-300 rounded text-sm"></label>

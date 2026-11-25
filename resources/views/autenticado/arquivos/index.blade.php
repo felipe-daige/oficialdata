@@ -241,7 +241,7 @@
                                                     @elseif($arquivo['origem_ref'])
                                                         <span class="mt-1 block text-sm text-gray-500 truncate" title="{{ $arquivo['origem_ref'] }}">{{ $arquivo['origem_ref'] }}</span>
                                                     @else
-                                                        <span class="mt-1 block text-sm text-gray-500 truncate" title="O registro da consulta que gerou este arquivo não existe mais — o arquivo continua seu e pode ser baixado.">Origem não localizada</span>
+                                                        <span class="mt-1 block text-sm text-gray-500 truncate" title="O registro da consulta que gerou este arquivo não existe mais, o arquivo continua seu e pode ser baixado.">Origem não localizada</span>
                                                     @endif
                                                 @endif
                                             </td>
@@ -259,7 +259,7 @@
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14"></path></svg>
                                                         </a>
                                                     @else
-                                                        <span class="p-1.5 text-gray-300" title="Original não retido — as notas extraídas estão no seu acervo">
+                                                        <span class="p-1.5 text-gray-300" title="Original não retido: as notas extraídas estão no seu acervo">
                                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14M4 4l16 16"></path></svg>
                                                         </span>
                                                     @endif
@@ -275,18 +275,18 @@
                                                                 $ehEntrega => [
                                                                     'tarja' => 'Documento comprado',
                                                                     'titulo' => 'Excluir um documento que você comprou?',
-                                                                    'corpo' => 'Este arquivo é a entrega de um pedido pago — não o comprovante de uma consulta. '
+                                                                    'corpo' => 'Este arquivo é a entrega de um pedido pago, não o comprovante de uma consulta. '
                                                                         .'Excluir libera '.$arquivo['tamanho_formatado'].', e esta é a única cópia guardada aqui.',
                                                                     // O que custa dinheiro fica em negrito, numa linha só. Enterrada no meio do parágrafo,
                                                                     // era a frase mais cara da tela na tipografia mais fraca dela.
-                                                                    'destaque' => 'Para ter outra, o cartório cobra o emolumento de novo — e esse valor não é estornável.',
+                                                                    'destaque' => 'Para ter outra, o cartório cobra o emolumento de novo, e esse valor não é estornável.',
                                                                     'acao' => 'Excluir documento',
                                                                 ],
                                                                 $ehComprovante => [
                                                                     'tarja' => 'Comprovante de consulta',
                                                                     'titulo' => 'Excluir este comprovante?',
                                                                     'corpo' => 'Ele libera '.$arquivo['tamanho_formatado'].' do seu armazenamento.',
-                                                                    'destaque' => 'Se precisar dele outra vez, refazer a consulta gera um novo comprovante — e cobra a consulta de novo.',
+                                                                    'destaque' => 'Se precisar dele outra vez, refazer a consulta gera um novo comprovante, e cobra a consulta de novo.',
                                                                     'acao' => 'Excluir comprovante',
                                                                 ],
                                                                 default => [
@@ -369,7 +369,7 @@
                                         @if($arquivo['baixavel'] ?? true)
                                             <a href="{{ route('app.arquivos.download', $arquivo['id']) }}" class="flex-1 text-center rounded border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">Baixar</a>
                                         @else
-                                            <span class="flex-1 text-center rounded border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-500" title="Original não retido — as notas extraídas estão no seu acervo">Sem original</span>
+                                            <span class="flex-1 text-center rounded border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-500" title="Original não retido: as notas extraídas estão no seu acervo">Sem original</span>
                                         @endif
                                         @if($arquivo['historico_url'])
                                             <a href="{{ $arquivo['historico_url'] }}" data-link class="flex-1 text-center rounded border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">Ver origem</a>
@@ -386,18 +386,18 @@
                                                     $ehEntrega => [
                                                         'tarja' => 'Documento comprado',
                                                         'titulo' => 'Excluir um documento que você comprou?',
-                                                        'corpo' => 'Este arquivo é a entrega de um pedido pago — não o comprovante de uma consulta. '
+                                                        'corpo' => 'Este arquivo é a entrega de um pedido pago, não o comprovante de uma consulta. '
                                                             .'Excluir libera '.$arquivo['tamanho_formatado'].', e esta é a única cópia guardada aqui.',
                                                         // O que custa dinheiro fica em negrito, numa linha só. Enterrada no meio do parágrafo,
                                                         // era a frase mais cara da tela na tipografia mais fraca dela.
-                                                        'destaque' => 'Para ter outra, o cartório cobra o emolumento de novo — e esse valor não é estornável.',
+                                                        'destaque' => 'Para ter outra, o cartório cobra o emolumento de novo, e esse valor não é estornável.',
                                                         'acao' => 'Excluir documento',
                                                     ],
                                                     $ehComprovante => [
                                                         'tarja' => 'Comprovante de consulta',
                                                         'titulo' => 'Excluir este comprovante?',
                                                         'corpo' => 'Ele libera '.$arquivo['tamanho_formatado'].' do seu armazenamento.',
-                                                        'destaque' => 'Se precisar dele outra vez, refazer a consulta gera um novo comprovante — e cobra a consulta de novo.',
+                                                        'destaque' => 'Se precisar dele outra vez, refazer a consulta gera um novo comprovante, e cobra a consulta de novo.',
                                                         'acao' => 'Excluir comprovante',
                                                     ],
                                                     default => [
@@ -439,7 +439,7 @@
         </div>
 
         <div class="rounded border border-gray-300 bg-white px-4 py-3 text-sm text-gray-500 leading-relaxed">
-            <strong class="text-gray-700">O que aparece aqui?</strong> Uploads manuais, comprovantes preservados pelo sistema e os arquivos das suas importações EFD/XML — o peso de todos conta no armazenamento do plano. O SPED original das importações EFD pode ser baixado; lotes XML guardam só as notas extraídas (o arquivo bruto não é retido). Certificados digitais permanecem protegidos na área da Empresa.
+            <strong class="text-gray-700">O que aparece aqui?</strong> Uploads manuais, comprovantes preservados pelo sistema e os arquivos das suas importações EFD/XML, o peso de todos conta no armazenamento do plano. O SPED original das importações EFD pode ser baixado; lotes XML guardam só as notas extraídas (o arquivo bruto não é retido). Certificados digitais permanecem protegidos na área da Empresa.
         </div>
     </div>
 
@@ -514,7 +514,7 @@
                     }
                 } else if (delta < 0) {
                     hoje.textContent = brlEspaco(0);
-                    explica.textContent = 'Redução aplicada no ato — nada é apagado, mas uploads acima da nova quota ficam bloqueados. Sem reembolso da fração já paga.';
+                    explica.textContent = 'Redução aplicada no ato, nada é apagado, mas uploads acima da nova quota ficam bloqueados. Sem reembolso da fração já paga.';
                 } else {
                     hoje.textContent = brlEspaco(0);
                     explica.textContent = 'Nenhuma mudança.';

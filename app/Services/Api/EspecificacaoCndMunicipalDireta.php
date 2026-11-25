@@ -57,7 +57,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'CND Municipal — direto na prefeitura';
+        return 'CND Municipal: direto na prefeitura';
     }
 
     public function versao(): string
@@ -77,7 +77,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
                 .'intermediário. O documento é da ORIGEM: PDF com número de controle, chave de '
                 .'autenticidade e QR de validação no portal municipal.',
             'A origem é pública e gratuita. O preço cobre a automação do formulário, a resolução do '
-                .'captcha, o parsing do PDF e o arquivamento — não o dado.',
+                .'captcha, o parsing do PDF e o arquivamento, não o dado.',
             '🔴 A cobertura é a lista abaixo, e só ela. Cada município é uma instalação diferente do '
                 .'mesmo sistema, e só entra na lista depois de medido de ponta a ponta.',
         ];
@@ -107,7 +107,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
                 'nome' => 'municipio',
                 'tipo' => 'string',
                 'obrigatorio' => true,
-                'descricao' => 'Município da certidão. Precisa estar na cobertura publicada — fora dela a '
+                'descricao' => 'Município da certidão. Precisa estar na cobertura publicada, fora dela a '
                     .'consulta é recusada sem cobrar, em vez de emitir a certidão de outra cidade.',
                 'exemplo' => 'Piumhi',
             ],
@@ -125,11 +125,11 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
     {
         return [
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => 'Veredito lido do documento emitido: negativa, positiva com efeito de negativa, ou positiva.'],
-            ['caminho' => 'tipo_documento', 'tipo' => 'string', 'descricao' => 'O que a prefeitura de fato emitiu. Nem toda origem emite "negativa" — algumas só têm "positiva com efeitos de negativa".'],
-            ['caminho' => 'contribuinte', 'tipo' => 'string', 'descricao' => 'Nome do contribuinte como consta no cadastro municipal. Pode divergir do seu — confira antes de arquivar.', 'nulo' => true],
+            ['caminho' => 'tipo_documento', 'tipo' => 'string', 'descricao' => 'O que a prefeitura de fato emitiu. Nem toda origem emite "negativa", algumas só têm "positiva com efeitos de negativa".'],
+            ['caminho' => 'contribuinte', 'tipo' => 'string', 'descricao' => 'Nome do contribuinte como consta no cadastro municipal. Pode divergir do seu, confira antes de arquivar.', 'nulo' => true],
             ['caminho' => 'endereco', 'tipo' => 'string', 'descricao' => 'Endereço no cadastro municipal, quando o PDF traz.', 'nulo' => true],
             ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Número de controle da certidão.', 'nulo' => true],
-            ['caminho' => 'chave_autenticidade', 'tipo' => 'string', 'descricao' => 'Chave que valida o documento no portal da prefeitura. É a prova de autenticidade, e volta no corpo — não só dentro do PDF.', 'nulo' => true],
+            ['caminho' => 'chave_autenticidade', 'tipo' => 'string', 'descricao' => 'Chave que valida o documento no portal da prefeitura. É a prova de autenticidade, e volta no corpo, não só dentro do PDF.', 'nulo' => true],
             ['caminho' => 'url_validacao', 'tipo' => 'string', 'descricao' => 'Endereço onde a chave é conferida.', 'nulo' => true],
             ['caminho' => 'emissao_data', 'tipo' => 'date', 'descricao' => 'Emissão, em ISO-8601.', 'nulo' => true],
             ['caminho' => 'data_validade', 'tipo' => 'date', 'descricao' => 'Validade declarada no documento, em ISO-8601. É o que alimenta o alerta de vencimento.', 'nulo' => true],
@@ -172,7 +172,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'Esta API não atende "qualquer prefeitura". Ela atende as instalações de WebCidadão que '
-                        .'foram medidas de ponta a ponta, uma a uma — a lista está publicada nesta página.',
+                        .'foram medidas de ponta a ponta, uma a uma, a lista está publicada nesta página.',
                     'Município fora da lista é recusado ANTES de qualquer cobrança. Nunca substituímos por '
                         .'cidade vizinha: uma certidão da prefeitura errada é um documento válido e inútil.',
                     'Precisa de uma cidade que não está aqui? Fale com a gente. Se ela roda WebCidadão, entrar '
@@ -185,7 +185,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
                 'paragrafos' => [
                     'Diferente das fontes que só raspam tela, aqui a origem EMITE documento de verdade. O que '
                         .'você recebe é o PDF dela, com número de controle e chave conferível no portal '
-                        .'municipal — e é isso que o torna oponível a terceiro.',
+                        .'municipal, e é isso que o torna oponível a terceiro.',
                     'Guarde `chave_autenticidade` junto com o arquivo. É por ela que qualquer um confirma que '
                         .'o documento não foi adulterado.',
                 ],
@@ -195,7 +195,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'O formulário é protegido por reCAPTCHA e cada consulta gasta uma resolução paga nossa. '
-                        .'Quando ela falha, a resposta é indisponibilidade e o pedido é retentável — nunca '
+                        .'Quando ela falha, a resposta é indisponibilidade e o pedido é retentável: nunca '
                         .'sucesso com resultado vazio.',
                     'Isso importa para quem integra: um "não achamos débito" que na verdade era captcha '
                         .'quebrado viraria certidão negativa fabricada. Por isso o caminho falha fechado.',

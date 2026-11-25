@@ -65,11 +65,11 @@ final class ParticipanteListagemBuilder
             $relacao = $mov['papel'] ?? null;
 
             return [
-                'nome' => $p->razao_social ?: '—',
+                'nome' => $p->razao_social ?: '-',
                 'documento' => $p->documento_formatado,
-                'uf' => $p->uf ?: '—',
-                'situacao' => $p->situacao_cadastral ?: '—',
-                'regime' => $p->regime_tributario ?: '—',
+                'uf' => $p->uf ?: '-',
+                'situacao' => $p->situacao_cadastral ?: '-',
+                'regime' => $p->regime_tributario ?: '-',
                 'relacao' => $relacao ? (self::RELACAO_LABEL[$relacao] ?? ucfirst($relacao)) : 'Sem movimentação',
                 'relacao_classe' => $relacao ?? 'sem_movimentacao',
                 'movimentado' => (float) ($mov['valor'] ?? 0),

@@ -114,7 +114,7 @@
             {{ $figura['nos'] }} nós · {{ $figura['arestas'] }} vínculos.
             @if(empty($grafo_imagem))
                 Miniatura: cada bolha numerada é um documento com ficha própria no relatório. Nesta
-                escala o rótulo não se lê — a leitura fina está no PDF, por ramo.
+                escala o rótulo não se lê, a leitura fina está no PDF, por ramo.
             @endif
         </div>
         <div class="rodape">{{ $investigacao->alvo_nome ?: $investigacao->alvo_documento }} · {{ $hashDoc }}</div>
@@ -173,7 +173,7 @@
             </tbody>
         </table>
         <div class="muted" style="font-size:9pt;margin-top:6pt;">
-            Só fatos — data em que a coisa aconteceu. A data em que este acervo descobriu está no relatório,
+            Só fatos, data em que a coisa aconteceu. A data em que este acervo descobriu está no relatório,
             em coluna separada: consulta não é aquisição.
         </div>
         <div class="rodape">{{ $investigacao->alvo_nome ?: $investigacao->alvo_documento }} · {{ $hashDoc }}</div>
@@ -219,7 +219,7 @@
             </tbody>
         </table>
         <div class="aviso" style="margin-top:14pt;">
-            <strong>Base que não rodou não produziu resultado negativo</strong> — ela não produziu resultado
+            <strong>Base que não rodou não produziu resultado negativo</strong>: ela não produziu resultado
             nenhum. Nada nesta apresentação afirma que os bens listados são todos os bens.
         </div>
         <div class="rodape">{{ $investigacao->alvo_nome ?: $investigacao->alvo_documento }} · {{ $hashDoc }}</div>

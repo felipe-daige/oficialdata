@@ -1877,7 +1877,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                 <button type="button" id="inv-dossie" class="inv-tool @unless($dossieAberto) is-breve @endunless"
                         data-label="{{ $dossieAberto
                             ? ($dossiePreco > 0 ? 'Gerar dossiê ('.\App\Support\Dinheiro::brl($dossiePreco).')' : 'Gerar dossiê (incluso no plano)')
-                            : 'Gerar dossiê — em breve' }}"
+                            : 'Gerar dossiê, em breve' }}"
                         @if($dossieAberto)
                         data-preco="{{ $dossiePreco }}"
                         data-url="{{ route('app.investigacao.dossie', ['id' => $investigacao['id']]) }}"
@@ -1889,7 +1889,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                              o leitor de tela anunciar POR QUE ele não age. `disabled` o tira da
                              ordem de tabulação e o silencia. Mesmo padrão do tour da topbar. --}}
                         aria-disabled="true"
-                        aria-label="Gerar o dossiê completo desta investigação — em breve"
+                        aria-label="Gerar o dossiê completo desta investigação, em breve"
                         @endif
                         >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -2030,7 +2030,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                 <p class="inv-vazio-titulo">Nada consultado neste documento ainda</p>
                 <p class="inv-vazio-texto">
                     O quadro desenha o que as consultas já trouxeram. Rode uma consulta neste
-                    CPF/CNPJ e a rede aparece aqui — a ficha cadastral, que já vem inclusa, traz o
+                    CPF/CNPJ e a rede aparece aqui, a ficha cadastral, que já vem inclusa, traz o
                     quadro societário de um CNPJ.
                 </p>
                 <a class="inv-vazio-link" data-link href="/app/consultas">Ir para consultas</a>
@@ -2059,7 +2059,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                 <span class="inv-drawer-icone" id="inv-drawer-icone" aria-hidden="true"></span>
                 <div class="inv-drawer-identidade">
                     <p class="inv-drawer-modo" id="inv-drawer-modo"></p>
-                    <p class="inv-drawer-titulo" id="inv-drawer-titulo">—</p>
+                    <p class="inv-drawer-titulo" id="inv-drawer-titulo">-</p>
                     <p class="inv-drawer-sub inv-mono" id="inv-drawer-sub"></p>
                 </div>
                 <button type="button" id="inv-drawer-fechar" class="inv-drawer-x" aria-label="Fechar painel">×</button>

@@ -56,7 +56,7 @@
                  cadastro, e a cobertura de CPF é uma fração da de CNPJ. --}}
             <div class="border-b border-gray-200 px-4 py-2.5">
                 <p class="text-sm leading-relaxed" style="color: var(--ui-tint-amber-text)">
-                    <strong>O município é o da sede do consultado</strong>, lido do cadastro dele — não
+                    <strong>O município é o da sede do consultado</strong>, lido do cadastro dele, não
                     é escolhido no pedido. Fora desta lista a consulta devolve indisponível e <strong>não
                     cobra</strong>. Para CPF a cobertura é outra: troque a aba antes de concluir que a
                     cidade está fora.
@@ -161,7 +161,7 @@
             fora_do_ar: { bg: 'var(--ui-tint-amber-bg)', fg: 'var(--ui-tint-amber-text)', br: 'var(--ui-tint-amber-border)', ponto: '#f59e0b',
                 dica: 'A origem deste município está fora do ar. A consulta fica indisponível e nada é cobrado.' },
             requer_im: { bg: 'var(--ui-tint-action-bg)', fg: 'var(--ui-tint-action-text)', br: 'var(--ui-tint-action-border)', ponto: '#2563eb',
-                dica: 'Esta prefeitura exige a inscrição municipal. Cadastre a IM na ficha do consultado — sem ela, nada é cobrado.' },
+                dica: 'Esta prefeitura exige a inscrição municipal. Cadastre a IM na ficha do consultado, sem ela, nada é cobrado.' },
             disponivel: { bg: 'var(--ui-surface-muted)', fg: 'var(--ui-text-soft)', br: 'var(--ui-border-soft)', ponto: null, dica: null },
         };
         var VERDE = { bg: 'var(--ui-tint-green-bg)', fg: 'var(--ui-tint-green-text)', br: 'var(--ui-tint-green-border)', ponto: '#059669',

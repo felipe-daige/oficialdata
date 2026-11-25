@@ -230,7 +230,7 @@ class PricingCatalogService
                 'nome' => 'CNDT (TST)',
                 'categoria' => 'Trabalhista obrigatória',
                 'status' => 'ativo',
-                'descricao_curta' => 'Certidão Negativa de Débitos Trabalhistas — exigida em licitação.',
+                'descricao_curta' => 'Certidão Negativa de Débitos Trabalhistas, exigida em licitação.',
             ],
             [
                 'slug' => 'crf_fgts',
@@ -244,7 +244,7 @@ class PricingCatalogService
                 'nome' => 'SINTEGRA unificada',
                 'categoria' => 'Cadastral estadual',
                 'status' => 'ativo',
-                'descricao_curta' => 'Inscrição estadual ativa — protege crédito de ICMS.',
+                'descricao_curta' => 'Inscrição estadual ativa, protege crédito de ICMS.',
             ],
         ];
     }

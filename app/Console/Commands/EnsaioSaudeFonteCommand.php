@@ -45,13 +45,13 @@ class EnsaioSaudeFonteCommand extends Command
         $linha = IntegracaoStatus::where('chave', $chave)->first();
 
         if ($linha === null) {
-            $this->error("Fonte '{$chave}' não tem linha em integracao_statuses — o breaker a ignoraria.");
+            $this->error("Fonte '{$chave}' não tem linha em integracao_statuses, o breaker a ignoraria.");
 
             return self::FAILURE;
         }
 
         $estadoOriginal = $linha->only(['status', 'origem', 'motivo_auto', 'detectado_em', 'fixado_ate']);
-        $this->info("Ensaio em {$linha->nome} ({$chave}) — nenhuma chamada externa, custo R$ 0,00");
+        $this->info("Ensaio em {$linha->nome} ({$chave}): nenhuma chamada externa, custo R$ 0,00");
         $this->newLine();
 
         // Estado limpo para o ensaio ser determinístico.
@@ -92,7 +92,7 @@ class EnsaioSaudeFonteCommand extends Command
         $this->passo(
             'Falha FATURADA (608) não vota',
             $this->statusDe($chave) === IntegracaoStatus::STATUS_OPERACIONAL,
-            'a origem respondeu recusando o dado — retestar queimaria dinheiro sem mudar de resposta',
+            'a origem respondeu recusando o dado, retestar queimaria dinheiro sem mudar de resposta',
         );
     }
 
@@ -108,7 +108,7 @@ class EnsaioSaudeFonteCommand extends Command
         $this->passo(
             '20 tentativas do MESMO alvo não abrem o breaker',
             $this->statusDe($chave) !== IntegracaoStatus::STATUS_FORA,
-            'dedup por (fonte, alvo): spam vale 1 voto — chegou a "'.$this->statusDe($chave).'"',
+            'dedup por (fonte, alvo): spam vale 1 voto: chegou a "'.$this->statusDe($chave).'"',
         );
     }
 
@@ -204,7 +204,7 @@ class EnsaioSaudeFonteCommand extends Command
     private function passo(string $titulo, bool $ok, string $porque): void
     {
         $this->passos[] = ['titulo' => $titulo, 'ok' => $ok, 'porque' => $porque];
-        $this->line(($ok ? '<info>  ✔</info> ' : '<error>  ✘</error> ').$titulo.' <fg=gray>— '.$porque.'</>');
+        $this->line(($ok ? '<info>  ✔</info> ' : '<error>  ✘</error> ').$titulo.' <fg=gray>: '.$porque.'</>');
     }
 
     private function tabela(): void

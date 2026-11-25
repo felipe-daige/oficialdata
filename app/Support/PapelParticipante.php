@@ -80,7 +80,7 @@ final class PapelParticipante
             }
         }
 
-        return '—';
+        return '-';
     }
 
     public static function hex(?string $papel): string

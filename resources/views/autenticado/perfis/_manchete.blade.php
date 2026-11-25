@@ -77,7 +77,7 @@
 
         @if($estadoManchete === 'nunca_consultado')
             <p class="mt-2 text-sm text-gray-500">
-                Nenhuma fonte foi consultada para este cadastro ainda — não há pendência conhecida,
+                Nenhuma fonte foi consultada para este cadastro ainda, não há pendência conhecida,
                 nem ausência de pendência.
             </p>
             <a href="/app/consultas" data-link

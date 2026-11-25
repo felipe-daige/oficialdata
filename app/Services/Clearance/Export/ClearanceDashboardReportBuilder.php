@@ -159,7 +159,7 @@ class ClearanceDashboardReportBuilder
 
         return [
             'chave' => 'exposicao-bloqueante',
-            'titulo' => 'Exposição — notas bloqueantes escrituradas',
+            'titulo' => 'Exposição: notas bloqueantes escrituradas',
             'nota' => 'Notas canceladas, denegadas ou inutilizadas na Receita que continuam no acervo (XML/EFD). Revisão fiscal imediata: cada linha é crédito/débito indevido em risco.',
             'colunas' => ['Situação', 'Origem', 'Número', 'Chave de acesso', 'Cliente', 'Contraparte', 'Valor', 'Verificado em'],
             'formatos' => [6 => XlsxReport::FMT_BRL],

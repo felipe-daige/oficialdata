@@ -500,24 +500,40 @@
                 verSelecao.textContent = 'Selecionados (' + marcadas.length + ')';
                 if (!marcadas.length) fecharRelacaoPiloto(false);
             }
+            renderFontesNoContexto(marcadas);
             lista.replaceChildren();
-            marcadas.forEach(function (cb, indice) {
+            // Lista enxuta (23/11/2026): marca da fonte, nome numa linha e preço por alvo. A
+            // compatibilidade só aparece quando a fonte NÃO vale para todos os alvos; "1 de 1"
+            // em toda linha era ruído. Editar e Remover viraram ícones com rótulo acessível.
+            marcadas.forEach(function (cb) {
+                var nomeFonte = cb.dataset.nome || cb.value;
                 var item = document.createElement('div');
                 item.className = 'cfa-item';
                 var texto = document.createElement('div');
+                texto.className = 'cfa-item-texto';
                 var nome = document.createElement('strong');
-                nome.textContent = String(indice + 1).padStart(2, '0') + ' · ' + (cb.dataset.nome || cb.value);
+                nome.textContent = nomeFonte;
+                nome.title = nomeFonte;
                 var detalhe = document.createElement('p');
                 var label = cb.closest('label');
                 var atendidos = alvosAtendidosPor(jsonData(label || cb, 'tiposPessoa', []));
-                detalhe.textContent = (cb.dataset.precoAPartirDe === '1' ? 'A partir de ' : '') + brl(cb.dataset.preco) + '/alvo · tipo compatível com ' + atendidos + ' de ' + refs.length + ' alvos';
+                detalhe.textContent = (cb.dataset.precoAPartirDe === '1' ? 'A partir de ' : '') + brl(cb.dataset.preco) + ' por alvo';
+                if (refs.length && atendidos < refs.length) {
+                    var compat = document.createElement('span');
+                    compat.className = 'cfa-item-aviso';
+                    compat.textContent = atendidos ? ' · vale para ' + atendidos + ' de ' + refs.length + ' alvos' : ' · não se aplica aos alvos';
+                    detalhe.appendChild(compat);
+                }
                 var remover = document.createElement('button');
                 remover.type = 'button';
-                remover.className = 'cfa-remover';
-                remover.textContent = 'Remover';
-                remover.setAttribute('aria-label', 'Remover ' + (cb.dataset.nome || cb.value));
+                remover.className = 'cfa-remover cfa-item-acao';
+                remover.title = 'Remover';
+                remover.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+                remover.setAttribute('aria-label', 'Remover ' + nomeFonte);
                 var editar = document.createElement('button');
-                editar.type = 'button'; editar.className = 'cfa-editar'; editar.textContent = 'Editar';
+                editar.type = 'button'; editar.className = 'cfa-editar cfa-item-acao';
+                editar.title = 'Editar dados';
+                editar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 4 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15v5Z"/></svg>';
                 editar.dataset.fonte = cb.value;
                 editar.setAttribute('aria-label', 'Editar parâmetros de ' + (cb.dataset.nome || cb.value));
                 editar.addEventListener('click', function () {
@@ -538,9 +554,91 @@
                     (proximo || document.getElementById('cfa-editar-alvos')).focus();
                 });
                 texto.append(nome, detalhe);
-                item.append(texto, editar, remover);
+                item.append(logoDaFonte(cb, 32), texto, editar, remover);
                 lista.appendChild(item);
             });
+        }
+
+        // Marca da fonte fora do card (topo e lista de selecionados): COPIA a marca que o card do
+        // catálogo já desenhou (brasão hospedado ou placa de sigla) em vez de remontar a regra de
+        // logo no JS. A cópia mantém o lado original e é reduzida por `scale`, assim a sigla da
+        // placa encolhe junto e não estoura a caixa menor.
+        function logoDaFonte(cb, px) {
+            var caixa = document.createElement('span');
+            caixa.className = 'cfa-logo';
+            caixa.setAttribute('aria-hidden', 'true');
+            caixa.style.width = px + 'px';
+            caixa.style.height = px + 'px';
+            var label = cb.closest('label');
+            var origem = label ? label.querySelector('.fonte-opt-logo') : null;
+            if (origem) {
+                var lado = parseFloat(origem.style.width) || origem.offsetWidth || 56;
+                var copia = origem.cloneNode(true);
+                copia.removeAttribute('title');
+                copia.removeAttribute('aria-label');
+                copia.setAttribute('aria-hidden', 'true');
+                copia.style.opacity = '';
+                copia.style.position = 'absolute';
+                copia.style.left = '0';
+                copia.style.top = '0';
+                copia.style.width = lado + 'px';
+                copia.style.height = lado + 'px';
+                copia.style.transformOrigin = '0 0';
+                copia.style.transform = 'scale(' + (px / lado) + ')';
+                copia.querySelectorAll('img').forEach(function (img) { img.loading = 'eager'; });
+                caixa.appendChild(copia);
+            } else {
+                caixa.classList.add('cfa-logo--sigla');
+                caixa.textContent = (cb.dataset.nome || cb.value).replace(/\([^)]*\)/g, '').split(/[\s_]+/)
+                    .filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0); }).join('').toUpperCase();
+            }
+            return caixa;
+        }
+
+        // Nome sem o parêntese do órgão: "CND Federal (Receita/PGFN)" vira "CND Federal" na faixa
+        // do topo, que é linha única ao lado do nome do alvo. O nome inteiro segue no title e na
+        // lista de selecionados.
+        function nomeCurtoFonte(cb) {
+            var nome = cb.dataset.nome || cb.value;
+            return nome.replace(/\s*\([^)]*\)/g, '').trim() || nome;
+        }
+
+        // Faixa "quais fontes" ao lado do nome do alvo, no topo da etapa Fontes.
+        function renderFontesNoContexto(marcadas) {
+            var botao = document.getElementById('cfa-alvo-fontes');
+            if (!botao) return;
+            var logos = botao.querySelector('.cfa-alvo-fontes-logos');
+            var texto = botao.querySelector('.cfa-alvo-fontes-texto');
+            logos.replaceChildren();
+            texto.replaceChildren();
+            botao.disabled = marcadas.length === 0;
+            if (!marcadas.length) {
+                texto.textContent = 'Nenhuma fonte escolhida';
+                botao.removeAttribute('title');
+                botao.removeAttribute('aria-label');
+                return;
+            }
+            var maxLogos = 4;
+            marcadas.slice(0, maxLogos).forEach(function (cb) { logos.appendChild(logoDaFonte(cb, 28)); });
+            if (marcadas.length > maxLogos) {
+                var mais = document.createElement('span');
+                mais.className = 'cfa-logo cfa-logo--mais';
+                mais.textContent = '+' + (marcadas.length - maxLogos);
+                logos.appendChild(mais);
+            }
+            var nomes = marcadas.map(nomeCurtoFonte);
+            var forte = document.createElement('b');
+            if (marcadas.length === 1) {
+                forte.textContent = nomes[0];
+                texto.appendChild(forte);
+            } else {
+                forte.textContent = marcadas.length + ' fontes';
+                var lista = document.createElement('span');
+                lista.textContent = ' ' + nomes.join(', ');
+                texto.append(forte, lista);
+            }
+            botao.title = marcadas.map(function (cb) { return cb.dataset.nome || cb.value; }).join('\n');
+            botao.setAttribute('aria-label', (marcadas.length === 1 ? '1 fonte: ' : marcadas.length + ' fontes: ') + nomes.join(', ') + '. Ver selecionados');
         }
         var editarAlvosPiloto = document.getElementById('cfa-editar-alvos');
         if (editarAlvosPiloto) editarAlvosPiloto.addEventListener('click', voltarAosAlvos);
@@ -548,30 +646,51 @@
         // Relação das fontes escolhidas: painel sobre a barra, aberto pelo "Ver lista". Fica fora
         // da grade para o catálogo ocupar o eixo da tela; posição lida da barra a cada abertura,
         // porque a altura dela muda (motivo do bloqueio, largura móvel).
+        // Quem abriu o painel: a barra (`#cfa-ver-selecao`) ou a faixa de fontes do topo
+        // (`#cfa-alvo-fontes`). Aberto pelo topo, o painel desce colado na faixa em vez de surgir
+        // no rodapé, longe do clique; sem espaço útil entre a faixa e a barra, volta para a barra.
+        var origemRelacao = 'barra';
+        function botaoDaRelacao() {
+            return document.getElementById(origemRelacao === 'topo' ? 'cfa-alvo-fontes' : 'cfa-ver-selecao');
+        }
         function posicionarRelacaoPiloto() {
             var painel = document.getElementById('cfa-relacao');
             var barra = document.getElementById('etapas-barra');
             if (!painel || !barra || barra.hidden) return;
             var r = barra.getBoundingClientRect();
+            var ancora = origemRelacao === 'topo' ? document.getElementById('cfa-alvo-fontes') : null;
+            var a = ancora && !ancora.hidden ? ancora.getBoundingClientRect() : null;
+            if (a && a.bottom > alturaBarrasDoTopo() && r.top - a.bottom >= 240) {
+                painel.style.top = (a.bottom + 8) + 'px';
+                painel.style.bottom = 'auto';
+                painel.style.right = 'auto';
+                painel.style.left = Math.max(8, Math.min(a.left, window.innerWidth - painel.offsetWidth - 8)) + 'px';
+                painel.style.maxHeight = Math.max(100, r.top - a.bottom - 24) + 'px';
+                return;
+            }
+            painel.style.top = '';
+            painel.style.left = '';
             painel.style.bottom = Math.max(8, window.innerHeight - r.top + 8) + 'px';
             painel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
             painel.style.maxHeight = Math.max(100, r.top - alturaBarrasDoTopo() - 24) + 'px';
         }
         function fecharRelacaoPiloto(devolverFoco) {
             var painel = document.getElementById('cfa-relacao');
-            var botao = document.getElementById('cfa-ver-selecao');
+            var botao = botaoDaRelacao();
             if (!painel || !painel.classList.contains('cfa-relacao--aberta')) return;
             painel.classList.remove('cfa-relacao--aberta');
             painel.removeAttribute('role');
             painel.removeAttribute('aria-modal');
-            if (botao) {
-                botao.setAttribute('aria-expanded', 'false');
-                if (devolverFoco && !botao.hidden) botao.focus();
-            }
+            ['cfa-ver-selecao', 'cfa-alvo-fontes'].forEach(function (id) {
+                var b = document.getElementById(id);
+                if (b) b.setAttribute('aria-expanded', 'false');
+            });
+            if (botao && devolverFoco && !botao.hidden && !botao.disabled) botao.focus();
         }
-        function abrirRelacaoPiloto() {
+        function abrirRelacaoPiloto(origem) {
             var painel = document.getElementById('cfa-relacao');
-            var botao = document.getElementById('cfa-ver-selecao');
+            origemRelacao = origem === 'topo' ? 'topo' : 'barra';
+            var botao = botaoDaRelacao();
             if (!painel || !botao) return;
             document.getElementById('cfa-detalhes').open = true;
             painel.classList.add('cfa-relacao--aberta');
@@ -583,11 +702,17 @@
             if (alvoFoco) alvoFoco.focus();
         }
         var verSelecaoPiloto = document.getElementById('cfa-ver-selecao');
+        var fontesTopoPiloto = document.getElementById('cfa-alvo-fontes');
         var relacaoPiloto = document.getElementById('cfa-relacao');
         if (verSelecaoPiloto && relacaoPiloto) {
             verSelecaoPiloto.addEventListener('click', function () {
-                if (relacaoPiloto.classList.contains('cfa-relacao--aberta')) fecharRelacaoPiloto(true); else abrirRelacaoPiloto();
+                if (relacaoPiloto.classList.contains('cfa-relacao--aberta')) fecharRelacaoPiloto(true); else abrirRelacaoPiloto('barra');
             });
+            if (fontesTopoPiloto) {
+                fontesTopoPiloto.addEventListener('click', function () {
+                    if (relacaoPiloto.classList.contains('cfa-relacao--aberta')) fecharRelacaoPiloto(true); else abrirRelacaoPiloto('topo');
+                });
+            }
             // O cabeçalho do <details> vira o "fechar" do painel (a lista não recolhe dentro dele).
             relacaoPiloto.querySelector('summary').addEventListener('click', function (e) {
                 e.preventDefault();
@@ -606,6 +731,7 @@
             var aoClicarFora = function (e) {
                 if (!relacaoPiloto.classList.contains('cfa-relacao--aberta')) return;
                 if (relacaoPiloto.contains(e.target) || verSelecaoPiloto.contains(e.target)) return;
+                if (fontesTopoPiloto && fontesTopoPiloto.contains(e.target)) return;
                 if (!document.body.contains(e.target)) return; // item removido da lista no próprio clique
                 fecharRelacaoPiloto(false);
             };
@@ -1599,7 +1725,7 @@
 
             if (travaTipoLiberada) {
                 if (fato) fato.textContent = 'Consultando CPF e CNPJ no mesmo lote.';
-                if (nota) nota.textContent = 'Cada consulta roda só nos alvos que ela aceita — as demais não são cobradas.';
+                if (nota) nota.textContent = 'Cada consulta roda só nos alvos que ela aceita, as demais não são cobradas.';
                 if (botao) botao.textContent = 'voltar a travar em ' + docDe(bruto);
 
                 return;
@@ -1816,6 +1942,17 @@
 
         function fontesMarcadas() {
             return Array.prototype.slice.call(container.querySelectorAll('input[name="fontes[]"]:checked'));
+        }
+
+        // Teto de fontes por consulta, lido de `ConsultaController::MAX_FONTES_POR_CONSULTA`. O
+        // servidor recusa o excesso de qualquer forma; conferir aqui é o que dá ao usuário um
+        // título próprio e a conta de quantas desmarcar, em vez do aviso genérico do 422.
+        var MAX_FONTES = parseInt(container.dataset.maxFontes || '0', 10) || 0;
+        function excedeLimiteFontes(qtd) {
+            if (!MAX_FONTES || qtd <= MAX_FONTES) return false;
+            mostrarAviso('Você marcou ' + qtd + ' fontes, mas o limite é ' + MAX_FONTES + ' por consulta. '
+                + 'Desmarque ' + (qtd - MAX_FONTES) + ' para continuar.', 'Limite de fontes atingido');
+            return true;
         }
 
         // ===== Catálogo: filtro, paginação, chips e "selecionar todas" =====
@@ -2059,7 +2196,7 @@
                     barraInfo.textContent = nFontes + (nFontes === 1 ? ' consulta' : ' consultas') + ' × '
                         + nAlvos + (nAlvos === 1 ? ' alvo' : ' alvos');
                 } else {
-                    barraInfo.textContent = 'Confira o resumo e execute — o Executar está no cartão de preço.';
+                    barraInfo.textContent = 'Confira o resumo e execute, o Executar está no cartão de preço.';
                 }
             }
             // "Salvar como plano" é ação do catálogo: no passo dos alvos vira botão sem contexto.
@@ -2268,7 +2405,7 @@
                     var semNada = document.createElement('p');
                     semNada.className = 'mt-1 text-sm font-semibold leading-snug';
                     semNada.style.color = 'var(--ui-tint-amber-text)';
-                    semNada.textContent = 'Nenhuma das consultas marcadas aceita este documento — este alvo não será consultado nem cobrado.';
+                    semNada.textContent = 'Nenhuma das consultas marcadas aceita este documento, este alvo não será consultado nem cobrado.';
                     linha.appendChild(semNada);
                 }
 
@@ -3122,7 +3259,7 @@
             var porCiclo = (mon && mon.custo_ciclo_reais) || 0;
 
             caixa.classList.remove('hidden');
-            document.getElementById('fontes-resumo-ciclo').textContent = mon ? brl(porCiclo) : '—';
+            document.getElementById('fontes-resumo-ciclo').textContent = mon ? brl(porCiclo) : '-';
             document.getElementById('fontes-resumo-ciclo-detalhe').textContent = mon
                 ? 'a cada ' + dias + (dias === 1 ? ' dia' : ' dias') + ' · '
                     + nAlvos + (nAlvos === 1 ? ' alvo monitorado' : ' alvos monitorados')
@@ -3142,7 +3279,7 @@
                 var mostrarSensivel = temSensivelMarcada() && sensivelOk();
                 sensivelEl.textContent = mostrarSensivel
                     ? 'A finalidade declarada acima fica guardada nesta assinatura e é registrada a '
-                        + 'cada repetição — é ela que autoriza as consultas a dado sensível dos '
+                        + 'cada repetição: é ela que autoriza as consultas a dado sensível dos '
                         + 'próximos ciclos. Encerrado o motivo, cancele o monitoramento.'
                     : '';
                 sensivelEl.classList.toggle('hidden', !mostrarSensivel);
@@ -3169,7 +3306,7 @@
                                 ? '<br><a href="' + esc(b.destino_url) + '" data-link style="display:inline-block;margin-top:2px;color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;">'
                                     + esc(b.destino_label || 'Abrir') + '</a>'
                                 : '';
-                            return esc(b.nome) + onde + ' — ' + esc(b.motivo_label) + destino;
+                            return esc(b.nome) + onde + ' - ' + esc(b.motivo_label) + destino;
                         }).join('<br>');
                     barradasEl.classList.remove('hidden');
                 } else {
@@ -3206,14 +3343,14 @@
                 var frases = [];
                 if (mescla.length) {
                     frases.push((mescla.length === 1 ? 'Já monitorado: ' : 'Já monitorados: ') + mescla.join(', ')
-                        + '. Estas consultas entram na assinatura que já existe — não criamos outra.');
+                        + '. Estas consultas entram na assinatura que já existe, não criamos outra.');
                 }
                 // Plano legado: a assinatura NÃO é mesclada, e prometer soma aqui seria mentir
                 // sobre o que o POST faz.
                 if (porPlano.length) {
                     frases.push((porPlano.length === 1 ? 'Já monitorado por um plano: ' : 'Já monitorados por um plano: ')
                         + porPlano.join(', ')
-                        + '. A assinatura por plano continua como está — a consulta de hoje roda, mas estas fontes não entram nela.');
+                        + '. A assinatura por plano continua como está, a consulta de hoje roda, mas estas fontes não entram nela.');
                 }
 
                 jaEl.textContent = frases.join(' ');
@@ -3794,7 +3931,7 @@
                                 aviso.textContent = '✓ IE ' + ie + ' guardada no cadastro';
                                 aviso.style.color = 'var(--ui-tint-green-text)';
                             }).catch(function () {
-                                aviso.textContent = 'Não deu pra guardar a IE agora — tente de novo.';
+                                aviso.textContent = 'Não deu pra guardar a IE agora, tente de novo.';
                                 aviso.style.color = 'var(--ui-tint-amber-text)';
                             });
                         }
@@ -3839,7 +3976,7 @@
                             aviso.style.color = 'var(--ui-tint-amber-text)';
                             mostrarOpcoes();
                         } else if (d.divergente) {
-                            aviso.textContent = 'No CCC a IE em ' + d.uf + ' é ' + d.inscricao_estadual + situacao + ' — diferente da preenchida. Nada foi alterado.';
+                            aviso.textContent = 'No CCC a IE em ' + d.uf + ' é ' + d.inscricao_estadual + situacao + ', diferente da preenchida. Nada foi alterado.';
                             aviso.style.color = 'var(--ui-tint-amber-text)';
                             mostrarOpcoes();
                         } else {
@@ -3850,7 +3987,7 @@
                     }).catch(function () {
                         btnIe.disabled = false;
                         btnIe.textContent = rotulo;
-                        aviso.textContent = 'Não deu pra consultar a IE agora — tente de novo.';
+                        aviso.textContent = 'Não deu pra consultar a IE agora, tente de novo.';
                         aviso.style.color = 'var(--ui-tint-amber-text)';
                     });
                 });
@@ -3895,7 +4032,7 @@
                         status.style.color = 'var(--ui-tint-amber-text)';
                     }
                 }).catch(function () {
-                    status.textContent = 'Não deu pra guardar agora — tente de novo.';
+                    status.textContent = 'Não deu pra guardar agora, tente de novo.';
                     status.style.color = 'var(--ui-tint-amber-text)';
                 });
             }
@@ -4058,7 +4195,7 @@
                 } else {
                     var vazio = document.createElement('p');
                     vazio.className = 'rounded border border-dashed border-gray-200 px-3 py-3 text-center text-sm text-gray-500';
-                    vazio.textContent = 'Sem consulta anterior — nenhuma certidão emitida ainda para este documento.';
+                    vazio.textContent = 'Sem consulta anterior, nenhuma certidão emitida ainda para este documento.';
                     box.appendChild(vazio);
                 }
             }
@@ -4233,7 +4370,7 @@
                 toggle.innerHTML = '<span class="alvo-toggle-label">' + (aberto ? 'Ocultar' : 'Ver ficha') + '</span>'
                     + '<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="transform:rotate(' + (aberto ? 90 : 0) + 'deg)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>';
                 toggle.title = pendentes.length > 0
-                    ? 'Há campo obrigatório em branco — o card fica aberto até você preencher.'
+                    ? 'Há campo obrigatório em branco, o card fica aberto até você preencher.'
                     : '';
                 // Porta de entrada MANUAL da janela: só aparece no card que tem campo obrigatório em
                 // branco. Alvo completo não ganha botão — abrir uma janela para conferir o que já
@@ -4318,7 +4455,7 @@
                             ? UFS.map(function (sigla) {
                                 if (!ufDaPrevia) return { valor: sigla, label: sigla };
                                 var preco = PRECOS_PREVIA_UF[sigla];
-                                return { valor: sigla, label: sigla + (preco != null ? ' — ' + brl(preco) : ' — prévia indisponível') };
+                                return { valor: sigla, label: sigla + (preco != null ? ' - ' + brl(preco) : ', prévia indisponível') };
                             })
                             : (OPCOES_ESCOPO[campo.chave] || []);
                         opcoesCampo.forEach(function (opcao) {
@@ -4405,7 +4542,7 @@
                         // contra a lista curta.
                         nomes: function (uf) { return municipiosPorUf[chaveMunicipios(uf)]; },
                         carregar: carregarMunicipiosCartorio,
-                        avisoInexistente: 'Município sem cartório cadastrado nesta UF — escolha um da lista.'
+                        avisoInexistente: 'Município sem cartório cadastrado nesta UF, escolha um da lista.'
                     });
                 }
 
@@ -4417,7 +4554,7 @@
                         uf: function () { return (a.dadosPf && a.dadosPf.uf) || a.uf || ''; },
                         nomes: function (uf) { return municipiosIbgePorUf[uf]; },
                         carregar: carregarMunicipiosIbge,
-                        avisoInexistente: 'Município não encontrado nesta UF — escolha um da lista.'
+                        avisoInexistente: 'Município não encontrado nesta UF, escolha um da lista.'
                     });
                 }
 
@@ -4456,7 +4593,7 @@
                             }
 
                             var existe = conhecidos.some(function (c) { return String(c.numero) === digitado; });
-                            cart.erro.textContent = existe ? '' : 'Este município não tem ' + digitado + 'º RI — escolha um da lista.';
+                            cart.erro.textContent = existe ? '' : 'Este município não tem ' + digitado + 'º RI, escolha um da lista.';
                             cart.erro.classList.toggle('hidden', existe);
                             cart.input.style.borderColor = existe ? '' : 'var(--ui-tint-amber-border)';
                         }
@@ -4657,7 +4794,7 @@
                         ? quais.slice(0, -1).join(', ') + ' ou ' + quais[quais.length - 1]
                         : quais[0];
                     notaEscopo.textContent = 'Onde consultar: troque ' + oQue
-                        + ' para consultar fora da sede do alvo — o cadastro é apenas a sugestão inicial.';
+                        + ' para consultar fora da sede do alvo, o cadastro é apenas a sugestão inicial.';
                     corpo.appendChild(notaEscopo);
 
                     // A comarca precisa da sua própria linha: o campo se explica menos que a UF, e
@@ -4667,7 +4804,7 @@
                         var notaComarca = document.createElement('p');
                         notaComarca.className = 'mt-0.5 text-sm leading-snug text-gray-500';
                         notaComarca.textContent = 'A certidão do TJMG é emitida por comarca e cobre só a comarca pedida. '
-                            + 'Preenchemos a comarca competente pela cidade do alvo — são 298 para os 853 municípios '
+                            + 'Preenchemos a comarca competente pela cidade do alvo, são 298 para os 853 municípios '
                             + 'de Minas, e a de Acaiaca, por exemplo, é Ponte Nova. Confira, e troque se o alvo '
                             + 'responde em outra.';
                         corpo.appendChild(notaComarca);
@@ -4761,7 +4898,7 @@
                         if (nascimento !== '' && !dataCivilValida(nascimento)) {
                             // Avisa em vez de sumir: sem isto o usuário só descobriria a data pela
                             // metade no 422 do Confirmar, depois de montar o lote inteiro.
-                            salvoStatus.textContent = 'Nascimento incompleto — informe uma data entre 01/01/1900 e hoje.';
+                            salvoStatus.textContent = 'Nascimento incompleto, informe uma data entre 01/01/1900 e hoje.';
                             salvoStatus.style.color = 'var(--ui-tint-amber-text)';
                             salvoStatus.classList.remove('hidden');
 
@@ -4810,7 +4947,7 @@
                                 salvoStatus.classList.add('hidden');
                             }
                         }).catch(function () {
-                            salvoStatus.textContent = 'Não deu pra guardar agora — será salvo ao consultar.';
+                            salvoStatus.textContent = 'Não deu pra guardar agora, será salvo ao consultar.';
                             salvoStatus.style.color = 'var(--ui-tint-amber-text)';
                         });
                     }
@@ -4927,7 +5064,7 @@
                         var docPendente = fontesComDocumentoPendente(a).length > 0;
                         notaDocumento.style.color = docPendente ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-soft)';
                         notaDocumento.textContent = 'Documento de identidade: informe '
-                            + gruposTexto.join(' OU ') + ' — não precisa preencher os dois.';
+                            + gruposTexto.join(' OU ') + ', não precisa preencher os dois.';
                         corpo.appendChild(notaDocumento);
                     }
 
@@ -5029,7 +5166,7 @@
                     // perdeu a seleção.
                     var lembrete = document.createElement('div');
                     lembrete.className = 'rounded border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-500';
-                    lembrete.textContent = a.label + ' — preenchendo os dados na janela aberta.';
+                    lembrete.textContent = a.label + ', preenchendo os dados na janela aberta.';
                     selecionados.appendChild(lembrete);
                     mAlvoDadosCorpo.appendChild(chip);
                 } else {
@@ -5655,7 +5792,7 @@
                     if (data && data.success && data.tem_consulta && data.html) {
                         detalhe.innerHTML = '<div class="mt-2 rounded border border-gray-200 overflow-hidden">' + data.html + '</div>';
                     } else {
-                        detalhe.innerHTML = '<p class="mt-2 text-sm text-gray-500 rounded border border-dashed border-gray-200 px-3 py-3 text-center">Sem consulta anterior — nenhuma certidão emitida ainda para este documento.</p>';
+                        detalhe.innerHTML = '<p class="mt-2 text-sm text-gray-500 rounded border border-dashed border-gray-200 px-3 py-3 text-center">Sem consulta anterior: nenhuma certidão emitida ainda para este documento.</p>';
                     }
                 }).catch(function () {
                     detalhe.innerHTML = '<p class="mt-2 text-sm text-red-500">Falha ao carregar certidões.</p>';
@@ -5809,7 +5946,7 @@
                                 + '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.5M12 16h.01M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg>'
                             + '<p class="min-w-0 text-sm leading-snug">'
                                 + '<span class="font-semibold text-gray-800">Nenhum resultado exato para “' + esc(termo) + '”.</span> '
-                                + '<span class="text-gray-500">Estes são os nomes mais parecidos — confira o documento antes de selecionar.</span>'
+                                + '<span class="text-gray-500">Estes são os nomes mais parecidos: confira o documento antes de selecionar.</span>'
                             + '</p>';
                         resultados.appendChild(avisoAprox);
                     }
@@ -7036,12 +7173,13 @@
                 var nome = salvarNome.value.trim();
                 var fontes = fontesMarcadas().map(function (cb) { return cb.value; });
                 if (!nome || !fontes.length) { salvarNome.focus(); return; }
+                if (excedeLimiteFontes(fontes.length)) return;
                 fetch('/app/consulta/meus-planos', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
                     body: JSON.stringify({ nome: nome, fontes: fontes })
                 }).then(function (r) { return r.json(); }).then(function (data) {
-                    if (!data.success) { mostrarAviso(data.error || 'Não foi possível salvar o plano.'); return; }
+                    if (!data.success) { mostrarAviso(data.error || data.message || 'Não foi possível salvar o plano.'); return; }
                     adicionarPresetCard(data.preset);
                     salvarForm.classList.add('hidden');
                     btnSalvar.classList.remove('hidden');
@@ -7289,6 +7427,9 @@
         if (recotarPiloto) recotarPiloto.addEventListener('click', atualizarResumo);
 
         btnExecutar.addEventListener('click', function () {
+            // Antes das pendências e do Pix: pagar para depois ouvir que a seleção não passa
+            // seria a pior ordem possível.
+            if (!btnExecutar.dataset.ocupado && excedeLimiteFontes(fontesMarcadas().length)) return;
             if (fluxoPorAlvo && !btnExecutar.dataset.ocupado && quantidadeDadosPendentes()) {
                 abrirPendenciasPiloto();
                 return;
@@ -7414,8 +7555,8 @@
                     nome.textContent = (d.nome || a.nome || a.documento || '');
                     var det = document.createElement('span');
                     det.className = 'block text-gray-600';
-                    det.textContent = 'Matrícula ' + (d.imovel_matricula || '—') + ' · ' + (d.imovel_cartorio || '—')
-                        + ' · ' + (d.imovel_municipio || '—') + '/' + (d.imovel_uf || '—');
+                    det.textContent = 'Matrícula ' + (d.imovel_matricula || '-') + ' · ' + (d.imovel_cartorio || '-')
+                        + ' · ' + (d.imovel_municipio || '-') + '/' + (d.imovel_uf || '-');
                     li.append(nome, det);
                     itens.push(li);
                 });
@@ -7453,7 +7594,7 @@
             var total = Number(cotacaoPiloto.total) || 0;
             document.getElementById('cfa-confirmar-total').textContent = brl(total);
             document.getElementById('cfa-confirmar-saldo').textContent = cotacaoPiloto.saldo != null
-                ? brl(cotacaoPiloto.saldo - total) : '—';
+                ? brl(cotacaoPiloto.saldo - total) : '-';
             confirmarModal.classList.remove('hidden');
             var ok = document.getElementById('cfa-confirmar-ok');
             ok.disabled = false;

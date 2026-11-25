@@ -197,7 +197,7 @@ final class QuadroFontesPdf
     /** "TJSP / e-SAJ — Processos do 1º grau" → ["TJSP / e-SAJ", "Processos do 1º grau"]. */
     private static function partesDoTitulo(string $titulo): array
     {
-        $partes = explode(' — ', $titulo, 2);
+        $partes = preg_split('/\s+—\s+|:\s+/u', $titulo, 2);
 
         return count($partes) === 2 ? [trim($partes[0]), trim($partes[1])] : [$titulo, ''];
     }

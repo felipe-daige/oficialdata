@@ -70,9 +70,9 @@
                     <h3>Seu cenário</h3>
                     <p class="rt-muted" data-resumo-empresa></p>
                     <dl>
-                        <div><dt>Margem de lucro</dt><dd data-margem>—</dd></div>
-                        <div><dt>Salários sobre faturamento</dt><dd data-fator-r>—</dd></div>
-                        <div><dt>Compras sobre faturamento</dt><dd data-compras>—</dd></div>
+                        <div><dt>Margem de lucro</dt><dd data-margem>-</dd></div>
+                        <div><dt>Salários sobre faturamento</dt><dd data-fator-r>-</dd></div>
+                        <div><dt>Compras sobre faturamento</dt><dd data-compras>-</dd></div>
                     </dl>
                     <p class="rt-summary-note" data-nota-fator>Os percentuais acompanham os valores informados.</p>
                 </aside>

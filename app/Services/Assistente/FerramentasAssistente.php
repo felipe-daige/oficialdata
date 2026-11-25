@@ -545,7 +545,7 @@ class FerramentasAssistente
                 'observacao' => 'Nada foi consultado nem cobrado.',
                 'orientacao' => 'Preço já é o desta conta. Só ofereça fonte com estado disponivel; as demais '
                     .'existem e não entregam agora. A TELA já mostra a tabela com preço, estado e botão de '
-                    .'consultar: no texto não repita a lista — diga o porquê da escolha e o que falta do alvo.'
+                    .'consultar: no texto não repita a lista, diga o porquê da escolha e o que falta do alvo.'
                     .($cortadas > 0 ? ' '.$cortadas.' fonte(s) não couberam; diga isso se pedirem a lista inteira.' : '')
                     .($forenses > 0 ? ' '.$forenses.' fonte(s) deste grupo são de outros estados e ficaram fora do recorte '.$uf.'.' : '')
                     .($porObjeto !== [] ? ' Fontes que partem de '.implode(', ', array_column($porObjeto, 'rotulo')).' ficaram fora '
@@ -554,7 +554,7 @@ class FerramentasAssistente
                     .($uf === '' && $dependemDeUf > 0 ? ' '.$dependemDeUf.' fonte(s) deste grupo valem só para certos '
                         .'estados (campo uf_escopo). Recomende as de cobertura nacional e PERGUNTE, em uma frase, em que '
                         .'estado o alvo mora, trabalha ou tem bens; com a resposta, chame este mesmo grupo com uf '
-                        .'preenchida — nunca o panorama de novo.' : '')];
+                        .'preenchida, nunca o panorama de novo.' : '')];
         }
 
         $saida = [];
@@ -820,7 +820,7 @@ class FerramentasAssistente
                 .'lista inteira nem preço item a item. No texto, cite PELO NOME (campo nome de fontes) as 3 a 5 fontes mais fortes '
                 .'para o pedido, diga o que falta do alvo e mande ajustar as caixas e clicar em consultar. Busca de PROCESSOS por '
                 .'tribunal é capacidade central desta plataforma: quando o roteiro trouxer processos ou certidões de tribunal, '
-                .'destaque-os — o cartão lista por tribunal, sistema e grau, e a pessoa escolhe. Três estados: sem_entrega = '
+                .'destaque-os, o cartão lista por tribunal, sistema e grau, e a pessoa escolhe. Três estados: sem_entrega = '
                 .'existe e não entrega agora, diga o motivo que vier em resposta e nunca troque por fonte parecida; '
                 // Turno real de 12/11/2026 (resposta "SP"): "empresas do sócio e ficha criminal não se aplicam a
                 // este alvo PJ", sem ninguém perguntar. O cartão já lista; no texto é ruído.
@@ -1039,7 +1039,7 @@ class FerramentasAssistente
             'observacao' => 'Cadastro local desta conta. Leitura gratuita.',
             'orientacao' => (count($alvos) > 1 ? 'Mais de um cadastro casou: peça para a pessoa escolher o alvo no cartão; não escolha por ela. ' : '')
                 .(count($alvos) === 1 ? 'Um cadastro casou e já vem escolhido no cartão: use-o como alvo, sem pedir documento. ' : '')
-                .'Alvo que não está aqui: peça o CPF ou CNPJ e use preparar_consulta com alvo_tipo documento — '
+                .'Alvo que não está aqui: peça o CPF ou CNPJ e use preparar_consulta com alvo_tipo documento, '
                 .'o cadastro nasce quando a pessoa confirmar o pedido. A tela já lista os alvos achados; não os repita no texto.'];
     }
 

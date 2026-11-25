@@ -50,7 +50,7 @@
             return false;
         }
 
-        $nome = trim(explode(' — ', $chip)[0]);
+        $nome = trim(preg_split('/\s+[—-]\s+|:\s+/u', $chip, 2)[0]);
 
         return $normaliza($nome) === $normaliza($nomeAlvo);
     };

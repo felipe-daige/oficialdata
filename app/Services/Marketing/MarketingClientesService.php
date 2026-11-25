@@ -449,7 +449,7 @@ class MarketingClientesService
         ];
 
         if ($cliente->persona === 'outro' && $cliente->persona_outro) {
-            $campos['Perfil'] = 'Outra área — '.$cliente->persona_outro;
+            $campos['Perfil'] = 'Outra área: '.$cliente->persona_outro;
         }
 
         return array_filter($campos, fn ($v) => $v !== null && $v !== '');
@@ -459,7 +459,7 @@ class MarketingClientesService
     public function rotuloPersona(?string $persona): string
     {
         if ($persona === null || $persona === '') {
-            return '—';
+            return '-';
         }
 
         $personas = collect($this->opcoes->personas())->pluck('label', 'slug')->all();

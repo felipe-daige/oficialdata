@@ -125,7 +125,7 @@ class EntregaPesquisaPrevia
                 $valor,
                 type: 'consulta_refund',
                 description: 'Estorno de R$ '.number_format($valor, 2, ',', '.')
-                    ." — Pesquisa Prévia sem resposta do ONR no lote #{$lote->id}",
+                    .", Pesquisa Prévia sem resposta do ONR no lote #{$lote->id}",
                 source: $lote,
             );
         }

@@ -252,7 +252,7 @@ window.initSimuladorRegimesTributarios = function () {
         const payroll = numberState('folha');
         const purchases = numberState('comp');
         const conditions = flags.filter(id => $(id).checked).length;
-        const ratio = state => revenue.valid && state.valid ? pc(state.value / revenue.value) : '—';
+        const ratio = state => revenue.valid && state.valid ? pc(state.value / revenue.value) : '-';
         find('[data-resumo-empresa]').textContent = activity ? `${activity[0]}` : 'Escolha a atividade da empresa.';
         find('[data-margem]').textContent = ratio(profit);
         find('[data-fator-r]').textContent = ratio(payroll);

@@ -15,7 +15,7 @@
     $historico = collect($dados['regime_tributario_historico'] ?? [])->sortByDesc('ano');
     $dataBr = function (?string $iso) {
         if (! $iso) {
-            return '—';
+            return '-';
         }
         try {
             return \Illuminate\Support\Carbon::parse($iso)->format('d/m/Y');
@@ -35,7 +35,7 @@
         'tituloSintese' => $dados['situacao_cadastral'] ?? 'Situação cadastral não informada',
         'fonteSintese' => 'Receita Federal (dados abertos) via minhareceita.org',
         'dataSintese' => $emitidoEm,
-        'indicadoresSintese' => [['label' => 'Capital social', 'valor' => $dados['capital_social'] !== null ? \App\Support\Dinheiro::brl((float) $dados['capital_social']) : '—']],
+        'indicadoresSintese' => [['label' => 'Capital social', 'valor' => $dados['capital_social'] !== null ? \App\Support\Dinheiro::brl((float) $dados['capital_social']) : '-']],
         'textoSintese' => 'Resposta cadastral; não comprova regularidade fiscal. A data de emissão não substitui a competência da base.',
         'apontamentosSintese' => [],
         'pendenciasSintese' => [],
@@ -52,9 +52,9 @@
                 :campos="['Nome fantasia' => $dados['nome_fantasia'] ?? null, 'Situação cadastral' => $dados['situacao_cadastral'] ?? 'Não informada']"
                 :mostrar-socios="false" />
             <table class="table" style="margin-top:8px;">
-                <tr><td class="muted" style="width:170px;">Natureza jurídica</td><td>{{ $dados['natureza_juridica'] ?: '—' }}</td></tr>
-                <tr><td class="muted">Porte</td><td>{{ $dados['porte'] ?: '—' }}</td></tr>
-                <tr><td class="muted">Capital social</td><td>{{ $dados['capital_social'] !== null ? \App\Support\Dinheiro::brl((float) $dados['capital_social']) : '—' }}</td></tr>
+                <tr><td class="muted" style="width:170px;">Natureza jurídica</td><td>{{ $dados['natureza_juridica'] ?: '-' }}</td></tr>
+                <tr><td class="muted">Porte</td><td>{{ $dados['porte'] ?: '-' }}</td></tr>
+                <tr><td class="muted">Capital social</td><td>{{ $dados['capital_social'] !== null ? \App\Support\Dinheiro::brl((float) $dados['capital_social']) : '-' }}</td></tr>
                 <tr><td class="muted">Início da atividade</td><td>{{ $dataBr($dados['data_inicio_atividade'] ?? null) }}</td></tr>
                 @if($dados['motivo_situacao_cadastral'] ?? null)
                     <tr><td class="muted">Motivo da situação</td><td>{{ $dados['motivo_situacao_cadastral'] }}</td></tr>
@@ -67,12 +67,12 @@
         <div class="secao-header">Endereço e contato</div>
         <div class="secao-body">
             <table class="table">
-                <tr><td class="muted" style="width:170px;">Logradouro</td><td>{{ $logradouro ?: '—' }}</td></tr>
-                <tr><td class="muted">Complemento</td><td>{{ $endereco['complemento'] ?: '—' }}</td></tr>
-                <tr><td class="muted">Bairro</td><td>{{ $endereco['bairro'] ?: '—' }}</td></tr>
-                <tr><td class="muted">Município / UF</td><td>{{ ($endereco['municipio'] ?: '—').' / '.($endereco['uf'] ?: '—') }}</td></tr>
-                <tr><td class="muted">CEP</td><td class="mono">{{ $endereco['cep'] ?: '—' }}</td></tr>
-                <tr><td class="muted">Telefone</td><td class="mono">{{ implode(' · ', array_filter([$dados['telefone_1'] ?? null, $dados['telefone_2'] ?? null])) ?: '—' }}</td></tr>
+                <tr><td class="muted" style="width:170px;">Logradouro</td><td>{{ $logradouro ?: '-' }}</td></tr>
+                <tr><td class="muted">Complemento</td><td>{{ $endereco['complemento'] ?: '-' }}</td></tr>
+                <tr><td class="muted">Bairro</td><td>{{ $endereco['bairro'] ?: '-' }}</td></tr>
+                <tr><td class="muted">Município / UF</td><td>{{ ($endereco['municipio'] ?: '-').' / '.($endereco['uf'] ?: '-') }}</td></tr>
+                <tr><td class="muted">CEP</td><td class="mono">{{ $endereco['cep'] ?: '-' }}</td></tr>
+                <tr><td class="muted">Telefone</td><td class="mono">{{ implode(' · ', array_filter([$dados['telefone_1'] ?? null, $dados['telefone_2'] ?? null])) ?: '-' }}</td></tr>
             </table>
         </div>
     </div>
@@ -97,7 +97,7 @@
                     </thead>
                     <tbody>
                         @foreach($historico as $linha)
-                            <tr><td class="mono">{{ $linha['ano'] }}</td><td>{{ $linha['forma'] ?: '—' }}</td></tr>
+                            <tr><td class="mono">{{ $linha['ano'] }}</td><td>{{ $linha['forma'] ?: '-' }}</td></tr>
                         @endforeach
                     </tbody>
                 </table>
@@ -154,12 +154,12 @@
         <div class="secao-body">
             <div class="small muted">
                 Origem: dados abertos da Receita Federal, servidos por minhareceita.org. A RFB republica
-                a base uma vez por mês — um CNPJ aberto ou alterado nos últimos dias pode ainda não constar.
+                a base uma vez por mês, um CNPJ aberto ou alterado nos últimos dias pode ainda não constar.
                 <br><br>
                 <strong>Este documento não é certidão</strong> e não substitui CND federal, estadual,
                 municipal, FGTS ou CNDT. Não lista as filiais do mesmo CNPJ raiz (a base aberta é
                 consultada por estabelecimento), não traz CPF de sócio e não contém inscrição estadual
-                ou municipal — nenhuma das duas está no cadastro federal.
+                ou municipal, nenhuma das duas está no cadastro federal.
             </div>
         </div>
     </div>

@@ -126,7 +126,7 @@ class CadinSpProvider implements ConsultaProvider
             $publicavel = ['tipo' => $tipo, 'documento' => $documento];
 
             if ($resultado->status() === 200 && ($frase = $this->fraseNadaConsta($pagina)) !== null) {
-                $this->coletarPagina('CADIN Municipal — nada consta', 'POST', $url, $publicavel, $resultado);
+                $this->coletarPagina('CADIN Municipal: nada consta', 'POST', $url, $publicavel, $resultado);
 
                 return new RespostaProvider('nao_encontrado', 200, $this->envelope(612, [], $frase), $frase,
                     billable: false, price: round($gasto, 4), paginas: $this->paginasColetadas(), origemRespondeu: true);
@@ -138,7 +138,7 @@ class CadinSpProvider implements ConsultaProvider
                 return $this->falha("O CADIN de São Paulo respondeu a pesquisa num formato não reconhecido (HTTP {$resultado->status()}).", $gasto);
             }
 
-            $this->coletarPagina('CADIN Municipal — pendências', 'POST', $url, $publicavel, $resultado);
+            $this->coletarPagina('CADIN Municipal: pendências', 'POST', $url, $publicavel, $resultado);
 
             return new RespostaProvider('sucesso', 200, $this->envelope(200, [$relacao]),
                 billable: false, price: round($gasto, 4), paginas: $this->paginasColetadas(), origemRespondeu: true);

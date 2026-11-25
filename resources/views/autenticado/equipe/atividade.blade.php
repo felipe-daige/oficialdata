@@ -20,7 +20,7 @@
              trilha existe para poder contar à equipe. LGPD é sobre o titular saber, e a pessoa
              que lê esta tela é quem vai responder por isso. --}}
         <div class="mb-5 bg-white border border-gray-300 border-l-4 rounded p-3 text-sm text-gray-600 leading-relaxed" style="border-left-color:var(--ui-action)">
-            A trilha registra o uso da conta pelas pessoas que você convidou — páginas abertas, arquivos baixados,
+            A trilha registra o uso da conta pelas pessoas que você convidou, páginas abertas, arquivos baixados,
             alterações, consumo de saldo e tentativas barradas. Ela existe para auditoria da conta e fica visível
             apenas para quem gere a equipe. Avise seu time de que o registro existe.
         </div>
@@ -51,7 +51,7 @@
                         <div class="px-4 py-3">
                             <p class="text-sm font-semibold text-gray-600">Tentativas barradas</p>
                             <p class="text-lg font-bold tabular-nums" style="color:{{ $negados > 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }}">{{ $negados }}</p>
-                            <p class="text-sm text-gray-500 mt-0.5">403 é papel sem módulo — resolve-se em Equipe e acessos.</p>
+                            <p class="text-sm text-gray-500 mt-0.5">403 é papel sem módulo, resolve-se em Equipe e acessos.</p>
                         </div>
                     </div>
                 </section>

@@ -3,7 +3,7 @@
     $pendenciasPerfil = \App\Support\PendenciasCadastro::paraUsuario($user);
     $fullName = trim(($user->name ?? '') . ' ' . ($user->sobrenome ?? ''));
     $fullName = $fullName !== '' ? $fullName : ($user->email ?? 'Usuário');
-    $memberSince = $user->created_at ? $user->created_at->format('d/m/Y') : '—';
+    $memberSince = $user->created_at ? $user->created_at->format('d/m/Y') : '-';
 @endphp
 
 <style>
@@ -153,7 +153,7 @@
 
                         @if($user->pending_email)
                             <div class="rounded px-3 py-2.5 text-sm flex items-center justify-between gap-3 flex-wrap" style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">
-                                <span>Troca pendente para <strong>{{ $user->pending_email }}</strong> — confirme pelo link enviado a esse endereço. Até lá, o e-mail atual continua valendo.</span>
+                                <span>Troca pendente para <strong>{{ $user->pending_email }}</strong>: confirme pelo link enviado a esse endereço. Até lá, o e-mail atual continua valendo.</span>
                                 <button type="button" id="btn-cancelar-troca-email" class="cursor-pointer shrink-0 px-2 py-1 text-sm font-semibold border rounded" style="border-color: #92400e">Cancelar</button>
                             </div>
                         @endif

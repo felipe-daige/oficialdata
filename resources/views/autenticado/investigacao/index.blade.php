@@ -1346,12 +1346,12 @@
                     <div class="invl-descoberta" data-ident-so-pf hidden>
                         <button type="button" id="inv-descobrir" class="invl-botao-secundario"
                                 @if(! ($descobertaCpf['disponivel'] ?? false)) disabled @endif>
-                            Não sei o nome — descobrir pelo CPF
+                            Não sei o nome: descobrir pelo CPF
                             <span class="invl-preco-selo">{!! $precoPlanoLabel($descobertaCpf ?? []) !!}</span>
                         </button>
                         <span class="invl-descoberta-nota">
                             @if($descobertaCpf['disponivel'] ?? false)
-                                Consulta uma vez. Traz nome, nascimento e filiação — e preenche os campos.
+                                Consulta uma vez. Traz nome, nascimento e filiação, e preenche os campos.
                             @else
                                 Descoberta temporariamente indisponível.
                             @endif
@@ -1387,7 +1387,7 @@
                           rows="2" maxlength="2000"
                           placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>
                 <p class="invl-dica">
-                    Com o nome preenchido, o alvo entra em <strong>Clientes</strong> ao abrir — e a lei
+                    Com o nome preenchido, o alvo entra em <strong>Clientes</strong> ao abrir, e a lei
                     exige finalidade declarada para tratar dado pessoal (LGPD art. 11), com pelo menos
                     {{ $finalidadeMin ?? 10 }} caracteres. Vale para a investigação inteira, só é pedida
                     uma vez.
@@ -1430,7 +1430,7 @@
             <div class="invl-previa-identidade">
                 <span class="invl-previa-badge" data-previa-tipo>PJ</span>
                 <div class="invl-previa-titulo">
-                    <p data-previa-nome class="invl-previa-nome">—</p>
+                    <p data-previa-nome class="invl-previa-nome">-</p>
                     <p class="invl-previa-sub">
                         <span class="invl-mono" data-previa-documento></span>
                         <span data-previa-extra></span>
@@ -1446,7 +1446,7 @@
         <div class="invl-previa-corpo">
             <div class="invl-previa-numeros" data-previa-numeros></div>
             <figure class="invl-mini" data-previa-mini>
-                <figcaption class="invl-mini-legenda">Miniatura da rede — o quadro real é arrastável</figcaption>
+                <figcaption class="invl-mini-legenda">Miniatura da rede: o quadro real é arrastável</figcaption>
             </figure>
         </div>
 
@@ -1611,7 +1611,7 @@
                         </span>
                         <span class="invl-caso-rodape">
                             @php $mexido = \App\Services\Investigacao\NovidadesDosCasos::quandoRotulo($inv['atualizada_em']); @endphp
-                            <span>Mexido {{ $mexido === null ? '—' : (ctype_digit($mexido[0]) ? 'em '.$mexido : $mexido) }}</span>
+                            <span>Mexido {{ $mexido === null ? '-' : (ctype_digit($mexido[0]) ? 'em '.$mexido : $mexido) }}</span>
                             <span class="invl-caso-abrir">Abrir quadro <span aria-hidden="true">→</span></span>
                         </span>
                     </a>
@@ -1709,7 +1709,7 @@
                         <div class="invl-celula invl-celula-doc">
                             <span class="invl-rotulo-movel">Documento</span>
                             {{-- Quadro aberto só pelo nome ainda não tem documento. --}}
-                            <span class="invl-mono">{{ $inv['documento'] ?: '—' }}</span>
+                            <span class="invl-mono">{{ $inv['documento'] ?: '-' }}</span>
                         </div>
 
                         {{-- Acervo é FATO rederivado do banco, não o `nos` do jsonb: o jsonb guarda
@@ -1748,15 +1748,15 @@
                                     @endif
                                 </span>
                             @else
-                                <span class="invl-vazio">—</span>
+                                <span class="invl-vazio">-</span>
                             @endif
                         </div>
 
                         <div class="invl-celula invl-celula-data">
                             <span class="invl-rotulo-movel">Última mexida</span>
                             <span data-inv-quando="{{ $inv['atualizada_em']?->getTimestamp() ?? 0 }}"
-                                  title="{{ $inv['atualizada_em']?->format('d/m/Y H:i') ?? '—' }}">
-                                {{ $inv['atualizada_em']?->format('d/m/Y H:i') ?? '—' }}
+                                  title="{{ $inv['atualizada_em']?->format('d/m/Y H:i') ?? '-' }}">
+                                {{ $inv['atualizada_em']?->format('d/m/Y H:i') ?? '-' }}
                             </span>
                         </div>
 
@@ -1932,7 +1932,7 @@
                  class="rounded px-3 py-2 text-sm leading-relaxed"
                  style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
                 A base usada aqui lista apenas empresas que <strong>participam do quadro societário
-                de outras</strong>. Empresa que não é sócia de ninguém não aparece &mdash; e isso não
+                de outras</strong>. Empresa que não é sócia de ninguém não aparece, e isso não
                 quer dizer que ela não exista. Nesse caso, informe o CNPJ direto no campo de busca.
             </div>
 

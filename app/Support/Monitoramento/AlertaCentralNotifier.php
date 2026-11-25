@@ -55,7 +55,7 @@ class AlertaCentralNotifier implements MonitoramentoNotifier
             'tipo' => 'monitoramento_freio_atuou',
             'severidade' => 'media',
             'titulo' => 'Freio de consumo atuou no monitoramento automático',
-            'descricao' => "{$assinaturasAdiadas} assinatura(s) de monitoramento aguardando o próximo ciclo (a partir de {$proximoCiclo->format('d/m/Y')}): o consumo automático atingiu o limite definido, {$consumoBrl} de {$capBrl} neste ciclo. Nada foi pausado — as consultas retomam sozinhas. Aumente o limite no painel de monitoramento se quiser antecipar.",
+            'descricao' => "{$assinaturasAdiadas} assinatura(s) de monitoramento aguardando o próximo ciclo (a partir de {$proximoCiclo->format('d/m/Y')}): o consumo automático atingiu o limite definido, {$consumoBrl} de {$capBrl} neste ciclo. Nada foi pausado, as consultas retomam sozinhas. Aumente o limite no painel de monitoramento se quiser antecipar.",
         ]);
     }
 

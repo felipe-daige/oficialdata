@@ -254,7 +254,7 @@ class AgendaPrazos
                 'uid' => 'prazo-'.$linha->id,
                 'data' => Carbon::parse($linha->prazo_inicio_em),
                 // "começa a correr", nunca "vence" — ver o aviso na doc da classe.
-                'titulo' => 'Prazo começa a correr — '.($linha->numero_formatado ?: $linha->numero_cnj),
+                'titulo' => 'Prazo começa a correr: '.($linha->numero_formatado ?: $linha->numero_cnj),
                 // `acao` é o `titulo` SEM o número: na tela o número tem lugar próprio, e repetir
                 // dentro do título gastaria a linha que o nome da parte precisa ocupar. O `titulo`
                 // continua completo porque no `.ics` ele viaja sozinho, sem colunas ao redor.
@@ -320,7 +320,7 @@ class AgendaPrazos
                 ? null
                 : 'Processo fora do monitoramento: dados da leitura de '
                     .($lidoEm?->format('d/m/Y') ?? 'quando foi buscado')
-                    .'. Movimentações novas não são verificadas — ative o monitoramento para '
+                    .'. Movimentações novas não são verificadas, ative o monitoramento para '
                     .'receber atualizações e o aviso de véspera.',
         ];
     }
@@ -369,7 +369,7 @@ class AgendaPrazos
                     // sem ele o segundo evento sobrescreveria o primeiro no calendário.
                     'uid' => 'audiencia-'.$processo->id.'-'.$i,
                     'data' => $data,
-                    'titulo' => 'Audiência de '.$tipo.' — '.($processo->numero_formatado ?: $processo->numero_cnj),
+                    'titulo' => 'Audiência de '.$tipo.' - '.($processo->numero_formatado ?: $processo->numero_cnj),
                     'acao' => 'Audiência de '.$tipo,
                     'detalhe' => $situacao !== '' ? $situacao : 'Marcada',
                     'processo_id' => $processo->id,

@@ -311,7 +311,7 @@ class PedidoRelatorioImovel
                 return;
             }
             $this->saldo->add(User::findOrFail($linha->user_id), $valor, type: RelatorioPedidoService::TIPO_ESTORNO,
-                description: 'Estorno de R$ '.number_format($valor, 2, ',', '.').' — relatório #'.$linha->id.': '.$descricao, source: $linha);
+                description: 'Estorno de R$ '.number_format($valor, 2, ',', '.').', relatório #'.$linha->id.': '.$descricao, source: $linha);
             // `estornos_ufs` é o que o `estornarTotal()` desconta: o total nunca devolve duas vezes.
             $comp['estornos_ufs'][$motivo] = $valor;
             $linha->update(['composicao' => $comp]);

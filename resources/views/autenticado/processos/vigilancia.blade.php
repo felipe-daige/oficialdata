@@ -68,10 +68,10 @@
     };
 
     $motivoPausa = [
-        'saldo' => 'Pausada por saldo insuficiente — sem verificação até a recarga.',
-        'cobertura' => 'Tribunal indisponível no momento — verificação suspensa até a origem voltar.',
-        'documento' => 'Documento inválido para consulta — corrija o cadastro da parte.',
-        'cota_plano' => 'Fora da cota do plano — verificação suspensa.',
+        'saldo' => 'Pausada por saldo insuficiente, sem verificação até a recarga.',
+        'cobertura' => 'Tribunal indisponível no momento, verificação suspensa até a origem voltar.',
+        'documento' => 'Documento inválido para consulta, corrija o cadastro da parte.',
+        'cota_plano' => 'Fora da cota do plano, verificação suspensa.',
     ];
 
     // A carteira é agrupada por PARTE: a pergunta é "o que estou vigiando do fulano?".
@@ -95,11 +95,11 @@
             $escopoTjsp = app(\App\Services\Monitoramento\EstadoVigilanciaTjsp::class)->apresentar($v);
 
             if ($pausada) {
-                $estado = ['tipo' => 'pausada', 'texto' => $motivoPausa[$v->pausada_motivo] ?? 'Pausada — sem verificação no momento.'];
+                $estado = ['tipo' => 'pausada', 'texto' => $motivoPausa[$v->pausada_motivo] ?? 'Pausada, sem verificação no momento.'];
             } elseif (! $coberto) {
-                $estado = ['tipo' => 'pausada', 'texto' => 'Fora da cobertura atual — não há verificação neste tribunal e grau.'];
+                $estado = ['tipo' => 'pausada', 'texto' => 'Fora da cobertura atual, não há verificação neste tribunal e grau.'];
             } elseif ($escopoTjsp) {
-                $estado = ['tipo' => 'parcial', 'texto' => $escopoTjsp['titulo'].' — consulte os acervos e datas acima.'];
+                $estado = ['tipo' => 'parcial', 'texto' => $escopoTjsp['titulo'].', consulte os acervos e datas acima.'];
             } elseif ($v->ultima_varredura_em === null) {
                 $estado = ['tipo' => 'aguardando', 'texto' => 'Aguardando a primeira verificação.'];
             } else {
@@ -470,7 +470,7 @@
                     <label class="vig-busca vig-busca--grande">
                         <span class="sr-only">Buscar cliente, CPF ou CNPJ</span>
                         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
-                        <input type="search" data-vig-busca-parte placeholder="Nome, CPF ou CNPJ — com ou sem acento e pontuação" autocomplete="off">
+                        <input type="search" data-vig-busca-parte placeholder="Nome, CPF ou CNPJ, com ou sem acento e pontuação" autocomplete="off">
                     </label>
                     <div class="vig-segmentos" role="group" aria-label="Filtrar a lista">
                         @foreach(['todos' => 'Todos', 'cliente' => 'Clientes', 'participante' => 'Participantes', 'livres' => 'Sem vigilância'] as $filtro => $rotuloFiltro)
@@ -568,9 +568,9 @@
                                         $foraCota = $cotaPartes['limite'] > 0
                                             && collect($item['graus'])->contains(fn ($g) => ! ($elegiveisCota[$item['segmento'].'|'.$g] ?? false));
                                         // No grupo federal o prefixo "Federal — " só repete o título.
-                                        $jurisdicao = \Illuminate\Support\Str::after($item['descricao'], 'Federal — ');
+                                        $jurisdicao = preg_replace('/^Federal(?: —|:)\s*/u', '', $item['descricao']);
                                     @endphp
-                                    <li class="vig-tribunal" data-vig-tribunal-linha data-busca="{{ mb_strtolower($item['sigla'].' '.$item['descricao']) }}" title="{{ $item['sigla'] }} — {{ $item['descricao'] }}">
+                                    <li class="vig-tribunal" data-vig-tribunal-linha data-busca="{{ mb_strtolower($item['sigla'].' '.$item['descricao']) }}" title="{{ $item['sigla'] }}: {{ $item['descricao'] }}">
                                         <x-logo-tribunal :sigla="$item['sigla']" />
                                         <span class="vig-tribunal__id">
                                             <strong>{{ $item['sigla'] }}@if($foraCota)<span class="vig-ponto-cota"><span class="sr-only">, fora da cota do plano</span></span>@endif</strong>
@@ -629,7 +629,7 @@
             <aside class="vig-rev-conta" aria-labelledby="vig-rev-custo">
                 <div class="vig-rev-total">
                     <span id="vig-rev-custo">{{ $cobrancaPorVerificacao ? 'Custo mensal estimado' : 'Total mensal adicional' }}</span>
-                    <strong data-vig-rev-total>—</strong>
+                    <strong data-vig-rev-total>-</strong>
                     <small data-vig-rev-total-sub></small>
                 </div>
                 <dl class="vig-rev-linhas" data-vig-rev-linhas></dl>

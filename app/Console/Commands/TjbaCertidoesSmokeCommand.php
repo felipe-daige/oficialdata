@@ -30,12 +30,12 @@ class TjbaCertidoesSmokeCommand extends Command
         {razao_social : razão social ou nome, como deve sair impresso no documento}
         {--municipio=SALVADOR : município do alvo (a origem exige endereço)}
         {--uf=BA : UF do alvo}
-        {--rg= : PF — número do RG}
-        {--orgao= : PF — órgão expedidor (máx. 10 caracteres na origem)}
+        {--rg= : PF, número do RG}
+        {--orgao= : PF, órgão expedidor (máx. 10 caracteres na origem)}
         {--nacionalidade=BRASILEIRO : PF}
-        {--estado-civil=Solteiro : PF — vira CÓDIGO no provider}
-        {--mae= : PF — nome da mãe}
-        {--pai= : PF — nome do pai (a origem não exige)}';
+        {--estado-civil=Solteiro : PF, vira CÓDIGO no provider}
+        {--mae= : PF, nome da mãe}
+        {--pai= : PF, nome do pai (a origem não exige)}';
 
     protected $description = 'Recon gratuito: roda params→provider→normalizar do TJBA sem cobrar saldo nem persistir. EMITE certidão real.';
 
@@ -54,7 +54,7 @@ class TjbaCertidoesSmokeCommand extends Command
 
     public function handle(): int
     {
-        $this->warn('Smoke: NÃO cobra saldo, NÃO persiste — mas EMITE certidão real no TJBA (custo R$ 0).');
+        $this->warn('Smoke: NÃO cobra saldo, NÃO persiste, mas EMITE certidão real no TJBA (custo R$ 0).');
 
         $documento = preg_replace('/[^A-Za-z0-9]/', '', (string) $this->argument('documento'));
 
@@ -109,7 +109,7 @@ class TjbaCertidoesSmokeCommand extends Command
         $fonte = $this->fonte($chave);
 
         if ($fonte === null) {
-            $this->error("{$chave}: não está no FonteRegistry — registrada pela metade?");
+            $this->error("{$chave}: não está no FonteRegistry, registrada pela metade?");
 
             return true;
         }
@@ -120,7 +120,7 @@ class TjbaCertidoesSmokeCommand extends Command
         // O gate do produto, exercido como o motor o exerce: alvo que não passa aqui nunca chega
         // à origem, e o motivo é o que o comprador leria.
         if (! $fonte->aplicavelPara($alvo)) {
-            $this->warn('aplicavelPara = false — a fonte não chamaria a origem.');
+            $this->warn('aplicavelPara = false, a fonte não chamaria a origem.');
             $this->line('motivo: '.$fonte->foraDeCobertura($alvo));
 
             return true;
@@ -145,19 +145,19 @@ class TjbaCertidoesSmokeCommand extends Command
         if (($bruto['documento_estado'] ?? null) !== null) {
             $this->line('documento oficial: '.$bruto['documento_estado']
                 .(filled($bruto['arquivo_rpa'] ?? null) ? ' → '.$bruto['arquivo_rpa'] : '')
-                .(filled($bruto['documento_divergencia'] ?? null) ? ' — '.$bruto['documento_divergencia'] : ''));
+                .(filled($bruto['documento_divergencia'] ?? null) ? ' - '.$bruto['documento_divergencia'] : ''));
         }
 
         $bloco = $fonte->normalizar($resp->raw, $resp->status)[$chave] ?? [];
 
-        $this->line('normalizado: status='.($bloco['status'] ?? '—')
+        $this->line('normalizado: status='.($bloco['status'] ?? '-')
             .' nada_consta='.var_export($bloco['nada_consta'] ?? null, true)
-            .' certidao='.($bloco['certidao_codigo'] ?? '—')
-            .' processos='.($bloco['quantidade_processos'] ?? '—')
-            .' validade='.($bloco['data_validade'] ?? '—'));
+            .' certidao='.($bloco['certidao_codigo'] ?? '-')
+            .' processos='.($bloco['quantidade_processos'] ?? '-')
+            .' validade='.($bloco['data_validade'] ?? '-'));
 
         if (! empty($bloco['comprovante_pendente'])) {
-            $this->warn('PDF a caminho — no motor, o BaixarDocumentoTjbaJob o busca (este smoke não despacha job).');
+            $this->warn('PDF a caminho, no motor, o BaixarDocumentoTjbaJob o busca (este smoke não despacha job).');
         }
 
         if (filled($bloco['comprovante_indisponivel'] ?? null)) {
@@ -168,7 +168,7 @@ class TjbaCertidoesSmokeCommand extends Command
             $this->line('conferir em: '.$bloco['certidao_url_verificacao']);
         }
 
-        $this->line('card: '.($bloco['mensagem'] ?? '—'));
+        $this->line('card: '.($bloco['mensagem'] ?? '-'));
 
         // A positiva precisa MOSTRAR o que consta — se a relação vier vazia, o bloco já virou
         // INDETERMINADO e é isso que se quer ver aqui.

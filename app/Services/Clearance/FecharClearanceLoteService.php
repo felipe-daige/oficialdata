@@ -45,7 +45,7 @@ class FecharClearanceLoteService
                     $lote->user,
                     $estorno,
                     'clearance_refund',
-                    'Estorno de R$ '.number_format($estorno, 2, ',', '.')." — documentos com falha no clearance #{$lote->id}",
+                    'Estorno de R$ '.number_format($estorno, 2, ',', '.').", documentos com falha no clearance #{$lote->id}",
                     $lote,
                 );
             }

@@ -69,6 +69,9 @@ class ResultadoDetalhePresenter
      */
     private ?array $arquivoDoAlvo = null;
 
+    /** Matrículas da Pesquisa Prévia escritas na tela e no PDF do lote; a lista inteira sai na planilha. */
+    private const PREVIA_LINHAS_EXIBIDAS = 300;
+
     /** Ordem canônica dos blocos (cadastro sempre primeiro). */
     private const ORDEM = [
         // Antes de tudo, e antes até da ficha investigativa: é a única fonte que PRODUZ o documento
@@ -468,6 +471,10 @@ class ResultadoDetalhePresenter
         'pdpj_processos_tjam',
         'pdpj_processos_tjpr',
         'pdpj_processos_stj',
+        'pdpj_processos_tse',
+        'pdpj_processos_tjmsp',
+        'pdpj_processos_tjmmg',
+        'pdpj_processos_tjmrs',
         'pdpj_processos_tjac',
         'pdpj_processos_tjal',
         'pdpj_processos_tjap',
@@ -515,6 +522,8 @@ class ResultadoDetalhePresenter
         'tjrs_eproc_segundo_grau',
         'tjsc_eproc_segundo_grau',
         // eproc de TJAC/TJMS/TJSE (2026-10-01).
+        'tjpr_eproc_primeiro_grau',
+        'tjpr_eproc_segundo_grau',
         'tjac_eproc_primeiro_grau',
         'tjac_eproc_segundo_grau',
         'tjms_eproc_primeiro_grau',
@@ -961,6 +970,10 @@ class ResultadoDetalhePresenter
         'pdpj_processos_tjam' => 'TJAM-PDPJ',
         'pdpj_processos_tjpr' => 'TJPR-PDPJ',
         'pdpj_processos_stj' => 'STJ-PDPJ',
+        'pdpj_processos_tse' => 'TSE-PDPJ',
+        'pdpj_processos_tjmsp' => 'TJMSP-PDPJ',
+        'pdpj_processos_tjmmg' => 'TJMMG-PDPJ',
+        'pdpj_processos_tjmrs' => 'TJMRS-PDPJ',
         'pdpj_processos_tjac' => 'TJAC-PDPJ',
         'pdpj_processos_tjal' => 'TJAL-PDPJ',
         'pdpj_processos_tjap' => 'TJAP-PDPJ',
@@ -1001,6 +1014,8 @@ class ResultadoDetalhePresenter
         'tjmg_eproc_segundo_grau' => 'TJMG-2',
         'tjrs_eproc_segundo_grau' => 'TJRS-2',
         'tjsc_eproc_segundo_grau' => 'TJSC-2',
+        'tjpr_eproc_primeiro_grau' => 'TJPR-E1',
+        'tjpr_eproc_segundo_grau' => 'TJPR-E2',
         'tjac_eproc_primeiro_grau' => 'TJAC-1',
         'tjac_eproc_segundo_grau' => 'TJAC-2',
         'tjms_eproc_primeiro_grau' => 'TJMS-1',
@@ -1213,7 +1228,7 @@ class ResultadoDetalhePresenter
         'ccc_ie' => 'O Cadastro Centralizado de Contribuintes (SVRS/SEFAZ)',
         'geosampa_melhoramento_viario' => 'A Prefeitura de São Paulo (base cartográfica do Município)',
         'geosampa_tombamento' => 'A Prefeitura de São Paulo (CONPRESP, CONDEPHAAT e IPHAN)',
-        'geosampa_imovel_notificado' => 'A Prefeitura de São Paulo (SMUL — função social da propriedade)',
+        'geosampa_imovel_notificado' => 'A Prefeitura de São Paulo (SMUL: função social da propriedade)',
         'geosampa_tca' => 'A Prefeitura de São Paulo (SVMA)',
         'geosampa_vegetacao_significativa' => 'A Prefeitura de São Paulo (SVMA)',
         'geosampa_areas_contaminadas' => 'A Prefeitura de São Paulo (SVMA e SIGAC)',
@@ -1285,8 +1300,8 @@ class ResultadoDetalhePresenter
         // TRT pelo `pjekz`: a região por extenso já diz o ALCANCE (a sigla sozinha não diz).
         'trt1_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 1ª Região (Rio de Janeiro)',
         'trt1_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 1ª Região (Rio de Janeiro)',
-        'trt2_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 2ª Região (São Paulo — capital e Grande São Paulo)',
-        'trt2_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 2ª Região (São Paulo — capital e Grande São Paulo)',
+        'trt2_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 2ª Região (São Paulo, capital e Grande São Paulo)',
+        'trt2_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 2ª Região (São Paulo, capital e Grande São Paulo)',
         'trt4_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 4ª Região (Rio Grande do Sul)',
         'trt4_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 4ª Região (Rio Grande do Sul)',
         'trt5_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 5ª Região (Bahia)',
@@ -1309,8 +1324,8 @@ class ResultadoDetalhePresenter
         'trt13_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 13ª Região (Paraíba)',
         'trt14_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 14ª Região (Rondônia e Acre)',
         'trt14_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 14ª Região (Rondônia e Acre)',
-        'trt15_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 15ª Região (São Paulo — Campinas e interior)',
-        'trt15_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 15ª Região (São Paulo — Campinas e interior)',
+        'trt15_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 15ª Região (São Paulo: Campinas e interior)',
+        'trt15_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 15ª Região (São Paulo: Campinas e interior)',
         'trt16_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 16ª Região (Maranhão)',
         'trt16_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 16ª Região (Maranhão)',
         'trt17_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 17ª Região (Espírito Santo)',
@@ -1332,7 +1347,7 @@ class ResultadoDetalhePresenter
         'datajud_historico' => 'A base processual do Conselho Nacional de Justiça (DataJud)',
         'tjsp_segundo_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjrj_processos' => 'O Tribunal de Justiça do Rio de Janeiro (TJRJ)',
-        'tjrj_eproc_processos' => 'O Tribunal de Justiça do Rio de Janeiro (TJRJ — acervo eproc)',
+        'tjrj_eproc_processos' => 'O Tribunal de Justiça do Rio de Janeiro (TJRJ: acervo eproc)',
     ];
 
     /**
@@ -1353,7 +1368,7 @@ class ResultadoDetalhePresenter
      */
     private const CONTAGEM_STRIP = [
         'siam_processos' => ['total_processos', 'processo', 'processos'],
-        'cetesb_licenciamento' => ['total_unidades', 'unidade', 'unidades'],
+        'cetesb_licenciamento' => ['total_solicitacoes', 'solicitação', 'solicitações'],
         'cetesb_areas_contaminadas' => ['total_areas', 'área', 'áreas'],
         'geosampa_melhoramento_viario' => ['total_incidencias', 'lei de melhoramento', 'leis de melhoramento'],
         'geosampa_tombamento' => ['total_registros', 'proteção', 'proteções'],
@@ -1675,7 +1690,7 @@ class ResultadoDetalhePresenter
                 // como `CERT` no caso geral. Ver `MetadadosFonte`.
                 'sigla' => self::siglas()[$chave] ?? MetadadosFonte::sigla($chave) ?? mb_strtoupper(mb_substr($chave, 0, 4)),
                 'titulo' => $this->tituloCertidao($chave),
-                'label' => $badge['label'] ?? ($registro->status ?: '—'),
+                'label' => $badge['label'] ?? ($registro->status ?: '-'),
                 'hex' => $badge['hex'] ?? CertidaoBadge::HEX_NEUTRO,
                 'estado' => $this->bucketHex($badge['hex'] ?? null),
                 'motivo' => $badge['motivo'] ?? null,
@@ -2828,7 +2843,7 @@ class ResultadoDetalhePresenter
                 'chave' => $chave,
                 'sigla' => $sigla,
                 'titulo' => $this->tituloCertidao($chave, $uf),
-                'label' => $badge['label'] ?? '—',
+                'label' => $badge['label'] ?? '-',
                 'hex' => $badge['hex'] ?? CertidaoBadge::HEX_NEUTRO,
                 'estado' => $estado,
                 'motivo' => $badge['motivo'] ?? null,
@@ -3077,7 +3092,7 @@ class ResultadoDetalhePresenter
                 'estado' => 'erro_integracao',
                 'label' => 'Órgão fora do ar',
                 'hex' => CertidaoBadge::HEX_FALHOU,
-                'descricao' => $orgao.' está fora do ar no momento — a indisponibilidade é no '
+                'descricao' => $orgao.' está fora do ar no momento: a indisponibilidade é no '
                     .'sistema do próprio órgão, não no OficialData. Já tentamos algumas vezes '
                     .'automaticamente sem retorno. Refaça a consulta mais tarde; se o problema '
                     .'persistir, entre em contato com o suporte.',
@@ -3476,9 +3491,9 @@ class ResultadoDetalhePresenter
         $sufixoFalha = match (true) {
             $falhas === 0 => '',
             $falhasNaoRepetiveis >= $falhas => ' '.$falhas.' '.($falhas > 1 ? 'consultas não foram concluídas' : 'consulta não foi concluída')
-                .' e '.($falhas > 1 ? 'tiveram' : 'teve').' o valor devolvido ao saldo — veja o motivo no detalhe.',
+                .' e '.($falhas > 1 ? 'tiveram' : 'teve').' o valor devolvido ao saldo, veja o motivo no detalhe.',
             $falhasNaoRepetiveis > 0 => ' '.$falhas.' consultas falharam; '.$falhasNaoRepetiveis
-                .' não são repetidas automaticamente (cobrança da origem) — veja o motivo no detalhe.',
+                .' não são repetidas automaticamente (cobrança da origem), veja o motivo no detalhe.',
             default => ' '.$falhas.' '.($falhas > 1 ? 'consultas falharam' : 'consulta falhou').' por instabilidade e podem ser reconsultadas.',
         };
 
@@ -3558,7 +3573,7 @@ class ResultadoDetalhePresenter
     private const ALERTA_INTERPRETACAO = [
         'pesquisa_previa_bens' => [
             'titulo' => 'Aparecer aqui NÃO significa ser dono do imóvel',
-            'resumo' => 'A lista mostra as matrículas em que o CPF/CNPJ aparece — em qualquer '
+            'resumo' => 'A lista mostra as matrículas em que o CPF/CNPJ aparece: em qualquer '
                 .'papel e de qualquer época. É indício, não prova de propriedade.',
             'papeis_titulo' => 'O nome pode estar ali como',
             'papeis' => [
@@ -3591,9 +3606,9 @@ class ResultadoDetalhePresenter
             ],
             'saida_titulo' => 'Como confirmar a titularidade de hoje',
             'saida' => [
-                'Pesquisa Qualificada no cartório indicado — responde por direitos ainda vigentes, '
+                'Pesquisa Qualificada no cartório indicado: responde por direitos ainda vigentes, '
                     .'até 5 dias úteis, alcança registros desde 01/01/1976.',
-                'Certidão de inteiro teor — mostra a cadeia de atos e o proprietário atual.',
+                'Certidão de inteiro teor, mostra a cadeia de atos e o proprietário atual.',
             ],
         ],
     ];
@@ -3630,12 +3645,12 @@ class ResultadoDetalhePresenter
             .'matrícula (proprietário, ônus, penhoras, cadeia de atos), mas sai carimbado "para '
             .'simples consulta" e NÃO tem fé pública. Para escritura, financiamento, processo '
             .'judicial ou qualquer ato que precise de documento oponível a terceiros, peça a '
-            .'certidão de inteiro teor — é outro produto do cartório, com validade e custo próprios.',
+            .'certidão de inteiro teor, é outro produto do cartório, com validade e custo próprios.',
         // A afirmativa da irmã. Aqui o risco é o inverso: o cliente subestimar o que tem na mão e
         // pedir de novo, pagando outro emolumento não estornável por um documento que já serve.
         'registradores_certidao' => 'Esta é a CERTIDÃO DE INTEIRO TEOR: documento oficial do '
             .'cartório, com fé pública e assinatura digital, conferível no validador do serviço de registro de imóveis. Vale '
-            .'para escritura, financiamento e processo judicial — não é preciso pedir nada além '
+            .'para escritura, financiamento e processo judicial, não é preciso pedir nada além '
             .'dela. O conteúdo vem digitalizado do livro de registro, para leitura humana.',
         // 🔴 A nota mais importante do produto, e a que faltava.
         //
@@ -3651,13 +3666,13 @@ class ResultadoDetalhePresenter
         // a pessoa vende. O próprio ONR publica a ressalva no portal.
         'pesquisa_previa_bens' => 'LEIA ANTES DE CONCLUIR: esta lista NÃO é uma lista de imóveis do '
             .'pesquisado. Ela mostra as matrículas em que o CPF/CNPJ APARECE, e o serviço de registro de imóveis não qualifica '
-            .'em que papel ele aparece — pode ser proprietário atual, mas também ex-proprietário '
+            .'em que papel ele aparece, pode ser proprietário atual, mas também ex-proprietário '
             .'que vendeu há décadas, cônjuge que apenas assinou dando anuência, fiador, '
             .'usufrutuário, credor de hipoteca, herdeiro em inventário ou parte em penhora. A busca '
             .'lê o Indicador Pessoal do cartório (Livro nº 5), que por lei guarda o nome de TODAS '
             .'as pessoas que já figuraram nos livros, ativa ou passivamente, e o nome nunca é '
             .'apagado depois da venda. Some-se que o retorno NÃO traz a data do ato: não há como '
-            .'saber, por aqui, se o apontamento é de 1980 ou de ontem — a data que aparece no '
+            .'saber, por aqui, se o apontamento é de 1980 ou de ontem: a data que aparece no '
             .'relatório é a da pesquisa. Por isso é normal um alvo com um único imóvel devolver '
             .'muitas matrículas. Para saber o que ainda está em nome dele HOJE, peça a Pesquisa '
             .'Qualificada no cartório indicado (responde "direitos ainda vigentes", até 5 dias '
@@ -3692,7 +3707,7 @@ class ResultadoDetalhePresenter
      */
     private const NOTA_PARTICIPACAO_SOCIETARIA = 'A Receita Federal publica o CPF do sócio '
         .'mascarado, então este resultado é INDÍCIO: o casamento é feito por máscara mais nome '
-        .'completo, e homônimo de nome comum pode aparecer. A base é republicada uma vez por mês — '
+        .'completo, e homônimo de nome comum pode aparecer. A base é republicada uma vez por mês, '
         .'entrada ou saída recente pode ainda não constar, e a data de saída é a competência em que '
         .'a linha sumiu, não a do arquivamento na junta. Para elevar uma participação a registro '
         .'oficial, use a ficha da junta comercial do estado da empresa.';
@@ -3931,7 +3946,7 @@ class ResultadoDetalhePresenter
             $this->item('Início de atividade', $d['data_inicio_atividade'] ?? null),
             $this->item('Regime tributário', $this->regimeDisplay($d), match ($d['regime_tributario_origem'] ?? null) {
                 'matriz' => 'Publicado pela RFB no CNPJ da matriz (regime é da empresa).',
-                'estimado' => (string) ($d['regime_tributario_nota'] ?? 'Estimado pelo sistema — a RFB não publica o regime deste CNPJ.'),
+                'estimado' => (string) ($d['regime_tributario_nota'] ?? 'Estimado pelo sistema, a RFB não publica o regime deste CNPJ.'),
                 default => null,
             }),
             $this->item('Endereço', $this->endereco($d['endereco'] ?? null)),
@@ -3944,7 +3959,7 @@ class ResultadoDetalhePresenter
                 $desc = trim((string) ($c['descricao'] ?? ''));
                 $marca = ! empty($c['principal']) ? ' (principal)' : '';
 
-                return trim(($cod !== '' ? "{$cod} — " : '').$desc).$marca;
+                return trim(($cod !== '' ? "{$cod}: " : '').$desc).$marca;
             }, is_array($d['cnaes'] ?? null) ? $d['cnaes'] : [])),
             $this->lista('Quadro societário (QSA)', array_map(function ($s) {
                 $nome = trim((string) ($s['nome'] ?? ''));
@@ -3952,13 +3967,13 @@ class ResultadoDetalhePresenter
                 $entrada = trim((string) ($s['data_entrada'] ?? ''));
                 $extra = array_filter([$qual, $entrada !== '' ? "desde {$entrada}" : '']);
 
-                return $nome.(! empty($extra) ? ' — '.implode(', ', $extra) : '');
+                return $nome.(! empty($extra) ? ' - '.implode(', ', $extra) : '');
             }, is_array($d['qsa'] ?? null) ? $d['qsa'] : [])),
             $this->lista('Histórico de regime (RFB)', array_map(function ($r) {
                 $ano = trim((string) ($r['ano'] ?? ''));
                 $forma = trim((string) ($r['forma'] ?? ''));
 
-                return trim("{$ano} — {$forma}", ' —');
+                return trim("{$ano}: {$forma}", ' :');
             }, is_array($d['regime_tributario_historico'] ?? null) ? $d['regime_tributario_historico'] : [])),
         ];
 
@@ -4180,7 +4195,7 @@ class ResultadoDetalhePresenter
 
         return [
             'titulo' => 'Guardar no cadastro',
-            'ajuda' => 'Guardar cria a ficha da pessoa e nada mais — não afirma que ela é a que '
+            'ajuda' => 'Guardar cria a ficha da pessoa e nada mais, não afirma que ela é a que '
                 .'você procura, e não executa consulta nenhuma.',
             'resultado_id' => $resultadoId,
             'cliente_id' => $this->arquivoDoAlvo['cliente_id'] ?? null,
@@ -4306,7 +4321,7 @@ class ResultadoDetalhePresenter
             $d['mensagem'] ?? null,
             $this->comprovanteUrl($resultadoId, 'titular_email', $d),
             'Busca reversa em base agregada privada, sem fé pública e sem documento anexável. A '
-                .'origem não declara como o endereço foi vinculado a cada cadastro — é o indício '
+                .'origem não declara como o endereço foi vinculado a cada cadastro: é o indício '
                 .'mais fraco do catálogo, e serve para orientar a diligência, não para identificar.',
         );
 
@@ -4440,7 +4455,7 @@ class ResultadoDetalhePresenter
             $this->item(
                 'Emissão do último CRV',
                 $d['emissao_ultimo_crv'] ?? null,
-                'O Certificado de Registro do Veículo é reemitido a cada transferência — mas também '
+                'O Certificado de Registro do Veículo é reemitido a cada transferência, mas também '
                     .'em segunda via, mudança de característica e mudança de município. A data diz '
                     .'que o proprietário atual detém o veículo desde, no máximo, esse dia. É indício '
                     .'de transferência, não prova: a prova é o prontuário do Detran.',
@@ -4691,7 +4706,13 @@ class ResultadoDetalhePresenter
             'prioridade' => 'Prioridade',
             'situacao' => 'Situação',
             // Colunas do licenciamento da CETESB. Chave sem rótulo é DESCARTADA pelo presenter.
+            // `unidade` é do resultado anterior a 24/11/2026 (ASP legado); o e-CETESB grava
+            // `solicitacao`/`validade`/`agencia`/`detalhe`.
             'unidade' => 'Unidade',
+            'solicitacao' => 'Solicitação',
+            'validade' => 'Validade',
+            'agencia' => 'Agência',
+            'detalhe' => 'Detalhamento',
             // Colunas das áreas contaminadas da CETESB (as demais — área, município, endereço,
             // bairro, atividade — já existem acima). `coordenadas` não é enfeite: num casamento
             // por NOME, é o que permite conferir no mapa se a área é mesmo a do alvo.
@@ -5134,6 +5155,12 @@ class ResultadoDetalhePresenter
         // por exemplo, informa que há mais resultados, mas ainda não tem o parâmetro de página
         // homologado; exibir o seletor ali prometia uma ação que o servidor corretamente recusava.
         $expansao = $this->ofertaPaginas($chave, $d, $resultadoId);
+        // Lista incompleta por período de autuação (PJe do TJBA, 24/11/2026): "Completar" busca só o
+        // que faltou, com preço exato. A oferta é a do serviço que cobra, nunca uma conta daqui.
+        $complemento = $resultadoId !== null && ! empty($d['periodos_pendentes'])
+            && ($linhaDoResultado = \App\Models\ConsultaResultado::find($resultadoId)) !== null
+            ? app(\App\Services\Consultas\ComplementoPeriodosService::class)->oferta($linhaDoResultado, $chave)
+            : null;
 
         // A nota da natureza da fonte vem PRIMEIRO e a da paginação depois: o slot azul é um só, e
         // "isto não é certidão" decide o que o cliente faz com o arquivo — a paginação só diz que
@@ -5173,6 +5200,9 @@ class ResultadoDetalhePresenter
         if ($expansao !== null) {
             $bloco['expansao_paginas'] = $expansao;
         }
+        if ($complemento !== null) {
+            $bloco['complemento_periodos'] = $complemento;
+        }
 
         return $bloco;
     }
@@ -5210,7 +5240,7 @@ class ResultadoDetalhePresenter
             $this->item(
                 'Grau de confiança',
                 ($d['confianca'] ?? null) === 'INDICIO'
-                    ? 'Indício — casamento por máscara de CPF e nome completo'
+                    ? 'Indício: casamento por máscara de CPF e nome completo'
                     : ($d['confianca'] ?? null),
             ),
             // Só aparece quando FALTA ficha: dizer "8 de 8" em toda consulta seria ruído, e omitir
@@ -5277,7 +5307,7 @@ class ResultadoDetalhePresenter
             $this->item('Não tributário', $this->valorMonetario($d['total_nao_tributario'] ?? null)),
             $this->item(
                 'Posição da base',
-                $baseLocal && isset($d['posicao']) ? "{$d['posicao']} — dados abertos da PGFN (trimestral)" : null,
+                $baseLocal && isset($d['posicao']) ? "{$d['posicao']}: dados abertos da PGFN (trimestral)" : null,
             ),
             $this->item('Parceladas, garantidas ou suspensas', count($outras) ?: null),
         ];
@@ -5289,14 +5319,14 @@ class ResultadoDetalhePresenter
             $total = $this->valorMonetario($n['total'] ?? null);
 
             return $this->lista(
-                trim((string) ($n['descricao'] ?? 'Débitos')).' — '.$qtd.($total !== null ? ", {$total}" : ''),
+                trim((string) ($n['descricao'] ?? 'Débitos')).' - '.$qtd.($total !== null ? ", {$total}" : ''),
                 array_map(fn ($x) => $this->linhaInscricaoPgfn((array) $x), $debitos),
             );
         }, $naturezas);
 
         if ($outras !== []) {
             $listas[] = $this->lista(
-                'Parceladas, garantidas ou suspensas — fora da Lista de Devedores',
+                'Parceladas, garantidas ou suspensas: fora da Lista de Devedores',
                 array_map(fn ($x) => $this->linhaInscricaoPgfn((array) $x), $outras),
             );
         }
@@ -6116,7 +6146,7 @@ class ResultadoDetalhePresenter
                 $this->etapaConferenciasFeitas($pedido, $continua ? null : $conferente->maxVerificacoes(), $fuso, $agora),
                 $abertura ? $this->etapaPedido(
                     'Cartório abre', $abertura, $fuso, $agora,
-                    'O prazo só corre com ele aberto — '.$expediente->rotulo().'.',
+                    'O prazo só corre com ele aberto: '.$expediente->rotulo().'.',
                 ) : null,
                 $proximaConferencia ? $this->etapaPedido(
                     // Número da conferência: "a 3ª de até 24" responde de uma vez "estão olhando?"
@@ -6146,7 +6176,7 @@ class ResultadoDetalhePresenter
                     // é `tentativas >= maxVerificacoes()`, e cada reagendamento parte de `now()`
                     // (sempre ≥ o horário previsto), então o estorno acontece nesta data ou depois.
                     // Prometer a hora cravada seria prometer errado sobre dinheiro do cliente.
-                    'Se não chegar até lá, o valor volta ao seu saldo sem você pedir — a partir desta data.',
+                    'Se não chegar até lá, o valor volta ao seu saldo sem você pedir, a partir desta data.',
                 ),
             ]), 'iso'),
         ];
@@ -6209,7 +6239,7 @@ class ResultadoDetalhePresenter
             $limite->isFuture() ? [
                 'em' => $limite->toIso8601String(),
                 'rotulo' => $atendimentoTjgo ? 'Previsão do atendimento' : 'Prazo '.$doOrgao.' termina em',
-                'nota' => 'Avisamos assim que o documento sair — e se não sair, o valor volta sozinho.',
+                'nota' => 'Avisamos assim que o documento sair, e se não sair, o valor volta sozinho.',
             ] : null,
         ]), 'em');
 
@@ -6249,7 +6279,7 @@ class ResultadoDetalhePresenter
                     $atendimentoTjgo
                         ? 'Protocolo conferido; permanece a previsão aceita no orçamento.'
                         : ($protocoloOrgao !== null
-                            ? 'Protocolo '.$protocoloOrgao.' — é a partir daqui que o prazo do órgão corre.'
+                            ? 'Protocolo '.$protocoloOrgao.', é a partir daqui que o prazo do órgão corre.'
                             : 'É a partir daqui que o prazo do órgão corre.'),
                 ) : null,
                 // 🔴 Prazo e devolução são o MESMO instante nesta trilha (o sweep falha o pedido na
@@ -6312,7 +6342,7 @@ class ResultadoDetalhePresenter
             [
                 'em' => $proxima->toIso8601String(),
                 'rotulo' => 'Próxima conferência automática em',
-                'nota' => 'Perguntamos ao serviço de registro de imóveis sozinhos, a cada minuto — você não precisa fazer nada.',
+                'nota' => 'Perguntamos ao serviço de registro de imóveis sozinhos, a cada minuto, você não precisa fazer nada.',
             ],
             $previsao->isFuture() ? [
                 'em' => $previsao->toIso8601String(),
@@ -6470,7 +6500,7 @@ class ResultadoDetalhePresenter
             (bool) preg_match('/em aberto|ainda est[áa] com o status/iu', $erro) => 'Resposta do cartório: o pedido ainda está em fila.',
             // O motor reteve um papel provisório (pedido #85: o recibo do pedido) — não é silêncio
             // da origem, e dizer "não respondeu" esconderia por que a espera continua.
-            $erro === CertidaoPedidoService::ERRO_DOCUMENTO_PROVISORIO => 'O cartório liberou só um documento provisório, como o recibo do pedido — a certidão ainda não saiu.',
+            $erro === CertidaoPedidoService::ERRO_DOCUMENTO_PROVISORIO => 'O cartório liberou só um documento provisório, como o recibo do pedido, a certidão ainda não saiu.',
             default => 'A origem não respondeu com o documento; seguimos tentando.',
         };
 
@@ -6736,8 +6766,8 @@ class ResultadoDetalhePresenter
             $this->item('Área do imóvel', $this->hectares($dados['area'] ?? null)),
             $this->item('Módulos fiscais', $this->numeroBr($dados['modulos_fiscais'] ?? null)),
             $this->item('APP', $this->hectares($dados['area_preservacao_permanente'] ?? null)),
-            $this->item('APP — vegetação nativa', $this->hectares($dados['app_remanescente_vegetacao_nativa'] ?? null)),
-            $this->item('APP — área consolidada', $this->hectares($dados['app_area_rural_consolidada'] ?? null)),
+            $this->item('APP: vegetação nativa', $this->hectares($dados['app_remanescente_vegetacao_nativa'] ?? null)),
+            $this->item('APP: área consolidada', $this->hectares($dados['app_area_rural_consolidada'] ?? null)),
             $this->item('Área de uso restrito', $this->hectares($dados['area_uso_restrito'] ?? null)),
             $this->item('Reserva legal', $dados['reserva_legal_situacao'] ?? null),
             $this->item('Reserva legal mínima exigida', $this->hectares($dados['reserva_legal_minima'] ?? null)),
@@ -6811,7 +6841,7 @@ class ResultadoDetalhePresenter
             $this->item('Alcance da busca', $this->alcancePrevia($d)),
             // Resultado que a origem ainda não fechou não pode parecer definitivo na tela.
             $this->item('Situação', ($d['provisorio'] ?? false)
-                ? 'PROVISÓRIA — a origem ainda tem cartório para retentar'
+                ? 'PROVISÓRIA: a origem ainda tem cartório para retentar'
                 : null),
             $this->item('Data da pesquisa', $this->dataHoraBr($d['data_pesquisa'] ?? null)),
             // ONR — cartório e matrícula do imóvel.
@@ -6897,6 +6927,14 @@ class ResultadoDetalhePresenter
             fn ($i) => is_array($i) && $i !== [],
         ));
 
+        // 🔴 Só a EXIBIÇÃO tem teto (lote 1174: 1.810 matrículas = 6,4 MB de HTML em 13,8 s). O bloco
+        // guarda tudo, a API lê o bloco, e a tela oferece a planilha com a lista inteira.
+        $totalImoveis = count($imoveisBrutos);
+        $cortada = $chave === 'pesquisa_previa_bens' && $totalImoveis > self::PREVIA_LINHAS_EXIBIDAS;
+        if ($cortada) {
+            $imoveisBrutos = array_slice($imoveisBrutos, 0, self::PREVIA_LINHAS_EXIBIDAS);
+        }
+
         $imoveis = array_map(function ($i) {
             $i = (array) $i;
             $matricula = trim((string) ($i['matricula'] ?? ''));
@@ -6925,7 +6963,16 @@ class ResultadoDetalhePresenter
             ]);
         }, $imoveisBrutos);
 
-        $lista = $this->lista('Matrículas encontradas', $imoveis);
+        $lista = $this->lista($cortada
+            ? 'Matrículas encontradas: primeiras '.count($imoveisBrutos).' de '.number_format($totalImoveis, 0, ',', '.')
+            : 'Matrículas encontradas', $imoveis);
+
+        if ($cortada && $resultado !== null) {
+            $lista['planilha'] = [
+                'url' => route('app.consulta.comprovante', ['resultado' => $resultado->getKey(), 'fonte' => $chave, 'planilha' => 1], false),
+                'total' => $totalImoveis,
+            ];
+        }
 
         if ($lista['linhas'] !== []) {
             // Só na tela: sem o resultado não há alvo, e sem alvo não há para quem cotar. PDF e API
@@ -7165,7 +7212,7 @@ class ResultadoDetalhePresenter
         // QUEM cobra e onde ver o débito/boleto. Sem isto o card dizia "possui débitos" sem dizer de quem.
         if ($chave === 'cnd_estadual' && ($pendencias = array_filter((array) ($d['pendencias'] ?? []), 'is_array')) !== []) {
             $listas[] = $this->lista('Órgãos com pendência', array_map(
-                fn (array $p) => trim((string) ($p['orgao'] ?? '')).(trim((string) ($p['contato'] ?? '')) !== '' ? ' — '.trim((string) $p['contato']) : ''),
+                fn (array $p) => trim((string) ($p['orgao'] ?? '')).(trim((string) ($p['contato'] ?? '')) !== '' ? ' - '.trim((string) $p['contato']) : ''),
                 array_values($pendencias),
             ));
         }
@@ -7179,7 +7226,7 @@ class ResultadoDetalhePresenter
             if ($porVara !== []) {
                 foreach ($porVara as $grupo) {
                     $vara = trim((string) ($grupo['vara'] ?? ''));
-                    $listas[] = $this->lista($vara !== '' ? 'Processos — '.$vara : 'Processos encontrados', array_values(array_map('strval', (array) ($grupo['processos'] ?? []))));
+                    $listas[] = $this->lista($vara !== '' ? 'Processos: '.$vara : 'Processos encontrados', array_values(array_map('strval', (array) ($grupo['processos'] ?? []))));
                 }
             } elseif (($numeros = array_values(array_filter(array_map('strval', (array) ($d['processos_cnpj'] ?? []))))) !== []) {
                 $listas[] = $this->lista('Processos encontrados', $numeros);
@@ -7411,7 +7458,7 @@ class ResultadoDetalhePresenter
                 ],
                 CertidaoTrfDiretaFonteBase::CONSTA => [
                     'Consta processo', CertidaoBadge::HEX_IRREGULAR,
-                    filled($r['certidao_codigo'] ?? null) ? 'Certidão nº '.$r['certidao_codigo'].' — veja os processos no PDF' : 'Veja os processos no PDF', null,
+                    filled($r['certidao_codigo'] ?? null) ? 'Certidão nº '.$r['certidao_codigo'].', veja os processos no PDF' : 'Veja os processos no PDF', null,
                 ],
                 default => [
                     'Sem certidão', CertidaoBadge::HEX_INDETERMINADO,
@@ -7437,7 +7484,7 @@ class ResultadoDetalhePresenter
             $validade = $d['data_validade'] ?? null;
 
             return 'Empregador em situação regular perante o FGTS'
-                .($validade ? " — Certificado de Regularidade (CRF) válido até {$validade}." : '.');
+                .($validade ? ", Certificado de Regularidade (CRF) válido até {$validade}." : '.');
         }
 
         return 'Empregador sem Certificado de Regularidade do FGTS válido perante a Caixa.';
@@ -7468,7 +7515,7 @@ class ResultadoDetalhePresenter
         return "A CND Federal foi emitida para o CNPJ da matriz ({$matriz}), não para a filial consultada. "
             .'É uma exigência da Receita Federal: a certidão de débitos federais (RFB/PGFN) é unificada por base de CNPJ '
             .'e só é emitida para a matriz, valendo para a empresa inteira (matriz e filiais). '
-            .'Os demais dados desta consulta — cadastro, CND estadual/municipal, FGTS, SINTEGRA — referem-se ao CNPJ consultado.';
+            .'Os demais dados desta consulta, cadastro, CND estadual/municipal, FGTS, SINTEGRA, referem-se ao CNPJ consultado.';
     }
 
     /**
@@ -7489,23 +7536,23 @@ class ResultadoDetalhePresenter
             // "o sistema estadual acusa pendência". Do lado de fora as duas causas são
             // indistinguíveis, então a nota lista as duas e não escolhe nenhuma.
             'cnd_estadual' => 'O que isso significa: a própria SEFAZ'.($ufU ? "-{$ufU}" : '').' recusou a emissão '
-                .'online e não publica o motivo — a mensagem é a mesma para causas diferentes. As duas comuns são: '
+                .'online e não publica o motivo, a mensagem é a mesma para causas diferentes. As duas comuns são: '
                 .'pendência no estado (débito em aberto ou obrigação acessória, como declaração não entregue, em '
                 .'qualquer estabelecimento, pois a regra considera matriz e filiais em conjunto); ou alvo sem '
-                .'inscrição estadual ativa na UF — o caso de quem não é contribuinte de ICMS, como as empresas '
+                .'inscrição estadual ativa na UF, o caso de quem não é contribuinte de ICMS, como as empresas '
                 .'de serviço, que não têm o que certificar ali. Qual das duas, só o contribuinte vê: '
                 .$this->ondeVerificarEstadual($ufU)
                 .' Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
-            'cnd_municipal' => 'O que isso significa: a prefeitura não emitiu a certidão pela internet — pode haver pendência '
+            'cnd_municipal' => 'O que isso significa: a prefeitura não emitiu a certidão pela internet, pode haver pendência '
                 .'ou situação cadastral municipal que exige verificação. O detalhe é restrito ao contribuinte, no portal da '
                 .'prefeitura ou no atendimento presencial. Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
-            'cnd_federal', 'cnd_federal_direta' => 'O que isso significa: a Receita Federal/PGFN não conseguiu emitir a certidão pela internet — '
+            'cnd_federal', 'cnd_federal_direta' => 'O que isso significa: a Receita Federal/PGFN não conseguiu emitir a certidão pela internet, '
                 .'normalmente há pendência ou dados em análise que exigem verificação do próprio contribuinte, pelo e-CAC '
                 .'(cav.receita.fazenda.gov.br) ou em uma unidade da RFB. Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
-            'cnd_obra' => 'O que isso significa: a Receita Federal não emitiu a certidão DESTA OBRA pela internet — '
+            'cnd_obra' => 'O que isso significa: a Receita Federal não emitiu a certidão DESTA OBRA pela internet, '
                 .'costuma haver contribuição previdenciária da obra em aberto, aferição pendente ou dado do CNO em análise. '
                 .'Quem resolve é o responsável pela obra, no e-CAC (cav.receita.fazenda.gov.br) ou numa unidade da RFB. '
-                .'Sem certidão emitida, a recusa por si só não comprova débito da obra — e não diz nada sobre quem consultou.',
+                .'Sem certidão emitida, a recusa por si só não comprova débito da obra, e não diz nada sobre quem consultou.',
             'crf_fgts' => 'O que isso significa: a Caixa recusou a emissão do CRF FGTS pela internet, geralmente por constar '
                 .'impedimento junto à Caixa e/ou à PGFN. O detalhe é restrito ao empregador, no Conectividade Social '
                 .'(conectividadesocialv2.caixa.gov.br) ou no Regularize da PGFN (regularize.pgfn.gov.br). '
@@ -7518,7 +7565,7 @@ class ResultadoDetalhePresenter
                 // desde o estorno, o valor VOLTA: omitir isso deixa o crédito aparecendo no extrato
                 // sem explicação, que confunde mais que o silêncio anterior.
                 ? 'O que isso significa: o tribunal não concluiu a emissão desta certidão. '
-                    .'Não é uma resposta sobre o consultado — não afirma nem nega a existência de '
+                    .'Não é uma resposta sobre o consultado, não afirma nem nega a existência de '
                     .'processos, e não há nada que você precise resolver. '
                     .'O valor foi devolvido ao seu saldo automaticamente. Você pode pedir de novo '
                     .'quando quiser.'
@@ -7543,7 +7590,7 @@ class ResultadoDetalhePresenter
         return match ($uf) {
             'MS' => 'só o contribuinte logado no Portal e-Fazenda (efazenda.servicos.ms.gov.br) ou uma Agência Fazendária consegue vê-lo.',
             'SP' => 'só o contribuinte, no "Relatório de Pendências Fiscais" do portal da SEFAZ-SP (acesso com certificado digital), '
-                .'consegue vê-lo — e a certidão pode ser pedida em papel pelo SIPET, com análise manual.',
+                .'consegue vê-lo, e a certidão pode ser pedida em papel pelo SIPET, com análise manual.',
             default => 'só o próprio contribuinte, no portal da SEFAZ (com login ou certificado digital) ou no atendimento presencial, consegue vê-lo.',
         };
     }
@@ -7555,8 +7602,8 @@ class ResultadoDetalhePresenter
 
         return match ($chave) {
             'cnd_federal' => 'CND Federal (Receita/PGFN)',
-            'cnd_estadual' => 'CND Estadual — InfoSimples (SEFAZ'.$sufixoUf.')',
-            'cnd_estadual_propria' => 'CND Estadual — própria (SEFAZ'.$sufixoUf.')',
+            'cnd_estadual' => 'CND Estadual: InfoSimples (SEFAZ'.$sufixoUf.')',
+            'cnd_estadual_propria' => 'CND Estadual: própria (SEFAZ'.$sufixoUf.')',
             'cnd_municipal' => 'CND Municipal'.($uf ? ' ('.strtoupper($uf).')' : ''),
             'cnd_estadual_direta_mg' => 'CND Estadual (SEFAZ-MG)',
             // Mesmo título da paga: o cliente comprou "CND Federal" e recebeu exatamente isso.
@@ -7712,7 +7759,7 @@ class ResultadoDetalhePresenter
             $this->item(
                 'Gravada no cadastro',
                 $status !== 'SUCESSO' || $ie === '' ? null
-                    : ($ambigua ? 'Não — mais de uma IE; confirme na ficha do consultado' : 'Sim, quando o campo estava vazio'),
+                    : ($ambigua ? 'Não: mais de uma IE; confirme na ficha do consultado' : 'Sim, quando o campo estava vazio'),
             ),
             $this->item('Situação do CNPJ', $d['situacao_cnpj'] ?? null),
             $this->item('DF-e habilitados', $d['dfe_habilitados'] ?? null),
@@ -7878,7 +7925,7 @@ class ResultadoDetalhePresenter
         }
 
         if ($cobertura['leitura_parcial'] ?? false) {
-            $partes[] = 'LEITURA INCOMPLETA — reconfira';
+            $partes[] = 'LEITURA INCOMPLETA: reconfira';
         }
 
         return implode(' · ', $partes);
@@ -7895,7 +7942,7 @@ class ResultadoDetalhePresenter
         // "Sim — 18 matrículas" era lido como "tem 18 imóveis". O verbo resolve: o documento
         // APARECE nelas, o que não diz de quem é o imóvel nem em que época. A nota do card explica.
         return $d['ocorrencia']
-            ? 'Sim — o documento aparece em '.$total.' '.($total === 1 ? 'matrícula' : 'matrículas')
+            ? 'Sim: o documento aparece em '.$total.' '.($total === 1 ? 'matrícula' : 'matrículas')
             : 'Não';
     }
 
@@ -8178,7 +8225,7 @@ class ResultadoDetalhePresenter
 
         $url = trim((string) ($identificadores['validador_url'] ?? ''));
 
-        return $url === '' || preg_match('/(?:onr|ridigital|registradores)\.org\.br/i', $url) ? $codigo : $codigo.' — confira em '.$url;
+        return $url === '' || preg_match('/(?:onr|ridigital|registradores)\.org\.br/i', $url) ? $codigo : $codigo.', confira em '.$url;
     }
 
     /** Valor de `comprovante` que NÃO é link — nesse caso é o código de controle da origem. */

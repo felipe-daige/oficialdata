@@ -10,7 +10,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Sessões e logins</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Sessões e logins</h1>
 <x-admin.ajuda>
 Sessões logadas, keep-alives e atendentes do RPA num lugar só. "Caiu" é o último sinal bom; "detectado"
                 é quando o vigia percebeu. Só leitura: o religador do host sobe sozinho os atendentes que podem voltar sem humano.
@@ -138,13 +138,13 @@ Sessões logadas, keep-alives e atendentes do RPA num lugar só. "Caiu" é o úl
                                 <tr class="border-t border-gray-300">
                                     <td class="py-1 pr-3 text-gray-900">{{ $c['catalogo']['rotulo'] ?? basename(dirname($c['perfil'])) }}
                                         @if($c['catalogo'])<span class="block text-gray-500">{{ $c['catalogo']['conta'] }}</span>@endif</td>
-                                    <td class="py-1 pr-3 text-gray-900">{{ $c['display'] ?? '—' }}</td>
+                                    <td class="py-1 pr-3 text-gray-900">{{ $c['display'] ?? '-' }}</td>
                                     <td class="py-1 pr-3 text-gray-700 whitespace-nowrap">{{ $P::hora($c['desde'] ?? null) }}</td>
-                                    <td class="py-1 pr-3 text-gray-700 whitespace-nowrap">{{ $c['memoria_mb'] ?? '—' }} MB</td>
-                                    <td class="py-1 pr-3 text-gray-700">{{ $c['cpu_pct'] ?? '—' }}%</td>
+                                    <td class="py-1 pr-3 text-gray-700 whitespace-nowrap">{{ $c['memoria_mb'] ?? '-' }} MB</td>
+                                    <td class="py-1 pr-3 text-gray-700">{{ $c['cpu_pct'] ?? '-' }}%</td>
                                     <td class="py-1 pr-3 text-gray-700">{{ $c['cdp'] === 'porta_dinamica' ? 'porta '.($c['porta'] ?? '?') : 'consentido (Permitir)' }}
                                         @unless($c['porta_escutando'])<span class="block" style="color:#b91c1c">porta fechada</span>@endunless</td>
-                                    <td class="py-1 text-gray-700">{{ $c['abas'] ?? '—' }}</td>
+                                    <td class="py-1 text-gray-700">{{ $c['abas'] ?? '-' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

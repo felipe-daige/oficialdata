@@ -152,7 +152,7 @@ class MptCertidoesProvider implements ConsultaProvider
     {
         $linhas = substr_count(strtolower(CertidaoMptDocumento::recorte($html)), '<tr');
         if ($linhas > self::LIMITE_LINHAS_PDF) {
-            Log::warning('mpt: certidão grande demais para virar PDF — segue sem anexo', ['linhas' => $linhas]);
+            Log::warning('mpt: certidão grande demais para virar PDF: segue sem anexo', ['linhas' => $linhas]);
 
             return null;
         }

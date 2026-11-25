@@ -146,7 +146,7 @@ class DashboardNotasReportBuilder
 
         return [
             'chave' => 'evolucao-mensal',
-            'titulo' => 'Evolução — entradas × saídas',
+            'titulo' => 'Evolução: entradas × saídas',
             'nota' => 'Saldo = saídas − entradas no mês (base comercial). Negativo = mês comprador.',
             'colunas' => ['Mês', 'Entradas', 'Saídas', 'Saldo'],
             'formatos' => [1 => XlsxReport::FMT_BRL, 2 => XlsxReport::FMT_BRL, 3 => XlsxReport::FMT_BRL],
@@ -177,7 +177,7 @@ class DashboardNotasReportBuilder
             'chave' => 'concentracao',
             'titulo' => 'Concentração de contrapartes',
             'nota' => sprintf(
-                '%d contrapartes no recorte — %d fornecedores, %d clientes (quem compra e vende conta nos dois). Quanto maior o %%, maior a dependência de poucos parceiros.',
+                '%d contrapartes no recorte, %d fornecedores, %d clientes (quem compra e vende conta nos dois). Quanto maior o %%, maior a dependência de poucos parceiros.',
                 $r['total_participantes'],
                 $r['total_fornecedores'],
                 $r['total_clientes'],
@@ -186,10 +186,10 @@ class DashboardNotasReportBuilder
             'formatos' => [1 => XlsxReport::FMT_PCT, 2 => XlsxReport::FMT_PCT],
             'linhas' => $linhas,
             'grafico' => ['tipo' => 'barras', 'itens' => [
-                ['label' => 'Top 5 — entradas', 'pct' => (float) $c['top5_entradas_pct'], 'valor' => $c['top5_entradas_pct'].'%', 'hex' => self::HEX_ENTRADA],
-                ['label' => 'Top 10 — entradas', 'pct' => (float) $c['top10_entradas_pct'], 'valor' => $c['top10_entradas_pct'].'%', 'hex' => self::HEX_ENTRADA],
-                ['label' => 'Top 5 — saídas', 'pct' => (float) $c['top5_saidas_pct'], 'valor' => $c['top5_saidas_pct'].'%', 'hex' => self::HEX_SAIDA],
-                ['label' => 'Top 10 — saídas', 'pct' => (float) $c['top10_saidas_pct'], 'valor' => $c['top10_saidas_pct'].'%', 'hex' => self::HEX_SAIDA],
+                ['label' => 'Top 5: entradas', 'pct' => (float) $c['top5_entradas_pct'], 'valor' => $c['top5_entradas_pct'].'%', 'hex' => self::HEX_ENTRADA],
+                ['label' => 'Top 10: entradas', 'pct' => (float) $c['top10_entradas_pct'], 'valor' => $c['top10_entradas_pct'].'%', 'hex' => self::HEX_ENTRADA],
+                ['label' => 'Top 5: saídas', 'pct' => (float) $c['top5_saidas_pct'], 'valor' => $c['top5_saidas_pct'].'%', 'hex' => self::HEX_SAIDA],
+                ['label' => 'Top 10: saídas', 'pct' => (float) $c['top10_saidas_pct'], 'valor' => $c['top10_saidas_pct'].'%', 'hex' => self::HEX_SAIDA],
             ]],
         ];
     }
@@ -215,7 +215,7 @@ class DashboardNotasReportBuilder
 
         return [
             'chave' => 'contrapartes-matriz',
-            'titulo' => 'Matriz de contrapartes — papel e janela da relação',
+            'titulo' => 'Matriz de contrapartes: papel e janela da relação',
             'nota' => '"Ambos" = a contraparte aparece como fornecedor e como cliente no recorte. A janela mostra desde quando e até quando houve movimento.',
             'colunas' => ['Papel', 'CNPJ/CPF', 'Razão social', 'UF', 'Notas', 'Entradas', 'Saídas', 'Total', '1ª nota', 'Última nota'],
             'formatos' => [4 => XlsxReport::FMT_INT, 5 => XlsxReport::FMT_BRL, 6 => XlsxReport::FMT_BRL, 7 => XlsxReport::FMT_BRL],
@@ -241,7 +241,7 @@ class DashboardNotasReportBuilder
 
         $max = (float) $cfops->max('valor_total') ?: 1.0;
         $grafico = $cfops->take(12)->map(fn ($c) => [
-            'label' => $c['cfop'].' — '.mb_strimwidth((string) $c['descricao'], 0, 34, '…'),
+            'label' => $c['cfop'].' - '.mb_strimwidth((string) $c['descricao'], 0, 34, '…'),
             'pct' => (int) round((float) $c['valor_total'] / $max * 100),
             'valor' => $this->brl($c['valor_total']),
             'hex' => $c['tipo'] === 'entrada' ? self::HEX_ENTRADA : self::HEX_SAIDA,
@@ -249,7 +249,7 @@ class DashboardNotasReportBuilder
 
         return [
             'chave' => 'cfop',
-            'titulo' => 'CFOP — natureza da operação',
+            'titulo' => 'CFOP: natureza da operação',
             'nota' => 'Fonte: consolidado C190/D190 (autoritativo p/ CFOP × valor). "Linhas" = registros de consolidado, não itens da nota.',
             'colunas' => ['CFOP', 'Descrição', 'Tipo', 'Natureza', 'Linhas C190', 'Valor', '% do valor'],
             'formatos' => [4 => XlsxReport::FMT_INT, 5 => XlsxReport::FMT_BRL, 6 => XlsxReport::FMT_PCT],
@@ -265,7 +265,7 @@ class DashboardNotasReportBuilder
         $total = (float) $csts->sum('valor_total') ?: 1.0;
 
         $linhas = $csts->map(fn ($c) => [
-            (string) ($c['cst'] ?? '—'),
+            (string) ($c['cst'] ?? '-'),
             $c['descricao'],
             (int) $c['qtd_itens'],
             (float) $c['valor_total'],
@@ -273,7 +273,7 @@ class DashboardNotasReportBuilder
         ])->all();
 
         $grafico = $csts->values()->map(fn ($c, $i) => [
-            'label' => ($c['cst'] ?? '—').' — '.mb_strimwidth((string) $c['descricao'], 0, 28, '…'),
+            'label' => ($c['cst'] ?? '-').' - '.mb_strimwidth((string) $c['descricao'], 0, 28, '…'),
             'pct' => round((float) $c['valor_total'] / $total * 100, 1),
             'valor' => $this->brl($c['valor_total']),
             'hex' => self::PALETA[$i % count(self::PALETA)],
@@ -281,7 +281,7 @@ class DashboardNotasReportBuilder
 
         return [
             'chave' => 'cst-icms',
-            'titulo' => 'Perfil de tributação — CST ICMS',
+            'titulo' => 'Perfil de tributação: CST ICMS',
             'nota' => 'Quanto do valor de operação passa por cada CST (tributado, substituição tributária, isento, não-tributado). Fonte: C190.',
             'colunas' => ['CST', 'Descrição', 'Linhas C190', 'Valor de operação', '% do valor'],
             'formatos' => [2 => XlsxReport::FMT_INT, 3 => XlsxReport::FMT_BRL, 4 => XlsxReport::FMT_PCT],
@@ -347,7 +347,7 @@ class DashboardNotasReportBuilder
                 ucfirst((string) $a['severidade']),
                 $a['titulo'],
                 $bloqueado ? 0 : (int) $a['total_afetados'],
-                $bloqueado ? 'Recurso pago — não avaliado neste acervo.' : $a['descricao'],
+                $bloqueado ? 'Recurso pago, não avaliado neste acervo.' : $a['descricao'],
             ];
             $cores[$i] = [0 => self::SEVERIDADE_HEX[$a['severidade']] ?? ReportTheme::NEUTRO];
         }
@@ -355,7 +355,7 @@ class DashboardNotasReportBuilder
         return [
             'chave' => 'alertas',
             'titulo' => 'Alertas do acervo',
-            'nota' => 'Inconsistências detectadas nas notas do recorte (não são alertas de contraparte — esses vivem na Central de Alertas).',
+            'nota' => 'Inconsistências detectadas nas notas do recorte (não são alertas de contraparte, esses vivem na Central de Alertas).',
             'colunas' => ['Severidade', 'Alerta', 'Afetados', 'Descrição'],
             'formatos' => [2 => XlsxReport::FMT_INT],
             'linhas' => $linhas,
@@ -403,7 +403,7 @@ class DashboardNotasReportBuilder
         return [
             'chave' => 'compliance-exposicao',
             'titulo' => 'Exposição a contrapartes irregulares',
-            'nota' => 'Exposição = volume movimentado com contraparte cuja situação cadastral ≠ ATIVA. Quem nunca foi consultado não entra na exposição — entra no risco não avaliado.',
+            'nota' => 'Exposição = volume movimentado com contraparte cuja situação cadastral ≠ ATIVA. Quem nunca foi consultado não entra na exposição, entra no risco não avaliado.',
             'colunas' => ['CNPJ/CPF', 'Razão social', 'UF', 'Situação', 'Regime', 'Notas', 'Volume', 'Exposição', 'Últ. consulta'],
             'formatos' => [5 => XlsxReport::FMT_INT, 6 => XlsxReport::FMT_BRL, 7 => XlsxReport::FMT_BRL],
             'linhas' => $linhas,

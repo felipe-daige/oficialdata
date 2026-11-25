@@ -267,8 +267,8 @@
                                           style="background-color: {{ $meta['cor'] }};"
                                           title="{{ $meta['titulo'] }}">{{ $meta['label'] }}</span>
                                 </td>
-                                <td class="px-3 py-3 align-top text-gray-600 font-mono text-sm" data-label="Processo">{{ $c->numero_processo ?: '—' }}</td>
-                                <td class="px-3 py-3 align-top text-gray-700" data-label="Cliente">{{ $c->cliente_nome ?: '—' }}</td>
+                                <td class="px-3 py-3 align-top text-gray-600 font-mono text-sm" data-label="Processo">{{ $c->numero_processo ?: '-' }}</td>
+                                <td class="px-3 py-3 align-top text-gray-700" data-label="Cliente">{{ $c->cliente_nome ?: '-' }}</td>
                                 <td class="px-3 py-3 align-top text-gray-600 whitespace-nowrap" data-label="Atualizado">
                                     <span title="{{ $data->format('d/m/Y H:i') }}">{{ $data->format('d/m/Y') }}</span>
                                     <span class="block text-sm text-gray-500">{{ $relativo($data) }}</span>

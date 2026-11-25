@@ -64,12 +64,16 @@ class MatriculaOnrPedidoService
             return $this->doPedido($pedido);
         }
         $imovel = array_intersect_key($params, array_flip(['uf', 'municipio', 'cartorio', 'matricula', 'finalidade']));
+        // Formulário da visualização lê > 7 caracteres como CNM (medido 21/11/2026): `1.234.567` e
+        // `0000000000021916` vão só com os dígitos. A intenção acima guarda o que o cliente mandou.
+        $imovel['matricula'] = \App\Support\Consultas\MatriculaVm::paraOnr((string) ($imovel['matricula'] ?? ''));
         $preparo = $this->rpa->riVmPreparar($imovel);
         if (($preparo['estado'] ?? '') !== 'SUCESSO'
             || ($preparo['pedido_permitido'] ?? false) !== true
             || round((float) ($preparo['emolumento'] ?? 0), 2) !== round($emolumento, 2)
             || (float) ($preparo['saldo'] ?? -1) < $emolumento) {
-            return $this->recusarAntesDoAto($pedido, 'A preparação ou a cotação do ONR não foi confirmada. Nenhum pedido foi enviado.');
+            return $this->recusarAntesDoAto($pedido, ImovelDivergenteOnr::motivo($preparo)
+                ?? 'A preparação ou a cotação do ONR não foi confirmada. Nenhum pedido foi enviado.');
         }
         // Sem autorização da produção o robô recusa o ato — ver AutorizacaoAtoPago (20/10/2026). Antes
         // do captcha, que também custa.

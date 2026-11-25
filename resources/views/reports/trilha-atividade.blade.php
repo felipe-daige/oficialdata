@@ -9,7 +9,7 @@
     // cru, status HTTP e user-agent continuam saindo em CSV/XLSX, que são os formatos de
     // trabalho. Os campos são agrupados em três colunas no A4 retrato; um
     // relatório ilegível não prova nada.
-    $fmtRs = fn ($v) => $v === null ? '—' : 'R$ '.number_format((float) $v, 2, ',', '.');
+    $fmtRs = fn ($v) => $v === null ? '-' : 'R$ '.number_format((float) $v, 2, ',', '.');
 @endphp
 
 @section('titulo', 'Trilha de atividade')
@@ -97,7 +97,7 @@
                     <p class="muted small" style="margin-top:6px;">
                         Este PDF traz os {{ number_format(count($linhas), 0, ',', '.') }} registros mais recentes do recorte,
                         de {{ number_format($total, 0, ',', '.') }} no total. Para levar o restante, reduza o período,
-                        filtre por pessoa ou por tipo de evento — ou use o export em planilha, que suporta muito mais linhas.
+                        filtre por pessoa ou por tipo de evento, ou use o export em planilha, que suporta muito mais linhas.
                     </p>
                 @endif
             @endif

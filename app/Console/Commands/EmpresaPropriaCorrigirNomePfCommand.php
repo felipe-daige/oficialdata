@@ -63,7 +63,7 @@ class EmpresaPropriaCorrigirNomePfCommand extends Command
                     $novos = GarantirEmpresaPropria::nomes('PF', $cliente->nome_fantasia ?: $cliente->nome, $pessoa);
                 }
                 $this->line(sprintf('cliente #%d (user %d): "%s" → "%s" (fantasia: %s)',
-                    $cliente->id, $user->id, $cliente->nome, $novos['nome'], $novos['nome_fantasia'] ?? '—'));
+                    $cliente->id, $user->id, $cliente->nome, $novos['nome'], $novos['nome_fantasia'] ?? '-'));
 
                 if ($aplicar) {
                     $cliente->forceFill($novos)->save();

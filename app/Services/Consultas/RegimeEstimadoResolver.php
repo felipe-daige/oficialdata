@@ -54,7 +54,7 @@ class RegimeEstimadoResolver
 
         $dados['regime_tributario'] = $regime;
         $dados['regime_tributario_origem'] = self::ORIGEM;
-        $dados['regime_tributario_nota'] = 'estimado — '.$base;
+        $dados['regime_tributario_nota'] = 'estimado: '.$base;
 
         return $dados;
     }

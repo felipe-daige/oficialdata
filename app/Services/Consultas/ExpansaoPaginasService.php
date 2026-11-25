@@ -182,7 +182,7 @@ class ExpansaoPaginasService
 
         return DB::transaction(function () use ($user, $resultado, $chaveFonte, $orcamento) {
             $quantidade = $orcamento['paginas_restantes'];
-            $descricao = "Páginas adicionais — {$this->nomeFonte($chaveFonte)} ({$quantidade} "
+            $descricao = "Páginas adicionais: {$this->nomeFonte($chaveFonte)} ({$quantidade} "
                 .($quantidade === 1 ? 'página' : 'páginas').')';
 
             if (($debito = $this->saldo->debitar($user, $orcamento['preco'], 'consulta_lote', $descricao)) === false) {
@@ -344,7 +344,7 @@ class ExpansaoPaginasService
         return route('app.suporte.index', [
             'contexto' => 'relacao_completa',
             'url' => '/app/consulta/lote/'.$lote,
-            'assunto' => 'Relação completa — '.$this->nomeFonte($chaveFonte),
+            'assunto' => 'Relação completa: '.$this->nomeFonte($chaveFonte),
             'texto' => "Quero a relação completa desta consulta (lote #{$lote}): o tribunal informou {$paginas} páginas "
                 .'e a tela carrega até '.$this->tetoPaginas($resultado).'.',
         ], false);

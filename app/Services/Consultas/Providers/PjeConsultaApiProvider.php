@@ -266,7 +266,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
         // A origem diz onde ele mora em `integracaoExterna`. Sem esta checagem, toda consulta a
         // número de outra região viraria R$ 0,015 jogados fora e um `retry` que parece falha nossa.
         if (($dono = $this->donoExterno($basicos)) !== null) {
-            return $this->vazio("Este processo não é deste tribunal — o acervo dele é do {$dono}.", 0.0);
+            return $this->vazio("Este processo não é deste tribunal, o acervo dele é do {$dono}.", 0.0);
         }
 
         $id = (int) ($basicos['id'] ?? 0);

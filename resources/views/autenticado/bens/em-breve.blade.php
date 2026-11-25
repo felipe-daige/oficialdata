@@ -24,7 +24,7 @@
             <p class="text-sm text-gray-700 max-w-3xl">
                 O levantamento patrimonial de um CPF ou CNPJ está em preparação e ainda não foi
                 liberado para a sua conta. Quando abrir, ele responde
-                <strong>o que dá para rastrear em base oficial</strong> no nome do alvo — e diz,
+                <strong>o que dá para rastrear em base oficial</strong> no nome do alvo, e diz,
                 na mesma tela, onde procurou e onde <em>não</em> tem como procurar.
             </p>
         </div>
@@ -33,8 +33,8 @@
             <div>
                 <h2 class="text-sm font-bold text-gray-500 mb-3">O que vai rastrear</h2>
                 <ul class="space-y-2 text-sm text-gray-700">
-                    <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis urbanos — pesquisa por CPF/CNPJ no serviço de registro de imóveis, com prova pela matrícula ou certidão de inteiro teor</li>
-                    <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis da União — terreno de marinha, aforamento e ocupação (SPU)</li>
+                    <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis urbanos, pesquisa por CPF/CNPJ no serviço de registro de imóveis, com prova pela matrícula ou certidão de inteiro teor</li>
+                    <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis da União: terreno de marinha, aforamento e ocupação (SPU)</li>
                     <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis rurais certificados pelo INCRA (SIGEF)</li>
                     <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Marcas registradas ou em exame no INPI, por titular</li>
                     <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Valores a receber no Banco Central</li>
@@ -46,9 +46,9 @@
                      antes evita a leitura errada que, num processo de execução, vira decisão errada. --}}
                 <h2 class="text-sm font-bold text-gray-500 mb-3">O que fica fora</h2>
                 <ul class="space-y-2 text-sm text-gray-700">
-                    <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Veículos — não há base pública consultável por CPF/CNPJ</li>
-                    <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Contas e aplicações bancárias — sigilo, só por ordem judicial</li>
-                    <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Registros anteriores a 1976 e cartórios indisponíveis ou com acervo incompleto — a ausência exige ressalva</li>
+                    <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Veículos, não há base pública consultável por CPF/CNPJ</li>
+                    <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Contas e aplicações bancárias: sigilo, só por ordem judicial</li>
+                    <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Registros anteriores a 1976 e cartórios indisponíveis ou com acervo incompleto, a ausência exige ressalva</li>
                 </ul>
             </div>
         </div>

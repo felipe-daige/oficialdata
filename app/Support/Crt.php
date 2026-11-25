@@ -30,9 +30,9 @@ class Crt
     /** Rótulos oficiais (curtos) — usados nos selects de cadastro. */
     public const LABELS = [
         self::SIMPLES => 'Simples Nacional',
-        self::SIMPLES_EXCESSO => 'Simples Nacional — excesso de sublimite',
+        self::SIMPLES_EXCESSO => 'Simples Nacional: excesso de sublimite',
         self::NORMAL => 'Regime Normal',
-        self::MEI => 'Simples Nacional — MEI',
+        self::MEI => 'Simples Nacional: MEI',
     ];
 
     /** Regra de validação do campo em formulários (`in:1,2,3,4`). */

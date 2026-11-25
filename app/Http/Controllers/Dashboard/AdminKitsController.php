@@ -225,7 +225,7 @@ class AdminKitsController extends Controller
         // rodando seeder em produção. Para tirar da vitrine, desative (`ativo=false`) na edição.
         if ($kit->sistema) {
             return redirect()->route('app.admin.kits.index')
-                ->with('error', "\"{$kit->nome}\" é um plano do sistema e não pode ser excluído — desative-o na edição para tirá-lo da vitrine.");
+                ->with('error', "\"{$kit->nome}\" é um plano do sistema e não pode ser excluído, desative-o na edição para tirá-lo da vitrine.");
         }
 
         $kit->delete();

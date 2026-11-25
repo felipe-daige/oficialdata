@@ -21,7 +21,7 @@ class PasswordResetController extends Controller
         return view('landing_page.layouts.auth', [
             'initialView' => 'auth.esqueci-senha',
             'seo' => [
-                'title' => 'Esqueci minha senha — OficialData',
+                'title' => 'Esqueci minha senha | OficialData',
                 'robots' => 'noindex,nofollow',
             ],
         ]);
@@ -61,7 +61,7 @@ class PasswordResetController extends Controller
             'token' => $token,
             'email' => $email,
             'seo' => [
-                'title' => 'Redefinir Senha — OficialData',
+                'title' => 'Redefinir Senha | OficialData',
                 'robots' => 'noindex,nofollow',
             ],
         ]);

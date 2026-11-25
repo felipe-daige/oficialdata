@@ -53,9 +53,9 @@ class PortalTransparenciaSmokeCommand extends Command
             $this->line('mensagem: '.$resp->mensagem);
         }
 
-        $this->line('data_count: '.($resp->raw['data_count'] ?? '—')
+        $this->line('data_count: '.($resp->raw['data_count'] ?? '-')
             .'  relacao_completa: '.var_export($resp->raw['_relacao_completa'] ?? null, true)
-            .'  nome: '.($resp->raw['nome'] ?? '—'));
+            .'  nome: '.($resp->raw['nome'] ?? '-'));
 
         foreach (array_slice($resp->raw['data'] ?? [], 0, 5) as $i => $r) {
             $this->line("  [$i] ".json_encode($r, JSON_UNESCAPED_UNICODE));

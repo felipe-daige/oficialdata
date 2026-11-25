@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
 class ProcessarExclusoesLgpd extends Command
 {
     protected $signature = 'lgpd:processar-exclusoes
-        {--force : Executa a anonimização de fato (sem isto, apenas lista — dry-run)}
+        {--force : Executa a anonimização de fato (sem isto, apenas lista, dry-run)}
         {--apos-dias=0 : Só processa pedidos com pelo menos N dias (carência)}';
 
     protected $description = 'Anonimiza a PII de titulares que pediram exclusão, preservando dados fiscais (LGPD).';
@@ -126,7 +126,7 @@ class ProcessarExclusoesLgpd extends Command
             return null;
         }
 
-        return "dono de conta com {$outros} outro(s) membro(s) — transfira a posse ou remova os membros antes";
+        return "dono de conta com {$outros} outro(s) membro(s), transfira a posse ou remova os membros antes";
     }
 
     private function anonimizar(User $user): void

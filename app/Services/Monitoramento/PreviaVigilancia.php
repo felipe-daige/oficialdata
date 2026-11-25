@@ -31,7 +31,7 @@ final class PreviaVigilancia
         $alvos = array_values(array_unique($entrada['alvos']));
         $destinos = array_values(array_unique($entrada['destinos']));
         if (count($alvos) * count($destinos) > VigilanciaPartes::LOTE_MAX) {
-            throw new \RuntimeException('São '.(count($alvos) * count($destinos)).' combinações de uma vez — o limite por lote é '
+            throw new \RuntimeException('São '.(count($alvos) * count($destinos)).' combinações de uma vez: o limite por lote é '
                 .VigilanciaPartes::LOTE_MAX.'. Faça em levas menores.');
         }
         $limite = $this->franquia->limite($user);

@@ -59,8 +59,8 @@ Identidade do sócio declarada pelo solicitante; nome ou CPF parcial não afasta
 @include('reports.relatorio._secao', ['numero' => 1, 'titulo' => 'Resultado da busca'])
 @if($temDetalhes)
 <table class="indicadores-bens"><tr>
-    <td><span class="indicador-numero">{{ $onrRespondeu ? $matriculasAlvo : '—' }}</span><p>Matrículas vinculadas</p><span class="indicador-badge" style="background-color:#e9edf3;color:#243c59;">{{ !empty($pedido->ufs) ? 'Cartórios · '.count($pedido->ufs).' UF'.(count($pedido->ufs) > 1 ? 's' : '') : 'Pesquisa não selecionada' }}</span></td>
-    <td><span class="indicador-numero">{{ $baseRespondeu ? count($enderecosPrivados) : '—' }}</span><p>Endereços</p><span class="indicador-badge" style="background-color:#f6eedc;color:#745a26;">{{ $baseRespondeu ? 'Base própria' : (($situacaoBasePrivada ?? '') === 'nao_respondeu' ? 'Base sem resposta' : 'Base não consultada') }}</span></td>
+    <td><span class="indicador-numero">{{ $onrRespondeu ? $matriculasAlvo : '-' }}</span><p>Matrículas vinculadas</p><span class="indicador-badge" style="background-color:#e9edf3;color:#243c59;">{{ !empty($pedido->ufs) ? 'Cartórios · '.count($pedido->ufs).' UF'.(count($pedido->ufs) > 1 ? 's' : '') : 'Pesquisa não selecionada' }}</span></td>
+    <td><span class="indicador-numero">{{ $baseRespondeu ? count($enderecosPrivados) : '-' }}</span><p>Endereços</p><span class="indicador-badge" style="background-color:#f6eedc;color:#745a26;">{{ $baseRespondeu ? 'Base própria' : (($situacaoBasePrivada ?? '') === 'nao_respondeu' ? 'Base sem resposta' : 'Base não consultada') }}</span></td>
     <td><span class="indicador-numero">{{ count($empresas) }}</span><p>Empresas pesquisadas</p><span class="indicador-badge" style="background-color:#e9edf3;color:#243c59;">Vínculos societários</span></td>
 </tr></table>
 @endif

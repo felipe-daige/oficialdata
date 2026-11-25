@@ -106,7 +106,7 @@ final class DossieDocx
                 array_map(fn (array $evento) => [
                     (string) $evento['quando'],
                     $evento['natureza'] === 'fato' ? 'Fato' : 'Descoberta',
-                    trim($evento['titulo'].' — '.Str::limit((string) $evento['detalhe'], 90)),
+                    trim($evento['titulo'].' - '.Str::limit((string) $evento['detalhe'], 90)),
                     (string) ($evento['documento'] ?? ''),
                 ], $dados['cronologia']),
             );
@@ -130,13 +130,13 @@ final class DossieDocx
             }
 
             $corpo[] = $this->paragrafo(
-                $ficha['rotulo'].' — não consultado: '.
+                $ficha['rotulo'].', não consultado: '.
                 implode('; ', array_map(fn ($fonte) => (string) ($fonte['nome'] ?? ''), $naoRodou)).'.',
             );
         }
 
         $corpo[] = $this->paragrafo(
-            'Base que não rodou não produziu resultado negativo — ela não produziu resultado nenhum. '.
+            'Base que não rodou não produziu resultado negativo, ela não produziu resultado nenhum. '.
             'Este documento não é certidão, não prova titularidade e não afirma identidade de sócio '.
             'com CPF mascarado.',
             'Aviso',
@@ -157,7 +157,7 @@ final class DossieDocx
         $bloco = [];
 
         $bloco[] = $this->paragrafo(
-            'B'.($ficha['numero'] ?? '').' · '.$ficha['rotulo'].' — '.($ficha['documento_formatado'] ?? $ficha['documento']),
+            'B'.($ficha['numero'] ?? '').' · '.$ficha['rotulo'].' - '.($ficha['documento_formatado'] ?? $ficha['documento']),
             'Secao',
         );
 
@@ -183,10 +183,10 @@ final class DossieDocx
                 ['Processo', 'Polo do alvo', 'Classe', 'Valor', 'Distribuição', 'Foro'],
                 array_map(fn (array $processo) => [
                     (string) ($processo['numero'] ?? ''),
-                    (string) ($processo['polo'] ?? '—'),
+                    (string) ($processo['polo'] ?? '-'),
                     (string) ($processo['classe'] ?? ''),
-                    (string) ($processo['valor'] ?? '—'),
-                    (string) ($processo['distribuicao_em'] ?? '—'),
+                    (string) ($processo['valor'] ?? '-'),
+                    (string) ($processo['distribuicao_em'] ?? '-'),
                     (string) ($processo['foro'] ?? ''),
                 ], $processos),
             );
@@ -199,9 +199,9 @@ final class DossieDocx
                 ['Certidão', 'Emitida', 'Validade', 'Código de controle'],
                 array_map(fn (array $certidao) => [
                     (string) ($certidao['orgao'] ?? $certidao['tipo'] ?? ''),
-                    (string) ($certidao['emitida_em'] ?? '—'),
-                    (string) ($certidao['validade_rotulo'] ?? '—'),
-                    (string) ($certidao['codigo'] ?? '—'),
+                    (string) ($certidao['emitida_em'] ?? '-'),
+                    (string) ($certidao['validade_rotulo'] ?? '-'),
+                    (string) ($certidao['codigo'] ?? '-'),
                 ], $certidoes),
             );
         }

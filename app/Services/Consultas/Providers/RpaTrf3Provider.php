@@ -88,7 +88,7 @@ class RpaTrf3Provider implements ConsultaProvider
                 'fatal',
                 ($r['documento_recusado'] ?? false) === true
                     ? 'O TRF3 recusou o documento'.($recado !== '' ? " (\"{$recado}\")" : '').'. Ele sequer chegou a ser '
-                        .'pesquisado — isso não diz nada sobre existirem processos. Nada foi cobrado.'
+                        .'pesquisado, isso não diz nada sobre existirem processos. Nada foi cobrado.'
                     : 'O TRF3 não emite esta certidão pela internet para este documento (a origem respondeu '
                         .'"Ocorreu um evento inesperado"). Acontece com partes de volume processual muito grande. '
                         .'Nada foi cobrado.',

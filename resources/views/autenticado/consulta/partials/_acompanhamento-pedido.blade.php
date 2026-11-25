@@ -48,7 +48,7 @@
                 <span data-acomp-rotulo>{{ $eventos[0]['rotulo'] ?? 'Aguardando a origem' }}</span>
             </p>
             {{-- Único número grande do bloco: é a pergunta que trouxe o cliente até aqui. --}}
-            <p class="text-lg font-bold tabular-nums leading-tight mt-0.5" style="color:var(--ui-tint-amber-text)" data-acomp-contador>{{ $a['contador_inicial'] ?? '—' }}</p>
+            <p class="text-lg font-bold tabular-nums leading-tight mt-0.5" style="color:var(--ui-tint-amber-text)" data-acomp-contador>{{ $a['contador_inicial'] ?? '-' }}</p>
             <p class="text-sm text-gray-600 leading-snug mt-0.5" data-acomp-nota>{{ $eventos[0]['nota'] ?? '' }}</p>
         </div>
         @if(!empty($a['expediente_label']))
@@ -149,7 +149,7 @@
                 {{-- SVG, não o caractere `⏸`: a fonte do sistema não tem o glifo em parte dos
                      navegadores e ele vira quadradinho. --}}
                 <svg class="w-3 h-3 shrink-0 mt-px" viewBox="0 0 24 24" fill="#b45309" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-                <span>O relógio do prazo está <strong>pausado</strong> — ele só corre com o cartório aberto.</span>
+                <span>O relógio do prazo está <strong>pausado</strong>: ele só corre com o cartório aberto.</span>
             </p>
         @endif
     @endif
@@ -161,7 +161,7 @@
             {{-- "O prazo de X passou", e não "o cartório passou do prazo": o mesmo painel serve
                  cartório, ONR e órgão ambiental desde que a trilha de e-mail entrou, e chamar o IEF
                  de cartório na tela de um documento pago é o tipo de erro que o cliente nota. --}}
-            O prazo {{ $a['prazo_de_label'] ?? 'da origem' }} passou. Seguimos acompanhando — e no
+            O prazo {{ $a['prazo_de_label'] ?? 'da origem' }} passou. Seguimos acompanhando, e no
             limite acima o valor volta ao seu saldo sem você pedir.
         </p>
     @endif

@@ -10,7 +10,7 @@
     'subtitulo' => null,
     // Nome do plano do comprador. Só aparece quando as linhas trazem `precos`: o preço da lista é
     // o DELE (escada por plano), e sem dizer qual plano está precificado a coluna lê como preço de
-    // tabela — que é justamente o que ela não é.
+    // tabela, que é justamente o que ela não é.
     'plano' => null,
     // Unidade da cobrança na LEGENDA da lista. O monitoramento cobra por varredura ("verificação");
     // um produto de assinatura passa a dele. Fica em prop porque a legenda mora ao lado dos números

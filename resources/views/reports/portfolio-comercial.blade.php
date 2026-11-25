@@ -137,7 +137,7 @@
             @endforeach
         @else
             @foreach($indice as $id => $nome)
-                <tr><td>{{ $nome }}</td><td class="page">—</td></tr>
+                <tr><td>{{ $nome }}</td><td class="page">-</td></tr>
             @endforeach
         @endif
     </table>
@@ -182,10 +182,10 @@
     </tr></thead><tbody>
         @foreach($juridicos as $p)
             <tr><td><span class="semi">{{ $p['nome'] }}</span><br><span class="port-money">{{ $reais($p['mensal']) }}</span></td>
-                <td>{{ $p['caps']['consultas_inclusas_mes'] ?? '—' }}</td>
-                <td>{{ $p['caps']['oabs_monitoradas'] ?? '—' }}@if($p['codigo']==='free')<br><span class="port-note">alertas</span>@endif</td>
-                <td>{{ $p['caps']['partes_inclusas'] ?? '—' }}</td>
-                <td>{{ ($p['caps']['relatorios_essencial_inclusos_mes'] ?? 0) > 0 ? $p['caps']['relatorios_essencial_inclusos_mes'].' Essencial' : '—' }}</td>
+                <td>{{ $p['caps']['consultas_inclusas_mes'] ?? '-' }}</td>
+                <td>{{ $p['caps']['oabs_monitoradas'] ?? '-' }}@if($p['codigo']==='free')<br><span class="port-note">alertas</span>@endif</td>
+                <td>{{ $p['caps']['partes_inclusas'] ?? '-' }}</td>
+                <td>{{ ($p['caps']['relatorios_essencial_inclusos_mes'] ?? 0) > 0 ? $p['caps']['relatorios_essencial_inclusos_mes'].' Essencial' : '-' }}</td>
                 <td>{{ isset($p['caps']['desconto_relatorios_pct']) ? $p['caps']['desconto_relatorios_pct'].'%' : 'Tabela' }}</td></tr>
         @endforeach
         <tr><td><span class="semi">Empresarial</span><br><span class="port-money">{{ $reais($topo['mensalidade']) }}</span><br><span class="port-note">Sob consulta</span></td>
@@ -210,7 +210,7 @@
             <tr><td class="semi">{{ $p['nome'] }}</td><td class="port-money">{{ $reais($p['mensal']) }}</td><td>{{ ($p['caps']['localizacao_ilimitada'] ?? false) ? 'Ilimitadas¹' : ($p['caps']['localizacao_inclusas_mes'] ?? 0).'/mês' }}</td><td>{{ $p['caps']['credito_inclusas_mes'] ?? 0 }}</td><td>{{ $p['caps']['desconto_relatorios_pct'] ?? 0 }}%</td></tr>
         @endforeach
     </tbody></table>
-    <p class="port-note">¹ Uso justo de {{ collect($investigativos)->firstWhere('codigo','investigacao_ilimitado')['caps']['localizacao_teto_dia'] ?? '—' }} localizações por dia, compartilhadas pela conta; a janela renova à meia-noite de São Paulo.</p>
+    <p class="port-note">¹ Uso justo de {{ collect($investigativos)->firstWhere('codigo','investigacao_ilimitado')['caps']['localizacao_teto_dia'] ?? '-' }} localizações por dia, compartilhadas pela conta; a janela renova à meia-noite de São Paulo.</p>
     <h2 class="port-h">O que entra na localização</h2>
     <p class="port-p">@if($comFontesPrivadas)Pesquisa por CPF, busca de CPF pelo nome, titular de telefone, titular de e-mail e confirmação veicular, conforme os dados e requisitos de cada fonte.@else Localizações nos serviços elegíveis e habilitados na conta, conforme os dados e requisitos de cada pesquisa.@endif As cotas são compartilhadas entre a tela de consultas e a investigação.</p>
     <div class="port-box"><h3>Equipe e contratação anual</h3>
@@ -268,12 +268,12 @@
     <table class="table port-table port-uf"><thead><tr><th style="width:10%;">UF</th><th class="right" style="width:30%;">Pesquisa Prévia</th><th class="right" style="width:30%;">Matrícula desde</th><th class="right" style="width:30%;">Inteiro teor desde</th></tr></thead><tbody>
         @foreach(array_keys($documentos[0]['referencias']) as $uf)<tr><td class="semi">{{ $uf }}</td><td class="right">{{ isset($previa[$uf]) ? $reais($previa[$uf]) : 'Indisponível' }}</td>@foreach($documentos as $d)<td class="right">{{ $d['referencias'][$uf]['desde'] === null ? 'Sob orçamento' : $reais($d['referencias'][$uf]['desde']) }}</td>@endforeach</tr>@endforeach
     </tbody></table>
-    <p class="port-note">Referências locais de emolumentos medidas até {{ $documentos[0]['medidoAte'] ?? '—' }}. Incluem taxa padrão da API e execução aplicável. “Sob orçamento” significa ausência de medição de referência; não comprova disponibilidade. O orçamento da conta prevalece.</p>
+    <p class="port-note">Referências locais de emolumentos medidas até {{ $documentos[0]['medidoAte'] ?? '-' }}. Incluem taxa padrão da API e execução aplicável. “Sob orçamento” significa ausência de medição de referência; não comprova disponibilidade. O orçamento da conta prevalece.</p>
 
     <div class="port-page"></div>
     <div class="port-kicker">07 · REGISTRO DE IMÓVEIS</div>
     <h1 class="port-title" id="cartorios">Cartórios têm<br>uma trilha própria.</h1>
-    <p class="port-lead">Emolumento do cartório + taxa do serviço + execução aplicável. Pedidos de cartório são extraordinários — não consomem a cota do plano. Com assinatura, a taxa cai para {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }} (pesquisa prévia, visualização e inteiro teor), sem execução.</p>
+    <p class="port-lead">Emolumento do cartório + taxa do serviço + execução aplicável. Pedidos de cartório são extraordinários, não consomem a cota do plano. Com assinatura, a taxa cai para {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }} (pesquisa prévia, visualização e inteiro teor), sem execução.</p>
     <table class="table port-table"><thead><tr><th style="width:48%;">Taxa por pedido</th><th style="width:26%;">API padrão</th><th style="width:26%;">Plataforma web</th></tr></thead><tbody>
         @foreach(['pesquisa_previa_bens'=>'Pesquisa Prévia','registradores_matricula'=>'Visualização de Matrícula','registradores_certidao'=>'Certidão de Inteiro Teor'] as $chave=>$nome)<tr><td>{{ $nome }}</td><td class="port-money">{{ $reais($taxasApi[$chave] ?? 0) }}</td><td class="port-money">{{ $reais($taxasTela[$chave] ?? 0) }}</td></tr>@endforeach
     </tbody></table>

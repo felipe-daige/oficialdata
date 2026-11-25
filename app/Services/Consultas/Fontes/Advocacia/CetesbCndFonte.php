@@ -152,7 +152,7 @@ class CetesbCndFonte extends FonteCertidaoInfoSimples implements FonteAtendiment
                 .'emolumento estadual não está configurado, e não vendemos repasse sem saber o custo.';
         }
 
-        return 'A Certidão da CETESB é emitida sobre um CPF ou CNPJ — informe o documento do '
+        return 'A Certidão da CETESB é emitida sobre um CPF ou CNPJ: informe o documento do '
             .'consultado. Nada foi cobrado.';
     }
 
@@ -235,7 +235,7 @@ class CetesbCndFonte extends FonteCertidaoInfoSimples implements FonteAtendiment
     public function passosOperador(): array
     {
         return [
-            'Entrar no SIGAM com o cadastro do operador. 🔴 A origem NÃO aceita solicitação de usuário pessoa jurídica — o requerente é sempre uma pessoa.',
+            'Entrar no SIGAM com o cadastro do operador. 🔴 A origem NÃO aceita solicitação de usuário pessoa jurídica, o requerente é sempre uma pessoa.',
             'Abrir a solicitação de Certidão Negativa de Débitos Financeiros para o CPF/CNPJ abaixo.',
             'Pagar o emolumento e registrar o protocolo aqui na fila.',
             'Quando a certidão sair, anexá-la por aqui; se vier no e-mail do pedido, o robô faz sozinho.',

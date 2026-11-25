@@ -27,7 +27,7 @@
 
 <h3 class="text-xl font-bold text-gray-900 mt-8 mb-3">3. Consulta às certidões negativas (CND/CNDT/FGTS)</h3>
 
-<p>As certidões negativas de débito — CND Federal (Receita/PGFN), CND Estadual, CND Municipal, CNDT (trabalhista) e a regularidade do FGTS — revelam se o fornecedor tem pendências fiscais ou trabalhistas. Uma certidão positiva é sinal de contingência e, em licitações, pode inviabilizar o contrato.</p>
+<p>As certidões negativas de débito, CND Federal (Receita/PGFN), CND Estadual, CND Municipal, CNDT (trabalhista) e a regularidade do FGTS, revelam se o fornecedor tem pendências fiscais ou trabalhistas. Uma certidão positiva é sinal de contingência e, em licitações, pode inviabilizar o contrato.</p>
 
 <h3 class="text-xl font-bold text-gray-900 mt-8 mb-3">4. Verificação de Simples Nacional</h3>
 

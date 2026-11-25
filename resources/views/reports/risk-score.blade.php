@@ -7,7 +7,7 @@
     $registros = $relatorio['registros'];
     $truncado = count($registros) > Builder::LIMITE_PDF;
     $visiveis = $truncado ? array_slice($registros, 0, Builder::LIMITE_PDF) : $registros;
-    $inteiro = fn ($valor) => $valor === null ? '—' : (string) $valor;
+    $inteiro = fn ($valor) => $valor === null ? '-' : (string) $valor;
 
     // Rótulo curto do badge — o rótulo longo ("Sem apontamentos no que foi consultado") vazava
     // pra coluna vizinha; o cabeçalho "Classificação" já dá o contexto.
@@ -35,7 +35,7 @@
     @include('reports.partials._sintese', [
         'tituloSintese' => 'Risco no recorte',
         'fonteSintese' => 'Consultas armazenadas; metodologia do Score de Risco por eixos',
-        'dataSintese' => collect($registros)->pluck('ultima_consulta')->filter(fn ($data) => $data && $data !== '—')->unique()->implode(' · '),
+        'dataSintese' => collect($registros)->pluck('ultima_consulta')->filter(fn ($data) => $data && $data !== '-')->unique()->implode(' · '),
         'indicadoresSintese' => [['label' => 'Alto ou crítico', 'valor' => $k['alto'] + $k['critico']], ['label' => 'Avaliados', 'valor' => $k['avaliados']], ['label' => 'Sem conclusão', 'valor' => $k['inconclusivo'] + $k['nao_consultados']]],
         'textoSintese' => 'A classificação e o motivo de cada alvo estão nas fichas abaixo. O pior eixo define o risco; eixo não consultado não conta como limpo.',
         'apontamentosSintese' => ($k['alto'] + $k['critico']) > 0 ? [($k['alto'] + $k['critico']).' CNPJ(s) com classificação alta ou crítica.'] : [],
@@ -56,7 +56,7 @@
                 ['label' => 'Não consultados', 'valor' => $k['nao_consultados']],
             ], 'compacto' => true])
             <div class="small muted" style="margin-top:6px;">
-                O score vai de 0 (melhor regularidade) a 100 (pior). “—” indica fonte não avaliada.
+                O score vai de 0 (melhor regularidade) a 100 (pior). “-” indica fonte não avaliada.
                 A classificação pode ter piso por certidão positiva, mesmo quando a nota numérica é baixa.
             </div>
         </div>
@@ -66,7 +66,7 @@
         <div class="secao-header">
             CNPJs por risco
             @if ($truncado)
-                <span class="meta">{{ Builder::LIMITE_PDF }} de {{ count($registros) }} linhas — planilhas trazem tudo</span>
+                <span class="meta">{{ Builder::LIMITE_PDF }} de {{ count($registros) }} linhas: planilhas trazem tudo</span>
             @endif
         </div>
         <div class="secao-body">
@@ -77,19 +77,19 @@
                     <div class="secao">
                         <div class="secao-header">{{ $registro['razao_social'] }} <span class="meta">Ficha {{ $loop->iteration }}</span></div>
                         <div class="secao-body">
-                            <p><x-documento-pdf :valor="$registro['cnpj']" /> · {{ $registro['uf'] }} · {{ $registro['tipo'] }}{{ $registro['papel'] !== '—' ? ' · '.$registro['papel'] : '' }}</p>
+                            <p><x-documento-pdf :valor="$registro['cnpj']" /> · {{ $registro['uf'] }} · {{ $registro['tipo'] }}{{ $registro['papel'] !== '-' ? ' · '.$registro['papel'] : '' }}</p>
                             <p style="margin:6px 0;font-size:13pt;">
                                 <span class="badge" style="background-color:{{ Builder::corClassificacao($registro['classificacao_codigo']) }}">{{ $labelCurto[$registro['classificacao_codigo']] ?? 'Não avaliado' }}</span>
                                 Score {{ $inteiro($registro['score_total']) }} · {{ $registro['credito_reforma'] }}
                             </p>
-                            <p><strong>Motivo da conclusão:</strong> {{ $registro['motivo'] ?? '—' }}</p>
+                            <p><strong>Motivo da conclusão:</strong> {{ $registro['motivo'] ?? '-' }}</p>
                             @include('reports.partials._procedencia', ['fonteResultado' => 'Últimas consultas armazenadas', 'dataResultado' => $registro['ultima_consulta'], 'procedenciaResultado' => 'Classificação por eixo do Score de Risco; eixos sem fonte consultada aparecem como "Não consultado"'])
                             @if(!empty($registro['eixos']))
                                 <table class="table" style="margin-top:8px;">
                                     <thead><tr><th>Eixo</th><th>Classificação</th></tr></thead>
                                     <tbody>
                                         @foreach(\App\Services\Risco\Eixo::TODOS as $eixoPdf)
-                                            <tr><td>{{ \App\Services\Risco\Eixo::label($eixoPdf) }}</td><td>{{ $registro['eixos'][$eixoPdf] ?? '—' }}</td></tr>
+                                            <tr><td>{{ \App\Services\Risco\Eixo::label($eixoPdf) }}</td><td>{{ $registro['eixos'][$eixoPdf] ?? '-' }}</td></tr>
                                         @endforeach
                                     </tbody>
                                 </table>

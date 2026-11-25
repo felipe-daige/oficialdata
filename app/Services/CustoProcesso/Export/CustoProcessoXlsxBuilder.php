@@ -67,7 +67,7 @@ class CustoProcessoXlsxBuilder
     {
         $xlsx->addSheet('Custos')
             ->larguras(16, 34, 12, 44, 12, 14, 12, 10, 16)
-            ->tituloMarca(ReportTheme::brandName().' — Custo de processo'.(($form['titulo'] ?? '') !== '' ? ' · '.$form['titulo'] : ''))
+            ->tituloMarca(ReportTheme::brandName().', Custo de processo'.(($form['titulo'] ?? '') !== '' ? ' · '.$form['titulo'] : ''))
             ->subtitulo($this->subtitulo($m, $form))
             ->header(['Categoria', 'Descrição', 'Tipo', 'Memória do cálculo', 'Horas', 'Bruto', 'Alocação', 'Reemb.', 'Custo']);
 
@@ -95,7 +95,7 @@ class CustoProcessoXlsxBuilder
                 (float) ($l['horas_totais'] ?? 0),
                 $this->reais($l['bruto_cents'] ?? 0),
                 (float) ($l['alocacao_pct'] ?? 100),
-                ! empty($l['reembolsavel']) ? 'Sim' : '—',
+                ! empty($l['reembolsavel']) ? 'Sim' : '-',
                 $this->reais($l['total_cents'] ?? 0),
             ], [0 => self::CATEGORIA_HEX[$categoria] ?? ReportTheme::NEUTRO], $fmt);
         }
@@ -126,7 +126,7 @@ class CustoProcessoXlsxBuilder
 
         foreach (($m['por_categoria'] ?? []) as $cat) {
             $xlsx->linhaKV(
-                'Custo — '.$cat['label'],
+                'Custo: '.$cat['label'],
                 $this->reais($cat['total_cents']),
                 XlsxReport::FMT_BRL,
                 self::CATEGORIA_HEX[$cat['categoria']] ?? null,
@@ -184,7 +184,7 @@ class CustoProcessoXlsxBuilder
         }
         $duracao = (int) ($m['duracao_meses'] ?? 0);
         $partes[] = 'Período de '.$duracao.' '.($duracao === 1 ? 'mês' : 'meses');
-        $partes[] = 'Estimativa — não é cobrança';
+        $partes[] = 'Estimativa, não é cobrança';
         $partes[] = 'Emitido em '.HoraBr::agora();
 
         return implode(' · ', array_filter($partes));

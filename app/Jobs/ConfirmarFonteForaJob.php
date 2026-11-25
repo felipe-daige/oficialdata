@@ -46,8 +46,8 @@ class ConfirmarFonteForaJob implements ShouldQueue
         // fora da trilha de transições, e a pergunta "por que não recebi e-mail daquilo?" não tem
         // resposta.
         Log::info($avisou
-            ? 'Fonte confirmada fora — operador avisado'
-            : 'Fonte se recuperou dentro do atraso de confirmação — aviso suprimido', [
+            ? 'Fonte confirmada fora: operador avisado'
+            : 'Fonte se recuperou dentro do atraso de confirmação: aviso suprimido', [
                 'fonte' => $this->chave,
                 'motivo' => $this->motivo,
             ]);

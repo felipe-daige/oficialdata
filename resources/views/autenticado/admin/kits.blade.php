@@ -4,7 +4,7 @@
 
         <div class="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-admin-intro>
             <div>
-                <h1 class="sr-only" data-admin-title>Admin — Kits de Consulta</h1>
+                <h1 class="sr-only" data-admin-title>Admin: Kits de Consulta</h1>
 <x-admin.ajuda>
 Presets de seleção para a Consulta por Fontes. Preço por desconto (%) ou fixo em R$; visível/cobrado para todos os usuários ou só os selecionados. O preço só se aplica quando a seleção do usuário bate exatamente com o kit.
 </x-admin.ajuda>

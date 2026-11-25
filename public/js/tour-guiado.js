@@ -214,7 +214,7 @@
         ui.titulo.textContent = passo.titulo;
         ui.texto.textContent = typeof passo.texto === 'function' ? passo.texto(atual.ctx) : passo.texto;
         ui.dica.hidden = !fazer;
-        ui.dica.textContent = fazer ? 'Faça na tela — o tour segue sozinho.' : '';
+        ui.dica.textContent = fazer ? 'Faça na tela, o tour segue sozinho.' : '';
 
         ui.acoes.innerHTML = '';
         if (passo.inicio) {

@@ -30,7 +30,7 @@
                 <span class="sol-kicker">O catálogo de fontes</span>
                 <h2 class="sol-heading">{{ $titulo ?? $totalDisponivel.' fontes oficiais, numa consulta só.' }}</h2>
             </div>
-            <p>{{ $texto ?? 'Cada fonte é uma chamada à origem oficial, com preço próprio e comprovante arquivado. Você monta a seleção, vê o total antes de executar e paga pelo que consultou — sem plano e sem pacote obrigatório.' }}</p>
+            <p>{{ $texto ?? 'Cada fonte é uma chamada à origem oficial, com preço próprio e comprovante arquivado. Você monta a seleção, vê o total antes de executar e paga pelo que consultou, sem plano e sem pacote obrigatório.' }}</p>
         </header>
 
         <div class="sol-fontes-stats" data-sol-reveal>
@@ -56,7 +56,7 @@
                         <h3>{{ $grupo['label'] }}</h3>
                         <span class="sol-fontes-row-count">{{ $grupo['disponiveis'] }} disponíveis</span>
                         @if($grupo['total'] > $grupo['disponiveis'])
-                            <p class="sol-fontes-row-note">+{{ $grupo['total'] - $grupo['disponiveis'] }} em integração ou fora do ar na origem — não selecionáveis, não cobradas.</p>
+                            <p class="sol-fontes-row-note">+{{ $grupo['total'] - $grupo['disponiveis'] }} em integração ou fora do ar na origem, não selecionáveis, não cobradas.</p>
                         @endif
                     </div>
                     <div class="sol-fontes-list">
@@ -69,7 +69,7 @@
         </div>
 
         <div class="sol-note" data-sol-reveal>
-            A lista acima é o estado real de agora, lida do mesmo catálogo que a área logada usa para vender — não é material de marketing escrito à mão.
+            A lista acima é o estado real de agora, lida do mesmo catálogo que a área logada usa para vender, não é material de marketing escrito à mão.
             @if($emIntegracao > 0)
                 Outras {{ $emIntegracao }} fontes já estão mapeadas e entram conforme a origem oficial libera.
             @endif

@@ -1,8 +1,8 @@
 @props([
-    // 'principal'  — branca sólida. É a ação que a tela existe para executar; sobre o navy o
+    // 'principal', branca sólida. É a ação que a tela existe para executar; sobre o navy o
     //                sólido claro é o que mais contrasta, então a hierarquia INVERTE em relação
     //                ao corpo da página (lá a principal é navy sobre branco).
-    // 'secundaria' — contorno claro translúcido. Tudo o mais que mora na faixa.
+    // 'secundaria', contorno claro translúcido. Tudo o mais que mora na faixa.
     'variante' => 'secundaria',
     // Com `href` sai `<a data-link>` (navegação SPA); sem ele, `<button type="button">`.
     'href' => null,

@@ -1,4 +1,4 @@
-<p>Nota fria é aquela que não existe de verdade para o fisco — nunca foi autorizada, foi denegada ou foi cancelada depois da emissão. Quando ela entra na escrituração, o escritório está gerando crédito ou custo sobre algo que, para a Receita, nunca aconteceu.</p>
+<p>Nota fria é aquela que não existe de verdade para o fisco, nunca foi autorizada, foi denegada ou foi cancelada depois da emissão. Quando ela entra na escrituração, o escritório está gerando crédito ou custo sobre algo que, para a Receita, nunca aconteceu.</p>
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Os sinais mais comuns</h2>
 
@@ -9,10 +9,10 @@
         </thead>
         <tbody>
             <tr><td><strong>Status SEFAZ: cancelada</strong></td><td>Escrituração precisa ser revertida ou nunca ocorrer</td></tr>
-            <tr><td><strong>Status SEFAZ: denegada</strong></td><td>Emitente com irregularidade — operação não pode ser aceita</td></tr>
-            <tr><td><strong>Chave sem consulta</strong></td><td>Documento pode ser frio ou adulterado — confirmar antes de escriturar</td></tr>
-            <tr><td><strong>Divergência de valor</strong></td><td>XML mostra X, lançamento mostra Y — erro ou manipulação</td></tr>
-            <tr><td><strong>Emitente baixado</strong></td><td>CNPJ não estava apto a emitir na data — crédito indevido</td></tr>
+            <tr><td><strong>Status SEFAZ: denegada</strong></td><td>Emitente com irregularidade: operação não pode ser aceita</td></tr>
+            <tr><td><strong>Chave sem consulta</strong></td><td>Documento pode ser frio ou adulterado: confirmar antes de escriturar</td></tr>
+            <tr><td><strong>Divergência de valor</strong></td><td>XML mostra X, lançamento mostra Y: erro ou manipulação</td></tr>
+            <tr><td><strong>Emitente baixado</strong></td><td>CNPJ não estava apto a emitir na data: crédito indevido</td></tr>
         </tbody>
     </table>
 </div>
@@ -58,4 +58,4 @@
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Conclusão</h2>
 
-<p>Detectar nota fria e cancelada não é projeto — é rotina. Com verificação em lote contra a SEFAZ antes do fechamento, o escritório trata a exceção quando ela ainda é trabalho de revisão, não autuação.</p>
+<p>Detectar nota fria e cancelada não é projeto, é rotina. Com verificação em lote contra a SEFAZ antes do fechamento, o escritório trata a exceção quando ela ainda é trabalho de revisão, não autuação.</p>

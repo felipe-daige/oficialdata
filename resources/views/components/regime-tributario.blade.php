@@ -16,18 +16,18 @@
     // Regime estimado pelo sistema (RFB não publica): marca no valor + rótulo curto.
     $estimado = (bool) preg_match('/^estimado/iu', $notaTxt);
     if ($estimado) {
-        $notaCurta = 'Estimado — RFB não publica';
+        $notaCurta = 'Estimado: RFB não publica';
     }
     $display = $valorTxt !== '' ? $valorTxt : 'Não informado';
 @endphp
 
 @if($hist)
-    <span {{ $attributes->merge(['class' => 'inline-flex flex-col leading-tight']) }} title="Regime atual não publicado pela Receita — último regime conhecido: {{ $notaTxt }}">
+    <span {{ $attributes->merge(['class' => 'inline-flex flex-col leading-tight']) }} title="Regime atual não publicado pela Receita, último regime conhecido: {{ $notaTxt }}">
         <span>{{ $hist['regime'] }} <span style="color:var(--ui-text-faint);">(histórico)</span></span>
         <span class="text-sm leading-relaxed" style="color:var(--ui-text-faint);">até {{ $hist['ate'] }}</span>
     </span>
 @elseif($notaTxt !== '')
-    <span {{ $attributes->merge(['class' => 'inline-flex flex-col leading-tight']) }} title="{{ $display }} — {{ $notaTxt }}">
+    <span {{ $attributes->merge(['class' => 'inline-flex flex-col leading-tight']) }} title="{{ $display }}: {{ $notaTxt }}">
         <span>{{ $display }}@if($estimado) <span style="color:var(--ui-text-faint);">(estimado)</span>@endif</span>
         <span class="text-sm leading-relaxed" style="color:var(--ui-text-faint);">{{ $notaCurta }}</span>
     </span>

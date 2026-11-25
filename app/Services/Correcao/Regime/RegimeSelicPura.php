@@ -29,7 +29,7 @@ class RegimeSelicPura implements RegimeCalculo
         try {
             $r = $this->correcao->corrigir($valorCents, CorrecaoMonetaria::mesBase($de), $ate->copy()->startOfMonth(), 'selic');
         } catch (IndiceIndisponivelException $e) {
-            return [...$vazio, 'erro' => 'Não foi possível corrigir agora — exibindo valores nominais.'];
+            return [...$vazio, 'erro' => 'Não foi possível corrigir agora, exibindo valores nominais.'];
         }
 
         return [
@@ -51,6 +51,6 @@ class RegimeSelicPura implements RegimeCalculo
 
     public function baseLegal(): string
     {
-        return 'Atualização pela taxa SELIC acumulada — correção e juros já embutidos no índice.';
+        return 'Atualização pela taxa SELIC acumulada, correção e juros já embutidos no índice.';
     }
 }

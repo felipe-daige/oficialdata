@@ -25,7 +25,7 @@ class RfbSincronizarSociosCommand extends Command
 {
     protected $signature = 'rfb:socios-sync
         {--competencia= : AAAA-MM (padrão: a última que a RFB publicou)}
-        {--shard=* : só estes shards (0..9) — para smoke, não para produção}
+        {--shard=* : só estes shards (0..9), para smoke, não para produção}
         {--forcar : refaz uma competência já publicada}';
 
     protected $description = 'Baixa e publica o quadro societário da RFB (dados abertos do CNPJ)';

@@ -54,11 +54,11 @@
  data-razao="{{ strtolower($part->razao_social ?: '') }}"
  data-doc="{{ $part->cnpj_formatado ?: $part->cpf ?: '' }}"
  >
- <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $part->cnpj_formatado ?: $part->cpf ?: '—' }}</td>
- <td class="px-3 py-3 text-sm text-gray-900 max-w-[280px] truncate" title="{{ $part->razao_social ?: 'Razão social não informada' }}">{{ $part->razao_social ?: '—' }}</td>
- <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->uf ?: '—' }}</td>
- <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->endereco ?: '—' }}</td>
- <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->inscricao_estadual ?: '—' }}</td>
+ <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $part->cnpj_formatado ?: $part->cpf ?: '-' }}</td>
+ <td class="px-3 py-3 text-sm text-gray-900 max-w-[280px] truncate" title="{{ $part->razao_social ?: 'Razão social não informada' }}">{{ $part->razao_social ?: '-' }}</td>
+ <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->uf ?: '-' }}</td>
+ <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->endereco ?: '-' }}</td>
+ <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->inscricao_estadual ?: '-' }}</td>
  </tr>
  @endforeach
  </tbody>
@@ -74,8 +74,8 @@
  data-razao="{{ strtolower($part->razao_social ?: '') }}"
  data-doc="{{ $part->cnpj_formatado ?: $part->cpf ?: '' }}"
  >
- <p class="text-sm font-medium text-gray-900">{{ $part->razao_social ?: '—' }}</p>
- <p class="text-sm font-mono text-gray-500 mt-0.5">{{ $part->cnpj_formatado ?: $part->cpf ?: '—' }}</p>
+ <p class="text-sm font-medium text-gray-900">{{ $part->razao_social ?: '-' }}</p>
+ <p class="text-sm font-mono text-gray-500 mt-0.5">{{ $part->cnpj_formatado ?: $part->cpf ?: '-' }}</p>
  <div class="flex items-center gap-3 mt-1 text-sm text-gray-500">
  @if($part->uf) <span>{{ $part->uf }}</span> @endif
  @if($part->endereco) <span>&middot;</span><span>{{ $part->endereco }}</span> @endif

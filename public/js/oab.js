@@ -228,7 +228,7 @@
                         }
 
                         feedback.textContent = 'Tribunal atendido. Consultando o processo'
-                            + (Number.isFinite(d.preco_verificacao) ? ' — uma verificação de ' + reais(d.preco_verificacao) : '') + '…';
+                            + (Number.isFinite(d.preco_verificacao) ? ', uma verificação de ' + reais(d.preco_verificacao) : '') + '…';
 
                         return enviar('POST', '/app/processos/' + processo + '/consultar').then(function (c) {
                             if (c.ok && c.j && c.j.ok) {

@@ -4,7 +4,7 @@
     <div class="secao-header">{{ $titulo }}</div>
     <div class="secao-body">
         @if(empty($linhas))
-            <div class="msg">{{ $vazio ?? '—' }}</div>
+            <div class="msg">{{ $vazio ?? '-' }}</div>
         @else
             <table class="table" style="width:100%; table-layout:fixed;">
                 <thead>

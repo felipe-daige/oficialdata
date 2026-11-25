@@ -31,7 +31,7 @@
         @foreach(($acoesRegistro ?? []) as $acao)
             @if($acao['estado'] === 'cotar')
                 <a href="{{ $acao['url'] }}" data-link
-                   title="{{ $acao['titulo'] }}{{ $acao['preco_label'] ? ' — '.$acao['preco_label'] : '' }}"
+                   title="{{ $acao['titulo'] }}{{ $acao['preco_label'] ? ', '.$acao['preco_label'] : '' }}"
                    class="inline-flex min-h-10 items-center gap-1.5 rounded border px-3 py-1.5 text-sm font-semibold hover:underline"
                    style="border-color: var(--ui-tint-action-border); background-color: var(--ui-tint-action-bg); color: var(--ui-action)">
                     {{ $acao['rotulo'] }}

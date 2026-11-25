@@ -77,7 +77,7 @@
  @if($isSkip)
  <div class="flex items-center justify-between py-1.5 border-b border-gray-100 last:border-0">
  <div class="flex items-center gap-2">
- <span class="text-gray-500 w-4 text-center">—</span>
+ <span class="text-gray-500 w-4 text-center">-</span>
  <span class="text-gray-700 truncate">{{ $nomesBloco[$bloco] ?? 'Bloco '.$bloco }}</span>
  </div>
  <div class="text-right min-w-[120px]"><span class="text-gray-500 text-sm">Vazio</span></div>
@@ -121,7 +121,7 @@
  $resumoIndexado = collect($rf['participantes_resumo'])->keyBy('participante_id');
  @endphp
  <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
- <span class="text-base font-semibold text-gray-900">Participantes — Detalhes de Notas</span>
+ <span class="text-base font-semibold text-gray-900">Participantes: Detalhes de Notas</span>
  </div>
  <div class="px-6 pb-4">
  <div class="overflow-x-auto">
@@ -143,13 +143,13 @@
  $temNotas = $pr && !empty($pr['nota_ids']);
  @endphp
  <tr class="hover:bg-gray-50 transition-colors" data-participante-id="{{ $part->id }}">
- <td class="px-4 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $part->cnpj_formatado ?: '—' }}</td>
- <td class="px-4 py-3 text-sm text-gray-900 max-w-[240px] truncate" title="{{ $part->razao_social ?: 'Razao social nao informada' }}">{{ $part->razao_social ?: '—' }}</td>
+ <td class="px-4 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $part->cnpj_formatado ?: '-' }}</td>
+ <td class="px-4 py-3 text-sm text-gray-900 max-w-[240px] truncate" title="{{ $part->razao_social ?: 'Razao social nao informada' }}">{{ $part->razao_social ?: '-' }}</td>
  <td class="px-4 py-3 text-right text-sm">
  @if($pr)
  <span class="font-medium text-gray-900">{{ $pr['total_notas'] ?? 0 }}</span>
  @else
- <span class="text-gray-500">—</span>
+ <span class="text-gray-500">-</span>
  @endif
  </td>
  <td class="px-4 py-3 text-right text-sm">
@@ -157,7 +157,7 @@
  <span class="text-gray-700">{{ $pr['entradas']['count'] ?? 0 }}</span>
  <span class="text-gray-500 ml-1">R$&nbsp;{{ number_format($pr['entradas']['valor'] ?? 0, 2, ',', '.') }}</span>
  @else
- <span class="text-gray-500">—</span>
+ <span class="text-gray-500">-</span>
  @endif
  </td>
  <td class="px-4 py-3 text-right text-sm">
@@ -165,7 +165,7 @@
  <span class="text-gray-700">{{ $pr['saidas']['count'] ?? 0 }}</span>
  <span class="text-gray-500 ml-1">R$&nbsp;{{ number_format($pr['saidas']['valor'] ?? 0, 2, ',', '.') }}</span>
  @else
- <span class="text-gray-500">—</span>
+ <span class="text-gray-500">-</span>
  @endif
  </td>
  <td class="px-4 py-3 text-right">

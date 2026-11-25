@@ -76,7 +76,7 @@ class MigrarAssinaturaParaVigilanciaCommand extends Command
         }
 
         $this->line('Assinatura #'.$a->id.' · usuário '.$a->user_id.' · '.$a->frequencia_dias.' dia(s) · '.$a->status);
-        $this->line('Alvo: '.$tipo.' '.$alvo->getKey().' — '.$a->nomeDoAlvo().' ('.$documento.')');
+        $this->line('Alvo: '.$tipo.' '.$alvo->getKey().' - '.$a->nomeDoAlvo().' ('.$documento.')');
         $this->line('Custo atual do ciclo: R$ '.number_format($a->custoCiclo(), 2, ',', '.'));
 
         if ($paraVigilancia === [] && $paraRepasse === []) {
@@ -138,7 +138,7 @@ class MigrarAssinaturaParaVigilanciaCommand extends Command
 
         if (! $this->option('enviar')) {
             $this->newLine();
-            $this->info('SECO — nada foi alterado. Para executar, repita com --enviar.');
+            $this->info('SECO, nada foi alterado. Para executar, repita com --enviar.');
             $this->warn('Atenção: --enviar contrata a Vigilância e dispara UMA verificação paga imediatamente por destino listado acima (o preço por verificação é o mostrado), antes do primeiro ciclo.');
 
             return self::SUCCESS;

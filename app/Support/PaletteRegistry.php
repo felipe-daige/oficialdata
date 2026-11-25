@@ -34,15 +34,15 @@ class PaletteRegistry
             ['label' => 'Dashboard', 'href' => '/app/dashboard', 'grupo' => 'Painel', 'keywords' => ['inicio', 'home', 'painel']],
             ['label' => 'Alertas', 'href' => '/app/alertas', 'grupo' => 'Painel', 'keywords' => ['avisos', 'notificacoes', 'prazos']],
             ['label' => 'Status dos serviços', 'href' => '/app/status', 'grupo' => 'Painel', 'keywords' => ['integracoes', 'disponibilidade']],
-            ['label' => 'Notas Fiscais — Listagem', 'href' => '/app/notas', 'grupo' => 'Fiscal', 'keywords' => ['nf', 'nfe', 'documentos']],
-            ['label' => 'Notas Fiscais — Dashboard', 'href' => '/app/notas/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['graficos', 'cfop', 'tributario']],
+            ['label' => 'Notas Fiscais: Listagem', 'href' => '/app/notas', 'grupo' => 'Fiscal', 'keywords' => ['nf', 'nfe', 'documentos']],
+            ['label' => 'Notas Fiscais: Dashboard', 'href' => '/app/notas/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['graficos', 'cfop', 'tributario']],
             ['label' => 'Catálogo (EFD)', 'href' => '/app/catalogo', 'grupo' => 'Fiscal', 'keywords' => ['itens', 'produtos', 'ncm']],
             ['label' => 'Importar EFD', 'href' => '/app/importacao/efd', 'grupo' => 'Fiscal', 'keywords' => ['sped', 'upload', 'icms', 'pis', 'cofins']],
             ['label' => 'Importar XML', 'href' => '/app/importacao/xml', 'grupo' => 'Fiscal', 'keywords' => ['nfe', 'upload', 'zip']],
             ['label' => 'Histórico de importações', 'href' => '/app/importacao/historico', 'grupo' => 'Fiscal', 'keywords' => ['importacao', 'arquivos']],
             ['label' => 'Meus Arquivos', 'href' => '/app/arquivos', 'grupo' => 'Documentos', 'keywords' => ['upload', 'download', 'comprovantes', 'armazenamento', 'espaco']],
-            ['label' => 'Clearance — Dashboard', 'href' => '/app/clearance/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['sefaz', 'kpi']],
-            ['label' => 'Clearance — Verificar Notas', 'href' => '/app/clearance/notas', 'grupo' => 'Fiscal', 'keywords' => ['validar', 'sefaz', 'situacao']],
+            ['label' => 'Clearance: Dashboard', 'href' => '/app/clearance/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['sefaz', 'kpi']],
+            ['label' => 'Clearance: Verificar Notas', 'href' => '/app/clearance/notas', 'grupo' => 'Fiscal', 'keywords' => ['validar', 'sefaz', 'situacao']],
             ['label' => 'BI Fiscal', 'href' => '/app/bi/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['business intelligence', 'graficos', 'saldo']],
             ['label' => 'Catálogo de Itens (BI)', 'href' => '/app/bi/catalogo-itens', 'grupo' => 'Fiscal', 'keywords' => ['xml', 'efd', 'unificado', 'divergencia']],
             ['label' => 'Cruzamentos', 'href' => '/app/bi/cruzamentos', 'grupo' => 'Fiscal', 'keywords' => ['fornecedor', 'irregular', 'certidão']],
@@ -72,11 +72,11 @@ class PaletteRegistry
             ['label' => 'Canvas de investigação', 'href' => '/app/investigacao', 'grupo' => 'Consultas', 'keywords' => ['investigacao', 'socio', 'socios', 'quadro societario', 'qsa', 'grupo economico', 'holding', 'rede', 'grafo', 'mapa', 'laranja', 'vinculo', 'participacao societaria', 'quem e socio']],
             // Acervo transversal do que já foi localizado. A busca nova começa no canvas.
             ['label' => 'Patrimônio localizado', 'href' => '/app/bens', 'grupo' => 'Consultas', 'keywords' => ['patrimonio', 'bens localizados', 'acervo patrimonial', 'imovel', 'penhora', 'execucao', 'marca', 'inpi', 'spu', 'sigef', 'valores a receber']],
-            ['label' => 'Processos — Monitorados', 'href' => '/app/processos', 'grupo' => 'Processos', 'keywords' => ['movimentacao', 'andamento', 'processo judicial', 'intimacao', 'prazo', 'tribunal', 'cnj', 'monitorar processo', 'publicacao', 'despacho']],
-            ['label' => 'Processos — Acervo', 'href' => '/app/processos/acervo', 'grupo' => 'Processos', 'keywords' => ['acervo', 'listagem de processos', 'por cliente', 'carteira', 'processos do cliente', 'todos os processos']],
-            ['label' => 'Processos — Prazos', 'href' => '/app/prazos', 'grupo' => 'Processos', 'keywords' => ['prazo', 'agenda', 'audiencia', 'calendario', 'ics', 'google agenda', 'outlook', 'vencimento', 'pauta', 'compromisso']],
-            ['label' => 'Processos — Vigilância', 'href' => '/app/vigilancia', 'grupo' => 'Processos', 'keywords' => ['vigilancia', 'processo novo', 'acao nova', 'citacao', 'revelia', 'vigiar cliente', 'parte contraria', 'novo processo']],
-            ['label' => 'Processos — Radar', 'href' => '/app/processos/radar', 'grupo' => 'Processos', 'keywords' => ['radar', 'distribuicao', 'processo distribuido', 'captacao', 'tema', 'regiao', 'classe', 'assunto', 'comarca', 'recuperacao judicial'], 'gate' => 'radar'],
+            ['label' => 'Processos: Monitorados', 'href' => '/app/processos', 'grupo' => 'Processos', 'keywords' => ['movimentacao', 'andamento', 'processo judicial', 'intimacao', 'prazo', 'tribunal', 'cnj', 'monitorar processo', 'publicacao', 'despacho']],
+            ['label' => 'Processos: Acervo', 'href' => '/app/processos/acervo', 'grupo' => 'Processos', 'keywords' => ['acervo', 'listagem de processos', 'por cliente', 'carteira', 'processos do cliente', 'todos os processos']],
+            ['label' => 'Processos: Prazos', 'href' => '/app/prazos', 'grupo' => 'Processos', 'keywords' => ['prazo', 'agenda', 'audiencia', 'calendario', 'ics', 'google agenda', 'outlook', 'vencimento', 'pauta', 'compromisso']],
+            ['label' => 'Processos: Vigilância', 'href' => '/app/vigilancia', 'grupo' => 'Processos', 'keywords' => ['vigilancia', 'processo novo', 'acao nova', 'citacao', 'revelia', 'vigiar cliente', 'parte contraria', 'novo processo']],
+            ['label' => 'Processos: Radar', 'href' => '/app/processos/radar', 'grupo' => 'Processos', 'keywords' => ['radar', 'distribuicao', 'processo distribuido', 'captacao', 'tema', 'regiao', 'classe', 'assunto', 'comarca', 'recuperacao judicial'], 'gate' => 'radar'],
             ['label' => 'Monitoramento por OAB', 'href' => '/app/oab', 'grupo' => 'Consultas', 'keywords' => ['oab', 'intimacao', 'intimacoes', 'djen', 'diario', 'carteira', 'advogado', 'publicacao']],
             // Listagem única + atalho direto para cada calculadora. O palette ignora
             // o modal de propósito: quem digita Ctrl+K já sabe onde quer chegar.
@@ -98,7 +98,7 @@ class PaletteRegistry
             ['label' => 'Consumo e benefícios', 'href' => '/app/faixa-comercial', 'grupo' => 'Financeiro', 'keywords' => ['preco', 'desconto', 'extrato', 'faixa comercial', 'consumo']],
         ];
 
-        $itens[] = ['label' => 'Clearance — Buscar Notas', 'href' => '/app/clearance/buscar', 'grupo' => 'Fiscal', 'keywords' => ['chave', 'avulsa'], 'gate' => 'clearance_busca'];
+        $itens[] = ['label' => 'Clearance: Buscar Notas', 'href' => '/app/clearance/buscar', 'grupo' => 'Fiscal', 'keywords' => ['chave', 'avulsa'], 'gate' => 'clearance_busca'];
         $itens[] = ['label' => 'Equipe', 'href' => '/app/perfil/equipe', 'grupo' => 'Conta', 'keywords' => ['membros', 'convite', 'papel', 'colaborador', 'assento', 'acessos', 'permissao'], 'gate' => 'equipe'];
         // Mesmo gate da aba: entra no catálogo também porque é dele que a topbar e a TRILHA
         // tiram o nome da tela — destino ausente aqui aparece na auditoria como caminho cru.
@@ -111,22 +111,22 @@ class PaletteRegistry
         // Painel de marketing: gate próprio (`perfil = marketing`, com o admin herdando). Entra no
         // catálogo também porque é dele que a TRILHA da topbar tira o nome da tela — sem esta
         // linha, /app/marketing aparecia como "Dashboard" na trilha de quem começa o dia nela.
-        $itens[] = ['label' => 'Marketing — Clientes novos', 'href' => '/app/marketing', 'grupo' => 'Marketing', 'keywords' => ['lead', 'cadastro', 'novo cliente', 'contato', 'whatsapp', 'prospeccao'], 'gate' => 'marketing'];
-        $itens[] = ['label' => 'Marketing — Funil', 'href' => '/app/marketing/funil', 'grupo' => 'Marketing', 'keywords' => ['funil', 'conversao', 'origem', 'persona', 'metrica', 'lead'], 'gate' => 'marketing'];
+        $itens[] = ['label' => 'Marketing: Clientes novos', 'href' => '/app/marketing', 'grupo' => 'Marketing', 'keywords' => ['lead', 'cadastro', 'novo cliente', 'contato', 'whatsapp', 'prospeccao'], 'gate' => 'marketing'];
+        $itens[] = ['label' => 'Marketing: Funil', 'href' => '/app/marketing/funil', 'grupo' => 'Marketing', 'keywords' => ['funil', 'conversao', 'origem', 'persona', 'metrica', 'lead'], 'gate' => 'marketing'];
 
-        $itens[] = ['label' => 'Admin — Visão Geral', 'href' => '/app/admin', 'grupo' => 'Admin', 'keywords' => ['console', 'analytics'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Usuários', 'href' => '/app/admin/usuarios', 'grupo' => 'Admin', 'keywords' => ['console', 'contas'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Comercial', 'href' => '/app/admin/comercial', 'grupo' => 'Admin', 'keywords' => ['precos', 'parametros', 'override'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Planos', 'href' => '/app/admin/planos', 'grupo' => 'Admin', 'keywords' => ['assinatura', 'subscription plans', 'capabilities', 'limites'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Preço por fonte', 'href' => '/app/admin/fontes', 'grupo' => 'Admin', 'keywords' => ['fonte precos', 'a la carte', 'consulta', 'ativar'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Tempo por fonte', 'href' => '/app/admin/fontes/tempos', 'grupo' => 'Admin', 'keywords' => ['tempo', 'demora', 'latencia', 'mediana', 'fonte'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Acordos personalizados', 'href' => '/app/admin/acordos', 'grupo' => 'Admin', 'keywords' => ['acordo', 'cortesia', 'negociado', 'personalizado', 'concessao'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Kits de consulta', 'href' => '/app/admin/kits', 'grupo' => 'Admin', 'keywords' => ['combo', 'desconto', 'vitrine', 'segmentado'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Perguntas e pautas', 'href' => '/app/admin/perguntas', 'grupo' => 'Admin', 'keywords' => ['pergunta', 'pauta', 'intencao', 'roteiro', 'cobertura'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Consultas penduradas', 'href' => '/app/admin/pendencias-fontes', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Bases locais', 'href' => '/app/admin/bases-locais', 'grupo' => 'Admin', 'keywords' => ['dump', 'pgfn', 'divida ativa', 'receita', 'socios', 'carga', 'dados abertos'], 'gate' => 'admin'];
-        $itens[] = ['label' => 'Admin — Novidades', 'href' => '/app/admin/novidades', 'grupo' => 'Admin', 'keywords' => ['changelog', 'release', 'anuncio', 'lancamento', 'foguete'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Visão Geral', 'href' => '/app/admin', 'grupo' => 'Admin', 'keywords' => ['console', 'analytics'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Usuários', 'href' => '/app/admin/usuarios', 'grupo' => 'Admin', 'keywords' => ['console', 'contas'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Comercial', 'href' => '/app/admin/comercial', 'grupo' => 'Admin', 'keywords' => ['precos', 'parametros', 'override'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Planos', 'href' => '/app/admin/planos', 'grupo' => 'Admin', 'keywords' => ['assinatura', 'subscription plans', 'capabilities', 'limites'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Preço por fonte', 'href' => '/app/admin/fontes', 'grupo' => 'Admin', 'keywords' => ['fonte precos', 'a la carte', 'consulta', 'ativar'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Tempo por fonte', 'href' => '/app/admin/fontes/tempos', 'grupo' => 'Admin', 'keywords' => ['tempo', 'demora', 'latencia', 'mediana', 'fonte'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Acordos personalizados', 'href' => '/app/admin/acordos', 'grupo' => 'Admin', 'keywords' => ['acordo', 'cortesia', 'negociado', 'personalizado', 'concessao'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Kits de consulta', 'href' => '/app/admin/kits', 'grupo' => 'Admin', 'keywords' => ['combo', 'desconto', 'vitrine', 'segmentado'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Perguntas e pautas', 'href' => '/app/admin/perguntas', 'grupo' => 'Admin', 'keywords' => ['pergunta', 'pauta', 'intencao', 'roteiro', 'cobertura'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Consultas penduradas', 'href' => '/app/admin/pendencias-fontes', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Bases locais', 'href' => '/app/admin/bases-locais', 'grupo' => 'Admin', 'keywords' => ['dump', 'pgfn', 'divida ativa', 'receita', 'socios', 'carga', 'dados abertos'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin: Novidades', 'href' => '/app/admin/novidades', 'grupo' => 'Admin', 'keywords' => ['changelog', 'release', 'anuncio', 'lancamento', 'foguete'], 'gate' => 'admin'];
 
         // Inbox de WhatsApp: gate próprio (`User::podeAcessarWhatsapp()`), não é só admin/marketing
         // — o dono pode liberar pessoa a pessoa via `whatsapp_agentes`.

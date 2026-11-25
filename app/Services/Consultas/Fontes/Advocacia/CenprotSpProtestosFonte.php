@@ -235,7 +235,7 @@ class CenprotSpProtestosFonte extends FonteListaInfoSimples
 
         // Relação incompleta: afirmar o número exato subcontaria a dívida.
         return $completa === false
-            ? "Constam pelo menos {$titulos} título(s) protestado(s) — a origem não devolveu a "
+            ? "Constam pelo menos {$titulos} título(s) protestado(s): a origem não devolveu a "
                 .'relação completa.'
             : "Constam {$titulos} título(s) protestado(s) em cartório de São Paulo.";
     }

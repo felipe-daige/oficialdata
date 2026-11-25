@@ -15,7 +15,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Todas as fontes</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Todas as fontes</h1>
 <x-admin.ajuda>
 Toda fonte própria, com quatro perguntas separadas: está à venda, a porta de entrada responde, há falha técnica
                 (breaker ou sessão) e houve consulta funcional. "Funciona" exige consulta real ou canário de consulta nas últimas

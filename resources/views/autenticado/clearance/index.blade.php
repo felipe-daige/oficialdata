@@ -40,7 +40,7 @@
 
     $formatarConsultadoEm = function ($iso) {
         if (! $iso) {
-            return '—';
+            return '-';
         }
         try {
             return \Carbon\Carbon::parse($iso)->format('d/m/Y H:i');
@@ -58,7 +58,7 @@
 
         <div class="mb-4 sm:mb-8 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Clearance DF-e — Painel</h1>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Clearance DF-e: Painel</h1>
                 <p class="text-sm text-gray-500 mt-1">Posição de NF-e/CT-e/NFS-e na Receita Federal, unificando notas importadas via XML e extraídas do SPED/EFD.</p>
             </div>
             <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
@@ -115,7 +115,7 @@
         @if(count($notasBloqueantes) > 0)
             <div class="bg-white rounded border border-gray-300 p-4 mb-6 border-l-4 border-l-red-500">
                 <p class="text-sm font-semibold text-gray-600">Atenção Bloqueante</p>
-                <p class="mt-2 text-sm text-gray-700">As notas abaixo estão Canceladas, Denegadas ou Inutilizadas — exigem revisão imediata.</p>
+                <p class="mt-2 text-sm text-gray-700">As notas abaixo estão Canceladas, Denegadas ou Inutilizadas, exigem revisão imediata.</p>
                 <div class="mt-4 divide-y divide-gray-100">
                     @foreach($notasBloqueantes as $nota)
                         @php
@@ -126,7 +126,7 @@
                         <div class="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <div class="min-w-0">
                                 <a href="/app/clearance/nota/{{ $nota['id'] }}?origem={{ $nota['origem'] }}" data-link class="text-sm text-gray-900 hover:text-gray-600 hover:underline">
-                                    NF {{ $nota['numero'] }} — {{ $nota['emit_razao_social'] ?: 'Emitente desconhecido' }}
+                                    NF {{ $nota['numero'] }}: {{ $nota['emit_razao_social'] ?: 'Emitente desconhecido' }}
                                 </a>
                                 <p class="text-sm text-gray-500 mt-1">
                                     Consultado em {{ $formatarConsultadoEm($consultadoEm) }}
@@ -169,7 +169,7 @@
                                                 : '/app/clearance/nota/'.$nota['id'].'?origem='.$nota['origem'];
                                         @endphp
                                         <a href="{{ $notaUrl }}" data-link class="text-sm text-gray-700 hover:text-gray-900 hover:underline">
-                                            NF {{ $nota['numero'] }} — {{ $nota['emit_razao_social'] ?: 'Emitente desconhecido' }}
+                                            NF {{ $nota['numero'] }}: {{ $nota['emit_razao_social'] ?: 'Emitente desconhecido' }}
                                         </a>
                                         <p class="text-sm text-gray-500 mt-1">{{ $formatarConsultadoEm($consultadoEm) }} · Origem {{ strtoupper($nota['origem']) }}</p>
                                     </div>

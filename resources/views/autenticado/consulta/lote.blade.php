@@ -89,7 +89,7 @@
         @if(!empty($fontesNaoAplicadas))
             <details class="consulta-resultado__nao-aplicadas rounded border border-gray-200 mb-4 px-4 py-3" style="background-color:var(--ui-surface-muted)">
                 <summary class="text-sm font-semibold text-gray-700">Fontes não aplicadas · sem cobrança</summary>
-                <p class="text-sm text-gray-700">Não se aplicaram a todos os alvos — e não foram cobradas</p>
+                <p class="text-sm text-gray-700">Não se aplicaram a todos os alvos, e não foram cobradas</p>
                 <ul class="mt-1.5 space-y-1">
                     @foreach($fontesNaoAplicadas as $naoAplicada)
                         <li class="text-sm leading-snug text-gray-600">
@@ -241,9 +241,9 @@
                                     class="cursor-pointer text-sm font-semibold px-3 py-1.5 rounded text-white"
                                     style="background-color: #b45309">
                                     @if($retryPorFonte)
-                                        ↻ Reconsultar {{ count($retryElegiveis) }} {{ count($retryElegiveis) === 1 ? 'fonte' : 'fontes' }} com falha — {{ $retryDescontoPct }}% off
+                                        ↻ Reconsultar {{ count($retryElegiveis) }} {{ count($retryElegiveis) === 1 ? 'fonte' : 'fontes' }} com falha, {{ $retryDescontoPct }}% off
                                     @else
-                                        ↻ Reconsultar {{ count($retryAlvos) }} CNPJ(s) com falha — plano {{ $retryDescontoPct }}% off
+                                        ↻ Reconsultar {{ count($retryAlvos) }} CNPJ(s) com falha, plano {{ $retryDescontoPct }}% off
                                     @endif
                                 </button>
                             @endif
@@ -506,13 +506,13 @@
                     <x-modal-painel id="modal-reconsulta-{{ $lote->id }}" titulo="Consultar novamente" largura="32rem">
                         <x-slot:corpo>
                             <form id="form-reconsulta-{{ $lote->id }}" class="p-4 space-y-3">
-                                    <p class="text-sm text-gray-500">Refaz a consulta dos <strong>{{ $reconsultaTudo['total_alvos'] }} CNPJ(s)</strong> deste lote no plano escolhido, a preço integral. Cria uma <strong>nova consulta</strong> — esta permanece no histórico.</p>
+                                    <p class="text-sm text-gray-500">Refaz a consulta dos <strong>{{ $reconsultaTudo['total_alvos'] }} CNPJ(s)</strong> deste lote no plano escolhido, a preço integral. Cria uma <strong>nova consulta</strong>: esta permanece no histórico.</p>
                                     <div>
                                         <label class="text-sm text-gray-500 block mb-1">Plano</label>
                                         <select id="select-reconsulta-plano-{{ $lote->id }}" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
                                             @foreach($reconsultaTudo['planos'] as $pl)
                                                 <option value="{{ $pl['id'] }}"{{ $pl['id'] === (int) $lote->plano_id ? ' selected' : '' }} data-valor="{{ $pl['valor_unitario_reais'] }}" data-rotulo="{{ $pl['rotulo_preco'] }}">
-                                                    {{ $pl['nome'] }} — {{ $pl['rotulo_preco'] }}/CNPJ
+                                                    {{ $pl['nome'] }}: {{ $pl['rotulo_preco'] }}/CNPJ
                                                 </option>
                                             @endforeach
                                         </select>

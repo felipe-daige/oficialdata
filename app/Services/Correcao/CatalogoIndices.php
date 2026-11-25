@@ -25,7 +25,7 @@ final class CatalogoIndices
             'nome' => 'Índice Geral de Preços do Mercado (FGV/IBRE)',
             'obtido' => 'IPEADATA, série IGP12_IGPM12'],
         'igpdi' => ['sigla' => 'IGP-DI', 'fonte' => 'FGV',
-            'nome' => 'Índice Geral de Preços – Disponibilidade Interna (FGV/IBRE)',
+            'nome' => 'Índice Geral de Preços: Disponibilidade Interna (FGV/IBRE)',
             'obtido' => 'IPEADATA, série IGP12_IGPDI12'],
         'inccdi' => ['sigla' => 'INCC-DI', 'fonte' => 'FGV',
             'nome' => 'Índice Nacional de Custo da Construção (FGV/IBRE)',
@@ -73,7 +73,7 @@ final class CatalogoIndices
         // Concorda com o NOME por extenso: "Taxa Referencial…, publicada"; "Índice…, publicado".
         $publicado = str_starts_with($i['nome'], 'Taxa') ? 'publicada' : 'publicado';
 
-        return "{$i['sigla']} — {$i['nome']}, {$publicado} {$por}. Série obtida em {$i['obtido']}.";
+        return "{$i['sigla']}, {$i['nome']}, {$publicado} {$por}. Série obtida em {$i['obtido']}.";
     }
 
     /**

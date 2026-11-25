@@ -107,7 +107,7 @@ class VarreduraNumeroDjen
         }
 
         $tipo = (string) ($it['tipoComunicacao'] ?? 'Comunicação');
-        $rotulo = trim($tipo.' publicada no DJEN — '.(string) ($it['nomeOrgao'] ?? ''), ' —');
+        $rotulo = trim($tipo.' publicada no DJEN: '.(string) ($it['nomeOrgao'] ?? ''), ' :');
 
         $mov = ProcessoMovimentacao::firstOrCreate(
             ['processo_id' => $processo->id, 'data' => $data, 'hash' => $hash],

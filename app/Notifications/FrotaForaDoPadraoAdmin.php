@@ -42,7 +42,7 @@ class FrotaForaDoPadraoAdmin extends Notification implements ShouldQueue
     private function abertura(): string
     {
         return 'A frota de RPA passou a divergir do padrão de alocação em ponto que não havia na leitura anterior. '
-            .'Nenhuma destas violações tira fonte da venda por si — quem faz isso é o vigia de sessões. '
+            .'Nenhuma destas violações tira fonte da venda por si, quem faz isso é o vigia de sessões. '
             .'O que elas custam é PERDA no próximo reboot ou rebuild, e o prazo é a próxima janela.';
     }
 
@@ -50,7 +50,7 @@ class FrotaForaDoPadraoAdmin extends Notification implements ShouldQueue
     private function linhas(): array
     {
         return array_map(
-            fn (array $a) => ($a['invariante'] ?? '?').' · '.($a['alvo'] ?? '?').' — '.($a['detalhe'] ?? ''),
+            fn (array $a) => ($a['invariante'] ?? '?').' · '.($a['alvo'] ?? '?').' - '.($a['detalhe'] ?? ''),
             $this->novos,
         );
     }

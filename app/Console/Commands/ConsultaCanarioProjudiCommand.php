@@ -67,7 +67,7 @@ class ConsultaCanarioProjudiCommand extends Command
         // Decisão manual de manutenção vence o canário.
         foreach (self::FONTES as $c) {
             if (CatalogoFontesAvulsas::emManutencao($c)) {
-                $this->comment("{$c} em manutenção — canário não mexe.");
+                $this->comment("{$c} em manutenção, canário não mexe.");
 
                 return self::SUCCESS;
             }
@@ -80,7 +80,7 @@ class ConsultaCanarioProjudiCommand extends Command
         // `--forcar` sonda mesmo assim (teste manual).
         $algumFora = collect(self::FONTES)->contains(fn ($c) => $registry->indisponivel($c));
         if (! $algumFora && ! $this->option('forcar')) {
-            $this->comment('Projudi já disponível — tráfego real + breaker cuidam; canário não gasta solve.');
+            $this->comment('Projudi já disponível, tráfego real + breaker cuidam; canário não gasta solve.');
 
             return self::SUCCESS;
         }
@@ -121,7 +121,7 @@ class ConsultaCanarioProjudiCommand extends Command
             foreach (self::FONTES as $c) {
                 $saude->reabrirSeDerrubadaPeloCanario($c);
             }
-            $this->info("Projudi SAUDÁVEL ({$ultimo}) — fonte reaberta se estava derrubada pelo canário.");
+            $this->info("Projudi SAUDÁVEL ({$ultimo}), fonte reaberta se estava derrubada pelo canário.");
 
             return self::SUCCESS;
         }
@@ -130,7 +130,7 @@ class ConsultaCanarioProjudiCommand extends Command
             $saude->marcarFormaQuebrada($c, 'Projudi: reCAPTCHA por score não passou em '.$tentativas.' tentativas ('.$ultimo.')');
         }
         Log::warning('Canário do Projudi: pool queimado, fonte fora da venda', ['ultimo' => $ultimo, 'tentativas' => $tentativas]);
-        $this->warn("Projudi QUEIMADO ({$ultimo}) — fonte fora da venda; tenta de novo na próxima corrida.");
+        $this->warn("Projudi QUEIMADO ({$ultimo}), fonte fora da venda; tenta de novo na próxima corrida.");
 
         return self::SUCCESS;
     }

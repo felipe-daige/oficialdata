@@ -32,7 +32,7 @@
                      o que o usuário lê deixa de ser uma string contínua (quebrou teste de
                      conteúdo e quebraria qualquer busca em página). --}}
                 <strong>{{ $descobertos->count() }} {{ $descobertos->count() === 1 ? 'apenso está' : 'apensos estão' }} fora do monitoramento.</strong>
-                Movimentação que sair {{ $descobertos->count() === 1 ? 'nele' : 'neles' }} não gera alerta — o tribunal trata os autos em conjunto, nós cobramos por processo.
+                Movimentação que sair {{ $descobertos->count() === 1 ? 'nele' : 'neles' }} não gera alerta, o tribunal trata os autos em conjunto, nós cobramos por processo.
             </div>
         @endif
 

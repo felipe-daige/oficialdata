@@ -44,7 +44,7 @@
         @if($evidencia)
             <span class="{{ $aviso ? 'block mt-1' : '' }}">
                 <strong>Por quê:</strong> {{ $evidencia }}
-                @if($s->detectado_em)<span class="af-sub">— detectado {{ $s->detectado_em->format('d/m/Y H:i') }}</span>@endif
+                @if($s->detectado_em)<span class="af-sub">, detectado {{ $s->detectado_em->format('d/m/Y H:i') }}</span>@endif
             </span>
         @endif
     </div>
@@ -77,7 +77,7 @@
                         <h3>O que vendemos
                             <small>Aceita {{ $f['tipos_planejados_label'] }}.
                                 @if($f['requer_autenticacao'])Exige GOV.BR, certificado A1 ou conta externa. @endif
-                                @if(! $f['registrada'])Classe Laravel ainda não registrada — não é executável. @endif
+                                @if(! $f['registrada'])Classe Laravel ainda não registrada, não é executável. @endif
                             </small>
                         </h3>
                         <div class="af-campos af-campos--2">
@@ -98,7 +98,7 @@
                         @if(!empty($f['custo_sigef']))
                             @php($custoSigef = $f['custo_sigef'])
                             <div class="af-alerta">
-                                <strong>Fonte própria OficialData — INCRA/SIGEF</strong>
+                                <strong>Fonte própria OficialData: INCRA/SIGEF</strong>
                                 <p>Origem gratuita, sem chamada InfoSimples. Provider: {{ $custoSigef['provedor'] }}.</p>
                                 <p><strong>Custo do captcha (2Captcha):</strong>
                                     USD {{ number_format($custoSigef['captcha']['por_tarefa_usd'], 3, '.', '') }} por tarefa concluída;
@@ -138,7 +138,7 @@
                  mão nunca é reaberta pelo automático. Read-only é a única
                  leitura honesta deste estado. --}}
             <section class="af-bloco af-bloco--mudo">
-                <h3>Disponibilidade — definida pelo ambiente</h3>
+                <h3>Disponibilidade: definida pelo ambiente</h3>
                 <p class="af-ajuda">
                     Enquanto <span class="font-mono">{{ $f['chave'] }}</span> estiver na lista, o status vem da
                     configuração: nem você nem o breaker mudam isso por aqui. Preço e publicação seguem editáveis.
@@ -174,7 +174,7 @@
                 <details class="af-sub-det">
                     <summary>
                         <span><span class="font-semibold">Limiares desta fonte</span>
-                            <span class="af-sub">— {{ $temLimiares ? 'calibrada à parte' : 'usando os globais' }}</span></span>
+                            <span class="af-sub">, {{ $temLimiares ? 'calibrada à parte' : 'usando os globais' }}</span></span>
                         <svg width="16" height="16" class="af-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                     </summary>
                     <div class="af-sub-det__corpo">
@@ -214,7 +214,7 @@
         <details class="af-sub-det">
             <summary>
                 <span><span class="font-semibold">Trilha (7 dias)</span>
-                    <span class="af-sub">— {{ $f['falhas']->count() }} falha(s), {{ $f['transicoes']->count() }} mudança(s) de status</span></span>
+                    <span class="af-sub">, {{ $f['falhas']->count() }} falha(s), {{ $f['transicoes']->count() }} mudança(s) de status</span></span>
                 <svg width="16" height="16" class="af-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
             </summary>
             <div class="af-sub-det__corpo af-rolagem">
@@ -247,7 +247,7 @@
                                 <td>
                                     {{-- Faturada = a origem respondeu: não vota no breaker. --}}
                                     <span class="af-flag {{ $ev->billable ? 'af-flag--amber' : 'af-flag--cinza' }}">
-                                        {{ $ev->billable ? 'Sim — não vota' : 'Não — vota' }}
+                                        {{ $ev->billable ? 'Sim, não vota' : 'Não, vota' }}
                                     </span>
                                 </td>
                                 <td class="mono af-sub whitespace-nowrap">{{ $ev->alvo_mascarado }}</td>

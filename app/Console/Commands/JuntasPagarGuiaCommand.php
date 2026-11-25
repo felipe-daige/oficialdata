@@ -65,7 +65,7 @@ class JuntasPagarGuiaCommand extends Command
             ['Valor do QR', 'R$ '.number_format((float) ($qr['totalValue'] ?? $qr['value'] ?? 0), 2, ',', '.')],
             ['Valor esperado', 'R$ '.number_format($valor, 2, ',', '.')],
             ['Recebedor', ($qr['receiver']['name'] ?? '?').' · '.$recebedor],
-            ['Recebedor na lista aceita', $aceito ? 'sim' : 'NÃO — incluir em ASAAS_RECEBEDORES_GUIA só se for o órgão certo'],
+            ['Recebedor na lista aceita', $aceito ? 'sim' : 'NÃO: incluir em ASAAS_RECEBEDORES_GUIA só se for o órgão certo'],
             ['Aceita valor livre', ($qr['canBePaidWithDifferentValue'] ?? false) ? 'SIM (não é guia)' : 'não'],
         ]);
 

@@ -865,7 +865,7 @@ class DossieDoNo
             'Sócio que se repete',
             $itens,
             'A mesma pessoa aparece no quadro societário de mais de uma empresa ligada a este documento.',
-            'O CPF do sócio vem mascarado pela Receita: isto casa máscara e nome, e afirma repetição — não identidade.',
+            'O CPF do sócio vem mascarado pela Receita: isto casa máscara e nome, e afirma repetição, não identidade.',
         );
     }
 
@@ -907,7 +907,7 @@ class DossieDoNo
             'Empresas no mesmo endereço',
             $itens,
             'Mais de uma empresa deste documento declara o mesmo endereço na Receita.',
-            'Endereço repetido é comum em escritório de contabilidade e em sede compartilhada — é ponto de partida, não conclusão.',
+            'Endereço repetido é comum em escritório de contabilidade e em sede compartilhada, é ponto de partida, não conclusão.',
         );
     }
 
@@ -999,7 +999,7 @@ class DossieDoNo
             'Processo em comum com outro alvo',
             $itens,
             'Outro documento do seu acervo responde pelo mesmo número de processo.',
-            'O mesmo processo não diz de que lado cada um está — a linha "Partes" de cada processo é quem responde isso.',
+            'O mesmo processo não diz de que lado cada um está, a linha "Partes" de cada processo é quem responde isso.',
         );
     }
 
@@ -1202,7 +1202,7 @@ class DossieDoNo
             'Movimento societário perto de um processo',
             array_slice($itens, 0, self::LIMITE_CORRELACAO),
             'Entrada em sociedade a menos de '.self::JANELA_DIAS.' dias da distribuição de um processo do alvo.',
-            'É coincidência de DATAS entre dois fatos públicos. Não afirma intenção, blindagem nem fraude — quem conclui isso é a peça, com a prova.',
+            'É coincidência de DATAS entre dois fatos públicos. Não afirma intenção, blindagem nem fraude, quem conclui isso é a peça, com a prova.',
         );
     }
 

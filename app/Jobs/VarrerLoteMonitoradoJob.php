@@ -286,8 +286,8 @@ class VarrerLoteMonitoradoJob implements ShouldQueue
                         $valor,
                         'monitoramento_processo_refund',
                         $mensalidade
-                            ? "Estorno do monitoramento de {$numero} — {$motivo}"
-                            : "Estorno da verificação de {$numero} — {$motivo}",
+                            ? "Estorno do monitoramento de {$numero}: {$motivo}"
+                            : "Estorno da verificação de {$numero}: {$motivo}",
                         $processo,
                     );
                 }

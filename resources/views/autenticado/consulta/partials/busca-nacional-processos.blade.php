@@ -18,3 +18,6 @@
         <a href="{{ route('app.consulta.lote.show', ['id' => $lote->id, 'visao' => 'completa']) }}" data-link data-no-active>Ver na visão completa</a>
     </p>
 @endif
+@if (! empty($q['complemento']))
+    @include('autenticado.consulta.partials._complemento-periodos-oferta', ['comp' => $q['complemento']])
+@endif

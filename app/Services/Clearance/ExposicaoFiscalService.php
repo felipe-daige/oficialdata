@@ -53,7 +53,7 @@ class ExposicaoFiscalService
             'multa' => $multa,
             'total' => round($base + $multa, 2),
             'decadencia' => $decadencia,
-            'decadencia_label' => $decadencia?->format('d/m/Y') ?? '—',
+            'decadencia_label' => $decadencia?->format('d/m/Y') ?? '-',
         ];
     }
 }

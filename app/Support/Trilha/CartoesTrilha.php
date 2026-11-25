@@ -26,7 +26,7 @@ class CartoesTrilha
                 // Margem cheia por falta de medição é a mentira mais convincente de uma tela de dinheiro.
                 'apoio' => $resumo->custo_medido ? 'o que nos custou' : self::numero((int) $resumo->lotes_sem_custo).' sem custo medido',
                 'apoio_tom' => $resumo->custo_medido ? null : 'ambar',
-                'titulo' => 'Ledger provedor_custos — o que o fornecedor faturou de nós. Lote anterior a 08/09/2026 não tem o vínculo gravado e entra como não medido.'],
+                'titulo' => 'Ledger provedor_custos, o que o fornecedor faturou de nós. Lote anterior a 08/09/2026 não tem o vínculo gravado e entra como não medido.'],
             ['rotulo' => 'Cobrado', 'valor' => Dinheiro::brl((float) $resumo->cobrado),
                 'apoio' => (float) $resumo->bonus > 0 ? Dinheiro::brl((float) $resumo->bonus).' em bônus' : null,
                 'titulo' => 'O débito do lote inteiro, menos o que foi estornado. Bônus: a parte que saiu de saldo promocional.'],

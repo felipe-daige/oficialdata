@@ -41,7 +41,7 @@
     $obMedidoEm = (string) config('crc.emolumentos_medidos_em', '');
     // 🔴 `Carbon::parse('')` devolve HOJE. Data ausente aparece como ausente — tabela de preço sem
     // data é afirmação sem prazo de validade, e é justamente isso que o campo existe para impedir.
-    $obMedidoEmFmt = $obMedidoEm !== '' ? \Illuminate\Support\Carbon::parse($obMedidoEm)->format('d/m/Y') : '—';
+    $obMedidoEmFmt = $obMedidoEm !== '' ? \Illuminate\Support\Carbon::parse($obMedidoEm)->format('d/m/Y') : '-';
 @endphp
 {{-- Chrome canônico (`x-modal-painel`): faixa navy, folha no celular, corpo rolável, rodapé fixo.
 
@@ -60,7 +60,7 @@
             <div class="border-b border-gray-200 px-4 py-2.5">
                 <p class="text-sm leading-relaxed" style="color: var(--ui-tint-amber-text)">
                     <strong>A UF é a do óbito, não a do domicílio atual.</strong> O assento fica no cartório
-                    do lugar do falecimento ou do último domicílio (art. 77 da Lei 6.015/73) — quem morreu
+                    do lugar do falecimento ou do último domicílio (art. 77 da Lei 6.015/73), quem morreu
                     em outro estado tem a certidão registrada lá.
                 </p>
                 <p class="mt-1.5 text-sm leading-relaxed text-gray-600">
@@ -84,7 +84,7 @@
                 @if($obUfs->count() > 0)
                     <p class="mt-2 text-sm leading-relaxed text-gray-500">
                         Emolumento de {{ \App\Support\Dinheiro::brl($obUfs->min('emolumento')) }} a
-                        {{ \App\Support\Dinheiro::brl($obUfs->max('emolumento')) }} —
+                        {{ \App\Support\Dinheiro::brl($obUfs->max('emolumento')) }}, 
                         <strong class="text-gray-700">o valor ao lado já é o total que você paga</strong>,
                         sem plano. Com assinatura, menos.
                     </p>
@@ -108,7 +108,7 @@
                                 </span>
                             </span>
                             <span class="flex-shrink-0 text-base font-semibold tabular-nums text-gray-900">
-                                {{ $item['preco'] === null ? '—' : \App\Support\Dinheiro::brl($item['preco']) }}
+                                {{ $item['preco'] === null ? '-' : \App\Support\Dinheiro::brl($item['preco']) }}
                             </span>
                         </li>
                     @endforeach

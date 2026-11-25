@@ -10,7 +10,7 @@
         @php
             $valorBruto = $campo['valor'] ?? null;
             $valor = trim((string) $valorBruto);
-            $valor = $valor !== '' ? $valor : '—';
+            $valor = $valor !== '' ? $valor : '-';
             $title = trim((string) ($campo['title'] ?? ''));
         @endphp
         <div @class([

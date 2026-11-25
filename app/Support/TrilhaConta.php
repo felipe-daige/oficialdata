@@ -189,9 +189,9 @@ class TrilhaConta
             self::COTA_ESTOUROU => 'Bloqueado: '.self::origemDoConsumo($d['tipo'] ?? null),
             self::COTA_DEFINIDA => self::frasesDaCota($d),
             self::ACAO => (string) ($d['titulo'] ?? $d['rota'] ?? $d['caminho'] ?? 'Ação'),
-            'convite_criado', 'convite_revogado' => (string) ($d['email'] ?? '—'),
-            'membro_atualizado' => 'Papel: '.($d['papel'] ?? '—'),
-            default => (string) ($d['email'] ?? $d['titulo'] ?? '—'),
+            'convite_criado', 'convite_revogado' => (string) ($d['email'] ?? '-'),
+            'membro_atualizado' => 'Papel: '.($d['papel'] ?? '-'),
+            default => (string) ($d['email'] ?? $d['titulo'] ?? '-'),
         };
     }
 

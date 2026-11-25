@@ -188,7 +188,7 @@ class JucerLoginService
             if (! ($resposta['trocou'] ?? false)) {
                 throw new \RuntimeException(($resposta['sumiu'] ?? false)
                     ? "a rodada {$rodada} fechou a grade e o token nunca chegou"
-                    : "a rodada {$rodada} não avançou nem devolveu token — recusa silenciosa");
+                    : "a rodada {$rodada} não avançou nem devolveu token: recusa silenciosa");
             }
         }
 
@@ -198,7 +198,7 @@ class JucerLoginService
     /** @param array<string, mixed> $resposta */
     private function resumir(array $resposta): string
     {
-        return trim(($resposta['codigo'] ?? 'SEM_CODIGO').' — '.($resposta['mensagem'] ?? 'sem mensagem'));
+        return trim(($resposta['codigo'] ?? 'SEM_CODIGO').' - '.($resposta['mensagem'] ?? 'sem mensagem'));
     }
 
     /**

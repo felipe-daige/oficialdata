@@ -6,7 +6,7 @@
 <div class="bg-white rounded border border-gray-300 mt-6" id="apuracao-icms-section">
  <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
  <div>
- <span class="text-base font-semibold text-gray-900">Apuração ICMS/IPI — Bloco E</span>
+ <span class="text-base font-semibold text-gray-900">Apuração ICMS/IPI: Bloco E</span>
  @if($ai->periodo_inicio && $ai->periodo_fim)
  <p class="text-sm text-gray-500 mt-0.5">Período: {{ $ai->periodo_inicio->format('d/m/Y') }} a {{ $ai->periodo_fim->format('d/m/Y') }}</p>
  @endif
@@ -78,10 +78,10 @@
  <tbody class="divide-y divide-gray-100">
  @foreach($ai->icms_obrigacoes['items'] as $obr)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 font-mono">{{ $obr['cod_obrigacao'] ?? $obr['COD_OR'] ?? '—' }}</td>
+ <td class="px-3 py-1.5 font-mono">{{ $obr['cod_obrigacao'] ?? $obr['COD_OR'] ?? '-' }}</td>
  <td class="px-3 py-1.5 text-right font-mono">R$&nbsp;{{ number_format((float)($obr['valor'] ?? $obr['VL_OR'] ?? 0), 2, ',', '.') }}</td>
- <td class="px-3 py-1.5">{{ $obr['data_vencimento'] ?? $obr['DT_VCTO'] ?? '—' }}</td>
- <td class="px-3 py-1.5 font-mono">{{ $obr['cod_receita'] ?? $obr['COD_REC'] ?? '—' }}</td>
+ <td class="px-3 py-1.5">{{ $obr['data_vencimento'] ?? $obr['DT_VCTO'] ?? '-' }}</td>
+ <td class="px-3 py-1.5 font-mono">{{ $obr['cod_receita'] ?? $obr['COD_REC'] ?? '-' }}</td>
  </tr>
  @endforeach
  </tbody>
@@ -152,10 +152,10 @@
  <tbody class="divide-y divide-gray-100">
  @foreach($ai->st_obrigacoes['items'] as $obr)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 font-mono">{{ $obr['cod_obrigacao'] ?? $obr['COD_OR'] ?? '—' }}</td>
+ <td class="px-3 py-1.5 font-mono">{{ $obr['cod_obrigacao'] ?? $obr['COD_OR'] ?? '-' }}</td>
  <td class="px-3 py-1.5 text-right font-mono">R$&nbsp;{{ number_format((float)($obr['valor'] ?? $obr['VL_OR'] ?? 0), 2, ',', '.') }}</td>
- <td class="px-3 py-1.5">{{ $obr['data_vencimento'] ?? $obr['DT_VCTO'] ?? '—' }}</td>
- <td class="px-3 py-1.5 font-mono">{{ $obr['cod_receita'] ?? $obr['COD_REC'] ?? '—' }}</td>
+ <td class="px-3 py-1.5">{{ $obr['data_vencimento'] ?? $obr['DT_VCTO'] ?? '-' }}</td>
+ <td class="px-3 py-1.5 font-mono">{{ $obr['cod_receita'] ?? $obr['COD_REC'] ?? '-' }}</td>
  </tr>
  @endforeach
  </tbody>
@@ -170,7 +170,7 @@
  @if($ai->tem_difal && !empty($ai->difal_fcp))
  <div class="mt-6 pt-6 border-t border-gray-200">
  <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
- <span class="w-2 h-2 rounded-full bg-gray-500"></span> DIFAL/FCP — Diferencial de Alíquota
+ <span class="w-2 h-2 rounded-full bg-gray-500"></span> DIFAL/FCP: Diferencial de Alíquota
  </h3>
  @php $difal = $ai->difal_fcp; @endphp
  @if(!empty($difal['items']))
@@ -187,7 +187,7 @@
  <tbody class="divide-y divide-gray-100">
  @foreach($difal['items'] as $d)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 text-sm font-medium">{{ $d['UF'] ?? $d['uf'] ?? '—' }}</td>
+ <td class="px-3 py-1.5 text-sm font-medium">{{ $d['UF'] ?? $d['uf'] ?? '-' }}</td>
  <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($d['VL_SLD_DEV_ANT_DIFAL'] ?? $d['difal_origem'] ?? 0), 2, ',', '.') }}</td>
  <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($d['VL_ICMS_RECOLHER_DIFAL'] ?? $d['difal_destino'] ?? $d['icms_recolher'] ?? 0), 2, ',', '.') }}</td>
  <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($d['VL_FCP_RECOLHER'] ?? $d['fcp'] ?? 0), 2, ',', '.') }}</td>
@@ -200,7 +200,7 @@
  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
  <div class="flex justify-between items-center py-1">
  <span class="text-gray-600">UF</span>
- <span class="text-gray-700">{{ $difal['UF'] ?? $difal['uf'] ?? '—' }}</span>
+ <span class="text-gray-700">{{ $difal['UF'] ?? $difal['uf'] ?? '-' }}</span>
  </div>
  <div class="flex justify-between items-center py-1">
  <span class="text-gray-600">DIFAL a Recolher</span>
@@ -219,7 +219,7 @@
  @if($ai->tem_ipi && !empty($ai->ipi))
  <div class="mt-6 pt-6 border-t border-gray-200">
  <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
- <span class="w-2 h-2 rounded-full bg-gray-500"></span> IPI — Imposto sobre Produtos Industrializados
+ <span class="w-2 h-2 rounded-full bg-gray-500"></span> IPI: Imposto sobre Produtos Industrializados
  </h3>
  @php $ipiData = $ai->ipi; @endphp
  @if(!empty($ipiData['items']))
@@ -237,7 +237,7 @@
  <tbody class="divide-y divide-gray-100">
  @foreach($ipiData['items'] as $ip)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 text-sm">{{ ($ip['DT_INI'] ?? $ip['periodo_inicio'] ?? '—') }} a {{ ($ip['DT_FIN'] ?? $ip['periodo_fim'] ?? '') }}</td>
+ <td class="px-3 py-1.5 text-sm">{{ ($ip['DT_INI'] ?? $ip['periodo_inicio'] ?? '-') }} a {{ ($ip['DT_FIN'] ?? $ip['periodo_fim'] ?? '') }}</td>
  <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($ip['VL_TOT_DEBITOS'] ?? $ip['debitos'] ?? 0), 2, ',', '.') }}</td>
  <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($ip['VL_TOT_CREDITOS'] ?? $ip['creditos'] ?? 0), 2, ',', '.') }}</td>
  <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($ip['VL_SLD_APURADO'] ?? $ip['saldo'] ?? 0), 2, ',', '.') }}</td>

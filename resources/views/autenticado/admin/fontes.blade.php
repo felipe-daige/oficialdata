@@ -178,7 +178,7 @@
     <div class="admin-page af w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8" data-admin-fontes>
 
         <div class="af-cabecalho mb-4 sm:mb-5" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Fontes</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Fontes</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'fontes'])
@@ -197,7 +197,7 @@
             </div>
         @endif
 
-        <div class="af-tiles" role="group" aria-label="Panorama — clique para filtrar">
+        <div class="af-tiles" role="group" aria-label="Panorama: clique para filtrar">
             @foreach($tiles as $t)
                 <button data-admin-control="selection" type="button" class="af-tile {{ $t['tom'] ? 'af-tile--'.$t['tom'] : '' }}"
                         data-filtro="{{ $t['filtro'] }}" aria-pressed="{{ $t['filtro'] === 'todas' ? 'true' : 'false' }}">

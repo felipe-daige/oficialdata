@@ -89,7 +89,7 @@
             'mostrarArea' => $mostrarArea,
             'mostrarGrau' => $mostrarGrau,
             // Dentro do grupo de um cliente a coluna "Parte" repetiria o mesmo nome em todas as
-            // linhas — vira ruído no lugar de dado.
+            // linhas, vira ruído no lugar de dado.
             'ocultarParte' => $dentroDeGrupo,
             // Dentro de "Em monitoramento" o selo verde repete o nome do bloco em TODO cartão.
             // No acervo, onde convivem monitorado e não monitorado, ele continua distinguindo.

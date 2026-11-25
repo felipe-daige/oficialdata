@@ -153,7 +153,7 @@ class TjtoSprocProvider implements ConsultaProvider
         if ($r->status() !== 200 || strlen($r->body()) > 5000000) {
             throw new RuntimeException('SPROC indisponível.');
         }
-        $paginas[] = ['titulo' => 'TJTO — SPROC histórico', 'url' => self::BASE.$path, 'metodo' => 'GET', 'params' => $params,
+        $paginas[] = ['titulo' => 'TJTO: SPROC histórico', 'url' => self::BASE.$path, 'metodo' => 'GET', 'params' => $params,
             'http' => 200, 'bytes' => strlen($r->body()), 'sha256' => hash('sha256', $r->body()),
             'formato' => 'html', 'html' => $r->body(), 'principal' => true];
 

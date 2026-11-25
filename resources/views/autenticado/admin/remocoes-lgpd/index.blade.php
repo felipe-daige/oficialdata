@@ -1,7 +1,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Remoções LGPD</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Remoções LGPD</h1>
 <x-admin.ajuda>
 Pedidos de quem aparece como sócio pessoa física na página pública de um CNPJ. <strong>Aceitar</strong>
                 tira o nome da página e dos exports daquele CNPJ; o pedido pendente não esconde nada. A LGPD dá

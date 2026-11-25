@@ -283,7 +283,7 @@
 
     function rotuloDestino(dest) {
         var preco = Number(dest.preco_mensal || 0);
-        return dest.sigla + ' · ' + dest.grau + 'ª instância — ' +
+        return dest.sigla + ' · ' + dest.grau + 'ª instância: ' +
             (dest.ja_ativa ? 'já vigiado' : (preco === 0 ? 'sem custo' : reais(preco) + '/mês'));
     }
 
@@ -331,7 +331,7 @@
                 (d.suporte_url
                     ? secao('', '<p class="mdc-texto">O tribunal que você precisa não está na lista? ' +
                       '<a href="' + esc(d.suporte_url) + '" target="_blank" rel="noopener" data-suporte-cobertura class="mdc-link">Peça ao suporte</a>' +
-                      ' — dependendo do tribunal, conseguimos abrir a cobertura.</p>')
+                      ', dependendo do tribunal, conseguimos abrir a cobertura.</p>')
                     : ''),
             rodape: retornoVazio('vigilancia') + botao('vigilancia', 'Vigiar este CPF/CNPJ'),
         };
@@ -430,7 +430,7 @@
         // Prévia que demora (cobertura de tribunal lenta): avisa que segue calculando, sem prometer prazo.
         var lento = setTimeout(function () {
             var t = painel.querySelector('[data-carregando-texto]');
-            if (t) t.textContent = 'Ainda calculando — alguns tribunais demoram a responder…';
+            if (t) t.textContent = 'Ainda calculando: alguns tribunais demoram a responder…';
         }, 6000);
 
         postar('/app/processos/opcoes-do-card', {

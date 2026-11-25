@@ -68,7 +68,7 @@
             </label>
             <select id="select-periodo-processo"
                     class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                <option value="">Automático — diário, afrouxando se o processo ficar parado</option>
+                <option value="">Automático: diário, afrouxando se o processo ficar parado</option>
                 @foreach(\App\Models\Processo::PERIODOS as $dias => $opt)
                     <option value="{{ $dias }}" data-risco="{{ $opt['risco'] }}">
                         {{ $opt['label'] }}{{ $opt['recomendado'] ? ' (recomendado)' : '' }}
@@ -100,7 +100,7 @@
                     então verificar a cada 3 dias custa um terço de verificar todo dia.
                     @endif O que
                     você troca é a janela: o tribunal devolve só as últimas movimentações, e
-                    quanto maior o intervalo maior a chance de uma cair fora dela — a
+                    quanto maior o intervalo maior a chance de uma cair fora dela, a
                     porcentagem ao lado de cada opção é medida, não estimada. No modo
                     automático não é preciso escolher: verificamos todo dia e afrouxamos
                     sozinhos enquanto o processo estiver parado, apertando de volta na primeira
@@ -388,7 +388,7 @@
                               class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></textarea>
                     <p class="text-sm text-gray-500 mt-1 leading-relaxed">
                         Cadastro de pessoa física exige finalidade declarada (LGPD, art. 11, II, d
-                        — exercício regular de direitos). Fica registrado na trilha de auditoria.
+, exercício regular de direitos). Fica registrado na trilha de auditoria.
                     </p>
                 </div>
             </div>
@@ -581,7 +581,7 @@
                         ])->filter()->implode(' · ') ?: null,
                     ])->values()->all(),
                 'outras' => $fontes->filter(static fn (array $f) => empty($f['sistema']))
-                    ->map(static fn (array $f) => preg_replace('/^[^—]*—\s*/u', '', (string) $f['nome']).($mista ? ' · '.$classeDaBusca($f) : ''))
+                    ->map(static fn (array $f) => preg_replace('/^[^—:]*[—:]\s*/u', '', (string) $f['nome']).($mista ? ' · '.$classeDaBusca($f) : ''))
                     ->unique()->values()->all(),
                 'classificacao' => $mista ? 'Varia por sistema' : $classeDaBusca($fontes->first()),
             ];

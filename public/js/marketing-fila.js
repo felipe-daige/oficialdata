@@ -302,7 +302,7 @@ function initMarketingFila() {
         const bloco = $id('mkt-disparo-pulados-bloco');
         bloco.classList.toggle('hidden', pulados.length === 0);
         $id('mkt-disparo-pulados').innerHTML = pulados.map((p) =>
-            '<li>' + escapar(p.nome) + ' — ' + escapar(p.motivo) + '</li>'
+            '<li>' + escapar(p.nome) + ' - ' + escapar(p.motivo) + '</li>'
         ).join('');
 
         $id('mkt-disparo-ritmo').textContent = enviaveis.length === 0 ? '' : estimativa(enviaveis.length);
@@ -391,7 +391,7 @@ function initMarketingFila() {
             .then((dados) => {
                 if (!ativo || !bloco.isConnected) return;
                 aviso.textContent = dados.ja_existia
-                    ? 'Esta pessoa já tinha sido abordada — nada foi reenviado.'
+                    ? 'Esta pessoa já tinha sido abordada, nada foi reenviado.'
                     : 'Enviado. Já registrei o contato.';
                 aviso.style.color = 'var(--mkt-success, #15803d)';
                 aviso.classList.remove('hidden');

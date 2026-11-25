@@ -217,9 +217,9 @@
  <td class="py-2 px-3 font-mono text-sm">
  @if($fornCnpj)
  <a href="/app/notas?participante_cnpj={{ $fornCnpj }}" data-link class="text-gray-600 hover:text-gray-900 hover:underline">{{ $fornCnpj }}</a>
- @else — @endif
+ @else: @endif
  </td>
- <td class="py-2 px-3 text-gray-700 truncate max-w-[200px]">{{ $forn['razao_social'] ?? '—' }}</td>
+ <td class="py-2 px-3 text-gray-700 truncate max-w-[200px]">{{ $forn['razao_social'] ?? '-' }}</td>
  <td class="py-2 px-3 text-right text-gray-700">{{ $forn['num_notas'] ?? 0 }}</td>
  <td class="py-2 px-3 text-right font-mono text-gray-900">R$&nbsp;{{ number_format($forn['valor_total'] ?? 0, 2, ',', '.') }}</td>
  <td class="py-2 px-3 text-right font-bold text-gray-700">{{ number_format($forn['percentual'] ?? 0, 1, ',', '.') }}%</td>
@@ -293,11 +293,11 @@
  <a href="/app/notas/efd/{{ $nota['nota_id'] }}" data-link class="text-gray-600 hover:text-gray-900 hover:underline">{{ $nota['num_doc'] ?? $nota['nota_id'] }}</a>
  @elseif(!empty($nota['num_doc']))
  <span class="text-gray-700">{{ $nota['num_doc'] }}</span>
- @else — @endif
+ @else: @endif
  </td>
- <td class="py-1.5 px-2 text-gray-700">{{ $nota['cod_sit_label'] ?? $nota['cod_sit'] ?? '—' }}</td>
+ <td class="py-1.5 px-2 text-gray-700">{{ $nota['cod_sit_label'] ?? $nota['cod_sit'] ?? '-' }}</td>
  <td class="py-1.5 px-2 text-right font-mono text-gray-900">R$&nbsp;{{ number_format($nota['valor'] ?? 0, 2, ',', '.') }}</td>
- <td class="py-1.5 px-2 text-gray-500">{{ $nota['bloco'] ?? '—' }}</td>
+ <td class="py-1.5 px-2 text-gray-500">{{ $nota['bloco'] ?? '-' }}</td>
  </tr>
  @endforeach
  </tbody>
@@ -350,11 +350,11 @@
  <a href="/app/notas/efd/{{ $nota['nota_id'] }}" data-link class="text-gray-600 hover:text-gray-900 hover:underline">{{ $nota['num_doc'] ?? $nota['nota_id'] }}</a>
  @elseif(!empty($nota['num_doc']))
  <span class="text-gray-700">{{ $nota['num_doc'] }}</span>
- @else — @endif
+ @else: @endif
  </td>
- <td class="py-1.5 px-2 text-gray-700">{{ $nota['cod_sit_label'] ?? $nota['cod_sit'] ?? '—' }}</td>
+ <td class="py-1.5 px-2 text-gray-700">{{ $nota['cod_sit_label'] ?? $nota['cod_sit'] ?? '-' }}</td>
  <td class="py-1.5 px-2 text-right font-mono text-gray-900">R$&nbsp;{{ number_format($nota['valor'] ?? 0, 2, ',', '.') }}</td>
- <td class="py-1.5 px-2 text-gray-500">{{ $nota['bloco'] ?? '—' }}</td>
+ <td class="py-1.5 px-2 text-gray-500">{{ $nota['bloco'] ?? '-' }}</td>
  </tr>
  @endforeach
  </tbody>
@@ -516,12 +516,12 @@
  @php
  $dias = $ob['dias_para_vencimento'] ?? null;
  $diasClass = $dias === null ? 'text-gray-500' : ($dias < 0 ? 'text-gray-700 font-bold' : ($dias <= 7 ? 'text-gray-700 font-bold' : 'text-gray-700'));
- $diasLabel = $dias === null ? '—' : ($dias < 0 ? 'Vencida' : ($dias == 0 ? 'Hoje' : $dias . 'd'));
+ $diasLabel = $dias === null ? '-' : ($dias < 0 ? 'Vencida' : ($dias == 0 ? 'Hoje' : $dias . 'd'));
  @endphp
  <tr>
- <td class="py-1.5 px-2 text-gray-700">{{ $ob['tipo'] ?? '—' }}</td>
- <td class="py-1.5 px-2 text-gray-700 font-mono">{{ $ob['cod_receita'] ?? '—' }}</td>
- <td class="py-1.5 px-2 text-gray-700">{{ $ob['data_vencimento'] ?? '—' }}</td>
+ <td class="py-1.5 px-2 text-gray-700">{{ $ob['tipo'] ?? '-' }}</td>
+ <td class="py-1.5 px-2 text-gray-700 font-mono">{{ $ob['cod_receita'] ?? '-' }}</td>
+ <td class="py-1.5 px-2 text-gray-700">{{ $ob['data_vencimento'] ?? '-' }}</td>
  <td class="py-1.5 px-2 text-right font-mono text-gray-900">R$&nbsp;{{ number_format($ob['valor'] ?? 0, 2, ',', '.') }}</td>
  <td class="py-1.5 px-2 text-right {{ $diasClass }}">{{ $diasLabel }}</td>
  </tr>
@@ -587,7 +587,7 @@
  <div class="space-y-1">
  @foreach($ncmDist as $cap)
  <div class="flex items-center justify-between px-2 py-1.5 bg-gray-50 rounded">
- <span class="text-sm text-gray-700 font-mono">Cap. {{ $cap['cod_gen'] ?? $cap['capitulo'] ?? '—' }}</span>
+ <span class="text-sm text-gray-700 font-mono">Cap. {{ $cap['cod_gen'] ?? $cap['capitulo'] ?? '-' }}</span>
  <div class="flex items-center gap-2">
  <span class="text-sm font-medium text-gray-700">{{ $cap['count'] ?? 0 }} itens</span>
  @if(isset($cap['percentual']))

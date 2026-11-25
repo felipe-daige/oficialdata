@@ -181,7 +181,7 @@ class BombeirosSpProvider implements ConsultaProvider
             $publicavel = ['logradouro' => $candidato['endereco'], 'numero' => $numero, 'municipio' => $candidato['municipio']];
 
             if ($detalhe->status() === 200 && ($licenca = $this->licenca($pagina)) !== null) {
-                $this->coletarPagina('Licença do Corpo de Bombeiros — detalhe', 'GET', $url, $publicavel, $detalhe);
+                $this->coletarPagina('Licença do Corpo de Bombeiros: detalhe', 'GET', $url, $publicavel, $detalhe);
 
                 return new RespostaProvider('sucesso', 200, $this->envelope(200, [$licenca]),
                     billable: false, price: round($gasto, 4), paginas: $this->paginasColetadas(), origemRespondeu: true);
@@ -191,7 +191,7 @@ class BombeirosSpProvider implements ConsultaProvider
                 return $this->falha("O Via Fácil Bombeiros respondeu o detalhe num formato não reconhecido (HTTP {$detalhe->status()}).", $gasto);
             }
 
-            $this->coletarPagina('Licença do Corpo de Bombeiros — nenhum registro', 'GET', $url, $publicavel, $detalhe);
+            $this->coletarPagina('Licença do Corpo de Bombeiros: nenhum registro', 'GET', $url, $publicavel, $detalhe);
         }
 
         $mensagem = 'Nenhuma licença AVCB/CLCB/TAACB emitida pelo Via Fácil Bombeiros para este endereço.';

@@ -48,10 +48,10 @@ class SaldoProvedorBaixoAdmin extends Notification implements ShouldQueue
 
         $mail = Blocos::comEtiqueta(new MailMessage, 'Aviso', '#b45309');
 
-        $mail->subject("Saldo baixo em {$nome} — ".Dinheiro::brl($this->saldo))
+        $mail->subject("Saldo baixo em {$nome}: ".Dinheiro::brl($this->saldo))
             ->greeting("O caixa em {$nome} está acabando.")
             ->line('Ainda dá para atender os próximos pedidos: **nada foi bloqueado e nenhum cliente '
-                .'está esperando**. Este aviso existe para a recarga acontecer sem pressa — quando o '
+                .'está esperando**. Este aviso existe para a recarga acontecer sem pressa, quando o '
                 .'saldo zera, o pedido represa e aí sim alguém fica esperando.');
 
         $ficha = [
@@ -71,13 +71,13 @@ class SaldoProvedorBaixoAdmin extends Notification implements ShouldQueue
 
         if ($this->origemDoNumero === 'derivado') {
             $mail->line('⚠️ Este saldo é **estimado**: parte do último valor conferido e desconta o que '
-                .'passou pelo nosso registro. Ele nunca desconta a mais — se houver gasto por fora, o '
+                .'passou pelo nosso registro. Ele nunca desconta a mais, se houver gasto por fora, o '
                 .'real é MENOR que este.');
         }
 
         return $mail
             ->action('Abrir o painel de provedores', url('/app/admin/provedores'))
-            ->line('Depois de recarregar, registre o novo saldo no painel — é o que faz a estimativa '
+            ->line('Depois de recarregar, registre o novo saldo no painel: é o que faz a estimativa '
                 .'voltar a valer.');
     }
 
@@ -87,7 +87,7 @@ class SaldoProvedorBaixoAdmin extends Notification implements ShouldQueue
 
         $msg = Mensagem::make("Saldo baixo em {$nome}", '🟡 Aviso');
 
-        $msg->linha('Nada foi bloqueado e ninguém está esperando. Dá para recarregar sem pressa — quando zera, o pedido represa.');
+        $msg->linha('Nada foi bloqueado e ninguém está esperando. Dá para recarregar sem pressa, quando zera, o pedido represa.');
 
         $ficha = [
             'Saldo' => Dinheiro::brl($this->saldo).($this->origemDoNumero === 'derivado' ? ' (estimado)' : ' (lido no portal)'),

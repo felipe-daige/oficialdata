@@ -245,7 +245,7 @@ class FonteSaudeService
         $digitos = preg_replace('/[^0-9]/', '', $alvo) ?: '';
 
         if ($digitos === '') {
-            return '—';
+            return '-';
         }
 
         if (strlen($digitos) <= 5) {
@@ -360,7 +360,7 @@ class FonteSaudeService
         if (in_array($codigoAtual, (array) config('consultas.saude.codigos_permanentes', []), true)) {
             return [
                 IntegracaoStatus::STATUS_FORA,
-                "Código {$codigoAtual} (permanente): endpoint indisponível na conta do provedor. Não se recupera sozinho — exige ação do admin.",
+                "Código {$codigoAtual} (permanente): endpoint indisponível na conta do provedor. Não se recupera sozinho, exige ação do admin.",
             ];
         }
 
@@ -857,7 +857,7 @@ class FonteSaudeService
         ));
 
         if ($semLinha !== []) {
-            Log::warning('Saída residencial sem saldo: fontes dependentes sem linha em integracao_statuses — continuam à venda', [
+            Log::warning('Saída residencial sem saldo: fontes dependentes sem linha em integracao_statuses, continuam à venda', [
                 'fontes' => $semLinha,
             ]);
         }
@@ -961,7 +961,7 @@ class FonteSaudeService
             $this->publicar(
                 $linha->chave,
                 IntegracaoStatus::STATUS_DEGRADADO,
-                "Evidência de {$minutos} min venceu sem sinal novo — devolvida à venda para o próximo tráfego decidir.",
+                "Evidência de {$minutos} min venceu sem sinal novo, devolvida à venda para o próximo tráfego decidir.",
             );
 
             $soltas++;

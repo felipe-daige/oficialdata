@@ -58,12 +58,12 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                 .'e gravames averbados, penhoras, hipotecas, área, confrontações e a cadeia de atos. É o '
                 .'documento que responde "o que está registrado sobre este imóvel".',
             '🔴 É fonte de DADO, não certidão. O PDF sai do sistema do cartório, mas NÃO tem fé pública '
-                .'nem validade declarada — não é oponível a terceiros e não serve para instruir processo '
+                .'nem validade declarada, não é oponível a terceiros e não serve para instruir processo '
                 .'ou fechar negócio. Serve para due diligence, análise e decisão. Quem tem fé pública é a '
                 .'Certidão de Inteiro Teor, que é outro produto, mais caro e mais lento.',
             'O endereçamento é pelo IMÓVEL, não pela pessoa: matrícula + cartório + município + UF. Se você '
                 .'só tem o CPF/CNPJ do titular e não sabe onde ele tem imóvel, comece pela Pesquisa Prévia '
-                .'de Bens — ela faz a busca reversa e devolve exatamente estes quatro campos.',
+                .'de Bens, ela faz a busca reversa e devolve exatamente estes quatro campos.',
         ];
     }
 
@@ -86,17 +86,17 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
     public function camposResposta(): array
     {
         return [
-            ['caminho' => 'status_consulta', 'tipo' => 'string', 'descricao' => '`SUCESSO` quando o documento foi entregue. É o estado da CONSULTA, não um veredito sobre o imóvel — a visualização não tem veredito.'],
+            ['caminho' => 'status_consulta', 'tipo' => 'string', 'descricao' => '`SUCESSO` quando o documento foi entregue. É o estado da CONSULTA, não um veredito sobre o imóvel, a visualização não tem veredito.'],
             ['caminho' => 'identificadores.numero_pedido', 'tipo' => 'string', 'descricao' => '🔴 Protocolo do pedido no cartório (ex.: `VM030158741`). GUARDE: é por ele que se reconcilia um emolumento pago, e é o que o cartório pede no balcão.', 'nulo' => true],
             ['caminho' => 'identificadores.matricula', 'tipo' => 'string', 'descricao' => 'Matrícula efetivamente atendida. Quando o cartório devolve o número, ele tem precedência sobre o que você mandou.', 'nulo' => true],
-            ['caminho' => 'documento_url', 'tipo' => 'string (URL)', 'descricao' => '🔴 A ENTREGA. Aponta para o nosso arquivo, autentica com o mesmo Bearer e NÃO expira. Use esta, nunca a de `site_receipts[]` — aquela é da origem e morre em 7 dias.', 'nulo' => true],
-            ['caminho' => 'dados.conteudo', 'tipo' => 'string', 'descricao' => 'Texto da matrícula, quando o cartório devolve a camada de texto. Muitas serventias entregam só o PDF — `null` aqui não significa documento faltando.', 'nulo' => true],
+            ['caminho' => 'documento_url', 'tipo' => 'string (URL)', 'descricao' => '🔴 A ENTREGA. Aponta para o nosso arquivo, autentica com o mesmo Bearer e NÃO expira. Use esta, nunca a de `site_receipts[]`, aquela é da origem e morre em 7 dias.', 'nulo' => true],
+            ['caminho' => 'dados.conteudo', 'tipo' => 'string', 'descricao' => 'Texto da matrícula, quando o cartório devolve a camada de texto. Muitas serventias entregam só o PDF, `null` aqui não significa documento faltando.', 'nulo' => true],
             ['caminho' => 'dados.cartorio', 'tipo' => 'string', 'descricao' => 'Serventia por extenso ("1º RI de Taquaritinga/SP").', 'nulo' => true],
             ['caminho' => 'dados.municipio', 'tipo' => 'string', 'descricao' => 'Município do cartório.', 'nulo' => true],
             ['caminho' => 'dados.uf', 'tipo' => 'string(2)', 'descricao' => 'UF do cartório.', 'nulo' => true],
             ['caminho' => 'dados.total_pago', 'tipo' => 'string', 'descricao' => 'Total cobrado, formatado em reais. O mesmo valor de `header.price`.', 'nulo' => true],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela, já com o aviso de que a visualização não tem fé pública.'],
-            ['caminho' => 'site_receipts[]', 'tipo' => 'array<string>', 'descricao' => '⚠️ URL do PDF NA ORIGEM. Expira em 7 dias — está aqui para conferência e auditoria, não para ser o seu link.'],
+            ['caminho' => 'site_receipts[]', 'tipo' => 'array<string>', 'descricao' => '⚠️ URL do PDF NA ORIGEM. Expira em 7 dias, está aqui para conferência e auditoria, não para ser o seu link.'],
         ];
     }
 
@@ -174,7 +174,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                 ],
             ],
             [
-                'titulo' => 'Não tem fé pública — e a diferença é jurídica, não de formato',
+                'titulo' => 'Não tem fé pública, e a diferença é jurídica, não de formato',
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'A visualização entrega o MESMO conteúdo da certidão de inteiro teor, e é aí que mora o '
@@ -183,7 +183,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                     'Não use para instruir processo, registrar ato, fechar financiamento ou provar '
                         .'titularidade perante terceiro. Para isso existe a Certidão de Inteiro Teor '
                         .'(`/v1/consultas/certidao-inteiro-teor`), que é o mesmo conteúdo com assinatura do '
-                        .'cartório — e custa cerca de 3,3× mais, porque o emolumento é outro.',
+                        .'cartório, e custa cerca de 3,3× mais, porque o emolumento é outro.',
                     'Use a visualização para o que ela é boa: due diligence, triagem, decisão interna, '
                         .'conferência antes de pedir a certidão paga.',
                 ],
@@ -196,7 +196,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                     'O campo `imovel_finalidade` é declarado AO CARTÓRIO em nome de quem pede. Não é filtro '
                         .'de busca nem preferência técnica.',
                     '🔴 O valor `3` afirma que o solicitante É titular de direito real registrado sobre o '
-                        .'imóvel. Due diligence de imóvel de terceiro não é titularidade — mandar `3` ali é '
+                        .'imóvel. Due diligence de imóvel de terceiro não é titularidade, mandar `3` ali é '
                         .'declaração falsa feita em nome do seu cliente. Por isso o padrão é `2`, e o `3` só '
                         .'vai à origem se você o enviar explicitamente.',
                 ],
@@ -209,12 +209,12 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                         .'até lá deixa pedido órfão pago quando o seu HTTP desiste. Por isso o `POST` '
                         .'responde `202` com `data[0].protocolo` na hora, e o documento chega depois.',
                     'Consulte `GET /v1/consultas/{protocolo}` para acompanhar. Ele NÃO cobra e não fala '
-                        .'com a origem — lê a linha que o motor já escreveu, então pode ser consultado à '
+                        .'com a origem: lê a linha que o motor já escreveu, então pode ser consultado à '
                         .'vontade. Enquanto estiver rodando ele responde `202`; quando terminar, `200` com o '
                         .'documento (ou um `6xx` dizendo o que houve).',
                     'O `header.billable` já vem `true` no `202`: o valor foi debitado na aceitação. Não '
                         .'some o preço de novo quando o `200` chegar.',
-                    'Tempos medidos em produção (16/10/2026, 2 pedidos em MG — amostra pequena, não é SLA): '
+                    'Tempos medidos em produção (16/10/2026, 2 pedidos em MG, amostra pequena, não é SLA): '
                         .'o protocolo no cartório sai em cerca de 80 s (formulário ~8 s, desafio anti-robô '
                         .'13–39 s, envio ~30 s) e o documento chega em cerca de 3 min. A liberação depende do '
                         .'cartório e pode levar mais. Reconsulte o mesmo protocolo após '
@@ -226,11 +226,11 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'Quando o portal não responde a tempo (`605`), a pergunta que fica é de dinheiro: o ato '
-                        .'saiu ou não? Nós não chutamos — perguntamos à lista de pedidos da origem antes de '
+                        .'saiu ou não? Nós não chutamos, perguntamos à lista de pedidos da origem antes de '
                         .'decidir.',
                     'Achou o protocolo: o valor fica, o documento é entregue e você recebe normalmente. Não '
                         .'achou: o valor é estornado integralmente e a resposta NÃO afirma que nada foi '
-                        .'protocolado — a lista da origem pode demorar a mostrar um pedido novo. A '
+                        .'protocolado, a lista da origem pode demorar a mostrar um pedido novo. A '
                         .'reconciliação segue sozinha (a cada 2 min no início, depois a cada 30 min) e, se o '
                         .'pedido aparecer, o documento é entregue no mesmo protocolo sem nova cobrança: '
                         .'o `200` sai com `header.billable: false` e `price: 0`.',

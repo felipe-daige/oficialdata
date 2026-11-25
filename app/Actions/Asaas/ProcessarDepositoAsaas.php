@@ -67,7 +67,7 @@ class ProcessarDepositoAsaas
                     $payment->user,
                     (float) $payment->creditos,
                     'purchase',
-                    "Compra de saldo — pacote {$payment->pacote} (Asaas #{$cobrancaId})",
+                    "Compra de saldo: pacote {$payment->pacote} (Asaas #{$cobrancaId})",
                     $payment,
                 );
                 $payment->credited_at = now();

@@ -32,7 +32,7 @@ class EspecificacaoProtestosResumo extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'Protestos nacionais — resumo, sem datas';
+        return 'Protestos nacionais: resumo, sem datas';
     }
 
     public function resumo(): string
@@ -45,7 +45,7 @@ class EspecificacaoProtestosResumo extends EspecificacaoApiBase
         return [
             'Responde "esta pessoa ou empresa tem protesto em aberto": quantidade de títulos, valor total '
                 .'protegido e a relação dos cartórios onde eles estão, com nome, endereço, telefone, cidade e UF.',
-            'Cobertura nacional numa chamada só — não é preciso perguntar cartório por cartório nem estado por estado.',
+            'Cobertura nacional numa chamada só, não é preciso perguntar cartório por cartório nem estado por estado.',
             'Não traz a data de cada protesto. Quando a data importar, a consulta de protestos com data '
                 .'responde o mesmo conjunto com a data de cada título: o caminho barato é chamar esta e só '
                 .'aprofundar quando vier positivo.',
@@ -108,7 +108,7 @@ class EspecificacaoProtestosResumo extends EspecificacaoApiBase
             ['caminho' => 'registros[].cartorio', 'tipo' => 'string', 'descricao' => 'Nome do cartório de protesto.'],
             ['caminho' => 'registros[].valor_protestado', 'tipo' => 'number', 'descricao' => 'Valor daquele título, em reais.'],
             ['caminho' => 'cartorios[].cartorio', 'tipo' => 'string', 'descricao' => 'Cartório com protesto do consultado.'],
-            ['caminho' => 'cartorios[].endereco', 'tipo' => 'string', 'descricao' => 'Endereço do cartório — é nele que se pede a certidão do protesto.'],
+            ['caminho' => 'cartorios[].endereco', 'tipo' => 'string', 'descricao' => 'Endereço do cartório, é nele que se pede a certidão do protesto.'],
             ['caminho' => 'cartorios[].telefone', 'tipo' => 'string', 'descricao' => 'Telefone do cartório, quando a origem informa.'],
             ['caminho' => 'cartorios[].quantidade', 'tipo' => 'integer', 'descricao' => 'Quantos títulos estão naquele cartório.'],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e laudo.'],
@@ -136,7 +136,7 @@ class EspecificacaoProtestosResumo extends EspecificacaoApiBase
                     'uf' => 'SP',
                     'cidade' => 'São Paulo',
                     'cartorio' => '3º Tabelião de Protesto de Letras e Títulos',
-                    'endereco' => 'Rua Exemplo, 100 — Centro',
+                    'endereco' => 'Rua Exemplo, 100: Centro',
                     'telefone' => '1133334444',
                     'quantidade' => 4,
                 ],
@@ -155,7 +155,7 @@ class EspecificacaoProtestosResumo extends EspecificacaoApiBase
                     'A origem devolve a data como "NÃO DIVULGADO" nesta modalidade. Quem precisa saber '
                         .'QUANDO o título foi protestado usa a consulta de protestos com data, que responde o '
                         .'mesmo conjunto de títulos.',
-                    'O caminho barato é este: chame esta consulta; se `nada_consta` for `true`, pare — não há '
+                    'O caminho barato é este: chame esta consulta; se `nada_consta` for `true`, pare, não há '
                         .'o que aprofundar. Se vier `Positiva`, chame a consulta com data para os títulos. Nós '
                         .'não encadeamos por você de propósito: a segunda chamada custa mais, e a decisão de '
                         .'gastar é sua.',
@@ -168,7 +168,7 @@ class EspecificacaoProtestosResumo extends EspecificacaoApiBase
                     'O resultado diz que existe protesto e onde ele está. A certidão com fé pública se pede '
                         .'no cartório indicado em `cartorios[]`, que é por isso que endereço e telefone vêm na '
                         .'resposta. O PDF que acompanha é o nosso comprovante da consulta, com a data em que '
-                        .'ela foi feita — e vai incluso, sem taxa.',
+                        .'ela foi feita, e vai incluso, sem taxa.',
                 ],
             ],
             [

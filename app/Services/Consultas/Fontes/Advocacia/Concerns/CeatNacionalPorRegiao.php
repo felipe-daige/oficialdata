@@ -13,8 +13,12 @@ namespace App\Services\Consultas\Fontes\Advocacia\Concerns;
  */
 trait CeatNacionalPorRegiao
 {
-    /** Teto de `registros[]` na resposta da busca; a contagem segue completa em `total_registros`. */
-    public const MAX_REGISTROS = 100;
+    /**
+     * Teto de `registros[]` na resposta da busca; a contagem segue completa em `total_registros`. Era
+     * 100 e cortava a lista de certidão grande (lote 1170: TRT1 com 167, TRT15 com 101). Agora é o
+     * mesmo teto do que o bloco grava (`CeatDigitalTrtDiretaFonte::MAX_PROCESSOS_GRAVADOS`).
+     */
+    public const MAX_REGISTROS = 500;
 
     public function trt(): int
     {

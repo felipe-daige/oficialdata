@@ -41,7 +41,7 @@ class EnvioWhatsappException extends RuntimeException
             }
         }
 
-        $e = new self('O WhatsApp recusou o envio. Nada foi registrado — confira o número e tente de novo.');
+        $e = new self('O WhatsApp recusou o envio. Nada foi registrado, confira o número e tente de novo.');
         $e->recusada = true;
 
         return $e;
@@ -50,6 +50,6 @@ class EnvioWhatsappException extends RuntimeException
     /** Respondeu 200, mas sem o id da mensagem: não há o que casar com o eco do webhook. */
     public static function semConfirmacao(): self
     {
-        return new self('O WhatsApp não confirmou o envio. Nada foi registrado — tente de novo.');
+        return new self('O WhatsApp não confirmou o envio. Nada foi registrado, tente de novo.');
     }
 }

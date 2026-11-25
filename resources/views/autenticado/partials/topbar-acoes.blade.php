@@ -91,7 +91,7 @@
          desenvolvimento e leva ao suporte. --}}
     <button type="button" class="topbar__icone topbar__icone--em-breve" data-topbar-tour
             aria-disabled="true" aria-haspopup="dialog"
-            title="Tour guiado da plataforma — em desenvolvimento" aria-label="Tour guiado da plataforma — em desenvolvimento">
+            title="Tour guiado da plataforma: em desenvolvimento" aria-label="Tour guiado da plataforma: em desenvolvimento">
         <span class="topbar__selo-em-breve" aria-hidden="true">breve</span>
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -131,7 +131,7 @@
     @if($topbarVerAlertas ?? true)
         <a href="/app/alertas" data-link data-no-active class="topbar__icone" data-topbar-alertas
            title="{{ ($topbarAlertas ?? 0) > 0 ? $topbarAlertas.' alerta(s) ativo(s)' : 'Alertas' }}"
-           aria-label="{{ ($topbarAlertas ?? 0) > 0 ? 'Alertas — '.$topbarAlertas.' ativos' : 'Alertas' }}">
+           aria-label="{{ ($topbarAlertas ?? 0) > 0 ? 'Alertas, '.$topbarAlertas.' ativos' : 'Alertas' }}">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
             </svg>
@@ -152,7 +152,7 @@
     {{-- Avatar = iniciais do ATOR, a mesma peça do hero de /app/perfil e do rodapé da sidebar
          (`x-avatar-usuario` + `App\Support\AvatarUsuario`). O boneco genérico não dizia de quem
          era a sessão — e numa conta com equipe é exatamente isso que o canto precisa dizer. --}}
-    <a href="{{ $__espacoApi ? \App\Support\Marca::url('/app/perfil') : '/app/perfil' }}" @if($__espacoApi) target="_blank" rel="noopener" @endif data-link data-no-active class="topbar__perfil" title="{{ $topbarNome ?? 'Perfil' }} — abrir perfil"
+    <a href="{{ $__espacoApi ? \App\Support\Marca::url('/app/perfil') : '/app/perfil' }}" @if($__espacoApi) target="_blank" rel="noopener" @endif data-link data-no-active class="topbar__perfil" title="{{ $topbarNome ?? 'Perfil' }}: abrir perfil"
        aria-label="Perfil de {{ $topbarNome ?? 'usuário' }}">
         <x-avatar-usuario :user="$topbarAtor ?? null" tamanho="md" />
     </a>

@@ -101,7 +101,7 @@ class ConfirmacaoVeicularFonte extends FonteSkynetBase implements FonteComprovan
     public function motivoSemReteste(): string
     {
         return 'A origem desta consulta responde por mensagem, e uma tentativa sem resposta pode ter '
-            .'sido entregue mesmo assim — repetir sozinho mandaria a mesma pergunta duas vezes. '
+            .'sido entregue mesmo assim, repetir sozinho mandaria a mesma pergunta duas vezes. '
             .'O valor foi devolvido integralmente ao seu saldo; refazer a consulta é um clique seu.';
     }
 
@@ -269,7 +269,7 @@ class ConfirmacaoVeicularFonte extends FonteSkynetBase implements FonteComprovan
         $frase = "O veículo consta hoje em nome de {$nome}.";
 
         if ($crv !== null) {
-            $frase .= " O último Certificado de Registro do Veículo foi emitido em {$crv} — o "
+            $frase .= " O último Certificado de Registro do Veículo foi emitido em {$crv}: o "
                 .'proprietário atual o detém desde, no máximo, essa data. O CRV também é reemitido '
                 .'em segunda via e mudança de município, então a data é indício, não prova de '
                 .'transferência.';

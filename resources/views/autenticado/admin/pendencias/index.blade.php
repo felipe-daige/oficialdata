@@ -6,7 +6,7 @@
 <div class="min-h-screen bg-gray-100" id="pendencias-kanban">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Desenvolvimento — Kanban</h1>
+            <h1 class="sr-only" data-admin-title>Desenvolvimento: Kanban</h1>
         </div>
         @include('autenticado.admin.partials.nav', ['tab' => 'pendencias'])
         @if(session('ok'))
@@ -48,7 +48,7 @@
                     <div data-cards class="p-3 space-y-3" style="min-height:160px">
                         @foreach($tarefas->where('status', $etapa) as $p)
                             <article draggable="true" data-card data-url="{{ route('app.admin.pendencias.update', $p) }}" data-status="{{ $p->status }}" data-overdue="{{ $p->esta_vencida ? '1' : '0' }}" class="bg-white border border-gray-300 rounded p-4 shadow-sm">
-                                <p class="text-sm text-gray-500 mb-2">#{{ $p->id }} · {{ $p->criadoPor?->name ?? '—' }}</p>
+                                <p class="text-sm text-gray-500 mb-2">#{{ $p->id }} · {{ $p->criadoPor?->name ?? '-' }}</p>
                                 <h3 data-title class="text-base font-semibold text-gray-900 break-words">{{ $p->titulo }}</h3>
                                 <p data-note class="text-sm text-gray-600 whitespace-pre-line break-words mt-2">{{ $p->nota }}</p>
                                 @if($p->lembrar_em)

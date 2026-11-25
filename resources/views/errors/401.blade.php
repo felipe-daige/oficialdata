@@ -22,7 +22,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Entre para continuar — OficialData</title>
+    <title>Entre para continuar | OficialData</title>
     <meta name="robots" content="noindex,nofollow">
     {{-- Sem esta linha a aba cai no /favicon.ico da RAIZ. Tela de erro não estende layout
          nenhum — é onde o fallback de ícone aparece. --}}
@@ -140,7 +140,7 @@
                     <h1 class="hero__titulo" id="erro-titulo">Você precisa entrar para abrir isto.</h1>
                     <p class="hero__lead">
                         Ou a sessão expirou, ou este endereço só responde com login. O link continua
-                        válido — entre de novo e ele abre normalmente.
+                        válido, entre de novo e ele abre normalmente.
                     </p>
                 </div>
 

@@ -25,7 +25,7 @@ class RiCertidaoConferirCommand extends Command
             ['protocolo' => (string) $this->argument('protocolo')],
         );
 
-        $this->line("status: {$r->status}".($r->mensagem ? " — {$r->mensagem}" : ''));
+        $this->line("status: {$r->status}".($r->mensagem ? ", {$r->mensagem}" : ''));
         $dados = $r->raw['data'][0] ?? null;
 
         if (is_array($dados)) {
@@ -34,8 +34,8 @@ class RiCertidaoConferirCommand extends Command
             $this->table(['anexo', 'prova', 'tipo', 'código'], array_map(fn (array $a) => [
                 $mascara($a['anexo_id']),
                 data_get($a, 'prova.achado') ? 'sim' : 'não',
-                data_get($a, 'prova.tipo') ?? '—',
-                data_get($a, 'prova.codigo') ?? '—',
+                data_get($a, 'prova.tipo') ?? '-',
+                data_get($a, 'prova.codigo') ?? '-',
             ], (array) ($dados['anexos'] ?? [])));
 
             // O nome do arquivo no disco É a chave (`rpa/ridigital/certidao/<protocolo>/<chave>.pdf`).

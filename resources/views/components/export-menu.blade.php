@@ -7,7 +7,7 @@
 
 @php
     $label = preg_replace('/^Exportar(?: meus dados)?$/u', 'Gerar relatório', $label);
-    $titulo = preg_replace('/^Exportar\s+(.+)$/u', 'Gerar relatório — $1', $titulo);
+    $titulo = preg_replace('/^Exportar\s+(.+)$/u', 'Gerar relatório: $1', $titulo);
 @endphp
 
 {{-- Botão único "Gerar relatório" + modal de formato. As opções vêm no slot como

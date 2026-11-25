@@ -106,7 +106,7 @@ class PainelSessoes
     public static function hora(?string $iso): string
     {
         if ($iso === null || $iso === '' || strtotime($iso) === false) {
-            return '—';
+            return '-';
         }
 
         return Carbon::parse($iso)->timezone('America/Sao_Paulo')->format('d/m H:i');

@@ -240,6 +240,9 @@ class ExecutarLoteAvulsoService
                         ] + array_filter([
                             // Complemento: busca de origem e o que dela já entregou (a projeção lê de lá).
                             'complementa' => $opcoes['complementa'] ?? null,
+                            // Sequência por conta: de quem espera a vez e quantas há na frente.
+                            'aguarda_lote' => $opcoes['aguarda_lote'] ?? null,
+                            'posicao_fila' => ($opcoes['posicao_fila'] ?? 0) ?: null,
                             'herdadas' => isset($opcoes['herdadas']) ? array_values((array) $opcoes['herdadas']) : null,
                         ], fn ($v) => $v !== null) : null,
                     ], fn ($v) => $v !== null)
@@ -411,6 +414,10 @@ class ExecutarLoteAvulsoService
                         $parte->somenteFontes = $somente;
                         $parte->precosVenda = array_intersect_key((array) $job->precosVenda, array_flip($somente));
                         $parte->fatia = $i;
+                        // A fatia vale pela janela da busca (`retryUntil`), então o teto de erros é este.
+                        $parte->maxExceptions = 3;
+                        $parte->aguardaLote = isset($opcoes['aguarda_lote']) ? (int) $opcoes['aguarda_lote'] : null;
+                        $parte->posicaoFila = (int) ($opcoes['posicao_fila'] ?? 0);
                         $cadeia[] = $parte;
                     }
 
@@ -505,7 +512,7 @@ class ExecutarLoteAvulsoService
                     $user,
                     $custoTotal,
                     type: 'consulta_refund',
-                    description: 'Estorno de R$ '.number_format($custoTotal, 2, ',', '.').' — falha ao iniciar a consulta avulsa'
+                    description: 'Estorno de R$ '.number_format($custoTotal, 2, ',', '.').', falha ao iniciar a consulta avulsa'
                         .($lote !== null ? " (lote #{$lote->id})" : ''),
                     source: $lote,
                 );

@@ -49,7 +49,7 @@
                 @endforeach
             </table>
             <div class="small muted" style="margin-top:2px;">
-                Origem: {{ $ficha['identidade']['origem'] ?? $ficha['ficha_cadastral']['origem'] ?? '—' }}
+                Origem: {{ $ficha['identidade']['origem'] ?? $ficha['ficha_cadastral']['origem'] ?? '-' }}
             </div>
         @endif
 
@@ -84,7 +84,7 @@
             @endphp
             <div class="small muted" style="text-transform:uppercase;letter-spacing:.08em;margin:10px 0 3px;">
                 3 · A rede deste documento
-                <span style="text-transform:none;letter-spacing:0;">— {{ $ramo['nos'] }} nós · {{ $ramo['arestas'] }} vínculos</span>
+                <span style="text-transform:none;letter-spacing:0;">, {{ $ramo['nos'] }} nós · {{ $ramo['arestas'] }} vínculos</span>
             </div>
             <div class="center">
                 <img src="{{ $ramo['data_uri'] }}"
@@ -106,7 +106,7 @@
                 <thead><tr><th style="width:70px;">Vínculo</th><th>Nome</th></tr></thead>
                 <tbody>
                     @foreach($relacoes as $r)
-                        <tr><td>{{ $r['tipo'] ?? '—' }}</td><td>{{ $r['nome'] ?? '—' }}</td></tr>
+                        <tr><td>{{ $r['tipo'] ?? '-' }}</td><td>{{ $r['nome'] ?? '-' }}</td></tr>
                     @endforeach
                 </tbody>
             </table>
@@ -126,12 +126,12 @@
                     <table style="width:100%;border-collapse:collapse;">
                         <tr>
                             <td style="vertical-align:top;">
-                                <strong style="font-size:9pt;">{{ $bem['descricao'] ?? '—' }}</strong>
+                                <strong style="font-size:9pt;">{{ $bem['descricao'] ?? '-' }}</strong>
                                 <div class="small muted mono">{{ $bem['identificador'] ?? '' }} · {{ $bem['onde'] ?? '' }}</div>
                             </td>
                             <td style="width:120px;text-align:right;vertical-align:top;">
                                 @include('reports.partials._badge', [
-                                    'label' => $bem['confianca'] ?? '—',
+                                    'label' => $bem['confianca'] ?? '-',
                                     'hex' => ($bem['confianca'] ?? '') === 'Indício' ? '#b45309' : '#047857',
                                 ])
                                 <div class="small muted" style="margin-top:2px;">{{ $bem['tipo'] ?? '' }}</div>
@@ -156,7 +156,7 @@
                         <x-quadro-societario-pdf :socios="$bem['socios']" :fonte="$bem['fonte_rotulo'] ?? $bem['fonte'] ?? null" />
                     @endif
                     <div class="small muted" style="margin-top:3px;">
-                        Fonte: {{ $bem['fonte_rotulo'] ?? $bem['fonte'] ?? '—' }} · consultado em {{ $bem['consultado_em'] ?? '—' }}
+                        Fonte: {{ $bem['fonte_rotulo'] ?? $bem['fonte'] ?? '-' }} · consultado em {{ $bem['consultado_em'] ?? '-' }}
                     </div>
                 </div>
                 @endif
@@ -171,7 +171,7 @@
                     <table style="width:100%;border-collapse:collapse;">
                         <tr>
                             <td style="vertical-align:top;">
-                                <strong class="mono" style="font-size:9pt;">{{ $processo['numero'] ?? '—' }}</strong>
+                                <strong class="mono" style="font-size:9pt;">{{ $processo['numero'] ?? '-' }}</strong>
                                 <div class="small muted">{{ $processo['classe'] ?? '' }} · {{ $processo['tribunal'] ?? '' }} · {{ $processo['foro'] ?? '' }}</div>
                             </td>
                             <td style="width:130px;text-align:right;vertical-align:top;">
@@ -189,12 +189,12 @@
                             <tbody>
                                 @foreach($movs as $mov)
                                     <tr>
-                                        <td class="mono">{{ $mov['data'] ?? '—' }}</td>
+                                        <td class="mono">{{ $mov['data'] ?? '-' }}</td>
                                         <td>
                                             {{-- O peso vem do classificador que já roda no monitoramento: é ele
                                                  que decide o que entra na ficha, não uma contagem. --}}
                                             @include('reports.partials._badge', [
-                                                'label' => $mov['tier'] ?? '—',
+                                                'label' => $mov['tier'] ?? '-',
                                                 'hex' => ($mov['tier'] ?? '') === 'CRITICO' ? '#b91c1c' : '#64748b',
                                             ])
                                         </td>
@@ -221,11 +221,11 @@
                 <tbody>
                     @foreach($certidoes as $certidao)
                         <tr>
-                            <td>{{ $certidao['tipo'] ?? '—' }}<div class="small muted">{{ $certidao['orgao'] ?? '' }}</div></td>
-                            <td>{{ $certidao['status'] ?? '—' }}</td>
-                            <td class="mono">{{ $certidao['emitida_em'] ?? '—' }}</td>
-                            <td>{{ $certidao['validade_rotulo'] ?? '—' }}</td>
-                            <td class="center">{{ !empty($certidao['tem_arquivo']) ? 'sim' : '—' }}</td>
+                            <td>{{ $certidao['tipo'] ?? '-' }}<div class="small muted">{{ $certidao['orgao'] ?? '' }}</div></td>
+                            <td>{{ $certidao['status'] ?? '-' }}</td>
+                            <td class="mono">{{ $certidao['emitida_em'] ?? '-' }}</td>
+                            <td>{{ $certidao['validade_rotulo'] ?? '-' }}</td>
+                            <td class="center">{{ !empty($certidao['tem_arquivo']) ? 'sim' : '-' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -240,8 +240,8 @@
                 <tbody>
                     @foreach($consultas as $consulta)
                         <tr>
-                            <td class="mono">{{ $consulta['consultado_em'] ?? '—' }}</td>
-                            <td>{{ $consulta['status'] ?? '—' }}</td>
+                            <td class="mono">{{ $consulta['consultado_em'] ?? '-' }}</td>
+                            <td>{{ $consulta['status'] ?? '-' }}</td>
                             <td>{{ implode(' · ', $consulta['fontes_nomes'] ?? []) }}</td>
                         </tr>
                     @endforeach
@@ -254,7 +254,7 @@
             <div class="small muted" style="text-transform:uppercase;letter-spacing:.08em;margin:10px 0 3px;">8 · Correlações</div>
             @foreach($correlacoes as $correlacao)
                 <div class="card-slate" style="margin-bottom:5px;page-break-inside:avoid;">
-                    <strong style="font-size:9pt;">{{ $correlacao['titulo'] ?? '—' }}</strong>
+                    <strong style="font-size:9pt;">{{ $correlacao['titulo'] ?? '-' }}</strong>
                     <div class="small" style="margin-top:2px;">{{ $correlacao['explica'] ?? '' }}</div>
                     @if(!empty($correlacao['itens']))
                         <ul style="margin:4px 0 0 12px;">
@@ -265,7 +265,7 @@
                     @endif
                     {{-- 🔴 §21.2: a correlação termina no que ela NÃO afirma, na mesma página. --}}
                     <div class="small" style="margin-top:4px;color:#b45309;">
-                        <strong>Não afirma:</strong> {{ $correlacao['nao_afirma'] ?? '—' }}
+                        <strong>Não afirma:</strong> {{ $correlacao['nao_afirma'] ?? '-' }}
                     </div>
                 </div>
             @endforeach
@@ -296,7 +296,7 @@
                         <strong style="font-size:9pt;color:#b45309;">{{ $rot }} · fontes discordam</strong>
                         <ul style="margin:4px 0 0 12px;">
                             @foreach($campo['valores'] as $v)
-                                <li class="small">{{ $v['valor'] ?? '' }} — {{ implode(' · ', array_map($rotuloFonteCruz, $v['fontes'] ?? [])) }}</li>
+                                <li class="small">{{ $v['valor'] ?? '' }}: {{ implode(' · ', array_map($rotuloFonteCruz, $v['fontes'] ?? [])) }}</li>
                             @endforeach
                         </ul>
                     </div>
@@ -314,10 +314,10 @@
         <div class="card-slate" style="margin-top:8px;border-top-color:#b45309;">
             <div class="small">
                 <strong>O que esta ficha não afirma.</strong>
-                Bem marcado como <em>Indício</em> não é prova de titularidade — é registro em que o
+                Bem marcado como <em>Indício</em> não é prova de titularidade, é registro em que o
                 documento aparece. CPF de sócio vem mascarado da origem e não foi completado aqui.
                 Ausência de bem, processo ou certidão significa <strong>ausência nas bases
-                efetivamente consultadas</strong>, listadas no item 7 — não significa que não exista.
+                efetivamente consultadas</strong>, listadas no item 7, não significa que não exista.
             </div>
         </div>
 

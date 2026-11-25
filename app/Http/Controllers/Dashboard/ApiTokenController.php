@@ -166,7 +166,7 @@ class ApiTokenController extends Controller
             'webhook_url' => ['nullable', 'string', 'max:500', 'url', 'starts_with:https://'],
             'girar_segredo' => ['nullable', 'boolean'],
         ], [
-            'webhook_url.starts_with' => 'O endereço precisa ser https:// — o aviso carrega o protocolo e o endereço do documento.',
+            'webhook_url.starts_with' => 'O endereço precisa ser https://, o aviso carrega o protocolo e o endereço do documento.',
             'webhook_url.url' => 'Informe um endereço completo, como https://seu-sistema.com.br/webhooks/oficialdata.',
         ], [
             'webhook_url' => 'endereço do webhook',
@@ -182,7 +182,7 @@ class ApiTokenController extends Controller
             $conta->update(['webhook_url' => null, 'webhook_segredo' => null]);
 
             return redirect()->route('app.apis.tokens')
-                ->with('status', 'Webhook desligado. As consultas continuam funcionando — o acompanhamento é por `GET /v1/consultas/{protocolo}`.');
+                ->with('status', 'Webhook desligado. As consultas continuam funcionando, o acompanhamento é por `GET /v1/consultas/{protocolo}`.');
         }
 
         $segredoNovo = ($girar || ($conta->webhook_segredo ?? '') === '')

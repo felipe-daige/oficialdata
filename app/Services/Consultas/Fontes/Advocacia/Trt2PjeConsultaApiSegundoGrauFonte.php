@@ -28,7 +28,7 @@ class Trt2PjeConsultaApiSegundoGrauFonte extends PjeConsultaApiProcessosFonteBas
 
     protected function regiaoPorExtenso(): string
     {
-        return 'da 2ª Região (São Paulo — capital e Grande São Paulo)';
+        return 'da 2ª Região (São Paulo: capital e Grande São Paulo)';
     }
 
     protected function grau(): int

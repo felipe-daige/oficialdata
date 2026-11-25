@@ -37,7 +37,7 @@
         @foreach(['apontamentos' => 'Apontamentos no recorte', 'pendencias' => 'Pendências de confirmação'] as $grupo => $tituloGrupo)
             @if($gruposGatilhos[$grupo])
                 <h3>{{ $tituloGrupo }}</h3>
-                @foreach($gruposGatilhos[$grupo] as $g)<p>{{ $g['cor'] === 'vermelho' ? 'Grave' : 'Atenção' }} — {{ $g['texto'] }}</p>@endforeach
+                @foreach($gruposGatilhos[$grupo] as $g)<p>{{ $g['cor'] === 'vermelho' ? 'Grave' : 'Atenção' }}: {{ $g['texto'] }}</p>@endforeach
             @endif
         @endforeach
     @endif
@@ -49,13 +49,13 @@
 @include('reports.relatorio._editorial-indicadores', ['indicadores' => [
     ['valor' => \App\Support\Reports\ValorMonetarioPdf::formatar($aluguel, true), 'rotulo' => 'Aluguel pretendido', 'nota' => 'Informado no pedido', 'largura' => 36],
     ['valor' => \App\Support\Reports\ValorMonetarioPdf::formatar($renda['valor_texto'] ?? null, true), 'rotulo' => 'Renda presumida', 'nota' => 'Estimativa da base', 'largura' => 40],
-    ['valor' => $parecer['renda_multiplo'] !== null ? number_format($parecer['renda_multiplo'], 1, ',', '.').'×' : '—', 'rotulo' => 'Renda / aluguel', 'nota' => 'Referência: '.(int) config('relatorios.inquilino.renda_minima_multiplo', 3).'×', 'largura' => 24],
+    ['valor' => $parecer['renda_multiplo'] !== null ? number_format($parecer['renda_multiplo'], 1, ',', '.').'×' : '-', 'rotulo' => 'Renda / aluguel', 'nota' => 'Referência: '.(int) config('relatorios.inquilino.renda_minima_multiplo', 3).'×', 'largura' => 24],
 ]])
 <table class="table"><tbody>
 @if(!empty($renda['familiar_texto']))<tr><td>Renda familiar presumida</td><td><span class="valor-monetario">{{ \App\Support\Reports\ValorMonetarioPdf::formatar($renda['familiar_texto']) }}</span></td></tr>@endif
 <tr><td>Classe econômica</td><td>{{ $renda['classe'] ?? 'Não informada' }}</td></tr>
 </tbody></table>
-<p>Estimativa de bureau, não comprovação de renda — peça holerite, extrato ou declaração de imposto de renda.</p>
+<p>Estimativa de bureau, não comprovação de renda, peça holerite, extrato ou declaração de imposto de renda.</p>
 @else
 <p>Aluguel pretendido: <span class="valor-monetario">{{ $brl($aluguel) }}</span>.</p>
 <p>Para empresa não há renda presumida. Avalie faturamento pelos documentos contábeis e o capital social na identificação.</p>
@@ -66,16 +66,16 @@
 @php([$rotuloCredito, $hexCredito] = $badge($credito['situacao']))
 @include('reports.relatorio._editorial-credito-status', ['situacaoCredito' => $credito['situacao'], 'temRegistrosCredito' => !empty($credito['registros']), 'dataConsultaCredito' => $credito['em'] ?? null])
 @if($credito['score'] !== null)
-<p>Score {{ $credito['score'] }}@if($credito['faixa']) ({{ $credito['faixa'] }})@endif — estimativa da origem, não é decisão de crédito.</p>
+<p>Score {{ $credito['score'] }}@if($credito['faixa']) ({{ $credito['faixa'] }})@endif, estimativa da origem, não é decisão de crédito.</p>
 @endif
 @if($credito['mensagem'])<p>{{ $credito['mensagem'] }}</p>@endif
 @if($credito['registros'] !== [])
 <table class="table"><thead><tr><th>Credor</th><th>Débito em</th><th>Base</th><th class="right">Valor</th></tr></thead><tbody>
-@foreach($credito['registros'] as $r)<tr><td>{{ $r['informante'] ?? '—' }}</td><td>{{ $r['data_debito'] ?? '—' }}</td><td>{{ trim(($r['praca'] ?? '').' '.($r['uf'] ?? '')) ?: '—' }}</td><td class="right">{{ $r['valor'] ?? '—' }}</td></tr>@endforeach
+@foreach($credito['registros'] as $r)<tr><td>{{ $r['informante'] ?? '-' }}</td><td>{{ $r['data_debito'] ?? '-' }}</td><td>{{ trim(($r['praca'] ?? '').' '.($r['uf'] ?? '')) ?: '-' }}</td><td class="right">{{ $r['valor'] ?? '-' }}</td></tr>@endforeach
 </tbody></table>
 @endif
-<p>Cheques sem fundo (CCF): {{ $ccf ? $badge($ccf['situacao'])[0] : 'não consultada — fonte fora do ar na origem' }}.</p>
-@unless($pf)<p>Restrições da empresa e dos sócios: {{ $restricoesSocios ? $badge($restricoesSocios['situacao'])[0] : 'não consultada — fonte fora do ar na origem' }}.</p>@endunless
+<p>Cheques sem fundo (CCF): {{ $ccf ? $badge($ccf['situacao'])[0] : 'não consultada, fonte fora do ar na origem' }}.</p>
+@unless($pf)<p>Restrições da empresa e dos sócios: {{ $restricoesSocios ? $badge($restricoesSocios['situacao'])[0] : 'não consultada, fonte fora do ar na origem' }}.</p>@endunless
 
 </div>
 @include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Protestos e dívida ativa'])
@@ -96,7 +96,7 @@
 @empty<p>Nenhuma ação de locação com o pretendente como réu nos tribunais pesquisados.</p>@endforelse
 @if($locacao['sem_polo'] !== [])
 <h3>Ações de locação em que a origem não informou o polo</h3>
-@foreach($locacao['sem_polo'] as $p)<p>{{ $p['numero'] }} · {{ $p['tribunal'] }} · {{ $p['classe'] }} — verificar se o pretendente é réu.</p>@endforeach
+@foreach($locacao['sem_polo'] as $p)<p>{{ $p['numero'] }} · {{ $p['tribunal'] }} · {{ $p['classe'] }}, verificar se o pretendente é réu.</p>@endforeach
 @endif
 
 <h3>Certidões e demais processos</h3>

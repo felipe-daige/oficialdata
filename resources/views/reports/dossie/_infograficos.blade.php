@@ -13,7 +13,7 @@
     $barsCfop = array_map(fn ($c) => ['label' => $c['cfop'], 'valor' => $fmt($c['valor']), 'pct' => (int) round($c['valor'] / $maxCfop * 100), 'hex' => '#4338ca'], $cfop);
 @endphp
 <div class="secao">
-    <div class="secao-header">Infográficos — Movimentação por Competência</div>
+    <div class="secao-header">Infográficos: Movimentação por Competência</div>
     <div class="secao-body">
         @if(!empty($barsComp))
             @include('reports.partials._bar-chart', ['itens' => $barsComp])
@@ -23,7 +23,7 @@
     </div>
 </div>
 <div class="secao">
-    <div class="secao-header">Infográficos — Top CFOPs</div>
+    <div class="secao-header">Infográficos: Top CFOPs</div>
     <div class="secao-body">
         @if(!empty($barsCfop))
             @include('reports.partials._bar-chart', ['itens' => $barsCfop])

@@ -18,10 +18,10 @@
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Quando exigir de qual parte</h2>
 
 <ul class="list-disc pl-6 space-y-2 my-4">
-    <li><strong>Licitações públicas</strong> — em regra, as três</li>
-    <li><strong>Contratos B2B grandes</strong> — as três, com renovação periódica</li>
-    <li><strong>Fornecedores recorrentes</strong> — Federal e Estadual no mínimo</li>
-    <li><strong>Prestadores de serviço locais</strong> — Federal e Municipal</li>
+    <li><strong>Licitações públicas</strong>: em regra, as três</li>
+    <li><strong>Contratos B2B grandes</strong>: as três, com renovação periódica</li>
+    <li><strong>Fornecedores recorrentes</strong>: Federal e Estadual no mínimo</li>
+    <li><strong>Prestadores de serviço locais</strong>: Federal e Municipal</li>
 </ul>
 
 <div class="blog-data-card">
@@ -48,9 +48,9 @@
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">O que costuma dar errado</h2>
 
 <ol class="list-decimal pl-6 space-y-3 my-4">
-    <li>achar que a Federal cobre tudo — não cobre ISS nem ICMS</li>
+    <li>achar que a Federal cobre tudo, não cobre ISS nem ICMS</li>
     <li>guardar certidões vencidas como se ainda valessem</li>
-    <li>não monitorar renovação — CND tem validade curta</li>
+    <li>não monitorar renovação: CND tem validade curta</li>
     <li>tratar "positiva com efeito de negativa" como positiva</li>
 </ol>
 

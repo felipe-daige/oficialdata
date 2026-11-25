@@ -25,7 +25,7 @@ class TjspCalendarioDistribuicaoCommand extends Command
             $this->line(json_encode($r, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         } else {
             $this->table(['Dia', 'Grau', 'Status', 'Origem', 'Gravado', 'Recoletar'], array_map(fn ($d) => [
-                $d['dia'], $d['grau'], $d['status'], $d['total_origem'] ?? '—', $d['total_gravado'] ?? '—', $d['necessita_recoleta'] ? 'sim' : 'não',
+                $d['dia'], $d['grau'], $d['status'], $d['total_origem'] ?? '-', $d['total_gravado'] ?? '-', $d['necessita_recoleta'] ? 'sim' : 'não',
             ], $r['dias']));
             $this->line('Dias×graus sem prova completa: '.$r['dias_grau_sem_prova']);
         }

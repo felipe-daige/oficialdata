@@ -12,7 +12,7 @@
             <p class="italic {{ $minha ? 'text-white/80' : 'text-gray-500' }} text-sm mb-0.5">[{{ $m->tipo }}]</p>
         @endif
         @if(filled($m->corpo) || ! $midia)
-            <p class="whitespace-pre-wrap break-words">{{ $m->corpo ?: '—' }}</p>
+            <p class="whitespace-pre-wrap break-words">{{ $m->corpo ?: '-' }}</p>
         @endif
         <p class="text-sm mt-0.5 {{ $minha ? 'text-white/70' : 'text-gray-400' }}">{{ $m->created_at->timezone('America/Sao_Paulo')->format('d/m H:i') }}</p>
     </div>

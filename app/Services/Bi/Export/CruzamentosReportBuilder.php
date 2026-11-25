@@ -37,7 +37,7 @@ class CruzamentosReportBuilder
         ];
 
         return [
-            'titulo' => 'Cruzamentos Fiscais — Consultas × Notas',
+            'titulo' => 'Cruzamentos Fiscais: Consultas × Notas',
             'gerado_em' => now(),
             'filtros' => $this->rotulosFiltros($userId, $filtros),
             'kpis' => $kpis,
@@ -113,7 +113,7 @@ class CruzamentosReportBuilder
                 'nivel' => 'sem_dado',
                 'hex' => '#6b7280',
                 'label' => 'Sem cobertura para cruzar',
-                'texto' => 'Nenhum CNPJ consultado é fornecedor nas notas de entrada — os cruzamentos não têm sobreposição de dado. Consultar os CNPJs dos fornecedores habilita este relatório como prova de diligência.',
+                'texto' => 'Nenhum CNPJ consultado é fornecedor nas notas de entrada, os cruzamentos não têm sobreposição de dado. Consultar os CNPJs dos fornecedores habilita este relatório como prova de diligência.',
             ];
         }
 
@@ -138,7 +138,7 @@ class CruzamentosReportBuilder
             'motivos' => $l['motivos'],
             'valor_comprado' => (float) $l['valor_comprado'],
             'qtd_notas' => (int) $l['qtd_notas'],
-            'ultima_consulta' => $consulta ? $consulta->format('d/m/Y H:i') : '—',
+            'ultima_consulta' => $consulta ? $consulta->format('d/m/Y H:i') : '-',
         ];
     }
 
@@ -148,12 +148,12 @@ class CruzamentosReportBuilder
 
         return [
             'chave_acesso' => $l['chave_acesso'],
-            'numero' => $l['numero'] !== null ? (string) $l['numero'] : '—',
+            'numero' => $l['numero'] !== null ? (string) $l['numero'] : '-',
             'emit_nome' => $l['emit_nome'],
             'emit_cnpj' => $this->formatarCnpj($l['emit_cnpj']),
             'valor' => $l['valor'],
             'situacao_emitente' => $l['situacao_emitente'] ?? 'Não consultado',
-            'verificado_em' => $consulta ? \Illuminate\Support\Carbon::parse($consulta)->format('d/m/Y H:i') : '—',
+            'verificado_em' => $consulta ? \Illuminate\Support\Carbon::parse($consulta)->format('d/m/Y H:i') : '-',
         ];
     }
 
@@ -198,7 +198,7 @@ class CruzamentosReportBuilder
         $naoConsultados = $diagnostico['fornecedores_entrada_qtd'] - $diagnostico['fornecedores_consultados_qtd'];
         if ($naoConsultados > 0) {
             $itens[] = sprintf(
-                'Consultar os %d fornecedor(es) das notas de entrada ainda sem consulta de CNPJ — amplia a cobertura deste relatório.',
+                'Consultar os %d fornecedor(es) das notas de entrada ainda sem consulta de CNPJ, amplia a cobertura deste relatório.',
                 $naoConsultados
             );
         }

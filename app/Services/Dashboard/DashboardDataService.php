@@ -404,7 +404,7 @@ class DashboardDataService
 
         $alvo = trim((string) ($lote->cliente?->razao_social ?: $lote->cliente?->nome ?: ''));
 
-        return $alvo !== '' ? $titulo.' — '.$alvo : $titulo;
+        return $alvo !== '' ? $titulo.' - '.$alvo : $titulo;
     }
 
     /**

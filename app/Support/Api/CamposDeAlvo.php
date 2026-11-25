@@ -126,7 +126,7 @@ final class CamposDeAlvo
             return self::serventiaIndefinida($alvo, sprintf(
                 'O CNM enviado em imovel_matricula pertence à serventia de CNS %s, e o imovel_cns '
                     .'enviado é %s: os dois endereçam serventias diferentes, e um ato registral pedido '
-                    .'na errada não estorna. Envie só um dos dois — o CNM, que já carrega a serventia, '
+                    .'na errada não estorna. Envie só um dos dois, o CNM, que já carrega a serventia, '
                     .'ou o imovel_cns com o número local da matrícula.',
                 $cnm['cns'],
                 $cns,
@@ -141,7 +141,7 @@ final class CamposDeAlvo
         if ($cns !== '' && $cartorio !== '' && ! self::cnsConfereComOCartorio($cns, $alvo, $servico)) {
             return self::serventiaIndefinida($alvo, sprintf(
                 'O imovel_cns enviado (%s) e o imovel_cartorio enviado (%s) não são a mesma serventia no '
-                    .'catálogo medido — ou a serventia do trio ainda não tem o CNS lido. Endereçar por dois '
+                    .'catálogo medido, ou a serventia do trio ainda não tem o CNS lido. Endereçar por dois '
                     .'caminhos ao mesmo tempo faria o ato sair pago num cartório que você não escolheu, e '
                     .'emolumento não estorna. Envie SÓ o imovel_cns, ou SÓ imovel_cartorio com '
                     .'imovel_municipio e imovel_uf.',
@@ -159,7 +159,7 @@ final class CamposDeAlvo
         if ($cnm !== null && $cartorio !== '' && ! self::cnsConfereComOCartorio($cnm['cns'], $alvo, $servico)) {
             return self::serventiaIndefinida($alvo, sprintf(
                 'O imovel_matricula enviado é um CNM da serventia de CNS %s, e o imovel_cartorio enviado '
-                    .'(%s) não é essa serventia no catálogo medido — ou ela ainda não tem o CNS lido. Como o '
+                    .'(%s) não é essa serventia no catálogo medido, ou ela ainda não tem o CNS lido. Como o '
                     .'número local do CNM pode existir também no cartório vizinho, pedir assim arriscaria um '
                     .'ato pago na serventia errada, que não estorna. Envie o CNM SOZINHO, que já carrega a '
                     .'serventia, ou o número simples da matrícula junto com imovel_cartorio, imovel_municipio '
@@ -306,7 +306,7 @@ final class CamposDeAlvo
         }
 
         return sprintf(
-            'imovel_cartorio=%s · imovel_municipio="%s" · imovel_uf=%s — %s',
+            'imovel_cartorio=%s · imovel_municipio="%s" · imovel_uf=%s: %s',
             (string) ($params['imovel_cartorio'] ?? ''),
             (string) ($params['imovel_municipio'] ?? ''),
             (string) ($params['imovel_uf'] ?? ''),

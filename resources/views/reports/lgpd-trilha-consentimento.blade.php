@@ -9,12 +9,12 @@
 
 @section('rodape_hash', $hashDoc)
 
-@section('rodape_nota', 'Extrato da trilha de consentimento (LGPD, art. 8º e 18). A tabela reproduz integralmente os registros append-only da conta — nenhuma linha é editada ou removida após a gravação. Documento gerado pelo próprio titular a partir de /app/perfil/privacidade.')
+@section('rodape_nota', 'Extrato da trilha de consentimento (LGPD, art. 8º e 18). A tabela reproduz integralmente os registros append-only da conta, nenhuma linha é editada ou removida após a gravação. Documento gerado pelo próprio titular a partir de /app/perfil/privacidade.')
 
 @php
     use App\Support\Reports\ReportTheme;
 
-    $fmt = fn ($d) => \App\Support\HoraBr::de($d) ?? '—';
+    $fmt = fn ($d) => \App\Support\HoraBr::de($d) ?? '-';
 
     $acaoHex = [
         'aceite' => ReportTheme::OK,
@@ -55,7 +55,7 @@
                 <tr>
                     <td>
                         <div class="ident-k">Conta</div>
-                        <div class="ident-v">{{ $titular['conta'] ?? '—' }}</div>
+                        <div class="ident-v">{{ $titular['conta'] ?? '-' }}</div>
                     </td>
                     <td>
                         <div class="ident-k">Cadastro criado em</div>
@@ -66,11 +66,11 @@
                     <tr>
                         <td>
                             <div class="ident-k">Empresa informada</div>
-                            <div class="ident-v">{{ $titular['empresa'] ?: '—' }}</div>
+                            <div class="ident-v">{{ $titular['empresa'] ?: '-' }}</div>
                         </td>
                         <td>
                             <div class="ident-k">CNPJ informado</div>
-                            <div class="ident-v mono">{{ $titular['cnpj'] ?: '—' }}</div>
+                            <div class="ident-v mono">{{ $titular['cnpj'] ?: '-' }}</div>
                         </td>
                     </tr>
                 @endif
@@ -96,7 +96,7 @@
                         <tr>
                             <td style="color:#111827; font-weight:bold;">{{ $linha['objeto'] }}</td>
                             <td><span class="badge" style="background:{{ $linha['hex'] }};">{{ $linha['estado'] }}</span></td>
-                            <td class="center mono">{{ $linha['versao'] ?? '—' }}</td>
+                            <td class="center mono">{{ $linha['versao'] ?? '-' }}</td>
                             <td class="muted">{{ $linha['detalhe'] }}</td>
                         </tr>
                     @endforeach
@@ -114,7 +114,7 @@
         <div class="secao-body">
             @if($trilha->isEmpty())
                 <div class="muted" style="padding:10px 2px;">
-                    Não há eventos registrados para esta conta. Contas criadas antes da trilha de consentimento não recebem registro retroativo — a ausência de linhas aqui não significa ausência de aceite.
+                    Não há eventos registrados para esta conta. Contas criadas antes da trilha de consentimento não recebem registro retroativo, a ausência de linhas aqui não significa ausência de aceite.
                 </div>
             @else
                 <table class="table" style="table-layout:fixed;">
@@ -125,10 +125,10 @@
                                 <td>{{ $fmt($log->created_at) }}</td>
                                 <td>{{ $tipoLabels[$log->tipo] ?? ucfirst($log->tipo) }}<br>
                                     <strong style="color:{{ $acaoHex[$log->acao] ?? ReportTheme::OUTRO }};">{{ $acaoLabels[$log->acao] ?? ucfirst($log->acao) }}</strong><br>
-                                    Valor: {{ $log->valor === null ? '—' : ($log->valor ? 'Sim' : 'Não') }} · Versão: {{ $log->versao ?: '—' }}
+                                    Valor: {{ $log->valor === null ? '-' : ($log->valor ? 'Sim' : 'Não') }} · Versão: {{ $log->versao ?: '-' }}
                                 </td>
-                                <td style="word-wrap:break-word;">IP: {{ $log->ip ?: '—' }}<br>
-                                    Dispositivo: {{ $log->user_agent ? \App\Support\UserAgentResumo::curto($log->user_agent) : '—' }}
+                                <td style="word-wrap:break-word;">IP: {{ $log->ip ?: '-' }}<br>
+                                    Dispositivo: {{ $log->user_agent ? \App\Support\UserAgentResumo::curto($log->user_agent) : '-' }}
                                 </td>
                             </tr>
                         @endforeach
@@ -144,7 +144,7 @@
         <div class="secao-body">
             @include('reports.partials._kpi-strip', ['itens' => $kpis])
             <div class="muted small" style="margin-top:6px;">
-                Clientes, participantes e documentos fiscais são dados de terceiros administrados pela conta — não são dados pessoais do titular deste comprovante. Aparecem como contagem, sem conteúdo.
+                Clientes, participantes e documentos fiscais são dados de terceiros administrados pela conta, não são dados pessoais do titular deste comprovante. Aparecem como contagem, sem conteúdo.
             </div>
         </div>
     </div>

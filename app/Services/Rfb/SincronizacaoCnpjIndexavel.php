@@ -168,7 +168,7 @@ class SincronizacaoCnpjIndexavel
         foreach (range(0, 9) as $indice) {
             $nome = sprintf($padrao, $indice);
             $saida[$nome] = $disponiveis[$nome]
-                ?? throw new RuntimeException("A competência {$competencia} não tem `{$nome}` — layout mudou?");
+                ?? throw new RuntimeException("A competência {$competencia} não tem `{$nome}`, layout mudou?");
         }
 
         return $saida;

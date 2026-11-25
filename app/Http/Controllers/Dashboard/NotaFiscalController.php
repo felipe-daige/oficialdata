@@ -272,7 +272,8 @@ class NotaFiscalController extends Controller
     private function rotularCfop(string $codigo): array
     {
         $full = Cfop::descricao($codigo);
-        $descricao = str_contains($full, ' — ') ? trim(explode(' — ', $full, 2)[1]) : '';
+        $partesCfop = preg_split('/\s+[—-]\s+/u', $full, 2);
+        $descricao = count($partesCfop) === 2 ? trim($partesCfop[1]) : '';
 
         return ['codigo' => $codigo, 'descricao' => $descricao, 'tipo' => Cfop::tipoOperacao($codigo)];
     }

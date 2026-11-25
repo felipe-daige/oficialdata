@@ -20,7 +20,7 @@
     // lista dizia "ontem" para um cadastro de vinte minutos atrás.
     $emDias = function ($data) {
         if (! $data) {
-            return '—';
+            return '-';
         }
         $d = \Carbon\Carbon::parse($data)->setTimezone(HoraBr::FUSO)->startOfDay();
         $dias = (int) $d->diffInDays(\Carbon\Carbon::now(HoraBr::FUSO)->startOfDay(), false);

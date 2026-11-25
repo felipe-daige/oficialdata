@@ -23,11 +23,11 @@
 
         <div class="mb-4 sm:mb-6" data-admin-intro>
             <h1 class="sr-only" data-admin-title>
-                Admin — Rótulos de Movimentação
+                Admin: Rótulos de Movimentação
             </h1>
 <x-admin.ajuda>
 Define o que vira alerta no monitoramento de processos. Rótulo desconhecido notifica
-                por padrão e espera classificação aqui — nunca fica em silêncio.
+                por padrão e espera classificação aqui, nunca fica em silêncio.
 </x-admin.ajuda>
         </div>
 
@@ -51,7 +51,7 @@ Define o que vira alerta no monitoramento de processos. Rótulo desconhecido not
                         <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                               style="background-color:#b45309">Crítico</span>
                         <p class="mt-1.5 text-sm text-gray-600">
-                            Gera prazo ou encerra fase — publicação, decisão, despacho, sentença,
+                            Gera prazo ou encerra fase, publicação, decisão, despacho, sentença,
                             trânsito em julgado. <strong>E-mail no mesmo dia.</strong>
                         </p>
                     </div>
@@ -60,7 +60,7 @@ Define o que vira alerta no monitoramento de processos. Rótulo desconhecido not
                         <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                               style="background-color:#1d4ed8">Relevante</span>
                         <p class="mt-1.5 text-sm text-gray-600">
-                            Informa sem exigir ação imediata — petição juntada, conclusos,
+                            Informa sem exigir ação imediata, petição juntada, conclusos,
                             arquivamento provisório. <strong>Entra no resumo</strong>, não acorda.
                         </p>
                     </div>
@@ -69,7 +69,7 @@ Define o que vira alerta no monitoramento de processos. Rótulo desconhecido not
                         <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                               style="background-color:#6b7280">Ruído</span>
                         <p class="mt-1.5 text-sm text-gray-600">
-                            Burocracia interna do cartório — redistribuição, remessa, alteração de
+                            Burocracia interna do cartório, redistribuição, remessa, alteração de
                             feriado. <strong>Nunca notifica</strong>; fica só na timeline.
                         </p>
                     </div>
@@ -79,7 +79,7 @@ Define o que vira alerta no monitoramento de processos. Rótulo desconhecido not
                     <strong>Por que esta fila existe:</strong> cada tribunal escreve as
                     movimentações do seu jeito. O sistema já conhece o vocabulário do TJSP, mas
                     tribunal novo traz frases inéditas. Quando isso acontece, a frase é tratada
-                    como <strong>Relevante</strong> e o cliente <em>é avisado</em> — errar avisando
+                    como <strong>Relevante</strong> e o cliente <em>é avisado</em>: errar avisando
                     demais é recuperável, errar calando custa um prazo. A frase então aparece aqui
                     para você dar o nível certo.
                 </p>
@@ -106,7 +106,7 @@ Define o que vira alerta no monitoramento de processos. Rótulo desconhecido not
                 <p class="text-sm font-semibold text-gray-900">Nada na fila</p>
                 <p class="text-sm text-gray-500 mt-1 max-w-lg mx-auto">
                     Frases aparecem aqui quando uma movimentação não casa com nenhum padrão
-                    conhecido — normalmente ao ligar um tribunal novo.
+                    conhecido, normalmente ao ligar um tribunal novo.
                 </p>
             </div>
         @else

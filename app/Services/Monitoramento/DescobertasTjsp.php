@@ -193,7 +193,7 @@ class DescobertasTjsp
         $this->alertas->registrarAlertaMonitoramento([
             'user_id' => $v->user_id, 'tipo' => 'processo_novo_contra_parte', 'severidade' => 'alta',
             'titulo' => $evidencia['alerta_planejado']['titulo'],
-            'descricao' => $p->numero_formatado.' — '.($p->classe ?: 'classe não informada')
+            'descricao' => $p->numero_formatado.' - '.($p->classe ?: 'classe não informada')
                 .'. Descoberta no acervo '.$d->acervo.', '.$d->grau.'º grau. '
                 .($contra ? 'Documento e polo passivo comprovados.' : 'Vínculo documental comprovado; não afirma posição na ação original.'),
             'participante_id' => $v->participante_id, 'cliente_id' => $v->cliente_id, 'processo_id' => $p->id,

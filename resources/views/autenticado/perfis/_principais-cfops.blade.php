@@ -29,7 +29,7 @@
                             $descricao = preg_replace('/^\d+\s*[—-]\s*/u', '', (string) ($cfop['descricao'] ?? ''));
                         @endphp
                         <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-2.5 font-mono font-semibold text-gray-700 sm:px-5">{{ $cfop['cfop'] ?? '—' }}</td>
+                            <td class="px-4 py-2.5 font-mono font-semibold text-gray-700 sm:px-5">{{ $cfop['cfop'] ?? '-' }}</td>
                             <td class="px-4 py-2.5 text-gray-600">{{ $descricao ?: 'Descrição não informada' }}</td>
                             <td class="px-4 py-2.5 text-right font-mono text-gray-500">{{ number_format((float) ($cfop['qtd'] ?? 0), 0, ',', '.') }}</td>
                             <td class="px-4 py-2.5 text-right font-mono font-semibold text-gray-900 sm:px-5">{{ \App\Support\Dinheiro::brl($cfop['valor'] ?? 0) }}</td>

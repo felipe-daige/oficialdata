@@ -53,13 +53,13 @@ final class ResolvedorEnderecoImovel
 
     private const MOTIVO_CNS_OUTRA_UF = 'O CNS informado é de uma serventia em %s, e o imovel_uf enviado é %s: o pedido seria pago em outro estado, com emolumento de tabela diferente e sem estorno. Confira o CNS, ou envie imovel_cartorio, imovel_municipio e imovel_uf da serventia que você quer.';
 
-    private const MOTIVO_CNS_OUTRO_MUNICIPIO = 'O CNS informado é da serventia de %s/%s, e o imovel_municipio enviado é "%s": os dois não são a mesma serventia, e nós não escolhemos entre eles — o ato seria pago onde você não pediu, sem estorno. Envie só o imovel_cns, ou só imovel_cartorio com imovel_municipio e imovel_uf.';
+    private const MOTIVO_CNS_OUTRO_MUNICIPIO = 'O CNS informado é da serventia de %s/%s, e o imovel_municipio enviado é "%s": os dois não são a mesma serventia, e nós não escolhemos entre eles, o ato seria pago onde você não pediu, sem estorno. Envie só o imovel_cns, ou só imovel_cartorio com imovel_municipio e imovel_uf.';
 
     private const MOTIVO_CIDADE_NAO_MEDIDA = 'Não há serventia de registro de imóveis medida em %s/%s para este serviço. O município do imóvel pode não ser o da serventia (imóvel em Fernando Prestes é registrado no RI de Taquaritinga), e nós não alargamos a busca para o município vizinho: use a fonte Pesquisa Prévia de Bens, que devolve o CNS e a matrícula do imóvel, ou envie imovel_cartorio, imovel_municipio e imovel_uf.';
 
     private const MOTIVO_CIDADE_SEM_NUMERO = 'Nenhuma serventia de %s/%s pode ser endereçada neste serviço: o que a base mediu não publica número de ordem no portal do ONR. Veja os candidatos e envie imovel_cartorio, imovel_municipio e imovel_uf, ou use a fonte Pesquisa Prévia de Bens.';
 
-    private const MOTIVO_CIDADE_AMBIGUA = '%s/%s tem %d serventias endereçáveis neste serviço, e escolher por você seria chutar um ato que não estorna. Copie imovel_cartorio, imovel_municipio e imovel_uf de um dos candidatos — a grafia exata de imovel_municipio é o que separa serventias de mesmo número.';
+    private const MOTIVO_CIDADE_AMBIGUA = '%s/%s tem %d serventias endereçáveis neste serviço, e escolher por você seria chutar um ato que não estorna. Copie imovel_cartorio, imovel_municipio e imovel_uf de um dos candidatos, a grafia exata de imovel_municipio é o que separa serventias de mesmo número.';
 
     private const MOTIVO_FALHA = 'Não foi possível decidir a serventia agora: a leitura do catálogo medido falhou. Nenhum ato foi pedido. Tente de novo, ou envie imovel_cartorio, imovel_municipio e imovel_uf.';
 

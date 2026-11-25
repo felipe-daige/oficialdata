@@ -27,7 +27,7 @@
     // Diferença entre os formatos — default do componente (a view pode sobrescrever).
     $diferencas = [
         'pdf' => 'Documento pronto para ler, imprimir e enviar ao cliente. Não é editável.',
-        'xlsx' => 'Abre no Excel/Google Sheets já formatado, com abas e valores numéricos — dá para somar, filtrar e pivotar.',
+        'xlsx' => 'Abre no Excel/Google Sheets já formatado, com abas e valores numéricos, dá para somar, filtrar e pivotar.',
         'csv' => 'Texto puro, uma tabela só, sem formatação nem abas. Universal: abre em qualquer sistema.',
     ];
     $diferenca = $diferenca ?? ($diferencas[$format] ?? null);
@@ -140,7 +140,7 @@
                 <strong style="font-family:ui-monospace,monospace;">{{ $senhaDocumento }}</strong>
             </span>
         @else
-            <span style="color:var(--ui-tint-amber-text);">Sem CNPJ/CPF cadastrado — o PDF vai sair sem senha.</span>
+            <span style="color:var(--ui-tint-amber-text);">Sem CNPJ/CPF cadastrado, o PDF vai sair sem senha.</span>
         @endif
     </p>
 @endif

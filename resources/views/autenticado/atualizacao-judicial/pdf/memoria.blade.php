@@ -4,7 +4,7 @@
 
     // Centavos → R$ só aqui, na borda de saída. O cálculo nunca sai do inteiro.
     $brl = fn ($cents) => 'R$ '.number_format(((int) $cents) / 100, 2, ',', '.');
-    $dt = fn (?string $iso) => empty($iso) ? '—' : \Carbon\Carbon::parse($iso)->format('d/m/Y');
+    $dt = fn (?string $iso) => empty($iso) ? '-' : \Carbon\Carbon::parse($iso)->format('d/m/Y');
 
     $tipoLabel = ['debito' => 'Débito', 'credito' => 'Crédito', 'custas' => 'Custas', 'despesas' => 'Despesas'];
     $modeloPdf = $modeloPdf ?? 'completo';
@@ -28,11 +28,11 @@
     // quando não havia data — aqui isso vira "—".
     $corrigidoAte = ! empty($memoria['corrigido_ate'])
         ? $memoria['corrigido_ate']
-        : (! empty($form['data_correcao']) ? \Carbon\Carbon::parse($form['data_correcao'])->format('m/Y') : '—');
+        : (! empty($form['data_correcao']) ? \Carbon\Carbon::parse($form['data_correcao'])->format('m/Y') : '-');
 @endphp
 @extends('reports.layout')
 
-@section('titulo', ($form['titulo'] ?? null) ?: 'Memória de Cálculo — Atualização de Débito Judicial')
+@section('titulo', ($form['titulo'] ?? null) ?: 'Memória de Cálculo, Atualização de Débito Judicial')
 {{-- Código de integridade + QR de conferência no rodapé, como nos demais relatórios. --}}
 @section('rodape_hash', \App\Support\PdfReport::hashDocumento('atualizacao', json_encode($form), (string) ($memoria['total'] ?? '')))
 @section('rodape_doc_tipo', 'doc')
@@ -63,13 +63,13 @@
     <div class="calculo-identificacao">
         <div class="calculo-titulo">{{ $completo ? 'Memória de cálculo' : 'Resumo do cálculo' }}</div>
         <table class="calculo-partes">
-            <tr><td colspan="2"><span class="calculo-rotulo">Processo</span><div class="calculo-ident-valor">{{ ($form['numero_processo'] ?? null) ?: '—' }}</div></td></tr>
+            <tr><td colspan="2"><span class="calculo-rotulo">Processo</span><div class="calculo-ident-valor">{{ ($form['numero_processo'] ?? null) ?: '-' }}</div></td></tr>
             <tr>
-                <td><span class="calculo-rotulo">Parte autora</span><div class="calculo-ident-valor">{{ ($form['parte_autora'] ?? null) ?: '—' }}</div></td>
-                <td><span class="calculo-rotulo">Parte ré</span><div class="calculo-ident-valor">{{ ($form['parte_re'] ?? null) ?: '—' }}</div></td>
+                <td><span class="calculo-rotulo">Parte autora</span><div class="calculo-ident-valor">{{ ($form['parte_autora'] ?? null) ?: '-' }}</div></td>
+                <td><span class="calculo-rotulo">Parte ré</span><div class="calculo-ident-valor">{{ ($form['parte_re'] ?? null) ?: '-' }}</div></td>
             </tr>
         </table>
-        <div class="calculo-criterios">Atualizado até {{ $corrigidoAte }} · {{ $memoria['regime_label'] ?? '—' }}</div>
+        <div class="calculo-criterios">Atualizado até {{ $corrigidoAte }} · {{ $memoria['regime_label'] ?? '-' }}</div>
     </div>
 
     @if(! $completo && collect($linhas)->contains(fn ($l) => !empty($l['vencimento'])))
@@ -79,7 +79,7 @@
             <p class="small">Juros simples proporcionais · mês de 30 dias.</p>
             <table class="table"><thead><tr><th>Parcela</th><th>Vencimento</th><th class="right">Original</th><th class="right">Correção</th><th class="right">Juros</th><th class="right">A pagar</th></tr></thead><tbody>
                 @foreach($linhas as $l)
-                    <tr><td>{{ ($l['descricao'] ?? null) ?: $loop->iteration }}<br><span class="small">{{ $tipoLabel[$l['tipo'] ?? ''] ?? '—' }} · base {{ $dt($l['data'] ?? null) }}</span></td><td>{{ $dt($l['vencimento'] ?? null) }}</td><td class="right mono">{{ $brl($l['valor_original_cents']) }}</td><td class="right mono">{{ $brl($l['correcao_cents']) }}</td><td class="right mono">{{ $brl($l['juros_cents']) }}</td><td class="right mono">{{ $brl($l['subtotal_cents']) }}</td></tr>
+                    <tr><td>{{ ($l['descricao'] ?? null) ?: $loop->iteration }}<br><span class="small">{{ $tipoLabel[$l['tipo'] ?? ''] ?? '-' }} · base {{ $dt($l['data'] ?? null) }}</span></td><td>{{ $dt($l['vencimento'] ?? null) }}</td><td class="right mono">{{ $brl($l['valor_original_cents']) }}</td><td class="right mono">{{ $brl($l['correcao_cents']) }}</td><td class="right mono">{{ $brl($l['juros_cents']) }}</td><td class="right mono">{{ $brl($l['subtotal_cents']) }}</td></tr>
                 @endforeach
                 <tr><td colspan="5"><b>Total das parcelas</b></td><td class="right mono"><b>{{ $brl($memoria['total_devido_cents']) }}</b></td></tr>
             </tbody></table>
@@ -97,7 +97,7 @@
                     @foreach($linhas as $l)
                         <tr>
                             <td>{{ ($l['descricao'] ?? null) ?: 'Lançamento '.$loop->iteration }}</td>
-                            <td>{{ $tipoLabel[$l['tipo'] ?? ''] ?? '—' }}</td>
+                            <td>{{ $tipoLabel[$l['tipo'] ?? ''] ?? '-' }}</td>
                             <td>{{ $dt($l['data'] ?? null) }}</td>
                             <td class="right mono">{{ ($l['tipo'] ?? '') === 'credito' ? '− ' : '' }}{{ $brl($l['valor_original_cents'] ?? 0) }}</td>
                         </tr>
@@ -129,14 +129,14 @@
                     <tbody class="lancamento-grupo">
                         <tr>
                             <td>
-                                <b>{{ $loop->iteration }}. {{ $tipoLabel[$l['tipo'] ?? ''] ?? ucfirst($l['tipo'] ?? '') }} — {{ ($l['descricao'] ?? null) ?: '—' }}</b>
+                                <b>{{ $loop->iteration }}. {{ $tipoLabel[$l['tipo'] ?? ''] ?? ucfirst($l['tipo'] ?? '') }}, {{ ($l['descricao'] ?? null) ?: '-' }}</b>
                             </td>
                             @foreach(['valor_original_cents', 'valor_corrigido_cents', 'juros_cents'] as $campo)
                                 <td class="right valor">{{ ($l['tipo'] ?? '') === 'credito' ? '− ' : '' }}{{ number_format(((int) ($l[$campo] ?? 0)) / 100, 2, ',', '.') }}</td>
                             @endforeach
                         </tr>
                         <tr><td colspan="4">
-                                <div class="small">Base: {{ $dt($l['data'] ?? null) }} · Juros desde: {{ $dt($l['juros_desde'] ?? $l['data_inicio_juros'] ?? null) }} · Índice: {{ ($l['indice_label'] ?? null) ?: '—' }}@if(! empty($l['vencimento'])) · Vencimento: {{ $dt($l['vencimento']) }}@endif</div>
+                                <div class="small">Base: {{ $dt($l['data'] ?? null) }} · Juros desde: {{ $dt($l['juros_desde'] ?? $l['data_inicio_juros'] ?? null) }} · Índice: {{ ($l['indice_label'] ?? null) ?: '-' }}@if(! empty($l['vencimento'])) · Vencimento: {{ $dt($l['vencimento']) }}@endif</div>
                                 @foreach(($l['trechos'] ?? []) as $t)
                                     <div class="small">
                                         {{ \App\Services\Correcao\CatalogoIndices::rotulo($t['indice']) }}:
@@ -231,7 +231,7 @@
             <div class="secao-body">
                 @if(! empty($memoria['defasado']))
                     <p class="small">
-                        Índice ainda não publicado para o mês-alvo — valores corrigidos até {{ $memoria['corrigido_ate'] ?? '—' }}.
+                        Índice ainda não publicado para o mês-alvo, valores corrigidos até {{ $memoria['corrigido_ate'] ?? '-' }}.
                     </p>
                 @endif
                 @foreach(($memoria['avisos'] ?? []) as $aviso)
@@ -245,6 +245,6 @@
     @endif
 
     <p class="small muted" style="margin-top:10px; border-top:1px solid #e5e7eb; padding-top:6px">
-        <b>Base legal:</b> {{ $memoria['base_legal'] ?? '—' }}
+        <b>Base legal:</b> {{ $memoria['base_legal'] ?? '-' }}
     </p>
 @endsection

@@ -61,7 +61,7 @@
                 <div class="divide-y divide-gray-100 rounded border border-gray-200">
                     @foreach($relacionamentosPerfil as $relacao)
                         @php
-                            $nome = $relacao['nome'] ?? $relacao['empresa_nome'] ?? '—';
+                            $nome = $relacao['nome'] ?? $relacao['empresa_nome'] ?? '-';
                             $entrada = (float) ($relacao['valor_entrada'] ?? 0);
                             $saida = (float) ($relacao['valor_saida'] ?? 0);
                             $papel = $relacao['papel'] ?? null;

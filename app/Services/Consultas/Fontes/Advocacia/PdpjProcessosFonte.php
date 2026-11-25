@@ -42,6 +42,12 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
         'tjpr' => ['8.16', 'do Paraná'],
         // STJ (18/11/2026): o filtro do PDPJ casa a TRAMITAÇÃO no STJ; o processo vem com a sigla da origem.
         'stj' => ['3.00', 'Superior Tribunal de Justiça'],
+        // TSE e os três TJMs (21/11/2026): filtram pela tramitação como o STJ; os TREs NÃO (`404` com o
+        // documento presente na tramitação do TRE). docs/provedores/cnj/smokes.md.
+        'tse' => ['6.00', 'Tribunal Superior Eleitoral'],
+        'tjmsp' => ['9.26', 'Tribunal de Justiça Militar do Estado de São Paulo'],
+        'tjmmg' => ['9.13', 'Tribunal de Justiça Militar do Estado de Minas Gerais'],
+        'tjmrs' => ['9.21', 'Tribunal de Justiça Militar do Estado do Rio Grande do Sul'],
         // Reservas (18/11/2026).
         'tjac' => ['8.01', 'do Acre'],
         'tjal' => ['8.02', 'de Alagoas'],
@@ -74,7 +80,7 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
     ];
 
     /** Tribunais com card próprio: onde o PDPJ é a porta principal, não a reserva. */
-    public const VITRINE = ['tjes', 'tjpi', 'tjrs', 'tjam', 'tjpr', 'stj'];
+    public const VITRINE = ['tjes', 'tjpi', 'tjrs', 'tjam', 'tjpr', 'stj', 'tse', 'tjmsp', 'tjmmg', 'tjmrs'];
 
     /**
      * `$grau` (1 ou 2): variante da RESERVA por grau (18/11/2026) — entra só no grau que a fonte própria
@@ -242,9 +248,10 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
         return $base.', pelo Portal de Serviços do CNJ (PDPJ)';
     }
 
+    /** Tribunal superior (STJ `3.00`, TSE `6.00`): responde pelo grau 3 do PDPJ. */
     private function superior(): bool
     {
-        return str_starts_with(self::TRIBUNAIS[$this->sigla][0], '3.');
+        return in_array(self::TRIBUNAIS[$this->sigla][0], ['3.00', '6.00'], true);
     }
 
     public function tribunaisAtendidos(): array

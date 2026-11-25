@@ -93,7 +93,7 @@
     <section class="od-api__secao">
         <div class="od-api__wrap">
             <h2 class="od-api__secao-titulo">Ficha</h2>
-            <p class="od-api__secao-sub">Estado medido agora, no mesmo lugar de onde a venda decide — não numa tabela mantida à parte.</p>
+            <p class="od-api__secao-sub">Estado medido agora, no mesmo lugar de onde a venda decide, não numa tabela mantida à parte.</p>
 
             <dl class="od-api__ficha">
                 <div>
@@ -105,7 +105,7 @@
                     <dd>
                         {{ $moeda($fonte['preco']) }}
                         @if ($fonte['preco_a_partir_de'])
-                            <span style="display:block;font-weight:500;font-size:0.875rem;color:var(--od-muted);">a partir de — o valor final depende do cartório</span>
+                            <span style="display:block;font-weight:500;font-size:0.875rem;color:var(--od-muted);">a partir de: o valor final depende do cartório</span>
                         @endif
                     </dd>
                 </div>
@@ -115,7 +115,7 @@
                 </div>
                 <div>
                     <dt>Esfera</dt>
-                    <dd>{{ $fonte['esfera_label'] ?: '—' }}</dd>
+                    <dd>{{ $fonte['esfera_label'] ?: '-' }}</dd>
                 </div>
                 @if ($fonte['origem'])
                     <div>
@@ -145,7 +145,7 @@
             <h2 class="od-api__secao-titulo">Parâmetros</h2>
             <p class="od-api__secao-sub">
                 O que a consulta exige para rodar. Parâmetro obrigatório que falta é recusado antes de
-                qualquer cobrança — não vira consulta paga que volta vazia.
+                qualquer cobrança, não vira consulta paga que volta vazia.
             </p>
 
             @if ($fonte['parametros'] === [])
@@ -180,7 +180,7 @@
             <div class="od-api__wrap">
                 <h2 class="od-api__secao-titulo">Comportamento</h2>
                 <p class="od-api__secao-sub">
-                    O que esta fonte faz de diferente das outras — prazo, cobrança, repetição, recusa.
+                    O que esta fonte faz de diferente das outras, prazo, cobrança, repetição, recusa.
                     Cada cláusula aqui saiu de um caso real que custou dinheiro; está publicada para
                     que a sua integração não pague por ele de novo.
                 </p>
@@ -221,7 +221,7 @@
         <section class="od-api__secao">
             <div class="od-api__wrap">
                 <h2 class="od-api__secao-titulo">Antes de integrar</h2>
-                <p class="od-api__secao-sub">Ressalvas sobre o que esta consulta é — e o que ela não é.</p>
+                <p class="od-api__secao-sub">Ressalvas sobre o que esta consulta é, e o que ela não é.</p>
 
                 <ul class="od-api__clausulas">
                     @foreach ($ressalvas as $ressalva)
@@ -284,7 +284,7 @@
             @if ($codigosPermanentes !== [])
                 <p class="od-api__secao-sub" style="margin-top:1.25rem;">
                     <strong>Permanentes:</strong> {{ implode(' e ', $codigosPermanentes) }} não se curam
-                    sozinhos — a fonte sai do ar na hora e um humano é avisado.
+                    sozinhos, a fonte sai do ar na hora e um humano é avisado.
                 </p>
             @endif
         </div>

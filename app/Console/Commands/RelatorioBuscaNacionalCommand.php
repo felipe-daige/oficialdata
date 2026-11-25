@@ -135,9 +135,9 @@ class RelatorioBuscaNacionalCommand extends Command
         $this->line(sprintf('Cobrado R$ %.2f · estornado R$ %.2f · custo real R$ %.4f · margem bruta R$ %.2f',
             $cobrado, $estornado, $custo, $relatorio['margem_bruta']));
         $this->line(sprintf('Fila %s s · execução %s s · fechamento %s s · total %s s · robôs ocupados %s s',
-            ...array_map(fn ($v) => $v ?? '—', array_values($etapas))));
+            ...array_map(fn ($v) => $v ?? '-', array_values($etapas))));
         $this->table(['sistema (fontes)', 'início (s)', 'fim (s)', 'duração (s)'], array_map(fn (array $f) => [
-            implode(', ', $f['fontes']), $f['inicio_s'] ?? '—', $f['fim_s'] ?? '—', $f['duracao_s'] ?? '—',
+            implode(', ', $f['fontes']), $f['inicio_s'] ?? '-', $f['fim_s'] ?? '-', $f['duracao_s'] ?? '-',
         ], $fatias));
         $this->table(['fonte', 'tribunal', 'estado', 'início (s)', 'duração (s)', 'custo real'], array_map('array_values', $tribunais));
 

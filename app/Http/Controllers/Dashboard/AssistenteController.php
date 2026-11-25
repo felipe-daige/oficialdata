@@ -71,6 +71,10 @@ class AssistenteController extends Controller
         $politica->autorizarMensagem($ator, $dono);
         // Conversa de outro ator (ou encerrada) é 403, nunca 404: não revela se o id existe.
         $c = $historico->abrir($ator, isset($in['conversa_id']) ? (int) $in['conversa_id'] : null, $dono);
+        // Um turno por conversa: com mais de um `worker-assistente` (abertura de 21/11/2026), dois envios na
+        // mesma conversa (outra aba) rodariam em paralelo e o segundo responderia sem ver o primeiro. A tela
+        // já trava o botão; esta é a guarda do servidor. Antes de abrir o turno, então nada é consumido.
+        abort_if($politica->emVooNaConversa($c->id), 409, 'Há uma resposta em andamento nesta conversa. Aguarde ela terminar.');
         // 🔴 Reabrir aqui, nunca no motor: o job (`handle` e `failed`) e o stream rebuscam a conversa com
         // `whereNull('encerrada_em')`. Se ela chegasse encerrada ao job, o POST já teria queimado uma das
         // mensagens do dia e o turno morreria em silêncio por "conversa inexistente".

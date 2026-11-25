@@ -99,6 +99,10 @@ class FecharLoteService
                 ConsultaLote::STATUS_ERRO,
             ], true);
 
+            // 🔴 Lote 1167 (23/11/2026): a fila quebrada não deixou o job gravar nem a linha do alvo, e a
+            // exigência de linha acima tirava da rede justamente o caso em que NADA saiu.
+            $nadaEntregue = $nadaEntregue || ($alvos->isEmpty() && $this->nemComecou($lote));
+
             // Consumir o cache somente com o lote travado: outro fechamento não pode levar
             // o crédito antes de quem efetivamente fecha. Job tardio não autoriza novo estorno.
             $creditosFalhos = 0.0;
@@ -185,7 +189,7 @@ class FecharLoteService
                     $lote->user,
                     $creditosFalhos,
                     type: 'consulta_refund',
-                    description: 'Estorno de R$ '.number_format($creditosFalhos, 2, ',', '.')." — fontes com falha no lote #{$lote->id}",
+                    description: 'Estorno de R$ '.number_format($creditosFalhos, 2, ',', '.').", fontes com falha no lote #{$lote->id}",
                     source: $lote,
                 );
             }
@@ -204,7 +208,7 @@ class FecharLoteService
             }
 
             if (! $jaFechado && $nadaEntregue && $sobra > 0) {
-                Log::warning('consulta: lote cobrou e não entregou nenhuma fonte — estorno total', [
+                Log::warning('consulta: lote cobrou e não entregou nenhuma fonte: estorno total', [
                     'consulta_lote_id' => $lote->id,
                     'user_id' => $lote->user_id,
                     'cobrado' => $cobrado,
@@ -220,7 +224,7 @@ class FecharLoteService
                     $sobra,
                     type: 'consulta_refund',
                     description: 'Estorno de R$ '.number_format($sobra, 2, ',', '.')
-                        ." — o lote #{$lote->id} não entregou nenhuma consulta",
+                        .", o lote #{$lote->id} não entregou nenhuma consulta",
                     source: $lote,
                 );
             }
@@ -264,6 +268,22 @@ class FecharLoteService
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    /**
+     * Nenhum job do lote chegou a gravar o alvo (a linha nasce antes da primeira fonte).
+     *
+     * Só vale para lote que grava resultado nele mesmo. Clearance entrega em `nfe_consultas` e
+     * `cte_consultas`; página adicional e ficha da JUCESP entregam no resultado de ORIGEM. Os três têm
+     * estorno próprio, e a falta de linha ali não diz nada sobre a entrega.
+     */
+    private function nemComecou(ConsultaLote $lote): bool
+    {
+        if (! ($lote->plano_id !== null || $lote->ehAvulsoPorFontes()) || isset($lote->resultado_resumo['resultado_origem_id'])) {
+            return false;
+        }
+
+        return ! ConsultaResultado::where('consulta_lote_id', $lote->id)->exists();
     }
 
     /**

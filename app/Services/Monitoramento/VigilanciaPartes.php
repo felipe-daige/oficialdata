@@ -414,7 +414,7 @@ class VigilanciaPartes
 
         if ($combinacoes > self::LOTE_MAX) {
             throw new \RuntimeException(
-                'São '.$combinacoes.' assinaturas de uma vez — o limite por lote é '.self::LOTE_MAX.'. '
+                'São '.$combinacoes.' assinaturas de uma vez: o limite por lote é '.self::LOTE_MAX.'. '
                 .'Cada combinação de parte e tribunal é uma assinatura mensal; faça em levas menores.'
             );
         }
@@ -764,7 +764,7 @@ class VigilanciaPartes
 
         $pagina = $vigilancia->paginaDaVez();
         $nome = $vigilancia->nomeDaParte();
-        $nome = $nome !== $documento && $nome !== '—' ? $nome : null;
+        $nome = $nome !== $documento && $nome !== '-' ? $nome : null;
         // Fontes que buscam por data de autuação (PJe TJBA) só olham o recente; as demais ignoram.
         $desde = $vigilancia->ultima_varredura_em?->copy()->subDays(7)->toDateString();
         $raw = $this->consultar($fonte, $documento, $pagina, $nome, $desde);
@@ -860,7 +860,7 @@ class VigilanciaPartes
 
         $lista = $novos->take(10)
             ->map(fn (Processo $p) => ($p->numero_formatado ?: $p->numero_cnj)
-                .' — '.($p->classe ?: 'classe não informada'))
+                .' - '.($p->classe ?: 'classe não informada'))
             ->implode("\n");
 
         if ($novos->count() > 10) {
@@ -877,7 +877,7 @@ class VigilanciaPartes
                 ? "Processo novo contra {$nome}"
                 : "{$novos->count()} processos novos contra {$nome}",
             'descricao' => $lista."\n\nEncontrado na vigilância de ".$nome
-                .'. A relação do tribunal é paginada e não é ordenada por movimentação — '
+                .'. A relação do tribunal é paginada e não é ordenada por movimentação, '
                 .'a vigilância é por amostragem e não garante ver todos os processos.',
             'participante_id' => $vigilancia->participante_id,
             'cliente_id' => $vigilancia->cliente_id,
@@ -953,7 +953,7 @@ class VigilanciaPartes
                 $documento = $v->documento();
                 $nome = $v->nomeDaParte();
 
-                if ($documento === null || $nome === '' || $nome === '—' || $nome === $documento) {
+                if ($documento === null || $nome === '' || $nome === '-' || $nome === $documento) {
                     return;
                 }
 
@@ -1018,7 +1018,7 @@ class VigilanciaPartes
         }
         if ($this->fonteDe($tribunal, $grau, $documento) === null) {
             throw new \RuntimeException($this->router->cobreDestino($tribunal, $grau)
-                ? 'Neste tribunal só conseguimos acompanhar processo pelo número — não dá para vigiar a parte.'
+                ? 'Neste tribunal só conseguimos acompanhar processo pelo número, não dá para vigiar a parte.'
                 : 'Ainda não atendemos este tribunal.');
         }
 

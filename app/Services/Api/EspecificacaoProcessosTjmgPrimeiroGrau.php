@@ -76,8 +76,8 @@ class EspecificacaoProcessosTjmgPrimeiroGrau extends EspecificacaoEprocProcessos
                 'titulo' => 'Minas tem dois acervos, e este é o do eproc',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'O TJMG migrou o 1º grau para o eproc, mas o acervo antigo do PJe — os processos cujo '
-                        .'número começa por `5` — só aparece aqui depois de migrado, com o MESMO número. '
+                    'O TJMG migrou o 1º grau para o eproc, mas o acervo antigo do PJe, os processos cujo '
+                        .'número começa por `5`, só aparece aqui depois de migrado, com o MESMO número. '
                         .'Enquanto não migra, ele não entra na relação por CPF/CNPJ.',
                     'Isso é limite da origem: nenhuma porta pública de Minas lista o acervo do PJe por '
                         .'documento. Se o seu caso é um processo específico daquele acervo, ele se endereça '

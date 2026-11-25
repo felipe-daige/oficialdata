@@ -1,12 +1,12 @@
 {{-- Conversas do assistente (admin). Ver AssistenteConversasController. A lista mostra só título e números; a transcrição grava trilha. --}}
 @php
-    $reais = fn ($v, $casas = 4) => $v === null ? '—' : 'R$ '.number_format((float) $v, $casas, ',', '.');
+    $reais = fn ($v, $casas = 4) => $v === null ? '-' : 'R$ '.number_format((float) $v, $casas, ',', '.');
     $num = fn ($v) => number_format((int) $v, 0, ',', '.');
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Conversas do assistente</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Conversas do assistente</h1>
 <x-admin.ajuda>
 Cada conversa com a Clara: quem falou (por padrão só clientes; "Incluir equipe" soma os testes dos admins), quantos turnos, quantos ficaram incompletos e quanto custou em tokens. Abra uma conversa para ler pergunta e resposta como a pessoa viu; cada abertura fica registrada na Auditoria. O custo é uma estimativa pela tabela do modelo (medido desde 18/11/2026); turnos anteriores aparecem como "não medido".
 </x-admin.ajuda>

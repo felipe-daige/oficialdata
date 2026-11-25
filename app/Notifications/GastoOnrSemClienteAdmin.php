@@ -35,7 +35,7 @@ class GastoOnrSemClienteAdmin extends Notification implements ShouldQueue
         $sp = fn (Carbon $c) => $c->copy()->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i');
 
         return Blocos::comEtiqueta(new MailMessage, 'Ação', '#dc2626')
-            ->subject('[AÇÃO] Gasto no ONR sem cliente — '.Dinheiro::brl($this->valor))
+            ->subject('[AÇÃO] Gasto no ONR sem cliente: '.Dinheiro::brl($this->valor))
             ->greeting('Saiu dinheiro do caixa do ONR sem pedido nosso que explique.')
             ->line('O saldo lido no portal caiu mais do que o registrado pelo sistema, em duas leituras seguidas. '
                 .'Alguém pediu na nossa conta por fora da tela e da API: teste, agente, script ou acesso direto ao portal.')
@@ -54,6 +54,6 @@ class GastoOnrSemClienteAdmin extends Notification implements ShouldQueue
         return Mensagem::make('Gasto no ONR sem cliente', '🔴 Ação')
             ->linha('O saldo do portal caiu mais do que o sistema registrou. Pedido feito por fora da tela e da API.')
             ->ficha(['Valor sem dono' => Dinheiro::brl($this->valor), 'Entre' => $sp($this->desde).' e '.$sp($this->ate)])
-            ->link('Trilha — só sem cliente', url('/app/admin/consultas?execucao=sem_cliente'));
+            ->link('Trilha, só sem cliente', url('/app/admin/consultas?execucao=sem_cliente'));
     }
 }

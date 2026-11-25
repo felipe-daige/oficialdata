@@ -9,6 +9,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Saude\FonteSaudeService;
 use App\Services\Provedores\RegistroCustoProvedor;
 use App\Services\Provedores\RegistroTempoChamada;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Decorator que observa a SAÚDE da origem em toda chamada ao provedor
@@ -86,7 +87,38 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
         // nula): probe de descoberta também é dinheiro que saiu.
         $this->custo->registrar($this->interno->nome(), $slug, $chave, $resposta);
 
+        if (in_array($resposta->status, ['retry', 'fatal'], true)) {
+            $this->registrarFalha($slug, $chave, $resposta);
+        }
+
         return $resposta;
+    }
+
+    /**
+     * O motivo da tentativa, porque a seguinte o apaga: `_fontes_erro` guarda só o último e some quando
+     * a fonte responde. No lote 1170 uma passada de R$ 1,48 falhou e nada dizia por quê.
+     */
+    private function registrarFalha(string $slug, ?string $chave, RespostaProvider $resposta): void
+    {
+        try {
+            Log::warning('consulta.tentativa_falhou', [
+                'consulta_lote_id' => $this->custo->loteAtual(),
+                'origem' => $this->custo->origemAtual(),
+                'fonte' => $this->custo->fonteAtual() ?? $chave,
+                'provedor' => $this->interno->nome(),
+                'slug' => $slug,
+                'status' => $resposta->status,
+                'codigo' => $resposta->httpCode,
+                'custo' => $resposta->price,
+                // CPF, CNPJ (inclusive alfanumérico) e número de processo não vão para o arquivo de log.
+                'motivo' => mb_substr((string) preg_replace(
+                    ['/\d[\d.\/-]{9,}\d/', '/\b[0-9A-Z]{2}\.?[0-9A-Z]{3}\.?[0-9A-Z]{3}\/?[0-9A-Z]{4}-?\d{2}\b/'],
+                    '[documento]', (string) $resposta->mensagem,
+                ), 0, 300),
+            ]);
+        } catch (\Throwable) {
+            // Roda depois de uma chamada já paga: log indisponível não pode custar a resposta.
+        }
     }
 
     /**

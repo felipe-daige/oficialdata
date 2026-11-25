@@ -61,8 +61,8 @@
                             <span class="shrink-0 rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: #4338ca">Principal</span>
                         @endif
                         <p class="text-sm text-gray-700">
-                            <span class="font-mono text-gray-500">{{ $cnae['codigo'] ?? '—' }}</span>
-                            — {{ $cnae['descricao'] ?? 'Descrição não informada' }}
+                            <span class="font-mono text-gray-500">{{ $cnae['codigo'] ?? '-' }}</span>
+: {{ $cnae['descricao'] ?? 'Descrição não informada' }}
                         </p>
                     </div>
                 @empty
@@ -85,7 +85,7 @@
                 @forelse($qsaPerfil as $socio)
                     <div class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:px-5">
                         <div class="min-w-0">
-                            <p class="break-words text-sm text-gray-700">{{ $socio['nome'] ?? '—' }}</p>
+                            <p class="break-words text-sm text-gray-700">{{ $socio['nome'] ?? '-' }}</p>
                             <p class="text-sm text-gray-500">{{ $socio['qualificacao'] ?? 'Qualificação não informada' }}</p>
                         </div>
                         @if(!empty($socio['cpf_cnpj']))

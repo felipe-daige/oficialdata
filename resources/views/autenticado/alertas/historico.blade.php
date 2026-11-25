@@ -21,7 +21,7 @@
                 Voltar para Central de Alertas
             </a>
             <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Histórico de Alertas</h1>
-            <p class="mt-1 text-sm text-gray-500">Trilha de auditoria — quem resolveu, ignorou ou reabriu cada alerta, e as ações automáticas do sistema.</p>
+            <p class="mt-1 text-sm text-gray-500">Trilha de auditoria, quem resolveu, ignorou ou reabriu cada alerta, e as ações automáticas do sistema.</p>
         </div>
 
         {{-- Filtros --}}

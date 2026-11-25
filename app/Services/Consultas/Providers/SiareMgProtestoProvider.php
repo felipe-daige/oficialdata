@@ -90,7 +90,7 @@ class SiareMgProtestoProvider implements ConsultaProvider
 
         // A origem escreve "n&atilde;o": compara-se o texto, não a marcação.
         if ($resposta->status() === 200 && str_contains(html_entity_decode($pagina, ENT_QUOTES | ENT_HTML5, 'UTF-8'), self::NADA_CONSTA)) {
-            $this->coletarPagina('Protesto de PTA — nada consta', 'POST', $url, $publicavel, $resposta);
+            $this->coletarPagina('Protesto de PTA: nada consta', 'POST', $url, $publicavel, $resposta);
             $mensagem = 'A pesquisa não retornou nenhum PTA protestado pela SEF/MG para este documento.';
 
             return new RespostaProvider('nao_encontrado', 200, $this->envelope(612, [], $mensagem),
@@ -103,7 +103,7 @@ class SiareMgProtestoProvider implements ConsultaProvider
             return $this->falha('retry', $resposta->status(), 'O SIARE (SEF/MG) respondeu a pesquisa num formato não reconhecido.');
         }
 
-        $this->coletarPagina('Protesto de PTA — relação', 'POST', $url, $publicavel, $resposta);
+        $this->coletarPagina('Protesto de PTA: relação', 'POST', $url, $publicavel, $resposta);
 
         $data = array_filter([
             'nome' => $relacao['nome'],

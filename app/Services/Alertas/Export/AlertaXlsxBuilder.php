@@ -44,7 +44,7 @@ final class AlertaXlsxBuilder
         // ── Aba 1: Resumo por classe ─────────────────────
         $xlsx->addSheet('Resumo')
             ->larguras(28, 10, 10, 10, 10, 18)
-            ->tituloMarca(ReportTheme::brandName().' — Central de Alertas')
+            ->tituloMarca(ReportTheme::brandName().', Central de Alertas')
             ->subtitulo('Gerado em '.HoraBr::agora().' · '.$total.' '.($total === 1 ? 'alerta ativo' : 'alertas ativos'))
             ->header(['Classe', 'Alta', 'Média', 'Baixa', 'Total', 'Em risco']);
 

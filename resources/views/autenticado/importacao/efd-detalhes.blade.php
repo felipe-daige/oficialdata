@@ -67,7 +67,7 @@
                 <x-progresso-card
                     prefixo="efd-progresso"
                     titulo="Preparando importação…"
-                    detalhe="Lendo e gravando o arquivo — SPED de PIS/COFINS costuma levar alguns minutos."
+                    detalhe="Lendo e gravando o arquivo: SPED de PIS/COFINS costuma levar alguns minutos."
                 />
             </div>
 

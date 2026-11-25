@@ -53,7 +53,7 @@ class JucespDocumentoFonte extends JucespFonteBase
 
         if ($uf !== 'SP') {
             return 'A JUCESP guarda os atos de empresa registrada em São Paulo'
-                .($uf === '' ? ', e a UF da sede não veio no cadastro deste CNPJ' : " — esta é de {$uf}")
+                .($uf === '' ? ', e a UF da sede não veio no cadastro deste CNPJ' : ", esta é de {$uf}")
                 .'. Nada foi cobrado.';
         }
 

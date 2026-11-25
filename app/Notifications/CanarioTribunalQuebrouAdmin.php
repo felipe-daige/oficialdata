@@ -43,14 +43,14 @@ class CanarioTribunalQuebrouAdmin extends Notification implements ShouldQueue
         return match ($codigo) {
             CanarioTribunalCommand::FORMA_INESPERADA => 'O portal respondeu e o leitor não reconheceu a página. Rodar '
                 .'`consulta:conferir-tribunal <fonte> --cnpj=<alvo>`, abrir a mesma busca no navegador e comparar '
-                .'com as fixtures de `tests/Fixtures/Esaj/` — o conserto é no `Esaj\\ProcessoParser`.',
+                .'com as fixtures de `tests/Fixtures/Esaj/`, o conserto é no `Esaj\\ProcessoParser`.',
             CanarioTribunalCommand::RELACAO_VAZIA => 'Todos os alvos, que têm acervo medido, voltaram "sem resultado". '
                 .'Repetir a busca no portal com a receita do `consulta:conferir-tribunal`: se o portal MOSTRA processos, '
                 .'o defeito é da nossa busca (campo, caderno, zero à esquerda); se não mostra, o alvo perdeu acervo ali e '
                 .'é trocado em `consultas.canario_tribunal.alvos`.',
             CanarioTribunalCommand::ORIGEM_SEM_RESPOSTA => 'Nenhum alvo recebeu resposta em corridas seguidas (timeout, '
-                .'conexão recusada, 403/503). Não há leitor a corrigir: conferir o egresso — `via_proxy` do portal só vale '
-                .'com `RPA_PROXY_ATIVO=true` — e o tempo do portal contra `ESAJ_TIMEOUT`.',
+                .'conexão recusada, 403/503). Não há leitor a corrigir: conferir o egresso, `via_proxy` do portal só vale '
+                .'com `RPA_PROXY_ATIVO=true`, e o tempo do portal contra `ESAJ_TIMEOUT`.',
             default => 'Ler o log do canário antes de mexer na integração.',
         };
     }
@@ -69,7 +69,7 @@ class CanarioTribunalQuebrouAdmin extends Notification implements ShouldQueue
             ->line($this->rede()
                 ? 'O portal **não respondeu** em corridas seguidas. A fonte volta sozinha na primeira corrida que devolver acervo.'
                 : 'A busca que o cliente faria **não devolveu acervo** para nenhum alvo. Enquanto isso durar, uma consulta sairia '
-                    .'vazia ou irreconhecível — por isso a fonte parou de vender antes que alguém pagasse por ela.')
+                    .'vazia ou irreconhecível, por isso a fonte parou de vender antes que alguém pagasse por ela.')
             ->line(Blocos::ficha(['Fonte' => $this->fonte, 'Código' => $this->codigo, 'Alvos' => $this->alvos], 'Ocorrência'))
             ->line('O que fazer: '.self::acaoPara($this->codigo));
     }

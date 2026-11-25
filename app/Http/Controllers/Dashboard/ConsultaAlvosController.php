@@ -42,8 +42,10 @@ class ConsultaAlvosController extends Controller
             'matriculaInicial' => \App\Support\Publico\ConsultaPretendida::normalizarMatricula(
                 is_string($request->query('matricula')) ? $request->query('matricula') : ''
             ) ?? '',
+            // `?filiais=CNPJ`: abre a lista de matriz e filiais (ficha do cliente, resultado da consulta).
+            'filiaisInicial' => \App\Support\Documento::normalizar(is_string($request->query('filiais')) ? mb_substr($request->query('filiais'), 0, 20) : ''),
             'repasse' => http_build_query(collect($request->query())
-                ->except(['documento', 'matricula', 'alvo', 'fluxo', 'clientes', 'participantes'])
+                ->except(['documento', 'matricula', 'alvo', 'fluxo', 'clientes', 'participantes', 'filiais'])
                 ->filter(fn ($v) => is_string($v) && $v !== '')
                 ->all()),
             // Chips de entrada que a conta ainda não pode usar. O chip continua VISÍVEL para todos

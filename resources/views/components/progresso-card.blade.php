@@ -5,10 +5,10 @@
     /* Modo denso: o drawer tem 320 px. O JS colapsa os chips num `+N` e o contador perde o `~40s`. */
     'denso' => false,
     'titulo' => 'Processando…',
-    'detalhe' => 'Pode deixar esta página aberta — ela se atualiza sozinha.',
+    'detalhe' => 'Pode deixar esta página aberta, ela se atualiza sozinha.',
     'estado' => 'Em andamento',
     /* Mapa `chave => valor` emitido como `data-{chave}`, só para as entradas não vazias. Atributo
-       condicional NÃO pode ser `@if` dentro da tag de um componente — diretiva na lista de
+       condicional NÃO pode ser `@if` dentro da tag de um componente, diretiva na lista de
        atributos impede o Blade de compilar a tag, que vai para a página como texto literal. */
     'dados' => [],
 ])

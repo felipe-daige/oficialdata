@@ -91,6 +91,12 @@ class EprocCertidoesProvider implements ConsultaProvider
      */
     private function pedido(string $tribunal, array $params): RespostaProvider
     {
+        // Segunda trava, do lado de quem executa: fonte vendida pela própria chave (TJMS falência e
+        // inventários) não passa pelo `protocoloPronto()` do resolver.
+        if (! config('consultas.providers.eproc_certidoes.protocolo_direto', false)) {
+            return $this->resposta('fatal', 'O pedido direto ao portal eproc está desligado; nada foi solicitado.');
+        }
+
         try {
             $r = app(RpaClient::class)->protocolarEproc($tribunal, $params);
         } catch (\Throwable $e) {
@@ -161,12 +167,12 @@ class EprocCertidoesProvider implements ConsultaProvider
             return $this->resposta('fatal', 'O eproc recusou o pedido: '.$erros);
         }
 
-        Log::error('eproc: resposta do protocolo fora do contrato medido — pedido pode ter sido criado', [
+        Log::error('eproc: resposta do protocolo fora do contrato medido, pedido pode ter sido criado', [
             'tribunal' => $tribunal, 'respostaOrigem' => $origem, 'amostra' => mb_substr($html, 0, 40000),
         ]);
 
         return $this->resposta('fatal',
-            'O eproc respondeu ao pedido de um jeito não reconhecido — confira manualmente antes de repetir.');
+            'O eproc respondeu ao pedido de um jeito não reconhecido, confira manualmente antes de repetir.');
     }
 
     /**
@@ -208,7 +214,7 @@ class EprocCertidoesProvider implements ConsultaProvider
             // `302` de volta ao formulário é tudo que a origem diz quando o par número+documento
             // não abre um documento. Ela não separa "ainda não emitida" de "não existe".
             return $this->resposta('erro_participante',
-                'O eproc não entregou a certidão deste pedido — ela pode ainda não ter sido emitida.');
+                'O eproc não entregou a certidão deste pedido, ela pode ainda não ter sido emitida.');
         }
 
         $doc = CertidaoEprocDocumento::de($corpo);

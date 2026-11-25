@@ -1,10 +1,10 @@
 @extends('reports.layout')
 
-@section('titulo', 'Participação societária — Receita Federal')
+@section('titulo', 'Participação societária, Receita Federal')
 @section('rodape_hash', $hashDoc)
 
 @section('meta')
-    <div>Fonte: Quadro de sócios — Dados Abertos do CNPJ (Receita Federal)</div>
+    <div>Fonte: Quadro de sócios: Dados Abertos do CNPJ (Receita Federal)</div>
     <div>Emitido em: {{ $emitidoEm }}</div>
 @endsection
 
@@ -14,7 +14,7 @@
         resultado que o cliente comprou. Verde para achado, âmbar para ausência — nunca vermelho:
         não ter empresa não é irregularidade de ninguém. Mesma regra do PDF da Pesquisa Prévia.
     --}}
-    @include('reports.partials._procedencia', ['fonteResultado' => 'Receita Federal — Dados Abertos do CNPJ', 'dataResultado' => $competencia ?: null, 'procedenciaResultado' => 'Base local de participação societária; critério e confiança descritos abaixo'])
+    @include('reports.partials._procedencia', ['fonteResultado' => 'Receita Federal, Dados Abertos do CNPJ', 'dataResultado' => $competencia ?: null, 'procedenciaResultado' => 'Base local de participação societária; critério e confiança descritos abaixo'])
 
     <div class="secao">
         <div class="secao-header">Resultado da pesquisa</div>
@@ -40,10 +40,10 @@
         <div class="secao-header">Dados da consulta</div>
         <div class="secao-body">
             <table class="table">
-                <tr><td class="muted" style="width:190px;">Pesquisado</td><td>{{ $alvoNome !== '' ? $alvoNome : '—' }}</td></tr>
-                <tr><td class="muted">Documento pesquisado</td><td class="mono">{{ $documento !== '' ? $documento : '—' }}</td></tr>
-                <tr><td class="muted">Base consultada</td><td>Quadro de sócios dos Dados Abertos do CNPJ, publicados pela Receita Federal — cobertura nacional</td></tr>
-                <tr><td class="muted">Competência da base</td><td>{{ $competencia !== '' ? $competencia : '—' }}</td></tr>
+                <tr><td class="muted" style="width:190px;">Pesquisado</td><td>{{ $alvoNome !== '' ? $alvoNome : '-' }}</td></tr>
+                <tr><td class="muted">Documento pesquisado</td><td class="mono">{{ $documento !== '' ? $documento : '-' }}</td></tr>
+                <tr><td class="muted">Base consultada</td><td>Quadro de sócios dos Dados Abertos do CNPJ, publicados pela Receita Federal, cobertura nacional</td></tr>
+                <tr><td class="muted">Competência da base</td><td>{{ $competencia !== '' ? $competencia : '-' }}</td></tr>
                 <tr><td class="muted">Critério de casamento</td><td>{{ $criterio }}</td></tr>
                 <tr><td class="muted">Grau de confiança</td><td>{{ $confianca }}</td></tr>
                 <tr><td class="muted">Participações ativas</td><td>{{ count($ativas) }}</td></tr>
@@ -78,11 +78,11 @@
         <div class="secao-header">Alcance e limites da pesquisa</div>
         <div class="secao-body">
             <table class="table">
-                <tr><td class="muted" style="width:190px;">Abrangência</td><td>Nacional — todas as unidades da federação, sem recorte por junta comercial</td></tr>
+                <tr><td class="muted" style="width:190px;">Abrangência</td><td>Nacional: todas as unidades da federação, sem recorte por junta comercial</td></tr>
                 <tr><td class="muted">Atualização da origem</td><td>Mensal. Entrada ou saída ocorrida depois da competência acima ainda não consta.</td></tr>
                 <tr><td class="muted">Data de saída</td><td>Apurada por diferença entre competências: é o mês em que a linha deixou de constar, não a data do arquivamento na junta comercial.</td></tr>
                 @if($detalhadas !== null)
-                    <tr><td class="muted">Empresas com ficha completa</td><td>{{ $detalhadas }} de {{ $totalRegistros }} — as demais constam com o CNPJ apurado na base de sócios.</td></tr>
+                    <tr><td class="muted">Empresas com ficha completa</td><td>{{ $detalhadas }} de {{ $totalRegistros }}, as demais constam com o CNPJ apurado na base de sócios.</td></tr>
                 @endif
             </table>
         </div>
@@ -92,7 +92,7 @@
         <span class="muted" style="font-size:9pt;">
             Este comprovante é gerado pelo OficialData e atesta que a pesquisa acima foi realizada na
             data indicada, sobre os Dados Abertos do CNPJ publicados pela Receita Federal.
-            <strong>Não é certidão e não tem fé pública</strong> — a Receita não emite documento para
+            <strong>Não é certidão e não tem fé pública</strong>: a Receita não emite documento para
             esta consulta, e a base é republicada mensalmente. O resultado é <strong>indício</strong>:
             a Receita publica o CPF do sócio mascarado, e o casamento é feito por máscara mais nome
             completo, de modo que homônimo de nome comum pode aparecer. Para elevar uma participação

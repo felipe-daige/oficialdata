@@ -180,14 +180,14 @@ A origem não entregou e o valor fica retido enquanto o sistema tenta de novo.
 
                             <div class="pf-alvo">
                                 <span class="pf-rotulo" data-so-mobile>Alvo</span>
-                                <div class="pf-valor pf-mono">{{ $p->alvo_documento ?? '—' }}</div>
-                                <div class="text-sm text-gray-500 truncate">{{ $p->user?->name ?? '—' }}</div>
+                                <div class="pf-valor pf-mono">{{ $p->alvo_documento ?? '-' }}</div>
+                                <div class="text-sm text-gray-500 truncate">{{ $p->user?->name ?? '-' }}</div>
                             </div>
 
                             <div class="pf-ritmo">
                                 @if($aberta)
                                     <span class="pf-rotulo" data-so-mobile>Reteste</span>
-                                    <div class="pf-valor">{{ $p->proximo_reteste_em?->locale('pt_BR')->diffForHumans() ?? '—' }}</div>
+                                    <div class="pf-valor">{{ $p->proximo_reteste_em?->locale('pt_BR')->diffForHumans() ?? '-' }}</div>
                                     <div class="pf-barra" title="Tentativa {{ $p->tentativas }} de 8" aria-label="Tentativa {{ $p->tentativas }} de 8">
                                         @for($i = 1; $i <= 8; $i++)<i @if($i <= $p->tentativas) data-on @endif></i>@endfor
                                     </div>
@@ -196,7 +196,7 @@ A origem não entregou e o valor fica retido enquanto o sistema tenta de novo.
                                     @endif
                                 @else
                                     <span class="pf-rotulo" data-so-mobile>Encerrada</span>
-                                    <div class="pf-valor">{{ $p->encerrada_em?->format('d/m H:i') ?? '—' }}</div>
+                                    <div class="pf-valor">{{ $p->encerrada_em?->format('d/m H:i') ?? '-' }}</div>
                                 @endif
                             </div>
 

@@ -36,12 +36,12 @@
                                         <option value="{{ $c->id }}">{{ $c->razao_social }}{{ $c->is_empresa_propria ? ' (própria)' : '' }}</option>
                                     @endforeach
                                 </select>
-                                <p class="text-sm text-gray-500 mt-1">Escolha de quem são estas notas — define a perspectiva (entrada/saída) e passa a aparecer no histórico. <a href="/app/clientes" data-link class="text-gray-600 hover:text-gray-900 underline">Cadastrar novo cliente</a>.</p>
+                                <p class="text-sm text-gray-500 mt-1">Escolha de quem são estas notas, define a perspectiva (entrada/saída) e passa a aparecer no histórico. <a href="/app/clientes" data-link class="text-gray-600 hover:text-gray-900 underline">Cadastrar novo cliente</a>.</p>
 
                                 <div class="mt-3">
                                     <label class="flex items-start gap-2 cursor-pointer">
                                         <input type="checkbox" id="xml-criar-cliente" class="mt-0.5">
-                                        <span class="text-sm text-gray-600">O cliente ainda não está cadastrado — <strong>criar automaticamente</strong> a partir das notas.</span>
+                                        <span class="text-sm text-gray-600">O cliente ainda não está cadastrado, <strong>criar automaticamente</strong> a partir das notas.</span>
                                     </label>
                                     <div id="xml-criar-cliente-lado" class="hidden mt-2 pl-6">
                                         <p class="text-sm font-semibold text-gray-600 mb-1">Confirme: o cliente é o…</p>
@@ -56,7 +56,7 @@
                                     </div>
                                     <label class="flex items-start gap-2 cursor-pointer mt-2">
                                         <input type="checkbox" id="xml-decidir-depois" class="mt-0.5">
-                                        <span class="text-sm text-gray-600"><strong>Decidir depois</strong> — importar sem definir o cliente e escolher no resultado, vendo nome/razão/CNPJ de cada lado.</span>
+                                        <span class="text-sm text-gray-600"><strong>Decidir depois</strong>: importar sem definir o cliente e escolher no resultado, vendo nome/razão/CNPJ de cada lado.</span>
                                     </label>
                                 </div>
                             </div>

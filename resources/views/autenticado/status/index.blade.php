@@ -54,7 +54,7 @@
             'fn' => 'abrirCoberturaOnr',
             'arg' => 'matricula',
             'rotulo' => 'Ver municípios cobertos',
-            'nota' => 'Sai em '.$onrNumero($onrResumo['matricula']['municipios']).' municípios — só onde o '
+            'nota' => 'Sai em '.$onrNumero($onrResumo['matricula']['municipios']).' municípios, só onde o '
                 .'cartório está integrado ao serviço de registro de imóveis. A certidão de inteiro teor alcança '
                 .$onrNumero($onrResumo['so_certidao']).' municípios a mais, em '
                 .$onrResumo['ufs_divergentes'].' UFs.',
@@ -63,7 +63,7 @@
             'fn' => 'abrirCoberturaOnr',
             'arg' => 'certidao',
             'rotulo' => 'Ver municípios cobertos',
-            'nota' => 'Sai em '.$onrNumero($onrResumo['certidao']['municipios']).' municípios — só onde o '
+            'nota' => 'Sai em '.$onrNumero($onrResumo['certidao']['municipios']).' municípios, só onde o '
                 .'cartório está integrado ao serviço de registro de imóveis. O município que vale é o do CARTÓRIO onde a matrícula '
                 .'está registrada, que pode não ser o do imóvel.',
         ],
@@ -74,7 +74,7 @@
                 ($ceatUfsForaDoAr->isNotEmpty()
                     ? 'Sem CEAT agora em '.$ceatUfsForaDoAr->implode(', ').': a origem '
                         .(count($ceatResumo['trts_fora_do_ar']) === 1 ? 'desse TRT' : 'desses TRTs')
-                        .' não está respondendo — a consulta fica indisponível e não é cobrada. '
+                        .' não está respondendo, a consulta fica indisponível e não é cobrada. '
                     : '')
                 .'O Piauí (TRT22) nunca emite CEAT, e São Paulo se divide por município entre TRT2 e TRT15.'
             ),
@@ -90,7 +90,7 @@
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Status dos serviços</h1>
                 <p class="mt-1 text-sm text-gray-500 max-w-3xl">
                     Disponibilidade das fontes oficiais consultadas pela plataforma. Quando um órgão sai do ar,
-                    a consulta correspondente é suspensa automaticamente — você não é cobrado por ela.
+                    a consulta correspondente é suspensa automaticamente, você não é cobrado por ela.
                 </p>
             </div>
             @if($ultimaAtualizacao)
@@ -151,7 +151,7 @@
                                   style="background-color: {{ $p->cor_hex }}">{{ $p->label }}</span>
                             <span class="flex-1 min-w-0 text-sm text-gray-600">
                                 @if($p->status === IntegracaoStatus::STATUS_FORA)
-                                    Consulta suspensa enquanto a origem não responde — não é cobrada.
+                                    Consulta suspensa enquanto a origem não responde, não é cobrada.
                                 @elseif($p->status === IntegracaoStatus::STATUS_DEGRADADO)
                                     A origem está respondendo de forma intermitente; a consulta pode demorar mais.
                                 @elseif($p->mensagem)
@@ -286,7 +286,7 @@
                                         @if($i->detectado_em)
                                             {{ $i->detectado_em->locale('pt_BR')->diffForHumans() }}
                                         @elseif(! $ok)
-                                            <span class="text-gray-500">—</span>
+                                            <span class="text-gray-500">-</span>
                                         @endif
                                     </td>
                                     @php($painelCobertura = $paineisCobertura[$i->chave] ?? null)
@@ -312,7 +312,7 @@
                                         {{-- Explica o que o sistema faz por conta própria: sem isso o usuário
                                              acha que precisa tentar de novo (e pagar de novo). --}}
                                         @if($i->status === IntegracaoStatus::STATUS_FORA)
-                                            <span class="block">Consulta suspensa enquanto a origem não responde — não é cobrada.</span>
+                                            <span class="block">Consulta suspensa enquanto a origem não responde, não é cobrada.</span>
                                         @elseif($i->status === IntegracaoStatus::STATUS_DEGRADADO)
                                             <span class="block">A origem está respondendo de forma intermitente; a consulta pode demorar mais.</span>
                                         @endif

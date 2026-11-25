@@ -61,7 +61,7 @@ class EfdMotorShadow extends Command
         }
 
         if (! $clienteId) {
-            $this->error("Nenhum cliente para user {$userId} — passe --cliente=<id>.");
+            $this->error("Nenhum cliente para user {$userId}, passe --cliente=<id>.");
 
             return self::FAILURE;
         }
@@ -108,7 +108,7 @@ class EfdMotorShadow extends Command
             }
 
             $this->newLine();
-            $this->line($aprovado ? '<fg=green>✓ APROVADO</> — integridade ok e 0 ERRO. Seguro virar a flag.' : '<fg=red>✗ REPROVADO</> — NÃO virar a flag.');
+            $this->line($aprovado ? '<fg=green>✓ APROVADO</>, integridade ok e 0 ERRO. Seguro virar a flag.' : '<fg=red>✗ REPROVADO</>. NÃO virar a flag.');
 
             return $aprovado ? self::SUCCESS : self::FAILURE;
         } catch (Throwable $e) {
@@ -139,7 +139,7 @@ class EfdMotorShadow extends Command
         $this->table(['Métrica', 'Valor'], [
             ['status', $imp->status],
             ['notas (efd_notas)', (clone $notas)->count()],
-            ['— canceladas', (clone $notas)->where('cancelada', true)->count()],
+            [', canceladas', (clone $notas)->where('cancelada', true)->count()],
             // Contar por importacao_id (via join): por user_id inflava com imports anteriores
             // e o operador não conseguia ver o que ESTE arquivo extraiu.
             ['consolidados (C190/D190)', $this->contarFilhos('efd_notas_consolidados', $imp)],
@@ -147,7 +147,7 @@ class EfdMotorShadow extends Command
             ['participantes (0150)', DB::table('participantes')->where('importacao_efd_id', $imp->id)->count()],
             ['catálogo (0200)', DB::table('efd_catalogo_itens')->where('importacao_id', $imp->id)->count()],
             ['apuração ICMS (bloco E)', DB::table('efd_apuracoes_icms')->where('importacao_id', $imp->id)->count()],
-            ['—', '—'],
+            ['-', '-'],
             ['integridade.esperadas', $integridade['esperadas']],
             ['integridade.no_banco', $integridade['no_banco']],
             ['integridade.faltando', $integridade['faltando']],

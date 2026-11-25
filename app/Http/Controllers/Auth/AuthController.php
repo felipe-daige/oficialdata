@@ -76,7 +76,7 @@ class AuthController extends Controller
         return response()->view('landing_page.layouts.auth', [
             'initialView' => $loginView,
             'seo' => [
-                'title' => $loginApi ? 'Login API — OficialData' : 'Login — OficialData',
+                'title' => $loginApi ? 'Login API | OficialData' : 'Login | OficialData',
                 'description' => $loginApi
                     ? 'Acesse o espaço API da OficialData para gerenciar tokens, acompanhar chamadas e conferir saldo e consumo.'
                     : 'Acesse sua conta OficialData para consultar fontes oficiais, acompanhar monitoramentos e organizar sua operação.',
@@ -108,14 +108,14 @@ class AuthController extends Controller
         return view('landing_page.layouts.public', [
             'initialView' => 'auth.agendar',
             'seo' => [
-                'title' => 'Contato Comercial — OficialData',
+                'title' => 'Contato Comercial | OficialData',
                 'description' => 'Fale com a OficialData por WhatsApp ou e-mail e entenda como a plataforma se encaixa na sua operação contábil, jurídica ou imobiliária.',
                 'canonical' => Marca::url().'/agendar',
                 // Está no sitemap: `noindex` aqui fazia o Search Console acusar "URL enviada marcada
                 // como noindex". Página de contato também responde à busca pela marca.
                 'robots' => 'index,follow',
                 'og_type' => 'website',
-                'og_title' => 'Contato comercial — OficialData',
+                'og_title' => 'Contato comercial | OficialData',
             ],
             'whatsAppUrl' => config('support.comercial_whatsapp_url').'?text='.rawurlencode($whatsAppMessage),
         ]);
@@ -157,12 +157,12 @@ class AuthController extends Controller
         return view('landing_page.layouts.auth', [
             'initialView' => 'auth.criar-conta',
             'seo' => [
-                'title' => 'Criar Conta Grátis — OficialData',
+                'title' => 'Criar Conta Grátis | OficialData',
                 'description' => 'Crie sua conta grátis na OficialData e solicite '.\App\Support\TrialOferta::valorEPrazo().' para testar em casos reais.',
                 'canonical' => Marca::url().'/cadastro',
                 'robots' => 'index,follow',
                 'og_type' => 'website',
-                'og_title' => 'Crie sua conta grátis — OficialData',
+                'og_title' => 'Crie sua conta grátis | OficialData',
             ],
         ]);
     }
@@ -180,12 +180,12 @@ class AuthController extends Controller
         return view('landing_page.layouts.public', [
             'initialView' => 'paginas.termos',
             'seo' => [
-                'title' => 'Termos de Uso — OficialData',
+                'title' => 'Termos de Uso | OficialData',
                 'description' => 'Leia os termos de uso da OficialData para o uso das páginas públicas, canais de contato e plataforma.',
                 'canonical' => Marca::url().'/termos',
                 'robots' => 'index,follow',
                 'og_type' => 'website',
-                'og_title' => 'Termos de uso — OficialData',
+                'og_title' => 'Termos de uso | OficialData',
             ],
         ]);
     }
@@ -203,12 +203,12 @@ class AuthController extends Controller
         return view('landing_page.layouts.public', [
             'initialView' => 'paginas.privacidade',
             'seo' => [
-                'title' => 'Política de Privacidade — OficialData',
+                'title' => 'Política de Privacidade | OficialData',
                 'description' => 'Veja como a OficialData coleta, utiliza e protege dados pessoais em seus canais públicos e fluxos comerciais.',
                 'canonical' => Marca::url().'/privacidade',
                 'robots' => 'index,follow',
                 'og_type' => 'website',
-                'og_title' => 'Política de privacidade — OficialData',
+                'og_title' => 'Política de privacidade | OficialData',
             ],
         ]);
     }
@@ -365,7 +365,7 @@ class AuthController extends Controller
             $validated = $request->validate($regras, [
                 'terms_aceitos.accepted' => 'Você precisa aceitar os Termos de Uso e a Política de Privacidade.',
                 'desafio_secundario.different' => 'O desafio secundário precisa ser diferente do principal.',
-                'cpf.required_if' => 'Informe o CPF do responsável — ele é o solicitante das certidões judiciais.',
+                'cpf.required_if' => 'Informe o CPF do responsável, ele é o solicitante das certidões judiciais.',
                 'persona_outro.required' => 'Diga em qual área você atua.',
                 'volume_consultas_mes.required' => 'Selecione quantas consultas você espera por mês.',
                 'objetivo_inicial.required' => 'Escolha o que você quer fazer primeiro.',
@@ -595,7 +595,7 @@ class AuthController extends Controller
         }
 
         $mensagens = [
-            'cpf.required' => 'Informe o CPF do responsável — ele é o solicitante das certidões judiciais.',
+            'cpf.required' => 'Informe o CPF do responsável, ele é o solicitante das certidões judiciais.',
             'volume_consultas_mes.required' => 'Selecione quantas consultas você espera por mês.',
             'nome.regex' => 'Informe nome e sobrenome.',
             'documento.required' => 'Informe o CNPJ ou marque que não tem CNPJ.',

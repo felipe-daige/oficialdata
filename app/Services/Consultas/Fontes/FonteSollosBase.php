@@ -108,7 +108,7 @@ abstract class FonteSollosBase implements Fonte
     /** Aviso de procedência gravado no bloco. A base nasceu com protestos; outra consulta sobrescreve. */
     protected function origemBase(): string
     {
-        return 'Base agregada de protestos (fornecedor privado) — não é certidão de cartório.';
+        return 'Base agregada de protestos (fornecedor privado), não é certidão de cartório.';
     }
 
     protected function tipoPessoa(array $alvo): string

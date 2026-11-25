@@ -339,7 +339,7 @@ class TjrrProjudiProvider implements ConsultaProvider
 
                 continue;
             }
-            $this->evidencias[] = ['titulo' => 'TJRR — Projudi 1º grau', 'url' => self::API.preg_replace('/cpfCnpj=\d+/', 'cpfCnpj=***', $caminho),
+            $this->evidencias[] = ['titulo' => 'TJRR: Projudi 1º grau', 'url' => self::API.preg_replace('/cpfCnpj=\d+/', 'cpfCnpj=***', $caminho),
                 'metodo' => 'GET', 'params' => [], 'http' => $r->status(), 'bytes' => strlen($r->body()), 'sha256' => hash('sha256', $r->body())];
             if ($r->successful() || ($aceita400 && $r->status() === 400) || ($aceita404 && $r->status() === 404)) {
                 return $r;

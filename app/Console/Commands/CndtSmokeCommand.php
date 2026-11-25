@@ -36,11 +36,11 @@ class CndtSmokeCommand extends Command
         {documento : CPF (11) ou CNPJ (14) de um alvo conhecido}
         {--tentativas= : máximo de desafios de captcha (default: rpa.cndt.tentativas_captcha)}
         {--fixtures : copia o PDF emitido para assets-privados/referencias/cndt/pdf-<classe>.pdf}
-        {--so-desafio : para antes do OCR — valida a origem sem gastar solve nem emitir (R$ 0)}
+        {--so-desafio : para antes do OCR, valida a origem sem gastar solve nem emitir (R$ 0)}
         {--dump-captcha= : salva a imagem do captcha neste caminho (ex.: storage/app/cndt-captcha.jpg)}
-        {--ocr= : solver do captcha — capsolver | 2captcha (default: rpa.cndt.ocr_provider)}';
+        {--ocr= : solver do captcha, capsolver | 2captcha (default: rpa.cndt.ocr_provider)}';
 
-    protected $description = 'Emite 1 CNDT real direto no TST e mede OCR + latência — sem cobrar nem persistir';
+    protected $description = 'Emite 1 CNDT real direto no TST e mede OCR + latência, sem cobrar nem persistir';
 
     public function handle(CapSolver $capsolver, \App\Services\Captcha\TwoCaptcha $twocaptcha, CndtOrigem $origem, CndtPdf $leitor): int
     {
@@ -57,7 +57,7 @@ class CndtSmokeCommand extends Command
         $ocr = $ocrNome === '2captcha' ? $twocaptcha : $capsolver;
 
         if (! $soDesafio && ! $ocr->configurado()) {
-            $this->error("Solver {$ocrNome} sem chave configurada — o OCR não roda.");
+            $this->error("Solver {$ocrNome} sem chave configurada, o OCR não roda.");
 
             return self::FAILURE;
         }
@@ -84,7 +84,7 @@ class CndtSmokeCommand extends Command
             $latenciasDesafio[] = round((microtime(true) - $td) * 1000);
 
             if (($desafio['estado'] ?? '') !== 'SUCESSO') {
-                $this->error('  GET /api/captcha falhou: '.($desafio['codigo'] ?? '?').' — '.($desafio['mensagem'] ?? ''));
+                $this->error('  GET /api/captcha falhou: '.($desafio['codigo'] ?? '?').' - '.($desafio['mensagem'] ?? ''));
 
                 return self::FAILURE;
             }
@@ -114,7 +114,7 @@ class CndtSmokeCommand extends Command
 
             if ($resposta === null) {
                 $ocrFalho++;
-                $this->warn('  OCR não leu ('.end($latenciasOcr).'ms) — pegando outro desafio');
+                $this->warn('  OCR não leu ('.end($latenciasOcr).'ms): pegando outro desafio');
 
                 continue;
             }
@@ -135,12 +135,12 @@ class CndtSmokeCommand extends Command
             $codigo = (string) ($emissao['codigo'] ?? '');
 
             if ($codigo === 'CAPTCHA_RECUSADO') {
-                $this->warn('  origem recusou o captcha ('.($emissao['mensagem'] ?? '').') — outro desafio');
+                $this->warn('  origem recusou o captcha ('.($emissao['mensagem'] ?? '').'): outro desafio');
 
                 continue;
             }
 
-            $this->error("  POST /api/certidao falhou: {$codigo} — ".($emissao['mensagem'] ?? ''));
+            $this->error("  POST /api/certidao falhou: {$codigo}: ".($emissao['mensagem'] ?? ''));
 
             return self::FAILURE;
         }
@@ -160,9 +160,9 @@ class CndtSmokeCommand extends Command
 
         $this->newLine();
         $this->table(['Campo', 'Valor'], [
-            ['classe', $classe?->value ?? '🔴 NULA (o PDF não classificou — provider devolveria fatal)'],
-            ['regular', $classe === null ? '—' : ($classe->regular() ? 'sim' : 'NÃO')],
-            ['certidao_codigo', $numero ?? '—'],
+            ['classe', $classe?->value ?? '🔴 NULA (o PDF não classificou: provider devolveria fatal)'],
+            ['regular', $classe === null ? '-' : ($classe->regular() ? 'sim' : 'NÃO')],
+            ['certidao_codigo', $numero ?? '-'],
             ['pdf', strlen($pdf).' bytes'],
             ['OCR 1ª tentativa', $ocrFalho === 0 ? 'ACERTOU' : "errou {$ocrFalho}x antes de acertar"],
             ['OCR ok/falho', "{$ocrOk} / {$ocrFalho}"],

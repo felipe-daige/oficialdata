@@ -12,12 +12,12 @@
             <tr><th>Bloco</th><th>O que concentra</th><th>Prioridade de revisão</th></tr>
         </thead>
         <tbody>
-            <tr><td><strong>0</strong></td><td>Cadastro, participantes, itens, NCM</td><td>Alta — sustenta tudo</td></tr>
-            <tr><td><strong>C</strong></td><td>Documentos fiscais de mercadoria (NF-e)</td><td>Alta — risco de crédito</td></tr>
+            <tr><td><strong>0</strong></td><td>Cadastro, participantes, itens, NCM</td><td>Alta: sustenta tudo</td></tr>
+            <tr><td><strong>C</strong></td><td>Documentos fiscais de mercadoria (NF-e)</td><td>Alta: risco de crédito</td></tr>
             <tr><td><strong>D</strong></td><td>Documentos de transporte</td><td>Média</td></tr>
-            <tr><td><strong>E</strong></td><td>Apuração de ICMS/IPI</td><td>Alta — fechamento</td></tr>
+            <tr><td><strong>E</strong></td><td>Apuração de ICMS/IPI</td><td>Alta: fechamento</td></tr>
             <tr><td><strong>H</strong></td><td>Inventário</td><td>Anual, mas não ignorar</td></tr>
-            <tr><td><strong>M</strong></td><td>Apuração de PIS/COFINS</td><td>Alta — contribuições</td></tr>
+            <tr><td><strong>M</strong></td><td>Apuração de PIS/COFINS</td><td>Alta: contribuições</td></tr>
         </tbody>
     </table>
 </div>

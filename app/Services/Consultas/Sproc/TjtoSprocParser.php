@@ -104,7 +104,7 @@ class TjtoSprocParser
             if ($tds->length === 3 && preg_match('/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/', $data)) {
                 $evento = preg_replace('/^\d+(?=\D)/', '', $this->texto($tds->item(1)));
                 $observacao = $this->texto($tds->item(2));
-                $movimentos[] = ['data' => $data, 'movimento' => $evento.($observacao === '' ? '' : ' — '.$observacao)];
+                $movimentos[] = ['data' => $data, 'movimento' => $evento.($observacao === '' ? '' : ' - '.$observacao)];
             }
         }
         $campos = [];

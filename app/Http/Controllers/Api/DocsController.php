@@ -41,7 +41,7 @@ class DocsController extends Controller
             'view' => 'api_docs.index',
             'specs' => $this->catalogo->publicas(),
             'seo' => [
-                'title' => 'Documentação da API — '.Marca::nome(),
+                'title' => 'Documentação da API: '.Marca::nome(),
                 'description' => 'Autenticação por Bearer, orçamento antes da cobrança, envelope de resposta '
                     .'e endpoints das consultas em fontes oficiais do '.Marca::nome().'.',
                 'canonical' => Marca::urlApi('/docs'),
@@ -73,7 +73,7 @@ class DocsController extends Controller
                 .e(config('api.versao', 'v1')).'/orcamento/'.e($spec->slug())
                 .'</code> com os dados que deseja pesquisar. O orçamento informa o valor e a disponibilidade, sem cobrar.',
             'seo' => [
-                'title' => $spec->nome().' — API de consulta | '.Marca::nome(),
+                'title' => $spec->nome().', API de consulta | '.Marca::nome(),
                 'description' => $spec->resumo(),
                 'canonical' => Marca::urlApi('/docs/'.$spec->slug()),
             ],
@@ -135,7 +135,7 @@ class DocsController extends Controller
             // documento solto, ele era a única sem caminho de volta para a referência.
             'view' => 'api_docs.guia',
             'seo' => [
-                'title' => 'Cadeia do Registro de Imóveis — '.Marca::nome(),
+                'title' => 'Cadeia do Registro de Imóveis: '.Marca::nome(),
                 'description' => 'Guia de integração das três APIs do registro de imóveis: '
                     .'autenticação, orçamento antes da cobrança, acompanhamento por protocolo, '
                     .'preços por estado e os erros que custam dinheiro.',

@@ -206,9 +206,9 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Con
         // Jurisdição (permanente) fica separada do aviso de estado (temporário): quando o TRT2
         // cai, o usuário continua precisando saber QUAIS municípios eram dele.
         $jurisdicao = [
-            2 => 'Grande São Paulo, Ibiúna e Baixada Santista — 46 municípios, sem Mongaguá, '
+            2 => 'Grande São Paulo, Ibiúna e Baixada Santista: 46 municípios, sem Mongaguá, '
                 .'Itanhaém e Peruíbe.',
-            15 => 'Todo o resto do estado: interior, Vale do Paraíba e litoral norte — Campinas, '
+            15 => 'Todo o resto do estado: interior, Vale do Paraíba e litoral norte: Campinas, '
                 .'Ribeirão Preto, Sorocaba, São José dos Campos, Bauru, Piracicaba, Jundiaí, Taubaté.',
         ];
 
@@ -235,7 +235,7 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Con
                 // Vocabulário do /app/status, onde este painel também aparece: o usuário lê
                 // "indisponível no momento", nunca "fora do ar" nem "degradado" (StatusPaginaTest).
                 'aviso' => match ($estado) {
-                    'sem_ceat' => 'Este tribunal não emite CEAT — nunca publicou o serviço, só a '
+                    'sem_ceat' => 'Este tribunal não emite CEAT: nunca publicou o serviço, só a '
                         .'consulta processual. Para débito trabalhista, a CNDT cobre o país inteiro.',
                     'fora_do_ar' => 'A origem não está respondendo agora: a consulta fica '
                         .'indisponível e não é cobrada. Volta sozinha quando o tribunal restabelecer.',
@@ -349,7 +349,7 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Con
         $trtUf = $this->trtDaUf($uf);
         if ($trtUf !== null && $this->indisponivel($trtUf)) {
             return "O TRT{$trtUf} ({$uf}) está temporariamente fora do ar no provedor e não emite a "
-                .'CEAT agora. Nada foi cobrado — tente novamente mais tarde ou use a CNDT, que cobre '
+                .'CEAT agora. Nada foi cobrado, tente novamente mais tarde ou use a CNDT, que cobre '
                 .'débitos trabalhistas em todo o país.';
         }
 
@@ -365,7 +365,7 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Con
             }
 
             if ((self::UF_TRT[$uf] ?? null) === 22) {
-                return 'O TRT22 (PI) não emite CEAT pelo provedor — use a CNDT para débitos trabalhistas.';
+                return 'O TRT22 (PI) não emite CEAT pelo provedor, use a CNDT para débitos trabalhistas.';
             }
 
             return "CEAT exige a UF {$local} para resolver o TRT regional. Cadastre a UF no perfil {$doc} para consultar.";
@@ -376,11 +376,11 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples implements \App\Services\Con
         }
 
         if ($this->cpfSolicitante($alvo) !== '' && in_array($this->trtPara($alvo), self::TRT_REQUERENTE, true)) {
-            return 'A CEAT do TRT18 (GO) exige o nome completo do solicitante — preencha nome e sobrenome no seu '
+            return 'A CEAT do TRT18 (GO) exige o nome completo do solicitante, preencha nome e sobrenome no seu '
                 .'perfil para emitir esta certidão.';
         }
 
-        return 'CEAT exige o CPF do solicitante — cadastre o CPF do responsável no seu perfil para emitir esta certidão.';
+        return 'CEAT exige o CPF do solicitante, cadastre o CPF do responsável no seu perfil para emitir esta certidão.';
     }
 
     public function params(array $alvo): array

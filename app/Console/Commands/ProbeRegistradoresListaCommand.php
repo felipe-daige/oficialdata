@@ -72,9 +72,9 @@ class ProbeRegistradoresListaCommand extends Command
         }
 
         $this->warn('⚠️  1 chamada PAGA (~R$ 0,28) à InfoSimples. NÃO usa saldo do portal e NÃO '
-            .'protocola pedido — nenhum emolumento é cobrado.');
+            .'protocola pedido, nenhum emolumento é cobrado.');
         $this->line('Conta: '.$this->mascarar($login).' | tipo_login: '
-            .($tipoLogin === '' ? '(vazio — não será enviado)' : $tipoLogin));
+            .($tipoLogin === '' ? '(vazio, não será enviado)' : $tipoLogin));
 
         if (! $this->option('force') && ! $this->confirm('Rodar?', true)) {
             return self::SUCCESS;
@@ -111,7 +111,7 @@ class ProbeRegistradoresListaCommand extends Command
             $this->line($code === 200
                 ? '⏸️  `200` com `data` vazio: a conta não tem pedido listável, ou a lista exige '
                     .'filtro (período? matrícula?). Ver o raw salvo.'
-                : '🔴 Sem `data`. Ler `errors` acima — se for parâmetro faltando, a resposta acabou '
+                : '🔴 Sem `data`. Ler `errors` acima, se for parâmetro faltando, a resposta acabou '
                     .'de revelar a forma real do endpoint, que é o motivo deste probe existir.');
 
             return self::SUCCESS;
@@ -130,11 +130,11 @@ class ProbeRegistradoresListaCommand extends Command
             $this->line(sprintf(
                 '%2d. pedido=%s matrícula=%s cartório=%s valor=%s data=%s',
                 $i + 1,
-                $item['protocolo'] ?? ($item['numero_pedido'] ?? '—'),
-                $item['matricula'] ?? '—',
-                $item['cartorio'] ?? '—',
-                $item['valor_total'] ?? '—',
-                $item['data'] ?? ($item['data_pedido'] ?? '—'),
+                $item['protocolo'] ?? ($item['numero_pedido'] ?? '-'),
+                $item['matricula'] ?? '-',
+                $item['cartorio'] ?? '-',
+                $item['valor_total'] ?? '-',
+                $item['data'] ?? ($item['data_pedido'] ?? '-'),
             ));
         }
 
@@ -200,9 +200,9 @@ class ProbeRegistradoresListaCommand extends Command
         // FECHADO em 2026-08-12: com a certidão `P26080439871D` protocolada e vigente, esta lista
         // devolveu só os dois pedidos de `matric/*`. Os módulos do portal são estanques.
         $this->line($temCertidao
-            ? '✅ Há sinal de CERTIDÃO nesta lista: `matric/lista` cobre `certid/*` também — '
+            ? '✅ Há sinal de CERTIDÃO nesta lista: `matric/lista` cobre `certid/*` também, '
                 .'contraria a medição de 2026-08-12, registrar em docs/provedores/infosimples/.'
-            : '🔴 Nenhum sinal de certidão — esperado. Medido em 2026-08-12 com um pedido de '
+            : '🔴 Nenhum sinal de certidão, esperado. Medido em 2026-08-12 com um pedido de '
                 .'`certid/*` VIGENTE na conta: `matric/lista` NÃO cobre a certidão. A idempotência '
                 .'da certidão depende de estado nosso (`cartorio_documentos_pedidos`), não desta rota.');
     }

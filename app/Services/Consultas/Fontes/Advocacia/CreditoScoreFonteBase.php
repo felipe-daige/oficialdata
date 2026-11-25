@@ -85,7 +85,7 @@ abstract class CreditoScoreFonteBase extends FonteSollosBase implements FonteSem
             'score' => $score,
             'score_faixa' => $faixa,
             'score_texto' => $score !== null
-                ? 'Score '.$score.($faixa !== null ? " ({$faixa})" : '').' — estimativa da origem, não é decisão de crédito.'
+                ? 'Score '.$score.($faixa !== null ? " ({$faixa})" : '').', estimativa da origem, não é decisão de crédito.'
                 : null,
         ], fn ($v) => $v !== null);
 

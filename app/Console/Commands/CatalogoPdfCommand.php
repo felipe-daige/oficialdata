@@ -45,7 +45,7 @@ class CatalogoPdfCommand extends Command
         $peca = $servico->montar(comPreco: ! $this->option('sem-preco'));
 
         if ($peca['total'] === 0) {
-            $this->error('Nenhuma fonte vendável no catálogo — não há peça a gerar.');
+            $this->error('Nenhuma fonte vendável no catálogo, não há peça a gerar.');
 
             return self::FAILURE;
         }

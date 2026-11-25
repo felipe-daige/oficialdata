@@ -37,7 +37,7 @@ class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Service
         // conselho de compra. Diz o que sobra — as outras esferas continuam cobrindo o alvo.
         return "A CND Municipal ainda não cobre {$cidade}/{$uf}: nem o provedor atende esta "
             .'prefeitura nem temos integração direta com ela. A consulta não roda e não é cobrada '
-            .'— as CNDs Federal e Estadual seguem valendo para este contribuinte.';
+            .', as CNDs Federal e Estadual seguem valendo para este contribuinte.';
     }
 
     public function slug(): string

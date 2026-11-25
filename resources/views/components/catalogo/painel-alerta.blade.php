@@ -2,7 +2,7 @@
     'titulo',            // título do painel
     'contagem',          // nº de alertas ativos (não dispensados)
     'colunas' => [],      // list<string>: rótulos do cabeçalho. A última coluna alinha à direita (Ação).
-    'aberto' => false,    // default recolhido — o usuário clica no cabeçalho p/ ver os alertas (retrátil via <details>)
+    'aberto' => false,    // default recolhido, o usuário clica no cabeçalho p/ ver os alertas (retrátil via <details>)
 ])
 {{--
     Casca padrão de um painel de alerta do Catálogo × Itens (border-l-4 amber + tabela).

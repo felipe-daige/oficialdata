@@ -71,7 +71,7 @@
 {!! json_encode([
     '@@context' => 'https://schema.org',
     '@type' => 'Product',
-    'name' => \App\Support\Marca::nome().' — Consultas e monitoramento contínuo',
+    'name' => \App\Support\Marca::nome().', Consultas e monitoramento contínuo',
     'description' => 'Monitoramento de processos ilimitado pela sua OAB, certidões de tribunais e consultas num lugar só, para operações jurídicas, imobiliárias e contábeis.',
     'brand' => ['@type' => 'Brand', 'name' => \App\Support\Marca::nome()],
     // Todos os tiers entram: desde 2026-08-17 o tier de topo tem preço de tabela e deixou de
@@ -566,7 +566,7 @@
         <div class="pricing-shell">
             <header class="pricing-section-head">
                 <div>
-                    <span class="pricing-kicker">01 — Planos de assinatura</span>
+                    <span class="pricing-kicker">01: Planos de assinatura</span>
                     <h2 id="planos-title" class="pricing-heading">Um plano para cada tamanho de escritório.</h2>
                     <p class="pricing-lead">A mesma regra de consultas em todos os planos. O que muda é sua cota, os recursos incluídos e o preço após o limite.</p>
                 </div>
@@ -623,7 +623,7 @@
         <div class="pricing-shell">
             <header class="pricing-section-head">
                 <div>
-                    <span class="pricing-kicker">02 — Comparativo</span>
+                    <span class="pricing-kicker">02: Comparativo</span>
                     <h2 id="comparativo-title" class="pricing-heading">O que muda de um plano para o outro.</h2>
                     <p class="pricing-lead">Compare cotas, equipe, armazenamento e ferramentas para escolher com segurança.</p>
                 </div>
@@ -694,7 +694,7 @@
                                             @if($valor === true)
                                                 <svg class="pricing-matrix-check" fill="none" stroke="currentColor" viewBox="0 0 24 24" role="img" aria-label="Incluído"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                             @elseif($valor === false)
-                                                <span class="pricing-matrix-no" role="img" aria-label="Não incluído">—</span>
+                                                <span class="pricing-matrix-no" role="img" aria-label="Não incluído">-</span>
                                             @else
                                                 {{ $valor }}
                                             @endif
@@ -725,7 +725,7 @@
         <div class="pricing-shell">
             <header class="pricing-section-head">
                 <div>
-                    <span class="pricing-kicker">03 — Consultas, processos e imóveis</span>
+                    <span class="pricing-kicker">03: Consultas, processos e imóveis</span>
                     <h2 id="outras-operacoes-title" class="pricing-heading">Fora da cota, você paga por consulta.</h2>
                     <p class="pricing-lead">Cada fonte tem preço próprio; os kits são atalhos com o conjunto pronto. Você vê o total antes de executar e ativa monitoramentos separadamente.</p>
                 </div>
@@ -772,7 +772,7 @@
                     <h3>{{ $vigilanciaLigada ? 'Vigilância da parte' : 'Certidões e validade' }}</h3>
                     @if($vigilanciaLigada)
                         <p class="pricing-product-price">@brl($precoVigilancia) <span>/ parte, tribunal e grau por mês</span></p>
-                        <p class="pricing-product-description">Detecte ação nova contra CPF ou CNPJ nos tribunais e graus escolhidos, antes de depender da citação. Você escolhe a frequência: @brl($precoVigilancia) verificando 1x por mês, @brl($precoVigilanciaDiario) verificando todo dia útil — @brl($precoVigilanciaEquipe) a partir do plano {{ $planoVigilanciaNome }}. Fim de semana e feriado não são verificados: o tribunal não distribui e o Diário não publica.</p>
+                        <p class="pricing-product-description">Detecte ação nova contra CPF ou CNPJ nos tribunais e graus escolhidos, antes de depender da citação. Você escolhe a frequência: @brl($precoVigilancia) verificando 1x por mês, @brl($precoVigilanciaDiario) verificando todo dia útil, @brl($precoVigilanciaEquipe) a partir do plano {{ $planoVigilanciaNome }}. Fim de semana e feriado não são verificados: o tribunal não distribui e o Diário não publica.</p>
                     @else
                         <p class="pricing-product-price">Por fonte <span>/ emissão</span></p>
                         <p class="pricing-product-description">Emita somente as certidões necessárias para o caso e acompanhe a validade quando o documento oficial informa esse prazo.</p>
@@ -808,7 +808,7 @@
                 <div class="pricing-kits">
                     <div class="pricing-kits-head">
                         <h3>Kits prontos, quando o conjunto já é conhecido</h3>
-                        <p>Mesma cobrança da seleção manual, com o conjunto montado — e desconto onde o kit tem desconto. O preço é por alvo consultado.</p>
+                        <p>Mesma cobrança da seleção manual, com o conjunto montado, e desconto onde o kit tem desconto. O preço é por alvo consultado.</p>
                     </div>
 
                     <div class="pricing-kits-grid">
@@ -839,7 +839,7 @@
 
                     @if($catalogoFontes)
                         <p class="pricing-kits-foot">
-                            Qualquer fonte também pode ser consultada sozinha —
+                            Qualquer fonte também pode ser consultada sozinha, 
                             <button type="button" data-abrir="modal-catalogo" data-filtro="" class="pricing-catalogo-link">ver as {{ count($catalogoFontes) }} fontes com preço</button>.
                         </p>
                     @endif
@@ -852,9 +852,9 @@
         <div class="pricing-shell">
             <header class="pricing-section-head">
                 <div>
-                    <span class="pricing-kicker">04 — Documentos fiscais</span>
+                    <span class="pricing-kicker">04: Documentos fiscais</span>
                     <h2 id="clearance-title" class="pricing-heading">Clearance para conferir o documento, não só o CNPJ.</h2>
-                    <p class="pricing-lead">Valide NF-e e CT-e do acervo ou consulte uma chave diretamente na SEFAZ. Mesma consulta oficial, mesmo preço por documento — muda só por onde você entra.</p>
+                    <p class="pricing-lead">Valide NF-e e CT-e do acervo ou consulte uma chave diretamente na SEFAZ. Mesma consulta oficial, mesmo preço por documento, muda só por onde você entra.</p>
                 </div>
             </header>
             <div class="pricing-documents">
@@ -889,11 +889,11 @@
     <section id="saldo-avulso" class="pricing-section pricing-wallet" aria-labelledby="saldo-title">
         <div class="pricing-shell pricing-wallet-grid">
             <div>
-                <span class="pricing-kicker">05 — Saldo avulso</span>
+                <span class="pricing-kicker">05: Saldo avulso</span>
                 <h2 id="saldo-title" class="pricing-heading">Use sem assinatura. Complemente sem trocar de plano.</h2>
                 <p class="pricing-lead">A recarga é opcional e só acontece quando você decide pagar. O saldo comprado fica na conta para usar no seu ritmo.</p>
                 <ul class="pricing-wallet-proof">
-                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span><strong>Recarga mínima de R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }}</strong> — apenas se você decidir adicionar saldo.</span></li>
+                    <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span><strong>Recarga mínima de R$&nbsp;{{ number_format($minimumDeposit, 0, ',', '.') }}</strong>: apenas se você decidir adicionar saldo.</span></li>
                     <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Não existe pacote fechado: você informa qualquer valor acima do mínimo e paga só isso.</span></li>
                     <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Não há conversão confusa: os preços e o saldo são sempre apresentados em reais.</span></li>
                 </ul>
@@ -916,7 +916,7 @@
     <section class="pricing-section" aria-labelledby="faq-pricing-title">
         <div class="pricing-shell pricing-faq-grid">
             <div>
-                <span class="pricing-kicker">06 — Sem letras miúdas</span>
+                <span class="pricing-kicker">06: Sem letras miúdas</span>
                 <h2 id="faq-pricing-title" class="pricing-heading">O essencial antes de decidir.</h2>
                 <p class="pricing-lead">Planos e saldo avulso podem coexistir. Você escolhe a estrutura que faz sentido agora.</p>
                 <p class="pricing-faq-help">Ainda ficou alguma dúvida? <a href="{{ route('agendar') }}">Converse com um especialista →</a></p>

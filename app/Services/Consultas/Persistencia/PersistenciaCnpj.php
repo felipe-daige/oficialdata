@@ -9,6 +9,7 @@ use App\Services\Consultas\ComprovanteArquivador;
 use App\Services\Consultas\Dto\ResultadoFonte;
 use App\Support\Documento;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class PersistenciaCnpj
 {
@@ -61,7 +62,11 @@ class PersistenciaCnpj
     {
         $chaveEscopo = $alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
 
-        $linha = ConsultaResultado::firstOrNew([
+        // 🔴 TRAVADA (`FOR UPDATE`) até o fim da transação de quem chama: cada escritor regrava o
+        // `resultado_dados` INTEIRO, e as fatias da busca nacional e o `CapturarTelaOrigemJob`
+        // gravam na mesma linha ao mesmo tempo. Sem a trava, quem lia antes da gravação do outro
+        // apagava o bloco dele (TJRO PJe 2º no lote #1161, 22/11/2026).
+        $linha = ConsultaResultado::query()->lockForUpdate()->firstOrNew([
             'consulta_lote_id' => $loteId,
             $chaveEscopo => $alvoId,
         ]);
@@ -94,6 +99,11 @@ class PersistenciaCnpj
      * retry. Gravação sem mudança é descartada (não gera UPDATE por alvo).
      */
     public function gravarContextoAlvo(int $loteId, string $alvoTipo, int $alvoId, array $alvo): void
+    {
+        DB::transaction(fn () => $this->gravarContextoAlvoTravado($loteId, $alvoTipo, $alvoId, $alvo));
+    }
+
+    private function gravarContextoAlvoTravado(int $loteId, string $alvoTipo, int $alvoId, array $alvo): void
     {
         $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
         $dados = $linha->resultado_dados ?? [];
@@ -184,6 +194,12 @@ class PersistenciaCnpj
             return;
         }
 
+        DB::transaction(fn () => $this->gravarFontesExcluidasTravado($loteId, $alvoTipo, $alvoId, $exclusoes));
+    }
+
+    /** @param  array<string, array{motivo: string, detalhe: string, campos: list<string>}>  $exclusoes */
+    private function gravarFontesExcluidasTravado(int $loteId, string $alvoTipo, int $alvoId, array $exclusoes): void
+    {
         $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
 
         $dados = $linha->resultado_dados ?? [];
@@ -234,6 +250,11 @@ class PersistenciaCnpj
      * @param  string  $alvoTipo  'participante' | 'cliente'
      */
     public function gravar(int $loteId, string $alvoTipo, int $alvoId, ResultadoFonte $resultado): void
+    {
+        DB::transaction(fn () => $this->gravarTravado($loteId, $alvoTipo, $alvoId, $resultado));
+    }
+
+    private function gravarTravado(int $loteId, string $alvoTipo, int $alvoId, ResultadoFonte $resultado): void
     {
         $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
 
@@ -409,6 +430,23 @@ class PersistenciaCnpj
         bool $origemRespondeu = false,
         ?string $mensagem = null,
     ): void {
+        DB::transaction(fn () => $this->marcarErroFonteTravado(
+            $loteId, $alvoTipo, $alvoId, $chave, $origem, $status, $codigo, $reconciliado, $origemRespondeu, $mensagem,
+        ));
+    }
+
+    private function marcarErroFonteTravado(
+        int $loteId,
+        string $alvoTipo,
+        int $alvoId,
+        string $chave,
+        string $origem,
+        ?string $status,
+        ?int $codigo,
+        bool $reconciliado,
+        bool $origemRespondeu,
+        ?string $mensagem,
+    ): void {
         $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
 
         $dados = $linha->resultado_dados ?? [];
@@ -505,10 +543,17 @@ class PersistenciaCnpj
      */
     public function incrementarTentativaFonte(int $loteId, string $alvoTipo, int $alvoId, string $chave): void
     {
+        DB::transaction(fn () => $this->incrementarTentativaFonteTravado($loteId, $alvoTipo, $alvoId, $chave));
+    }
+
+    private function incrementarTentativaFonteTravado(int $loteId, string $alvoTipo, int $alvoId, string $chave): void
+    {
         $chaveEscopo = $alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
 
+        // Travada pelo mesmo motivo de `linhaDoAlvo()`: regrava o JSON inteiro.
         $linha = ConsultaResultado::where('consulta_lote_id', $loteId)
             ->where($chaveEscopo, $alvoId)
+            ->lockForUpdate()
             ->first();
         if (! $linha) {
             return;

@@ -359,7 +359,7 @@ class Blocos
         foreach ($porFonte as $fonte => $frases) {
             foreach ($frases as $frase) {
                 $itens .= '<div style="margin-top: 8px; font-size: 13px; color: '.self::TEXTO_SUAVE.'; line-height: 1.55;">'
-                    .'<strong style="color: '.self::TEXTO.';">'.e($fonte).'</strong> — '.e($frase).'</div>';
+                    .'<strong style="color: '.self::TEXTO.';">'.e($fonte).'</strong>: '.e($frase).'</div>';
             }
         }
 

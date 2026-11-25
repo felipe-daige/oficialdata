@@ -67,7 +67,7 @@
         </div>
         <p id="oab-nova-ajuda" class="text-sm text-gray-500 mt-2">
             Informe a UF e o número da inscrição; no TJGO, inclua o complemento N/A/B/S, como GO 47.081A. Adicione as OABs da equipe e as inscrições suplementares.
-            O histórico do DJEN é carregado em segundo plano &mdash; numa OAB grande, leva alguns minutos.
+            O histórico do DJEN é carregado em segundo plano, numa OAB grande, leva alguns minutos.
         </p>
     </div>
 
@@ -93,7 +93,7 @@
                         @if($o->titular_nome)
                             @unless($variosTitulares)<div class="text-sm text-gray-600">{{ $o->titular_nome }}</div>@endunless
                         @elseif($o->backfill_concluido_em)
-                            <div class="text-sm text-gray-600">Nenhuma publicação no DJEN para esta inscrição &mdash; confira o número e a UF.</div>
+                            <div class="text-sm text-gray-600">Nenhuma publicação no DJEN para esta inscrição, confira o número e a UF.</div>
                         @else
                             <div class="text-sm text-gray-600">buscando o titular no DJEN…</div>
                         @endif
@@ -440,7 +440,7 @@
         <div id="aviso-historico-oab" hidden class="mt-3 px-3 py-2 rounded text-sm leading-relaxed"
              style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
             <strong>Carregando o histórico desta OAB no DJEN.</strong> As sugestões de estados aparecem em instantes
-            &mdash; numa OAB pequena, menos de um minuto. Você já pode escolher e salvar; dá para voltar aqui depois.
+, numa OAB pequena, menos de um minuto. Você já pode escolher e salvar; dá para voltar aqui depois.
         </div>
 
         <div class="mt-3 px-3 py-2 rounded text-sm leading-relaxed"
@@ -467,7 +467,7 @@
                         $nivel = $coberturaTodas[$uf] ?? 'intimacoes';
                     @endphp
                     <button type="button" role="checkbox" aria-checked="false" class="oab-uf bg-white"
-                            data-uf-card="{{ $uf }}" data-nivel="{{ $nivel }}" aria-label="{{ $sigla }} — {{ $nome }}">
+                            data-uf-card="{{ $uf }}" data-nivel="{{ $nivel }}" aria-label="{{ $sigla }}, {{ $nome }}">
                         @if(! empty($marca['logo']))
                             <x-logo-tribunal :sigla="$sigla" />
                         @else
@@ -529,8 +529,8 @@
              style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
             <p class="font-semibold text-sm">A partir de agora, para de acontecer</p>
             <p class="mt-1" id="remover-oab-para">
-                Não varremos mais o DJEN para esta OAB. Intimação nova &mdash; inclusive a que
-                <strong>abre prazo</strong> &mdash; deixa de gerar aviso na tela e por e-mail, e a busca semanal
+                Não varremos mais o DJEN para esta OAB. Intimação nova, inclusive a que
+                <strong>abre prazo</strong>: deixa de gerar aviso na tela e por e-mail, e a busca semanal
                 da carteira nos tribunais também para.
             </p>
             <p class="mt-1" id="remover-oab-some"></p>

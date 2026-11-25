@@ -94,7 +94,7 @@ class ConsultaRecapturarTelaCommand extends Command
         $this->newLine();
         $this->info($executar
             ? $despachados.' captura(s) na fila `rpa`.'
-            : 'Ensaio — nada foi despachado. Repita com --executar.');
+            : 'Ensaio, nada foi despachado. Repita com --executar.');
 
         return self::SUCCESS;
     }

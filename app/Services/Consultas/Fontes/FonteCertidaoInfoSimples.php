@@ -133,7 +133,7 @@ abstract class FonteCertidaoInfoSimples extends FonteInfoSimplesBase implements 
         $numero = preg_match('/Número da Certid[ãa]o[^:]*:\s*([0-9.\-]+)/iu', $erros, $m) ? rtrim($m[1], '.') : null;
         $mensagem = 'Você já solicitou esta certidão há menos de 30 dias'
             .($numero ? " (nº {$numero})" : '')
-            .'. O tribunal não emite outra no período — utilize a certidão anterior. O valor desta consulta foi estornado.';
+            .'. O tribunal não emite outra no período, utilize a certidão anterior. O valor desta consulta foi estornado.';
 
         return $this->bloco([
             'status' => 'INDISPONIVEL',

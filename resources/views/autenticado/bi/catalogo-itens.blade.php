@@ -7,7 +7,7 @@
     $chips = function (?string $raw, bool $cfop = false, int $max = 6) {
         $vals = array_values(array_filter(array_map('trim', explode(',', (string) $raw)), fn ($v) => $v !== ''));
         if ($vals === []) {
-            return '<span class="text-gray-500">—</span>';
+            return '<span class="text-gray-500">-</span>';
         }
         $tint = [
             'entrada' => ['#eff6ff', '#1d4ed8'],
@@ -19,7 +19,7 @@
             $tipo = $cfop ? \App\Support\Cfop::tipoOperacao($v) : 'indefinido';
             [$bg, $fg] = $tint[$tipo];
             // title por chip: daltônico não distingue entrada(azul)/saída(verde) só pela cor.
-            $title = $cfop && $tipo !== 'indefinido' ? ' title="'.e($v.' — '.$tipo).'"' : '';
+            $title = $cfop && $tipo !== 'indefinido' ? ' title="'.e($v.' - '.$tipo).'"' : '';
             $html .= '<span class="font-mono text-sm leading-none px-1.5 py-1 rounded"'.$title.' style="background-color:'.$bg.';color:'.$fg.'">'.e($v).'</span>';
         }
         if (count($vals) > $max) {
@@ -173,7 +173,7 @@
 
         {{-- Toggle dispensados --}}
         @if($mostrarDispensados)
-            <div class="mb-4 text-sm"><a href="/app/bi/catalogo-itens" data-link class="text-blue-600">← Voltar (ocultar ignorados)</a> <span class="text-gray-500">— alertas ignorados aparecem com opacidade; use “Restaurar” para reativar.</span></div>
+            <div class="mb-4 text-sm"><a href="/app/bi/catalogo-itens" data-link class="text-blue-600">← Voltar (ocultar ignorados)</a> <span class="text-gray-500">, alertas ignorados aparecem com opacidade; use “Restaurar” para reativar.</span></div>
         @elseif($totalDispensados > 0)
             <div class="mb-4 text-sm"><a href="/app/bi/catalogo-itens?dispensados=1" data-link class="text-blue-600">Mostrar {{ $totalDispensados }} alerta(s) ignorado(s)</a></div>
         @endif
@@ -184,14 +184,14 @@
                 titulo="NCM a revisar (documento × cadastro)"
                 :contagem="$divergencias->where('dispensado', false)->count()"
                 :colunas="['Código', 'Descrição', 'NCM documento', 'NCM cadastro', 'Importação', 'Ação']">
-                <x-slot:ajuda>O NCM informado no documento (XML) difere do cadastrado no seu catálogo (registro 0200). Pode gerar tributação/ST incorreta e malha fiscal. <strong>Como corrigir:</strong> confirme o NCM correto do produto e ajuste o cadastro 0200 na próxima EFD — ou corrija a emissão, se o documento estiver errado. Dispense se já conferiu/corrigiu.</x-slot:ajuda>
+                <x-slot:ajuda>O NCM informado no documento (XML) difere do cadastrado no seu catálogo (registro 0200). Pode gerar tributação/ST incorreta e malha fiscal. <strong>Como corrigir:</strong> confirme o NCM correto do produto e ajuste o cadastro 0200 na próxima EFD, ou corrija a emissão, se o documento estiver errado. Dispense se já conferiu/corrigiu.</x-slot:ajuda>
                 @foreach($divergencias as $d)
                     <tr data-alerta-row @if($d['dispensado']) style="opacity:.5" @endif>
                         <td class="px-3 py-2 font-mono text-gray-900">{{ $d['codigo_item'] }}</td>
-                        <td class="px-3 py-2 text-gray-700 truncate max-w-xs" title="{{ $d['descricao'] }}">{{ $d['descricao'] ?: '—' }}</td>
-                        <td class="px-3 py-2 font-mono font-semibold" style="color:var(--ui-tint-amber-text)">{{ $d['ncm_xml'] ?: '—' }}</td>
-                        <td class="px-3 py-2 font-mono text-gray-600">{{ $d['cat_ncm'] ?: '—' }}</td>
-                        <td class="px-3 py-2 text-sm"><div class="max-w-[200px] truncate text-blue-600 underline" title="{{ $d['importacoes'] }}">{{ $d['importacoes'] ?: '—' }}</div></td>
+                        <td class="px-3 py-2 text-gray-700 truncate max-w-xs" title="{{ $d['descricao'] }}">{{ $d['descricao'] ?: '-' }}</td>
+                        <td class="px-3 py-2 font-mono font-semibold" style="color:var(--ui-tint-amber-text)">{{ $d['ncm_xml'] ?: '-' }}</td>
+                        <td class="px-3 py-2 font-mono text-gray-600">{{ $d['cat_ncm'] ?: '-' }}</td>
+                        <td class="px-3 py-2 text-sm"><div class="max-w-[200px] truncate text-blue-600 underline" title="{{ $d['importacoes'] }}">{{ $d['importacoes'] ?: '-' }}</div></td>
                         <td class="px-3 py-2 text-right whitespace-nowrap">
                             <x-catalogo.botao-alerta tipo="ncm_divergente" :codigo="$d['codigo_item']" :dispensado="$d['dispensado']" />
                         </td>
@@ -206,13 +206,13 @@
                 titulo="Itens sem catálogo (0200)"
                 :contagem="$semCatalogo->where('dispensado', false)->count()"
                 :colunas="['Código', 'Descrição', 'Origem', 'Importação', 'Ação']">
-                <x-slot:ajuda>Código movimentado em nota mas fora do seu registro 0200. <strong>Serviços</strong> (ex.: montagem) não exigem 0200 — pode ignorar. <strong>Produtos</strong> devem ser cadastrados no 0200 para consistência fiscal e para casar NCM/alíquota.</x-slot:ajuda>
+                <x-slot:ajuda>Código movimentado em nota mas fora do seu registro 0200. <strong>Serviços</strong> (ex.: montagem) não exigem 0200, pode ignorar. <strong>Produtos</strong> devem ser cadastrados no 0200 para consistência fiscal e para casar NCM/alíquota.</x-slot:ajuda>
                 @foreach($semCatalogo as $i)
                     <tr data-alerta-row @if($i['dispensado']) style="opacity:.5" @endif>
                         <td class="px-3 py-2 font-mono text-gray-900">{{ $i['codigo_item'] }}</td>
-                        <td class="px-3 py-2 text-gray-700 truncate max-w-xs" title="{{ $i['descricao'] }}">{{ $i['descricao'] ?: '—' }}</td>
+                        <td class="px-3 py-2 text-gray-700 truncate max-w-xs" title="{{ $i['descricao'] }}">{{ $i['descricao'] ?: '-' }}</td>
                         <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color: {{ $origemCor($i['fontes']) }}">{{ $i['fontes'] }}</span></td>
-                        <td class="px-3 py-2 text-sm"><div class="max-w-[200px] truncate text-blue-600 underline" title="{{ $i['importacoes'] }}">{{ $i['importacoes'] ?: '—' }}</div></td>
+                        <td class="px-3 py-2 text-sm"><div class="max-w-[200px] truncate text-blue-600 underline" title="{{ $i['importacoes'] }}">{{ $i['importacoes'] ?: '-' }}</div></td>
                         <td class="px-3 py-2 text-right whitespace-nowrap">
                             <x-catalogo.botao-alerta tipo="sem_catalogo" :codigo="$i['codigo_item']" :dispensado="$i['dispensado']" />
                         </td>
@@ -299,7 +299,7 @@
                                 @if($cf['tipo'] !== 'indefinido')
                                     <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white shrink-0" style="background-color: {{ $cf['tipo'] === 'entrada' ? '#1d4ed8' : '#047857' }}">{{ $cf['tipo'] }}</span>
                                 @endif
-                                <span class="text-gray-600 truncate" title="{{ $cf['descricao'] }}">{{ $cf['descricao'] ?: '—' }}</span>
+                                <span class="text-gray-600 truncate" title="{{ $cf['descricao'] }}">{{ $cf['descricao'] ?: '-' }}</span>
                             </label>
                         @empty
                             <span class="block px-2.5 py-2 text-sm text-gray-500">Sem dados no período/filtro.</span>
@@ -384,7 +384,7 @@
                 @forelse($itensPaginados as $item)
                     <tr>
                         <td class="px-3 py-2 font-mono text-gray-900 align-top break-all">{{ $item['codigo_item'] }}</td>
-                        <td class="px-3 py-2 text-gray-700 align-top truncate" title="{{ $item['descricao'] }}">{{ $item['descricao'] ?: '—' }}</td>
+                        <td class="px-3 py-2 text-gray-700 align-top truncate" title="{{ $item['descricao'] }}">{{ $item['descricao'] ?: '-' }}</td>
                         <td class="px-3 py-2 align-top">
                             <span class="inline-block px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color: {{ $origemCor($item['fontes']) }}">{{ $item['fontes'] }}</span>
                         </td>
@@ -394,19 +394,19 @@
                                 @forelse($imps->take(2) as $imp)
                                     <a href="{{ $imp['fonte'] === 'xml' ? route('app.importacao.xml.detalhes', $imp['id']) : route('app.importacao.efd.detalhes', $imp['id']) }}" data-link class="block truncate text-blue-600 underline cursor-pointer" title="{{ $imp['label'] }}">{{ $imp['label'] }}</a>
                                 @empty
-                                    <span class="text-gray-500">—</span>
+                                    <span class="text-gray-500">-</span>
                                 @endforelse
                                 @if($imps->count() > 2)
                                     <span class="block text-sm text-gray-500 font-semibold">+{{ $imps->count() - 2 }} outra(s)</span>
                                 @endif
                             </div>
                         </td>
-                        <td class="px-3 py-2 font-mono text-gray-600 align-top hidden sm:table-cell">{{ $item['ncm'] ?: '—' }}</td>
+                        <td class="px-3 py-2 font-mono text-gray-600 align-top hidden sm:table-cell">{{ $item['ncm'] ?: '-' }}</td>
                         <td class="px-3 py-2 align-top hidden md:table-cell">{!! $chips($item['cfops'], cfop: true) !!}</td>
                         <td class="px-3 py-2 align-top hidden xl:table-cell">{!! $chips($item['csts']) !!}</td>
                         <td class="px-3 py-2 text-right text-gray-700 align-top hidden sm:table-cell">{{ number_format($item['quantidade'], 0, ',', '.') }}</td>
                         <td class="px-3 py-2 text-right text-gray-700 align-top hidden lg:table-cell">{{ $item['ocorrencias'] }}</td>
-                        <td class="px-3 py-2 text-right text-gray-600 align-top hidden md:table-cell">{{ $item['aliquota_media'] !== null ? number_format($item['aliquota_media'], 2, ',', '.').'%' : '—' }}</td>
+                        <td class="px-3 py-2 text-right text-gray-600 align-top hidden md:table-cell">{{ $item['aliquota_media'] !== null ? number_format($item['aliquota_media'], 2, ',', '.').'%' : '-' }}</td>
                         <td class="px-3 py-2 text-right text-gray-900 font-semibold align-top whitespace-nowrap">{{ $fmtMoeda($item['valor_total']) }}</td>
                         <td class="px-3 py-2 align-top truncate">
                             @if($item['tem_catalogo'])
@@ -430,7 +430,7 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <p class="font-mono text-sm text-gray-900 break-all leading-tight">{{ $item['codigo_item'] }}</p>
-                            <p class="text-sm text-gray-600 mt-0.5 line-clamp-2">{{ $item['descricao'] ?: '—' }}</p>
+                            <p class="text-sm text-gray-600 mt-0.5 line-clamp-2">{{ $item['descricao'] ?: '-' }}</p>
                         </div>
                         <span class="shrink-0 inline-block px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color: {{ $origemCor($item['fontes']) }}">{{ $item['fontes'] }}</span>
                     </div>
@@ -438,7 +438,7 @@
                     <div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-gray-100">
                         <div class="min-w-0">
                             <p class="text-sm text-gray-500">NCM</p>
-                            <p class="font-mono text-sm text-gray-700">{{ $item['ncm'] ?: '—' }}</p>
+                            <p class="font-mono text-sm text-gray-700">{{ $item['ncm'] ?: '-' }}</p>
                         </div>
                         <div class="text-right shrink-0">
                             <p class="text-sm text-gray-500">Valor movimentado</p>

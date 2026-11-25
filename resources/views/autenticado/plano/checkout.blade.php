@@ -132,7 +132,7 @@
                     @foreach(['valor' => 'Valor pago', 'forma' => 'Forma de pagamento', 'data' => 'Confirmado em', 'referencia' => 'Transação '.$gatewayNome, 'adicionado' => 'Saldo adicionado', 'saldo' => 'Saldo atual'] as $campo => $rotulo)
                         <div class="flex justify-between gap-3">
                             <dt class="text-gray-600">{{ $rotulo }}</dt>
-                            <dd id="ck-recibo-{{ $campo }}" class="text-gray-900 font-medium text-right break-words min-w-0">—</dd>
+                            <dd id="ck-recibo-{{ $campo }}" class="text-gray-900 font-medium text-right break-words min-w-0">-</dd>
                         </div>
                     @endforeach
                 </dl>
@@ -260,7 +260,7 @@ window.initCheckout = function() {
         var campos = { valor: brl(c.valor_pago), forma: c.forma, data: c.confirmado_em,
             referencia: c.referencia, adicionado: brl(c.saldo_adicionado), saldo: brl(c.saldo_atual) };
         Object.keys(campos).forEach(function (campo) {
-            root.querySelector('#ck-recibo-' + campo).textContent = campos[campo] || '—';
+            root.querySelector('#ck-recibo-' + campo).textContent = campos[campo] || '-';
         });
         clearPending(false);
         document.querySelectorAll('[data-topbar-saldo], [data-sidebar-saldo]').forEach(function (el) { el.textContent = brl(c.saldo_atual); });

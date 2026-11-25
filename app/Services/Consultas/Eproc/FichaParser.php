@@ -93,6 +93,19 @@ class FichaParser
     }
 
     /**
+     * O texto do textarea é a AUSÊNCIA do processo, e não uma recusa da chamada?
+     *
+     * 🔴 O host do 2º grau (`eproc2g-consulta`) escreve "Processo não localizado na base pública.
+     * Utilize a pesquisa avançada caso tenha chave/senha de acesso." no MESMO campo das recusas
+     * (medido em 2026-11-24). Ancorado no começo de propósito: frase desconhecida segue recusa,
+     * porque afirmar ausência por engano é o erro caro.
+     */
+    public function naoLocalizado(string $erro): bool
+    {
+        return preg_match('/^processo não localizado na base pública\b/iu', trim($erro)) === 1;
+    }
+
+    /**
      * A ficha, no shape de um registro da relação da InfoSimples.
      *
      * @return array<string, mixed>

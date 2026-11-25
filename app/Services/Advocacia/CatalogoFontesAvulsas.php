@@ -543,6 +543,10 @@ class CatalogoFontesAvulsas
                     continue;
                 }
                 $fonte = $this->registry->get($chave);
+                // Cadeia dominial (BETA) só aparece com o portão ligado: fechada, não é "em manutenção", não existe.
+                if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && ! $fonte->pronta()) {
+                    continue;
+                }
                 if ($this->desativadaNoAdmin($chave)) {
                     continue;
                 }
@@ -584,10 +588,15 @@ class CatalogoFontesAvulsas
                 // diferentes. Ver `App\Support\FonteSensivel`.
                 $semLiberacao = ! \App\Support\FonteSensivel::liberada($chave);
                 $selecionavel = $pronta
+                    // Cadeia dominial: pronta para o PEDIDO por orçamento, nunca para o carrinho genérico.
+                    && ! $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte
                     && ! $emJanela
                     && ! $semLiberacao
                     && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true));
-                $orcamento = $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoAssistidaFonte
+                $orcamento = ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoAssistidaFonte
+                    // Cadeia: só com a tela no cache de rotas; portão ligado antes do `route:cache` não derruba a vitrine.
+                    || ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && $fonte->pronta()
+                        && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial')))
                     && ! $pausada && ! self::emManutencao($chave) && ! $emJanela && ! $semLiberacao;
                 $tiposEmManutencao = array_values(array_diff($tiposPlanejados, $tiposOperacionais));
                 $labelDocumentos = (string) ($meta['documentos_label']
@@ -698,6 +707,10 @@ class CatalogoFontesAvulsas
                     'selecionavel' => $selecionavel,
                     'orcamento_disponivel' => $orcamento,
                     'preco_sob_consulta' => (bool) ($meta['solicita_orcamento'] ?? false),
+                    'beta' => (bool) ($meta['beta'] ?? false),
+                    // Destino do "Solicitar orçamento": cada produto sob orçamento tem a sua tela.
+                    'orcamento_url' => $orcamento ? ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte
+                        ? route('app.consulta.cadeia-dominial') : route('app.consulta.tjgo-assistidas', ['fonte' => $chave])) : null,
                     'estado' => $estado = $orcamento ? 'orcamento' : $this->estadoDe($selecionavel, $pausada, $fonte !== null),
                     'estado_label' => self::ESTADO_LABEL[$estado],
                     'em_manutencao' => ! $pronta && ! $orcamento,
@@ -1352,6 +1365,20 @@ class CatalogoFontesAvulsas
     public const PESO_NOTA = 1;        // natureza/limite do que vem no resultado
 
     /**
+     * Prazo da 2ª etapa MEDIDO nas entregas reais (`certidao_pedidos`, solicitado_em → concluido_em),
+     * no lugar do "alguns dias úteis" genérico, que é o prazo que o tribunal publica e espantava quem
+     * precisa da certidão no dia. Medição de 24/11/2026: criminal SAJ 3, 6, 30 e 61 min (2 de CPF);
+     * criminal eproc 1 e 1 min. Só entra aqui fonte com medição que sustente a frase: a cível e a
+     * `certidao_tjsp_direta` do mesmo tribunal já levaram de 18 h a 147 h e seguem no genérico.
+     */
+    private const PRAZO_DUAS_ETAPAS_MEDIDO = [
+        'certidao_tjsp_criminal' => 'Costuma sair em minutos, no máximo em algumas horas. Avisamos quando ficar pronta.',
+        'certidao_tjsp_criminal_direta' => 'Costuma sair em minutos, no máximo em algumas horas. Avisamos quando ficar pronta.',
+        'certidao_tjsp_criminal_eproc' => 'Costuma sair em minutos, no máximo em algumas horas. Avisamos quando ficar pronta.',
+        'certidao_tjsp_criminal_eproc_direta' => 'Costuma sair em minutos, no máximo em algumas horas. Avisamos quando ficar pronta.',
+    ];
+
+    /**
      * Especificidades da fonte a mostrar EXPLICITAMENTE ao usuário — o que ela tem de particular
      * além do preço: entrega assíncrona (2 etapas / e-mail), autenticação GOV.BR, dado sensível
      * (LGPD), campos extras p/ CPF e notas livres do config (ex.: restrição de UF). Fonte ÚNICA
@@ -1379,7 +1406,8 @@ class CatalogoFontesAvulsas
             // Texto GENÉRICO de propósito: nem toda fonte de 2 etapas entrega certidão. A matrícula
             // do RI Digital sai carimbada "não vale como certidão" — prometer "certidão emitida"
             // aqui contradizia o chip vizinho da própria fonte.
-            $out[] = ['nivel' => 'info', 'peso' => self::PESO_ENTREGA, 'rotulo' => '2 etapas', 'texto' => 'Sai em 2 etapas: o pedido é protocolado e o documento é emitido depois. Pode levar alguns dias úteis — avisamos quando ficar pronto.'];
+            $prazo = self::PRAZO_DUAS_ETAPAS_MEDIDO[$chave] ?? 'Pode levar alguns dias úteis, avisamos quando ficar pronto.';
+            $out[] = ['nivel' => 'info', 'peso' => self::PESO_ENTREGA, 'rotulo' => '2 etapas', 'texto' => 'Sai em 2 etapas: o pedido é protocolado e o documento é emitido depois. '.$prazo];
         }
 
         // Autenticação do solicitante. O produto NÃO retém credencial GOV.BR de usuário — a
@@ -1411,7 +1439,7 @@ class CatalogoFontesAvulsas
                 'rotulo' => 'Não é certidão',
                 'texto' => 'Esta é uma PESQUISA no acervo do órgão: devolve a relação de '
                     .'processos em que o CPF/CNPJ figura como parte, mais o espelho da tela de '
-                    .'consulta. Não é certidão — não tem número de certidão, validade nem fé '
+                    .'consulta. Não é certidão, não tem número de certidão, validade nem fé '
                     .'pública, e não serve para instruir processo, licitação ou cartório.',
             ];
         }
@@ -1510,7 +1538,7 @@ class CatalogoFontesAvulsas
             'rotulo' => 'Receita',
             'texto' => ($aceitaPf ? 'Para CNPJ, esta' : 'Esta')
                 ." consulta depende {$lista}. Se o cadastro do alvo não tiver, buscamos na "
-                .'Receita Federal antes — sem consumir saldo.',
+                .'Receita Federal antes, sem consumir saldo.',
         ];
     }
 

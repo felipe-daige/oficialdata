@@ -42,12 +42,12 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <p class="text-sm font-semibold text-gray-600">ID</p>
-                        <p class="mt-0.5 font-mono font-semibold text-gray-900" data-admin-action-confirm-user-id>—</p>
+                        <p class="mt-0.5 font-mono font-semibold text-gray-900" data-admin-action-confirm-user-id>-</p>
                     </div>
                     <div class="sm:col-span-2 min-w-0">
                         <p class="text-sm font-semibold text-gray-600">Conta</p>
-                        <p class="mt-0.5 truncate font-semibold text-gray-900" data-admin-action-confirm-user-name>—</p>
-                        <p class="truncate text-gray-500" data-admin-action-confirm-user-email>—</p>
+                        <p class="mt-0.5 truncate font-semibold text-gray-900" data-admin-action-confirm-user-name>-</p>
+                        <p class="truncate text-gray-500" data-admin-action-confirm-user-email>-</p>
                     </div>
                 </div>
             </div>

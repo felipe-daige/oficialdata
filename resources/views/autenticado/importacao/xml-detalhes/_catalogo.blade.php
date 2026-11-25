@@ -24,8 +24,8 @@
             <tbody class="divide-y divide-gray-100">
                 @foreach($catalogoItens as $item)
                 <tr class="hover:bg-gray-50/50 transition-colors">
-                    <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $item->codigo_item ?: '—' }}</td>
-                    <td class="px-3 py-3 text-sm text-gray-900 max-w-[280px] truncate" title="{{ $item->descricao }}">{{ $item->descricao ?: '—' }}</td>
+                    <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $item->codigo_item ?: '-' }}</td>
+                    <td class="px-3 py-3 text-sm text-gray-900 max-w-[280px] truncate" title="{{ $item->descricao }}">{{ $item->descricao ?: '-' }}</td>
                     <td class="px-3 py-3 text-sm font-mono text-gray-700 whitespace-nowrap">
                         @if($item->ncm)
                             {{ $item->ncm }}
@@ -33,7 +33,7 @@
                             <span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b45309">sem NCM</span>
                         @endif
                     </td>
-                    <td class="px-3 py-3 text-sm font-mono text-gray-700 whitespace-nowrap">{{ $item->cfop ?: '—' }}</td>
+                    <td class="px-3 py-3 text-sm font-mono text-gray-700 whitespace-nowrap">{{ $item->cfop ?: '-' }}</td>
                     <td class="px-3 py-3 text-sm text-gray-700 font-mono text-right whitespace-nowrap">{{ rtrim(rtrim(number_format((float) $item->quantidade, 4, ',', '.'), '0'), ',') ?: '0' }}</td>
                     <td class="px-3 py-3 text-sm text-gray-500 text-center whitespace-nowrap">{{ number_format($item->ocorrencias) }}</td>
                     <td class="px-3 py-3 text-sm text-gray-900 font-mono text-right whitespace-nowrap">R$&nbsp;{{ number_format((float) $item->valor_total, 2, ',', '.') }}</td>

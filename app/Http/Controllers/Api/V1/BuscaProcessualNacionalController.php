@@ -93,7 +93,7 @@ class BuscaProcessualNacionalController extends Controller
                 ->block(5, fn () => $this->aceitar($request, $spec, $dono, $documento, $tipoPessoa, $validado));
         } catch (LockTimeoutException) {
             return RespostaApi::erroTransporte(429, 'Já existe uma busca deste documento sendo aceita.', [
-                'Repita em alguns segundos — nada foi cobrado.',
+                'Repita em alguns segundos, nada foi cobrado.',
             ], $request, ['Retry-After' => '5']);
         }
     }
@@ -105,7 +105,7 @@ class BuscaProcessualNacionalController extends Controller
         $clienteId = $this->resolvedor->clienteDoAlvo($dono, $validado['cliente_id'] ?? null);
         if ($existente === null && $clienteId === null) {
             return RespostaApi::erroTransporte(422, 'Alvo sem cliente associado.', [
-                'Esta conta ainda não tem empresa própria cadastrada, então informe `cliente_id` — é a quem o alvo consultado fica associado.',
+                'Esta conta ainda não tem empresa própria cadastrada, então informe `cliente_id`, é a quem o alvo consultado fica associado.',
             ], $request);
         }
 
@@ -152,7 +152,7 @@ class BuscaProcessualNacionalController extends Controller
                 ->block(5, fn () => $this->iniciar($request, $spec, $dono, $matriz, $fontes, $documento, $tipoPessoa, $complemento ?? null));
         } catch (LockTimeoutException) {
             return RespostaApi::erroTransporte(429, 'Outra busca nacional está sendo aceita agora.', [
-                'Repita em alguns segundos — nada foi cobrado.',
+                'Repita em alguns segundos, nada foi cobrado.',
             ], $request, ['Retry-After' => '5']);
         }
     }
@@ -266,14 +266,14 @@ class BuscaProcessualNacionalController extends Controller
         if ($porConta > 0 && ($daConta = $abertas()->where('user_id', $dono->id)->count()) >= $porConta) {
             return RespostaApi::erroTransporte(429, 'Limite de buscas nacionais simultâneas da conta.', [
                 "Esta conta tem {$daConta} busca(s) nacional(is) em andamento, e o limite simultâneo é {$porConta}.",
-                'Aguarde a atual concluir (acompanhe pelo protocolo) — nada foi cobrado.',
+                'Aguarde a atual concluir (acompanhe pelo protocolo), nada foi cobrado.',
             ], $request, $retry);
         }
 
         $global = (int) ($cfg['global'] ?? 3);
         if ($global > 0 && $abertas()->count() >= $global) {
             return RespostaApi::erroTransporte(429, 'Busca nacional com fila cheia no momento.', [
-                'Há muitas buscas nacionais em andamento agora. Repita depois do intervalo em `Retry-After` — nada foi cobrado.',
+                'Há muitas buscas nacionais em andamento agora. Repita depois do intervalo em `Retry-After`, nada foi cobrado.',
             ], $request, $retry);
         }
 

@@ -843,7 +843,7 @@
                     : 'mensalidade de cada combinação',
                 brl(p.mensal_novo)]);
             if (p.existentes) custos.push([plural(p.existentes, 'já vigiada', 'já vigiadas'), '', 'sem nova cobrança']);
-            if (p.recusadas) custos.push([plural(p.recusadas, 'recusada', 'recusadas'), 'o motivo está na lista', '—']);
+            if (p.recusadas) custos.push([plural(p.recusadas, 'recusada', 'recusadas'), 'o motivo está na lista', '-']);
             custos.push(['Saldo atual', '', brl(p.saldo), true]);
             const dl = qs('[data-vig-rev-linhas]');
             if (dl) dl.innerHTML = custos.map(([titulo, sub, valor, saldo]) => '<div' + (saldo ? ' class="vig-rev-linhas__saldo"' : '') + '><dt>' + esc(titulo)

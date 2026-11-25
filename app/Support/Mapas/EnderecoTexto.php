@@ -85,7 +85,7 @@ class EnderecoTexto
             return null;
         }
 
-        if (str_contains($texto, ' — ')) {
+        if (preg_match('/ [—·] /u', $texto)) {
             return self::partesDaLinhaFormatada($texto);
         }
 
@@ -143,7 +143,7 @@ class EnderecoTexto
      */
     private static function partesDaLinhaFormatada(string $texto): ?array
     {
-        $blocos = array_map('trim', explode(' — ', $texto));
+        $blocos = array_map('trim', preg_split('/ [—·] /u', $texto));
         $campos = array_map('trim', explode(',', array_shift($blocos) ?? ''));
         $logradouro = array_shift($campos) ?? '';
 
@@ -204,7 +204,7 @@ class EnderecoTexto
             $partes['uf'] ?? null,
         ], fn ($valor) => is_string($valor) && trim($valor) !== ''));
 
-        return implode(' — ', array_filter([$linha, $cidade, $partes['cep'] ?? null]));
+        return implode(' · ', array_filter([$linha, $cidade, $partes['cep'] ?? null]));
     }
 
     /**

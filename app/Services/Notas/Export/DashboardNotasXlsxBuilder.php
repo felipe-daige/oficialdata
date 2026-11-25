@@ -56,7 +56,7 @@ class DashboardNotasXlsxBuilder
 
             $xlsx->addSheet(self::ABAS[$chave] ?? $chave)
                 ->larguras(...$this->larguras($sec['colunas']))
-                ->tituloMarca(ReportTheme::brandName().' — '.$sec['titulo'])
+                ->tituloMarca(ReportTheme::brandName().' - '.$sec['titulo'])
                 ->subtitulo($sec['nota'] ?? '');
 
             if (empty($sec['linhas'])) {
@@ -91,7 +91,7 @@ class DashboardNotasXlsxBuilder
 
         $xlsx->addSheet('Resumo')
             ->larguras(42, 26)
-            ->tituloMarca(ReportTheme::brandName().' — '.$relatorio['titulo'])
+            ->tituloMarca(ReportTheme::brandName().' - '.$relatorio['titulo'])
             ->subtitulo('Gerado em '.$relatorio['gerado_em']->format('d/m/Y H:i'));
 
         foreach ($relatorio['filtros'] as $rotulo => $valor) {
@@ -107,19 +107,19 @@ class DashboardNotasXlsxBuilder
 
         $xlsx->linhaKV('', '');
         foreach (['icms' => 'ICMS', 'pis' => 'PIS', 'cofins' => 'COFINS'] as $chave => $label) {
-            $xlsx->linhaKV($label.' — débito', (float) $s[$chave]['debito'], XlsxReport::FMT_BRL);
-            $xlsx->linhaKV($label.' — crédito', (float) $s[$chave]['credito'], XlsxReport::FMT_BRL);
-            $xlsx->linhaKV($label.' — saldo', (float) $s[$chave]['saldo'], XlsxReport::FMT_BRL);
+            $xlsx->linhaKV($label.', débito', (float) $s[$chave]['debito'], XlsxReport::FMT_BRL);
+            $xlsx->linhaKV($label.', crédito', (float) $s[$chave]['credito'], XlsxReport::FMT_BRL);
+            $xlsx->linhaKV($label.', saldo', (float) $s[$chave]['saldo'], XlsxReport::FMT_BRL);
         }
 
         if ($relatorio['alerta_pis_cofins']) {
-            $xlsx->linhaKV('Ressalva', 'Mais de 70% dos itens sem PIS/COFINS — saldos subestimados.', null, ReportTheme::ALERTA);
+            $xlsx->linhaKV('Ressalva', 'Mais de 70% dos itens sem PIS/COFINS, saldos subestimados.', null, ReportTheme::ALERTA);
         }
 
         $xlsx->linhaKV('', '');
-        $xlsx->linhaKV('Alertas — alta', (int) $a['alta'], XlsxReport::FMT_INT, $a['alta'] > 0 ? ReportTheme::IRREGULAR : null);
-        $xlsx->linhaKV('Alertas — média', (int) $a['media'], XlsxReport::FMT_INT);
-        $xlsx->linhaKV('Alertas — baixa', (int) $a['baixa'], XlsxReport::FMT_INT);
+        $xlsx->linhaKV('Alertas: alta', (int) $a['alta'], XlsxReport::FMT_INT, $a['alta'] > 0 ? ReportTheme::IRREGULAR : null);
+        $xlsx->linhaKV('Alertas: média', (int) $a['media'], XlsxReport::FMT_INT);
+        $xlsx->linhaKV('Alertas: baixa', (int) $a['baixa'], XlsxReport::FMT_INT);
 
         $xlsx->linhaKV('', '');
         $xlsx->linhaKV('Contrapartes irregulares', (int) $c['irregulares'], XlsxReport::FMT_INT, $c['irregulares'] > 0 ? ReportTheme::IRREGULAR : null);

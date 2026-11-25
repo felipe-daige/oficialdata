@@ -146,7 +146,7 @@ abstract class EspecificacaoCndEstadualPorUfBase extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'CND Estadual — '.static::ESTADO;
+        return 'CND Estadual: '.static::ESTADO;
     }
 
     public function resumo(): string
@@ -169,7 +169,7 @@ abstract class EspecificacaoCndEstadualPorUfBase extends EspecificacaoApiBase
             ),
             sprintf(
                 'A UF é deste endpoint: não existe parâmetro de estado e não existe caminho para outra UF. '
-                    .'Quem entra no portal da %s é a NOSSA credencial — você não envia certificado, login '
+                    .'Quem entra no portal da %s é a NOSSA credencial, você não envia certificado, login '
                     .'nem procuração. Para escolher a UF em tempo de chamada existe o endpoint unificado '
                     .'`/v1/consultas/cnd-estadual`, que aceita `uf` como parâmetro.',
                 static::ORGAO,
@@ -257,7 +257,7 @@ abstract class EspecificacaoCndEstadualPorUfBase extends EspecificacaoApiBase
                     sprintf(
                         'Este endpoint é %s. Não há parâmetro de UF e não há fallback para outro estado: cada '
                             .'Fazenda é um sistema diferente, com login diferente. UF enviada no corpo é '
-                            .'ignorada — a do endereço vence.',
+                            .'ignorada, a do endereço vence.',
                         static::ESTADO,
                     ),
                     'Precisa de várias UFs na mesma integração? Use `/v1/consultas/cnd-estadual` e mande `uf`. '
@@ -268,7 +268,7 @@ abstract class EspecificacaoCndEstadualPorUfBase extends EspecificacaoApiBase
                 'titulo' => '"Positiva com efeitos de negativa" não é negativa',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'Existe débito, e ele está com exigibilidade suspensa — parcelado, garantido ou discutido. '
+                    'Existe débito, e ele está com exigibilidade suspensa, parcelado, garantido ou discutido. '
                         .'O documento serve para quase tudo que uma negativa serve, mas o texto é outro e há '
                         .'contratante que recusa.',
                     'Por isso o veredito e a situação literal da origem são campos separados. Ler só o primeiro '
@@ -281,7 +281,7 @@ abstract class EspecificacaoCndEstadualPorUfBase extends EspecificacaoApiBase
                 'paragrafos' => [
                     'Cada chamada aceita gera uma certidão real, com número e autenticação novos, no portal do '
                         .'estado. Não é leitura de cache: é um ato na origem, e é por isso que um parâmetro '
-                        .'errado custa uma consulta nova — a certidão seguinte sai com data nova.',
+                        .'errado custa uma consulta nova, a certidão seguinte sai com data nova.',
                     'Orçar não emite. `POST` aceito inicia a operação; o `GET` do protocolo acompanha e baixa o '
                         .'documento sem emitir outra vez.',
                 ],

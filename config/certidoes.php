@@ -28,6 +28,7 @@ return [
     // caber num título ("Certidão de inteiro teor da matrícula vence em 5 dias" não é frase).
     'rotulo_alerta' => [
         'registradores_certidao' => 'de inteiro teor do imóvel',
+        'registradores_cadeia_dominial' => 'de cadeia dominial do imóvel',
     ],
 
     // Certidões cujo ALVO não é o CPF/CNPJ do dossiê. Não têm re-emissão em 1 clique: a de inteiro
@@ -35,6 +36,7 @@ return [
     // e cada tentativa custa emolumento de cartório, que não é estornável.
     'alvo_proprio' => [
         'registradores_certidao',
+        'registradores_cadeia_dominial',
     ],
 
     // Faixas de aviso ANTES do vencimento (dias restantes). A cada faixa cruzada nasce um alerta

@@ -13,6 +13,7 @@ use App\Http\Controllers\Dashboard\CatalogoController;
 use App\Http\Controllers\Dashboard\ClearanceComprovanteController;
 use App\Http\Controllers\Dashboard\ClearanceController;
 use App\Http\Controllers\Dashboard\ClienteController;
+use App\Http\Controllers\Dashboard\ConsultaComplementoController;
 use App\Http\Controllers\Dashboard\ConsultaComprovanteController;
 use App\Http\Controllers\Dashboard\ConsultaController;
 use App\Http\Controllers\Dashboard\ConsultaFichaJucespController;
@@ -1757,6 +1758,15 @@ Route::middleware([
             Route::post('/{pedido}/aprovar', [$controller, 'aprovar'])->name('.aprovar')->whereNumber('pedido');
             Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
         });
+    // Cadeia dominial (BETA): docs/provedores/onr/cadeia-dominial.md. O controller responde 404 com o portão fechado.
+    Route::prefix('app/consultas/cadeia-dominial')->name('app.consulta.cadeia-dominial')
+        ->group(function () {
+            $controller = \App\Http\Controllers\Dashboard\CadeiaDominialController::class;
+            Route::get('/', [$controller, 'index']);
+            Route::post('/', [$controller, 'solicitar'])->name('.solicitar')->middleware('throttle:20,1,cadeia-dominial');
+            Route::post('/{pedido}/aprovar', [$controller, 'aprovar'])->name('.aprovar')->whereNumber('pedido');
+            Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
+        });
     Route::post('app/admin/atendimento-assistido/{pedido}/cotar-tjgo', [\App\Http\Controllers\Dashboard\TjgoCertidaoAssistidaController::class, 'cotar'])
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('pedido')->name('app.admin.atendimento-assistido.cotar-tjgo');
     Route::get('app/admin/atendimento-assistido/{pedido}/comprovante-tjgo', [\App\Http\Controllers\Dashboard\TjgoCertidaoAssistidaController::class, 'comprovante'])
@@ -1789,6 +1799,11 @@ Route::middleware([
     // Lista grande chega em vários lotes de 20, em série: 60/min cobre 1.200 CNPJs por minuto.
     Route::post('app/consultas/alvos/carteira', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'guardarNaCarteira'])
         ->middleware('throttle:60,1,consulta-alvos-carteira')->name('app.consulta.alvos.carteira');
+    // Matriz e filiais pelo radical do CNPJ (25/11/2026). docs/produtos/consulta-cnpj/filiais.md
+    Route::get('app/consultas/filiais', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'index'])
+        ->middleware('throttle:30,1,consulta-filiais')->name('app.consulta.filiais');
+    Route::post('app/consultas/filiais', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'store'])
+        ->middleware('throttle:30,1,consulta-filiais-guardar')->name('app.consulta.filiais.guardar');
     // Renovação automática de certidão + aba Vencimentos (2026-10-14). Nome `app.consulta.*` =
     // módulo `consultas` (ModuloRotas). docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md
     Route::get('app/consultas/vencimentos', [\App\Http\Controllers\Dashboard\CertidaoVencimentoController::class, 'index'])->name('app.consulta.vencimentos');
@@ -1821,6 +1836,10 @@ Route::middleware([
             ->whereNumber('resultado')->where('fonte', '[a-z0-9_]+')->name('paginas.orcamento');
         Route::post('/resultado/{resultado}/paginas/{fonte}', [ConsultaPaginasController::class, 'expandir'])
             ->whereNumber('resultado')->where('fonte', '[a-z0-9_]+')->name('paginas.expandir');
+
+        // Completar a lista: só os períodos de autuação que faltaram, pagos à parte (24/11/2026).
+        Route::post('/resultado/{resultado}/completar/{fonte}', [ConsultaComplementoController::class, 'iniciar'])
+            ->whereNumber('resultado')->where('fonte', '[a-z0-9_]+')->name('complemento.iniciar');
 
         // Ficha da JUCESP por NIRE: a consulta por CNPJ só devolve os NIREs encontrados, então a
         // ficha é uma 2ª chamada paga — orçamento grátis + aceite com o NIRE escolhido pelo usuário
@@ -1992,6 +2011,9 @@ Route::middleware([
 
         // Corpo da tela da busca processual nacional (polling da própria tela, 20/11/2026)
         Route::get('/lote/{id}/busca-nacional', [ConsultaController::class, 'painelBuscaNacional'])->name('lote.busca-nacional');
+        // Resultado da busca terminada: lista paginada por tribunal e planilha (24/11/2026)
+        Route::get('/lote/{id}/busca-nacional/processos', [\App\Http\Controllers\Dashboard\BuscaNacionalResultadoController::class, 'processos'])->whereNumber('id')->name('lote.busca-nacional.processos');
+        Route::get('/lote/{id}/busca-nacional/planilha', [\App\Http\Controllers\Dashboard\BuscaNacionalResultadoController::class, 'planilha'])->whereNumber('id')->name('lote.busca-nacional.planilha');
 
         // Resultados de um lote (para exibição inline)
         Route::get('/lote/{id}/resultados', [ConsultaController::class, 'resultadosLote'])->name('lote.resultados');

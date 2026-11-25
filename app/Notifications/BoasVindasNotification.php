@@ -71,7 +71,7 @@ class BoasVindasNotification extends Notification implements ShouldQueue
             )
             ->line(Blocos::aviso(
                 'Responda este e-mail com duas coisas',
-                'Primeira: o caso real que te trouxe aqui, em uma linha — um processo para '
+                'Primeira: o caso real que te trouxe aqui, em uma linha: um processo para '
                 .'acompanhar, uma parte para investigar, um imóvel, uma certidão, um fechamento. '
                 .'Segunda: o que você já procurou e não achou aqui dentro, inclusive tribunal, '
                 .'cartório ou órgão que falta. A primeira vira um caminho pronto para o seu caso; '
@@ -92,7 +92,7 @@ class BoasVindasNotification extends Notification implements ShouldQueue
     {
         return match ((string) ($notifiable->persona ?? '')) {
             'advogado' => [
-                ['Puxe um processo pelo número ou pela sua OAB', 'Em Processos. Vem a movimentação classificada, as partes e a linha do tempo — não só "mudou algo".'],
+                ['Puxe um processo pelo número ou pela sua OAB', 'Em Processos. Vem a movimentação classificada, as partes e a linha do tempo, não só "mudou algo".'],
                 ['Levante a parte contrária', 'Certidões judiciais, protestos, CNDT e federais em Consultas; imóveis e vínculos em Investigação, antes de executar.'],
                 ['Ligue a vigilância e a agenda', 'O processo passa a ser reconsultado sozinho, e prazos e audiências caem em Prazos, exportáveis para o seu calendário.'],
             ],
@@ -107,7 +107,7 @@ class BoasVindasNotification extends Notification implements ShouldQueue
                 ['Confira as notas na SEFAZ e ligue o monitoramento', 'O Clearance compara o que foi declarado com o que a SEFAZ tem, e seus CNPJs críticos passam a ser reconsultados sozinhos.'],
             ],
             'empresa' => [
-                ['Veja a regularidade da sua própria empresa', 'Em Consultas. Certidões federais, estadual, municipal, FGTS e CNDT no mesmo lote — é o pacote que licitação pede.'],
+                ['Veja a regularidade da sua própria empresa', 'Em Consultas. Certidões federais, estadual, municipal, FGTS e CNDT no mesmo lote, é o pacote que licitação pede.'],
                 ['Avalie quem você vai contratar', 'Fornecedor ou cliente antes de fechar: situação cadastral, certidões, protestos e processos.'],
                 ['Acompanhe os processos da empresa', 'Em Processos, com vigilância ligada: movimentação e prazo chegam como aviso.'],
             ],

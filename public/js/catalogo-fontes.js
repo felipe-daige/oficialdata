@@ -423,8 +423,8 @@
             var avisoAprox = document.getElementById('consulta-filtro-aproximado');
             if (avisoAprox) {
                 avisoAprox.textContent = aproximou
-                    ? 'Nada exato para "' + digitado + '" — mostrando o que mais se parece.'
-                    : (ampliou ? 'Nenhuma consulta se chama "' + digitado + '" — mostrando as que mencionam o termo.' : '');
+                    ? 'Nada exato para "' + digitado + '", mostrando o que mais se parece.'
+                    : (ampliou ? 'Nenhuma consulta se chama "' + digitado + '", mostrando as que mencionam o termo.' : '');
                 avisoAprox.classList.toggle('hidden', !aproximou && !ampliou);
             }
 

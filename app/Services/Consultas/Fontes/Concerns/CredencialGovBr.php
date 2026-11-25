@@ -168,7 +168,7 @@ trait CredencialGovBr
             'rotulo' => 'Autorização pendente no GOV.BR',
             'texto' => 'Este serviço exige que o titular do login GOV.BR autorize o acesso uma '
                 .'única vez antes da primeira consulta'.($url !== null ? " ({$url})" : '')
-                .'. Depois de autorizar, refaça a consulta — aí ela passa. Repetir antes disso '
+                .'. Depois de autorizar, refaça a consulta, aí ela passa. Repetir antes disso '
                 .'falha igual e é cobrado.',
             'responsavel' => 'usuario',
         ];

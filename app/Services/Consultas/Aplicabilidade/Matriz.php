@@ -58,6 +58,12 @@ final class Matriz
     public const FORA_DE_COBERTURA = 'fora_de_cobertura';
 
     /**
+     * Outro estabelecimento da mesma empresa, neste pedido, já compra esta fonte, que vale para a raiz
+     * inteira ({@see \App\Support\Consultas\FontesDaRaiz}). Não roda e não cobra de novo.
+     */
+    public const COBERTA_PELA_RAIZ = 'coberta_pela_raiz';
+
+    /**
      * @param  list<string>  $fontesSelecionadas  o que o usuário escolheu (a INTENÇÃO)
      * @param  array<string, array{alvo: array<string, mixed>, aplicaveis: list<string>, exclusoes: array<string, array{motivo: string, detalhe: string, campos: list<string>}>}>  $linhas
      * @param  list<string>  $ordemAlvos

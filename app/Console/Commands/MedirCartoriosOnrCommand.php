@@ -65,7 +65,7 @@ class MedirCartoriosOnrCommand extends Command
             // UF vazia NÃO entra: portal fora do ar por um minuto apagaria o estado inteiro do
             // painel, e o snapshot é o que a tela promete.
             if ($mapa === []) {
-                $this->warn("  {$uf}: nada devolvido — mantendo a medição anterior");
+                $this->warn("  {$uf}: nada devolvido: mantendo a medição anterior");
 
                 continue;
             }
@@ -242,7 +242,7 @@ class MedirCartoriosOnrCommand extends Command
             ksort($ufs);
 
             $php = "<?php\n\n"
-                ."// GERADO por `php artisan onr:medir-cartorios` — não editar à mão.\n"
+                ."// GERADO por `php artisan onr:medir-cartorios`, não editar à mão.\n"
                 ."// Rol nominal de cartórios por município, como o dropdown `ddlCartorio` do portal\n"
                 ."// do ONR devolve (\"01º RI - MACAPÁ - AP\"). A data é POR UF: a varredura é fatiada.\n\n"
                 .'return '.$this->exportar(['servico' => $servico, 'ufs' => $ufs]).";\n";

@@ -27,7 +27,7 @@
                     <div class="text-sm text-gray-500">{{ $exec->user_email }}</div>
                 </td>
                 <td class="px-2 py-1.5 trilha-fcel--alvo" data-label="Alvo">
-                    <div class="text-gray-900 {{ $exec->tipo === 'processo' ? 'font-mono' : '' }}">{{ $exec->alvo_rotulo ?: '—' }}</div>
+                    <div class="text-gray-900 {{ $exec->tipo === 'processo' ? 'font-mono' : '' }}">{{ $exec->alvo_rotulo ?: '-' }}</div>
                     <div class="text-sm text-gray-500">{{ $exec->tipo_rotulo }}</div>
                     {{-- Situação de HOJE: a linha é história, o selo diz que o acompanhamento acabou. --}}
                     @if(($exec->situacao_alvo ?? null) === 'encerrado')
@@ -42,9 +42,9 @@
                 <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $exec->desfecho_rotulo }}</span>
             </td>
             <td class="px-2 py-1.5 whitespace-nowrap tabular-nums text-gray-900 trilha-fcel--tempo" data-label="Tempo">{{ $exec->tempo_texto }}</td>
-            <td class="px-2 py-1.5 text-right whitespace-nowrap tabular-nums text-gray-700 trilha-fcel--custo" data-label="Custo">{{ $exec->custo_provedor === null ? '—' : Dinheiro::brl($exec->custo_provedor) }}</td>
+            <td class="px-2 py-1.5 text-right whitespace-nowrap tabular-nums text-gray-700 trilha-fcel--custo" data-label="Custo">{{ $exec->custo_provedor === null ? '-' : Dinheiro::brl($exec->custo_provedor) }}</td>
             <td class="px-2 py-1.5 text-right whitespace-nowrap trilha-fcel--cobrado" data-label="Cobrado">
-                <div class="tabular-nums text-gray-900">{{ $exec->valor_cobrado === null ? '—' : Dinheiro::brl($exec->valor_cobrado) }}</div>
+                <div class="tabular-nums text-gray-900">{{ $exec->valor_cobrado === null ? '-' : Dinheiro::brl($exec->valor_cobrado) }}</div>
                 <div class="text-sm text-gray-500">{{ $exec->cobranca_rotulo }}</div>
                 @if($exec->valor_estornado > 0)
                     <div class="text-sm font-semibold" style="color:var(--ui-tint-green-text)">estornado {{ Dinheiro::brl($exec->valor_estornado) }}</div>

@@ -87,7 +87,7 @@ class ImportadorInscricoesPgfn
         $zip = new ZipArchive;
 
         if ($zip->open($caminhoZip) !== true) {
-            throw new RuntimeException("Não abriu o zip `{$caminhoZip}` — download truncado?");
+            throw new RuntimeException("Não abriu o zip `{$caminhoZip}`, download truncado?");
         }
 
         $pdo = $this->conexao()->getPdo();
@@ -178,7 +178,7 @@ class ImportadorInscricoesPgfn
 
             if (! isset($indices[$logico])) {
                 throw new RuntimeException(
-                    'O cabeçalho da PGFN não tem '.implode('/', $aceitos).' — layout mudou? Cabeçalho: '.implode(';', $nomes),
+                    'O cabeçalho da PGFN não tem '.implode('/', $aceitos).', layout mudou? Cabeçalho: '.implode(';', $nomes),
                 );
             }
         }

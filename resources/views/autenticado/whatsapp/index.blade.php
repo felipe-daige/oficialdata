@@ -223,7 +223,7 @@
                         <input type="tel" id="wa-ficha-telefone" maxlength="20" placeholder="(11) 91234-5678"
                                class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5">
                         <p id="wa-ficha-telefone-dica" class="hidden text-sm text-gray-500 mt-1">
-                            O WhatsApp esconde o número deste contato. Abra a conversa no aparelho e anote aqui — o cadastro é vinculado sozinho.
+                            O WhatsApp esconde o número deste contato. Abra a conversa no aparelho e anote aqui, o cadastro é vinculado sozinho.
                         </p>
                     </div>
                     <div>
@@ -284,7 +284,7 @@
                 </div>
 
                 <p class="text-sm text-gray-500">
-                    Sai pelo número da OficialData. O nome fica guardado aqui no painel — a agenda do celular não muda.
+                    Sai pelo número da OficialData. O nome fica guardado aqui no painel, a agenda do celular não muda.
                 </p>
                 <p id="wa-nova-erro" class="hidden text-sm" style="color:#b91c1c"></p>
             </div>

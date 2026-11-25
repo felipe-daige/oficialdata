@@ -32,7 +32,7 @@
     };
     // Crédito IBS/CBS (Reforma): score_credito_reforma 0=gera cheio, 100=não gera, 1-99=parcial, null=sem regime.
     $creditoBadge = function($sc) {
-        if ($sc === null) return ['label' => '—', 'hex' => '#9ca3af'];
+        if ($sc === null) return ['label' => '-', 'hex' => '#9ca3af'];
         if ($sc <= 0) return ['label' => 'Gera', 'hex' => '#047857'];
         if ($sc >= 100) return ['label' => 'Não gera', 'hex' => '#b91c1c'];
         return ['label' => 'Parcial', 'hex' => '#b45309'];
@@ -47,7 +47,7 @@
         <div class="mb-4 flex items-start justify-between gap-3">
             <div>
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Score de Risco</h1>
-                <p class="text-sm text-gray-500 mt-1">Risco por eixo — fiscal, judicial, crédito, integridade e ambiental — para CNPJs e CPFs.</p>
+                <p class="text-sm text-gray-500 mt-1">Risco por eixo, fiscal, judicial, crédito, integridade e ambiental, para CNPJs e CPFs.</p>
             </div>
             <x-export-menu id="modal-exportar-score" titulo="Exportar Score de Risco"
                            descricao="O arquivo inclui todo o recorte filtrado, sem a paginação da tela."
@@ -87,7 +87,7 @@
                 <p class="text-sm text-gray-600 leading-relaxed">
                     O Score de Risco é calculado ao final de cada <a href="/app/consultas" data-link class="text-blue-600 hover:underline">consulta</a>,
                     para CNPJ e CPF, participantes e clientes. Cada fonte consultada vira um apontamento num <strong>eixo</strong>;
-                    o <strong>pior eixo</strong> define o risco — nunca uma média, que diluiria um débito grave entre fontes limpas.
+                    o <strong>pior eixo</strong> define o risco, nunca uma média, que diluiria um débito grave entre fontes limpas.
                 </p>
 
                 <div>
@@ -131,7 +131,7 @@
                     <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m-6 4h6m-6 4h4M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/>
                     </svg>
-                    <span class="text-sm font-semibold text-gray-900">Crédito IBS/CBS na Reforma Tributária — como funciona e base legal</span>
+                    <span class="text-sm font-semibold text-gray-900">Crédito IBS/CBS na Reforma Tributária, como funciona e base legal</span>
                 </div>
                 <span class="text-sm font-semibold text-gray-500 group-open:hidden">Abrir</span>
                 <span class="text-sm font-semibold text-gray-500 hidden group-open:inline">Fechar</span>
@@ -139,7 +139,7 @@
             <div class="border-t border-gray-200 px-4 py-4 space-y-4">
                 <p class="text-sm text-gray-600 leading-relaxed">
                     Além do risco de regularidade, estimamos se cada <strong>fornecedor</strong> vai
-                    <strong>gerar crédito de IBS/CBS</strong> para você sob a Reforma Tributária — e quanto crédito você pode
+                    <strong>gerar crédito de IBS/CBS</strong> para você sob a Reforma Tributária, e quanto crédito você pode
                     <strong>perder</strong> comprando dele. É uma <strong>previsão</strong>, não garantia.
                 </p>
 
@@ -173,7 +173,7 @@
                 <div>
                     <p class="text-sm font-semibold text-gray-500 mb-2">Base legal</p>
                     <p class="text-sm text-gray-600 leading-relaxed">
-                        EC 132/2023; <strong>LC 214/2025</strong> — crédito do adquirente condicionado à <strong>extinção do
+                        EC 132/2023; <strong>LC 214/2025</strong>: crédito do adquirente condicionado à <strong>extinção do
                         débito</strong> (arts. 27 e 47), com dispensa fora do split payment/recolhimento pelo adquirente (art. 48);
                         Simples em regime unificado (crédito reduzido) × híbrido (integral); <strong>LC 225/2026</strong> (devedor
                         contumaz → recolhimento incerto). O <em>split payment</em> (2027+) é que confirmará o recolhimento.
@@ -196,7 +196,7 @@
                     <p class="text-sm text-amber-800 leading-relaxed">
                         <strong>Premissas (não são lei):</strong> alíquota de referência do IVA pleno ≈ <strong>28,5%</strong>
                         (faixa oficial 26,5%–28%) e fator do Simples sem opção ≈ <strong>30%</strong> são parâmetros, revisáveis
-                        com a regulamentação. É previsão de risco — <strong>não confirma recolhimento</strong> nem substitui a apuração fiscal.
+                        com a regulamentação. É previsão de risco, <strong>não confirma recolhimento</strong> nem substitui a apuração fiscal.
                     </p>
                 </div>
             </div>
@@ -257,10 +257,10 @@
                             <li class="text-sm text-gray-700">
                                 @if($scoreItem->participante_id)
                                     <a href="/app/score-risco/participante/{{ $scoreItem->participante_id }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline">
-                                        {{ $scoreItem->alvo_nome }} <span class="font-mono text-sm text-gray-500">({{ $scoreItem->alvo_documento }})</span> — Score: <span class="font-bold" style="color: var(--ui-tint-red-text)">{{ $scoreItem->score_total }}</span> <span class="text-gray-500">· Motivo:</span> <span class="font-medium text-gray-800" title="{{ implode(' · ', $motivosRisco) }}">{{ $motivoTexto }}</span>
+                                        {{ $scoreItem->alvo_nome }} <span class="font-mono text-sm text-gray-500">({{ $scoreItem->alvo_documento }})</span>: Score: <span class="font-bold" style="color: var(--ui-tint-red-text)">{{ $scoreItem->score_total }}</span> <span class="text-gray-500">· Motivo:</span> <span class="font-medium text-gray-800" title="{{ implode(' · ', $motivosRisco) }}">{{ $motivoTexto }}</span>
                                     </a>
                                 @else
-                                    {{ $scoreItem->alvo_nome }} <span class="font-mono text-sm text-gray-500">({{ $scoreItem->alvo_documento }})</span> — Score: <span class="font-bold" style="color: var(--ui-tint-red-text)">{{ $scoreItem->score_total }}</span> <span class="text-gray-500">· Motivo:</span> <span class="font-medium text-gray-800" title="{{ implode(' · ', $motivosRisco) }}">{{ $motivoTexto }}</span>
+                                    {{ $scoreItem->alvo_nome }} <span class="font-mono text-sm text-gray-500">({{ $scoreItem->alvo_documento }})</span>: Score: <span class="font-bold" style="color: var(--ui-tint-red-text)">{{ $scoreItem->score_total }}</span> <span class="text-gray-500">· Motivo:</span> <span class="font-medium text-gray-800" title="{{ implode(' · ', $motivosRisco) }}">{{ $motivoTexto }}</span>
                                 @endif
                             </li>
                         @endforeach
@@ -417,7 +417,7 @@
                                 @if($sc->score_total !== null)
                                     <span class="text-lg font-bold font-mono leading-none" style="color: {{ $b['hex'] }}">{{ $sc->score_total }}</span>
                                 @else
-                                    <span class="text-sm text-gray-500">—</span>
+                                    <span class="text-sm text-gray-500">-</span>
                                 @endif
                                 <div class="mt-1">
                                     @if(isset($classBadge[$sc->classificacao]))
@@ -439,7 +439,7 @@
                                 @if($sc->ultima_consulta_em)
                                     {{ $sc->ultima_consulta_em->format('d/m/Y') }}
                                 @else
-                                    —
+, 
                                 @endif
                             </td>
                             <td class="px-2 py-3 whitespace-nowrap text-right text-sm">
@@ -485,7 +485,7 @@
                             @if($sc->score_total !== null)
                                 <span class="text-2xl font-bold font-mono leading-none" style="color: {{ $b['hex'] }}">{{ $sc->score_total }}</span>
                             @else
-                                <span class="text-lg text-gray-500 leading-none">—</span>
+                                <span class="text-lg text-gray-500 leading-none">-</span>
                             @endif
                             <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $b['hex'] }}">{{ $b['label'] }}</span>
                         </div>
@@ -502,7 +502,7 @@
                             @if($sc->ultima_consulta_em)
                                 Consultado em {{ $sc->ultima_consulta_em->format('d/m/Y') }}
                             @else
-                                —
+, 
                             @endif
                         </span>
                         <div class="flex items-center gap-3 text-sm">
@@ -571,7 +571,7 @@
                                     @endif
                                 </div>
                             </td>
-                            <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-700">{{ $item->uf ?? '—' }}</td>
+                            <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-700">{{ $item->uf ?? '-' }}</td>
                             <td class="px-3 py-3 whitespace-nowrap text-right text-sm">
                                 <a href="/app/consultas" data-link class="text-gray-600 hover:text-gray-900 hover:underline">Consultar</a>
                             </td>

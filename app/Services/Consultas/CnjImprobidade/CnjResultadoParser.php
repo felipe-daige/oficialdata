@@ -70,7 +70,7 @@ class CnjResultadoParser
             }
 
             return $this->indeterminado(
-                'Tabela sem linhas de condenação e sem o marcador de "nada consta" — não conclui.'
+                'Tabela sem linhas de condenação e sem o marcador de "nada consta", não conclui.'
             );
         }
 

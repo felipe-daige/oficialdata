@@ -244,7 +244,7 @@
             return {
                 estado: 'dv',
                 mensagem: 'Este número não é um CPF válido: os dois dígitos verificadores não '
-                    + 'fecham. Confira o final — é onde quase sempre está a troca.',
+                    + 'fecham. Confira o final, é onde quase sempre está a troca.',
             };
         }
 
@@ -1031,7 +1031,7 @@
                 subtitulo: 'Descubra de quem é este telefone e abra a rede dessa pessoa.',
                 rotulo: 'Telefone com DDD',
                 exemplo: '(67) 99999-9999',
-                dica: 'DDD + número. Celular precisa de espaço, parêntese ou hífen — onze dígitos colados são lidos como CPF.',
+                dica: 'DDD + número. Celular precisa de espaço, parêntese ou hífen, onze dígitos colados são lidos como CPF.',
                 invalido: 'Ainda não é um telefone: use DDD + número, como (67) 99999-9999.',
             },
             placa: {
@@ -1557,7 +1557,7 @@
                     // ⚠️ Base fora do ar NÃO é "nada consta". Dizer "nada encontrado" quando a
                     // origem nem foi lida é a tela afirmando o que ninguém verificou.
                     erroModalNome(busca.status === 'base_indisponivel'
-                        ? 'A base da Receita está indisponível agora — ninguém foi procurado. '
+                        ? 'A base da Receita está indisponível agora, ninguém foi procurado. '
                             + 'O quadro está aberto: informe o CNPJ direto ou tente de novo lá dentro.'
                         : (porSemente
                             ? 'A origem não encontrou dono para ' + estaSemente(tipoPorNome) + '.'
@@ -1879,7 +1879,7 @@
                         : 'Nada na sua conta casa com <strong>' + esc(termo) + '</strong>. '
                             + (pareceDocumento(termo)
                                 ? 'Confira os dígitos: CPF tem 11 e CNPJ tem 14, e os dois últimos são verificadores.'
-                                : 'Cole um CPF ou CNPJ — ou abra a diligência só com o nome, abaixo.'))
+                                : 'Cole um CPF ou CNPJ, ou abra a diligência só com o nome, abaixo.'))
                     + '</p>';
                 caixa.hidden = false;
                 campo.setAttribute('aria-expanded', 'true');
@@ -2097,7 +2097,7 @@
 
             var rodape = painel.querySelector('[data-previa-rodape]');
             var avisos = [];
-            if (d.truncado) { avisos.push('A rede é grande e a prévia foi cortada — o quadro mostra o resto.'); }
+            if (d.truncado) { avisos.push('A rede é grande e a prévia foi cortada, o quadro mostra o resto.'); }
             if (d.mascarado) {
                 avisos.push('Máscara + nome não identificam um CPF: tudo aqui é indício, e nada vira cadastro.');
             }
@@ -2238,7 +2238,7 @@
                 var vazio = document.createElement('p');
                 vazio.className = 'invl-mini-vazio';
                 vazio.innerHTML = 'Este documento ainda não tem rede desenhável.<br>'
-                    + 'O quadro abre com o alvo sozinho — os vínculos aparecem conforme você consulta.';
+                    + 'O quadro abre com o alvo sozinho, os vínculos aparecem conforme você consulta.';
                 alvo.appendChild(vazio);
                 alvo.appendChild(legenda);
                 return;
@@ -2534,7 +2534,7 @@
 
                 var titulo = [no.rotulo, no.sub, vinculoDe[no.id]].filter(function (parte) {
                     return parte;
-                }).join(' — ');
+                }).join(' - ');
 
                 return '<g><title>' + esc(titulo) + '</title>' + halo
                     + '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + m.l + '" height="' + m.a
@@ -2570,8 +2570,8 @@
 
             var sobrando = (d.contagens.total || 0) - (nos.length - 1);
             legenda.textContent = sobrando > 0
-                ? 'Amostra de ' + (nos.length - 1) + ' pontos — mais ' + sobrando + ' no quadro'
-                : 'Miniatura da rede — o quadro real é arrastável';
+                ? 'Amostra de ' + (nos.length - 1) + ' pontos: mais ' + sobrando + ' no quadro'
+                : 'Miniatura da rede: o quadro real é arrastável';
         }
 
         /**
@@ -3142,7 +3142,7 @@
         // "há 3 dias" responde a pergunta que a lista faz de verdade ("isto está parado?"); a data
         // exata continua no `title` para quem precisa dela.
         function quando(epoch) {
-            if (!epoch) { return '—'; }
+            if (!epoch) { return '-'; }
             var segundos = Math.floor(Date.now() / 1000) - epoch;
             if (segundos < 90) { return 'agora há pouco'; }
             var minutos = Math.floor(segundos / 60);
@@ -3342,7 +3342,7 @@
             }
 
             if (!partes.length) {
-                return 'Este quadro ainda não tem arranjo salvo — não há trabalho manual a perder.';
+                return 'Este quadro ainda não tem arranjo salvo, não há trabalho manual a perder.';
             }
 
             var lista = partes.length === 1
@@ -3950,7 +3950,7 @@
             novidade.hidden = !itens.length;
             novidade.textContent = itens.length ? ({ cruzamento: 'Cruzamento', entregue: 'Documento entregue', origem: 'Na origem' }[itens[0].tipo]
                 + (itens.length > 1 ? ' +' + (itens.length - 1) : '')) : '';
-            novidade.title = itens.map(function (item) { return item.titulo + ' — ' + item.detalhe; }).join('\n');
+            novidade.title = itens.map(function (item) { return item.titulo + ' - ' + item.detalhe; }).join('\n');
         }
 
         async function carregar(opcoes) {
@@ -5709,7 +5709,7 @@
 
         var AVISO_SEM_FACHADA = {
             sem_cobertura: 'O Google Street View nunca fotografou esta rua.',
-            endereco_impreciso: 'O endereço cadastral não tem número, então a coordenada é o centro da região — mostrar uma fachada aqui seria mostrar a casa errada.',
+            endereco_impreciso: 'O endereço cadastral não tem número, então a coordenada é o centro da região, mostrar uma fachada aqui seria mostrar a casa errada.',
             pendente: 'Prévia ainda não carregada.',
         };
 
@@ -6199,7 +6199,7 @@
                 // Reconsultar só tem um motivo real, e é este.
                 if (dadosConsulta.mudou_veredito) {
                     linhasConsulta.push(['Veredito mudou',
-                        'era ' + (dadosConsulta.situacao_anterior || '—'), 'perigo']);
+                        'era ' + (dadosConsulta.situacao_anterior || '-'), 'perigo']);
                 }
                 // ⚠️ Piso de ATENÇÃO, não vencimento. "12/01/2026" lê como recente sem esforço
                 // nenhum; "há 7 meses" é o que faz o usuário conferir se aquilo ainda serve.
@@ -8393,7 +8393,7 @@
             // A pessoa relacionada é o INVERSO: `rotulo` é o nome e `sub` o grau. Tratada como
             // contato, o cabeçalho dizia só "Mãe" e escondia de quem se tratava.
             var contato = no.estado === 'informacao' && !ehPessoaRelacionada(no);
-            if (drawerTitulo) { drawerTitulo.textContent = (contato ? no.sub : no.rotulo) || '—'; }
+            if (drawerTitulo) { drawerTitulo.textContent = (contato ? no.sub : no.rotulo) || '-'; }
             if (drawerSub) { drawerSub.textContent = (contato ? '' : no.sub) || ''; }
         }
 
@@ -8645,13 +8645,13 @@
             }
 
             if (!aresta.manual) {
-                fatos += linhaDl('Relação', aresta.vinculo_rotulo || aresta.rotulo || '—');
+                fatos += linhaDl('Relação', aresta.vinculo_rotulo || aresta.rotulo || '-');
                 if (aresta.qualificacao && aresta.qualificacao !== (aresta.vinculo_rotulo || '')) {
                     fatos += linhaDl('Qualificação publicada', aresta.qualificacao);
                 }
                 if (aresta.confianca_rotulo) { fatos += linhaDl('Confiança', aresta.confianca_rotulo); }
                 if (aresta.fonte_rotulo) { fatos += linhaDl('Fonte', aresta.fonte_rotulo); }
-                if (aresta.desde && aresta.ate) { fatos += linhaDl('Período', aresta.desde + ' — ' + aresta.ate); }
+                if (aresta.desde && aresta.ate) { fatos += linhaDl('Período', aresta.desde + ' - ' + aresta.ate); }
                 else if (aresta.desde) { fatos += linhaDl('Desde', aresta.desde); }
                 else if (aresta.ate) { fatos += linhaDl('Até', aresta.ate); }
 
@@ -8778,10 +8778,10 @@
          */
         function identificaVizinho(no) {
             // "Mãe → Mãe" não dizia nada: na pessoa relacionada o nome é o `rotulo`.
-            if (ehPessoaRelacionada(no)) { return [no.rotulo, no.sub].filter(Boolean).join(' · ') || '—'; }
-            if (no.estado === 'informacao') { return no.sub || no.rotulo || '—'; }
+            if (ehPessoaRelacionada(no)) { return [no.rotulo, no.sub].filter(Boolean).join(' · ') || '-'; }
+            if (no.estado === 'informacao') { return no.sub || no.rotulo || '-'; }
 
-            return no.rotulo || no.sub || '—';
+            return no.rotulo || no.sub || '-';
         }
 
         function linhaDl(rotulo, valor, contexto) {
@@ -9112,7 +9112,7 @@
             var linhas = linhaDl('Fonte', no.rotulo, dados.chave || '')
                 + linhaDl('Situação', dados.situacao || 'Consultado',
                     dados.mudou_veredito ? 'mudou · antes era ' + dados.situacao_anterior : '')
-                + linhaDl('Consultado em', dados.consultado_em || '—',
+                + linhaDl('Consultado em', dados.consultado_em || '-',
                     [dados.idade, dados.repeticoes > 1 ? dados.repeticoes + ' execuções desta fonte' : '']
                         .filter(Boolean).join(' · '));
 
@@ -9225,7 +9225,7 @@
             if (execucoes.length < 2) { return ''; }
 
             var linhas = execucoes.map(function (item, indice) {
-                var quando = item.consultado_em || '—';
+                var quando = item.consultado_em || '-';
                 var notas = [];
                 if (indice === 0) { notas.push('a mais recente · é a que o card mostra'); }
                 // A LINHA que virou o veredito. Num extrato de quinze datas iguais é a única que
@@ -9285,7 +9285,7 @@
 
                 abrirBusca(alvo);
                 status(noCatalogo
-                    ? 'fonte marcada no painel — o preço e a confirmação estão lá'
+                    ? 'fonte marcada no painel: o preço e a confirmação estão lá'
                     : 'painel aberto: esta fonte não está no catálogo deste documento');
             } catch (e) {
                 status(e.message || 'não deu para abrir o painel do alvo');
@@ -9386,7 +9386,7 @@
                         + '</div>'
                         + '<p class="inv-dica">' + (dados.gasto.rateado
                             ? 'Aproximado: a cobrança é por LOTE, e algum destes lotes cobriu mais de um '
-                                + 'participante. O valor do lote é dividido pelo número de participantes — '
+                                + 'participante. O valor do lote é dividido pelo número de participantes, '
                                 + 'não existe custo por fonte no sistema.'
                             : 'Valor cobrado, já descontado o que foi estornado.')
                         + ' Cobre também as consultas deste alvo que o quadro pendurou no imóvel.</p>', true)
@@ -9416,7 +9416,7 @@
                 // matrícula); a relação publicada desce para a nota, porque ela se repete em
                 // quase toda linha e viraria uma coluna de "Telefone associado".
                 return '<div data-inv-grupo-item="' + esc(item.id) + '" tabindex="-1">'
-                    + linhaDl(item.rotulo || '—', item.sub || '', item.relacao || '')
+                    + linhaDl(item.rotulo || '-', item.sub || '', item.relacao || '')
                     + atalhoTitularidade(item, item.rotulo) + '</div>';
             }).join('');
 
@@ -9868,7 +9868,7 @@
 
             return '<div class="inv-secao">'
                 + '<div class="inv-aviso"><strong>Esta diligência começou só com o nome.</strong> '
-                + 'Nada foi consultado e ninguém foi cadastrado ainda — o quadro monta a rede depois '
+                + 'Nada foi consultado e ninguém foi cadastrado ainda: o quadro monta a rede depois '
                 + 'que o ' + (pj ? 'CNPJ' : 'CPF') + ' for descoberto.</div>'
                 + '<div class="inv-acao">'
                 + '<div class="inv-acao-titulo">' + (pj ? 'Procurar o CNPJ' : 'Procurar o CPF') + '</div>'
@@ -9907,7 +9907,7 @@
                 telefone: 'Consulta a base agregada e devolve o titular da linha e o endereço cadastrado. A origem não '
                     + 'diz desde quando a linha é dele: número portado ou reaproveitado aponta o titular antigo.',
                 email: 'Devolve os cadastros que a base liga a este endereço. ⚠️ Indício fraco: nenhum nome vira alvo '
-                    + 'sozinho — você escolhe e confere.',
+                    + 'sozinho, você escolhe e confere.',
             }[tipo] || '';
             var indisponivel = !sem.disponivel;
 
@@ -10004,7 +10004,7 @@
                         // ⚠️ Base fora do ar NÃO é "nada consta": a origem nem chegou a ser lida.
                         saida.innerHTML = '<p class="inv-dica">'
                             + (dados.status === 'base_indisponivel'
-                                ? 'A base da Receita está indisponível agora — ninguém foi procurado. '
+                                ? 'A base da Receita está indisponível agora, ninguém foi procurado. '
                                     + 'Tente de novo mais tarde ou informe o documento direto.'
                                 : (no.semente ? 'A origem não encontrou dono para este dado.' : 'Nada encontrado para este nome.')
                                     + (dados.aviso ? ' ' + esc(dados.aviso) : '')
@@ -10083,13 +10083,13 @@
             var sufixo = String(no.id).replace(/[^A-Za-z0-9_-]/g, '-') + '-' + (contexto || 'ficha');
 
             return '<div class="inv-acao" data-inv-descobrir-nome-caixa>'
-                + '<div class="inv-acao-titulo">Não sei o nome — descobrir pelo CPF</div>'
+                + '<div class="inv-acao-titulo">Não sei o nome: descobrir pelo CPF</div>'
                 + '<p class="inv-acao-explica">Consulta o CPF <span class="inv-mono">'
                 + esc(no.sub || '') + '</span> e devolve nome, data de nascimento e filiação. Cobra uma vez'
                 // O destino do dado muda com o lugar: prometer "preenche o campo abaixo" na ficha,
                 // que não tem campo nenhum, é descrever uma tela que não existe.
                 + (contexto === 'guardar'
-                    ? ' e preenche o campo abaixo — guardar como cliente continua sem custo.'
+                    ? ' e preenche o campo abaixo, guardar como cliente continua sem custo.'
                     : ' e passa a nomear este card. Guardar em Clientes segue sendo um clique à parte, sem custo.')
                 + '</p>'
                 + (comFinalidade && !st.finalidadeDeclarada
@@ -10217,7 +10217,7 @@
                     + 'Os vínculos são indícios; esta identidade não consulta e não vira cadastro sozinha.'
                 : '<strong>A Receita não publica o CPF do sócio.</strong> Da origem vem a máscara '
                     + '<span class="inv-mono">' + esc(no.mascara || '***') + '</span> e o nome. A sociedade é fato; '
-                    + 'a identidade, não — por isso este nó não consulta nada e não vira cadastro sozinho.';
+                    + 'a identidade, não, por isso este nó não consulta nada e não vira cadastro sozinho.';
             var html = '<div class="inv-secao">'
                 + blocoSugestoes(no)
                 + '<div class="inv-aviso">' + explicacao + '</div>';
@@ -10254,7 +10254,7 @@
                 + '<button type="button" class="inv-btn" data-inv-cpf-ok disabled>Confirmar</button>'
                 + '</div>'
                 + '<p class="inv-dica">Conferimos o dígito verificador e a máscara ANTES de gravar. '
-                + 'Nada é consultado e ninguém é cadastrado neste passo — a identidade fica guardada '
+                + 'Nada é consultado e ninguém é cadastrado neste passo: a identidade fica guardada '
                 + 'nesta investigação.</p>'
                 + '<p class="inv-erro" data-inv-cpf-msg hidden></p>'
                 + '</div>';
@@ -11253,7 +11253,7 @@
                     return linhaDl(parte.papel, parte.nomes);
                 }).join('');
                 var andamentos = (porProcesso[processo.id] || []).map(function (movimentacao) {
-                    return linhaDl(movimentacao.data || '—', movimentacao.texto || movimentacao.tier || 'Movimentação');
+                    return linhaDl(movimentacao.data || '-', movimentacao.texto || movimentacao.tier || 'Movimentação');
                 }).join('');
 
                 return '<div class="inv-acao"><div class="inv-ficha-topo">'
@@ -11278,7 +11278,7 @@
                 + '</div>'
                 + (gasto.rateado
                     ? '<p class="inv-dica">Aproximado: a cobrança é por LOTE, e algum destes lotes cobriu mais de um '
-                        + 'participante — não existe custo por fonte no sistema.</p>'
+                        + 'participante, não existe custo por fonte no sistema.</p>'
                     : '');
         }
 
@@ -11287,7 +11287,7 @@
             if (!total || total <= mostrados) { return ''; }
 
             return '<p class="inv-dica">Mostrando ' + mostrados + ' de ' + total + ' ' + esc(nome)
-                + ' — os mais recentes.</p>';
+                + ', os mais recentes.</p>';
         }
 
         function cartoesResultadosConsultas(resultados) {
@@ -11962,7 +11962,7 @@
             });
             if (gruposDocTexto.length) {
                 html += '<p class="inv-dica">Documento de identidade: informe '
-                    + esc(gruposDocTexto.join(' OU ')) + ' — não precisa preencher os dois.</p>';
+                    + esc(gruposDocTexto.join(' OU ')) + ', não precisa preencher os dois.</p>';
             }
 
             if (acao.exige_finalidade_sensivel) {
@@ -12015,7 +12015,7 @@
                 // lugar de "1" protocola no cartório errado (emolumento não estornável) e placa
                 // fora do padrão gasta a consulta do plano do bot para receber "não encontrado".
                 if (def && def.tipo === 'date' && REGISTRO_CAMPOS && !REGISTRO_CAMPOS.dataCivilValida(valor)) {
-                    reprovar(chave, 'Data inválida — use uma data real, entre 1900 e hoje.');
+                    reprovar(chave, 'Data inválida, use uma data real, entre 1900 e hoje.');
                     return;
                 }
 
@@ -12207,7 +12207,7 @@
                 + '<strong>' + esc(acao.titulo) + '</strong>'
                 + '</div></div>'
                 + '<div class="inv-confirma-linha"><span>Alvo</span><strong>'
-                + esc(alvo.nome || no.rotulo || dados.documento_formatado || no.documento || '—')
+                + esc(alvo.nome || no.rotulo || dados.documento_formatado || no.documento || '-')
                 + '</strong></div>';
 
             // O documento fica LOGO ABAIXO do nome: homônimo é o erro que esta tela precisa pegar,
@@ -12251,7 +12251,7 @@
                 + esc(acao.preco > 0 ? 'Confirmar e pagar ' + dinheiro(acao.preco) : 'Confirmar e consultar · Incluso')
                 + '</button>'
                 + '<p class="inv-dica">O débito acontece no clique acima, pelo mesmo caminho de '
-                + '/app/consultas — com cotação, saldo e estorno.</p>';
+                + '/app/consultas, com cotação, saldo e estorno.</p>';
         }
 
         // ── Acompanhamento: a consulta em curso ──────────────────────────────
@@ -12341,7 +12341,7 @@
             exec.cartao.atualizar({
                 frase: exec.progresso.etapa,
                 detalhe: lento
-                    ? 'A origem está demorando mais que o normal. Pode fechar o quadro — a consulta '
+                    ? 'A origem está demorando mais que o normal. Pode fechar o quadro, a consulta '
                         + 'continua e o resultado entra sozinho.'
                     : (exec.progresso.mensagem || 'Falando com a origem…'),
                 // Piso de 4%: barra em 0% parece quebrada, e este painel existe justamente para
@@ -12421,7 +12421,7 @@
                     + '<div class="inv-espera-topo"><span class="inv-espera-pulso" aria-hidden="true"></span>'
                     + '<span class="inv-espera-rotulo">' + esc(pedido.titulo) + '</span></div>'
                     + '<p class="inv-espera-nota">Pedido aceito e pago na origem. O documento não sai na '
-                    + 'hora — quando chegar, ele aparece aqui e você recebe e-mail.</p>'
+                    + 'hora, quando chegar, ele aparece aqui e você recebe e-mail.</p>'
                     + (pedido.url ? '<a class="inv-btn inv-btn-fraco" data-link href="' + esc(pedido.url)
                         + '">Ver o pedido</a>' : '')
                     + '</div>';
@@ -12447,7 +12447,7 @@
                 + esc((eventos[0] && eventos[0].rotulo) || 'Aguardando a origem') + '</span>'
                 + '</div>'
                 + '<p class="inv-espera-contador tabular" data-inv-espera-contador>'
-                + esc(a.contador_inicial || '—') + '</p>'
+                + esc(a.contador_inicial || '-') + '</p>'
                 + '<p class="inv-espera-nota" data-inv-espera-nota>'
                 + esc((eventos[0] && eventos[0].nota) || '') + '</p>'
                 + '<div class="inv-espera-trilho">'
@@ -12460,7 +12460,7 @@
                 + esc(a.expediente_label || '') + '</p>'
                 + (linha ? '<ol class="inv-espera-linha">' + linha + '</ol>' : '')
                 + (a.prazo_vencido
-                    ? '<p class="inv-espera-atraso">A origem passou do prazo dela. Seguimos conferindo — '
+                    ? '<p class="inv-espera-atraso">A origem passou do prazo dela. Seguimos conferindo, '
                         + 'e no limite acima o valor volta ao seu saldo sem você pedir.</p>'
                     : '')
                 + (pedido.url ? '<a class="inv-btn inv-btn-fraco" data-link href="' + esc(pedido.url)
@@ -13011,7 +13011,7 @@
                     } else if (acao.ja_consultada) {
                         acaoHtml += '<p class="inv-dica">Já consultada'
                             + (acao.consultada_em ? ' em ' + esc(acao.consultada_em) : '')
-                            + ' — o resultado está no card de consultas deste nó. '
+                            + ', o resultado está no card de consultas deste nó. '
                             + (acao.preco > 0
                                 ? 'Consultar de novo é uma nova cobrança.'
                                 : 'Consultar de novo busca a versão de hoje.')
@@ -13027,7 +13027,7 @@
                             + esc(requisitosAcao.map(function (chave) {
                                 return REGISTRO_CAMPOS ? REGISTRO_CAMPOS.rotuloDe(chave) : rotuloRequisito(chave);
                             }).join(', ').toLowerCase())
-                            + ' — o formulário abre no próximo passo.</p>';
+                            + ', o formulário abre no próximo passo.</p>';
                     } else if (acao.exige_finalidade_sensivel) {
                         acaoHtml += '<p class="inv-dica">Dado sensível: a consulta exige finalidade '
                             + 'declarada (LGPD art. 11), no próximo passo.</p>';
@@ -13171,7 +13171,7 @@
                         if (!nascimento || nascimento > hojeIso()) {
                             campoNascimento.focus();
                             status(nascimento
-                                ? 'data de nascimento no futuro — confira antes de consultar'
+                                ? 'data de nascimento no futuro: confira antes de consultar'
                                 : 'informe a data de nascimento: esta fonte cobra a tentativa sem ela');
                             return;
                         }
@@ -14223,13 +14223,13 @@
             'alienacao fiduciaria': 'Financiado com garantia: o dono registral é o credor até a quitação. '
                 + 'A penhora alcança os direitos do devedor sobre o veículo, não o veículo.',
             'arrendamento mercantil (leasing)': 'O veículo é do arrendador. O alvo tem posse e opção de '
-                + 'compra — o bem em si não responde por dívida dele.',
+                + 'compra, o bem em si não responde por dívida dele.',
             'reserva de dominio': 'A propriedade só passa ao comprador depois da última parcela.',
             'principal condutor': 'Registro de quem dirige habitualmente, para efeito de seguro. '
                 + 'Não é ônus e não impede penhora.',
             'bloqueio judicial': 'Outro processo já alcançou o veículo: a transferência está bloqueada '
                 + 'por ordem judicial.',
-            'bloqueio judicial (renajud)': 'Outro juízo bloqueou o veículo pelo RENAJUD — há credor na '
+            'bloqueio judicial (renajud)': 'Outro juízo bloqueou o veículo pelo RENAJUD: há credor na '
                 + 'frente, e a ordem aparece no prontuário do Detran.',
             'restricao judicial': 'Ordem judicial averbada no registro do veículo.',
             'roubo ou furto': 'O veículo consta com ocorrência de roubo ou furto no registro.',
@@ -14237,7 +14237,7 @@
                 + 'quem é o dono hoje.',
             'restricao administrativa': 'Impedimento administrativo do órgão de trânsito.',
             'restricao tributaria': 'Débito tributário averbado contra o veículo.',
-            'inspecao pendente': 'Inspeção obrigatória em atraso — impedimento administrativo, não ônus.',
+            'inspecao pendente': 'Inspeção obrigatória em atraso, impedimento administrativo, não ônus.',
         };
 
         function chaveRestricao(texto) {
@@ -14320,7 +14320,7 @@
                     // Sem ficha não há a quem debitar. Acontece com bem de alvo removido do
                     // acervo: o quadro ainda o desenha, a cobrança não teria destino.
                     if (!alvo || !alvo.tipo || !alvo.id) {
-                        status('este bem não está ligado a uma ficha — abra o alvo para consultar');
+                        status('este bem não está ligado a uma ficha: abra o alvo para consultar');
                         return;
                     }
 
@@ -14490,7 +14490,7 @@
             return '<div class="inv-secao">'
                 + '<div class="inv-aviso">' + (no.tipo_manual === 'imagem'
                     ? 'Imagem enviada por você. Ela é evidência anexada ao caso, não fato confirmado por uma fonte.'
-                    : 'Anotação sua. Nada aqui veio de base oficial — o quadro guarda o texto como você escreveu.') + '</div>'
+                    : 'Anotação sua. Nada aqui veio de base oficial, o quadro guarda o texto como você escreveu.') + '</div>'
                 + '<label class="inv-rotulo" for="inv-man-rotulo-' + sufixo + '">Título</label>'
                 + '<input id="inv-man-rotulo-' + sufixo + '" data-inv-man-rotulo class="inv-campo" maxlength="120" value="' + esc(no.rotulo || '') + '">'
                 + '<label class="inv-rotulo" for="inv-man-sub-' + sufixo + '">Linha de apoio</label>'
@@ -15945,7 +15945,7 @@
                         }
 
                         if (dados.pedido && dados.pedido.pronto) {
-                            status('dossiê pronto — clique para baixar');
+                            status('dossiê pronto: clique para baixar');
                         } else if (dados.pedido) {
                             status('o dossiê falhou: ' + (dados.pedido.erro || 'motivo não informado'));
                         }
@@ -15978,7 +15978,7 @@
                 var comLeitura = window.confirm(
                     'Incluir a leitura assistida por IA?\n\n'
                     + 'Ela redige sumário, leitura da rede, próximos passos e hipóteses SOBRE os fatos '
-                    + 'já apurados — sem consultar origem e sem acrescentar dado. Vem carimbada como '
+                    + 'já apurados, sem consultar origem e sem acrescentar dado. Vem carimbada como '
                     + '"não é fonte", e todo número citado é conferido contra o acervo.\n\n'
                     + 'OK inclui · Cancelar gera sem ela.'
                 );
@@ -15993,7 +15993,7 @@
                     });
 
                     refletirDossie(resposta.pedido);
-                    status('dossiê na fila — o botão avisa quando ficar pronto');
+                    status('dossiê na fila: o botão avisa quando ficar pronto');
                     acompanharDossie(resposta.pedido.id);
                 } catch (e) {
                     status(e.message || 'não foi possível pedir o dossiê');

@@ -33,18 +33,18 @@ class GeradorOpenApi
         return [
             'openapi' => '3.1.0',
             'info' => [
-                'title' => Marca::nome().' — API de consultas',
+                'title' => Marca::nome().', API de consultas',
                 'version' => (string) config('api.versao', 'v1'),
                 'summary' => 'Consultas em fontes oficiais com preço conhecido antes da execução.',
                 'description' => implode("\n\n", [
                     'Cada consulta tem dois endpoints: `POST /v1/orcamento/{fonte}` diz o preço e a '
                         .'disponibilidade do alvo REAL sem executar e sem cobrar, e '
                         .'`POST /v1/consultas/{fonte}` executa e debita.',
-                    'O endpoint que cobra responde `202` com um protocolo — a consulta roda em fila. '
+                    'O endpoint que cobra responde `202` com um protocolo, a consulta roda em fila. '
                         .'O resultado se busca em `GET /v1/consultas/{protocolo}`, que não cobra e não '
                         .'chama a origem de novo.',
                     'Toda resposta usa o mesmo envelope, inclusive as de erro. `header.billable` diz se '
-                        .'aquela chamada foi faturada e `header.price` o que foi debitado — o valor '
+                        .'aquela chamada foi faturada e `header.price` o que foi debitado: o valor '
                         .'debitado, não o de tabela.',
                 ]),
                 'contact' => [
@@ -127,7 +127,7 @@ class GeradorOpenApi
                     'description' => 'Lê o catálogo medido do portal do ONR. **Não cobra e não fala com o cartório.** '
                         ."\n\n"
                         .'Cada item de `data[0].cartorios[]` traz `params_pedido` com `imovel_cartorio`, '
-                        .'`imovel_municipio` e `imovel_uf` prontos para copiar no POST da consulta — e o '
+                        .'`imovel_municipio` e `imovel_uf` prontos para copiar no POST da consulta, e o '
                         .'`imovel_municipio` é a grafia EXATA da opção do portal, que é o que separa serventias de '
                         .'mesmo número (em Niterói há dois "2º RI"). Serventia sem número de ordem publicado vem '
                         .'com `motivo` e **sem** `params_pedido`: não há pedido a montar para ela.'
@@ -175,12 +175,12 @@ class GeradorOpenApi
                             'name' => 'servico',
                             'in' => 'query',
                             'required' => false,
-                            'description' => 'Qual cobertura consultar — a da visualização de matrícula ou a da certidão de inteiro teor. Elas diferem; omitido, traz as duas.',
+                            'description' => 'Qual cobertura consultar, a da visualização de matrícula ou a da certidão de inteiro teor. Elas diferem; omitido, traz as duas.',
                             'schema' => ['type' => 'string', 'enum' => ['matricula', 'certidao']],
                         ],
                     ],
                     'responses' => [
-                        '200' => $this->respostaEnvelope('Busca respondida. `data[0].cartorios[]` pode vir vazio — é resposta, não erro.'),
+                        '200' => $this->respostaEnvelope('Busca respondida. `data[0].cartorios[]` pode vir vazio, é resposta, não erro.'),
                         '401' => $this->respostaEnvelope('Token ausente, malformado, revogado ou expirado.'),
                         '422' => $this->respostaEnvelope('Sem critério de busca, `uf` ausente em busca por município/termo, ou `matricula` que não é um CNM.'),
                     ],
@@ -213,7 +213,7 @@ class GeradorOpenApi
                     // `examples` nomeados: gerador de SDK e Swagger UI mostram o formato REAL de
                     // cada fonte sem que a rota precise ser duplicada por slug.
                     '200' => $this->respostaEnvelope(
-                        'Consulta terminada. Com `code` 200, `data[0]` traz o resultado da fonte — o formato varia por '
+                        'Consulta terminada. Com `code` 200, `data[0]` traz o resultado da fonte, o formato varia por '
                         .'fonte. Com `code` 6xx, terminou sem entrega: `data` vem vazio e `errors` explica.',
                         $this->exemplosPorFonte(),
                     ),
@@ -233,7 +233,7 @@ class GeradorOpenApi
                     .'seguinte. Não cobra.'
                     ."\n\n**Confira o `Content-Type` antes de salvar.** `application/pdf` é o arquivo. Sem documento "
                     .'para servir, a resposta é o envelope em `application/json` com `code` 6xx (ex.: `602` documento '
-                    .'ainda não disponível) — também em HTTP `200`, pela mesma regra do acompanhamento.',
+                    .'ainda não disponível), também em HTTP `200`, pela mesma regra do acompanhamento.',
                 'operationId' => 'baixarDocumento',
                 'parameters' => [$this->parametroProtocolo(), [
                     'name' => 'remover_tarja_consulta',
@@ -324,10 +324,10 @@ class GeradorOpenApi
     {
         return [
             'tags' => [$spec->nome()],
-            'summary' => 'Preço e disponibilidade — sem executar e sem cobrar',
+            'summary' => 'Preço e disponibilidade, sem executar e sem cobrar',
             'description' => 'Recomendado antes de toda consulta paga: o emolumento de fonte de repasse varia por UF, '
                 .'e sem orçar o cliente só descobriria o custo na fatura. A consulta não exige orçamento prévio '
-                .'(as rotas são independentes) — o preço cobrado é o de `header.price` do `202`. '
+                .'(as rotas são independentes), o preço cobrado é o de `header.price` do `202`. '
                 .'`preco.motivo` e `preco.justificativa` explicam o valor; `cota` informa a situação atual, '
                 .'sem reservar unidades. Preço e cota são revalidados na execução.',
             'operationId' => 'orcamento_'.str_replace('-', '_', $slug),
@@ -345,7 +345,7 @@ class GeradorOpenApi
 
     private function respostaOrcamento(): array
     {
-        $resposta = $this->respostaEnvelope('Orçamento. `header.price` é 0,00 — orçar não cobra; o valor da consulta vem em `data[0].preco.total`.');
+        $resposta = $this->respostaEnvelope('Orçamento. `header.price` é 0,00, orçar não cobra; o valor da consulta vem em `data[0].preco.total`.');
         $resposta['content']['application/json']['schema'] = [
             'allOf' => [
                 ['$ref' => '#/components/schemas/Envelope'],
@@ -383,10 +383,10 @@ class GeradorOpenApi
                 '202' => $this->comExemplo($this->respostaEnvelope('Aceita e faturada. `data[0].protocolo` é o número do acompanhamento. '
                     .'Se a consulta terminar sem entrega por falha nossa ou da origem, o valor volta ao saldo.'), $this->exemploAceite($spec)),
                 '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
-                '402' => $this->respostaEnvelope('Saldo insuficiente (ou limite de consultas gratuitas atingido) — '
+                '402' => $this->respostaEnvelope('Saldo insuficiente (ou limite de consultas gratuitas atingido), '
                     .'recusada SEM cobrar. `errors` traz o valor necessário e o disponível.'),
                 '403' => $this->respostaEnvelope("Token sem o escopo `consultas:{$slug}`."),
-                '422' => $this->respostaEnvelope('Payload inválido — recusada SEM cobrar.'),
+                '422' => $this->respostaEnvelope('Payload inválido, recusada SEM cobrar.'),
                 '429' => $this->respostaEnvelope('Limite de requisições. Respeite o `Retry-After`.'),
             ],
         ];
@@ -666,7 +666,7 @@ class GeradorOpenApi
                         'properties' => [
                             'billable' => [
                                 'type' => 'boolean',
-                                'description' => 'Toda resposta declara se foi faturada — inclusive a que falhou.',
+                                'description' => 'Toda resposta declara se foi faturada, inclusive a que falhou.',
                             ],
                             'price' => [
                                 'type' => 'number',
@@ -676,7 +676,7 @@ class GeradorOpenApi
                             'request_id' => [
                                 'type' => 'string',
                                 'format' => 'uuid',
-                                'description' => 'É o número a citar no chamado — casa com a linha do nosso log.',
+                                'description' => 'É o número a citar no chamado, casa com a linha do nosso log.',
                             ],
                         ],
                     ],

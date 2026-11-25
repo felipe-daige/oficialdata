@@ -31,7 +31,7 @@ class JucerSmokeLoginCommand extends Command
     protected $signature = 'jucer:smoke-login
         {--manter : não descarta a sessão ao final (para encadear a próxima medição)}
         {--cpf= : preenche o CPF antes de clicar no certificado (o titular da conta gov.br do A1)}
-        {--sonda-cpf= : 🔬 diagnóstico — vence o captcha e envia pelo caminho do CPF, não pelo certificado. Separa "token recusado" de "certificado recusado". Use um CPF DESCARTÁVEL, nunca o do .env}';
+        {--sonda-cpf= : 🔬 diagnóstico, vence o captcha e envia pelo caminho do CPF, não pelo certificado. Separa "token recusado" de "certificado recusado". Use um CPF DESCARTÁVEL, nunca o do .env}';
 
     protected $description = 'Entra na JUCER pelo gov.br com o certificado A1, vencendo o hCaptcha na própria aba. Não protocola nada.';
 
@@ -45,7 +45,7 @@ class JucerSmokeLoginCommand extends Command
         }
 
         if (! $captcha->configurado()) {
-            $this->error('TWOCAPTCHA_KEY ausente — é ela que classifica os ladrilhos do desafio.');
+            $this->error('TWOCAPTCHA_KEY ausente, é ela que classifica os ladrilhos do desafio.');
 
             return self::FAILURE;
         }
@@ -79,7 +79,7 @@ class JucerSmokeLoginCommand extends Command
             $rpa->jucerLoginDescartar($r['sessao']);
             $this->line('   sessão descartada (use --manter para encadear a próxima etapa)');
         } else {
-            $this->line("   sessão {$r['sessao']} MANTIDA — ela morre sozinha em 5 min");
+            $this->line("   sessão {$r['sessao']} MANTIDA: ela morre sozinha em 5 min");
         }
 
         return self::SUCCESS;
@@ -103,7 +103,7 @@ class JucerSmokeLoginCommand extends Command
         $this->line('   URL final: '.mb_substr((string) $r['url'], 0, 120));
 
         if ($r['ok']) {
-            $this->info('✅ o captcha PASSOU pelo caminho do CPF — se o certificado falhar, é dele o problema');
+            $this->info('✅ o captcha PASSOU pelo caminho do CPF, se o certificado falhar, é dele o problema');
 
             return self::SUCCESS;
         }
@@ -113,7 +113,7 @@ class JucerSmokeLoginCommand extends Command
         // `ERL0000900` é "Captcha inválido" na tela do CPF. Se ele aparece aqui, o token não está
         // sendo aceito e mexer no certificado seria caçar o bug errado.
         if (str_contains((string) $r['erro'], 'ERL0000900')) {
-            $this->error('o TOKEN é que não está sendo aceito — o certificado não é o problema');
+            $this->error('o TOKEN é que não está sendo aceito: o certificado não é o problema');
         }
 
         return self::FAILURE;

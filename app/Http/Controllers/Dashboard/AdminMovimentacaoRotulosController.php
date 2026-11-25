@@ -51,9 +51,9 @@ class AdminMovimentacaoRotulosController extends Controller
             'rotulos' => $rotulos,
             'pendentes' => $rotulos->where('origem', 'desconhecido')->count(),
             'tiers' => [
-                ProcessoMovimentacao::TIER_CRITICO => 'Crítico — e-mail no mesmo dia',
-                ProcessoMovimentacao::TIER_RELEVANTE => 'Relevante — entra no resumo',
-                ProcessoMovimentacao::TIER_RUIDO => 'Ruído — nunca notifica',
+                ProcessoMovimentacao::TIER_CRITICO => 'Crítico, e-mail no mesmo dia',
+                ProcessoMovimentacao::TIER_RELEVANTE => 'Relevante: entra no resumo',
+                ProcessoMovimentacao::TIER_RUIDO => 'Ruído: nunca notifica',
             ],
         ];
 

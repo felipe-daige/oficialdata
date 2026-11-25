@@ -17,7 +17,7 @@ class ProjudiSmokeCommand extends Command
 {
     protected $signature = 'projudi:smoke {documento? : CPF/CNPJ da parte} {--grau=1} {--processo=} {--nome=} {--alvo-nome=} {--pagina=1 : Página da relação (N>1 = caminho da expansão paga)}';
 
-    protected $description = 'Smoke da consulta pública do Projudi (TJPR) — sem cobrança nem persistência.';
+    protected $description = 'Smoke da consulta pública do Projudi (TJPR), sem cobrança nem persistência.';
 
     public function handle(ProjudiPublicoProvider $provider): int
     {

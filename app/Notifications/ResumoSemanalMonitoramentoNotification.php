@@ -53,14 +53,14 @@ class ResumoSemanalMonitoramentoNotification extends Notification implements Sho
         $mail = Blocos::comEtiqueta(new MailMessage, 'Resumo da semana', Blocos::NAVY);
 
         $mail->subject($this->total.' '.($this->total === 1 ? 'novidade' : 'novidades')
-                .' na semana — '.$this->inicio->format('d/m').' a '.$this->fim->format('d/m'))
+                .' na semana: '.$this->inicio->format('d/m').' a '.$this->fim->format('d/m'))
             ->greeting('O que aconteceu nos seus processos esta semana')
             ->line('**'.$this->total.'** '.($this->total === 1 ? 'novidade' : 'novidades')
                 .' em '.$clientes.' '.($clientes === 1 ? 'cliente' : 'clientes')
                 .', entre '.$this->inicio->format('d/m/Y').' e '.$this->fim->format('d/m/Y').'.');
 
         foreach ($this->grupos as $grupo) {
-            $mail->line('**'.$grupo['nome'].'** — '.count($grupo['itens'])
+            $mail->line('**'.$grupo['nome'].'**: '.count($grupo['itens'])
                 .' '.(count($grupo['itens']) === 1 ? 'novidade' : 'novidades'));
 
             $mostrados = array_slice($grupo['itens'], 0, self::ITENS_POR_GRUPO);
@@ -80,7 +80,7 @@ class ResumoSemanalMonitoramentoNotification extends Notification implements Sho
             if ($grupo['alvo'] !== null) {
                 $mail->line('Dossiê em PDF deste cliente: '
                     .url('/app/processos/relatorio-lote.pdf?alvo='.$grupo['alvo'])
-                    .' — cobre os processos da parte, com a ressalva no rodapé de todas as páginas.');
+                    .', cobre os processos da parte, com a ressalva no rodapé de todas as páginas.');
             }
         }
 

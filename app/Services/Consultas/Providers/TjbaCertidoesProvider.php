@@ -205,7 +205,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
             return $this->resposta(
                 'retry',
                 'O TJBA não concluiu a pesquisa no tempo da requisição. Isso não diz nada sobre existirem '
-                    .'processos contra a parte — a consulta sequer terminou. Nada foi cobrado.',
+                    .'processos contra a parte, a consulta sequer terminou. Nada foi cobrado.',
             );
         }
 

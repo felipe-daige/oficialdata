@@ -41,7 +41,7 @@ class RfbDumpProvider implements ConsultaProvider
         [$status, $http, $mensagem] = match ($resultado['status']) {
             'base_indisponivel' => ['retry', 503, 'A base local do dump da RFB ainda não foi carregada.'],
             'documento_invalido' => ['erro_participante', 422, 'Documento inválido: informe CPF (11) ou CNPJ (14).'],
-            'nome_obrigatorio' => ['erro_participante', 422, 'A busca por CPF exige o nome completo do alvo — o CPF do sócio vem mascarado na origem.'],
+            'nome_obrigatorio' => ['erro_participante', 422, 'A busca por CPF exige o nome completo do alvo, o CPF do sócio vem mascarado na origem.'],
             default => ['sucesso', 200, null],
         };
 

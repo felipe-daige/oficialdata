@@ -52,7 +52,7 @@
             \App\Support\Monitoramento\TextoProcessual::comarca($processo->foro),
             \App\Support\Monitoramento\TextoProcessual::vara($processo->vara, $processo->foro),
         ]));
-        $ondeOriginal = implode(' — ', array_filter([$processo->foro, $processo->vara]));
+        $ondeOriginal = implode(' - ', array_filter([$processo->foro, $processo->vara]));
         $juizTela = \App\Support\Monitoramento\TextoProcessual::nome($processo->juiz);
         // Uma coluna por lado, com o papel escrito em cima e os advogados embaixo.
         $polosCab = \App\Support\Monitoramento\PolosDoCabecalho::de($partes);
@@ -62,11 +62,11 @@
         $selosEstado = array_values(array_filter([
             $processo->monitorado ? ['classe' => 'pf-selo--ok', 'cor' => '#10b981', 'texto' => 'Monitorado', 'title' => null] : null,
             match ($processo->monitoramento_pausado_motivo) {
-                'saldo' => ['classe' => 'pf-selo--atencao', 'cor' => '#f59e0b', 'texto' => 'Pausado — sem saldo', 'title' => null],
+                'saldo' => ['classe' => 'pf-selo--atencao', 'cor' => '#f59e0b', 'texto' => 'Pausado, sem saldo', 'title' => null],
                 'cobertura' => ['classe' => '', 'cor' => '#9ca3af', 'texto' => 'Tribunal indisponível', 'title' => null],
                 // O tribunal levou o processo para outro sistema, que ainda não lemos (2026-10-01).
                 'migrado' => ['classe' => '', 'cor' => '#9ca3af',
-                    'texto' => 'Pausado — migrou para o '.((($processo->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc'),
+                    'texto' => 'Pausado: migrou para o '.((($processo->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc'),
                     'title' => 'O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso.'],
                 default => null,
             },
@@ -308,7 +308,7 @@
                 {{-- No celular as duas verificações saem da grade e viram a linha logo abaixo. --}}
                 <div @class(['pf-cab__numero-verificacao' => in_array($rotulo, ['Última verificação', 'Próxima verificação'], true)])>
                     <dt>{{ $rotulo }}</dt>
-                    <dd @class(['pf-vazio' => ! $valor])>{{ $valor ?: '—' }}</dd>
+                    <dd @class(['pf-vazio' => ! $valor])>{{ $valor ?: '-' }}</dd>
                 </div>
             @endforeach
         </dl>
@@ -395,7 +395,7 @@
                 {{-- No celular o teor fica em duas linhas, com "ver mais"; o aviso de conferir a
                      contagem continua sempre à vista. --}}
                 <p class="pf-prazo__detalhe">
-                    <span class="pf-prazo__teor">{{ $prazoAberto['titulo'] }} — publicação de {{ $prazoAberto['data']->format('d/m/Y') }}.</span>
+                    <span class="pf-prazo__teor">{{ $prazoAberto['titulo'] }}, publicação de {{ $prazoAberto['data']->format('d/m/Y') }}.</span>
                     <span class="pf-prazo__rodape">
                         <span>Confira a contagem no sistema do tribunal.</span>
                         <button type="button" class="pf-prazo__ver-mais pf-so-celular" data-prazo-ver-mais aria-expanded="false"
@@ -434,7 +434,7 @@
             || ($processo->monitorado && $processo->ultima_verificacao_em === null),
         'bannerIds' => $processo->id,
         'bannerTitulo' => 'Buscando as movimentações no tribunal…',
-        'bannerDetalhe' => 'Pode deixar esta página aberta — ela se atualiza sozinha quando a consulta terminar.',
+        'bannerDetalhe' => 'Pode deixar esta página aberta, ela se atualiza sozinha quando a consulta terminar.',
     ])
 
     {{-- Lacuna declarada --}}
@@ -450,7 +450,7 @@
                  no seletor e o sistema verificando todo dia, sem entender por quê. --}}
             @if($processo->periodoFixadoPeloCliente() && $processo->frequencia_escolhida > 1)
                 <strong>Isso substitui temporariamente o período que você escolheu</strong>
-                ({{ \App\Models\Processo::PERIODOS[$processo->frequencia_escolhida]['label'] ?? '—' }});
+                ({{ \App\Models\Processo::PERIODOS[$processo->frequencia_escolhida]['label'] ?? '-' }});
                 ele volta a valer quando não houver mais risco de lacuna.
             @endif
         </div>
@@ -600,13 +600,13 @@
                             {{-- "Nada foi acrescentado depois dessa data" é FALSO na carona: o
                                  processo segue sendo relido junto com um irmão monitorado. --}}
                             até a leitura de
-                            {{ ($processo->ultima_verificacao_em ?? $processo->primeira_vez_em)?->format('d/m/Y') ?? '—' }}.
-                            Este processo não tem monitoramento próprio — ele é relido de carona com
+                            {{ ($processo->ultima_verificacao_em ?? $processo->primeira_vez_em)?->format('d/m/Y') ?? '-' }}.
+                            Este processo não tem monitoramento próprio, ele é relido de carona com
                             outro processo monitorado da mesma parte, e essa leitura para sem aviso
                             quando o outro parar.
                         @else
                             na leitura de
-                            {{ ($processo->ultima_verificacao_em ?? $processo->primeira_vez_em)?->format('d/m/Y') ?? '—' }}.
+                            {{ ($processo->ultima_verificacao_em ?? $processo->primeira_vez_em)?->format('d/m/Y') ?? '-' }}.
                             Este processo não está sendo monitorado, então nada foi acrescentado
                             depois dessa data.
                         @endif
@@ -749,7 +749,7 @@
                                 Verificando a cada {{ $processo->frequencia_dias }}
                                 {{ $processo->frequencia_dias === 1 ? 'dia' : 'dias' }}.
                             @else
-                                Automático — começa diário e afrouxa se o processo ficar parado.
+                                Automático, começa diário e afrouxa se o processo ficar parado.
                             @endif
                         </p>
                         <p class="text-sm text-gray-500 mt-1">
@@ -952,7 +952,7 @@
                                 ? route('app.cliente.detalhes', $processo->cliente->id)
                                 : route('app.participante', $processo->participante->id) }}" data-link
                            class="text-sm text-gray-900 font-medium leading-snug break-words hover:underline">
-                            {{ $processo->cliente?->nome ?? $processo->participante?->razao_social ?? '—' }}
+                            {{ $processo->cliente?->nome ?? $processo->participante?->razao_social ?? '-' }}
                         </a>
                         <p class="text-sm text-gray-500 mt-0.5">
                             {{ $processo->cliente ? 'Cliente' : 'Participante' }}
@@ -969,7 +969,7 @@
                         style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text); border-radius: 9px 9px 0 0">Sem pasta</h2>
                     <div class="processo-ficha__corpo">
                         <p class="text-sm text-gray-600 leading-relaxed">
-                            Este processo não está em nenhuma pasta, então é consultado sozinho —
+                            Este processo não está em nenhuma pasta, então é consultado sozinho, 
                             uma cobrança só dele.
                         </p>
                         <button type="button" data-vincular-parte="{{ $processo->id }}"

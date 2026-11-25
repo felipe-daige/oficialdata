@@ -41,9 +41,9 @@
             if (desvioRelogio === null || Math.abs(medido - desvioRelogio) > 1500) desvioRelogio = medido;
         }
         function timer() {
-            if (!rede.encerrado_em && desvioRelogio === null) { text('[data-rede-tempo]', '—'); return; }
+            if (!rede.encerrado_em && desvioRelogio === null) { text('[data-rede-tempo]', '-'); return; }
             const inicio = Date.parse(rede.iniciado_em), fim = rede.encerrado_em ? Date.parse(rede.encerrado_em) : agoraServidor();
-            if (!Number.isFinite(inicio) || !Number.isFinite(fim)) { text('[data-rede-tempo]', '—'); return; }
+            if (!Number.isFinite(inicio) || !Number.isFinite(fim)) { text('[data-rede-tempo]', '-'); return; }
             const seconds = Math.max(0, Math.floor((fim - inicio) / 1000));
             const parts = [Math.floor(seconds / 60), seconds % 60];
             text('[data-rede-tempo]', parts.map(n => String(n).padStart(2, '0')).join(':'));

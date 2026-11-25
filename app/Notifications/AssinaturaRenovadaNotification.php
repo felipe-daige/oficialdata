@@ -49,6 +49,6 @@ class AssinaturaRenovadaNotification extends Notification implements ShouldQueue
             ->line(Blocos::ficha($dados, 'Comprovante'))
             ->action('Ver minha assinatura', url('/app/plano'))
             ->line('Saldo não usado do ciclo anterior é acumulado, não perdido. Você pode trocar de plano ou cancelar a qualquer momento, sem multa.')
-            ->salutation('Guarde este e-mail — ele é o comprovante da cobrança.');
+            ->salutation('Guarde este e-mail, ele é o comprovante da cobrança.');
     }
 }

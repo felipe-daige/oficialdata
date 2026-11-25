@@ -50,7 +50,7 @@ class RecargaAutomaticaConfirmadaNotification extends Notification implements Sh
                 'Referência' => $this->mpPaymentId,
             ], 'Comprovante'))
             ->action('Ver meu saldo', url('/app/saldo'))
-            ->line('Você define o gatilho e o valor do pacote — e desliga quando quiser. Sem essa configuração ativa, nada é cobrado.')
-            ->salutation('Guarde este e-mail — ele é o seu comprovante.');
+            ->line('Você define o gatilho e o valor do pacote, e desliga quando quiser. Sem essa configuração ativa, nada é cobrado.')
+            ->salutation('Guarde este e-mail, ele é o seu comprovante.');
     }
 }

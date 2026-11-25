@@ -23,7 +23,7 @@ class EspecificacaoCarDemonstrativo extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'CAR — demonstrativo (Reserva Legal e APP)';
+        return 'CAR: demonstrativo (Reserva Legal e APP)';
     }
 
     public function resumo(): string

@@ -32,9 +32,9 @@ class EsajSmokeProcessoCommand extends Command
         .' {--grau= : 1 ou 2 (padrão: deduzido do número)}'
         .' {--permitir-paga : segue mesmo se o roteador escolher uma fonte que cobra do provedor}'
         .' {--json : imprime o processo cru em JSON em vez do resumo}'
-        .' {--chave= : chave de acesso do eproc (abre o processo INTEIRO — ver §chave no doc)}';
+        .' {--chave= : chave de acesso do eproc (abre o processo INTEIRO, ver §chave no doc)}';
 
-    protected $description = 'Consulta UM processo na fonte pública gratuita e imprime o que voltou — sem cobrar saldo nem persistir';
+    protected $description = 'Consulta UM processo na fonte pública gratuita e imprime o que voltou, sem cobrar saldo nem persistir';
 
     public function handle(TribunalRouter $router, ProviderResolver $providers): int
     {
@@ -89,7 +89,7 @@ class EsajSmokeProcessoCommand extends Command
         $processo = $resposta->raw['data'][0]['processos'][0] ?? null;
 
         if (! $processo) {
-            $this->line('A origem não devolveu ficha — o desfecho está na mensagem acima.');
+            $this->line('A origem não devolveu ficha, o desfecho está na mensagem acima.');
 
             return self::SUCCESS;
         }
@@ -137,7 +137,7 @@ class EsajSmokeProcessoCommand extends Command
 
         foreach (['peticoes_diversas', 'incidentes', 'apensos', 'audiencias', 'historico_classes'] as $bloco) {
             if (! empty($processo[$bloco])) {
-                $this->line(sprintf('%-19s: %d linha(s) — %s', $bloco, count($processo[$bloco]),
+                $this->line(sprintf('%-19s: %d linha(s): %s', $bloco, count($processo[$bloco]),
                     json_encode($processo[$bloco][0], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
             }
         }

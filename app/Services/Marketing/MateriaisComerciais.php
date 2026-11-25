@@ -49,37 +49,37 @@ final class MateriaisComerciais
             'arquivo' => 'Proposta API OficialData',
         ],
         'catalogo_com_preco' => [
-            'rotulo' => 'Catálogo de consultas — com preço',
+            'rotulo' => 'Catálogo de consultas, com preço',
             'descricao' => 'Todas as fontes, com o preço de tabela de cada uma.',
             'padrao' => '#^catalogo/catalogo-consultas-\d{8}\.pdf$#',
             'arquivo' => 'Catalogo de Consultas OficialData',
         ],
         'catalogo_sem_preco' => [
-            'rotulo' => 'Catálogo de consultas — sem preço',
+            'rotulo' => 'Catálogo de consultas, sem preço',
             'descricao' => 'A mesma lista, sem valores. Para a primeira conversa.',
             'padrao' => '#^catalogo/sem-preco/catalogo-consultas-\d{8}\.pdf$#',
             'arquivo' => 'Catalogo de Consultas OficialData (sem precos)',
         ],
         'portfolio_geral' => [
-            'rotulo' => 'Portfólio — geral',
+            'rotulo' => 'Portfólio: geral',
             'descricao' => 'Planos, API, cartórios e fontes oficiais. Sem fontes privadas.',
             'padrao' => '#^portfolio-comercial/[^/]+/GERAL__SEM-FONTES-PRIVADAS__[^/]+\.pdf$#',
             'arquivo' => 'Portfolio OficialData',
         ],
         'portfolio_geral_privadas' => [
-            'rotulo' => 'Portfólio — geral, com fontes privadas',
+            'rotulo' => 'Portfólio: geral, com fontes privadas',
             'descricao' => 'Inclui crédito, renda presumida e localização. Só para quem pediu.',
             'padrao' => '#^portfolio-comercial/[^/]+/GERAL__COM-FONTES-PRIVADAS__[^/]+\.pdf$#',
             'arquivo' => 'Portfolio OficialData (com fontes privadas)',
         ],
         'portfolio_bs' => [
-            'rotulo' => 'Portfólio — Brasil Salomão',
+            'rotulo' => 'Portfólio: Brasil Salomão',
             'descricao' => 'Com as condições exclusivas da parceria. Sem fontes privadas.',
             'padrao' => '#^portfolio-comercial/[^/]+/BRASIL-SALOMAO__SEM-FONTES-PRIVADAS__[^/]+\.pdf$#',
             'arquivo' => 'Portfolio OficialData - Brasil Salomao',
         ],
         'portfolio_bs_privadas' => [
-            'rotulo' => 'Portfólio — Brasil Salomão, com fontes privadas',
+            'rotulo' => 'Portfólio: Brasil Salomão, com fontes privadas',
             'descricao' => 'Condições da parceria e as fontes privadas.',
             'padrao' => '#^portfolio-comercial/[^/]+/BRASIL-SALOMAO__COM-FONTES-PRIVADAS__[^/]+\.pdf$#',
             'arquivo' => 'Portfolio OficialData - Brasil Salomao (com fontes privadas)',
@@ -87,7 +87,7 @@ final class MateriaisComerciais
         // Vídeo final da campanha (18/11/2026), 9:16 com narração e legenda queimada. Versão nova
         // entra como arquivo novo na mesma pasta; a de antes desce para "Versões anteriores".
         'video_anuncio' => [
-            'rotulo' => 'Vídeo de anúncio — Reels e Stories',
+            'rotulo' => 'Vídeo de anúncio: Reels e Stories',
             'descricao' => '51 s, vertical 9:16, com narração e legenda. Pronto para anúncio e redes.',
             'padrao' => '#^videos/anuncio-reels/[^/]+\.mp4$#',
             'arquivo' => 'Video OficialData - anuncio Reels',
@@ -126,7 +126,7 @@ final class MateriaisComerciais
         return collect($this->todosArquivos())
             ->filter(fn (array $a) => preg_match(self::PADRAO_PROPOSTA, $a['caminho']) === 1)
             ->reject(fn (array $a) => preg_match(self::MATERIAIS['proposta_api']['padrao'], $a['caminho']) === 1)
-            ->map(fn (array $a) => $a + ['rotulo' => 'Proposta da API — '.$this->clienteDaProposta($a['caminho'])])
+            ->map(fn (array $a) => $a + ['rotulo' => 'Proposta da API: '.$this->clienteDaProposta($a['caminho'])])
             ->values()
             ->all();
     }

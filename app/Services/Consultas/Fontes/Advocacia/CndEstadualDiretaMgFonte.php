@@ -224,7 +224,7 @@ class CndEstadualDiretaMgFonte implements Fonte, FonteDocumentoOficialDaOrigem, 
             'Positiva' => 'Certidão positiva da SEFAZ-MG: constam débitos tributários '
                 .'com a Fazenda Pública do Estado de Minas Gerais.',
             default => 'A SEFAZ-MG emitiu a certidão, mas a situação declarada ('
-                .trim((string) ($raw['situacao'] ?? '—')).') não foi reconhecida. O documento está anexado.',
+                .trim((string) ($raw['situacao'] ?? '-')).') não foi reconhecida. O documento está anexado.',
         };
     }
 

@@ -114,9 +114,9 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
                     // apontar para ele — senão "nada consta numa comarca" vira "nada consta".
                     ? ($comVeredito === 1
                         ? 'A fonte consultada não apontou irregularidade'
-                            .($ressalvas !== [] ? ' — dentro do alcance descrito na ressalva abaixo.' : '.')
+                            .($ressalvas !== [] ? ', dentro do alcance descrito na ressalva abaixo.' : '.')
                         : 'Nenhuma das '.$comVeredito.' fontes de regularidade apontou irregularidade'
-                            .($ressalvas !== [] ? ' — dentro do alcance de cada uma, descrito nas ressalvas abaixo.' : '.'))
+                            .($ressalvas !== [] ? ', dentro do alcance de cada uma, descrito nas ressalvas abaixo.' : '.'))
                     : 'De '.$consultadas.'. Veja abaixo quais, e confira o documento de cada uma.',
                 $limpo ? Blocos::VERDE : Blocos::VERMELHO,
             ));
@@ -149,7 +149,7 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
             $mail->line(Blocos::aviso(
                 $pendentes === 1 ? '1 fonte ainda está sendo emitida' : $pendentes.' fontes ainda estão sendo emitidas',
                 'Certidões de duas etapas (tribunal e cartório) levam horas para sair. Você recebe um '
-                .'e-mail com cada documento assim que o órgão emitir — não é preciso pedir de novo.',
+                .'e-mail com cada documento assim que o órgão emitir, não é preciso pedir de novo.',
                 'atencao',
             ));
         }

@@ -51,7 +51,7 @@ class TjrjFazendariaDiretaFonte extends TjrjDistribuicaoFonteBase
 
     protected function objeto(): string
     {
-        return 'ações fazendárias — execuções fiscais e dívida ativa do Estado do Rio e dos municípios';
+        return 'ações fazendárias, execuções fiscais e dívida ativa do Estado do Rio e dos municípios';
     }
 
     /** O PDF real declara **`Modelo Fazendário`** no cabeçalho (`2026.6936770.818-1`, 2026-09-17). */

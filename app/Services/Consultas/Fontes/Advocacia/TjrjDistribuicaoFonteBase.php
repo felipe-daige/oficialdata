@@ -160,7 +160,7 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         }
 
         if ($this->nomeDe($alvo) === '') {
-            return 'O CJE exige o nome/razão social do consultado — indisponível no cadastro deste documento.';
+            return 'O CJE exige o nome/razão social do consultado, indisponível no cadastro deste documento.';
         }
 
         return $this->foraDoMapa($alvo);
@@ -210,8 +210,8 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
 
         if (strtoupper(trim((string) ($alvo['uf'] ?? ''))) !== 'RJ' && ! ($pf && trim((string) ($alvo['uf'] ?? '')) === '')) {
             return $pf
-                ? 'A certidão do TJRJ cobre as comarcas do Rio de Janeiro — o cadastro desta pessoa não tem domicílio no estado.'
-                : 'A certidão do TJRJ cobre as comarcas do Rio de Janeiro — esta empresa tem sede em outro estado.';
+                ? 'A certidão do TJRJ cobre as comarcas do Rio de Janeiro, o cadastro desta pessoa não tem domicílio no estado.'
+                : 'A certidão do TJRJ cobre as comarcas do Rio de Janeiro, esta empresa tem sede em outro estado.';
         }
 
         if ($municipio === '') {
@@ -454,7 +454,7 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         }
 
         return 'O TJRJ entregou a certidão, mas o texto não pôde ser lido com segurança. O resultado '
-            .'é indeterminado — leia o documento anexo, que traz o teor completo.';
+            .'é indeterminado, leia o documento anexo, que traz o teor completo.';
     }
 
     /**

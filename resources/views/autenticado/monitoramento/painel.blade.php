@@ -121,7 +121,7 @@
                     <h2 class="text-sm font-bold text-gray-900">Ajuste de plano necessário</h2>
                     <p class="text-sm text-gray-600 mt-0.5">
                         Seu plano atual permite monitorar até <span class="font-semibold">{{ $_rec['cap'] }}</span> CNPJ(s), mas você tem <span class="font-semibold">{{ $_rec['ocupados'] }}</span> ativos.
-                        Escolha quais manter — os demais ficam pausados (dados preservados) e podem ser reativados depois.
+                        Escolha quais manter, os demais ficam pausados (dados preservados) e podem ser reativados depois.
                     </p>
                 </div>
                 <button type="button" onclick="modalPainel('modal-reconciliar', true)"
@@ -142,7 +142,7 @@
                                 class="h-4 w-4 rounded border-gray-300">
                             <span class="flex-1 min-w-0">
                                 <span class="block text-sm font-medium text-gray-900 truncate">{{ $a['alvo_nome'] }}</span>
-                                <span class="block text-sm text-gray-500">{{ $a['alvo_doc'] ?? ($a['membros'] !== null ? $a['membros'].' membros' : '—') }}{{ $_downgrade ? ' · pausado por downgrade' : '' }}</span>
+                                <span class="block text-sm text-gray-500">{{ $a['alvo_doc'] ?? ($a['membros'] !== null ? $a['membros'].' membros' : '-') }}{{ $_downgrade ? ' · pausado por downgrade' : '' }}</span>
                             </span>
                             <span class="text-sm font-semibold" style="color: {{ $a['status'] === 'ativo' ? 'var(--ui-tint-green-text)' : 'var(--ui-text-faint)' }}">{{ $a['status'] }}</span>
                         </label>
@@ -226,7 +226,7 @@
             <p class="mt-3 text-base font-bold text-gray-900">Você ainda não monitora ninguém</p>
             <p class="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-gray-500">
                 Monitorar é repetir sozinho uma consulta que você já faz. O sistema reconsulta na
-                frequência que você definir e avisa quando o resultado muda — você só volta aqui
+                frequência que você definir e avisa quando o resultado muda, você só volta aqui
                 quando algo mudou.
             </p>
             <a href="/app/monitoramento/contratar" data-link
@@ -293,7 +293,7 @@
                 </ul>
                 @if($_pv['totais']['pioras'] > count($_pv['pioras']))
                     <p class="px-4 py-1.5 text-sm text-gray-500">
-                        e mais {{ $_pv['totais']['pioras'] - count($_pv['pioras']) }} —
+                        e mais {{ $_pv['totais']['pioras'] - count($_pv['pioras']) }}, 
                         <a href="/app/monitoramento/historico" data-link class="underline">ver o histórico</a>
                     </p>
                 @endif
@@ -349,7 +349,7 @@
                     @endforeach
                 </ul>
                 <p class="px-4 py-1.5 text-sm text-gray-500">
-                    Enquanto a pausa durar, o alvo não é reconsultado — nem por alerta, nem nesta tela.
+                    Enquanto a pausa durar, o alvo não é reconsultado, nem por alerta, nem nesta tela.
                     Reative na lista abaixo.
                 </p>
             </div>
@@ -608,7 +608,7 @@
                                             <span class="block h-0.5 rounded" style="width: {{ $prog }}%; background-color: {{ $pd < 0 ? '#b45309' : 'var(--ui-tint-action-bg)' }}"></span>
                                         </span>
                                     @else
-                                        <span class="text-sm text-gray-500">—</span>
+                                        <span class="text-sm text-gray-500">-</span>
                                     @endif
                                 </td>
 
@@ -846,9 +846,9 @@
                 <div id="mon-grupo-bloco">
                     <label class="text-sm text-gray-500 block mb-1">Grupo (opcional)</label>
                     <select id="mon-grupo-opcao" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" onchange="painelGrupoChange()">
-                        <option value="">Sem grupo — monitorar individualmente</option>
+                        <option value="">Sem grupo: monitorar individualmente</option>
                         @foreach($grupos as $g)
-                            <option value="{{ $g->id }}" data-monitorado="{{ in_array($g->id, $gruposMonitorados) ? 1 : 0 }}" data-membros="{{ $g->participantes_count }}">{{ $g->nome }} — {{ $g->participantes_count }} {{ $g->participantes_count === 1 ? 'membro' : 'membros' }}{{ in_array($g->id, $gruposMonitorados) ? ' · já monitorado' : '' }}</option>
+                            <option value="{{ $g->id }}" data-monitorado="{{ in_array($g->id, $gruposMonitorados) ? 1 : 0 }}" data-membros="{{ $g->participantes_count }}">{{ $g->nome }}: {{ $g->participantes_count }} {{ $g->participantes_count === 1 ? 'membro' : 'membros' }}{{ in_array($g->id, $gruposMonitorados) ? ' · já monitorado' : '' }}</option>
                         @endforeach
                         <option value="novo">+ Criar novo grupo…</option>
                     </select>
@@ -860,7 +860,7 @@
                         <label class="text-sm text-gray-500 block mb-1">Plano</label>
                         <select id="mon-plano" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" onchange="monPlanoMudou()">
                             @foreach($planos as $pl)
-                                <option value="{{ $pl['id'] }}" data-custo="{{ $pl['custo'] }}" data-gratuito="{{ $pl['gratuito'] ? '1' : '0' }}" @if(!empty($pl['fontes'])) data-fontes="{{ json_encode($pl['fontes']) }}" @endif>{{ $pl['nome'] }} — {{ \App\Support\Dinheiro::brl(($pl['custo'])) }}/CNPJ</option>
+                                <option value="{{ $pl['id'] }}" data-custo="{{ $pl['custo'] }}" data-gratuito="{{ $pl['gratuito'] ? '1' : '0' }}" @if(!empty($pl['fontes'])) data-fontes="{{ json_encode($pl['fontes']) }}" @endif>{{ $pl['nome'] }}: {{ \App\Support\Dinheiro::brl(($pl['custo'])) }}/CNPJ</option>
                             @endforeach
                         </select>
                     </div>
@@ -1091,7 +1091,7 @@
         if (sel.value === 'novo') {
             hint.textContent = 'Os participantes selecionados acima formarão o grupo. O monitoramento de grupo é dinâmico: quem entrar depois passa a ser consultado no próximo ciclo, e o custo acompanha o nº de membros.';
         } else if (monitorado) {
-            hint.textContent = 'Este grupo já está monitorado — os participantes selecionados acima serão adicionados a ele e entram no próximo ciclo.';
+            hint.textContent = 'Este grupo já está monitorado, os participantes selecionados acima serão adicionados a ele e entram no próximo ciclo.';
         } else if (sel.value !== '') {
             hint.textContent = 'Os selecionados acima serão adicionados ao grupo; o monitoramento cobre todos os membros a cada ciclo.';
         } else {
@@ -1188,13 +1188,13 @@
                 if (mais) { mais.remove(); }
                 if (!opts.append) { box.innerHTML = ''; }
                 itens.forEach(function (it) {
-                    var nome = it.razao_social || it.nome || '—';
+                    var nome = it.razao_social || it.nome || '-';
                     var b = document.createElement('button');
                     b.type = 'button';
                     b.className = 'w-full flex items-center justify-between gap-2 text-left px-3 py-1.5 text-sm hover:bg-gray-50';
                     var esq = document.createElement('span');
                     esq.className = 'text-gray-700 truncate min-w-0';
-                    esq.textContent = nome + ' · ' + (it.documento_formatado || it.documento || '—');
+                    esq.textContent = nome + ' · ' + (it.documento_formatado || it.documento || '-');
                     var dir = document.createElement('span');
                     dir.className = 'text-gray-500 whitespace-nowrap text-sm';
                     dir.textContent = tipo === 'cliente'
@@ -1315,7 +1315,7 @@
     function painelGrupoModal(id, nome) {
         membrosGrupoId = id || null;
         membrosAlterado = false;
-        document.getElementById('grupo-titulo').textContent = id ? 'Grupo — ' + nome : 'Novo grupo';
+        document.getElementById('grupo-titulo').textContent = id ? 'Grupo: ' + nome : 'Novo grupo';
         document.getElementById('grupo-nome').value = nome || '';
         document.getElementById('grupo-salvar').textContent = id ? 'Salvar nome' : 'Criar grupo';
         document.getElementById('grupo-membros-sec').classList.toggle('hidden', !id);
@@ -1339,7 +1339,7 @@
                     // Criou → vira edição na hora: já dá pra adicionar membros sem fechar o modal.
                     membrosGrupoId = j.grupo.id;
                     membrosAlterado = true;
-                    document.getElementById('grupo-titulo').textContent = 'Grupo — ' + nome;
+                    document.getElementById('grupo-titulo').textContent = 'Grupo: ' + nome;
                     btn.textContent = 'Salvar nome';
                     document.getElementById('grupo-membros-sec').classList.remove('hidden');
                     membrosCarregar();
@@ -1349,7 +1349,7 @@
             painelPost('/app/monitoramento/grupos/' + membrosGrupoId, 'PUT', { nome: nome })
                 .then(function () {
                     membrosAlterado = true;
-                    document.getElementById('grupo-titulo').textContent = 'Grupo — ' + nome;
+                    document.getElementById('grupo-titulo').textContent = 'Grupo: ' + nome;
                     btn.textContent = 'Salvo ✓';
                     setTimeout(function () { btn.textContent = 'Salvar nome'; }, 1500);
                 })

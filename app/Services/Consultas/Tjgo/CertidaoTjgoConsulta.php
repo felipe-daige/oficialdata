@@ -29,9 +29,22 @@ final readonly class CertidaoTjgoConsulta
         return trim((string) ($this->alvo['nome'] ?? '')) ?: trim((string) ($this->alvo['razao_social'] ?? ''));
     }
 
+    /**
+     * Nascimento no formato do TJGO, dd/mm/aaaa. A API publica `birthdate` em ISO (AAAA-MM-DD), e
+     * sem esta conversão as 4 certidões PF recusavam todo pedido da API (prova de 22/11/2026). Data
+     * ISO impossível (`1980-02-31`) segue como veio e cai na validação de `faltantes()`.
+     */
     public function nascimento(): string
     {
-        return trim((string) ($this->alvo['data_nascimento'] ?? $this->alvo['birthdate'] ?? ''));
+        $bruto = trim((string) ($this->alvo['data_nascimento'] ?? $this->alvo['birthdate'] ?? ''));
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $bruto)) {
+            $data = \DateTimeImmutable::createFromFormat('!Y-m-d', $bruto);
+
+            return $data && $data->format('Y-m-d') === $bruto ? $data->format('d/m/Y') : $bruto;
+        }
+
+        return $bruto;
     }
 
     public function faltantes(): array

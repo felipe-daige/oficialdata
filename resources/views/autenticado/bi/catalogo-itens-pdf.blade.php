@@ -51,7 +51,7 @@
                     @endforeach
                 </table>
             @else
-                <div class="muted" style="font-size:9pt;">Nenhum filtro — todos os itens movimentados.</div>
+                <div class="muted" style="font-size:9pt;">Nenhum filtro, todos os itens movimentados.</div>
             @endif
         </div>
     </div>
@@ -62,17 +62,17 @@
         <div class="secao-body">
             @forelse($itens as $i)
                 <div class="secao">
-                    <div class="secao-header">{{ $i['codigo_item'] }} · {{ $i['descricao'] ?: '—' }}</div>
+                    <div class="secao-header">{{ $i['codigo_item'] }} · {{ $i['descricao'] ?: '-' }}</div>
                     <div class="secao-body">
                         <p style="font-size:13pt;font-weight:bold;">{{ $fmt($i['valor_total']) }} movimentados</p>
                         <table class="table">
                             <thead><tr><th style="width:35%;">Indicador</th><th>Resultado</th></tr></thead>
                             <tbody>
                                 <tr><td>Origem</td><td><span class="badge" style="background-color:{{ $origemHex[$i['fontes']] ?? '#334155' }};">{{ $i['fontes'] }}</span></td></tr>
-                                <tr><td>NCM</td><td>{{ $i['ncm'] ?: '—' }}</td></tr>
-                                <tr><td>CFOPs / CSTs</td><td>{{ $i['cfops'] ?: '—' }} / {{ $i['csts'] ?: '—' }}</td></tr>
+                                <tr><td>NCM</td><td>{{ $i['ncm'] ?: '-' }}</td></tr>
+                                <tr><td>CFOPs / CSTs</td><td>{{ $i['cfops'] ?: '-' }} / {{ $i['csts'] ?: '-' }}</td></tr>
                                 <tr><td>Quantidade / ocorrências</td><td>{{ number_format((float) $i['quantidade'], 0, ',', '.') }} / {{ $i['ocorrencias'] }}</td></tr>
-                                <tr><td>Alíquota média</td><td>{{ $i['aliquota_media'] !== null ? number_format((float) $i['aliquota_media'], 2, ',', '.').'%' : '—' }}</td></tr>
+                                <tr><td>Alíquota média</td><td>{{ $i['aliquota_media'] !== null ? number_format((float) $i['aliquota_media'], 2, ',', '.').'%' : '-' }}</td></tr>
                                 <tr><td>Catálogo</td><td>{{ $i['tem_catalogo'] ? ($i['catalogo']['descr_item'] ?? 'Sim') : 'Sem catálogo' }}</td></tr>
                             </tbody>
                         </table>

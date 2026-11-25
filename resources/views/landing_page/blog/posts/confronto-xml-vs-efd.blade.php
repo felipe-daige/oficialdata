@@ -1,4 +1,4 @@
-<p>O cruzamento entre XMLs e EFD é uma das revisões mais úteis do fechamento — e também uma das mais negligenciadas. Quando o escritório faz essa conferência apenas por amostra, a chance de uma nota faltante passar é alta.</p>
+<p>O cruzamento entre XMLs e EFD é uma das revisões mais úteis do fechamento, e também uma das mais negligenciadas. Quando o escritório faz essa conferência apenas por amostra, a chance de uma nota faltante passar é alta.</p>
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">O que o confronto detecta</h2>
 
@@ -8,7 +8,7 @@
             <tr><th>Ocorrência</th><th>O que indica</th></tr>
         </thead>
         <tbody>
-            <tr><td><strong>XML existe, EFD não</strong></td><td>Nota não escriturada — omissão de receita ou de compra</td></tr>
+            <tr><td><strong>XML existe, EFD não</strong></td><td>Nota não escriturada: omissão de receita ou de compra</td></tr>
             <tr><td><strong>EFD existe, XML não</strong></td><td>Lançamento sem documento de origem</td></tr>
             <tr><td><strong>Valores divergentes</strong></td><td>Erro de digitação, rateio incorreto, manipulação</td></tr>
             <tr><td><strong>CFOP divergente</strong></td><td>Classificação incoerente com a natureza da operação</td></tr>
@@ -51,12 +51,12 @@
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Erros que travam o processo</h2>
 
 <ul class="list-disc pl-6 space-y-2 my-4">
-    <li>comparar por número de nota em vez de chave — colide entre emitentes</li>
-    <li>confrontar só por totalizador — esconde compensações entre itens</li>
+    <li>comparar por número de nota em vez de chave: colide entre emitentes</li>
+    <li>confrontar só por totalizador: esconde compensações entre itens</li>
     <li>tratar XML recebido como verdade absoluta sem validar status SEFAZ</li>
     <li>documentar divergências em planilha que ninguém atualiza</li>
 </ul>
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Conclusão</h2>
 
-<p>O confronto XML × EFD não é glamuroso, mas é o que separa um fechamento revisado de um fechamento transmitido. Quando o processo entra na rotina mensal, as divergências aparecem cedo — e deixam de virar autuação depois.</p>
+<p>O confronto XML × EFD não é glamuroso, mas é o que separa um fechamento revisado de um fechamento transmitido. Quando o processo entra na rotina mensal, as divergências aparecem cedo, e deixam de virar autuação depois.</p>

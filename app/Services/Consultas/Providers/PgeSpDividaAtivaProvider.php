@@ -155,7 +155,7 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
 
         if ($resumo === null && $resultado->status() === 200
             && str_contains($this->decodificado($html), 'Nenhum resultado com os critérios de consulta')) {
-            $this->coletarPagina('Dívida Ativa SP — nada consta', 'POST', $pagina, $publicavel, $resultado);
+            $this->coletarPagina('Dívida Ativa SP: nada consta', 'POST', $pagina, $publicavel, $resultado);
             $mensagem = 'Nenhum débito inscrito na Dívida Ativa do Estado de São Paulo para este documento.';
 
             return new RespostaProvider('nao_encontrado', 200, $this->envelope(612, [], $mensagem), $mensagem,
@@ -166,7 +166,7 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
             return $this->falha("A Dívida Ativa de SP respondeu a consulta num formato não reconhecido (HTTP {$resultado->status()}).", $gasto);
         }
 
-        $this->coletarPagina('Dívida Ativa SP — resumo por tipo de débito', 'POST', $pagina, $publicavel, $resultado);
+        $this->coletarPagina('Dívida Ativa SP: resumo por tipo de débito', 'POST', $pagina, $publicavel, $resultado);
 
         [$cdas, $cortados] = $this->detalhar($cliente, $acao, $comuns, $html, $resumo['tipos'], $pagina, $publicavel);
 
@@ -210,7 +210,7 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
                     $linhas = $detalhe->status() === 200 ? $this->cdas($detalhe->body()) : null;
 
                     if ($linhas !== null) {
-                        $this->coletarPagina("Dívida Ativa SP — {$grupo['tipo']}", 'POST', $pagina, $publicavel, $detalhe);
+                        $this->coletarPagina("Dívida Ativa SP: {$grupo['tipo']}", 'POST', $pagina, $publicavel, $detalhe);
                         $atual = $this->voltar($cliente, $acao, $comuns, $detalhe->body()) ?? '';
                     }
                 } catch (\Throwable) {

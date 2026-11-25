@@ -258,7 +258,7 @@
                                                 @endif
                                                 <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
                                                     @foreach($resultadoPreview['estados'] as $estadoFonte)
-                                                        <span class="inline-flex items-center gap-1.5" style="color:var({{ match ($estadoFonte['estado']) { 'regular', 'documento' => '--ui-tint-green-text', 'irregular' => '--ui-tint-red-text', 'nao_encontrado', 'informativo' => '--ui-text-muted', default => '--ui-tint-amber-text' } }}, {{ $estadoFonte['hex'] }})"><span aria-hidden="true" class="h-2 w-2 shrink-0 rounded-full" style="background-color:{{ $estadoFonte['hex'] }}"></span>{{ $estadoFonte['label'] }}</span>
+                                                        <span class="inline-flex items-center gap-1.5" style="color:var({{ match ($estadoFonte['estado']) { 'regular', 'documento' => '--ui-tint-green-text', 'irregular', 'falhou' => '--ui-tint-red-text', 'processo' => '--ui-tint-action-text', 'nao_encontrado', 'informativo', 'nada', 'fila' => '--ui-text-muted', default => '--ui-tint-amber-text' } }}, {{ $estadoFonte['hex'] }})"><span aria-hidden="true" class="h-2 w-2 shrink-0 rounded-full" style="background-color:{{ $estadoFonte['hex'] }}"></span>{{ $estadoFonte['label'] }}</span>
                                                     @endforeach
                                                 </div>
                                             @elseif($resultadoPreview['detalhe'])
@@ -284,6 +284,11 @@
                                     <td class="hc-acoes px-3 py-3 align-top text-right">
                                         <x-acoes-menu trigger="kebab">
                                             <x-acoes-item href="/app/consulta/lote/{{ $lote->id }}" data-link>Abrir</x-acoes-item>
+                                            {{-- Busca nacional: "Abrir" leva ao mapa por estado; o resultado de
+                                                 CADA pesquisa, um bloco por tribunal, fica na visão completa. --}}
+                                            @if($preview['busca_nacional'])
+                                                <x-acoes-item href="/app/consulta/lote/{{ $lote->id }}?visao=completa" data-link>Ver cada pesquisa</x-acoes-item>
+                                            @endif
                                             {{-- SEGUNDO destino, só para lote que trouxe pesquisa processual: os
                                                  processos daquela consulta, com seleção múltipla para monitorar.
                                                  Sem ele `/app/processos/busca/{lote}` era um beco — chegava-se lá

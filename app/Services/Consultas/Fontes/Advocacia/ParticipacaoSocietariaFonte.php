@@ -313,7 +313,7 @@ class ParticipacaoSocietariaFonte implements Fonte
                 : $codigo;
             $descricao = trim((string) ($cnae['descricao'] ?? ''));
 
-            return trim($codigo.($codigo !== '' && $descricao !== '' ? ' — ' : '').$descricao) ?: null;
+            return trim($codigo.($codigo !== '' && $descricao !== '' ? ' - ' : '').$descricao) ?: null;
         }
 
         return null;
@@ -345,7 +345,7 @@ class ParticipacaoSocietariaFonte implements Fonte
             strlen($cep) === 8 ? 'CEP '.substr($cep, 0, 5).'-'.substr($cep, 5) : null,
         ]));
 
-        $texto = trim(implode(' — ', array_filter([$linha, $cauda])));
+        $texto = trim(implode(' · ', array_filter([$linha, $cauda])));
 
         return $texto !== '' ? $texto : null;
     }

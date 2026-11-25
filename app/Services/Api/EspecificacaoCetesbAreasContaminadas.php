@@ -16,6 +16,12 @@ namespace App\Services\Api;
  */
 class EspecificacaoCetesbAreasContaminadas extends EspecificacaoApiBase
 {
+    /** Aberta em 23/11/2026: com resultado (nome "SHELL BRASIL", 6 áreas) e sem ("OFICIALDATA"), R$ 0. */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     public function slug(): string
     {
         return 'areas-contaminadas-sp';
@@ -28,7 +34,7 @@ class EspecificacaoCetesbAreasContaminadas extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'Áreas contaminadas — São Paulo';
+        return 'Áreas contaminadas: São Paulo';
     }
 
     public function resumo(): string
@@ -40,12 +46,12 @@ class EspecificacaoCetesbAreasContaminadas extends EspecificacaoApiBase
     {
         return [
             'Responde "o nome desta pessoa ou empresa aparece no cadastro de áreas contaminadas de São '
-                .'Paulo?" — o passivo ambiental que nenhuma certidão negativa mostra e que muda o preço de '
+                .'Paulo?", o passivo ambiental que nenhuma certidão negativa mostra e que muda o preço de '
                 .'um imóvel, de uma aquisição ou de uma garantia.',
             'A resposta traz a classificação de cada área (em investigação, contaminada, em reabilitação, '
                 .'reabilitada), que é o que separa um problema aberto de um encerrado.',
             '🔴 A busca é por NOME porque a base não tem documento nenhum. O resultado é candidato por '
-                .'semelhança — quem confirma o vínculo é você, comparando endereço e razão social.',
+                .'semelhança, quem confirma o vínculo é você, comparando endereço e razão social.',
         ];
     }
 
@@ -62,7 +68,7 @@ class EspecificacaoCetesbAreasContaminadas extends EspecificacaoApiBase
                 'tipo' => 'string',
                 'obrigatorio' => true,
                 'descricao' => 'Identifica o alvo do pedido (é a quem o resultado fica associado e quem é '
-                    .'cobrado). O documento NÃO é usado na busca — a base de origem não tem esse campo.',
+                    .'cobrado). O documento NÃO é usado na busca, a base de origem não tem esse campo.',
                 'exemplo' => '12345678000190',
             ],
             [
@@ -124,12 +130,12 @@ class EspecificacaoCetesbAreasContaminadas extends EspecificacaoApiBase
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'O cadastro publicado pelo estado identifica a área e o responsável por NOME. Não há CPF '
-                        .'nem CNPJ em campo nenhum — então não existe consulta por documento, e não existe '
+                        .'nem CNPJ em campo nenhum: então não existe consulta por documento, e não existe '
                         .'certeza de que o "EMPRESA EXEMPLO LTDA" da base é o seu.',
                     'Trate cada retorno como candidato a conferir: compare endereço, município e razão social '
                         .'antes de afirmar qualquer coisa. Homônimo de razão social é comum, e um passivo '
                         .'ambiental atribuído a quem não é dono dele é uma acusação.',
-                    'Nome muito curto é recusado sem cobrar — buscar por três letras devolveria meia base.',
+                    'Nome muito curto é recusado sem cobrar, buscar por três letras devolveria meia base.',
                 ],
             ],
             [
@@ -139,7 +145,7 @@ class EspecificacaoCetesbAreasContaminadas extends EspecificacaoApiBase
                     '`NAO_ENCONTRADO` significa que o nome pesquisado não casou com nenhum registro do '
                         .'cadastro estadual. Não significa que o imóvel é limpo: a área pode estar cadastrada '
                         .'em nome do proprietário anterior, do operador, ou não ter sido investigada ainda.',
-                    'Para o imóvel, a pergunta certa é por endereço — e essa a base responde mal.',
+                    'Para o imóvel, a pergunta certa é por endereço, e essa a base responde mal.',
                 ],
             ],
             [

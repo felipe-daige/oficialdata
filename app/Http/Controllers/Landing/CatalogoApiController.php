@@ -56,12 +56,12 @@ class CatalogoApiController extends Controller
         $tipoPessoa = $this->tipoPessoa($request);
 
         return $this->pagina('paginas.apis', [
-            'title' => 'Catálogo de APIs de consulta — órgãos, parâmetros e códigos | '.Marca::nome(),
+            'title' => 'Catálogo de APIs de consulta: órgãos, parâmetros e códigos | '.Marca::nome(),
             'description' => 'Todas as consultas do OficialData no formato de integração: órgão de origem, '
                 .'parâmetros de entrada, comportamento, preço e códigos de retorno de cada fonte.',
             'canonical' => Marca::url('/apis'),
             'og_image' => Marca::url('/images/og/oficialdata-api-20261018-hq.png'),
-            'og_image_alt' => 'OficialData API — Dados oficiais. Na sua aplicação.',
+            'og_image_alt' => 'OficialData API, Dados oficiais. Na sua aplicação.',
         ], [
             'grupos' => $this->servico->grupos($tipoPessoa),
             'resumo' => $this->servico->resumo($tipoPessoa),
@@ -87,12 +87,12 @@ class CatalogoApiController extends Controller
         }
 
         return $this->pagina('paginas.api-fonte', [
-            'title' => $fonte['nome'].' — API de consulta | '.Marca::nome(),
+            'title' => $fonte['nome'].', API de consulta | '.Marca::nome(),
             'description' => (string) ($fonte['descricao']
                 ?? 'Parâmetros, comportamento, preço e códigos de retorno da consulta '.$fonte['nome'].'.'),
             'canonical' => Marca::url('/apis/'.$chave),
             'og_image' => Marca::url('/images/og/oficialdata-api-20261018-hq.png'),
-            'og_image_alt' => 'OficialData API — Dados oficiais. Na sua aplicação.',
+            'og_image_alt' => 'OficialData API, Dados oficiais. Na sua aplicação.',
         ], [
             'fonte' => $fonte,
             'codigos' => $this->servico->codigos(),

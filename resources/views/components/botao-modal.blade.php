@@ -1,8 +1,8 @@
 @props([
-    // 'principal' — navy sólido, ocupa o resto da linha. É o que executa (e o que cobra).
-    // 'saida'     — contorno cinza, encolhe. Cancelar/Fechar.
-    // 'perigo'    — vermelho sólido, ocupa a linha. Só quando destruir É o objetivo da tela.
-    // 'perigo-saida' — contorno vermelho que ENCOLHE. O padrão das confirmações de exclusão: o
+    // 'principal', navy sólido, ocupa o resto da linha. É o que executa (e o que cobra).
+    // 'saida', contorno cinza, encolhe. Cancelar/Fechar.
+    // 'perigo', vermelho sólido, ocupa a linha. Só quando destruir É o objetivo da tela.
+    // 'perigo-saida', contorno vermelho que ENCOLHE. O padrão das confirmações de exclusão: o
     //               peso visual fica no botão que preserva (a navy sólida ao lado), porque o
     //               clique acidental que apaga histórico não tem desfazer.
     'variante' => 'principal',

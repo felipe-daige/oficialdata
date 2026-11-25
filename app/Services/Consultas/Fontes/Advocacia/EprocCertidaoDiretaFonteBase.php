@@ -10,6 +10,7 @@ use App\Services\Consultas\Contracts\FonteEtapa2Processando;
 use App\Services\Rpa\SessaoEprocGovbr;
 use App\Support\CertidaoBadge;
 use App\Support\Consultas\MunicipiosEprocTjsp;
+use App\Support\DataBr;
 use App\Support\Documento;
 use App\Support\EmailPedidoCertidao;
 use Carbon\CarbonInterface;
@@ -49,10 +50,16 @@ use Illuminate\Support\Facades\Log;
  */
 abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferencia, FonteCertidaoDireta, FonteDocumentoVigente, FonteEtapa2Processando
 {
-    /** Sigla do tribunal no portal e no slug. Só `tjsp` está exercido. */
+    /** Sigla do tribunal no portal e no slug: `tjsp` e, desde 23/11/2026, `tjms` (mesmo sistema). */
     protected function tribunal(): string
     {
         return 'tjsp';
+    }
+
+    /** Sigla do tribunal no texto ao usuário ("O TJMS devolveu..."). */
+    protected function sigla(): string
+    {
+        return strtoupper($this->tribunal());
     }
 
     /**
@@ -158,25 +165,36 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
     }
 
     /**
-     * Nome e documento são o mínimo que qualquer pedido exige; o resto o formulário aceita como
-     * "declaro não conhecer" (ver {@see self::params()}). Sem e-mail do solicitante configurado,
-     * nem tenta — é o mesmo gate que a etapa 2 já usa.
+     * Nome e documento são o mínimo que qualquer pedido exige. PJ declara o endereço da sede; PF pede
+     * "somente com CPF" (ver {@see self::params()}), e na criminal leva ainda mãe e nascimento. Sem
+     * e-mail do solicitante configurado, nem tenta: é o mesmo gate que a etapa 2 já usa.
      *
      * ⚠️ A conferência não passa por aqui: `CaminhoDiretoResolver::conferenteDaEtapa2()` troca o
      * conferente olhando só `pronta()`, porque ler um pedido que já existe não depende do alvo.
      */
     public function aplicavelPara(array $alvo): bool
     {
-        return filled(config('advocacia.email_solicitante'))
-            && $this->documentoDe($alvo) !== ''
-            && $this->nomeDe($alvo) !== ''
-            && $this->enderecoDe($alvo) !== null;
+        if (! filled(config('advocacia.email_solicitante')) || $this->documentoDe($alvo) === '' || $this->nomeDe($alvo) === '') {
+            return false;
+        }
+
+        if (Documento::ehCpf($this->documentoDe($alvo))) {
+            return ! $this->exigeMaeENascimentoPf() || $this->maeENascimentoPf($alvo) !== [];
+        }
+
+        return $this->enderecoDe($alvo) !== null;
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
         if (! $this->protocoloPronto()) {
-            return 'O pedido direto ao eproc do TJSP ainda não foi liberado — esta certidão é solicitada pelo caminho pago.';
+            return 'O pedido direto ao eproc do '.$this->sigla().' ainda não foi liberado, esta certidão é solicitada pelo caminho pago.';
+        }
+
+        if (Documento::ehCpf($this->documentoDe($alvo))) {
+            return $this->exigeMaeENascimentoPf() && $this->nomeDe($alvo) !== ''
+                ? 'Para esta certidão por CPF, o '.$this->sigla().' exige o nome da mãe e a data de nascimento do consultado.'
+                : 'Falta o nome ou o CPF do consultado para protocolar diretamente no eproc.';
         }
 
         return 'Falta nome, documento, UF ou município do consultado para protocolar diretamente no eproc.';
@@ -186,11 +204,12 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
      * Campos do `POST /processaCertidao`, contrato medido em 2026-09-22 (reconhecimento, nenhum
      * envio real) — `docs/verticais/advocacia/certidoes-govbr-eproc.md` §3.4/§4.
      *
-     * 🔴 **PF nunca inventa dado que o alvo não tem.** RG, filiação, nascimento, estado civil e
-     * nacionalidade são OPCIONAIS no formulário (tela com "Declaro não conhecer" por campo) — a
-     * mesma lição do SAJ (`SajDistribuicaoDiretaFonteBase`): exigi-los faria a fonte sumir para
-     * quase todo CPF. Por padrão TODOS entram como "não tem"; quando o alvo trouxer o dado no
-     * futuro, é aqui que ele passa a viajar.
+     * 🔴 **PF pede "Requisitar somente com CPF" e não declara nada sobre a pessoa.** As caixas
+     * `nome_mae_nao_tem`/`nome_pai_nao_tem` NÃO são "não conheço": são "Declaro não possuir esse
+     * genitor no registro civil", e o PDF imprime a frase (TJMS, pedidos 13756-13758, 23/11/2026; o
+     * formulário do TJSP é o mesmo, lido em 24/11/2026). Até 24/11 este método marcava todas elas em
+     * PF, declarando ao tribunal que o consultado não tinha pai nem mãe. No modo somente CPF o PDF
+     * sai só com nome e CPF (pedidos 13763, 13765 e 13767), sem filiação, RG nem endereço.
      */
     public function params(array $alvo): array
     {
@@ -256,18 +275,44 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
             'enviar' => 'Enviar',
         ];
 
-        if ($ehPf) {
-            $params += [
-                'rg_nao_tem' => '1',
-                'nacionalidade_nao_tem' => '1',
-                'estado_civil_nao_tem' => '1',
-                'nome_mae_nao_tem' => '1',
-                'nome_pai_nao_tem' => '1',
-                'data_nascimento_nao_tem' => '1',
-            ];
+        if (! $ehPf) {
+            return $params;
         }
 
-        return $params;
+        // O modo somente CPF esconde o bloco de endereço, e campo escondido pelo portal não é dado
+        // que se declare: PF não manda endereço nenhum.
+        return array_diff_key($params, array_flip(['endereco_nao_tem', 'pais_endereco', 'estado_endereco', 'municipio_endereco', 'oldIdMunicipio']))
+            + ['requisicao_somente_com_cpf_checkbox' => '1']
+            + $this->maeENascimentoPf($alvo);
+    }
+
+    /**
+     * Criminal (`modelo[]` 2) e eleitoral (3) exigem nome da mãe e data de nascimento mesmo no modo
+     * somente CPF. Lido no formulário do TJSP em 24/11/2026: "Para a emissão das certidões eleitoral e
+     * criminal, os campos Nome da Mãe e Data de Nascimento são de preenchimento obrigatório".
+     */
+    protected function exigeMaeENascimentoPf(): bool
+    {
+        return in_array($this->modeloFormulario(), ['2', '3'], true);
+    }
+
+    /**
+     * Mãe e nascimento do alvo, no formato do formulário (`dd/mm/aaaa`), quando o modelo os exige e o
+     * alvo traz os dois. Vazio quando o modelo não os pede, ou quando falta um deles: nunca se
+     * completa com "não conheço".
+     *
+     * @return array<string, string>
+     */
+    private function maeENascimentoPf(array $alvo): array
+    {
+        if (! $this->exigeMaeENascimentoPf()) {
+            return [];
+        }
+
+        $mae = $this->texto($alvo['nome_mae'] ?? null);
+        $nascimento = DataBr::parse($this->texto($alvo['birthdate'] ?? $alvo['data_nascimento'] ?? null))?->format('d/m/Y');
+
+        return $mae !== '' && $nascimento !== null ? ['nome_mae' => $mae, 'data_nascimento' => $nascimento] : [];
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
@@ -484,7 +529,7 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
             default => $prox->format('d/m'),
         };
 
-        return 'Aguardando o '.strtoupper($this->tribunal()).' — prazo até '.$prazo->format('d/m').'. '
+        return 'Aguardando o '.strtoupper($this->tribunal()).', prazo até '.$prazo->format('d/m').'. '
             .'Próxima conferência: '.$dia.' às '.$prox->format('H:i').'.';
     }
 
@@ -504,7 +549,7 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
         $instancia = $this->texto($data['instancia'] ?? null);
 
         if ($instancia !== '' && ! str_contains($instancia, $this->instanciaEsperada())) {
-            return 'O TJSP devolveu uma certidão de outra instância ('.$instancia.'). '
+            return 'O '.$this->sigla().' devolveu uma certidão de outra instância ('.$instancia.'). '
                 .'Ela não vale como a certidão pedida, e por isso não é apresentada como resultado.';
         }
 
@@ -513,14 +558,14 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
 
         // Natureza ilegível NÃO acusa divergência: seria trocar um erro por outro.
         if ($natureza !== null && $registros !== '' && preg_match($natureza, $registros) !== 1) {
-            return 'O TJSP devolveu uma certidão de outra natureza ('.$registros.'). '
+            return 'O '.$this->sigla().' devolveu uma certidão de outra natureza ('.$registros.'). '
                 .'Ela não vale como a certidão pedida, e por isso não é apresentada como resultado.';
         }
 
         // 🔴 Comparação por RAIZ, feita pelo provider: o PDF só imprime a raiz do CNPJ, e exigir o
         // número inteiro acusaria toda certidão de PJ.
         if (($data['documento_confere'] ?? null) === false) {
-            return 'O TJSP devolveu uma certidão em nome de outro documento. Ela não é apresentada como resultado.';
+            return 'O '.$this->sigla().' devolveu uma certidão em nome de outro documento. Ela não é apresentada como resultado.';
         }
 
         return null;
@@ -532,15 +577,15 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
             $registros = $this->texto($data['registros'] ?? null);
 
             return trim('Pesquisou: '.($registros !== '' ? $registros : $this->instanciaEsperada()).'.')
-                .' Documento emitido pelo TJSP no sistema eproc.';
+                .' Documento emitido pelo '.$this->sigla().' no sistema eproc.';
         }
 
         if ($positiva) {
-            return 'O TJSP encontrou registros em nome do consultado — leia o documento anexo, que os lista.';
+            return 'O '.$this->sigla().' encontrou registros em nome do consultado, leia o documento anexo, que os lista.';
         }
 
-        return 'O TJSP emitiu a certidão, mas o texto não traz a fórmula de "nada consta". '
-            .'O resultado é indeterminado — leia o documento anexo.';
+        return 'O '.$this->sigla().' emitiu a certidão, mas o texto não traz a fórmula de "nada consta". '
+            .'O resultado é indeterminado, leia o documento anexo.';
     }
 
     private function documentoDe(array $alvo): string
@@ -554,9 +599,12 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
         return MunicipiosEprocTjsp::endereco($this->texto($alvo['uf'] ?? null), $this->texto($alvo['municipio'] ?? null));
     }
 
+    /** O alvo PF traz o nome em `nome`, e `razao_social` vazia ali não pode esconder o nome. */
     private function nomeDe(array $alvo): string
     {
-        return $this->texto($alvo['razao_social'] ?? $alvo['nome'] ?? null);
+        $razao = $this->texto($alvo['razao_social'] ?? null);
+
+        return $razao !== '' ? $razao : $this->texto($alvo['nome'] ?? null);
     }
 
     private function texto(mixed $valor): string

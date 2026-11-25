@@ -58,7 +58,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page trilha-pagina w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Trilha de consultas</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Trilha de consultas</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'trilha-consultas'])

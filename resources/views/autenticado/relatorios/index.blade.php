@@ -297,7 +297,7 @@
                             <div class="rel-preco">
                                 <div>
                                     <span class="rel-ajuda">Total do relatório</span>
-                                    <div class="rel-preco__valor" id="rel-preco" aria-live="polite">—</div>
+                                    <div class="rel-preco__valor" id="rel-preco" aria-live="polite">-</div>
                                     <div class="rel-preco__det" id="rel-preco-det"></div>
                                     <dl id="rel-preco-bens" class="rel-preco-bens" hidden>
                                         <div><dt>Relatório e empresas</dt><dd id="rel-preco-base-bens"></dd></div>

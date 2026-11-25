@@ -79,7 +79,7 @@ class CustoProcessoController extends Controller
         if ($processo !== null) {
             $numero = $processo->numero_formatado ?: $processo->numero_cnj;
             $estado['numero_processo'] = $numero;
-            $estado['titulo'] = trim(implode(' — ', array_filter([$processo->classe, $numero])));
+            $estado['titulo'] = trim(implode(' - ', array_filter([$processo->classe, $numero])));
         }
 
         return $this->render($request, 'editor', [

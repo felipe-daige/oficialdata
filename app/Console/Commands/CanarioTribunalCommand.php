@@ -120,7 +120,7 @@ class CanarioTribunalCommand extends Command
             if ($alvos === []) {
                 // Não é silêncio: o teste de disciplina já barra fonte e-SAJ sem alvo. Isto só
                 // aparece se alguém esvaziar a lista em produção — e aí o operador precisa saber.
-                $this->warn("{$chave}: sem alvos em consultas.canario_tribunal.alvos — NÃO vigiada.");
+                $this->warn("{$chave}: sem alvos em consultas.canario_tribunal.alvos. NÃO vigiada.");
                 $pior = self::FAILURE;
 
                 continue;
@@ -182,7 +182,7 @@ class CanarioTribunalCommand extends Command
                 continue;
             }
 
-            $saude->marcarFormaQuebrada($chave, $codigo.' — '.$this->resumo($tentativas));
+            $saude->marcarFormaQuebrada($chave, $codigo.' - '.$this->resumo($tentativas));
 
             if ($this->option('sem-aviso') || ! $vendiaAntes || ! $registry->indisponivel($chave)) {
                 continue;
@@ -373,7 +373,7 @@ class CanarioTribunalCommand extends Command
             $this->mascarar($t['documento']),
             $t['desfecho'],
             $t['http'],
-            $t['total'] ?? '—',
+            $t['total'] ?? '-',
             $t['segundos'],
             'R$ '.number_format($t['custo'], 2, ',', '.'),
         ], $tentativas));

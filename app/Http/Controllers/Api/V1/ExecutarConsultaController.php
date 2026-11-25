@@ -87,7 +87,7 @@ class ExecutarConsultaController extends Controller
         if (! app(\App\Services\Api\CatalogoApisProprias::class)->abertaPara($spec, Auth::guard('sanctum')->user())) {
             return RespostaApi::erroTransporte(404, 'Consulta ainda não integrável.', [
                 "A API `{$slug}` está publicada no catálogo, mas ainda não tem endpoint de consulta.",
-                'Acompanhe o estado dela em /app/apis — quando abrir, o contrato é o que já está documentado lá.',
+                'Acompanhe o estado dela em /app/apis, quando abrir, o contrato é o que já está documentado lá.',
             ], $request);
         }
 
@@ -154,7 +154,7 @@ class ExecutarConsultaController extends Controller
         if ($tipoPessoa === 'PF' && ($nomeParam['obrigatorio_pf'] ?? false) === true && $nomeConhecido === '') {
             return RespostaApi::erroTransporte(422, 'Nome obrigatório para CPF.', [
                 "A consulta `{$slug}` exige o `nome` da pessoa pesquisada quando o documento é um CPF: a origem não aceita o pedido sem ele.",
-                'Para CNPJ o nome é opcional — usamos a razão social da Receita Federal.',
+                'Para CNPJ o nome é opcional, usamos a razão social da Receita Federal.',
             ], $request);
         }
 
@@ -177,7 +177,7 @@ class ExecutarConsultaController extends Controller
         if (! \App\Support\FonteSensivel::liberadaPara($dono, (string) $chaveFonte)) {
             return RespostaApi::erroTransporte(403, 'Fonte não liberada para esta conta.', [
                 "A consulta `{$slug}` devolve dado pessoal de terceiro e é habilitada conta a conta pela nossa operação.",
-                'Fale com o suporte para entrar na fila — a assinatura e o escopo do token já estão em dia.',
+                'Fale com o suporte para entrar na fila, a assinatura e o escopo do token já estão em dia.',
             ], $request);
         }
 
@@ -189,7 +189,7 @@ class ExecutarConsultaController extends Controller
             // preenche esse campo sozinho é a empresa própria, criada por middleware do `web` —
             // que não roda aqui. Sem ela, o cliente precisa dizer a quem o alvo pertence.
             return RespostaApi::erroTransporte(422, 'Alvo sem cliente associado.', [
-                'Esta conta ainda não tem empresa própria cadastrada, então informe `cliente_id` — é a quem o alvo consultado fica associado.',
+                'Esta conta ainda não tem empresa própria cadastrada, então informe `cliente_id`, é a quem o alvo consultado fica associado.',
             ], $request);
         }
 
@@ -300,14 +300,14 @@ class ExecutarConsultaController extends Controller
         if ($porConta > 0 && ($daConta = $abertos()->where('user_id', $dono->id)->count()) >= $porConta) {
             return RespostaApi::erroTransporte(429, 'Limite de consultas simultâneas da conta.', [
                 "Esta conta tem {$daConta} consultas em andamento pela API, e o limite simultâneo é {$porConta}.",
-                'Aguarde uma concluir (acompanhe pelo protocolo) e tente novamente — nada foi cobrado.',
+                'Aguarde uma concluir (acompanhe pelo protocolo) e tente novamente, nada foi cobrado.',
             ], $request, $retry);
         }
 
         $global = (int) ($cfg['global'] ?? 15);
         if ($global > 0 && $abertos()->count() >= $global) {
             return RespostaApi::erroTransporte(429, 'API com fila cheia no momento.', [
-                'Há muitas consultas em andamento pela API agora. Repita depois do intervalo em `Retry-After` — nada foi cobrado.',
+                'Há muitas consultas em andamento pela API agora. Repita depois do intervalo em `Retry-After`, nada foi cobrado.',
             ], $request, $retry);
         }
 

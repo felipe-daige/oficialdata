@@ -72,7 +72,7 @@ class VarrerProcessosJob implements ShouldQueue
         // ficaria com o banner girando por uma varredura que este job decidiu não fazer.
         if ($comLinhaDeBase->isNotEmpty()) {
             $progresso->concluir($comLinhaDeBase, 0,
-                'O histórico veio da consulta que descobriu o processo — não cobramos duas vezes '
+                'O histórico veio da consulta que descobriu o processo, não cobramos duas vezes '
                     .'pelo mesmo dado. A próxima leitura segue a frequência contratada.');
         }
 
@@ -94,7 +94,7 @@ class VarrerProcessosJob implements ShouldQueue
             if ($resultado === CobrancaMonitoramento::SEM_COBERTURA) {
                 $progresso->indisponivel(
                     [$processo],
-                    'O monitoramento segue ativo e tentamos de novo automaticamente — a '
+                    'O monitoramento segue ativo e tentamos de novo automaticamente: a '
                         .'verificação só é cobrada quando o tribunal voltar.',
                 );
             }
@@ -138,7 +138,7 @@ class VarrerProcessosJob implements ShouldQueue
                 $processos,
                 // Sem repetir o título que a tela põe acima ("A consulta ao tribunal foi
                 // interrompida"): a mesma frase duas vezes seguidas parece defeito de render.
-                'O monitoramento segue ativo e tentamos de novo automaticamente — nada foi '
+                'O monitoramento segue ativo e tentamos de novo automaticamente: nada foi '
                     .'cobrado por esta tentativa.',
             );
         }

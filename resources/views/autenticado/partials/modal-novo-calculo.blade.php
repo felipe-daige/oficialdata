@@ -51,7 +51,7 @@
                 <span class="ml-1 align-middle inline-block px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-sm font-semibold">Em breve</span>
             </span>
             <span class="block text-sm leading-relaxed text-gray-500 mt-1">
-                Quanto <strong>cobrar</strong> pelo trabalho. Calculadora à parte — não consome o total das outras duas.
+                Quanto <strong>cobrar</strong> pelo trabalho. Calculadora à parte, não consome o total das outras duas.
             </span>
         </div>
     </div>

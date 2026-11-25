@@ -73,7 +73,7 @@ class JucespSimplificadaFonte extends JucespFonteBase
                 .'UF da sede não veio no cadastro deste CNPJ. Nada foi cobrado.';
         }
 
-        return 'A JUCESP é a Junta Comercial de São Paulo e só emite certidão de empresa registrada em SP — '
+        return 'A JUCESP é a Junta Comercial de São Paulo e só emite certidão de empresa registrada em SP, '
             ."esta é de {$uf}. Nada foi cobrado. A certidão desta empresa sai na Junta de {$uf}.";
     }
 
@@ -173,7 +173,7 @@ class JucespSimplificadaFonte extends JucespFonteBase
                 fn ($v) => $v !== null && $v !== '',
             );
             if ($endereco !== []) {
-                $pessoa['endereco'] = implode(' — ', $endereco);
+                $pessoa['endereco'] = implode(' · ', $endereco);
             }
 
             if ($pessoa !== []) {

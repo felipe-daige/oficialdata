@@ -188,7 +188,7 @@ class AdminFontesController extends Controller
 
             if ($pausadaPorEnv) {
                 return back()->withErrors(['status' => 'A pausa vem do `.env` (CONSULTAS_FONTES_PAUSADAS) '
-                    .'e não se desfaz por aqui — tire a chave de lá e recrie os containers.']);
+                    .'e não se desfaz por aqui, tire a chave de lá e recrie os containers.']);
             }
 
             $this->editor->automatizar($integracao, (int) Auth::id());

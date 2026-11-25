@@ -121,19 +121,19 @@ class MatrizPlanos
             'Demais relatórios' => ['', $valor, ' nos demais relatórios'],
             'Extraordinárias e excedentes' => preg_match('/^Custo \+ (R\$ [\d.,]+)/u', $valor, $c)
                 ? ['Consultas extraordinárias e excedentes a ', 'custo + '.$c[1], ' + impostos']
-                : ['Consultas extraordinárias e excedentes — ', $valor, ''],
+                : ['Consultas extraordinárias e excedentes: ', $valor, ''],
             'Consultas ordinárias' => $porMes($valor) !== null
                 ? ['', $porMes($valor).' consultas gratuitas', ' por mês']
-                : ['Consultas gratuitas — ', $valor, ''],
+                : ['Consultas gratuitas: ', $valor, ''],
             'Processos acompanhados' => ['Acompanhamento de ', $valor.' '.((int) $valor === 1 ? 'processo' : 'processos'), ' incluído'],
             'Partes · semanal' => ['', $valor, ' por novos processos, com verificação semanal'],
             'Relatório Essencial', 'Relatório Completo' => $porMes($valor) !== null
                 ? ['', $porMes($valor).' '.$rotulo, ' por mês']
-                : [$rotulo.' — ', $valor, ''],
+                : [$rotulo.' - ', $valor, ''],
             'Cálculos judiciais' => match (true) {
                 $valor === 'Ilimitados' => ['Cálculos judiciais ', 'ilimitados', ''],
                 (bool) preg_match('/^(\d+) por mês$/u', $valor, $m) => ['', $m[1].' cálculos judiciais', ' por mês'],
-                default => ['Cálculos judiciais — ', $valor, ''],
+                default => ['Cálculos judiciais: ', $valor, ''],
             },
             'Arquivos' => ['', $valor, ' de arquivos'],
             'Equipe' => ['', $valor, ''],
@@ -145,7 +145,7 @@ class MatrizPlanos
             'Inteiro teor' => ['', $valor, ' no inteiro teor'],
             'Canal' => ['Consultas pela ', $valor, ', sem cota'],
             'Ferramenta de investigação' => ['', 'Ferramenta de investigação', ', do CPF às empresas e bens'],
-            default => [$rotulo.' — ', $valor, ''],
+            default => [$rotulo.' - ', $valor, ''],
         };
     }
 

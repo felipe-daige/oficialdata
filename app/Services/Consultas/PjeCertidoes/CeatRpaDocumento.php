@@ -232,7 +232,7 @@ final class CeatRpaDocumento
             $saida[] = ['vara' => (string) $nome, 'processos' => $lista];
         }
         if ($homonimos !== []) {
-            $saida[] = ['vara' => 'Só pelo nome — possível homônimo', 'processos' => $homonimos];
+            $saida[] = ['vara' => 'Só pelo nome: possível homônimo', 'processos' => $homonimos];
         }
 
         return $saida;

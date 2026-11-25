@@ -72,13 +72,13 @@ class DossieXlsxBuilder
 
         $xlsx->addSheet('Resumo')
             ->larguras(30, 44)
-            ->tituloMarca(ReportTheme::brandName().' — Dossiê Fiscal')
-            ->subtitulo(($dono->razao_social ?: '—').' · Gerado em '.($dados['gerado_em'] ?? ''))
+            ->tituloMarca(ReportTheme::brandName().', Dossiê Fiscal')
+            ->subtitulo(($dono->razao_social ?: '-').' · Gerado em '.($dados['gerado_em'] ?? ''))
             ->header(['Indicador', 'Valor'])
-            ->linhaKV('Razão social', (string) ($dono->razao_social ?: '—'))
+            ->linhaKV('Razão social', (string) ($dono->razao_social ?: '-'))
             ->linhaKV(strlen($docNum) === 11 ? 'CPF' : 'CNPJ', (string) $dono->documento)
-            ->linhaKV('Situação cadastral', (string) ($dono->situacao_cadastral ?? '—'))
-            ->linhaKV('UF', (string) ($dono->uf ?: '—'))
+            ->linhaKV('Situação cadastral', (string) ($dono->situacao_cadastral ?? '-'))
+            ->linhaKV('UF', (string) ($dono->uf ?: '-'))
             ->linhaKV(
                 $scoreRotulo,
                 $scoreValor,
@@ -90,18 +90,18 @@ class DossieXlsxBuilder
         foreach ((array) ($score['detalhamento'] ?? []) as $linhaEixo) {
             $xlsx->linhaKV(
                 'Eixo '.$linhaEixo['label'],
-                $linhaEixo['rotulo'].(! empty($linhaEixo['motivos']) ? ' — '.implode(' · ', array_slice($linhaEixo['motivos'], 0, 3)) : ''),
+                $linhaEixo['rotulo'].(! empty($linhaEixo['motivos']) ? ' - '.implode(' · ', array_slice($linhaEixo['motivos'], 0, 3)) : ''),
             );
         }
 
         $xlsx
             ->linhaKV('Total de notas', (int) $k['total_notas'], XlsxReport::FMT_INT)
             ->linhaKV('Valor movimentado', (float) $k['valor_movimentado'], XlsxReport::FMT_BRL)
-            ->linhaKV('Entradas — quantidade', (int) $k['entradas_qtd'], XlsxReport::FMT_INT)
-            ->linhaKV('Entradas — valor', (float) $k['entradas_valor'], XlsxReport::FMT_BRL)
-            ->linhaKV('Saídas — quantidade', (int) $k['saidas_qtd'], XlsxReport::FMT_INT)
-            ->linhaKV('Saídas — valor', (float) $k['saidas_valor'], XlsxReport::FMT_BRL)
-            ->linhaKV('Período movimentado', ($k['periodo_inicio'] ?? '—').' a '.($k['periodo_fim'] ?? '—'))
+            ->linhaKV('Entradas: quantidade', (int) $k['entradas_qtd'], XlsxReport::FMT_INT)
+            ->linhaKV('Entradas: valor', (float) $k['entradas_valor'], XlsxReport::FMT_BRL)
+            ->linhaKV('Saídas: quantidade', (int) $k['saidas_qtd'], XlsxReport::FMT_INT)
+            ->linhaKV('Saídas: valor', (float) $k['saidas_valor'], XlsxReport::FMT_BRL)
+            ->linhaKV('Período movimentado', ($k['periodo_inicio'] ?? '-').' a '.($k['periodo_fim'] ?? '-'))
             ->linhaKV('ICMS (EFD)', (float) $imp['icms'], XlsxReport::FMT_BRL)
             ->linhaKV('PIS (EFD)', (float) $imp['pis'], XlsxReport::FMT_BRL)
             ->linhaKV('COFINS (EFD)', (float) $imp['cofins'], XlsxReport::FMT_BRL)
@@ -113,7 +113,7 @@ class DossieXlsxBuilder
     {
         $xlsx->addSheet('Certidões')
             ->larguras(24, 16, 70)
-            ->tituloMarca('Regularidade — certidões e fontes consultadas')
+            ->tituloMarca('Regularidade: certidões e fontes consultadas')
             ->header(['Fonte', 'Situação', 'Detalhe']);
 
         if (empty($consulta['tem']) || empty($consulta['blocos'])) {
@@ -130,7 +130,7 @@ class DossieXlsxBuilder
                 ->implode(' · ');
             $hex = $bloco['badge']['hex'] ?? null;
             $xlsx->linha(
-                [$bloco['titulo'] ?? '—', $bloco['badge']['label'] ?? '—', $detalhe],
+                [$bloco['titulo'] ?? '-', $bloco['badge']['label'] ?? '-', $detalhe],
                 $hex ? [1 => $hex] : []
             );
         }
@@ -176,7 +176,7 @@ class DossieXlsxBuilder
 
         foreach ($linhas as $l) {
             $xlsx->linha(
-                [(string) ($l[$campo] ?: '—'), (int) $l['qtd'], (float) $l['valor']],
+                [(string) ($l[$campo] ?: '-'), (int) $l['qtd'], (float) $l['valor']],
                 [],
                 [1 => XlsxReport::FMT_INT, 2 => XlsxReport::FMT_BRL]
             );
@@ -198,7 +198,7 @@ class DossieXlsxBuilder
 
         foreach ($produtos as $p) {
             $xlsx->linha(
-                [(string) ($p['cod_item'] ?? '—'), (string) ($p['descricao'] ?? '—'), (float) ($p['valor'] ?? 0), (float) ($p['qtd'] ?? 0)],
+                [(string) ($p['cod_item'] ?? '-'), (string) ($p['descricao'] ?? '-'), (float) ($p['valor'] ?? 0), (float) ($p['qtd'] ?? 0)],
                 [],
                 [2 => XlsxReport::FMT_BRL, 3 => XlsxReport::FMT_NUM]
             );
@@ -220,7 +220,7 @@ class DossieXlsxBuilder
 
         foreach ($cfops as $c) {
             $xlsx->linha(
-                [(string) ($c['cfop'] ?? '—'), (string) ($c['descricao'] ?? ''), (float) ($c['valor'] ?? 0), (int) ($c['qtd'] ?? 0)],
+                [(string) ($c['cfop'] ?? '-'), (string) ($c['descricao'] ?? ''), (float) ($c['valor'] ?? 0), (int) ($c['qtd'] ?? 0)],
                 [],
                 [2 => XlsxReport::FMT_BRL, 3 => XlsxReport::FMT_INT]
             );

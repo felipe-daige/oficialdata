@@ -1,7 +1,7 @@
 @php
     $fmtVal = function ($tipo, $valor) {
         if ($valor === null) {
-            return '—';
+            return '-';
         }
 
         return $tipo === 'float'
@@ -32,7 +32,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full max-w-none px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Parâmetros comerciais</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Parâmetros comerciais</h1>
 <x-admin.ajuda>
 Valores em reais. Sem customização, vale o padrão do sistema. Alterações passam a valer imediatamente nas cobranças e telas de preço.
 </x-admin.ajuda>
@@ -128,7 +128,7 @@ Valores em reais. Sem customização, vale o padrão do sistema. Alterações pa
                     <h2 id="cartorio-heading" class="text-lg font-semibold text-gray-900">Documentos de cartório</h2>
                     <p class="text-sm text-gray-500 mt-1">
                         Matrícula e certidão de imóvel (e a Pesquisa Prévia do ONR, mesma fórmula). O preço é <strong>cotado no
-                        cartório do imóvel</strong> e varia por município — o emolumento é fixado por lei estadual. Estes campos
+                        cartório do imóvel</strong> e varia por município, o emolumento é fixado por lei estadual. Estes campos
                         definem o custo de execução. A taxa de serviço é fixa por produto e canal, independentemente do plano e do volume de uso.
                         Condições negociadas da conta permanecem válidas.
                     </p>
@@ -195,7 +195,7 @@ Valores em reais. Sem customização, vale o padrão do sistema. Alterações pa
                     <div class="bg-gray-50 px-4 sm:px-6 py-4 border-t border-gray-200">
                         <h3 class="text-lg font-semibold text-gray-900">Prévia com os valores em uso</h3>
                         <p class="text-sm text-gray-500 mt-1 mb-3">
-                            Emolumentos reais cotados em 11/08/2026. O Rio custa 5,3× Belo Horizonte — por isso não existe preço fixo que sirva.
+                            Emolumentos reais cotados em 11/08/2026. O Rio custa 5,3× Belo Horizonte, por isso não existe preço fixo que sirva.
                         </p>
                         <div class="overflow-x-auto">
                             <table class="w-full text-sm">
@@ -239,7 +239,7 @@ Valores em reais. Sem customização, vale o padrão do sistema. Alterações pa
             <section class="bg-white rounded border border-gray-300 overflow-hidden mt-4" aria-labelledby="orfaos-heading">
                 <div class="bg-gray-50 px-4 sm:px-6 py-3 border-b border-gray-200">
                     <h2 id="orfaos-heading" class="text-lg font-semibold text-gray-900">Overrides órfãos</h2>
-                    <p class="text-sm text-gray-500 mt-1">Chaves gravadas no banco que não existem mais no sistema. Não têm efeito — só ruído.</p>
+                    <p class="text-sm text-gray-500 mt-1">Chaves gravadas no banco que não existem mais no sistema. Não têm efeito, só ruído.</p>
                 </div>
                 <div class="divide-y divide-gray-200">
                     @foreach($orfaos as $chave => $valor)

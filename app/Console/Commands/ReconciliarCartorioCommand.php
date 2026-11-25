@@ -86,13 +86,13 @@ class ReconciliarCartorioCommand extends Command
             : [];
 
         if ($credencial === []) {
-            $this->error('Sem credencial do RI Digital configurada — nada foi conferido.');
+            $this->error('Sem credencial do RI Digital configurada, nada foi conferido.');
 
             return self::FAILURE;
         }
 
         $this->warn('⚠️  1 chamada PAGA (~R$ 0,20) ao `matric/lista`. NÃO protocola pedido e NÃO '
-            .'gasta emolumento — a mesma chamada confere a fila inteira.');
+            .'gasta emolumento, a mesma chamada confere a fila inteira.');
 
         [$respondeu, $pedidos] = $reconciliacao->listaDaConta($credencial);
 
@@ -142,7 +142,7 @@ class ReconciliarCartorioCommand extends Command
 
         if ($achados > 0) {
             $this->warn('🔴 Documento PAGO recuperado. O cliente já foi estornado e NÃO será '
-                .'recobrado — a entrega segue pela etapa 2 e o emolumento fica por nossa conta.');
+                .'recobrado, a entrega segue pela etapa 2 e o emolumento fica por nossa conta.');
         }
 
         return self::SUCCESS;
@@ -195,7 +195,7 @@ class ReconciliarCartorioCommand extends Command
             // O pedido já foi achado e logado: falhar aqui não pode apagar essa descoberta, que é a
             // informação cara. O admin ainda tem o protocolo no log e na saída acima.
             report($e);
-            $this->warn("   ⚠️  protocolo {$protocolo} achado, mas a etapa 2 não pôde ser agendada — ver log.");
+            $this->warn("   ⚠️  protocolo {$protocolo} achado, mas a etapa 2 não pôde ser agendada, ver log.");
 
             app(RegistroPedidosCartorio::class)->registrar(
                 $duvida['fonte'],
@@ -220,9 +220,9 @@ class ReconciliarCartorioCommand extends Command
                 $d['resultado']->consulta_lote_id,
                 $d['fonte'],
                 $d['tentativas'],
-                $d['desistiu'] ? ' [DESISTIU — conferir à mão]' : '',
+                $d['desistiu'] ? ' [DESISTIU: conferir à mão]' : '',
                 $imovel === []
-                    ? 'sem identificadores do imóvel (lote anterior a 2026-08-21) — conferir no portal'
+                    ? 'sem identificadores do imóvel (lote anterior a 2026-08-21): conferir no portal'
                     : sprintf('matrícula %s, %sº RI de %s/%s',
                         $imovel['matricula'], $imovel['cartorio'],
                         $imovel['municipio'] ?? '?', $imovel['uf'] ?? '?'),

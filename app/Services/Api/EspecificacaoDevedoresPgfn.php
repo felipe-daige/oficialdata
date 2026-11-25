@@ -41,7 +41,7 @@ class EspecificacaoDevedoresPgfn extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'Dívida Ativa — Lista de Devedores PGFN';
+        return 'Dívida Ativa: Lista de Devedores PGFN';
     }
 
     public function resumo(): string
@@ -53,10 +53,10 @@ class EspecificacaoDevedoresPgfn extends EspecificacaoApiBase
     {
         return [
             'Responde se o documento consultado consta na Lista de Devedores da Procuradoria-Geral da '
-                .'Fazenda Nacional — dívida ativa da União e do FGTS —, com o total inscrito, a divisão '
+                .'Fazenda Nacional, dívida ativa da União e do FGTS, , com o total inscrito, a divisão '
                 .'entre tributário e não tributário e a natureza de cada débito.',
             'A resposta traz `posicao`: o trimestre do retrato publicado pela PGFN, em `MM/AAAA`. A Lista é '
-                .'divulgada por trimestre, e a própria PGFN publica com atraso — em 09/11/2026 o retrato mais '
+                .'divulgada por trimestre, e a própria PGFN publica com atraso, em 09/11/2026 o retrato mais '
                 .'recente que ela havia publicado era o de 06/2026. Pagamento ou inscrição posterior a essa '
                 .'data ainda não aparece, aqui nem em lugar nenhum.',
             'Para CPF o `nome` é obrigatório, porque a PGFN publica o documento da pessoa física '
@@ -124,7 +124,7 @@ class EspecificacaoDevedoresPgfn extends EspecificacaoApiBase
                 'nome' => 'uf',
                 'tipo' => 'string(2)',
                 'obrigatorio' => false,
-                'descricao' => 'UF do alvo. Não filtra a dívida — serve para desempatar homônimo no casamento '
+                'descricao' => 'UF do alvo. Não filtra a dívida, serve para desempatar homônimo no casamento '
                     .'por nome, e só é lida quando `cpf_cnpj` é um CPF.',
                 'exemplo' => 'MG',
             ],
@@ -135,8 +135,8 @@ class EspecificacaoDevedoresPgfn extends EspecificacaoApiBase
     {
         return [
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Positiva` (consta na Lista), `Negativa` (nada consta) ou `INDETERMINADO` quando a origem responde sem a relação.'],
-            ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => 'Atalho do veredito. `true` significa "não está na Lista na data do retrato", não "não tem dívida" — ver as notas.'],
-            ['caminho' => 'posicao', 'tipo' => 'string', 'descricao' => '🔴 Trimestre do retrato publicado pela PGFN, no formato `MM/AAAA` (ex.: `06/2026`) — medido, não ISO. É a data a que TODA a resposta se refere.', 'nulo' => true],
+            ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => 'Atalho do veredito. `true` significa "não está na Lista na data do retrato", não "não tem dívida", ver as notas.'],
+            ['caminho' => 'posicao', 'tipo' => 'string', 'descricao' => '🔴 Trimestre do retrato publicado pela PGFN, no formato `MM/AAAA` (ex.: `06/2026`), medido, não ISO. É a data a que TODA a resposta se refere.', 'nulo' => true],
             ['caminho' => 'total_divida', 'tipo' => 'number', 'descricao' => 'Total inscrito, em reais.', 'nulo' => true],
             ['caminho' => 'total_tributario', 'tipo' => 'number', 'descricao' => 'Parte tributária do total.', 'nulo' => true],
             ['caminho' => 'total_nao_tributario', 'tipo' => 'number', 'descricao' => 'Parte não tributária do total (FGTS, multas, ressarcimentos).', 'nulo' => true],
@@ -146,7 +146,7 @@ class EspecificacaoDevedoresPgfn extends EspecificacaoApiBase
             ['caminho' => 'registros[].debitos', 'tipo' => 'array', 'descricao' => 'Débitos daquela natureza, quando a origem os detalha.', 'nulo' => true],
             ['caminho' => 'nome', 'tipo' => 'string', 'descricao' => 'Nome ou razão social do devedor, como consta na origem.', 'nulo' => true],
             ['caminho' => 'nome_fantasia', 'tipo' => 'string', 'descricao' => 'Nome fantasia, quando a origem informa.', 'nulo' => true],
-            ['caminho' => 'nome_origem', 'tipo' => 'string', 'descricao' => 'O nome exatamente como publicado pela PGFN — é por ele que o casamento de CPF mascarado se confere.', 'nulo' => true],
+            ['caminho' => 'nome_origem', 'tipo' => 'string', 'descricao' => 'O nome exatamente como publicado pela PGFN, é por ele que o casamento de CPF mascarado se confere.', 'nulo' => true],
             ['caminho' => 'municipio', 'tipo' => 'string', 'descricao' => 'Município do devedor na origem.', 'nulo' => true],
             ['caminho' => 'uf', 'tipo' => 'string(2)', 'descricao' => 'UF do devedor na origem.', 'nulo' => true],
             ['caminho' => 'outras_inscricoes', 'tipo' => 'array', 'descricao' => 'Inscrições parceladas, garantidas ou suspensas, que por lei não entram na Lista de Devedores. Quando vem preenchido, "nada consta" merece leitura.', 'nulo' => true],
@@ -197,7 +197,7 @@ class EspecificacaoDevedoresPgfn extends EspecificacaoApiBase
             'municipio' => 'Belo Horizonte',
             'uf' => 'MG',
             'outras_inscricoes' => null,
-            'mensagem' => 'Constam débitos inscritos na Dívida Ativa. Dados abertos da PGFN, posição de 06/2026 — pode não refletir pagamentos ou inscrições posteriores.',
+            'mensagem' => 'Constam débitos inscritos na Dívida Ativa. Dados abertos da PGFN, posição de 06/2026, pode não refletir pagamentos ou inscrições posteriores.',
         ];
     }
 
@@ -212,7 +212,7 @@ class EspecificacaoDevedoresPgfn extends EspecificacaoApiBase
                         .'`posicao` diz a data do retrato: dívida paga depois dela ainda aparece, e inscrição '
                         .'feita depois dela ainda não aparece.',
                     'Se a sua decisão exige a situação de hoje, o documento que a responde é a certidão de '
-                        .'débitos — outro produto, com outra natureza e outro preço.',
+                        .'débitos, outro produto, com outra natureza e outro preço.',
                 ],
             ],
             [
@@ -231,7 +231,7 @@ class EspecificacaoDevedoresPgfn extends EspecificacaoApiBase
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'A PGFN publica o CPF da pessoa física mascarado. O casamento é por sufixo do documento '
-                        .'mais o nome, e sem o nome não há afirmação possível — por isso a chamada de CPF sem '
+                        .'mais o nome, e sem o nome não há afirmação possível, por isso a chamada de CPF sem '
                         .'`nome` é recusada na entrada, sem cobrança.',
                     'Homônimo existe. Confira `nome_origem` e, quando houver dúvida, mande `uf` para '
                         .'desempatar. Não afirmamos casamento que não é único.',

@@ -26,7 +26,7 @@
                 Entrar em <span style="color: #0b1f3a">{{ $invitation->account->nome }}</span>
             </h1>
             <p class="mt-2 text-[15px] text-gray-500">
-                Seu acesso é individual — login e senha seus. O saldo e as consultas são da conta que convidou você.
+                Seu acesso é individual, login e senha seus. O saldo e as consultas são da conta que convidou você.
             </p>
 
             @if($errors->any())
@@ -56,7 +56,7 @@
                         <div>
                             <label for="convite-email" class="rotulo">E-mail convidado</label>
                             <input id="convite-email" value="{{ $invitation->email }}" disabled class="campo" style="background-color:#f8fafc; color:#64748b">
-                            <p class="ajuda">É por este e-mail que o acesso é criado — ele não pode ser trocado aqui.</p>
+                            <p class="ajuda">É por este e-mail que o acesso é criado, ele não pode ser trocado aqui.</p>
                         </div>
 
                         @if(!$loggedUser)
@@ -104,7 +104,7 @@
                                         <div class="h-1 grow rounded-full overflow-hidden bg-gray-200">
                                             <div data-forca-barra style="height:100%;width:0;background-color:#dc2626;transition:width .2s ease,background-color .2s ease"></div>
                                         </div>
-                                        <span class="text-sm font-semibold" data-forca-rotulo style="color:#64748b">—</span>
+                                        <span class="text-sm font-semibold" data-forca-rotulo style="color:#64748b">-</span>
                                     </div>
                                     <ul class="mt-2 space-y-1" data-senha-requisitos>
                                         <li class="flex items-center gap-2 text-sm" data-req="tamanho" style="color:#64748b">

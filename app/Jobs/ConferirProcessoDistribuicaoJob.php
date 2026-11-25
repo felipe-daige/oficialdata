@@ -170,7 +170,7 @@ class ConferirProcessoDistribuicaoJob implements ShouldQueue
             'severidade' => 'alta',
             'titulo' => (int) $processo->grau === 2 ? "Recurso envolvendo {$nome}"
                 : ($contra ? "Distribuição nova contra {$nome}" : "Distribuição nova envolvendo {$nome}"),
-            'descricao' => $numero.' — '.($processo->classe ?: 'classe não informada')
+            'descricao' => $numero.' - '.($processo->classe ?: 'classe não informada')
                 ."\n\nAchado pelo nome na lista de distribuição do eproc do TJSP. ".$resultado['motivo']
                 .($contra ? ' Polo passivo comprovado.' : ' Não afirma posição na ação original.'),
             'participante_id' => $processo->participante_id,

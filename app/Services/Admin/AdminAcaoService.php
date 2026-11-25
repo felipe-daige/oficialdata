@@ -77,7 +77,7 @@ class AdminAcaoService
         $conta = $alvo->ownedAccount()->first();
 
         if (! $conta instanceof Account) {
-            throw new \InvalidArgumentException('Este usuário não é dono de uma conta — o acesso à API é da conta, não da pessoa.');
+            throw new \InvalidArgumentException('Este usuário não é dono de uma conta, o acesso à API é da conta, não da pessoa.');
         }
 
         return DB::transaction(function () use ($admin, $alvo, $conta, $liberar, $motivo) {
@@ -105,7 +105,7 @@ class AdminAcaoService
         $conta = $alvo->ownedAccount()->first();
 
         if (! $conta instanceof Account) {
-            throw new \InvalidArgumentException('Este usuário não é dono de uma conta — a Clara é liberada para a conta, não para a pessoa.');
+            throw new \InvalidArgumentException('Este usuário não é dono de uma conta, a Clara é liberada para a conta, não para a pessoa.');
         }
 
         return DB::transaction(function () use ($admin, $alvo, $conta, $liberar, $motivo) {
@@ -142,14 +142,14 @@ class AdminAcaoService
         $conta = $alvo->ownedAccount()->first();
 
         if (! $conta instanceof Account) {
-            throw new \InvalidArgumentException('Este usuário não é dono de uma conta — a liberação é da conta, não da pessoa.');
+            throw new \InvalidArgumentException('Este usuário não é dono de uma conta, a liberação é da conta, não da pessoa.');
         }
 
         $chaves = array_values(array_unique(array_filter(array_map('strval', $chaves))));
 
         foreach ($chaves as $chave) {
             if (! \App\Support\FonteSensivel::exigeLiberacao($chave)) {
-                throw new \InvalidArgumentException("A fonte {$chave} não é sensível — nada a liberar.");
+                throw new \InvalidArgumentException("A fonte {$chave} não é sensível, nada a liberar.");
             }
         }
 

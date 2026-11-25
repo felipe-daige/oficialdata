@@ -66,7 +66,7 @@ class AtualizacaoJudicialXlsxBuilder
         $this->sheetResumo($xlsx, $memoria, $form);
         if (collect($memoria['linhas'] ?? [])->contains(fn ($l) => ! empty($l['vencimento']))) {
             $xlsx->addSheet('Parcelas')->larguras(12, 16, 18, 18, 18, 18)
-                ->tituloMarca(ReportTheme::brandName().' — Parcelas e vencimentos')
+                ->tituloMarca(ReportTheme::brandName().', Parcelas e vencimentos')
                 ->subtitulo('Juros simples até cada vencimento, proporcionais aos dias; mês de 30 dias.')
                 ->header(['Parcela', 'Vencimento', 'Valor original', 'Correção', 'Juros', 'A pagar']);
             foreach ($memoria['linhas'] as $i => $linha) {
@@ -85,7 +85,7 @@ class AtualizacaoJudicialXlsxBuilder
     {
         $xlsx->addSheet('Memória de Cálculo')
             ->larguras(12, 40, 14, 14, 16, 16, 16, 16, 16)
-            ->tituloMarca(ReportTheme::brandName().' — Atualização de débito judicial'.($form['titulo'] ?? '' ? ' · '.$form['titulo'] : ''))
+            ->tituloMarca(ReportTheme::brandName().', Atualização de débito judicial'.($form['titulo'] ?? '' ? ' · '.$form['titulo'] : ''))
             ->subtitulo($this->subtitulo($m, $form))
             ->header(['Tipo', 'Descrição', 'Data base', 'Juros desde', 'Índice', 'Valor original', 'Correção', 'Valor corrigido', 'Juros']);
 
@@ -134,8 +134,8 @@ class AtualizacaoJudicialXlsxBuilder
             ->subtitulo($this->subtitulo($m, $form))
             ->header(['Item', 'Valor']);
 
-        $xlsx->linhaKV('Regime aplicado', (string) ($m['regime_label'] ?? '—'))
-            ->linhaKV('Base legal', (string) ($m['base_legal'] ?? '—'))
+        $xlsx->linhaKV('Regime aplicado', (string) ($m['regime_label'] ?? '-'))
+            ->linhaKV('Base legal', (string) ($m['base_legal'] ?? '-'))
             ->linhaKV('Total de débitos (c/ juros)', $this->reais($m['total_debitos_cents'] ?? 0), XlsxReport::FMT_BRL)
             ->linhaKV('Total de créditos (c/ juros)', $this->reais($m['total_creditos_cents'] ?? 0), XlsxReport::FMT_BRL)
             ->linhaKV('Juros (débitos − créditos)', $this->reais($m['juros_total_cents'] ?? 0), XlsxReport::FMT_BRL)
@@ -153,8 +153,8 @@ class AtualizacaoJudicialXlsxBuilder
 
         if (! empty($m['defasado'])) {
             $xlsx->linhaKV(
-                'Atenção — índice defasado',
-                'Corrigido até '.($m['corrigido_ate'] ?? '—').' (mês-alvo ainda não publicado).',
+                'Atenção: índice defasado',
+                'Corrigido até '.($m['corrigido_ate'] ?? '-').' (mês-alvo ainda não publicado).',
                 null,
                 ReportTheme::ALERTA,
             );
@@ -193,7 +193,7 @@ class AtualizacaoJudicialXlsxBuilder
     private function data(?string $iso): string
     {
         if (empty($iso)) {
-            return '—';
+            return '-';
         }
 
         return \Carbon\Carbon::parse($iso)->format('d/m/Y');

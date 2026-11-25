@@ -474,7 +474,7 @@ function initClearanceBuscar() {
         }
 
         modalPrecheckAcao.disabled = false;
-        modalPrecheckAcao.textContent = `Confirmar e pagar — ${brl(pre.custo_clearance || CUSTO)}`;
+        modalPrecheckAcao.textContent = `Confirmar e pagar: ${brl(pre.custo_clearance || CUSTO)}`;
     }
 
     // Etapa de confirmação de pagamento: 1º clique arma, 2º clique executa. Nada é
@@ -486,7 +486,7 @@ function initClearanceBuscar() {
         modalPrecheckConfirmTexto.textContent = 'O valor de ' + valorLabel
             + ' será debitado do seu saldo assim que a consulta iniciar.';
         modalPrecheckConfirm.classList.remove('hidden');
-        modalPrecheckAcao.textContent = 'Confirmar e pagar — ' + valorLabel;
+        modalPrecheckAcao.textContent = 'Confirmar e pagar: ' + valorLabel;
         modalPrecheckAcao.onclick = onConfirm;
     }
 
@@ -506,7 +506,7 @@ function initClearanceBuscar() {
 
         if (pre.snapshot) {
             modalPrecheckSnapshot.textContent = 'Última verificação SEFAZ: '
-                + (pre.snapshot.status || '—')
+                + (pre.snapshot.status || '-')
                 + (pre.snapshot.consultado_em_label ? ' em ' + pre.snapshot.consultado_em_label : '') + '.';
             modalPrecheckSnapshot.classList.remove('hidden');
         }
@@ -541,7 +541,7 @@ function initClearanceBuscar() {
                 modalPrecheckDetalhe.classList.remove('hidden');
                 modalPrecheckDetalhe.classList.add('inline-flex');
             }
-            modalPrecheckAcao.textContent = `Sim, verificar na SEFAZ — ${brl(pre.custo_clearance || CUSTO)}`;
+            modalPrecheckAcao.textContent = `Sim, verificar na SEFAZ: ${brl(pre.custo_clearance || CUSTO)}`;
             modalPrecheckAcao.onclick = () => armarConfirmacaoPagamento(
                 brl(pre.custo_clearance || CUSTO),
                 () => validarNoClearance(pre)
@@ -553,7 +553,7 @@ function initClearanceBuscar() {
             modalPrecheckSubtitulo.textContent = 'Esta chave já tem um resultado SEFAZ registrado no sistema.';
             modalPrecheckMensagem.textContent = 'Deseja consultar novamente por '
                 + brl(pre.custo_avulsa || CUSTO) + '? O resultado anterior será sobrescrito.';
-            modalPrecheckAcao.textContent = `Sim, consultar novamente — ${brl(pre.custo_avulsa || CUSTO)}`;
+            modalPrecheckAcao.textContent = `Sim, consultar novamente: ${brl(pre.custo_avulsa || CUSTO)}`;
             modalPrecheckAcao.onclick = () => armarConfirmacaoPagamento(
                 brl(pre.custo_avulsa || CUSTO),
                 () => {

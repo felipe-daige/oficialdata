@@ -65,6 +65,14 @@ class RespostaProvider
          * precisa enxergar.
          */
         public readonly ?bool $origemRespondeu = null,
+        /**
+         * Repetir agora dá o MESMO erro, e a repetição custa. Tira a falha do auto-retry e da fila de
+         * pendências: o valor volta ao cliente na hora e reconsultar fica para quem quiser pedir.
+         *
+         * Só para falha determinística com prova. Nasceu do TJBA PJe (lote 1170, 23/11/2026): a soma
+         * das fatias não fechou nas seis tentativas, R$ 1,50 de captcha cada.
+         */
+        public readonly bool $semRetentativa = false,
     ) {}
 
     /**

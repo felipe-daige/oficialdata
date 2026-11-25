@@ -29,7 +29,7 @@
     // uma versão `normalizado_*` numérica. Preferimos a normalizada; caímos na crua.
     $brl = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
     $temTexto = fn ($v) => $v !== null && trim((string) $v) !== '';
-    $ov = function ($v, $default = '—') use ($temTexto) { return $temTexto($v) ? $v : $default; };
+    $ov = function ($v, $default = '-') use ($temTexto) { return $temTexto($v) ? $v : $default; };
     $docFmt = function ($doc) {
         $d = preg_replace('/\D/', '', (string) $doc);
         if (strlen($d) === 14) { return preg_replace('/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/', '$1.$2.$3/$4-$5', $d); }
@@ -86,7 +86,7 @@
             'ok' => ['#047857', 'Conforme', 'Declarado e Receita batem nos pontos verificados.'],
             'ruido' => ['#0891b2', 'Ruído de cadastro', 'Pequenas diferenças de cadastro, sem impacto fiscal.'],
             'revisar' => ['#b45309', 'Revisar', 'Há divergência a revisar entre o escriturado e a Receita.'],
-            'critica' => ['#dc2626', 'Divergência crítica', 'Divergência grave — revise antes de qualquer apuração.'],
+            'critica' => ['#dc2626', 'Divergência crítica', 'Divergência grave, revise antes de qualquer apuração.'],
         ];
         $sev = $auditoria['severidade'] ?? 'ok';
         [$vHex, $vLabel, $vTextoDefault] = $sevMeta[$sev] ?? $sevMeta['ok'];
@@ -100,8 +100,8 @@
         $auditStatusMeta = [
             'confere' => ['#047857', '✓'],
             'difere' => ['#dc2626', '✕'],
-            'indeterminado' => ['#9ca3af', '—'],
-            'sem_dado' => ['#9ca3af', '—'],
+            'indeterminado' => ['#9ca3af', '-'],
+            'sem_dado' => ['#9ca3af', '-'],
         ];
 
         // Situação e Valor não vêm em `conferencias` (são status/delta) → montados no topo.
@@ -132,8 +132,8 @@
         foreach (($auditoria['conferencias'] ?? []) as $conf) {
             $auditRows[] = [
                 'campo' => $conf['campo'],
-                'declarado' => $conf['declarado'] ?? '—',
-                'sefaz' => $conf['sefaz'] ?? '—',
+                'declarado' => $conf['declarado'] ?? '-',
+                'sefaz' => $conf['sefaz'] ?? '-',
                 'status' => $conf['status'] ?? 'indeterminado',
                 'nota' => $conf['nota'] ?? null,
             ];
@@ -165,7 +165,7 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
             <div class="p-4">
                 <p class="text-sm font-semibold text-gray-600">Consultado em</p>
-                <p class="text-sm font-semibold text-gray-900">{{ $consulta->consultado_em ? \Illuminate\Support\Carbon::parse($consulta->consultado_em)->format('d/m/Y') : '—' }}</p>
+                <p class="text-sm font-semibold text-gray-900">{{ $consulta->consultado_em ? \Illuminate\Support\Carbon::parse($consulta->consultado_em)->format('d/m/Y') : '-' }}</p>
                 <p class="text-sm text-gray-500">{{ $consulta->consultado_em ? \Illuminate\Support\Carbon::parse($consulta->consultado_em)->format('H:i') : '' }}</p>
             </div>
             <div class="p-4">
@@ -175,7 +175,7 @@
             </div>
             <div class="p-4">
                 <p class="text-sm font-semibold text-gray-600">{{ $isCte ? 'Valor da prestação' : 'Valor da nota' }}</p>
-                <p class="text-sm font-semibold text-gray-900">{{ $valorConsulta !== null ? $brl($valorConsulta) : '—' }}</p>
+                <p class="text-sm font-semibold text-gray-900">{{ $valorConsulta !== null ? $brl($valorConsulta) : '-' }}</p>
                 @if($isCte && $temTexto($consulta->valor_carga))<p class="text-sm text-gray-500">Carga {{ $brl($consulta->valor_carga) }}</p>@endif
             </div>
             <div class="p-4">
@@ -195,8 +195,8 @@
         <div class="px-4 py-4 border-t border-gray-200">
             <div class="flex items-start justify-between gap-3 mb-3">
                 <div>
-                    <p class="text-sm font-semibold text-gray-600">Auditoria — Declarado × Receita</p>
-                    <p class="text-sm text-gray-500 mt-0.5">Confronto entre o que foi escriturado ({{ ($auditoria['declarado_origem'] ?? null) === 'xml' ? 'XML do contador' : (($auditoria['declarado_origem'] ?? null) === 'efd' ? 'EFD/SPED' : 'acervo') }}) e a resposta oficial da Receita. A Receita mascara parte do CNPJ/nome da contraparte — validado pela porção visível.</p>
+                    <p class="text-sm font-semibold text-gray-600">Auditoria: Declarado × Receita</p>
+                    <p class="text-sm text-gray-500 mt-0.5">Confronto entre o que foi escriturado ({{ ($auditoria['declarado_origem'] ?? null) === 'xml' ? 'XML do contador' : (($auditoria['declarado_origem'] ?? null) === 'efd' ? 'EFD/SPED' : 'acervo') }}) e a resposta oficial da Receita. A Receita mascara parte do CNPJ/nome da contraparte, validado pela porção visível.</p>
                 </div>
                 <span class="px-2.5 py-1 rounded text-sm font-semibold text-white shrink-0" style="background-color: {{ $veredito['hex'] }}">{{ $veredito['label'] }}</span>
             </div>
@@ -241,7 +241,7 @@
                 <div class="space-y-1.5">
                     <div class="flex justify-between gap-3 text-sm"><span class="text-gray-500">Número / Série</span><span class="text-gray-900 font-medium">{{ $ov($consulta->numero) }} / {{ $ov($consulta->serie) }}</span></div>
                     <div class="flex justify-between gap-3 text-sm"><span class="text-gray-500">Modelo</span><span class="text-gray-900 font-medium">{{ $ov($consulta->modelo) }}</span></div>
-                    <div class="flex justify-between gap-3 text-sm"><span class="text-gray-500">Emissão</span><span class="text-gray-900 font-medium">{{ $consulta->data_emissao ? \Illuminate\Support\Carbon::parse($consulta->data_emissao)->format('d/m/Y') : '—' }}</span></div>
+                    <div class="flex justify-between gap-3 text-sm"><span class="text-gray-500">Emissão</span><span class="text-gray-900 font-medium">{{ $consulta->data_emissao ? \Illuminate\Support\Carbon::parse($consulta->data_emissao)->format('d/m/Y') : '-' }}</span></div>
                     <div class="flex justify-between gap-3 text-sm"><span class="text-gray-500">Natureza</span><span class="text-gray-900 font-medium text-right">{{ $ov($consulta->natureza_operacao) }}</span></div>
                     @if($isCte)
                         <div class="flex justify-between gap-3 text-sm"><span class="text-gray-500">Modal / Serviço</span><span class="text-gray-900 font-medium text-right">{{ $ov($consulta->modal) }} · {{ $ov($consulta->tipo_servico) }}</span></div>
@@ -335,7 +335,7 @@
         @if(! $isCte && ! empty($produtos))
             <div class="px-4 py-3 border-t border-gray-200">
                 <p class="text-sm font-semibold text-gray-600 mb-2">Itens do documento ({{ count($produtos) }})</p>
-                @if($semCertificado)<p class="text-sm text-gray-500 mb-2">Descrições abreviadas pela Receita na consulta sem certificado — quantidades e valores são os reais.</p>@endif
+                @if($semCertificado)<p class="text-sm text-gray-500 mb-2">Descrições abreviadas pela Receita na consulta sem certificado, quantidades e valores são os reais.</p>@endif
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
@@ -353,11 +353,11 @@
                                 @php $prod = (array) $prod; @endphp
                                 <tr>
                                     <td class="py-1.5 pr-2 text-gray-500">{{ $prod['num'] ?? '' }}</td>
-                                    <td class="py-1.5 pr-2 text-gray-900">{{ $prod['descricao'] ?? '—' }}</td>
-                                    <td class="py-1.5 pr-2 text-right text-gray-700 font-mono">{{ $prod['quantidade'] ?? '—' }}</td>
+                                    <td class="py-1.5 pr-2 text-gray-900">{{ $prod['descricao'] ?? '-' }}</td>
+                                    <td class="py-1.5 pr-2 text-right text-gray-700 font-mono">{{ $prod['quantidade'] ?? '-' }}</td>
                                     <td class="py-1.5 pr-2 text-gray-500">{{ $prod['unidade_comercial'] ?? '' }}</td>
-                                    <td class="py-1.5 pr-2 text-right text-gray-700 font-mono">{{ $prod['valor_unidade'] ?? '—' }}</td>
-                                    <td class="py-1.5 text-right text-gray-900 font-mono">{{ $prod['valor_produto'] ?? '—' }}</td>
+                                    <td class="py-1.5 pr-2 text-right text-gray-700 font-mono">{{ $prod['valor_unidade'] ?? '-' }}</td>
+                                    <td class="py-1.5 text-right text-gray-900 font-mono">{{ $prod['valor_produto'] ?? '-' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -376,7 +376,7 @@
                         @php $comp = (array) $comp; $cv = $comp['valor'] ?? $comp['normalizado_valor'] ?? null; @endphp
                         <div class="flex items-center justify-between gap-2 text-sm">
                             <span class="text-gray-700">{{ $comp['nome'] ?? $comp['descricao'] ?? 'Componente' }}</span>
-                            <span class="text-gray-900 font-mono">{{ $cv !== null ? $brl($cv) : '—' }}</span>
+                            <span class="text-gray-900 font-mono">{{ $cv !== null ? $brl($cv) : '-' }}</span>
                         </div>
                     @endforeach
                 </div>

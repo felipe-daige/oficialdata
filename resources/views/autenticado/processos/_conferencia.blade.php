@@ -27,24 +27,24 @@
             <tbody style="color: #111827;">
                 <tr>
                     <td class="py-1 pr-4" style="color: #6b7280;">Nome</td>
-                    <td class="py-1 pr-4">{{ $info['nome_no_processo'] ?? '—' }}{{ !empty($info['polo']) ? ' ('.$info['polo'].')' : '' }}</td>
-                    <td class="py-1">{{ $info['nome_do_cliente'] ?? '—' }}</td>
+                    <td class="py-1 pr-4">{{ $info['nome_no_processo'] ?? '-' }}{{ !empty($info['polo']) ? ' ('.$info['polo'].')' : '' }}</td>
+                    <td class="py-1">{{ $info['nome_do_cliente'] ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="py-1 pr-4" style="color: #6b7280;">CPF/CNPJ</td>
                     <td class="py-1 pr-4">{{ $info['documento_no_processo'] ?? 'não publicado' }}</td>
-                    <td class="py-1">{{ $info['documento_do_cliente'] ?? '—' }}</td>
+                    <td class="py-1">{{ $info['documento_do_cliente'] ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="py-1 pr-4" style="color: #6b7280;">Local</td>
-                    <td class="py-1 pr-4">{{ $info['comarca'] ?? ($info['vara'] ?? '—') }}</td>
-                    <td class="py-1">{{ $info['regiao_do_cliente'] ?? '—' }}</td>
+                    <td class="py-1 pr-4">{{ $info['comarca'] ?? ($info['vara'] ?? '-') }}</td>
+                    <td class="py-1">{{ $info['regiao_do_cliente'] ?? '-' }}</td>
                 </tr>
             </tbody>
         </table>
 
         <div class="text-sm mb-3" style="color: #374151;">
-            <div><span style="color: #6b7280;">Classe:</span> {{ $info['classe'] ?? '—' }}{{ !empty($info['assunto']) ? ' · '.$info['assunto'] : '' }}</div>
+            <div><span style="color: #6b7280;">Classe:</span> {{ $info['classe'] ?? '-' }}{{ !empty($info['assunto']) ? ' · '.$info['assunto'] : '' }}</div>
             @if (!empty($info['outras_partes']))
                 <div><span style="color: #6b7280;">Outras partes:</span> {{ implode(' · ', $info['outras_partes']) }}</div>
             @endif

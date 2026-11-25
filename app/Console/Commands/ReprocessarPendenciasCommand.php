@@ -64,7 +64,7 @@ class ReprocessarPendenciasCommand extends Command
         foreach (ConsultaPendencia::expiradas()->get() as $pendencia) {
             $servico->estornar(
                 $pendencia,
-                'A origem não voltou dentro do prazo — o valor foi devolvido ao seu saldo.',
+                'A origem não voltou dentro do prazo, o valor foi devolvido ao seu saldo.',
             );
             $this->warn("Expirada e estornada: #{$pendencia->id} ({$pendencia->fonte})");
         }
@@ -91,7 +91,7 @@ class ReprocessarPendenciasCommand extends Command
         // handler volta sem rodar nada. Sem esta saída a órfã reagendava pela escada inteira (~63 h)
         // e seguia na tela como consulta pendurada de um lote que não existe (#60 e #62, 2026-09-24).
         if ($pendencia->tipo === ConsultaPendencia::TIPO_CONSULTA_CNPJ && $pendencia->lote === null) {
-            $servico->estornar($pendencia, 'A consulta de origem foi removida — o valor foi devolvido ao seu saldo.');
+            $servico->estornar($pendencia, 'A consulta de origem foi removida, o valor foi devolvido ao seu saldo.');
             $this->warn("Órfã (lote removido), estornada: #{$pendencia->id} ({$pendencia->fonte})");
 
             return false;
@@ -129,7 +129,7 @@ class ReprocessarPendenciasCommand extends Command
         if ($this->falhouDeVez($pendencia)) {
             $servico->estornar(
                 $pendencia,
-                'A consulta não pode ser concluída sem correção — o valor foi devolvido ao seu saldo.',
+                'A consulta não pode ser concluída sem correção, o valor foi devolvido ao seu saldo.',
             );
             $this->warn("Falha conclusiva, estornada: #{$pendencia->id} ({$pendencia->fonte})");
 

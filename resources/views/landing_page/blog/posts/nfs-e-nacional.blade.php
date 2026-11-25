@@ -57,4 +57,4 @@
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Conclusão</h2>
 
-<p>A NFS-e nacional não elimina trabalho do escritório de um dia para o outro, mas abre espaço para processos padronizados entre clientes. Vale montar a rotina de revisão já assumindo o padrão nacional — a transição vai compensar.</p>
+<p>A NFS-e nacional não elimina trabalho do escritório de um dia para o outro, mas abre espaço para processos padronizados entre clientes. Vale montar a rotina de revisão já assumindo o padrão nacional, a transição vai compensar.</p>

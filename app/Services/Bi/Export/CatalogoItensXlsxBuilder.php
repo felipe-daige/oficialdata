@@ -46,7 +46,7 @@ class CatalogoItensXlsxBuilder
         $xlsx = XlsxReport::paraArquivo($path)
             ->addSheet('Catálogo de Itens')
             ->larguras(14, 44, 12, 12, 22, 14, 12, 12, 12, 16, 30)
-            ->tituloMarca(ReportTheme::brandName().' — Catálogo de Itens')
+            ->tituloMarca(ReportTheme::brandName().', Catálogo de Itens')
             ->subtitulo(($filtros !== '' ? $filtros.' · ' : '').'Gerado em '.HoraBr::agora())
             ->header(['Código', 'Descrição', 'Origem', 'NCM', 'CFOPs', 'CSTs', 'Quantidade', 'Ocorrências', 'Alíq. média %', 'Valor movimentado', 'Catálogo']);
 
@@ -77,7 +77,7 @@ class CatalogoItensXlsxBuilder
                 (string) ($i['csts'] ?? ''),
                 (float) $i['quantidade'],
                 (int) $i['ocorrencias'],
-                $i['aliquota_media'] !== null ? (float) $i['aliquota_media'] : '—',
+                $i['aliquota_media'] !== null ? (float) $i['aliquota_media'] : '-',
                 (float) $i['valor_total'],
                 $i['tem_catalogo'] ? (string) ($i['catalogo']['descr_item'] ?? 'Sim') : 'Sem catálogo',
             ], [], $formatos);
@@ -88,7 +88,7 @@ class CatalogoItensXlsxBuilder
         }
 
         $xlsx->totais(
-            ['Total', '—', '—', '—', '—', '—', $totQtd, $totOcorrencias, '—', $totValor, '—'],
+            ['Total', '-', '-', '-', '-', '-', $totQtd, $totOcorrencias, '-', $totValor, '-'],
             $formatos
         );
 

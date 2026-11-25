@@ -16,6 +16,9 @@ use Illuminate\Support\Str;
  * sessão gov.br em 2026-09-29, 27 GETs, nenhum ato): consultar a origem a cada pedido exigiria uma
  * rota nova no RPA só para ler uma tabela que muda uma vez por década. Município que o TJSP grafa
  * diferente do IBGE (34 casos, ex.: "PARATI") não casa, e o alvo fica com a revenda — nunca chute.
+ *
+ * Vale também para o TJMS (`certidoes.tjms.jus.br`, mesmo sistema): as 27 UFs lidas pela sessão do
+ * TJMS em 23/11/2026 deram os MESMOS 5.568 ids e os mesmos códigos de UF.
  */
 final class MunicipiosEprocTjsp
 {

@@ -25,7 +25,7 @@ window.atualizarPrecoPaginas = window.atualizarPrecoPaginas || function (input) 
 
     botao.dataset.expandirPaginas = qtd;
     botao.dataset.expandirPreco = label;
-    botao.textContent = (qtd === 1 ? 'Carregar 1 página' : 'Carregar ' + qtd + ' páginas') + ' — ' + label;
+    botao.textContent = (qtd === 1 ? 'Carregar 1 página' : 'Carregar ' + qtd + ' páginas') + ' - ' + label;
 };
 
 {{-- Abre o modal de confirmação com a conta fechada (quantidade, total, saldo depois, tempo).
@@ -68,7 +68,7 @@ window.expandirPaginasConsulta = window.expandirPaginasConsulta || function (bot
     txt('expandir-modal-tempo', segundos < 60 ? '~' + segundos + ' segundos' : '~' + Math.ceil(segundos / 60) + ' min');
     txt('expandir-modal-saldo-atual', brl(saldo));
     txt('expandir-modal-saldo-depois', brl(saldo - total));
-    txt('expandir-modal-confirmar-label', 'Confirmar e buscar — ' + brl(total));
+    txt('expandir-modal-confirmar-label', 'Confirmar e buscar: ' + brl(total));
 
     var semSaldo = total > saldo;
     var confirmar = modal.querySelector('#expandir-modal-confirmar');

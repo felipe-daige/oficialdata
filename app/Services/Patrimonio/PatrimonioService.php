@@ -1167,7 +1167,7 @@ class PatrimonioService
             'identificador' => '',
             'vinculo' => Bem::VINCULO_TITULAR,
             'confianca' => Bem::CONFIANCA_REGISTRO_OFICIAL,
-            'descricao' => 'Valores a receber no Banco Central — o SVR confirma a existência, '
+            'descricao' => 'Valores a receber no Banco Central: o SVR confirma a existência, '
                 .'mas não informa valor nem instituição. O resgate é feito pelo próprio titular '
                 .'em valoresareceber.bcb.gov.br.',
             'uf' => null,

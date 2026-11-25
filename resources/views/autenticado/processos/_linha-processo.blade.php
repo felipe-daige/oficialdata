@@ -137,14 +137,14 @@
 
                     @if($p->monitoramento_pausado_motivo === 'saldo')
                         <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
-                              style="background-color: #b45309">Pausado — sem saldo</span>
+                              style="background-color: #b45309">Pausado, sem saldo</span>
                     @elseif($p->monitoramento_pausado_motivo === 'cobertura')
                         <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                               style="background-color: #9ca3af">Tribunal indisponível</span>
                     @elseif($p->monitoramento_pausado_motivo === 'migrado')
                         <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                               title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso."
-                              style="background-color: #9ca3af">Pausado — migrou para o {{ (($p->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}</span>
+                              style="background-color: #9ca3af">Pausado: migrou para o {{ (($p->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}</span>
                     @endif
                     </div>
                 </div>
@@ -185,7 +185,7 @@
             @endif
             @if($verificadoDiverge && ! $compacto)
                 <p class="text-sm text-gray-500 mt-0.5 font-mono">
-                    Verificado em {{ $p->ultima_verificacao_em?->format('d/m/Y H:i') ?? '—' }}
+                    Verificado em {{ $p->ultima_verificacao_em?->format('d/m/Y H:i') ?? '-' }}
                 </p>
             @endif
 
@@ -195,7 +195,7 @@
                     Pode ter havido movimentação entre
                     <strong>{{ $p->lacuna_de->format('d/m/Y') }}</strong> e
                     <strong>{{ $p->lacuna_ate->format('d/m/Y') }}</strong>
-                    que não conseguimos listar — esta fonte devolve apenas as 5 últimas.
+                    que não conseguimos listar, esta fonte devolve apenas as 5 últimas.
                 </div>
             @endif
         </div>

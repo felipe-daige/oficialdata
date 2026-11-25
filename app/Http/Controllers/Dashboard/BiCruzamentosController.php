@@ -34,7 +34,7 @@ class BiCruzamentosController extends Controller
     {
         $view = 'autenticado.partials.paywall-page';
         $data = [
-            'paginaTitulo' => 'Cruzamentos — Consultas × Notas',
+            'paginaTitulo' => 'Cruzamentos: Consultas × Notas',
             'paginaSubtitulo' => 'Fornecedores irregulares × volume comprado e notas canceladas na SEFAZ.',
             'paywallTitulo' => 'Cruzamentos são do BI completo',
             'paywallDescricao' => 'O cruzamento de regularidade dos fornecedores com o seu volume de compras (e notas canceladas × emitente) faz parte do BI completo, disponível nos planos pagos.',

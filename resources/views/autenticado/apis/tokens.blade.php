@@ -187,7 +187,7 @@
                     <div class="tk-cartao" style="padding: 16px; border-color: var(--ui-tint-action-border); background-color: var(--ui-tint-action-bg);">
                         <p style="margin: 0; font-size: 15px; font-weight: 600; color: var(--ui-tint-action-text);">Segredo do webhook criado.</p>
                         <p style="margin: 4px 0 10px; font-size: 14px; color: var(--ui-tint-action-text);">
-                            É com ele que você confere a assinatura do que enviamos. Copie e configure do outro lado —
+                            É com ele que você confere a assinatura do que enviamos. Copie e configure do outro lado, 
                             depois ele também pode ser visto aqui, com a sua senha.
                         </p>
                         <x-segredo-revelavel id="webhook-segredo-novo" :valor="$webhookSegredoNovo" rotulo="Segredo do webhook" />
@@ -244,7 +244,7 @@
                         <div style="flex: 1 1 200px;">
                             <h3 id="tk-titulo-webhook" class="tk-cartao__titulo">Webhook de conclusão</h3>
                             <p class="tk-nota" style="margin: 2px 0 0;">
-                                Opcional. Avisamos o seu sistema quando a consulta termina — a certidão de inteiro teor
+                                Opcional. Avisamos o seu sistema quando a consulta termina, a certidão de inteiro teor
                                 leva cerca de 4 horas úteis.
                             </p>
                         </div>
@@ -274,7 +274,7 @@
                                 <p class="tk-erro">{{ $message }}</p>
                             @enderror
                             <p class="tk-nota" style="margin: 0;">
-                                Mandamos um <code class="tk-mono">POST</code> dizendo o protocolo e onde buscar — nunca o resultado.
+                                Mandamos um <code class="tk-mono">POST</code> dizendo o protocolo e onde buscar, nunca o resultado.
                                 Deixe em branco para desligar; o acompanhamento por
                                 <code class="tk-mono">GET /v1/consultas/{protocolo}</code> continua funcionando.
                             </p>
@@ -436,7 +436,7 @@
             <div>
                 <span class="tk-rotulo tk-rotulo--forte" style="margin: 0;">Todas as APIs abertas</span>
                 <p class="tk-nota" style="margin: 2px 0 8px;">
-                    O token chama todas as APIs abertas da conta, inclusive as que abrirem depois — não é preciso escolher.
+                    O token chama todas as APIs abertas da conta, inclusive as que abrirem depois, não é preciso escolher.
                     Fontes sensíveis seguem exigindo a liberação da conta pela nossa operação.
                 </p>
                 @if ($escoposDisponiveis !== [])

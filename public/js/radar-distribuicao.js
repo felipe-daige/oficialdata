@@ -582,7 +582,7 @@
             if (falha.name === 'AbortError' || token !== e.versao || !form.isConnected) return;
             if (erro) erro.hidden = false;
             var rodapeErro = form.querySelector('[data-rd-total-rodape]');
-            if (rodapeErro && !form.hasAttribute('data-contado')) rodapeErro.textContent = '—';
+            if (rodapeErro && !form.hasAttribute('data-contado')) rodapeErro.textContent = '-';
         }).finally(function () {
             if (token !== e.versao) return;
             form.removeAttribute('data-contando');

@@ -134,7 +134,7 @@ class DataJudHistoricoFonte implements Fonte, FonteAutoDescrita, FonteSemComprov
                 'nada_consta' => true,
                 'total_registros' => 0,
                 'registros' => [],
-                'mensagem' => 'O CNJ não tem este processo. ⚠️ A base tem 2 a 4 semanas de atraso — processo recente pode ainda não ter entrado.',
+                'mensagem' => 'O CNJ não tem este processo. ⚠️ A base tem 2 a 4 semanas de atraso, processo recente pode ainda não ter entrado.',
             ]);
         }
 
@@ -213,7 +213,7 @@ class DataJudHistoricoFonte implements Fonte, FonteAutoDescrita, FonteSemComprov
 
         return $defasagemDias === null
             ? $frase
-            : $frase.sprintf(' ⚠️ Base atualizada há %d dia(s) — para o que aconteceu depois, veja a consulta ao vivo do tribunal.', $defasagemDias);
+            : $frase.sprintf(' ⚠️ Base atualizada há %d dia(s), para o que aconteceu depois, veja a consulta ao vivo do tribunal.', $defasagemDias);
     }
 
     /** @return array<string, string> */

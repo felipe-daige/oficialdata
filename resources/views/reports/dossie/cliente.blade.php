@@ -3,7 +3,7 @@
      $score/$movimentacao/$consulta vêm do payload e ficam no escopo, herdados pelo bloco. --}}
 @extends('reports.layout')
 
-@section('titulo', 'Dossiê — '.($cliente->razao_social ?: $cliente->documento))
+@section('titulo', 'Dossiê, '.($cliente->razao_social ?: $cliente->documento))
 @section('rodape_hash', \App\Support\PdfReport::hashDocumento('cli', $cliente->id, $cliente->documento))
 @section('rodape_doc_tipo', 'cli')
 @section('meta')

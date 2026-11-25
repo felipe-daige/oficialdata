@@ -412,7 +412,7 @@ class GeoSampaTombamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
 
             if ($vizinhos > 0) {
                 $frase .= ' ⚠️ Há '.$vizinhos.' bem(ns) tombado(s) cuja área encosta no lote sem '
-                    .'estar cadastrado nele (mobiliário urbano ou imóvel vizinho) — informativo, '
+                    .'estar cadastrado nele (mobiliário urbano ou imóvel vizinho): informativo, '
                     .'não é tombamento deste imóvel.';
             }
 
@@ -427,7 +427,7 @@ class GeoSampaTombamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
         if ($envoltoria) {
             $partes[] = $tombado
                 ? 'e está em área envoltória de bem tombado'
-                : 'O imóvel está em ÁREA ENVOLTÓRIA de bem tombado — é vizinho de um bem protegido, '
+                : 'O imóvel está em ÁREA ENVOLTÓRIA de bem tombado: é vizinho de um bem protegido, '
                     .'o que costuma restringir altura, fachada e publicidade, mas não equivale a ser tombado';
         }
 
@@ -438,7 +438,7 @@ class GeoSampaTombamentoFonte implements Fonte, FonteSemComprovanteDaOrigem
         // dizer "pode incidir". Ver `GeoSampaProvider::WKT_MAX_BYTES`.
         if ($precisao === 'aproximada') {
             return $frase.' ⚠️ Verificação APROXIMADA: o lote é grande demais para o filtro exato, '
-                .'então foi usada a área envoltória do lote — confirme na Certidão de Incidência de '
+                .'então foi usada a área envoltória do lote: confirme na Certidão de Incidência de '
                 .'Legislação de Patrimônio Cultural da Prefeitura.';
         }
 

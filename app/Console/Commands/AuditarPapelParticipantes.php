@@ -54,8 +54,8 @@ class AuditarPapelParticipantes extends Command
                 $a['documento'],
                 PapelParticipante::rotulo($a['declarado']),
                 PapelParticipante::rotulo($a['observado']),
-                $a['tem_nota'] ? 'sim' : '—',
-                $a['tem_processo'] ? 'sim' : '—',
+                $a['tem_nota'] ? 'sim' : '-',
+                $a['tem_processo'] ? 'sim' : '-',
                 $a['tipo'] === 'divergente' ? '🔴 divergente' : 'ℹ️  múltiplo',
             ], $achados)
         );
@@ -66,7 +66,7 @@ class AuditarPapelParticipantes extends Command
             $this->warn("⚠️  {$divergentes} participante(s) com papel que contraria o movimento observado.");
             $this->line('Nada foi alterado: papel é DECLARADO. Corrigir é decisão de quem cadastrou.');
         } else {
-            $this->info('Nenhuma divergência dura — só participantes que carregam mais de um fato.');
+            $this->info('Nenhuma divergência dura, só participantes que carregam mais de um fato.');
         }
 
         return self::SUCCESS;

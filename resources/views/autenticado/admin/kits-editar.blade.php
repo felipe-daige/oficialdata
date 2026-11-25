@@ -4,7 +4,7 @@
     <div class="admin-page max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $_novo ? 'Novo kit' : 'Editar kit — '.$kit->nome }}</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $_novo ? 'Novo kit' : 'Editar kit: '.$kit->nome }}</h1>
 <x-admin.ajuda>
 O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale quando a seleção final bate exatamente com as fontes marcadas aqui.
 </x-admin.ajuda>
@@ -33,7 +33,7 @@ O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale q
             </div>
 
             <label class="block">
-                <span class="text-sm font-semibold text-gray-500">Preço fixo (R$) — opcional</span>
+                <span class="text-sm font-semibold text-gray-500">Preço fixo (R$): opcional</span>
                 <input type="number" name="preco_fixo" value="{{ old('preco_fixo', isset($kit->preco_fixo) ? $kit->preco_fixo : '') }}" min="0" max="999999.99" step="0.01" placeholder="deixe vazio para usar o desconto"
                        class="mt-1 w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                 <span class="text-sm text-gray-500 mt-1 block">Se preenchido, o kit cobra este valor por alvo (rateado entre as fontes) e o desconto (%) é ignorado.</span>
@@ -74,7 +74,7 @@ O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale q
             @php($_pautaTipo = collect($pautas)->firstWhere('id', $_pautaSel)?->tipo_pessoa)
             <div>
                 <label class="block">
-                    <span class="text-sm font-semibold text-gray-500">Pauta de origem — opcional</span>
+                    <span class="text-sm font-semibold text-gray-500">Pauta de origem: opcional</span>
                     {{-- Inline, e não em <script>: o SPA troca o #app por innerHTML, e script
                          inserido assim não executa — por isso toda a tela usa onchange. A troca é
                          por style.display, não pela classe `hidden`, que perde para o display da
@@ -83,7 +83,7 @@ O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale q
                             onchange="var _t=this.value!=='';var _s=this.options[this.selectedIndex].dataset.tipo;document.getElementById('kit-grade').disabled=_t;document.getElementById('kit-grade-aviso').style.display=_t?'block':'none';document.getElementById('kit-pauta-tipo').style.display=(_t&&!_s)?'block':'none';">
                         <option value="" data-tipo="">Nenhuma (fontes escolhidas à mão)</option>
                         @foreach($pautas as $_p)
-                            <option value="{{ $_p->id }}" data-tipo="{{ $_p->tipo_pessoa }}" @selected($_pautaSel === $_p->id)>{{ $_p->rotulo }}{{ $_p->ativo ? '' : ' — inativa' }}</option>
+                            <option value="{{ $_p->id }}" data-tipo="{{ $_p->tipo_pessoa }}" @selected($_pautaSel === $_p->id)>{{ $_p->rotulo }}{{ $_p->ativo ? '' : ', inativa' }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -98,7 +98,7 @@ O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale q
                         <option value="PF" @selected(old('pauta_tipo_pessoa') === 'PF')>Pessoa física (CPF)</option>
                         <option value="PJ" @selected(old('pauta_tipo_pessoa') === 'PJ')>Pessoa jurídica (CNPJ)</option>
                     </select>
-                    <span class="text-sm text-gray-500 mt-1 block">A pauta serve aos dois alvos; o kit, a um só — um kit por tipo de alvo.</span>
+                    <span class="text-sm text-gray-500 mt-1 block">A pauta serve aos dois alvos; o kit, a um só, um kit por tipo de alvo.</span>
                 </label>
                 @if($kit?->pauta_id)
                     <label class="mt-2 flex items-center gap-2 text-sm text-gray-700">

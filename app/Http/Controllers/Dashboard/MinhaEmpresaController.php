@@ -373,7 +373,7 @@ class MinhaEmpresaController extends Controller
 
             $alertas[] = [
                 'tipo' => 'atencao',
-                'mensagem' => "{$nome}: consulta não foi concluída{$sufixo} — a fonte oficial não respondeu. Refaça a consulta desta fonte.",
+                'mensagem' => "{$nome}: consulta não foi concluída{$sufixo}, a fonte oficial não respondeu. Refaça a consulta desta fonte.",
                 'icone' => 'alert-circle',
             ];
         }

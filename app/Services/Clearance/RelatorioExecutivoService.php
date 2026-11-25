@@ -142,7 +142,7 @@ class RelatorioExecutivoService
 
         return [
             'escritorio' => [
-                'razao_social' => $escritorio?->razao_social ?? '—',
+                'razao_social' => $escritorio?->razao_social ?? '-',
                 'cnpj' => $this->formatarCnpj($escritorio?->documento),
             ],
             'cliente_auditado' => [
@@ -214,14 +214,14 @@ class RelatorioExecutivoService
     private function montarConcentracao(Collection $documentos): Collection
     {
         return $documentos
-            ->groupBy(fn ($linha) => (string) ($linha->emit_cnpj ?? $linha->emit_nome ?? '—'))
+            ->groupBy(fn ($linha) => (string) ($linha->emit_cnpj ?? $linha->emit_nome ?? '-'))
             ->map(function (Collection $grupo) {
                 $primeiro = $grupo->first();
                 $valor = round((float) $grupo->sum('exposicao_base'), 2);
 
                 return [
-                    'emit_nome' => $primeiro->emit_nome ?? '—',
-                    'emit_cnpj' => $primeiro->emit_cnpj ?? '—',
+                    'emit_nome' => $primeiro->emit_nome ?? '-',
+                    'emit_cnpj' => $primeiro->emit_cnpj ?? '-',
                     'qtd' => $grupo->count(),
                     'valor_exposto' => $valor,
                     'valor_exposto_label' => $this->reais($valor),
@@ -258,10 +258,10 @@ class RelatorioExecutivoService
     private function labelPeriodo(?string $inicio, ?string $fim): string
     {
         if ($inicio === null && $fim === null) {
-            return '—';
+            return '-';
         }
 
-        $fmt = fn (?string $d) => $d ? Carbon::parse($d)->format('d/m/Y') : '—';
+        $fmt = fn (?string $d) => $d ? Carbon::parse($d)->format('d/m/Y') : '-';
 
         return $inicio === $fim ? $fmt($inicio) : $fmt($inicio).' a '.$fmt($fim);
     }
@@ -271,7 +271,7 @@ class RelatorioExecutivoService
         $digits = Documento::normalizar((string) $documento);
 
         if (strlen($digits) !== 14) {
-            return $documento ?: '—';
+            return $documento ?: '-';
         }
 
         return preg_replace(

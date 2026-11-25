@@ -176,7 +176,7 @@ class EmitirFichaJucespJob implements ShouldQueue
                     $this->preco,
                     type: 'consulta_refund',
                     description: 'Estorno de R$ '.number_format($this->preco, 2, ',', '.')
-                        ." — ficha JUCESP do NIRE {$this->nire} não emitida (emissão #{$lote->id})",
+                        .", ficha JUCESP do NIRE {$this->nire} não emitida (emissão #{$lote->id})",
                     source: $lote,
                 );
             }

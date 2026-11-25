@@ -105,7 +105,7 @@ class FichaJucespService
         }
 
         return DB::transaction(function () use ($user, $resultado, $nire, $orcamento) {
-            $descricao = "Ficha cadastral JUCESP — NIRE {$nire}";
+            $descricao = "Ficha cadastral JUCESP: NIRE {$nire}";
 
             if (($debito = $this->saldo->debitar($user, $orcamento['preco'], 'consulta_lote', $descricao)) === false) {
                 throw new \RuntimeException('Falha ao debitar o saldo. Tente novamente.');

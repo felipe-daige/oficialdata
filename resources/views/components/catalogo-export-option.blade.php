@@ -13,7 +13,7 @@
 
     $diferencas = [
         'pdf' => 'Documento pronto para ler, imprimir e enviar ao cliente. Não é editável.',
-        'xlsx' => 'Abre no Excel/Google Sheets já formatado, com abas e valores numéricos — dá para somar, filtrar e pivotar.',
+        'xlsx' => 'Abre no Excel/Google Sheets já formatado, com abas e valores numéricos, dá para somar, filtrar e pivotar.',
         'csv' => 'ZIP com uma tabela por arquivo, texto puro. Universal: abre em qualquer sistema.',
     ];
     $diferenca = $diferencas[$format] ?? null;

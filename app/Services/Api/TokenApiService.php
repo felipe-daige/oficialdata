@@ -54,7 +54,7 @@ class TokenApiService
 
         $nome = trim($nome);
         if ($nome === '') {
-            throw ValidationException::withMessages(['nome' => 'Dê um nome ao token — é por ele que você vai saber o que revogar.']);
+            throw ValidationException::withMessages(['nome' => 'Dê um nome ao token, é por ele que você vai saber o que revogar.']);
         }
 
         // Token sem escolha de API (2026-10-16): um escopo só, nunca o curinga `*` do Sanctum.

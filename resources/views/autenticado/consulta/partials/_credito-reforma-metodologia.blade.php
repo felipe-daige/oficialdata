@@ -9,7 +9,7 @@
             <tr><td class="pr-2 text-gray-500">Alíquota referência (pleno 2033)</td><td class="font-mono">~28,5%</td><td class="text-gray-500">est. Fazenda; trava 26,5% Senado; TCU</td></tr>
             <tr><td class="pr-2 text-gray-500">Regime regular (Real/Presumido c/ opção)</td><td class="font-mono">crédito integral</td><td class="text-gray-500">LC 214/2025</td></tr>
             <tr><td class="pr-2 text-gray-500">Simples sem opção</td><td class="font-mono">~30% (estimativa)</td><td class="text-gray-500">art. 41 §3 LC 214/2025</td></tr>
-            <tr><td class="pr-2 text-gray-500">Regime não identificado</td><td class="font-mono">—</td><td class="text-gray-500">rodar consulta CNPJ</td></tr>
+            <tr><td class="pr-2 text-gray-500">Regime não identificado</td><td class="font-mono">-</td><td class="text-gray-500">rodar consulta CNPJ</td></tr>
         </tbody>
     </table>
     <p class="text-sm text-gray-500">

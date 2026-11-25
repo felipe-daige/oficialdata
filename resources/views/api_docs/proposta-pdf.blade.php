@@ -30,7 +30,7 @@
     ]);
 @endphp
 
-@section('titulo', 'Proposta comercial da API'.($para ? ' — '.$para : ''))
+@section('titulo', 'Proposta comercial da API'.($para ? ', '.$para : ''))
 @section('rodape_emissor', 'Equipe comercial')
 @section('rodape_nota', 'Valores de referência em '.$hoje.'. O orçamento da API (gratuito) informa o preço exato de cada pedido antes de cobrar.')
 
@@ -168,9 +168,9 @@
         </tr></table>
 
         <p class="prop-equilibrio"><span class="semi">Quando a mensalidade se paga?</span> Pela economia nas taxas:
-            {{ $comparativo['linhas'][0]['equilibrio'] ?? '—' }} pesquisas prévias,
-            {{ $comparativo['linhas'][1]['equilibrio'] ?? '—' }} visualizações ou
-            {{ $comparativo['linhas'][2]['equilibrio'] ?? '—' }} certidões por mês.
+            {{ $comparativo['linhas'][0]['equilibrio'] ?? '-' }} pesquisas prévias,
+            {{ $comparativo['linhas'][1]['equilibrio'] ?? '-' }} visualizações ou
+            {{ $comparativo['linhas'][2]['equilibrio'] ?? '-' }} certidões por mês.
             Pedidos dos três serviços também podem ser combinados.</p>
 
         <div class="prop-condicoes">
@@ -184,7 +184,7 @@
 
     {{-- 3. Preços por estado. --}}
     <div class="secao" style="page-break-before:always;">
-        <div class="secao-header">Preço por estado <span class="meta">emolumentos medidos até {{ $documentos[0]['medidoAte'] ?? '—' }}</span></div>
+        <div class="secao-header">Preço por estado <span class="meta">emolumentos medidos até {{ $documentos[0]['medidoAte'] ?? '-' }}</span></div>
         <div class="secao-body">
             <table class="table prop-uf">
                 <thead>
@@ -216,9 +216,9 @@
         <div class="secao-header">Do orçamento à entrega</div>
         <div class="secao-body">
             <div class="prop-passo"><span class="n">1.</span> <span class="semi">Crie o token</span> na conta liberada, com acesso só aos serviços que vai usar. <span class="small muted">Guarde-o no servidor da sua aplicação.</span></div>
-            <div class="prop-passo"><span class="n">2.</span> <span class="semi">Peça o orçamento</span> — <span class="prop-code">POST /v1/orcamento/{serviço}</span> — preço e disponibilidade, sem cobrar.</div>
-            <div class="prop-passo"><span class="n">3.</span> <span class="semi">Faça o pedido</span> — <span class="prop-code">POST /v1/consultas/{serviço}</span> — o token e os dados do alvo bastam.</div>
-            <div class="prop-passo"><span class="n">4.</span> <span class="semi">Acompanhe o protocolo</span> — <span class="prop-code">GET /v1/consultas/{protocolo}</span> — e baixe o documento pelo nosso link, que não expira. Acompanhar não cobra.</div>
+            <div class="prop-passo"><span class="n">2.</span> <span class="semi">Peça o orçamento</span> - <span class="prop-code">POST /v1/orcamento/{serviço}</span>: preço e disponibilidade, sem cobrar.</div>
+            <div class="prop-passo"><span class="n">3.</span> <span class="semi">Faça o pedido</span> - <span class="prop-code">POST /v1/consultas/{serviço}</span>: o token e os dados do alvo bastam.</div>
+            <div class="prop-passo"><span class="n">4.</span> <span class="semi">Acompanhe o protocolo</span> - <span class="prop-code">GET /v1/consultas/{protocolo}</span>: e baixe o documento pelo nosso link, que não expira. Acompanhar não cobra.</div>
         </div>
     </div>
 
@@ -289,7 +289,7 @@
                     @foreach($beneficiosPlanos as $chave => $rotulo)
                         <tr><td>{{ $rotulo }}</td>
                             @foreach($planosComparacao as $plano)
-                                <td class="{{ $plano['destaque'] ? 'destaque' : '' }}"><span class="{{ is_int($plano['beneficios'][$chave]) ? 'numero' : '' }}">{{ $plano['beneficios'][$chave] ?? '—' }}</span></td>
+                                <td class="{{ $plano['destaque'] ? 'destaque' : '' }}"><span class="{{ is_int($plano['beneficios'][$chave]) ? 'numero' : '' }}">{{ $plano['beneficios'][$chave] ?? '-' }}</span></td>
                             @endforeach
                         </tr>
                     @endforeach
@@ -306,12 +306,12 @@
                     <div class="corpo">
                         <table class="resumo"><tr>
                             @foreach(['consultas', 'processos', 'oabs', 'buscas'] as $chave)
-                                <td><div class="valor">{{ $empresarial['beneficios'][$chave] ?? '—' }}</div><div class="rotulo">{{ $beneficiosPlanos[$chave] }}</div></td>
+                                <td><div class="valor">{{ $empresarial['beneficios'][$chave] ?? '-' }}</div><div class="rotulo">{{ $beneficiosPlanos[$chave] }}</div></td>
                             @endforeach
                         </tr></table>
                         <table class="condicoes"><tr>
                             @foreach(['relatorios', 'extras'] as $chave)
-                                <td><div class="valor">{{ $empresarial['beneficios'][$chave] ?? '—' }}</div><div class="rotulo">{{ $beneficiosPlanos[$chave] }}</div></td>
+                                <td><div class="valor">{{ $empresarial['beneficios'][$chave] ?? '-' }}</div><div class="rotulo">{{ $beneficiosPlanos[$chave] }}</div></td>
                             @endforeach
                         </tr></table>
                     </div>

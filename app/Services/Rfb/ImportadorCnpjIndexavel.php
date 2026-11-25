@@ -87,7 +87,7 @@ class ImportadorCnpjIndexavel
         $campos = $this->campos($linha);
 
         if (count($campos) < 7) {
-            throw new RuntimeException('Linha de Empresas com menos de 7 campos — layout mudou?');
+            throw new RuntimeException('Linha de Empresas com menos de 7 campos, layout mudou?');
         }
 
         $natureza = trim($campos[2]);
@@ -117,7 +117,7 @@ class ImportadorCnpjIndexavel
         $campos = $this->campos($linha);
 
         if (count($campos) < 28) {
-            throw new RuntimeException('Linha de Estabelecimentos com menos de 28 campos — layout mudou?');
+            throw new RuntimeException('Linha de Estabelecimentos com menos de 28 campos, layout mudou?');
         }
 
         if (trim($campos[3]) !== '1' || trim($campos[5]) !== '02') {
@@ -143,7 +143,7 @@ class ImportadorCnpjIndexavel
         $zip = new ZipArchive;
 
         if ($zip->open($caminhoZip) !== true) {
-            throw new RuntimeException("Não abriu o zip `{$caminhoZip}` — download truncado?");
+            throw new RuntimeException("Não abriu o zip `{$caminhoZip}`, download truncado?");
         }
 
         $nome = $zip->getNameIndex(0);

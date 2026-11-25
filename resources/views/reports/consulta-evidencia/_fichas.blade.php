@@ -70,7 +70,7 @@
                             <thead><tr>@foreach($estrutura['colunas'] as $coluna)<th>{{ $coluna }}</th>@endforeach</tr></thead>
                             <tbody>
                             @foreach($estrutura['registros'] as $registro)
-                                <tr>@foreach($estrutura['colunas'] as $coluna)<td>{{ $registro[$coluna] ?? '—' }}</td>@endforeach</tr>
+                                <tr>@foreach($estrutura['colunas'] as $coluna)<td>{{ $registro[$coluna] ?? '-' }}</td>@endforeach</tr>
                             @endforeach
                             </tbody>
                         </table>

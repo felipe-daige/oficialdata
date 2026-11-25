@@ -27,7 +27,7 @@ class BlogPostCatalog
             [
                 'slug' => 'inquilino-e-fiador-o-que-conferir-antes-de-assinar',
                 'title' => 'Inquilino e fiador: o que conferir antes de assinar o contrato',
-                'excerpt' => 'Capacidade de pagamento, patrimônio que a fiança realmente alcança e histórico processual — o que cada verificação prova, e o que ela não prova.',
+                'excerpt' => 'Capacidade de pagamento, patrimônio que a fiança realmente alcança e histórico processual, o que cada verificação prova, e o que ela não prova.',
                 'meta_description' => 'O que conferir de inquilino e fiador antes da locação: capacidade de pagamento, penhorabilidade do imóvel do fiador, processos e validade das certidões.',
                 'categoria' => 'Imobiliária',
                 'tema' => 'consultas',
@@ -232,7 +232,7 @@ class BlogPostCatalog
             [
                 'slug' => 'confronto-xml-vs-efd-passo-a-passo',
                 'title' => 'Confronto XML x EFD Passo a Passo para Encontrar Divergências',
-                'excerpt' => 'Um roteiro operacional para comparar XMLs recebidos com o que foi escriturado — e transformar a diferença em trabalho útil de revisão.',
+                'excerpt' => 'Um roteiro operacional para comparar XMLs recebidos com o que foi escriturado, e transformar a diferença em trabalho útil de revisão.',
                 'meta_description' => 'Passo a passo para confrontar XML e EFD, identificar notas faltantes e divergências de valores antes da transmissão.',
                 'categoria' => 'Clearance',
                 'tema' => 'clearance',
@@ -270,7 +270,7 @@ class BlogPostCatalog
             [
                 'slug' => 'score-de-risco-de-cnpj-como-interpretar',
                 'title' => 'Score de Risco de CNPJ: Como Interpretar na Prática',
-                'excerpt' => 'Um score agrega vários sinais — cadastral, fiscal, judicial. Veja como o escritório pode usá-lo como filtro na carteira sem virar refém do número.',
+                'excerpt' => 'Um score agrega vários sinais, cadastral, fiscal, judicial. Veja como o escritório pode usá-lo como filtro na carteira sem virar refém do número.',
                 'meta_description' => 'Entenda como funciona o score de risco de CNPJ, quais sinais ele agrega e como usar no dia a dia do escritório contábil.',
                 'categoria' => 'Consultas',
                 'tema' => 'consultas',
@@ -297,7 +297,7 @@ class BlogPostCatalog
                 'slug' => 'auditoria-fiscal-digital-o-que-o-fisco-ja-cruza',
                 'title' => 'Auditoria Fiscal Digital: O que o Fisco Já Cruza Sobre o Seu Cliente',
                 'excerpt' => 'A auditoria eletrônica cruza EFD, NF-e, DCTFWeb e cadastro em segundos. Veja o que o escritório precisa antecipar para não ser surpreendido.',
-                'meta_description' => 'Entenda como a auditoria fiscal digital cruza EFD, NF-e e outras obrigações — e o que o escritório contábil deve revisar antes do fisco.',
+                'meta_description' => 'Entenda como a auditoria fiscal digital cruza EFD, NF-e e outras obrigações, e o que o escritório contábil deve revisar antes do fisco.',
                 'categoria' => 'Compliance',
                 'tema' => 'compliance',
                 'tags' => ['compliance', 'auditoria', 'fisco', 'sped', 'risco'],

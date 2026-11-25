@@ -13,7 +13,7 @@ final class Duracao
     public static function humana(int|float|null $ms): string
     {
         if ($ms === null) {
-            return '—';
+            return '-';
         }
 
         $ms = (int) round($ms);

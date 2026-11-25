@@ -94,7 +94,7 @@ class CatalogoApiService
         FonteVendaBloqueada::class => [
             'rotulo' => 'Recusa antes de cobrar',
             'nivel' => 'info',
-            'texto' => 'Quando a origem recusaria o pedido — por exemplo, um pedido anterior da mesma matrícula ainda vigente —, a resposta vem antes de qualquer cobrança, dizendo quando libera.',
+            'texto' => 'Quando a origem recusaria o pedido, por exemplo, um pedido anterior da mesma matrícula ainda vigente, , a resposta vem antes de qualquer cobrança, dizendo quando libera.',
         ],
         FonteBloqueioReembolsavel::class => [
             'rotulo' => 'Bloqueio estornado',
@@ -104,7 +104,7 @@ class CatalogoApiService
         FonteProvedorComFila::class => [
             'rotulo' => 'Saldo na origem',
             'nivel' => 'info',
-            'texto' => 'O custo sai de um saldo pré-pago nosso na origem. Sem caixa, o pedido fica represado e avisado — nunca falha como se o problema fosse seu.',
+            'texto' => 'O custo sai de um saldo pré-pago nosso na origem. Sem caixa, o pedido fica represado e avisado, nunca falha como se o problema fosse seu.',
         ],
         FontePaginada::class => [
             'rotulo' => 'Resposta paginada',
@@ -114,7 +114,7 @@ class CatalogoApiService
         FonteCodigoNoPdf::class => [
             'rotulo' => 'Código de autenticidade',
             'nivel' => 'info',
-            'texto' => 'O documento entregue carrega um código que prova sua autenticidade, e ele volta no corpo da resposta — não só dentro do PDF.',
+            'texto' => 'O documento entregue carrega um código que prova sua autenticidade, e ele volta no corpo da resposta, não só dentro do PDF.',
         ],
         FonteComDiagnostico::class => [
             'rotulo' => 'Códigos reinterpretados',
@@ -224,12 +224,12 @@ class CatalogoApiService
     {
         $mapa = (array) config('consultas.codigos', []);
         $descricao = [
-            'sucesso' => ['A origem respondeu e entregou.', '—', '—'],
+            'sucesso' => ['A origem respondeu e entregou.', '-', '-'],
             'nao_encontrado' => ['A origem respondeu: nada consta para este alvo.', 'Não', 'Não'],
             'indeterminado' => ['A origem não conseguiu emitir pela internet. Não é irregularidade.', 'Não', 'Não'],
             'erro_participante' => ['A origem recusou os DADOS do pedido.', 'Não', 'Sim'],
             'retry' => ['Instabilidade momentânea da origem ou do transporte.', 'Sim', 'Sim'],
-            'fatal' => ['Defeito de integração — nosso, não seu.', 'Sim', 'Não'],
+            'fatal' => ['Defeito de integração, nosso, não seu.', 'Sim', 'Não'],
         ];
 
         $out = [];
@@ -383,7 +383,7 @@ class CatalogoApiService
             $out[] = match ($campo) {
                 EscopoConsulta::CAMPO_UF => ['nome' => 'uf', 'obrigatorio' => true, 'descricao' => 'Sigla da UF onde consultar. A cobertura varia por estado.'],
                 EscopoConsulta::CAMPO_MUNICIPIO => ['nome' => 'municipio', 'obrigatorio' => true, 'descricao' => 'Município onde consultar. A cobertura varia por cidade.'],
-                EscopoConsulta::CAMPO_COMARCA => ['nome' => 'comarca', 'obrigatorio' => true, 'descricao' => 'Comarca do TJMG onde a certidão é emitida — são 298, e a certidão vale só para a comarca pedida.'],
+                EscopoConsulta::CAMPO_COMARCA => ['nome' => 'comarca', 'obrigatorio' => true, 'descricao' => 'Comarca do TJMG onde a certidão é emitida, são 298, e a certidão vale só para a comarca pedida.'],
                 default => ['nome' => $campo, 'obrigatorio' => true, 'descricao' => 'Escopo territorial exigido por esta origem.'],
             };
         }

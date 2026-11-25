@@ -86,7 +86,7 @@ class CatalogoCsvZipBuilder
     {
         return array_map(
             fn (array $linha) => array_map(function ($v) {
-                if ($v === '—' || $v === null) {
+                if ($v === '-' || $v === null) {
                     return '';
                 }
                 if (is_float($v)) {

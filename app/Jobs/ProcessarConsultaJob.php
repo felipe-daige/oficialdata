@@ -56,6 +56,18 @@ class ProcessarConsultaJob implements ShouldQueue
      */
     private bool $replayDeTentativaAnterior = false;
 
+    /** @var array<string, float> R$ que cada fonte já custou neste alvo, falhas incluídas (teto da repetição) */
+    private array $gastoPorFonte = [];
+
+    /**
+     * Busca nacional em sequência por conta: o lote que precisa fechar antes deste começar, e quantas
+     * buscas há na frente. Fora do construtor de propósito: job serializado antes desta versão não traz as
+     * propriedades, e só o default da classe sobrevive ao unserialize.
+     */
+    public ?int $aguardaLote = null;
+
+    public int $posicaoFila = 0;
+
     public function __construct(
         public int $loteId,
         public string $alvoTipo,   // 'participante' | 'cliente'
@@ -134,7 +146,27 @@ class ProcessarConsultaJob implements ShouldQueue
 
     public function retryUntil(): ?\DateTimeInterface
     {
-        return $this->filaSigefAte;
+        if ($this->filaSigefAte !== null) {
+            return $this->filaSigefAte;
+        }
+
+        // Fatia da busca nacional: cada reentrega barrada pela trava conta uma tentativa, e estourar as
+        // três falhava a fatia e CANCELAVA o resto da busca com a execução original viva (lote 1170).
+        // O limite vira a janela da busca; exceção de verdade segue com teto em `maxExceptions`. Lido
+        // quando o elo entra na fila (payload), não quando a cadeia nasce.
+        return $this->fatiaDoJob() !== null
+            // Quem espera a vez ganha uma janela por busca na frente: o prazo é contado na fila.
+            ? now()->addMinutes(max(1, (int) config('api.busca_nacional.janela_lote_minutos', 90)) * ($this->posicaoFila + 1))->toImmutable()
+            : null;
+    }
+
+    /** A busca anterior da mesma conta ainda está aberta? Lote apagado ou fechado libera a vez. */
+    private function aguardaBuscaAnterior(): bool
+    {
+        return $this->aguardaLote !== null && \App\Models\ConsultaLote::query()
+            ->whereKey($this->aguardaLote)
+            ->whereIn('status', [\App\Models\ConsultaLote::STATUS_PENDENTE, \App\Models\ConsultaLote::STATUS_PROCESSANDO])
+            ->exists();
     }
 
     public function attempts()
@@ -197,7 +229,9 @@ class ProcessarConsultaJob implements ShouldQueue
     public function middleware(): array
     {
         $middleware = [
-            function (self $job, \Closure $next) {
+            // Busca nacional esperando a anterior da conta: volta à fila sem ocupar worker. Antes da
+            // trava (quem espera não está executando) e no MESMO elo, que é o `[0]` que os testes rodam.
+            fn (self $job, \Closure $next) => $job->aguardaBuscaAnterior() ? $job->release(60) : $job->semExecucaoEmDobro(function () use ($job, $next) {
                 $custo = app(\App\Services\Provedores\RegistroCustoProvedor::class);
                 $custo->contexto('consulta', $job->loteId, $job->accountIdDoLote());
 
@@ -206,7 +240,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 } finally {
                     $custo->esquecerContexto();
                 }
-            },
+            }),
         ];
 
         if ($this->usaSigefProprio()) {
@@ -229,6 +263,66 @@ class ProcessarConsultaJob implements ShouldQueue
         }
 
         return $middleware;
+    }
+
+    /**
+     * Roda só se nenhuma outra execução DESTE job estiver viva — ver `TravaReentrega`.
+     *
+     * 🔴 A reentrega barrada não pode terminar como sucesso: o framework encadearia o próximo elo e
+     * contaria no batch outra vez (o do lote 1170 fechou com −9 pendentes). Ela volta à fila e, quando a
+     * original tiver terminado, sai sem elo e sem batch.
+     */
+    public function semExecucaoEmDobro(\Closure $rodar): mixed
+    {
+        $uuid = $this->job?->uuid();
+        if (! is_string($uuid) || $uuid === '') {
+            return $rodar();
+        }
+
+        $trava = new \App\Support\Consultas\TravaReentrega($uuid);
+        if (! $trava->adquirir()) {
+            // Fora da busca nacional a próxima volta estouraria as tentativas e falharia o batch de um
+            // job que está rodando. A trava prova que a original vive: é ela quem termina.
+            if ($this->retryUntil() === null && $this->tentativasDaFila() >= $this->tries) {
+                $this->descartarReentrega('original ainda rodando');
+            } else {
+                \Illuminate\Support\Facades\Log::info('consulta: reentrega aguarda a execução original', $this->contextoReentrega());
+                $this->release(60);
+            }
+
+            return null;
+        }
+
+        try {
+            if ($trava->concluida()) {
+                $this->descartarReentrega('original já terminou');
+
+                return null;
+            }
+
+            $resultado = $rodar();
+            if (! $this->job->isReleased() && ! $this->job->hasFailed()) {
+                $trava->marcarConcluida();
+            }
+
+            return $resultado;
+        } finally {
+            $trava->soltar();
+        }
+    }
+
+    private function descartarReentrega(string $motivo): void
+    {
+        \Illuminate\Support\Facades\Log::warning('consulta: reentrega descartada', ['motivo' => $motivo] + $this->contextoReentrega());
+        $this->chained = [];
+        $this->batchId = null;
+        $this->delete();
+    }
+
+    /** @return array<string, mixed> */
+    private function contextoReentrega(): array
+    {
+        return ['consulta_lote_id' => $this->loteId, 'fatia' => $this->fatiaDoJob(), 'fontes' => $this->somenteFontes, 'tentativa' => $this->tentativasDaFila()];
     }
 
     /**
@@ -264,8 +358,11 @@ class ProcessarConsultaJob implements ShouldQueue
         // e a reconsulta manual reabre o lote como `processando` antes de despachar.
         // Busca nacional: toda fatia tem `somenteFontes`, então o guard acima não a pegaria. Fatia
         // que volta com o lote já fechado (cadeia expirada) pagaria robô para um lote estornado.
-        if (($this->somenteFontes === null && $this->loteExpirado()) || $this->fatiaDeLoteFechado()) {
-            \Illuminate\Support\Facades\Log::warning('consulta: job descartado — lote já expirado', [
+        // Lote à la carte também leva `somenteFontes`: se expirou sem NENHUMA linha de resultado, voltou
+        // inteiro ao cliente (`FecharLoteService::nemComecou`) e o job que só estava na fila não roda.
+        // Reteste e reconsulta nunca caem aqui: partem de uma linha que existe.
+        if (($this->somenteFontes === null && $this->loteExpirado()) || $this->fatiaDeLoteFechado() || $this->loteExpirouSemComecar()) {
+            \Illuminate\Support\Facades\Log::warning('consulta: job descartado: lote já expirado', [
                 'consulta_lote_id' => $this->loteId,
                 'alvo' => $this->alvoTipo.':'.$this->alvoId,
                 'tentativa' => $this->attempts(),
@@ -545,7 +642,7 @@ class ProcessarConsultaJob implements ShouldQueue
             $fontesFalhas[$this->chaveVendida($chaveSemFonte)] = true;
 
             \Illuminate\Support\Facades\Log::error(
-                'Fonte vendida que este processo não sabe resolver — provável worker com código velho (queue:restart)',
+                'Fonte vendida que este processo não sabe resolver, provável worker com código velho (queue:restart)',
                 [
                     'consulta_lote_id' => $this->loteId,
                     'fonte' => $chaveSemFonte,
@@ -1557,7 +1654,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 $mensagemFonte = 'A origem aceitou o pedido mas não devolveu o número de protocolo, '
                     .'sem o qual não há como acompanhar nem entregar o documento. O valor foi '
                     .'devolvido integralmente ao seu saldo. Se o cartório tiver registrado o pedido, '
-                    .'o suporte consegue recuperá-lo — informe a data e o imóvel.';
+                    .'o suporte consegue recuperá-lo, informe a data e o imóvel.';
                 $dados = [$fonte->chave() => [
                     'status_consulta' => 'INDISPONIVEL',
                     'mensagem' => $mensagemFonte,
@@ -1659,7 +1756,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 // `billable` + código decidem se a falha é pendurada (retém e retesta) ou estornada
                 // na hora — ver ResultadoFonte::ehPenduravel().
                 $resp->billable, $resp->httpCode,
-                retestavel: ! $naoIdempotente,
+                retestavel: ! $naoIdempotente && ! $resp->semRetentativa,
             );
             $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, $resultado);
 
@@ -2182,6 +2279,12 @@ class ProcessarConsultaJob implements ShouldQueue
             ->exists();
     }
 
+    private function loteExpirouSemComecar(): bool
+    {
+        return $this->loteExpirado()
+            && ! \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->exists();
+    }
+
     private function consultarProvider(Fonte $fonte, array $alvo, ConsultaProvider $provider, ThrottleProvider $throttle): RespostaProvider
     {
         $this->replayDeTentativaAnterior = false;
@@ -2253,6 +2356,28 @@ class ProcessarConsultaJob implements ShouldQueue
                 billable: false, price: 0.0, origemRespondeu: false);
         }
 
+        // Orçamento da consulta (Felipe, 24/11/2026: "não pode exceder o que o usuário paga"). Depois
+        // da chave de dedup de propósito: o limite muda a cada chamada, e na chave faria a reentrega
+        // de um sucesso já pago passar batida pelo cache e pagar de novo.
+        $orcamento = in_array($fonte->chave(), \App\Support\Consultas\OrcamentoCustoConsulta::fontes(), true)
+            ? \App\Support\Consultas\OrcamentoCustoConsulta::restante(
+                \App\Models\ConsultaLote::findOrFail($this->loteId), $fonte->chave(), $this->precosVenda, $this->gastoPorFonte,
+            )
+            : null;
+        if ($orcamento !== null) {
+            $buscas = (int) floor($orcamento / max(0.01, (float) config('consultas.providers.tjba_pje.custo_captcha', 0.04)) + 1e-9);
+            if ($buscas < 1) {
+                \Illuminate\Support\Facades\Log::warning('consulta: fonte barrada pelo orçamento da consulta', [
+                    'consulta_lote_id' => $this->loteId, 'fonte' => $fonte->chave(), 'restante' => $orcamento,
+                ]);
+
+                return new RespostaProvider('retry', 0, [],
+                    'O limite de custo desta consulta foi atingido e este tribunal não foi pesquisado de novo.',
+                    billable: false, price: 0.0, origemRespondeu: false);
+            }
+            $params['max_buscas'] = $buscas;
+        }
+
         $throttle->aguardar($fonte->provider());
 
         // Quem gasta é ESTA fonte, e o slug não a identifica: as famílias de certidão compartilham
@@ -2266,6 +2391,7 @@ class ProcessarConsultaJob implements ShouldQueue
         } finally {
             $ledger->fonte(null);
         }
+        $this->gastoPorFonte[$fonte->chave()] = ($this->gastoPorFonte[$fonte->chave()] ?? 0.0) + (float) ($resp->price ?? 0);
 
         // A saúde da fonte é observada dentro do próprio provider (`ProviderObservado`, montado
         // pelo `ProviderResolver`), não aqui: só assim as OUTRAS 11 entradas do provedor
@@ -2328,6 +2454,9 @@ class ProcessarConsultaJob implements ShouldQueue
         // CURTA, e aí paga muito: a 2/3 por tentativa, 2 tentativas entregam ~89% e 3 entregam
         // ~96%. Fonte nova só entra no mapa com a taxa MEDIDA, nunca por precaução.
         $tetoDe = fn (string $chave): int => max(0, (int) ($porFonte[$chave] ?? $padrao));
+        // Teto de DINHEIRO, além do de tentativas: origem cara (o PJe do TJBA vai a R$ 1,60 por chamada)
+        // ganha uma repetição, nunca duas. O gasto é o deste alvo nesta execução, falhas incluídas.
+        $tetoGasto = (float) config('consultas.retry.auto.teto_gasto_reais', 0);
         $maxTentativas = $retentaveis === []
             ? 0
             : max(array_map(fn (array $r): int => $tetoDe($r['fonte']->chave()), $retentaveis));
@@ -2340,6 +2469,15 @@ class ProcessarConsultaJob implements ShouldQueue
 
                 // Já gastou o teto DELA: sai da fila sem consumir a rodada das outras.
                 if ($t > $tetoDe($fonte->chave())) {
+                    $aindaFalhando[] = $r;
+
+                    continue;
+                }
+                $gasto = $this->gastoPorFonte[$fonte->chave()] ?? 0.0;
+                if ($tetoGasto > 0 && $gasto >= $tetoGasto) {
+                    \Illuminate\Support\Facades\Log::warning('consulta: repetição barrada pelo teto de gasto', [
+                        'consulta_lote_id' => $this->loteId, 'fonte' => $fonte->chave(), 'gasto' => round($gasto, 2), 'teto' => $tetoGasto,
+                    ]);
                     $aindaFalhando[] = $r;
 
                     continue;
@@ -2455,7 +2593,7 @@ class ProcessarConsultaJob implements ShouldQueue
                     mensagem: $item['resultado']->mensagem,
                 );
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Falha ao pendurar consulta — valor cai no estorno do lote', [
+                \Illuminate\Support\Facades\Log::error('Falha ao pendurar consulta: valor cai no estorno do lote', [
                     'lote_id' => $this->loteId,
                     'fonte' => $chave,
                     'erro' => $e->getMessage(),

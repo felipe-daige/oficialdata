@@ -9,7 +9,7 @@
 --}}
 @php
     $titulo = $titulo ?? 'Consulte uma vez.<br><span style="color: #0b1f3a">Acompanhe o que muda.</span>';
-    $texto = $texto ?? 'Certidões, processos, dívida ativa e matrícula de imóvel em fontes oficiais — com registro do que foi consultado e alerta quando o cenário muda.';
+    $texto = $texto ?? 'Certidões, processos, dívida ativa e matrícula de imóvel em fontes oficiais, com registro do que foi consultado e alerta quando o cenário muda.';
     // Selo curto: cabe o valor e o prazo, não a condição. Quem explica a condição é a frase
     // da etapa 1 do cadastro, a dois palmos daqui — repetir aqui estouraria a pílula.
     $selo = $selo ?? \App\Support\TrialOferta::valorEPrazo();

@@ -96,7 +96,7 @@ class BuscaCpfPorNomeFonte extends FonteSkynetBase implements FonteComprovanteFi
     public function motivoSemReteste(): string
     {
         return 'A origem desta busca responde por mensagem, e uma tentativa sem resposta pode ter '
-            .'sido entregue mesmo assim — repetir sozinho mandaria a mesma pergunta duas vezes. '
+            .'sido entregue mesmo assim, repetir sozinho mandaria a mesma pergunta duas vezes. '
             .'O valor foi devolvido integralmente ao seu saldo; refazer a busca é um clique seu.';
     }
 
@@ -245,7 +245,7 @@ class BuscaCpfPorNomeFonte extends FonteSkynetBase implements FonteComprovanteFi
 
         if ($total > $exibidos) {
             $frase .= " A origem informou {$total} resultados no total e devolveu apenas os "
-                .'primeiros — nome mais específico reduz a lista.';
+                .'primeiros, nome mais específico reduz a lista.';
         }
 
         return $frase.' Homônimo é comum: confira nascimento e sexo antes de seguir com um deles.';

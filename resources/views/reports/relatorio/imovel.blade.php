@@ -33,7 +33,7 @@
 @endsection
 @section('conteudo')
 @php $n = 0; @endphp
-@include('reports.relatorio._editorial-abertura', ['edicao' => 'COMPRA DE IMÓVEL', 'nomeAbertura' => 'Matrícula '.($imovel['matricula'] ?? '—'), 'documentoAbertura' => ($imovel['cartorio'] ?? '—').'º RI · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''), 'abrangenciaAbertura' => 'Vendedor: '.($nome ?: $pedido->documentoFormatado())])
+@include('reports.relatorio._editorial-abertura', ['edicao' => 'COMPRA DE IMÓVEL', 'nomeAbertura' => 'Matrícula '.($imovel['matricula'] ?? '-'), 'documentoAbertura' => ($imovel['cartorio'] ?? '-').'º RI · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''), 'abrangenciaAbertura' => 'Vendedor: '.($nome ?: $pedido->documentoFormatado())])
 
 
 @include('reports.relatorio._editorial-resultado', ['numero' => ++$n, 'titulo' => 'Pontos para conferir', 'resultadoCor' => $semaforo['cor'], 'resultadoRotulo' => $semaforo['rotulo']])
@@ -48,21 +48,21 @@
         @foreach(['apontamentos' => 'Apontamentos no recorte', 'pendencias' => 'Pendências de confirmação'] as $grupo => $tituloGrupo)
             @if($gruposGatilhos[$grupo])
                 <h3>{{ $tituloGrupo }}</h3>
-                @foreach($gruposGatilhos[$grupo] as $g)<p>{{ $g['cor'] === 'vermelho' ? 'Grave' : 'Atenção' }} — {{ $g['texto'] }}</p>@endforeach
+                @foreach($gruposGatilhos[$grupo] as $g)<p>{{ $g['cor'] === 'vermelho' ? 'Grave' : 'Atenção' }}: {{ $g['texto'] }}</p>@endforeach
             @endif
         @endforeach
     @endif
 </div>
 @include('reports.relatorio._editorial-indicadores', ['indicadores' => [
     ['valor' => count(array_filter((array) ($conferencia['vendedores'] ?? []), fn ($v) => ($v['resultado'] ?? '') === 'confere')).'/'.count((array) ($conferencia['vendedores'] ?? [])), 'rotulo' => 'Vendedores conferidos', 'nota' => 'Vendedor × matrícula'],
-    ['valor' => $leituraDados !== null ? count($leituraDados['onus_vigentes'] ?? []) : '—', 'rotulo' => 'Ônus vigentes', 'nota' => $leituraDados !== null ? 'Constam na leitura' : 'Leitura indisponível'],
+    ['valor' => $leituraDados !== null ? count($leituraDados['onus_vigentes'] ?? []) : '-', 'rotulo' => 'Ônus vigentes', 'nota' => $leituraDados !== null ? 'Constam na leitura' : 'Leitura indisponível'],
     ['valor' => count($semResposta), 'rotulo' => 'Fontes sem resposta', 'nota' => 'Cobertura ao final'],
 ]])
 
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Vendedor × matrícula'])
 <table class="table"><thead><tr><th style="width:44%">Vendedor informado</th><th style="width:26%">Documento</th><th style="width:30%">Conferência</th></tr></thead><tbody>
 @foreach((array) ($conferencia['vendedores'] ?? []) as $v)
-    <tr><td>{{ $v['nome'] ?: '—' }}</td><td><x-documento-pdf :valor="$v['documento']" /></td>
+    <tr><td>{{ $v['nome'] ?: '-' }}</td><td><x-documento-pdf :valor="$v['documento']" /></td>
         <td><span class="badge" style="background-color: {{ $confHex[$v['resultado']] ?? '#6b7280' }}">{{ $confRotulo[$v['resultado']] ?? $v['resultado'] }}</span>@if($v['por'])<div class="nota">Por {{ $v['por'] }}</div>@endif
         @if($v['resultado'] === 'nao_confere')<div class="nota">Conferir documento do vendedor e titular na matrícula.</div>@endif</td></tr>
 @endforeach
@@ -88,7 +88,7 @@
     <p class="linha-status"><span class="linha-status-texto"><x-documento-pdf :valor="$v['documento']" /></span><span class="badge" style="background-color: {{ \App\Services\Relatorios\Semaforo::hex($v['semaforo']['cor']) }}">{{ \App\Services\Relatorios\Semaforo::rotulo($v['semaforo']['cor']) }}</span></p>
     <table class="table"><thead><tr><th style="width:45%">Fonte</th><th style="width:8%">UF</th><th style="width:25%">Resultado</th><th style="width:22%">Data da consulta</th></tr></thead><tbody>
     @foreach($v['linhas'] as $l)
-        <tr><td>{{ $l['rotulo'] }}</td><td>{{ $l['uf'] ?? '—' }}</td><td>{{ $l['status_texto'] ?: $sit($l['situacao']) }}</td><td>{{ \App\Support\DataBr::formatar($l['em'] ?? null) ?: 'Não informada' }}</td></tr>
+        <tr><td>{{ $l['rotulo'] }}</td><td>{{ $l['uf'] ?? '-' }}</td><td>{{ $l['status_texto'] ?: $sit($l['situacao']) }}</td><td>{{ \App\Support\DataBr::formatar($l['em'] ?? null) ?: 'Não informada' }}</td></tr>
     @endforeach
     </tbody></table>
     @if($v['processos'] !== [])
@@ -118,7 +118,7 @@
     @endif
 @endforeach
 @foreach($donosSemDocumento as $d)
-    <p class="nota">{{ $d['nome'] }} ({{ $d['ato'] }}{{ $d['data'] ? ', '.$d['data'] : '' }}): não verificado — sem CPF/CNPJ legível na matrícula. Consulte pela plataforma com o documento completo.</p>
+    <p class="nota">{{ $d['nome'] }} ({{ $d['ato'] }}{{ $d['data'] ? ', '.$d['data'] : '' }}): não verificado, sem CPF/CNPJ legível na matrícula. Consulte pela plataforma com o documento completo.</p>
 @endforeach
 
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Prefeitura'])

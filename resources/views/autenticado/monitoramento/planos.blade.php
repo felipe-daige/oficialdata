@@ -169,7 +169,7 @@
                                 </td>
                                 <td class="px-3 py-3 text-sm text-gray-700">
                                     @if($plano['coming_soon'])
-                                        <span class="text-gray-500 whitespace-nowrap">—</span>
+                                        <span class="text-gray-500 whitespace-nowrap">-</span>
                                     @elseif($plano['gratuito'])
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #047857">R$ 0,00</span>
                                     @elseif($plano['promo'])
@@ -270,7 +270,7 @@
                                 <p class="text-sm text-gray-500 uppercase">Custo / CNPJ</p>
                                 <p>
                                     @if($plano['coming_soon'])
-                                        —
+, 
                                     @elseif($plano['gratuito'])
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #047857">R$ 0,00</span>
                                     @elseif($plano['promo'])
@@ -383,7 +383,7 @@
                     <div class="border border-gray-300 rounded px-4 py-3">
                         <p class="text-sm font-semibold text-gray-600">Custo mensal</p>
                         <div class="flex items-baseline gap-2 mt-1">
-                            <span class="text-lg font-bold text-gray-900" id="calc-valor">—</span>
+                            <span class="text-lg font-bold text-gray-900" id="calc-valor">-</span>
                             <span class="text-sm text-gray-500">/mês</span>
                         </div>
                     </div>

@@ -89,7 +89,7 @@ class NotificadorAlteracoes
             ->unique()
             ->implode(' e ');
 
-        return "Mudança de {$campos} — processo {$numero}";
+        return "Mudança de {$campos}: processo {$numero}";
     }
 
     /** @param  Collection<int, ProcessoAlteracao>  $alteracoes */

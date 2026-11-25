@@ -4,7 +4,7 @@
     <div class="admin-page max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $_novo ? 'Nova pergunta' : 'Editar pergunta — '.$pergunta->rotulo }}</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $_novo ? 'Nova pergunta' : 'Editar pergunta: '.$pergunta->rotulo }}</h1>
 <x-admin.ajuda>
 O banco vence a pergunta derivada do catálogo quando a chave é a mesma: uma chave como certidoes_tjgo_outras sobrescreve a derivada e corrige rótulo e texto sem deploy. O padrão só aceita fonte que entrega hoje.
 </x-admin.ajuda>

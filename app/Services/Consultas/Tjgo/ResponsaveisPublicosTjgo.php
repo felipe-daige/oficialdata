@@ -88,7 +88,7 @@ class ResponsaveisPublicosTjgo
         $corpo = mb_check_encoding($r->body(), 'UTF-8') ? $r->body()
             : mb_convert_encoding($r->body(), 'UTF-8', 'ISO-8859-1');
 
-        return ['sigla' => 'TJGO', 'titulo' => 'TJGO — '.$titulo, 'url' => $url,
+        return ['sigla' => 'TJGO', 'titulo' => 'TJGO: '.$titulo, 'url' => $url,
             'metodo' => 'GET', 'params' => $params, 'http' => $r->status(),
             'bytes' => strlen($r->body()), 'sha256' => hash('sha256', $r->body()),
             'html' => '<pre>'.htmlspecialchars($corpo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</pre>'];

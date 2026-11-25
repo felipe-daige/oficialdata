@@ -101,7 +101,7 @@ class ProbeRegistradoresPedidoCommand extends Command
 
         if (isset($data['numero_pedido'])) {
             $this->error('🔴 UM PEDIDO FOI PROTOCOLADO: '.$data['numero_pedido']
-                .' — houve saldo e o emolumento FOI cobrado. Registrar o número para reconciliar.');
+                .', houve saldo e o emolumento FOI cobrado. Registrar o número para reconciliar.');
         }
 
         if (isset($data['informacoes_conta'])) {
@@ -111,10 +111,10 @@ class ProbeRegistradoresPedidoCommand extends Command
         $this->newLine();
         $this->line(match (true) {
             $code === 607 || $code === 606 => '📋 Parâmetro recusado (FATURADO). A mensagem acima costuma '
-                .'listar os valores aceitos — é o contrato de `cartorio`/`finalidade` saindo por R$ 0,20.',
+                .'listar os valores aceitos, é o contrato de `cartorio`/`finalidade` saindo por R$ 0,20.',
             $code === 608 || $code === 620 => '🎯 A ORIGEM respondeu e recusou. Se a mensagem citar saldo/'
                 .'crédito, este é o código que a fila de crédito deve reconhecer. Copiar a string exata.',
-            $code === 200 => '⚠️  Pedido aceito — conferir acima se protocolou e cobrou emolumento.',
+            $code === 200 => '⚠️  Pedido aceito, conferir acima se protocolou e cobrou emolumento.',
             default => '⏸️  Inconclusivo. Ver billable antes de repetir.',
         });
 

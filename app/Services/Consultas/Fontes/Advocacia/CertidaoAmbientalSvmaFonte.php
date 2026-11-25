@@ -205,10 +205,10 @@ class CertidaoAmbientalSvmaFonte extends FonteCertidaoInfoSimples implements Fon
     {
         return [
             'Abrir o Portal SP156 e buscar o serviço "Certidão Ambiental" (SVMA).',
-            'Informar o imóvel pelo IPTU (o SQL abaixo) ou pela matrícula — é por ele que o endereço é identificado.',
+            'Informar o imóvel pelo IPTU (o SQL abaixo) ou pela matrícula, é por ele que o endereço é identificado.',
             'Emitir o boleto e pagar. ⚠️ O prazo só começa a correr depois do pagamento confirmado.',
             'Registrar o número do protocolo aqui na fila, no campo abaixo.',
-            'A análise passa por três setores (DGAI, DPCFA e CFA) antes de aprovar — a espera é normal.',
+            'A análise passa por três setores (DGAI, DPCFA e CFA) antes de aprovar, a espera é normal.',
             'Quando a certidão sair, anexá-la por aqui; se vier no e-mail do pedido, o robô faz sozinho.',
         ];
     }

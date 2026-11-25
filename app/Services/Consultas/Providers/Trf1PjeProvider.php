@@ -434,7 +434,7 @@ class Trf1PjeProvider implements ConsultaProvider
         $url = $base.'/consultapublica/api/v1/'.$caminho;
         $resposta = $this->http()->get($url, $query);
         $corpo = $resposta->body();
-        $this->evidencias[] = ['titulo' => "TRF1 — PJe {$grau}º grau", 'url' => $url, 'metodo' => 'GET', 'params' => $query,
+        $this->evidencias[] = ['titulo' => "TRF1: PJe {$grau}º grau", 'url' => $url, 'metodo' => 'GET', 'params' => $query,
             'http' => $resposta->status(), 'bytes' => strlen($corpo), 'sha256' => hash('sha256', $corpo),
             'formato' => 'json', 'corpo' => $corpo];
 

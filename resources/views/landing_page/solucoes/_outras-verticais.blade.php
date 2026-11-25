@@ -42,7 +42,7 @@
             <a href="{{ url('/inicio') }}" class="sol-door">
                 <span class="sol-door-tag">Visão geral</span>
                 <h3>A plataforma inteira</h3>
-                <p>O mapa completo: o que entra, o que é interpretado, o que é vigiado e o que vira evidência — sem recorte de vertical.</p>
+                <p>O mapa completo: o que entra, o que é interpretado, o que é vigiado e o que vira evidência, sem recorte de vertical.</p>
                 <div class="sol-door-items">
                     <span class="sol-door-item">{{ $totalFontes }} fontes mapeadas no catálogo</span>
                     <span class="sol-door-item">Saldo em reais, sem mensalidade obrigatória</span>

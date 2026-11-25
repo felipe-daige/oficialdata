@@ -83,7 +83,7 @@ class JanelaPortal
             ->setTimezone($this->relogio->timezone());
 
         return $this->origem.' atende '.$this->relogio->rotulo().' (horário de Brasília) e está fora '
-            .'do horário agora. Nada foi cobrado — refaça o pedido a partir de '
+            .'do horário agora. Nada foi cobrado, refaça o pedido a partir de '
             .$abertura->format('d/m/Y H\hi').'.';
     }
 

@@ -34,7 +34,7 @@
         };
         $usesInputMasks = ($initialView ?? '') === 'auth.criar-conta';
     @endphp
-    <title>{{ $seo['title'] ?? 'Criar conta — '.$brandName }}</title>
+    <title>{{ $seo['title'] ?? 'Criar conta: '.$brandName }}</title>
     <meta name="description" content="{{ $seo['description'] ?? '' }}">
     <link rel="canonical" href="{{ $seo['canonical'] ?? url()->current() }}">
     <meta name="robots" content="{{ $seo['robots'] ?? 'index,follow' }}">
@@ -55,7 +55,7 @@
     <meta property="og:image" content="{{ $ogImage }}">
     <meta property="og:image:width" content="2400">
     <meta property="og:image:height" content="1260">
-    <meta property="og:image:alt" content="OficialData — Sua análise no centro de tudo.">
+    <meta property="og:image:alt" content="OficialData: Sua análise no centro de tudo.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="{{ $ogImage }}">
 

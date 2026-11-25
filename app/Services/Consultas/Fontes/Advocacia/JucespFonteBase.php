@@ -213,7 +213,7 @@ abstract class JucespFonteBase extends FonteDadosInfoSimples implements FonteCom
                 'nome' => $primeira['nome'] ?? null,
                 'nire' => $primeira['nire'] ?? null,
             ], fn ($v) => $v !== null && $v !== ''),
-            'mensagem' => 'A JUCESP localizou a empresa mas não emitiu a ficha cadastral — '
+            'mensagem' => 'A JUCESP localizou a empresa mas não emitiu a ficha cadastral, '
                 .'costuma ser empresa com documentos em fase de cadastramento na Junta. O '
                 .'comprovante mostra a resposta da origem.',
             'consultado_em' => $raw['header']['requested_at'] ?? null,

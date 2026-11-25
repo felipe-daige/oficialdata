@@ -277,7 +277,7 @@ class GeoSampaMelhoramentoViarioFonte implements Fonte, FonteSemComprovanteDaOri
             $plural = $total === 1 ? 'lei de melhoramento viário vigente pode incidir' : 'leis de melhoramento viário vigentes podem incidir';
 
             return "{$total} {$plural} sobre o lote. ⚠️ Verificação APROXIMADA: o lote é grande "
-                .'demais para o filtro exato, então foi usada a área envoltória — a incidência real '
+                .'demais para o filtro exato, então foi usada a área envoltória: a incidência real '
                 .'precisa ser confirmada na Certidão de Melhoramento Viário da Prefeitura.';
         }
 

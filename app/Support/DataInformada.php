@@ -71,7 +71,7 @@ final class DataInformada
             }
 
             if (! is_string($valor) || ! self::valida($valor)) {
-                $falhar($alvo.' — informe uma data entre 01/01/1900 e hoje.');
+                $falhar($alvo.', informe uma data entre 01/01/1900 e hoje.');
             }
         };
     }

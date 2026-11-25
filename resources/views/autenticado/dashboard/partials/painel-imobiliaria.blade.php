@@ -23,7 +23,7 @@
                         class="group flex items-start gap-3 px-4 py-3 {{ $temLink ? 'hover:bg-gray-50/50 transition-colors' : '' }}">
                         <span class="min-w-0 flex-1">
                             <span class="block text-sm text-gray-800 truncate {{ $temLink ? 'group-hover:text-gray-900' : '' }}">
-                                Matrícula {{ $pedido['matricula'] ?: '—' }}{{ $pedido['cartorio'] ? ' · '.$pedido['cartorio'] : '' }}
+                                Matrícula {{ $pedido['matricula'] ?: '-' }}{{ $pedido['cartorio'] ? ' · '.$pedido['cartorio'] : '' }}
                             </span>
                             <span class="block text-sm text-gray-500 truncate">
                                 {{ $pedido['documento'] }}{{ $pedido['local'] ? ' · '.$pedido['local'] : '' }}{{ $pedido['data'] ? ' · '.$pedido['data'] : '' }}
@@ -33,7 +33,7 @@
                             {{-- Pedido recusado por duplicidade: o portal não cobrou emolumento porque o
                                  documento JÁ está vigente na conta. É informação de economia, não erro —
                                  esconder faria o usuário pagar de novo pelo que já tem. --}}
-                            <span class="flex-shrink-0 text-sm font-semibold px-1.5 py-0.5 rounded" title="Documento já vigente na conta — o pedido não gastou emolumento novo" style="background-color:var(--ui-tint-green-bg);color:var(--ui-tint-green-text);">Já vigente</span>
+                            <span class="flex-shrink-0 text-sm font-semibold px-1.5 py-0.5 rounded" title="Documento já vigente na conta: o pedido não gastou emolumento novo" style="background-color:var(--ui-tint-green-bg);color:var(--ui-tint-green-text);">Já vigente</span>
                         @elseif($pedido['inteiro_teor'])
                             <span class="flex-shrink-0 text-sm font-semibold px-1.5 py-0.5 rounded" style="background-color:var(--ui-tint-purple-bg);color:var(--ui-tint-purple-text);">Certidão</span>
                         @endif

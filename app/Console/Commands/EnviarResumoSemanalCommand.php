@@ -75,7 +75,7 @@ class EnviarResumoSemanalCommand extends Command
             }
 
             if ($dryRun) {
-                $this->line("[dry-run] {$user->email} ({$user->resumo_frequencia}) — alertas: ".array_sum($resumo['por_severidade'])
+                $this->line("[dry-run] {$user->email} ({$user->resumo_frequencia}): alertas: ".array_sum($resumo['por_severidade'])
                     .", consultas: {$resumo['consultas']}, clearance: {$resumo['clearance']}, importações: {$resumo['importacoes']}");
                 $enviados++;
 

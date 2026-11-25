@@ -24,7 +24,7 @@
     </div>
     <div class="pe-score">
         <span>{{ ($perfilCnpj['is_cpf'] ?? false) ? 'Risco de crédito' : 'Score de risco' }}</span>
-        <a href="{{ $executivo['base'] }}?secao=cadastro#perfil-score" data-link aria-label="Ver composição do score"><strong>{{ $scoreExecutivo ?? '—' }}</strong>@if($scoreExecutivo !== null)<small> / 100</small>@endif</a>
+        <a href="{{ $executivo['base'] }}?secao=cadastro#perfil-score" data-link aria-label="Ver composição do score"><strong>{{ $scoreExecutivo ?? '-' }}</strong>@if($scoreExecutivo !== null)<small> / 100</small>@endif</a>
         <p>{{ $scoreExecutivo !== null ? 'Menor pontuação, menor risco.' : 'Ainda não avaliado.' }}</p>
     </div>
 </section>

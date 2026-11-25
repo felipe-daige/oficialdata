@@ -18,7 +18,7 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3" data-admin-intro>
             <div>
-                <h1 class="sr-only" data-admin-title>Admin — Armazenamento</h1>
+                <h1 class="sr-only" data-admin-title>Admin: Armazenamento</h1>
             </div>
             <span class="text-sm text-gray-500 whitespace-nowrap">Leitura em {{ \App\Support\HoraBr::agora() }}</span>
         </div>
@@ -110,7 +110,7 @@
         </section>
 
         <div class="bg-white rounded border border-gray-300 border-l-4 p-3 mb-4 text-sm text-gray-600 leading-relaxed" style="border-left-color:var(--ui-action)">
-            <strong class="text-gray-800">Leituras diferentes:</strong> a VPS inclui PostgreSQL, Docker, logs e sistema operacional. A tabela usa a quota lógica do produto — uploads, comprovantes e importações — portanto os totais não devem coincidir.
+            <strong class="text-gray-800">Leituras diferentes:</strong> a VPS inclui PostgreSQL, Docker, logs e sistema operacional. A tabela usa a quota lógica do produto, uploads, comprovantes e importações, portanto os totais não devem coincidir.
         </div>
 
         @if($resumoArmazenamento['erros_leitura'] > 0 || $resumoArmazenamento['nao_atribuido_bytes'] > 0)

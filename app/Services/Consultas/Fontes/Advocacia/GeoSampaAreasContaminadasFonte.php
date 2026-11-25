@@ -347,7 +347,7 @@ class GeoSampaAreasContaminadasFonte implements Fonte, FonteSemComprovanteDaOrig
             $frase = 'O imóvel não consta com passivo ambiental ativo no cadastro municipal.';
 
             if ($encerrados > 0) {
-                $frase .= ' ⚠️ Há '.$encerrados.' registro(s) de processo encerrado — o imóvel JÁ foi '
+                $frase .= ' ⚠️ Há '.$encerrados.' registro(s) de processo encerrado: o imóvel JÁ foi '
                     .'objeto de gerenciamento de área contaminada, o que importa ao histórico ainda '
                     .'que não seja passivo de hoje.';
             }

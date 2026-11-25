@@ -127,7 +127,7 @@ class BuscarCpfPorNome
                 if (! RespostaSkynet::reconhecida('/nome', $resposta['texto'])) {
                     throw new RuntimeException(
                         'A origem respondeu fora do formato conhecido e a busca não pôde ser lida. '
-                        .'Nada foi cobrado — tente de novo em alguns minutos.'
+                        .'Nada foi cobrado, tente de novo em alguns minutos.'
                     );
                 }
             } catch (Throwable $e) {

@@ -100,7 +100,7 @@
                 @endif
                 @if($statusLote === 'finalizado' && empty($aguardaPersistencia))
                     <x-export-menu id="modal-exportar-clearance-resultado" titulo="Exportar resultado"
-                                   descricao="Relatório executivo do lote — mesmo conteúdo em ambos os formatos."
+                                   descricao="Relatório executivo do lote, mesmo conteúdo em ambos os formatos."
                                    overlay="download-overlay-clearance-resultado">
                         <x-export-grupo label="Documento" />
                         <x-export-option format="pdf"
@@ -195,7 +195,7 @@
             <x-progresso-card
                 prefixo="clearance-resultado"
                 titulo="Verificando os documentos…"
-                detalhe="Cada documento é uma consulta à origem — o resultado aparece aqui sozinho."
+                detalhe="Cada documento é uma consulta à origem: o resultado aparece aqui sozinho."
             />
         @endif
 
@@ -248,7 +248,7 @@
                                             <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">{{ $linha->tipo_documento }}</span>
                                             <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #4b5563">{{ $linha->modelo }}</span>
                                         </div>
-                                        <p class="text-sm text-gray-900 mt-1">Nº {{ $linha->numero ?: '—' }} / Série {{ $linha->serie ?: '—' }}</p>
+                                        <p class="text-sm text-gray-900 mt-1">Nº {{ $linha->numero ?: '-' }} / Série {{ $linha->serie ?: '-' }}</p>
                                         <p class="text-sm text-gray-500 font-mono mt-0.5">{{ $linha->chave_acesso }}</p>
                                         @if(!empty($linha->eventos_chips))
                                             <div class="flex flex-wrap gap-1 mt-1">
@@ -265,13 +265,13 @@
                                         @endif
                                     </td>
                                     <td class="px-3 py-3 text-sm text-gray-700" data-label="Emitente">
-                                        {{ $linha->emit_nome ?: $linha->emit_cnpj ?: '—' }}
+                                        {{ $linha->emit_nome ?: $linha->emit_cnpj ?: '-' }}
                                         @if(($linha->dest_nome ?? null) || ($linha->dest_cnpj ?? null))
                                             <p class="text-sm text-gray-500 mt-0.5">→ {{ $linha->dest_nome ?: $linha->dest_cnpj }}</p>
                                         @endif
                                     </td>
                                     <td class="px-3 py-3 text-sm text-gray-900 text-right font-mono whitespace-nowrap" data-label="Declarado">{{ $linha->declarado_valor_label }}</td>
-                                    <td class="px-3 py-3 text-sm text-gray-900 text-right font-mono whitespace-nowrap" data-label="SEFAZ">{{ $linha->valor_total_label ?? ($linha->valor_total !== null ? $formatMoney($linha->valor_total) : '—') }}</td>
+                                    <td class="px-3 py-3 text-sm text-gray-900 text-right font-mono whitespace-nowrap" data-label="SEFAZ">{{ $linha->valor_total_label ?? ($linha->valor_total !== null ? $formatMoney($linha->valor_total) : '-') }}</td>
                                     <td class="px-3 py-3 text-sm text-right font-mono whitespace-nowrap" style="color: {{ $sevHex }}" data-label="Δ">
                                         <span class="font-bold">{{ $linha->delta_valor_label }}</span>
                                         <p class="text-sm mt-0.5">{{ $linha->delta_percentual_label }}</p>
@@ -307,7 +307,7 @@
                                     <tr class="border-b border-gray-100" style="background-color: var(--ui-surface-muted)">
                                         <td colspan="7" class="px-3 pb-3 pt-2">
                                             <details>
-                                                <summary class="cursor-pointer select-none text-sm font-semibold text-gray-500 hover:text-gray-700">Itens da nota ({{ $linha->itens_total }}) — do seu acervo</summary>
+                                                <summary class="cursor-pointer select-none text-sm font-semibold text-gray-500 hover:text-gray-700">Itens da nota ({{ $linha->itens_total }}): do seu acervo</summary>
                                                 <div class="mt-2">
                                                     @include('autenticado.notas.partials._itens-tabela', [
                                                         'itens' => $linha->itens_nota,
@@ -384,13 +384,13 @@
                                         @endif
                                     </td>
                                     <td class="px-3 py-2 text-sm text-gray-700 align-top" data-label="Emitente / Destinatário">
-                                        {{ $linha->emit_nome ?: $linha->emit_cnpj ?: '—' }}
+                                        {{ $linha->emit_nome ?: $linha->emit_cnpj ?: '-' }}
                                         @if(($linha->dest_nome ?? null) || ($linha->dest_cnpj ?? null))
                                             <p class="text-sm text-gray-500 mt-0.5">→ {{ $linha->dest_nome ?: $linha->dest_cnpj }}</p>
                                         @endif
                                     </td>
                                     <td class="px-3 py-2 text-sm text-gray-700 text-right font-mono align-top whitespace-nowrap" data-label="Declarado">{{ $linha->declarado_valor_label }}</td>
-                                    <td class="px-3 py-2 text-sm text-gray-700 text-right font-mono align-top whitespace-nowrap" data-label="SEFAZ">{{ $linha->valor_total_label ?? ($linha->valor_total !== null ? $formatMoney($linha->valor_total) : '—') }}</td>
+                                    <td class="px-3 py-2 text-sm text-gray-700 text-right font-mono align-top whitespace-nowrap" data-label="SEFAZ">{{ $linha->valor_total_label ?? ($linha->valor_total !== null ? $formatMoney($linha->valor_total) : '-') }}</td>
                                     <td class="px-3 py-2 text-sm text-gray-500 text-right font-mono align-top whitespace-nowrap" data-label="Δ">{{ $linha->delta_valor_label }}</td>
                                     <td class="px-3 py-2 align-top" data-label="Situação SEFAZ">
                                         <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $linha->status_hex ?? '#374151' }}">{{ $linha->status_label ?? $linha->status }}</span>
@@ -416,7 +416,7 @@
                                     <tr style="background-color: var(--ui-surface-muted)">
                                         <td colspan="6" class="px-3 pb-3 pt-2">
                                             <details>
-                                                <summary class="cursor-pointer select-none text-sm font-semibold text-gray-500 hover:text-gray-700">Itens da nota ({{ $linha->itens_total }}) — do seu acervo</summary>
+                                                <summary class="cursor-pointer select-none text-sm font-semibold text-gray-500 hover:text-gray-700">Itens da nota ({{ $linha->itens_total }}): do seu acervo</summary>
                                                 <div class="mt-2">
                                                     @include('autenticado.notas.partials._itens-tabela', [
                                                         'itens' => $linha->itens_nota,
@@ -449,13 +449,13 @@
                         <span class="text-sm font-semibold text-white px-2 py-0.5 rounded" style="background-color: #6b7280">Em breve</span>
                         <p class="text-sm font-semibold text-gray-700">Tributos e itens (Declarado × SEFAZ)</p>
                     </div>
-                    <p class="text-sm text-gray-500 mt-1">Comparação de ICMS/PIS/COFINS/IPI e confronto item-a-item entre o que foi declarado (EFD/XML) e o que a SEFAZ tem. Com o certificado digital A1 cadastrado, a consulta já traz esses dados — falta o confronto nas telas.</p>
+                    <p class="text-sm text-gray-500 mt-1">Comparação de ICMS/PIS/COFINS/IPI e confronto item-a-item entre o que foi declarado (EFD/XML) e o que a SEFAZ tem. Com o certificado digital A1 cadastrado, a consulta já traz esses dados, falta o confronto nas telas.</p>
                 </div>
             @endunless
 
             <p class="text-sm text-gray-500 mt-2">
                 Dados confrontados com a Receita Federal em
-                {{ $lote->processado_em?->format('d/m/Y H:i') ?? '—' }}.
+                {{ $lote->processado_em?->format('d/m/Y H:i') ?? '-' }}.
                 Snapshot arquivado por documento ({{ $divergencia['kpis']['existencia']['total'] }} chave(s)) para evidência de auditoria.
             </p>
         @endif

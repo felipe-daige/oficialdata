@@ -17,7 +17,7 @@
                  Preserva os filtros da URL (cliente/período). Sem data-link (é download). --}}
             @php $qsCruzamentos = http_build_query(request()->only(['cliente_id', 'data_inicio', 'data_fim'])); @endphp
             <x-export-menu id="modal-exportar-cruzamentos" titulo="Exportar cruzamentos"
-                           descricao="Relatório A4 com parecer, achados e providências — preserva os filtros da tela."
+                           descricao="Relatório A4 com parecer, achados e providências: preserva os filtros da tela."
                            overlay="download-overlay-cruzamentos">
                 <x-export-option format="pdf" modal-id="modal-exportar-cruzamentos" overlay="download-overlay-cruzamentos"
                                  path="{{ route('app.bi.cruzamentos.exportar-pdf') }}" query="{{ $qsCruzamentos }}"
@@ -44,7 +44,7 @@
                         <strong>Irregular</strong> = a última consulta do CNPJ apontou certidão positiva (CND Federal, Estadual ou CNDT com débito)
                         ou situação cadastral não ativa (Baixada, Inapta, Suspensa, Nula). É a <strong>mesma classificação</strong> do
                         <a href="{{ route('app.risk.index') }}" data-link class="text-blue-600 hover:underline">Score de Risco</a> e da
-                        <a href="{{ route('app.alertas') }}" data-link class="text-blue-600 hover:underline">Central de Alertas</a> — as telas nunca divergem.
+                        <a href="{{ route('app.alertas') }}" data-link class="text-blue-600 hover:underline">Central de Alertas</a>, as telas nunca divergem.
                         <strong>Compras</strong> = entradas do EFD (sem contar duas vezes a nota que aparece no ICMS/IPI e no PIS/COFINS) + entradas de XML importado
                         (exceto devoluções; nota que já está no EFD não soma de novo). Só aparece aqui quem foi consultado <em>e</em> é fornecedor nas suas notas.
                     </p>
@@ -54,7 +54,7 @@
                     <p class="text-sm text-gray-600 leading-relaxed">
                         Compara, mês a mês, o que foi <strong>declarado como receita não tributada</strong> no SPED Contribuições (registro M400: isenção,
                         alíquota zero, suspensão) com a <strong>soma dos itens de saída classificados como não tributados</strong> nas notas do mesmo arquivo (CST de PIS 04–09).
-                        Os dois números deveriam bater. Diferença = receita possivelmente <strong>classificada errado</strong> — tributada lançada como isenta, ou o contrário.
+                        Os dois números deveriam bater. Diferença = receita possivelmente <strong>classificada errado</strong>: tributada lançada como isenta, ou o contrário.
                         O confronto é do PIS; o registro equivalente de COFINS (M800) não é extraído, mas na prática espelha o M400.
                     </p>
                 </div>
@@ -62,7 +62,7 @@
                     <p class="text-sm font-bold text-gray-900 mb-0.5">Retenções na fonte (F600)</p>
                     <p class="text-sm text-gray-600 leading-relaxed">
                         Tudo que <strong>retiveram de você</strong> na fonte (registro F600), agrupado por <strong>quem reteve</strong>.
-                        Esse valor é <strong>crédito seu</strong> — compensável na apuração de cada tributo. O "Total retido" é o valor cheio do documento
+                        Esse valor é <strong>crédito seu</strong>: compensável na apuração de cada tributo. O "Total retido" é o valor cheio do documento
                         e pode incluir outras contribuições além de PIS/COFINS (ex.: CSLL/IRRF na retenção de 4,65%). A coluna de regularidade mostra a situação
                         da fonte pagadora na última consulta; fonte "Não consultada" é um convite: consulte o CNPJ para saber com quem você está operando.
                     </p>
@@ -71,7 +71,7 @@
                     <p class="text-sm font-bold text-gray-900 mb-0.5">ICMS-ST nas compras × regime do fornecedor</p>
                     <p class="text-sm text-gray-600 leading-relaxed">
                         Compras com <strong>ICMS-ST destacado</strong> (substituição tributária, registro C190), agrupadas por fornecedor com o
-                        <strong>regime tributário</strong> dele na última consulta. Serve pra conferir de quem vem o ST que você paga embutido —
+                        <strong>regime tributário</strong> dele na última consulta. Serve pra conferir de quem vem o ST que você paga embutido, 
                         fornecedor do Simples destacando ST, ou ST relevante de fornecedor não consultado, merece conferência de CEST/MVA.
                         Ao lado, o <strong>ST a recolher</strong> da sua própria apuração (registro E210), quando você é o substituto.
                     </p>
@@ -81,7 +81,7 @@
                     <p class="text-sm text-gray-600 leading-relaxed">
                         O <strong>inventário mais recente</strong> de cada empresa (bloco H do SPED Fiscal), item a item, contra a
                         <strong>movimentação do item nas notas</strong> dos 12 meses até a data do inventário. Item parado em estoque sem nenhuma
-                        entrada ou saída = capital imobilizado — ou saída sem escrituração do item. Limitação: saída lançada só no consolidado
+                        entrada ou saída = capital imobilizado, ou saída sem escrituração do item. Limitação: saída lançada só no consolidado
                         (C190, sem detalhe de item) não conta como movimentação aqui.
                     </p>
                 </div>
@@ -94,7 +94,7 @@
                 </div>
                 <p class="text-sm text-gray-500 leading-relaxed border-t border-gray-100 pt-2">
                     O confronto <strong>apuração declarada × notas</strong> (ICMS e PIS/COFINS apurados contra o que as notas escrituram) tem tela própria no
-                    <a href="{{ route('app.resumo-fiscal') }}" data-link class="text-blue-600 hover:underline">Resumo Fiscal</a>, por competência — mesma fonte de dados, por isso não repetimos aqui.
+                    <a href="{{ route('app.resumo-fiscal') }}" data-link class="text-blue-600 hover:underline">Resumo Fiscal</a>, por competência, mesma fonte de dados, por isso não repetimos aqui.
                 </p>
             </div>
         </details>
@@ -108,7 +108,7 @@
             </div>
             @if($diagnostico['fornecedores_consultados_qtd'] === 0)
                 <p class="text-sm text-gray-500 mt-2">
-                    Os cruzamentos aparecem quando um CNPJ que você <strong>consultou</strong> também é <strong>fornecedor</strong> nas suas notas de entrada. Hoje não há sobreposição — não é erro, é cobertura de dado.
+                    Os cruzamentos aparecem quando um CNPJ que você <strong>consultou</strong> também é <strong>fornecedor</strong> nas suas notas de entrada. Hoje não há sobreposição, não é erro, é cobertura de dado.
                     @if($diagnostico['fornecedores_entrada_qtd'] > 0)
                         Para alimentar esta tela, consulte os CNPJs dos seus fornecedores em <a href="{{ route('app.consulta.nova') }}" data-link class="text-blue-600 hover:underline">Consulta CNPJ</a>.
                     @endif
@@ -324,7 +324,7 @@
             </div>
             @if($icmsSt['fornecedores']->isEmpty())
                 <p class="px-4 py-6 text-sm text-gray-500">
-                    Nenhuma compra com ICMS-ST destacado no filtro atual. Comum em comércio que compra de atacado com ST já retido na origem —
+                    Nenhuma compra com ICMS-ST destacado no filtro atual. Comum em comércio que compra de atacado com ST já retido na origem, 
                     o cruzamento acende quando o SPED Fiscal escriturar base ou valor de ST nas entradas (registro C190).
                 </p>
             @else
@@ -389,12 +389,12 @@
             @if($estoque['itens']->isEmpty())
                 <p class="px-4 py-6 text-sm text-gray-500">
                     Nenhum inventário (bloco H) importado no filtro atual. O bloco H aparece no SPED Fiscal de fevereiro
-                    (inventário de 31/12) ou quando a empresa é obrigada a inventário periódico — importe o arquivo que o contém e o cruzamento acende.
+                    (inventário de 31/12) ou quando a empresa é obrigada a inventário periódico, importe o arquivo que o contém e o cruzamento acende.
                 </p>
             @else
                 @foreach($estoque['inventarios'] as $inv)
                     <p class="px-4 pt-3 text-sm text-gray-500">
-                        <strong class="text-gray-700">{{ $inv->cliente_nome }}</strong> — inventário de {{ \Illuminate\Support\Carbon::parse((string) $inv->dt_inventario)->format('d/m/Y') }}
+                        <strong class="text-gray-700">{{ $inv->cliente_nome }}</strong>: inventário de {{ \Illuminate\Support\Carbon::parse((string) $inv->dt_inventario)->format('d/m/Y') }}
                     </p>
                 @endforeach
                 @if($estoque['itens_total'] > $estoque['itens']->count())
@@ -473,7 +473,7 @@
                                         <div class="text-sm text-gray-500">{{ $n['emit_cnpj'] }}</div>
                                     </td>
                                     <td class="px-4 py-2.5 text-gray-700" data-label="Situação">{{ $n['situacao_emitente'] ?? 'Não consultado' }}</td>
-                                    <td class="px-4 py-2.5 text-right font-mono text-gray-900" data-label="Valor">{{ $n['valor'] !== null ? $fmtMoeda($n['valor']) : '—' }}</td>
+                                    <td class="px-4 py-2.5 text-right font-mono text-gray-900" data-label="Valor">{{ $n['valor'] !== null ? $fmtMoeda($n['valor']) : '-' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -490,10 +490,10 @@ window.cruzamentosDrill = (function () {
     const filtros = @json($filtros ?? []);
     const carregados = new Set();
 
-    const fmtMoeda = (v) => v == null ? '—'
+    const fmtMoeda = (v) => v == null ? '-'
         : 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const fmtData = (iso) => {
-        if (!iso) return '—';
+        if (!iso) return '-';
         const [a, m, d] = iso.split('-');
         return `${d}/${m}/${a}`;
     };
@@ -525,7 +525,7 @@ window.cruzamentosDrill = (function () {
 
             const tdNumero = document.createElement('td');
             tdNumero.className = 'py-1.5 pr-3 text-gray-700';
-            tdNumero.textContent = n.numero ?? '—';
+            tdNumero.textContent = n.numero ?? '-';
 
             const tdData = document.createElement('td');
             tdData.className = 'py-1.5 pr-3 text-gray-600';

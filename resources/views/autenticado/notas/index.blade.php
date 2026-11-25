@@ -210,7 +210,7 @@
                                             @if($cf['tipo'] !== 'indefinido')
                                                 <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white shrink-0" style="background-color: {{ $cf['tipo'] === 'entrada' ? '#1d4ed8' : '#047857' }}">{{ $cf['tipo'] }}</span>
                                             @endif
-                                            <span class="text-gray-600 truncate" title="{{ $cf['descricao'] }}">{{ $cf['descricao'] ?: '—' }}</span>
+                                            <span class="text-gray-600 truncate" title="{{ $cf['descricao'] }}">{{ $cf['descricao'] ?: '-' }}</span>
                                         </label>
                                     @empty
                                         <span class="block px-2.5 py-2 text-sm text-gray-500">Sem dados no período/filtro.</span>
@@ -287,8 +287,8 @@
                                 @php
                                     $origemBadge = $origemBadgeMap[$n['origem']] ?? ['label' => strtoupper($n['origem']), 'hex' => '#374151'];
                                     $tipoBadge = $tipoBadgeMap[$n['tipo_operacao']] ?? ['label' => strtoupper($n['tipo_operacao'] ?? 'N/A'), 'hex' => '#9ca3af'];
-                                    $dataFormatada = $n['data_emissao'] ? \Carbon\Carbon::parse($n['data_emissao'])->format('d/m/Y') : '—';
-                                    $numero = $n['numero'] ?? '—';
+                                    $dataFormatada = $n['data_emissao'] ? \Carbon\Carbon::parse($n['data_emissao'])->format('d/m/Y') : '-';
+                                    $numero = $n['numero'] ?? '-';
                                     $serie = $n['serie'] ? ' / ' . $n['serie'] : '';
                                 @endphp
                                 <tr class="hover:bg-gray-50/50 transition-colors cursor-pointer nf-row" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}">
@@ -307,9 +307,9 @@
                                     </td>
                                     <td class="px-3 py-3 text-sm text-gray-700 max-w-xs">
                                         @if($n['participante_id'])
-                                            <a href="/app/participante/{{ $n['participante_id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline block truncate">{{ $n['participante_nome'] ?? '—' }}</a>
+                                            <a href="/app/participante/{{ $n['participante_id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline block truncate">{{ $n['participante_nome'] ?? '-' }}</a>
                                         @else
-                                            <div class="truncate">{{ $n['participante_nome'] ?? '—' }}</div>
+                                            <div class="truncate">{{ $n['participante_nome'] ?? '-' }}</div>
                                         @endif
                                         @if($n['participante_doc'])
                                             <div class="text-sm font-mono text-gray-500">{{ $n['participante_doc'] }}</div>
@@ -317,9 +317,9 @@
                                     </td>
                                     <td class="px-3 py-3 text-sm text-gray-700 max-w-[10rem]">
                                         @if($n['cliente_id'])
-                                            <a href="/app/cliente/{{ $n['cliente_id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline truncate block">{{ $n['cliente_nome'] ?? '—' }}</a>
+                                            <a href="/app/cliente/{{ $n['cliente_id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline truncate block">{{ $n['cliente_nome'] ?? '-' }}</a>
                                         @else
-                                            <span class="text-gray-500">—</span>
+                                            <span class="text-gray-500">-</span>
                                         @endif
                                     </td>
                                     <td class="px-3 py-3 text-sm font-semibold text-gray-900 text-right whitespace-nowrap font-mono">
@@ -348,8 +348,8 @@
                         @php
                             $origemBadge = $origemBadgeMap[$n['origem']] ?? ['label' => strtoupper($n['origem']), 'hex' => '#374151'];
                             $tipoBadge = $tipoBadgeMap[$n['tipo_operacao']] ?? ['label' => strtoupper($n['tipo_operacao'] ?? 'N/A'), 'hex' => '#9ca3af'];
-                            $dataFormatada = $n['data_emissao'] ? \Carbon\Carbon::parse($n['data_emissao'])->format('d/m/Y') : '—';
-                            $numero = $n['numero'] ?? '—';
+                            $dataFormatada = $n['data_emissao'] ? \Carbon\Carbon::parse($n['data_emissao'])->format('d/m/Y') : '-';
+                            $numero = $n['numero'] ?? '-';
                             $serie = $n['serie'] ? ' / ' . $n['serie'] : '';
                         @endphp
                         <div class="px-4 py-4 nf-card cursor-pointer" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}">

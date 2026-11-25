@@ -15,20 +15,20 @@
     $itensTruncados = $totalItens !== null && $totalItens > $itens->count();
     $itensFmtDecimal = function ($valor, int $casas = 4): string {
         if ($valor === null) {
-            return '—';
+            return '-';
         }
         $texto = number_format((float) $valor, $casas, ',', '.');
 
         return str_contains($texto, ',') ? (rtrim(rtrim($texto, '0'), ',') ?: '0') : $texto;
     };
     // Moeda com no mínimo 2 casas; abre pra 4 só quando o unitário tem precisão real
-    $itensFmtMoedaUnit = fn ($valor): string => $valor === null ? '—' : 'R$ '.number_format(
+    $itensFmtMoedaUnit = fn ($valor): string => $valor === null ? '-' : 'R$ '.number_format(
         (float) $valor,
         fmod(round((float) $valor * 10000), 100) == 0 ? 2 : 4,
         ',',
         '.'
     );
-    $itensFmtMoeda = fn ($valor): string => $valor === null ? '—' : 'R$ '.number_format($valor, 2, ',', '.');
+    $itensFmtMoeda = fn ($valor): string => $valor === null ? '-' : 'R$ '.number_format($valor, 2, ',', '.');
 @endphp
 @if($itens->isNotEmpty())
     <div class="bg-white rounded border border-gray-300 overflow-hidden {{ $wrapperClass }}">
@@ -70,12 +70,12 @@
                     @foreach($itens as $item)
                         <tr class="hover:bg-gray-50">
                             <td class="px-4 py-2 font-mono text-gray-500">{{ $item->numero_item }}</td>
-                            <td class="px-4 py-2 font-mono text-gray-600">{{ $item->codigo_item ?: '—' }}</td>
-                            <td class="px-4 py-2 text-gray-900">{{ $item->descricao ?: '—' }}</td>
-                            <td class="px-4 py-2 font-mono text-gray-600">{{ $item->ncm ?: '—' }}</td>
-                            <td class="px-4 py-2 font-mono text-gray-600">{{ $item->cfop ?: '—' }}</td>
+                            <td class="px-4 py-2 font-mono text-gray-600">{{ $item->codigo_item ?: '-' }}</td>
+                            <td class="px-4 py-2 text-gray-900">{{ $item->descricao ?: '-' }}</td>
+                            <td class="px-4 py-2 font-mono text-gray-600">{{ $item->ncm ?: '-' }}</td>
+                            <td class="px-4 py-2 font-mono text-gray-600">{{ $item->cfop ?: '-' }}</td>
                             <td class="px-4 py-2 text-right font-mono text-gray-900">{{ $itensFmtDecimal($item->quantidade) }}</td>
-                            <td class="px-4 py-2 text-gray-600">{{ $item->unidade_medida ?: '—' }}</td>
+                            <td class="px-4 py-2 text-gray-600">{{ $item->unidade_medida ?: '-' }}</td>
                             <td class="px-4 py-2 text-right font-mono text-gray-900">{{ $itensFmtMoedaUnit($item->valor_unitario) }}</td>
                             <td class="px-4 py-2 text-right font-mono font-semibold text-gray-900">{{ $itensFmtMoeda($item->valor_total) }}</td>
                             @if($mostrarTributos)
@@ -91,7 +91,7 @@
         @if($itensTruncados)
             @if($verNotaUrl)
                 <div class="px-4 py-2 border-t border-gray-200 bg-gray-50">
-                    <a href="{{ $verNotaUrl }}" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">+ {{ $totalItens - $itens->count() }} item(ns) — ver nota completa →</a>
+                    <a href="{{ $verNotaUrl }}" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">+ {{ $totalItens - $itens->count() }} item(ns): ver nota completa →</a>
                 </div>
             @endif
         @else

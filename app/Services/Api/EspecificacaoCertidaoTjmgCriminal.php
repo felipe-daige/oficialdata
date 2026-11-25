@@ -53,7 +53,7 @@ class EspecificacaoCertidaoTjmgCriminal extends EspecificacaoCertidaoTjmg
 
     public function nome(): string
     {
-        return 'Certidão Criminal — TJMG';
+        return 'Certidão Criminal: TJMG';
     }
 
     public function resumo(): string
@@ -84,7 +84,7 @@ class EspecificacaoCertidaoTjmgCriminal extends EspecificacaoCertidaoTjmg
             'titulo' => 'Veredito criminal ainda não medido',
             'nivel' => 'critico',
             'paragrafos' => [
-                'O fluxo é o mesmo da cível e a origem aceita a natureza criminal — isso foi medido. O que '
+                'O fluxo é o mesmo da cível e a origem aceita a natureza criminal, isso foi medido. O que '
                     .'não foi visto é o título do PDF criminal, que é de onde `status` e `nada_consta` são '
                     .'lidos.',
                 'Até o primeiro pedido criminal real, trate `status` como não verificado e leia o PDF. É '

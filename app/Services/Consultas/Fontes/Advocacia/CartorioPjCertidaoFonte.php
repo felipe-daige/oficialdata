@@ -160,7 +160,7 @@ class CartorioPjCertidaoFonte extends FonteCertidaoInfoSimples implements FonteA
                 .'repasse sem saber o custo.';
         }
 
-        return 'A Certidão do RCPJ é emitida sobre uma pessoa jurídica — informe o CNPJ do '
+        return 'A Certidão do RCPJ é emitida sobre uma pessoa jurídica: informe o CNPJ do '
             .'consultado. Nada foi cobrado.';
     }
 
@@ -243,7 +243,7 @@ class CartorioPjCertidaoFonte extends FonteCertidaoInfoSimples implements FonteA
     {
         return [
             'Entrar na Central ONRTDPJ com a conta do operador. 🔴 Usuário e senha foram '
-                .'DESCONTINUADOS pela central — o acesso hoje é por GOV.BR (o hCaptcha invisível '
+                .'DESCONTINUADOS pela central: o acesso hoje é por GOV.BR (o hCaptcha invisível '
                 .'passa com um clique humano) ou por e-CPF.',
             'Pedir a certidão da pessoa jurídica abaixo. Qualquer pessoa pode requerer em nome '
                 .'próprio: não é preciso procuração nem vínculo com a PJ.',

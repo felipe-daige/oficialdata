@@ -128,7 +128,7 @@ class SaldoBaixoNotifier
         $mensal = number_format($consumoDiario * 30, 2, ',', '.');
 
         return "Seu saldo é de R$ {$saldoFmt} e o consumo dos últimos 30 dias foi de R$ {$mensal} "
-            ."— o suficiente para cerca de {$dias} "
+            .", o suficiente para cerca de {$dias} "
             .($dias === 1 ? 'dia' : 'dias')
             .'. Sem saldo, o monitoramento de processos e de CNPJs é pausado e as verificações de '
             .'notas deixam de rodar. Recarregue para não interromper o acompanhamento.';

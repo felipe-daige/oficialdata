@@ -39,7 +39,7 @@ class BiCatalogoItensController extends Controller
     {
         $view = 'autenticado.partials.paywall-page';
         $data = [
-            'paginaTitulo' => 'Catálogo de Itens — XML + EFD',
+            'paginaTitulo' => 'Catálogo de Itens: XML + EFD',
             'paginaSubtitulo' => 'Movimentação unificada por item, divergências de NCM e reconciliação declarado × documentado.',
             'paywallTitulo' => 'Catálogo de Itens é do BI completo',
             'paywallDescricao' => 'A visão unificada dos itens (XML + EFD), com alertas de NCM divergente e itens sem catálogo, faz parte do BI completo, disponível nos planos pagos.',
@@ -334,7 +334,8 @@ class BiCatalogoItensController extends Controller
     private function rotularCfop(string $codigo): array
     {
         $full = Cfop::descricao($codigo);
-        $descricao = str_contains($full, ' — ') ? trim(explode(' — ', $full, 2)[1]) : '';
+        $partesCfop = preg_split('/\s+[—-]\s+/u', $full, 2);
+        $descricao = count($partesCfop) === 2 ? trim($partesCfop[1]) : '';
 
         return ['codigo' => $codigo, 'descricao' => $descricao, 'tipo' => Cfop::tipoOperacao($codigo)];
     }

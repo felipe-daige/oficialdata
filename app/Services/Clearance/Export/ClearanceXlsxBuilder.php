@@ -56,21 +56,21 @@ class ClearanceXlsxBuilder
 
         $xlsx->addSheet('Resumo')
             ->larguras(34, 44)
-            ->tituloMarca(ReportTheme::brandName().' — Clearance DF-e · Lote #'.($capa['lote_id'] ?? ''))
-            ->subtitulo('Período: '.($capa['periodo']['label'] ?? '—').' · Emitido em '.($capa['emitido_em_label'] ?? ''))
+            ->tituloMarca(ReportTheme::brandName().', Clearance DF-e · Lote #'.($capa['lote_id'] ?? ''))
+            ->subtitulo('Período: '.($capa['periodo']['label'] ?? '-').' · Emitido em '.($capa['emitido_em_label'] ?? ''))
             ->header(['Indicador', 'Valor'])
             ->linhaKV('Escritório responsável', (string) $capa['escritorio']['razao_social'])
             ->linhaKV('CNPJ do escritório', (string) $capa['escritorio']['cnpj'])
             ->linhaKV('Acervo auditado', (string) $capa['cliente_auditado']['razao_social'])
             ->linhaKV('Veredito', self::SEV_LABEL[$sev] ?? ucfirst($sev), null, self::SEV_HEX[$sev] ?? ReportTheme::NAO_ENCONTRADA)
-            ->linhaKV('Mensagem do veredito', (string) ($resumo['veredito']['mensagem'] ?? '—'))
+            ->linhaKV('Mensagem do veredito', (string) ($resumo['veredito']['mensagem'] ?? '-'))
             ->linhaKV('Documentos auditados', (int) $resumo['total_documentos'], XlsxReport::FMT_INT)
             ->linhaKV('Divergências', (int) $resumo['total_divergencias'], XlsxReport::FMT_INT)
             ->linhaKV('Críticas', (int) $resumo['total_criticas'], XlsxReport::FMT_INT)
             ->linhaKV('A revisar', (int) ($resumo['total_revisar'] ?? 0), XlsxReport::FMT_INT)
             ->linhaKV('Sem divergência', (int) ($resumo['sem_divergencia'] ?? 0), XlsxReport::FMT_INT)
-            ->linhaKV('Exposição — crédito/imposto exposto', (float) $r['exposicao']['base'], XlsxReport::FMT_BRL)
-            ->linhaKV('Exposição — multa de ofício (75%)', (float) $r['exposicao']['multa'], XlsxReport::FMT_BRL)
+            ->linhaKV('Exposição: crédito/imposto exposto', (float) $r['exposicao']['base'], XlsxReport::FMT_BRL)
+            ->linhaKV('Exposição: multa de ofício (75%)', (float) $r['exposicao']['multa'], XlsxReport::FMT_BRL)
             ->linhaKV('Exposição total estimada', (float) $r['exposicao']['total'], XlsxReport::FMT_BRL)
             ->linhaKV('Tolerância de ruído (R$)', (float) $r['metodologia']['tolerancia_absoluta'], XlsxReport::FMT_BRL)
             ->linhaKV('Tolerância de ruído (%)', (float) $r['metodologia']['tolerancia_percentual'], XlsxReport::FMT_PCT)
@@ -81,12 +81,12 @@ class ClearanceXlsxBuilder
     {
         $xlsx->addSheet('Concentração de Risco')
             ->larguras(36, 20, 12, 15)
-            ->tituloMarca('Concentração de risco — principais emitentes')
+            ->tituloMarca('Concentração de risco: principais emitentes')
             ->header(['Emitente', 'CNPJ', 'Divergências', 'Valor exposto']);
 
         $itens = collect($r['concentracao'] ?? []);
         if ($itens->isEmpty()) {
-            $xlsx->vazio('Sem divergências — nenhuma concentração a listar.');
+            $xlsx->vazio('Sem divergências, nenhuma concentração a listar.');
 
             return;
         }
@@ -120,13 +120,13 @@ class ClearanceXlsxBuilder
             $xlsx->linha([
                 self::SEV_LABEL[$s] ?? ucfirst($s),
                 trim(($doc->tipo_documento ?? 'NFE').' '.($doc->numero ?? '').'/'.($doc->serie ?? '')),
-                (string) ($doc->chave_acesso ?? '—'),
-                (string) ($doc->emit_nome ?? '—'),
-                (string) ($doc->emit_cnpj ?? '—'),
-                $doc->declarado_valor !== null ? (float) $doc->declarado_valor : '—',
-                $doc->valor_total !== null ? (float) $doc->valor_total : '—',
-                $doc->delta_valor !== null ? (float) $doc->delta_valor : '—',
-                (string) ($doc->decadencia_label ?? '—'),
+                (string) ($doc->chave_acesso ?? '-'),
+                (string) ($doc->emit_nome ?? '-'),
+                (string) ($doc->emit_cnpj ?? '-'),
+                $doc->declarado_valor !== null ? (float) $doc->declarado_valor : '-',
+                $doc->valor_total !== null ? (float) $doc->valor_total : '-',
+                $doc->delta_valor !== null ? (float) $doc->delta_valor : '-',
+                (string) ($doc->decadencia_label ?? '-'),
                 (float) ($doc->exposicao_base ?? 0),
                 implode(' · ', (array) ($doc->motivos ?? [])),
             ], [0 => self::SEV_HEX[$s] ?? ReportTheme::NAO_ENCONTRADA], $formatos);
@@ -137,7 +137,7 @@ class ClearanceXlsxBuilder
     {
         $xlsx->addSheet('Sem Divergência')
             ->larguras(16, 40, 15)
-            ->tituloMarca('Anexo — documentos sem divergência (evidência de cobertura)')
+            ->tituloMarca('Anexo: documentos sem divergência (evidência de cobertura)')
             ->header(['Documento', 'Emitente', 'Valor']);
 
         $docs = collect($r['sem_divergencia'] ?? []);
@@ -150,8 +150,8 @@ class ClearanceXlsxBuilder
         foreach ($docs as $doc) {
             $xlsx->linha([
                 trim(($doc->tipo_documento ?? 'NFE').' '.($doc->numero ?? '').'/'.($doc->serie ?? '')),
-                (string) ($doc->emit_nome ?? '—'),
-                $doc->valor_total !== null ? (float) $doc->valor_total : '—',
+                (string) ($doc->emit_nome ?? '-'),
+                $doc->valor_total !== null ? (float) $doc->valor_total : '-',
             ], [], [2 => XlsxReport::FMT_BRL]);
         }
     }

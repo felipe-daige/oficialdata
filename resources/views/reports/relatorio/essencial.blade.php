@@ -145,12 +145,12 @@
 @endforeach
 @if($pendencias->isNotEmpty())
 <div class="aviso"><span class="semi">Verificações pendentes ou inconclusivas:</span>
-@foreach($pendencias as $pendencia) {{ $pendencia['rotulo'] }} — {{ $pendencia['bloco']['mensagem'] ?? MontarRelatorio::badge($pendencia['situacao'])[0] }}@if(!$loop->last);@endif @endforeach
+@foreach($pendencias as $pendencia) {{ $pendencia['rotulo'] }}: {{ $pendencia['bloco']['mensagem'] ?? MontarRelatorio::badge($pendencia['situacao'])[0] }}@if(!$loop->last);@endif @endforeach
 </div>
 @endif
 @include('reports.relatorio._editorial-indicadores', ['indicadores' => [
-    ['valor' => $certConsultadas !== [] ? $certNegativas.'/'.count($certConsultadas) : '—', 'rotulo' => 'Certidões negativas', 'nota' => 'Negativas / consultadas'],
-    ['valor' => !collect($processos)->contains(fn ($p) => in_array($p['situacao'], [L::POSITIVA, L::NEGATIVA], true)) ? '—' : number_format($totalProcessos, 0, ',', '.'), 'rotulo' => 'Processos listados', 'nota' => $processos === [] ? 'Sem pesquisa adicional' : 'Nas respostas recebidas'],
+    ['valor' => $certConsultadas !== [] ? $certNegativas.'/'.count($certConsultadas) : '-', 'rotulo' => 'Certidões negativas', 'nota' => 'Negativas / consultadas'],
+    ['valor' => !collect($processos)->contains(fn ($p) => in_array($p['situacao'], [L::POSITIVA, L::NEGATIVA], true)) ? '-' : number_format($totalProcessos, 0, ',', '.'), 'rotulo' => 'Processos listados', 'nota' => $processos === [] ? 'Sem pesquisa adicional' : 'Nas respostas recebidas'],
     ['valor' => count(array_filter($nao_responderam, fn ($fonte) => ($fonte['grupo'] ?? '') !== 'privada')), 'rotulo' => 'Fontes sem resposta', 'nota' => 'Cobertura ao final'],
 ]])
 @if(empty($semaforo['gatilhos']))
@@ -255,10 +255,10 @@
                 @foreach($p['mostrados'] as $proc)
                     <tr>
                         <td><div class="n">{{ $proc['numero'] }}</div>@if($proc['distribuicao'])<div class="det">{{ $proc['distribuicao'] }}</div>@endif</td>
-                        <td><span class="semi">{{ $proc['classe'] ?: '—' }}</span>
+                        <td><span class="semi">{{ $proc['classe'] ?: '-' }}</span>
                             @php $linhaDet = implode(' · ', array_filter([$proc['assunto'], $proc['partes'], $proc['local']])); @endphp
                             @if($linhaDet !== '')<div class="det">{{ $linhaDet }}</div>@endif</td>
-                        <td class="vl">{{ $proc['valor'] ?: '—' }}</td>
+                        <td class="vl">{{ $proc['valor'] ?: '-' }}</td>
                     </tr>
                 @endforeach
                 </tbody>
@@ -380,7 +380,7 @@
             <tr>
                 <td class="mono">{{ chr(64 + $loop->iteration) }}</td>
                 <td><span class="semi">{{ $a['rotulo'] }}</span>@if($a['uf']) · {{ $a['uf'] }}@endif<div class="det">{{ $a['resultado'] }}@if(($a['paginas_total'] ?? null) && $a['paginas'] < $a['paginas_total']) · anexada só a 1ª de {{ $a['paginas_total'] }} páginas (lista pública inteira); íntegra em Meus Arquivos @endif</div></td>
-                <td style="font-size:10pt;">{{ $a['emissao'] ?: '—' }}@if($a['codigo'])<div class="det mono">{{ $a['codigo'] }}</div>@endif</td>
+                <td style="font-size:10pt;">{{ $a['emissao'] ?: '-' }}@if($a['codigo'])<div class="det mono">{{ $a['codigo'] }}</div>@endif</td>
                 <td class="r nw" style="font-size:9pt;">
                     @if($a['de'])
                         {{ $a['de'] === $a['ate'] ? 'pág. '.$a['de'] : 'págs. '.$a['de'].'–'.$a['ate'] }}

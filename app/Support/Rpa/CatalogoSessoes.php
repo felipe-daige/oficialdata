@@ -85,7 +85,7 @@ final class CatalogoSessoes
                 'perfil' => '/estado/chrome-perfil',
                 'cdp' => 'websocket_consentido',
                 'conta' => 'certificado A1 da PJ, assinado pelo PJe Office (PJe 1º grau do ES)',
-                'abrir' => 'Tudo em volume (`rpa_tjes_estado`), sobrevive a recreate. VNC no display :99 (porta 5907, DNAT só do IP do dono): passar a verificação humana da AWS WAF. Daí em diante é automático — `pje-piloto.mjs` clica "Certificado digital", `pje-senha-vigia.sh` digita a senha do A1 (de `/estado/a1-senha.txt`) no diálogo do PJe Office e `pje-2fa-vigia.mjs` conclui o TOTP do Keycloak. Keep-alive: `node /estado/pje-tjes-manter.mjs`.',
+                'abrir' => 'Tudo em volume (`rpa_tjes_estado`), sobrevive a recreate. VNC no display :99 (porta 5907, DNAT só do IP do dono): passar a verificação humana da AWS WAF. Daí em diante é automático, `pje-piloto.mjs` clica "Certificado digital", `pje-senha-vigia.sh` digita a senha do A1 (de `/estado/a1-senha.txt`) no diálogo do PJe Office e `pje-2fa-vigia.mjs` conclui o TOTP do Keycloak. Keep-alive: `node /estado/pje-tjes-manter.mjs`.',
             ],
             // 🔴 Acrescentado em 04/11/2026: o TJTO saiu do Chrome do eproc. Enquanto o
             // `sigef-atendente` depender da API HTTP `/json/*`, o `:92` precisa manter a porta de
@@ -154,7 +154,7 @@ final class CatalogoSessoes
                     // aparece — e estes displays não têm gerenciador de janelas, então não há Alt+Tab
                     // para procurá-lo. Recarregar a aba é o que faz o pedido nascer. Nas duas vezes o
                     // F5 resolveu em segundos depois de minutos procurando um diálogo inexistente.
-                    'sem_chrome' => 'No VNC do Chrome do e-CNPJ: se a aba mostrar a tela de crash ("Ah, não!"), dar F5 PRIMEIRO — sem isso o diálogo de consentimento não nasce. Depois clicar Permitir (o atendente pede de novo a cada minuto). 🔴 Prazo: o teto é deslizante e quem renova é a conexão, então há de 24 a 55 min entre a queda e a expiração; passou disso, é login gov.br pelo e-CNPJ.',
+                    'sem_chrome' => 'No VNC do Chrome do e-CNPJ: se a aba mostrar a tela de crash ("Ah, não!"), dar F5 PRIMEIRO, sem isso o diálogo de consentimento não nasce. Depois clicar Permitir (o atendente pede de novo a cada minuto). 🔴 Prazo: o teto é deslizante e quem renova é a conexão, então há de 24 a 55 min entre a queda e a expiração; passou disso, é login gov.br pelo e-CNPJ.',
                     'processo_parado' => 'Atendente parado: o religador do host sobe `docker/rpa/ferramentas/mte-atendente.sh` em até 10 min; à mão, o mesmo script.',
                     'caiu' => 'Sessão do eProcesso expirou: login gov.br pelo e-CNPJ no VNC do Chrome do e-CNPJ; o atendente percebe em até 60 s.',
                     '*' => 'Conferir `/estado/mte-atendente/status.json` e o log do atendente; não reiniciar o Chrome do e-CNPJ.',
@@ -232,7 +232,7 @@ final class CatalogoSessoes
                     // 🔴 O passo humano é a verificação da AWS WAF, não o login: certificado e TOTP
                     // já são automáticos (PJe Office + `pje-2fa-vigia.mjs`). Quem for recuperar
                     // resolve a grade de imagens e sai — não precisa digitar nada.
-                    '*' => 'VNC `5907` (display :99 do `oficialdata-rpa-tjes-1`): resolver a verificação humana da AWS WAF em `pje.tjes.jus.br/pje/login.seam`. O piloto clica "Certificado digital", o PJe Office assina, a senha do A1 é digitada de `/estado/a1-senha.txt` e o TOTP é calculado — tudo sem pessoa. Se faltar aquele arquivo, o login para no diálogo "Informe a senha".',
+                    '*' => 'VNC `5907` (display :99 do `oficialdata-rpa-tjes-1`): resolver a verificação humana da AWS WAF em `pje.tjes.jus.br/pje/login.seam`. O piloto clica "Certificado digital", o PJe Office assina, a senha do A1 é digitada de `/estado/a1-senha.txt` e o TOTP é calculado, tudo sem pessoa. Se faltar aquele arquivo, o login para no diálogo "Informe a senha".',
                 ],
             ],
             // 🔴 Corrigido em 03/11/2026, e aqui o engano era maior: o CCC não roda no `rpa-1`.
@@ -255,7 +255,7 @@ final class CatalogoSessoes
                     // (sem ela, nasceria um diálogo Permitir a cada 2 min). Mandar o operador refazer
                     // o login gov.br nesse caso é desperdício: o Chrome e a sessão seguem de pé.
                     // `falha_tecnica` é o motivo que o vigia produz para esse estado, e cai aqui.
-                    '*' => 'Conferir ANTES a pausa humana `/estado/infra-sessoes/estado/ccc-humano/intervencao-humana.json` no `rpa-ccc-atendente-central`. Se ela existir, o que caiu foi o acesso do robô, não a sessão: `docker exec -u www-data rpa-ccc-atendente-central node /estado/infra-sessoes/infra/cli.mjs /estado/infra-sessoes/catalogo.json ccc-humano retomar-humano` (a ordem dos argumentos é catálogo, instância, ação; sem o catálogo a CLI recusa) e UM clique em Permitir no VNC do display :94 — nessa ordem, porque a pausa bloqueia o `adquirir` antes de conectar e o diálogo não nasce enquanto ela estiver lá. Só se a pausa não existir é que se faz login gov.br no Chrome do `rpa-humano-ccc` (display :94) — NÃO é o Chrome do eproc. Nos dois casos, conferir depois o atendente sidecar (`rpa-ccc-atendente-central`), que lê o `DevToolsActivePort` do mesmo perfil.',
+                    '*' => 'Conferir ANTES a pausa humana `/estado/infra-sessoes/estado/ccc-humano/intervencao-humana.json` no `rpa-ccc-atendente-central`. Se ela existir, o que caiu foi o acesso do robô, não a sessão: `docker exec -u www-data rpa-ccc-atendente-central node /estado/infra-sessoes/infra/cli.mjs /estado/infra-sessoes/catalogo.json ccc-humano retomar-humano` (a ordem dos argumentos é catálogo, instância, ação; sem o catálogo a CLI recusa) e UM clique em Permitir no VNC do display :94, nessa ordem, porque a pausa bloqueia o `adquirir` antes de conectar e o diálogo não nasce enquanto ela estiver lá. Só se a pausa não existir é que se faz login gov.br no Chrome do `rpa-humano-ccc` (display :94). NÃO é o Chrome do eproc. Nos dois casos, conferir depois o atendente sidecar (`rpa-ccc-atendente-central`), que lê o `DevToolsActivePort` do mesmo perfil.',
                 ],
             ],
             // 🔴 Chrome trocado em 04/11/2026: de `eproc_processos` (:92, compartilhado com o SIGEF

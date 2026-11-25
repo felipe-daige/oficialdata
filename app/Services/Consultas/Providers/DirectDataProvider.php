@@ -63,7 +63,7 @@ class DirectDataProvider implements ConsultaProvider
         if (! $this->documentoPermitido($params)) {
             return new RespostaProvider(
                 'nao_aplicavel', 0, [],
-                'Modo teste Direct Data: documento fora da allowlist — não consultado (sem cobrança).'
+                'Modo teste Direct Data: documento fora da allowlist, não consultado (sem cobrança).'
             );
         }
 
@@ -99,7 +99,7 @@ class DirectDataProvider implements ConsultaProvider
         // enxerga isso; sem este alerta, o sintoma chega como "várias fontes quebraram" e o
         // diagnóstico começa do lugar errado.
         if ($http === 403) {
-            Log::critical('DirectData SEM SALDO — todas as fontes do provedor estão fora', [
+            Log::critical('DirectData SEM SALDO: todas as fontes do provedor estão fora', [
                 'slug' => $slug,
                 'mensagem' => $meta['mensagem'] ?? null,
             ]);

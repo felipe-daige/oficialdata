@@ -49,7 +49,7 @@ class FechamentoPosPagoAdmin extends Notification implements ShouldQueue
             'Competência' => $this->competencia,
             'A pagar' => $this->valor().($this->valorOrigem === null ? ' (estimado pelo nosso registro; a Sollos não respondeu)' : ''),
             'Nosso registro' => Dinheiro::brl($this->valorLedger),
-            'Chamadas' => $this->chamadas !== null ? (string) $this->chamadas : '—',
+            'Chamadas' => $this->chamadas !== null ? (string) $this->chamadas : '-',
         ];
         foreach (array_slice($this->porConsulta, 0, 5) as $item) {
             $ficha[$item['nome']] = $item['quantidade'].'× · '.Dinheiro::brl($item['subtotal']);
@@ -62,7 +62,7 @@ class FechamentoPosPagoAdmin extends Notification implements ShouldQueue
     {
         $mail = Blocos::comEtiqueta(new MailMessage, 'Fechamento do mês', '#1e4679');
 
-        return $mail->subject("[OficialData] {$this->rotulo} — fechamento de {$this->competencia}: {$this->valor()}")
+        return $mail->subject("[OficialData] {$this->rotulo}, fechamento de {$this->competencia}: {$this->valor()}")
             ->greeting("Fechou {$this->competencia} na {$this->rotulo}.")
             ->line('A conta é pós-paga e fecha todo dia 1. O valor abaixo é o que a própria '
                 .$this->rotulo.' informa para o mês. Pague, ou fale com eles se algo não bater, e '
@@ -73,7 +73,7 @@ class FechamentoPosPagoAdmin extends Notification implements ShouldQueue
 
     public function toTelegram(object $notifiable): Mensagem
     {
-        $msg = Mensagem::make("{$this->rotulo} — fechamento de {$this->competencia}", '🧾 A pagar: '.$this->valor());
+        $msg = Mensagem::make("{$this->rotulo}: fechamento de {$this->competencia}", '🧾 A pagar: '.$this->valor());
         $msg->linha('Conta pós-paga: pague ou acerte com eles e registre no painel.');
         $msg->ficha($this->ficha());
 

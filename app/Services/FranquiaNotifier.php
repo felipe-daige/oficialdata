@@ -114,9 +114,9 @@ class FranquiaNotifier
         }
 
         return match ($eixo) {
-            'consultas' => "Você já usou {$usado} das {$limite} consultas inclusas deste ciclo — restam {$restante}.{$quando}",
-            'certidoes' => "Você já usou {$usado} das {$limite} certidões de tribunais inclusas deste ciclo — restam {$restante}.{$quando}",
-            default => "Você monitora {$usado} dos {$limite} processos inclusos — restam {$restante}.{$quando}",
+            'consultas' => "Você já usou {$usado} das {$limite} consultas inclusas deste ciclo, restam {$restante}.{$quando}",
+            'certidoes' => "Você já usou {$usado} das {$limite} certidões de tribunais inclusas deste ciclo, restam {$restante}.{$quando}",
+            default => "Você monitora {$usado} dos {$limite} processos inclusos, restam {$restante}.{$quando}",
         };
     }
 }

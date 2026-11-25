@@ -71,7 +71,7 @@ class MedirCoberturaOnrCommand extends Command
                 // Lista vazia NÃO entra no snapshot: portal fora do ar por um minuto apagaria uma
                 // UF inteira da vitrine, e o arquivo é o que a tela promete.
                 if ($lista === []) {
-                    $this->warn("  {$uf}: nada devolvido — mantendo a medição anterior");
+                    $this->warn("  {$uf}: nada devolvido: mantendo a medição anterior");
                 } else {
                     $novo[$servico][$uf] = $lista;
                 }
@@ -94,7 +94,7 @@ class MedirCoberturaOnrCommand extends Command
         $medidoEm = $completa ? now()->toDateString() : ($anterior['medido_em'] ?: now()->toDateString());
 
         if (! $completa) {
-            $this->warn('Medição parcial: o snapshot mantém a data '.$medidoEm.' — só a medição completa avança o `medido_em`.');
+            $this->warn('Medição parcial: o snapshot mantém a data '.$medidoEm.', só a medição completa avança o `medido_em`.');
         }
 
         $this->gravar($novo, $medidoEm);
@@ -139,7 +139,7 @@ class MedirCoberturaOnrCommand extends Command
         ));
 
         foreach (array_diff($lista, $limpa) as $descartado) {
-            $this->warn("  {$uf}/{$servico}: descartado registro de teste do portal — {$descartado}");
+            $this->warn("  {$uf}/{$servico}: descartado registro de teste do portal: {$descartado}");
         }
 
         return $limpa;
@@ -185,7 +185,7 @@ class MedirCoberturaOnrCommand extends Command
         }
 
         $php = "<?php\n\n"
-            ."// GERADO por `php artisan onr:medir-cobertura` — não editar à mão.\n"
+            ."// GERADO por `php artisan onr:medir-cobertura`, não editar à mão.\n"
             ."// Entradas como o portal do ONR devolve, inclusive as que descem a nível de\n"
             ."// circunscrição (\"NITERÓI - 14º REGISTRO DE IMÓVEIS…\"): quem exibe é a\n"
             ."// CoberturaOnr, que reduz a município. Snapshot cru para o diff da próxima medição\n"
@@ -203,7 +203,7 @@ class MedirCoberturaOnrCommand extends Command
     {
         if ($antes === []) {
             $this->newLine();
-            $this->info('Primeira medição — sem snapshot anterior para comparar.');
+            $this->info('Primeira medição, sem snapshot anterior para comparar.');
 
             return;
         }

@@ -14,12 +14,12 @@
                 <tbody>@foreach($executivo['resumo_fontes'] as $fonte)
                     <tr><td><span class="pe-fonte-nome"><x-icone-fonte :chave="$fonte['chave']" :nome="$fonte['nome']" :px="28" :marca-institucional="$fonte['marca']" />{{ $fonte['nome'] }}</span></td><td>@include('autenticado.perfis._executivo-resultado')</td>
                         <td class="pe-table-date">@if($fonte['data'])<time datetime="{{ $fonte['data']->toIso8601String() }}">{{ $fonte['data']->format('d/m/Y') }}<span>{{ $fonte['data']->format('H:i') }}</span></time>@else<span>Não informada</span>@endif</td>
-                        <td>@if($fonte['comprovante'])<a class="pe-lien" href="{{ $fonte['comprovante'] }}" target="_blank" rel="noopener" aria-label="{{ $fonte['comprovante_rotulo'] }} — {{ $fonte['nome'] }}"><x-perfil.icone />Ver</a>@elseif($fonte['retorno'])<a class="pe-lien" href="{{ $fonte['retorno'] }}" data-link>Ver retorno</a>@else<span class="pe-table-date">—</span>@endif</td></tr>
+                        <td>@if($fonte['comprovante'])<a class="pe-lien" href="{{ $fonte['comprovante'] }}" target="_blank" rel="noopener" aria-label="{{ $fonte['comprovante_rotulo'] }}: {{ $fonte['nome'] }}"><x-perfil.icone />Ver</a>@elseif($fonte['retorno'])<a class="pe-lien" href="{{ $fonte['retorno'] }}" data-link>Ver retorno</a>@else<span class="pe-table-date">-</span>@endif</td></tr>
                 @endforeach</tbody>
             </table></div>
             <div class="pe-fonte-mobile"><ul>@foreach($executivo['resumo_fontes'] as $fonte)
                 <li><x-icone-fonte :chave="$fonte['chave']" :nome="$fonte['nome']" :px="30" :marca-institucional="$fonte['marca']" /><div class="pe-fonte-mobile-texte">{{ $fonte['nome'] }}@include('autenticado.perfis._executivo-resultado')@if($fonte['data'])<time datetime="{{ $fonte['data']->toIso8601String() }}">{{ $fonte['data']->format('d/m/Y H:i') }}</time>@endif</div>
-                    @if($fonte['comprovante'])<a href="{{ $fonte['comprovante'] }}" target="_blank" rel="noopener" aria-label="{{ $fonte['comprovante_rotulo'] }} — {{ $fonte['nome'] }}"><x-perfil.icone nome="externo" /></a>@elseif($fonte['retorno'])<a href="{{ $fonte['retorno'] }}" data-link aria-label="Ver retorno — {{ $fonte['nome'] }}"><x-perfil.icone nome="seta" /></a>@endif</li>
+                    @if($fonte['comprovante'])<a href="{{ $fonte['comprovante'] }}" target="_blank" rel="noopener" aria-label="{{ $fonte['comprovante_rotulo'] }}: {{ $fonte['nome'] }}"><x-perfil.icone nome="externo" /></a>@elseif($fonte['retorno'])<a href="{{ $fonte['retorno'] }}" data-link aria-label="Ver retorno: {{ $fonte['nome'] }}"><x-perfil.icone nome="seta" /></a>@endif</li>
             @endforeach</ul></div>
         @else
             <div class="pe-vide"><p>Nenhuma fonte consultada para este cadastro.</p><a class="pe-lien" href="/app/consultas" data-link>Consultar agora <x-perfil.icone nome="seta" /></a></div>

@@ -200,7 +200,7 @@ class TrtProcessosFonte extends FonteDadosInfoSimples implements FonteProcessual
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return 'A consulta processual trabalhista é endereçada pelo número do processo — '
+        return 'A consulta processual trabalhista é endereçada pelo número do processo, '
             .'a Justiça do Trabalho não indexa busca por CPF/CNPJ da parte neste endpoint.';
     }
 

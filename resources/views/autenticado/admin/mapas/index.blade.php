@@ -24,7 +24,7 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3" data-admin-intro>
             <div>
-                <h1 class="sr-only" data-admin-title>Admin — Mapas e geolocalização</h1>
+                <h1 class="sr-only" data-admin-title>Admin: Mapas e geolocalização</h1>
             </div>
             <form method="GET" action="/app/admin/mapas" class="shrink-0">
                 <label for="mes" class="sr-only">Mês</label>
@@ -58,7 +58,7 @@
                 @unless($chaveServidor)
                     <p>
                         <strong>Sem chave de servidor.</strong> A geocodificação cai só no BrasilAPI, cuja
-                        precisão é sempre o centro do CEP — e nessa precisão <strong>nenhuma fachada aparece</strong>,
+                        precisão é sempre o centro do CEP, e nessa precisão <strong>nenhuma fachada aparece</strong>,
                         porque a foto seria de outro imóvel. Só o satélite funciona.
                     </p>
                 @endunless
@@ -155,7 +155,7 @@
                     <div class="flex items-end gap-1" style="height:120px; min-width:420px">
                         @foreach($porDia as $ponto)
                             <div class="flex-1 flex flex-col justify-end h-full"
-                                 title="{{ \Carbon\Carbon::parse($ponto['dia'])->format('d/m') }} — {{ $ponto['chamadas'] }} chamadas · R$ {{ number_format($ponto['custo'], 2, ',', '.') }}">
+                                 title="{{ \Carbon\Carbon::parse($ponto['dia'])->format('d/m') }}: {{ $ponto['chamadas'] }} chamadas · R$ {{ number_format($ponto['custo'], 2, ',', '.') }}">
                                 <div class="rounded-t" style="height:{{ max(2, round($ponto['chamadas'] / $picoDia * 100)) }}%; background-color:var(--ui-action)"></div>
                             </div>
                         @endforeach
@@ -176,7 +176,7 @@
             </div>
             <div class="p-4 sm:p-5 text-sm text-gray-600 space-y-2">
                 <p>
-                    <strong>É estimativa, não fatura.</strong> O Google não declara preço na resposta — o valor
+                    <strong>É estimativa, não fatura.</strong> O Google não declara preço na resposta, o valor
                     vem da tabela pública convertida a R$ {{ number_format($cambio, 2, ',', '.') }} por dólar.
                     A autoridade é o console de faturamento do Google.
                 </p>
@@ -187,7 +187,7 @@
                 </p>
                 <p>
                     <strong>Dentro da franquia, R$ 0,00 é fato.</strong> A franquia do Google é por API e por mês,
-                    e aplicada em crédito — o que a torna a única parte deste cálculo que pode divergir para
+                    e aplicada em crédito, o que a torna a única parte deste cálculo que pode divergir para
                     mais na virada do mês.
                 </p>
                 <p class="text-sm text-gray-500">

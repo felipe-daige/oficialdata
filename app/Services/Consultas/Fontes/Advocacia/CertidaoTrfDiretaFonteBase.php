@@ -175,7 +175,7 @@ abstract class CertidaoTrfDiretaFonteBase implements Fonte, FonteDocumentoVigent
                 'status' => CertidaoBadge::STATUS_EM_ANDAMENTO,
                 'mensagem' => 'Pedido aceito pelo CJF. A certidão não saiu na hora: o sistema unificado a '
                     .'entrega por e-mail em até ~6h. O OficialData recebe automaticamente, arquiva o PDF '
-                    .'em Meus Arquivos e avisa você quando ficar pronta — não é preciso refazer a consulta.',
+                    .'em Meus Arquivos e avisa você quando ficar pronta, não é preciso refazer a consulta.',
                 'regioes_indisponiveis' => [],
                 'tribunais_com_feitos' => [],
             ]];

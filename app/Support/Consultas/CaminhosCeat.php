@@ -24,7 +24,7 @@ final class CaminhosCeat
     private const MOTIVO_FORA = [
         5 => 'robô pronto; fora de CEAT_RPA_TRTS (voucher da AWS instável, ~8 min por certidão)',
         8 => 'origem devolve 500 na emissão',
-        11 => 'robô pronto; positiva não sai (504 da borda) — fora de CEAT_RPA_TRTS',
+        11 => 'robô pronto; positiva não sai (504 da borda): fora de CEAT_RPA_TRTS',
         22 => 'o tribunal não publica CEAT física',
     ];
 

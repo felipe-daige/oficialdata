@@ -196,7 +196,7 @@ abstract class PjeLegadoPorNumeroProvider implements ConsultaProvider
         $proxy = Egresso::para($instancia['ponto'], $extra['sessao'])->url();
         $cabecalhos = $extra['cabecalhos'] + $cabecalhos;
 
-        return new RichFacesPje($base, $instancia['contexto'], new CookieJar(false, $extra['cookies']), "{$this->sigla()} — PJe {$instancia['grau']}º grau",
+        return new RichFacesPje($base, $instancia['contexto'], new CookieJar(false, $extra['cookies']), "{$this->sigla()}: PJe {$instancia['grau']}º grau",
             fn (array $e) => $this->evidencias[] = $e,
             ['force_ip_resolve' => 'v4'] + ($proxy === null ? [] : ['proxy' => $proxy]),
             $cabecalhos,

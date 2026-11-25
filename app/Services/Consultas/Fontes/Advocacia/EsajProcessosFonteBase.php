@@ -233,7 +233,7 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
 
         if (($params['documento'] ?? '') !== ''
             && $this->portalCegoParaEsteDocumento((string) $params['documento'], $alvo)) {
-            return 'A 2ª instância deste tribunal não localiza partes cujo documento começa com zero — '
+            return 'A 2ª instância deste tribunal não localiza partes cujo documento começa com zero, '
                 .'conferido com um alvo de controle que tem acervo lá. Esta consulta não foi feita e '
                 .'nada foi cobrado: use o número do processo ou o 1º grau.';
         }
@@ -442,7 +442,9 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
                 'registros' => [],
                 // Descritivo de propósito: não constar NESTE tribunal não afirma ausência de
                 // processo no país. A cobertura é de um tribunal por fonte.
-                'mensagem' => 'Nenhum processo localizado neste tribunal para o que foi consultado.',
+                // A origem pode ressalvar o próprio vazio (eproc do TJSP: "na base pública").
+                'mensagem' => ($raw['data'][0]['ressalva_vazio'] ?? null)
+                    ?: 'Nenhum processo localizado neste tribunal para o que foi consultado.',
             ]);
         }
 
@@ -477,7 +479,7 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
                 'nada_consta' => false,
                 'total_registros' => 0,
                 'registros' => [],
-                'mensagem' => 'A 2ª instância deste tribunal não localiza partes cujo documento começa com zero — '
+                'mensagem' => 'A 2ª instância deste tribunal não localiza partes cujo documento começa com zero, '
                     .'conferido no mesmo momento com um alvo de controle que tem acervo lá. Esta consulta NÃO afirma '
                     .'ausência de processos: use o número do processo ou o 1º grau.',
             ]);
@@ -505,7 +507,7 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
                 'total_registros' => 0,
                 'registros' => [],
                 'mensagem' => 'A relação deste tribunal traz '.$noutroSistema
-                    .' processo(s) para o documento consultado, nenhum no acervo desta fonte — eles correm em '
+                    .' processo(s) para o documento consultado, nenhum no acervo desta fonte, eles correm em '
                     .'outro sistema do mesmo tribunal. Esta consulta NÃO afirma ausência de processos: '
                     .'consulte a fonte do sistema correspondente.',
             ]);
@@ -754,7 +756,7 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             'processo_principal' => (string) ($registro['processo_principal'] ?? ''),
             'ultima_movimentacao' => $ultima === null
                 ? ''
-                : $ultima['data'].' — '.mb_strimwidth($ultima['texto'], 0, 180, '…'),
+                : $ultima['data'].' - '.mb_strimwidth($ultima['texto'], 0, 180, '…'),
             'total_movimentacoes' => $naoServida
                 ? 'não servidas pela origem nesta consulta'
                 : (string) count($movimentacoes),
@@ -848,7 +850,7 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
                 continue;
             }
 
-            $itens[] = $classe === '' ? $numero : $numero.' — '.$classe;
+            $itens[] = $classe === '' ? $numero : $numero.' - '.$classe;
         }
 
         return $itens === []
@@ -871,7 +873,7 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             $frase = sprintf(
                 'Este tribunal limita a busca a %d processos por consulta, e foi esse o corte aplicado: '
                 .'o número não é o total do acervo, e a parte pode ter outros processos aqui. '
-                .'Por isso não há páginas adicionais para pedir — quem corta é o tribunal, não a consulta.',
+                .'Por isso não há páginas adicionais para pedir, quem corta é o tribunal, não a consulta.',
                 $total,
             );
 

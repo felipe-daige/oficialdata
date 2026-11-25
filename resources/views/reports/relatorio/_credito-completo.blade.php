@@ -10,8 +10,8 @@
     @php
         $c = $credito['score'];
         $indicadoresCredito = [
-            ['valor' => $c['score'] ?? '—', 'rotulo' => 'Score informado', 'nota' => $c['score_faixa'] ?? 'Estimativa da base', 'largura' => $pf ? 20 : 35],
-            ['valor' => $c['total_registros'] ?? '—', 'rotulo' => 'Negativações', 'nota' => $c['valor_total'] ?? 'Total não informado', 'largura' => $pf ? 40 : 65],
+            ['valor' => $c['score'] ?? '-', 'rotulo' => 'Score informado', 'nota' => $c['score_faixa'] ?? 'Estimativa da base', 'largura' => $pf ? 20 : 35],
+            ['valor' => $c['total_registros'] ?? '-', 'rotulo' => 'Negativações', 'nota' => $c['valor_total'] ?? 'Total não informado', 'largura' => $pf ? 40 : 65],
         ];
         if ($pf) {
             $indicadoresCredito[] = ['valor' => \App\Support\Reports\ValorMonetarioPdf::formatar($credito['renda']['renda_presumida'] ?? null, true), 'rotulo' => 'Renda presumida', 'nota' => 'Não comprovada', 'largura' => 40];
@@ -26,7 +26,7 @@
     </div>
     @if($c['registros'])
     <table class="t" @if(count($c['registros']) <= 3)style="page-break-inside:avoid;"@endif><thead><tr><th>Informante</th><th>Débito / inclusão</th><th>Praça / UF</th><th class="r">Valor</th></tr></thead><tbody>
-    @foreach($c['registros'] as $r)<tr><td>{{ $r['informante'] ?? 'Não informado' }}</td><td>{{ $r['data_debito'] ?? '—' }} / {{ $r['data_disponibilizacao'] ?? '—' }}</td><td>{{ $r['praca'] ?? '—' }} / {{ $r['uf'] ?? '—' }}</td><td class="r nw">{{ $r['valor'] ?? 'Não informado' }}</td></tr>@endforeach
+    @foreach($c['registros'] as $r)<tr><td>{{ $r['informante'] ?? 'Não informado' }}</td><td>{{ $r['data_debito'] ?? '-' }} / {{ $r['data_disponibilizacao'] ?? '-' }}</td><td>{{ $r['praca'] ?? '-' }} / {{ $r['uf'] ?? '-' }}</td><td class="r nw">{{ $r['valor'] ?? 'Não informado' }}</td></tr>@endforeach
     </tbody></table>
     @endif
     </div>

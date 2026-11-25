@@ -60,7 +60,7 @@ final class AvisarCruzamentos
             'severidade' => 'baixa',
             'papel' => 'cadastro ligado ao e-mail',
             'frase' => 'A base liga este documento a um e-mail que você consultou, sem declarar como. '
-                .'É o indício mais fraco do catálogo — serve para orientar a diligência, não para identificar.',
+                .'É o indício mais fraco do catálogo, serve para orientar a diligência, não para identificar.',
         ],
         'investigativa_cpf' => [
             'severidade' => 'baixa',

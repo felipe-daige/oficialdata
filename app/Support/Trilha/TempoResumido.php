@@ -70,7 +70,7 @@ final class TempoResumido
         }
 
         return (object) [
-            'texto' => $ms === null ? '—' : ($correndo ? 'em andamento · ' : '').Duracao::humana($ms),
+            'texto' => $ms === null ? '-' : ($correndo ? 'em andamento · ' : '').Duracao::humana($ms),
             'legenda' => $partes === [] ? null : implode(' · ', $partes),
             'completa' => $completa,
             'ms' => $ms,

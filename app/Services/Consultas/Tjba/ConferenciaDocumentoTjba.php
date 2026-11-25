@@ -62,7 +62,7 @@ class ConferenciaDocumentoTjba
         $cabecalho = mb_substr($texto, 0, self::CABECALHO);
 
         if ($natureza !== '' && preg_match($natureza, $cabecalho) !== 1) {
-            return 'O PDF do TJBA é de outra natureza de certidão — não é o documento pedido.';
+            return 'O PDF do TJBA é de outra natureza de certidão, não é o documento pedido.';
         }
 
         $negativa = preg_match(self::NEGATIVA, $texto) === 1;

@@ -46,7 +46,7 @@ class ValidarCertificadoRiDigitalCommand extends Command
             // O caso mais comum e o mais chato de diagnosticar: o arquivo existe, mas o processo
             // que consulta (php-fpm/worker, como `www-data`) não o alcança.
             $this->error('Ilegível por quem roda este comando.');
-            $this->line('Confira dono e modo — o arquivo precisa ser legível por www-data:');
+            $this->line('Confira dono e modo: o arquivo precisa ser legível por www-data:');
             $this->line('  sudo chown www-data:www-data '.$caminho.' && sudo chmod 0400 '.$caminho);
             $this->line('E confira se o diretório está montado nos containers (docker-compose.yml).');
 
@@ -57,7 +57,7 @@ class ValidarCertificadoRiDigitalCommand extends Command
         $this->line('Tamanho: '.strlen($conteudo).' bytes');
 
         if ($senha === '') {
-            $this->warn('Sem senha configurada (CONSULTAS_REGISTRADORES_CERT_SENHA) — só dá para conferir a estrutura.');
+            $this->warn('Sem senha configurada (CONSULTAS_REGISTRADORES_CERT_SENHA), só dá para conferir a estrutura.');
 
             return self::FAILURE;
         }
@@ -67,7 +67,7 @@ class ValidarCertificadoRiDigitalCommand extends Command
         if ($info === null) {
             $this->error('Não abriu: senha incorreta, ou o arquivo não é um .pfx válido.');
             $this->line('⚠️ Se a senha está certa, veja a nota do OpenSSL 3 x RC2-40-CBC em');
-            $this->line('   app/Services/Clearance/CertificadoDigitalService.php — o fallback `-legacy` já é tentado aqui.');
+            $this->line('   app/Services/Clearance/CertificadoDigitalService.php, o fallback `-legacy` já é tentado aqui.');
 
             return self::FAILURE;
         }
@@ -150,7 +150,7 @@ class ValidarCertificadoRiDigitalCommand extends Command
         $this->newLine();
 
         if ($validoAte === null) {
-            $this->warn('⏸️  Sem data de validade legível — confira o arquivo.');
+            $this->warn('⏸️  Sem data de validade legível, confira o arquivo.');
 
             return self::FAILURE;
         }
@@ -159,7 +159,7 @@ class ValidarCertificadoRiDigitalCommand extends Command
 
         if ($dias < 0) {
             // Vencido não falha claro na origem: devolve erro de autenticação, faturado.
-            $this->error('🔴 VENCIDO há '.abs($dias).' dias. NÃO configure — todo pedido viraria 608 FATURADO.');
+            $this->error('🔴 VENCIDO há '.abs($dias).' dias. NÃO configure, todo pedido viraria 608 FATURADO.');
 
             return self::FAILURE;
         }
@@ -170,11 +170,11 @@ class ValidarCertificadoRiDigitalCommand extends Command
 
         $this->info('✅ Certificado ABRE com a senha configurada, e está na validade ('.$dias.' dias).');
         $this->newLine();
-        $this->line('Próximo passo — 1 chamada de R$ 0,26, sem emolumento e sem protocolar:');
+        $this->line('Próximo passo: 1 chamada de R$ 0,26, sem emolumento e sem protocolar:');
         $this->line('  php artisan consulta:probe-registradores-conta --tipo-login=corporativo --force');
         $this->newLine();
         $this->warn('⚠️ Conferir que o CNPJ acima é o MESMO da conta liberada no portal. Certificado válido de'
-            .' outra empresa abre aqui e é recusado lá — com 608 faturado.');
+            .' outra empresa abre aqui e é recusado lá, com 608 faturado.');
 
         return self::SUCCESS;
     }

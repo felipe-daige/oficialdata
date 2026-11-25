@@ -28,6 +28,7 @@
      @endif
      data-rascunho-chave="consulta-alvos:{{ auth()->id() }}:{{ app()->bound(\App\Support\AccountContext::class) ? app(\App\Support\AccountContext::class)->actor()->id : auth()->id() }}"
      data-freq-min="{{ (int) ($freqMinDias ?? 1) }}"
+     data-max-fontes="{{ \App\Http\Controllers\Dashboard\ConsultaController::MAX_FONTES_POR_CONSULTA }}"
      data-ja-monitorados='@json($jaMonitorados ?? [])'
      data-ja-monitorados-plano='@json($jaMonitoradosPorPlano ?? [])'
      @if(!empty($prefill)) data-prefill='@json($prefill)' @endif>
@@ -109,6 +110,14 @@
                     <summary title="Ver detalhes dos alvos desta consulta"><span class="cfa-alvo-marca" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><strong id="cfa-alvos-contagem">Quem será consultado</strong><svg width="16" height="16" class="cfa-alvos-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
                     <p id="cfa-alvos-resumo"></p><ul id="cfa-alvos-chips" class="cfa-alvos-chips" hidden></ul>
                 </details>
+                {{-- Quem e, ao lado, o quê (23/11/2026, pedido do Felipe): as marcas das fontes já
+                     escolhidas ficam coladas no nome do alvo, para bater o olho na consulta inteira
+                     sem abrir a lista. O clique abre o mesmo painel do "Selecionados" da barra.
+                     Pintado por `renderFontesNoContexto` em `consulta-fontes.js`. --}}
+                <button type="button" class="cfa-alvo-fontes" id="cfa-alvo-fontes" disabled aria-controls="cfa-relacao" aria-expanded="false">
+                    <span class="cfa-alvo-fontes-logos" aria-hidden="true"></span>
+                    <span class="cfa-alvo-fontes-texto">Nenhuma fonte escolhida</span>
+                </button>
                 <button type="button" class="cfa-voltar-alvos" id="cfa-editar-alvos" aria-label="Editar alvos">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m16 4 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15v5Z"/></svg>
                     <span>Editar</span>
@@ -175,7 +184,7 @@
                     </svg>
                     <div class="min-w-0">
                         <p class="text-sm font-bold" style="color:var(--ui-tint-red-text);">Dado pessoal sensível · LGPD art. 11</p>
-                        <p class="mt-0.5 text-sm leading-snug" style="color:var(--ui-tint-red-text);">Declare por que precisa deste dado de terceiro. Sem a declaração a consulta não executa — e ela fica na trilha de auditoria.</p>
+                        <p class="mt-0.5 text-sm leading-snug" style="color:var(--ui-tint-red-text);">Declare por que precisa deste dado de terceiro. Sem a declaração a consulta não executa, e ela fica na trilha de auditoria.</p>
                     </div>
                 </div>
 
@@ -240,7 +249,7 @@
                      quebra palavra) cai numa linha própria — cinco consultas viravam cinco linhas.
                      A ordem importa: `hidden` vence `flex` no CSS buildado, e o JS tira `hidden`. --}}
                 <div id="consultas-selecao-chips" class="hidden flex min-w-0 flex-1 flex-wrap items-center gap-1"></div>
-                <span id="consultas-selecao-vazia" class="min-w-0 flex-1 text-sm text-gray-500">Nenhuma consulta escolhida — volte ao catálogo.</span>
+                <span id="consultas-selecao-vazia" class="min-w-0 flex-1 text-sm text-gray-500">Nenhuma consulta escolhida, volte ao catálogo.</span>
                 <button type="button" class="ir-etapa inline-flex flex-shrink-0 items-center gap-1 rounded px-2 py-1 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-900" data-ir-etapa="1">
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                     Editar
@@ -263,7 +272,7 @@
                                  no topo, e dois "2" na mesma tela competiam. --}}
                             <div class="min-w-0">
                                 <h2 class="text-base font-semibold text-gray-900">{{ $fluxoPorAlvo ? 'Dados da consulta' : 'Quem consultar' }}</h2>
-                                <p class="text-sm text-gray-500 leading-tight">{{ $fluxoPorAlvo ? 'Confira os dados exigidos pelas consultas escolhidas.' : 'Nome, nome fantasia, cidade ou parte do CPF/CNPJ — pode digitar fora de ordem.' }}</p>
+                                <p class="text-sm text-gray-500 leading-tight">{{ $fluxoPorAlvo ? 'Confira os dados exigidos pelas consultas escolhidas.' : 'Nome, nome fantasia, cidade ou parte do CPF/CNPJ: pode digitar fora de ordem.' }}</p>
                             </div>
                         </div>
                         @unless($fluxoPorAlvo)<span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded flex-shrink-0">{{ $totalParticipantes }} na base</span>@endunless
@@ -272,7 +281,7 @@
                         <div class="flex items-center gap-2" @if($fluxoPorAlvo) style="display:none" @endif>
                             <div class="relative flex-1">
                                 <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                                <input type="search" id="fontes-busca-alvo" placeholder="Nome, cidade ou documento — ex.: silva joao" autocomplete="off"
+                                <input type="search" id="fontes-busca-alvo" placeholder="Nome, cidade ou documento: ex.: silva joao" autocomplete="off"
                                        class="w-full border border-gray-300 rounded text-sm sm:text-sm pl-9 pr-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
                             </div>
                             <button type="button" id="fontes-ver-todos" aria-label="Ver todos os alvos" title="Ver todos os alvos" class="inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 flex-shrink-0">
@@ -544,10 +553,10 @@
                                 <span class="text-gray-600">Depois</span>
                                 <strong id="fontes-resumo-ciclo" class="font-mono font-semibold" style="color:var(--ui-action)">R$ 0,00</strong>
                             </div>
-                            <p id="fontes-resumo-ciclo-detalhe" class="mt-0.5 text-sm leading-snug text-gray-500">—</p>
+                            <p id="fontes-resumo-ciclo-detalhe" class="mt-0.5 text-sm leading-snug text-gray-500">-</p>
                             {{-- A projeção mensal é o número que decide a compra: "R$ 4,00 por
                                  ciclo" diário e mensal são a MESMA frase e custam 30× diferente. --}}
-                            <p id="fontes-resumo-ciclo-mes" class="mt-0.5 text-sm leading-snug text-gray-500">—</p>
+                            <p id="fontes-resumo-ciclo-mes" class="mt-0.5 text-sm leading-snug text-gray-500">-</p>
                         </div>
                         {{-- Fonte de repasse (matrícula) custa o emolumento do cartório, que varia por
                              município. Enquanto o cartório não estiver cotado, o número acima é piso. --}}
@@ -602,7 +611,7 @@
                                  style="background-color:{{ $armazenamentoCheio ? 'var(--ui-tint-red-bg)' : 'var(--ui-tint-amber-bg)' }};color:{{ $armazenamentoCheio ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-amber-text)' }}">
                                 @if($armazenamentoCheio)
                                     Seu armazenamento está cheio ({{ $armazenamento['usado_formatado'] }} de {{ $armazenamento['quota_formatada'] }}).
-                                    <strong>A consulta roda e o documento é guardado assim mesmo</strong> — o que você comprou nunca fica de fora.
+                                    <strong>A consulta roda e o documento é guardado assim mesmo</strong>: o que você comprou nunca fica de fora.
                                 @else
                                     Armazenamento em {{ number_format($usoArmazenamento, 0, ',', '.') }}%
                                     ({{ $armazenamento['disponivel_formatado'] }} livres). Comprovantes e documentos desta consulta contam aqui.
@@ -712,11 +721,11 @@
                         <div class="rounded border border-gray-200">
                             <div class="flex items-baseline justify-between gap-3 px-3 py-2">
                                 <span class="text-sm text-gray-600">Total</span>
-                                <strong id="cfa-confirmar-total" class="font-mono text-base font-semibold" style="color:var(--ui-action)">—</strong>
+                                <strong id="cfa-confirmar-total" class="font-mono text-base font-semibold" style="color:var(--ui-action)">-</strong>
                             </div>
                             <div class="flex items-baseline justify-between gap-3 border-t border-gray-100 px-3 py-2">
                                 <span class="text-sm text-gray-600">Saldo depois</span>
-                                <span id="cfa-confirmar-saldo" class="font-mono text-sm text-gray-800">—</span>
+                                <span id="cfa-confirmar-saldo" class="font-mono text-sm text-gray-800">-</span>
                             </div>
                         </div>
                     </div>
@@ -858,7 +867,7 @@
         {{-- O ASSUNTO da janela é a pessoa, não a categoria: o nome era `text-sm font-bold` abaixo de
              um rótulo cinza que pesava igual. O propósito desceu para o subtítulo, junto do progresso
              que o `pintarChromeModalAlvo` escreve. --}}
-        <x-slot:titulo><span id="alvo-dados-titulo">—</span></x-slot:titulo>
+        <x-slot:titulo><span id="alvo-dados-titulo">-</span></x-slot:titulo>
         {{-- Documento no CHIP, não no título: junto do nome ele empurrava a linha de 24px para duas
              alturas em qualquer nome comum. --}}
         <x-slot:chip>
@@ -925,7 +934,7 @@
                 <x-modal-cabecalho titulo="Excluir plano?" :alca="false"
                                    fechar="document.getElementById('excluir-plano-cancelar').click()" />
                 <div class="p-5">
-                    <p class="text-sm text-gray-600">O plano <strong id="excluir-plano-nome" class="text-gray-800">—</strong> será removido dos seus planos salvos. As consultas continuam disponíveis avulsas.</p>
+                    <p class="text-sm text-gray-600">O plano <strong id="excluir-plano-nome" class="text-gray-800">-</strong> será removido dos seus planos salvos. As consultas continuam disponíveis avulsas.</p>
                 </div>
                 <div class="flex justify-end gap-2 px-5 py-3 border-t border-gray-200 bg-gray-50">
                     <button type="button" id="excluir-plano-cancelar" class="rounded border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100">Cancelar</button>
@@ -962,7 +971,7 @@
                     <x-modal-cabecalho titulo="Falta um CPF" titulo-id="modal-sem-alvo-titulo" :alca="false"
                                        fechar="document.getElementById('modal-sem-alvo-backdrop').click()" />
                     <div class="px-5 pt-4">
-                        <p class="text-sm leading-snug text-gray-600" id="modal-sem-alvo-texto">—</p>
+                        <p class="text-sm leading-snug text-gray-600" id="modal-sem-alvo-texto">-</p>
                     </div>
 
                     {{-- O confronto, em duas linhas. É a parte que ensina: de um lado o que a
@@ -971,11 +980,11 @@
                     <div class="mx-5 mt-3 overflow-hidden rounded border border-gray-200">
                         <div class="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-3 py-2">
                             <span class="text-sm font-semibold text-gray-500">Você escolheu</span>
-                            <span class="text-sm font-medium text-gray-900" id="modal-sem-alvo-tem">—</span>
+                            <span class="text-sm font-medium text-gray-900" id="modal-sem-alvo-tem">-</span>
                         </div>
                         <div class="flex items-center justify-between gap-3 px-3 py-2">
                             <span class="text-sm font-semibold" style="color:var(--ui-tint-amber-text)">Esta consulta pede</span>
-                            <span class="text-sm font-medium" style="color:var(--ui-tint-amber-text)" id="modal-sem-alvo-precisa">—</span>
+                            <span class="text-sm font-medium" style="color:var(--ui-tint-amber-text)" id="modal-sem-alvo-precisa">-</span>
                         </div>
                         <ul class="hidden divide-y divide-gray-100 border-t border-gray-200" id="modal-sem-alvo-lista"></ul>
                     </div>
@@ -1042,7 +1051,7 @@
                             <svg class="h-5 w-5" id="modal-aviso-svg" style="color:var(--ui-tint-amber-text)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path id="modal-aviso-path" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path></svg>
                         </span>
                         <div class="min-w-0">
-                            <p class="text-sm text-gray-600 mt-2" id="modal-aviso-texto">—</p>
+                            <p class="text-sm text-gray-600 mt-2" id="modal-aviso-texto">-</p>
                             {{-- Lista dos campos faltantes, um por linha: em linha corrida, quatro
                                  rótulos separados por vírgula viram um parágrafo que ninguém lê. --}}
                             <ul class="mt-2 hidden space-y-1" id="modal-aviso-lista"></ul>

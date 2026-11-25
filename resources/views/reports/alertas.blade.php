@@ -68,7 +68,7 @@
                             <td class="right">{{ $porSev['media'] ?? 0 }}</td>
                             <td class="right">{{ $porSev['baixa'] ?? 0 }}</td>
                             <td class="right"><strong>{{ $grupo['alertas']->count() }}</strong></td>
-                            <td class="right">{{ $riscoGrupo > 0 ? $fmtRs($riscoGrupo) : '—' }}</td>
+                            <td class="right">{{ $riscoGrupo > 0 ? $fmtRs($riscoGrupo) : '-' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -116,10 +116,10 @@
                                         <div class="muted small" style="margin-top:2px;">{{ $alerta->descricao }}</div>
                                     @endif
                                     <div class="small muted">Origem: Central de Alertas · {{ $grupo['label'] }}. Registrado em {{ \App\Support\HoraBr::de($alerta->created_at) ?: 'data não informada' }}.</div>
-                                    <div class="small muted">Cliente / Participante: {{ $alvo ?? '—' }}</div>
+                                    <div class="small muted">Cliente / Participante: {{ $alvo ?? '-' }}</div>
                                 </td>
-                                <td class="right">{{ $alerta->total_afetados === null ? '—' : $alerta->total_afetados }}</td>
-                                <td class="right">{{ $alerta->valor_risco === null ? '—' : $fmtRs($riscoAlerta) }}</td>
+                                <td class="right">{{ $alerta->total_afetados === null ? '-' : $alerta->total_afetados }}</td>
+                                <td class="right">{{ $alerta->valor_risco === null ? '-' : $fmtRs($riscoAlerta) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

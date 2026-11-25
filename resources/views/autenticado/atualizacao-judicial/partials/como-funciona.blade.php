@@ -19,7 +19,7 @@
             <p class="text-sm text-gray-600 leading-relaxed">
                 Esta tela responde a uma pergunta só: <strong>quanto vale hoje um valor que é de outra data</strong>.
                 Você lança as parcelas do processo com as datas de cada uma, escolhe o regime de correção, e a tela
-                devolve o valor atualizado com <strong>memória de cálculo linha a linha</strong> — exportável em PDF e Excel.
+                devolve o valor atualizado com <strong>memória de cálculo linha a linha</strong>: exportável em PDF e Excel.
                 Nada aqui consome saldo: as séries de índice vêm de fontes públicas gratuitas.
             </p>
 
@@ -74,21 +74,21 @@
                     </table>
                 </div>
                 <p class="text-sm text-gray-500 leading-relaxed mt-2">
-                    Custas e despesas ficam <strong>fora da base de honorários</strong> de propósito — corrigem, mas não
+                    Custas e despesas ficam <strong>fora da base de honorários</strong> de propósito, corrigem, mas não
                     rendem juros nem viram percentual de honorário.
                 </p>
             </div>
 
             {{-- 2. As duas datas --}}
             <div>
-                <p class="text-sm font-semibold text-gray-500 mb-2">2. Cada lançamento tem duas datas — e elas são independentes</p>
+                <p class="text-sm font-semibold text-gray-500 mb-2">2. Cada lançamento tem duas datas, e elas são independentes</p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1 list-disc pl-4">
-                    <li><strong>Data</strong> — a data-base da <strong>correção monetária</strong>. É de quando o valor é.</li>
-                    <li><strong>Início dos juros</strong> — de quando os <strong>juros</strong> passam a correr (citação, evento danoso, vencimento). Se ficar vazio, os juros correm desde a data-base.</li>
+                    <li><strong>Data</strong>: a data-base da <strong>correção monetária</strong>. É de quando o valor é.</li>
+                    <li><strong>Início dos juros</strong>: de quando os <strong>juros</strong> passam a correr (citação, evento danoso, vencimento). Se ficar vazio, os juros correm desde a data-base.</li>
                 </ul>
                 <p class="text-sm text-gray-500 leading-relaxed mt-2">
                     Elas quase nunca coincidem em dano moral e em responsabilidade civil, e é por isso que são
-                    dois campos e não um. Preencher só a primeira faz os juros correrem desde a data-base — confira se é isso mesmo que a sentença diz.
+                    dois campos e não um. Preencher só a primeira faz os juros correrem desde a data-base, confira se é isso mesmo que a sentença diz.
                 </p>
             </div>
 
@@ -99,7 +99,7 @@
                 $__regimes = [
                     'taxa_legal' => 'Padrão da tela. É a regra legal vigente para dívida civil sem índice pactuado.',
                     'tema810' => 'Condenações contra a Fazenda Pública no período em que o Tema 810 rege.',
-                    'selic_pura' => 'Quando a decisão manda usar só a SELIC — ela já embute correção e juros, então os juros aparecem zerados.',
+                    'selic_pura' => 'Quando a decisão manda usar só a SELIC, ela já embute correção e juros, então os juros aparecem zerados.',
                     'ipca_puro' => 'Quando a sentença manda corrigir só pelo IPCA do IBGE, sem juros (ou com os juros tratados à parte).',
                     'personalizado' => 'Quando a sentença ou o contrato fixa índice e juros próprios, ou muda de regra no meio do caminho.',
                 ];
@@ -118,7 +118,7 @@
                 </div>
                 <p class="text-sm text-gray-500 leading-relaxed mt-2">
                     A <strong>Taxa Legal</strong> só vale a partir de <strong>30/08/2024</strong>. Se algum lançamento for
-                    anterior a essa data, a tela avisa na hora — o período de antes normalmente pede o Tema 810.
+                    anterior a essa data, a tela avisa na hora, o período de antes normalmente pede o Tema 810.
                 </p>
             </div>
 
@@ -129,15 +129,15 @@
                     Processo antigo raramente segue uma regra só do começo ao fim. No regime personalizado você monta
                     <strong>fases</strong>: cada uma vale de uma data em diante, com seu próprio índice e seus próprios juros
                     (taxa fixa ao mês, simples ou composta, ou juros indexados a uma série como a poupança). A primeira fase
-                    é sempre aberta — vale desde a data-base do lançamento.
+                    é sempre aberta, vale desde a data-base do lançamento.
                 </p>
                 <p class="text-sm text-gray-600 leading-relaxed mb-2">
                     Os <strong>presets</strong> montam essa linha do tempo por você, a partir de contra quem é a ação, já com os marcos nas datas certas:
                 </p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1 list-disc pl-4">
                     {{-- Texto lido das próprias fases (PresetSentenca::descricao): se o preset mudar, a ajuda muda junto. --}}
-                    <li><strong>Contra particular</strong> — {{ \App\Services\Correcao\PresetSentenca::descricao('particular') }}</li>
-                    <li><strong>Contra a Fazenda</strong> — {{ \App\Services\Correcao\PresetSentenca::descricao('fazenda') }}</li>
+                    <li><strong>Contra particular</strong>: {{ \App\Services\Correcao\PresetSentenca::descricao('particular') }}</li>
+                    <li><strong>Contra a Fazenda</strong>: {{ \App\Services\Correcao\PresetSentenca::descricao('fazenda') }}</li>
                 </ul>
                 <p class="text-sm text-gray-500 leading-relaxed mt-2">
                     Preset é <strong>template editável, não veredito</strong>: ele preenche as fases e você confere contra
@@ -152,7 +152,7 @@
                     A ordem importa, e é sempre esta:
                 </p>
                 <ol class="text-sm text-gray-600 leading-relaxed space-y-1.5 list-decimal pl-4">
-                    <li>Cada lançamento é corrigido da sua data até a data-alvo: <span class="font-mono text-sm">corrigido = valor × (índice do mês final ÷ índice do mês anterior ao da data-base)</span> — a inflação do próprio mês da data-base entra, como na Calculadora do Cidadão do Banco Central.</li>
+                    <li>Cada lançamento é corrigido da sua data até a data-alvo: <span class="font-mono text-sm">corrigido = valor × (índice do mês final ÷ índice do mês anterior ao da data-base)</span>: a inflação do próprio mês da data-base entra, como na Calculadora do Cidadão do Banco Central.</li>
                     <li>Os juros incidem <strong>sobre o valor já corrigido</strong>, nunca sobre o valor original.</li>
                     <li><span class="font-mono text-sm">principal = (débitos corrigidos + juros) − (créditos corrigidos + juros)</span>.</li>
                     <li>A <strong>multa</strong> é um percentual sobre o principal. A opção "multa sobre juros" decide se a base inclui os juros ou só os valores corrigidos.</li>
@@ -163,7 +163,7 @@
                     <p class="text-sm leading-relaxed" style="color: var(--ui-tint-amber-text);">
                         <strong>Honorários não entram no total geral.</strong> Eles aparecem calculados ao lado, separados,
                         porque quem paga o principal e quem recebe o honorário raramente são a mesma conta. Somar os dois
-                        num número só é o erro clássico dessa planilha — a tela se recusa a fazer isso por você.
+                        num número só é o erro clássico dessa planilha, a tela se recusa a fazer isso por você.
                     </p>
                 </div>
             </div>
@@ -172,17 +172,17 @@
             <div>
                 <p class="text-sm font-semibold text-gray-500 mb-2">6. Os dois honorários</p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1 list-disc pl-4">
-                    <li><strong>Sucumbenciais</strong> — os que a parte vencida paga.</li>
-                    <li><strong>Contratados</strong> — os combinados com o cliente.</li>
+                    <li><strong>Sucumbenciais</strong>: os que a parte vencida paga.</li>
+                    <li><strong>Contratados</strong>: os combinados com o cliente.</li>
                 </ul>
                 <p class="text-sm text-gray-600 leading-relaxed mt-2">
                     Cada um é, à sua escolha, <strong>percentual sobre a base</strong> ou <strong>valor fixo</strong>. São
                     calculados de forma independente e nunca somados entre si. Se os pagamentos superarem o débito, a base
-                    fica em zero — pagamento a maior não gera honorário negativo.
+                    fica em zero, pagamento a maior não gera honorário negativo.
                 </p>
                 <p class="text-sm text-gray-500 leading-relaxed mt-2">
                     O honorário desta tela é <strong>derivado do valor atualizado do processo</strong>. Para honorário que
-                    não depende de um débito atualizado — tabela, contrato, êxito, arbitramento — o lugar é a calculadora de honorários.
+                    não depende de um débito atualizado, tabela, contrato, êxito, arbitramento, o lugar é a calculadora de honorários.
                 </p>
             </div>
 
@@ -200,13 +200,13 @@
             <div>
                 <p class="text-sm font-semibold text-gray-500 mb-2">8. O que esperar nos casos de borda</p>
                 <ul class="text-sm text-gray-600 leading-relaxed space-y-1.5 list-disc pl-4">
-                    <li><strong>Índice do mês ainda não publicado</strong> — o cálculo corrige até o último mês disponível e
+                    <li><strong>Índice do mês ainda não publicado</strong>: o cálculo corrige até o último mês disponível e
                         marca o resultado como <strong>defasado</strong>, dizendo até que mês foi. Não inventa projeção.</li>
-                    <li><strong>Fonte indisponível e banco vazio</strong> — os valores saem <strong>nominais</strong> (sem correção),
+                    <li><strong>Fonte indisponível e banco vazio</strong>: os valores saem <strong>nominais</strong> (sem correção),
                         com aviso explícito. A tela nunca entrega um número corrigido sem ter o índice.</li>
-                    <li><strong>Correção é por mês cheio</strong> — usa o número-índice do mês da data-base e o do mês-alvo.
+                    <li><strong>Correção é por mês cheio</strong>: usa o número-índice do mês da data-base e o do mês-alvo.
                         Já os <strong>juros são pro rata die</strong>: taxa mensal ÷ 30 × dias corridos.</li>
-                    <li><strong>Data-alvo anterior à data do lançamento</strong> — correção e juros ficam zerados para aquela linha.</li>
+                    <li><strong>Data-alvo anterior à data do lançamento</strong>: correção e juros ficam zerados para aquela linha.</li>
                     <li><strong>Tudo em centavos inteiros</strong>, nunca em ponto flutuante, com arredondamento só na apresentação.</li>
                 </ul>
             </div>
@@ -215,7 +215,7 @@
             <div class="rounded border px-3 py-2" style="background-color: var(--ui-surface-muted); border-color: var(--ui-border-soft);">
                 <p class="text-sm text-gray-600 leading-relaxed">
                     <strong>O que esta tela não é:</strong> não é parecer nem substitui a conferência contra a sentença. Ela
-                    aplica com precisão a regra que <em>você</em> escolheu — escolher a regra errada produz um número errado
+                    aplica com precisão a regra que <em>você</em> escolheu, escolher a regra errada produz um número errado
                     com a mesma precisão. A memória de cálculo existe exatamente para isso ser conferível linha a linha.
                     Salvar é opcional: serve para reabrir e reexportar depois.
                 </p>

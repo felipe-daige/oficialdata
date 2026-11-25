@@ -47,7 +47,7 @@ class RadarDistribuicaoNotification extends Notification implements ShouldQueue
             ], $this->itens)));
 
         $partes = array_filter(array_map(fn (array $i) => $i['ativo'] !== '' || $i['passivo'] !== ''
-            ? $i['numero'].': '.($i['ativo'] !== '' ? $i['ativo'] : '—').' × '.($i['passivo'] !== '' ? $i['passivo'] : '—')
+            ? $i['numero'].': '.($i['ativo'] !== '' ? $i['ativo'] : '-').' × '.($i['passivo'] !== '' ? $i['passivo'] : '-')
             : null, $this->itens));
 
         if ($partes !== []) {

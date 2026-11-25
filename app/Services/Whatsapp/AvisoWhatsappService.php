@@ -49,9 +49,10 @@ class AvisoWhatsappService
             return null;
         }
 
-        // Imagem do tipo + legenda sempre que houver imagem; o PDF que cabe vai LOGO DEPOIS, como
-        // segunda mensagem sem legenda (opção B do Felipe, 18/11/2026: o documento sozinho não
-        // mostrava imagem nenhuma no iPhone). Sem imagem, o PDF leva a legenda; sem os dois, texto.
+        // Uma mensagem só por aviso: PDF que cabe > imagem do tipo > texto. Com PDF, o documento
+        // leva a legenda e a imagem NÃO vai (Felipe, 21/11/2026). Antes (18/11) saíam a imagem e o
+        // PDF logo depois, em duas mensagens; em rajada, o PDF demorava a subir e o aviso seguinte
+        // chegava antes dele, embaralhando a conversa.
         // Texto ao cliente nunca leva travessão (18/11/2026), nem o que vem do nome da fonte.
         $aviso = new AvisoWhatsapp($aviso->chave, str_replace('—', '-', $aviso->texto), $aviso->arquivoPath,
             $aviso->nomeArquivo !== null ? str_replace('—', '-', $aviso->nomeArquivo) : null, $aviso->imagem);
@@ -61,7 +62,7 @@ class AvisoWhatsappService
         $nomePdf = $aviso->nomeArquivo ?: basename((string) $aviso->arquivoPath);
 
         $resposta = null;
-        if ($imagem !== null) {
+        if ($imagem !== null && $pdf === null) {
             $tipo = 'image';
             try {
                 $resposta = $this->evolution->enviarMidia($telefone, 'image', $imagem, ImagemAviso::nomeArquivo((string) $aviso->imagem), 'image/jpeg', $this->legenda($aviso->texto));
@@ -80,7 +81,6 @@ class AvisoWhatsappService
         if ($resposta === null && $pdf !== null) {
             $tipo = 'document';
             $resposta = $this->evolution->enviarMidia($telefone, 'document', $pdf, $nomePdf, 'application/pdf', $this->legenda($aviso->texto));
-            $pdf = null; // já foi
         } elseif ($resposta === null) {
             $tipo = 'text';
             $resposta = $this->evolution->enviarTexto($telefone, $aviso->texto);
@@ -97,34 +97,7 @@ class AvisoWhatsappService
 
         // O inbox guarda o que saiu de fato: a legenda cortada, não o texto inteiro.
         $registrado = $tipo === 'text' ? $aviso : new AvisoWhatsapp($aviso->chave, $this->legenda($aviso->texto));
-        $mensagem = $this->registrar($telefone, $remoteJid, $resposta, $registrado, $tipo, $user);
-
-        if ($pdf !== null) {
-            $this->enviarPdfDepois($user, $telefone, $aviso, $pdf, $nomePdf);
-        }
-
-        return $mensagem;
-    }
-
-    /**
-     * O PDF depois da imagem. 🔴 Nunca lança: a imagem JÁ saiu, e uma exceção aqui faria o job
-     * tentar de novo e mandar a imagem duas vezes. Falhou, fica no log; o PDF segue no link da
-     * legenda e no e-mail.
-     */
-    private function enviarPdfDepois(User $user, string $telefone, AvisoWhatsapp $aviso, string $pdf, string $nomePdf): void
-    {
-        try {
-            $resposta = $this->evolution->enviarMidia($telefone, 'document', $pdf, $nomePdf, 'application/pdf', null);
-            $remoteJid = $resposta['key']['remoteJid'] ?? null;
-            if (! is_string($remoteJid) || $remoteJid === '') {
-                throw EnvioWhatsappException::semConfirmacao();
-            }
-            $this->registrar($telefone, $remoteJid, $resposta, new AvisoWhatsapp($aviso->chave, $nomePdf), 'document', $user);
-        } catch (\Throwable $e) {
-            Log::warning('AvisoWhatsapp: imagem enviada, PDF não', [
-                'user' => $user->id, 'chave' => $aviso->chave, 'erro' => $e->getMessage(),
-            ]);
-        }
+        return $this->registrar($telefone, $remoteJid, $resposta, $registrado, $tipo, $user);
     }
 
     private function registrar(

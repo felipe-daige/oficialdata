@@ -24,7 +24,7 @@
     <div class="flex-1 min-h-0 overflow-y-auto p-4 flex items-center justify-center">
         <p class="text-sm text-gray-500 text-center max-w-sm">
             Ninguém falou com {{ $rascunho['lead']->name ?: 'esta pessoa' }} por aqui ainda.
-            A conversa começa quando você enviar a mensagem abaixo — dá para editar antes.
+            A conversa começa quando você enviar a mensagem abaixo, dá para editar antes.
         </p>
     </div>
 

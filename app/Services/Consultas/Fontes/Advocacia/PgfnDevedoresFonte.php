@@ -153,7 +153,7 @@ class PgfnDevedoresFonte extends FonteListaInfoSimples implements FonteSemCompro
                 : 'Nada consta na Lista de Devedores da PGFN.')
                 .$this->notaOutras(count((array) ($data['outras_inscricoes'] ?? [])))
                 .(isset($data['posicao'])
-                    ? " Dados abertos da PGFN, posição de {$data['posicao']} — pode não refletir pagamentos ou inscrições posteriores."
+                    ? " Dados abertos da PGFN, posição de {$data['posicao']}, pode não refletir pagamentos ou inscrições posteriores."
                     : ''),
         ];
     }

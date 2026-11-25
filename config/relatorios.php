@@ -230,7 +230,7 @@ return [
             'processos' => ['tjto_eproc_primeiro_grau', 'tjto_eproc_segundo_grau'],
         ],
         'SE' => ['certidoes' => [], 'processos' => ['tjse_eproc_primeiro_grau']],
-        'PR' => ['certidoes' => [], 'processos' => ['tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau']],
+        'PR' => ['certidoes' => [], 'processos' => ['tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau', 'tjpr_eproc_primeiro_grau', 'tjpr_eproc_segundo_grau']],
         'GO' => [
             // Negativas homologadas; criminal só PF no R1, e falência PJ permanece pendente.
             'certidoes' => [
@@ -265,7 +265,7 @@ return [
      * ali. Quem entra aqui declara o próprio alcance.
      */
     'limites_dossie_por_chave' => [
-        'mp_sp_inquerito_civil' => 'Relação de inquéritos civis do Ministério Público do ESTADO de São Paulo — '
+        'mp_sp_inquerito_civil' => 'Relação de inquéritos civis do Ministério Público do ESTADO de São Paulo, '
             .'não é certidão de tribunal. Não alcança MP de outro estado, MPF nem MPT, e procedimento '
             .'sigiloso não aparece.',
     ],
@@ -310,7 +310,7 @@ return [
     ],
 
     'observacoes_tj' => [
-        'ES' => 'ES · TJES: o tribunal só emite a NEGATIVA, e recusa a emissão em caso de homonímia — recusa não é positiva. A de 1ª instância (Fóruns) sai numa emissão cobrindo cível, criminal, auditoria militar, execuções fiscais e recuperação judicial, sobre E-Jud, SIEP, PROJUDI e PJe-1G; o Tribunal (2ª instância) tem certidões próprias, cível e criminal. Execução penal (SEEU) e família ficam fora. Validade de 30 dias. A consulta processual pública do ES não é do tribunal: ela foi transferida para a base nacional do CNJ (PDPJ/JUSBR), com login gov.br.',
+        'ES' => 'ES · TJES: o tribunal só emite a NEGATIVA, e recusa a emissão em caso de homonímia, recusa não é positiva. A de 1ª instância (Fóruns) sai numa emissão cobrindo cível, criminal, auditoria militar, execuções fiscais e recuperação judicial, sobre E-Jud, SIEP, PROJUDI e PJe-1G; o Tribunal (2ª instância) tem certidões próprias, cível e criminal. Execução penal (SEEU) e família ficam fora. Validade de 30 dias. A consulta processual pública do ES não é do tribunal: ela foi transferida para a base nacional do CNJ (PDPJ/JUSBR), com login gov.br.',
         'MS' => 'MS · TJMS: o tribunal oferece certidões cíveis e criminais para CPF. A emissão nesta plataforma depende da liberação específica e dos dados exigidos por modelo; CPF sozinho não basta. A cível SAJ não cobre eproc; a criminal exclui execuções penais no SEEU e exige certidão complementar desse sistema. As pesquisas processuais consultam e-SAJ e eproc conforme disponibilidade.',
         'GO' => 'GO · TJGO: processos públicos do Projudi em 1º e 2º grau; certidões negativas cíveis e criminais PF em 1º e 2º grau, e cível PJ em 2º grau. PF de 1º grau abrange todas as comarcas desde 05/1996. PJ de 1º grau, falência/recuperação e positivas dependem de atendimento próprio. Processos físicos e execução penal do SEEU ainda não estão cobertos. Criminal PJ de 2º grau disponível na consulta avulsa.',
     ],

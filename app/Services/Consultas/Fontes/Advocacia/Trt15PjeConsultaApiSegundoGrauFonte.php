@@ -28,7 +28,7 @@ class Trt15PjeConsultaApiSegundoGrauFonte extends PjeConsultaApiProcessosFonteBa
 
     protected function regiaoPorExtenso(): string
     {
-        return 'da 15ª Região (São Paulo — Campinas e interior)';
+        return 'da 15ª Região (São Paulo: Campinas e interior)';
     }
 
     protected function grau(): int

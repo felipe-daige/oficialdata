@@ -33,7 +33,7 @@
         <div class="flex items-center justify-between">
             <div>
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Catálogo de Produtos</h1>
-                <p class="text-sm text-gray-500 mt-0.5">Registro 0200 do SPED &mdash; painel fiscal consolidado</p>
+                <p class="text-sm text-gray-500 mt-0.5">Registro 0200 do SPED: painel fiscal consolidado</p>
             </div>
             <div class="flex items-center gap-3">
                 {{-- Exporta o catálogo respeitando os filtros ATUAIS da tela. Como o form de filtros
@@ -44,7 +44,7 @@
                                overlay="download-overlay-catalogo">
                     <x-export-grupo label="Documento" />
                     <x-catalogo-export-option format="pdf" path="/app/catalogo/exportar-pdf"
-                        descricao="Resumo fiscal, itens (cadastro × movimentação), Top CFOPs/CSTs e drift — com gráficos." />
+                        descricao="Resumo fiscal, itens (cadastro × movimentação), Top CFOPs/CSTs e drift, com gráficos." />
                     <x-export-grupo label="Planilhas" />
                     <x-catalogo-export-option format="xlsx" path="/app/catalogo/exportar-xlsx"
                         descricao="Uma aba por seção, sem corte de linhas." />
@@ -82,7 +82,7 @@
                 <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">Alíq. Divergente</p>
                 <p class="text-lg font-bold text-gray-900 mt-0.5">{{ number_format($kpis['aliq_divergente'] ?? 0, 0, ',', '.') }}</p>
             </div>
-            <div class="p-3 sm:p-4" title="Mercadoria/produto (tipo 00–06) sem NCM no 0200 — gap fiscal real. Itens que não exigem NCM (uso/consumo, ativo, serviços, outras) não entram.">
+            <div class="p-3 sm:p-4" title="Mercadoria/produto (tipo 00–06) sem NCM no 0200: gap fiscal real. Itens que não exigem NCM (uso/consumo, ativo, serviços, outras) não entram.">
                 <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">NCM faltando</p>
                 <p class="text-lg font-bold mt-0.5" style="color: {{ ($kpis['ncm_faltando'] ?? 0) > 0 ? 'var(--ui-tint-amber-text)' : 'var(--ui-text)' }}">{{ number_format($kpis['ncm_faltando'] ?? 0, 0, ',', '.') }}</p>
             </div>
@@ -341,15 +341,15 @@
                         '60' => 'ICMS cobrado anteriormente por ST',
                         '70' => 'Com redução de BC e cobrança do ICMS por ST',
                         '90' => 'Outras',
-                        '101' => 'SN — Tributada com permissão de crédito',
-                        '102' => 'SN — Tributada sem permissão de crédito',
-                        '103' => 'SN — Isenção do ICMS para faixa de receita bruta',
-                        '201' => 'SN — Tributada com permissão de crédito e cobrança por ST',
-                        '202' => 'SN — Tributada sem permissão de crédito e cobrança por ST',
-                        '300' => 'SN — Imune',
-                        '400' => 'SN — Não tributada',
-                        '500' => 'SN — ICMS cobrado anteriormente por ST',
-                        '900' => 'SN — Outros',
+                        '101' => 'SN: Tributada com permissão de crédito',
+                        '102' => 'SN: Tributada sem permissão de crédito',
+                        '103' => 'SN: Isenção do ICMS para faixa de receita bruta',
+                        '201' => 'SN: Tributada com permissão de crédito e cobrança por ST',
+                        '202' => 'SN: Tributada sem permissão de crédito e cobrança por ST',
+                        '300' => 'SN: Imune',
+                        '400' => 'SN: Não tributada',
+                        '500' => 'SN: ICMS cobrado anteriormente por ST',
+                        '900' => 'SN: Outros',
                     ];
                 @endphp
                 <div class="mt-auto pt-3 border-t border-gray-100 space-y-0.5">
@@ -437,7 +437,7 @@
                                     @if($cf['tipo'] !== 'indefinido')
                                         <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white shrink-0" style="background-color: {{ $cf['tipo'] === 'entrada' ? '#1d4ed8' : '#047857' }}">{{ $cf['tipo'] }}</span>
                                     @endif
-                                    <span class="text-gray-600 truncate" title="{{ $cf['descricao'] }}">{{ $cf['descricao'] ?: '—' }}</span>
+                                    <span class="text-gray-600 truncate" title="{{ $cf['descricao'] }}">{{ $cf['descricao'] ?: '-' }}</span>
                                 </label>
                             @empty
                                 <span class="block px-2.5 py-2 text-sm text-gray-500">Sem movimentação no filtro.</span>
@@ -499,7 +499,7 @@
     @if($itens->isEmpty())
     <div class="border border-gray-300 rounded overflow-hidden">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-            <span class="text-base font-semibold text-gray-900">Catálogo de Itens &mdash; Registro 0200</span>
+            <span class="text-base font-semibold text-gray-900">Catálogo de Itens: Registro 0200</span>
         </div>
         <div class="bg-white py-16 text-center">
             <div class="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
@@ -515,7 +515,7 @@
 
     <div class="border border-gray-300 rounded overflow-hidden">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-            <span class="text-base font-semibold text-gray-900">Catálogo de Itens &mdash; Registro 0200</span>
+            <span class="text-base font-semibold text-gray-900">Catálogo de Itens: Registro 0200</span>
             <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $paginacao['total'] }}</span>
         </div>
 
@@ -543,12 +543,12 @@
                     @endif
                 </div>
                 <div class="grid grid-cols-2 gap-2 text-sm">
-                    <div><span class="text-sm text-gray-500 uppercase">NCM:</span> <span class="font-mono text-gray-700">{{ $item->cod_ncm ?: '—' }}</span></div>
-                    <div><span class="text-sm text-gray-500 uppercase">Tipo:</span> <span class="text-gray-700">{{ $tipoLabels[$item->tipo_item] ?? ($item->tipo_item ?: '—') }}</span></div>
-                    <div><span class="text-sm text-gray-500 uppercase">ICMS Cat.:</span> <span class="text-gray-700">{{ $aliqCat !== null ? number_format($aliqCat, 2, ',', '.') . '%' : '—' }}</span></div>
-                    <div><span class="text-sm text-gray-500 uppercase">ICMS Notas:</span> <span class="{{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">{{ $aliqNotas !== null ? number_format($aliqNotas, 2, ',', '.') . '%' : '—' }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">NCM:</span> <span class="font-mono text-gray-700">{{ $item->cod_ncm ?: '-' }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">Tipo:</span> <span class="text-gray-700">{{ $tipoLabels[$item->tipo_item] ?? ($item->tipo_item ?: '-') }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">ICMS Cat.:</span> <span class="text-gray-700">{{ $aliqCat !== null ? number_format($aliqCat, 2, ',', '.') . '%' : '-' }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">ICMS Notas:</span> <span class="{{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">{{ $aliqNotas !== null ? number_format($aliqNotas, 2, ',', '.') . '%' : '-' }}</span></div>
                     <div><span class="text-sm text-gray-500 uppercase">Movim.:</span> <span class="text-gray-700">{{ $item->total_movimentacoes ?? 0 }}</span></div>
-                    <div><span class="text-sm text-gray-500 uppercase">Valor:</span> <span class="font-mono text-gray-700">{{ !$semMov ? 'R$ ' . number_format((float)($item->valor_movimentado ?? 0), 2, ',', '.') : '—' }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">Valor:</span> <span class="font-mono text-gray-700">{{ !$semMov ? 'R$ ' . number_format((float)($item->valor_movimentado ?? 0), 2, ',', '.') : '-' }}</span></div>
                 </div>
                 <button onclick="toggleHistorico(this, '{{ $item->cod_item }}', {{ $item->cliente_id }})"
                     class="mt-2 text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver detalhes</button>
@@ -589,25 +589,25 @@
                             @if($item->cod_ncm)
                             <span class="px-1.5 py-0.5 rounded text-sm font-bold text-white" style="background-color: #4338ca">{{ $item->cod_ncm }}</span>
                             @else
-                            <span class="text-gray-500">&mdash;</span>
+                            <span class="text-gray-500">-</span>
                             @endif
                         </td>
                         <td class="px-3 py-2.5 text-sm">
                             @if($item->tipo_item)
                             <span class="px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-sm">{{ $tipoLabels[$item->tipo_item] ?? 'Tipo ' . $item->tipo_item }}</span>
                             @else
-                            <span class="text-gray-500">&mdash;</span>
+                            <span class="text-gray-500">-</span>
                             @endif
                         </td>
                         <td class="px-3 py-2.5 text-right text-sm {{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">
-                            {{ $aliqCat !== null ? number_format($aliqCat, 2, ',', '.') . '%' : '—' }}
+                            {{ $aliqCat !== null ? number_format($aliqCat, 2, ',', '.') . '%' : '-' }}
                         </td>
                         <td class="px-3 py-2.5 text-right text-sm {{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">
-                            {{ $aliqNotas !== null ? number_format($aliqNotas, 2, ',', '.') . '%' : '—' }}
+                            {{ $aliqNotas !== null ? number_format($aliqNotas, 2, ',', '.') . '%' : '-' }}
                         </td>
                         <td class="px-3 py-2.5 text-center">
                             @if($semMov)
-                            <span class="text-sm text-gray-500">&mdash;</span>
+                            <span class="text-sm text-gray-500">-</span>
                             @else
                             <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #374151">{{ $item->total_movimentacoes }}</span>
                             @endif
@@ -616,7 +616,7 @@
                             @if(!$semMov)
                             R$&nbsp;{{ number_format((float)($item->valor_movimentado ?? 0), 2, ',', '.') }}
                             @else
-                            <span class="text-gray-500">&mdash;</span>
+                            <span class="text-gray-500">-</span>
                             @endif
                         </td>
                         <td class="px-3 py-2.5 text-center">
@@ -751,7 +751,7 @@
             tooltip: {
                 y: { formatter: function(v, opts) {
                     var item = cfopsData[opts.dataPointIndex];
-                    return v + ' itens — R$ ' + Number(item.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2});
+                    return v + ' itens: R$ ' + Number(item.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2});
                 }}
             },
             grid: { borderColor: '#e5e7eb' }

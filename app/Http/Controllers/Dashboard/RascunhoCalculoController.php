@@ -55,7 +55,7 @@ class RascunhoCalculoController extends Controller
             }
             $form = $dados['rascunho']['dados'];
             $nomes = ['sentenca' => 'Cumprimento de sentença', 'atualizacao' => 'Atualização de valor', 'custo' => 'Custo do processo'];
-            $modelo->titulo = trim($form['titulo'] ?? '') ?: $nomes[$editor].' — '.now('America/Sao_Paulo')->format('d/m/Y');
+            $modelo->titulo = trim($form['titulo'] ?? '') ?: $nomes[$editor].' - '.now('America/Sao_Paulo')->format('d/m/Y');
             $modelo->numero_processo = $form['numero_processo'] ?? null;
             $modelo->cliente_id = $form['cliente_id'] ?? null;
             $modelo->rascunho = $dados['rascunho'];

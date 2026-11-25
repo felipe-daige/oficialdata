@@ -21,7 +21,7 @@
         <div class="processos-busca__campo">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <input id="input-buscar-processos" type="text" autocomplete="off"
-                   placeholder="Número do processo, CPF/CNPJ, OAB — ou cole vários números"
+                   placeholder="Número do processo, CPF/CNPJ, OAB, ou cole vários números"
                    aria-describedby="reconhecido-buscar-processos">
         </div>
         <button type="button" id="btn-continuar-buscar-processos" data-rotulo="Buscar" disabled>Buscar</button>

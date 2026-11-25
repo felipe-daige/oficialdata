@@ -553,7 +553,7 @@ class RetryConsultaService
                 $lote->user,
                 $custoTotal,
                 type: 'consulta_retry_refund',
-                description: "Estorno — falha ao despachar reconsulta do lote #{$lote->id}",
+                description: "Estorno: falha ao despachar reconsulta do lote #{$lote->id}",
                 source: $lote,
             );
             $lote->status = ConsultaLote::STATUS_CONCLUIDO;

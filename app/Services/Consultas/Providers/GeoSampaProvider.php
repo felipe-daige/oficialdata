@@ -115,7 +115,7 @@ class GeoSampaProvider implements ConsultaProvider
             [
                 'camada' => 'geoportal:imovel_notificado',
                 'geometria' => 'ge_ponto',
-                'rotulo' => 'Imóvel notificado — função social (PEUC)',
+                'rotulo' => 'Imóvel notificado: função social (PEUC)',
                 'filtro' => 'sql_concatenado',
             ],
         ],
@@ -387,7 +387,7 @@ class GeoSampaProvider implements ConsultaProvider
                 200,
                 [],
                 'O SQL '.implode('.', $sql).' não consta no cadastro de lotes do município de São '
-                    .'Paulo. A base cobre apenas a capital — confira o número no carnê do IPTU ou na '
+                    .'Paulo. A base cobre apenas a capital, confira o número no carnê do IPTU ou na '
                     .'matrícula.',
                 billable: false,
                 price: 0.0,

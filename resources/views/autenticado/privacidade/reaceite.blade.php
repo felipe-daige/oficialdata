@@ -30,7 +30,7 @@
                 <div class="min-w-0">
                     <h1 class="text-base font-bold text-gray-900 leading-tight">Atualizamos nossos termos</h1>
                     <p class="text-sm text-gray-500 mt-0.5">
-                        Leia {{ $total > 1 ? 'os documentos' : 'o documento' }} aqui mesmo — abrem nesta página.
+                        Leia {{ $total > 1 ? 'os documentos' : 'o documento' }} aqui mesmo, abrem nesta página.
                     </p>
                 </div>
                 {{-- Contador no topo: o botão final nasce travado e sem isso não dá pra saber
@@ -131,7 +131,7 @@
 
             <div class="mt-2.5 pt-2.5 border-t border-gray-200 flex items-center justify-between gap-3">
                 <p class="text-sm text-gray-500 leading-tight">
-                    Registramos data, versão, IP e navegador — trilha no Centro de Privacidade.
+                    Registramos data, versão, IP e navegador, trilha no Centro de Privacidade.
                 </p>
                 <form method="POST" action="{{ route('logout') }}" class="shrink-0">
                     @csrf

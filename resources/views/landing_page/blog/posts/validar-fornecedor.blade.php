@@ -11,7 +11,7 @@
             <tr><td><strong>CNPJ baixado</strong></td><td>Crédito indevido, fornecedor não existia ao emitir</td></tr>
             <tr><td><strong>Situação cadastral inapta</strong></td><td>Documento pode ser contestado pelo fisco</td></tr>
             <tr><td><strong>IE suspensa</strong></td><td>Glosa de crédito de ICMS</td></tr>
-            <tr><td><strong>Certidão positiva (CND/CNDT)</strong></td><td>Débitos fiscais ou trabalhistas — contingência e risco em licitação</td></tr>
+            <tr><td><strong>Certidão positiva (CND/CNDT)</strong></td><td>Débitos fiscais ou trabalhistas: contingência e risco em licitação</td></tr>
             <tr><td><strong>Simples Nacional irregular</strong></td><td>Alíquota e tratamento diferente do declarado</td></tr>
         </tbody>
     </table>
@@ -23,7 +23,7 @@
     <li>consulta cadastral na Receita e na SEFAZ do estado</li>
     <li>checagem de regime tributário e optante do Simples</li>
     <li>verificação das certidões negativas (CND Federal/Estadual/Municipal, CNDT, FGTS)</li>
-    <li>registro do resultado junto ao lançamento — não em planilha paralela</li>
+    <li>registro do resultado junto ao lançamento, não em planilha paralela</li>
 </ol>
 
 <div class="blog-data-card">
@@ -49,4 +49,4 @@
 
 <h2 class="text-2xl font-bold text-gray-900 mt-10 mb-4">Conclusão</h2>
 
-<p>Validar fornecedor não é checklist jurídico: é parte da escrituração. Quando entra cedo no fluxo, transforma uma decisão de risco em uma decisão informada — e libera a equipe para revisar o que realmente exige julgamento.</p>
+<p>Validar fornecedor não é checklist jurídico: é parte da escrituração. Quando entra cedo no fluxo, transforma uma decisão de risco em uma decisão informada, e libera a equipe para revisar o que realmente exige julgamento.</p>

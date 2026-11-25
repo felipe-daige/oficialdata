@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>OficialData — Tabela comercial da API</title>
+<title>OficialData: Tabela comercial da API</title>
 <style>
 @page { margin: 38pt 34pt 46pt; }
 body { font-family: 'DejaVu Sans', sans-serif; font-size: 11pt; line-height: 1.3; color: #243449; }
@@ -84,7 +84,7 @@ tr { page-break-inside: avoid; }
     <p class="eyebrow">01 / Registro de imóveis</p>
     <h2>Pesquisa Prévia de Bens</h2>
     <p>Pesquisa Prévia localiza imóveis. Matrícula e certidão consultam seus documentos.</p>
-    <h3>Pesquisa Prévia de Bens — por estado</h3>
+    <h3>Pesquisa Prévia de Bens: por estado</h3>
     <p class="apoio">Valores com taxa fixa de {{ $reais($taxasOnr['pesquisa_previa_bens']) }} por pedido. O orçamento da conta informa o preço final.</p>
     <table class="onr-table">
         <thead><tr><th>UF</th><th class="money">Por consulta</th><th class="split">UF</th><th class="money">Por consulta</th></tr></thead>
@@ -96,8 +96,8 @@ tr { page-break-inside: avoid; }
                             $uf = $ufs[$posicao] ?? null;
                             $valor = $uf === null ? null : $previa['precos'][$uf];
                         @endphp
-                        <td class="{{ $loop->last ? 'split' : '' }}">{{ $uf ?? '—' }}</td>
-                        <td class="money">{{ $uf === null ? '—' : (is_numeric($valor) && $valor > 0 ? $reais($valor) : 'Indisponível') }}</td>
+                        <td class="{{ $loop->last ? 'split' : '' }}">{{ $uf ?? '-' }}</td>
+                        <td class="money">{{ $uf === null ? '-' : (is_numeric($valor) && $valor > 0 ? $reais($valor) : 'Indisponível') }}</td>
                     @endforeach
                 </tr>
             @endfor
@@ -124,7 +124,7 @@ tr { page-break-inside: avoid; }
                     <td>{{ $uf }}</td>
                     <td class="emolumento">{{ $referencia['minimo'] === null ? 'Sem referência' : ($referencia['minimo'] === $referencia['maximo'] ? $reais($referencia['minimo']) : number_format($referencia['minimo'], 2, ',', '.').'–'.number_format($referencia['maximo'], 2, ',', '.')) }}</td>
                     @foreach ($referencia['precos'] as $valor)
-                        <td class="money">{{ $valor === null ? '—' : $reais($valor) }}</td>
+                        <td class="money">{{ $valor === null ? '-' : $reais($valor) }}</td>
                     @endforeach
                 </tr>
             @endforeach

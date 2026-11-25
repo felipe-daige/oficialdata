@@ -66,10 +66,10 @@ class ProbeRegistradoresDownloadCommand extends Command
         }
         $params['numero_pedido'] = $numeroPedido;
 
-        $this->warn('⚠️  1 chamada PAGA à InfoSimples. NÃO usa saldo do portal — o emolumento já foi '
+        $this->warn('⚠️  1 chamada PAGA à InfoSimples. NÃO usa saldo do portal, o emolumento já foi '
             .'pago no pedido, este comando não cobra outro.');
         $this->line('numero_pedido: '.$numeroPedido.' | tipo_login: '
-            .($tipoLogin === '' ? '(vazio — não será enviado)' : $tipoLogin));
+            .($tipoLogin === '' ? '(vazio, não será enviado)' : $tipoLogin));
 
         if (! $this->option('force') && ! $this->confirm('Rodar?', true)) {
             return self::SUCCESS;
@@ -98,7 +98,7 @@ class ProbeRegistradoresDownloadCommand extends Command
             $this->line($code === 200
                 ? '⏸️  `200` sem `data[0]`: pedido provavelmente ainda não assentou no portal. '
                     .'A visualização é imediata, mas esperar 1 min e repetir é grátis em emolumento.'
-                : '🔴 Sem `data[0]`. Ler `errors` acima — o pedido continua pago e o download pode '
+                : '🔴 Sem `data[0]`. Ler `errors` acima, o pedido continua pago e o download pode '
                     .'ser repetido sem custo de emolumento.');
 
             return self::SUCCESS;
@@ -107,7 +107,7 @@ class ProbeRegistradoresDownloadCommand extends Command
         // O mapa de chave → tamanho é o achado central: o corpo da matrícula é o campo gigante, e
         // ele denuncia a chave real mesmo que o nome não esteja entre as candidatas.
         $this->newLine();
-        $this->line('data[0] — chave: tipo/tamanho');
+        $this->line('data[0]: chave: tipo/tamanho');
         foreach ($data as $chave => $valor) {
             $this->line(sprintf('   %-24s %s', $chave.':', $this->descrever($valor)));
         }
@@ -151,7 +151,7 @@ class ProbeRegistradoresDownloadCommand extends Command
         // Forma NORMAL, medida no pedido VM030132758 (2026-08-11): a entrega é o PDF, e nenhum campo
         // de texto vem junto. Alarmar aqui treinaria a ignorar o alarme.
         if (isset($data['site_receipt'])) {
-            $this->line('✅ VEREDITO: entrega por `site_receipt` (PDF), sem texto — a forma esperada. '
+            $this->line('✅ VEREDITO: entrega por `site_receipt` (PDF), sem texto, a forma esperada. '
                 .'A fonte mapeia isso como `comprovante`.');
             $this->line('   URL: '.json_encode($data['site_receipt'], JSON_UNESCAPED_UNICODE));
             $this->warn('   ⚠️  A URL assinada EXPIRA em ~7 dias. Quem consumir tem que arquivar os '
@@ -171,7 +171,7 @@ class ProbeRegistradoresDownloadCommand extends Command
             .implode(', ', $candidatas).'). A fonte cobraria e devolveria card vazio.');
 
         $this->line($suspeitas === []
-            ? '   Nenhum campo de texto longo no payload — pedido pago sem entrega identificável. '
+            ? '   Nenhum campo de texto longo no payload, pedido pago sem entrega identificável. '
                 .'Reconciliar por `matric/lista` antes de repetir.'
             : '   Candidatas reais pelo tamanho: '.implode(', ', $suspeitas)
                 .' → acrescentar em RegistradoresMatriculaFonte::CANDIDATAS_CONTEUDO.');
@@ -219,7 +219,7 @@ class ProbeRegistradoresDownloadCommand extends Command
             $tamanho = mb_strlen($valor);
 
             return $tamanho > 120
-                ? "string({$tamanho}) — ".mb_substr($valor, 0, 60).'…'
+                ? "string({$tamanho}): ".mb_substr($valor, 0, 60).'…'
                 : 'string('.$tamanho.') '.json_encode($valor, JSON_UNESCAPED_UNICODE);
         }
 

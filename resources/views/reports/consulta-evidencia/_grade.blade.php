@@ -3,7 +3,7 @@
     $paresCurtos = [];
     $paresLongos = [];
     foreach ($pares as $rotuloPar => $valorPar) {
-        $valorPar = trim((string) $valorPar) !== '' ? (string) $valorPar : '—';
+        $valorPar = trim((string) $valorPar) !== '' ? (string) $valorPar : '-';
         if (mb_strlen($valorPar) > 44 || str_contains($valorPar, "\n")) { $paresLongos[$rotuloPar] = $valorPar; } else { $paresCurtos[$rotuloPar] = $valorPar; }
     }
 @endphp

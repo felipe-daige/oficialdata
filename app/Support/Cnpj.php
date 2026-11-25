@@ -140,6 +140,17 @@ final class Cnpj
         return $base.self::dv($base);
     }
 
+    /**
+     * CNPJ do estabelecimento de ordem `$ordem` (0002, 0003...) da raiz: a mesma conta de `daRaiz()`.
+     * Só a ordem NUMÉRICA é sequencial; a alfanumérica (IN 2.229/2024) não se enumera.
+     */
+    public static function daOrdem(string $raiz8, int $ordem): string
+    {
+        $base = self::chave($raiz8, 8).str_pad((string) $ordem, 4, '0', STR_PAD_LEFT);
+
+        return $base.self::dv($base);
+    }
+
     /** Formata XX.XXX.XXX/XXXX-XX (CNPJ). Se não tiver 14 posições, devolve o valor original. */
     public static function formatar(string $cnpj): string
     {

@@ -193,6 +193,6 @@ class TjmtProcessosFonte extends EsajProcessosFonteBase
         $grau = ($registro['grau'] ?? 1) === 2 ? '2º grau' : '1º grau';
         $sistema = trim((string) ($registro['sistema_origem'] ?? ''));
 
-        return $sistema === '' ? $grau : "{$grau} — {$sistema}";
+        return $sistema === '' ? $grau : "{$grau}: {$sistema}";
     }
 }

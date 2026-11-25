@@ -87,15 +87,15 @@ class VarrerVigilanciasParteCommand extends Command
             $resultado = $cobranca->cobrarVigilancia($vigilancia);
 
             if ($resultado === CobrancaMonitoramento::SEM_SALDO) {
-                $this->warn("Vigilância de {$vigilancia->nomeDaParte()} pausada — saldo insuficiente.");
+                $this->warn("Vigilância de {$vigilancia->nomeDaParte()} pausada, saldo insuficiente.");
             }
 
             if ($resultado === CobrancaMonitoramento::SEM_COBERTURA) {
-                $this->warn("Vigilância de {$vigilancia->nomeDaParte()} sem cobrança — tribunal indisponível.");
+                $this->warn("Vigilância de {$vigilancia->nomeDaParte()} sem cobrança, tribunal indisponível.");
             }
 
             if ($resultado === CobrancaMonitoramento::SEM_DOCUMENTO) {
-                $this->warn("Vigilância de {$vigilancia->nomeDaParte()} pausada — documento com dígito verificador inválido.");
+                $this->warn("Vigilância de {$vigilancia->nomeDaParte()} pausada, documento com dígito verificador inválido.");
             }
         }
     }

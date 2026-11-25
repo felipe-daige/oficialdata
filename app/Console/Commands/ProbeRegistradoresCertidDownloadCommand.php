@@ -77,7 +77,7 @@ class ProbeRegistradoresCertidDownloadCommand extends Command
             $params['tipo_login'] = $tipoLogin;
         }
 
-        $this->warn('⚠️  1 chamada PAGA (~R$ 0,28) à InfoSimples. NÃO gasta emolumento — o ato '
+        $this->warn('⚠️  1 chamada PAGA (~R$ 0,28) à InfoSimples. NÃO gasta emolumento, o ato '
             .'registral já foi protocolado e pago no `certid/pedido`.');
         $this->line('slug: '.$slug.' | numero_pedido: '.($semPedido ? '(OMITIDO de propósito)' : $numeroPedido));
 
@@ -112,7 +112,7 @@ class ProbeRegistradoresCertidDownloadCommand extends Command
     {
         if ($data === []) {
             $this->newLine();
-            $this->line('data: [] — nada devolvido.');
+            $this->line('data: [], nada devolvido.');
 
             return;
         }
@@ -136,7 +136,7 @@ class ProbeRegistradoresCertidDownloadCommand extends Command
         if ($semPedido) {
             $this->line($code === 200
                 ? '🔴 ACHADO: `certid/download` respondeu SEM `numero_pedido`. Se o `data` traz vários '
-                    .'pedidos, este é o `certid/lista` que falta no catálogo — a peça da idempotência.'
+                    .'pedidos, este é o `certid/lista` que falta no catálogo, a peça da idempotência.'
                 : '⏸️  Sem `numero_pedido` a chamada não anda (code '.$code.'). O param é obrigatório '
                     .'na prática, apesar do `**` do painel: não existe rota de listagem para certidão.');
 
@@ -156,7 +156,7 @@ class ProbeRegistradoresCertidDownloadCommand extends Command
         foreach (["status 'em aberto'", 'em aberto', 'aguardando', 'em andamento', 'em processamento',
             'não está pronto', 'nao esta pronto'] as $pista) {
             if (str_contains($erros, $pista)) {
-                $this->line("⏳ PENDENTE — «{$pista}». Forma que o produto precisa para repetir depois.");
+                $this->line("⏳ PENDENTE, «{$pista}». Forma que o produto precisa para repetir depois.");
 
                 return;
             }
@@ -169,18 +169,18 @@ class ProbeRegistradoresCertidDownloadCommand extends Command
             // exatamente o bug do card da matrícula.
             $url = (string) (((array) ($raw['data'][0] ?? []))['site_receipt'] ?? '');
 
-            $this->line('✅ `200` — documento PRONTO.');
+            $this->line('✅ `200`, documento PRONTO.');
             $this->line($url !== ''
                 ? '   O PDF é o próprio `site_receipt` (não há campo de conteúdo): '.mb_substr($url, 0, 60).'…'
-                : '   ⚠️ Sem `site_receipt` — inspecionar o raw, a forma mudou.');
+                : '   ⚠️ Sem `site_receipt`, inspecionar o raw, a forma mudou.');
             $this->line('🔴 A URL expira em ~7 dias: arquivar os BYTES na hora '
-                .'(`ComprovanteArquivador`), nunca o link — o documento tem fé pública e o cliente '
+                .'(`ComprovanteArquivador`), nunca o link: o documento tem fé pública e o cliente '
                 .'tem direito real ao arquivo.');
 
             return;
         }
 
-        $this->line('⚠️  code '.$code.' — ler o raw salvo. Se for "pedido não encontrado", pode ser '
+        $this->line('⚠️  code '.$code.', ler o raw salvo. Se for "pedido não encontrado", pode ser '
             .'que a certidão ainda não apareça na lista do portal, o que já é informação de estado.');
     }
 

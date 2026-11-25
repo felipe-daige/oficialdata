@@ -19,6 +19,12 @@ class EspecificacaoSiamProcessos extends EspecificacaoApiBase
         return 'siam-processos-mg';
     }
 
+    /** Aberta em 21/11/2026: com processo (Vale: 54 processos) e sem processo (CNPJ da casa), R$ 0. */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     public function chaveFonte(): ?string
     {
         return 'siam_processos';
@@ -26,7 +32,7 @@ class EspecificacaoSiamProcessos extends EspecificacaoApiBase
 
     public function nome(): string
     {
-        return 'Processos ambientais — SIAM/MG';
+        return 'Processos ambientais: SIAM/MG';
     }
 
     public function resumo(): string
@@ -98,12 +104,12 @@ class EspecificacaoSiamProcessos extends EspecificacaoApiBase
     {
         return [
             [
-                'titulo' => 'Um documento, vários cadastros — e um teto',
+                'titulo' => 'Um documento, vários cadastros, e um teto',
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'O mesmo CNPJ costuma ter mais de um cadastro de empreendedor no SIAM: uma por unidade, '
                         .'por município, por época. A relação de cadastros vem COMPLETA sempre.',
-                    'O detalhamento dos processos tem teto — acima dele o retorno é marcado como truncado, '
+                    'O detalhamento dos processos tem teto, acima dele o retorno é marcado como truncado, '
                         .'nunca silenciosamente cortado. É pausa e teto por educação com servidor público '
                         .'gratuito: é o que mantém a porta aberta.',
                 ],
@@ -121,7 +127,7 @@ class EspecificacaoSiamProcessos extends EspecificacaoApiBase
                 'nivel' => 'info',
                 'paragrafos' => [
                     'O SIAM não emite documento por esta via. O que volta é a leitura estruturada das telas '
-                        .'públicas, com a data em que foi feita — serve para investigar e instruir.',
+                        .'públicas, com a data em que foi feita, serve para investigar e instruir.',
                 ],
             ],
         ];

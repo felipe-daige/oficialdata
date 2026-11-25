@@ -497,7 +497,7 @@ class MontarRelatorio
             'Natureza jurídica' => is_array($d['natureza_juridica'] ?? null) ? ($d['natureza_juridica']['descricao'] ?? null) : ($d['natureza_juridica'] ?? null),
             'Porte' => is_array($d['porte'] ?? null) ? ($d['porte']['descricao'] ?? null) : ($d['porte'] ?? null),
             'Capital social' => is_numeric($capital) ? 'R$ '.number_format((float) $capital, 2, ',', '.') : $capital,
-            'Atividade principal' => $cnaePrincipal ? trim(($cnaePrincipal['codigo'] ?? '').' — '.($cnaePrincipal['descricao'] ?? '')) : null,
+            'Atividade principal' => $cnaePrincipal ? trim(($cnaePrincipal['codigo'] ?? '').' - '.($cnaePrincipal['descricao'] ?? '')) : null,
             'Regime tributário' => is_string($d['regime_tributario'] ?? null) ? $d['regime_tributario'] : null,
             'Endereço' => trim(implode(', ', array_filter([
                 trim(($end['tipo_logradouro'] ?? '').' '.($end['logradouro'] ?? '')),

@@ -71,9 +71,9 @@
                     @foreach($participantes as $p)
                         @php
                             $situacao = trim((string) ($p['situacao'] ?? ''));
-                            $situacao = $situacao !== '' && $situacao !== '—' ? $situacao : 'Não consultada';
+                            $situacao = $situacao !== '' && $situacao !== '-' ? $situacao : 'Não consultada';
                             $regime = trim((string) ($p['regime'] ?? ''));
-                            $regime = $regime !== '' && $regime !== '—' ? $regime : 'Não consultado';
+                            $regime = $regime !== '' && $regime !== '-' ? $regime : 'Não consultado';
                         @endphp
                         <tr>
                             <td><strong>{{ $p['nome'] }}</strong><br>
@@ -85,9 +85,9 @@
                                 <div class="small muted">Regime</div>
                                 <span class="badge" style="background-color:{{ ReportTheme::regimeHex($regime) }};">{{ $regime }}</span>
                             </td>
-                            <td><div>{{ $fmtRs($p['movimentado']) }}</div><div class="small muted">Relação fiscal</div><div>{{ $p['relacao'] }}</div><div class="small muted">Notas: {{ $p['notas'] ?: '—' }}</div></td>
+                            <td><div>{{ $fmtRs($p['movimentado']) }}</div><div class="small muted">Relação fiscal</div><div>{{ $p['relacao'] }}</div><div class="small muted">Notas: {{ $p['notas'] ?: '-' }}</div></td>
                             <td><span class="badge" style="background-color:{{ $regHex[$p['regularidade_classe']] ?? ReportTheme::NEUTRO }};">{{ $p['regularidade'] }}</span>
-                                <div class="small muted">Últ. consulta</div><div>{{ $p['ultima_consulta'] ?? '—' }}</div>
+                                <div class="small muted">Últ. consulta</div><div>{{ $p['ultima_consulta'] ?? '-' }}</div>
                             </td>
                         </tr>
                     @endforeach
@@ -101,7 +101,7 @@
             </table>
             <p class="muted small" style="margin-top:6px;">
                 Movimentado = volume EFD do participante (notas não canceladas, deduplicadas por chave no escopo do
-                participante) — mesmo número da ficha, do dossiê e do Score de Risco. Relação fiscal é derivada das
+                participante), mesmo número da ficha, do dossiê e do Score de Risco. Relação fiscal é derivada das
                 operações (entrada → fornecedor, saída → cliente). Panorama complementar ao dossiê individual.
             </p>
         </div>

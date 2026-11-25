@@ -111,7 +111,7 @@ trait CredencialRegistradores
         if ($conteudo === null || $conteudo === '') {
             // Configurado e ilegível é defeito de OPERAÇÃO (permissão, caminho errado, arquivo
             // movido) e precisa aparecer — e PARAR, não escolher outra conta por conta própria.
-            Log::error('Certificado do RI Digital configurado mas ilegível — as fontes registradores/* ficam INDISPONÍVEIS', [
+            Log::error('Certificado do RI Digital configurado mas ilegível, as fontes registradores/* ficam INDISPONÍVEIS', [
                 'caminho' => $caminho,
             ]);
 

@@ -68,7 +68,7 @@ class JucespCompletaFonte extends JucespFonteBase
                 .'não veio no cadastro deste CNPJ. Nada foi cobrado.';
         }
 
-        return 'A JUCESP é a Junta Comercial de São Paulo e só tem os atos de empresa registrada em SP — '
+        return 'A JUCESP é a Junta Comercial de São Paulo e só tem os atos de empresa registrada em SP, '
             ."esta é de {$uf}. Nada foi cobrado. Os atos dela estão na Junta Comercial do estado de origem.";
     }
 

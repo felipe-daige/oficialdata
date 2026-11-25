@@ -58,7 +58,7 @@
             </div>
             @endforeach
         </div>
-        <p class="text-sm text-gray-500 mt-3">Valores destacados nas notas do lote (não é apuração — NF-e não consolida período fiscal).</p>
+        <p class="text-sm text-gray-500 mt-3">Valores destacados nas notas do lote (não é apuração, NF-e não consolida período fiscal).</p>
     </div>
 
     {{-- Distribuição por UF da contraparte --}}
@@ -69,7 +69,7 @@
         <div class="border border-gray-200 rounded overflow-hidden">
             @foreach($porUf as $row)
             <div class="flex items-center gap-3 px-3 py-2 {{ !$loop->last ? 'border-b border-gray-100' : '' }}">
-                <span class="text-sm font-bold text-gray-900 w-8">{{ $row->uf ?: '—' }}</span>
+                <span class="text-sm font-bold text-gray-900 w-8">{{ $row->uf ?: '-' }}</span>
                 <div class="flex-1 h-2 rounded-full overflow-hidden" style="background-color: var(--ui-canvas)">
                     <div class="h-full" style="background-color: #1f2937; width: {{ round(($row->valor / $ufMax) * 100, 1) }}%"></div>
                 </div>

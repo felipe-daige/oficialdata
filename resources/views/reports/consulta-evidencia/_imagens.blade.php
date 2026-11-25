@@ -17,7 +17,7 @@
                             <div class="muted" style="font-size:9pt; margin-bottom:2px;">
                                 {{ $img['titulo'] ?? 'Imagem' }}
                                 @if(trim((string) ($img['capturada_em'] ?? '')) !== '')
-                                    — imagem de {{ $img['capturada_em'] }}
+, imagem de {{ $img['capturada_em'] }}
                                 @endif
                             </div>
                             <img src="{{ $img['dados'] }}" class="evidencia-foto">
@@ -26,7 +26,7 @@
                     <p class="muted" style="font-size:9pt;">
                         Imagens obtidas por nós a partir do endereço que a origem informou, e não
                         fornecidas por ela. Mostram como é o imóvel naquele endereço na data da
-                        captura — não comprovam residência, posse nem vínculo do consultado com o
+                        captura, não comprovam residência, posse nem vínculo do consultado com o
                         local. O endereço vem de base agregada privada, que não declara desde quando
                         nem como o vinculou à pessoa.
                     </p>

@@ -190,7 +190,7 @@ abstract class CertidaoTjesFonteBase implements Fonte, FonteDocumentoVigente
                 .($processos > 0
                     ? 'O TJES não emite a certidão negativa online nesse caso: há registros a verificar. '
                         .'A certidão com teor positivo é pedida no balcão do tribunal.'
-                    : 'O TJES não emitiu a certidão online e não informou quantos registros encontrou — '
+                    : 'O TJES não emitiu a certidão online e não informou quantos registros encontrou, '
                         .'pode ser identificação insuficiente. Confira os dados e, se persistir, peça no balcão.'),
         ];
     }

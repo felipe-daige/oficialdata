@@ -12,6 +12,15 @@ namespace App\Services\Api;
  */
 class EspecificacaoProcessosTjspPrimeiroGrau extends EspecificacaoEsajProcessos
 {
+    /**
+     * Aberta em 23/11/2026, depois da correção do Colégio Recursal no 1º grau (todo vazio saía
+     * INDETERMINADO): com processo (Petrobras, 1002200-50.2018.8.26.0157) e sem (CNPJ da casa), R$ 0.
+     */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     protected function tribunal(): string
     {
         return 'tjsp';

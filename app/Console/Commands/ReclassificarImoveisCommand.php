@@ -51,7 +51,7 @@ class ReclassificarImoveisCommand extends Command
         .' {--force : aplica de verdade (sem a flag é só ensaio)}'
         .' {--reverter : volta imovel_matriculado para imovel_urbano no mesmo recorte}';
 
-    protected $description = 'Converte o imóvel da Pesquisa Prévia do ONR de "urbano" para "com matrícula" — o registro não informa zona';
+    protected $description = 'Converte o imóvel da Pesquisa Prévia do ONR de "urbano" para "com matrícula", o registro não informa zona';
 
     public function handle(): int
     {
@@ -109,7 +109,7 @@ class ReclassificarImoveisCommand extends Command
             ->count();
 
         if ($colisoes > 0) {
-            $this->error("{$colisoes} linha(s) colidiriam com uma já existente em `{$para}`. Resolva antes — o UPDATE violaria o índice único.");
+            $this->error("{$colisoes} linha(s) colidiriam com uma já existente em `{$para}`. Resolva antes, o UPDATE violaria o índice único.");
 
             return self::FAILURE;
         }

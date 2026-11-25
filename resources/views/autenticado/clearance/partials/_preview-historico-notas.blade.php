@@ -105,7 +105,7 @@
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">{{ $tipoDocumento }}</span>
-                                    <span class="text-sm font-semibold text-gray-900">Nº {{ $documento->numero ?: '—' }} / Série {{ $documento->serie ?: '—' }}</span>
+                                    <span class="text-sm font-semibold text-gray-900">Nº {{ $documento->numero ?: '-' }} / Série {{ $documento->serie ?: '-' }}</span>
                                     <span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $documento->status_hex }}">{{ $documento->status_label }}</span>
                                 </div>
                                 <p class="text-sm font-mono text-gray-500 mt-1 break-all">{{ $documento->chave_acesso }}</p>
@@ -127,15 +127,15 @@
                             <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gray-200">
                                 <div class="px-3 py-2.5">
                                     <p class="text-sm font-semibold text-gray-600">Declarado</p>
-                                    <p class="text-sm font-mono font-semibold text-gray-900 mt-1">{{ $documento->declarado_valor_label ?? '—' }}</p>
+                                    <p class="text-sm font-mono font-semibold text-gray-900 mt-1">{{ $documento->declarado_valor_label ?? '-' }}</p>
                                 </div>
                                 <div class="px-3 py-2.5">
                                     <p class="text-sm font-semibold text-gray-600">SEFAZ</p>
-                                    <p class="text-sm font-mono font-semibold text-gray-900 mt-1">{{ $documento->valor_total_label ?? '—' }}</p>
+                                    <p class="text-sm font-mono font-semibold text-gray-900 mt-1">{{ $documento->valor_total_label ?? '-' }}</p>
                                 </div>
                                 <div class="px-3 py-2.5">
                                     <p class="text-sm font-semibold text-gray-600">Diferença</p>
-                                    <p class="text-sm font-mono font-semibold mt-1" style="color: {{ $documentoSeveridade['hex'] }}">{{ $documento->delta_valor_label ?? '—' }}</p>
+                                    <p class="text-sm font-mono font-semibold mt-1" style="color: {{ $documentoSeveridade['hex'] }}">{{ $documento->delta_valor_label ?? '-' }}</p>
                                     @if(isset($documento->delta_percentual_label))
                                         <p class="text-sm text-gray-500 mt-0.5">{{ $documento->delta_percentual_label }}</p>
                                     @endif

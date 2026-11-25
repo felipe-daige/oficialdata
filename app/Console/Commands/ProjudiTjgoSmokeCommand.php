@@ -17,7 +17,7 @@ class ProjudiTjgoSmokeCommand extends Command
 {
     protected $signature = 'projudi:smoke-tjgo {documento? : CPF/CNPJ da parte} {--processo=} {--nome=} {--oab= : OAB com UF, como GO47081A} {--alvo-nome=}';
 
-    protected $description = 'Smoke da consulta pública do Projudi (TJGO) — sem cobrança nem persistência.';
+    protected $description = 'Smoke da consulta pública do Projudi (TJGO), sem cobrança nem persistência.';
 
     public function handle(ProjudiTjgoProvider $provider): int
     {

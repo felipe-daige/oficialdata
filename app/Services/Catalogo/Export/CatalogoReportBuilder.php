@@ -56,7 +56,7 @@ class CatalogoReportBuilder
         ];
 
         return [
-            'titulo' => 'Catálogo de Produtos — Registro 0200',
+            'titulo' => 'Catálogo de Produtos: Registro 0200',
             'gerado_em' => now(),
             'filtros' => $this->descreverFiltros($userId, $filtros),
             'kpis' => $kpis,
@@ -86,9 +86,9 @@ class CatalogoReportBuilder
 
             $linhas[] = [
                 $item->cod_item,
-                $item->descr_item ?: '—',
-                $item->cod_ncm ?: '—',
-                EfdCatalogoItem::TIPO_ITEM_LABELS[$item->tipo_item] ?? ($item->tipo_item ?: '—'),
+                $item->descr_item ?: '-',
+                $item->cod_ncm ?: '-',
+                EfdCatalogoItem::TIPO_ITEM_LABELS[$item->tipo_item] ?? ($item->tipo_item ?: '-'),
                 $aliqCat,
                 $aliqNotas,
                 (int) ($item->total_movimentacoes ?? 0),
@@ -100,7 +100,7 @@ class CatalogoReportBuilder
 
         return [
             'chave' => 'itens',
-            'titulo' => 'Catálogo de itens — cadastro × movimentação',
+            'titulo' => 'Catálogo de itens: cadastro × movimentação',
             'nota' => 'Alíq. catálogo = cadastro 0200; Alíq. notas = média nas notas tributadas (ICMS > 0). "Divergente" = as duas diferem > 0,01 p.p. Valor/movimentação excluem notas canceladas.',
             'colunas' => ['Código', 'Descrição', 'NCM', 'Tipo', 'Alíq. catálogo', 'Alíq. notas', 'Movim.', 'Valor movim.', 'Status'],
             'formatos' => [4 => XlsxReport::FMT_PCT, 5 => XlsxReport::FMT_PCT, 6 => XlsxReport::FMT_INT, 7 => XlsxReport::FMT_BRL],
@@ -124,7 +124,7 @@ class CatalogoReportBuilder
         ])->all();
 
         $grafico = $rows->map(fn ($c) => [
-            'label' => $c->cfop.' — '.mb_strimwidth(Cfop::descricao((string) $c->cfop), 0, 40, '…'),
+            'label' => $c->cfop.' - '.mb_strimwidth(Cfop::descricao((string) $c->cfop), 0, 40, '…'),
             'pct' => (int) round((float) $c->total / $max * 100),
             'valor' => (string) $c->total,
             'hex' => self::HEX_CFOP,
@@ -148,14 +148,14 @@ class CatalogoReportBuilder
         $total = (float) $rows->sum('total') ?: 1.0;
 
         $linhas = $rows->map(fn ($c) => [
-            (string) ($c->cst_icms ?? '—'),
+            (string) ($c->cst_icms ?? '-'),
             CstIcmsHelper::descricao($c->cst_icms),
             (int) $c->total,
             round((float) $c->total / $total * 100, 1),
         ])->all();
 
         $grafico = $rows->values()->map(fn ($c, $i) => [
-            'label' => ($c->cst_icms ?? '—').' — '.mb_strimwidth(CstIcmsHelper::descricao($c->cst_icms), 0, 28, '…'),
+            'label' => ($c->cst_icms ?? '-').' - '.mb_strimwidth(CstIcmsHelper::descricao($c->cst_icms), 0, 28, '…'),
             'pct' => round((float) $c->total / $total * 100, 1),
             'valor' => (string) $c->total,
             'hex' => self::PALETA[$i % count(self::PALETA)],

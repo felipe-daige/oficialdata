@@ -21,7 +21,7 @@ class AuditarImportacaoEfd extends Command
             return self::FAILURE;
         }
 
-        $this->info("Auditando importação #{$imp->id} ({$imp->tipo_efd}) — user {$imp->user_id}");
+        $this->info("Auditando importação #{$imp->id} ({$imp->tipo_efd}): user {$imp->user_id}");
 
         $resultado = $svc->auditar($imp);
 

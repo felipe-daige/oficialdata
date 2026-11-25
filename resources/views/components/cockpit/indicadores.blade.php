@@ -9,10 +9,10 @@
                 @if(!empty($item['url']))
                     <a href="{{ $item['url'] }}" @if(($item['data_link'] ?? true) === true) data-link @endif
                        class="min-w-0 break-words text-xl font-bold text-gray-900 hover:text-gray-600 hover:underline {{ !empty($item['mono']) ? 'font-mono tabular-nums' : '' }}">
-                        {{ $item['valor'] ?? '—' }}
+                        {{ $item['valor'] ?? '-' }}
                     </a>
                 @else
-                    <strong class="min-w-0 break-words text-xl font-bold text-gray-900 {{ !empty($item['mono']) ? 'font-mono tabular-nums' : '' }}">{{ $item['valor'] ?? '—' }}</strong>
+                    <strong class="min-w-0 break-words text-xl font-bold text-gray-900 {{ !empty($item['mono']) ? 'font-mono tabular-nums' : '' }}">{{ $item['valor'] ?? '-' }}</strong>
                 @endif
 
                 @if(!empty($item['badge']))

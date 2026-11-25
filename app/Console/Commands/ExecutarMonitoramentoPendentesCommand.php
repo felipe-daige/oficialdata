@@ -47,7 +47,7 @@ class ExecutarMonitoramentoPendentesCommand extends Command
                     $resultado = $renovar->execute($assinatura);
                 } catch (\Throwable $e) {
                     report($e);
-                    $this->warn("Renovação #{$assinatura->id}: erro — {$e->getMessage()}");
+                    $this->warn("Renovação #{$assinatura->id}: erro: {$e->getMessage()}");
 
                     continue;
                 }
@@ -86,7 +86,7 @@ class ExecutarMonitoramentoPendentesCommand extends Command
             // cada run reavalia. Ciclo novo (consumo zera) ou cap maior => dispara sozinha.
             if ($entitlements->monitoramentoCapEstourado($assinatura->user, $custo)) {
                 $this->adiadasPorUsuario[$assinatura->user_id] = ($this->adiadasPorUsuario[$assinatura->user_id] ?? 0) + 1;
-                $this->line("Assinatura #{$assinatura->id} adiada — freio de consumo do ciclo.");
+                $this->line("Assinatura #{$assinatura->id} adiada, freio de consumo do ciclo.");
 
                 continue;
             }
@@ -94,7 +94,7 @@ class ExecutarMonitoramentoPendentesCommand extends Command
             if (! $saldoService->hasEnough($assinatura->user, $custo)) {
                 $assinatura->pausar('saldo');
                 $notifier->assinaturaPausadaSemSaldo($assinatura);
-                $this->warn("Assinatura #{$assinatura->id} pausada — saldo insuficiente.");
+                $this->warn("Assinatura #{$assinatura->id} pausada, saldo insuficiente.");
 
                 continue;
             }
@@ -138,7 +138,7 @@ class ExecutarMonitoramentoPendentesCommand extends Command
             if ($consultaErro->retryCount() >= 3) {
                 $assinatura->pausar('falhas');
                 $notifier->assinaturaPausadaPorFalhas($assinatura);
-                $this->warn("Assinatura #{$assinatura->id} pausada — 3 retries falhos.");
+                $this->warn("Assinatura #{$assinatura->id} pausada, 3 retries falhos.");
 
                 continue;
             }
@@ -147,7 +147,7 @@ class ExecutarMonitoramentoPendentesCommand extends Command
 
             if ($entitlements->monitoramentoCapEstourado($assinatura->user, $custo)) {
                 $this->adiadasPorUsuario[$assinatura->user_id] = ($this->adiadasPorUsuario[$assinatura->user_id] ?? 0) + 1;
-                $this->line("Retry da assinatura #{$assinatura->id} adiado — freio de consumo do ciclo.");
+                $this->line("Retry da assinatura #{$assinatura->id} adiado, freio de consumo do ciclo.");
 
                 continue;
             }
@@ -155,7 +155,7 @@ class ExecutarMonitoramentoPendentesCommand extends Command
             if (! $saldoService->hasEnough($assinatura->user, $custo)) {
                 $assinatura->pausar('saldo');
                 $notifier->assinaturaPausadaSemSaldo($assinatura);
-                $this->warn("Assinatura #{$assinatura->id} pausada no retry — saldo insuficiente.");
+                $this->warn("Assinatura #{$assinatura->id} pausada no retry, saldo insuficiente.");
 
                 continue;
             }

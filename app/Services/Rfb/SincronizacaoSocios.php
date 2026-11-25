@@ -90,7 +90,7 @@ class SincronizacaoSocios
             }
 
             if ($linhas === 0) {
-                throw new RuntimeException("A competência {$competencia} não produziu nenhuma linha — origem vazia?");
+                throw new RuntimeException("A competência {$competencia} não produziu nenhuma linha, origem vazia?");
             }
 
             $log('indexando');
@@ -159,7 +159,7 @@ class SincronizacaoSocios
             $total = $this->importador->importarQualificacoes($destino);
             $log("qualificações: {$total} códigos");
         } catch (\Throwable $e) {
-            $log('qualificações: falhou ('.$e->getMessage().') — segue sem tradução de cargo');
+            $log('qualificações: falhou ('.$e->getMessage().'): segue sem tradução de cargo');
         } finally {
             @unlink($destino);
         }
@@ -317,7 +317,7 @@ class SincronizacaoSocios
             $nome = sprintf($padrao, $i);
 
             if (! isset($disponiveis[$nome])) {
-                throw new RuntimeException("A competência {$competencia} não tem `{$nome}` — layout mudou?");
+                throw new RuntimeException("A competência {$competencia} não tem `{$nome}`, layout mudou?");
             }
 
             $saida[$nome] = $disponiveis[$nome];

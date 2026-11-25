@@ -152,17 +152,17 @@ final class PropostaApiPdf
     private function roadmap(): array
     {
         $itens = [
-            ['Devedores inscritos — dívida ativa da União', 'PGFN', 'pgfn.png'],
+            ['Devedores inscritos: dívida ativa da União', 'PGFN', 'pgfn.png'],
             ['Certidão Negativa de Débitos Trabalhistas', 'TST', 'tst.png'],
-            ['Processos judiciais — 1º grau', 'TJSP', 'tjsp.png'],
-            ['Processos judiciais — 2º grau', 'TJSP', 'tjsp.png'],
-            ['Processos judiciais — 1º grau', 'TJAL', 'tjal.png'],
-            ['Processos judiciais — 1º grau', 'TJCE', 'tjce.png'],
-            ['Processos judiciais — 1º grau', 'TJAC', 'tjac.png'],
-            ['Processos judiciais — 1º grau', 'TJAM', 'tjam.png'],
+            ['Processos judiciais: 1º grau', 'TJSP', 'tjsp.png'],
+            ['Processos judiciais: 2º grau', 'TJSP', 'tjsp.png'],
+            ['Processos judiciais: 1º grau', 'TJAL', 'tjal.png'],
+            ['Processos judiciais: 1º grau', 'TJCE', 'tjce.png'],
+            ['Processos judiciais: 1º grau', 'TJAC', 'tjac.png'],
+            ['Processos judiciais: 1º grau', 'TJAM', 'tjam.png'],
             ['Certidões cível e criminal', 'TJMG', 'tjmg.png'],
             ['CND Estadual', 'SEFAZ-MG', 'sefaz-mg.png'],
-            ['CND Municipal — direto na prefeitura', 'Prefeituras', null],
+            ['CND Municipal: direto na prefeitura', 'Prefeituras', null],
         ];
 
         return array_values(array_map(function (array $i): array {
@@ -292,7 +292,7 @@ final class PropostaApiPdf
                 'relatorios' => implode(' + ', array_filter([
                     ($capabilities['relatorios_essencial_inclusos_mes'] ?? 0) > 0 ? $capabilities['relatorios_essencial_inclusos_mes'].' Essencial' : null,
                     ($capabilities['relatorios_completo_inclusos_mes'] ?? 0) > 0 ? $capabilities['relatorios_completo_inclusos_mes'].' Completo' : null,
-                ])) ?: '—',
+                ])) ?: '-',
             ],
             'resumo' => array_values(array_map(
                 fn ($item) => implode('', MatrizPlanos::fraseItem($item[0], (string) $item[1])),

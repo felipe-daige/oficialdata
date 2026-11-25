@@ -29,7 +29,7 @@
  <div class="px-4 py-3">
  <p class="text-sm font-semibold text-gray-600">Notas Fiscais</p>
  <p class="text-lg font-bold text-gray-900">{{ number_format($notasTotal) }}</p>
- <p class="text-sm text-gray-500">@if($notasValor)R$&nbsp;{{ number_format($notasValor, 2, ',', '.') }}@else—@endif</p>
+ <p class="text-sm text-gray-500">@if($notasValor)R$&nbsp;{{ number_format($notasValor, 2, ',', '.') }}@else-@endif</p>
  </div>
  <div class="px-4 py-3">
  <p class="text-sm font-semibold text-gray-600">Performance</p>

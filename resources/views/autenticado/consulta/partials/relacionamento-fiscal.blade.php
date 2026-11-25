@@ -43,7 +43,7 @@
     <x-slot:badges>
         @if(!empty($fiscal['papel']))
             <span class="whitespace-nowrap px-2 py-1 rounded text-sm font-semibold text-white"
-                  style="background-color: {{ $papelHex[$fiscal['papel']] ?? '#374151' }}">{{ $papelLabel[$fiscal['papel']] ?? '—' }}</span>
+                  style="background-color: {{ $papelHex[$fiscal['papel']] ?? '#374151' }}">{{ $papelLabel[$fiscal['papel']] ?? '-' }}</span>
         @else
             <span class="whitespace-nowrap px-2 py-1 rounded text-sm font-semibold text-white"
                   style="background-color: #475569">Acervo próprio</span>
@@ -102,7 +102,7 @@
                         @if($f['credito_em_risco'] !== null)
                             <strong class="font-mono tabular-nums text-gray-900">R$&nbsp;{{ number_format($f['credito_em_risco'], 2, ',', '.') }}</strong> em risco
                         @else
-                            <span class="text-gray-500">Regime do fornecedor não consultado — rode a consulta pra estimar o crédito.</span>
+                            <span class="text-gray-500">Regime do fornecedor não consultado, rode a consulta pra estimar o crédito.</span>
                         @endif
                     </span>
                 </div>

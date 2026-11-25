@@ -465,7 +465,7 @@
                 fechar-id="btn-cancelar-exclusao">
     <div class="space-y-2">
         <p class="text-sm text-gray-700">
-            <span class="font-medium" id="modal-excluir-cnpj"></span> — <span id="modal-excluir-nome"></span>
+            <span class="font-medium" id="modal-excluir-cnpj"></span> - <span id="modal-excluir-nome"></span>
         </p>
         <p class="text-sm text-gray-500 leading-relaxed">
             Todo o histórico associado será removido permanentemente, incluindo assinaturas, consultas e scores. As notas fiscais onde este participante aparece serão mantidas.

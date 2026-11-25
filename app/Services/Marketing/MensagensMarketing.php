@@ -110,7 +110,7 @@ class MensagensMarketing
             // O catálogo do cadastro entrega o rótulo capitalizado ("Avaliar um fornecedor") e
             // aqui ele entra no meio da frase.
             '{objetivo}' => $objetivo ? mb_strtolower(mb_substr($objetivo, 0, 1)).mb_substr($objetivo, 1) : null,
-            '{perfil}' => $perfil !== '—' ? $perfil : null,
+            '{perfil}' => $perfil !== '-' ? $perfil : null,
         ];
     }
 

@@ -100,7 +100,7 @@ class ProgressoOab
                 'estado' => 'Em andamento',
                 'contador' => $total ? ['feitos' => min($feitos, $total), 'total' => $total, 'unidade' => 'publicações'] : null,
                 'frase' => 'Lendo o histórico da OAB no DJEN…',
-                'detalhe' => 'Todas as publicações para esta OAB, em qualquer tribunal. Pode deixar a página aberta — ela se atualiza sozinha.',
+                'detalhe' => 'Todas as publicações para esta OAB, em qualquer tribunal. Pode deixar a página aberta, ela se atualiza sozinha.',
                 'fracao' => $total ? round(0.5 * min(1, $feitos / $total), 3) : null,
                 'unidades' => null,
                 'achados' => $achados,

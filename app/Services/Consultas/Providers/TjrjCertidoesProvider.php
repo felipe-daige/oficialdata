@@ -232,7 +232,7 @@ class TjrjCertidoesProvider implements ConsultaProvider
         $token = $this->resolverCaptcha($siteKey, $base.'/certidao/judicial/resumo');
 
         if ($token === null) {
-            return $this->resposta('retry', 'O captcha do CJE não foi resolvido — nada foi protocolado no TJRJ.');
+            return $this->resposta('retry', 'O captcha do CJE não foi resolvido, nada foi protocolado no TJRJ.');
         }
 
         $this->custo += (float) config('consultas.providers.tjrj_certidoes.custo_captcha', 0.03);
@@ -454,7 +454,7 @@ class TjrjCertidoesProvider implements ConsultaProvider
      */
     private function semResposta(array $contexto): RespostaProvider
     {
-        Log::warning('tjrj: envio do requerimento sem resposta — o tribunal pode ter protocolado', $contexto);
+        Log::warning('tjrj: envio do requerimento sem resposta: o tribunal pode ter protocolado', $contexto);
 
         return $this->resposta('retry', 'O CJE do TJRJ não respondeu ao envio do requerimento.');
     }

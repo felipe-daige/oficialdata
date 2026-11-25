@@ -65,7 +65,7 @@ class CorrecaoMonetaria
                 'corrigido_ate' => $corrigidoAte,
                 'trecho' => null,
                 'aviso' => CatalogoIndices::rotulo($indice).' não tem número para '.$mesSemIndice->format('m/Y')
-                    .' — esse trecho ficou sem correção.',
+                    .', esse trecho ficou sem correção.',
             ];
         }
 

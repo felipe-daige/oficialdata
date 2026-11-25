@@ -46,7 +46,7 @@
                         <span class="break-words">{{ $valor['tipo_rotulo'] }}{{ !empty($valor['contato']) ? ' · '.$valor['contato'] : '' }}</span>
                         <button type="button"
                                 data-svr-remover="{{ $valor['remover_url'] }}"
-                                data-svr-rotulo="{{ $valor['instituicao'] }} — {{ $valor['valor_formatado'] }}"
+                                data-svr-rotulo="{{ $valor['instituicao'] }}: {{ $valor['valor_formatado'] }}"
                                 onclick="window.removerValorSvr && window.removerValorSvr(this)"
                                 class="cursor-pointer text-sm underline text-gray-500">
                             Remover
@@ -76,11 +76,11 @@
                             <td class="py-1 pr-3 break-words">{{ $valor['instituicao'] }}</td>
                             <td class="py-1 pr-3 text-right font-semibold tabular-nums whitespace-nowrap">{{ $valor['valor_formatado'] }}</td>
                             <td class="py-1 pr-3">{{ $valor['tipo_rotulo'] }}</td>
-                            <td class="py-1 pr-3 break-words">{{ $valor['contato'] ?? '—' }}</td>
+                            <td class="py-1 pr-3 break-words">{{ $valor['contato'] ?? '-' }}</td>
                             <td class="py-1 text-right whitespace-nowrap">
                                 <button type="button"
                                         data-svr-remover="{{ $valor['remover_url'] }}"
-                                        data-svr-rotulo="{{ $valor['instituicao'] }} — {{ $valor['valor_formatado'] }}"
+                                        data-svr-rotulo="{{ $valor['instituicao'] }}: {{ $valor['valor_formatado'] }}"
                                         onclick="window.removerValorSvr && window.removerValorSvr(this)"
                                         class="cursor-pointer text-sm underline text-gray-500">
                                     Remover

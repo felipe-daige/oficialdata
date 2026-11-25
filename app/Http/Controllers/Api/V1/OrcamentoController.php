@@ -63,7 +63,7 @@ class OrcamentoController extends Controller
         if (! app(\App\Services\Api\CatalogoApisProprias::class)->abertaPara($spec, \Illuminate\Support\Facades\Auth::guard('sanctum')->user())) {
             return RespostaApi::erroTransporte(404, 'Consulta ainda não integrável.', [
                 "A API `{$slug}` está publicada no catálogo, mas ainda não tem endpoint de consulta.",
-                'O preço dela já está publicado em /app/apis — esta rota só responde quando a consulta abrir.',
+                'O preço dela já está publicado em /app/apis, esta rota só responde quando a consulta abrir.',
             ], $request);
         }
 

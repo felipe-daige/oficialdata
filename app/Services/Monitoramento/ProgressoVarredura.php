@@ -67,7 +67,7 @@ class ProgressoVarredura
     {
         // A frase não repete o título ("Assinatura confirmada"), que a tela põe logo acima.
         $this->emitir($processos, self::ETAPA_FILA, self::ETAPAS[0], 10,
-            'Preparando a primeira consulta ao tribunal — costuma levar alguns segundos.');
+            'Preparando a primeira consulta ao tribunal, costuma levar alguns segundos.');
     }
 
     /** Etapa 2: a chamada paga está em curso. */
@@ -119,7 +119,7 @@ class ProgressoVarredura
     {
         $this->emitir($processos, self::ETAPA_CONSULTA, 'Processo não localizado', 45,
             'O tribunal respondeu, mas não localizou este processo no sistema consultado. Confira o '
-                .'número — o monitoramento segue ativo e tentamos de novo automaticamente. Nada foi '
+                .'número, o monitoramento segue ativo e tentamos de novo automaticamente. Nada foi '
                 .'cobrado por esta tentativa.',
             estado: 'nao_localizado',
         );
@@ -136,7 +136,7 @@ class ProgressoVarredura
         $this->emitir($processos, self::ETAPA_CONSULTA, 'Processo não aberto', 45,
             'O tribunal respondeu, mas não abriu este processo no sistema consultado. Ele pode '
                 .'tramitar em outro sistema do tribunal. O monitoramento segue ativo e tentamos de novo '
-                .'automaticamente — nada foi cobrado por esta tentativa.',
+                .'automaticamente, nada foi cobrado por esta tentativa.',
             estado: 'sem_leitura',
         );
     }
@@ -149,7 +149,7 @@ class ProgressoVarredura
     {
         $this->emitir($processos, self::ETAPA_CONSULTA, 'Consulta interrompida', 45,
             $motivo ?? 'O tribunal não respondeu a esta consulta. Tentamos de novo '
-                .'automaticamente — nada foi cobrado por esta tentativa.',
+                .'automaticamente, nada foi cobrado por esta tentativa.',
             estado: 'erro',
         );
     }

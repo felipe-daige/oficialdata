@@ -71,7 +71,7 @@ class EfdRetencaoFonte extends Model
             '04' => 'Sociedade Cooperativa',
             '05' => 'Fabricante de Máquinas/Veículos',
             '99' => 'Outras Retenções',
-            default => $this->natureza ?: '—',
+            default => $this->natureza ?: '-',
         };
     }
 
@@ -88,7 +88,7 @@ class EfdRetencaoFonte extends Model
             '5979' => 'CSLL/PIS/COFINS',
             '5960' => 'PIS/COFINS',
             '1708' => 'IRRF',
-            default => $this->cod_receita ? 'Cód. '.$this->cod_receita : '—',
+            default => $this->cod_receita ? 'Cód. '.$this->cod_receita : '-',
         };
     }
 

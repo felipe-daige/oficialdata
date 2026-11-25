@@ -22,7 +22,7 @@
 
 @section('rodape_nota')
     Documento de apoio à investigação. Reúne o que foi consultado por esta conta e o que o
-    cruzamento desses registros sugere — <strong>não é certidão, não prova titularidade e não
+    cruzamento desses registros sugere, <strong>não é certidão, não prova titularidade e não
     afirma identidade de sócio com CPF mascarado</strong>. Cada ficha declara o que não afirma.
 @endsection
 
@@ -51,7 +51,7 @@
                 <tr>
                     <td>
                         <div class="ident-k">Alvo-raiz</div>
-                        <div class="ident-v">{{ $investigacao->alvo_nome ?: '—' }}</div>
+                        <div class="ident-v">{{ $investigacao->alvo_nome ?: '-' }}</div>
                         <div class="small muted mono"><x-documento-pdf :valor="$investigacao->alvo_documento" /></div>
                     </td>
                     <td>
@@ -62,11 +62,11 @@
                 <tr>
                     <td>
                         <div class="ident-k">Caso aberto em</div>
-                        <div class="ident-v">{{ optional($investigacao->created_at)->format('d/m/Y') ?: '—' }}</div>
+                        <div class="ident-v">{{ optional($investigacao->created_at)->format('d/m/Y') ?: '-' }}</div>
                     </td>
                     <td>
                         <div class="ident-k">Emitido para</div>
-                        <div class="ident-v">{{ $investigacao->user?->name ?: '—' }}</div>
+                        <div class="ident-v">{{ $investigacao->user?->name ?: '-' }}</div>
                     </td>
                 </tr>
             </table>
@@ -126,7 +126,7 @@
                      width="{{ (int) round($grafo_imagem['largura'] * $escalaGrafo) }}"
                      height="{{ (int) round($grafo_imagem['altura'] * $escalaGrafo) }}">
                 <div class="small muted" style="margin-top:4px;">
-                    Arranjo salvo pelo próprio usuário em {{ optional($investigacao->updated_at)->format('d/m/Y H:i') ?: '—' }}.
+                    Arranjo salvo pelo próprio usuário em {{ optional($investigacao->updated_at)->format('d/m/Y H:i') ?: '-' }}.
                     A posição dos cards é decisão de leitura, não hierarquia.
                 </div>
             </div>
@@ -146,7 +146,7 @@
                 <div class="card-slate" style="margin-bottom:10px;">
                     <strong>Este bloco foi redigido por um modelo de linguagem</strong>
                     ({{ $leitura['modelo'] }}, em {{ $leitura['gerado_em'] }}) sobre os fatos que este
-                    dossiê já reunia — sem consultar nenhuma origem e sem acrescentar dado.
+                    dossiê já reunia, sem consultar nenhuma origem e sem acrescentar dado.
                     <strong>Não é fonte, não é prova e não substitui as fichas.</strong> O que sustenta
                     afirmação é o Caderno B e a folha de proveniência; isto é leitura.
                     @if(!empty($leitura['recusados']))
@@ -208,12 +208,12 @@
                      width="{{ (int) round($grafo_mapa['largura'] * $escalaMapa) }}"
                      height="{{ (int) round($grafo_mapa['altura'] * $escalaMapa) }}">
                 <div class="small muted" style="margin-top:4px; text-align:left;">
-                    <strong>Este mapa não se lê — ele localiza.</strong> O quadro tem
+                    <strong>Este mapa não se lê, ele localiza.</strong> O quadro tem
                     {{ $grafo_mapa['nos'] }} nós e, impresso inteiro nesta página, o nome de cada card sairia
-                    com {{ $grafo_corpo_pt ?: '—' }} pt: ilegível. Cada bolha numerada é um documento e leva
+                    com {{ $grafo_corpo_pt ?: '-' }} pt: ilegível. Cada bolha numerada é um documento e leva
                     à ficha de mesmo número no Caderno B, onde a rede dele aparece em escala de leitura.
                     A cor do card é a natureza do nó (raiz, empresa, pessoa, bem, cadastro, grupo).
-                    Arranjo salvo pelo próprio usuário em {{ optional($investigacao->updated_at)->format('d/m/Y H:i') ?: '—' }};
+                    Arranjo salvo pelo próprio usuário em {{ optional($investigacao->updated_at)->format('d/m/Y H:i') ?: '-' }};
                     a posição é decisão de leitura, não hierarquia.
                 </div>
             </div>
@@ -228,7 +228,7 @@
     @if(!empty($arestas))
         <div class="secao" style="page-break-before:always;">
             <div class="secao-header">
-                Legenda da rede — o que cada linha afirma
+                Legenda da rede: o que cada linha afirma
                 <span class="meta">{{ collect($arestas)->sum('total') }} vínculos · {{ count($arestas) }} origens</span>
             </div>
             <div class="secao-body">
@@ -236,7 +236,7 @@
                     <div style="margin-bottom:9px;">
                         <div style="font-weight:bold;">
                             {{ $origem['de'] }}
-                            <span class="small muted">— {{ $origem['total'] }} vínculo(s)</span>
+                            <span class="small muted">, {{ $origem['total'] }} vínculo(s)</span>
                         </div>
                         <table class="table">
                             <thead>
@@ -317,7 +317,7 @@
                 <div class="small muted" style="margin-top:4px;">
                     <strong>Fato</strong> é quando a coisa aconteceu no mundo (entrada na sociedade,
                     distribuição do processo, emissão da certidão). <strong>Descoberta</strong> é quando
-                    esta conta soube — data de consulta nunca é data de aquisição. Só entra o que a
+                    esta conta soube, data de consulta nunca é data de aquisição. Só entra o que a
                     origem publicou com data; ausência aqui é ausência de data, não de fato.
                 </div>
             </div>
@@ -345,7 +345,7 @@
                     <div style="margin-bottom:9px;">
                         <div style="font-weight:bold;">
                             B{{ $ficha['numero'] }} · {{ $ficha['rotulo'] }}
-                            <span class="small muted">— {{ $rodou->count() }} consultada(s), {{ $naoRodou->count() }} não consultada(s)</span>
+                            <span class="small muted">, {{ $rodou->count() }} consultada(s), {{ $naoRodou->count() }} não consultada(s)</span>
                         </div>
                         @if($naoRodou->isNotEmpty())
                             <table class="table">
@@ -353,9 +353,9 @@
                                 <tbody>
                                     @foreach($naoRodou as $fonte)
                                         <tr>
-                                            <td>{{ $fonte['nome'] ?? $fonte['chave'] ?? '—' }}</td>
-                                            <td class="small">{{ $fonte['descricao'] ?? $fonte['resumo'] ?? '—' }}</td>
-                                            <td class="right mono">{{ isset($fonte['preco']) ? \App\Support\Dinheiro::brl((float) $fonte['preco']) : '—' }}</td>
+                                            <td>{{ $fonte['nome'] ?? $fonte['chave'] ?? '-' }}</td>
+                                            <td class="small">{{ $fonte['descricao'] ?? $fonte['resumo'] ?? '-' }}</td>
+                                            <td class="right mono">{{ isset($fonte['preco']) ? \App\Support\Dinheiro::brl((float) $fonte['preco']) : '-' }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -387,7 +387,7 @@
                     <div style="margin-bottom:9px;">
                         <div style="font-weight:bold;">
                             B{{ $ficha['numero'] }} · {{ $ficha['rotulo'] }}
-                            <span class="small muted">— {{ count($ficha['proveniencia']) }} execução(ões)</span>
+                            <span class="small muted">, {{ count($ficha['proveniencia']) }} execução(ões)</span>
                         </div>
                         <table class="table">
                             <thead>
@@ -402,9 +402,9 @@
                             <tbody>
                                 @foreach($ficha['proveniencia'] as $linha)
                                     <tr>
-                                        <td class="mono small">{{ $linha['consultado_em'] ? \Carbon\Carbon::parse($linha['consultado_em'])->format('d/m/Y H:i') : '—' }}</td>
+                                        <td class="mono small">{{ $linha['consultado_em'] ? \Carbon\Carbon::parse($linha['consultado_em'])->format('d/m/Y H:i') : '-' }}</td>
                                         <td class="mono small">{{ $linha['protocolo'] }}</td>
-                                        <td class="small">{{ $linha['fontes'] ? implode(' · ', $linha['fontes']) : '—' }}</td>
+                                        <td class="small">{{ $linha['fontes'] ? implode(' · ', $linha['fontes']) : '-' }}</td>
                                         {{-- 🔴 Execução que FALHOU é uma terceira categoria: não é
                                              achado e não é "não procuramos". A origem foi procurada
                                              e não respondeu — e quem lê precisa saber disso para
@@ -427,7 +427,7 @@
                 <div class="small muted" style="margin-top:4px;">
                     O custo é <strong>rateio do lote</strong>: o sistema grava o débito por pedido, não
                     por fonte, e um pedido pode cobrir vários alvos. <strong>*</strong> marca a linha
-                    dividida entre mais de um alvo — nela o valor é aproximado. Estorno não está
+                    dividida entre mais de um alvo, nela o valor é aproximado. Estorno não está
                     descontado aqui; o total do caso, na capa, já considera o ledger.
                 </div>
             </div>
@@ -472,13 +472,13 @@
                                 </td>
                                 <td class="small">{{ $anexo['origem'] }}</td>
                                 <td class="right mono small">
-                                    {{ $anexo['existe'] ? number_format($anexo['bytes'] / 1024, 0, ',', '.').' KB' : '—' }}
+                                    {{ $anexo['existe'] ? number_format($anexo['bytes'] / 1024, 0, ',', '.').' KB' : '-' }}
                                 </td>
                                 <td class="mono" style="font-size:9pt;word-break:break-all;">
                                     @if($anexo['sha256'])
                                         {{ $anexo['sha256'] }}
                                     @else
-                                        <span class="muted">ausente — o arquivo não está mais no acervo</span>
+                                        <span class="muted">ausente: o arquivo não está mais no acervo</span>
                                     @endif
                                 </td>
                             </tr>
@@ -488,7 +488,7 @@
                 <div class="small muted" style="margin-top:4px;">
                     Os arquivos originais acompanham este dossiê no pacote <strong>.zip</strong>, na pasta
                     <span class="mono">anexos/</span>, junto do <span class="mono">manifesto.json</span> com
-                    estes mesmos hashes. <strong>O SHA-256 prova integridade a partir deste acervo</strong> —
+                    estes mesmos hashes. <strong>O SHA-256 prova integridade a partir deste acervo</strong>: 
                     que o anexo é byte a byte o que foi arquivado no dia da consulta. Ele não prova a
                     autenticidade na origem: isso é o código de controle da certidão, impresso na ficha.
                 </div>

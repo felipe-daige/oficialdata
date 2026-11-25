@@ -85,7 +85,7 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
             }
             $estado = (array) Cache::get("rpa:juntas:estado:{$alvo}", []);
             $incidente = (array) Cache::get("rpa:juntas:incidente:{$alvo}", []);
-            $linhas[] = $nome.' — último sinal bom: '.PainelSessoes::hora($estado['vivo_em'] ?? $incidente['desde'] ?? null)
+            $linhas[] = $nome.', último sinal bom: '.PainelSessoes::hora($estado['vivo_em'] ?? $incidente['desde'] ?? null)
                 .' (horário de São Paulo). O que fazer: '.CatalogoSessoes::passo($sessao, $this->motivo);
         }
 

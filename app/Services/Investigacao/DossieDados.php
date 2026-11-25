@@ -60,7 +60,7 @@ final class DossieDados
                 'limites' => [
                     'confianca' => 'INDICIO nunca afirma titularidade; REGISTRO_OFICIAL é o que a origem publica como ato.',
                     'mascara' => 'CPF de sócio vem mascarado da origem e assim permanece: casamento por máscara + nome é repetição, não identidade.',
-                    'cobertura' => 'A ausência de uma entidade não é prova de inexistência — ver a cobertura declarada do dossiê.',
+                    'cobertura' => 'A ausência de uma entidade não é prova de inexistência, ver a cobertura declarada do dossiê.',
                 ],
                 'entidades' => array_values($entidades),
                 'vinculos' => array_values($vinculos),

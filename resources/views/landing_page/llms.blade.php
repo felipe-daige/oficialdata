@@ -39,7 +39,7 @@
 - **Gratuito**: sem mensalidade, paga só o que usar, consulta a partir de R$ {{ number_format(\App\Support\Planos\ValorAvulsoEquivalente::PRECO_CONSULTA, 2, ',', '.') }}.
 @foreach ($planosPagos as $p)
 @php($c = $p->capabilities ?? [])
-- **{{ $p->nome }}** — R$ {{ $fmtN($p->preco_mensal_centavos / 100) }}/mês: {{ $fmtN($c['oabs_monitoradas'] ?? 0) }} {{ (int) ($c['oabs_monitoradas'] ?? 0) === 1 ? 'OAB' : 'OABs' }}, {{ $fmtN($c['consultas_inclusas_mes'] ?? 0) }} consultas ordinárias/mês (incluindo certidões), {{ $fmtN($c['partes_inclusas'] ?? 0) }} combinações semanais de partes, {{ $p->assentos_inclusos >= 9999 ? 'usuários ilimitados' : $fmtN($p->assentos_inclusos).' '.((int) $p->assentos_inclusos === 1 ? 'usuário' : 'usuários') }}{{ ($c['reunioes'] ?? false) ? ' e reuniões ilimitadas com o time' : '' }}.
+- **{{ $p->nome }}**, R$ {{ $fmtN($p->preco_mensal_centavos / 100) }}/mês: {{ $fmtN($c['oabs_monitoradas'] ?? 0) }} {{ (int) ($c['oabs_monitoradas'] ?? 0) === 1 ? 'OAB' : 'OABs' }}, {{ $fmtN($c['consultas_inclusas_mes'] ?? 0) }} consultas ordinárias/mês (incluindo certidões), {{ $fmtN($c['partes_inclusas'] ?? 0) }} combinações semanais de partes, {{ $p->assentos_inclusos >= 9999 ? 'usuários ilimitados' : $fmtN($p->assentos_inclusos).' '.((int) $p->assentos_inclusos === 1 ? 'usuário' : 'usuários') }}{{ ($c['reunioes'] ?? false) ? ' e reuniões ilimitadas com o time' : '' }}.
 @endforeach
 - Fora da cota, o consumo é debitado do **saldo pré-pago em reais**, com o preço mostrado antes de executar.
 - Conta nova é **gratuita, sem cartão, sem saldo e sem trial automático**. Após responder o formulário, o administrador pode aprovar **trial do plano {{ \App\Support\TrialOferta::plano() }} de {{ $trialDias }} dias**, com os benefícios desse plano. O prazo começa na aprovação; nenhum saldo é concedido.
@@ -48,7 +48,7 @@
 ## Três operações na mesma plataforma
 
 @foreach ($verticais as $v)
-### {{ $v['card_titulo'] }} — [{{ $base }}/solucoes/{{ $v['slug'] }}]({{ $base }}/solucoes/{{ $v['slug'] }})
+### {{ $v['card_titulo'] }}, [{{ $base }}/solucoes/{{ $v['slug'] }}]({{ $base }}/solucoes/{{ $v['slug'] }})
 
 {{ $v['card_resumo'] }}
 
@@ -72,7 +72,7 @@ Condições: {{ $ferramenta['nota'] }}
 ## Capacidades técnicas
 
 - **Escrituração fiscal**: importação de EFD ICMS/IPI (blocos C, D, E, H) e EFD Contribuições
-  (blocos A, M, F) — notas, itens, apuração de ICMS e PIS/COFINS, retenções na fonte e inventário.
+  (blocos A, M, F), notas, itens, apuração de ICMS e PIS/COFINS, retenções na fonte e inventário.
 - **Importação de XML**: NF-e, NFS-e e CT-e, com acervo próprio e cruzamento contra o declarado no SPED.
 - **Clearance de documentos fiscais**: conferência de documentos importados, conforme a modalidade disponível. A busca avulsa por chave tem disponibilidade própria; confira [Preços]({{ $base }}/precos) antes de considerar essa funcionalidade disponível.
 - **Consulta e monitoramento de CNPJ**: situação cadastral, regime tributário, Simples Nacional,
@@ -103,7 +103,7 @@ Condições: {{ $ferramenta['nota'] }}
 ## Para quem
 
 Contadores e escritórios contábeis, departamentos fiscais, escritórios de advocacia e imobiliárias
-no Brasil. O uso pressupõe CNPJ ou CPF do alvo da consulta — não é uma base de dados aberta para
+no Brasil. O uso pressupõe CNPJ ou CPF do alvo da consulta, não é uma base de dados aberta para
 navegação, e sim execução de consultas autorizadas sob demanda. Fontes privadas de crédito e cadastro são identificadas separadamente das fontes oficiais.
 
 ## Cobertura e interpretação

@@ -62,7 +62,7 @@
                         {{-- "Indisponível no momento" é o vocabulário do /app/status, onde este mesmo
                              painel abre: "fora do ar" e "degradado" nunca chegam ao usuário. --}}
                         @if($resumoCeat['fora_do_ar'] > 0)
-                            {{ $resumoCeat['fora_do_ar'] }} UF{{ $resumoCeat['fora_do_ar'] === 1 ? '' : 's' }} com o TRT indisponível no momento — sem cobrança
+                            {{ $resumoCeat['fora_do_ar'] }} UF{{ $resumoCeat['fora_do_ar'] === 1 ? '' : 's' }} com o TRT indisponível no momento, sem cobrança
                         @else
                             Nenhum TRT indisponível no momento
                         @endif

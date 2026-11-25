@@ -35,7 +35,7 @@ class TjspEprocSessaoManterCommand extends Command
                 if (($r['semSessao'] ?? false) === true) {
                     app(JuntasSessaoVigia::class)->registrarManutencao('eproc_'.$alvo, null);
                     SessaoEprocGovbr::registrarCaida($alvo);
-                    $this->comment(strtoupper($alvo).': sem sessão importada — nada a manter.');
+                    $this->comment(strtoupper($alvo).': sem sessão importada, nada a manter.');
                 } else {
                     SessaoEprocGovbr::registrarViva($alvo, $r['sessao']['expiraEm'] ?? null);
                     app(JuntasSessaoVigia::class)->registrarManutencao('eproc_'.$alvo, SessaoEprocGovbr::viva($alvo) ? 'VIVO' : 'INDEFINIDO');

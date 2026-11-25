@@ -37,7 +37,7 @@ class RebaseLedgerReaisCommand extends Command
         $marker = DB::table('comercial_parametros')->where('chave', 'ledger_unidade')->value('valor');
 
         if ($marker === 'reais') {
-            $this->info('Ledger já está em reais (marker presente) — nada a fazer.');
+            $this->info('Ledger já está em reais (marker presente), nada a fazer.');
 
             return self::SUCCESS;
         }
@@ -55,7 +55,7 @@ class RebaseLedgerReaisCommand extends Command
                     $afetadas = DB::update(
                         "UPDATE {$tabela} SET {$coluna} = round({$coluna} * 0.20, 2) WHERE {$coluna} IS NOT NULL"
                     );
-                    $this->line(sprintf('  %s.%s — %d linha(s)', $tabela, $coluna, $afetadas));
+                    $this->line(sprintf('  %s.%s: %d linha(s)', $tabela, $coluna, $afetadas));
                 }
             }
 

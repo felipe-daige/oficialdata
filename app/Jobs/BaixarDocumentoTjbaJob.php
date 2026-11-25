@@ -88,7 +88,7 @@ class BaixarDocumentoTjbaJob implements ShouldQueue
 
         if (($r['estado'] ?? null) !== 'SUCESSO' || blank($r['arquivo'] ?? null)) {
             // Exceção de propósito: é ela que aciona o `backoff`. O `failed()` fecha a conta.
-            throw new RuntimeException('TJBA: o PDF oficial ainda não saiu — '.($r['codigo'] ?? '').' '.($r['mensagem'] ?? ''));
+            throw new RuntimeException('TJBA: o PDF oficial ainda não saiu: '.($r['codigo'] ?? '').' '.($r['mensagem'] ?? ''));
         }
 
         $motivo = $conferencia->conferir($r['texto'] ?? null, $esperado);
@@ -141,7 +141,7 @@ class BaixarDocumentoTjbaJob implements ShouldQueue
             return $bloco;
         });
 
-        Log::warning('tjba: PDF oficial DIVERGE da API — nada anexado', [
+        Log::warning('tjba: PDF oficial DIVERGE da API: nada anexado', [
             'lote' => $this->loteId, 'fonte' => $this->chave, 'motivo' => $motivo,
         ]);
 
@@ -191,7 +191,7 @@ class BaixarDocumentoTjbaJob implements ShouldQueue
     {
         DB::table('admin_pendencias')->insertOrIgnore([
             'chave' => "tjba-documento:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}:{$this->chave}",
-            'titulo' => "TJBA — PDF oficial não anexado (lote {$this->loteId}, {$this->chave})",
+            'titulo' => "TJBA: PDF oficial não anexado (lote {$this->loteId}, {$this->chave})",
             'nota' => $nota,
             'lembrar_em' => now('America/Sao_Paulo')->toDateString(),
             'status' => 'aberta',

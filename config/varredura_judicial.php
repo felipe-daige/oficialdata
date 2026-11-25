@@ -12,7 +12,7 @@ return [
         'trf2_processos' => 'Relação documental por revenda fora de FonteProcessual; conferir prova CNPJ, contrato e gates antes de integrar descoberta. Eproc e Apolo são acervos distintos.',
         'trf5_processos' => 'Relação documental por revenda fora de FonteProcessual; conferir positivo CNPJ, limites da lista e disponibilidade antes de integrar descoberta.',
         'tjmg_processos' => 'Revenda histórica de relação por documento, sem contrato de monitoramento por número; não duplicar eproc. Conferir prova PJ e acervo PJe antes de integrar como complemento.',
-        'tjam_esaj_primeiro_grau' => 'Homologada por documento (PF e PJ, nos dois graus), mas RETIRADA da varredura em 06/11/2026 por decisão do Felipe, até o Projudi do AM abrir. Motivo REMEDIDO em 07/11/2026, R$ 0,00: o limite NÃO é a origem/base, é o acervo MIGRADO. A relação por documento do `cpopg` devolve três origens no mesmo CNPJ (4600 Iranduba, 0001 Manaus, 0022), e `cdForo=-1` não muda nada — o texto anterior ("responde pela origem 0001, só 9,3% da base") estava errado nas duas pontas, e a 0001 é 14,4% das publicações recentes, não 9,3%. Não existe terceira base: dos 15 cadernos varridos em `consultasaj.tjam.jus.br`, só `cpopg` e `cposgcr` respondem (`cposg` 503, os outros 302/400). O que mede a fineza da cobertura é o permalink do DJEN: em 250 publicações do TJAM, 103 trazem link e 103/103 apontam para `projudi.tjam.jus.br`, ZERO para o e-SAJ — o acervo vivo está no Projudi (`projudi-consulta.tjam.jus.br`), travado no F5 Shape (ISP 0/3, mobile 0/6, direto 0/2, residencial 1/19). Oferecer varredura do AM com essa fatia faria o vazio parecer ausência. A fonte segue VENDÁVEL na consulta avulsa e o monitoramento por número segue cobrindo os dois graus: o que saiu foi só a descoberta automática. Reabrir = devolver as duas entradas a `fontes` quando o Projudi entrar.',
+        'tjam_esaj_primeiro_grau' => 'Homologada por documento (PF e PJ, nos dois graus), mas RETIRADA da varredura em 06/11/2026 por decisão do Felipe, até o Projudi do AM abrir. Motivo REMEDIDO em 07/11/2026, R$ 0,00: o limite NÃO é a origem/base, é o acervo MIGRADO. A relação por documento do `cpopg` devolve três origens no mesmo CNPJ (4600 Iranduba, 0001 Manaus, 0022), e `cdForo=-1` não muda nada, o texto anterior ("responde pela origem 0001, só 9,3% da base") estava errado nas duas pontas, e a 0001 é 14,4% das publicações recentes, não 9,3%. Não existe terceira base: dos 15 cadernos varridos em `consultasaj.tjam.jus.br`, só `cpopg` e `cposgcr` respondem (`cposg` 503, os outros 302/400). O que mede a fineza da cobertura é o permalink do DJEN: em 250 publicações do TJAM, 103 trazem link e 103/103 apontam para `projudi.tjam.jus.br`, ZERO para o e-SAJ, o acervo vivo está no Projudi (`projudi-consulta.tjam.jus.br`), travado no F5 Shape (ISP 0/3, mobile 0/6, direto 0/2, residencial 1/19). Oferecer varredura do AM com essa fatia faria o vazio parecer ausência. A fonte segue VENDÁVEL na consulta avulsa e o monitoramento por número segue cobrindo os dois graus: o que saiu foi só a descoberta automática. Reabrir = devolver as duas entradas a `fontes` quando o Projudi entrar.',
         'tjam_esaj_segundo_grau' => 'Mesmo caso do 1º grau: homologada e retirada da varredura em 06/11/2026 até o Projudi do AM abrir. Grau não herda cobertura do outro, e a restrição de ACERVO MIGRADO medida no 1º grau (ver a entrada dele, remedida em 07/11/2026) recomenda cautela igual aqui.',
         'tjal_eproc_primeiro_grau' => 'Fonte recém-criada e FECHADA: o balanceador do TJAL devolve 403 em todo caminho para o nosso egresso (medido em 02/11/2026, enquanto o TJAC responde 200 do mesmo egresso). Abrir exige prova pela saída residencial, gate `EPROC_TJAL_1G_HABILITADO` e liberação da chave. Enquanto isso, o acervo eproc de Alagoas não entra na varredura.',
         'tjal_eproc_segundo_grau' => 'Mesmo caso do 1º grau: fonte fechada por 403 do balanceador contra o nosso egresso, sem prova própria do grau. Grau não herda prova do outro.',
@@ -25,14 +25,14 @@ return [
         // o genérico "conferir prova positiva antes de incluir", que manda buscar prova de uma coisa
         // já provada impossível. Este `detalhe` só aparece quando a fonte É pendente para o tipo de
         // pessoa consultado (`ComposicaoVarreduraJudicial`), então ele é lido apenas no caso PF.
-        'tjba_saj_segundo_grau' => 'Pessoa física NÃO é alcançável neste grau, e isto é limitação da ORIGEM, medida em 07/11/2026 — não é prova que falta buscar. O SAJ 2º do TJBA não publica documento de PF em superfície nenhuma: 11 fichas SAJSG conferidas trazem 12 CNPJs inteiros e ZERO CPF, nem mascarado, então o índice `cpfCnpj` não tem o que casar. Não é ausência de recurso: há contraexemplo — parte PF que a própria origem nomeia como RÉ no auto SAJSG `0571769-71.2015.8.05.0001` (lido por número, 50 movimentos, e presente na relação por OAB) não é devolvida por eixo de pessoa nenhum. O grau está ATIVO na varredura para PJ. Reabrir PF exige que o tribunal passe a publicar o documento, não medição nova nossa.',
+        'tjba_saj_segundo_grau' => 'Pessoa física NÃO é alcançável neste grau, e isto é limitação da ORIGEM, medida em 07/11/2026, não é prova que falta buscar. O SAJ 2º do TJBA não publica documento de PF em superfície nenhuma: 11 fichas SAJSG conferidas trazem 12 CNPJs inteiros e ZERO CPF, nem mascarado, então o índice `cpfCnpj` não tem o que casar. Não é ausência de recurso: há contraexemplo, parte PF que a própria origem nomeia como RÉ no auto SAJSG `0571769-71.2015.8.05.0001` (lido por número, 50 movimentos, e presente na relação por OAB) não é devolvida por eixo de pessoa nenhum. O grau está ATIVO na varredura para PJ. Reabrir PF exige que o tribunal passe a publicar o documento, não medição nova nossa.',
         'tjms_esaj_primeiro_grau' => 'Primeiro grau e-SAJ tem contrato de captcha distinto; conferir implementação atual, prova CNPJ e gates próprios, sem herdar a prova do segundo grau.',
         // Lido só quando a fonte é pendente para o tipo consultado — aqui, PF (PJ está em `fontes`).
         'tjce_esaj_primeiro_grau' => 'Pessoa física não volta pela busca por CPF no e-SAJ de 1º grau: cinco partes PF locais sem retorno até 13/11/2026; em duas, o próprio portal acha o processo pelo nome e mostra a pessoa como requerente, e a busca pelo CPF (com e sem pontuação) sai vazia. CNPJ funciona. CPF no 1º grau do CE sai pelo PJe (`tjce_pje_primeiro_grau`, provado em 13/11/2026).',
-        'trf6_eproc_segundo_grau' => 'Pessoa física não volta pela busca por CPF neste grau, com parte CONFIRMADA no processo: medido em 13/11/2026 em dois autos lidos por número (agravo `6017937-04.2026.4.06.0000`, parte agravada; apelação `1003896-76.2018.4.01.3803`, parte apelada), ambos com o documento que a própria origem mascara começando pelo prefixo do CPF — e a busca por esse CPF respondeu "Nenhum registro encontrado". O formulário é o padrão do eproc e o mesmo POST acha PF no TJAC, TJMG e TJRJ. Não é prova que falta buscar; reabrir exige entender por que a origem não indexa a PF neste grau.',
+        'trf6_eproc_segundo_grau' => 'Pessoa física não volta pela busca por CPF neste grau, com parte CONFIRMADA no processo: medido em 13/11/2026 em dois autos lidos por número (agravo `6017937-04.2026.4.06.0000`, parte agravada; apelação `1003896-76.2018.4.01.3803`, parte apelada), ambos com o documento que a própria origem mascara começando pelo prefixo do CPF, e a busca por esse CPF respondeu "Nenhum registro encontrado". O formulário é o padrão do eproc e o mesmo POST acha PF no TJAC, TJMG e TJRJ. Não é prova que falta buscar; reabrir exige entender por que a origem não indexa a PF neste grau.',
         'tjsp_eproc_distribuicao' => 'Complemento nominal: índice temporal de distribuições, sem confirmação por CNPJ; revisar homônimos.',
         'tjms_eproc_segundo_grau' => 'Controles CNPJ examinados retornaram vazio; falta positivo documental neste grau.',
-        'tjro_pje_primeiro_grau' => 'PJe de 1º grau de RO lido só por número: a busca por documento funciona (30 linhas com o aviso de corte para o CNPJ do Banco do Brasil), mas levou 144 s numa única busca em 14/11/2026 — GET ~20 s e POST ~2 min —, acima do teto de 150 s por consulta.',
+        'tjro_pje_primeiro_grau' => 'PJe de 1º grau de RO lido só por número: a busca por documento funciona (30 linhas com o aviso de corte para o CNPJ do Banco do Brasil), mas levou 144 s numa única busca em 14/11/2026, GET ~20 s e POST ~2 min, , acima do teto de 150 s por consulta.',
         // Lidos só quando a fonte é pendente para o tipo consultado — aqui, PF (PJ está em `fontes`).
         'tjto_eproc_primeiro_grau' => 'CPF sem prova positiva própria neste grau; só o CNPJ foi revalidado em 16/11/2026. Incluir PF exige positivo em laço fechado.',
         'tjto_eproc_segundo_grau' => 'CPF sem prova positiva própria neste grau; só o CNPJ foi revalidado em 16/11/2026. Grau não herda prova do outro.',
@@ -60,7 +60,7 @@ return [
             // agravo do DJEN não estava no eproc (é de outro sistema do tribunal) — não é o que prova.
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjmg/smokes.md',
-            'limite' => 'eproc 2º grau; teto de 1.000 registros. A prova deste acervo não comprova os demais sistemas ou processos restritos — recurso que tramita fora do eproc não aparece aqui. Positivo por CPF medido em 13/11/2026.',
+            'limite' => 'eproc 2º grau; teto de 1.000 registros. A prova deste acervo não comprova os demais sistemas ou processos restritos, recurso que tramita fora do eproc não aparece aqui. Positivo por CPF medido em 13/11/2026.',
         ],
         'trf6_eproc_processos' => [
             // CPF em 13/11/2026, laço fechado: parte PF de embargos à execução publicada no DJEN; a
@@ -76,7 +76,7 @@ return [
             // física, então PF é a regra deste piloto, não a exceção.
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjba/smokes.md',
-            'limite' => 'Piloto de competência delegada previdenciária nas varas de Santo Antônio de Jesus; não representa o acervo estadual completo. Recursos seguem ao TRF1. ⚠️ A RELAÇÃO publica NOME da parte, não documento — para conferir homônimo é preciso abrir a FICHA, e aí a origem publica o documento MASCARADO por ela mesma, com os três primeiros dígitos (medido em 07/11/2026: autor `100.**********` para o CPF alvo e réu `29.9**************` para o CNPJ do INSS, em `partes_documentos`). Três dígitos reduzem homônimo, não o eliminam: confirmação plena continua dependendo do nome. Vazio aqui não é ausência no tribunal — o acervo estadual está em PJe, Projudi e no legado SAJ.',
+            'limite' => 'Piloto de competência delegada previdenciária nas varas de Santo Antônio de Jesus; não representa o acervo estadual completo. Recursos seguem ao TRF1. ⚠️ A RELAÇÃO publica NOME da parte, não documento, para conferir homônimo é preciso abrir a FICHA, e aí a origem publica o documento MASCARADO por ela mesma, com os três primeiros dígitos (medido em 07/11/2026: autor `100.**********` para o CPF alvo e réu `29.9**************` para o CNPJ do INSS, em `partes_documentos`). Três dígitos reduzem homônimo, não o eliminam: confirmação plena continua dependendo do nome. Vazio aqui não é ausência no tribunal, o acervo estadual está em PJe, Projudi e no legado SAJ.',
         ],
         'tjsp_esaj_primeiro_grau' => [
             'pessoas' => ['PF', 'PJ'],
@@ -103,7 +103,7 @@ return [
         'tjpr_projudi_primeiro_grau' => [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjpr/scmpp-smokes.md',
-            'limite' => 'Projudi público 1º grau; páginas adicionais sob demanda. Relação sem movimentações; disponibilidade depende do captcha. Positivo por CPF medido em 02/11/2026: origem declarou 46 autos e entregou 20 na página 1 — relação PF grande cai na paginação paga, como a de CNPJ.',
+            'limite' => 'Projudi público 1º grau; páginas adicionais sob demanda. Relação sem movimentações; disponibilidade depende do captcha. Positivo por CPF medido em 02/11/2026: origem declarou 46 autos e entregou 20 na página 1, relação PF grande cai na paginação paga, como a de CNPJ.',
         ],
         'tjpr_projudi_segundo_grau' => [
             'pessoas' => ['PF', 'PJ'],
@@ -157,7 +157,7 @@ return [
             // cobertura (`PessoasPorDocumento`). `pessoas` sozinho só diz o que está provado.
             'pessoas_sem_retorno' => ['PF'],
             'evidencia' => 'docs/provedores/tjce/smokes.md',
-            'limite' => 'Acervo e-SAJ do TJCE; paginação sob demanda. Medido em 02/11/2026: o 1º grau do tribunal tem um segundo acervo no PJe, que esta busca por documento NÃO alcança — ele sai pela fonte `tjce_pje_primeiro_grau` (CPF/CNPJ desde 13/11/2026). Vazio aqui não significa ausência no tribunal. CPF fora: em 13/11/2026 cinco partes PF locais (duas confirmadas como requerentes, achadas pelo nome no próprio portal) não voltaram pela busca por CPF.',
+            'limite' => 'Acervo e-SAJ do TJCE; paginação sob demanda. Medido em 02/11/2026: o 1º grau do tribunal tem um segundo acervo no PJe, que esta busca por documento NÃO alcança, ele sai pela fonte `tjce_pje_primeiro_grau` (CPF/CNPJ desde 13/11/2026). Vazio aqui não significa ausência no tribunal. CPF fora: em 13/11/2026 cinco partes PF locais (duas confirmadas como requerentes, achadas pelo nome no próprio portal) não voltaram pela busca por CPF.',
         ],
         // PJe do 1º grau do CE (13/11/2026): busca por documento no acervo novo. CPF provado em laço
         // fechado (parte do DJEN de 02/11 que o e-SAJ não achou); CNPJ positivo no Banco do Brasil.
@@ -244,6 +244,27 @@ return [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/cnj/smokes.md',
             'limite' => 'Processos com tramitação no STJ na base nacional do CNJ (PDPJ), identificados pelo número de origem, 100 por página com continuação; capa e último ato de cada processo, sem a trilha. Depende da sessão gov.br mantida pelo keep-alive. Sigilosos não aparecem. CNPJ e CPF com prova (CPF em laço fechado em 18/11/2026).',
+        ],
+        // TSE e TJMs pelo PDPJ (21/11/2026): docs/provedores/cnj/smokes.md.
+        'pdpj_processos_tse' => [
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/cnj/smokes.md',
+            'limite' => 'Processos com tramitação no TSE na base nacional do CNJ (PDPJ), identificados pelo número de origem, 100 por página com continuação; capa e último ato de cada processo, sem a trilha. Depende da sessão gov.br mantida pelo keep-alive. Sigilosos não aparecem. CNPJ e CPF com prova (CPF em laço fechado em 21/11/2026).',
+        ],
+        'pdpj_processos_tjmsp' => [
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/cnj/smokes.md',
+            'limite' => 'Processos do TJMSP (1º e 2º grau da Justiça Militar estadual) na base nacional do CNJ (PDPJ), 100 por página com continuação; capa e último ato de cada processo, sem a trilha. Depende da sessão gov.br mantida pelo keep-alive. Sigilosos não aparecem. CNPJ e CPF com prova (CPF em laço fechado em 21/11/2026).',
+        ],
+        'pdpj_processos_tjmmg' => [
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/cnj/smokes.md',
+            'limite' => 'Processos do TJMMG (1º e 2º grau da Justiça Militar estadual) na base nacional do CNJ (PDPJ), 100 por página com continuação; capa e último ato de cada processo, sem a trilha. Depende da sessão gov.br mantida pelo keep-alive. Sigilosos não aparecem. CNPJ e CPF com prova (CPF em laço fechado em 21/11/2026).',
+        ],
+        'pdpj_processos_tjmrs' => [
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/cnj/smokes.md',
+            'limite' => 'Processos do TJMRS (1º e 2º grau da Justiça Militar estadual) na base nacional do CNJ (PDPJ), 100 por página com continuação; capa e último ato de cada processo, sem a trilha. Depende da sessão gov.br mantida pelo keep-alive. Sigilosos não aparecem. CNPJ e CPF com prova (CPF em laço fechado em 21/11/2026).',
         ],
         // PDPJ de reserva (18/11/2026): mapa dos 33 tribunais em docs/provedores/cnj/smokes.md.
         'pdpj_processos_tjac' => [
@@ -505,6 +526,18 @@ return [
             'evidencia' => 'docs/provedores/trf1/smokes.md',
             'limite' => 'PJe (consulta pública 2.x); acervo físico excluído. Teto de 300 por busca, contornado por partição de data; litigante com mais de 300 autuações num só dia e tempo de resposta deixam períodos pendentes, sempre declarados. Positivo por CPF medido em 13/11/2026 nos dois graus.',
         ],
+        'tjpr_eproc_primeiro_grau' => [
+            // CPF em laço fechado em 21/11/2026: parte PF de processo do eproc (relação do controle),
+            // CPF pela busca por nome, e a busca pelo CPF devolveu os 2 autos dela, os mesmos.
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/tjpr/eproc-smokes.md',
+            'limite' => 'eproc 1º grau (migração do Projudi em curso); teto de 1.000 registros. O acervo do Projudi NÃO está nesta fonte. CNPJ e CPF provados em 21/11/2026 (CPF em laço fechado: 2 autos, os mesmos).',
+        ],
+        'tjpr_eproc_segundo_grau' => [
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/tjpr/eproc-smokes.md',
+            'limite' => 'eproc 2º grau (migração do Projudi em curso). O acervo do Projudi NÃO está nesta fonte. CNPJ provado em 21/11/2026 (85 processos no controle, fichas com trilha completa); CPF em laço fechado no mesmo dia (1 auto, o mesmo).',
+        ],
         'tjac_eproc_primeiro_grau' => [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjac/eproc-smokes.md',
@@ -555,7 +588,7 @@ return [
             // isto supera o positivo NOMINAL que o contrato tinha antes.
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjba/smokes.md',
-            'limite' => 'Pesquisa pública do Projudi restrita aos processos ATIVOS: não cobre sigilosos, arquivados nem os outros sistemas do tribunal. A origem pode não publicar os primeiros eventos de um auto — quando isso ocorre o recorte vem declarado no resultado. ⚠️ Litigante massivo pagina de 28 em 28: EMBASA deu 446 páginas em ~625 s e Bradesco 616 em ~708 s (07/11/2026). Acima do teto de tempo a relação volta cortada, COM o total declarado pela origem e quantas páginas foram lidas — relação cortada não é ausência. Vazio aqui não é ausência no TJBA.',
+            'limite' => 'Pesquisa pública do Projudi restrita aos processos ATIVOS: não cobre sigilosos, arquivados nem os outros sistemas do tribunal. A origem pode não publicar os primeiros eventos de um auto, quando isso ocorre o recorte vem declarado no resultado. ⚠️ Litigante massivo pagina de 28 em 28: EMBASA deu 446 páginas em ~625 s e Bradesco 616 em ~708 s (07/11/2026). Acima do teto de tempo a relação volta cortada, COM o total declarado pela origem e quantas páginas foram lidas, relação cortada não é ausência. Vazio aqui não é ausência no TJBA.',
         ],
         'tjba_pje_primeiro_grau' => [
             // PF homologada em 06/11/2026: 3 autos para um CPF de controle. 🟢 O PJe do TJBA
@@ -563,14 +596,14 @@ return [
             // origem — é a fonte PF mais forte do estado, e por isso entra sem ressalva de homônimo.
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjba/smokes.md',
-            'limite' => 'PJe 1º grau; a partição por datas deixa períodos pendentes em alvo grande, e o resultado declara QUAIS. Medido em 07/11/2026 (Bradesco, 39 de 40 buscas, R$ 1,56): 514 processos entregues e 32 janelas de autuação nunca pesquisadas, de 20/03/1987 a 06/11/2026. 🔴 O tamanho em processos é indeclarável pela origem — o PJe BA corta toda contagem em "somente os 50 primeiros", então a raiz devolveu 50 num alvo de 514; subir o orçamento compra fatias sem provar completude. Outros sistemas não incluídos nesta fonte.',
+            'limite' => 'PJe 1º grau; a partição por datas deixa períodos pendentes em alvo grande, e o resultado declara QUAIS. Medido em 07/11/2026 (Bradesco, 39 de 40 buscas, R$ 1,56): 514 processos entregues e 32 janelas de autuação nunca pesquisadas, de 20/03/1987 a 06/11/2026. 🔴 O tamanho em processos é indeclarável pela origem, o PJe BA corta toda contagem em "somente os 50 primeiros", então a raiz devolveu 50 num alvo de 514; subir o orçamento compra fatias sem provar completude. Outros sistemas não incluídos nesta fonte.',
         ],
         'tjba_pje_segundo_grau' => [
             // PF homologada em 06/11/2026: 1 auto, com o CPF da parte impresso na relação e
             // coincidente com o alvo — confirmação de identidade pela origem, como no 1º grau.
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjba/smokes.md',
-            'limite' => 'PJe 2º grau; a partição por datas deixa períodos pendentes em alvo grande, e o resultado declara QUAIS. Medido NESTE GRAU em 07/11/2026 (Bradesco, 39 buscas, R$ 1,60): 437 processos entregues e 31 janelas de autuação nunca pesquisadas, de 13/01/2007 a 06/11/2026 — o buraco começa em 2007, não em 1987 como no 1º grau, porque o acervo recursal é mais novo. 🔴 O corte em 50 ("somente os 50 primeiros") é do PORTAL e vale nos dois graus, então o tamanho em processos é indeclarável pela origem. Recursos podem manter o mesmo CNJ do 1º grau; preservar origem e grau. Outros sistemas não incluídos nesta fonte.',
+            'limite' => 'PJe 2º grau; a partição por datas deixa períodos pendentes em alvo grande, e o resultado declara QUAIS. Medido NESTE GRAU em 07/11/2026 (Bradesco, 39 buscas, R$ 1,60): 437 processos entregues e 31 janelas de autuação nunca pesquisadas, de 13/01/2007 a 06/11/2026, o buraco começa em 2007, não em 1987 como no 1º grau, porque o acervo recursal é mais novo. 🔴 O corte em 50 ("somente os 50 primeiros") é do PORTAL e vale nos dois graus, então o tamanho em processos é indeclarável pela origem. Recursos podem manter o mesmo CNJ do 1º grau; preservar origem e grau. Outros sistemas não incluídos nesta fonte.',
         ],
         // 🟢 ENTRARAM em 07/11/2026, por decisão do Felipe. Legado SAJ do TJBA: acervo CONGELADO,
         // e é de propósito que ele esteja na DESCOBERTA e fora do acompanhamento. A classe é
@@ -582,7 +615,7 @@ return [
             // positivos de 24, 3 e 1 processo.
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjba/smokes.md',
-            'limite' => 'Acervo LEGADO e congelado do SAJ, servido pela API oficial do tribunal. Medido em 07/11/2026: 10 fichas abertas não têm NENHUM movimento em 2025 ou depois, o mais recente é 22/07/2021 e as distribuições vão de 1988 a 2020 — serve para ENCONTRAR processo antigo, não para acompanhar. Por isso a fonte está fora do monitoramento e da vigilância, de propósito. ⚠️ Litigante massivo devolve timeout de 45 s, reprodutível por alvo: é teto de volume, não ausência. Uma só resposta da origem carrega 1º e 2º grau, e o positivo declara quantos processos do documento correm em outro sistema do mesmo tribunal. Vazio aqui não é ausência no TJBA: o acervo vivo está em PJe, Projudi e eproc.',
+            'limite' => 'Acervo LEGADO e congelado do SAJ, servido pela API oficial do tribunal. Medido em 07/11/2026: 10 fichas abertas não têm NENHUM movimento em 2025 ou depois, o mais recente é 22/07/2021 e as distribuições vão de 1988 a 2020, serve para ENCONTRAR processo antigo, não para acompanhar. Por isso a fonte está fora do monitoramento e da vigilância, de propósito. ⚠️ Litigante massivo devolve timeout de 45 s, reprodutível por alvo: é teto de volume, não ausência. Uma só resposta da origem carrega 1º e 2º grau, e o positivo declara quantos processos do documento correm em outro sistema do mesmo tribunal. Vazio aqui não é ausência no TJBA: o acervo vivo está em PJe, Projudi e eproc.',
         ],
         'tjba_saj_segundo_grau' => [
             // 🔴 Só PJ, e não é falta de prova: PF é IMPOSSÍVEL neste grau. Medido em 07/11/2026 —
@@ -593,7 +626,7 @@ return [
             // relação por OAB) e nenhum eixo por pessoa devolve aquele auto para ela.
             'pessoas' => ['PJ'],
             'evidencia' => 'docs/provedores/tjba/smokes.md',
-            'limite' => 'Acervo LEGADO e congelado do SAJ recursal, servido pela API oficial. PJ por documento provado em 07/11/2026 (3 processos, repetido). 🔴 Pessoa física NÃO é alcançável neste grau por limitação da origem, não nossa: o SAJ 2º não publica documento de PF em superfície nenhuma (11 fichas conferidas, zero CPF), então não há o que indexar. Serve para encontrar recurso antigo, não para acompanhar — fonte fora do monitoramento e da vigilância, de propósito. ⚠️ Litigante massivo dá timeout; é teto de volume. Vazio aqui não é ausência no TJBA.',
+            'limite' => 'Acervo LEGADO e congelado do SAJ recursal, servido pela API oficial. PJ por documento provado em 07/11/2026 (3 processos, repetido). 🔴 Pessoa física NÃO é alcançável neste grau por limitação da origem, não nossa: o SAJ 2º não publica documento de PF em superfície nenhuma (11 fichas conferidas, zero CPF), então não há o que indexar. Serve para encontrar recurso antigo, não para acompanhar, fonte fora do monitoramento e da vigilância, de propósito. ⚠️ Litigante massivo dá timeout; é teto de volume. Vazio aqui não é ausência no TJBA.',
         ],
         // Revalidadas em 16/11/2026 depois do login gov.br humano no Chrome próprio (`:96`): CNPJ de
         // controle (INSS) devolveu relação nos dois graus, com o captcha lido do formulário. A fonte

@@ -192,7 +192,8 @@ class CatalogoController extends Controller
     private function rotularCfop(string $codigo): array
     {
         $full = Cfop::descricao($codigo);
-        $descricao = str_contains($full, ' — ') ? trim(explode(' — ', $full, 2)[1]) : '';
+        $partesCfop = preg_split('/\s+[—-]\s+/u', $full, 2);
+        $descricao = count($partesCfop) === 2 ? trim($partesCfop[1]) : '';
 
         return ['codigo' => $codigo, 'descricao' => $descricao, 'tipo' => Cfop::tipoOperacao($codigo)];
     }
@@ -265,12 +266,12 @@ class CatalogoController extends Controller
             $html .= '</div><div class="divide-y divide-gray-100">';
             foreach ($timeline as $m) {
                 $hex = $labelHex[$m['campo']] ?? '#374151';
-                $data = $m['changed_at'] ? date('d/m/Y', strtotime($m['changed_at'])) : '—';
+                $data = $m['changed_at'] ? date('d/m/Y', strtotime($m['changed_at'])) : '-';
                 $html .= '<div class="px-4 py-2.5 flex items-center gap-3">';
                 $html .= '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white shrink-0" style="background-color: '.$hex.'">'.e($m['label']).'</span>';
-                $html .= '<span class="text-sm text-gray-500 line-through">'.e($m['de'] ?? '—').'</span>';
+                $html .= '<span class="text-sm text-gray-500 line-through">'.e($m['de'] ?? '-').'</span>';
                 $html .= '<svg class="w-3 h-3 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>';
-                $html .= '<span class="text-sm font-semibold text-gray-900">'.e($m['para'] ?? '—').'</span>';
+                $html .= '<span class="text-sm font-semibold text-gray-900">'.e($m['para'] ?? '-').'</span>';
                 $html .= '<span class="text-[11px] text-gray-400 ml-auto shrink-0">'.$data.'</span>';
                 $html .= '</div>';
             }
@@ -339,11 +340,11 @@ class CatalogoController extends Controller
                 $url = '/app/notas/efd/'.$nota->id;
                 $tipoOp = $nota->tipo_operacao === 'entrada' ? 'Entrada' : 'Saída';
                 $tipoBg = $nota->tipo_operacao === 'entrada' ? '#047857' : '#b45309';
-                $dataFmt = $nota->data_emissao ? date('d/m/Y', strtotime($nota->data_emissao)) : '—';
+                $dataFmt = $nota->data_emissao ? date('d/m/Y', strtotime($nota->data_emissao)) : '-';
 
                 $html .= '<tr class="hover:bg-gray-50/50 transition-colors">';
-                $html .= '<td class="px-3 py-2"><a href="'.$url.'" data-link class="font-mono text-sm text-gray-900 hover:text-gray-600 hover:underline">'.e($nota->numero ?: '—').($nota->serie ? '/'.e($nota->serie) : '').'</a></td>';
-                $html .= '<td class="px-3 py-2 text-sm text-gray-700 truncate max-w-[200px]">'.e($nota->participante_nome ?: '—').'</td>';
+                $html .= '<td class="px-3 py-2"><a href="'.$url.'" data-link class="font-mono text-sm text-gray-900 hover:text-gray-600 hover:underline">'.e($nota->numero ?: '-').($nota->serie ? '/'.e($nota->serie) : '').'</a></td>';
+                $html .= '<td class="px-3 py-2 text-sm text-gray-700 truncate max-w-[200px]">'.e($nota->participante_nome ?: '-').'</td>';
                 $html .= '<td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: '.$tipoBg.'">'.$tipoOp.'</span></td>';
                 $html .= '<td class="px-3 py-2 text-right text-sm font-semibold text-gray-900 font-mono">R$ '.number_format((float) ($nota->valor_total ?? 0), 2, ',', '.').'</td>';
                 $html .= '<td class="px-3 py-2 text-sm text-gray-500">'.$dataFmt.'</td>';
@@ -385,23 +386,23 @@ class CatalogoController extends Controller
 
                 $html .= '<tr class="hover:bg-gray-50/50 transition-colors"'.$highlightClass.'>';
                 $html .= '<td class="px-3 py-2 text-sm text-gray-700">'.e($reg->importacao?->filename ?? 'ID '.$reg->importacao_id).'</td>';
-                $html .= '<td class="px-3 py-2 text-sm text-gray-500">'.($reg->importacao?->concluido_em?->format('d/m/Y') ?? '—').'</td>';
+                $html .= '<td class="px-3 py-2 text-sm text-gray-500">'.($reg->importacao?->concluido_em?->format('d/m/Y') ?? '-').'</td>';
                 $html .= '<td class="px-3 py-2 font-mono text-sm '.($ncmChanged ? 'font-semibold' : 'text-gray-700').'">';
                 if ($ncmChanged) {
-                    $html .= '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #b45309">'.e($reg->cod_ncm ?: '—').'</span>';
+                    $html .= '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #b45309">'.e($reg->cod_ncm ?: '-').'</span>';
                 } else {
-                    $html .= e($reg->cod_ncm ?: '—');
+                    $html .= e($reg->cod_ncm ?: '-');
                 }
                 $html .= '</td>';
                 $html .= '<td class="px-3 py-2 text-right text-sm font-mono '.($aliqChanged ? 'font-semibold' : 'text-gray-700').'">';
                 if ($aliqChanged) {
-                    $html .= '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #b45309">'.($reg->aliq_icms !== null ? number_format((float) $reg->aliq_icms, 2, ',', '.').'%' : '—').'</span>';
+                    $html .= '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #b45309">'.($reg->aliq_icms !== null ? number_format((float) $reg->aliq_icms, 2, ',', '.').'%' : '-').'</span>';
                 } else {
-                    $html .= ($reg->aliq_icms !== null ? number_format((float) $reg->aliq_icms, 2, ',', '.').'%' : '—');
+                    $html .= ($reg->aliq_icms !== null ? number_format((float) $reg->aliq_icms, 2, ',', '.').'%' : '-');
                 }
                 $html .= '</td>';
-                $html .= '<td class="px-3 py-2 text-sm text-gray-600">'.e($reg->unid_inv ?: '—').'</td>';
-                $html .= '<td class="px-3 py-2 text-sm text-gray-700 truncate max-w-[300px]">'.e($reg->descr_item ?: '—').'</td>';
+                $html .= '<td class="px-3 py-2 text-sm text-gray-600">'.e($reg->unid_inv ?: '-').'</td>';
+                $html .= '<td class="px-3 py-2 text-sm text-gray-700 truncate max-w-[300px]">'.e($reg->descr_item ?: '-').'</td>';
                 $html .= '</tr>';
 
                 $prevNcm = $reg->cod_ncm;

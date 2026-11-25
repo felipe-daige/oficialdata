@@ -19,7 +19,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <title>Requerimento — Certidão Criminal de 2ª Instância (TJSP)</title>
+    <title>Requerimento: Certidão Criminal de 2ª Instância (TJSP)</title>
     <style>
         @page { margin: 2.5cm 2.2cm; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 11pt; color: #000; line-height: 1.55; }
@@ -42,7 +42,7 @@
 
 <div class="cabecalho">
     <div class="tribunal">TRIBUNAL DE JUSTIÇA DO ESTADO DE SÃO PAULO</div>
-    <div class="depro">DEPARTAMENTO DE PROCESSAMENTO DE SEGUNDA INSTÂNCIA — DEPRO</div>
+    <div class="depro">DEPARTAMENTO DE PROCESSAMENTO DE SEGUNDA INSTÂNCIA: DEPRO</div>
 </div>
 
 <h1>Certidão de Distribuição Criminal de Segunda Instância</h1>

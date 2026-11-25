@@ -11,11 +11,11 @@
             <dd class="min-w-0 break-words text-base text-gray-700 {{ !empty($item['mono']) ? 'font-mono tabular-nums' : '' }} {{ !empty($item['destaque']) ? 'font-semibold text-gray-900' : '' }}">
                 @if(!empty($item['badge']))
                     <span class="inline-flex items-center rounded px-2 py-0.5 text-sm font-semibold text-white"
-                          style="background-color: {{ $item['badge']['hex'] ?? '#6b7280' }}">{{ $item['badge']['label'] ?? '—' }}</span>
+                          style="background-color: {{ $item['badge']['hex'] ?? '#6b7280' }}">{{ $item['badge']['label'] ?? '-' }}</span>
                 @elseif(!empty($item['href']))
-                    <a href="{{ $item['href'] }}" class="font-medium text-gray-700 hover:text-gray-900 hover:underline">{{ $texto !== '' ? $texto : '—' }}</a>
+                    <a href="{{ $item['href'] }}" class="font-medium text-gray-700 hover:text-gray-900 hover:underline">{{ $texto !== '' ? $texto : '-' }}</a>
                 @else
-                    {{ $texto !== '' ? $texto : '—' }}
+                    {{ $texto !== '' ? $texto : '-' }}
                 @endif
             </dd>
         </div>

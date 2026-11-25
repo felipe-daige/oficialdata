@@ -64,9 +64,9 @@
                     @foreach($clientes as $c)
                         @php
                             $situacao = trim((string) ($c['situacao'] ?? ''));
-                            $situacao = $situacao !== '' && $situacao !== '—' ? $situacao : 'Não consultada';
+                            $situacao = $situacao !== '' && $situacao !== '-' ? $situacao : 'Não consultada';
                             $regime = trim((string) ($c['regime'] ?? ''));
-                            $regime = $regime !== '' && $regime !== '—' ? $regime : 'Não consultado';
+                            $regime = $regime !== '' && $regime !== '-' ? $regime : 'Não consultado';
                         @endphp
                         <tr>
                             <td><strong>{{ $c['nome'] }}</strong><br>
@@ -80,7 +80,7 @@
                             </td>
                             <td><div>{{ $fmtRs($c['movimentado']) }}</div></td>
                             <td><span class="badge" style="background-color:{{ $regHex[$c['regularidade_classe']] ?? ReportTheme::NEUTRO }};">{{ $c['regularidade'] }}</span>
-                                <div class="small muted">Últ. consulta</div><div>{{ $c['ultima_consulta'] ?? '—' }}</div>
+                                <div class="small muted">Últ. consulta</div><div>{{ $c['ultima_consulta'] ?? '-' }}</div>
                             </td>
                         </tr>
                     @endforeach

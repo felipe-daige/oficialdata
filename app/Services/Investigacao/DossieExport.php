@@ -207,7 +207,7 @@ final class DossieExport
                 ->get(['orgao', 'tipo', 'certidao_codigo', 'emitida_em', 'arquivo_path']) as $certidao) {
                 $juntar(
                     $certidao->arquivo_path,
-                    'Certidão — '.($certidao->orgao ?: $certidao->tipo),
+                    'Certidão: '.($certidao->orgao ?: $certidao->tipo),
                     trim('Certidão emitida '.($certidao->emitida_em?->format('d/m/Y') ?? '').' '.($certidao->certidao_codigo ? '· código '.$certidao->certidao_codigo : '')),
                     $ficha,
                 );
@@ -217,7 +217,7 @@ final class DossieExport
                 foreach (($execucao['comprovantes'] ?? []) as $comprovante) {
                     $juntar(
                         $comprovante['path'],
-                        'Comprovante — '.$comprovante['fonte'],
+                        'Comprovante: '.$comprovante['fonte'],
                         'Consulta '.$execucao['protocolo'].($execucao['consultado_em'] ? ' · '.$this->dataBr(substr((string) $execucao['consultado_em'], 0, 10))?->format('d/m/Y') : ''),
                         $ficha,
                     );
@@ -340,7 +340,7 @@ final class DossieExport
                 $anotar(
                     $processo['distribuicao_em'] ?? null,
                     'fato',
-                    'Distribuição do processo'.($processo['polo'] ? ' — alvo no polo '.$processo['polo'] : ''),
+                    'Distribuição do processo'.($processo['polo'] ? ', alvo no polo '.$processo['polo'] : ''),
                     trim((string) ($processo['numero'] ?? '').' '.(string) ($processo['classe'] ?? '')),
                     $ficha,
                 );
@@ -360,7 +360,7 @@ final class DossieExport
                 $anotar(
                     $certidao['emitida_em'] ?? null,
                     'fato',
-                    'Certidão emitida — '.(string) ($certidao['orgao'] ?? ''),
+                    'Certidão emitida: '.(string) ($certidao['orgao'] ?? ''),
                     (string) ($certidao['status'] ?? ''),
                     $ficha,
                 );
@@ -712,9 +712,9 @@ final class DossieExport
      */
     private function somarNaLegenda(array &$porOrigem, string $de, array $aresta, array $rotulos, array $documentos): void
     {
-        $vinculo = (string) ($aresta['vinculo_rotulo'] ?? $aresta['rotulo'] ?? '—');
-        $confianca = (string) ($aresta['confianca_rotulo'] ?? $aresta['confianca'] ?? '—');
-        $fonte = (string) ($aresta['fonte_rotulo'] ?? $aresta['fonte'] ?? '—');
+        $vinculo = (string) ($aresta['vinculo_rotulo'] ?? $aresta['rotulo'] ?? '-');
+        $confianca = (string) ($aresta['confianca_rotulo'] ?? $aresta['confianca'] ?? '-');
+        $fonte = (string) ($aresta['fonte_rotulo'] ?? $aresta['fonte'] ?? '-');
         $chave = $vinculo.'|'.$confianca.'|'.$fonte;
 
         $porOrigem[$de]['rotulo'] ??= $rotulos[$de] ?? $de;

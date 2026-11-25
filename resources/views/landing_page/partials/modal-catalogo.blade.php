@@ -34,7 +34,7 @@
     ])
 
     <footer class="od-cat-modal__foot">
-        Preço por consulta, cobrado do saldo. Clicar em qualquer fonte leva ao cadastro —
+        Preço por consulta, cobrado do saldo. Clicar em qualquer fonte leva ao cadastro, 
         a consulta paga acontece dentro da plataforma, com comprovante arquivado.
     </footer>
 </dialog>

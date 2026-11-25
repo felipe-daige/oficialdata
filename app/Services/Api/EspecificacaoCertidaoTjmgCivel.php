@@ -53,7 +53,7 @@ class EspecificacaoCertidaoTjmgCivel extends EspecificacaoCertidaoTjmg
 
     public function nome(): string
     {
-        return 'Certidão Cível — TJMG';
+        return 'Certidão Cível: TJMG';
     }
 
     public function resumo(): string

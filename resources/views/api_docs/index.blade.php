@@ -46,7 +46,7 @@
         <span class="note-label">Comece por aqui</span>
         <p>
             <a href="{{ $urlGuia ?? \App\Support\Marca::urlApi('/guia') }}"><strong>Guia de integração da cadeia do
-            registro de imóveis</strong></a> — a ordem de uso em prosa: do cadastro à primeira chamada
+            registro de imóveis</strong></a>, a ordem de uso em prosa: do cadastro à primeira chamada
             paga, com <code>curl</code> de cada passo, preço por estado e os erros de leitura que
             custam dinheiro. Esta página é a referência; o guia é o caminho.
         </p>
@@ -59,7 +59,7 @@
             <h2 class="text-sm font-semibold text-gray-900">1. Autenticação</h2>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
                 <code class="font-mono bg-gray-100 rounded px-1">Authorization: Bearer &lt;token&gt;</code>, e só.
-                Token na query string é recusado — a URL vive em log de proxy e no <code class="font-mono bg-gray-100 rounded px-1">Referer</code>.
+                Token na query string é recusado, a URL vive em log de proxy e no <code class="font-mono bg-gray-100 rounded px-1">Referer</code>.
             </p>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
                 Cada token carrega os escopos das fontes que pode chamar
@@ -68,18 +68,18 @@
             </p>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
                 Confira o token com <code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/token</code>
-                antes de gastar: ele diz quem você é, o que pode e até quando — sem cobrar.
+                antes de gastar: ele diz quem você é, o que pode e até quando, sem cobrar.
             </p>
         </section>
 
         <section class="border border-gray-300 rounded bg-white p-4 sm:p-5">
             <h2 class="text-sm font-semibold text-gray-900">2. Ciclo de uma consulta</h2>
             <ol class="text-sm text-gray-600 leading-relaxed mt-2 space-y-1.5 list-decimal list-inside">
-                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/orcamento/{fonte}</code> — preço e disponibilidade do alvo. Não cobra.</li>
-                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{fonte}</code> — executa e debita. Responde <strong>202</strong> com protocolo.</li>
-                <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}</code> — o resultado. Não cobra e não chama a origem de novo.</li>
-                <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}/documento</code> — o arquivo, quando a fonte emite um.</li>
-                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{protocolo}/leitura</code> — opcional, só matrícula e inteiro teor: a IA lê o PDF e devolve os dados em JSON. Cobra à parte (R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}; R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }} no Integrador); acompanhe por <code class="font-mono bg-gray-100 rounded px-1">GET</code> no mesmo endereço.</li>
+                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/orcamento/{fonte}</code>: preço e disponibilidade do alvo. Não cobra.</li>
+                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{fonte}</code>: executa e debita. Responde <strong>202</strong> com protocolo.</li>
+                <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}</code>: o resultado. Não cobra e não chama a origem de novo.</li>
+                <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}/documento</code>: o arquivo, quando a fonte emite um.</li>
+                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{protocolo}/leitura</code>: opcional, só matrícula e inteiro teor: a IA lê o PDF e devolve os dados em JSON. Cobra à parte (R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}; R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }} no Integrador); acompanhe por <code class="font-mono bg-gray-100 rounded px-1">GET</code> no mesmo endereço.</li>
             </ol>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
                 Basta enviar o token e os dados no passo 2. Cada POST inicia uma nova consulta,
@@ -94,7 +94,7 @@
                 Toda resposta usa o mesmo envelope, <strong>inclusive as de erro</strong>.
                 <code class="font-mono bg-gray-100 rounded px-1">header.billable</code> diz se aquela chamada foi
                 faturada e <code class="font-mono bg-gray-100 rounded px-1">header.price</code> o que foi
-                <em>debitado</em> — não o de tabela.
+                <em>debitado</em>: não o de tabela.
             </p>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
                 <code class="font-mono bg-gray-100 rounded px-1">data</code> é sempre lista, mesmo com um item só.
@@ -111,39 +111,37 @@
     </details>
     {{-- Catálogo compartilhado entre referência pública e portal, com preços do contexto. --}}
     @php
-        $ordenar = function (array $lista) {
-            uasort($lista, fn ($a, $b) => strcasecmp($a->nome(), $b->nome()));
-
-            return $lista;
-        };
-
-        $disponiveis = $ordenar(array_filter($specs, fn ($s) => $s->integravel()));
-
         /*
-         * Destaques (Felipe, 11/11/2026): a cadeia do registro de imóveis abre o catálogo, na
-         * ordem de uso — achar o imóvel, ler a matrícula, certidão com fé pública. A lista sai
-         * de `api.onr_taxas`, que já é quem define as três; cada spec aparece UMA vez, então o
-         * que entra aqui sai de "Endpoints disponíveis".
+         * Uma seção por categoria, com as MESMAS categorias da tela de consultas (23/11/2026).
+         * Registro de imóveis abre a página, na ordem de uso (Felipe, 11/11/2026); dentro das
+         * demais, abertas de A a Z e depois as fechadas. Ordem e classificação moram em
+         * `CategoriaApi`, a view só apresenta.
          */
-        $destaques = [];
-        foreach (array_keys((array) config('api.onr_taxas', [])) as $chaveDestaque) {
-            foreach ($disponiveis as $slugDestaque => $specDestaque) {
-                if ($specDestaque->chaveFonte() === $chaveDestaque) {
-                    $destaques[$slugDestaque] = $specDestaque;
-                }
-            }
-        }
-        $totalDisponiveis = count($disponiveis);
-        $disponiveis = array_diff_key($disponiveis, $destaques);
-        $previstas = $ordenar(array_filter($specs, fn ($s) => ! $s->integravel()));
+        $secoes = \App\Support\Api\CategoriaApi::secoes($specs);
+        $totalDisponiveis = count(array_filter($specs, fn ($s) => $s->integravel()));
+        $totalPrevistas = count($specs) - $totalDisponiveis;
     @endphp
 
     <div class="api-ref-catalogo">
         <nav class="api-ref-filtros" aria-label="Filtrar endpoints" hidden>
+            {{-- Categorias da tela de consultas, com ícone e contagem total (abertas + fechadas). --}}
+            <h2>Categorias</h2>
+            <div class="api-ref-categorias">
+                <button type="button" data-api-categoria="" aria-pressed="true">
+                    <svg class="api-ref-categoria-icone" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ \App\Support\IconeCategoria::de('') }}"/></svg>
+                    Todas <span>{{ count($specs) }}</span>
+                </button>
+                @foreach ($secoes as $chaveSecao => $secao)
+                    <button type="button" data-api-categoria="{{ $chaveSecao }}" aria-pressed="false">
+                        <svg class="api-ref-categoria-icone" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg>
+                        {{ $secao['label'] }} <span>{{ count($secao['specs']) }}</span>
+                    </button>
+                @endforeach
+            </div>
             <h2>Disponibilidade</h2>
             <button type="button" data-api-filtro="todos" aria-pressed="true">Todas as fontes <span>{{ count($specs) }}</span></button>
             <button type="button" data-api-filtro="disponivel" aria-pressed="false">Disponíveis <span>{{ $totalDisponiveis }}</span></button>
-            <button type="button" data-api-filtro="prevista" aria-pressed="false">Em desenvolvimento <span>{{ count($previstas) }}</span></button>
+            <button type="button" data-api-filtro="prevista" aria-pressed="false">Em desenvolvimento <span>{{ $totalPrevistas }}</span></button>
             <a href="{{ $urlGuia ?? \App\Support\Marca::urlApi('/guia') }}">Guia de integração ↗</a>
             <a href="{{ \App\Support\Marca::urlApi('/openapi.json') }}">Especificação OpenAPI ↗</a>
         </nav>
@@ -158,11 +156,14 @@
                 <p>Tente outro nome ou veja todas as fontes.</p>
                 <button type="button" data-api-limpar>Limpar filtros</button>
             </div>
-    @foreach ([['Destaques', $destaques, true, true], ['Endpoints disponíveis', $disponiveis, true, false], ['Contrato publicado — porta fechada', $previstas, false, false]] as [$titulo, $grupo, $aberta, $emDestaque])
-        @if ($grupo !== [])
-            <section class="api-ref-grupo{{ $emDestaque ? ' api-ref-grupo--destaque' : '' }}" data-api-grupo>
-                <h2 class="text-base font-semibold text-gray-900 mb-1.5">
-                    {{ $titulo }} <span class="text-gray-500">({{ count($grupo) }})</span>
+    @foreach ($secoes as $chaveSecao => $secao)
+        @php $emDestaque = $secao['destaque']; @endphp
+            <section class="api-ref-grupo{{ $emDestaque ? ' api-ref-grupo--destaque' : '' }}" data-api-grupo data-api-secao="{{ $chaveSecao }}" id="categoria-{{ $chaveSecao }}">
+                <h2 class="api-ref-secao-titulo text-base font-semibold text-gray-900 mb-1.5">
+                    {{-- Placa na cor da categoria com ícone branco, como em consultas: o ícone
+                         solto na cor (navy, vinho) sumia no tema escuro. --}}
+                    <span class="api-ref-secao-placa" style="background-color: {{ $secao['cor'] }}"><svg class="api-ref-categoria-icone" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg></span>
+                    {{ $secao['label'] }} <span class="text-gray-500">({{ count($secao['specs']) }})</span>
                 </h2>
 
                 @if ($emDestaque)
@@ -172,17 +173,10 @@
                     </p>
                 @endif
 
-                @unless ($aberta)
-                    <p class="text-sm text-gray-600 leading-relaxed max-w-3xl mb-2">
-                        Contrato publicado, porta ainda fechada: chamar estes caminhos hoje responde
-                        <code class="font-mono bg-gray-200 rounded px-1">404</code>. Use a doc para escrever o
-                        cliente antes: o endpoint é construído contra ela.
-                    </p>
-                @endunless
-
                 <div class="api-ref-grade">
-                    @foreach ($grupo as $slug => $spec)
+                    @foreach ($secao['specs'] as $slug => $spec)
                         @php
+                            $aberta = $spec->integravel();
                             // Avulso e assinante lado a lado; no cartório, a TAXA da requisição
                             // (o emolumento é do cartório e sai no orçamento). 11/11/2026.
                             $par = \App\Support\Api\PrecoVitrineApi::de($spec);
@@ -208,10 +202,15 @@
                         @endphp
                         <a href="{{ ($baseDocumentacao ?? \App\Support\Marca::urlApi('/docs')).'/'.$slug }}"
                            class="api-ref-card{{ $emDestaque ? ' api-ref-card--destaque' : '' }}" data-api-card data-api-estado="{{ $aberta ? 'disponivel' : 'prevista' }}"
-                           data-api-busca="{{ $spec->nome().' '.$spec->orgao()['nome'].' '.$spec->metodo().' '.$spec->caminho() }}">
-                            {{-- Selo beta no canto superior direito (Felipe, 11/11/2026): no rodapé ele
-                                 disputava a linha com os dois preços e caía para baixo no celular. --}}
-                            @if ($spec->estado() === \App\Services\Api\Contracts\EspecificacaoApi::BETA)
+                           data-api-categoria="{{ $chaveSecao }}"
+                           data-api-busca="{{ $spec->nome().' '.$spec->orgao()['nome'].' '.$spec->metodo().' '.$spec->caminho().' '.$secao['label'] }}">
+                            {{-- Selo no canto superior direito (Felipe, 11/11/2026): no rodapé ele
+                                 disputava a linha com os dois preços e caía para baixo no celular.
+                                 Fechada ganha o "Em desenvolvimento", na primeira linha do card, e
+                                 substitui a antiga seção "Contrato publicado, porta fechada". --}}
+                            @if (! $aberta)
+                                <span class="api-ref-selo-dev" data-od-tip="Contrato publicado. A rota responde 404 até abrir.">Em desenvolvimento</span>
+                            @elseif ($spec->estado() === \App\Services\Api\Contracts\EspecificacaoApi::BETA)
                                 <span class="api-ref-beta">Beta</span>
                             @endif
                             {{-- Marca oficial do órgão (brasão/logo, 12/11/2026); sem marca, a placa
@@ -278,7 +277,6 @@
                     @endforeach
                 </div>
             </section>
-        @endif
     @endforeach
         </div>
     </div>
@@ -287,7 +285,7 @@
         <strong>Avulso</strong> é o preço por requisição sem assinatura; <strong>Assinante</strong> é o do
         plano Integrador, e vale também durante o período de teste. Acordos vigentes prevalecem.
         Nas APIs de cartório o valor é a nossa taxa por requisição: o emolumento do cartório é
-        cobrado à parte, pelo valor da UF do alvo — que varia. O número que vale é sempre o do
+        cobrado à parte, pelo valor da UF do alvo, que varia. O número que vale é sempre o do
         <code class="font-mono bg-gray-200 rounded px-1">POST /{{ $versao }}/orcamento/{fonte}</code>,
         calculado sobre o alvo real.
     </p>

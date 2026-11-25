@@ -96,8 +96,8 @@ class BiCsvZipBuilder
             [$modo.' · Período: '.($p['inicio'] ?? 'Todos').' a '.($p['fim'] ?? 'Todos')],
             ['Faturamento (R$)', $k['faturamento']],
             ['Aquisições (R$)', $k['aquisicoes']],
-            ['Tributos — débito s/ saída (R$)', $k['tributos']],
-            ['A recolher — apurado (R$)', $relatorio['a_recolher_brl'] ?? '0,00'],
+            ['Tributos: débito s/ saída (R$)', $k['tributos']],
+            ['A recolher: apurado (R$)', $relatorio['a_recolher_brl'] ?? '0,00'],
             ['Saldo líquido (R$)', $k['saldo_liquido']],
             ['Total de notas', $k['total_notas']],
             ['Alíquota média (%)', $k['aliquota_media']],
@@ -105,11 +105,11 @@ class BiCsvZipBuilder
 
         $sc = $relatorio['score_carteira'] ?? null;
         if ($sc) {
-            $linhas[] = ['Score da carteira — regular (%)', $sc['percentual_regular']];
-            $linhas[] = ['Score da carteira — irregulares', $sc['irregulares']];
-            $linhas[] = ['Score da carteira — participantes ativos', $sc['participantes_ativos']];
-            $linhas[] = ['Score da carteira — em risco (%)', $sc['percentual_em_risco']];
-            $linhas[] = ['Score da carteira — valor em risco (R$)', $sc['valor_total_em_risco_brl']];
+            $linhas[] = ['Score da carteira: regular (%)', $sc['percentual_regular']];
+            $linhas[] = ['Score da carteira: irregulares', $sc['irregulares']];
+            $linhas[] = ['Score da carteira: participantes ativos', $sc['participantes_ativos']];
+            $linhas[] = ['Score da carteira: em risco (%)', $sc['percentual_em_risco']];
+            $linhas[] = ['Score da carteira: valor em risco (R$)', $sc['valor_total_em_risco_brl']];
         }
 
         return $linhas;
@@ -124,7 +124,7 @@ class BiCsvZipBuilder
     {
         return array_map(
             fn (array $linha) => array_map(function ($v) {
-                if ($v === '—') {
+                if ($v === '-') {
                     return '';
                 }
                 if (is_float($v)) {

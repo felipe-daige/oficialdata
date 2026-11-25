@@ -41,7 +41,7 @@ class AccountInvitationController extends Controller
             'token' => $token,
             'loggedUser' => $loggedUser,
             'emailMatches' => $emailMatches,
-            'seo' => ['title' => 'Aceitar convite — OficialData', 'robots' => 'noindex,nofollow'],
+            'seo' => ['title' => 'Aceitar convite | OficialData', 'robots' => 'noindex,nofollow'],
         ]);
     }
 

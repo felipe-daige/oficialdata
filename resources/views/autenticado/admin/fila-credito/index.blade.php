@@ -1,11 +1,11 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Fila de crédito</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Fila de crédito</h1>
 <x-admin.ajuda>
 Pedidos de clientes que <strong>não foram protocolados porque a nossa conta no provedor ficou sem
                 crédito</strong>. Nada aqui falhou: os pedidos estão de pé e o cliente já foi avisado de que a emissão
-                está pendente. O processamento é manual porque a etapa que falta — depositar no portal — não é código.
+                está pendente. O processamento é manual porque a etapa que falta, depositar no portal, não é código.
 </x-admin.ajuda>
         </div>
 
@@ -50,7 +50,7 @@ Pedidos de clientes que <strong>não foram protocolados porque a nossa conta no 
 
                     @if($p['saldo'] !== null && $p['na_fila'] > 0 && $p['saldo'] < $p['custo_estimado'])
                         <p class="text-sm mt-2 text-amber-700">
-                            O saldo não cobre a fila inteira. Processar assim emite os primeiros e para no meio —
+                            O saldo não cobre a fila inteira. Processar assim emite os primeiros e para no meio, 
                             cada tentativa sem saldo custa uma chamada paga.
                         </p>
                     @endif
@@ -103,7 +103,7 @@ Pedidos de clientes que <strong>não foram protocolados porque a nossa conta no 
                         <tr>
                             <td class="px-3 py-2 text-gray-500">{{ $pedido->id }}</td>
                             <td class="px-3 py-2 text-gray-900">{{ $pedido->descricao ?: $pedido->operacao }}</td>
-                            <td class="px-3 py-2 text-gray-700">{{ $pedido->user?->email ?? '—' }}</td>
+                            <td class="px-3 py-2 text-gray-700">{{ $pedido->user?->email ?? '-' }}</td>
                             <td class="px-3 py-2 text-gray-700">{{ $pedido->provedor }}</td>
                             <td class="px-3 py-2 text-right text-gray-700">R$ {{ number_format((float) $pedido->custo_estimado, 2, ',', '.') }}</td>
                             <td class="px-3 py-2 text-gray-500">{{ $pedido->created_at?->format('d/m/Y H:i') }}</td>
@@ -139,7 +139,7 @@ Pedidos de clientes que <strong>não foram protocolados porque a nossa conta no 
                                     {{ $pedido->status }}
                                 </span>
                             </td>
-                            <td class="px-3 py-2 text-gray-700">{{ $pedido->numero_pedido ?: '—' }}</td>
+                            <td class="px-3 py-2 text-gray-700">{{ $pedido->numero_pedido ?: '-' }}</td>
                             <td class="px-3 py-2 text-gray-500">{{ \Illuminate\Support\Str::limit($pedido->ultima_mensagem, 80) }}</td>
                             <td class="px-3 py-2 text-gray-500">{{ $pedido->processado_em?->format('d/m/Y H:i') }}</td>
                         </tr>

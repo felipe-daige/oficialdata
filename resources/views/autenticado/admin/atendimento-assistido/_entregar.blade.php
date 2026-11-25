@@ -15,13 +15,13 @@
     @php $tjgoAssistida = array_key_exists($pedido->tipo, \App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES); @endphp
     <select id="status-{{ $pedido->id }}" name="status" required class="w-full text-sm border border-gray-300 rounded px-2 py-1.5">
         @if($tjgoAssistida)
-        <option value="Emitida">Emitida — documento descritivo, sem veredito presumido</option>
-        <option value="Negativa">Negativa — conforme o documento</option>
-        <option value="Positiva">Positiva — conforme o documento</option>
+        <option value="Emitida">Emitida: documento descritivo, sem veredito presumido</option>
+        <option value="Negativa">Negativa: conforme o documento</option>
+        <option value="Positiva">Positiva: conforme o documento</option>
         @else
-        <option value="Negativa">Negativa — sem débito</option>
-        <option value="Positiva com efeitos de negativa">Positiva com efeitos de negativa — regular</option>
-        <option value="Positiva">Positiva — consta débito</option>
+        <option value="Negativa">Negativa, sem débito</option>
+        <option value="Positiva com efeitos de negativa">Positiva com efeitos de negativa: regular</option>
+        <option value="Positiva">Positiva: consta débito</option>
         @endif
     </select>
 

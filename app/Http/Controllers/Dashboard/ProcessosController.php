@@ -2485,7 +2485,7 @@ class ProcessosController extends Controller
             'tem_chave' => true,
             'abriu' => $abriu,
             'mensagem' => $abriu
-                ? 'Chave aceita — passamos a ler o processo inteiro nas próximas verificações.'
+                ? 'Chave aceita, passamos a ler o processo inteiro nas próximas verificações.'
                 : 'O tribunal não abriu o processo com esta chave. Ela fica guardada e tentamos de '
                     .'novo na próxima verificação; enquanto isso seguimos com a consulta pública, '
                     .'que mostra os atos mais recentes.',

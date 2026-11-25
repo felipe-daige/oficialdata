@@ -192,7 +192,7 @@
                 <p class="text-sm font-semibold text-gray-900">A relação não terminou nesta página</p>
                 <p class="text-sm text-gray-600 mt-0.5">
                     O tribunal indicou que há mais processos além da primeira página. Buscar o
-                    restante é uma nova consulta cobrada —
+                    restante é uma nova consulta cobrada, 
                     <a href="{{ route('app.consulta.lote.show', $lote->id) }}" data-link
                        class="font-semibold hover:underline" style="color: var(--ui-action)">
                         continuar no comprovante da consulta</a>.

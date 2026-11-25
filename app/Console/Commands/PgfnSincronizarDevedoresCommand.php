@@ -19,7 +19,7 @@ class PgfnSincronizarDevedoresCommand extends Command
 {
     protected $signature = 'pgfn:devedores-sync
         {--trimestre= : pasta da origem, ex. 2026_trimestre_02 (padrão: a mais nova publicada)}
-        {--sistema=* : só estes sistemas (SIDA, PREV, FGTS) — para smoke; carga parcial não gera diff}
+        {--sistema=* : só estes sistemas (SIDA, PREV, FGTS), para smoke; carga parcial não gera diff}
         {--forcar : refaz um trimestre já publicado}';
 
     protected $description = 'Baixa e publica a dívida ativa da União (dados abertos trimestrais da PGFN)';
@@ -32,7 +32,7 @@ class PgfnSincronizarDevedoresCommand extends Command
             $trimestre = $this->option('trimestre') ?: $origem->ultimoTrimestre();
 
             if (! $this->option('forcar') && $trimestre !== null && $sincronizacao->publicado() === $trimestre) {
-                $this->info("O trimestre {$trimestre} já está publicado — nada a fazer.");
+                $this->info("O trimestre {$trimestre} já está publicado, nada a fazer.");
 
                 return self::SUCCESS;
             }

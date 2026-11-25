@@ -47,7 +47,7 @@ class CatalogoXlsxBuilder
 
             $xlsx->addSheet(self::ABAS[$chave] ?? $chave)
                 ->larguras(...$this->larguras($sec['colunas']))
-                ->tituloMarca(ReportTheme::brandName().' — '.$sec['titulo'])
+                ->tituloMarca(ReportTheme::brandName().' - '.$sec['titulo'])
                 ->subtitulo($sec['nota'] ?? '');
 
             if (empty($sec['linhas'])) {
@@ -80,7 +80,7 @@ class CatalogoXlsxBuilder
 
         $xlsx->addSheet('Resumo')
             ->larguras(40, 24)
-            ->tituloMarca(ReportTheme::brandName().' — '.$relatorio['titulo'])
+            ->tituloMarca(ReportTheme::brandName().' - '.$relatorio['titulo'])
             ->subtitulo('Gerado em '.$relatorio['gerado_em']->format('d/m/Y H:i'));
 
         foreach ($relatorio['filtros'] as $rotulo => $valor) {

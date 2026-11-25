@@ -29,7 +29,7 @@
                     $comprovanteLocal = str_starts_with($comprovantePath, '/app/consulta/resultado/');
                     $rotuloComprovante = $comprovantes->count() === 1
                         ? 'Ver comprovante oficial'
-                        : 'Ver comprovante — '.$comprovante['titulo'];
+                        : 'Ver comprovante: '.$comprovante['titulo'];
                 @endphp
                 <a href="{{ $comprovante['comprovante_url'] }}{{ $comprovanteLocal ? '?preview=1' : '' }}"
                    target="_blank" rel="noopener noreferrer"

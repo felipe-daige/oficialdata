@@ -97,7 +97,7 @@ class ProbeRegistradoresCertidCommand extends Command
 
         if ($protocola && ! $this->option('protocolar')) {
             $this->error("tipo_certidao={$tipo} aceita matrícula como chave de busca: o portal "
-                .'consegue atender e o pedido PROTOCOLA — R$ 76,98 de emolumento, não estornável. '
+                .'consegue atender e o pedido PROTOCOLA, R$ 76,98 de emolumento, não estornável. '
                 .'Este comando é sonda de parâmetro, não fluxo de venda.');
             $this->line('Para sondar sem gastar, use um tipo que NÃO aceite matrícula (ex.: '
                 .'--tipo="Positiva/Negativa de Propriedade") ou o inválido (--tipo='
@@ -130,11 +130,11 @@ class ProbeRegistradoresCertidCommand extends Command
                 .'sobreposição com rótulo nenhum do portal, logo não existe documento a emitir e NÃO '
                 .'há emolumento em nenhum desfecho.',
             default => "⚠️  tipo_certidao={$tipo} é válido no catálogo, mas NÃO aceita matrícula como "
-                .'chave — a recusa esperada é de parâmetro, sem emolumento. Se vier `200`, houve '
+                .'chave, a recusa esperada é de parâmetro, sem emolumento. Se vier `200`, houve '
                 .'protocolo real.',
         });
         $this->line('Conta: '.$this->mascarar($login).' | tipo_login: '
-            .($tipoLogin === '' ? '(vazio — não será enviado)' : $tipoLogin));
+            .($tipoLogin === '' ? '(vazio, não será enviado)' : $tipoLogin));
         $this->line('Alvo: matrícula '.$params['matricula'].' | '.$params['municipio'].'/'
             .$params['uf'].' | cartório '.$params['cartorio']);
 
@@ -212,7 +212,7 @@ class ProbeRegistradoresCertidCommand extends Command
         $this->line($linha !== null
             ? "✅ Bloqueio registrado (documento `registradores_certidao`, pedido {$numeroPedido}). "
                 .'O gate de venda enxerga a partir de agora.'
-            : '⚠️  NÃO consegui registrar o bloqueio — gravar à mão em `cartorio_documentos_pedidos`, '
+            : '⚠️  NÃO consegui registrar o bloqueio, gravar à mão em `cartorio_documentos_pedidos`, '
                 .'senão a próxima venda desta matrícula volta `620` faturada.');
     }
 
@@ -226,18 +226,18 @@ class ProbeRegistradoresCertidCommand extends Command
         $this->newLine();
 
         if ($code === 200) {
-            $this->error('🔴 `200` — o pedido foi ACEITO. Se veio `numero_pedido`, houve protocolo '
+            $this->error('🔴 `200`, o pedido foi ACEITO. Se veio `numero_pedido`, houve protocolo '
                 .'real e emolumento gasto. Conferir em CertidaoDigital/lstPedidos.aspx AGORA e '
                 .'registrar em cartorio_documentos_pedidos.');
             $this->line('Leitura de parâmetro: a InfoSimples NÃO valida o par tipo × chave de busca '
-                .'— a trava tem que ser nossa, antes da chamada.');
+                .', a trava tem que ser nossa, antes da chamada.');
 
             return;
         }
 
         foreach (['pedido por', 'pedidopor', 'chave', 'matrícula/cnm', 'matricula/cnm'] as $pista) {
             if (str_contains($texto, $pista)) {
-                $this->line("✅ A resposta cita «{$pista}» — o erro revelou o campo. Colar o trecho "
+                $this->line("✅ A resposta cita «{$pista}», o erro revelou o campo. Colar o trecho "
                     .'em docs/provedores/infosimples/registradores-certid.md.');
 
                 return;

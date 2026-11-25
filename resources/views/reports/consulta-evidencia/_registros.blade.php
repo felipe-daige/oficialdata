@@ -23,7 +23,7 @@
                         @foreach($registros as $registro)
                             <tr>
                                 @foreach($colunasUsadas as $campo => $rotulo)
-                                    <td>{{ trim((string) ($registro[$campo] ?? '')) !== '' ? $registro[$campo] : '—' }}</td>
+                                    <td>{{ trim((string) ($registro[$campo] ?? '')) !== '' ? $registro[$campo] : '-' }}</td>
                                 @endforeach
                             </tr>
                         @endforeach

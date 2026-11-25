@@ -99,7 +99,7 @@ class ComarcaTjmg
     {
         return static function (string $atributo, mixed $valor, \Closure $falhar): void {
             if ($valor !== null && $valor !== '' && static::porSlug(is_string($valor) ? $valor : null) === null) {
-                $falhar('Comarca do TJMG inexistente — escolha uma da lista.');
+                $falhar('Comarca do TJMG inexistente, escolha uma da lista.');
             }
         };
     }

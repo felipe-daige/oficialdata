@@ -15,7 +15,7 @@ class VigiarCaixaOnrCommand extends Command
     public function handle(VigiaCaixaOnr $vigia): int
     {
         $r = $vigia->conferir();
-        $brl = fn (?float $v) => $v === null ? '—' : 'R$ '.number_format($v, 2, ',', '.');
+        $brl = fn (?float $v) => $v === null ? '-' : 'R$ '.number_format($v, 2, ',', '.');
 
         $this->line(sprintf('%s · lido %s · esperado %s · diferença %s',
             $r['estado'], $brl($r['lido']), $brl($r['esperado']), $brl($r['diferenca'])));

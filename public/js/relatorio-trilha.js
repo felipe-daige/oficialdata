@@ -352,10 +352,10 @@
             var pendencias = trilha.pendencias || (trilha.achados || []).filter(function (a) { return a.situacao === 'indeterminada'; });
             nos.pendencias.hidden = !pendencias.length;
             pintarLista(nos.pendencias.querySelector('ul'), pendencias.map(function (a) {
-                return '<li><strong>' + esc(a.nome) + '</strong> — ' + esc(a.mensagem || (a.situacao === 'indeterminada' ? 'Resultado inconclusivo' : a.rotulo)) + '</li>';
+                return '<li><strong>' + esc(a.nome) + '</strong>: ' + esc(a.mensagem || (a.situacao === 'indeterminada' ? 'Resultado inconclusivo' : a.rotulo)) + '</li>';
             }), '');
             pintarLista(nos.agora, (trilha.agora || []).map(function (a) {
-                return '<li><time datetime="' + esc(a.em) + '">' + esc(hora(a.em)) + '</time> ' + esc(a.nome) + (a.uf ? ' · ' + esc(a.uf) : '') + ' — ' + esc(a.rotulo) + '</li>';
+                return '<li><time datetime="' + esc(a.em) + '">' + esc(hora(a.em)) + '</time> ' + esc(a.nome) + (a.uf ? ' · ' + esc(a.uf) : '') + ' - ' + esc(a.rotulo) + '</li>';
             }), 'Nenhuma resposta ainda.');
             pintarCard(trilha, pedido);
             aplicarFiltro();

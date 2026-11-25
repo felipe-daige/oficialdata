@@ -82,18 +82,18 @@ class DashboardNotasCsvZipBuilder
         $linhas[] = ['Contrapartes distintas', (int) $k['participantes_unicos']];
 
         foreach (['icms' => 'ICMS', 'pis' => 'PIS', 'cofins' => 'COFINS'] as $chave => $label) {
-            $linhas[] = [$label.' — débito (R$)', (float) $s[$chave]['debito']];
-            $linhas[] = [$label.' — crédito (R$)', (float) $s[$chave]['credito']];
-            $linhas[] = [$label.' — saldo (R$)', (float) $s[$chave]['saldo']];
+            $linhas[] = [$label.', débito (R$)', (float) $s[$chave]['debito']];
+            $linhas[] = [$label.', crédito (R$)', (float) $s[$chave]['credito']];
+            $linhas[] = [$label.', saldo (R$)', (float) $s[$chave]['saldo']];
         }
 
         if ($relatorio['alerta_pis_cofins']) {
-            $linhas[] = ['Ressalva: mais de 70% dos itens da EFD Contribuições sem PIS/COFINS — saldos subestimados.'];
+            $linhas[] = ['Ressalva: mais de 70% dos itens da EFD Contribuições sem PIS/COFINS, saldos subestimados.'];
         }
 
-        $linhas[] = ['Alertas — alta', (int) $a['alta']];
-        $linhas[] = ['Alertas — média', (int) $a['media']];
-        $linhas[] = ['Alertas — baixa', (int) $a['baixa']];
+        $linhas[] = ['Alertas: alta', (int) $a['alta']];
+        $linhas[] = ['Alertas: média', (int) $a['media']];
+        $linhas[] = ['Alertas: baixa', (int) $a['baixa']];
 
         $linhas[] = ['Contrapartes irregulares', (int) $c['irregulares']];
         $linhas[] = ['Exposição a irregulares (R$)', (float) $c['exposicao']];
@@ -112,7 +112,7 @@ class DashboardNotasCsvZipBuilder
     {
         return array_map(
             fn (array $linha) => array_map(function ($v) {
-                if ($v === '—') {
+                if ($v === '-') {
                     return '';
                 }
                 if (is_float($v)) {

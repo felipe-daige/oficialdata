@@ -33,7 +33,7 @@
     <div class="od-cat-tools">
         <label class="sr-only" for="{{ $id }}-busca">Buscar fonte</label>
         <input type="search" id="{{ $id }}-busca" class="od-cat-busca" data-cat-busca
-               placeholder="Buscar por fonte, órgão ou assunto — ex.: certidão, TJSP, imóvel"
+               placeholder="Buscar por fonte, órgão ou assunto: ex.: certidão, TJSP, imóvel"
                autocomplete="off">
 
         <div class="od-cat-filtros" role="group" aria-label="Filtrar por documento">

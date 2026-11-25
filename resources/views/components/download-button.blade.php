@@ -52,7 +52,7 @@
         . "if(doc){d.style.backgroundColor = 'var(--ui-tint-green-bg)';d.style.color = 'var(--ui-tint-green-text)';"
         . "d.innerHTML='Senha para abrir o PDF:<br><strong style=\"font-family:ui-monospace,monospace;font-size:14px\">'+doc+'</strong>';}"
         . "else{d.style.backgroundColor = 'var(--ui-tint-amber-bg)';d.style.color = 'var(--ui-tint-amber-text)';"
-        . "d.textContent='Sem CNPJ/CPF cadastrado — o PDF vai sair sem senha.';}})()";
+        . "d.textContent='Sem CNPJ/CPF cadastrado: o PDF vai sair sem senha.';}})()";
 @endphp
 
 @if($senha)

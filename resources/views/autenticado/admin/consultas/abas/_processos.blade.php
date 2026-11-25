@@ -6,7 +6,7 @@
              listas (monitoramentos e verificações) que pareciam a mesma coisa. --}}
             <section class="bg-white rounded border border-gray-300 overflow-hidden trilha-caixa" aria-labelledby="trilha-monitoramentos-titulo">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="trilha-monitoramentos-titulo" class="text-base font-semibold text-gray-900">Monitoramentos — processos, partes e OAB <span class="font-normal text-gray-500">· em monitoramento primeiro</span></h2>
+                    <h2 id="trilha-monitoramentos-titulo" class="text-base font-semibold text-gray-900">Monitoramentos: processos, partes e OAB <span class="font-normal text-gray-500">· em monitoramento primeiro</span></h2>
                     <span class="text-sm text-gray-500">Clique num monitoramento para ver quando ele rodou · verificações registradas desde 20/10/2026</span>
                 </div>
                 <div class="overflow-x-auto">
@@ -44,11 +44,11 @@
                                         'dono' => (object) ['id' => $mon->user_id, 'nome' => $mon->user_nome, 'email' => $mon->user_email], 'semAutor' => 'quem ativou não registrado', 'aba' => 'processos'])
                                 </td>
                                 <td class="px-3 py-2 align-top trilha-mcel--alvo" data-col="alvo">
-                                    <div class="text-gray-900 {{ $mon->tipo === 'processo' ? 'font-mono whitespace-nowrap' : '' }}">{{ $mon->rotulo ?: '—' }}</div>
+                                    <div class="text-gray-900 {{ $mon->tipo === 'processo' ? 'font-mono whitespace-nowrap' : '' }}">{{ $mon->rotulo ?: '-' }}</div>
                                     <div class="text-sm text-gray-500">{{ $mon->tipo_rotulo }}{{ $mon->fonte_nome ? ' · '.$mon->fonte_nome : '' }}</div>
                                 </td>
                                 <td class="px-3 py-2 align-top whitespace-nowrap tabular-nums trilha-mcel--inicio" data-col="inicio">
-                                    <div class="text-gray-700">{{ $_fmt($mon->inicio, 'd/m/Y') ?? '—' }}</div>
+                                    <div class="text-gray-700">{{ $_fmt($mon->inicio, 'd/m/Y') ?? '-' }}</div>
                                     <div class="text-sm text-gray-500">{{ $_fmt($mon->inicio, 'H:i') }}</div>
                                     <span class="sr-only">{{ $_fmt($mon->inicio) }}</span>
                                 </td>
@@ -105,7 +105,7 @@
                                 </td>
                                 <td colspan="7" class="px-3 py-2 align-top text-gray-700">
                                     <div class="font-semibold">Verificações sem monitoramento</div>
-                                    <div class="text-sm text-gray-500">{{ number_format($semMonitoramento->total, 0, ',', '.') }} no recorte — consulta avulsa de processo, ou alvo que não existe mais{{ $semMonitoramento->total > $semMonitoramento->itens->count() ? ' (as '.$semMonitoramento->itens->count().' mais recentes)' : '' }}</div>
+                                    <div class="text-sm text-gray-500">{{ number_format($semMonitoramento->total, 0, ',', '.') }} no recorte, consulta avulsa de processo, ou alvo que não existe mais{{ $semMonitoramento->total > $semMonitoramento->itens->count() ? ' (as '.$semMonitoramento->itens->count().' mais recentes)' : '' }}</div>
                                 </td>
                             </tr>
                             <tr id="trilha-verificacoes-avulsas" class="trilha-detalhe" hidden>

@@ -29,7 +29,7 @@ class BlogController extends Controller
             'title' => 'Conteúdos Fiscais e Tributários | OficialData',
             'description' => 'Guias e análises para contadores sobre SPED, EFD, consultas CNPJ, regularidade fiscal, compliance e validação de documentos.',
             'canonical' => Marca::url().'/conteudos',
-            'og_title' => 'Central de Conteúdo Fiscal — OficialData',
+            'og_title' => 'Central de Conteúdo Fiscal | OficialData',
         ];
 
         if ($request->ajax()) {
@@ -79,7 +79,7 @@ class BlogController extends Controller
             'title' => $topic['title'].' | Central de Conteúdo Fiscal',
             'description' => $topic['description'],
             'canonical' => $canonical,
-            'og_title' => $topic['title'].' — OficialData',
+            'og_title' => $topic['title'].', OficialData',
         ];
 
         $viewData = [

@@ -198,7 +198,7 @@
                                                 {{ $__linha['valor'] < 0 ? '−' : '+' }}@brl((abs($__linha['valor'])))
                                             </td>
                                             <td class="px-3 py-2.5 text-sm text-gray-500 text-right whitespace-nowrap" data-label="Saldo após">
-                                                {{ $__linha['saldo_apos'] === null ? '—' : \App\Support\Dinheiro::brl($__linha['saldo_apos']) }}
+                                                {{ $__linha['saldo_apos'] === null ? '-' : \App\Support\Dinheiro::brl($__linha['saldo_apos']) }}
                                             </td>
                                         </tr>
                                     @endforeach

@@ -129,7 +129,7 @@
                     <span class="text-base font-semibold text-gray-900">O que muda ao salvar como Cliente</span>
                 </p>
                 <p class="text-sm leading-relaxed text-gray-700">
-                    Hoje este documento é um <strong>participante</strong> — uma contraparte que aparece nas suas
+                    Hoje este documento é um <strong>participante</strong>: uma contraparte que aparece nas suas
                     consultas e notas. Como <strong>Cliente</strong>, ele vira uma empresa ou pessoa que você
                     <strong>gerencia</strong>: entra na aba Clientes, na sua carteira, e pode ter dashboard e
                     monitoramento próprios.
@@ -154,7 +154,7 @@
                     <span class="modal-linha-passo">2</span>
                     <span class="text-base font-semibold text-gray-900">{{ \App\Support\VinculoParticipante::tituloCampo() }}</span>
                 </p>
-                <p class="mt-1 mb-3 text-sm leading-relaxed text-gray-500">A escolha não muda a consulta — só onde o documento fica guardado na sua conta.</p>
+                <p class="mt-1 mb-3 text-sm leading-relaxed text-gray-500">A escolha não muda a consulta, só onde o documento fica guardado na sua conta.</p>
 
                 <div class="space-y-2.5">
                     @foreach(\App\Support\VinculoParticipante::opcoes() as $opcao)

@@ -44,7 +44,7 @@ class RegimeTaxaLegal implements RegimeCalculo
             [$pctJuros, $mesesSemTaxa] = $rendeJuros ? $this->taxaLegal->somaPct($inicioJuros, $ate) : [0.0, []];
             $juros = (int) round($pctJuros * $corrigido / 100);
         } catch (IndiceIndisponivelException $e) {
-            return [...$vazio, 'erro' => 'Não foi possível corrigir agora — exibindo valores nominais.'];
+            return [...$vazio, 'erro' => 'Não foi possível corrigir agora, exibindo valores nominais.'];
         }
 
         return [
@@ -71,6 +71,6 @@ class RegimeTaxaLegal implements RegimeCalculo
     {
         // "Selic" em caixa mista de propósito: a seção de fontes do PDF cita pela sigla em caixa
         // alta, e os juros vêm da série da Taxa Legal, não da SELIC.
-        return 'Correção pelo IPCA + juros pela Taxa Legal publicada pelo Banco Central (Selic deduzida do IPCA, zerada se negativa) — Lei 14.905/2024, art. 406, §1º, do Código Civil; Res. CMN 5.171/2024.';
+        return 'Correção pelo IPCA + juros pela Taxa Legal publicada pelo Banco Central (Selic deduzida do IPCA, zerada se negativa), Lei 14.905/2024, art. 406, §1º, do Código Civil; Res. CMN 5.171/2024.';
     }
 }

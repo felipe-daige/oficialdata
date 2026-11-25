@@ -12,6 +12,12 @@ namespace App\Services\Api;
  */
 class EspecificacaoProcessosTjacPrimeiroGrau extends EspecificacaoEsajProcessos
 {
+    /** Aberta em 21/11/2026: prova com processo (Petrobras: 3, números 8.01) e sem processo (CNPJ da casa). */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     protected function tribunal(): string
     {
         return 'tjac';

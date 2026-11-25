@@ -47,14 +47,14 @@
                         <x-export-grupo label="Documento" />
                         <x-export-option format="pdf" modal-id="modal-exportar-dnf" overlay="download-overlay-dnf"
                                          path="/app/notas/dashboard/exportar-pdf" cliente-select="dnf-cliente" :extras="$dnfExtras" senha
-                                         descricao="Mix por modelo, concentração de contrapartes, perfil de CST, saldo mensal por tributo, alertas e exposição — com gráficos." />
+                                         descricao="Mix por modelo, concentração de contrapartes, perfil de CST, saldo mensal por tributo, alertas e exposição, com gráficos." />
                         <x-export-grupo label="Planilhas" />
                         <x-export-option format="xlsx" modal-id="modal-exportar-dnf" overlay="download-overlay-dnf"
                                          path="/app/notas/dashboard/exportar-xlsx" cliente-select="dnf-cliente" :extras="$dnfExtras"
                                          descricao="Uma aba por seção, sem corte de linhas." />
                         <x-export-option format="csv" modal-id="modal-exportar-dnf" overlay="download-overlay-dnf"
                                          path="/app/notas/dashboard/exportar-csv-zip" cliente-select="dnf-cliente" :extras="$dnfExtras"
-                                         descricao="ZIP com um CSV por seção — o CSV não comporta várias tabelas num arquivo só." />
+                                         descricao="ZIP com um CSV por seção: o CSV não comporta várias tabelas num arquivo só." />
                     </x-export-menu>
                 </div>
                 <x-download-overlay id="download-overlay-dnf" texto="Gerando arquivo…" />
@@ -145,7 +145,7 @@
                         <option value="">Todas as importações</option>
                         @foreach($importacoes as $imp)
                             <option value="{{ $imp->id }}" {{ $filtros['importacao_id'] == $imp->id ? 'selected' : '' }}>
-                                {{ $imp->filename }} ({{ $imp->tipo_efd }} &mdash; {{ $imp->concluido_em?->format('d/m/Y') }})
+                                {{ $imp->filename }} ({{ $imp->tipo_efd }}: {{ $imp->concluido_em?->format('d/m/Y') }})
                             </option>
                         @endforeach
                     </select>
@@ -239,7 +239,7 @@
 
             {{-- Grafico de Evolucao Temporal --}}
             <div class="bg-white rounded border border-gray-300 p-4 sm:p-6 mb-4 sm:mb-6">
-                <h3 class="text-sm font-medium text-gray-700 mb-4">Evolução Mensal — Entradas vs Saídas</h3>
+                <h3 class="text-sm font-medium text-gray-700 mb-4">Evolução Mensal: Entradas vs Saídas</h3>
                 <div id="dnf-chart-evolucao" style="min-height: 320px;">
                     <div class="flex items-center justify-center h-64 text-gray-500">
                         <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
@@ -562,7 +562,7 @@
 
             {{-- Gráfico evolução ICMS --}}
             <div class="bg-white rounded border border-gray-300 p-4 sm:p-6 mb-4 sm:mb-6">
-                <h3 class="text-sm font-medium text-gray-700 mb-4">Evolução Mensal — Débito vs Crédito ICMS</h3>
+                <h3 class="text-sm font-medium text-gray-700 mb-4">Evolução Mensal: Débito vs Crédito ICMS</h3>
                 <div id="dnf-trib-chart" style="min-height: 320px;">
                     <div class="flex items-center justify-center h-64 text-gray-500">
                         <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
@@ -700,28 +700,28 @@
                     <p id="dnf-comp-consultados" class="text-lg sm:text-xl font-bold text-gray-900">
                         <span class="inline-block h-6 w-16 bg-gray-200 rounded animate-pulse"></span>
                     </p>
-                    <p id="dnf-comp-consultados-pct" class="text-sm text-gray-500 mt-0.5">&mdash;</p>
+                    <p id="dnf-comp-consultados-pct" class="text-sm text-gray-500 mt-0.5">-</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-4">
                     <p class="text-sm text-gray-500 mb-1">Regulares</p>
                     <p id="dnf-comp-regulares" class="text-lg sm:text-xl font-bold text-green-600">
                         <span class="inline-block h-6 w-16 bg-gray-200 rounded animate-pulse"></span>
                     </p>
-                    <p id="dnf-comp-regulares-pct" class="text-sm text-gray-500 mt-0.5">&mdash;</p>
+                    <p id="dnf-comp-regulares-pct" class="text-sm text-gray-500 mt-0.5">-</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-4">
                     <p class="text-sm text-gray-500 mb-1">Exposição fiscal</p>
                     <p id="dnf-comp-exposicao" class="text-lg sm:text-xl font-bold text-red-600">
                         <span class="inline-block h-6 w-16 bg-gray-200 rounded animate-pulse"></span>
                     </p>
-                    <p id="dnf-comp-exposicao-sub" class="text-sm text-gray-500 mt-0.5">&mdash;</p>
+                    <p id="dnf-comp-exposicao-sub" class="text-sm text-gray-500 mt-0.5">-</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-4">
                     <p class="text-sm text-gray-500 mb-1">Não consultados</p>
                     <p id="dnf-comp-nao-consultados" class="text-lg sm:text-xl font-bold text-yellow-600">
                         <span class="inline-block h-6 w-16 bg-gray-200 rounded animate-pulse"></span>
                     </p>
-                    <p id="dnf-comp-nao-consultados-sub" class="text-sm text-gray-500 mt-0.5">&mdash;</p>
+                    <p id="dnf-comp-nao-consultados-sub" class="text-sm text-gray-500 mt-0.5">-</p>
                 </div>
             </div>
 
@@ -912,7 +912,7 @@
     }
 
     function mesLabel(yyyyMm) {
-        if (!yyyyMm) return '—';
+        if (!yyyyMm) return '-';
         const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
         const [y, m] = String(yyyyMm).split('-');
         return (meses[parseInt(m, 10) - 1] || '?') + '/' + (y ? y.slice(2) : '');
@@ -1879,7 +1879,7 @@
         csts.forEach(function(c, idx) {
             var bg = idx % 2 === 0 ? '' : ' bg-gray-50';
             html += '<tr class="border-b' + bg + '">'
-                + '<td class="px-3 py-2 text-sm font-mono font-medium text-gray-800">' + escapeHtml(c.cst || '—') + '</td>'
+                + '<td class="px-3 py-2 text-sm font-mono font-medium text-gray-800">' + escapeHtml(c.cst || '-') + '</td>'
                 + '<td class="px-3 py-2 text-sm text-gray-700">' + escapeHtml(c.descricao) + '</td>'
                 + '<td class="px-3 py-2 text-sm text-right text-gray-700">' + formatNum(c.qtd_itens) + '</td>'
                 + '<td class="px-3 py-2 text-sm text-right text-gray-700">' + formatBrl(c.valor_total) + '</td>'
@@ -2178,7 +2178,7 @@
     // ─── Compliance ──────────────────────────────────────────
 
     function formatCnpj(cnpj) {
-        if (!cnpj) return '—';
+        if (!cnpj) return '-';
         const digits = cnpj.replace(/\D/g, '');
         if (digits.length === 14) {
             return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
@@ -2286,9 +2286,9 @@
             html += '<tr class="border-t border-gray-100 ' + rowBg + '">'
                 + '<td class="px-3 sm:px-4 py-3 font-medium max-w-[200px] truncate" title="' + escapeHtml(p.razao_social) + '"><a href="/app/participante/' + p.id + '\" data-link class=\"text-gray-900 hover:text-gray-600 hover:underline">' + escapeHtml(p.razao_social) + '</a></td>'
                 + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-sm font-mono">' + formatCnpj(p.cnpj) + '</td>'
-                + '<td class="px-3 sm:px-4 py-3 text-gray-600">' + escapeHtml(p.uf || '—') + '</td>'
+                + '<td class="px-3 sm:px-4 py-3 text-gray-600">' + escapeHtml(p.uf || '-') + '</td>'
                 + '<td class="px-3 sm:px-4 py-3">' + badgeSituacao + '</td>'
-                + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-sm">' + escapeHtml(p.regime_tributario || '—') + '</td>'
+                + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-sm">' + escapeHtml(p.regime_tributario || '-') + '</td>'
                 + '<td class="px-3 sm:px-4 py-3 text-right ' + volumeClass + '">' + formatBrl(p.volume) + '</td>'
                 + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-sm">' + (p.ultima_consulta_em || '<span class="text-yellow-600">Nunca</span>') + '</td>'
                 + '<td class="px-3 sm:px-4 py-3 text-center">'

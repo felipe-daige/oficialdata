@@ -410,7 +410,7 @@ class ResumoFiscalService
                     'severidade' => 'alta',
                     'categoria' => 'Obrigações',
                     'titulo' => 'Obrigação ICMS vencida',
-                    'descricao' => $linha['tributo'].' — vencimento em '.$vencimento->format('d/m/Y').' — valor R$ '.$valorFmt,
+                    'descricao' => $linha['tributo'].', vencimento em '.$vencimento->format('d/m/Y').', valor R$ '.$valorFmt,
                     'valor' => $linha['valor'],
                 ];
             } elseif ($vencimento->diffInDays(now()) <= 7) {
@@ -418,7 +418,7 @@ class ResumoFiscalService
                     'severidade' => 'media',
                     'categoria' => 'Obrigações',
                     'titulo' => 'Obrigação ICMS próxima ao vencimento',
-                    'descricao' => $linha['tributo'].' vence em '.$vencimento->format('d/m/Y').' ('.$vencimento->diffInDays(now()).' dias) — valor R$ '.$valorFmt,
+                    'descricao' => $linha['tributo'].' vence em '.$vencimento->format('d/m/Y').' ('.$vencimento->diffInDays(now()).' dias): valor R$ '.$valorFmt,
                     'valor' => $linha['valor'],
                 ];
             }

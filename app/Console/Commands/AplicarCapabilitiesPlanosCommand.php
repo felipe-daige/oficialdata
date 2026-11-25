@@ -39,7 +39,7 @@ class AplicarCapabilitiesPlanosCommand extends Command
             $plano = SubscriptionPlan::where('codigo', $def['codigo'])->first();
 
             if ($plano === null) {
-                $this->warn("plano {$def['codigo']} não existe nesta base — pulado");
+                $this->warn("plano {$def['codigo']} não existe nesta base: pulado");
 
                 continue;
             }
@@ -90,7 +90,7 @@ class AplicarCapabilitiesPlanosCommand extends Command
         );
 
         $this->info($seco
-            ? "{$mudancas} plano(s) MUDARIAM — nada foi gravado (--dry-run)."
+            ? "{$mudancas} plano(s) MUDARIAM, nada foi gravado (--dry-run)."
             : "{$mudancas} plano(s) atualizados. Saldo e assentos preservados.");
 
         if (! $seco && $mudancas > 0) {

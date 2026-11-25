@@ -141,7 +141,7 @@ class SitemapController extends Controller
                 <meta charset="UTF-8"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
                 <meta name="robots" content="noindex,follow"/>
-                <title>Sitemap — {$marca}</title>
+                <title>Sitemap, {$marca}</title>
                 <style>
                   :root { --bg:#f8fafc; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#1e4fa0; }
                   @media (prefers-color-scheme: dark) {
@@ -172,7 +172,7 @@ class SitemapController extends Controller
                   <h1>Sitemap de {$dominio}</h1>
                   <p class="sub">
                     <xsl:value-of select="count(s:urlset/s:url)"/> páginas declaradas para
-                    mecanismos de busca. Esta visualização é só para leitura humana — o crawler lê o XML.
+                    mecanismos de busca. Esta visualização é só para leitura humana, o crawler lê o XML.
                   </p>
                   <div class="card">
                     <div class="scroll">

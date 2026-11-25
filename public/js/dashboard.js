@@ -90,7 +90,7 @@
             const periodoValor = periodo?.value || estado?.meta?.periodo || '6';
             const referencia = estado?.meta?.referencia || '';
             const sufixo = estado?.meta?.ancorado && referencia ? ` até ${fmtMesAno(referencia)}` : '';
-            const texto = `${clienteLabel} — ${periodoValor} meses${sufixo}`;
+            const texto = `${clienteLabel}: ${periodoValor} meses${sufixo}`;
             const scope = $('[data-dashboard-scope]');
             const meta = $('[data-dashboard-meta]');
             if (scope) scope.textContent = texto;

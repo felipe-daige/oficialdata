@@ -213,7 +213,7 @@ class ImprobidadeFonte extends FonteListaInfoSimples implements FonteCodigoNoPdf
             chave: $this->chave(),
             versao: 'v1',
             nomePublico: 'Certidão de Improbidade Administrativa e Inelegibilidade (CNJ)',
-            orgao: 'Conselho Nacional de Justiça — CNJ',
+            orgao: 'Conselho Nacional de Justiça: CNJ',
             descricao: 'Consulta o Cadastro Nacional de Condenações Cíveis por Ato de Improbidade '
                 .'Administrativa e Inelegibilidade por CPF ou CNPJ, e emite a Certidão oficial '
                 .'(Negativa ou Positiva) direto do portal do CNJ.',
@@ -223,7 +223,7 @@ class ImprobidadeFonte extends FonteListaInfoSimples implements FonteCodigoNoPdf
             codigos: [
                 new ManifestoCodigo(200, 'sucesso', 'veredito emitido (Negativa = nada consta; Positiva = constam N condenações)', estorna: false, retenta: false),
                 new ManifestoCodigo(613, 'retry', 'reCAPTCHA não resolvido ou portal do CNJ instável', estorna: true, retenta: true),
-                new ManifestoCodigo(606, 'fatal', 'alvo chegou sem CPF/CNPJ válido, ou o layout do portal mudou — defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
+                new ManifestoCodigo(606, 'fatal', 'alvo chegou sem CPF/CNPJ válido, ou o layout do portal mudou, defeito nosso, nunca acusa o participante', estorna: true, retenta: false),
             ],
             marcadores: [
                 'certidão oficial: o PDF do CNJ (com número de validação) é gravado por nós e adotado pelo motor; nunca uma URL da origem',

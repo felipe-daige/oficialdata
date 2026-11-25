@@ -6,7 +6,7 @@
              verificação — canário, smoke, agente na linha de comando e o gasto no ONR sem dono. --}}
             <section class="bg-white rounded border border-gray-300 overflow-hidden mb-6" aria-labelledby="trilha-execucoes-titulo" data-trilha-execucoes>
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <h2 id="trilha-execucoes-titulo" class="text-lg font-semibold text-gray-900">Fora de pedido — chamadas a fornecedor sem pedido nem monitoramento</h2>
+                    <h2 id="trilha-execucoes-titulo" class="text-lg font-semibold text-gray-900">Fora de pedido: chamadas a fornecedor sem pedido nem monitoramento</h2>
                     <div class="text-sm text-gray-500 mt-0.5">
                         Investigação, canário, smoke, testes e linha de comando: o que nenhuma outra aba mostra. Chamada sem lote nem conta aparece como <strong style="color:var(--ui-tint-red-text)">sem cliente</strong>.
                     </div>
@@ -60,9 +60,9 @@
                                 {{ $ex->fonte_nome }}
                                 <div class="text-sm text-gray-500 break-all">{{ $ex->provedor }} · {{ $ex->slug }}</div>
                             </td>
-                            <td class="px-3 py-2 align-top text-gray-700 whitespace-nowrap" data-label="Retorno">{{ $ex->status ?? '—' }}@if(filled($ex->code)) · {{ $ex->code }}@endif</td>
+                            <td class="px-3 py-2 align-top text-gray-700 whitespace-nowrap" data-label="Retorno">{{ $ex->status ?? '-' }}@if(filled($ex->code)) · {{ $ex->code }}@endif</td>
                             <td class="px-3 py-2 align-top text-right tabular-nums whitespace-nowrap {{ $ex->custo_reais > 0 ? 'font-semibold text-gray-900' : 'text-gray-500' }}" data-label="Custo">{{ Dinheiro::brl($ex->custo_reais) }}</td>
-                            <td class="px-3 py-2 align-top text-right tabular-nums whitespace-nowrap text-gray-700" data-label="Cobrado">{{ $ex->preco_cliente_reais !== null ? Dinheiro::brl($ex->preco_cliente_reais) : '—' }}</td>
+                            <td class="px-3 py-2 align-top text-right tabular-nums whitespace-nowrap text-gray-700" data-label="Cobrado">{{ $ex->preco_cliente_reais !== null ? Dinheiro::brl($ex->preco_cliente_reais) : '-' }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="px-3 py-6 text-center text-gray-500 text-sm">Nenhuma chamada a fornecedor com estes filtros.</td></tr>

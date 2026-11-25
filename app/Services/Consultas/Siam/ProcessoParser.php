@@ -7,7 +7,7 @@ namespace App\Services\Consultas\Siam;
  *
  * Contrato medido em 2026-08-24, R$ 0 — ver `docs/provedores/semad-mg/siam-mg.md`. É JSP legado do
  * Oracle Portal: tabela `class="OraTable"`, células sem semântica e **resposta em ISO-8859-1 sem
- * declarar charset**. Vale aqui a mesma disciplina do `LicenciamentoParser` da CETESB: o parse roda
+ * declarar charset**. Vale aqui a disciplina do antigo parser HTML da CETESB (removido em 24/11/2026): o parse roda
  * sobre os BYTES ORIGINAIS e a conversão latin1 → UTF-8 é a ÚLTIMA coisa que acontece com cada
  * valor, porque a querystring dos links vem MISTA — `nome_empreendedor=VALE S.A` chega com espaço
  * cru e `nom_municipio=BARÃO DE COCAIS` chega com o acento cru, sem escapar.

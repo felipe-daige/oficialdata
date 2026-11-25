@@ -10,7 +10,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6" data-admin-intro>
-            <h1 class="sr-only" data-admin-title>Admin — Tempo por fonte</h1>
+            <h1 class="sr-only" data-admin-title>Admin: Tempo por fonte</h1>
 <x-admin.ajuda>
 Quanto cada consulta demora na origem. A mediana é o "normalmente leva"; o p95 é o caso
                 lento que ainda acontece. Falhas (timeout, erro de transporte) ficam fora da mediana e
@@ -81,7 +81,7 @@ Quanto cada consulta demora na origem. A mediana é o "normalmente leva"; o p95 
         <section class="bg-white rounded border border-gray-200">
             <div class="px-4 py-3 border-b border-gray-200">
                 <h2 class="text-base font-semibold text-gray-900">Entrega do documento (duas etapas)</h2>
-                <p class="text-sm text-gray-500 mt-0.5">Do pedido aceito ao documento na mão — matrícula, certidões por protocolo, pesquisa prévia. Conta só o que foi entregue no período.</p>
+                <p class="text-sm text-gray-500 mt-0.5">Do pedido aceito ao documento na mão, matrícula, certidões por protocolo, pesquisa prévia. Conta só o que foi entregue no período.</p>
             </div>
             @if($entregas === [])
                 <p class="px-4 py-6 text-sm text-gray-500">Nenhuma entrega de duas etapas nos últimos {{ $dias }} dias.</p>
@@ -145,7 +145,7 @@ Quanto cada consulta demora na origem. A mediana é o "normalmente leva"; o p95 
                                         @php $s = $linha['servicos'][$servico]; @endphp
                                         <td class="px-3 py-2.5 tabular-nums whitespace-nowrap">
                                             @if($s === null)
-                                                <span class="text-gray-400">—</span>
+                                                <span class="text-gray-400">-</span>
                                             @else
                                                 <div class="font-semibold text-gray-900">{{ Duracao::humana($s['mediana_s'] * 1000) }}</div>
                                                 @if($s['mediana_uteis_min'] !== null)

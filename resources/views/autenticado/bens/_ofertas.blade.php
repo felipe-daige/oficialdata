@@ -70,7 +70,7 @@
                 $ofTitulo = $oferta['rotulo'] ?? $oferta['titulo'];
                 // Órgão + explicação no mesmo `title`: saem da linha e continuam a um hover de
                 // distância.
-                $ofDica = trim(implode(' — ', array_filter([
+                $ofDica = trim(implode(' - ', array_filter([
                     $oferta['orgao_nome'] ?? null,
                     $oferta['explicacao'] ?? null,
                 ])));

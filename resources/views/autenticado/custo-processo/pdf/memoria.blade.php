@@ -20,7 +20,7 @@
 
 @section('meta')
     <div>Período de {{ $periodo }}</div>
-    <div>Estimativa de custo — não é cobrança</div>
+    <div>Estimativa de custo, não é cobrança</div>
 @endsection
 
 @push('estilos')
@@ -44,7 +44,7 @@
         <div class="calculo-titulo">Estimativa de custo de processo</div>
         <table class="calculo-partes">
             <tr>
-                <td><span class="calculo-rotulo">Processo</span><div class="calculo-ident-valor">{{ ($form['numero_processo'] ?? null) ?: '—' }}</div></td>
+                <td><span class="calculo-rotulo">Processo</span><div class="calculo-ident-valor">{{ ($form['numero_processo'] ?? null) ?: '-' }}</div></td>
                 <td><span class="calculo-rotulo">Período considerado</span><div class="calculo-ident-valor">{{ $periodo }}</div></td>
             </tr>
         </table>
@@ -77,11 +77,11 @@
                     <tbody>
                         @foreach($linhas as $l)
                             <tr>
-                                <td>{{ $l['categoria_label'] ?? '—' }}</td>
-                                <td>{{ $l['descricao'] !== '' ? $l['descricao'] : '—' }}</td>
-                                <td class="small">{{ $l['detalhe'] ?? '—' }}</td>
+                                <td>{{ $l['categoria_label'] ?? '-' }}</td>
+                                <td>{{ $l['descricao'] !== '' ? $l['descricao'] : '-' }}</td>
+                                <td class="small">{{ $l['detalhe'] ?? '-' }}</td>
                                 <td class="right mono valor">{{ $numero($l['alocacao_pct'] ?? 100) }}%</td>
-                                <td class="right">{{ ! empty($l['reembolsavel']) ? 'Sim' : '—' }}</td>
+                                <td class="right">{{ ! empty($l['reembolsavel']) ? 'Sim' : '-' }}</td>
                                 <td class="right mono">{{ $brl($l['total_cents'] ?? 0) }}</td>
                             </tr>
                         @endforeach

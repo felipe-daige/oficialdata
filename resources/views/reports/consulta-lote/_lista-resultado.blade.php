@@ -14,7 +14,7 @@
                 @foreach($estrutura['registros'] as $registro)
                     <tr>
                         @foreach($estrutura['colunas'] as $coluna)
-                            <td @if($loop->first) class="semi" @endif @if($ehDocumento($coluna)) style="white-space:nowrap;" @endif>{{ $registro[$coluna] ?? '—' }}</td>
+                            <td @if($loop->first) class="semi" @endif @if($ehDocumento($coluna)) style="white-space:nowrap;" @endif>{{ $registro[$coluna] ?? '-' }}</td>
                         @endforeach
                     </tr>
                 @endforeach

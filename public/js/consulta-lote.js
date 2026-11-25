@@ -1369,7 +1369,7 @@
         if (data.fonte_lenta && data.fonte_aviso_lento) {
             var fonte = data.fonte_nome ? String(data.fonte_nome) + ': ' : '';
             el.textContent = '⏳ ' + fonte + String(data.fonte_aviso_lento)
-                + '. Estamos aguardando o órgão oficial — não feche a página.';
+                + '. Estamos aguardando o órgão oficial, não feche a página.';
             el.classList.remove('hidden');
             state.avisoLentoFonte = data.fonte_nome || true;
             return;
@@ -1898,7 +1898,7 @@
 
     function formatRegimeTributario(regime, nota, ehCpf) {
         if (ehCpf) {
-            return '<span class="text-gray-300" title="Pessoa física — regime tributário não se aplica">-</span>';
+            return '<span class="text-gray-300" title="Pessoa física: regime tributário não se aplica">-</span>';
         }
         var v = (regime == null ? '' : String(regime)).trim();
         var n = (nota == null ? '' : String(nota)).trim();
@@ -1909,23 +1909,23 @@
             var m = n.match(/^foi optante do (.+?) até (.+)$/);
             if (m) {
                 return '<span class="inline-flex flex-col items-center leading-tight text-sm" '
-                     + 'title="Regime atual não publicado pela Receita — exibindo o último regime conhecido; não requer correção.">'
+                     + 'title="Regime atual não publicado pela Receita, exibindo o último regime conhecido; não requer correção.">'
                      + '<span class="text-gray-600">' + escapeHtml(m[1].trim()) + ' <span class="text-gray-500">(histórico)</span></span>'
                      + '<span class="text-sm text-gray-500">até ' + escapeHtml(m[2].trim()) + '</span></span>';
             }
             if (n !== '') {
                 return '<span class="inline-flex flex-col items-center leading-tight text-sm" '
-                     + 'title="Regime atual não publicado pela Receita — não requer correção.">'
+                     + 'title="Regime atual não publicado pela Receita, não requer correção.">'
                      + '<span class="text-gray-500">Não informado</span>'
                      + '<span class="text-sm text-gray-500">' + escapeHtml(n) + '</span></span>';
             }
             return '<span class="text-gray-500 text-sm underline decoration-dotted decoration-gray-300" '
-                 + 'title="Dado indisponível na fonte — não requer correção.">Não informado pela Receita</span>';
+                 + 'title="Dado indisponível na fonte, não requer correção.">Não informado pela Receita</span>';
         }
         if (/^estimado/i.test(n)) {
             return '<span class="inline-flex flex-col items-center leading-tight text-sm" title="' + escapeHtml(n) + '">'
                  + '<span class="text-gray-700">' + escapeHtml(v) + ' <span class="text-gray-500">(estimado)</span></span>'
-                 + '<span class="text-sm text-gray-500">Estimado — RFB não publica</span></span>';
+                 + '<span class="text-sm text-gray-500">Estimado: RFB não publica</span></span>';
         }
         return '<span class="text-gray-700 text-sm whitespace-nowrap">' + escapeHtml(v) + '</span>';
     }
@@ -1944,7 +1944,7 @@
      */
     function formatParecer(parecer) {
         if (!Array.isArray(parecer) || parecer.length === 0) {
-            return '<span class="text-gray-500 text-sm">—</span>';
+            return '<span class="text-gray-500 text-sm">-</span>';
         }
         var pills = parecer.map(function(item) {
             var hex = item.hex || '#6b7280';

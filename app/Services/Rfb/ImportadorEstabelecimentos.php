@@ -36,7 +36,7 @@ class ImportadorEstabelecimentos
         $zip = new ZipArchive;
 
         if ($zip->open($caminhoZip) !== true) {
-            throw new RuntimeException("Não abriu o zip `{$caminhoZip}` — download truncado?");
+            throw new RuntimeException("Não abriu o zip `{$caminhoZip}`, download truncado?");
         }
 
         $nome = $zip->getNameIndex(0);
@@ -150,7 +150,7 @@ class ImportadorEstabelecimentos
         );
 
         if (count($campos) < 28) {
-            throw new RuntimeException('Linha de Estabelecimentos com menos de 28 campos — layout mudou?');
+            throw new RuntimeException('Linha de Estabelecimentos com menos de 28 campos, layout mudou?');
         }
 
         // 🔴 `[^0-9A-Z]`, NÃO `\D`: o CNPJ agora é ALFANUMÉRICO.

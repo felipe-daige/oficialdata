@@ -5,7 +5,7 @@
     'acao' => "coberturaModal('modal-cobertura-processos', true)",
     // Rótulo curto no celular. Vale onde o botão divide a fileira com outro (painel e acervo);
     // onde ele é o único da faixa e ocupa a largura inteira, "Cobertura" sozinho num botão de
-    // 300px lê como rótulo cortado — aí a tela passa `:compacto="false"`.
+    // 300px lê como rótulo cortado, aí a tela passa `:compacto="false"`.
     'compacto' => true,
 ])
 

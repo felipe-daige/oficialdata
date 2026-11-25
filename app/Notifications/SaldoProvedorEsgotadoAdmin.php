@@ -44,10 +44,10 @@ class SaldoProvedorEsgotadoAdmin extends Notification implements ShouldQueue
         $mail = Blocos::comEtiqueta(new MailMessage, 'Ação necessária', '#dc2626');
 
         return $mail
-            ->subject("[AÇÃO] Sem crédito em {$nome} — pedido de cliente parado")
+            ->subject("[AÇÃO] Sem crédito em {$nome}: pedido de cliente parado")
             ->greeting("O saldo da nossa conta em {$nome} acabou.")
             ->line('Pedidos de clientes foram **represados** em vez de falhados: eles continuam de pé '
-                .'e serão emitidos assim que houver crédito. **Isto não se resolve sozinho** — nenhuma '
+                .'e serão emitidos assim que houver crédito. **Isto não se resolve sozinho**, nenhuma '
                 .'automação repõe caixa.')
             ->line(Blocos::ficha(array_filter([
                 'Provedor' => $nome,
@@ -59,7 +59,7 @@ class SaldoProvedorEsgotadoAdmin extends Notification implements ShouldQueue
             ->line('O que fazer, nesta ordem: **1)** depositar crédito no portal do provedor; '
                 .'**2)** abrir a fila no painel e mandar processar.')
             ->action('Abrir a fila de créditos', url('/app/admin/fila-credito'))
-            ->line('Enquanto o crédito não entra, novos pedidos continuam entrando na fila — não há '
+            ->line('Enquanto o crédito não entra, novos pedidos continuam entrando na fila, não há '
                 .'perda, só espera.');
     }
 
@@ -77,7 +77,7 @@ class SaldoProvedorEsgotadoAdmin extends Notification implements ShouldQueue
         $nome = $this->nomeDoProvedor();
 
         return Mensagem::make("Sem crédito em {$nome}", '🔴 Ação necessária')
-            ->linha('Pedido de cliente PARADO. Os pedidos foram represados, não falhados — saem assim que houver crédito. Nenhuma automação repõe caixa.')
+            ->linha('Pedido de cliente PARADO. Os pedidos foram represados, não falhados, saem assim que houver crédito. Nenhuma automação repõe caixa.')
             ->ficha([
                 'Pedidos aguardando' => $this->pedidosNaFila > 0 ? (string) $this->pedidosNaFila : null,
                 'Custo para liberar' => $this->custoEstimado > 0 ? Dinheiro::brl($this->custoEstimado) : null,

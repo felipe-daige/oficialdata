@@ -96,11 +96,11 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
     public function motivoIndisponivel(array $alvo): string
     {
         if ($this->ehPf($alvo)) {
-            return 'A certidão do TJDFT ainda não foi provada para pessoa física — o tribunal atende '
+            return 'A certidão do TJDFT ainda não foi provada para pessoa física: o tribunal atende '
                 .'CPF, mas o fluxo exige conferir o primeiro nome na Receita e não foi exercido aqui.';
         }
 
-        return 'O TJDFT identifica o consultado pelo CPF/CNPJ — indisponível neste alvo.';
+        return 'O TJDFT identifica o consultado pelo CPF/CNPJ, indisponível neste alvo.';
     }
 
     /**
@@ -204,7 +204,7 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
             CertidaoTjdftDocumento::POSITIVA_EFEITOS_NEGATIVOS => 'O TJDFT emitiu certidão POSITIVA '
                 .'COM EFEITOS NEGATIVOS: consta distribuição de '.$this->objeto()
                 .($quantos > 0 ? " ({$quantos} processo".($quantos > 1 ? 's' : '').')' : '')
-                .', mas sem o efeito de impedir — é o documento que o tribunal emite quando o que '
+                .', mas sem o efeito de impedir: é o documento que o tribunal emite quando o que '
                 .'consta não obsta. Vale como certidão para o art. 69, II da Lei 14.133/2021.',
             default => 'O TJDFT entregou o documento, mas o título não pôde ser lido. Leia o documento anexo.',
         };
@@ -223,7 +223,7 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
         // certidão fresca, e ruído assim é como um aviso verdadeiro deixa de ser lido.
         if ($reaproveitada && $this->deOutroDia($emissao)) {
             $texto .= " ⚠️ Documento vigente já emitido pelo TJDFT em {$emissao} e reaproveitado pelo "
-                .'próprio tribunal — processos distribuídos depois dessa data não constam dele.';
+                .'próprio tribunal, processos distribuídos depois dessa data não constam dele.';
         }
 
         return $texto;

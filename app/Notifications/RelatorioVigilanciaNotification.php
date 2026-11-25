@@ -53,7 +53,7 @@ class RelatorioVigilanciaNotification extends Notification implements ShouldQueu
         // Assunto sem alarme: quem lê a caixa de entrada na diagonal precisa saber, pelo assunto,
         // que NÃO há nada para fazer. Assunto ambíguo aqui gasta a atenção que o alerta real
         // precisa ter.
-        $mail->subject('Vigilância em dia — nenhum processo novo em '
+        $mail->subject('Vigilância em dia: nenhum processo novo em '
                 .$quantas.' '.($quantas === 1 ? 'cliente' : 'clientes'))
             ->greeting('Sua vigilância continua rodando')
             ->line('Entre **'.$this->inicio->format('d/m/Y').'** e **'.$this->fim->format('d/m/Y').'** '
@@ -79,7 +79,7 @@ class RelatorioVigilanciaNotification extends Notification implements ShouldQueu
             ->line('A relação do tribunal é paginada e não vem ordenada por movimentação, então a '
                 .'vigilância é por **amostragem**: ela reduz muito o risco de descobrir tarde, mas '
                 .'não garante ver todos os processos.')
-            ->line('Vigiamos apenas os tribunais listados na contratação — ação fora deles não é '
+            ->line('Vigiamos apenas os tribunais listados na contratação: ação fora deles não é '
                 .'detectada.')
             ->line('Serviço auxiliar de acompanhamento. Não substitui a consulta ao Diário de '
                 .'Justiça nem ao sistema do tribunal, e não constitui aviso oficial de prazo.');

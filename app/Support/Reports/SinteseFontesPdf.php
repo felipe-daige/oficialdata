@@ -25,7 +25,7 @@ final class SinteseFontesPdf
                     $fatos[] = $item['label'].': '.$item['valor'];
                 }
             }
-            $grupos[$grupo][] = ($bloco['titulo'] ?? 'Fonte').' — '.$rotulo
+            $grupos[$grupo][] = ($bloco['titulo'] ?? 'Fonte').' - '.$rotulo
                 .($fatos ? ' · '.implode(' · ', $fatos) : '')
                 .' (resultado '.($indice + 1).')';
         }

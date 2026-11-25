@@ -94,12 +94,12 @@ class AuditoriaReceitaService
             ->map(fn ($r) => [
                 'id' => (int) $r->id,
                 'user_id' => $r->user_id ? (int) $r->user_id : null,
-                'nome' => $r->name ?? '—',
-                'email' => $r->email ?? '—',
+                'nome' => $r->name ?? '-',
+                'email' => $r->email ?? '-',
                 'valor' => round((float) $r->valor, 2),
-                'tipo' => $r->tipo ?? '—',
-                'pacote' => $r->pacote ?? '—',
-                'metodo' => $r->payment_method ?? '—',
+                'tipo' => $r->tipo ?? '-',
+                'pacote' => $r->pacote ?? '-',
+                'metodo' => $r->payment_method ?? '-',
                 'mp_payment_id' => $r->mp_payment_id,
                 'data' => $r->created_at ? Carbon::parse($r->created_at) : null,
             ])
@@ -202,10 +202,10 @@ class AuditoriaReceitaService
 
         return [
             'user_id' => $assinatura->user_id,
-            'nome' => $user?->name ?? '—',
-            'email' => $user?->email ?? '—',
-            'plano' => ($personalizado ? AcordoComercial::rotulo($acordo) : null) ?? $plano?->nome ?? '—',
-            'plano_codigo' => $plano?->codigo ?? '—',
+            'nome' => $user?->name ?? '-',
+            'email' => $user?->email ?? '-',
+            'plano' => ($personalizado ? AcordoComercial::rotulo($acordo) : null) ?? $plano?->nome ?? '-',
+            'plano_codigo' => $plano?->codigo ?? '-',
             'ciclo' => $assinatura->ciclo,
             'valor' => round($centavos / 100, 2),
             'origem' => $origem,
@@ -231,11 +231,11 @@ class AuditoriaReceitaService
         $pacotes = (int) $assinatura->espaco_extra_pacotes;
 
         if ($assentos > 0) {
-            $sinais[] = $assentos.' assento(s) extra — cobrado do saldo, fora do MRR';
+            $sinais[] = $assentos.' assento(s) extra: cobrado do saldo, fora do MRR';
         }
 
         if ($pacotes > 0) {
-            $sinais[] = $pacotes.' pacote(s) de espaço — cobrado do saldo, fora do MRR';
+            $sinais[] = $pacotes.' pacote(s) de espaço: cobrado do saldo, fora do MRR';
         }
 
         return $sinais;

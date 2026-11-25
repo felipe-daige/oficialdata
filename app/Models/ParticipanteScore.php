@@ -225,7 +225,7 @@ class ParticipanteScore extends Model
             'baixo' => 'Sem apontamentos nas fontes consultadas',
             'inconclusivo' => (string) (($this->cobertura['falta'] ?? '') ?: 'Sem apontamentos no que foi consultado'),
             'nao_avaliado' => 'Ainda não consultado',
-            default => '—',
+            default => '-',
         };
     }
 

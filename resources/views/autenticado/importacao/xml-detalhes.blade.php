@@ -160,7 +160,7 @@
                 <x-progresso-card
                     prefixo="xml-progresso"
                     titulo="Preparando importação…"
-                    detalhe="Lendo e gravando as notas — pode levar alguns instantes em lotes grandes."
+                    detalhe="Lendo e gravando as notas: pode levar alguns instantes em lotes grandes."
                 />
             </div>
 
@@ -178,7 +178,7 @@
         @php
             $fmtDoc = fn ($d) => $d && strlen($d) === 14
                 ? preg_replace('/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/', '$1.$2.$3/$4-$5', $d)
-                : ($d ?: '—');
+                : ($d ?: '-');
         @endphp
         @if($clienteAutoVinculado ?? null)
             @php
@@ -202,7 +202,7 @@
                 <span class="text-base font-semibold text-gray-900">Defina o cliente deste lote</span>
             </div>
             <div class="p-4">
-                <p class="text-sm text-gray-700 mb-3">Esta importação foi feita sem definir o cliente. Confirme qual lado é o cliente — o outro lado vira participante:</p>
+                <p class="text-sm text-gray-700 mb-3">Esta importação foi feita sem definir o cliente. Confirme qual lado é o cliente, o outro lado vira participante:</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     @foreach(['emit' => 'Emitente · saídas', 'dest' => 'Destinatário · entradas'] as $lado => $titulo)
                         @php $cand = $definirClienteCandidatos[$lado] ?? []; @endphp
@@ -210,7 +210,7 @@
                             class="text-left p-3 rounded border border-gray-300 hover:border-gray-700 hover:bg-gray-50 transition disabled:opacity-50"
                             @disabled(empty($cand['documento']))>
                             <p class="text-sm font-semibold text-gray-600">{{ $titulo }}</p>
-                            <p class="text-sm font-semibold text-gray-900 mt-1 truncate" title="{{ $cand['razao'] ?? '' }}">{{ $cand['razao'] ?: '—' }}</p>
+                            <p class="text-sm font-semibold text-gray-900 mt-1 truncate" title="{{ $cand['razao'] ?? '' }}">{{ $cand['razao'] ?: '-' }}</p>
                             <p class="text-sm font-mono text-gray-600">{{ $fmtDoc($cand['documento'] ?? null) }}</p>
                             @if(($cand['distintos'] ?? 0) > 1)
                                 <p class="text-sm text-gray-500 mt-1">+{{ $cand['distintos'] - 1 }} {{ $cand['distintos'] - 1 === 1 ? 'outro' : 'outros' }} neste lado</p>
@@ -277,7 +277,7 @@
                     <p class="text-sm text-gray-700">
                         <span class="font-semibold">{{ $notasSemDono }} nota(s)</span> deste lote não pertencem a
                         <span class="font-semibold">{{ $importacao->cliente?->razao_social ?? 'este cliente' }}</span>
-                        e precisam de classificação — use o quadro abaixo.
+                        e precisam de classificação, use o quadro abaixo.
                     </p>
                 </div>
             </div>
@@ -297,7 +297,7 @@
                                 <button type="button"
                                     data-grupo-documento="{{ $grupo['documento'] }}" data-grupo-lado="{{ $lado }}"
                                     class="text-left p-3 rounded border border-gray-300 hover:border-gray-700 hover:bg-gray-50 transition disabled:opacity-50">
-                                    <p class="text-sm font-semibold text-gray-900 truncate" title="{{ $grupo['razao'] }}">{{ $grupo['razao'] ?: '—' }}</p>
+                                    <p class="text-sm font-semibold text-gray-900 truncate" title="{{ $grupo['razao'] }}">{{ $grupo['razao'] ?: '-' }}</p>
                                     <p class="text-sm font-mono text-gray-600">{{ $fmtDoc($grupo['documento']) }}</p>
                                     <p class="text-sm text-gray-500 mt-1">{{ $grupo['qtd'] }} nota{{ $grupo['qtd'] === 1 ? '' : 's' }}</p>
                                 </button>
@@ -383,7 +383,7 @@
                 </div>
                 <div class="px-4 py-3">
                     <p class="text-sm font-semibold text-gray-600">Valor Total</p>
-                    <p class="text-lg font-bold text-gray-900">@if($valorTotal)R$&nbsp;{{ number_format($valorTotal, 2, ',', '.') }}@else<span class="text-gray-500">—</span>@endif</p>
+                    <p class="text-lg font-bold text-gray-900">@if($valorTotal)R$&nbsp;{{ number_format($valorTotal, 2, ',', '.') }}@else<span class="text-gray-500">-</span>@endif</p>
                     <p class="text-sm text-gray-500">somatório dos documentos</p>
                 </div>
             </div>
@@ -446,14 +446,14 @@
                             $donoDest = $nota->lado_dono === 'dest';
                         @endphp
                         <tr class="hover:bg-gray-50/50 transition-colors">
-                            <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $nota->numero_documento ?: '—' }}<span class="text-gray-500">/{{ $nota->serie ?: '0' }}</span></td>
-                            <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $nota->data_emissao?->format('d/m/Y') ?: '—' }}</td>
+                            <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $nota->numero_documento ?: '-' }}<span class="text-gray-500">/{{ $nota->serie ?: '0' }}</span></td>
+                            <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $nota->data_emissao?->format('d/m/Y') ?: '-' }}</td>
                             <td class="px-3 py-3 max-w-[220px]">
-                                <p class="text-sm text-gray-900 truncate" title="{{ $nota->emit_razao_social }}">{{ $nota->emit_razao_social ?: $nota->emit_documento_formatado ?: '—' }}</p>
+                                <p class="text-sm text-gray-900 truncate" title="{{ $nota->emit_razao_social }}">{{ $nota->emit_razao_social ?: $nota->emit_documento_formatado ?: '-' }}</p>
                                 <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $donoEmit ? '#1d4ed8' : '#6b7280' }}">{{ $donoEmit ? 'Cliente' : 'Participante' }}</span>
                             </td>
                             <td class="px-3 py-3 max-w-[220px]">
-                                <p class="text-sm text-gray-700 truncate" title="{{ $nota->dest_razao_social }}">{{ $nota->dest_razao_social ?: $nota->dest_documento_formatado ?: '—' }}</p>
+                                <p class="text-sm text-gray-700 truncate" title="{{ $nota->dest_razao_social }}">{{ $nota->dest_razao_social ?: $nota->dest_documento_formatado ?: '-' }}</p>
                                 <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $donoDest ? '#1d4ed8' : '#6b7280' }}">{{ $donoDest ? 'Cliente' : 'Participante' }}</span>
                             </td>
                             <td class="px-3 py-3 text-sm text-gray-900 font-mono text-right whitespace-nowrap">{{ $nota->valor_formatado }}</td>
@@ -476,7 +476,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
                 <p class="text-sm font-medium text-gray-700">{{ $loteTodoDuplicado ? 'Notas já existiam no acervo' : 'Nenhuma nota importada' }}</p>
-                <p class="text-sm text-gray-500 mt-1">{{ $loteTodoDuplicado ? 'Este lote não gerou notas novas — todas eram duplicadas.' : 'Esta importação não gravou notas fiscais.' }}</p>
+                <p class="text-sm text-gray-500 mt-1">{{ $loteTodoDuplicado ? 'Este lote não gerou notas novas: todas eram duplicadas.' : 'Esta importação não gravou notas fiscais.' }}</p>
             </div>
             @endif
         </div>
@@ -497,7 +497,7 @@
                         </div>
                         <div>
                             <p class="text-sm font-semibold text-gray-600 mb-0.5">{{ $importacao->cliente->tipo_pessoa === 'PJ' ? 'CNPJ' : 'CPF' }}</p>
-                            <p class="text-sm font-mono text-gray-900">{{ $importacao->cliente->documento_formatado ?? $importacao->cliente->documento ?? '—' }}</p>
+                            <p class="text-sm font-mono text-gray-900">{{ $importacao->cliente->documento_formatado ?? $importacao->cliente->documento ?? '-' }}</p>
                         </div>
                         <div>
                             <p class="text-sm font-semibold text-gray-600 mb-0.5">Tipo</p>
@@ -582,11 +582,11 @@
                             data-razao="{{ strtolower($part->razao_social ?: '') }}"
                             data-doc="{{ $part->cnpj_formatado ?: $part->cpf ?: '' }}"
                         >
-                            <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $part->cnpj_formatado ?: $part->cpf ?: '—' }}</td>
-                            <td class="px-3 py-3 text-sm text-gray-900 max-w-[280px] truncate" title="{{ $part->razao_social ?: 'Razão social não informada' }}">{{ $part->razao_social ?: '—' }}</td>
-                            <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->uf ?: '—' }}</td>
-                            <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->situacao_cadastral ?: '—' }}</td>
-                            <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->crt ?: '—' }}</td>
+                            <td class="px-3 py-3 text-sm font-mono text-gray-900 whitespace-nowrap">{{ $part->cnpj_formatado ?: $part->cpf ?: '-' }}</td>
+                            <td class="px-3 py-3 text-sm text-gray-900 max-w-[280px] truncate" title="{{ $part->razao_social ?: 'Razão social não informada' }}">{{ $part->razao_social ?: '-' }}</td>
+                            <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->uf ?: '-' }}</td>
+                            <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->situacao_cadastral ?: '-' }}</td>
+                            <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->crt ?: '-' }}</td>
                             <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $part->tipo_pessoa ?: ($part->documento && strlen(preg_replace('/[^0-9]/', '', $part->documento)) === 11 ? 'PF' : 'PJ') }}</td>
                             <td class="px-3 py-3 text-right whitespace-nowrap">
                                 <a href="/app/participante/{{ $part->id }}" data-link onclick="event.stopPropagation()" class="inline-flex items-center gap-1 text-sm font-semibold text-gray-700 hover:text-gray-900 hover:underline">
@@ -609,8 +609,8 @@
                     data-razao="{{ strtolower($part->razao_social ?: '') }}"
                     data-doc="{{ $part->cnpj_formatado ?: $part->cpf ?: '' }}"
                 >
-                    <p class="text-sm font-medium text-gray-900">{{ $part->razao_social ?: '—' }}</p>
-                    <p class="text-sm font-mono text-gray-500 mt-0.5">{{ $part->cnpj_formatado ?: $part->cpf ?: '—' }}</p>
+                    <p class="text-sm font-medium text-gray-900">{{ $part->razao_social ?: '-' }}</p>
+                    <p class="text-sm font-mono text-gray-500 mt-0.5">{{ $part->cnpj_formatado ?: $part->cpf ?: '-' }}</p>
                     <div class="flex items-center gap-3 mt-1 text-sm text-gray-500">
                         @if($part->uf) <span>{{ $part->uf }}</span> @endif
                         @if($part->situacao_cadastral) <span>&middot;</span><span>{{ $part->situacao_cadastral }}</span> @endif

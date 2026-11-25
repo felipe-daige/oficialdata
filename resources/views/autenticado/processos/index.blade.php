@@ -146,7 +146,7 @@
                             <small><span class="acervo-mono">{{ $item['processo'] }}</span>@if($classeProc !== '' && $item['parte']) · {{ $item['parte'] }}@endif</small>
                         </div>
                         <div class="painel-linha__trib">
-                            <strong>{{ $proc?->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($proc->tribunal) : '—' }}@if($proc?->grau) · {{ (int) $proc->grau }}º @endif</strong>
+                            <strong>{{ $proc?->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($proc->tribunal) : '-' }}@if($proc?->grau) · {{ (int) $proc->grau }}º @endif</strong>
                             <span>{{ $proc ? \App\Support\Monitoramento\TextoProcessual::comarca($proc->foro) : '' }}</span>
                         </div>
                         <a href="{{ route('app.processos.show', $item['processo_id']) }}" data-link data-no-active class="acervo-seta" aria-label="Abrir processo {{ $item['processo'] }}">{!! $seta !!}</a>
@@ -178,7 +178,7 @@
                             <small>{{ $proc ? \App\Support\Monitoramento\TextoProcessual::classe($proc->classe) : '' }} · <span class="acervo-mono">{{ $numeroMov }}</span></small>
                         </div>
                         <div class="painel-linha__trib">
-                            <strong>{{ $proc?->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($proc->tribunal) : '—' }}@if($proc?->grau) · {{ (int) $proc->grau }}º @endif</strong>
+                            <strong>{{ $proc?->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($proc->tribunal) : '-' }}@if($proc?->grau) · {{ (int) $proc->grau }}º @endif</strong>
                             <span>{{ $proc ? \App\Support\Monitoramento\TextoProcessual::comarca($proc->foro) : '' }}</span>
                         </div>
                         <a href="{{ route('app.processos.show', $mov->processo_id) }}" data-link data-no-active class="acervo-seta" aria-label="Abrir processo {{ $numeroMov }}">{!! $seta !!}</a>
@@ -212,7 +212,7 @@
                     Busque pelo número CNJ ou CPF/CNPJ para começar.
                 @else
                     Você tem {{ $totalAcervo }} {{ $totalAcervo === 1 ? 'processo conhecido' : 'processos conhecidos' }},
-                    mas nenhum está sendo relido no tribunal — movimentação nova não chega.
+                    mas nenhum está sendo relido no tribunal, movimentação nova não chega.
                     Escolha no acervo quais acompanhar.
                     <br><a href="{{ route('app.processos.acervo') }}" data-link
                        class="auth-control mt-3 inline-flex items-center rounded text-white font-medium hover:opacity-90"

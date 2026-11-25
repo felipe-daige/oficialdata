@@ -52,7 +52,7 @@ class InvestigativaCpfFonte extends FonteSkynetBase implements FonteComprovanteF
     public function motivoSemReteste(): string
     {
         return 'A origem desta busca responde por mensagem, e uma tentativa sem resposta pode ter '
-            .'sido entregue mesmo assim — repetir sozinho mandaria a mesma pergunta duas vezes. '
+            .'sido entregue mesmo assim, repetir sozinho mandaria a mesma pergunta duas vezes. '
             .'O valor foi devolvido integralmente ao seu saldo; refazer a busca é um clique seu.';
     }
 
@@ -159,7 +159,7 @@ class InvestigativaCpfFonte extends FonteSkynetBase implements FonteComprovanteF
             ],
             [
                 'titulo' => 'Contatos e endereços conhecidos',
-                'meta' => 'base agregada privada — conferir antes de usar',
+                'meta' => 'base agregada privada: conferir antes de usar',
                 'listas' => [
                     ['titulo' => 'Endereços', 'linhas' => array_values(array_filter((array) ($bloco['enderecos'] ?? [])))],
                     ['titulo' => 'Telefones', 'linhas' => array_values(array_filter($telefones))],
@@ -171,7 +171,7 @@ class InvestigativaCpfFonte extends FonteSkynetBase implements FonteComprovanteF
                 // 🔴 O aviso é sobre TERCEIRO, e é o que separa investigar de expor: parente não é
                 // parte. Ele entra na peça porque é caminho de investigação patrimonial, e o
                 // documento tem de dizer isso a quem o receber.
-                'meta' => 'terceiros não consultados — indício de rede, não de responsabilidade',
+                'meta' => 'terceiros não consultados: indício de rede, não de responsabilidade',
                 'listas' => [
                     ['titulo' => 'Possíveis parentes', 'linhas' => array_values(array_filter($parentes))],
                     ['titulo' => 'Participação societária', 'linhas' => array_values(array_filter($societario))],

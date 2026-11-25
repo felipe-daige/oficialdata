@@ -57,7 +57,7 @@ class PagadorGuiaPix
     private function conferir(array $qr, float $valorEsperado): void
     {
         if (($qr['canBePaidWithDifferentValue'] ?? false) === true) {
-            throw new GuiaRecusada('O QR aceita valor livre — não é uma guia de valor fixo.');
+            throw new GuiaRecusada('O QR aceita valor livre, não é uma guia de valor fixo.');
         }
 
         $valor = (float) ($qr['totalValue'] ?? $qr['value'] ?? 0);

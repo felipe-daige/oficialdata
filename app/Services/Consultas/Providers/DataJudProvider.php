@@ -51,7 +51,7 @@ class DataJudProvider implements ConsultaProvider
         $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? ''));
 
         if (strlen($numero) !== 20) {
-            return $this->erro('o DataJud endereça por NÚMERO CNJ (20 dígitos) — não por parte');
+            return $this->erro('o DataJud endereça por NÚMERO CNJ (20 dígitos), não por parte');
         }
 
         $alias = $this->aliasDoNumero($numero);
@@ -63,7 +63,7 @@ class DataJudProvider implements ConsultaProvider
         $chave = trim((string) config('consultas.providers.datajud.api_key'));
 
         if ($chave === '') {
-            return $this->erro('DATAJUD_API_KEY ausente — a chave pública do CNJ rotaciona');
+            return $this->erro('DATAJUD_API_KEY ausente: a chave pública do CNJ rotaciona');
         }
 
         $base = rtrim((string) config('consultas.providers.datajud.base_url'), '/');
@@ -84,7 +84,7 @@ class DataJudProvider implements ConsultaProvider
             // 🔴 Chave revogada é o caso ESPERADO aqui, não uma anomalia: a pública do CNJ rotaciona
             // e a antiga passa a devolver `unable to find apikey`. `retry` e não `erro` porque
             // trocar a chave no `.env` conserta sem tocar em código.
-            return $this->retry('DataJud recusou a credencial — a chave pública do CNJ rotacionou');
+            return $this->retry('DataJud recusou a credencial: a chave pública do CNJ rotacionou');
         }
 
         if (! $resposta->successful()) {

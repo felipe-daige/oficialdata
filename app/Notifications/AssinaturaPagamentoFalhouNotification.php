@@ -38,10 +38,10 @@ class AssinaturaPagamentoFalhouNotification extends Notification implements Shou
             ->line(Blocos::destaque(
                 '<strong style="color: #111827;">O que acontece agora</strong><br>'
                 .'Sua assinatura está <strong>pendente</strong>, não cancelada. O acesso continua por ora, mas sem '
-                .'a regularização o plano é suspenso — e o monitoramento contínuo dos seus CNPJs para de rodar.',
+                .'a regularização o plano é suspenso, e o monitoramento contínuo dos seus CNPJs para de rodar.',
                 Blocos::VERMELHO
             ))
             ->action('Atualizar forma de pagamento', url('/app/plano'))
-            ->line('Se você já atualizou o cartão, ignore este aviso — a nova tentativa acontece automaticamente.');
+            ->line('Se você já atualizou o cartão, ignore este aviso, a nova tentativa acontece automaticamente.');
     }
 }

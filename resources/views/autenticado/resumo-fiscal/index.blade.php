@@ -31,7 +31,7 @@
     <div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
             <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Fechamento Fiscal</h1>
-            <p class="text-sm text-gray-500 mt-1">Apuração, divergências e o que recolher — por empresa e competência</p>
+            <p class="text-sm text-gray-500 mt-1">Apuração, divergências e o que recolher: por empresa e competência</p>
         </div>
         <div class="flex items-center gap-2 rf-actions">
             {{-- Botão único Exportar → modal de formato → overlay. Lê cliente/competência dos
@@ -51,7 +51,7 @@
                                  descricao="Fechamento completo: uma aba por seção." />
                 <x-export-option format="csv" modal-id="modal-exportar-rf" overlay="download-overlay-rf"
                                  path="/app/resumo-fiscal/exportar" :extras="$rfExtras"
-                                 descricao="Apenas a seção A Recolher — o CSV não comporta várias seções." />
+                                 descricao="Apenas a seção A Recolher: o CSV não comporta várias seções." />
             </x-export-menu>
         </div>
         <x-download-overlay id="download-overlay-rf" texto="Gerando arquivo…" />
@@ -59,7 +59,7 @@
 
     {{-- Cabeçalho de impressão (some na tela, aparece no print) --}}
     <div id="rf-print-header" class="hidden mb-4">
-        <h2 class="text-base font-bold text-gray-900">Fechamento Fiscal — <span id="rf-print-empresa"></span></h2>
+        <h2 class="text-base font-bold text-gray-900">Fechamento Fiscal, <span id="rf-print-empresa"></span></h2>
         <p class="text-sm text-gray-600">Competência: <span id="rf-print-competencia"></span> · emitido em {{ \App\Support\HoraBr::agora('d/m/Y') }}</p>
     </div>
 
@@ -153,8 +153,8 @@
             ['id' => 'a-recolher', 'label' => 'A Recolher & Vencimentos', 'hex' => '#b45309', 'content_id' => 'rf-a-recolher-content'],
             ['id' => 'cruzamentos', 'label' => 'Está Batendo? (Declarado × Notas)', 'hex' => '#b91c1c', 'content_id' => 'rf-cruzamentos-content'],
             ['id' => 'alertas', 'label' => 'Alertas Fiscais', 'hex' => '#b91c1c', 'content_id' => 'rf-alertas-content', 'badge' => true],
-            ['id' => 'icms', 'label' => 'Espelho — Apuração ICMS/IPI', 'hex' => '#047857', 'content_id' => 'rf-icms-content', 'collapsed' => true],
-            ['id' => 'pis-cofins', 'label' => 'Espelho — Apuração PIS/COFINS', 'hex' => '#7c3aed', 'content_id' => 'rf-piscofins-content', 'collapsed' => true],
+            ['id' => 'icms', 'label' => 'Espelho: Apuração ICMS/IPI', 'hex' => '#047857', 'content_id' => 'rf-icms-content', 'collapsed' => true],
+            ['id' => 'pis-cofins', 'label' => 'Espelho: Apuração PIS/COFINS', 'hex' => '#7c3aed', 'content_id' => 'rf-piscofins-content', 'collapsed' => true],
             ['id' => 'retencoes', 'label' => 'Retenções na Fonte (F600)', 'hex' => '#b45309', 'content_id' => 'rf-retencoes-content', 'collapsed' => true],
         ];
         // Seções analíticas: pro Free renderizam em paywall (blur + card), sem fetch.
@@ -258,7 +258,7 @@
     }
 
     function deltaHtml(delta) {
-        if (!delta || (delta.valor === 0 && delta.percentual === 0)) return '<span class="text-sm text-gray-500">—</span>';
+        if (!delta || (delta.valor === 0 && delta.percentual === 0)) return '<span class="text-sm text-gray-500">-</span>';
         var up = delta.valor > 0;
         var hex = up ? '#b91c1c' : '#047857';
         var arrow = up ? '&#9650;' : '&#9660;';
@@ -353,7 +353,7 @@
 
         var rows = '';
         data.linhas.forEach(function(l) {
-            var venc = '—';
+            var venc = '-';
             if (l.vencimento) {
                 var d = new Date(l.vencimento + 'T00:00:00');
                 venc = d.toLocaleDateString('pt-BR');
@@ -363,7 +363,7 @@
             rows += '<td class="px-3 py-2 text-sm text-gray-800">' + l.tributo + '</td>';
             rows += '<td class="px-3 py-2 text-right font-mono text-sm font-semibold text-gray-900">' + fBrl(l.valor) + '</td>';
             rows += '<td class="px-3 py-2 text-center text-sm text-gray-700 whitespace-nowrap">' + venc + '</td>';
-            rows += '<td class="px-3 py-2 text-center font-mono text-sm text-gray-500">' + (l.fonte || '—') + '</td>';
+            rows += '<td class="px-3 py-2 text-center font-mono text-sm text-gray-500">' + (l.fonte || '-') + '</td>';
             rows += '</tr>';
         });
 
@@ -469,7 +469,7 @@
                     var vlFcp = parseFloat(d.VL_FCP_RECOLHER ?? d.fcp ?? 0);
                     totDifalOri += vlOri; totDifalDst += vlDst; totFcp += vlFcp;
                     dfInner += '<tr class="hover:bg-gray-50/50 transition-colors">';
-                    dfInner += '<td class="px-3 py-2 text-sm text-gray-700 font-mono">' + (d.UF ?? d.uf ?? '—') + '</td>';
+                    dfInner += '<td class="px-3 py-2 text-sm text-gray-700 font-mono">' + (d.UF ?? d.uf ?? '-') + '</td>';
                     dfInner += '<td class="px-3 py-2 text-right font-mono text-sm text-gray-700">' + fBrl(vlOri) + '</td>';
                     dfInner += '<td class="px-3 py-2 text-right font-mono text-sm text-gray-700">' + fBrl(vlDst) + '</td>';
                     dfInner += '<td class="px-3 py-2 text-right font-mono text-sm text-gray-700">' + fBrl(vlFcp) + '</td>';
@@ -526,7 +526,7 @@
                 obInner += '<td class="px-3 py-2 text-right text-sm font-semibold text-gray-900 font-mono">' + fBrl(valor) + '</td>';
                 obInner += '<td class="px-3 py-2 text-center text-sm text-gray-700">';
                 if (vencido) obInner += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white mr-2" style="background-color: #b91c1c">Vencido</span>';
-                obInner += (dtVcto ? new Date(dtVcto).toLocaleDateString('pt-BR') : '—');
+                obInner += (dtVcto ? new Date(dtVcto).toLocaleDateString('pt-BR') : '-');
                 obInner += '</td></tr>';
             });
             obInner += '</tbody></table></div>';

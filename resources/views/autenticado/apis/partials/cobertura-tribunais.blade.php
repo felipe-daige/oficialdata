@@ -28,13 +28,13 @@
 <link rel="stylesheet" href="/css/cobertura-tribunais.css?v={{ filemtime(public_path('css/cobertura-tribunais.css')) }}">
 @endonce
 
-<section id="cobertura" class="border border-gray-300 rounded bg-white scroll-mt-[72px]" data-cobertura>
-    <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3 rounded-t">
-        <h2 class="{{ $tituloSecao }}">Cobertura</h2>
-        <p class="{{ $legendaSecao }}">Escolha um estado para ver os tribunais pesquisados nele.</p>
-    </div>
+{{-- Desde 21/11/2026 é a subseção Cobertura de "Como funciona" na página canônica: sem moldura
+     própria e com h3, para não abrir uma seção que as outras APIs não têm. --}}
+<div id="cobertura" class="epd-cobertura" data-cobertura>
+    <h3 class="epd-h3">Cobertura</h3>
+    <p class="epd-nota">Escolha um estado para ver os tribunais pesquisados nele.</p>
 
-    <div class="p-4 sm:p-5 space-y-5">
+    <div class="space-y-5">
         @include('autenticado.partials.cobertura-busca-nacional-mapa', ['cobnacComLinkDoc' => false, 'cobnacClasse' => 'cobnac--secao'])
 
         {{-- Lista completa (20/11/2026): agrupada por estado, com o chip da justiça na cor do mapa.
@@ -104,7 +104,7 @@
             “Temporariamente fora” é tribunal que a busca deixou de pesquisar até o conserto, sem cobrar por ele.
         </p>
     </div>
-</section>
+</div>
 <script>
     // Filtro da lista: esconde o estado inteiro (o `<tbody>`). Sem acento, como no texto pré-montado
     // no servidor. Idempotente: o `spa.js` reexecuta `<script>` inline a cada navegação.

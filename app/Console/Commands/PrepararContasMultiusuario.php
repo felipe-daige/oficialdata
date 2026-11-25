@@ -108,7 +108,7 @@ class PrepararContasMultiusuario extends Command
         $this->info("{$ajustados} membership(s) com módulos novos gravados a partir do preset do papel.");
 
         if ($paraRevisar !== []) {
-            $this->warn('Revise na tela de Equipe — estes acessos eram restritos à mão:');
+            $this->warn('Revise na tela de Equipe: estes acessos eram restritos à mão:');
             foreach ($paraRevisar as $linha) {
                 $this->line("  {$linha}");
             }

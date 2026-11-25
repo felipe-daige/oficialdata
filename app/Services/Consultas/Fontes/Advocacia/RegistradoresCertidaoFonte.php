@@ -273,7 +273,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
         // cartório e a tabela marca `INATIVO P/ ESSE CARTÓRIO`.
         return 'Não foi possível confirmar o valor da certidão de inteiro teor neste cartório. Ou a '
             .'tabela de emolumentos está indisponível no momento, ou este cartório não emite esse tipo '
-            .'de certidão — nem todos emitem. Como o emolumento é fixado por lei e não é estornável '
+            .'de certidão, nem todos emitem. Como o emolumento é fixado por lei e não é estornável '
             .'depois de protocolado, não enviamos o pedido sem o preço confirmado.';
     }
 
@@ -289,6 +289,10 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
      */
     public function recusaDefinitiva(array $alvo): ?string
     {
+        if (($igual = \App\Support\Consultas\MatriculaIgualDocumento::motivo($alvo)) !== null) {
+            return $igual;
+        }
+
         $chave = \App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel::CHAVE_INDEFINIDA;
 
         if (! isset($alvo[$chave])) {
@@ -340,7 +344,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
     {
         return 'O cartório não respondeu a tempo e o valor foi devolvido ao seu saldo. Não repetimos o '
             .'pedido automaticamente porque cada tentativa gera um emolumento do cartório, que não é '
-            .'estornável — se o pedido tiver sido registrado lá, você pagaria duas vezes pela mesma '
+            .'estornável, se o pedido tiver sido registrado lá, você pagaria duas vezes pela mesma '
             .'certidão. Pode pedir de novo quando quiser.';
     }
 
@@ -401,7 +405,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
             'status_consulta' => 'INDISPONIVEL',
             'mensagem' => 'O cartório recusou este pedido'.($motivo !== '' ? ': '.rtrim($motivo, '.') : '')
                 .'. Nada foi protocolado, nenhum emolumento foi cobrado pelo cartório e o valor voltou '
-                .'integralmente para o seu saldo — confira o número da matrícula, o cartório e o '
+                .'integralmente para o seu saldo: confira o número da matrícula, o cartório e o '
                 .'município antes de tentar de novo.',
         ]);
     }
@@ -416,7 +420,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
     public function descricaoPedidoRepresado(array $alvo): string
     {
         return sprintf(
-            'Certidão de inteiro teor — matrícula %s, %sº RI de %s/%s',
+            'Certidão de inteiro teor: matrícula %s, %sº RI de %s/%s',
             $this->matriculaDe($alvo) ?: '?',
             $this->cartorioDe($alvo) ?: '?',
             trim((string) ($alvo['imovel_municipio'] ?? '')) ?: '?',
@@ -443,7 +447,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
             // somos nós, no portal do cartório, e é coisa que só nós resolvemos. Esconder isso faz o
             // cliente refazer o pedido achando que foi erro dele — e refazer não acelera nada.
             'mensagem' => 'Seu pedido está registrado e na fila. O cartório é pago por uma conta '
-                .'nossa no portal do registro de imóveis, e ela está sendo recarregada agora — é isso '
+                .'nossa no portal do registro de imóveis, e ela está sendo recarregada agora, é isso '
                 .'que está segurando a emissão, não o seu pedido. Assim que o crédito entrar, a '
                 .'certidão é protocolada automaticamente e você recebe o documento por e-mail. '
                 .'Não refaça: um segundo pedido não acelera e pode ser recusado pelo cartório. '
@@ -711,7 +715,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
                 // Sem concordância presa a uma unidade: o rótulo tanto é "4 horas úteis" quanto
                 // "5 dias úteis", e "contadas" só serve para o primeiro.
                 .'cartório é de até '.$this->prazoEntregaRotulo().', e corre só no expediente dele'
-                .($previsao ? ' — previsão de entrega: '.$previsao->setTimezone($this->fusoExpediente())->format('d/m/Y \à\s H\hi').'.' : '.')
+                .($previsao ? ', previsão de entrega: '.$previsao->setTimezone($this->fusoExpediente())->format('d/m/Y \à\s H\hi').'.' : '.')
                 .' Você recebe um e-mail assim que o documento chegar, e ele aparece aqui para '
                 .'download. Não é preciso pedir de novo: um segundo pedido da mesma matrícula é '
                 .'recusado pelo cartório. Se a emissão falhar, o valor volta integralmente para o '
@@ -844,7 +848,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
 
         return 'Esta certidão já foi pedida nesta plataforma em '
             .$vigente->observado_em->format('d/m/Y')
-            .' e o cartório recusa um segundo pedido enquanto o anterior está vigente — a recusa é '
+            .' e o cartório recusa um segundo pedido enquanto o anterior está vigente, a recusa é '
             .'cobrada pela origem e não entrega documento nenhum, então não enviamos. Se o pedido saiu '
             .'da sua conta, o PDF já está em Meus Arquivos. Caso contrário, tente a partir de '
             .$liberaEm.'.';

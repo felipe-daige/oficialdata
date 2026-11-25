@@ -4,7 +4,7 @@
     <div class="admin-page max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $_novo ? 'Nova pauta' : 'Editar pauta — '.$pauta->rotulo }}</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $_novo ? 'Nova pauta' : 'Editar pauta: '.$pauta->rotulo }}</h1>
 <x-admin.ajuda>
 Pauta é uma lista ordenada de CHAVES DE PERGUNTA, nunca de fonte. Use o token {uf} para a pergunta mudar com o estado do processo (ex.: processos_{uf}, certidoes_{uf}_civel). Qualquer outra chave precisa existir no universo de perguntas.
 </x-admin.ajuda>

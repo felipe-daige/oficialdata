@@ -100,7 +100,7 @@ class SituacaoFiscalFonte extends FonteGovBrInfoSimples
             'consulta_em' => $data['normalizado_data_hora_consulta'] ?? ($data['data_hora_consulta'] ?? null),
             'mensagem' => $totalPend > 0
                 ? "Constam {$totalPend} pendência(s) fiscal(is) para este documento."
-                : 'Nada consta — situação fiscal regular.',
+                : 'Nada consta, situação fiscal regular.',
         ];
     }
 }

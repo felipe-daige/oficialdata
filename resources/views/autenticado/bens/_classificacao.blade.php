@@ -58,7 +58,7 @@
             {{-- Ausência DECLARADA, não silêncio: sem esta frase o leitor assume urbano, que é
                  exatamente o que a correção de 2026-08-29 tirou da tela. --}}
             <span class="text-sm text-gray-500"
-                  title="O registro de imóveis não informa se o imóvel é urbano ou rural — a Pesquisa Nacional de Bens devolve matrícula e cartório, e nada além.">
+                  title="O registro de imóveis não informa se o imóvel é urbano ou rural: a Pesquisa Nacional de Bens devolve matrícula e cartório, e nada além.">
                 Zona não informada
             </span>
         @endif
@@ -75,7 +75,7 @@
          ([[feedback-tailwind4-button-cursor-e-hidden]]). --}}
     <div data-classificacao-form hidden class="mt-1.5 rounded border border-gray-300 bg-gray-50 p-2">
         <p class="text-sm text-gray-600 leading-relaxed">
-            O que a matrícula diz sobre este imóvel? Fica gravado como informação sua — não vira
+            O que a matrícula diz sobre este imóvel? Fica gravado como informação sua, não vira
             resposta de origem oficial.
         </p>
         <div class="mt-1.5 flex flex-wrap items-end gap-2">

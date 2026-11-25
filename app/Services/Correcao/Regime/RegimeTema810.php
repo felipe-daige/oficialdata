@@ -31,7 +31,7 @@ class RegimeTema810 implements RegimeCalculo
         try {
             $r = $this->correcao->corrigir($valorCents, CorrecaoMonetaria::mesBase($de), $ate->copy()->startOfMonth(), 'ipcae');
         } catch (IndiceIndisponivelException $e) {
-            return [...$vazio, 'erro' => 'Não foi possível corrigir agora — exibindo valores nominais.'];
+            return [...$vazio, 'erro' => 'Não foi possível corrigir agora, exibindo valores nominais.'];
         }
 
         $corrigido = $r['valor_corrigido_cents'];
@@ -58,6 +58,6 @@ class RegimeTema810 implements RegimeCalculo
 
     public function baseLegal(): string
     {
-        return 'Correção pelo IPCA-E + juros de 1% a.m. — STF RE 870.947 / Tema 810 da Repercussão Geral.';
+        return 'Correção pelo IPCA-E + juros de 1% a.m. STF RE 870.947 / Tema 810 da Repercussão Geral.';
     }
 }

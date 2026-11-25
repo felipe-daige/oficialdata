@@ -14,6 +14,15 @@ namespace App\Services\Api;
  */
 class EspecificacaoProcessosTjamPrimeiroGrau extends EspecificacaoEsajProcessos
 {
+    /**
+     * Aberta em 23/11/2026: com processo (Bradesco 60746948000112, 0330025-88.2007.8.04.0001) e sem
+     * (CNPJ da casa; Petrobras também vazio), R$ 0. Base parcial publicada na nota abaixo.
+     */
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     protected function tribunal(): string
     {
         return 'tjam';
@@ -49,6 +58,14 @@ class EspecificacaoProcessosTjamPrimeiroGrau extends EspecificacaoEsajProcessos
                 'paragrafos' => [
                     'Este tribunal não existe no catálogo dos provedores de consulta processual do mercado. '
                         .'A leitura é nossa, direto do portal (consultasaj.tjam.jus.br), e é por isso que ela existe a algum preço.',
+                ],
+            ],
+            [
+                'titulo' => 'Base parcial do tribunal',
+                'nivel' => 'atencao',
+                'paragrafos' => [
+                    'O e-SAJ do Amazonas guarda o acervo que NÃO migrou para o Projudi. Processo que corre no '
+                        .'Projudi do TJAM não aparece aqui, então uma resposta vazia não prova ausência de processo no tribunal.',
                 ],
             ],
         ];

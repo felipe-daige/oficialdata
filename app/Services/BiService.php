@@ -999,7 +999,7 @@ class BiService
                 'data_emissao' => $row->data_emissao
                     ? Carbon::parse($row->data_emissao)->format('d/m/Y')
                     : null,
-                'bloco' => '—',
+                'bloco' => '-',
             ])
             ->toArray();
     }
@@ -1565,9 +1565,9 @@ class BiService
                 'modelo' => match ($n->modelo) {
                     '00' => 'NFS-e', '01' => 'NF', '1B' => 'NF Avulsa', '04' => 'NF Produtor',
                     '55' => 'NF-e', '57' => 'CT-e', '65' => 'NFC-e', '67' => 'CT-e OS',
-                    default => $n->modelo ?? '—',
+                    default => $n->modelo ?? '-',
                 },
-                'cfop' => $n->cfops ?? '—',
+                'cfop' => $n->cfops ?? '-',
             ])
             ->toArray();
 

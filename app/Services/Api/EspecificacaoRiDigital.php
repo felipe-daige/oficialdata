@@ -71,7 +71,7 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 'tipo' => 'string',
                 'obrigatorio' => true,
                 'descricao' => '🔴 O CONSULENTE, não o dono do imóvel. É a quem a consulta fica associada na '
-                    .'sua conta e no seu extrato — o documento sai do imóvel, não deste CPF/CNPJ. Aceita com '
+                    .'sua conta e no seu extrato, o documento sai do imóvel, não deste CPF/CNPJ. Aceita com '
                     .'ou sem máscara.',
                 // 🔴 CNPJ VÁLIDO no dígito verificador. Até 29/10/2026 o exemplo era
                 // `12345678000190`, que o nosso `Cnpj::valido()` recusa: quem copiava a doc
@@ -82,8 +82,14 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 'nome' => 'imovel_matricula',
                 'tipo' => 'string',
                 'obrigatorio' => true,
+                // 🔴 Lote #1151 (20/11/2026): o CPF do consulente veio também neste campo, e o erro
+                // só apareceu na confirmação do ONR. Hoje é recusado na entrada
+                // (`Support\Consultas\MatriculaIgualDocumento`); a frase avisa antes da chamada.
                 'descricao' => 'Número da matrícula OU o CNM (Código Nacional de Matrícula). Zeros à esquerda '
-                    .'são aceitos.',
+                    .'são aceitos. Não é o CPF/CNPJ: matrícula igual ao `cpf_cnpj` é recusada sem cobrança. '
+                    // Medido em 21/11/2026 (`Support\Consultas\MatriculaVm`): o formulário da
+                    // visualização lê mais de 7 caracteres como CNM; o do inteiro teor, não.
+                    .'Na visualização, número com mais de 7 dígitos só vale como CNM completo (16 dígitos).',
                 'exemplo' => '21916',
             ],
             [
@@ -95,7 +101,7 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 // (CNS + trio) — que é exatamente o que a chamada recusa. O formato vai no texto;
                 // o exemplo executável continua sendo um só, o do trio.
                 'descricao' => '🔴 **Alternativa ao trio, não um campo a mais.** Envie **ou** `imovel_cns` '
-                    .'**ou** `imovel_cartorio` + `imovel_municipio` + `imovel_uf` — nunca os dois: se '
+                    .'**ou** `imovel_cartorio` + `imovel_municipio` + `imovel_uf`: nunca os dois: se '
                     .'apontarem para serventias diferentes a chamada é recusada sem cobrança, em vez de '
                     .'escolhermos por você. CNS é o código do CNJ da serventia, 6 dígitos (formato '
                     .'`062661`), e endereça o pedido sozinho. Vem de `GET /v1/cartorios`, da Pesquisa Prévia '
@@ -114,8 +120,8 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                     .'pedido, nesta ordem de precedência: (1) este campo com `imovel_municipio` e '
                     .'`imovel_uf`, que é o contrato de sempre; (2) `imovel_cns`; (3) um CNM em '
                     .'`imovel_matricula`, que já carrega a serventia; (4) `imovel_municipio` + '
-                    .'`imovel_uf` quando o município tem UMA só serventia. Para descobrir o número — e a '
-                    .'grafia exata do município —, use `GET /v1/cartorios`, que é gratuito.',
+                    .'`imovel_uf` quando o município tem UMA só serventia. Para descobrir o número, e a '
+                    .'grafia exata do município, , use `GET /v1/cartorios`, que é gratuito.',
                 'exemplo' => 1,
             ],
             [
@@ -127,10 +133,10 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 'obrigatorio' => false,
                 'descricao' => '🔴 Município DO CARTÓRIO, não do imóvel. Medido em 2026-08-11: um imóvel de '
                     .'Fernando Prestes está matriculado no RI de Taquaritinga. Errar aqui não protocola nada '
-                    .'— a cotação falha e a consulta fica indisponível sem cobrar. **Necessário em dois dos '
+                    .', a cotação falha e a consulta fica indisponível sem cobrar. **Necessário em dois dos '
                     .'quatro caminhos**: com `imovel_cartorio` + `imovel_uf` (o contrato de sempre) e com '
                     .'`imovel_uf` sozinho, quando o município tem UMA só serventia. Endereçando por '
-                    .'`imovel_cns` ou por CNM, não envie — nós preenchemos com a grafia medida, que é a que '
+                    .'`imovel_cns` ou por CNM, não envie, nós preenchemos com a grafia medida, que é a que '
                     .'a origem aceita. A grafia exata de cada serventia está em `GET /v1/cartorios`.',
                 'exemplo' => 'Taquaritinga',
             ],
@@ -176,12 +182,12 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                         .'mesmo para o mesmo imóvel. As travas internas protegem o processamento do pedido aceito. '
                         .'Para acompanhar, use GET no protocolo recebido.',
                     'Cuidado com retry automático de biblioteca HTTP: um timeout do SEU lado não significa '
-                        .'que o pedido não saiu do nosso — significa que você não viu a resposta. Confira o '
+                        .'que o pedido não saiu do nosso, significa que você não viu a resposta. Confira o '
                         .'histórico antes de reenviar; se enviou uma chave opcional, mantenha a MESMA chave.',
                 ],
             ],
             [
-                'titulo' => 'Quatro maneiras de endereçar — e a ambiguidade é recusada, não chutada',
+                'titulo' => 'Quatro maneiras de endereçar, e a ambiguidade é recusada, não chutada',
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'O pedido vai a UMA serventia. Diga qual por um destes caminhos, nesta ordem de '
@@ -190,8 +196,8 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                         .'da serventia; ou `imovel_municipio` + `imovel_uf` quando o município tem UMA só '
                         .'serventia medida. Nos três últimos, nós preenchemos os campos do cartório e o '
                         .'`POST /v1/orcamento` enxerga exatamente o mesmo endereço que a consulta vai usar.',
-                    '🔴 Quando não dá para decidir — município com várias serventias, CNS que não achamos, '
-                        .'serventia sem número de ordem no portal —, a resposta é `602` SEM cobrança e '
+                    '🔴 Quando não dá para decidir, município com várias serventias, CNS que não achamos, '
+                        .'serventia sem número de ordem no portal: , a resposta é `602` SEM cobrança e '
                         .'`errors[]` diz o que fazer: o campo que falta, ou o motivo com os candidatos '
                         .'medidos quando o endereço veio completo e ainda assim não fecha. Não escolhemos '
                         .'por você, porque o emolumento do cartório errado não volta. Para ver as serventias '
@@ -201,11 +207,11 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                     'O município é o da SERVENTIA, não o do imóvel, e não alargamos a busca para o '
                         .'vizinho: um imóvel de Fernando Prestes é registrado em Taquaritinga. Se você só '
                         .'tem o imóvel ou o dono, comece pela Pesquisa Prévia de Bens, que devolve o CNS e a '
-                        .'matrícula — e com o CNS o endereçamento acaba.',
+                        .'matrícula, e com o CNS o endereçamento acaba.',
                 ],
             ],
             [
-                'titulo' => 'O preço só se sabe orçando — varia por cartório',
+                'titulo' => 'O preço só se sabe orçando: varia por cartório',
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'Não existe tabela nacional. O emolumento muda por estado e por serventia, então o valor '
@@ -215,7 +221,7 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                         .'É o único número que bate com a fatura.',
                     '🔴 Cartório que não cota não é vendido. Município escrito errado, serventia inexistente '
                         .'ou tabela indisponível fazem a consulta responder `602` (indisponível) SEM chamar a '
-                        .'origem e SEM cobrar — em vez de protocolar um pedido que ninguém sabe quanto custa.',
+                        .'origem e SEM cobrar, em vez de protocolar um pedido que ninguém sabe quanto custa.',
                 ],
             ],
             [
@@ -224,25 +230,25 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 'paragrafos' => [
                     'O serviço de registro de imóveis recusa um segundo pedido da mesma matrícula, no mesmo cartório, enquanto o '
                         .'anterior estiver vigente. A recusa vem faturada pela origem e não entrega documento '
-                        .'nenhum — por isso nós barramos antes, e a resposta é `602` sem cobrança.',
+                        .'nenhum, por isso nós barramos antes, e a resposta é `602` sem cobrança.',
                     '🔴 A plataforma opera com UMA conta no portal para toda a carteira. Isso significa que '
                         .'um pedido feito por outro cliente nosso, do mesmo imóvel, bloqueia o seu enquanto '
                         .'estiver vigente. A janela em uso é de '
                         .(int) config('consultas.registradores.janela_bloqueio_dias', 7).' dias, e ela é '
                         .'estimativa: o portal não devolve o prazo real de vigência.',
                     'A resposta diz a data a partir da qual o pedido volta a ser aceito. Se o volume do seu '
-                        .'produto tornar isso frequente, o caminho é uma credencial dedicada no portal — fale '
+                        .'produto tornar isso frequente, o caminho é uma credencial dedicada no portal, fale '
                         .'com o suporte antes de escalar.',
                 ],
             ],
             [
-                'titulo' => 'O link da origem morre em 7 dias — use o nosso',
+                'titulo' => 'O link da origem morre em 7 dias: use o nosso',
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'A URL do PDF que o cartório devolve é assinada e expira: medido em 2026-08-11, '
                         .'validade de 7 dias. Guardar essa URL e abrir semanas depois entrega link morto de '
                         .'um documento que já custou emolumento.',
-                    'Nós arquivamos os bytes na entrega. Use `documento_url` da resposta — ela aponta para o '
+                    'Nós arquivamos os bytes na entrega. Use `documento_url` da resposta, ela aponta para o '
                         .'nosso arquivo, autentica com o mesmo Bearer e não expira. `site_receipts[]` '
                         .'continua trazendo a URL da origem para conferência.',
                 ],

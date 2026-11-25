@@ -15,7 +15,7 @@ final class ComprovantesPdf
         foreach ($lote->resultados()->with(['participante', 'cliente'])->get() as $resultado) {
             $alvo = $resultado->participante ?? $resultado->cliente;
             $contexto = $alvo === null ? $resultado->alvoContexto() : [];
-            $identificacao = ($alvo?->razao_social ?: $alvo?->nome ?: ($contexto['nome'] ?? '')).' — '
+            $identificacao = ($alvo?->razao_social ?: $alvo?->nome ?: ($contexto['nome'] ?? '')).' - '
                 .\App\Support\Documento::formatar($alvo?->documento ?: ($contexto['documento'] ?? ''));
             $percorrer = function (array $dados, string $fonte = '') use (&$percorrer, &$anexos, &$vistos, $lote, $resultado, $identificacao): void {
                 $investigativa = $fonte === 'investigativa_cpf' && empty($dados['comprovante_excluido_em']);

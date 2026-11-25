@@ -265,6 +265,16 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
      */
     public function recusaDefinitiva(array $alvo): ?string
     {
+        if (($igual = \App\Support\Consultas\MatriculaIgualDocumento::motivo($alvo)) !== null) {
+            return $igual;
+        }
+
+        // Só a VISUALIZAÇÃO: o formulário dela lê > 7 caracteres como CNM (medido 21/11/2026); o do
+        // inteiro teor aceita 8 dígitos, então a irmã não chama isto.
+        if (($cnm = \App\Support\Consultas\MatriculaVm::recusa($this->matriculaDe($alvo))) !== null) {
+            return $cnm;
+        }
+
         $chave = \App\Services\Consultas\Cartorio\ResolvedorEnderecoImovel::CHAVE_INDEFINIDA;
 
         if (! isset($alvo[$chave])) {
@@ -318,7 +328,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
     public function motivoSemReteste(): string
     {
         return 'O cartório não respondeu a tempo e o valor foi devolvido ao seu saldo. Não repetimos '
-            .'o pedido automaticamente porque cada tentativa gera uma cobrança do cartório — se o '
+            .'o pedido automaticamente porque cada tentativa gera uma cobrança do cartório, se o '
             .'pedido tiver sido registrado lá, você receberia a mesma matrícula duas vezes. Pode '
             .'pedir de novo quando quiser.';
     }
@@ -458,7 +468,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
             'mensagem' => 'O portal demorou a responder, mas o pedido foi protocolado no cartório'
                 .($protocolo !== '' ? ' sob o protocolo '.$protocolo : '')
                 .'. O emolumento já foi pago e a matrícula é entregue assim que o cartório liberar o '
-                .'documento — não peça de novo, seria um segundo pedido cobrado pelo mesmo imóvel.',
+                .'documento, não peça de novo, seria um segundo pedido cobrado pelo mesmo imóvel.',
         ]];
     }
 
@@ -511,7 +521,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
                 // regularidade": o mesmo defeito de apresentação que o lote #301 expôs no sucesso.
                 'status_consulta' => 'INDISPONIVEL',
                 'mensagem' => 'Esta matrícula já foi pedida neste cartório e o registro anterior ainda '
-                    .'está vigente — o cartório não aceita um segundo pedido no período. Nada foi '
+                    .'está vigente, o cartório não aceita um segundo pedido no período. Nada foi '
                     .'protocolado e o valor voltou integralmente para o seu saldo. Use o documento do '
                     .'pedido anterior; se não tiver acesso a ele, fale com o suporte para recuperá-lo.',
             ]);
@@ -525,7 +535,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
         return $this->bloco([
             'status_consulta' => 'INDISPONIVEL',
             'mensagem' => 'O cartório recusou este pedido'.($motivo !== '' ? ': '.rtrim($motivo, '.') : '')
-                .'. Nada foi protocolado e o valor voltou integralmente para o seu saldo — confira o '
+                .'. Nada foi protocolado e o valor voltou integralmente para o seu saldo, confira o '
                 .'número da matrícula, o cartório e o município antes de tentar de novo.',
         ]);
     }
@@ -540,7 +550,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
     public function descricaoPedidoRepresado(array $alvo): string
     {
         return sprintf(
-            'Matrícula %s — %sº RI de %s/%s',
+            'Matrícula %s: %sº RI de %s/%s',
             $this->matriculaDe($alvo) ?: '?',
             $this->cartorioDe($alvo) ?: '?',
             trim((string) ($alvo['imovel_municipio'] ?? '')) ?: '?',
@@ -783,7 +793,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
 
         return 'Esta matrícula já foi pedida nesta plataforma em '
             .$vigente->observado_em->format('d/m/Y')
-            .' e o cartório recusa um segundo pedido enquanto o anterior está vigente — a recusa é '
+            .' e o cartório recusa um segundo pedido enquanto o anterior está vigente, a recusa é '
             .'cobrada pela origem e não entrega documento nenhum, então não enviamos. Se o pedido saiu '
             .'da sua conta, o PDF já está em Meus Arquivos. Caso contrário, tente a partir de '
             .$liberaEm.'. Para um documento com fé pública, peça a certidão de inteiro teor, que é '

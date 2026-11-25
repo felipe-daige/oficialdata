@@ -188,7 +188,7 @@
     <section id="inteligencia" class="sol-section sol-section--soft">
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
-                <div><span class="sol-kicker">02 — Inteligência fiscal</span><h2 class="sol-heading">Veja a operação por competência, documento e causa.</h2></div>
+                <div><span class="sol-kicker">02: Inteligência fiscal</span><h2 class="sol-heading">Veja a operação por competência, documento e causa.</h2></div>
                 <p>Dashboards servem para investigar. O Resumo Fiscal serve para fechar. Os cruzamentos servem para encontrar aquilo que uma visão isolada não revela.</p>
             </header>
             <div class="sol-console" data-sol-reveal>
@@ -262,7 +262,7 @@
                 <article class="sol-feature-card">
                     <div class="sol-feature-top"><span class="sol-feature-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19V9m5 10V5m5 14v-7m5 7V3"/></svg></span><span class="sol-feature-state">Analítico</span></div>
                     <h3>BI e cruzamentos fiscais</h3>
-                    <p>Cada cruzamento responde uma pergunta que a visão isolada não responde — e abre até o documento que originou o número.</p>
+                    <p>Cada cruzamento responde uma pergunta que a visão isolada não responde, e abre até o documento que originou o número.</p>
                     <div class="sol-bi-list">
                         <div class="sol-bi-row"><span>ICMS-ST × regime</span><em>ST recolhida por quem não devia</em></div>
                         <div class="sol-bi-row"><span>Canceladas × escrituradas</span><em>crédito tomado sobre nota morta</em></div>
@@ -279,7 +279,7 @@
         <div class="sol-shell">
             <header class="sol-section-head" data-sol-reveal>
                 <div>
-                    <span class="sol-kicker">03 — Consulta e monitoramento CNPJ</span>
+                    <span class="sol-kicker">03: Consulta e monitoramento CNPJ</span>
                     <h2 class="sol-heading">Um CNPJ deixa de ser cadastro. Vira uma decisão acompanhável.</h2>
                 </div>
                 <p>A consulta é a fotografia; o monitoramento é o filme. Identidade, certidões, regime, Score e movimentação mostram o que mudou, quanto isso importa e qual ação vem depois.</p>
@@ -365,14 +365,14 @@
             <article class="sol-feature-card sol-feature-card--wide sol-credit-bridge" style="margin-top:.8rem" data-sol-reveal>
                     <div class="sol-feature-top"><span class="sol-feature-icon" style="background-color:rgba(255,255,255,.09);color:#fde68a"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M7 4v6m10-6v6M6 14h4m4 0h4M6 18h12"/></svg></span><span class="sol-feature-state">Consulta + crédito</span></div>
                     <h3>A consulta CNPJ alimenta o eixo de crédito IBS/CBS.</h3>
-                    <p>O resultado não fica isolado em uma certidão. Regime, regularidade e movimentação se combinam para explicar quanto crédito o relacionamento pode gerar — e onde a exposição merece atenção.</p>
+                    <p>O resultado não fica isolado em uma certidão. Regime, regularidade e movimentação se combinam para explicar quanto crédito o relacionamento pode gerar, e onde a exposição merece atenção.</p>
                     <div class="sol-bridge-flow">
                         <div class="sol-bridge-step"><small>01 · Consulta</small><strong>Identifica MEI, Simples ou Regime Normal</strong></div>
                         <div class="sol-bridge-step"><small>02 · Qualidade</small><strong>Preserva origem real ou estimada do regime</strong></div>
                         <div class="sol-bridge-step"><small>03 · Movimento</small><strong>Usa compras e vendas escrituradas no EFD</strong></div>
                         <div class="sol-bridge-step"><small>04 · Decisão</small><strong>Calcula potencial, aproveitável e em risco</strong></div>
                     </div>
-                    <p class="sol-bridge-note">Se a Receita não publicar o regime, a plataforma pode estimá-lo com origem e ressalva explícitas — nunca sobrescreve informação oficial. Certidões e regularidade qualificam o risco, mas não reduzem o valor estimado em R$ sem evidência oficial de recolhimento.</p>
+                    <p class="sol-bridge-note">Se a Receita não publicar o regime, a plataforma pode estimá-lo com origem e ressalva explícitas, nunca sobrescreve informação oficial. Certidões e regularidade qualificam o risco, mas não reduzem o valor estimado em R$ sem evidência oficial de recolhimento.</p>
             </article>
             <a href="{{ route('precos') }}#precos-consumo" class="sol-text-link" data-sol-reveal>Ver o preço de cada fonte e dos kits →</a>
         </div>
@@ -381,7 +381,7 @@
     <section id="reforma" class="sol-section sol-reform sol-dark-grid">
         <div class="sol-shell sol-reform-grid">
             <div data-sol-reveal>
-                <span class="sol-kicker sol-kicker--light">04 — Reforma Tributária</span>
+                <span class="sol-kicker sol-kicker--light">04: Reforma Tributária</span>
                 <h2 class="sol-heading">Preparado para migrar sem perder o fio do crédito.</h2>
                 <p class="sol-lead">A base histórica já está organizada para comparar o regime atual com a transição IBS/CBS. A OficialData transforma volume de entradas e regime do fornecedor em uma estimativa financeira de crédito tributário.</p>
                 <div class="sol-reform-bullets">
@@ -433,7 +433,7 @@
     <section id="clearance" class="sol-section sol-section--paper">
         <div class="sol-shell sol-clearance-grid">
             <div data-sol-reveal>
-                <span class="sol-kicker">05 — Clearance de documentos</span>
+                <span class="sol-kicker">05: Clearance de documentos</span>
                 <h2 class="sol-heading">O declarado de um lado. A situação oficial do outro.</h2>
                 <p class="sol-lead">Valide NF-e e CT-e já importados ou consulte uma chave diretamente. O motor preserva o acervo declarado e o snapshot oficial para mostrar divergência sem misturar as fontes.</p>
                 <div class="sol-reform-bullets" style="color:var(--sol-ink)">
@@ -483,12 +483,12 @@
         'id' => 'fontes',
         'destaque' => ['fiscal', 'passivo', 'integridade', 'societaria_licencas'],
         'titulo' => 'A regularidade do cliente não cabe em seis certidões.',
-        'texto' => 'O monitoramento da carteira usa as fontes fiscais, mas a mesma conta abre o catálogo inteiro — dívida ativa, sanção, licença e patrimônio entram quando o cliente pede due diligence, sem contratar outro produto.',
+        'texto' => 'O monitoramento da carteira usa as fontes fiscais, mas a mesma conta abre o catálogo inteiro, dívida ativa, sanção, licença e patrimônio entram quando o cliente pede due diligence, sem contratar outro produto.',
     ])
 
     @include('landing_page.solucoes._atlas', [
         'id' => 'acao',
-        'kicker' => '06 — Da análise para a rotina',
+        'kicker' => '06, Da análise para a rotina',
         'titulo' => 'Tudo o que fecha o ciclo operacional.',
         'texto' => 'Não basta encontrar. A plataforma organiza o tratamento, preserva o histórico e entrega a evidência no formato que cliente, equipe e auditoria conseguem consumir.',
         'cards' => [

@@ -255,7 +255,7 @@
                                                      `cursor-pointer` explícito: Tailwind v4 não o dá a `<button>`. --}}
                                                 <button type="button" data-freq-editar
                                                     class="group inline-flex max-w-full cursor-pointer items-center gap-2 rounded border border-gray-300 bg-white py-1.5 pl-2.5 pr-2 text-left transition-colors hover:border-gray-400 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-400"
-                                                    aria-label="Alterar a frequência de {{ $a['alvo_nome'] }} — hoje {{ $a['frequencia_label'] }}">
+                                                    aria-label="Alterar a frequência de {{ $a['alvo_nome'] }}: hoje {{ $a['frequencia_label'] }}">
                                                     <span class="truncate text-sm font-semibold text-gray-800" data-freq-valor>{{ $a['frequencia_label'] }}</span>
                                                     <span class="ml-auto inline-flex shrink-0 items-center gap-1 text-sm font-medium text-gray-400 transition-colors group-hover:text-gray-900">
                                                         Alterar

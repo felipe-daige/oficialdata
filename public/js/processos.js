@@ -236,7 +236,7 @@
             avisoPeriodo.classList.remove('hidden');
             avisoPeriodo.textContent =
                 'Neste intervalo, cerca de ' + risco + '% dos processos podem ter movimentação ' +
-                'que não conseguiremos listar — o tribunal devolve apenas as 5 últimas por consulta.';
+                'que não conseguiremos listar, o tribunal devolve apenas as 5 últimas por consulta.';
             avisoPeriodo.style.color = risco >= 11 ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-muted)';
         }
 
@@ -345,7 +345,7 @@
                     .then(function (d) {
                         if (seq !== coberturaSeq || !paginaViva() || modal.classList.contains('hidden')) return;
                         if (d.coberto) {
-                            feedback.textContent = d.numero_formatado + ' — tribunal atendido.';
+                            feedback.textContent = d.numero_formatado + ', tribunal atendido.';
                             feedback.style.color = 'var(--ui-tint-green-text)';
                             confirmar.disabled = false;
                         } else {
@@ -436,7 +436,7 @@
                     if (!hint) return;
 
                     hint.textContent = d.automatico
-                        ? 'Automático — começa diário e afrouxa se o processo ficar parado.'
+                        ? 'Automático, começa diário e afrouxa se o processo ficar parado.'
                         : 'Verificando a cada ' + dias + (dias === 1 ? ' dia.' : ' dias.');
                 });
         });
@@ -1118,7 +1118,7 @@
                     + 'próxima cobrança; o mês já pago não é devolvido.'
                 : 'Este processo vinha sendo ' + ritmo + ' a '
                 + brl(d.preco_varredura) + ' por verificação (cerca de ' + brl(d.mensal_estimado)
-                + '/mês). A cobrança para agora — não há ciclo pago a perder, e voltar a monitorar '
+                + '/mês). A cobrança para agora, não há ciclo pago a perder, e voltar a monitorar '
                 + 'depois só cobra a partir da próxima verificação.');
         }
 
@@ -1707,7 +1707,7 @@
                         if (d.progresso && d.progresso.mensagem) {
                             banner(
                                 semContagem(d.progresso.mensagem),
-                                d.progresso.aviso_lento || 'Pode deixar esta página aberta — ela se atualiza sozinha.',
+                                d.progresso.aviso_lento || 'Pode deixar esta página aberta, ela se atualiza sozinha.',
                                 { achados: achados },
                             );
                         }
@@ -1768,7 +1768,7 @@
                     banner(
                         d.encontrados + (d.encontrados === 1 ? ' processo encontrado.' : ' processos encontrados.'),
                         d.tem_mais_paginas
-                            ? 'O tribunal indicou que há mais processos além desta primeira página — '
+                            ? 'O tribunal indicou que há mais processos além desta primeira página, '
                               + 'buscar o restante é uma nova consulta cobrada.'
                             : 'Selecione os que quer acompanhar e confirme no rodapé.',
                         { parado: true, acoes: [{ rotulo: 'Ver a consulta', href: '/app/consulta/lote/' + loteId }] },
@@ -1926,7 +1926,7 @@
                         // travou — ou clicar de novo achando que o pagamento não pegou.
                         banner(
                             p.etapa_label || 'Consultando o tribunal…',
-                            p.mensagem || 'Pode deixar esta página aberta — ela se atualiza sozinha.',
+                            p.mensagem || 'Pode deixar esta página aberta, ela se atualiza sozinha.',
                         );
 
                         // Varredura emperrada sem desfecho: o worker caiu no meio ou a fila parou.
@@ -1935,7 +1935,7 @@
                             encerrar(
                                 etapas,
                                 'Ainda buscando no tribunal.',
-                                'Pode fechar esta página — as movimentações aparecem aqui quando '
+                                'Pode fechar esta página: as movimentações aparecem aqui quando '
                                     + 'você voltar. Nada foi cobrado a mais por esta espera.',
                                 { tom: 'atencao', rotulo: 'Continua em segundo plano',
                                     atual: p.etapa, pct: p.pct },
@@ -1948,7 +1948,7 @@
                         encerrar(
                             etapas,
                             'Ainda buscando no tribunal.',
-                            'Pode fechar esta página — as movimentações aparecem aqui quando você voltar.',
+                            'Pode fechar esta página, as movimentações aparecem aqui quando você voltar.',
                             { tom: 'atencao', rotulo: 'Continua em segundo plano', atual: null },
                         );
                         return;
@@ -2095,7 +2095,7 @@
             var mensal = imediato * varredurasMes;
 
             resumo.textContent = sel.length + (sel.length === 1 ? ' processo selecionado' : ' processos selecionados')
-                + ' — ' + brl(imediato) + ' agora';
+                + ' - ' + brl(imediato) + ' agora';
 
             detalhe.textContent = brl(precoVarredura) + ' por verificação, debitado do saldo. '
                 + 'Verificando todo dia dá cerca de ' + brl(mensal) + '/mês; processo parado é '
@@ -2228,7 +2228,7 @@
                         ? 'Devolvemos ' + brl(res.d.abatido) + ' da busca ao seu saldo.'
                         : '';
                     var linhas = (res.d.falhas || []).map(function (f) {
-                        return f.numero + ' — ' + f.erro;
+                        return f.numero + ' - ' + f.erro;
                     });
 
                     if (linhas.length) {
@@ -2515,7 +2515,7 @@
                 if (chave) cotacaoTimer = agendarLeitura(function () { cotar(chave, fontes, JSON.parse(chave)[0], seq); }, 180);
             }
             var total = cotacao ? cotacao.custo_total_reais : 0;
-            custo.textContent = cotacao ? brl(total) : (chave ? '—' : brl(0));
+            custo.textContent = cotacao ? brl(total) : (chave ? '-' : brl(0));
             confirmar.disabled = !chave || !cotacao || enviando;
             var cobertas = cotacao?.franquia_celulas_cobertas || 0;
             // Preço único (10/11/2026): a busca inteira gasta 1 da cota, e é esse o número que conta.
@@ -2578,7 +2578,7 @@
                 // pode ser pausada a qualquer momento). Mandar "escolha um tribunal" quando não há
                 // nenhum para escolher culpa o usuário por um limite nosso.
                 feedback.textContent = digitos().length === 11
-                    ? 'Ainda não buscamos por CPF nos tribunais que atendemos — só por CNPJ.'
+                    ? 'Ainda não buscamos por CPF nos tribunais que atendemos, só por CNPJ.'
                     : 'Nenhum tribunal disponível para este documento no momento.';
                 feedback.style.color = 'var(--ui-tint-amber-text)';
             } else if (!marcadas.length) {
@@ -2626,7 +2626,7 @@
             // título é estado de espera, e espera que não termina lê como travamento.
             function semNome() {
                 ficha('novo', 'Documento ainda não cadastrado',
-                    'Ainda não está na sua base — diga abaixo onde arquivar.', 'Novo');
+                    'Ainda não está na sua base, diga abaixo onde arquivar.', 'Novo');
             }
 
             statusNome(ehPf
@@ -2649,7 +2649,7 @@
                         // escolheu vale mais que a razão social da Receita.
                         if (!inputNome.value.trim()) inputNome.value = res.d.nome;
                         statusNome(res.d.origem || 'Nome preenchido automaticamente.', 'ok');
-                        ficha('novo', res.d.nome, 'Ainda não está na sua base — diga abaixo onde arquivar.', 'Novo');
+                        ficha('novo', res.d.nome, 'Ainda não está na sua base, diga abaixo onde arquivar.', 'Novo');
                         return;
                     }
 
@@ -2668,7 +2668,7 @@
         function identificar(doc) {
             var seq = ++identSeq;
 
-            ficha('carregando', 'Identificando a parte…', 'Consulta gratuita — nada é cobrado até você clicar em buscar.');
+            ficha('carregando', 'Identificando a parte…', 'Consulta gratuita, nada é cobrado até você clicar em buscar.');
 
             post('/app/consulta/nova/alvo/resolver', { documento: doc })
                 .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
@@ -2702,7 +2702,7 @@
                     // O documento já está no campo logo acima: repeti-lo aqui não informa nada. O
                     // título é o ESTADO enquanto o nome não chega, e vira o nome quando chega.
                     ficha('novo', doc.length === 14 ? 'Buscando a razão social…' : 'Documento ainda não cadastrado',
-                        'Ainda não está na sua base — diga abaixo onde arquivar.', 'Novo');
+                        'Ainda não está na sua base, diga abaixo onde arquivar.', 'Novo');
                     atualizar();
                     preencherNome(doc, seq);
                 })
@@ -2946,7 +2946,7 @@
                 // vazia lê como "não achei, desista" — bem em cima do fluxo que continua.
                 mostrarAlvos(linhaDeAviso(
                     documentoCompleto()
-                        ? 'Não está na sua base. Diga abaixo onde arquivar — a busca segue normalmente.'
+                        ? 'Não está na sua base. Diga abaixo onde arquivar, a busca segue normalmente.'
                         : (termo
                             ? 'Nenhum cliente ou participante com esse nome.'
                             : 'Sua base ainda não tem clientes nem participantes.')
