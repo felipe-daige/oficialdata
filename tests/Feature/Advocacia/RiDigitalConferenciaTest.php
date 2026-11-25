@@ -628,7 +628,7 @@ it('o resolvedor entrega o provider da certidão pela chave própria, e o painel
 
     expect($provider->nome())->toBe('rpa_ridigital_certidao')
         ->and(RpaRiDigitalCertidaoProvider::SLUG_CONFERIR)->toBe('ri/certidao/conferir')
-        ->and(config('provedores.rotulos.rpa_ridigital_certidao'))->toBe('RI Digital — certidão própria')
+        ->and(config('provedores.rotulos.rpa_ridigital_certidao'))->toBe('RI Digital: certidão própria')
         // Passa pelo decorator de saúde e custo de todo provider resolvido sem estourar.
         ->and($provider->consultar('ri/certidao/conferir', ['protocolo' => 'P26100250427D'])->status)->toBe('nao_encontrado');
 });

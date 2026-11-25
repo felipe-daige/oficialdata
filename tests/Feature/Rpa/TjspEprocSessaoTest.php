@@ -151,8 +151,14 @@ it('protocolarEproc envia tribunal e campos, com timeout maior por ser ato jurí
 it('scheduler mantém intervalo de 20 minutos, lock menor que o intervalo e roda inline', function () {
     $eventos = collect(app(Schedule::class)->events())
         ->filter(fn ($e) => str_contains($e->command ?? '', 'tjsp-eproc:sessao-manter'));
-    expect($eventos)->toHaveCount(1);
-    $evento = $eventos->first();
+    // TJMS tem agenda própria (23/11/2026), fora do minuto do TJSP/TJSC.
+    expect($eventos)->toHaveCount(2);
+    $tjms = $eventos->first(fn ($e) => str_contains($e->command, '--tribunal=tjms'));
+    expect($tjms->expression)->toBe('10,30,50 * * * *')
+        ->and($tjms->withoutOverlapping)->toBeTrue()
+        ->and($tjms->expiresAt)->toBe(5)
+        ->and($tjms->runInBackground)->toBeFalse();
+    $evento = $eventos->first(fn ($e) => ! str_contains($e->command, '--tribunal'));
     expect($evento->expression)->toBe('*/20 * * * *')
         ->and($evento->withoutOverlapping)->toBeTrue()
         ->and($evento->expiresAt)->toBe(5)

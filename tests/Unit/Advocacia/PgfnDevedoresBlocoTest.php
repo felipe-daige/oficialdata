@@ -53,7 +53,7 @@ it('lista TODAS as inscrições por natureza, com o total de cada uma', function
 
     expect($itens['Total da dívida'])->toBe('R$ 7.774,03')
         ->and($itens['Posição da base'])->toContain('06/2026')
-        ->and($natureza['titulo'])->toBe('Tributário - Demais débitos — 2 inscrições, R$ 7.774,03')
+        ->and($natureza['titulo'])->toBe('Tributário - Demais débitos - 2 inscrições, R$ 7.774,03')
         ->and($natureza['linhas'])->toHaveCount(2)
         ->and($natureza['linhas'][0])->toContain('Inscrição: 80224165738')
         ->and($natureza['linhas'][0])->toContain('Valor: R$ 7.317,40')

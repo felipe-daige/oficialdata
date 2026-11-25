@@ -4,7 +4,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Support\NomeFonte;
 
 test('resolve o rotulo do catalogo', function () {
-    expect(NomeFonte::de('certidao_tjsp_falencias'))->toBe('Certidão de Falências e Recuperações — SAJ (TJSP)')
+    expect(NomeFonte::de('certidao_tjsp_falencias'))->toBe('Certidão de Falências e Recuperações: SAJ (TJSP)')
         ->and(NomeFonte::de('cnd_federal'))->toBe('CND Federal (Receita/PGFN)');
 });
 
@@ -52,7 +52,7 @@ test('🔴 o badge de progresso nunca mostra a chave: fallback do etapa_label e 
     $metodo->setAccessible(true);
     [$numero, $label] = $metodo->invoke($instancia, 'certidao_tjsp_criminal');
 
-    expect($label)->toBe('Certidão de Distribuição Criminal — SAJ (TJSP)')
+    expect($label)->toBe('Certidão de Distribuição Criminal: SAJ (TJSP)')
         ->and($label)->not->toContain('_')
         ->and($numero)->toBe(1);
 });

@@ -179,6 +179,7 @@ it('clique no panorama exige tipo de pessoa e grupo', function () {
 });
 
 it('clique no panorama fora do piloto é 403', function () {
+    config(['assistente.aberto_para_todos' => false]); // semântica do piloto (antes da abertura de 21/11/2026)
     $outro = User::factory()->create();
 
     $this->actingAs($outro)->postJson('/app/assistente/catalogo', ['tipo_pessoa' => 'PF', 'grupo' => 'pessoa_fisica'])

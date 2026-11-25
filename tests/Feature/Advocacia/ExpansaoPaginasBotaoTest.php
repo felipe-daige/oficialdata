@@ -115,7 +115,7 @@ it('mostra o seletor de paginas com o preco exato no detalhe do lote', function 
         ->assertSee('39 páginas disponíveis')
         ->assertSee('até 25 processos por página')
         ->assertSee('Quantidade de páginas')
-        ->assertSee('Carregar 39 páginas — '.$total)
+        ->assertSee('Carregar 39 páginas: '.$total)
         // Campo e botão na MESMA linha e com a mesma altura (h-11); o rótulo fica sozinho em cima.
         // A versão em grade desalinhava: o rótulo quebrava em 2 linhas na coluna de 9rem.
         ->assertSee('mt-1 flex flex-col gap-3 sm:flex-row', false)
@@ -137,7 +137,7 @@ it('oferece somente as paginas seguras do SIGEF e estrutura cada registro para l
         ->assertSee('94 parcelas certificadas encontradas. Esta consulta trouxe 10 parcelas.')
         ->assertSee('4 páginas disponíveis')
         ->assertSee('até 10 parcelas por página')
-        ->assertSee('Carregar 4 páginas — R$ '.number_format($orc['preco'], 2, ',', '.'))
+        ->assertSee('Carregar 4 páginas: R$ '.number_format($orc['preco'], 2, ',', '.'))
         ->assertSee('A origem informou 10 páginas no total')
         ->assertSee('coletar somente as 5 primeiras')
         ->assertSee('Fazenda Rio Corrente - GLEBA A')

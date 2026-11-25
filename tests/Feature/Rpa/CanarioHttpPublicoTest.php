@@ -101,8 +101,9 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
     // 21 até 20/10/2026; +28 com as portas das certidões (e-SAJ TJSP/TJMS/TJAL, STJ, CNJ, Bombeiros, CADIN, TJRS);
     // +1 com o SICAR (`car_imovel`); +20 com as APIs JSON (TCU 5, BCB 1, TJMT 6, TJDFT 4, PJe TJDFT 2, TJBA SAJ 2);
     // +8 com os formulários da leva 2 (TJRJ 4, TRF4 2, MPT 1, WebCidadão 1);
-    // +15 na leva 3 (TJBA certidões 11, TJBA PJe 2, TJMT processos 1, PGE-SP 1).
-    expect(count($fontes))->toBe(93);
+    // +15 na leva 3 (TJBA certidões 11, TJBA PJe 2, TJMT processos 1, PGE-SP 1);
+    // -3 em 23/11/2026: TJMS cível, falência e inventários saíram do e-SAJ para o portal eproc.
+    expect(count($fontes))->toBe(90);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -272,7 +273,8 @@ it('DataJud não usa sucesso de um índice para encerrar falha de outro', functi
     $vigia = app(JuntasSessaoVigia::class);
     $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'AUTENTICACAO_RECUSADA'], 'http_datajud_tjmg' => ['estado' => 'VIVO']], false);
     expect($vigia->verificar(false))->toHaveKey('http_datajud_tjsp', 'autenticacao_publica')->not->toHaveKey('http_datajud_tjmg');
-    expect(count(array_filter(CanariosHttpPublicos::catalogo(), fn ($s) => $s['tipo'] === 'datajud')))->toBe(58);
+    // Um índice por sigla do `TribunalCnj`: 58 + STJ e TSE (20/11/2026) + os três TJMs (21/11/2026).
+    expect(count(array_filter(CanariosHttpPublicos::catalogo(), fn ($s) => $s['tipo'] === 'datajud')))->toBe(62);
 });
 
 it('ciclo com origem lenta adia os demais e dá vez ao mais antigo na próxima rodada', function () {
@@ -485,7 +487,8 @@ it('portas de certidão: cada alvo conhece as fontes do seu portal', function ()
     $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
 
     expect($mapa['http_saj_tjsp'])->toHaveCount(5)->toContain('certidao_tjsp_civel_direta')
-        ->and($mapa['http_saj_tjms'])->toHaveCount(5)->toContain('certidao_tjms_direta')
+        // Cível, falência e inventários saíram do e-SAJ em 23/11/2026 (portal eproc).
+        ->and($mapa['http_saj_tjms'])->toHaveCount(2)->toContain('certidao_tjms_criminal', 'certidao_tjms_crime_militar')
         ->and($mapa['http_saj_tjal'])->toHaveCount(3)->not->toContain('certidao_tjsp_civel_direta')
         ->and($mapa['http_stj_certidao'])->toBe(['certidao_stj_direta'])
         ->and($mapa['http_cnj_improbidade'])->toBe(['improbidade'])

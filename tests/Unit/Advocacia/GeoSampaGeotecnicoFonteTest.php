@@ -127,7 +127,7 @@ it('solo mole e risco geológico ATIVO são restrição, com o grau traduzido', 
     $risco = collect($bloco['registros'])->firstWhere('tipo', 'Área de risco geológico');
 
     // "r3" sozinho não diz nada a quem lê o parecer.
-    expect($risco['grau'])->toBe('R3 — alto')
+    expect($risco['grau'])->toBe('R3: alto')
         ->and($risco['processo'])->toBe('ESCORREGAMENTO');
 });
 

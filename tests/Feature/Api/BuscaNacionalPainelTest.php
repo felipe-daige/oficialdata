@@ -163,6 +163,17 @@ it('o polling recebe só o corpo do painel', function () {
     expect($resposta->getContent())->not->toContain('<html');
 });
 
+// 24/11/2026: este endereço foi parar numa mensagem a cliente. Aberto no navegador, mostrava o corpo sem layout.
+it('aberto como página, o endereço do polling leva à tela da busca', function () {
+    $owner = User::factory()->create();
+    $lote = lotePainelBusca($owner, ConsultaLote::STATUS_PROCESSANDO, dadosPainelPositivoSp());
+
+    actingAs($owner)->get(route('app.consulta.lote.busca-nacional', ['id' => $lote->id]), ['Sec-Fetch-Mode' => 'navigate'])
+        ->assertRedirect(route('app.consulta.lote.show', ['id' => $lote->id]));
+    actingAs($owner)->get(route('app.consulta.lote.busca-nacional', ['id' => $lote->id]), ['Sec-Fetch-Mode' => 'cors'])
+        ->assertOk()->assertHeader('X-Busca-Terminal', '0');
+});
+
 it('lote de outra conta não abre o painel', function () {
     $owner = User::factory()->create();
     $intruso = User::factory()->create();

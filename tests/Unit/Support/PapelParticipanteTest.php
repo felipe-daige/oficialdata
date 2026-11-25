@@ -45,8 +45,8 @@ it('toda opção tem rótulo e cor de badge', function () {
 
 it('rotulo e hex resolvem valor desconhecido sem quebrar a tela', function () {
     expect(PapelParticipante::rotulo('parte_processual'))->toBe('Parte processual');
-    expect(PapelParticipante::rotulo(null))->toBe('—');
-    expect(PapelParticipante::rotulo('lixo'))->toBe('—');
+    expect(PapelParticipante::rotulo(null))->toBe('-');
+    expect(PapelParticipante::rotulo('lixo'))->toBe('-');
     expect(PapelParticipante::hex('lixo'))->toMatch('/^#[0-9a-f]{6}$/i');
 });
 

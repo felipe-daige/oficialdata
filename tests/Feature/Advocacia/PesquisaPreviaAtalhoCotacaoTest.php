@@ -218,3 +218,60 @@ it('a tela do lote desenha os botões dentro da linha da matrícula', function (
         ->and($html)->toContain('Cotar certidão')
         ->and($html)->toContain('imovel_matricula=9732');
 });
+
+/** Resultado da prévia com N matrículas de um cartório só (lote 1174: 1.810 linhas, 13,8 s de tela). */
+function previaComMatriculas(int $n): array
+{
+    ['user' => $user, 'resultado' => $resultado] = atalhoPreviaCenario();
+    $resultado->update(['resultado_dados' => (new PesquisaPreviaBensFonte)->normalizar([
+        'protocolo' => 'PB-TESTE', 'cpf_cnpj_pesquisado' => '01540022838', 'nome_pesquisado' => 'Lucia',
+        'total_itens' => $n,
+        'itens' => array_map(fn (int $i) => [
+            'uf' => 'MS', 'cartorio' => '=SOMA(1) RI DOURADOS', 'cns' => '062661',
+            'matricula' => (string) (500000 + $i), 'gerou_ocorrencias' => true,
+        ], range(1, $n)),
+    ])]);
+
+    return [$user, $resultado->fresh()];
+}
+
+it('lista longa: a tela escreve 300 matrículas, diz o total e oferece a planilha inteira', function () {
+    atalhoPreviaCotacaoFalsa();
+    [$user, $resultado] = previaComMatriculas(350);
+    $presenter = app(ResultadoDetalhePresenter::class);
+    $card = $presenter->blocos($resultado, $presenter->esperadasDoPlano(['pesquisa_previa_bens']))[0];
+    $lista = collect($card['listas'])->first(fn ($l) => str_starts_with($l['titulo'], 'Matrículas encontradas'));
+
+    expect($lista['titulo'])->toBe('Matrículas encontradas: primeiras 300 de 350')
+        ->and($lista['linhas'])->toHaveCount(300)
+        ->and($lista['acoes'])->toHaveCount(300)
+        ->and($lista['planilha']['total'])->toBe(350);
+
+    $this->actingAs($user)->get('/app/consulta/lote/'.$resultado->consulta_lote_id)->assertOk()
+        ->assertSee('data-planilha-completa', false)
+        ->assertSee('Baixar planilha com as 350 matrículas');
+
+    $csv = $this->actingAs($user)->get($lista['planilha']['url'])->assertOk()->streamedContent();
+    expect(substr_count($csv, "\n"))->toBe(351)
+        ->and($csv)->toContain('500350')
+        // Texto iniciado por operador não pode virar fórmula ao abrir.
+        ->and($csv)->toContain("'=SOMA(1)");
+});
+
+it('a planilha é só do dono e só da Pesquisa Prévia', function () {
+    atalhoPreviaCotacaoFalsa();
+    [$user, $resultado] = previaComMatriculas(301);
+    $url = fn (string $fonte) => route('app.consulta.comprovante', ['resultado' => $resultado->id, 'fonte' => $fonte, 'planilha' => 1], false);
+
+    $this->actingAs(User::factory()->create())->get($url('pesquisa_previa_bens'))->assertNotFound();
+    $resultado->update(['resultado_dados' => $resultado->resultado_dados + ['cndt' => ['imoveis' => [['matricula' => '1']]]]]);
+    $this->actingAs($user)->get($url('cndt'))->assertNotFound();
+});
+
+it('lista de até 300 matrículas segue inteira e sem planilha', function () {
+    atalhoPreviaCotacaoFalsa();
+    [, $resultado] = previaComMatriculas(300);
+
+    expect(atalhoPreviaLista($resultado)['linhas'])->toHaveCount(300)
+        ->and(atalhoPreviaLista($resultado))->not->toHaveKey('planilha');
+});

@@ -108,8 +108,8 @@ it('o que a máscara da placa produz é aceito pelo normalizador do bot', functi
 it('o aviso da placa nomeia a posição e o caractere digitado', function () {
     $js = jsCampos();
 
-    expect($js)->toContain("'ª posição deve ser LETRA — você digitou \"'")
-        ->toContain("'ª posição deve ser NÚMERO — você digitou \"'")
+    expect($js)->toContain("'ª posição deve ser LETRA: você digitou \"'")
+        ->toContain("'ª posição deve ser NÚMERO: você digitou \"'")
         // E conta quanto falta, em vez de só dizer que está incompleto.
         ->toContain("'Faltam ' + (7 - v.length)");
 });

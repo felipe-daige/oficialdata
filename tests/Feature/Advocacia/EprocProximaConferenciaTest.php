@@ -57,6 +57,6 @@ it('🟢 conferência sem PDF escreve no card a próxima conferência e o prazo 
         ->and($bloco['certidao_codigo'])->toBe('2678940')
         // 5 dias úteis EXCLUINDO o dia do pedido: qua 30, qui 01, sex 02, seg 05, ter 06. Curto e
         // objetivo — é o que o cliente lê de relance no card.
-        ->and($bloco['mensagem'])->toBe('Aguardando o TJSP — prazo até 06/10. Próxima conferência: hoje às '.$proxima->format('H:i').'.')
+        ->and($bloco['mensagem'])->toBe('Aguardando o TJSP, prazo até 06/10. Próxima conferência: hoje às '.$proxima->format('H:i').'.')
         ->and($bloco['proxima_conferencia_em'])->toBe($pedido->fresh()->proxima_verificacao_em->toIso8601String());
 });

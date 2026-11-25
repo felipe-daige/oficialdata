@@ -89,8 +89,8 @@ it('o card diz instância e sistema, e explica o alcance de 9.960 da consulta p�
         ->and($b['total_registros'])->toBe(113258)
         ->and($b['tem_mais_paginas'])->toBeTrue()
         ->and($b['relacao_limitada'])->toBeFalse()
-        ->and($b['registros'][0]['instancia'])->toBe('2º grau — PJe')
-        ->and($b['registros'][1]['instancia'])->toBe('1º grau — Apolo')
+        ->and($b['registros'][0]['instancia'])->toBe('2º grau: PJe')
+        ->and($b['registros'][1]['instancia'])->toBe('1º grau: Apolo')
         ->and($b['registros'][0]['total_movimentacoes'])->toBe('não servidas pela origem nesta consulta')
         ->and($b['registros'][1]['total_movimentacoes'])->toBe('1')
         ->and($b['mensagem'])->toContain('113.258')->toContain('9.960');

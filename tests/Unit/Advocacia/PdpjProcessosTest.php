@@ -176,6 +176,55 @@ it('STJ: aceita processo de origem estadual pela tramitação no STJ e mostra a 
         ->and($fonte->origemPorExtenso())->toStartWith('O Superior Tribunal de Justiça (STJ)');
 });
 
+it('TSE: aceita processo de origem no TRE pela tramitação no TSE, grau 3', function () {
+    // Medido em 21/11/2026: com `tribunal=600`, 100% das linhas com tramitação `TSE`; o TRE vem junto
+    // como tramitação de origem (e o filtro `tribunal=6TR` dá 404 — TRE não entra).
+    $item = pdpjItem('TRESE', '0600001-11.2024.6.25.0001');
+    $item['tramitacoes'][0]['tribunal'] = ['sigla' => 'TRESE', 'jtr' => '625'];
+    $item['tramitacoes'][] = array_replace($item['tramitacoes'][0], [
+        'tribunal' => ['sigla' => 'TSE', 'jtr' => '600'],
+        'grau' => ['sigla' => 'SUP', 'nome' => '3° Grau', 'numero' => 3],
+        'orgaoJulgador' => ['id' => 9, 'nome' => 'GABINETE DO MINISTRO'],
+    ]);
+    $t = pdpjTransporteFalso([['http' => 200, 'corpo' => ['total' => 1, 'content' => [$item]]]]);
+
+    $r = app(PdpjProvider::class)->consultar('pdpj/processos/tse', ['documento' => '63112970000107']);
+    $linha = $r->raw['data'][0]['processos'][0];
+    $fonte = app(FonteRegistry::class)->get('pdpj_processos_tse');
+
+    expect($r->status)->toBe('sucesso')
+        ->and($t->chamadas[0][1])->toBe('600')
+        ->and($linha['vara'])->toBe('GABINETE DO MINISTRO')
+        ->and($linha['graus'])->toBe([3])
+        ->and($fonte->grausAtendidos())->toBe([3])
+        ->and($fonte->reserva())->toBeFalse()
+        ->and($fonte->origemPorExtenso())->toStartWith('O Tribunal Superior Eleitoral (TSE)');
+});
+
+it('TJMs: Justiça Militar estadual de SP, MG e RS, com UF no mapa e os dois graus', function () {
+    // J=9 com o TR da Justiça Estadual, medido em 21/11/2026 (100/100 números `9.26` no TJMSP).
+    foreach (['tjmsp' => ['9.26', '926', 'SP'], 'tjmmg' => ['9.13', '913', 'MG'], 'tjmrs' => ['9.21', '921', 'RS']] as $sigla => [$segmento, $jtr, $uf]) {
+        $fonte = app(FonteRegistry::class)->get('pdpj_processos_'.$sigla);
+        expect($fonte->tribunaisAtendidos())->toBe([$segmento])
+            ->and($fonte->grausAtendidos())->toBe([1, 2])
+            ->and($fonte->reserva())->toBeFalse()
+            ->and($fonte->origemPorExtenso())->toContain('Tribunal de Justiça Militar')
+            ->and(config('consultas.providers.pdpj.tribunais.'.$sigla.'.jtr'))->toBe($jtr)
+            ->and(config('advocacia.esferas.pdpj_processos_'.$sigla))->toBe('estadual')
+            ->and(\App\Support\Monitoramento\TribunalCnj::sigla($segmento))->toBe(strtoupper($sigla))
+            ->and(\App\Support\Monitoramento\TribunalCnj::ufs($segmento))->toBe([$uf])
+            ->and(PdpjProcessosFonte::reservasPorGrau())->not->toContain('pdpj_processos_'.$sigla.'_g1');
+    }
+
+    $item = pdpjItem('TJMSP', '0000001-11.2024.9.26.0010');
+    $item['tramitacoes'][0]['tribunal'] = ['sigla' => 'TJMSP', 'jtr' => '926'];
+    $t = pdpjTransporteFalso([['http' => 200, 'corpo' => ['total' => 1, 'content' => [$item]]]]);
+    $r = app(PdpjProvider::class)->consultar('pdpj/processos/tjmsp', ['documento' => '63112970000107']);
+
+    expect($r->status)->toBe('sucesso')->and($t->chamadas[0][1])->toBe('926')
+        ->and(\App\Support\Monitoramento\TribunalCnj::ufs('6.00'))->toBe([]);
+});
+
 function pdpjItemGraus(string $numero, array $graus, string $sigla = 'TRF5'): array
 {
     $item = pdpjItem($sigla, $numero);

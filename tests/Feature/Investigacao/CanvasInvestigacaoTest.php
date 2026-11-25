@@ -373,7 +373,7 @@ it('projeta telefone email e localizacao da ficha do CNPJ como nos ligados no ca
         ->toEqualCanonicalizing(['(67) 3334-5566', '(67) 99988-7766'])
         ->and($informacoes->firstWhere('tipo_informacao', 'email')['sub'])->toBe('contato@exemplo.com.br')
         ->and($informacoes->firstWhere('tipo_informacao', 'localizacao')['sub'])
-        ->toBe('RUA TESTE, 100, CENTRO — CAMPO GRANDE/MS — 79000000');
+        ->toBe('RUA TESTE, 100, CENTRO · CAMPO GRANDE/MS · 79000000');
 
     $arestasCadastrais = collect($grafo['arestas'])->where('origem', 'cadastro');
     expect($arestasCadastrais)->toHaveCount(4)
@@ -1254,7 +1254,7 @@ it('mostra o número do contato na relação, não a palavra Telefone', function
     // "Contato telefônico → Telefone", que não informa nada.
     expect($javascript)
         ->toContain('function identificaVizinho(no)')
-        ->toContain("if (no.estado === 'informacao') { return no.sub || no.rotulo || '—'; }")
+        ->toContain("if (no.estado === 'informacao') { return no.sub || no.rotulo || '-'; }")
         ->toContain("linhaDl(a.rotulo || 'Relação', identificaVizinho(vizinho.no), contexto.join(' · '))")
         // Rede de segurança para valor ISO que venha de outro endpoint do drawer.
         ->toContain('function comDataBr(valor)')
@@ -4010,7 +4010,7 @@ it('abre no dossiê do nó tudo o que já está salvo para o documento', functio
         ]))
         ->assertJsonPath('consultas.0.resultados.0.comprovante_local', true)
         ->assertJsonPath('bens.0.descricao', 'MARCA JÁ LOCALIZADA')
-        ->assertJsonPath('bens.0.fonte_rotulo', 'INPI — Marcas por titular')
+        ->assertJsonPath('bens.0.fonte_rotulo', 'INPI: Marcas por titular')
         ->assertJsonPath('processos.0.classe', 'Execução Fiscal')
         ->assertJsonPath('movimentacoes.0.texto', 'Juntada de petição');
 });
@@ -6511,9 +6511,9 @@ it('agrupa no filtro o contato informado à mão e a administração, e explica 
         // Arranjo continua enxergando as duas como ligação entre pessoas.
         ->toContain('function ehLigacaoDePessoa(aresta)')
         // Drawer da linha: o que ela afirma, com que confiança e desde quando.
-        ->toContain("linhaDl('Relação', aresta.vinculo_rotulo || aresta.rotulo || '—')")
+        ->toContain("linhaDl('Relação', aresta.vinculo_rotulo || aresta.rotulo || '-')")
         ->toContain("linhaDl('Confiança', aresta.confianca_rotulo)")
-        ->toContain("linhaDl('Período', aresta.desde + ' — ' + aresta.ate)")
+        ->toContain("linhaDl('Período', aresta.desde + ' - ' + aresta.ate)")
         ->toContain('<p class="inv-dica">\' + esc(aresta.explicacao)');
 });
 

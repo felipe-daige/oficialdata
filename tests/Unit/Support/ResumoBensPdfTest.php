@@ -19,9 +19,9 @@ it('separa achados do consultado e empresas sem converter ausência em negativa'
         ['rotulo' => 'Matrículas vinculadas', 'alvo' => 2, 'empresas' => 0],
         ['rotulo' => 'Parcelas rurais', 'alvo' => 0, 'empresas' => 1],
     ])->and($resumo['pendencias'])->toBe([
-        'Registro de imóveis (MS, MT) — Sem resposta',
-        'BCB — Não consultado',
-        'SPU — Sem conclusão',
+        'Registro de imóveis (MS, MT) - Sem resposta',
+        'BCB - Não consultado',
+        'SPU - Sem conclusão',
     ])->and($resumo['pendencias_empresas'])->toBe(1);
 });
 

@@ -54,7 +54,7 @@ test('ANVISA: autorização vira linha com as atividades achatadas', function ()
         ->and($bloco['identificadores']['nome'])->toBe('DROGARIA EXEMPLO LTDA')
         ->and($bloco['dados']['total_autorizacoes'])->toBe(1)
         ->and($bloco['dados']['possui_autorizacao_ativa'])->toBeTrue()
-        ->and($bloco['dados']['endereco'])->toBe('Avenida Paulista, 1636 — SÃO PAULO/SP')
+        ->and($bloco['dados']['endereco'])->toBe('Avenida Paulista, 1636 - SÃO PAULO/SP')
         ->and($bloco['autorizacoes'][0]['atividades'])->toBe('Comércio: Cosméticos, Perfumes · Ervanário')
         ->and($bloco['autorizacoes'][0]['situacao'])->toBe('Ativa');
 });

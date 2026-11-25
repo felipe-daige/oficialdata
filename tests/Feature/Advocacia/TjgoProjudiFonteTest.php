@@ -80,9 +80,9 @@ it('mostra a instância de cada processo no card', function () {
 
     $linhas = $bloco['tjgo_projudi_processos']['registros'];
 
-    expect($linhas[0]['instancia'])->toBe('2º grau — 10ª Câmara Cível')
+    expect($linhas[0]['instancia'])->toBe('2º grau: 10ª Câmara Cível')
         ->and($linhas[1]['instancia'])->toBe('1º grau · já julgado no 2º grau')
-        ->and($linhas[2]['instancia'])->toBe('1º grau · recurso (Apelação Cível) distribuído em 01/09/2026 — 3ª Câmara Cível')
+        ->and($linhas[2]['instancia'])->toBe('1º grau · recurso (Apelação Cível) distribuído em 01/09/2026: 3ª Câmara Cível')
         ->and($linhas[3])->not->toHaveKey('instancia')
         ->and($f->colunasComprovante())->toHaveKey('instancia');
 

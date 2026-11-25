@@ -136,7 +136,7 @@ it('IBAMA autuacoes exige ano de qualquer alvo antes de cobrar', function () {
         'tab_id' => 'ibama-sem-ano',
     ])->assertStatus(422)
         ->assertJsonPath('error', 'Nenhuma das consultas selecionadas se aplica aos alvos escolhidos. '
-            .'IBAMA — Autuações Ambientais precisa de: Ano consultado.');
+            .'IBAMA: Autuações Ambientais precisa de: Ano consultado.');
 
     $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
         'participante_ids' => [$pid],
@@ -847,7 +847,7 @@ it('tela /app/consultas mostra tudo que tem integracao, vendavel ou em manutenca
         ->assertSee('CND Federal (Receita/PGFN)')
         ->assertSee('SINTEGRA')
         ->assertSee('Situação Cadastral e Análise Fiscal (grátis)')
-        ->assertSee('Dívida Ativa — Lista de Devedores PGFN')
+        ->assertSee('Dívida Ativa: Lista de Devedores PGFN')
         ->assertSee('Em manutenção')
         ->assertSee('data-documentos-label="CPF"', false)
         ->assertSee('data-documentos-label="CNPJ"', false)

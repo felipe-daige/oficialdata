@@ -21,7 +21,7 @@ it('endpoint avulso: 403 comum, dispara para admin', function () {
     $lote = ConsultaLote::create(['user_id' => $admin->id, 'status' => 'processando', 'total_participantes' => 1]);
     $fake = Mockery::mock(DispararBuscaNacionalWeb::class);
     $fake->shouldReceive('disparar')->once()
-        ->with(Mockery::type(User::class), Mockery::any(), '11144477735', 'PF', null, Mockery::any(), 'consulta')
+        ->with(Mockery::type(User::class), Mockery::any(), '11144477735', 'PF', null, Mockery::any(), 'consultas')
         ->andReturn($lote);
     app()->instance(DispararBuscaNacionalWeb::class, $fake);
 
@@ -39,7 +39,7 @@ it('card comum: executar só com a busca nacional dispara por alvo e redireciona
     $lote = ConsultaLote::create(['user_id' => $admin->id, 'status' => 'processando', 'total_participantes' => 1]);
     $fake = Mockery::mock(DispararBuscaNacionalWeb::class);
     $fake->shouldReceive('disparar')->once()
-        ->with(Mockery::type(User::class), Mockery::any(), '11144477735', 'PF', $cliente->id, 'Defesa em processo judicial', 'consulta')
+        ->with(Mockery::type(User::class), Mockery::any(), '11144477735', 'PF', $cliente->id, 'Defesa em processo judicial', 'consultas')
         ->andReturn($lote);
     app()->instance(DispararBuscaNacionalWeb::class, $fake);
 
@@ -65,9 +65,8 @@ it('card comum: executar exige finalidade e barra conta sem busca nacional', fun
 it('card comum: cotação soma o preço único por alvo', function () {
     User::factory()->create();
     $admin = User::factory()->create(['is_admin' => true]);
-    $item = Mockery::mock(App\Services\Investigacao\FontesInvestigacaoCompleta::class);
-    $item->shouldReceive('itemBuscaNacional')->andReturn(['preco' => 4.5, 'incluso_no_plano' => false]);
-    app()->instance(App\Services\Investigacao\FontesInvestigacaoCompleta::class, $item);
+    // O total sai da mesma regra do débito (`PrecoBuscaNacional::totalPara`), não do item do card.
+    config(['api.busca_nacional.preco_avulso' => 4.5, 'api.busca_nacional.cortesia' => '']);
 
     $this->actingAs($admin)->postJson('/app/consulta/nova/fontes/calcular-custo', [
         'fontes' => ['busca_processual_nacional'], 'quantidade' => 2,

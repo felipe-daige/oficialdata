@@ -112,9 +112,9 @@ it('lê a trilha inteira de movimentações, da mais nova para a mais antiga', f
     expect($movs)->toHaveCount(152)
         ->and($movs[0]['data'])->toBe('02/09/2026')
         ->and($movs[0]['evento'])->toBe(152)
-        ->and($movs[0]['movimento'])->toStartWith('Intimação Efetivada — Disponibilizada no primeiro')
+        ->and($movs[0]['movimento'])->toStartWith('Intimação Efetivada - Disponibilizada no primeiro')
         ->and(collect($movs)->firstWhere('evento', 84)['movimento'])
-        ->toBe('Recurso Distribuído — 10ª Câmara Cível (Normal) - Distribuído para: SILVÂNIO DIVINO DE ALVARENGA')
+        ->toBe('Recurso Distribuído - 10ª Câmara Cível (Normal) - Distribuído para: SILVÂNIO DIVINO DE ALVARENGA')
         ->and(collect($movs)->firstWhere('evento', 83)['movimento'])->toBe('Nota de Foro Expedida');
 });
 

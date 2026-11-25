@@ -532,7 +532,7 @@ it('exibe resultado único aberto com todas as fontes consultadas', function () 
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
         // Todas as fontes aparecem na ficha completa.
-        ->assertSee('CND Estadual — InfoSimples')
+        ->assertSee('CND Estadual: InfoSimples')
         ->assertSee('SINTEGRA')
         // detalhes ricos das certidões
         ->assertSee('A3E5.6BE2.FAB3')

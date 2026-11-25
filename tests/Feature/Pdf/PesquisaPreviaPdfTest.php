@@ -47,3 +47,38 @@ it('não transforma ausência ou leitura parcial em prova de que a pessoa não t
         expect($primeiraPagina)->toContain('Resultado provisório ou incompleto');
     }
 })->with([false, true]);
+
+it('limita a tabela do PDF e avisa o total quando a busca traz milhares de matrículas', function () {
+    // Lote 1174 (2026-11-24): 1.810 matrículas da SABESP levaram o dompdf a estourar 256 MB. O OOM é
+    // fatal, o worker morria e a entrega tardia nunca chegava ao card.
+    Http::preventStrayRequests();
+    \Illuminate\Support\Facades\Storage::fake('local');
+    $limiteAntes = ini_get('memory_limit');
+    ini_set('memory_limit', '256M');
+
+    try {
+        $arquivo = app(\App\Services\Consultas\ComprovanteArquivador::class)->arquivarPesquisaPrevia(1, 'Pesquisa Prévia', [
+            'ocorrencia' => true,
+            'total_registros' => 1810,
+            'pesquisado_documento' => '43776517000180',
+            'protocolo' => 'PB-TESTE-1174',
+            'imoveis' => array_map(fn (int $i) => [
+                'matricula' => 'MAT-'.$i,
+                'cartorio' => '18º OFICIAL DE REGISTRO DE IMÓVEIS DA COMARCA DE SÃO PAULO - SP',
+                'cns' => '111328',
+                'uf' => 'SP',
+            ], range(1, 1810)),
+        ]);
+    } finally {
+        ini_set('memory_limit', $limiteAntes);
+    }
+
+    expect($arquivo)->not->toBeNull();
+
+    $p = new Process(['pdftotext', '-layout', \Illuminate\Support\Facades\Storage::disk('local')->path($arquivo['path']), '-']);
+    $p->mustRun();
+    $texto = preg_replace('/\s+/', ' ', $p->getOutput());
+
+    expect($texto)->toContain('MAT-300 ', 'primeiras 300 de 1.810 matrículas', 'lista completa está na planilha')
+        ->and($texto)->not->toContain('MAT-1810');
+});

@@ -118,6 +118,7 @@ it('recusa o que nao pode propor: nome repetido, renomear sem nome, adicionar se
 });
 
 it('o turno oferece as duas ferramentas, o token nao fica no historico e quem nao e o piloto nao confirma', function () {
+    config(['assistente.aberto_para_todos' => false]); // semântica do piloto (antes da abertura de 21/11/2026)
     $ferramentas = collect((new ReflectionMethod(ConversaAssistente::class, 'ferramentas'))->invoke(new ConversaAssistente));
     $prompt = (string) (new ReflectionClass(ConversaAssistente::class))->getConstant('INSTRUCOES');
     expect($ferramentas->firstWhere('name', 'pastas_processos'))->not->toBeNull()

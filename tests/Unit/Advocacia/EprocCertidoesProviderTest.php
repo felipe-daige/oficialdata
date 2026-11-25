@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Log;
  */
 beforeEach(function () {
     config()->set('consultas.providers.eproc_certidoes.portais.tjsp', 'https://certidoes.tjsp.jus.br');
+    config()->set('consultas.providers.eproc_certidoes.protocolo_direto', true);
 });
 
 it('slug desconhecido e tribunal sem portal são fatal, sem chamar RPA', function () {
@@ -24,7 +25,18 @@ it('slug desconhecido e tribunal sem portal são fatal, sem chamar RPA', functio
 
     $provider = new EprocCertidoesProvider;
     expect($provider->consultar('eproc-certidoes/tjsp/inexistente', [])->status)->toBe('fatal');
-    expect($provider->consultar('eproc-certidoes/tjms/pedido', [])->status)->toBe('fatal');
+    expect($provider->consultar('eproc-certidoes/tjsc/pedido', [])->status)->toBe('fatal');
+});
+
+it('com o protocolo desligado nada chega ao RPA, mesmo com portal configurado', function () {
+    config()->set('consultas.providers.eproc_certidoes.protocolo_direto', false);
+    $mock = Mockery::mock(RpaClient::class);
+    $mock->shouldNotReceive('protocolarEproc');
+    $this->app->instance(RpaClient::class, $mock);
+
+    $r = (new EprocCertidoesProvider)->consultar('eproc-certidoes/tjms/pedido', ['nome' => 'Fulano']);
+
+    expect($r->status)->toBe('fatal')->and($r->billable)->toBeFalse();
 });
 
 it('RPA inalcançável vira retry, nunca fatal — pode não ter chegado a enviar nada', function () {

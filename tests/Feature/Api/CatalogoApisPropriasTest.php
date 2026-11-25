@@ -111,7 +111,7 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As demais seguem card.
  */
-it('as vinte e nove abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+it('as cento e trinta e nove abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -162,9 +162,26 @@ it('as vinte e nove abertas são exatamente as provadas; gate fechado e sondagem
         'cnd-estadual-rn',
         'cnd-estadual-ro',
         'cnd-estadual-to',
+        // 23/11/2026: por nome, com resultado (Shell, 6 áreas) e sem, R$ 0 (DataGEO).
+        'areas-contaminadas-sp',
+        // Abertas em 21/11/2026 pela medição de produção (60 dias) + smoke R$ 0 no CNPJ da casa.
+        'siam-processos-mg',
         'car-imovel',
         'car-demonstrativo',
         'processos-tjgo',
+        // 23/11/2026, depois da correção do Colégio Recursal no 1º grau (as "indeterminadas" eram
+        // isso): Petrobras com processo, CNPJ da casa vazio.
+        'processos-tjsp-primeiro-grau',
+        // 24/11/2026, depois da correção do número inexistente na porta do eproc (saía `retry`).
+        'processos-tjsp-segundo-grau',
+        // 21/11/2026: e-SAJ 1º grau TJAL/TJCE/TJAC, cada um provado COM processo (Petrobras/Vale)
+        // e SEM (CNPJ da casa).
+        'processos-tjal-primeiro-grau',
+        'processos-tjce-primeiro-grau',
+        'processos-tjac-primeiro-grau',
+        // 23/11/2026: Bradesco com processo, CNPJ da casa vazio. Base parcial (acervo não migrado
+        // para o Projudi) publicada em nota.
+        'processos-tjam-primeiro-grau',
         'processos-tjmg-primeiro-grau',
         // Aberta em 09/11 depois de a ponte do Chrome honesto passar a aceitar o host do 1º grau.
         'processos-trf6-primeiro-grau',
@@ -176,7 +193,117 @@ it('as vinte e nove abertas são exatamente as provadas; gate fechado e sondagem
         // — a mesma escolha de ES/PR/PI na CND estadual. Reabrir é reativar as consultas na Sollos
         // (o `GET /consultas` gratuito diz quando voltarem) e devolver o `integravel()`.
         'protestos',
+        // 21/11/2026: 27 consultas de 7 clientes em 60 dias, 100%, base local (R$ 0 de origem).
+        'participacao-societaria',
         'devedores-pgfn',
+        // Da TABELA (`config/api_tribunais.php`), depois das classes, na ordem das linhas. Cada uma
+        // provada em 21/11/2026 com processo (empresa grande) e sem (CNPJ da casa).
+        'processos-tjac-segundo-grau',
+        'processos-tjal-segundo-grau',
+        'processos-tjce-segundo-grau',
+        // Reprova de 22/11/2026: Petrobras 1 (8.04) e CNPJ da casa vazio.
+        'processos-tjam-segundo-grau',
+        'processos-tjms-primeiro-grau',
+        'processos-tjms-segundo-grau',
+        'processos-tjac-eproc-primeiro-grau',
+        'processos-tjac-eproc-segundo-grau',
+        'processos-tjba-eproc-primeiro-grau',
+        'processos-tjmg-segundo-grau',
+        'processos-tjms-eproc-primeiro-grau',
+        'processos-tjpr-primeiro-grau',
+        'processos-tjpr-segundo-grau', // reprova 22/11: Estado do PR 85 (8.16)
+        'processos-tjrj-primeiro-grau',
+        'processos-tjrj-segundo-grau',
+        'processos-tjsc-primeiro-grau',
+        'processos-tjsc-segundo-grau',
+        'processos-tjse-primeiro-grau',
+        'processos-trf2-es-primeiro-grau',
+        'processos-trf2-rj-primeiro-grau',
+        'processos-trf2-segundo-grau',
+        'processos-trf6-segundo-grau',
+        'processos-tjdft-primeiro-grau',
+        'processos-tjdft-segundo-grau',
+        'processos-tjpe-primeiro-grau',
+        'processos-tjpe-segundo-grau',
+        'processos-tjma-primeiro-grau',
+        'processos-tjma-segundo-grau',
+        'processos-tjrn-primeiro-grau',
+        'processos-tjrn-segundo-grau',
+        'processos-tjpb-primeiro-grau',
+        'processos-tjro-segundo-grau',
+        'processos-tjap-segundo-grau', // reprova 22/11: vazio limpo na 3ª tentativa
+        'processos-tjce-pje-primeiro-grau',
+        'processos-trf3-primeiro-grau',
+        'processos-trf3-segundo-grau',
+        'processos-trf5-segundo-grau',
+        'processos-trf1',
+        'processos-trf4-primeiro-grau',
+        'processos-trf4-segundo-grau',
+        'processos-tjmt',
+        'processos-tjrr-primeiro-grau',
+        // Certidões da TABELA (`api_tribunais.certidoes`), na ordem das linhas: PDF emitido no CNPJ da
+        // casa (ou no CPF do dono, nas só PF) em 21-22/11/2026, negativa, com o documento impresso.
+        'certidao-justica-federal-civel',
+        'certidao-justica-federal-criminal',
+        'certidao-justica-federal-eleitoral',
+        'certidao-tjal-civel',
+        'certidao-tjal-criminal',
+        'certidao-tjal-falencia',
+        'certidao-tjba-civel',
+        'certidao-tjba-criminal',
+        'certidao-tjba-falencia',
+        'certidao-tjba-interdicao',
+        'certidao-tjba-inventario',
+        'certidao-tjba-juizado-civel',
+        'certidao-tjba-juizado-criminal',
+        'certidao-tjba-criminal-segundo-grau',
+        'certidao-tjba-eleitoral-segundo-grau',
+        'certidao-tjdft-civel',
+        'certidao-tjdft-criminal',
+        'certidao-tjdft-especial',
+        'certidao-tjdft-falencia',
+        'certidao-tjes-primeiro-grau',
+        'certidao-tjes-civel-segundo-grau',
+        'certidao-tjes-criminal-segundo-grau',
+        'certidao-tjgo-civel-primeiro-grau-pf',
+        'certidao-tjgo-criminal-primeiro-grau-pf',
+        'certidao-tjgo-civel-segundo-grau-pf',
+        'certidao-tjgo-civel-segundo-grau-pj',
+        'certidao-tjgo-criminal-segundo-grau-pf',
+        'certidao-tjgo-criminal-segundo-grau-pj',
+        // Aberta em 24/11/2026 com a sessão gov.br liberada pelo Felipe (pedidos 156 e 157, PJ e PF).
+        'certidao-tjms-civel',
+        'certidao-tjms-crime-militar',
+        'certidao-tjms-criminal',
+        'certidao-tjms-falencia',
+        'certidao-tjms-inventarios',
+        'certidao-tjmt-civel',
+        'certidao-tjmt-criminal',
+        'certidao-tjmt-civel-segundo-grau',
+        'certidao-tjmt-criminal-segundo-grau',
+        'certidao-tjmt-eleitoral-segundo-grau',
+        'certidao-tjrj-criminal',
+        'certidao-tjrj-falencia',
+        'certidao-tjrs-civel',
+        'certidao-tjrs-criminal',
+        'certidao-tjrs-execucao-fiscal',
+        'certidao-tjrs-execucao-patrimonial',
+        'certidao-tjrs-falencia',
+        'certidao-tjrs-familia',
+        'certidao-tjrs-folha-corrida',
+        'certidao-tjrs-inelegibilidade-criminal',
+        'certidao-tjrs-insolvencia',
+        'certidao-tjrs-orfanologica',
+        'certidao-tjsp-civel',
+        'certidao-tjsp-criminal',
+        'certidao-tjsp-falencias',
+        'certidao-tjsp-inventarios',
+        'certidao-trf3-civel',
+        'certidao-trf3-criminal',
+        'certidao-trf3-eleitoral',
+        'certidao-trf6-civel',
+        'certidao-trf6-criminal',
+        'certidao-trf6-eleitoral',
     ]);
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
     // 🔴 O exemplo de `somenteAdmin()` era a `cndt`, que abriu em 10/11/2026. Agora é uma UF da
@@ -411,3 +538,76 @@ function contaComSaldo(float $saldo = 200.0): array
 
     return [$conta, $owner];
 }
+
+it('as cinco abertas em 21/11 respondem 401 sem token, nao 404', function () {
+    foreach ([
+        'participacao-societaria', 'siam-processos-mg', 'processos-tjal-primeiro-grau',
+        'processos-tjce-primeiro-grau', 'processos-tjac-primeiro-grau',
+    ] as $slug) {
+        $this->postJson("/v1/consultas/{$slug}", [])->assertStatus(401);
+    }
+});
+
+it('tjsp 1o grau, tjam 1o grau e areas contaminadas abriram em 23/11; tjsp 2o grau em 24/11', function () {
+    foreach (['processos-tjsp-primeiro-grau', 'processos-tjam-primeiro-grau', 'areas-contaminadas-sp', 'processos-tjsp-segundo-grau'] as $slug) {
+        $this->postJson("/v1/consultas/{$slug}", [])->assertStatus(401);
+    }
+});
+
+it('linhas da tabela abertas em 22/11 respondem 401 e as reprovadas na prova seguem 404', function () {
+    foreach ([
+        'processos-tjrj-primeiro-grau', 'processos-tjdft-primeiro-grau', 'processos-trf1',
+        'processos-trf2-rj-primeiro-grau', 'processos-tjrr-primeiro-grau',
+        'processos-tjam-segundo-grau', 'processos-tjpr-segundo-grau', 'processos-tjap-segundo-grau',
+    ] as $slug) {
+        $this->postJson("/v1/consultas/{$slug}", [])->assertStatus(401);
+    }
+    foreach ([
+        'processos-tjms-eproc-segundo-grau', 'processos-tjto-primeiro-grau', 'processos-tjto-segundo-grau',
+        'processos-tjba-pje-primeiro-grau', 'processos-tjba-pje-segundo-grau',
+    ] as $slug) {
+        $this->postJson("/v1/consultas/{$slug}", [])->assertStatus(404);
+    }
+});
+
+it('o trf2 avisa que a busca casa o cnpj exato do cadastro', function () {
+    foreach (['processos-trf2-es-primeiro-grau', 'processos-trf2-rj-primeiro-grau', 'processos-trf2-segundo-grau'] as $slug) {
+        expect(collect(app(CatalogoApisProprias::class)->porSlug($slug)->notas())->pluck('titulo')->all())
+            ->toContain('A busca casa o CNPJ exato do cadastro', 'O prazo vem escrito no evento');
+    }
+});
+
+it('tjrn, tjpb e trf3 avisam a trava de uma busca a cada 90 segundos', function () {
+    foreach ([
+        'processos-tjrn-primeiro-grau', 'processos-tjrn-segundo-grau', 'processos-tjpb-primeiro-grau',
+        'processos-trf3-primeiro-grau', 'processos-trf3-segundo-grau',
+    ] as $slug) {
+        expect(collect(app(CatalogoApisProprias::class)->porSlug($slug)->notas())->pluck('titulo')->all())
+            ->toContain('Uma busca a cada 90 segundos', 'Não é certidão');
+    }
+});
+
+it('as duas apis de 1º grau do tjce apontam uma para a outra', function () {
+    // O processo novo nasce no PJe (`3…`) e o e-SAJ não o vê; o antigo não migrado fica só no
+    // e-SAJ (docs/provedores/tjce/README.md, 24/10/2026). Cobrir o tribunal exige as duas.
+    $catalogo = app(CatalogoApisProprias::class);
+
+    foreach ([
+        'processos-tjce-primeiro-grau' => 'processos-tjce-pje-primeiro-grau',
+        'processos-tjce-pje-primeiro-grau' => 'processos-tjce-primeiro-grau',
+    ] as $slug => $outra) {
+        $nota = collect($catalogo->porSlug($slug)->notas())->firstWhere('titulo', 'O 1º grau do Ceará tem dois sistemas');
+
+        expect($nota)->not->toBeNull($slug)
+            ->and(implode(' ', $nota['paragrafos']))->toContain("`{$outra}`");
+    }
+});
+
+it('o tjto depende de login gov.br e fica fechado pela regra da sessão', function () {
+    // `TjtoTransporte::disponivel()` lê o batimento do atendente logado no gov.br (Chrome `:96`):
+    // a sessão cai e a API venderia `retry`. Foi o que a prova de 21/11/2026 mediu.
+    $tjto = collect(config('api_tribunais.processos'))->where('tribunal', 'tjto');
+
+    expect($tjto)->toHaveCount(2)
+        ->and($tjto->pluck('sessao')->unique()->all())->toBe(['govbr']);
+});

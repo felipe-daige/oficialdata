@@ -41,7 +41,7 @@ it('fonte de dado sem selo destaca o status da consulta, não "Resultado não in
     $html = view('reports.consulta-lote._resultado', [
         'numero' => 1,
         'bloco' => [
-            'titulo' => 'JUCESP — Empresas do sócio (busca inversa)',
+            'titulo' => 'JUCESP: Empresas do sócio (busca inversa)',
             'itens' => [
                 ['label' => 'Status da consulta', 'valor' => 'Consulta concluída'],
                 ['label' => 'Empresas encontradas', 'valor' => '1'],

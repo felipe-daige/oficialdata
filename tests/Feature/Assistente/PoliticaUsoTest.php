@@ -29,6 +29,9 @@ function politicaPost(object $teste, string $mensagem = 'oi')
 beforeEach(function () {
     config(['cache.default' => 'array', 'services.openai.key' => 'fake-test-key',
         'services.openai.base_url' => 'https://api.openai.com/v1', 'services.openai.tentativas' => 3,
+        // Teto ÚNICO (`mensagens_dia`/`tokens_dia`): o limite por plano, ligado desde a abertura de 21/11/2026,
+        // tem testes próprios no fim do arquivo.
+        'assistente.limites_por_plano_ativo' => false,
         'assistente.ativo' => true, 'assistente.faixa3_ativa' => false, 'assistente.mensagens_dia' => 40,
         'assistente.tokens_dia' => 200000, 'assistente.em_voo_conta' => 3, 'assistente.em_voo_total' => 10,
         'assistente.balde_por_minuto' => 12, 'assistente.gasto_dia_faixa2' => 100.0, 'assistente.gasto_dia_faixa3' => 100.0]);
@@ -78,12 +81,30 @@ it('recusa acima do teto diario de mensagens preservando o historico', function 
 it('recusa o terceiro turno em voo da mesma conta', function () {
     Queue::fake();
     config(['assistente.em_voo_conta' => 2]);
+    // Uma conversa por turno: na MESMA conversa o segundo envio já é 409 (teste abaixo).
+    $enviar = fn () => $this->actingAs($this->ator)->postJson('/app/assistente/mensagem', ['mensagem' => 'oi',
+        'conversa_id' => \App\Models\AssistenteConversa::create(['user_id' => 1, 'ator_id' => 1, 'nonce' => \Illuminate\Support\Str::random(32)])->id]);
 
-    politicaPost($this)->assertOk();
-    politicaPost($this)->assertOk();
-    politicaPost($this)->assertStatus(429);
+    $enviar()->assertOk();
+    $enviar()->assertOk();
+    $enviar()->assertStatus(429);
 
     Queue::assertPushed(ProcessarTurnoAssistenteJob::class, 2);
+});
+
+it('recusa segundo envio na mesma conversa enquanto o turno anda, sem gastar mensagem', function () {
+    Queue::fake();
+    $primeiro = politicaPost($this)->assertOk();
+    $usadas = RateLimiter::attempts(PoliticaUso::chaveMensagens(1));
+
+    politicaPost($this, 'de outra aba')->assertStatus(409);
+
+    Queue::assertPushed(ProcessarTurnoAssistenteJob::class, 1);
+    expect(RateLimiter::attempts(PoliticaUso::chaveMensagens(1)))->toBe($usadas);
+
+    // Terminado o turno, a mesma conversa volta a aceitar.
+    app(PoliticaUso::class)->fecharTurno($primeiro->json('turno_id'));
+    politicaPost($this, 'agora sim')->assertOk();
 });
 
 it('o turno que termina libera a vaga em voo', function () {
@@ -312,7 +333,7 @@ it('uma faixa acima de 3 tambem exige faixa3_ativa', function () {
     expect(fn () => app(PoliticaUso::class)->autorizarGasto($this->ator, 1.0, 4))->toThrow(UsoRecusado::class);
 });
 
-it('limite por plano fica desligado por padrao e, ligado, separa Gratuito de pago', function () {
+it('limite por plano desligado vale o teto unico e, ligado, separa Gratuito de pago', function () {
     $politica = app(\App\Services\Assistente\PoliticaUso::class);
     $gratis = \App\Models\User::factory()->create();
     config(['assistente.mensagens_dia' => 40, 'assistente.tokens_dia' => 200000]);

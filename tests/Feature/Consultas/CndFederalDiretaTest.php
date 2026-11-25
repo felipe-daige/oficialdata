@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Cache;
  *
  * Contrato e medições: docs/provedores/receita-federal/cnd-federal.md
  */
-it('🔴 sem PDF devolve INDETERMINADO — nunca Positiva', function () {
+it('🔴 sem PDF devolve INDETERMINADO, nunca Positiva', function () {
     $fonte = new CndFederalDiretaFonte;
 
     // É a resposta real do robô quando esgota o teto sem passar no captcha.

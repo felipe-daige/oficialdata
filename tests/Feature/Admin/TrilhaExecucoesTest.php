@@ -67,7 +67,7 @@ it('a tela da trilha mostra o bloco com o pedido sem cliente em destaque', funct
 
     $this->actingAs($admin)->get(route('app.admin.consultas', ['aba' => 'fora']))
         ->assertOk()
-        ->assertSee('Fora de pedido — chamadas a fornecedor sem pedido nem monitoramento')
+        ->assertSee('Fora de pedido: chamadas a fornecedor sem pedido nem monitoramento')
         ->assertSee('SEM CLIENTE')
         ->assertSee('Linha de comando: tinker')
         ->assertSee('emolumento/registradores_certidao/2d0a6852');

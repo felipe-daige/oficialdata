@@ -14,6 +14,8 @@ function tjtoCertFixture(string $nome): string
 beforeEach(function () {
     config()->set('consultas.providers.tjto_certidoes.capacidades', [2 => ['civel' => ['PJ' => true]]]);
     config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjto_civel_2g']);
+    // Os testes abaixo exercem o HTTP direto; o caminho pela sessão gov.br (23/11/2026) tem os seus no fim.
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', false);
     Http::preventStrayRequests();
 });
 
@@ -139,4 +141,101 @@ it('as nove chaves registradas têm card, sigla, órgão, modalidade e exemplo r
                 ->and(is_file(base_path($f->manifesto()->exemplo)))->toBeTrue();
         }
     }
+});
+
+/**
+ * Atendente falso: serve as MESMAS fixtures da origem como o `tjto-atendente.mjs` devolveria, com o
+ * redirecionamento já seguido pelo navegador e o PDF em base64.
+ */
+function tjtoAtendenteFalso(?callable $pagina = null, bool $disponivel = true): \App\Services\Consultas\Eproc\TjtoTransporte
+{
+    return new class($pagina, $disponivel) extends \App\Services\Consultas\Eproc\TjtoTransporte
+    {
+        public array $pedidos = [];
+
+        public function __construct(private $resposta, private bool $vivo) {}
+
+        public function disponivel(int $grau): bool
+        {
+            return $this->vivo;
+        }
+
+        public function pagina(int $grau, string $metodo, string $caminho, array $campos = [], int $tetoS = 170): ?array
+        {
+            $this->pedidos[] = compact('grau', 'metodo', 'caminho', 'campos');
+            $base = "https://eproc{$grau}.tjto.jus.br/eprocV2_prod_{$grau}grau/";
+            if ($this->resposta) {
+                return ($this->resposta)($base, $metodo, $caminho, $campos);
+            }
+            parse_str((string) parse_url($caminho, PHP_URL_QUERY), $q);
+
+            return match ($q['acao']) {
+                'cj_online' => ['http' => 200, 'url' => $base.$caminho, 'corpo' => tjtoCertFixture($metodo === 'GET' ? 'formulario.html' : 'consulta_local.html')],
+                'cj_online_off' => ['http' => 200, 'url' => $base.$caminho, 'corpo' => tjtoCertFixture('emitida.html')],
+                'visualizar_pdf_certidao_judicial' => ['http' => 200, 'url' => $base.$caminho, 'tipo' => 'application/pdf', 'corpo_base64' => base64_encode(tjtoCertFixture('civel_2g_pj.pdf'))],
+                'cj' => ['http' => 200, 'url' => $base.$caminho, 'corpo' => tjtoCertFixture('verificada.html')],
+            };
+        }
+    };
+}
+
+it('via sessão gov.br: as páginas vão pelo atendente logado e a certidão sai conferida', function () {
+    // 23/11/2026: `acao=cj_online` passou a redirecionar para o login gov.br; só a aba logada emite.
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
+    $atendente = tjtoAtendenteFalso();
+    $params = ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA'];
+
+    $r = (new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', $params);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['verificada'])->toBeTrue()
+        ->and(base64_decode($r->raw['data'][0]['comprovante_bytes_base64']))->toStartWith('%PDF-');
+    $off = collect($atendente->pedidos)->first(fn ($p) => str_contains($p['caminho'], 'acao=cj_online_off'));
+    expect($off['metodo'])->toBe('POST')
+        ->and($off['campos']['txtStrParte'])->toBe($params['nome'])
+        ->and($off['campos']['txtCpfCnpj'])->toBe($params['cnpj']);
+    Http::assertNothingSent();
+});
+
+it('via sessão gov.br: página de login no lugar do formulário é retry sem emitir', function () {
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
+    $atendente = tjtoAtendenteFalso(fn ($base) => ['http' => 200,
+        'url' => $base.'externo_controlador.php?acao=tjto@md_tjto_logar_com_govbr/paginaLogin', 'corpo' => '<html>Entrar com gov.br</html>']);
+
+    $r = (new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA']);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->raw['errors'][0])->toContain('sessão gov.br')
+        ->and($atendente->pedidos)->toHaveCount(1);
+});
+
+it('via sessão gov.br: sem atendente de pé não chama a origem', function () {
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
+    $atendente = tjtoAtendenteFalso(disponivel: false);
+
+    $r = (new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA']);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->raw['errors'][0])->toContain('sessão gov.br')
+        ->and($atendente->pedidos)->toBe([]);
+    Http::assertNothingSent();
+});
+
+it('via sessão gov.br: HTML em Windows-1252 chega em bytes e o encaminhamento manual é reconhecido', function () {
+    // 23/11/2026: o atendente decodificava como UTF-8 e "Não foi possível a emissão..." virava
+    // "N�o foi poss�vel", então o manual caía em `retry` genérico. Agora vem em bytes crus.
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
+    $cp1252 = fn (string $f) => base64_encode(mb_convert_encoding(tjtoCertFixture($f), 'Windows-1252', 'UTF-8'));
+    $atendente = tjtoAtendenteFalso(function ($base, $metodo, $caminho) use ($cp1252) {
+        parse_str((string) parse_url($caminho, PHP_URL_QUERY), $q);
+
+        return ['http' => 200, 'url' => $base.$caminho, 'corpo_base64' => $cp1252(match ($q['acao']) {
+            'cj_online' => $metodo === 'GET' ? 'formulario.html' : 'consulta_local.html',
+            'cj_online_off' => 'manual.html',
+        })];
+    });
+
+    $r = (new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA']);
+
+    expect($r->status)->toBe('fatal')->and($r->raw['motivo'])->toBe('REQUERIMENTO_MANUAL');
 });

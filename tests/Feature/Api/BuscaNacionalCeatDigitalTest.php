@@ -138,10 +138,54 @@ it('positiva vira registros com número e vara; total e relação limitada vêm 
 
     expect($bloco['status'])->toBe('Positiva')
         ->and($bloco['total_registros'])->toBe(120)
-        ->and($bloco['registros'])->toHaveCount(CeatDigitalTrtNacionalFonte::MAX_REGISTROS)
+        // Lote 1170: o TRT1 certificou 167 e a busca mostrava 100; a certidão inteira já está no bloco.
+        ->and($bloco['registros'])->toHaveCount(120)
         ->and($bloco['registros'][0])->toBe(['processo' => '0001001-11.2024.5.03.0001', 'vara' => '1ª Vara do Trabalho de Belo Horizonte'])
-        ->and($bloco['relacao_limitada'])->toBeTrue()
+        ->and($bloco['relacao_limitada'])->toBeFalse()
         ->and($bloco['tem_mais_paginas'])->toBeFalse();
+});
+
+it('acima do teto de registros a lista é cortada e a relação sai limitada, com o total da certidão', function () {
+    $fonte = app(FonteRegistry::class)->get('ceat_trt_digital_nacional_trt3');
+    $n = CeatDigitalTrtNacionalFonte::MAX_REGISTROS + 5;
+    $bloco = $fonte->normalizar(['data' => [[
+        'veredito' => CeatPjeDocumento::POSITIVA, 'documento_certidao' => '19131243', 'documento_consultado' => '19131243',
+        'trt' => 3, 'certidao_codigo' => 'ABC', 'processos_por_vara' => [['vara' => '1ª Vara do Trabalho de Belo Horizonte',
+            'processos' => array_map(fn ($i) => sprintf('%07d-11.2024.5.03.0001', $i), range(1, $n))]],
+    ]]])['ceat_trt_digital_nacional_trt3'];
+
+    expect($bloco['total_registros'])->toBe($n)
+        ->and($bloco['registros'])->toHaveCount(CeatDigitalTrtNacionalFonte::MAX_REGISTROS)
+        ->and($bloco['relacao_limitada'])->toBeTrue();
+});
+
+// Lote 1170 (24/11/2026): a certidão do TRT4 tem 1 ação e, à parte, a consulta ao BNDT (nacional) com 52. Saía 53.
+it('a seção BNDT da certidão não é ação daquele TRT', function () {
+    $bloco = app(FonteRegistry::class)->get('ceat_trt_digital_nacional_trt4')->normalizar(['data' => [[
+        'veredito' => CeatPjeDocumento::POSITIVA, 'documento_certidao' => '19131243', 'documento_consultado' => '19131243',
+        'trt' => 4, 'certidao_codigo' => 'ABC', 'processos_por_vara' => [
+            ['vara' => '2ª Vara do Trabalho de Sapucaia do Sul', 'processos' => ['0000001-11.2015.5.04.0292']],
+            ['vara' => 'BNDT', 'processos' => ['0000002-11.2014.5.05.0661', '0000002-11.2014.5.05.0661', '0000003-11.2013.5.02.0252']],
+        ]]]])['ceat_trt_digital_nacional_trt4'];
+
+    expect($bloco['total_registros'])->toBe(1)
+        ->and($bloco['total_processos'])->toBe(1)
+        ->and(array_column($bloco['registros'], 'processo'))->toBe(['0000001-11.2015.5.04.0292'])
+        ->and(array_column($bloco['processos_por_vara'], 'vara'))->toBe(['2ª Vara do Trabalho de Sapucaia do Sul'])
+        ->and($bloco['bndt'])->toBe(['0000002-11.2014.5.05.0661', '0000003-11.2013.5.02.0252'])
+        ->and($bloco['mensagem'])->toContain('certificou 1 ação trabalhista')->toContain('BNDT')->toContain('2 processos')
+        ->and($bloco['relacao_limitada'])->toBeFalse();
+});
+
+it('certidão negativa com BNDT segue negativa e diz o que consta no cadastro', function () {
+    $bloco = app(FonteRegistry::class)->get('ceat_trt_digital_nacional_trt6')->normalizar(['data' => [[
+        'veredito' => CeatPjeDocumento::NEGATIVA, 'documento_certidao' => '19131243', 'documento_consultado' => '19131243',
+        'trt' => 6, 'certidao_codigo' => 'ABC', 'processos_por_vara' => [['vara' => 'BNDT', 'processos' => ['0000002-11.2014.5.05.0661']]],
+    ]]])['ceat_trt_digital_nacional_trt6'];
+
+    expect($bloco['status'])->toBe('Negativa')->and($bloco['total_processos'])->toBe(0)->and($bloco['registros'])->toBe([])
+        ->and($bloco['bndt'])->toBe(['0000002-11.2014.5.05.0661'])
+        ->and($bloco['mensagem'])->toContain('não constam ações trabalhistas')->toContain('consta 1 processo')->not->toContain('certificou 0');
 });
 
 it('negativa vira zero registros; certidão de outro documento é indeterminada', function () {

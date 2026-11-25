@@ -333,3 +333,15 @@ it('smoke POST com token explícito remove eco e não declara homologação', fu
         unlink($tokenPath);
     }
 });
+
+it('aceita nascimento ISO, que é o formato da API, e envia ao TJGO em dd/mm/aaaa', function () {
+    // A doc da API publica `birthdate` como AAAA-MM-DD; o TJGO só conhece dd/mm/aaaa. Sem normalizar,
+    // a prova de 22/11/2026 recusou as 4 certidões PF com "nascimento real em dd/mm/aaaa".
+    $alvo = ['documento' => '52998224725', 'nome' => 'JOÃO SINTÉTICO', 'nome_mae' => 'MÃE SINTÉTICA', 'birthdate' => '1980-01-31'];
+    $dados = new CertidaoTjgoConsulta('PF', 1, 'civel', $alvo);
+
+    expect($dados->faltantes())->not->toContain('nascimento real em dd/mm/aaaa')
+        ->and($dados->nascimento())->toBe('31/01/1980');
+    expect((new CertidaoTjgoConsulta('PF', 1, 'civel', array_replace($alvo, ['birthdate' => '1980-02-31'])))->faltantes())
+        ->toContain('nascimento real em dd/mm/aaaa');
+});

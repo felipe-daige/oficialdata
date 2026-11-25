@@ -294,3 +294,39 @@ it('SAJ traz documento da parte já na RELAÇÃO, sem abrir ficha', function () 
     expect(json_encode($p, JSON_UNESCAPED_UNICODE))->not->toContain('MAE EXEMPLO');
     Http::assertSentCount(1);
 });
+
+// Campanha da busca nacional (22/11/2026): sem resposta, o SAJ gastava até 241 s por busca — 3
+// tentativas de 45 s no 1º grau e outras 3 no 2º, com a MESMA URL (`cpfCnpj/{doc}`). Em 14 falhas
+// medidas, nenhuma tentativa extra resgatou nada.
+it('SAJ 2º grau não chama a API quando o 1º acabou de ficar sem resposta no mesmo documento', function () {
+    Http::fake(['*' => Http::response('', 503)]);
+    $provider = app(TjbaSajProvider::class);
+    $primeiro = $provider->consultar('tjba-saj/primeiro-grau', ['documento' => '63112970000107']);
+    $segundo = $provider->consultar('tjba-saj/segundo-grau', ['documento' => '63112970000107']);
+    expect($primeiro->status)->toBe('retry')->and($segundo->status)->toBe('retry')
+        ->and($segundo->mensagem)->toContain('não respondeu');
+    Http::assertSentCount(1);
+});
+
+it('SAJ: o atalho vale só para o OUTRO grau e só para o mesmo documento', function () {
+    Http::fake(['*' => Http::response('', 503)]);
+    $provider = app(TjbaSajProvider::class);
+    $provider->consultar('tjba-saj/primeiro-grau', ['documento' => '63112970000107']);
+    $provider->consultar('tjba-saj/primeiro-grau', ['documento' => '63112970000107']);
+    $provider->consultar('tjba-saj/segundo-grau', ['documento' => '44230464000160']);
+    Http::assertSentCount(3);
+});
+
+it('SAJ: resposta do tribunal desfaz o atalho do outro grau', function () {
+    Http::fakeSequence()->push('', 503)->push('', 204)->push('', 204);
+    $provider = app(TjbaSajProvider::class);
+    $provider->consultar('tjba-saj/primeiro-grau', ['documento' => '63112970000107']);
+    expect($provider->consultar('tjba-saj/primeiro-grau', ['documento' => '63112970000107'])->status)->toBe('nao_encontrado')
+        ->and($provider->consultar('tjba-saj/segundo-grau', ['documento' => '63112970000107'])->status)->toBe('nao_encontrado');
+    Http::assertSentCount(3);
+});
+
+it('SAJ não entra no auto-retry: nenhuma tentativa extra resgatou a origem na campanha', function () {
+    expect(config('consultas.retry.auto.por_fonte.tjba_saj_primeiro_grau'))->toBe(0)
+        ->and(config('consultas.retry.auto.por_fonte.tjba_saj_segundo_grau'))->toBe(0);
+});

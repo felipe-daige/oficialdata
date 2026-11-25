@@ -258,7 +258,7 @@ it('fonte pausada por env não expõe controle de saúde e explica de onde vem a
     $html = actingAs(adminConsole())->get('/app/admin/fontes/cnd_federal/edicao')->assertOk()->getContent();
 
     expect($html)->toContain('CONSULTAS_FONTES_PAUSADAS')
-        ->toContain('Disponibilidade — definida pelo ambiente')
+        ->toContain('Disponibilidade: definida pelo ambiente')
         // Oferecer o botão prometia uma ação que o servidor recusa.
         ->and($html)->not->toContain('Devolver ao controle automático');
 });

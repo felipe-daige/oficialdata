@@ -241,6 +241,7 @@ it('token de outra conversa ou inexistente nao confirma nada', function () {
 });
 
 it('quem nao e o ator do piloto nao prepara nem confirma', function () {
+    config(['assistente.aberto_para_todos' => false]); // semântica do piloto (antes da abertura de 21/11/2026)
     cestaDono();
     $outro = User::factory()->create();
     $this->actingAs($outro)->postJson('/app/assistente/consulta/preparar', ['fontes' => ['cndt']])->assertStatus(403);

@@ -4,6 +4,8 @@ use App\Models\IntegracaoStatus;
 use App\Services\Consultas\Saude\FonteSaudeService;
 use App\Support\ProxyResidencial;
 
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
 /**
  * A saída residencial sem saldo tira da venda TODAS as fontes que dependem dela, na primeira
  * ocorrência.
@@ -23,8 +25,8 @@ beforeEach(function () {
         'consultas.providers.eproc.portais' => [],
     ]);
 
-    // A base de teste persiste entre corridas e o seeder já criou as linhas: o que o teste precisa
-    // é do estado CONHECIDO, não de linhas novas.
+    // 🔴 `RefreshDatabase` acima é obrigatório: sem ele o corte ficava GRAVADO no banco de teste e a CNDT
+    // seguia fora do ar para os arquivos seguintes (estorno, saúde da fonte, RPA; 24/11/2026).
     foreach (ProxyResidencial::fontesDependentes() as $i => $chave) {
         IntegracaoStatus::updateOrCreate(['chave' => $chave], [
             'nome' => 'Fonte '.$chave,

@@ -60,7 +60,8 @@ try {
             await page.locator('#cfa-ver-selecao').click();
             const editar = page.locator('#cfa-lista .cfa-editar[data-fonte="ibama_autuacoes"]');
             assert.equal(await editar.isVisible(), true);
-            assert(await editar.evaluate(el => el.nextElementSibling?.textContent === 'Remover'));
+            assert(await editar.evaluate(el => el.nextElementSibling?.classList.contains('cfa-remover')
+                && el.nextElementSibling.getAttribute('aria-label').startsWith('Remover ')));
             await page.screenshot({ path: `${evidence}/${width}-${theme}-editar-selecionados.png` });
             await editar.click();
             await modal.waitFor({ state: 'visible' });

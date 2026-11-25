@@ -75,7 +75,7 @@ it('🔴 TRT5: linha de processo SEM o documento do réu vai para o grupo de pos
     $doc = CeatRpaDocumento::de(5, $texto);
 
     expect($doc->processosPorNome())->toBe(1)
-        ->and(collect($doc->processosPorVara())->firstWhere('vara', 'Só pelo nome — possível homônimo')['processos'])
+        ->and(collect($doc->processosPorVara())->firstWhere('vara', 'Só pelo nome: possível homônimo')['processos'])
         ->toBe(['0000562-35.2026.5.05.0001']);
 });
 

@@ -50,7 +50,7 @@ it('reúne as duas listas em Certidões e consultas e marca todos os serviços e
             $marca + ['chave' => 'certidao_tjmg_falencia', 'nome' => 'Certidão de Falência (TJMG)', 'selecionavel' => false, 'estado_label' => 'Em manutenção', 'tipos_pessoa' => ['PJ']],
         ]],
         'processual' => ['fontes' => [
-            $marca + ['chave' => 'tjmg_eproc_primeiro_grau', 'nome' => 'TJMG / eproc — Processos do 1º grau', 'selecionavel' => true, 'tipos_pessoa' => ['PF', 'PJ']],
+            $marca + ['chave' => 'tjmg_eproc_primeiro_grau', 'nome' => 'TJMG / eproc: Processos do 1º grau', 'selecionavel' => true, 'tipos_pessoa' => ['PF', 'PJ']],
         ]],
         'pessoa_fisica' => ['fontes' => [
             ['chave' => 'investigativa_cpf', 'nome' => 'Ficha privada', 'selecionavel' => true],
@@ -75,7 +75,7 @@ it('reúne as duas listas em Certidões e consultas e marca todos os serviços e
     $xpath = new DOMXPath($dom);
     expect($xpath->query('//table[@class="pdf-lista-orgaos"]')->length)->toBe(1)
         ->and($xpath->query('//table[@class="pdf-lista-orgaos"]//tr')->length)->toBe(14)
-        ->and($html)->toContain('>Certidões e consultas</div>', 'Certidão de Falência (TJMG)', 'CND Municipal — direto na prefeitura', 'Devedores inscritos — dívida ativa da União', 'Dados oficiais')
+        ->and($html)->toContain('>Certidões e consultas</div>', 'Certidão de Falência (TJMG)', 'CND Municipal: direto na prefeitura', 'Devedores inscritos: dívida ativa da União', 'Dados oficiais')
         ->and($html)->not->toContain('Ficha privada', 'Certidões e consultas na plataforma', '>Em desenvolvimento <span', '3 APIs');
     $texto = $xpath->evaluate('string(//table[@class="pdf-lista-orgaos"])');
     expect(substr_count($texto, 'Em desenvolvimento'))->toBe(14)

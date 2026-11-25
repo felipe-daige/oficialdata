@@ -282,7 +282,7 @@ it('🔴 "em análise" volta INDISPONÍVEL sem cobrar e nunca diz "consta proces
     // A trava do §5: a triagem do NUCER existe para separar o consultado de homônimos, e pode
     // terminar em certidão negativa. Vender isso como veredito acusaria alguém.
     $bloco = (new TjdftCivelFonte)->normalizar([
-        'errors' => ['O TJDFT não emitiu a certidão na hora: o pedido foi encaminhado para análise de servidor do NUCER, que responde por e-mail em até 24 h. 🔴 Isso NÃO é um veredito — a análise existe para separar o consultado de homônimos, e pode terminar em certidão negativa. Nada foi cobrado.'],
+        'errors' => ['O TJDFT não emitiu a certidão na hora: o pedido foi encaminhado para análise de servidor do NUCER, que responde por e-mail em até 24 h. 🔴 Isso NÃO é um veredito, a análise existe para separar o consultado de homônimos, e pode terminar em certidão negativa. Nada foi cobrado.'],
         'data' => [],
     ], 'fatal')['certidao_tjdft_civel'];
 

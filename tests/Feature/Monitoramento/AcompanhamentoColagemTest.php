@@ -212,7 +212,7 @@ test('estado do tribunal segue a precedência consultando > fila > atencao > pro
     ]));
 
     $por = collect($s['tribunais'])->keyBy('sigla');
-    expect($por['TJSP']['nome'])->toBe('São Paulo')->and($por['TRT2']['nome'])->toBe('Trabalho — São Paulo (capital e Grande SP)')
+    expect($por['TJSP']['nome'])->toBe('São Paulo')->and($por['TRT2']['nome'])->toBe('Trabalho: São Paulo (capital e Grande SP)')
         ->and($por['TJSP']['estado'])->toBe('consultando')->and($por['TJSP']['resumo'])->toBe('1 de 2 · consultando')
         ->and($por['TJMG']['estado'])->toBe('fila')->and($por['TJMG']['resumo'])->toBe('0 de 2 · aguardando a vez')
         ->and($por['TRT2']['estado'])->toBe('atencao')->and($por['TRT2']['resumo'])->toBe('1 de 2 · 1 não localizado')

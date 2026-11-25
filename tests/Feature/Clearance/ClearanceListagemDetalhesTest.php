@@ -268,7 +268,7 @@ it('trunca o expansivel em 15 itens e oferece o restante via nota completa', fun
         ->assertSee('16 item(ns)')
         ->assertSee('Produto Truncado Numero 15')
         ->assertDontSee('Produto Truncado Numero 16')
-        ->assertSee('+ 1 item(ns) — ver nota completa');
+        ->assertSee('+ 1 item(ns): ver nota completa');
 });
 
 it('mostra os itens da gemea de contribuicoes quando a nota EFD fiscal so tem consolidado', function () {

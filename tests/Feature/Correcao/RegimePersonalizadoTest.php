@@ -106,7 +106,7 @@ it('índice "nenhum": sem correção, label —', function () {
     $r = regimePersonalizado([new Fase('nenhum', 0.0, false, null)])
         ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
 
-    expect($r['correcao_cents'])->toBe(0)->and($r['juros_cents'])->toBe(0)->and($r['indice_label'])->toBe('—');
+    expect($r['correcao_cents'])->toBe(0)->and($r['juros_cents'])->toBe(0)->and($r['indice_label'])->toBe('-');
 });
 
 it('label multi-fase concatena os índices distintos na ordem', function () {
@@ -311,7 +311,7 @@ it('taxa_legal com a série inacessível vira erro, como os outros juros indexad
         ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-09-30'), rendeJuros: true);
 
     expect($r['juros_cents'])->toBe(0)
-        ->and($r['erro'])->toBe('Não foi possível corrigir agora — exibindo valores nominais.');
+        ->and($r['erro'])->toBe('Não foi possível corrigir agora, exibindo valores nominais.');
 });
 
 it('poupanca_juros: juros da poupança SEM a TR (a série 196 já inclui a TR)', function () {

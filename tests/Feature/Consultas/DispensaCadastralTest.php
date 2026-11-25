@@ -115,6 +115,8 @@ it('🔴 dados_receita.tambem_leem cobre exatamente quem depende de razão socia
     // a dispensa silenciosamente tira o insumo dela e a consulta sai `nao_aplicavel` depois de o
     // cliente esperar o lote, que foi o desfecho dos lotes #653/#658.
     Carbon::setTestNow(Carbon::parse('2026-11-06 14:00:00', 'America/Sao_Paulo'));
+    // O TJMS (portal eproc) recusa com a sessão gov.br caída, e o `app-test` não tem sessão.
+    \App\Services\Rpa\SessaoEprocGovbr::registrarViva('tjms', '2099-01-01T00:00:00-03:00');
 
     $pracas = [['SP', 'SAO PAULO', '3550308'], ['MG', 'BELO HORIZONTE', '3106200'],
         ['RJ', 'RIO DE JANEIRO', '3304557'], ['RS', 'PORTO ALEGRE', '4314902'],

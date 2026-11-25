@@ -117,46 +117,46 @@ it('o mesmo aviso não sai duas vezes', function () {
     Queue::assertPushed(EnviarAvisoWhatsappJob::class, 1);
 });
 
-it('certidao com pdf sai em duas mensagens: imagem com legenda e depois o pdf, as duas no inbox', function () {
-    // 18/11/2026 (opção B do Felipe): o documento sozinho não mostrava imagem nenhuma no iPhone.
+it('certidao com pdf sai numa mensagem so: o pdf com a legenda, sem imagem', function () {
+    // 21/11/2026 (Felipe): imagem + PDF em duas mensagens embaralhava a conversa em rajada, porque o
+    // PDF demorava a subir e o aviso seguinte chegava antes dele. Com PDF, só o documento.
     Storage::fake('local');
     Storage::disk('local')->put('comprovantes/1/cert.pdf', '%PDF-1.4 teste');
     avisoMidiaEmSequencia();
     $user = User::factory()->create(['telefone' => '67999710175', 'name' => 'Lucia']);
 
     $aviso = avisoCertidao('comprovantes/1/cert.pdf')->toWhatsapp($user);
+    expect($aviso->imagem)->not->toBeNull();
     app(AvisoWhatsappService::class)->enviar($user, '67999710175', $aviso);
 
     $midias = collect(Http::recorded())->map(fn ($par) => $par[0])
         ->filter(fn ($r) => str_contains($r->url(), '/message/sendMedia/'))->values();
-    expect($midias)->toHaveCount(2)
-        ->and($midias[0]['mediatype'])->toBe('image')
-        ->and($midias[0]['caption'])->toContain('Sua certidão ficou pronta')
-        ->and($midias[1]['mediatype'])->toBe('document')
-        ->and($midias[1]['mimetype'])->toBe('application/pdf')
-        ->and(base64_decode($midias[1]['media']))->toBe('%PDF-1.4 teste')
-        ->and($midias[1]->data())->not->toHaveKey('caption');
+    expect($midias)->toHaveCount(1)
+        ->and($midias[0]['mediatype'])->toBe('document')
+        ->and($midias[0]['mimetype'])->toBe('application/pdf')
+        ->and(base64_decode($midias[0]['media']))->toBe('%PDF-1.4 teste')
+        ->and($midias[0]['caption'])->toContain('Sua certidão ficou pronta');
 
     $conversa = WhatsappConversa::sole();
     expect($conversa->remote_jid)->toBe('5567999710175@s.whatsapp.net')
-        ->and(WhatsappMensagem::orderBy('id')->pluck('tipo')->all())->toBe(['image', 'document'])
+        ->and(WhatsappMensagem::orderBy('id')->pluck('tipo')->all())->toBe(['document'])
         ->and(WhatsappMensagem::whereNotNull('enviada_por')->count())->toBe(0);
 });
 
-it('pdf que falha depois da imagem nao lanca, para nao reenviar a imagem', function () {
+it('pdf que falha lanca para o job tentar de novo, sem imagem enviada antes', function () {
     Storage::fake('local');
     Storage::disk('local')->put('comprovantes/1/cert.pdf', '%PDF-1.4 teste');
     Http::fake([
         '*/chat/whatsappNumbers/*' => Http::response([['exists' => true, 'jid' => '5567999710175@s.whatsapp.net']], 200),
-        '*/message/sendMedia/*' => Http::sequence()
-            ->push(['key' => ['remoteJid' => '5567999710175@s.whatsapp.net', 'id' => 'AV-IMG']], 200)
-            ->push(['erro' => 'fora'], 500),
+        '*/message/sendMedia/*' => Http::response(['erro' => 'fora'], 500),
     ]);
     $user = User::factory()->create(['telefone' => '67999710175']);
 
-    $msg = app(AvisoWhatsappService::class)->enviar($user, '67999710175', avisoCertidao('comprovantes/1/cert.pdf')->toWhatsapp($user));
+    expect(fn () => app(AvisoWhatsappService::class)->enviar($user, '67999710175', avisoCertidao('comprovantes/1/cert.pdf')->toWhatsapp($user)))
+        ->toThrow(\App\Services\Whatsapp\EnvioWhatsappException::class);
 
-    expect($msg?->tipo)->toBe('image')->and(WhatsappMensagem::count())->toBe(1);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/message/sendMedia/') && $r['mediatype'] === 'image');
+    expect(WhatsappMensagem::count())->toBe(0);
 });
 
 it('sem PDF, manda a imagem do tipo com o link do resultado na legenda', function () {
@@ -203,7 +203,7 @@ it('o cliente desliga os avisos em /app/configuracoes', function () {
     expect($user->fresh()->whatsapp_avisos)->toBeFalse();
 });
 
-// --- Imagem por tipo (18/11/2026): PDF > imagem > texto, sempre uma mensagem só.
+// --- Imagem por tipo (18/11/2026): PDF > imagem > texto, sempre uma mensagem só (com PDF, sem imagem desde 21/11).
 
 function enviarAvisoImagem(AvisoWhatsapp $aviso): ?WhatsappMensagem
 {

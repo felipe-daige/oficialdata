@@ -81,8 +81,8 @@ it('empacota resumo, cobertura e todas as seções na ordem do relatório', func
     expect($conteudos['01-resumo.csv'])
         ->toContain('"Faturamento (R$)";1.500,00')
         ->toContain('"Alíquota média (%)";8')
-        ->toContain('"Score da carteira — regular (%)";80')
-        ->toContain('"Score da carteira — valor em risco (R$)";250,00')
+        ->toContain('"Score da carteira: regular (%)";80')
+        ->toContain('"Score da carteira: valor em risco (R$)";250,00')
         ->not->toContain('R$ ');
 
     expect($conteudos['02-cobertura.csv'])->toContain('2024-02;FALTA;Sim');

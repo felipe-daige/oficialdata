@@ -274,8 +274,8 @@ it('o dossie imprime a FICHA da empresa, nao so a razao social — o jsonb da fo
                 'capital_social' => 1000,
                 'data_inicio_atividade' => '2025-10-09',
                 'matriz_filial' => 'matriz',
-                'cnae_principal' => '6203-1/00 — Desenvolvimento e licenciamento de programas de computador',
-                'endereco' => 'AVENIDA MARCELINO PIRES, 6385, SALA 7 — VILA SAO FRANCISCO, DOURADOS/MS, CEP 79833-001',
+                'cnae_principal' => '6203-1/00 - Desenvolvimento e licenciamento de programas de computador',
+                'endereco' => 'AVENIDA MARCELINO PIRES, 6385, SALA 7 · VILA SAO FRANCISCO, DOURADOS/MS, CEP 79833-001',
                 'uf' => 'MS',
                 'municipio' => 'DOURADOS',
                 'total_socios' => 2,
@@ -324,10 +324,10 @@ it('o dossie imprime a FICHA da empresa, nao so a razao social — o jsonb da fo
         ->assertSee('07/2026', false)
         // 🔴 Quem MAIS está no quadro: sócio oculto, cônjuge, laranja repetido.
         ->assertSee('Quadro societário', false)
-        ->assertSee('MARIA CAMPOS — Sócia', false)
+        ->assertSee('MARIA CAMPOS - Sócia', false)
         // 🔴 O sócio que É o alvo sai marcado: sem isso, ler "quem MAIS está no quadro" obriga a
         // conferir nome a nome contra o título da página.
-        ->assertSee('FELIPE DEVECCHI DAIGE — Sócio-Administrador', false)
+        ->assertSee('FELIPE DEVECCHI DAIGE - Sócio-Administrador', false)
         // A borda do chip é a marca do alvo dentro do quadro, e o chip do outro sócio é neutro.
         // 🔴 Afirma o TOKEN, não o hex: até 2026-09-04 este teste travava em `#bfdbfe`, que o
         // trabalho de dark mode trocou por variável de tema em `_detalhes.blade.php`. Teste preso
@@ -701,7 +701,7 @@ it('o dossie AVISA que a relacao veio truncada — 20 de 1022 nao pode parecer o
         // página 2 aqui venderia botão inexistente (corrigido em 2026-08-15).
         ->assertSee('Relação parcial', false)
         // O slug cru na tela é vazamento de implementação: o usuário lê o nome da fonte.
-        ->assertSee('INPI — Marcas por titular', false);
+        ->assertSee('INPI: Marcas por titular', false);
 
     // 🔴 O slug cru é vazamento de implementação NO TEXTO — mas é obrigatório como `value` do
     // checkbox do painel "Ampliar a busca", que é o que o checkout de `/app/consultas` lê. A
@@ -732,7 +732,7 @@ it('o dossie separa "a base nao tem" de "a base nao respondeu"', function () {
         ->assertOk()
         ->assertSee('Esta busca não trouxe tudo', false)
         ->assertSee('Bases nunca consultadas para este documento', false)
-        ->assertSee('SPU — Imóveis da União do titular', false)
+        ->assertSee('SPU: Imóveis da União do titular', false)
         ->assertSee('ausência de', false)
         ->assertSee('Nenhum bem localizado nas bases consultadas', false);
 });
@@ -755,7 +755,7 @@ it('base nunca consultada desce para o painel de ampliar quando o dossie TEM ben
         ->assertOk()
         ->assertDontSee('Esta busca não trouxe tudo', false)
         ->assertSee('Ampliar a busca', false)
-        ->assertSee('SPU — Imóveis da União do titular', false)
+        ->assertSee('SPU: Imóveis da União do titular', false)
         // Marcada por padrão: é o que ainda não rodou para este documento.
         ->assertSee('value="spu_dados_imoveis"', false)
         // E o INPI, que JÁ rodou, aparece desmarcado e datado em vez de ser revendido.
@@ -992,7 +992,7 @@ it('informa a expansão paga do SIGEF sem prometer páginas acima do limite da o
     $r->assertOk()
         ->assertSee('Esta busca não trouxe tudo', false)
         ->assertSee('Relação truncada na primeira página', false)
-        ->assertSee('INCRA/SIGEF — Parcelas por titular', false)
+        ->assertSee('INCRA/SIGEF: Parcelas por titular', false)
         // Nenhuma fonte ficou de fora: se este aviso aparecer, o banner abriu pelo motivo errado.
         ->assertDontSee('Fonte que não respondeu nesta busca', false)
         // `pagina` e o teto de 5 páginas foram confirmados na página oficial em 2026-08-30.

@@ -32,7 +32,7 @@ function observacoesPorFonte(string $html): array
                 if (! str_starts_with($linha, '· ')) {
                     break;
                 }
-                $observacoes[] = explode(' — ', substr($linha, strlen('· ')), 2)[0];
+                $observacoes[] = preg_split('/ [—-] /u', substr($linha, strlen('· ')), 2)[0];
             }
         }
 
@@ -78,9 +78,10 @@ it('a observação que muda a decisão de compra abre a lista do tooltip', funct
     // ela responde "é isto que você quer comprar?", que é a pergunta anterior a todas.
     'TJDFT processual 1º' => ['tjdft_pje_primeiro_grau', 'Não é certidão', 4],
     'TJDFT processual 2º' => ['tjdft_pje_segundo_grau', 'Não é certidão', 2],
-    // O PDF do TJMS declara que não cobre o EPROC — mesma lacuna do TJAL, mesmo peso. Seguem
-    // "2 etapas" e "Só MS, cível". ("CPF indisponível" saiu quando a direta passou a aceitar PF.)
-    'TJMS cível' => ['certidao_tjms', 'Sem eproc', 2],
+    // Desde 23/11/2026 o TJMS sai do portal eproc e cobre EPROC e SAJ; a ressalva do PDF é que ele não
+    // aponta processos em que o consultado é autor. Seguem "2 etapas", "Só MS, cível" e, desde 24/11, o
+    // aviso de que o PDF traz "Solicitado por" com o nome do titular da conta gov.br.
+    'TJMS cível' => ['certidao_tjms', 'Só como réu', 3],
 ])->group('render');
 
 it('o gap de ORIGEM do TJDFT é declarado antes da compra, com o texto inteiro', function (string $chave) {

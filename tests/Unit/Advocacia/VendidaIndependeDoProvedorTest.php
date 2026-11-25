@@ -44,6 +44,8 @@ function ligarProtocoloDireto(): void
     config()->set('advocacia.email_solicitante', 'certidoes@oficialdata.com.br');
     config()->set('services.capsolver.key', 'chave-de-teste');
     config()->set('consultas.providers.saj_certidoes.protocolo_direto', true);
+    // TJMS cível: portal eproc desde 23/11/2026.
+    config()->set('consultas.providers.eproc_certidoes.protocolo_direto', true);
     config()->set('advocacia.fontes_publicas_liberadas', array_merge(
         array_keys(CaminhoDiretoResolver::CAMINHOS_DIRETOS),
         array_values(CaminhoDiretoResolver::CAMINHOS_DIRETOS),

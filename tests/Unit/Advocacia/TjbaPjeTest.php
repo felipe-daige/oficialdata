@@ -174,12 +174,15 @@ it('PJe em produção oferece acompanhamento mas bloqueia descoberta incompleta 
     Http::assertNothingSent();
 });
 
-function tjbaPjeRelacaoTeste(int $inicio, int $fim, int $total, bool $limitada = false): string
+/** `$internos`: números repetidos na relação em autuação própria (agravo interno no mesmo CNJ). */
+function tjbaPjeRelacaoTeste(int $inicio, int $fim, int $total, bool $limitada = false, array $internos = []): string
 {
     $rows = '';
-    foreach ($inicio <= $fim ? range($inicio, $fim) : [] as $i) {
+    // Como na origem (medido em 23/11/2026): a ficha (`ca=`) é uma por autuação e não muda entre buscas.
+    foreach ([...array_map(fn ($i) => [$i, ''], $inicio <= $fim ? range($inicio, $fim) : []),
+        ...array_map(fn ($i) => [$i, 'interno'], $internos)] as [$i, $autuacao]) {
         $n = str_pad((string) $i, 7, '0', STR_PAD_LEFT).'-00.2026.8.05.0001';
-        $rows .= '<tr><td><a onclick="openPopUp(\'Consulta\',\'/pje/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=abcdef\');">'.$n.'</a></td></tr>';
+        $rows .= '<tr><td><a onclick="openPopUp(\'Consulta\',\'/pje/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca='.md5($n.$autuacao).'\');">'.$n.'</a></td></tr>';
     }
 
     return '<html><body><table id="fPP:processosTable"><tbody>'.$rows.'</tbody></table>'
@@ -208,7 +211,41 @@ it('PJe recusa partição cuja soma não fecha o total exato do pai', function (
         ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 14, 14))
         ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(15, 41, 27));
     $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
-    expect($r->status)->toBe('retry')->and($r->raw)->toBe([])->and($r->mensagem)->toContain('não fecharam');
+    expect($r->status)->toBe('retry')->and($r->raw)->toBe([])->and($r->mensagem)->toContain('não fecharam')
+        // Lote 1170: seis repetições do mesmo erro, R$ 1,50 cada. Repetir na hora não muda a conta.
+        ->and($r->semRetentativa)->toBeTrue();
+
+    // Falha de outra natureza no mesmo provider segue retentável.
+    Http::fakeSequence()->push('portal mudou')->push('portal mudou')->push('portal mudou');
+    expect(app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['processo' => '8000001-00.2026.8.05.0001'])->semRetentativa)->toBeFalse();
+});
+
+it('PJe fecha a soma quando o recurso interno repete o CNJ do principal', function (array $fatias, int $processos) {
+    // Lote 1170, 2º grau: cada fatia era conferida por linha e o pai por CNJ único, então um CNJ em
+    // duas autuações nunca fechava. Embargos de declaração e agravo interno levam o mesmo número
+    // (medido em 24/11/2026: 484 autuações em 432 CNJs).
+    $http = Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 44));
+    foreach ($fatias as $fatia) {
+        $http->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(...$fatia));
+    }
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    $numeros = array_column($r->raw['data'][0]['processos'] ?? [], 'processo');
+    expect($r->status)->toBe('sucesso')->and($numeros)->toHaveCount($processos)
+        ->and(array_unique($numeros))->toHaveCount($processos)
+        ->and($r->raw['data'][0]['relacao_truncada'])->toBeFalse();
+})->with([
+    'na mesma fatia' => [[[1, 23, 25, false, [1, 2]], [24, 42, 19]], 42],
+    'em fatias diferentes' => [[[1, 24, 25, false, [30]], [25, 43, 19]], 43],
+]);
+
+it('PJe recusa fatias sobrepostas mesmo quando a soma das linhas coincide', function () {
+    // Filtro de data ignorado: as duas fatias devolvem as mesmas 22 fichas e 22 + 22 = 44.
+    Http::fakeSequence()
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 44))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 22, 22))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 22, 22));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    expect($r->status)->toBe('retry')->and($r->semRetentativa)->toBeTrue()->and($r->mensagem)->toContain('não fecharam');
 });
 
 it('dia único acima de 30 ou orçamento esgotado vira período pendente, nunca ausência', function () {
@@ -303,3 +340,132 @@ it('vigilância pede só a autuação recente', function () {
     app(TjbaPjeProvider::class)->consultar($f->slug(), $f->params(['cnpj' => '29979036000140', 'autuacao_desde' => '2026-09-28', 'somente_relacao' => true]));
     Http::assertSent(fn ($req) => $req->method() === 'POST' && $req['fPP:dataAutuacaoDecoration:dataAutuacaoInicioInputDate'] === '28/09/2026');
 });
+
+/** Ficha pública mínima, com as três coleções que o PJe sempre serve. */
+function tjbaPjeFichaTeste(string $numero): string
+{
+    $ficha = '<html><body>'.$numero;
+    foreach (['processoEvento', 'processoPartesPoloAtivoResumidoList', 'processoPartesPoloPassivoResumidoList'] as $id) {
+        $ficha .= '<table class="rich-table" id="ficha:'.$id.'"><tbody></tbody></table><span>0 resultados encontrados</span>';
+    }
+
+    return $ficha.'</body></html>';
+}
+
+// Lote 1170, 24/11/2026 04:06:06 UTC: o TLS caiu (cURL 35) na página de uma ficha, depois de a relação
+// inteira estar pronta e paga (R$ 1,48 de captcha), e a consulta toda voltou `retry`.
+it('ficha que cai não derruba a relação já paga nem abre as seguintes', function () {
+    config(['consultas.providers.tjba_pje.max_fichas' => 3]);
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 3, 3))
+        ->push(tjbaPjeFichaTeste('0000001-00.2026.8.05.0001'))
+        ->pushFailedConnection('cURL error 35: TLS')->pushFailedConnection('cURL error 35: TLS');
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140']);
+    $d = $r->raw['data'][0] ?? [];
+    expect($r->status)->toBe('sucesso')->and($d['processos'])->toHaveCount(3)
+        ->and(array_column($d['processos'], 'movimentacoes_nao_servidas'))->toBe([false, true, true])
+        ->and($d['fichas_truncadas'])->toBe(2);
+    Http::assertSentCount(5);
+});
+
+it('ficha com resposta ruim fica sem movimentos e as seguintes continuam', function () {
+    config(['consultas.providers.tjba_pje.max_fichas' => 3]);
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 2, 2))
+        ->push('erro', 502)->push(tjbaPjeFichaTeste('0000002-00.2026.8.05.0001'));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140']);
+    expect($r->status)->toBe('sucesso')
+        ->and(array_column($r->raw['data'][0]['processos'], 'movimentacoes_nao_servidas'))->toBe([true, false]);
+});
+
+it('página da ficha que cai uma vez é repetida sem novo captcha', function () {
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeListaTeste())
+        ->pushFailedConnection('cURL error 35: TLS')->push(tjbaPjeFichaTeste('8000001-00.2026.8.05.0001'));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['processo' => '8000001-00.2026.8.05.0001']);
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.04)
+        ->and($r->raw['data'][0]['processos'][0]['movimentacoes_nao_servidas'])->toBeFalse();
+});
+
+it('busca por número sem a ficha segue falha, com o motivo e sem o endereço da sessão', function () {
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeListaTeste())
+        ->pushFailedConnection('cURL error 35: TLS em https://x/y?ca=segredo')->pushFailedConnection('cURL error 35: TLS em https://x/y?ca=segredo');
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['processo' => '8000001-00.2026.8.05.0001']);
+    expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('conexão com a origem caiu (cURL 35)')
+        ->and($r->mensagem)->not->toContain('segredo');
+});
+
+/** Relação com os números pedidos (fora de ordem ou com buracos), a mesma ficha por número que `tjbaPjeRelacaoTeste`. */
+function tjbaPjeRelacaoNumerosTeste(array $numeros, int $total): string
+{
+    $rows = '';
+    foreach ($numeros as $i) {
+        $n = str_pad((string) $i, 7, '0', STR_PAD_LEFT).'-00.2026.8.05.0001';
+        $rows .= '<tr><td><a onclick="openPopUp(\'Consulta\',\'/pje/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca='.md5($n).'\');">'.$n.'</a></td></tr>';
+    }
+
+    return '<html><body><table id="fPP:processosTable"><tbody>'.$rows.'</tbody></table>'.$total.' resultados encontrados</body></html>';
+}
+
+/** @return list<Illuminate\Http\Client\Request> */
+function tjbaPjePesquisasFeitas(): array
+{
+    return collect(Http::recorded())->map(fn ($par) => $par[0])
+        ->filter(fn ($req) => $req->method() === 'POST' && isset($req['fPP:dataAutuacaoDecoration:dataAutuacaoInicioInputDate']))->values()->all();
+}
+
+// Lote 1170 (24/11/2026): nas 3 janelas de total exato em que as duas metades foram buscadas, a antiga já
+// estava inteira nos 30 que a página da janela mostrou. Basta a metade recente fechar a conta.
+it('janela de total exato busca só a metade recente quando ela fecha a conta', function () {
+    Http::fakeSequence()
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 31))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(25, 31, 7));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    $d = $r->raw['data'][0];
+    expect($r->status)->toBe('sucesso')->and($d['processos'])->toHaveCount(31)
+        ->and($d['relacao_truncada'])->toBeFalse()->and($d['buscas_realizadas'])->toBe(2)->and($r->price)->toBe(0.08);
+    Http::assertSentCount(4);
+});
+
+it('metade recente que não fecha a conta faz buscar a antiga', function () {
+    Http::fakeSequence()
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoNumerosTeste([...range(1, 26), ...range(31, 34)], 34))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(31, 34, 4))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 30));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    $d = $r->raw['data'][0];
+    $pesquisas = tjbaPjePesquisasFeitas();
+    expect($r->status)->toBe('sucesso')->and($d['processos'])->toHaveCount(34)->and($d['buscas_realizadas'])->toBe(3)
+        ->and($d['relacao_truncada'])->toBeFalse()
+        ->and($pesquisas[2]['fPP:dataAutuacaoDecoration:dataAutuacaoInicioInputDate'])->toBe('01/01/1900');
+});
+
+it('busca só as janelas pedidas, a mais recente primeiro', function () {
+    Http::fakeSequence()
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 3, 3))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(4, 5, 2));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true,
+        'periodos' => [['de' => '2021-01-01', 'ate' => '2021-06-30'], ['de' => '2024-06-02', 'ate' => '2024-08-31']]]);
+    $d = $r->raw['data'][0];
+    $datas = array_map(fn ($req) => $req['fPP:dataAutuacaoDecoration:dataAutuacaoInicioInputDate'].'-'
+        .$req['fPP:dataAutuacaoDecoration:dataAutuacaoFimInputDate'], tjbaPjePesquisasFeitas());
+    expect($r->status)->toBe('sucesso')->and($d['processos'])->toHaveCount(5)->and($d['relacao_raiz'])->toBeNull()
+        ->and($d['relacao_truncada'])->toBeFalse()
+        ->and($datas)->toBe(['02/06/2024-31/08/2024', '01/01/2021-30/06/2021']);
+});
+
+it('período pedido inválido não gasta captcha', function (array $periodos) {
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'periodos' => $periodos]);
+    expect($r->status)->toBe('fatal')->and($r->price)->toBe(0.0);
+    Http::assertNothingSent();
+})->with([
+    'fim antes do início' => [[['de' => '2024-02-01', 'ate' => '2024-01-01']]],
+    'data mal escrita' => [[['de' => '01/01/2024', 'ate' => '2024-01-31']]],
+    'lista vazia' => [[]],
+]);
+
+it('teto de buscas do chamador só reduz o da config', function (int $config, int $pedido) {
+    config(['consultas.providers.tjba_pje.max_buscas_particao' => $config]);
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 50, true));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true, 'max_buscas' => $pedido]);
+    $d = $r->raw['data'][0];
+    expect($d['buscas_realizadas'])->toBe(1)->and($r->price)->toBe(0.04)->and($d['relacao_truncada'])->toBeTrue()
+        ->and(array_column($d['periodos_pendentes'], 'motivo'))->toBe(['nao_pesquisado', 'nao_pesquisado']);
+})->with(['pedido menor' => [40, 1], 'pedido maior não sobe' => [1, 40]]);

@@ -136,7 +136,7 @@ it('admin cria o radar com tema obrigatório e região opcional', function () {
     $this->actingAs($this->admin)->get('/app/processos/radar')->assertOk()
         ->assertSee('Meus radares')->assertSee('Novo radar')->assertDontSee('<h1>Radar de distribuição', false);
     $this->actingAs($this->admin)->get('/app/processos/radar/novo')->assertOk()
-        ->assertSee('SP · TJSP · eproc — cobertura parcial')->assertSee('Selecionar cobertura');
+        ->assertSee('SP · TJSP · eproc: cobertura parcial')->assertSee('Selecionar cobertura');
 
     $this->actingAs($this->admin)->post('/app/processos/radar', ['nome' => 'Sem tema', 'uf' => 'SP'])
         ->assertSessionHasErrors('classes');

@@ -165,8 +165,8 @@ it('não soma add-on no MRR — ele é debitado do saldo, e já foi contado como
     // Assento a R$ 39 e pacote a R$ 19,90 sairiam do saldo pré-pago (AddonService), cujo pix já
     // aparece em "Receita aprovada": somar aqui contaria o mesmo real duas vezes no mesmo painel.
     expect($mrr['total'])->toBe(297.00)
-        ->and($linha['sinais'])->toContain('2 assento(s) extra — cobrado do saldo, fora do MRR')
-        ->and($linha['sinais'])->toContain('3 pacote(s) de espaço — cobrado do saldo, fora do MRR');
+        ->and($linha['sinais'])->toContain('2 assento(s) extra: cobrado do saldo, fora do MRR')
+        ->and($linha['sinais'])->toContain('3 pacote(s) de espaço: cobrado do saldo, fora do MRR');
 });
 
 it('detalha a receita aprovada do período e separa o acumulado', function () {

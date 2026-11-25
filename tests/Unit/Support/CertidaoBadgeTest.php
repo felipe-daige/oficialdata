@@ -3,9 +3,9 @@
 use App\Support\CertidaoBadge;
 
 it('retorna vazio para valor nulo ou string vazia', function () {
-    expect(CertidaoBadge::classificar(null)['label'])->toBe('—');
-    expect(CertidaoBadge::classificar('')['label'])->toBe('—');
-    expect(CertidaoBadge::classificar([])['label'])->toBe('—');
+    expect(CertidaoBadge::classificar(null)['label'])->toBe('-');
+    expect(CertidaoBadge::classificar('')['label'])->toBe('-');
+    expect(CertidaoBadge::classificar([])['label'])->toBe('-');
 });
 
 it('classifica REGULAR/regular como Regular (verde)', function () {

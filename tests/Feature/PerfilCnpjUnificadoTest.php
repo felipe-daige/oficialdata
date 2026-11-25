@@ -78,7 +78,7 @@ test('alertas inicia retraído e mostra a primeira ocorrência como preview', fu
         ->toContain('data-perfil-alertas-preview')
         ->toContain('data-perfil-alerta-destaque="vermelho"')
         ->toContain('border-left-color: #b91c1c')
-        ->toContain('Certidão vencida — A CND Federal precisa ser renovada.')
+        ->toContain('Certidão vencida - A CND Federal precisa ser renovada.')
         ->toContain('>ALTA</span>')
         ->not->toMatch('/<details[^>]*\sopen(?:\s|>)/s');
 });

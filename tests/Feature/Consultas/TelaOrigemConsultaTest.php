@@ -138,3 +138,25 @@ it('identifica pedido feito pelo suporte nos históricos do cliente e do admin',
     $this->actingAs($admin)->get('/app/admin/consultas?lote='.$lote->id)
         ->assertOk()->assertSee('via Suporte')->assertDontSee('via tela não registrada');
 });
+
+it('sem Referer, cliente HTTP declarado é script; navegador e user-agent desconhecido seguem sem origem', function (string $ua, ?string $codigo) {
+    $r = Request::create('https://oficialdata.test/app/consulta/nova/fontes/executar', 'POST', server: ['HTTP_USER_AGENT' => $ua]);
+
+    expect(TelaOrigemConsulta::daRequisicao($r))->toBe($codigo);
+})->with([
+    ['node', 'script'],
+    ['python-requests/2.32.0', 'script'],
+    ['curl/8.5.0', 'script'],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/145.0.0.0', null],
+    ['NodeBrowser/1.0', null],
+    ['', null],
+]);
+
+it('script é rótulo da trilha, e Referer da própria origem vence o user-agent', function () {
+    $r = Request::create('https://oficialdata.test/app/consulta/nova/fontes/executar', 'POST', server: [
+        'HTTP_USER_AGENT' => 'node', 'HTTP_REFERER' => 'https://oficialdata.test/app/consultas',
+    ]);
+
+    expect(TelaOrigemConsulta::daRequisicao($r))->toBe('consultas')
+        ->and(TelaOrigemConsulta::rotulo('script'))->toBe('Fora da tela (script)');
+});

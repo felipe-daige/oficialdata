@@ -180,9 +180,11 @@ it('nomeia a conversa com a primeira frase, uma vez so', function () {
     Queue::fake();
     $ator = historicoAtor();
 
-    $this->actingAs($ator)->postJson('/app/assistente/mensagem', [
+    $primeiro = $this->actingAs($ator)->postJson('/app/assistente/mensagem', [
         'mensagem' => 'Olha minha pasta e vê se algum processo se movimentou nos últimos 7 dias.',
     ])->assertOk();
+    // Com a fila falsa o turno nunca termina; fechá-lo libera a conversa (um turno por conversa, 409).
+    app(\App\Services\Assistente\PoliticaUso::class)->fecharTurno($primeiro->json('turno_id'));
 
     $c = AssistenteConversa::doAtor($ator->id)->latest('id')->first();
     expect($c->titulo)->toBe('Olha minha pasta e vê se algum processo se movimentou nos…');

@@ -348,7 +348,7 @@ it('evidência de cada chamada guarda o JSON da origem', function () {
 
     expect($r->paginas)->toHaveCount(2)
         ->and($r->paginas[0])->toMatchArray(['metodo' => 'GET', 'http' => 200, 'formato' => 'json'])
-        ->and($r->paginas[0]['titulo'])->toBe('TRF1 — PJe 1º grau')
+        ->and($r->paginas[0]['titulo'])->toBe('TRF1: PJe 1º grau')
         ->and(json_decode($r->paginas[0]['corpo'], true)['pageInfo']['count'])->toBe(1);
 });
 

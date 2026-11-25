@@ -312,7 +312,9 @@ it('não há slug repetido no catálogo', function () {
     $registradas = (new ReflectionClass(CatalogoApisProprias::class))
         ->getConstant('ESPECIFICACOES');
 
-    expect(app(CatalogoApisProprias::class)->todas())->toHaveCount(count($registradas));
+    // Desde 21/11/2026 o catálogo também gera specs das linhas de `config/api_tribunais.php`.
+    expect(app(CatalogoApisProprias::class)->todas())
+        ->toHaveCount(count($registradas) + count((array) config('api_tribunais.processos')) + count((array) config('api_tribunais.certidoes')));
 });
 
 /**

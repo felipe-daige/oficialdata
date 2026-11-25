@@ -56,7 +56,7 @@ it('lê de volta a linha que ele mesmo formata', function () {
     $original = 'R PROJETADA DOIS, 105 - BL B AP 22 - CH TREVO, DOURADOS-MS 79815302';
     $linha = EnderecoTexto::formatar(EnderecoTexto::partes($original));
 
-    expect($linha)->toBe('Rua Projetada Dois, 105, BL B AP 22, Chácara Trevo — Dourados/MS — 79815302')
+    expect($linha)->toBe('Rua Projetada Dois, 105, BL B AP 22, Chácara Trevo · Dourados/MS · 79815302')
         ->and(EnderecoTexto::canonico($linha))->toBe(EnderecoTexto::canonico($original));
 });
 

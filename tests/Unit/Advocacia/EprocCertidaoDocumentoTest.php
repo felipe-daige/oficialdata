@@ -161,3 +161,43 @@ it('lixo não quebra a leitura: devolve null em vez de estourar', function () {
         ->and($doc->documento())->toBeNull()
         ->and($doc->confereCom('63112970000107'))->toBeFalse();
 });
+
+/** O TJMS escreve "nos sistemas EPROC/SAJ" onde o TJSP escreve "no sistema eproc" (PDFs 13763, 13765 e 13767). */
+it('lê a natureza na grafia do TJMS', function (string $natureza) {
+    $doc = CertidaoEprocDocumento::de(pdfModeloEproc('Comarcas e Turmas Recursais (Primeiro Grau) CERTIFICAMOS que, pesquisando os registros de '
+        .'distribuições de '.$natureza.' nos sistemas EPROC/SAJ, verificamos NADA CONSTAR em nome de: NOME: FULANO'));
+
+    expect($doc->registros())->toBe($natureza)->and($doc->nadaConsta())->toBeTrue();
+})->with(['FALENCIA, RECUPERACAO JUDICIAL E EXTRAJUDICIAL', 'INVENTARIOS E ARROLAMENTOS']); // sem acento: o PDF sintético não os carrega
+
+/**
+ * 🔴 Criminal do TJSP vista em 24/11/2026 (pedido 3233867, CPF do dono, negativa): soma o SEEU, que o
+ * PDF de CNPJ de 09/2026 não somava ("AÇÕES CRIMINAIS – SISTEMA EPROC e EXECUÇÕES CRIMINAIS - SISTEMA SEEU") e a linha do
+ * PDF quebra entre "nome" e "de:". O extrator junta trechos do mesmo stream sem espaço ("nomede:"),
+ * e o leitor devolvia INDETERMINADO numa certidão limpa, com a natureza engolindo nome e CPF. O PDF
+ * sintético separa trechos com espaço, então "nomede" vai escrito como o extrator o entrega do PDF
+ * real; travessão e acento não viajam nele, daí o hífen e o "ACOES".
+ */
+it('🔴 lê o modelo criminal com SEEU, com a quebra de linha colando "nomede"', function () {
+    $doc = CertidaoEprocDocumento::de(pdfModeloEproc(
+        'CERTIDAO CRIMINAL E EXECUCOES CRIMINAIS N: 3233867|Comarcas e Turmas Recursais (Primeiro Grau)|'
+        .'CERTIFICAMOS que, pesquisando os registros de distribuicoes de ACOES CRIMINAIS -|'
+        .'SISTEMA EPROC e EXECUCOES CRIMINAIS - SISTEMA SEEU , verificamos NADA CONSTAR em nomede:|'
+        .'NOME: FULANO DE TAL|CPF: 111.444.777-35|Finalidade: Diligencia|'
+        .'Certidao emitida as 17:43 de 24/11/2026.|ESTA CERTIDAO NAO VALE PARA FINS ELEITORAIS. Ela abrange os feitos '
+        .'criminais cadastrados no sistema eproc referentes a todas as Comarcas',
+    ));
+
+    expect($doc->nadaConsta())->toBeTrue()
+        ->and($doc->registros())->toBe('ACOES CRIMINAIS (eproc) e EXECUCOES CRIMINAIS (SEEU)');
+});
+
+it('lê o modelo criminal com SEEU quando a positiva diz CONSTAR', function () {
+    $doc = CertidaoEprocDocumento::de(pdfModeloEproc(
+        'Comarcas e Turmas Recursais (Primeiro Grau)|CERTIFICAMOS que, pesquisando os registros de distribuicoes de '
+        .'ACOES CRIMINAIS - SISTEMA EPROC e EXECUCOES CRIMINAIS - SISTEMA SEEU , verificamos CONSTAR em nomede:|NOME: FULANO',
+    ));
+
+    expect($doc->nadaConsta())->toBeFalse()
+        ->and($doc->registros())->toBe('ACOES CRIMINAIS (eproc) e EXECUCOES CRIMINAIS (SEEU)');
+});

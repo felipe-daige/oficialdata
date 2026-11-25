@@ -180,10 +180,10 @@ it('membros herdam a dispensa da conta do dono', function () {
         ->and(ExigeDeposito::bloqueada('registradores_matricula', $membro->id))->toBeTrue();
 });
 
-it('a dispensa operacional de Nelson é restrita à conta e às duas fontes autorizadas', function () {
+it('a dispensa operacional é restrita às contas e fontes autorizadas (Nelson 88, Jaime 123)', function () {
     $config = require config_path('advocacia.php');
     expect($config['fontes_dispensa_deposito_por_conta'] ?? null)
-        ->toBe([88 => ['pesquisa_previa_bens', 'registradores_matricula']]);
+        ->toBe([88 => ['pesquisa_previa_bens', 'registradores_matricula'], 123 => ['pesquisa_previa_bens', 'registradores_certidao']]);
 });
 
 it('a lista de produção mora no nível raiz de config/advocacia.php', function () {
@@ -192,5 +192,5 @@ it('a lista de produção mora no nível raiz de config/advocacia.php', function
     $config = require config_path('advocacia.php');
 
     expect($config['fontes_exigem_deposito'] ?? null)
-        ->toBe(['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao']);
+        ->toBe(['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial']);
 });

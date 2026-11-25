@@ -205,3 +205,28 @@ it('TODA entrada do provedor é observada — nenhuma feature paga fica cega', f
     // E o contrato resolve para o decorator.
     expect(app(ConsultaProvider::class))->toBeInstanceOf(ProviderObservado::class);
 });
+
+// Lote 1170 (24/11/2026): a 1ª passada do TJBA falhou, a 2ª deu certo e apagou o motivo da 1ª, que custou
+// R$ 1,48. O motivo da tentativa fica no log mesmo quando a seguinte resolve, sem documento de ninguém.
+it('grava o motivo da tentativa que falhou, sem o documento do alvo', function (string $status) {
+    \Illuminate\Support\Facades\Log::spy();
+    fakeProvider(new RespostaProvider($status, 200, [], 'Falha para 111.444.777-35 e 11222333000181. Conexão caiu (cURL 35).', price: 1.48));
+    app(\App\Services\Provedores\RegistroCustoProvedor::class)->contexto('consulta', 1170);
+
+    app(ProviderResolver::class)->resolver('infosimples')->consultar('receita-federal/pgfn', ['cnpj' => '11222333000181']);
+
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(
+        fn ($mensagem, $contexto = []) => $mensagem === 'consulta.tentativa_falhou'
+            && $contexto['consulta_lote_id'] === 1170 && $contexto['fonte'] === 'cnd_federal'
+            && $contexto['status'] === $status && $contexto['custo'] === 1.48
+            && str_contains($contexto['motivo'], 'Conexão caiu (cURL 35)')
+            && ! str_contains($contexto['motivo'], '111.444') && ! str_contains($contexto['motivo'], '11222333000181')
+    )->once();
+})->with(['retry', 'fatal']);
+
+it('resposta da origem não vira tentativa falha no log', function () {
+    \Illuminate\Support\Facades\Log::spy();
+    fakeProvider(new RespostaProvider('nao_encontrado', 200, [], 'Nada consta.'));
+    app(ProviderResolver::class)->resolver('infosimples')->consultar('receita-federal/pgfn', ['cnpj' => '11222333000181']);
+    \Illuminate\Support\Facades\Log::shouldNotHaveReceived('warning', [Mockery::on(fn ($m) => $m === 'consulta.tentativa_falhou'), Mockery::any()]);
+});

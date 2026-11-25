@@ -373,7 +373,7 @@ test('tribunal que so atende por NUMERO nao pode ser vigiado', function () {
     $this->actingAs($this->user)
         ->postJson('/app/vigilancia', ['alvo' => 'participante:'.$participante->id, 'tribunal' => '5.02'])
         ->assertStatus(422)
-        ->assertJsonPath('erro', 'Neste tribunal só conseguimos acompanhar processo pelo número — não dá para vigiar a parte.');
+        ->assertJsonPath('erro', 'Neste tribunal só conseguimos acompanhar processo pelo número, não dá para vigiar a parte.');
 
     expect(VigilanciaParte::count())->toBe(0);
 
@@ -593,7 +593,7 @@ test('o lote tem teto e recusa antes de criar qualquer assinatura', function () 
     $this->actingAs($this->user)
         ->postJson('/app/vigilancia/lote', ['alvos' => $alvos, 'destinos' => ['8.26|1', '8.26|2']])
         ->assertStatus(422)
-        ->assertJsonPath('erro', 'São 202 assinaturas de uma vez — o limite por lote é '
+        ->assertJsonPath('erro', 'São 202 assinaturas de uma vez: o limite por lote é '
             .VigilanciaPartes::LOTE_MAX.'. Cada combinação de parte e tribunal é uma assinatura mensal; '
             .'faça em levas menores.');
 

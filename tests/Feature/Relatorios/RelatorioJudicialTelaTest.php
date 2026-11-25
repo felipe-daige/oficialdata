@@ -91,7 +91,7 @@ test('cobertura vazia de processos nao acrescenta fontes sem provas ao catalogo'
     app()->instance(ComposicaoVarreduraJudicial::class, $composicao);
     $this->actingAs($user)->get('/app/relatorios/judicial')->assertOk()
         ->assertSee('Sem fonte regional')
-        ->assertDontSee('TJSP — Processos', false);
+        ->assertDontSee('TJSP. Processos', false);
     Http::assertNothingSent();
 });
 

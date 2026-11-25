@@ -79,7 +79,7 @@ it('marca origem estimado e nota quando o regime veio Não informado', function 
 
     expect($dados['regime_tributario'])->toBe('Lucro Presumido');
     expect($dados['regime_tributario_origem'])->toBe('estimado');
-    expect($dados['regime_tributario_nota'])->toStartWith('estimado — ');
+    expect($dados['regime_tributario_nota'])->toStartWith('estimado: ');
 });
 
 it('não toca regime real vindo da RFB', function () {
@@ -104,7 +104,7 @@ it('grava regime estimado na ficha vazia, com origem e nota', function () {
 
     expect($p->regime_tributario)->toBe('Lucro Presumido');
     expect($p->regime_tributario_origem)->toBe('estimado');
-    expect($p->regime_tributario_nota)->toStartWith('estimado — ');
+    expect($p->regime_tributario_nota)->toStartWith('estimado: ');
 });
 
 it('estimado nunca sobrescreve regime real já persistido', function () {

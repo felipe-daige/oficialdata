@@ -389,7 +389,7 @@ test('filtro de pessoa e busca valem para o monitoramento; filtro de lote o esco
         ->and($svc->aplicavel([]))->toBeTrue();
 
     $this->actingAs($admin)->get('/app/admin/consultas?status=fatal')->assertOk()
-        ->assertDontSee('Verificações do monitoramento')->assertDontSee('Monitoramentos — processos, partes e OAB');
+        ->assertDontSee('Verificações do monitoramento')->assertDontSee('Monitoramentos: processos, partes e OAB');
 });
 
 test('🔴 alvo que deixou de ser monitorado sai marcado na trilha, com filtro e contagem — o histórico fica', function () {

@@ -47,7 +47,7 @@ it('gera o xlsx do catálogo com números reais e linha de totais', function () 
     expect($rows[2][0])->toBe('Código');
     expect($rows[3])->toEqual(['P-0142', 'CIMENTO CP-II 50KG', 'efd', '25232910', '5102', '000', 100.5, 12, 18.0, 2800.0, 'CIMENTO 50KG']);
     // alíquota nula vira '—' (sem quebrar a coluna numérica com zero falso)
-    expect($rows[4][8])->toBe('—');
+    expect($rows[4][8])->toBe('-');
     expect($rows[4][10])->toBe('Sem catálogo');
     // totais somados
     expect($rows[5][0])->toBe('Total');

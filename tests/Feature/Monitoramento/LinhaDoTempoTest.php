@@ -763,7 +763,7 @@ test('papel que some de um dos lados aparece como vazio, nao desaparece do diff'
     ]);
 
     expect($alteracao->exibicao())->toBe([
-        'de' => 'litisconsorte: —',
+        'de' => 'litisconsorte: -',
         'para' => 'litisconsorte: Beltrano de Tal',
     ]);
 });

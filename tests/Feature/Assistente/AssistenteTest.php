@@ -46,6 +46,9 @@ function assistenteDados(): array
 
 beforeEach(function () {
     config(['cache.default' => 'array', 'services.openai.key' => 'fake-test-key', 'services.openai.base_url' => 'https://api.openai.com/v1']);
+    // Este arquivo prende o gate do PILOTO (admin na própria conta + lista). A abertura geral de 21/11/2026
+    // tem os testes dela em LiberacaoContaTest; aqui o piloto segue sendo o caminho de volta.
+    config(['assistente.aberto_para_todos' => false]);
     Http::preventStrayRequests();
     RateLimiter::clear(PoliticaUso::chaveMensagens(1));
 });

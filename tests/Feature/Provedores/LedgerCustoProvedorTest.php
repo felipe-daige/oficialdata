@@ -56,7 +56,7 @@ it('ignora chamada não faturada que não custou nada', function () {
  * O sinal continua sendo o `billable` — ele é gravado como veio, para o ledger distinguir "fatura
  * do provedor" de "solve nosso". O que mudou é o GATE: preço > 0 basta.
  */
-it('🔴 grava o solve que o provedor não faturou — o dinheiro saiu do nosso caixa', function () {
+it('🔴 grava o solve que o provedor não faturou, o dinheiro saiu do nosso caixa', function () {
     app(RegistroCustoProvedor::class)->registrar('esaj', 'esaj/tjms/primeiro-grau', 'tjms_esaj_primeiro_grau', resposta([
         'billable' => false,
         'price' => 0.01,

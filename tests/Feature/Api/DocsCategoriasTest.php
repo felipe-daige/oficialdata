@@ -1,0 +1,110 @@
+<?php
+
+use App\Services\Api\CatalogoApisProprias;
+use App\Support\Api\CategoriaApi;
+use App\Support\IconeCategoria;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+/**
+ * Documentação da API por categoria (23/11/2026): as categorias são as MESMAS da tela de
+ * consultas (`advocacia.grupos`). Uma taxonomia própria da API faria a mesma fonte aparecer com
+ * dois nomes em duas telas.
+ */
+it('toda API pública cai num grupo de consultas', function () {
+    $grupos = array_keys((array) config('advocacia.grupos'));
+
+    foreach (app(CatalogoApisProprias::class)->publicas() as $slug => $spec) {
+        expect(CategoriaApi::chaveGrupoDe($spec))->toBeIn($grupos, $slug);
+    }
+});
+
+it('caminho direto e busca nacional caem no grupo da fonte base', function () {
+    $publicas = app(CatalogoApisProprias::class)->publicas();
+
+    expect(CategoriaApi::chaveGrupoDe($publicas['certidao-trf3-civel']))->toBe('judicial')
+        ->and(CategoriaApi::chaveGrupoDe($publicas['cnd-municipal-direta']))->toBe('fiscal')
+        ->and(CategoriaApi::chaveGrupoDe($publicas['certidao-tjsp-falencias']))->toBe('judicial')
+        ->and(CategoriaApi::chaveGrupoDe($publicas['busca-processual-nacional']))->toBe('processual');
+});
+
+it('registro de imóveis abre, na ordem de uso', function () {
+    $secoes = CategoriaApi::secoes(app(CatalogoApisProprias::class)->publicas());
+    $primeira = $secoes[array_key_first($secoes)];
+
+    expect(array_key_first($secoes))->toBe('imoveis_registro')
+        ->and($primeira['destaque'])->toBeTrue()
+        ->and($primeira['label'])->toBe('Registro de imóveis')
+        ->and(array_keys($primeira['specs']))->toBe(['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor']);
+});
+
+it('dentro da seção, abertas antes das fechadas, cada bloco de A a Z', function () {
+    foreach (CategoriaApi::secoes(app(CatalogoApisProprias::class)->publicas()) as $chave => $secao) {
+        if ($chave === 'imoveis_registro') {
+            continue;
+        }
+        $abertas = array_values(array_filter($secao['specs'], fn ($s) => $s->integravel()));
+        $fechadas = array_values(array_filter($secao['specs'], fn ($s) => ! $s->integravel()));
+
+        expect(array_values($secao['specs']))->toBe([...$abertas, ...$fechadas], $chave);
+        foreach ([$abertas, $fechadas] as $bloco) {
+            $nomes = array_map(fn ($s) => $s->nome(), $bloco);
+            $ordenados = $nomes;
+            usort($ordenados, 'strcasecmp');
+            expect($nomes)->toBe($ordenados, $chave);
+        }
+    }
+});
+
+it('chave sem grupo vai para Outras, no fim', function () {
+    config(['advocacia.grupos.judicial.fontes' => []]);
+
+    $secoes = CategoriaApi::secoes(app(CatalogoApisProprias::class)->publicas());
+
+    expect(array_key_last($secoes))->toBe('outras')
+        ->and($secoes['outras']['label'])->toBe('Outras')
+        ->and($secoes['outras']['specs'])->not->toBeEmpty();
+});
+
+it('o ícone de consultas não mudou com a extração', function () {
+    expect(IconeCategoria::de('judicial'))->toBe('M12 4v16M6 7h12M6 7 3 13h6L6 7Zm12 0-3 6h6l-3-6ZM8.5 20h7')
+        ->and(IconeCategoria::de(''))->toStartWith('M3.5 4.5h7v7h-7v-7Z')
+        ->and(IconeCategoria::de('xyz'))->toStartWith('M20.5 12.5');
+});
+
+it('a doc pública abre por registro de imóveis e lista uma seção por categoria', function () {
+    $html = $this->get('https://api.oficialdata.com.br/docs')->assertOk()->getContent();
+    preg_match_all('/data-api-secao="([^"]+)"/', $html, $m);
+
+    expect($m[1][0] ?? null)->toBe('imoveis_registro')
+        ->and($m[1])->toContain('judicial')->toContain('processual')
+        ->and($html)->toContain('data-api-categoria="judicial"')
+        ->toContain('data-api-categoria="processual"')
+        ->toContain('Registro de imóveis de ponta a ponta')
+        ->not->toContain('Contrato publicado, porta fechada')
+        ->not->toContain('>Destaques');
+});
+
+it('API fechada leva o selo de em desenvolvimento', function () {
+    $fechada = collect(app(CatalogoApisProprias::class)->publicas())->first(fn ($s) => ! $s->integravel());
+    if ($fechada === null) {
+        $this->markTestSkipped('nenhuma API pública fechada hoje');
+    }
+
+    $html = $this->get('https://api.oficialdata.com.br/docs')->assertOk()->getContent();
+
+    expect($html)->toContain('api-ref-selo-dev')->toContain('Em desenvolvimento');
+});
+
+it('o portal logado mostra as mesmas seções', function () {
+    $dono = \App\Models\User::factory()->create(['terms_version' => config('legal.terms_version'),
+        'privacy_version' => config('legal.privacy_version')]);
+    app(\App\Services\Accounts\AccountService::class)->ensureForOwner($dono);
+    liberarApiTeste($dono);
+
+    $this->actingAs($dono->fresh())
+        ->get('https://api.oficialdata.com.br/documentacao')->assertOk()
+        ->assertSee('data-api-secao="imoveis_registro"', false)
+        ->assertSee('data-api-categoria="judicial"', false);
+});

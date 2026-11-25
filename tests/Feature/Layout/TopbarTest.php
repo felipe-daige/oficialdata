@@ -40,7 +40,7 @@ it('resolve a trilha pelo destino mais específico e ignora id na URL', function
     // O rótulo do catálogo vem qualificado ("Clearance — Verificar Notas") porque no Ctrl+K ele
     // aparece solto; na trilha o grupo já é o crumb anterior e o prefixo cairia em duplicidade.
     expect(collect(Breadcrumb::trilha('/app/clearance/notas'))->pluck('rotulo')->all())
-        ->toBe(['Home', 'Fiscal', 'Clearance — Verificar Notas']);
+        ->toBe(['Home', 'Fiscal', 'Clearance: Verificar Notas']);
 
     // `/app/processos` casa por prefixo; o id não vira rótulo.
     expect(collect(Breadcrumb::trilha('/app/processos/123'))->pluck('rotulo')->all())
@@ -93,7 +93,7 @@ it('todo crumb do caminho de volta é clicável, só a tela atual não', functio
     $trilha = Breadcrumb::trilha('/app/clearance/notas/historico');
 
     expect(collect($trilha)->pluck('rotulo')->all())
-        ->toBe(['Home', 'Fiscal', 'Clearance — Verificar Notas', 'Histórico']);
+        ->toBe(['Home', 'Fiscal', 'Clearance: Verificar Notas', 'Histórico']);
     expect($trilha[0]['href'])->not->toBeNull();
     expect($trilha[1]['href'])->not->toBeNull();
     expect($trilha[2]['href'])->toBe('/app/clearance/notas');

@@ -16,7 +16,7 @@ it('pede dados somente das certidões disponíveis na composição escolhida', f
         ->and($dados->campos('essencial', 'PF', ['SP']))->toBe([])
         ->and($dados->campos('bens', 'PF', ['MS']))->toBe([])
         ->and($dados->campos('essencial', 'PF', ['MS']))->toBe([])
-        ->and($dados->campos('essencial', 'PF', ['MS']))->toBe(['nome', 'rg', 'rg_digito', 'cin_expedicao', 'genero'])
+        ->and($dados->campos('essencial', 'PF', ['MS']))->toBe(['nome'])
         ->and($dados->campos('essencial', 'PF', ['MS']))->toContain('nome_mae', 'nome_pai', 'nascimento_iso');
 });
 

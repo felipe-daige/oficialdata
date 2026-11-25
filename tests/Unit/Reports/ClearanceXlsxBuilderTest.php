@@ -72,7 +72,7 @@ it('gera o workbook do clearance com números reais e badge de severidade', func
     $resumo = $sheets['Resumo'];
     expect($resumo[3])->toEqual(['Escritório responsável', 'ESCRITORIO X']);
     expect($resumo[6])->toEqual(['Veredito', 'Crítica']);
-    expect($resumo[13])->toEqual(['Exposição — crédito/imposto exposto', 200.0]);
+    expect($resumo[13])->toEqual(['Exposição: crédito/imposto exposto', 200.0]);
     expect($resumo[15])->toEqual(['Exposição total estimada', 350.0]);
 
     // Concentração: valores numéricos

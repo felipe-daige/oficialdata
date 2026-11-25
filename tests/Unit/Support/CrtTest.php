@@ -13,7 +13,7 @@ it('deriva CRT do regime publicado pela RFB', function (string $regime, ?int $es
     ['Imune Do Irpj', Crt::NORMAL],
     ['Isenta Do Irpj', Crt::NORMAL],
     // A RFB não publica sublimite: excesso (CRT 2) só entra na mão.
-    ['Simples Nacional — excesso de sublimite', Crt::SIMPLES_EXCESSO],
+    ['Simples Nacional: excesso de sublimite', Crt::SIMPLES_EXCESSO],
     ['Não informado', null],
     ['', null],
 ]);
@@ -39,6 +39,6 @@ it('classifica MEI como categoria propria, nao como simples generico', function 
 
 it('rotula com o codigo na frente, como aparece no XML', function () {
     expect(Crt::rotulo(3))->toBe('3 - Regime Normal')
-        ->and(Crt::rotulo(4))->toBe('4 - Simples Nacional — MEI')
+        ->and(Crt::rotulo(4))->toBe('4 - Simples Nacional: MEI')
         ->and(Crt::rotulo(null))->toBeNull();
 });

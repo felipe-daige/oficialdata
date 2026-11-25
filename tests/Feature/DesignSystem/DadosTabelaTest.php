@@ -17,7 +17,7 @@ test('dados tabela preserva campos e preenche ausencias com traco sem cortar val
         ->toContain('CNPJ / CPF')
         ->toContain('12345678000190')
         ->toContain('Inscrição estadual')
-        ->toContain('—')
+        ->toMatch('/>\s*-\s*</')
         ->toContain('font-mono tabular-nums')
         ->toContain('col-span-2')
         ->toContain('Rua Fiscal, 100')

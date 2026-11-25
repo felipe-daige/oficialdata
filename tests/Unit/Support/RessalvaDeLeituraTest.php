@@ -42,7 +42,7 @@ it('🔴 a mesma palavra no rótulo não é a mesma ressalva — a frase é por 
     // "Não é antecedente" no MPSP fala do Ministério Público; no TJSP, do atestado da SSP-SP.
     expect(RessalvaDeLeitura::de('certidao_mpsp_criminal')[0])->toContain('Ministério Público')
         ->and(RessalvaDeLeitura::de('certidao_tjsp_criminal'))->toContain(
-            'Certidão do tribunal sobre ações distribuídas — não é o atestado de antecedentes da SSP-SP.'
+            'Certidão do tribunal sobre ações distribuídas, não é o atestado de antecedentes da SSP-SP.'
         )
         // "Complementa a do SAJ" aparece numa cível e numa criminal.
         ->and(RessalvaDeLeitura::de('certidao_tjsp')[0])->toContain('cível')

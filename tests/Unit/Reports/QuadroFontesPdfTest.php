@@ -19,11 +19,11 @@ it('agrupa pelo assunto, sobe o que exige leitura e não detalha fonte que só t
     ], ['nota' => $nota, 'ressalvas_leitura' => [['texto' => 'Só o acervo e-SAJ.']]]);
 
     $quadro = QuadroFontesPdf::de([
-        $limpo('tjal', 'TJAL / e-SAJ — Processos do 1º grau'),
+        $limpo('tjal', 'TJAL / e-SAJ: Processos do 1º grau'),
         quadroBloco('tjsp', 'TJSP / e-SAJ — Processos do 1º grau', ['label' => 'Indeterminada', 'hex' => CertidaoBadge::HEX_INDETERMINADO, 'motivo' => 'Consulta parcial.'], [
             ['label' => 'Situação informada', 'valor' => 'INDETERMINADO'],
         ], ['nota' => $nota]),
-        quadroBloco('tjmg', 'TJMG / eproc — Processos do 1º grau', ['label' => '2 processos', 'hex' => CertidaoBadge::HEX_IRREGULAR], [
+        quadroBloco('tjmg', 'TJMG / eproc: Processos do 1º grau', ['label' => '2 processos', 'hex' => CertidaoBadge::HEX_IRREGULAR], [
             ['label' => 'Total de registros', 'valor' => '2'],
         ], ['listas' => [['titulo' => 'Processos', 'linhas' => ['0001', '0002']]], 'nota' => $nota]),
         quadroBloco('cnd_federal', 'CND Federal', ['label' => 'Regular', 'hex' => CertidaoBadge::HEX_REGULAR], [
@@ -32,7 +32,7 @@ it('agrupa pelo assunto, sobe o que exige leitura e não detalha fonte que só t
     ], fn (string $chave) => $chave === 'cnd_federal' ? 'Certidões federais' : 'Pesquisas processuais');
 
     expect($quadro['total'])->toBe(4)
-        ->and(array_column($quadro['apontamentos'], 'titulo'))->toBe(['TJMG / eproc — Processos do 1º grau'])
+        ->and(array_column($quadro['apontamentos'], 'titulo'))->toBe(['TJMG / eproc: Processos do 1º grau'])
         ->and(array_column($quadro['pendentes'], 'titulo'))->toBe(['TJSP / e-SAJ — Processos do 1º grau'])
         ->and($quadro['pendentes'][0]['motivo'])->toBe('Consulta parcial.');
 

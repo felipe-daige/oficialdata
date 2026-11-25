@@ -45,5 +45,5 @@ it('monta exposição com decadência indefinida quando a emissão é nula', fun
 
     expect($pacote['total'])->toBe(350.00);
     expect($pacote['decadencia'])->toBeNull();
-    expect($pacote['decadencia_label'])->toBe('—');
+    expect($pacote['decadencia_label'])->toBe('-');
 });

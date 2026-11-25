@@ -29,7 +29,7 @@ it('protege a tela e entrega o partial SPA somente para admin', function () {
         ->get(route('app.admin.armazenamento.index'));
     $resposta
         ->assertOk()
-        ->assertSee('Admin — Armazenamento')
+        ->assertSee('Admin: Armazenamento')
         ->assertSee('Capacidade física da VPS')
         ->assertSee('usados de')
         ->assertSee('Uso por conta');
@@ -39,7 +39,7 @@ it('protege a tela e entrega o partial SPA somente para admin', function () {
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
         ->get(route('app.admin.armazenamento.index'))
         ->assertOk()
-        ->assertSee('Admin — Armazenamento')
+        ->assertSee('Admin: Armazenamento')
         ->assertDontSee('<!DOCTYPE html>', false);
 });
 

@@ -476,6 +476,82 @@ it('ao regerar com a tela, mantém a ficha da fonte e a hora da consulta', funct
     ))->handle(app(RpaClient::class), $espiao, app(App\Services\Consultas\FonteRegistry::class));
 
     expect($espiao->contexto['fichas'] ?? [])->not->toBeEmpty()
-        ->and($espiao->contexto['fichas'][0]['listas'][0]['linhas'])->toBe(['0077 0100193-06 — RUA X,1,CENTRO'])
+        ->and($espiao->contexto['fichas'][0]['listas'][0]['linhas'])->toBe(['0077 0100193-06 - RUA X,1,CENTRO'])
         ->and($espiao->contexto['consultado_em'] ?? null)->toBe('2026-09-30T19:58:48+00:00');
+});
+
+it('anexar a tela não apaga o que outra fonte gravou na linha enquanto a imagem era feita', function () {
+    // 🔴 Lote #1161 (22/11/2026): o TJRO PJe 2º rodou e sumiu da linha no mesmo segundo em que
+    // este job anexava a tela do TJCE. A releitura antes de gravar não bastava: entre ela e o
+    // `save()` do JSON inteiro, outra fatia gravava e era apagada.
+    [$user, $participante, $resultado] = cenarioTelaDaOrigem();
+    rpaComCaptura();
+
+    $outro = Tests\Support\EscritorConcorrente::na($resultado->id);
+    (new CapturarTelaOrigemJob(
+        $resultado->consulta_lote_id, 'participante', $participante->id,
+        'siam_processos', $user->id, 'SIAM', '33592510000154', 'VALE S.A.',
+    ))->handle(app(RpaClient::class), app(ComprovanteArquivador::class), app(App\Services\Consultas\FonteRegistry::class));
+    $outro->terminar();
+
+    $dados = (array) $resultado->fresh()->resultado_dados;
+
+    expect($dados['siam_processos']['comprovante_com_tela'] ?? null)->toBeTrue();
+    foreach ($outro->gravadas as $chave) {
+        expect($dados)->toHaveKey($chave);
+    }
+});
+
+// Lote 1170 (24/11/2026): o PDF inteiro com a foto cabia em 76 MB, mas o worker chegou ao job com memória
+// de jobs anteriores e estourou os 256 MB no meio da imagem. Estouro de memória é fatal e derruba o worker.
+it('sem memória para a foto, desiste e mantém o comprovante, sem estourar', function () {
+    [$user, $participante, $resultado] = cenarioTelaDaOrigem();
+    rpaComCaptura();
+    $antes = ini_get('memory_limit');
+    ini_set('memory_limit', (string) (memory_get_usage(true) + 32 * 1048576));
+    config(['consultas.comprovantes.paginas_origem.captura.memoria_mb' => 1]);
+    try {
+        (new CapturarTelaOrigemJob(
+            $resultado->consulta_lote_id, 'participante', $participante->id,
+            'siam_processos', $user->id, 'SIAM', '33592510000154', 'VALE S.A.',
+        ))->handle(app(RpaClient::class), app(ComprovanteArquivador::class), app(App\Services\Consultas\FonteRegistry::class));
+    } finally {
+        ini_set('memory_limit', $antes);
+    }
+
+    $bloco = (array) $resultado->fresh()->resultado_dados['siam_processos'];
+    expect($bloco['comprovante_arquivo'])->toBe('comprovantes/'.$user->id.'/2026/08/sintetico.pdf')
+        ->and($bloco)->not->toHaveKey('comprovante_com_tela')
+        ->and(Storage::disk('local')->allFiles('rpa-captura'))->toBe([]);
+});
+
+it('dá folga de memória só enquanto monta o PDF com a foto e devolve o limite do worker', function () {
+    [$user, $participante, $resultado] = cenarioTelaDaOrigem();
+    rpaComCaptura();
+    app()->instance(ComprovanteArquivador::class, new class extends ComprovanteArquivador
+    {
+        public function arquivarEvidenciaNadaConsta(int $userId, string $chaveFonte, string $rotulo, array $contexto = []): ?array
+        {
+            app()->instance('teste.limite.no.pdf', ini_get('memory_limit'));
+
+            return parent::arquivarEvidenciaNadaConsta($userId, $chaveFonte, $rotulo, $contexto);
+        }
+    });
+    $antes = ini_get('memory_limit');
+    $doWorker = (string) (memory_get_usage(true) + 32 * 1048576);
+    ini_set('memory_limit', $doWorker);
+    config(['consultas.comprovantes.paginas_origem.captura.memoria_mb' => 1024]);
+    try {
+        (new CapturarTelaOrigemJob(
+            $resultado->consulta_lote_id, 'participante', $participante->id,
+            'siam_processos', $user->id, 'SIAM', '33592510000154', 'VALE S.A.',
+        ))->handle(app(RpaClient::class), app(ComprovanteArquivador::class), app(App\Services\Consultas\FonteRegistry::class));
+        $depois = ini_get('memory_limit');
+    } finally {
+        ini_set('memory_limit', $antes);
+    }
+
+    expect(app('teste.limite.no.pdf'))->toBe((string) (1024 * 1048576))
+        ->and($depois)->toBe($doWorker)
+        ->and($resultado->fresh()->resultado_dados['siam_processos']['comprovante_com_tela'])->toBeTrue();
 });

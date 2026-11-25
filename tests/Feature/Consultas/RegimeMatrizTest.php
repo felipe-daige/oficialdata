@@ -94,7 +94,7 @@ it('estima o regime quando a matriz tambem nao tem regime publicado', function (
     $r = ConsultaResultado::where('consulta_lote_id', $loteId)->first();
     expect($r->resultado_dados['regime_tributario'])->toBe('Lucro Presumido');
     expect($r->resultado_dados['regime_tributario_origem'])->toBe('estimado');
-    expect($r->resultado_dados['regime_tributario_nota'])->toStartWith('estimado — ');
+    expect($r->resultado_dados['regime_tributario_nota'])->toStartWith('estimado: ');
 });
 
 it('gera nota "foi optante do Simples" quando o regime atual e Nao informado', function () {

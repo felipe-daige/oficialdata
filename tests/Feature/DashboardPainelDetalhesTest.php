@@ -171,7 +171,7 @@ it('nomeia a consulta avulsa pelas fontes em vez do literal Consulta', function 
     $this->actingAs($user)
         ->get('/app/dashboard')
         ->assertOk()
-        ->assertSee(e(config('consultas.fonte_nome.registradores_matricula').' +1 — ACME Comércio LTDA'), false);
+        ->assertSee(e(config('consultas.fonte_nome.registradores_matricula').' +1 - ACME Comércio LTDA'), false);
 });
 
 // ------------------------------------------------------------------ layout do cockpit

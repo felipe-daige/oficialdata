@@ -40,12 +40,12 @@ test('PF só entra com sua liberação e protocolo próprio pronto e sai quando 
         'consultas.saude.ativo' => false,
         'advocacia.fontes_pf_liberadas' => [],
         'advocacia.fontes_publicas_liberadas' => ['certidao_tjms', 'certidao_tjms_direta'],
-        'consultas.providers.saj_certidoes.protocolo_direto' => true,
-        'consultas.providers.saj_certidoes.portais.tjms' => 'https://esaj.tjms.jus.br',
-        'services.capsolver.key' => 'teste',
+        'consultas.providers.eproc_certidoes.protocolo_direto' => true,
+        'consultas.providers.eproc_certidoes.portais.tjms' => 'https://certidoes.tjms.jus.br',
     ]);
+    \App\Services\Rpa\SessaoEprocGovbr::registrarViva('tjms', '2099-01-01T00:00:00-03:00');
     $fonte = new TjmsPedidoFonte;
-    $alvo = ['tipo_pessoa' => 'PF', 'documento' => '11144477735', 'nome' => 'FULANO TESTE', 'uf' => 'SP', 'rg' => '1234567', 'genero' => 'M'];
+    $alvo = ['tipo_pessoa' => 'PF', 'documento' => '11144477735', 'nome' => 'FULANO TESTE', 'uf' => 'SP'];
     expect($fonte->aceitaPessoa())->toBe(['PJ'])
         ->and($fonte->aplicavelPara($alvo))->toBeFalse()
         ->and($fonte->motivoIndisponivel($alvo))->toContain('ainda não está liberada');
@@ -54,15 +54,12 @@ test('PF só entra com sua liberação e protocolo próprio pronto e sai quando 
         ->and($fonte->aplicavelPara($alvo))->toBeTrue();
     $efetiva = app(\App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva($fonte, $alvo);
     expect($efetiva->chave())->toBe('certidao_tjms_direta')
-        ->and($efetiva->params($alvo))->toMatchArray(['modelo' => '91', 'tipo_pessoa' => 'PF', 'documento' => '11144477735', 'rg' => '1234567', 'genero' => 'M']);
-    unset($alvo['rg']);
-    expect($fonte->aplicavelPara($alvo))->toBeFalse()
-        ->and($fonte->motivoIndisponivel($alvo))->toContain('RG');
-    $alvo['cin_expedicao'] = '2024-01-10';
-    expect($fonte->aplicavelPara($alvo))->toBeTrue();
-    config(['consultas.providers.saj_certidoes.protocolo_direto' => false]);
+        ->and($efetiva->params($alvo))->toMatchArray(['modelo[]' => '1', 'cpf' => '11144477735', 'nome' => 'FULANO TESTE', 'requisicao_somente_com_cpf_checkbox' => '1']);
+    expect($fonte->aplicavelPara(['nome' => ''] + $alvo))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(['nome' => ''] + $alvo))->toContain('nome');
+    config(['consultas.providers.eproc_certidoes.protocolo_direto' => false]);
     expect($fonte->aceitaPessoa())->toBe(['PJ']);
-    config(['consultas.providers.saj_certidoes.protocolo_direto' => true,
+    config(['consultas.providers.eproc_certidoes.protocolo_direto' => true,
         'consultas.fontes_pausadas' => ['certidao_tjms_direta']]);
     expect($fonte->aceitaPessoa())->toBe(['PJ']);
 });

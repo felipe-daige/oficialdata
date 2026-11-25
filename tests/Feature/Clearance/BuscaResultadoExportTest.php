@@ -119,7 +119,7 @@ it('tela de resultado exibe o menu de exportação quando o resultado está pron
         ->assertSee('data-clearance-busca-acoes', false)
         ->assertSee('data-proximos-passos-acoes', false)
         ->assertSee('Nova busca')
-        ->assertSee('Gerar relatório — documento')
+        ->assertSee('Gerar relatório: documento')
         ->assertSee("/app/clearance/lote/{$lote->id}/pdf", false)
         ->assertSee("/app/clearance/lote/{$lote->id}/xlsx", false)
         ->assertSee("/app/clearance/lote/{$lote->id}/csv", false);

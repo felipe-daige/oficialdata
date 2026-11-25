@@ -61,9 +61,14 @@ test('Corporativo paga o custo do provedor atual na tela', function () {
     $user = usuarioNoPlano('enterprise');
     $catalogo = app(CatalogoFontesAvulsas::class);
 
+    // Dentro da franquia o Corporativo recebe CORTESIA nas fontes de caminho nosso (D1/D12/D13,
+    // 14/09/2026; `CatalogoFontesAvulsas::regraComercial`). Enquanto toda fonte publicada custava
+    // R$ 0, cortesia e custo davam o mesmo número; as APIs por tribunal de 21/11/2026 trouxeram
+    // fontes com captcha (TJBA eproc e TJRR Projudi, R$ 0,04), e ali a cortesia fica ABAIXO do
+    // custo. O que o tier promete é nunca pagar acima do custo.
     foreach (chavesProprias() as $chave) {
         expect($catalogo->precoDe($chave, [], $user->id))
-            ->toBe(round(App\Support\Consultas\CustoFonte::de($chave), 2), $chave);
+            ->toBeLessThanOrEqual(round(App\Support\Consultas\CustoFonte::de($chave), 2), $chave);
     }
 });
 

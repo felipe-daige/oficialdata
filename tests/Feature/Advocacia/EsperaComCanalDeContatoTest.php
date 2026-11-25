@@ -52,7 +52,7 @@ it('o e-mail do cliente carrega o canal direto', function () {
         'operacao' => 'registradores/certid/pedido',
         'user_id' => $user->id,
         'payload' => [],
-        'descricao' => 'Certidão de inteiro teor — matrícula 21916',
+        'descricao' => 'Certidão de inteiro teor: matrícula 21916',
         'custo_estimado' => 98.0,
         'status' => ProvedorPedidoRepresado::STATUS_AGUARDANDO,
     ]);
@@ -117,7 +117,7 @@ it('o admin continua sendo avisado — o cliente é o segundo aviso, não o úni
         'registradores/certid/pedido',
         $cliente,
         [],
-        'Certidão de inteiro teor — matrícula 21916',
+        'Certidão de inteiro teor: matrícula 21916',
         98.0,
     );
 

@@ -88,7 +88,7 @@ it('o card carrega a nota em destaque de que apontamento não é propriedade', f
 it('a ocorrência usa o verbo que impede a leitura "tem N imóveis"', function () {
     $itens = collect(cardPrevia()['itens'])->keyBy('label');
 
-    expect($itens['Ocorrência']['valor'])->toBe('Sim — o documento aparece em 3 matrículas')
+    expect($itens['Ocorrência']['valor'])->toBe('Sim: o documento aparece em 3 matrículas')
         // 4 linhas, 2 serventias — o alcance conta cartório, não linha.
         ->and($itens['Alcance da busca']['valor'])->toStartWith('2 cartórios');
 });

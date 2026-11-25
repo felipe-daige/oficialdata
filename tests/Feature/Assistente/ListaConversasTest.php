@@ -106,6 +106,7 @@ it('nao repete nem engole item quando uma conversa e tocada durante a paginacao'
 });
 
 it('nega a lista a quem nao e o ator do piloto', function () {
+    config(['assistente.aberto_para_todos' => false]); // semântica do piloto (antes da abertura de 21/11/2026)
     $outro = User::factory()->create();
 
     $this->actingAs($outro)->getJson('/app/assistente/conversas')->assertForbidden();

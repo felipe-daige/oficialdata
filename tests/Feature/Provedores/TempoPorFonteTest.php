@@ -193,7 +193,7 @@ it('agrupa a entrega das matrículas por UF e serviço', function () {
         ->and($mt['servicos']['registradores_certidao'])->toBeNull()
         ->and($linhas->firstWhere('uf', 'SC')['servicos']['registradores_certidao']['mediana_uteis_min'])->toBe(240)
         ->and($linhas->firstWhere('uf', 'RJ'))->toBeNull()
-        ->and($linhas->last()['uf'])->toBe('—');
+        ->and($linhas->last()['uf'])->toBe('-');
 });
 
 it('esconde o serviço da UF abaixo da amostra mínima', function () {

@@ -224,7 +224,7 @@ test('processo do TCU explica que o orgao nao e acompanhado e ainda oferece vigi
 
     // Mesmo sem cobertura, o modal diz o que o número revela.
     expect(collect($r->json('identificacao'))->pluck('valor', 'rotulo')->all())
-        ->toMatchArray(['Órgão' => 'TCU — Tribunal de Contas da União', 'Ano de autuação' => '2002']);
+        ->toMatchArray(['Órgão' => 'TCU: Tribunal de Contas da União', 'Ano de autuação' => '2002']);
 
     expect($r->json('processo.motivo'))->toContain('TCU')
         ->and(collect($r->json('vigilancia.destinos'))->pluck('tribunal'))->toContain('8.26');

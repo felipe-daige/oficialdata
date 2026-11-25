@@ -325,7 +325,7 @@ it('🔴 o endereço da fonte investigativa passa a ter prévia de mapa', functi
     expect($pasta['previa']['token'] ?? null)->toBeString()
         // A linha do card já sai legível, no mesmo formato que a RFB escreve.
         ->and($pasta['grupo']['itens'][0]['rotulo'])
-        ->toBe('Rua Hayel Bon Faker, 2277, Jardim S Pedro — Dourados/MS — 79810050')
+        ->toBe('Rua Hayel Bon Faker, 2277, Jardim S Pedro · Dourados/MS · 79810050')
         ->and($pasta['grupo']['itens'][0]['previa']['token'] ?? null)->toBeString();
 });
 

@@ -74,5 +74,5 @@ it('mostra o selo de liberado na tela da lista', function () {
 it('mostra o selo de gated na tela da lista', function () {
     [$admin, $dono] = listaAdminCom([]);
 
-    $this->actingAs($admin)->get('/app/admin/usuarios')->assertOk()->assertSee('Sensíveis —');
+    $this->actingAs($admin)->get('/app/admin/usuarios')->assertOk()->assertSee('Sensíveis -');
 });

@@ -24,7 +24,7 @@ it('particular + padrão legal: fases do preset, 1 débito com juros desde a cit
         ->and($p['fases'])->toBe(PresetSentenca::fases('particular'))
         ->and($p['data_correcao'])->toBe('2026-09-24')
         ->and($p['lancamentos'])->toBe([[
-            'tipo' => 'debito', 'descricao' => 'Condenação — dano moral', 'valor_cents' => 5000000,
+            'tipo' => 'debito', 'descricao' => 'Condenação: dano moral', 'valor_cents' => 5000000,
             'data' => '2024-03-10', 'data_inicio_juros' => '2023-10-17',
         ]])
         ->and($p['multa_pct'])->toBe(0.0)
@@ -133,13 +133,13 @@ it('versaoValida: só versão 1 com fluxo conhecido', function () {
 it('descrições opcionais acompanham o lançamento exportado e são ignoradas fora de outro', function () {
     $r = respostasSentenca(['caso' => 'outro', 'caso_outro' => ' Aluguéis em atraso ', 'juros_desde' => 'outra', 'juros_outra' => ' Vencimento ']);
     expect(AssistenteSentenca::payload($r)['lancamentos'][0]['descricao'])
-        ->toBe('Condenação — Aluguéis em atraso · Juros desde: Vencimento');
+        ->toBe('Condenação: Aluguéis em atraso · Juros desde: Vencimento');
     $r['respostas']['caso'] = 'dano_moral';
     $r['respostas']['juros_desde'] = 'citacao';
-    expect(AssistenteSentenca::payload($r)['lancamentos'][0]['descricao'])->toBe('Condenação — dano moral');
+    expect(AssistenteSentenca::payload($r)['lancamentos'][0]['descricao'])->toBe('Condenação: dano moral');
     $r['respostas']['caso'] = 'outro';
     $r['respostas']['caso_outro'] = '   ';
-    expect(AssistenteSentenca::payload($r)['lancamentos'][0]['descricao'])->toBe('Condenação — valor da condenação');
+    expect(AssistenteSentenca::payload($r)['lancamentos'][0]['descricao'])->toBe('Condenação: valor da condenação');
 });
 
 it('limita as descrições opcionais para caberem no lançamento', function () {

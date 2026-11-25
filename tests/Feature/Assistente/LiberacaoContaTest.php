@@ -14,6 +14,9 @@ uses(DatabaseTransactions::class);
 
 beforeEach(function () {
     Http::preventStrayRequests();
+    // Os testes da lista de piloto rodam com a abertura geral desligada (o caminho de volta);
+    // os da abertura (fim do arquivo) religam.
+    config(['assistente.aberto_para_todos' => false]);
 });
 
 function liberacaoConta(bool $liberada): array
@@ -79,4 +82,54 @@ it('mostra o controle da Clara na ficha do usuario', function () {
 
     $this->actingAs($admin)->get("/app/admin/usuarios/{$dono->id}")->assertOk()
         ->assertSee('data-acesso-assistente', false)->assertSee('Liberar a Clara');
+});
+
+// Abertura geral (21/11/2026): toda pessoa autenticada conversa; o freio é o limite por plano.
+
+it('a configuracao padrao abre a Clara a todos e liga o limite por plano', function () {
+    $padrao = require config_path('assistente.php');
+
+    expect($padrao['aberto_para_todos'])->toBeTrue()
+        ->and($padrao['limites_por_plano_ativo'])->toBeTrue()
+        ->and($padrao['limites_por_plano']['free'])->toBe(['mensagens' => 10, 'tokens' => 200000])
+        ->and($padrao['limites_por_plano']['*'])->toBe(['mensagens' => 100, 'tokens' => 1500000]);
+});
+
+it('aberta a todos, conta sem liberacao e membro conversam, e impersonacao segue barrada', function () {
+    config(['assistente.aberto_para_todos' => true]);
+    [$dono, $conta] = liberacaoConta(false);
+    $membro = User::factory()->create(['is_admin' => false]);
+    AccountMember::create(['account_id' => $conta->id, 'user_id' => $membro->id, 'papel' => AccountMember::PAPEL_OPERADOR,
+        'permissoes' => AccountMember::permissoesPadrao(AccountMember::PAPEL_OPERADOR), 'entrou_em' => now()]);
+
+    expect(AcessoAssistente::permitidoPara($dono, $dono, false))->toBeTrue()
+        ->and(AcessoAssistente::permitidoPara($membro, $dono, false))->toBeTrue()
+        ->and(AcessoAssistente::permitidoPara($dono, $dono, true))->toBeFalse()
+        ->and(AcessoAssistente::permitidoPara(null, $dono, false))->toBeFalse();
+
+    // Revogar a lista não fecha nada na abertura: a coluna só vale no piloto.
+    $this->actingAs($dono)->get('/app/assistente')->assertOk()
+        ->assertSee('data-assistente', false)->assertDontSee('data-uso-admin', false)
+        ->assertSee('Beta')->assertDontSee('Piloto privado');
+    $this->actingAs($dono)->get('/app/dashboard')->assertOk()
+        ->assertSee('id="inicio-assistente-pedido"', false)->assertSee('var(--ui-surface-raised)">Beta</span>', false);
+});
+
+it('aberta a todos, o Gratuito ve e cumpre o teto de 10 mensagens', function () {
+    config(['assistente.aberto_para_todos' => true, 'assistente.limites_por_plano_ativo' => true,
+        'assistente.limites_por_plano' => ['free' => ['mensagens' => 10, 'tokens' => 200000], '*' => ['mensagens' => 100, 'tokens' => 1500000]],
+        'cache.default' => 'array', 'services.openai.key' => 'fake-test-key']);
+    \Illuminate\Support\Facades\Queue::fake();
+    [$dono] = liberacaoConta(false);
+    $chave = \App\Services\Assistente\PoliticaUso::chaveMensagens($dono->id);
+    \Illuminate\Support\Facades\RateLimiter::clear($chave);
+
+    $this->actingAs($dono)->get('/app/assistente')->assertOk()->assertSee('0 de 10 mensagens hoje');
+
+    for ($i = 0; $i < 10; $i++) {
+        \Illuminate\Support\Facades\RateLimiter::hit($chave, 3600);
+    }
+    $this->actingAs($dono)->postJson('/app/assistente/mensagem', ['mensagem' => 'oi'])
+        ->assertStatus(429)->assertJsonFragment(['message' => 'Limite diário de mensagens atingido.']);
+    \Illuminate\Support\Facades\Queue::assertNothingPushed();
 });

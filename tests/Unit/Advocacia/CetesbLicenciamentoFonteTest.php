@@ -1,203 +1,342 @@
 <?php
 
-use App\Services\Consultas\Cetesb\LicenciamentoParser;
 use App\Services\Consultas\Fontes\Advocacia\CetesbLicenciamentoFonte;
 use App\Services\Consultas\Providers\CetesbProvider;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 /**
- * CETESB — licenciamento ambiental de São Paulo. Contrato medido em 2026-08-23 (R$ 0, HTTP direto).
+ * CETESB, licenciamento ambiental de São Paulo, pela API pública do e-CETESB (contrato medido em
+ * 2026-11-24, R$ 0, `docs/provedores/cetesb/cetesb.md`). O ASP legado (`processo_consulta.asp`)
+ * saiu do ar em 20/10/2026.
  *
- * Os testes miram o que a origem tem de traiçoeiro, e cada caso aqui foi um bug real durante a
- * construção, não hipótese:
- *   1. o HTML é **ISO-8859-1 sem declarar charset**, e a querystring dos links vem MISTA — `razao`
- *      percent-encoded, `muni` com o acento cru E com espaço no meio;
- *   2. `<b>RÓTULO</b></font> - valor` põe uma TAG entre o rótulo e o hífen;
- *   3. rótulo de valor VAZIO deixava o separador guloso atravessar a célula e roubar o cabeçalho
- *      da tabela seguinte;
- *   4. "Nenhuma Ocorrência" é `200` e é NEGATIVA legítima — nunca falha;
+ * O que a origem tem de traiçoeiro, e cada teste trava:
+ *   1. documento inválido também volta `200` com ZERO: zero só é "nada consta" se o documento foi
+ *      validado antes, senão é negativa inventada;
+ *   2. a base começa em 07/03/2023: todo resultado tem de dizer o recorte, senão "nada consta"
+ *      parece cobrir licença antiga que a base não tem;
+ *   3. envelope fora do `Page` do Spring é layout mudado, `retry`, nunca negativa;
+ *   4. o detalhe é uma requisição por solicitação: teto, e quem passou do teto continua na lista;
  *   5. licenciamento é DADO, não veredito: ter licença é o estado normal de quem opera.
  */
 beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['cetesb_licenciamento']);
     config()->set('advocacia.fontes_pf_liberadas', []);
-    config()->set('consultas.providers.cetesb.base_url', 'https://cetesb.test/cetesb');
+    config()->set('consultas.providers.cetesb.base_url', 'https://cetesb.test/v1/public/requisitions');
     config()->set('consultas.providers.cetesb.pausa_ms', 0);
-    config()->set('consultas.providers.cetesb.max_unidades', 12);
+    config()->set('consultas.providers.cetesb.max_fichas', 12);
+    config()->set('consultas.providers.cetesb.max_lista', 200);
 });
 
-/** Nível 1 como a origem devolve: latin1, `muni` cru com espaço, e o anchor repetido num comentário. */
-function cetesbListaHtml(): string
-{
-    $linha = '<a href="processo_resultado2.asp?razao=TELECOMUNICA%C7%D5ES+DE+S%C3O+PAULO&muni=SÃO PAULO'
-        .'&logrd=RUA+CARLOS+MARCHAIS&nmuncp=100&nseqnc=705405&cgc=2558157000162">X</a>';
+const CETESB_CNPJ = '02558157000162';
 
-    return mb_convert_encoding(
-        '<html><body><table><tr><td>'.$linha.'</td></tr></table>'
-        .'<!--'.$linha.'-->'
-        .'</body></html>',
-        'ISO-8859-1',
-        'UTF-8',
-    );
+/** `Page` do Spring como o e-CETESB devolve. */
+function cetesbPagina(array $itens, ?int $total = null): array
+{
+    return [
+        'content' => $itens,
+        'pageable' => ['pageNumber' => 0, 'pageSize' => 200],
+        'totalPages' => $itens === [] ? 0 : 1,
+        'totalElements' => $total ?? count($itens),
+        'last' => true,
+        'numberOfElements' => count($itens),
+        'first' => true,
+        'empty' => $itens === [],
+    ];
 }
 
-/** Nível 2: `</font>` entre `</b>` e o hífen, e "Descrição da Atividade" com valor VAZIO. */
-function cetesbFichaHtml(string $atividade = ''): string
+function cetesbItem(int $id, array $extra = []): array
 {
-    return mb_convert_encoding(
-        '<table>'
-        .'<tr><td><font><b>Razão Social</b></font> - TELECOMUNICAÇÕES DE SÃO PAULO</td></tr>'
-        .'<tr><td><font><b>Logradouro</b></font> - RUA CARLOS MARCHAIS</td>'
-        .'<td><font><b>Nº</b></font> 101</td></tr>'
-        .'<tr><td><font><b>Bairro</b></font> - PARQUE DO LAGO</td>'
-        .'<td><font><b>CEP</b></font> - 04945-040</td></tr>'
-        .'<tr><td><font><b>Município</b></font> - SÃO PAULO</td>'
-        .'<td><font><b>CNPJ</b></font> - 02.558.157/0001-62</td></tr>'
-        .'<tr><td><font><b>Nº do Cadastro na CETESB</b></font> - 100-0705405</td></tr>'
-        .'<tr><td><font><b>Descrição da Atividade - </b></font> '.$atividade.'</td></tr>'
-        .'</table><table>'
-        .'<tr><td>SD Nº</td><td>Data da SD</td><td>Nº Processo</td><td>Objeto</td>'
-        .'<td>Nº Documento</td><td>Situação</td><td>Desde</td></tr>'
-        .'<tr><td>33002695</td><td>25/04/2001</td><td>33/00086/01</td><td>PARECER TÉCNICO</td>'
-        .'<td>33100124</td><td>Emitida</td><td>19/07/2001</td></tr>'
-        .'</table>',
-        'ISO-8859-1',
-        'UTF-8',
-    );
+    return $extra + [
+        'id' => $id,
+        'requisitionNumber' => $id,
+        'submittedAt' => '25/11/2024',
+        'object' => 'Licença de Operação',
+        'relatedObjects' => '',
+        'stakeholder' => 'EMPRESA EXEMPLO LTDA',
+        'status' => 'Emitido',
+        'etapaAnalise' => null,
+        'numEAmbiente' => 'CETESB.005141/2026-16',
+        'empreendimentoNome' => 'Unidade Barueri',
+        'propriedadeNome' => null,
+        'tecnicoNome' => null,
+    ];
 }
 
-it('lê a querystring latin1 mista e não conta duas vezes o anchor comentado', function () {
-    $unidades = (new LicenciamentoParser)->unidades(cetesbListaHtml());
+function cetesbFicha(int $id, array $extra = []): array
+{
+    return $extra + [
+        'id' => $id,
+        'requisitionNumber' => $id,
+        'status' => 'Emitido',
+        'documentNumber' => '33100124',
+        'department' => 'Agência Ambiental de Osasco',
+        'registerCetesb' => '2067485744',
+        'objectName' => 'Licença de Operação',
+        'stakeholder' => 'EMPRESA EXEMPLO LTDA',
+        'expirationAt' => '25/11/2029',
+        'submittedAt' => '25/11/2024',
+        'statusUpdateAt' => '26/08/2025',
+        'venture' => [
+            'name' => 'Unidade Barueri',
+            // Telefone do empreendimento existe na origem e NÃO entra no resultado.
+            'telephone' => '5511999999999',
+            'address' => [
+                'cep' => '06460000',
+                'street' => 'Avenida Tamboré',
+                'neighborhood' => 'Tamboré',
+                'cityName' => 'Barueri',
+                'stateAbbreviation' => 'SP',
+            ],
+        ],
+        'property' => null,
+        'documents' => [
+            ['id' => 1, 'link' => 'https://autenticidade.cetesb.sp.gov.br/pdf_local/2025/10/exemplo.pdf', 'issued' => true],
+        ],
+    ];
+}
 
-    // Um anchor vivo + um dentro de comentário HTML = UMA unidade.
-    expect($unidades)->toHaveCount(1)
-        // `razao` vem percent-encoded sobre latin1; `muni` vem com o acento CRU e com espaço.
-        ->and($unidades[0]['razao_social'])->toBe('TELECOMUNICAÇÕES DE SÃO PAULO')
-        ->and($unidades[0]['municipio'])->toBe('SÃO PAULO')
-        // 🔴 A regressão que o espaço em "SÃO PAULO" causava: cortar no primeiro branco perdia
-        // `nmuncp`/`nseqnc` e a unidade era descartada por não ter como abrir a ficha.
-        ->and($unidades[0]['municipio_codigo'])->toBe('100')
-        ->and($unidades[0]['sequencia'])->toBe('705405');
-});
+function cetesbConsultar(string $documento): array
+{
+    $fonte = new CetesbLicenciamentoFonte;
+    $resposta = (new CetesbProvider)->consultar($fonte->slug(), ['documento' => $documento]);
 
-it('extrai o cadastro sem o hífen separador e sem invadir a célula seguinte', function () {
-    $ficha = (new LicenciamentoParser)->unidade(cetesbFichaHtml());
+    return [$resposta, $fonte->normalizar($resposta->raw, $resposta->status)['cetesb_licenciamento'] ?? null];
+}
 
-    expect($ficha['cadastro'])
-        // O `</font>` entre `</b>` e ` - ` deixava o `- ` colado no valor.
-        ->toMatchArray([
-            'razao_social' => 'TELECOMUNICAÇÕES DE SÃO PAULO',
-            'logradouro' => 'RUA CARLOS MARCHAIS',
-            'numero' => '101',
-            'cep' => '04945-040',
-            'municipio' => 'SÃO PAULO',
-            'cadastro_cetesb' => '100-0705405',
-        ])
-        // 🔴 Com a atividade VAZIA o separador guloso atravessava `</td>` e o valor saía "SD Nº",
-        // o cabeçalho da tabela de solicitações. Ausente é o certo — nunca o lixo da célula ao lado.
-        ->not->toHaveKey('atividade');
-
-    expect($ficha['solicitacoes'])->toHaveCount(1)
-        ->and($ficha['solicitacoes'][0]['situacao'])->toBe('Emitida')
-        ->and($ficha['solicitacoes'][0]['processo'])->toBe('33/00086/01');
-});
-
-it('achata unidade x solicitação em registros que o presenter consegue renderizar', function () {
+it('busca por CNPJ no filtro cnpj e achata solicitação e ficha numa linha que o card renderiza', function () {
     Http::fake([
-        '*processo_resultado.asp' => Http::response(cetesbListaHtml()),
-        '*processo_resultado2.asp*' => Http::response(cetesbFichaHtml('TELEFONIA')),
+        'cetesb.test/v1/public/requisitions/93298131' => Http::response(cetesbFicha(93298131)),
+        'cetesb.test/v1/public/requisitions*' => Http::response(cetesbPagina([cetesbItem(93298131)])),
     ]);
 
-    $fonte = new CetesbLicenciamentoFonte;
-    $resposta = (new CetesbProvider)->consultar($fonte->slug(), ['documento' => '02558157000162']);
-    $bloco = $fonte->normalizar($resposta->raw, $resposta->status)['cetesb_licenciamento'];
+    [$resposta, $bloco] = cetesbConsultar(CETESB_CNPJ);
 
     expect($resposta->status)->toBe('sucesso')
-        // Origem gratuita: nunca faturada, e o preço é zero — não é omissão, é declaração.
+        // Origem gratuita: nunca faturada, e o preço é zero, por declaração.
         ->and($resposta->billable)->toBeFalse()
         ->and($resposta->price)->toBe(0.0);
 
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'cnpj='.CETESB_CNPJ)
+        && ! str_contains($r->url(), 'cpf='));
+
     expect($bloco['status_consulta'])->toBe('SUCESSO')
-        ->and($bloco['total_unidades'])->toBe(1)
         ->and($bloco['total_solicitacoes'])->toBe(1)
-        // `registros[]` plano é o que `blocoConsultaPublica` lê. Aninhado, o presenter cairia no
-        // `blocoCertidao` e descartaria a relação inteira.
         ->and($bloco['registros'])->toHaveCount(1)
         ->and($bloco['registros'][0])->toMatchArray([
-            'unidade' => 'TELECOMUNICAÇÕES DE SÃO PAULO',
-            'municipio' => 'SÃO PAULO',
-            'endereco' => 'RUA CARLOS MARCHAIS 101 · PARQUE DO LAGO · 04945-040',
-            'atividade' => 'TELEFONIA',
-            'processo' => '33/00086/01',
-            'situacao' => 'Emitida',
-        ]);
+            'solicitacao' => '93298131',
+            'data' => '25/11/2024',
+            'objeto' => 'Licença de Operação',
+            'situacao' => 'Emitido',
+            'desde' => '26/08/2025',
+            'validade' => '25/11/2029',
+            'processo' => 'CETESB.005141/2026-16',
+            'documento' => '33100124',
+            'empreendimento' => 'Unidade Barueri',
+            'municipio' => 'Barueri',
+            'endereco' => 'Avenida Tamboré · Tamboré · 06460-000',
+            'agencia' => 'Agência Ambiental de Osasco',
+            'cadastro' => '2067485744',
+            'documento_url' => 'https://autenticidade.cetesb.sp.gov.br/pdf_local/2025/10/exemplo.pdf',
+        ])
+        ->and(json_encode($bloco))->not->toContain('5511999999999');
 });
 
-it('trata nenhuma ocorrência como negativa legítima, e sem afirmar regularidade', function () {
-    Http::fake(['*processo_resultado.asp' => Http::response(
-        mb_convert_encoding('<table><tr><td>Nenhuma Ocorrência Encontrada</td></tr></table>', 'ISO-8859-1', 'UTF-8'),
-    )]);
+it('busca por CPF no filtro cpf, nunca no cnpj', function () {
+    Http::fake(['cetesb.test/*' => Http::response(cetesbPagina([]))]);
 
-    $fonte = new CetesbLicenciamentoFonte;
-    $resposta = (new CetesbProvider)->consultar($fonte->slug(), ['documento' => '44230464000160']);
-    $bloco = $fonte->normalizar($resposta->raw, $resposta->status)['cetesb_licenciamento'];
+    cetesbConsultar('11144477735');
+
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'cpf=11144477735')
+        && ! str_contains($r->url(), 'cnpj='));
+});
+
+it('documento com dígito que não fecha não chama a origem, que devolveria zero e viraria nada consta', function () {
+    Http::fake();
+
+    [$resposta] = cetesbConsultar('02558157000100');
+
+    expect($resposta->status)->toBe('erro_participante');
+    Http::assertNothingSent();
+
+    expect((new CetesbLicenciamentoFonte)->aplicavelPara(['documento' => '02558157000100']))->toBeFalse()
+        ->and((new CetesbLicenciamentoFonte)->aplicavelPara(['cnpj' => '02.558.157/0001-62']))->toBeTrue()
+        ->and((new CetesbLicenciamentoFonte)->aplicavelPara(['documento' => '']))->toBeFalse();
+});
+
+it('zero solicitações é negativa legítima que diz o recorte de março de 2023 e não atesta regularidade', function () {
+    Http::fake(['cetesb.test/*' => Http::response(cetesbPagina([]))]);
+
+    [$resposta, $bloco] = cetesbConsultar(CETESB_CNPJ);
 
     expect($resposta->status)->toBe('nao_encontrado')
         ->and($bloco['status_consulta'])->toBe('NAO_ENCONTRADO')
         ->and($bloco['registros'])->toBe([])
-        // 🔴 A fonte é de DADO. Dizer "regular" aqui inverteria o sentido: quem não consta pode
-        // simplesmente não exercer atividade sujeita a licença — ou estar operando sem ela.
-        ->and($bloco['mensagem'])->toContain('não atesta regularidade');
+        ->and($bloco['cobertura_desde'])->toBe('2023-03-07')
+        ->and($bloco['mensagem'])->toContain('março de 2023')
+        ->and($bloco['mensagem'])->toContain('não atesta regularidade')
+        ->and($bloco['mensagem'])->not->toContain('—');
 });
 
-it('página irreconhecível vira retry, nunca nada consta', function () {
-    Http::fake(['*processo_resultado.asp' => Http::response('<html><body>oops</body></html>')]);
-
-    $resposta = (new CetesbProvider)->consultar('cetesb/licenciamento', ['documento' => '02558157000162']);
-
-    // Layout mudado não pode virar negativa: seria acusar de "sem licença" quem tem.
-    expect($resposta->status)->toBe('retry')
-        ->and((new CetesbLicenciamentoFonte)->normalizar($resposta->raw, $resposta->status))->toBe([]);
-});
-
-it('WAF no caminho vira indisponibilidade, não resultado', function () {
-    // 202 é a assinatura do AWS WAF Bot Control que já guarda o RESTO do domínio da CETESB.
-    Http::fake(['*processo_resultado.asp' => Http::response('challenge', 202)]);
-
-    expect((new CetesbProvider)->consultar('cetesb/licenciamento', ['documento' => '02558157000162'])->status)
-        ->toBe('retry');
-});
-
-it('não abre ficha além do teto, e marca quem ficou de fora em vez de fingir que não tem processo', function () {
-    config()->set('consultas.providers.cetesb.max_unidades', 0);
+it('sucesso também diz o recorte de março de 2023', function () {
     Http::fake([
-        '*processo_resultado.asp' => Http::response(cetesbListaHtml()),
-        '*processo_resultado2.asp*' => Http::response(cetesbFichaHtml('TELEFONIA')),
+        'cetesb.test/v1/public/requisitions/1' => Http::response(cetesbFicha(1)),
+        'cetesb.test/v1/public/requisitions*' => Http::response(cetesbPagina([cetesbItem(1)])),
+    ]);
+
+    [, $bloco] = cetesbConsultar(CETESB_CNPJ);
+
+    expect($bloco['mensagem'])->toContain('1 solicitação')
+        ->and($bloco['mensagem'])->toContain('março de 2023')
+        ->and($bloco['mensagem'])->not->toContain('—');
+});
+
+it('envelope fora do Page vira retry, nunca nada consta', function (mixed $corpo) {
+    Http::fake(['cetesb.test/*' => Http::response($corpo)]);
+
+    [$resposta, $bloco] = cetesbConsultar(CETESB_CNPJ);
+
+    expect($resposta->status)->toBe('retry')
+        ->and($bloco)->toBeNull();
+})->with([
+    'html no lugar do json' => ['<html><body>manutenção</body></html>'],
+    'json sem content' => [['totalElements' => 0]],
+    'json sem totalElements' => [['content' => []]],
+]);
+
+it('servidor fora ou recusando vira retry', function (int $http) {
+    Http::fake(['cetesb.test/*' => Http::response('x', $http)]);
+
+    expect(cetesbConsultar(CETESB_CNPJ)[0]->status)->toBe('retry');
+})->with([500, 502, 403, 202, 404]);
+
+it('não abre ficha além do teto, e quem ficou de fora continua na relação', function () {
+    config()->set('consultas.providers.cetesb.max_fichas', 1);
+    Http::fake([
+        'cetesb.test/v1/public/requisitions/1' => Http::response(cetesbFicha(1)),
+        'cetesb.test/v1/public/requisitions/2' => Http::response(cetesbFicha(2)),
+        'cetesb.test/v1/public/requisitions*' => Http::response(cetesbPagina([cetesbItem(1), cetesbItem(2)])),
+    ]);
+
+    [, $bloco] = cetesbConsultar(CETESB_CNPJ);
+
+    expect($bloco['total_solicitacoes'])->toBe(2)
+        ->and($bloco['registros'])->toHaveCount(2)
+        ->and($bloco['fichas_omitidas'])->toBe(1)
+        ->and($bloco['registros'][1]['solicitacao'])->toBe('2')
+        ->and($bloco['registros'][1])->not->toHaveKey('agencia');
+
+    Http::assertNotSent(fn (Request $r) => str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/requisitions/2'));
+});
+
+it('ficha que não abre fica marcada, e a solicitação continua na relação', function () {
+    Http::fake([
+        'cetesb.test/v1/public/requisitions/1' => Http::response(['title' => 'Erro regras de negócio.'], 400),
+        'cetesb.test/v1/public/requisitions*' => Http::response(cetesbPagina([cetesbItem(1)])),
+    ]);
+
+    [$resposta, $bloco] = cetesbConsultar(CETESB_CNPJ);
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($bloco['registros'])->toHaveCount(1)
+        ->and($bloco['registros'][0]['objeto'])->toBe('Licença de Operação')
+        ->and($bloco['fichas_indisponiveis'])->toBe(1);
+});
+
+it('lista maior que o teto declara quantas ficaram de fora', function () {
+    config()->set('consultas.providers.cetesb.max_lista', 1);
+    Http::fake([
+        'cetesb.test/v1/public/requisitions/1' => Http::response(cetesbFicha(1)),
+        'cetesb.test/v1/public/requisitions*' => Http::response(cetesbPagina([cetesbItem(1)], total: 40)),
+    ]);
+
+    [, $bloco] = cetesbConsultar(CETESB_CNPJ);
+
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'size=1'));
+
+    expect($bloco['total_solicitacoes'])->toBe(40)
+        ->and($bloco['registros'])->toHaveCount(1)
+        ->and($bloco['solicitacoes_omitidas'])->toBe(39)
+        ->and($bloco['mensagem'])->toContain('40 solicitações')
+        ->and($bloco['mensagem'])->toContain('39');
+});
+
+it('objetos relacionados entram junto do objeto principal', function () {
+    Http::fake([
+        'cetesb.test/v1/public/requisitions/1' => Http::response(cetesbFicha(1)),
+        'cetesb.test/v1/public/requisitions*' => Http::response(cetesbPagina([
+            // A origem junta os relacionados com ",  " (dois espaços), medido em 24/11/2026.
+            cetesbItem(1, ['object' => 'Via Rápida Ambiental - VRA', 'relatedObjects' => 'Supressão de vegetação nativa,  corte de árvores']),
+        ])),
+    ]);
+
+    expect(cetesbConsultar(CETESB_CNPJ)[1]['registros'][0]['objeto'])
+        ->toBe('Via Rápida Ambiental - VRA; Supressão de vegetação nativa, corte de árvores');
+});
+
+it('guarda o JSON cru da origem como evidência em formato json, nunca como tela', function () {
+    Http::fake([
+        'cetesb.test/v1/public/requisitions/1' => Http::response(cetesbFicha(1)),
+        'cetesb.test/v1/public/requisitions*' => Http::response(cetesbPagina([cetesbItem(1)])),
+    ]);
+
+    $paginas = cetesbConsultar(CETESB_CNPJ)[0]->paginas;
+
+    expect($paginas)->toHaveCount(2)
+        ->and($paginas[0]['formato'])->toBe('json')
+        ->and($paginas[0]['corpo'])->toContain('totalElements')
+        ->and($paginas[0])->not->toHaveKey('html')
+        ->and($paginas[0]['sha256'])->toBe(hash('sha256', $paginas[0]['corpo']));
+});
+
+it('o card mostra as colunas da solicitação com os rótulos certos', function () {
+    Http::fake([
+        'cetesb.test/v1/public/requisitions/93298131' => Http::response(cetesbFicha(93298131)),
+        'cetesb.test/v1/public/requisitions*' => Http::response(cetesbPagina([cetesbItem(93298131)])),
     ]);
 
     $fonte = new CetesbLicenciamentoFonte;
-    $resposta = (new CetesbProvider)->consultar($fonte->slug(), ['documento' => '02558157000162']);
-    $bloco = $fonte->normalizar($resposta->raw, $resposta->status)['cetesb_licenciamento'];
+    $resposta = (new CetesbProvider)->consultar($fonte->slug(), ['documento' => CETESB_CNPJ]);
+    $resultado = new \App\Models\ConsultaResultado(['resultado_dados' => $fonte->normalizar($resposta->raw, $resposta->status)]);
 
-    // A unidade continua na relação — o teto corta o DETALHE, não a existência.
-    expect($bloco['total_unidades'])->toBe(1)
-        ->and($bloco['fichas_omitidas'])->toBe(1)
-        ->and($bloco['registros'][0]['situacao'])->toBe('Detalhamento não aberto (limite da consulta)');
+    $bloco = collect(app(\App\Services\Consultas\ResultadoDetalhePresenter::class)->blocos($resultado))
+        ->keyBy('chave')['cetesb_licenciamento'];
+    $linha = $bloco['listas'][0]['linhas'][0];
 
-    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'processo_resultado2.asp'));
+    expect($linha)->toContain('Solicitação: 93298131')
+        ->toContain('Validade: 25/11/2029')
+        ->toContain('Agência: Agência Ambiental de Osasco')
+        ->toContain('Empreendimento: Unidade Barueri')
+        ->toContain('Situação: Emitido')
+        // URL e cadastro ficam no dado e no comprovante, não poluem a linha do card.
+        ->not->toContain('pdf_local');
 });
 
-it('PF fica atrás do gate de env enquanto não houver CPF real com processo', function () {
+it('a vitrine avisa o recorte de março de 2023 antes da compra', function () {
+    $chips = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->especificidades('cetesb_licenciamento'));
+
+    $recorte = $chips->first(fn (array $c) => str_contains($c['rotulo'], '03/2023'));
+
+    expect($recorte)->not->toBeNull('a vitrine da CETESB não declara o recorte de 03/2023')
+        // Peso de requisito: limita a cobertura, então disputa o rodapé do card, não vai para o "+N".
+        ->and($recorte['peso'])->toBeGreaterThanOrEqual(\App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO)
+        ->and(mb_strlen($recorte['rotulo']))->toBeLessThanOrEqual(20)
+        ->and($recorte['texto'])->toContain('março de 2023')
+        ->and($chips->first()['rotulo'])->toBe($recorte['rotulo']);
+
+    // A vitrine não pode seguir afirmando o que a origem nova desmentiu.
+    expect($chips->pluck('texto')->implode(' '))->not->toContain('não tem campo de CPF')
+        ->and((string) config('advocacia.catalogo_fontes.cetesb_licenciamento.descricao'))->not->toContain('Unidades cadastradas');
+
+    // O card corta a descrição em duas linhas (medido no navegador, 390 e 1280): o recorte abre a
+    // frase, senão o aviso vira "…" e só sobra no tooltip.
+    expect((string) config('advocacia.catalogo_fontes.cetesb_licenciamento.descricao'))->toStartWith('Desde março de 2023');
+});
+
+it('PF fica atrás do gate de env enquanto não houver CPF real com solicitação', function () {
     expect((new CetesbLicenciamentoFonte)->aceitaPessoa())->toBe(['PJ']);
 
     config()->set('advocacia.fontes_pf_liberadas', ['cetesb_licenciamento_pf']);
 
     expect((new CetesbLicenciamentoFonte)->aceitaPessoa())->toBe(['PF', 'PJ']);
-});
-
-it('sem documento a fonte se recusa em vez de chamar a origem à toa', function () {
-    $fonte = new CetesbLicenciamentoFonte;
-
-    expect($fonte->aplicavelPara(['documento' => '']))->toBeFalse()
-        ->and($fonte->aplicavelPara(['cnpj' => '02.558.157/0001-62']))->toBeTrue();
 });

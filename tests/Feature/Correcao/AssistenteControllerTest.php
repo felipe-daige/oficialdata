@@ -283,7 +283,7 @@ it('salva os detalhes de outro e os inclui na memória e no Excel', function () 
     $user = User::factory()->create();
     $respostas = respostasHttp(['caso_outro' => 'Aluguéis em atraso', 'juros_desde' => 'outra', 'juros_outra' => 'Vencimento']);
     $payload = ['titulo' => 'Descrição personalizada', 'respostas_assistente' => $respostas];
-    $descricao = 'Condenação — Aluguéis em atraso · Juros desde: Vencimento';
+    $descricao = 'Condenação: Aluguéis em atraso · Juros desde: Vencimento';
     $this->actingAs($user)->postJson(route('app.atualizacao-judicial.store'), $payload)->assertOk();
     $calc = CalculoAtualizacao::where('user_id', $user->id)->firstOrFail();
     expect($calc->respostas_assistente['respostas']['caso_outro'])->toBe('Aluguéis em atraso')

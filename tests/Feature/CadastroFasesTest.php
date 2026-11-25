@@ -221,7 +221,7 @@ it('checa o cpf do responsavel na fase da empresa quando a persona e advogado', 
             'volume_consultas_mes' => 'ate-10',
         ])
         ->assertStatus(422)
-        ->assertJsonPath('errors.cpf', 'Informe o CPF do responsável — ele é o solicitante das certidões judiciais.');
+        ->assertJsonPath('errors.cpf', 'Informe o CPF do responsável, ele é o solicitante das certidões judiciais.');
 });
 
 it('aplica rate limit na validacao de fase (anti-enumeracao)', function () {
@@ -332,7 +332,7 @@ it('abre o painel do cadastro com o funil e as opcoes', function () {
 
     $this->actingAs($admin)->get('/app/admin/cadastro')
         ->assertOk()
-        ->assertSee('Admin — Cadastro', false)
+        ->assertSee('Admin: Cadastro', false)
         ->assertSee('Funil')
         ->assertSee('Importar padrão para edição', false);
 });

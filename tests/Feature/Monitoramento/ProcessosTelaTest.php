@@ -115,7 +115,7 @@ test('badge de PAUSADO aparece — pausa silenciosa em produto de prazo e risco 
 
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')
         ->assertOk()
-        ->assertSee('Pausado — sem saldo');
+        ->assertSee('Pausado, sem saldo');
 });
 
 test('lacuna e declarada na tela, com as datas do buraco', function () {

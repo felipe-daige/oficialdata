@@ -10,17 +10,16 @@ use App\Services\Consultas\Fontes\Advocacia\TjmsInventariosFonte;
 use App\Support\JanelaFonte;
 
 /**
- * Os 4 modelos do TJMS que faltavam (2026-09-22): criminal (92), falência (93), crime militar (94)
- * e inventários (95) — o cível (91) já vendia. Medidos por `consultarCamposPorModeloSelecionado.do`
+ * Os modelos do TJMS que faltavam (2026-09-22). Criminal (92) e crime militar (94) seguem no SAJ;
+ * falência e inventários passaram ao portal eproc em 23/11/2026 (`TjmsEprocDiretaFonteTest`), porque o
+ * SAJ retirou os modelos 93 e 95. Medidos por `consultarCamposPorModeloSelecionado.do`
  * (grátis, sem captcha), NÃO por protocolo real: `natureza()` fica `null` até o primeiro PDF de
  * cada um ser aberto, mesmo rito do TJAL/TJMS-cível.
  */
 it('declara o modelo que o portal do TJMS publica para cada um', function () {
     $esperado = [
         TjmsCriminalFonte::class => ['certidao_tjms_criminal', '92'],
-        TjmsFalenciaFonte::class => ['certidao_tjms_falencia', '93'],
         TjmsCrimeMilitarFonte::class => ['certidao_tjms_crime_militar', '94'],
-        TjmsInventariosFonte::class => ['certidao_tjms_inventarios', '95'],
     ];
 
     foreach ($esperado as $classe => [$chave, $modelo]) {
@@ -43,7 +42,7 @@ it('é produto próprio, não caminho direto de uma revenda', function () {
     }
 });
 
-it('vende a R$ 4,90, mantém em janela os modelos ainda não homologados', function () {
+it('vende a R$ 4,90 e mantém em janela só o crime militar', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     foreach (['certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios'] as $chave) {
@@ -53,24 +52,22 @@ it('vende a R$ 4,90, mantém em janela os modelos ainda não homologados', funct
         // Certidão estadual não trava pela UF da sede (2026-09-30) — a UF vira aviso.
         expect(config("advocacia.catalogo_fontes.{$chave}.uf_escopo_bloqueia"))->toBeFalse();
         expect(config("advocacia.catalogo_fontes.{$chave}.uf_escopo_aviso"))->toContain('qualquer estado');
-        // Ninguém protocolou ainda: fica só pro admin selecionar/executar.
-        expect(JanelaFonte::emJanelaFechada($chave))->toBe($chave !== 'certidao_tjms_criminal');
+        // Só o crime militar segue na janela; falência e inventários saíram em 24/11/2026 (pedidos 158-161).
+        expect(JanelaFonte::emJanelaFechada($chave))->toBe($chave === 'certidao_tjms_crime_militar');
     }
 });
 
-it('libera PF somente no modelo criminal homologado', function () {
+it('libera PF nos modelos homologados: criminal (SAJ), falência e inventários (eproc)', function () {
     $registry = app(FonteRegistry::class);
 
     foreach (['certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios'] as $chave) {
-        expect($registry->get($chave)->aceitaPessoa())->toBe($chave === 'certidao_tjms_criminal' ? ['PF', 'PJ'] : ['PJ']);
+        expect($registry->get($chave)->aceitaPessoa())->toBe($chave === 'certidao_tjms_crime_militar' ? ['PJ'] : ['PF', 'PJ']);
     }
 });
 
 it('exige de PF o que o modelo declara — mãe, pai e nascimento só no criminal/crime militar', function () {
     // Lido de `consultarCamposPorModeloSelecionado.do?cdModelo=N` (2026-09-22), não de recusa de
     // validação (diferente do TJAL): o TJMS publica a obrigatoriedade real por modelo.
-    expect(config('advocacia.requisitos_pf.certidao_tjms_falencia'))->toBe(['nome', 'genero']);
-    expect(config('advocacia.requisitos_pf.certidao_tjms_inventarios'))->toBe(['nome', 'genero']);
     expect(config('advocacia.requisitos_pf.certidao_tjms_criminal'))
         ->toBe(['nome', 'genero', 'nome_mae', 'nome_pai', 'birthdate']);
     expect(config('advocacia.requisitos_pf.certidao_tjms_crime_militar'))
@@ -78,7 +75,7 @@ it('exige de PF o que o modelo declara — mãe, pai e nascimento só no crimina
 
     // `rg` é RG × CIN (o mesmo OU exclusivo herdado de `SajDistribuicaoDiretaFonteBase`) — vive à
     // parte, em `requisitos_pf_alternativos`, não na lista E acima.
-    foreach (['certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios'] as $chave) {
+    foreach (['certidao_tjms_criminal', 'certidao_tjms_crime_militar'] as $chave) {
         expect(config("advocacia.requisitos_pf_alternativos.{$chave}"))->toBe([['rg'], ['cin_expedicao']]);
     }
 
@@ -86,28 +83,22 @@ it('exige de PF o que o modelo declara — mãe, pai e nascimento só no crimina
 
     expect($campos(new TjmsCriminalFonte))->toContain('nome_mae')->toContain('nome_pai')->toContain('birthdate');
     expect($campos(new TjmsCrimeMilitarFonte))->toContain('nome_mae')->toContain('nome_pai')->toContain('birthdate');
-    expect($campos(new TjmsFalenciaFonte))->not->toContain('nome_mae')->not->toContain('birthdate');
-    expect($campos(new TjmsInventariosFonte))->not->toContain('nome_mae')->not->toContain('birthdate');
 
-    // O baseline (RG + gênero) vale para os 4 — nenhum modelo do TJMS dispensa RG nem gênero.
-    foreach ([new TjmsCriminalFonte, new TjmsFalenciaFonte, new TjmsCrimeMilitarFonte, new TjmsInventariosFonte] as $fonte) {
+    // O baseline (RG + gênero) vale para os que seguem no SAJ.
+    foreach ([new TjmsCriminalFonte, new TjmsCrimeMilitarFonte] as $fonte) {
         expect($campos($fonte))->toContain('rg')->toContain('genero');
     }
 });
 
-/**
- * 🔴 O modelo 95 (Inventários) do TJMS DECLARA CNPJ — diferente do gêmeo `54` do TJSP, que é
- * PF-only. Achado em 2026-09-22: não presumir simetria entre tribunais.
- */
+/** Provado em PJ no portal eproc (pedido 155), ao contrário do gêmeo `54` do TJSP, que é PF-only. */
 it('inventários do TJMS aceita PJ, ao contrário do gêmeo PF-only do TJSP', function () {
-    $espelho = new ReflectionClass(TjmsInventariosFonte::class);
-
-    expect($espelho->getMethod('modeloAceitaPj')->invoke(new TjmsInventariosFonte))->toBeTrue();
+    expect((new TjmsInventariosFonte)->aceitaPessoa())->toContain('PJ');
 });
 
 it('empresa de fora de MS também consulta, para os 4 (a UF da sede não trava certidão estadual)', function () {
-    $pjMs = ['tipo_pessoa' => 'PJ', 'documento' => '63112970000107', 'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA', 'uf' => 'MS'];
-    $pjSp = ['tipo_pessoa' => 'PJ', 'documento' => '19131243000197', 'cnpj' => '19131243000197', 'razao_social' => 'ACME LTDA', 'uf' => 'SP'];
+    $pjMs = ['tipo_pessoa' => 'PJ', 'documento' => '63112970000107', 'cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA', 'uf' => 'MS', 'municipio' => 'DOURADOS'];
+    $pjSp = ['tipo_pessoa' => 'PJ', 'documento' => '19131243000197', 'cnpj' => '19131243000197', 'razao_social' => 'ACME LTDA', 'uf' => 'SP', 'municipio' => 'SAO PAULO'];
+    \App\Services\Rpa\SessaoEprocGovbr::registrarViva('tjms', '2099-01-01T00:00:00-03:00');
 
     foreach ([new TjmsCriminalFonte, new TjmsFalenciaFonte, new TjmsCrimeMilitarFonte, new TjmsInventariosFonte] as $fonte) {
         expect($fonte->aplicavelPara($pjMs))->toBeTrue();
@@ -122,7 +113,7 @@ it('está registrada e pronta pelo registry (a janela de admin trava a SELEÇÃO
         $fonte = $registry->get($chave);
 
         expect($fonte)->not->toBeNull();
-        expect($fonte->provider())->toBe('saj_certidoes');
+        expect($fonte->provider())->toBe(in_array($chave, ['certidao_tjms_falencia', 'certidao_tjms_inventarios'], true) ? 'eproc_certidoes' : 'saj_certidoes');
         expect($fonte->pronta())->toBeTrue();
     }
 });

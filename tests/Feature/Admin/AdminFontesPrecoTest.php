@@ -38,7 +38,7 @@ it('admin salva preco e desativa fonte; nao-admin bloqueado', function () {
     $this->actingAs($admin)->get('/app/admin/fontes?q=PGFN')
         ->assertOk()
         ->assertSee('Fontes e provedores')
-        ->assertSee('Dívida Ativa — Lista de Devedores PGFN')
+        ->assertSee('Dívida Ativa: Lista de Devedores PGFN')
         ->assertSee('Não vendável (em manutenção)');
 
     // O aviso de autenticação mora no painel de edição, buscado sob demanda ao abrir a linha.

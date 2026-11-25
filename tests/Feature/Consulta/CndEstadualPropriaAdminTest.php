@@ -77,7 +77,7 @@ it('renderiza ambos cards somente para admin e conserva o campo de UF no catálo
         $html = $response->getContent();
         expect($html)->toContain('value="cnd_estadual"');
         if ($admin) {
-            expect($html)->toContain('value="cnd_estadual_propria"', 'CND Estadual — própria');
+            expect($html)->toContain('value="cnd_estadual_propria"', 'CND Estadual: própria');
         } else {
             expect($html)->not->toContain('value="cnd_estadual_propria"');
         }

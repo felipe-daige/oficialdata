@@ -317,7 +317,7 @@ it('detalhe exibe certidões estruturadas da última consulta (não JSON cru) e 
     $resp = actingAs($user)
         ->get("/app/score-risco/participante/{$part->id}")
         ->assertOk()
-        ->assertSee('Última consulta — fontes consultadas')
+        ->assertSee('Última consulta: fontes consultadas')
         ->assertSee('BAIXADA')          // badge de situação
         ->assertSee('Ficha completa');  // link pra ficha do participante
 

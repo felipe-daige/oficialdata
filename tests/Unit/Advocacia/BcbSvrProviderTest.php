@@ -67,7 +67,7 @@ it('provider: sem valores é nada consta, e a mensagem não afirma mais do que a
     Http::assertSent(fn (Request $r) => str_contains($r->url(), '/valoresAReceber/11144477735/1990-01-01/'));
 });
 
-it('provider: 412 é captcha errado — pede outro desafio e soma o custo de cada OCR', function () {
+it('provider: 412 é captcha errado: pede outro desafio e soma o custo de cada OCR', function () {
     fakeSvr([Http::response('', 412), Http::response('', 412), Http::response(['temValorAReceber' => true], 200)]);
 
     $resp = (new BcbSvrProvider(ocrBcb('aaaaa', 'bbbbb', 'ccccc')))->consultar('x', ['cnpj' => '33000167000101', 'data_abertura_empresa' => '1966-09-28']);

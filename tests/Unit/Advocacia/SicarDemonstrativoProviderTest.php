@@ -156,22 +156,24 @@ it('troca de caminho por config: provider, prontidão, custo zero e cota ordiná
         ->and(app(\App\Services\Api\CatalogoApisProprias::class)->porSlug('car-demonstrativo')->integravel())->toBeFalse();
 });
 
-it('API: demonstrativo aberto a R$ 2,99 com o caminho próprio', function () {
+it('API: demonstrativo aberto na faixa própria com o caminho próprio', function () {
+    // Até 08/11/2026 era R$ 2,99 por `api.precos_por_fonte`; caminho nosso cai na faixa própria.
     $spec = app(\App\Services\Api\CatalogoApisProprias::class)->porSlug('car-demonstrativo');
 
     expect($spec->integravel())->toBeTrue()
-        ->and($spec->precos())->toBe(['BR' => 2.99]);
+        ->and($spec->precos())->toBe(['BR' => (float) config('api.faixa_propria_avulsa')]);
 });
 
 it('doc: preço único não vira "por UF" nem grade de cartório; preço por UF continua com a grade', function () {
     $catalogo = app(\App\Services\Api\CatalogoApisProprias::class);
 
     $unico = view('autenticado.apis.doc', ['spec' => $catalogo->porSlug('car-demonstrativo'), 'precos' => ['BR' => 2.99]])->render();
-    expect($unico)->toContain('Preço único por consulta pelo canal API', '2,99')
-        ->not->toContain('varia por UF', 'Preço por UF', 'Mais barata', 'Emolumento de cartório');
+    // Página canônica (21/11/2026): a lista "Por UF" e os extremos só existem quando o preço varia.
+    expect($unico)->toContain('Preço único por consulta pelo canal API')
+        ->not->toContain('varia por UF', 'id="por-uf"', 'data-preco-uf', 'Menor total por UF', 'emolumento que o cartório');
 
     $porUf = view('autenticado.apis.doc', ['spec' => $catalogo->porSlug('pesquisa-previa-bens'), 'precos' => ['SP' => 20.0, 'MG' => 40.0]])->render();
-    expect($porUf)->toContain('Preço por UF', 'Mais barata', 'varia por UF');
+    expect($porUf)->toContain('id="por-uf"', 'data-preco-uf="SP"', 'Menor total por UF', 'R$ 20,00', 'Maior total por UF', 'R$ 40,00');
 });
 
 it('busca o PDF oficial com um segundo token e o entrega como comprovante', function () {

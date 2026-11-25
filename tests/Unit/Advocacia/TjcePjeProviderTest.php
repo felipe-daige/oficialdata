@@ -105,7 +105,7 @@ it('a repetição por queda de conexão fica no log, com o tempo da tentativa e 
 
     app(TjcePjeProvider::class)->consultar('tjce-pje/primeiro-grau', ['processo' => '30363764920248060001']);
 
-    Log::shouldHaveReceived('warning')->once()->with('pje.transporte.queda', Mockery::on(fn (array $c) => $c['portal'] === 'TJCE — PJe 1º grau'
+    Log::shouldHaveReceived('warning')->once()->with('pje.transporte.queda', Mockery::on(fn (array $c) => $c['portal'] === 'TJCE: PJe 1º grau'
         && $c['tentativa'] === 1 && $c['de'] === 3 && $c['curl'] === 28 && is_float($c['segundos'])
         && str_ends_with($c['caminho'], '/listView.seam') && ! str_contains(json_encode($c), 'jsessionid')));
 });

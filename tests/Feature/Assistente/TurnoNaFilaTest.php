@@ -120,6 +120,7 @@ it('nao cobra nada quando o turno falha', function () {
 });
 
 it('recusa no job quem nao e o ator do piloto', function () {
+    config(['assistente.aberto_para_todos' => false]); // semântica do piloto (antes da abertura de 21/11/2026)
     Http::fake(['*/responses' => Http::response(turnoTexto('nao deveria'))]);
     $outro = User::factory()->create();
     $conversa = AssistenteConversa::create(['user_id' => $outro->id, 'ator_id' => $outro->id]);

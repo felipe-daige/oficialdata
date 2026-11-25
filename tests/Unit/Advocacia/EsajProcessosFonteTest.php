@@ -444,7 +444,7 @@ it('leva o apenso da ficha para a linha do card sem inflar o total localizado', 
     expect($bloco['registros'])->toHaveCount(1)
         ->and($bloco['total_registros'])->toBe(1)
         ->and($bloco['registros'][0]['apensos'])
-        ->toBe('1 (1016759-92.2023.8.26.0009 — Procedimento Comum Cível)');
+        ->toBe('1 (1016759-92.2023.8.26.0009 - Procedimento Comum Cível)');
 });
 
 /**
@@ -474,8 +474,8 @@ test('as tres relacoes entre processos saem com rotulos distintos na linha', fun
     $linha = $bloco['registros'][0];
 
     expect($linha['apensos'])->toStartWith('2 (')
-        ->and($linha['apensos'])->toContain('0004942-81.2024.8.26.0019 — Incidente de Desconsideração de Personalidade Jurídica')
-        ->and($linha['apensos'])->toContain('0003220-46.2023.8.26.0019 — Cumprimento de sentença')
+        ->and($linha['apensos'])->toContain('0004942-81.2024.8.26.0019 - Incidente de Desconsideração de Personalidade Jurídica')
+        ->and($linha['apensos'])->toContain('0003220-46.2023.8.26.0019 - Cumprimento de sentença')
         // ⚠️ `_registro-estruturado.blade.php` quebra a linha em ` · ` para montar a grade: o
         // separador INTERNO tem de ser outro, senão cada apenso vira um campo sem rótulo.
         ->and($linha['apensos'])->not->toContain(' · ')
@@ -499,7 +499,7 @@ test('vinculo na linha tem rotulo no comprovante e no card', function () {
         'total_registros' => 1,
         'registros' => [[
             'processo' => '1008315-79.2019.8.26.0019',
-            'apensos' => '1 (0004942-81.2024.8.26.0019 — Incidente de Desconsideração de Personalidade Jurídica)',
+            'apensos' => '1 (0004942-81.2024.8.26.0019 - Incidente de Desconsideração de Personalidade Jurídica)',
             'apensado' => '1016759-92.2023.8.26.0009',
             'processo_principal' => '1001136-51.2024.8.26.0009',
         ]],
@@ -508,7 +508,7 @@ test('vinculo na linha tem rotulo no comprovante e no card', function () {
     $linha = collect((new ResultadoDetalhePresenter)->blocos($resultado))
         ->firstWhere('chave', 'tjsp_esaj_primeiro_grau')['listas'][0]['linhas'][0];
 
-    expect($linha)->toContain('Apensos: 1 (0004942-81.2024.8.26.0019 — Incidente de Desconsideração de Personalidade Jurídica)')
+    expect($linha)->toContain('Apensos: 1 (0004942-81.2024.8.26.0019 - Incidente de Desconsideração de Personalidade Jurídica)')
         ->and($linha)->toContain('Apensado a: 1016759-92.2023.8.26.0009')
         ->and($linha)->toContain('Processo principal: 1001136-51.2024.8.26.0009');
 });

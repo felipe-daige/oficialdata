@@ -82,7 +82,7 @@ test('fonte síncrona: só o número', function () {
         ->and($tempo->legenda)->toBeNull()
         ->and($tempo->completa)->toBeNull()
         ->and($tempo->correndo_ms)->toBeNull()
-        ->and(TempoResumido::daFonte(null, null)->texto)->toBe('—');
+        ->and(TempoResumido::daFonte(null, null)->texto)->toBe('-');
 });
 
 test('pedido: a fonte mais demorada ou a duração do lote', function () {
@@ -95,5 +95,5 @@ test('pedido: a fonte mais demorada ou a duração do lote', function () {
         ->and($pedido->legenda)->toBe('inclui a espera da origem')
         ->and(TempoResumido::doPedido(92000, [])->texto)->toBe('1 min 32 s')
         ->and(TempoResumido::doPedido(92000, [])->legenda)->toBeNull()
-        ->and(TempoResumido::doPedido(null, [])->texto)->toBe('—');
+        ->and(TempoResumido::doPedido(null, [])->texto)->toBe('-');
 });

@@ -110,3 +110,21 @@ it('não consulta o cposgcr quando o portal não declara colegio_recursal', func
 
     Http::assertNotSent(fn ($req) => str_contains($req->url(), '/cposgcr/'));
 });
+
+/*
+ * 🔴 Regressão de 23/11/2026: o Colégio Recursal é porta do 2º GRAU, mas `colegio_recursal` mora no
+ * portal e entrava também na busca do 1º grau, com os campos do 1º grau (`dadosConsulta.*`). O
+ * `cposgcr` devolve o formulário a esses campos, a resposta virava `retry` e, desde a mescla por
+ * acervo de 17/10, todo CNPJ sem processo no TJSP 1º grau saía INDETERMINADO, na tela e na API.
+ */
+it('a busca do 1º grau não consulta o Colégio Recursal', function () {
+    Http::fake([
+        '*/cpopg/search.do*' => Http::response(esajCrFixture('tjsp_cpopg_sem_resultado')),
+        '*/cposgcr/*' => Http::response('NÃO DEVERIA SER CHAMADO'),
+    ]);
+
+    $r = app(EsajProvider::class)->consultar('esaj/tjsp/primeiro-grau', ['documento' => '29979036000140']);
+
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), '/cposgcr/'));
+    expect($r->status)->toBe('nao_encontrado');
+});

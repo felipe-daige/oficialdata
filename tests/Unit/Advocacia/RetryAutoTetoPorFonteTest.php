@@ -21,11 +21,13 @@ it('o mapa por fonte só contém chaves que existem no registry', function () {
     expect(array_values(array_diff($doMapa, $registradas)))->toBe([]);
 });
 
-it('o teto do mapa é maior que o global — abaixo dele a linha não teria razão de existir', function () {
+it('o teto do mapa difere do global — igual a ele a linha não teria razão de existir', function () {
+    // Acima do global: falha aleatória de janela curta (medido). Abaixo: origem em que a tentativa
+    // extra só repete a espera — SAJ do TJBA, 0 resgates em 14 falhas (campanha de 22/11/2026).
     $global = (int) config('consultas.retry.auto.max_tentativas');
 
     foreach ((array) config('consultas.retry.auto.por_fonte', []) as $chave => $teto) {
-        expect((int) $teto)->toBeGreaterThan($global, $chave);
+        expect((int) $teto)->not->toBe($global, $chave);
     }
 });
 

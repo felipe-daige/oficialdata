@@ -397,8 +397,47 @@ it('não gasta captcha quando nenhuma saída por proxy está ligada', function (
     $resposta = (new EsajProvider(capsolver: $capsolver))
         ->consultar('esaj/tjsp/primeiro-grau', ['processo' => '40011474820258260347']);
 
-    expect($resposta->status)->toBe('nao_encontrado');
+    // A porta existe e não foi perguntada: "não localizado" aqui apagou nativos do eproc por 19 dias.
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->price)->toBe(0.0)
+        ->and($resposta->mensagem)->toContain('eproc');
 });
+
+/**
+ * 🔴 Porta do eproc que existe e não respondeu não autoriza afirmar ausência: o e-SAJ não enxerga o
+ * acervo dela. Vale para captcha sem solução, POST que falha e página que ninguém reconhece.
+ */
+it('não afirma ausência quando a porta do eproc não respondeu', function (?string $token, array $eproc, float $custo) {
+    config()->set('consultas.providers.esaj.portais.tjsp', [
+        'url' => 'https://esaj.test',
+        'consulta_unificada' => [
+            'url' => 'https://eproc.test/consultar',
+            'sitekey' => '0xTESTE',
+            'instancias' => ['primeiro-grau' => 'SP'],
+            'custo_captcha' => 0.01,
+        ],
+    ]);
+    config()->set('rpa.proxy', ['ativo' => true, 'host' => '10.0.0.1', 'porta' => 3128]);
+
+    Http::fake([
+        'esaj.test/*' => Http::response(esajFicha('tjsp_cpopg_sem_resultado')),
+        'eproc.test/*' => fn ($r) => $r->method() === 'GET' ? Http::response('<form></form>') : Http::response(...$eproc),
+    ]);
+
+    $capsolver = Mockery::mock(CapSolver::class);
+    $capsolver->shouldReceive('resolverTurnstile')->once()->andReturn($token);
+
+    $resposta = (new EsajProvider(capsolver: $capsolver))
+        ->consultar('esaj/tjsp/primeiro-grau', ['processo' => '40011474820258260347']);
+
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->billable)->toBeFalse()
+        ->and($resposta->price)->toBe($custo);
+})->with([
+    'captcha sem solução' => [null, ['nunca chamado'], 0.0],
+    'POST com erro do portal' => ['token', ['erro', 503], 0.01],
+    'página que ninguém reconhece' => ['token', ['<html>manutenção</html>'], 0.01],
+]);
 
 /**
  * 🔴 O defeito de 2026-09-06 a 2026-09-25: a porta só aceitava o proxy da Oracle, desligado e morto
@@ -709,6 +748,62 @@ it('declara o custo do captcha quando a segunda porta recusa a chamada', functio
 
     expect($resposta->status)->toBe('retry')
         ->and($resposta->price)->toBe(0.01);
+});
+
+/**
+ * 🔴 O host do 2º grau (`eproc2g-consulta`) não roteia o inexistente de volta para o e-SAJ, como o
+ * do 1º grau faz: ele devolve o formulário com a ausência escrita no MESMO textarea das recusas.
+ * Lida como recusa, toda busca por número inexistente saía `retry`: 30 de 30 entre 21/10 e
+ * 23/11/2026. Fixture real de 24/11/2026.
+ *
+ * A frase é "na base PÚBLICA" e oferece chave/senha: processo sob segredo também cai aqui, e a
+ * mensagem precisa dizer isso.
+ */
+it('lê a ausência que o eproc do 2º grau declara no textarea, sem tratá-la como recusa', function () {
+    config()->set('consultas.providers.esaj.portais.tjsp', [
+        'url' => 'https://esaj.test',
+        'consulta_unificada' => [
+            'url' => 'https://eproc.test/consultar',
+            'urls' => ['segundo-grau' => 'https://eproc2g.test/consultar'],
+            'sitekey' => '0xTESTE',
+            'instancias' => ['primeiro-grau' => 'SP', 'segundo-grau' => 'TJSP'],
+            'custo_captcha' => 0.01,
+        ],
+    ]);
+    config()->set('rpa.proxy', ['ativo' => true, 'host' => '10.0.0.1', 'porta' => 3128, 'tipo' => 'http']);
+
+    $latin1 = mb_convert_encoding(eprocFicha('tjsp_unificada_nao_localizado'), 'ISO-8859-1', 'UTF-8');
+
+    Http::fake([
+        'esaj.test/*' => Http::response(esajFicha('tjsp_cpopg_sem_resultado')),
+        'eproc2g.test/*' => Http::response($latin1, 200, ['Content-Type' => 'text/html; charset=ISO-8859-1']),
+    ]);
+
+    $capsolver = Mockery::mock(CapSolver::class);
+    $capsolver->shouldReceive('resolverTurnstile')->once()->andReturn('token-de-teste');
+
+    $resposta = (new EsajProvider(capsolver: $capsolver))
+        ->consultar('esaj/tjsp/segundo-grau', ['processo' => '99999900920258260000']);
+
+    expect($resposta->status)->toBe('nao_encontrado')
+        ->and($resposta->price)->toBe(0.01)
+        ->and($resposta->mensagem)->toContain('base pública')->toContain('segredo de justiça');
+
+    $bloco = json_encode(
+        (new TjspEsajSegundoGrauFonte)->normalizar($resposta->raw, $resposta->status),
+        JSON_UNESCAPED_UNICODE,
+    );
+
+    expect($bloco)->toContain('"status":"Negativa"')->toContain('segredo de justiça');
+});
+
+it('só a frase de ausência do eproc vira não localizado; qualquer outra do textarea segue recusa', function () {
+    $parser = new FichaParser;
+
+    expect($parser->naoLocalizado($parser->erroDeclarado(eprocFicha('tjsp_unificada_nao_localizado'))))->toBeTrue()
+        ->and($parser->naoLocalizado($parser->erroDeclarado(eprocFicha('tjsp_unificada_captcha_recusado'))))->toBeFalse()
+        ->and($parser->naoLocalizado('Instância inválida'))->toBeFalse()
+        ->and($parser->naoLocalizado('Não foi possível afirmar se o processo não localizado na base pública existe.'))->toBeFalse();
 });
 
 /**

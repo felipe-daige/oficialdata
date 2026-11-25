@@ -579,7 +579,7 @@ it('a tela entrega o preco da previa por estado e o js pergunta o estado com pre
     $js = file_get_contents(public_path('js/consulta-fontes.js'));
     expect($js)
         ->toContain("'Em qual estado procurar imóveis?'")
-        ->toContain("sigla + (preco != null ? ' — ' + brl(preco) : ' — prévia indisponível')")
+        ->toContain("sigla + (preco != null ? ' - ' + brl(preco) : ', prévia indisponível')")
         ->toContain("var rotuloBotao = calculando ? 'Calculando o valor…'")
         ->toContain('definirBotaoProcessando(btnExecutar, calculando, rotuloBotao);');
 });

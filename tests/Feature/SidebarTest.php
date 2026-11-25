@@ -458,9 +458,9 @@ it('menu do usuário mostra uma única entrada para o Console', function () {
         ->not->toContain('href="/app/admin/usuarios"')
         ->not->toContain('href="/app/admin/comercial"')
         ->not->toContain('href="/app/admin/planos"')
-        ->not->toContain('Admin — Usuários')
-        ->not->toContain('Admin — Comercial')
-        ->not->toContain('Admin — Planos');
+        ->not->toContain('Admin: Usuários')
+        ->not->toContain('Admin: Comercial')
+        ->not->toContain('Admin: Planos');
 });
 
 /**

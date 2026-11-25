@@ -1,0 +1,163 @@
+<?php
+
+use App\Jobs\QuitarCadeiaDominialJob;
+use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial;
+use App\Services\Consultas\FonteRegistry;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    Queue::fake();
+    config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
+});
+
+function cadeiaDono(float $saldo = 500.0, bool $deposito = true): User
+{
+    $u = User::factory()->create(['credits' => $saldo, 'cnpj' => '19131243000197', 'cpf' => null]);
+    if ($deposito) {
+        SaldoTransacao::create(['user_id' => $u->id, 'type' => 'purchase', 'amount' => $saldo, 'balance_after' => $saldo]);
+    }
+
+    return $u;
+}
+
+function cadeiaAlvo(array $mais = []): array
+{
+    return $mais + ['imovel_uf' => 'SP', 'imovel_municipio' => 'Taquaritinga', 'imovel_cartorio' => 1, 'imovel_matricula' => '1000'];
+}
+
+function cadeiaOrcada(User $u, float $emolumento = 153.96, ?Carbon $em = null): CertidaoPedido
+{
+    $s = app(OrcamentoCadeiaDominial::class);
+    $p = $s->solicitar($u, cadeiaAlvo());
+    $s->registrarProtocolo($p, 'P26110644881D');
+    $s->registrarOrcamento($p, $emolumento, $em ?? now());
+
+    return $p->fresh();
+}
+
+it('a fonte nasce fora do carrinho genérico e sem preço', function () {
+    $f = app(FonteRegistry::class)->get('registradores_cadeia_dominial');
+    expect($f)->not->toBeNull()
+        ->and($f->aplicavelPara(cadeiaAlvo(['user_id' => 1])))->toBeFalse()
+        ->and($f->precoPara(cadeiaAlvo()))->toBeNull()
+        ->and($f->custoCreditos())->toBe(0.0);
+});
+
+it('solicitar cria lote a R$ 0, sem débito, e o reenvio devolve o aberto', function () {
+    $u = cadeiaDono();
+    $s = app(OrcamentoCadeiaDominial::class);
+    $p = $s->solicitar($u, cadeiaAlvo());
+    $lote = ConsultaLote::find($p->consulta_lote_id);
+
+    expect($p->estado)->toBe('orcamento')
+        ->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and((float) $u->fresh()->credits)->toBe(500.0)
+        ->and($lote->resultados()->first()->resultado_dados['registradores_cadeia_dominial']['status_consulta'])->toBe('AGUARDANDO_ORCAMENTO')
+        ->and($s->solicitar($u, cadeiaAlvo(['imovel_matricula' => '01000']))->id)->toBe($p->id)
+        ->and(CertidaoPedido::count())->toBe(1);
+});
+
+it('sem primeiro depósito ou com o portão desligado recusa sem criar nada', function () {
+    config(['advocacia.fontes_exigem_deposito' => ['registradores_cadeia_dominial']]);
+    $u = cadeiaDono(100.0, deposito: false);
+    expect(fn () => app(OrcamentoCadeiaDominial::class)->solicitar($u, cadeiaAlvo()))->toThrow(ValidationException::class);
+    config(['consultas.registradores.cadeia_dominial.habilitado' => false]);
+    expect(fn () => app(OrcamentoCadeiaDominial::class)->solicitar(cadeiaDono(), cadeiaAlvo()))->toThrow(ValidationException::class)
+        ->and(CertidaoPedido::count())->toBe(0)->and(ConsultaLote::count())->toBe(0);
+});
+
+it('orçamento grava valor, taxa, versão e vence 2 dias depois do orcado_em', function () {
+    $t = Carbon::parse('2026-11-23 17:10:17');
+    $p = cadeiaOrcada(cadeiaDono(), 153.96, $t);
+    $o = $p->correlacao['orcamento'];
+
+    expect($p->estado)->toBe('aguarda_aprovacao')
+        ->and($o['emolumento'])->toBe(153.96)
+        ->and($o['total'])->toBeGreaterThan(153.96)
+        ->and(round($o['emolumento'] + $o['taxa'], 2))->toBe($o['total'])
+        ->and(Carbon::parse($o['vence_em'])->equalTo($t->copy()->addDays(2)))->toBeTrue()
+        ->and($o['versao'])->toMatch('/^[0-9a-f-]{36}$/');
+
+    // Orçamento já lido não é sobrescrito.
+    app(OrcamentoCadeiaDominial::class)->registrarOrcamento($p, 99.0, now());
+    expect($p->fresh()->correlacao['orcamento']['versao'])->toBe($o['versao']);
+});
+
+it('aprovar duas vezes debita uma vez só e despacha uma quitação', function () {
+    $u = cadeiaDono();
+    $p = cadeiaOrcada($u);
+    $o = $p->correlacao['orcamento'];
+    $s = app(OrcamentoCadeiaDominial::class);
+    $s->aprovar($p, $u, $o['versao']);
+    $s->aprovar($p->fresh(), $u, $o['versao']);
+
+    expect(SaldoTransacao::where('user_id', $u->id)->where('type', 'consulta_lote')->count())->toBe(1)
+        ->and(round((float) $u->fresh()->credits, 2))->toBe(round(500 - $o['total'], 2))
+        ->and($p->fresh()->estado)->toBe('quitando')
+        ->and((float) ConsultaLote::find($p->consulta_lote_id)->creditos_cobrados)->toBe($o['total']);
+    Queue::assertPushed(QuitarCadeiaDominialJob::class, 1);
+});
+
+it('versão velha, prazo vencido, outra conta, saldo curto ou só de campanha não debitam', function () {
+    $s = app(OrcamentoCadeiaDominial::class);
+
+    $u = cadeiaDono();
+    $p = cadeiaOrcada($u);
+    expect(fn () => $s->aprovar($p, $u, '00000000-0000-0000-0000-000000000000'))->toThrow(ValidationException::class);
+
+    $u2 = cadeiaDono();
+    $vencido = cadeiaOrcada($u2, em: now()->subDays(3));
+    expect(fn () => $s->aprovar($vencido, $u2, $vencido->correlacao['orcamento']['versao']))->toThrow(ValidationException::class);
+
+    $outra = cadeiaDono();
+    expect(fn () => $s->aprovar($p, $outra, $p->correlacao['orcamento']['versao']))
+        ->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+    $curto = cadeiaDono(50.0);
+    $pc = cadeiaOrcada($curto);
+    expect(fn () => $s->aprovar($pc, $curto, $pc->correlacao['orcamento']['versao']))->toThrow(ValidationException::class);
+
+    $campanha = cadeiaDono(0.0, deposito: false);
+    app(\App\Services\SaldoService::class)->concederCreditoCampanha($campanha, 500.0, 'campanha sintética');
+    SaldoTransacao::create(['user_id' => $campanha->id, 'type' => 'purchase', 'amount' => 1, 'balance_after' => 501]);
+    $pcamp = cadeiaOrcada($campanha);
+    expect(fn () => $s->aprovar($pcamp, $campanha, $pcamp->correlacao['orcamento']['versao']))->toThrow(ValidationException::class);
+
+    expect(SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(0);
+    Queue::assertNotPushed(QuitarCadeiaDominialJob::class);
+});
+
+it('cancelar antes de aprovar encerra a R$ 0; depois de aprovar recusa', function () {
+    $s = app(OrcamentoCadeiaDominial::class);
+    $u = cadeiaDono();
+    $p = cadeiaOrcada($u);
+    $s->cancelar($p, $u);
+    expect($p->fresh()->estado)->toBe('cancelado');
+
+    $u2 = cadeiaDono();
+    $p2 = cadeiaOrcada($u2);
+    $s->aprovar($p2, $u2, $p2->correlacao['orcamento']['versao']);
+    expect(fn () => $s->cancelar($p2->fresh(), $u2))->toThrow(ValidationException::class);
+});
+
+it('expirar só encerra orçamento vencido e não aprovado', function () {
+    $s = app(OrcamentoCadeiaDominial::class);
+    $vigente = cadeiaOrcada(cadeiaDono());
+    $s->expirar($vigente);
+    expect($vigente->fresh()->estado)->toBe('aguarda_aprovacao');
+
+    $vencido = cadeiaOrcada(cadeiaDono(), em: now()->subDays(3));
+    $s->expirar($vencido);
+    expect($vencido->fresh()->estado)->toBe('cancelado');
+});

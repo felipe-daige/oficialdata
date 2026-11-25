@@ -47,9 +47,9 @@ it('admin e marketing veem os PDFs por pasta; o resto fica de fora', function (s
     actingAs($this->{$quem})->get('/app/marketing/materiais')
         ->assertOk()
         ->assertSee('Propostas da API')
-        ->assertSee('Proposta da API — Gustavo Oliveira')
-        ->assertSee('Catálogo de consultas — com preço')
-        ->assertSee('Portfólio — geral')
+        ->assertSee('Proposta da API: Gustavo Oliveira')
+        ->assertSee('Catálogo de consultas, com preço')
+        ->assertSee('Portfólio: geral')
         ->assertDontSee('anotacao.txt')
         ->assertDontSee('segredo.pdf');
 })->with(['admin', 'marketing']);
@@ -141,7 +141,7 @@ it('mostra só a versão atual de cada material; as outras ficam em versões ant
     ]);
 
     actingAs($this->admin)->get('/app/marketing/materiais')->assertOk()
-        ->assertSeeInOrder(['Catálogo de consultas — com preço', 'Portfólio — geral', 'Versões anteriores', 'catalogo-consultas-20261019.pdf']);
+        ->assertSeeInOrder(['Catálogo de consultas, com preço', 'Portfólio: geral', 'Versões anteriores', 'catalogo-consultas-20261019.pdf']);
 });
 
 it('baixa o material atual e a proposta com nome legível', function () {

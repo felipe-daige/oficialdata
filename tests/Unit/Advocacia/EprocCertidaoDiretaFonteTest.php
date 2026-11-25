@@ -132,19 +132,54 @@ it('params do 2º grau manda instancia=2; da criminal manda modelo Criminal', fu
         ->and((new TjspCriminalEprocDiretaFonte)->params($alvo)['modelo[]'])->toBe('2');
 });
 
-it('params de PF declara "não tem" pros campos que o alvo não traz, nunca inventa dado', function () {
-    $params = (new TjspCivelEprocDiretaFonte)->params(['cpf' => '08403652178', 'nome' => 'Felipe Devecchi Daige']);
+/**
+ * 🔴 No eproc, `nome_mae_nao_tem` e `nome_pai_nao_tem` declaram "não possuir esse genitor no registro
+ * civil", e o PDF imprime a frase (TJMS, pedidos 13756-13758; o formulário do TJSP é o mesmo, lido em
+ * 24/11/2026). PF pede "Requisitar somente com CPF", que não declara nada sobre a pessoa.
+ */
+it('🔴 PF pede somente com CPF: não declara filiação nem endereço', function () {
+    $params = (new TjspCivelEprocDiretaFonte)->params(['cpf' => '08403652178', 'nome' => 'Fulano de Tal']);
 
-    expect($params['tipo_pessoa'])->toBe('1')
-        ->and($params['cpf'])->toBe('08403652178')
-        ->and($params['rg_nao_tem'])->toBe('1')
-        ->and($params['nome_mae_nao_tem'])->toBe('1')
-        ->and($params['nome_pai_nao_tem'])->toBe('1')
-        ->and($params['data_nascimento_nao_tem'])->toBe('1')
-        ->and($params['estado_civil_nao_tem'])->toBe('1')
-        ->and($params['nacionalidade_nao_tem'])->toBe('1')
-        ->and($params['endereco_nao_tem'])->toBe('1')
-        ->and($params)->not->toHaveKey('rg');
+    expect($params)->toMatchArray(['tipo_pessoa' => '1', 'tipo_pessoa_hidden' => '1', 'cpf' => '08403652178',
+        'nome' => 'Fulano de Tal', 'requisicao_somente_com_cpf_checkbox' => '1', 'certidao_terceiros' => 'true']);
+    foreach (array_keys($params) as $campo) {
+        expect($campo)->not->toContain('nao_tem')->not->toContain('endereco')->not->toContain('Municipio');
+    }
+    expect($params)->not->toHaveKey('rg')->not->toHaveKey('nome_mae')->not->toHaveKey('data_nascimento');
+});
+
+it('PF no cível basta nome e CPF; PJ continua exigindo o endereço da sede', function () {
+    config()->set('advocacia.email_solicitante', 'certidoes@exemplo.test');
+    $fonte = new TjspCivelEprocDiretaFonte;
+
+    expect($fonte->aplicavelPara(['cpf' => '08403652178', 'nome' => 'Fulano de Tal']))->toBeTrue()
+        ->and($fonte->aplicavelPara(['cpf' => '08403652178', 'razao_social' => '', 'nome' => 'Fulano de Tal']))->toBeTrue()
+        ->and($fonte->params(['cpf' => '08403652178', 'razao_social' => '', 'nome' => 'Fulano de Tal'])['nome'])->toBe('Fulano de Tal')
+        ->and($fonte->aplicavelPara(['cpf' => '08403652178', 'nome' => '']))->toBeFalse()
+        ->and($fonte->aplicavelPara(['cnpj' => '63112970000107', 'razao_social' => 'F. D. D. SERVICOS LTDA']))->toBeFalse();
+});
+
+/** O formulário exige nome da mãe e nascimento na criminal e na eleitoral, mesmo no modo somente CPF. */
+it('🔴 criminal por CPF leva mãe e nascimento do alvo; sem eles a direta não se aplica', function () {
+    config()->set('advocacia.email_solicitante', 'certidoes@exemplo.test');
+    config()->set('consultas.providers.eproc_certidoes.protocolo_direto', true);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjsp_criminal_eproc_direta']);
+    \App\Services\Rpa\SessaoEprocGovbr::registrarViva('tjsp', now()->addHour()->toIso8601String());
+    $fonte = new TjspCriminalEprocDiretaFonte;
+    $alvo = ['cpf' => '08403652178', 'nome' => 'Fulano de Tal', 'nome_mae' => 'Maria de Tal', 'birthdate' => '1990-03-07'];
+
+    expect($fonte->params($alvo))->toMatchArray(['requisicao_somente_com_cpf_checkbox' => '1',
+        'nome_mae' => 'Maria de Tal', 'data_nascimento' => '07/03/1990'])
+        ->and($fonte->params(['birthdate' => '07/03/1990'] + $alvo)['data_nascimento'])->toBe('07/03/1990')
+        ->and($fonte->aplicavelPara($alvo))->toBeTrue()
+        ->and($fonte->aplicavelPara(['birthdate' => ''] + $alvo))->toBeFalse()
+        ->and($fonte->aplicavelPara(['nome_mae' => ''] + $alvo))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(['nome_mae' => ''] + $alvo))->toContain('mãe')->toContain('nascimento')
+        ->and((new TjspCivelEprocDiretaFonte)->params($alvo))->not->toHaveKey('nome_mae')->not->toHaveKey('data_nascimento');
+});
+
+it('a criminal do eproc pede mãe e nascimento antes da compra, em PF', function () {
+    expect(config('advocacia.requisitos_pf.certidao_tjsp_criminal_eproc'))->toBe(['nome', 'nome_mae', 'birthdate']);
 });
 
 it('🔴 confere o pedido que a REVENDA protocolou, com a correlação dela', function () {

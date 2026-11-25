@@ -154,7 +154,7 @@ it('retenções agrupam por fonte pagadora com regularidade da projeção canôn
         ->and($linhas[0]['consultada'])->toBeTrue()
         ->and($linhas[0]['motivos'])->toContain('CND Federal positiva')
         ->and($linhas[1]['consultada'])->toBeFalse()
-        ->and($linhas[1]['razao_social'])->toBe('—');
+        ->and($linhas[1]['razao_social'])->toBe('-');
 });
 
 it('retenções respeitam filtro de período (data_retencao) e cliente', function () {

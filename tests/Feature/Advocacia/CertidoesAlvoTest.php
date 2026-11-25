@@ -48,7 +48,7 @@ it('devolve a ficha cadastral do CNPJ mesmo sem consulta anterior', function () 
         ->toContain('Situação cadastral: ATIVA')
         ->toContain('Regime tributário: Simples Nacional')
         ->toContain('CAMPO GRANDE/MS')
-        ->toContain('6920601 — Atividades de contabilidade')
+        ->toContain('6920601 - Atividades de contabilidade')
         ->toContain('R$');
 });
 

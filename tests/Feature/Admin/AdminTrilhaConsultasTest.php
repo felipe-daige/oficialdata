@@ -163,7 +163,7 @@ it('mostra a fonte, o código e o usuário dono da consulta', function () {
         ->assertSee('Trilha de consultas')
         ->assertSee('CND Federal (Receita/PGFN)')
         ->assertSee('200')
-        ->assertSee('CND Estadual — InfoSimples')
+        ->assertSee('CND Estadual: InfoSimples')
         ->assertSee('620')
         ->assertSee(User::find($this->clienteUserId)->email);
 });
@@ -869,7 +869,7 @@ it('mostra o pedido fechado com as fontes dentro', function () {
         ->assertSee('#'.$this->loteId)
         ->assertSee('2 fontes')
         ->assertSee('CND Federal (Receita/PGFN)')
-        ->assertSee('CND Estadual — InfoSimples')
+        ->assertSee('CND Estadual: InfoSimples')
         ->assertSee('data-aberto="0"', false);
 });
 
@@ -1260,3 +1260,21 @@ it('mostra o preço cobrado do cliente por fonte, e a primeira gravação vence'
         ->assertSee('Cobrado')
         ->assertSee(\App\Support\Dinheiro::brl(1.5));
 });
+
+it('cadastral que o cliente não escolheu sai marcado como automático', function (?array $escolhidas, bool $automatica) {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update([
+        'fontes_selecionadas' => $escolhidas === null ? null : json_encode($escolhidas),
+    ]);
+    DB::table('consulta_resultados')->where('consulta_lote_id', $this->loteId)->update([
+        'resultado_dados' => json_encode(['_fontes_meta' => ['cadastro' => ['codigo' => 200, 'status' => 'sucesso']]]),
+    ]);
+
+    $linha = app(TrilhaConsultasService::class)->linhasDosLotes([$this->loteId])->firstWhere('fonte_chave', 'cadastro')
+        ?? app(TrilhaConsultasService::class)->linhasDosLotes([])->firstWhere('fonte_chave', 'cadastro');
+
+    expect($linha->automatica)->toBe($automatica);
+})->with([
+    'só a prévia escolhida' => [['pesquisa_previa_bens'], true],
+    'cadastro escolhido' => [['cadastro', 'cndt'], false],
+    'lote de plano' => [null, false],
+]);

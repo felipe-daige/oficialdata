@@ -174,3 +174,46 @@ it('o documento entregue sob a chave vendida é servido', function () {
         ->get("/v1/consultas/{$lote->id}/documento")
         ->assertStatus(runnerTemPyMuPdf() ? 200 : 422);
 });
+
+/**
+ * Código 611 (21/11/2026): a origem respondeu e não emitiu. A classe `indeterminado` não estorna
+ * (`consultas.codigos`), então o acompanhamento tem de declarar a cobrança nos dois caminhos: o
+ * normal (bloco INDETERMINADO, que conta como resposta entregue) e o de exceção, em que o 611 cai em
+ * `_fontes_erro`. Neste último o GET dizia `billable: false, price: 0` sem ter devolvido nada.
+ */
+it('611 com bloco indeterminado responde 200 faturado', function () {
+    [$lote, $texto] = loteDiretoApi([
+        'registradores_matricula_direta' => ['status_consulta' => 'INDETERMINADO', 'mensagem' => 'Os dados estão incompletos na origem.'],
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}")
+        ->assertStatus(200)
+        ->assertJsonPath('header.billable', true)
+        ->assertJsonPath('header.price', 20.29);
+});
+
+it('611 registrado como falha da fonte continua faturado e não anuncia devolução', function () {
+    [$lote, $texto] = loteDiretoApi([
+        '_fontes_erro' => ['registradores_matricula_direta' => [
+            'codigo' => 611, 'origem' => 'integracao', 'status' => 'indeterminado',
+            'mensagem' => 'Os dados estão incompletos na origem e não puderam ser retornados.',
+        ]],
+    ]);
+
+    $corpo = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}")
+        ->assertJsonPath('code', 611)
+        ->assertJsonPath('header.billable', true)
+        ->assertJsonPath('header.price', 20.29)
+        ->json();
+
+    expect($corpo['errors'])->not->toContain('O valor debitado na aceitação já foi devolvido ao seu saldo.');
+});
+
+it('611 não é falha estornável no fechamento do lote', function () {
+    $resultado = new \App\Services\Consultas\Dto\ResultadoFonte('cnd_federal', ['cnd_federal' => ['status' => 'INDETERMINADO']], 'indeterminado', codigo: 611);
+
+    expect($resultado->ehFalhaEstornavel())->toBeFalse()
+        ->and($resultado->entregouResposta())->toBeTrue();
+});

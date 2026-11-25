@@ -239,7 +239,7 @@ it('órfão já reconhecido não avisa de novo, mas continua no relatório', fun
     User::factory()->create(['is_admin' => true]);
 
     config(['rpa.onr.orfaos_reconhecidos' => [
-        'PB260800060888' => 'Smoke de 19/08 — custo de desenvolvimento',
+        'PB260800060888' => 'Smoke de 19/08: custo de desenvolvimento',
     ]]);
 
     rpaComListagem([linhaOrigem()]);
@@ -248,7 +248,7 @@ it('órfão já reconhecido não avisa de novo, mas continua no relatório', fun
 
     // ⚠️ Continua NO RELATÓRIO, com o motivo ao lado: silenciar o aviso não pode apagar o dinheiro.
     expect($resumo['orfaos'])->toHaveCount(1)
-        ->and($resumo['orfaos'][0]['reconhecido'])->toBe('Smoke de 19/08 — custo de desenvolvimento')
+        ->and($resumo['orfaos'][0]['reconhecido'])->toBe('Smoke de 19/08: custo de desenvolvimento')
         ->and($resumo['orfaos_novos'])->toBe([]);
 
     Notification::assertNothingSent();
@@ -260,7 +260,7 @@ it('órfão NOVO ao lado de um reconhecido ainda avisa', function () {
     User::factory()->create(['is_admin' => true]);
 
     config(['rpa.onr.orfaos_reconhecidos' => [
-        'PB260800060888' => 'Smoke de 19/08 — custo de desenvolvimento',
+        'PB260800060888' => 'Smoke de 19/08: custo de desenvolvimento',
     ]]);
 
     rpaComListagem([

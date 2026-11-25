@@ -14,7 +14,7 @@ if (! function_exists('trf1Fixture')) {
 if (! function_exists('trf1Nucleo')) {
     function trf1Nucleo(string $host = 'https://pje1g-consultapublica.trf1.jus.br'): RichFacesPje
     {
-        return new RichFacesPje($host, '/consultapublica', new CookieJar, 'TRF1 — PJe');
+        return new RichFacesPje($host, '/consultapublica', new CookieJar, 'TRF1: PJe');
     }
 }
 
@@ -143,7 +143,7 @@ it('página do Datascroller que volta só com a tabela (sem o total) mantém o t
 
 it('registra a evidência de cada página, menos a do formulário', function () {
     $evidencias = [];
-    $pje = new RichFacesPje('https://pje1g-consultapublica.trf1.jus.br', '/consultapublica', new CookieJar, 'TRF1 — PJe',
+    $pje = new RichFacesPje('https://pje1g-consultapublica.trf1.jus.br', '/consultapublica', new CookieJar, 'TRF1: PJe',
         function (array $e) use (&$evidencias) {
             $evidencias[] = $e;
         });
@@ -153,7 +153,7 @@ it('registra a evidência de cada página, menos a do formulário', function () 
     $pje->request($f['acao'], $f['campos']);
 
     expect($evidencias)->toHaveCount(1)
-        ->and($evidencias[0])->toMatchArray(['titulo' => 'TRF1 — PJe', 'metodo' => 'POST', 'http' => 200]);
+        ->and($evidencias[0])->toMatchArray(['titulo' => 'TRF1: PJe', 'metodo' => 'POST', 'http' => 200]);
 });
 
 it('espaça as requisições quando o portal pede (TJCE corta o TLS em rajada); sem pedido, não espera', function () {
