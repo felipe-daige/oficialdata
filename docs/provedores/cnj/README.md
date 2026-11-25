@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-18
+atualizado: 2026-11-23
 owner: OficialData
 tags: [provedor, origem, cnj]
 ---
@@ -40,6 +40,8 @@ Providers declarados no registry: `cnj_improbidade`, `datajud`, `infosimples`.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-11-23 — 🔴 **PDPJ: `503` em massa desde 18/11 às 23h** (busca por documento, `/api/v2/processos`). Registros dos atendentes: 18–19/11 0 de 466 pesquisas com `503`; 21/11 75%; 22/11 82% e nenhum `200` (só `404` = nada encontrado, legítimo). O `503` é JSON da APLICAÇÃO do CNJ ("Serviço indisponível, tente novamente mais tarde", com `correlationId`), depois de aceitar o Bearer, e aparece nas DUAS sessões (`:90` e reserva); a sonda já falhava antes das rajadas das buscas. Começou logo depois da maior rajada nossa (456 pesquisas em 3 h em 18/11, inclusive INSS com dezenas de milhares de linhas). Felipe: não está instável para todo mundo. Hipótese em aberto: limite por usuário ou por IP. Feito (R$ 0, TDD em `docker/rpa/testes/pdpj-atendente.test.mjs`): `503` com corpo da aplicação conta como sessão VIVA (`cnj: instavel` no status), 1 pedido por sonda em vez de até 3, sonda a cada 5 min (era 2), status.json regravado a cada 1 min sem nova sonda (o Laravel e o vigia dão o atendente por morto acima de 300 s), e cada busca com `5xx` registra mensagem e `correlationId`. Antes: até ~4 mil pedidos/dia só de sonda nas duas sessões; e com 3 `503` a instância parava de atender por 2 min. Duas instâncias relançadas pelo `pdpj-atendente.sh`, sessões preservadas.
 
 - 2026-10-08 — SEEU: normalização defensiva e corte local do resumo explícito, sem liberar gates/roteamento nem consumir InfoSimples. Homologação GO bloqueada; investigação/contrato em [TJGO](../tjgo/projudi.md#ampliacao-gratuita--contratos-e-limites-verificados-em-08102026), provas em [smokes](smokes.md#2026-10-08--seeu-revisao-gratuita-no-recorte-go).
 
@@ -219,6 +221,12 @@ Mantenedor dos dois serviços PDPJ retomado; ambos relatam SEM_CHROME porque o p
 PDPJ processos e SEEU: navegador recuperado em perfil persistente separado de :93, páginas oficiais chegaram ao broker sso.cloud.pje.jus.br. AGUARDANDO_INTERVENCAO_HUMANA; não confundir recuperação do navegador com consulta disponível.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
 
+## PDPJ: recusa medida e aviso (24/11/2026)
+
+Log dos dois atendentes, 1.215 buscas de 18 a 23/11. Desde 23/11 08h28: recusa de 33% com até 2 pedidos nos 60 s anteriores (n=21), 22% com 3 a 9 (51), 33% com 10 a 19 (64), 45% com 20 ou mais (31). **O ritmo não explica a recusa**, então não há limite de pedidos. Repetir em até 5 min depois do `503` deu certo em 30 de 48 (62%) em 23/11 e em cerca de 30% de 20 a 22/11: **pausar perderia resposta**. Em 23/11 às 22h (#1171), 17 de 17 sem recusa.
+
+No ar: 3 repetições por fonte do PDPJ e `pdpj:vigiar-recusa` (a cada 15 min, lê `fonte_chamadas`, nenhum pedido ao CNJ): avisa os admins com 50% ou mais de falha em 60 min e ao menos 10 pedidos, um aviso a cada 6 h.
+
 ## PDPJ: descoberta por documento medida — 16/11/2026, R$ 0,00
 
 Sessão gov.br refeita por login humano com o e-CNPJ (certificado + captcha, sem 2FA) no Chrome `:90`;
@@ -252,7 +260,7 @@ o portal entra em nome da empresa. Medido de dentro da aba logada, sem PII no re
 - [x] **Atendente** `docker/rpa/ferramentas/pdpj-atendente.mjs` (lançador `pdpj-atendente.sh`, religador
   `pdpj`): fila `rpa/pdpj/{pedidos,respostas}`, batimento `rpa/pdpj/status.json` a cada 2 min com a
   sonda no NOSSO CNPJ (`404` = sessão viva). Não reloga: o keep-alive do gov.br faz isso.
-- [x] **Fontes** `pdpj_processos_tjes|tjpi|tjrs|tjam|tjpr|stj` (AM, PR e STJ no mesmo dia) (`PdpjProcessosFonte`, provider `pdpj`), só CNPJ,
+- [x] **Fontes** `pdpj_processos_tjes|tjpi|tjrs|tjam|tjpr|stj` (AM, PR e STJ no mesmo dia; `tse|tjmsp|tjmmg|tjmrs` em 21/11/2026) (`PdpjProcessosFonte`, provider `pdpj`), só CNPJ,
   na varredura PJ e na busca nacional. `FonteSemMovimentacoes`: o PDPJ dá capa (classe, assunto,
   órgão, partes, advogados, último ato), não a trilha — fora do monitoramento por número.
 - [x] Formato medido: `content[].{numeroProcesso, siglaTribunal, nivelSigilo, tramitacoes[]}`; cada
@@ -264,7 +272,8 @@ o portal entra em nome da empresa. Medido de dentro da aba logada, sem PII no re
   descartada (`retry`), nunca entregue sob o rótulo do tribunal. O filtro casa a TRAMITAÇÃO; o card usa só
   as tramitações do tribunal pedido (o recurso que subiu ao STJ não vira capa do TJ).
 - [x] Mapa: os 27 TJs e TRF1–TRF6 respondem só com o tribunal pedido pelo critério da tramitação; STJ
-  serve; STF não (24/100); JT `404`.
+  serve; STF não (24/100); JT `404`. 21/11/2026: TSE e os três TJMs (SP, MG, RS) também filtram limpo; TREs
+  não (`404` com documento presente na tramitação do TRE); STM inconclusivo. [Ledger](smokes.md#2026-11-21--pdpj-tse-tres-tjms-stm-e-tst-os-segmentos-fora-da-busca-nacional).
 - [x] CPF: laço fechado 15/15 nos cinco tribunais (18/11/2026); `pessoas` = `['PJ', 'PF']`.
 - [x] **Reserva** (18/11/2026, decisão do Felipe: "só onde falta"): `pdpj_processos_<tj|trfN>` para os 22
   TJs restantes e TRF1–TRF6, sem card (`PdpjProcessosFonte::VITRINE` fica com os 6 de card).

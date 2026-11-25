@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-28
+atualizado: 2026-11-21
 owner: felipe
 tags: [whatsapp, evolution, chat, comercial, suporte]
 ---
@@ -934,8 +934,9 @@ queira o WhatsApp: pôr o canal no `via()` e implementar `toWhatsapp()` devolven
   de prod), o opt-out `users.whatsapp_avisos` (toggle em `/app/configuracoes`), celular válido e
   dedup de 7 dias no cache (`whatsapp:aviso:{chave}`); então enfileira `EnviarAvisoWhatsappJob`
   (3 tentativas, backoff 1/5/15 min).
-- `AvisoWhatsappService`: `numeroExiste === false` pula sem erro; PDF até 15 MB vai como
-  `document` com o texto de legenda, senão só texto; grava conversa/mensagem pelo `remoteJid`
+- `AvisoWhatsappService`: `numeroExiste === false` pula sem erro; uma mensagem só por aviso: PDF até
+  15 MB vai como `document` com o texto de legenda e **sem imagem** (21/11/2026); sem PDF, a imagem
+  do tipo com a legenda; sem os dois, só texto; grava conversa/mensagem pelo `remoteJid`
   devolvido, `updateOrCreate` por `remote_message_id` (o eco do webhook grava a mesma linha),
   `enviada_por = null` (sistema). Falha ao registrar depois de enviado não vira retry.
 - Envio manual/reenvio: `php artisan certidoes:enviar-whatsapp {pedido} [--previa]` (só WhatsApp).

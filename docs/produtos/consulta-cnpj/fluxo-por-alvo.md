@@ -1,11 +1,32 @@
 ---
 status: em-andamento
-atualizado: 2026-11-12
+atualizado: 2026-11-23
 owner: OficialData
 tags: [produtos, consulta-cnpj, ux, piloto]
 ---
 
 # Consulta pelo alvo — duas etapas: Alvos e Fontes
+
+## Fontes ao lado do alvo e Selecionados enxuto: 23/11/2026
+
+Pedido do Felipe: na etapa Fontes, bater o olho em QUEM será consultado e, ao lado, QUAIS consultas.
+
+- [x] **Faixa `#cfa-alvo-fontes`** no cartão do alvo (`fontes.blade.php`), entre o nome e o Editar:
+  até 4 marcas de 28px + "+N", "N fontes" e os nomes curtos (sem o parêntese do órgão), em linha
+  única com reticências. No celular desce para linha própria sob o nome. Sem fonte, mostra
+  "Nenhuma fonte escolhida" desabilitado. O clique abre o painel de selecionados colado na faixa
+  (sem espaço até a barra, cai na posição de sempre, sobre a barra).
+- [x] **Painel Selecionados** (`#cfa-lista`): marca de 32px, nome em até 2 linhas, "R$ X por alvo".
+  Saíram a numeração "01 ·" e o "tipo compatível com 1 de 1 alvos"; a compatibilidade só aparece,
+  em âmbar, quando a fonte não vale para todos os alvos. Editar e Remover viraram ícones com
+  `aria-label` (as classes `.cfa-editar`/`.cfa-remover` continuam, o JS e os testes as procuram).
+- [x] A marca é **cópia da `.fonte-opt-logo` do card**, reduzida por `scale` (`logoDaFonte` em
+  `consulta-fontes.js`), para não duplicar a regra de brasão/placa de sigla no JS.
+- [x] Validado headless em 1440 e 390 px, claro e escuro, com 3 e 6 fontes e 1 e 2 alvos.
+  `consulta-categorias` e `consulta-barra-sidebar` (Playwright) verdes; `consulta-cnd-ufs` (asserção
+  do Remover ajustada) passa em 1440/390 e falha em 320 px porque o clique do teste cai no chip
+  "Mapa" do card da CND Estadual; `consulta-categorias-revisao` falha em 320 px na etapa Alvos
+  (`#ca-campo`). As duas falhas de 320 px estão fora do trecho alterado.
 
 ## Card de fonte no desenho da vitrine de APIs — 12/11/2026
 

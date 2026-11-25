@@ -64,3 +64,9 @@ Método: parte PF de processo cível publicado no **DJEN do CNJ** (`comunicaapi.
 `busca_cpf_por_nome`. Classe criminal, família, infância e interdição ficaram fora do sorteio. CPF e
 nome ficam na evidência privada `assets-privados/varredura-pf-20261102/`; aqui só o CNJ, que é
 público. Autorização do Felipe em 02/11/2026, inclusive para o custo de captcha.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+Prova pelos pedidos reais de 21/11/2026 21:39 (CertidaoPedido 139, 140, 141; 2 etapas, baixados em ~5 min): cível, criminal e falência negativas, PDF com o CNPJ da casa ("NÃO CONSTAR distribuições"). Abrem `certidao-tjal-civel`, `-criminal` e `-falencia`.

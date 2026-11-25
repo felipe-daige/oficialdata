@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-19
+atualizado: 2026-11-24
 owner: OficialData
 tags: [advocacia, certidoes, tjsp, tjsc, govbr, eproc, caminho-direto]
 ---
@@ -751,7 +751,7 @@ Content-Type: application/x-www-form-urlencoded (form clássico)
 |---|---|
 | `_token` | CSRF padrão Laravel — sai no HTML de `GET /pedidoCertidao`, um por sessão de formulário |
 | `tipo_pessoa` | `1` Física / `2` Jurídica |
-| `cpf`/`cnpj`, `nome`, `rg`, `orgao_expedidor`, `nacionalidade`, `estado_civil`, `nome_mae`, `nome_pai`, `data_nascimento` | campos PF; cada um tem irmão `_nao_tem` (checkbox "declaro não conhecer") — mesmo padrão do formulário Nada Consta local |
+| `cpf`/`cnpj`, `nome`, `rg`, `orgao_expedidor`, `nacionalidade`, `estado_civil`, `nome_mae`, `nome_pai`, `data_nascimento` | campos PF; cada um tem irmão `_nao_tem`. 🔴 Corrigido em 23-24/11/2026: em mãe e pai a caixa é "Declaro não possuir esse genitor no registro civil" (declaração de INEXISTÊNCIA, impressa no PDF), não "não conheço". PF pede `requisicao_somente_com_cpf_checkbox=1`, sem caixas e sem endereço; na criminal e na eleitoral o portal exige ainda `nome_mae` e `data_nascimento` (dd/mm/aaaa) |
 | `estado_endereco`, `municipio_endereco`, `pais_endereco`, `outros_dados_endereco` | endereço; `municipio_endereco` carrega via AJAX dependente do estado (1 opção só no HTML estático) |
 | `modelo[]` | checkboxes: `1` Cível, `2` Criminal, `3` Eleitoral (só PF — bate com `MODELO_ELEITORAL` no JS e com o preço já documentado no CLAUDE.md) |
 | `instancia` | presente só quando aplicável; `2` = 2º grau (`INSTANCIA_2G` no JS) |
@@ -1009,9 +1009,14 @@ o resto (500, redirect, `200` sem a frase) é `fatal` ambíguo com a amostra no 
   pela revenda. Sessão caída = revenda protocola, sem deploy e sem `fatal` para o cliente.
 - **Etapa 1 aceita vira `EM ANDAMENTO`** com o número do pedido; 1ª conferência em **1 min** (era 15).
 
-**Ainda não exercido por envio real:** criminal (`modelo[]=2`) e 2º grau (`instancia=2`), e alvo PF
-(`cpf` + os `*_nao_tem`). Mesmo formulário; se a origem recusar, é `alert-danger` → `fatal` com
-estorno. Acompanhar os primeiros lotes.
+**Ainda não exercido por envio real:** criminal (`modelo[]=2`) e 2º grau (`instancia=2`). PF no
+cível 1º grau foi exercido em 24/11/2026 no modo "somente com CPF" (pedido 3221003, CPF do dono,
+Negativa, PDF só com nome e CPF; ledger do [TJSP](../../provedores/tjsp/smokes.md)). Até então o
+código marcava as caixas `*_nao_tem`, o que declararia que o consultado não tem pai nem mãe; nenhum
+pedido PF tinha saído por aqui. 🔴 Validação recusada no TJSP volta como `302` para `/pedidoCertidao`
+com o erro guardado para a próxima abertura do formulário ("Favor preencher o nome completo", medido
+em 24/11), e não como `alert-danger` no corpo: o provider classifica isso como "pode ter sido criado"
+(conservador, `fatal` com estorno). Acompanhar os primeiros lotes.
 
 **Ligar** (trava nasce `false`; a env é o interruptor e desligar devolve tudo à revenda):
 

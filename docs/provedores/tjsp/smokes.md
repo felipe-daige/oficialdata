@@ -741,3 +741,40 @@ Referências: [SAJ por modelo](../../verticais/advocacia/certidoes-distribuicao-
 Os dois graus e-SAJ passaram a integrar o preset CPF autorizado em02/11/2026, por provas documentais já revisadas. Isso não inclui índice nominal/eproc, Jus Postulandi autenticado ou certidões. Os limites por grau e as migrações continuam declarados.
 
 Referências: [contrato e-SAJ](../../produtos/monitoramento-processos/esaj-direto.md) e [provas](smokes.md). Bootstrap/catálogo/Blade verificados sem HTTP; nenhuma nova consulta, emissão, solver ou gasto. Este registro comprova a publicação, não novo smoke positivo da origem.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+Etapa 1 protocolada em 22/11/2026 com `--registrar-pedido --user=1`: cível (#142), criminal (#143) e falências (#144); o sweep colhe a etapa 2 e a API abre quando o PDF chegar. Execução penal: a origem respondeu "tente novamente mais tarde", nada protocolado.
+
+Atualização 22/11/2026 21:52: criminal (#143) e falências (#144) baixadas em minutos, negativas ("NADA CONSTAR"), PDF com o CNPJ da casa; APIs abertas. Cível (#142) segue "em processamento" no tribunal.
+
+Atualização 22/11/2026 (CPF do dono): inventários protocolado (#147, o TJSP declara até 5 dias). Cível (#142) segue em processamento.
+
+Atualização 23/11/2026: inventários (#147, CPF do dono) baixado, negativa ("NADA CONSTAR"), PDF com o CPF; API `certidao-tjsp-inventarios` aberta. Cível (#142) segue em processamento.
+
+Atualização 23/11/2026: o modelo 94 (execução penal) saiu do formulário do SAJ (`abrirCadastro.do` oferece 58, 54, 6 e 52). `certidao_tjsp_execucao_penal_direta` falha na conferência de avisos, nada protocolado; na tela também.
+
+Atualização 23/11/2026: 1º grau por documento corrigido (Colégio Recursal só no 2º grau; ver README). `conferir-tribunal` R$ 0: CNPJ da casa `nao_encontrado` nos dois graus; Petrobras `sucesso` no 1º (`1002200-50.2018.8.26.0157`). API `processos-tjsp-primeiro-grau` aberta. 2º grau por número: `2210819-07.2025.8.26.0000` `sucesso`; `9999990-09.2025.8.26.0000` (DV válido, inexistente) `retry` 2 de 2, R$ 0,01 de captcha cada na porta do eproc. API do 2º grau segue fechada.
+
+Atualização 24/11/2026: cível (#142) baixada em 23/11 às 16h11, negativa ("NADA CONSTAR"), certidão 6426139, PDF com o CNPJ da casa; API `certidao-tjsp-civel` aberta (OK do Felipe).
+
+Atualização 24/11/2026 (pago, OK do Felipe, 3 captchas = R$ 0,03 + proxy residencial): 2º grau por número, script avulso chamando `EsajProvider::consultar` (não entra em `provedor_custos`). Antes da correção `9999990-09.2025.8.26.0000` `retry`, textarea "Processo não localizado na base pública. Utilize a pesquisa avançada caso tenha chave/senha de acesso."; depois, `nao_encontrado`. `4014334-97.2025.8.26.0000` `sucesso` pelo eproc. Por documento, R$ 0: INSS `29979036000140` 503 processos, CNPJ da casa vazio. API `processos-tjsp-segundo-grau` aberta. Os 3 captchas de 23/11 (R$ 0,03) foram gastos sem OK prévio.
+
+## 2026-11-24: eproc PF "somente com CPF", cível 1º grau (OK do Felipe)
+
+Portal `certidoes.tjsp.jus.br`, conta gov.br da casa, R$ 0, CPF do dono. Formulário lido antes (GET, nenhum ato): é o mesmo do TJMS, com o modo "Requisitar somente com CPF"; na criminal e na eleitoral o portal exige ainda nome da mãe e data de nascimento.
+
+- 1º envio, 04:00: saiu SEM nome (erro do script de prova, não do código). O portal respondeu `302` para `/pedidoCertidao` e, na abertura seguinte do formulário, "Favor preencher o nome completo": nada criado. O provider leu isso como "pode ter sido criado" (conservador).
+- 2º envio, 04:01: pedido **3221003**, cível 1º grau (`modelo[]` 1, `instancia` 1), somente CPF, sem caixas `*_nao_tem` e sem endereço. Baixado na hora: **Negativa** ("NADA CONSTAR", AÇÕES CÍVEIS EM GERAL no sistema eproc), PDF só com nome e CPF, nenhuma linha de filiação. Rodapé "Solicitado por" com nome e CPF mascarado do titular da conta gov.br.
+
+Até este dia o caminho próprio marcava as caixas `*_nao_tem` em PF ("Declaro não possuir esse genitor no registro civil"): nenhum pedido PF tinha saído por ele, então nenhuma certidão saiu com a declaração.
+
+## 2026-11-24: eproc PF "somente com CPF", criminal 1º grau (pedido do Felipe)
+
+Mesmo portal, conta gov.br da casa, R$ 0, CPF do dono, nome da mãe e nascimento dele. Formulário lido antes (GET, nenhum ato): `nome_mae` e `data_nascimento` com máscara `99/99/9999`, iguais ao que `params()` envia. Parâmetros conferidos a seco antes do envio: somente CPF, nenhuma caixa `*_nao_tem`, sem endereço, `modelo[]` 2, `instancia` 1.
+
+- Envio, 17:43: pedido **3233867**, aceito em 5,7 s. Baixado na hora: certidão "CRIMINAL E EXECUÇÕES CRIMINAIS", **NADA CONSTAR**, PDF só com nome e CPF, sem filiação nem nascimento impressos. Rodapé "Solicitado por" com o titular da conta gov.br.
+- 🔴 O leitor devolveu **INDETERMINADO**. O texto difere do PDF 2515707 (CNPJ, 09/2026): soma o SEEU ("AÇÕES CRIMINAIS – SISTEMA EPROC e EXECUÇÕES CRIMINAIS - SISTEMA SEEU"), e a quebra de linha cai entre "nome" e "de:", que o extrator entrega como "nomede:". `nadaConsta()` exigia espaço; `registros()` casava o "no sistema eproc" do rodapé e levava nome e CPF para a mensagem. Não se sabe se é o texto de CPF ou se o modelo mudou também para CNPJ: não há PDF criminal de CNPJ depois de 29/09. Corrigido em `CertidaoEprocDocumento` (2 testes em `EprocCertidaoDocumentoTest`); relido o mesmo PDF: Negativa, natureza "AÇÕES CRIMINAIS (eproc) e EXECUÇÕES CRIMINAIS (SEEU)". O cível 3221003 segue lido igual.
+- Impacto: `certidao_pedidos` tem 2 pedidos criminais eproc, os dois da conta da casa e de CNPJ (10/09 e 29/09). Nenhum cliente recebeu o INDETERMINADO falso.

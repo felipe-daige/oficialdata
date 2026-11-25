@@ -1,20 +1,20 @@
 ---
 status: em-andamento
-atualizado: 2026-11-20
+atualizado: 2026-11-21
 owner: OficialData
-tags: [produtos, assistente, ia, piloto]
+tags: [produtos, assistente, ia, beta]
 ---
 
 # Clara — assistente de IA da OficialData
 
 > **Próximo passo:** [design do copiloto híbrido](hibrido-design.md). Já no ar dele: corpus de pedidos,
 > freios de uso e, desde 10/11/2026, a **consulta à la carte e o ato de cartório confirmados no chat**.
-> Falta: relatório (pacote) pelo chat, doca de operação, resultado longo voltando à conversa e abertura
-> além do piloto.
+> **Aberta a todos desde 21/11/2026** (selo "Beta"). Falta: relatório (pacote) pelo chat, doca de operação e
+> resultado longo voltando à conversa.
 
 ## Contexto
 
-O piloto em `/app/assistente` ajuda o operador a consultar dados locais da própria conta e a preparar atualização de valor, cumprimento de sentença, custo de processo e simulação tributária em cartões na conversa. Desde 13/11/2026, o acesso é restrito a administradores na própria conta, sem impersonação; membros não herdam o acesso do dono. A restrição é conferida nas operações, no job e em cada ferramenta. A apresentação `/app/assistente/conhecer` é visível a usuários autenticados e não abre conversa nem chama IA.
+A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própria conta e a preparar atualização de valor, cumprimento de sentença, custo de processo e simulação tributária em cartões na conversa. Desde 21/11/2026 está **aberta a toda pessoa autenticada**, dona ou membro, cada uma com as próprias conversas; impersonação nunca conversa. O gate (`AcessoAssistente::permitidoPara`) é conferido nas operações, no job e em cada ferramenta; `assistente.aberto_para_todos = false` volta ao piloto (admin na própria conta + contas liberadas na ficha) sem deploy. Entre 13/11 e 21/11 era só admin; de 18/11 a 21/11, mais a lista de piloto. A apresentação `/app/assistente/conhecer` é visível a usuários autenticados e não abre conversa nem chama IA.
 
 ## Estado atual
 
@@ -145,21 +145,47 @@ O piloto em `/app/assistente` ajuda o operador a consultar dados locais da próp
     "Nada foi consultado".
 - [ ] Expansão de acesso e ações além da prévia de cálculo, sujeitas a contrato de autorização e confirmação por operação.
 
-## Liberação para todos — o que falta (18/11/2026)
+## Abertura a todos — 21/11/2026 (decisão do Felipe)
 
-Hoje o gate é `AcessoAssistente::permitidoPara` (só admin, na própria conta). Abrir para todos = trocar essa
-regra, nada mais; o atalho de uso na barra da Clara e o painel admin já decidem pelo `is_admin` do ator.
+**Regra de uso vigente** (`PoliticaUso`, dia comercial de São Paulo, contador POR PESSOA, plano da CONTA):
 
-Bloqueia a abertura:
+| Plano da conta | Mensagens/dia | Tokens/dia |
+|---|---|---|
+| Gratuito (`free`) | 10 | 200 mil |
+| Qualquer outro (assinatura, investigativo, trial Comercial, personalizado, integrador) | 100 ("uso justo") | 1,5 milhão |
+
+Iguais para todos: 12 mensagens/minuto, 3 turnos em voo por conta, 10 no sistema, **um turno por conversa**
+(segundo envio na mesma conversa → 409, sem gastar mensagem — guarda nova, porque o `worker-assistente` passou
+a 3 réplicas). A IA não cobra do cliente; consulta e cartório pelo chat só pelo clique no cartão, com a cobrança
+da tela e teto de gasto por conta de R$ 20/dia (faixa 2) e R$ 100/dia (faixa 3), até 10 alvos por pedido.
+
+Custo medido antes de abrir: 10 turnos com custo gravado (todos do admin), média R$ 0,008, máx R$ 0,011,
+~12,5 mil tokens e ~9 s por turno → pior caso ≈ R$ 0,08/dia por pessoa no Gratuito e ≈ R$ 0,80 no pago; a
+mensagem esgota antes do token nos dois degraus. **Rever os números com uso real de clientes** no painel
+`/app/admin/assistente/conversas`.
+
+O que foi ligado, tudo por config (sem `.env`): `assistente.aberto_para_todos` (novo, padrão `true`),
+`assistente.limites_por_plano_ativo` (padrão `true`), privacidade 1.2 publicada (`config/legal.php`, vigente
+desde 21/11/2026 — reaceite de todos no próximo acesso), `config:cache` em todos os contêineres PHP,
+`queue:restart` com PIDs conferidos e `worker-assistente` com `deploy.replicas: 3` no compose. Selo da tela e da
+home: "Beta". Testes: os de gate do piloto fixam `aberto_para_todos = false`; os da abertura moram em
+`LiberacaoContaTest` (config padrão, conta sem lista + membro, impersonação, Gratuito vendo e cumprindo 10/dia,
+quebrados de propósito antes). 419 verdes em `Feature/Assistente` + `Feature/Lgpd` no banco próprio
+`tests/phpunit-clara.xml` (`oficialdata_test_clara`).
+
+### Checklist de 18/11 — como fechou
+
+Abriu com dois itens em aberto, por decisão do dono (21/11): nenhum cliente do piloto (contas 61, 63, 35) chegou
+a conversar e não houve turno pago de prova fora do admin. Ficam como acompanhamento da primeira semana.
 - [x] Aviso no chat (18/11): na introdução, OpenAI processa só para responder e não treina, conversa guardada na conta, equipe pode ler com leitura registrada, sem senhas nem dados de saúde; link "Privacidade" no pé (`/privacidade#assistente-ia`, nova aba).
-- [ ] Política de privacidade 1.2 (item 9 Clara + provedor de IA no item 4): **texto aprovado em 18/11**, já no parcial atrás de `version_compare(privacy_version, '1.2')`. Falta publicar: subir `$versaoPrivacidade` e `privacy_vigente_desde` em `config/legal.php` + `config:cache` (app/worker/scheduler) — força reaceite de todos; momento = decisão do Felipe.
+- [x] Política de privacidade 1.2 (item 9 Clara + provedor de IA no item 4): texto aprovado em 18/11, **publicada em 21/11/2026** junto da abertura (`config/legal.php`: versão 1.2, vigente desde 21/11/2026) — reaceite de todos.
 - [x] Lista de piloto (18/11): `accounts.assistente_liberado_em`, liberada/retirada na ficha do usuário com motivo e trilha (`liberar_assistente`/`revogar_assistente`); dono e membros entram, impersonação nunca. Gate único em `AcessoAssistente::permitidoPara`.
-- [ ] Teste real com conta não admin liberada pela lista.
-- [ ] Turnos pagos de prova nos fluxos que cobram (consulta confirmada no chat), com OK do dono.
+- [ ] Teste real com conta não admin — **aberto sem ele** (piloto não usado); acompanhar as primeiras conversas de clientes.
+- [ ] Turnos pagos de prova nos fluxos que cobram (consulta confirmada no chat) fora do admin — **aberto sem ele**.
 - [x] Suíte da Clara verde (18/11): teto do prompt subiu para 9.000 caracteres (decisão do Felipe), teste de gate passou a usar a lista de piloto, stub do `CatalogoFontesTest` acompanhou a assinatura nova de `grupos()`. 318/318 no banco isolado (`-c phpunit-api.xml`).
-- [ ] Custo medido em alguns dias de uso real (painel `/app/admin/assistente/conversas`) para confirmar o teto de 40 mensagens/dia.
+- [x] Custo medido (21/11): 10 turnos do admin, R$ 0,008 em média — base dos números 10/100 acima. Rever com uso de clientes.
 
-Cobrança (decisão de 18/11/2026): não vender cota de mensagem. Gratuito 10 mensagens/200 mil tokens por dia; pagos "ilimitado com uso justo" (100/1,5 milhão). Pronto e DESLIGADO: `assistente.limites_por_plano` + `ASSISTENTE_LIMITES_POR_PLANO=true` liga na abertura (`config:cache` em app/worker/scheduler + restart do `worker-assistente`). Revisar os números com o custo real do piloto antes.
+Cobrança (decisão de 18/11/2026, LIGADA em 21/11/2026): não vender cota de mensagem. Gratuito 10 mensagens/200 mil tokens por dia; pagos "ilimitado com uso justo" (100/1,5 milhão), em `assistente.limites_por_plano`.
 
 Recomendado antes, não bloqueia: 👍/👎 por resposta, alerta de taxa de incompletos, regra de retenção das mensagens, allowlist gradual.
 
@@ -192,8 +218,8 @@ asserção contra ela passaria mesmo com o filtro removido — o stub é o que l
 memória do processo, e o bind-mount de `app/` não a troca. Em 20/11/2026 a correção da CNDT (01:56) foi
 testada e registrada como "conferida em prod", mas o worker estava de pé desde 00:33 e um turno das 01:54
 já tinha carregado `FerramentasAssistente`/`ConversaAssistente` velhos. Os três turnos seguintes repetiram
-o erro. Editou `app/Services/Assistente/` ou o job? Rode `docker restart oficialdata-worker-assistente-1`
-(antes, conferir que não há job `assistente` reservado em `jobs`) e confira o PID novo em `docker top`.
+o erro. Editou `app/Services/Assistente/` ou o job? Rode `docker restart oficialdata-worker-assistente-1 oficialdata-worker-assistente-2 oficialdata-worker-assistente-3`
+(3 réplicas desde 21/11/2026; antes, conferir que não há job `assistente` reservado em `jobs`) e confira o PID novo em `docker top`.
 O teste no tinker do `app-1` NÃO prova nada: ele sobe um processo novo.
 
 O blade compilado da tela estava `root:root` em `storage/framework/views`, de um `php artisan` rodado sem `-u www-data`. Enquanto o `.blade.php` não mudasse, a página servia do compilado velho; na primeira edição o php-fpm tentou recompilar e a tela passou a dar 500. Mesma classe de [[feedback_storage_views_perm_prod]].
@@ -231,6 +257,7 @@ Prévia de custo usa o mesmo request e motor da calculadora existente. A confirm
 
 ## Log
 
+- 2026-11-21 — **Clara aberta a todos** (decisão do Felipe): gate `assistente.aberto_para_todos`, limite por plano ligado (Gratuito 10/dia, pagos 100/dia), privacidade 1.2 publicada com reaceite, selo "Beta", guarda de um turno por conversa (409) e `worker-assistente` em 3 réplicas. Smoke em prod por plano (free 10, escritório/corporativo/integrador 100, impersonação barrada), `/privacidade` servindo a 1.2, capturas 1440/390 claro/escuro do selo no chat e na home. Detalhe em [Abertura a todos](#abertura-a-todos--21112026-decisão-do-felipe).
 - 2026-11-20 — **Fonte que não concluiu ganhou saída no cartão** (lote #1155, conversa 39: CNDT do Felipe, `fatal 502` por defeito NOSSO na leitura do PDF — `CndtPdf`, ver `docs/provedores/tst/cndt-tst.md` §4.2). O cartão só dizia "A fonte não entregou desta vez" e não oferecia nada. Agora `situacao()` traz `refazer` (falha nossa já estornada, regra única do `TentarNovamenteLote`: código com `reconsulta_util`, fonte disponível agora, nada de cartório/sensível) e `reconsulta_desconto`. O botão "Tentar de novo" chama `consulta/preparar` com o mesmo alvo, fontes e dados, e o cartão novo pede o Confirmar — nada é cobrado sem o clique. Falha que a reconsulta com desconto cobre ganha o link para a tela do lote. Conversa encerrada recusa o preparar (403) e o cartão explica. Testes: `tests/Feature/Consultas/TentarNovamenteLoteTest.php` e os 7 de `tests/Frontend/assistente-*.test.mjs` verdes; capturas 1366/390 claro/escuro. Detalhe da tela do lote em [`retry-pendentes.md`](../../plataforma/camada-consultas/retry-pendentes.md).
 - 2026-11-20 — **Cartão de consulta repintado sem botão** (conversa 38, CNDT do Felipe): o turno entregou o token, mas a tela foi repintada do histórico — que não guarda o token — e o cartão ficou "Este pedido não foi confirmado", sem botão nem saída. Acontecia em qualquer repintura dentro dos 30 min: recarga, conversa aberta pela gaveta, voltar do SPA (`renovarAssistente`). Agora `preparar` grava o índice `pedido → token` com a mesma validade; `GET consulta/pedido/{uuid}` sem lote devolve `confirmacao` + `conversa_id` (`CestaConsulta::retomavel`: só o ator, conversa aberta, mesmo nonce, sem lote), e o JS volta a pintar preço e botão. Expirado ganha o link da tela de Consultas. Testes: 2 Pest em `CestaConsultaTest` (1 vermelho antes) e `tests/Frontend/assistente-cartao-retomado.test.mjs` (vermelho antes, capturas 1440/390 claro/escuro). Suítes: 345 Pest de `Feature/Assistente` e 3 testes de front relacionados verdes. `worker-assistente-1` reiniciado (PID 2147069).
 - 2026-11-20 — **Recomendação com objetivo** (feedback do Felipe sobre a conversa 37; ver item no Estado atual).

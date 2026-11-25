@@ -84,3 +84,16 @@ A busca pelo CPF devolveu **1 auto, o mesmo** que a 1ª Turma Cível publicou no
 de 02/11 neste grau era de amostragem — o CPF daquela rodada não tinha recurso. R$ 0,00.
 
 Método (13/11/2026, autorização do Felipe): parte PF de processo publicado no **DJEN do CNJ** por órgão de **2º grau** (câmara, turma ou gabinete de desembargador) e no **sistema** desta fonte (lido do host do `link`), classe cível; nome raro resolvido em CPF pela nossa `busca_cpf_por_nome` e busca pelo CPF com `consulta:conferir-tribunal`. Nome e CPF ficam em `assets-privados/varredura-pf-20261113/`; aqui só o CNJ.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+| Chave | Resultado |
+|---|---|
+| `certidao_tjdft_civel` | negativa, `2026.CTD.AEAV.EVIT.2IB6.B73E.WYKT` |
+| `certidao_tjdft_criminal` | negativa, `2026.CTD.1B85.J8ME.RT29.HQAU.N3QV` |
+| `certidao_tjdft_especial` | negativa, `2026.CTD.PJCL.6QEJ.YDTY.3TTW.M0MH` |
+| `certidao_tjdft_falencia` | negativa, `2026.CTD.RO09.9N2Q.ZTWI.EECL.EBV6` |
+
+R$ 0 de origem (API pública do NUCER); o civil reaproveitou documento vigente emitido em 21/11.

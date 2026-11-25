@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-11-21
 owner: OficialData
 tags: [api, marketplace, documentacao, area-logada, onr, pesquisa-previa, rpa, catalogo]
 ---
@@ -231,12 +231,11 @@ subia 1,5× e chegava borrado. Hoje é `onr.svg`: o símbolo do lockup oficial
 1. `/app/apis` — aviso de estágio acima de tudo, três contadores, um card por API, e o bloco
    "Por que só uma" explicando a ausência das outras 87 (some acima de 3 cards). O card leva `data-link`: sem ele a sidebar
    entrava pelo SPA e o card saía por recarga inteira.
-2. `/app/apis/{slug}` — índice, visão geral com selo de estado e barra de endpoint copiável, notas,
-   requisição com `curl`, resposta com JSON real, tabela de campos agrupada e filtrável, códigos de
-   erro com estorno, preço por UF, limites, versionamento.
-3. O índice tem **duas formas, mesma lista**: coluna fixa (`lg:sticky`, `top: 72px` — a topbar é
-   `sticky top-0` com 56px) no desktop e **faixa rolável de chips** no celular, onde empilhado ele
-   media ~600px e engolia a primeira tela antes do título da API. A seção em leitura se marca
+2. `/app/apis/{slug}` — desde 21/11/2026, a documentação canônica, igual em toda API e nos três
+   hosts: cabeçalho com quatro fatos fixos (Preço, Tempo, Entrega, Cobertura) e aviso das notas
+   críticas; Como funciona, Requisição, Resposta, Preço, Erros, Limites e Próximos passos, cada
+   chamada com card de exemplo. Contrato em [README](README.md) (item de 21/11/2026).
+3. O índice é uma coluna fixa no desktop e some abaixo de 1080px; a seção em leitura se marca
    sozinha (`IntersectionObserver`).
 4. Slug desconhecido é **404**. Não existe "quase publicada".
 

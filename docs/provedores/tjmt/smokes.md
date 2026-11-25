@@ -249,3 +249,9 @@ Referências: [contrato SEC](certidoes-sec.md) e [ledger](smokes.md). Métodos d
 O preset CPF passou a admitir a prova histórica da consulta unificada, após autorização do usuário em02/11/2026. Instâncias são preservadas por ocorrência, com limites/paginação declarados. A publicação não homologa carteira integral, registros restritos ou certidões com custas.
 
 Referências: [contrato processual](consulta-processual.md) e [provas](smokes.md). Bootstrap/catálogo/Blade verificados sem HTTP; nenhuma nova consulta, emissão, solver ou gasto. Este registro comprova a publicação, não novo smoke positivo da origem.
+
+## 2026-11-22: prova das APIs de certidão (CPF do dono, OK do Felipe)
+
+Cível, criminal, cível 2º, criminal 2º e eleitoral 2º: negativas ("NADA CONSTA"), PDF com o CPF; APIs abertas. Eleitoral 1º: `retry`, "O TJMT não concluiu a verificação de homônimos."
+
+Atualização 23/11/2026: eleitoral 1º grau segue `retry`. A resposta crua de `/parte-homonima/verificar-partes-homonimas-eleitoral` é erro do servidor do TJMT: "Execution of user code in the .NET Framework is disabled. Enable 'clr enabled' configuration option." (SQL Server deles). Não depende de nós; repetir quando o TJMT corrigir.

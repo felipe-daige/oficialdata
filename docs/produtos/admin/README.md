@@ -1,9 +1,20 @@
 ---
 status: concluido
-atualizado: 2026-11-18
+atualizado: 2026-11-23
 owner: Codex
 tags: [produtos, admin]
 ---
+
+## Trilha de consultas: busca nacional, falha e custo legíveis (23/11/2026)
+
+- [x] A linha diz **o que foi pedido**: "Busca processual nacional" (`TrilhaBuscaNacional::PRODUTO`) ou o nome da fonte, quando o pedido é de uma só. Vale também na faixa "Em andamento agora".
+- [x] Busca nacional mostra "67 de 103 responderam" e **o que nunca rodou** ("33 não consultadas", lista no expandir; "na fila" enquanto o lote está aberto). A linha da trilha nasce do resultado gravado, então tribunal que não rodou não existia na tela. `job_batches.cancelled_at` diz se a busca foi interrompida.
+- [x] **Código:** 2xx de chamada `retry`/`fatal` vira `falha` (`falha ×6`), com o HTTP como apoio (`App\Support\Trilha\CodigoDesfecho`). Os robôs próprios gravam 200 também na falha: 1.374 chamadas em 23/11. O filtro por código segue o valor gravado.
+- [x] **Custo:** "R$ 8,96 em falha" (ledger `status` retry/fatal) e "84% em TJBA / PJe" quando uma fonte leva metade ou mais; faixa "Onde custou" no expandir.
+- [x] Pedido com mais de 8 fontes abre em grupos por desfecho (`GruposDeFontes`): falha primeiro e aberta, "nada consta" fechado; dentro do grupo, a mais cara primeiro.
+- [x] `TrilhaBuscaNacionalTest` 10 casos + suítes da trilha (165 testes/836 asserções), Pint. Render real do lote 1170 em 1440/390 px, claro e escuro, sem rolagem horizontal.
+
+Log 23/11/2026: trilha passa a identificar a busca nacional, as fontes não consultadas, a falha com HTTP 200 e onde o custo se concentrou (lote 1170).
 
 ## Coluna de uso compacta — 17/11/2026
 

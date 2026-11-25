@@ -73,3 +73,16 @@ Cinco chaves cível/criminal/eleitoral, com caminhos alternativos. Própria cons
 Eleitoral PF com folhas PJe/eproc negativa declarada em 29/09/2026. Não promover essa prova às naturezas cível/criminal PF sem seus PDFs.
 
 Referências: `CertidaoTrf6DiretaFonteBase`/`CertidaoTrf6EleitoralFonte` e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+| Chave | Resultado |
+|---|---|
+| `certidao_trf6_civel_direta` | negativa ("NÃO CONSTAM"), `17897014/2026` |
+| `certidao_trf6_criminal_direta` | negativa ("NÃO CONSTAM"), `17897015/2026` |
+
+O normalizado não traz `nada_consta` (só `status`); a doc da API o declara anulável.
+
+Atualização 22/11/2026 (CPF do dono): `certidao_trf6_eleitoral` negativa ("NÃO CONSTAM"), PDF com o CPF; API `certidao-trf6-eleitoral` aberta.

@@ -13,6 +13,10 @@ tags: [plataforma, design-system]
   catálogo de consultas, cards de CND por UF e índice da documentação da API. Página de contrato e
   PDF seguem com o original.
 - Medido: 134 logos de 31,6 MB → 1,4 MB; imagens do `/documentacao` 11,1 MB → 382 KB.
+- **Logo em PDF (25/11/2026):** `App\Support\LogoPdf::dataUri($sigla)` + `reports.partials._logo-tribunal`. Usa
+  `public/images/orgaos/pdf/<arquivo>.jpg` (128 px, fundo da marca achatado, mesmo recorte do `simbolo_largura`),
+  porque o GD da imagem não lê WEBP. Gerar com Pillow no host; SVG passa antes pelo `chromium --headless` do host.
+  Sem arquivo, a seção sai sem logo; `LogoTribunalNoPdfTest` acusa tribunal da busca nacional que ficou sem.
 - **Logo novo:** sem miniatura ele funciona (original). Para gerar: PNG/JPG com Pillow no host
   (`thumbnail` pela regra acima, WEBP q90, só se ficar < 80% do original); SVG rasterizado no Chrome
   do `oficialdata-rpa-1` (`img.decode()` + canvas, perfil em `/tmp`, saída copiada com `docker cp`

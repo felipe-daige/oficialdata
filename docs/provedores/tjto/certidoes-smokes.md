@@ -72,3 +72,19 @@ Sem consulta externa, pedido, emissão ou custo adicional. Runtime de `Composica
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/smokes/tjto-certidoes-20261007` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjto-certidoes-20261007`.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+As 7 de PJ voltaram `retry` em 1-2 s: "O TJTO não entregou o formulário da modalidade solicitada." APIs fechadas até a causa.
+
+Atualização 22/11/2026 (CPF do dono): falência e execução fiscal 1º também `retry` ("não entregou o formulário da modalidade").
+
+## 2026-11-23: causa das falhas das certidões
+
+`externo_controlador.php?acao=cj_online` (1º grau) redireciona para `acao=tjto@md_tjto_logar_com_govbr/paginaLogin`: o emissor público passou a exigir login gov.br. O provider lê isso como "não entregou o formulário" (`retry`). As 9 linhas da API ficam com `sessao => govbr` (nunca abrem por esta via). Na tela as 9 fontes seguem ligadas e falham do mesmo jeito: pausar ou levar ao atendente gov.br do TJTO.
+
+## 2026-11-23 (tarde): emissão pela sessão gov.br, primeira tentativa
+
+Atendente relançado às 15h45 com a busca solta na aba (ação `PAGINA`). Cível 2º grau, CNPJ da casa: formulário e envio passaram, o PDF não veio em 165 s (`retry`, "O TJTO não entregou o PDF oficial"); o atendente registrou `Teto CDP Runtime.evaluate` na conferência. Nada emitido, nada cobrado. As 9 certidões do TJTO seguem pausadas (`CONSULTAS_FONTES_PAUSADAS`).

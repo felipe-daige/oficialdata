@@ -554,6 +554,11 @@ existe porque a tela do SIAM devolve dezenas de linhas: sem ele o leitor caça o
 
 Contrato do lado Laravel: `RpaClient::capturarTelas()` + `App\Jobs\CapturarTelaOrigemJob`.
 
+**Memória (24/11/2026):** o PDF com a foto sobe o limite do worker para `captura.memoria_mb` (512 MB, padrão
+no código) só durante a montagem e devolve depois; se nem assim couber (uso atual + 3× os pixels das fotos
++ 192 MB), desiste da foto e mantém o comprovante. Estouro de memória é fatal e matou o worker-2 no lote
+1170; refeito no terminal com folga, o job chegou a 276 MB (738 linhas, 124 páginas, 3 fotos).
+
 **Captura que não aconteceu se conserta sozinha:** `php artisan consulta:recapturar-tela --pendentes`
 lista o que ficou sem imagem e `--executar` reenfileira. Não custa nada e não toca na origem — a
 imagem sai do HTML arquivado. Existe porque a captura falha em silêncio de propósito, e sem o

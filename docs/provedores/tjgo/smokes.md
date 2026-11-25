@@ -419,3 +419,16 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 ### 2026-10-19 — Retirada da ferramenta temporária
 
 A pedido do usuário, retirada a interface administrativa Teste TJGO e suas rotas/testes exclusivos. Nenhuma chamada ao tribunal ou provedor: custo R$ 0,00. Este registro não amplia homologação; evidências históricas e contratos de execução permanecem preservados.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+| Chave | Resultado |
+|---|---|
+| `certidao_tjgo_civel_2g_pj` | negativa, `102688258726` |
+| `certidao_tjgo_criminal_2g_pj` | negativa, `102788248717` |
+
+Custo: captcha (CapSolver) e banda do residencial.
+
+Atualização 22/11/2026 (CPF do dono): as 4 PF (cível e criminal, 1º e 2º grau) recusaram `birthdate` em ISO ("nascimento real em dd/mm/aaaa"), que é o formato publicado pela API. `CertidaoTjgoConsulta::nascimento()` passou a converter ISO; na repetição as 4 saíram negativas com o CPF no PDF e as APIs abriram.

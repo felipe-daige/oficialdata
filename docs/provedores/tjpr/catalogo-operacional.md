@@ -20,6 +20,8 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [tjpr_scmpp_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjprScmppSegundoGrauFonte.php) | `tjpr_scmpp` | Próprio | não | fora da vitrine / fora da vitrine | — |
 | [tjpr_projudi_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjprProjudiPrimeiroGrauFonte.php) | `projudi` | Próprio | sim | sim / sim | — |
 | [tjpr_projudi_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjprProjudiSegundoGrauFonte.php) | `projudi` | Próprio | sim | sim / sim | — |
+| [tjpr_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjprEprocPrimeiroGrauFonte.php) | `eproc` | Próprio | sim | busca nacional/varredura PF e PJ / sim | — |
+| [tjpr_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjprEprocSegundoGrauFonte.php) | `eproc` | Próprio | sim | busca nacional/varredura PF e PJ / sim | — |
 
 ## Evidência e regras compartilhadas
 

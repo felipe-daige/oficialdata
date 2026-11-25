@@ -101,3 +101,16 @@ na aba do Chrome honesto. `idProcesso` é base64 seguro para URL (aceito pela po
 
 Nenhum 403. Limite: o monitoramento não passa do 1º grau (PJe 1.x) para o 2º (2.x) do TRF3 — o roteador
 só liga graus do mesmo provider. CPF fora (a ficha do 1º grau mascara; o 2º grau não foi provado).
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+| Chave | Resultado |
+|---|---|
+| `certidao_trf3_direta` | negativa ("NÃO CONSTAM"), `2026/000008090154` |
+| `certidao_trf3_criminal` | negativa ("NÃO CONSTAM"), `2026/000008090156` |
+
+O normalizado não traz `nada_consta` (só `status`); a doc da API o declara anulável.
+
+Atualização 22/11/2026 (CPF do dono): `certidao_trf3_eleitoral` negativa, PDF com o CPF; API `certidao-trf3-eleitoral` aberta.

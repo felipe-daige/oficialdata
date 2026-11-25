@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-18
+atualizado: 2026-11-21
 owner: OficialData
 tags: [judicial, tribunal, tjrs]
 ---
@@ -44,6 +44,8 @@ em [certidões TJRS](../../verticais/advocacia/certidoes-distribuicao-tjrs.md), 
 `TjrsDistribuicaoFonteBase`; revisão no [ledger](smokes.md). Complemento nominal independente,
 sem promoção à descoberta documental automática do kit.
 
+**Remedição 21/11/2026:** consulta pública eproc segue `403`; login pousa no realm nativo do TJRS (sem gov.br); o app novo `consulta.tjrs.jus.br` busca parte só por nome. Sem porta própria por documento ([ledger](eproc-smokes.md#2026-11-21--remedição-sso-pelo-pdpj-login-nativo-e-o-app-novo-por-nome)).
+
 Processos eproc: gates não prontos nesta leitura; prova de 403 também com Chrome honesto em 06/10 está no ledger. Frente encerrada após o bloqueio conforme orientação do usuário. Isso NÃO bloqueia automaticamente as certidões: há fontes próprias registradas prontas no mesmo tribunal.
 
 ## Documentos neste diretório
@@ -54,6 +56,7 @@ Processos eproc: gates não prontos nesta leitura; prova de 403 também com Chro
 ## Contratos, provas e contexto
 
 - [tjrs-eproc — contrato](eproc.md) · [smokes](eproc-smokes.md)
+- [Pedido de acesso automatizado](pedido-acesso-automatizado.md) — dois e-mails prontos em 21/11/2026: suporte do eproc (`eproc@tjrs.jus.br`, API/MNI ou convênio) e SIC pela Lei de Acesso à Informação (`informacoescidadao@tjrs.jus.br`, prazo legal de 20 dias). **Enviados em 21/11/2026 17:52**; prazo do SIC 11/12/2026.
 - [certidoes-distribuicao-tjrs.md](../../verticais/advocacia/certidoes-distribuicao-tjrs.md) (contexto datado; pode ser documento local não versionado).
 - [Inventário documental completo](../tribunais/referencias.md): specs, produto, sistemas e memórias anteriores.
 
@@ -66,4 +69,5 @@ Processos eproc: gates não prontos nesta leitura; prova de 403 também com Chro
 
 ## Log
 
+- 2026-11-21 — Pedido de acesso finalizado: canais conferidos no portal (suporte do eproc e SIC/LAI); a API de Dados Abertos do TJRS só tem orçamento. Enviados no mesmo dia, 17:52, de contato@oficialdata.com.br.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

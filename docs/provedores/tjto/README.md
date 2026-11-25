@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-16
+atualizado: 2026-11-22
 owner: OficialData
 tags: [judicial, tribunal, tjto]
 ---
@@ -71,6 +71,8 @@ Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe
 - 2026-10-09 — Incidente de CPU: aba TJTO presa em "carregando" no Chrome confiável (GPU process a 2 núcleos por 9 h, VPS limitada pela Hostinger) e atendente morto às 09:46. Atendente refeito (abas próprias, fechamento garantido, órfãs) e religado; 1º grau autenticado, 2º pendente de login humano. Detalhe em [eproc](eproc.md).
 
 - 2026-10-15 — Verificação somente de leitura confirmou heartbeat recente com ambos os graus autenticados; encerrada a pendência de login registrada em 09/10. Sem consulta externa ou chamada paga.
+
+- 2026-11-22 — **Manutenção de sessão em aba de fundo** (`tjto-atendente.mjs`, `cdp-browser-ws.mjs` `newPage({segundoPlano})`): o keep-alive abria aba na FRENTE a cada 2 min por grau, e no Xvfb sem placa o desenho é CPU do processo de vídeo do Chrome `:96` (12,2% de 1 núcleo, pico 92%, 30 min medidos). Com aba de fundo, fora dos travamentos: 3,4% (−70%). Consulta e relogin seguem na frente (o desafio do relogin exige aba visível). Sobra o 2º grau travando até 90 s (`keep-alive travou`), com o ícone de carregando girando: 60–140% enquanto dura; 2 em 30 min logo depois da troca (o dia vinha em ~1,3/h), vigia por `/proc` até 23/11 10h para conferir se a aba de fundo não aumenta o travamento. Teste: `docker/rpa/testes/tjto-atendente.test.mjs`. Atendente relançado pelo `tjto-atendente.sh`; Chrome e sessão preservados.
 
 ## Sessões e processos bloqueiam a venda — 19/10/2026
 

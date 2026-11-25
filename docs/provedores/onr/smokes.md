@@ -1465,6 +1465,20 @@ volume do `rpa-onr`: `/dados/app/private/rpa/ridigital/medir-pedido/2026-11-13T2
   tabela "Conta Corrente / Poupança" (provável dado bancário para devolução). Pedido entrou fora do
   expediente (18/11 22:16) e 20/11 é feriado nacional: a contagem das 24 h úteis começou em 19/11.
 - 20/11 18:45 (`riEspiar`, R$ 0): sem mudança. Mesmo status, sem valor, sem mensagem.
+- 23/11 08:08 (`riEspiar`, R$ 0): sem mudança. As 24 h úteis (19/11 + 21/11) já venceram e o
+  cartório ainda não orçou.
+- **23/11 14:10:17 — cartório informou o valor** (lido às 14:13, R$ 0): status "Aguardando Pagamento",
+  ação "Gerar Pagamento" (`Grid$_ctl3$bt_gerarPagamento`, NÃO acionada). Prazo: "até 3(três) dias, a
+  partir dessa informação"; sem pagar, o pedido é cancelado. O valor **não aparece** na listagem, no
+  detalhe, em `DetalhesSolicitacao.aspx` nem em `ComunicacaoCertidoes.aspx`; possivelmente só depois
+  de "Gerar Pagamento" ou no e-mail (não conferidos). Créditos seguem R$ 124,31.
+- **23/11 15:13 — "Gerar Pagamento" acionado uma vez (ok do Felipe): valor R$ 153,96.** Abre a tela
+  "Meu Carrinho" (`lstSolicitacoes.aspx?digital=1&idcpcustas=46881016`), 1 item, coluna Valor. Botão
+  `btnConcluir` NÃO acionado; forma de pagamento não aparece nessa tela. O e-mail da ONR não traz o
+  valor. Evidência: `cadeia-dominial-2026-11-23T18-13-24-511Z-gerar-pagamento.html`.
+- **Decisão do Felipe (23/11): não pagar, deixar vencer** (cancela sozinho em ~26/11). Fluxo E2E
+  provado até o orçamento; a quitação fica para o primeiro cliente que pedir. Próximo passo: card +
+  API em duas fases. Custo total da prova: **R$ 0**.
 
 ## 2026-11-13 — inteiro teor em AC, CE, MA e RR: varredura da tabela pública, R$ 0
 
@@ -1479,3 +1493,5 @@ volume do `rpa-onr`: `/dados/app/private/rpa/ridigital/medir-pedido/2026-11-13T2
 - Evidência: `assets-privados/onr/varredura-inteiro-teor-AC-CE-MA-RR-2026-11-13.json`.
 - Limites: tabela pública não prova emissão nem valor; vender nessas UFs exige fluxo em duas fases
   (pedido → orçamento do cartório → quitação), como a cadeia dominial acima. Custo **R$ 0**.
+- 24/11/2026 — Cadeia dominial publicada; provas SEM custo (preparar não pede): Taquaritinga 1º RI matrícula 1000
+  oferece o tipo 18 (CNS 120055, 5 dias úteis); Dourados 1º RI = `TIPO_INDISPONIVEL`. Gasto: R$ 0.

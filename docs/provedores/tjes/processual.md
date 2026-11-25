@@ -158,7 +158,7 @@ que mede número → partes/movimentos e testa descoberta por CPF/CNPJ. Detalhe 
 - [x] **Verificação humana da AWS WAF** vencida em 08/11 pelo Felipe (VNC `5907`); é o único passo
       que não automatiza e volta a cada sessão nova.
 - [x] `/estado/a1-senha.txt` criado em 21/11 (modo 600, a partir de `CONSULTAS_A1_SENHA`).
-- [ ] 🔴 Suporte do TJES: "não foi possível confirmar os dados do responsável pela pessoa jurídica" (21/11).
+- [ ] 🔴 Suporte do TJES: "não foi possível confirmar os dados do responsável pela pessoa jurídica" (21/11). E-mail ao suporte enviado em 21/11; SIC protocolo 03940.2026.002954-54 (prazo 14/12): [pedido-suporte-pje.md](pedido-suporte-pje.md).
 - [x] Cadastro do TOTP concluído em 08/11 (vigia). Falta levar a URI `otpauth://` para o celular.
 - [x] **Sessão inscrita no painel** (06/11): `CatalogoSessoes` aponta o nó novo, o perfil e o passo
       humano real; `JuntasSessaoVigia::JUNTAS` ganhou o rótulo do sinal `pjetjes`; o keep-alive

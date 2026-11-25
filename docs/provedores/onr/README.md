@@ -1,11 +1,57 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-11-24
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Matrícula igual ao CPF/CNPJ e imóvel divergente — 21/11/2026
+
+- [x] Caso real: lote #1151 (API, visualização, Palhoça/SC, 20/11 às 19h03) chegou com o CPF do
+  consulente também em `imovel_matricula`. O robô chegou à confirmação, o ONR mostrou outro imóvel e
+  o preparo parou em `LAYOUT_DESCONHECIDO: imóvel divergente` (R$ 0 de emolumento; R$ 21,22 debitado
+  e estornado em 13 s). O cliente recebeu "A preparação ou a cotação do ONR não foi confirmada" e
+  suspeitou do feriado; a sessão ONR estava viva e o feriado não afeta a visualização.
+- [x] Entrada: `App\Support\Consultas\MatriculaIgualDocumento`, chamado no início de
+  `recusaDefinitiva()` das duas fontes do RI Digital. Matrícula igual ao documento (só dígitos, sem
+  zeros à esquerda) vira `602`, `billable:false`, sem lote, sem transação e sem cotação — na API e
+  na tela. Descrição pública de `imovel_matricula` avisa o mesmo.
+- [x] Confirmação: `Cartorio\ImovelDivergenteOnr` troca a mensagem genérica do preparo por "o
+  cartório mostrou um imóvel diferente; confira matrícula, cartório e município" quando o robô
+  acusa `imóvel|matrícula|cartório divergente` (visualização e inteiro teor). Demais falhas de
+  preparo mantêm o texto genérico. Robô intocado (imagem não é bind-mount).
+- [x] Robô `rpa-20261121-onr-ze-amd64`: `imóvel divergente (município, cartório, matrícula)` nomeia os
+  campos e devolve em `contexto.tela` o que a confirmação mostrou (só dado do imóvel; o log da rota
+  não imprime contexto). Laravel cita só o campo divergente. Recriado só o `rpa-onr`, ocioso: sessão
+  PJ intacta (volume `rpa_onr_estado`, `viva`, mesma janela), flags de pedido preservadas.
+- [x] Medido em produção (preparo gratuito, R$ 0) com os dados do #1151: os três rótulos voltam
+  VAZIOS — o ONR devolveu o formulário, não mostrou imóvel. Laravel trata tela vazia como "o
+  cartório não aceitou os dados do imóvel" (`ImovelDivergenteOnr::NAO_ACEITO`).
+- [x] Robô `rpa-20261121-onr-zg-amd64` lê o motivo da recusa (`motivoDaRecusaVm`): o servidor injeta
+  `alert('…')` SOLTO no mesmo script das funções, depois de `marcaMenu(...)`; os `alert()` fixos do
+  formulário ficam dentro de funções e saem pela profundidade de chaves. Vai em
+  `contexto.motivo_origem`, e a página recusada fica redigida em
+  `storage/app/private/rpa/ridigital/pedido-vm/recusa-*.html`. Varredura das 157 páginas arquivadas:
+  150 sem motivo, 7 com o motivo real (6× "Matrícula inválida." de 15/10, 1× "CNM inválido!"), zero falso.
+- [x] Motivo do #1151 medido (preparo R$ 0): **"CNM inválido!"** — o formulário lê número com mais de
+  7 caracteres como CNM e confere módulo 97 (`ValidaCNM`). Laravel explica isso ao cliente
+  (`ImovelDivergenteOnr::CNM_INVALIDO`); outros motivos da origem vão citados.
+- [x] Limiar medido no SERVIDOR (9 preparos R$ 0, 1º RI Palhoça/SC): a visualização conta
+  CARACTERES — `123456`, `1234567`, `123.456` confirmam; `12345678` e `1.234.567` dão "CNM inválido!";
+  `10000022` (módulo 97 = 1) dá "mais de 1 cartório encontrado". O inteiro teor aceitou `1234567`,
+  `12345678` e `1.234.567`: regra só da visualização.
+- [x] `Support\Consultas\MatriculaVm`: o robô da visualização recebe só os dígitos quando pontuação ou
+  zeros à esquerda passam de 7 caracteres (`1.234.567` → `1234567`, `0000000000021916` → `21916`; a
+  intenção guarda o original); 8+ dígitos e CNM com DV errado são recusados em `recusaDefinitiva()`
+  da visualização, sem cobrança. CNM válido passa intacto. Provado em produção: as duas entradas
+  normalizadas confirmaram (R$ 17,32) e `12345678` foi recusada sem sair da máquina.
+
+Testes: `tests/Feature/Api/MatriculaIgualDocumentoTest.php`,
+`tests/Feature/Advocacia/RiDigitalImovelDivergenteTest.php`, `docker/rpa-onr/testes/ridigital-vm-formulario.test.js`
+(fixtures reais `ridigital-vm-formulario-scripts.html` e `ridigital-vm-recusa-cnm-scripts.html`).
+Sem chamada paga.
 
 ## Motivo do preço no orçamento da API — 20/10/2026
 
@@ -453,6 +499,12 @@ têm a mesma proteção.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-11-24 — [x] PDF da Pesquisa Prévia lista no máximo 300 matrículas (`ComprovanteArquivador::PESQUISA_PREVIA_LINHAS_PDF`) e avisa o total. Tela e PDF do lote também escrevem as primeiras 300 (`ResultadoDetalhePresenter::PREVIA_LINHAS_EXIBIDAS`) e a lista inteira sai na planilha (`?planilha=1` na rota de comprovante); bloco e API seguem completos. Lote #1174 (SABESP/SP, 1.810 matrículas): dompdf estourou 256 MB (fatal, fora do `catch`), a entrega tardia matou worker 9 vezes (3 em cada) e o card ficou em "Em andamento" com o ONR já respondido. Medido: 200 linhas 64 MB, 400 linhas 110 MB, 800 estoura.
+- 2026-11-24 — [x] Cadeia dominial (tipo 18, BETA) NO AR para todos: robô `rpa-20261124-onr-a-amd64`, portões ligados, provas R$ 0; quitação real ainda não homologada (1º cliente). [Desenho e log](cadeia-dominial.md).
+- 2026-11-21 — [x] Visualização: > 7 caracteres = CNM no ONR (medido); matrícula normalizada para o robô e 8+ dígitos recusados na entrada (`MatriculaVm`).
+- 2026-11-21 — [x] Robô `onr-zg` lê o motivo da recusa da origem (`alert` solto); #1151 = "CNM inválido!", explicado ao cliente.
+- 2026-11-21 — [x] Matrícula igual ao CPF/CNPJ recusada na entrada (602, sem cobrança) e imóvel divergente na confirmação com mensagem que diz o que conferir; origem: lote #1151. [Seção](#matrícula-igual-ao-cpfcnpj-e-imóvel-divergente--21112026).
 
 - 2026-10-30 — [x] Download/preview dos endpoints de comprovante web e documento API de matrícula e inteiro teor removem automaticamente a linha textual `SOLICITADO POR:` da cópia entregue. Original privado preservado; sem a linha, bytes intactos. Remoção em PDF assinado gera cópia modificada, não original assinado. Dependência `python3-fitz` no Dockerfile e app atual. Não cobre identificação rasterizada ou outros rótulos; provas locais no ledger.
 

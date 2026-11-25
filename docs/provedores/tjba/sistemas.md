@@ -422,6 +422,16 @@ também não comprovou paginação filtrada. Não usar essa listagem em resultad
 - Falha passageira (AJAX redirect para `login.seam`, 502) volta à fila do nível seguinte, até 3× por
   fatia; cada tentativa gasta o orçamento. O custo conta todo captcha resolvido.
 - Fichas da conferência de OAB: 5 por vez (`Http::pool`), sem captcha, fora das evidências.
+- Fichas abertas depois da partição (até `max_fichas`, 3): ficha que falha deixa o processo sem
+  movimentos (`fichas_truncadas`) e a relação paga sai; queda de conexão encerra as fichas seguintes;
+  a página cuja conexão cai é repetida uma vez. Por número, sem ficha é `retry` (24/11/2026, lote 1170).
+- **Janela de total exato (31 a 49)** já traz 30 processos na página: busca só a metade recente; se ela for
+  folha e as duas listas (por `ca=`) somarem o total, a antiga é dispensada, senão é buscada. O pai também
+  fecha quando a página dele mais as metades buscadas somam o total, mesmo com metade pendente (24/11/2026).
+- **Parâmetros:** `periodos` (lista `de`/`ate`, até 50) busca só essas janelas, mais recente primeiro,
+  juntas em largura; inválido é `fatal` sem gasto. `max_buscas` só reduz `max_buscas_particao`.
+- 🔴 `ca=` é estável dentro do dia e **muda entre dias** (24/11: 90 de 90). Juntar relações de dias
+  diferentes é por CNJ no 1º grau; no 2º grau o CNJ se repete (embargos, agravo interno).
 - **OAB:** o filtro OAB do portal volta vazio (BA40895, com e sem zeros) mesmo com processos. A busca
   usa o nome do advogado tirado da Militância (`TjbaMilitanciaCarteira` devolve `nome`); confirma o
   CNJ que a Militância lista e, para o resto, lê a ficha (sem captcha): "NOME - OAB UF000000

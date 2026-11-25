@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-22
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -236,6 +236,13 @@ Registro/configuração não comprovam saúde externa ou homologação.
     no cache, e job que morre antes da primeira fonte não grava nada. A rede de segurança pergunta
     só `consultado_em IS NULL em todos os resultados?` e, se sim, credita o que sobrou do cobrado.
     Não é substituto do estorno por fonte: é o piso que impede o dinheiro de sumir em silêncio.
+14. 🔴 **Quem regrava o `resultado_dados` inteiro trava a linha antes de ler** (`lockForUpdate`
+    dentro de `DB::transaction`). Várias fatias da busca nacional e jobs à parte (imagem da tela
+    no comprovante) gravam na MESMA linha ao mesmo tempo; ler, mexer na cópia e regravar sem trava
+    apaga o que o outro gravou no meio. Foi o TJRO PJe 2º do lote #1161
+    (22/11/2026): o tribunal respondeu e o cliente viu "falhou". `PersistenciaCnpj` e
+    `CapturarTelaOrigemJob` já travam; atualizar uma chave só pode usar `jsonb_set` atômico
+    (`gravarRedeExecucao`). Teste: `Tests\Support\EscritorConcorrente`.
 
 ## Pendências
 
@@ -296,6 +303,8 @@ A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_c
 
 ## Log de progresso
 
+- 2026-11-23 — **Fonte apagada não derruba mais todas** (`Fontes\FonteAusente::registrarRede()` no `AppServiceProvider::register()`, `FonteRegistry::ausentes()`): autoloader de último recurso, só no namespace das fontes, troca a classe que sumiu por uma `FonteAusente` que o registro descarta; a chave cai no caminho "sem fonte" (falha interna, valor devolvido). Motivo: 3 classes apagadas com workers de pé quebraram a montagem do registro e todas as consultas falharam por 18 min (lote 1167 de cliente, R$ 69,58). Teste `tests/Feature/Consultas/FonteAusenteNoRegistroTest.php` (vermelho com o erro exato de produção). Regra no `CLAUDE.md`: remover fonte = tirar do registro + `queue:restart` antes de apagar a classe.
+- 2026-11-22 — **Escrita perdida no `resultado_dados` corrigida** (regra 14): `PersistenciaCnpj` (`gravar`, `marcarErroFonte`, `gravarContextoAlvo`, `gravarFontesExcluidas`, `incrementarTentativaFonte`) e `CapturarTelaOrigemJob` leem a linha com `FOR UPDATE` dentro de transação. Achado na campanha da busca nacional (1 de 10 buscas perdeu um tribunal). Testes: `EscritaConcorrenteResultadoTest` (5 escritores) e `ComprovanteComTelaDaOrigemTest`, vermelhos antes da trava. Outros escritores da linha seguem sem trava: `docs/backlog.md`.
 - 2026-10-16 — `investigativa_cpf`: comprovante no relatório do lote, todos os endereços ilustrados e cobertura registrada para reaproveitamento; 53 testes/322 asserções, imagens sintéticas e nenhum acesso à origem na validação.
 
 - [x] 2026-10-16 — Alertas Telegram retentáveis no job próprio do canal, sem repetir e-mail;3 tentativas/backoff60–300s nos avisos de saúde, logs saneados,93 testes/464 asserções. Workers carregaram código após job corrente, sem mensagem externa de teste; [prova e limites](saude-fontes.md#retentativa-de-canal-sem-repetir-e-mail--16102026).

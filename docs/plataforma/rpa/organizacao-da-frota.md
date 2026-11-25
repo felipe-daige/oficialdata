@@ -21,7 +21,9 @@ Chromes, algo se perdeu, e qual o protocolo para isso não acontecer"*.
 ⚠️ Esta seção foi escrita com DEZ contêineres; desde 05/11/2026 há **onze** — entrou o
 `oficialdata-rpa-tjes-1` (certidão do TJES, no compose, `unless-stopped`, sem perfil de Chrome: o
 navegador é honesto e descartável por pedido). Os dois nós de autonomia fiscal (`rpa-sp-autonomia`,
-`rpa-se-autonomia`) seguem fora desta tabela.
+`rpa-se-autonomia`) seguem fora desta tabela. `rpa-sp-autonomia` está **parado desde 23/11**
+(`restart=no`; criado sem `--init`, travou por zumbis): retomada em
+[SEFAZ-SP](../../provedores/sefaz-sp/README.md#para-retomar).
 
 | Contêiner | No compose? | `restart` | Perfis de Chrome |
 |---|---|---|---|

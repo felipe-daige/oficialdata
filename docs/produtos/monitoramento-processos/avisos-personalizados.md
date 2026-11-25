@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-18
+atualizado: 2026-11-21
 owner: OficialData
 tags: [produtos, monitoramento-processos, alertas, colaboracao]
 ---
@@ -63,4 +63,4 @@ Felipe achou a mensagem de nova movimentação “ruim e mal estruturada”: uma
 
 **Imagem por tipo e legenda curta (18/11/2026, mesma data, depois):** toda mensagem automática ao cliente sai como imagem fixa do tipo + legenda (`App\Support\Whatsapp\ImagemAviso`, JPEG 1080×1080 em `public/binary_files/whatsapp/` (montada também nos workers); quadrada porque o WhatsApp do iPhone recortou a faixa larga ao centro). `AvisoWhatsappService`: PDF que cabe > imagem > texto, sempre uma mensagem; legenda cortada em 1024. Legenda aprovada pelo Felipe por envio real: ato em negrito e **uma informação por linha com rótulo** (Processo, Data, Classe, Tribunal, Tipo, Cliente); resumo em blocos, até 5. O mesmo padrão vale para certidão pronta, lote pronto (até 5) e monitoramento de certidões (até 3 por seção, frases da prosa do e-mail viram "Rótulo: valor"). E-mail não mudou. Sem travessão. Testes: `tests/Feature/Whatsapp/AvisoWhatsappTest.php`, `LegendasCertidaoTest.php`, `tests/Unit/Monitoramento/MensagemWhatsappProcessualTest.php`.
 
-**Ajustes da revisão (18/11/2026):** as imagens tinham ficado em `public/images`, que só o app monta — o worker, que envia de verdade, não as via e todo aviso real saía sem imagem; moradas agora em `public/binary_files/whatsapp/`. Com PDF: imagem + legenda e, logo depois, o PDF sem legenda (escolha do Felipe); PDF que falha depois da imagem só loga, para não reenviar a imagem. Imagem recusada pela origem (resposta de erro) cai no PDF/texto; timeout não, porque pode ter saído. Legenda acima de 1024 corta blocos inteiros e mantém o link. Rótulos em negrito (`*Processo:*`). Travessão saneado no `AvisoWhatsappService`, inclusive o que vem do nome da fonte.
+**Ajustes da revisão (18/11/2026):** as imagens tinham ficado em `public/images`, que só o app monta — o worker, que envia de verdade, não as via e todo aviso real saía sem imagem; moradas agora em `public/binary_files/whatsapp/`. Com PDF: imagem + legenda e, logo depois, o PDF sem legenda (escolha do Felipe); **substituído em 21/11/2026:** com PDF sai só o PDF com a legenda, sem imagem, porque em rajada o PDF demorava a subir e o aviso seguinte chegava antes dele. Sem PDF, imagem + legenda. Imagem recusada pela origem (resposta de erro) cai no PDF/texto; timeout não, porque pode ter saído. Legenda acima de 1024 corta blocos inteiros e mantém o link. Rótulos em negrito (`*Processo:*`). Travessão saneado no `AvisoWhatsappService`, inclusive o que vem do nome da fonte.

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-13
+atualizado: 2026-11-24
 owner: Felipe
 tags: [plataforma, camada-consultas, admin, observabilidade]
 ---
@@ -102,6 +102,15 @@ que regrava um `.md` — descartada (arquivo sujo na working tree, número velho
   horizontal no celular). UF fora do formato de duas letras cai em "—". Horas úteis usam a
   janela única do expediente (09–16 de Brasília, feriados nacionais): em UF de outro fuso ou com feriado estadual o número é aproximado. Primeira leitura real: visualização ~2–4 min em SP/MT/MS/MG; inteiro teor 26 min–2 h 29 min úteis (MT/MS/SC).
 
+## Motivo da tentativa que falhou (24/11/2026)
+
+O `ProviderObservado` também escreve no `laravel.log` (`consulta.tentativa_falhou`) toda resposta
+`retry` ou `fatal`: lote, origem, fonte, provedor, slug, código, custo e o motivo, com CPF, CNPJ e
+número de processo trocados por `[documento]` (300 caracteres). Existe porque `_fontes_erro` guarda
+só a última mensagem e some quando a fonte responde: no lote 1170 uma passada de R$ 1,48 do TJBA PJe
+falhou, a seguinte entregou, e o motivo só foi achado no log do transporte do PJe. Consulta:
+`grep -a consulta.tentativa_falhou storage/logs/laravel.log` (horário em UTC).
+
 ## Limites conhecidos
 
 - Hit do dedup intra-lote não passa pelo provider e não gera linha (replay não é medição).
@@ -119,6 +128,8 @@ A referência anterior de 48 minutos para o lote 355 não corresponde aos timest
 `2026-08-22 01:19:39 → 01:25:57` UTC, ou 6 min 18 s.
 
 ## Log
+
+- **2026-11-24**: `consulta.tentativa_falhou` no log para toda tentativa `retry`/`fatal`, sem documento (`ProviderObservadoTest`).
 
 - **2026-11-13** — Bloco "Matrículas por UF": mediana, p90, entregas e última entrega por UF nas 3 APIs de matrícula; inteiro teor também em tempo útil.
 

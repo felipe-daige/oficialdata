@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-02
+atualizado: 2026-11-24
 owner: OficialData
 tags: [plataforma, camada-consultas, auto-retry-e-dedup-intra-lote]
 ---
@@ -63,6 +63,45 @@ do **2º grau** é `retry` exatamente por ser aleatória. Ver
 Guarda-corpo: `tests/Unit/Advocacia/RetryAutoTetoPorFonteTest.php` — chave do mapa tem de existir no
 registry, teto tem de ser maior que o global, e o 1º grau do TJRS não pode entrar.
 
+
+## Teto de gasto por fonte (2026-11-24)
+
+`consultas.retry.auto.teto_gasto_reais` (R$ 2,00; 0 desliga): fonte que já custou isto no alvo não é repetida de novo na mesma execução. Soma o `price` de toda chamada, falhas incluídas (`ProcessarConsultaJob::$gastoPorFonte`), e só vale para a repetição automática: a primeira chamada sempre roda, e pendência e reconsulta seguem regra própria.
+
+Por que R$ 2,00: o PJe do TJBA já tem teto por chamada (40 buscas, R$ 1,60) e a repetição o multiplicava (lote 1170, 2º grau, R$ 8,96). Na refação a 1ª chamada falhou (R$ 1,48) e a 2ª trouxe 188 processos (R$ 1,56): barrar na primeira falha cara perderia o resultado. Teste: `tests/Feature/Consultas/TetoDeGastoNaRepeticaoTest.php`.
+
+PDPJ com 3 repetições (`por_fonte`): em 23/11 a 1ª resgatou 22 de 35 e a 2ª, 8 de 13; em 20 a 22/11, cerca de 30% cada. O ganho da 3ª é estimativa, sem medição própria em dia bom.
+
+## Orçamento por consulta (2026-11-24)
+
+Felipe: "mesmo com o teto não pode exceder o que o usuário paga, não podemos ficar no prejuízo". O teto acima é por fonte e só barra a PRÓXIMA repetição: os dois graus do PJe do TJBA, repetindo uma vez cada, iam a R$ 7,33 numa busca nacional de R$ 3,90.
+
+`App\Support\Consultas\OrcamentoCustoConsulta::restante()`, chamado em `ProcessarConsultaJob::consultarProvider()` só para as fontes de `consultas.orcamento_custo.fontes` (hoje os dois graus do TJBA PJe):
+
+- **Pago:** soma dos preços de venda; na busca nacional pela cota, a unidade do plano (mensalidade, ou a do acordo, ÷ consultas do mês; sem mensalidade, R$ 1,46 = Parceiro); na cortesia, o preço avulso (R$ 3,90). Sem preço de venda (lote de plano, monitoramento) não há orçamento.
+- **Orçamento** = pago × (1 − `advocacia.custo_impostos_taxas_pct`) − reserva das outras fontes (busca nacional: R$ 0,95 medido; avulsa: `BuscaProcessual::custoDe` das outras) − o que as fontes variáveis já gastaram, repartido entre as que ainda não rodaram.
+- **Gasto:** `provedor_custos` do lote quando ele tem um alvo só (os graus da busca nacional são fatias, jobs diferentes); com vários alvos, só o desta execução.
+- O job manda `max_buscas` = orçamento ÷ R$ 0,04 (o provider só reduz o teto de 40); abaixo de uma busca, não chama a origem e devolve `retry` sem custo, e o fechamento estorna a parte do tribunal. O parâmetro entra DEPOIS da chave de dedup: na chave, a reentrega de um sucesso pago passaria batida pelo cache.
+
+Limite da Bahia (dois graus somados) na busca nacional: avulso R$ 2,37; assinante API R$ 1,51; cota de R$ 1,83 (Essencial) a R$ 1,35 (Empresarial); Parceiro R$ 0,29. Quem passa disso recebe a lista incompleta, com os períodos não pesquisados. Teste: `tests/Feature/Consultas/OrcamentoCustoConsultaTest.php`.
+
+Fica de fora: pendência de lote avulso com vários alvos (a execução nova não enxerga o gasto da anterior). E o complemento da API (repetir a busca em 24 h refaz só o que falhou, por R$ 0,30): a reserva de R$ 0,95 come o pago, então o TJBA não roda nele e a parte dele volta ao cliente. Sem prejuízo, mas sem resultado.
+
+## Completar a lista (2026-11-24)
+
+Felipe: "permitimos ele repetir a consulta naquele tribunal", na tela de Consultas. Lista incompleta por período de autuação ganha o bloco "Completar a lista" no card do tribunal (visão completa e painel da busca nacional): busca SÓ as janelas que faltaram e junta no mesmo card. Dia isolado já contado pelo tribunal (mais de 30 processos) não entra: um dia não se divide e o clique não traria nada.
+
+- `ComplementoPeriodosService` (molde do `ExpansaoPaginasService`): preço = `BuscaProcessual::piso([fonte])`, o custo máximo + margem de uma busca com impostos (R$ 2,00 por grau no PJe do TJBA); débito, lote `modo: complemento_periodos`, trava de clique duplo. Rota `POST /app/consulta/resultado/{resultado}/completar/{fonte}` (`app.consulta.complemento.iniciar`, exige `route:cache`).
+- `CompletarPeriodosJob` (fila `expansao`, `tries = 1`): uma chamada com `periodos` (até 50 janelas, as mais recentes primeiro) e `max_buscas` do orçamento do que foi pago. Origem que falha, ou que não pesquisa nenhuma janela, devolve o valor; `failed()` devolve se o worker morrer. Não roda `CapturarTelaOrigemJob` (PDF de lista grande passou de 256 MB no lote 1170).
+- Junção: `TjbaPjeFonteBase::mesclarComplemento()`, receita da junção manual do lote 1170 (html-a7): mensagem e números saem do próprio `normalizar()` sobre raw sintético; registros antigos intactos; junta por CNJ; pendentes = antigos não pedidos + os que voltaram; raiz antiga.
+- O bloco passa a guardar `periodos_pendentes` e `relacao_raiz` (antes só a frase). Resultado gravado antes de 24/11 não tem as janelas e não mostra o botão.
+- Fontes em `consultas.complemento_periodos.fontes` (env `CONSULTAS_COMPLEMENTO_FONTES`); outros tribunais que cortam por período (TRF1, TJRR, TJPA, PJe legado) entram quando o robô aceitar `periodos`.
+
+Testes: `tests/Feature/Consultas/ComplementoPeriodosTest.php`, `tests/Unit/Advocacia/TjbaPjeComplementoTest.php`.
+
+## Falha que não adianta repetir (2026-11-23)
+
+`RespostaProvider::semRetentativa = true` → `ResultadoFonte::retestavel = false`: fora do auto-retry e da fila de pendências, estorno na hora; reconsulta manual continua. Só para falha determinística com prova. Hoje: TJBA PJe, "as fatias de data não fecharam o total da origem" (lote 1170: 6 de 6 iguais, R$ 1,50 de captcha cada).
 
 ## Contexto
 

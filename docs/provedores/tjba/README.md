@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-16
+atualizado: 2026-11-22
 owner: OficialData
 tags: [judicial, tribunal, tjba]
 ---
@@ -222,6 +222,7 @@ Atualizado em 07/11/2026. Três de quatro fechados; o que falta está nomeado, n
 
 ## Log
 
+- 2026-11-22 — SAJ sem resposta deixou de custar até 241 s na busca nacional: o 2º grau não chama a API quando o 1º acabou de ficar sem resposta no mesmo documento (mesma URL `cpfCnpj/{doc}`, marca de 120 s no cache, desfeita na primeira resposta) e o SAJ saiu do auto-retry (`consultas.retry.auto.por_fonte` = 0, env `CONSULTAS_AUTO_RETRY_TJBA_SAJ`): 0 resgates em 14 falhas medidas. Timeout de 45 s mantido (é o teto de volume dos smokes de 10/11). Testes em `TjbaProcessosTest`.
 - 2026-11-16 — Projudi 1º grau consertado e de volta à busca nacional: sessão e captcha pela residencial (ticket preso ao IP) e vazio reconhecido como `nao_encontrado` ([smokes](smokes.md#2026-11-16--projudi-1º-grau-volta-à-busca-nacional-o-vazio-e-o-ticket-de-outro-ip)).
 - 2026-10-20 — Monitoramento por número: `80…` passa ao PJe (eproc só `5…`); sete processos PJe da conta u583 tinham ido ao eproc em 19/10 e terminado "sem resposta". PJe achou o primeiro no smoke pago; contrato em [sistemas](sistemas.md), prova em [smokes](smokes.md#2026-10-19--roteamento-por-número-u583).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

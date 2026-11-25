@@ -188,3 +188,11 @@ nem CPF.
 amostragem (CPF sem recurso).
 
 Método (13/11/2026, autorização do Felipe): parte PF de processo publicado no **DJEN do CNJ** por órgão de **2º grau** (câmara, turma ou gabinete de desembargador) e no **sistema** desta fonte (lido do host do `link`), classe cível; nome raro resolvido em CPF pela nossa `busca_cpf_por_nome` e busca pelo CPF com `consulta:conferir-tribunal`. Nome e CPF ficam em `assets-privados/varredura-pf-20261113/`; aqui só o CNJ.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+As 4 recusam o CNPJ da casa antes de chamar: "A certidão do TJRJ cobre as comarcas do Rio de Janeiro, esta empresa tem sede em outro estado." Sem alvo próprio que sirva, as APIs seguem fechadas.
+
+Atualização 23/11/2026: a certidão é por COMARCA e a comarca sai de `municipio` + `uf` do alvo; a escolha de quem chama vence a sede da Receita. Prova no CNPJ da casa com a comarca do Rio de Janeiro: criminal (#149) e fazendária (#150) protocolados; cível e falência com captcha do CJE não resolvido na 1ª tentativa (nada protocolado), repetidos. A doc da API ganhou o aviso "A certidão é por comarca" e o parâmetro `uf`.

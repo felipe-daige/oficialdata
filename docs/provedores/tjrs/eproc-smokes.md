@@ -161,3 +161,23 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 Dois graus eproc continuam com acesso/contrato positivo não concluídos no recorte examinado. Campo CPF publicado ou implementação compartilhada não substituem resposta positiva. Não contornar o bloqueio, pedir credencial OAB ou promover cadastro nominal de certidão a descoberta CPF.
 
 Referências: [contrato eproc congelado](eproc.md) e [ledger](eproc-smokes.md). Revisão local; nenhuma nova chamada/consulta/emissão ou gasto. Preset PF não foi habilitado.
+
+## 2026-11-21 — remedição: SSO pelo PDPJ, login nativo e o app novo por nome
+
+R$ 0, só GET de página de entrada; nada digitado, nenhum bloqueio contornado. Pedido do Felipe: fonte própria
+para tirar o TJRS da dependência do PDPJ.
+
+- `acao=processo_consulta_publica` nos dois graus: **`403`** (igual a 21/09 e 05/10).
+- Login a partir do Chrome reserva do PDPJ (sessão gov.br viva no realm `pje`): o realm `pje` passa em
+  silêncio e a cadeia **pousa no login nativo** `keycloak-eks.tjrs.jus.br/realms/eproc` (usuário/senha,
+  certificado digital, 2FA). gov.br continua fora. Cadastros oferecidos: **Advogado** (vetado: nunca OAB) e
+  **Representante Legal de PJ** (enxerga só os processos da própria PJ — não é busca de terceiros).
+- A página de login linka a política do TJRS de **bloqueio de robôs no eproc** (DITIC, 20/06/2023: volume
+  alto em pouco tempo e acesso de regiões diferentes na mesma conta → advertência e bloqueio). Sem canal
+  oficial de acesso automatizado no texto.
+- O menu "Consulta Pública de Processos" do eproc leva ao portal (`www.tjrs.jus.br/busca/?tb=proc`) e ao app
+  **`consulta.tjrs.jus.br/consulta-processual`** (Angular, backend `consulta-processual-service.tjrs.jus.br`,
+  hCaptcha): partes **só por NOME** (`por-nome` → `processos-por-nome`, por comarca), além de número e OAB.
+  **Sem CPF/CNPJ.** Serve, no máximo, de complemento nominal de PJ pela razão social.
+
+Conclusão: segue sem porta própria por documento. Frente continua congelada para busca por CPF/CNPJ.

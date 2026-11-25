@@ -91,6 +91,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `pesquisa_previa_bens` | [onr](onr/catalogo-operacional.md) | `rpa_onr` | PF, PJ |
 | `registradores_certidao` | [onr](onr/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `registradores_certidao_direta` | [onr](onr/catalogo-operacional.md) | `rpa_ridigital_certidao` | fora da vitrine |
+| `registradores_cadeia_dominial` | [onr](onr/cadeia-dominial.md) | `rpa_ridigital_certidao` | PF, PJ; sob orçamento, BETA, no ar 24/11/2026 |
 | `registradores_matricula` | [onr](onr/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `onu_sancoes` | [onu](onu/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `pge_sp_cndt` | [pge-sp](pge-sp/catalogo-operacional.md) | `infosimples` | PF, PJ |
@@ -203,9 +204,9 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_tjms` | [tjms](tjms/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_tjms_crime_militar` | [tjms](tjms/catalogo-operacional.md) | `saj_certidoes` | PF, PJ |
 | `certidao_tjms_criminal` | [tjms](tjms/catalogo-operacional.md) | `saj_certidoes` | PF, PJ |
-| `certidao_tjms_direta` | [tjms](tjms/catalogo-operacional.md) | `saj_certidoes` | fora da vitrine |
-| `certidao_tjms_falencia` | [tjms](tjms/catalogo-operacional.md) | `saj_certidoes` | PF, PJ |
-| `certidao_tjms_inventarios` | [tjms](tjms/catalogo-operacional.md) | `saj_certidoes` | PF, PJ |
+| `certidao_tjms_direta` | [tjms](tjms/catalogo-operacional.md) | `eproc_certidoes` | fora da vitrine |
+| `certidao_tjms_falencia` | [tjms](tjms/catalogo-operacional.md) | `eproc_certidoes` | PF, PJ |
+| `certidao_tjms_inventarios` | [tjms](tjms/catalogo-operacional.md) | `eproc_certidoes` | PF, PJ |
 | `tjms_eproc_primeiro_grau` | [tjms](tjms/catalogo-operacional.md) | `eproc` | PF, PJ |
 | `tjms_eproc_segundo_grau` | [tjms](tjms/catalogo-operacional.md) | `eproc` | PF, PJ |
 | `tjms_esaj_primeiro_grau` | [tjms](tjms/catalogo-operacional.md) | `esaj` | PF, PJ |
@@ -219,6 +220,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `tjmt_processos` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ |
 | `tjpr_projudi_primeiro_grau` | [tjpr](tjpr/catalogo-operacional.md) | `projudi` | PF, PJ |
 | `tjpr_projudi_segundo_grau` | [tjpr](tjpr/catalogo-operacional.md) | `projudi` | PF, PJ |
+| `tjpr_eproc_primeiro_grau` | [tjpr](tjpr/catalogo-operacional.md) | `eproc` | PF e PJ |
+| `tjpr_eproc_segundo_grau` | [tjpr](tjpr/catalogo-operacional.md) | `eproc` | PF e PJ |
 | `tjpr_scmpp_primeiro_grau` | [tjpr](tjpr/catalogo-operacional.md) | `tjpr_scmpp` | fora da vitrine |
 | `tjpr_scmpp_segundo_grau` | [tjpr](tjpr/catalogo-operacional.md) | `tjpr_scmpp` | fora da vitrine |
 | `certidao_tjrj_civel` | [tjrj](tjrj/catalogo-operacional.md) | `tjrj_certidoes` | PF, PJ |

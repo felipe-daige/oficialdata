@@ -109,3 +109,15 @@ como `TIMEOUT` recuperável, sem cobrança.
 (`comunicaapi.pje.jus.br/api/v1/comunicacao?siglaTribunal=TJES`), que devolve as intimações com os
 nomes das partes; o CNPJ saiu do TEXTO da própria intimação e foi conferido no minhareceita. Zero
 chamada paga.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+| Chave | Resultado |
+|---|---|
+| `certidao_tjes` | negativa, `2026671385` |
+| `certidao_tjes_civel_2g` | negativa, `2026671386` |
+| `certidao_tjes_criminal_2g` | negativa, `2026671387` |
+
+Custo: banda do residencial no nó `rpa-tjes`.

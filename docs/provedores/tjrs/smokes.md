@@ -39,3 +39,15 @@ Onze tipos PF. Sete cíveis de 1º pesquisam nome exato; CPF impresso não confi
 Contrato registra onze emissões PF em 21/09/2026 com qualificação completa. Endereço não é requisito PF; sexo/nacionalidade/estado civil não recebem defaults. Nome do cadastro do tribunal pode divergir no 2º, com RG conferido.
 
 Referências: [contrato das três famílias](../../verticais/advocacia/certidoes-distribuicao-tjrs.md), `TjrsDistribuicaoFonteBase`/`TjrsInelegibilidadeFonteBase` e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+As 7 de PJ (cível, execução fiscal, execução patrimonial, falência, família, insolvência, orfanológica) voltaram `fatal` sem cobrança: "O documento solicitado não pode ser fornecido por meio eletrônico para a pessoa acima referida". O TJRS busca pelo nome (F. D. D. SERVICOS LTDA). Sem PDF, as APIs seguem fechadas.
+
+Atualização 23/11/2026 (CPF do dono): folha corrida, criminal e inelegibilidade criminal negativas, PDF identifica nome, mãe, nascimento e RG; APIs abertas. Inelegibilidade cível: "não pode ser fornecido por meio eletrônico" (fechada).
+
+Atualização 23/11/2026: as 7 de PJ recusaram de novo em horário comercial, mesmo texto. O TJRS pesquisa pelo NOME e a razão social da casa (F. D. D. SERVICOS LTDA) é genérica; a recusa é do nome, não do horário. Prova possível pelo CPF do dono, que exige logradouro e número.
+
+Atualização 23/11/2026 (CPF do dono com logradouro e número): cível, execução fiscal, execução patrimonial, falência, família, insolvência e orfanológica negativas; APIs abertas. O CNPJ da casa segue recusado pelo nome.

@@ -278,3 +278,45 @@ TJRO/TRF5 g1; CPF usa TJRO g1, TJSE g2, TRF5 g1, TRF6 g2.
 | 19:52 | R$ 0 | Login humano no :97 (VNC); atendente reserva VIVO. Failover: principal parado, `pdpj/processos/tjes` no controle positivo → `sucesso`, 200, 306 ms na origem, 0,8 s ponta a ponta. |
 
 Cadeia medida: portal → `sso.cloud.pje.jus.br` (Keycloak, botão gov.br) → `sso.acesso.gov.br/login` em ~7 s.
+
+## 2026-11-21 — PDPJ: TSE, TREs, TJMs, STM e TST (os segmentos fora da busca nacional)
+
+R$ 0,00. Pelo `PdpjTransporte` de produção (fila do atendente, Chrome `:90`/`:97`), 02:05–02:55 de SP. Pedido do
+Felipe: medir se o PDPJ alcança os 34 tribunais fora da busca nacional. Controles = entes públicos e diretórios
+partidários colhidos das próprias relações do PDPJ (INSS → MPF, MPMG, Estado de MG e RS; TSE → partidos, MPSP;
+STJ → União/Fazenda Nacional). Nenhum documento ou nome de pessoa física usado ou registrado.
+
+| JTR | Controle | Resultado |
+|---|---|---|
+| 999 (inválido) | MPF | `500` — código desconhecido não dá `404` |
+| TSE (600) | MPF; diretório MDB-SE; MPSP | `200` nos três (32, 14, 114); 100% das linhas com tramitação TSE |
+| TRE-SE (625) | diretório MDB-SE | `404` duas vezes — o MESMO documento traz no TSE 14 processos, todos com tramitação TRE-SE |
+| TRE-SE (625), TRE-SP (626), TRE-AL (602) | Republicanos-SE, PT municipal SP, MPU (todos de tramitação TRE) | `404` |
+| demais TREs (601–627) | MPF matriz | `404` (inconclusivo pelo controle; ver linha acima) |
+| TJMSP (926) | MPSP | `200`, 2.875, 100/100 TJMSP (controle TJSP: 147.077) |
+| TJMMG (913) | Estado de MG | `200`, 1.515, 100/100 TJMMG (controle TJMG pelo MPMG: 54.716) |
+| TJMRS (921) | Estado do RS | `200`, 1.097, 100/100 TJMRS (controle TJRS: 1.078.423) |
+| STM (700), JMU (701–712) | MPF; União; Fazenda Nacional | `404` — inconclusivo: sem CNPJ do MPM como controle |
+| TST (500) | União | `404` — confirma a JT fora do índice (18/11: INSS) |
+
+Leitura: o PDPJ **filtra** TSE e os três TJMs pelo critério da tramitação, com guarda limpa — cabem no padrão
+`PdpjProcessosFonte` (+4 tribunais na busca nacional: 58 → 62), faltando o rito antes de ligar (nosso CNPJ negativo
+e CPF em laço fechado). Os TREs **não**: o dado eleitoral do PDPJ só aparece nos processos que subiram ao TSE.
+Instabilidade: as duas sessões com `sonda respondeu 503` das 02:23 às ~02:26 e `503` intermitente até 02:55 —
+segunda noite seguida no mesmo horário (20/11 02:34).
+
+## 2026-11-21 — PDPJ: rito e ligação de TSE, TJMSP, TJMMG e TJMRS
+
+R$ 0,00. Pedido do Felipe ("pode fazer o rito e ligar"). Pelo transporte de produção, antes de ligar; nenhum CPF,
+nome ou número de processo registrado.
+
+| Tribunal | Controle | Linhas do tribunal | J.TR dos números | Graus | CPF laço fechado | Nosso CNPJ |
+|---|---|---|---|---|---|---|
+| TJMSP (926) | MPSP, 2.875 | 100/100 | `9.26` em 100 | G1 e G2 | 3/3 | `404` |
+| TJMMG (913) | Estado de MG, 1.515 | 100/100 | `9.13` em 100 | G1 e G2 | 3/3 | `404` |
+| TJMRS (921) | Estado do RS, 1.097 | 100/100 | `9.21` em 100 | G1 e G2 | 3/3 | `404` |
+| TSE (600) | MPSP, 114 | 100/100 | origem em 20 TREs (`6.xx`) | `SUP`/3 em 100 | 3/3 | `404` |
+
+Ligadas na mesma data (`config:cache` em app, scheduler e 7 workers; workers com PID novo). Pelo `PdpjProvider`
+depois de ligar: controle `sucesso` (114 / 2.875 / 1.515 / 1.097) e nosso CNPJ `nao_encontrado` nos quatro.
+Busca nacional: **62 tribunais** (CNPJ 101 pesquisas, CPF 91), 27 UFs.

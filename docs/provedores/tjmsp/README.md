@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-10-07
+atualizado: 2026-11-21
 owner: OficialData
 tags: [judicial, tribunal, tjmsp]
 ---
@@ -12,6 +12,8 @@ tags: [judicial, tribunal, tjmsp]
 Ramo: **Militar estadual**. Recorte territorial para organizar o trabalho: **SP**.
 
 ## Onde retomar
+
+**21/11/2026 — PDPJ serve o TJMSP** (JTR 926): MPSP → `200`, 2.875 processos, 100/100 com tramitação TJMSP, R$ 0. 🟢 **NO AR em 21/11/2026** como `pdpj_processos_tjmsp` (rito 3/3 CPF, nosso CNPJ `404`; [ligação](../cnj/smokes.md#2026-11-21--pdpj-rito-e-ligação-de-tse-tjmsp-tjmmg-e-tjmrs)), na busca nacional e no catálogo. [Ledger](../cnj/smokes.md#2026-11-21--pdpj-tse-tres-tjms-stm-e-tst-os-segmentos-fora-da-busca-nacional)
 
 Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
 

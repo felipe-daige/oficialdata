@@ -39,3 +39,15 @@ Cinco chaves para três modalidades, com caminhos alternativos. Resultado por re
 Contrato registra cível/criminal/eleitoral PF, cinco regiões cada, lote784 em 28/09/2026. Prova histórica dos documentos não é descoberta processual nacional nem nova emissão nesta auditoria.
 
 Referências: [contrato por região](cjf-certidao-unificada.md) e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+Etapa 1 protocolada em 22/11/2026 (entrega por e-mail, `--registrar-pedido --user=1`): cível (#145) e criminal (#146); o ingestor IMAP casa o PDF. A API abre quando o PDF chegar.
+
+Atualização 22/11/2026 21:52: cível (#145) e criminal (#146) chegaram por e-mail em minutos, negativas, PDF com o CNPJ da casa; APIs abertas.
+
+Atualização 22/11/2026 (CPF do dono): eleitoral protocolado (#148, entrega por e-mail).
+
+Atualização 23/11/2026: eleitoral (#148, CPF do dono) chegou por e-mail, negativa, PDF com o CPF; API `certidao-justica-federal-eleitoral` aberta.

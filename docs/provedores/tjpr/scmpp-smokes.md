@@ -260,3 +260,21 @@ mobile é o mesmo formulário (GET grátis com UA Android: `enterprise.js` + `te
 então não existe porta sem captcha. O captcha é de nota invisível, e o aparelho real tira nota
 suficiente. **A origem funciona; o muro é a nota do nosso ambiente.** O caminho (3) passa a ser
 o candidato concreto: Chrome num aparelho real (celular Android em 4G ou PC com GPU), fora da VPS.
+
+## 2026-11-21 — o TJPR tem eproc, com consulta pública ABERTA
+
+R$ 0, só GET. Pedido do Felipe: fonte própria para tirar o TJPR da dependência do PDPJ (o Projudi segue fora
+por nota de reCAPTCHA; essa frente não foi reaberta).
+
+- `eproc1g.tjpr.jus.br` e `eproc2g.tjpr.jus.br` existem (CloudFront). `acao=processo_consulta_publica`
+  responde **`200`** nos dois graus, sem login: formulário eproc padrão (`txtNumProcesso`, `txtCpfCnpj`,
+  `rdoTipo`, `txtStrParte`, `txtStrOAB`, `txtNumChave`) com o **captcha de imagem do Infra** embutido
+  (`data:image`, 4 caracteres) — o mesmo que o `EprocProvider` já resolve no TJSC/TJMG/TRF6.
+- Login: realm próprio `sso.tjpr.jus.br/realms/eproc`, com certificado e perfil **Jus Postulandi**.
+- **Acervo ainda pequeno:** DJEN de 19/11/2026, 2.900 publicações do TJPR, **2.900 com link do Projudi**, 0 do
+  eproc. O TJPR aderiu ao eproc em out/2025 com migração por fases (cronograma oficial não localizado).
+  A fonte eproc ganha valor à medida que a migração avança; hoje não substitui o Projudi.
+- Próximo passo: smoke pago do captcha (~R$ 0,01 por consulta) para homologar CNPJ/CPF e ligar como portal
+  do `EprocProvider`.
+
+> 21/11/2026 (mais tarde): smoke pago e ligação do eproc seguiram no ledger próprio, [eproc-smokes.md](eproc-smokes.md).

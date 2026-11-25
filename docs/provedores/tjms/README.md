@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-21
+atualizado: 2026-11-24
 owner: OficialData
 tags: [judicial, tribunal, tjms]
 ---
@@ -8,6 +8,22 @@ tags: [judicial, tribunal, tjms]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJMS — memória de cobertura
+
+## Certidões cível, falência e inventários no portal eproc: 23/11/2026
+
+O SAJ retirou os modelos 91, 93 e 95 (só restam 92 criminal e 94 crime militar). As três certidões saem de
+`certidoes.tjms.jus.br` (o eproc do TJSP) com a conta gov.br da casa, sob as mesmas chaves comerciais
+(`TjmsEprocDistribuicaoFonteBase`; `modelo[]` 1, 4 e 7). PJ pede pelo CNPJ com UF e município do alvo; PF
+pede "somente com CPF" (nome e CPF, nada declarado sobre filiação). Sessão de 2 h mantida pelo agendador
+(`tjsp-eproc:sessao-manter --tribunal=tjms`, minutos 10/30/50); sessão caída recusa sem cobrar, sem revenda.
+Desde 24/11/2026 a recusa é na PORTA (`FonteVendaBloqueada`): tela e API respondem antes do débito, sem lote.
+As três vendem a todos na tela e, desde 24/11/2026, também na API (`sessao_liberada` nas três linhas; o cível,
+`certidao-tjms-civel`, abriu por decisão do Felipe nesse dia). O crime militar segue em janela de admin.
+Teto de 50 pedidos por dia ao portal (tela e API somadas, dia de São Paulo,
+`consultas.providers.eproc_certidoes.teto_diario.tjms`): atingido, a venda é recusada na porta, sem débito.
+O PDF imprime "Solicitado por" com o nome e o CPF mascarado do dono da conta gov.br: aceito pelo Felipe em
+24/11/2026, com aviso no card ("Solicitante no PDF") e na doc da API; o documento segue sem edição.
+O documento cobre EPROC e SAJ. Provas e formato do PDF no [ledger](smokes.md#2026-11-23-cível-falência-e-inventários-pelo-portal-eproc-pj-e-pf-ok-do-felipe).
 
 ## CPF no e-SAJ: 2º grau liberado, 1º grau só PF — 02/11/2026
 
@@ -120,6 +136,7 @@ e executar regressões; gates permanecem fechados. Provas e custos no ledger.
 
 ## Log
 
+- 2026-11-24 — API `certidao-tjms-civel` aberta; teto diário de 50 pedidos ao portal eproc; aviso do solicitante no card e na API (decisões do Felipe). A linha usa a chave do caminho próprio (`certidao_tjms_direta`), que a matriz recusava como "indisponível": corrigido para as 10 linhas nessa situação ([API](../../plataforma/api/README.md)).
 - 2026-10-12 — Certidões eproc: login gov.br do portal TJMS falha na origem (`/login` → "Erro na autenticação", sem redirect ao gov.br), em HTTP e no Chrome confiável. Fonte bloqueada até a origem autenticar.
 
 - 2026-10-12 — Homologação PF real: modelos 91/92 emitidos e baixados (pedidos 89/90), custo total informado R$0,02. Criminal exclui SEEU; catálogo e padrão de natureza ainda precisam incorporar essa evidência antes da liberação.

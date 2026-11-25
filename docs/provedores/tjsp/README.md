@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-11-24
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -8,6 +8,41 @@ tags: [judicial, tribunal, tjsp]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJSP — memória de cobertura
+
+## 2º grau por número: inexistente saía `retry`, corrigido em 24/11/2026
+
+- [x] Sintoma: número inexistente no 2º grau devolvia `retry` com captcha pago, 30 de 30 entre
+  21/10 e 23/11 (quase tudo do monitoramento, que pergunta ao 2º grau pelo número do 1º).
+- [x] Causa: o host `eproc2g-consulta` escreve a ausência no mesmo `txaInfraValidacao` das recusas:
+  "Processo não localizado na base pública. Utilize a pesquisa avançada caso tenha chave/senha de
+  acesso." O provider lia qualquer texto dali como recusa. O host do 1º grau não faz isso: devolve
+  a página de "não existem informações" do e-SAJ.
+- [x] Correção: `FichaParser::naoLocalizado()` (frase ancorada; texto desconhecido segue recusa) e
+  `nao_encontrado` em `EsajProvider::porNumeroNoEproc()`. "Base pública" não exclui processo em
+  segredo, então a ressalva vai na mensagem da tela e da API (`ressalva_vazio`). Testes em
+  `EsajCoberturaTjspTest`, com o HTML real.
+- [x] Prova em produção: `9999990-09.2025.8.26.0000` `nao_encontrado`, `4014334-97.2025.8.26.0000`
+  `sucesso`. API `processos-tjsp-segundo-grau` aberta, com CPF/CNPJ e número (a spec dizia que o
+  acervo não indexa por documento; INSS devolve 503).
+- [ ] O monitoramento segue pagando R$ 0,01 de captcha a cada pergunta ao 2º grau que não existe.
+- [x] Porta fechada (proxy, captcha ou página ilegível): respondia "não localizado" só pelo e-SAJ,
+  sem ter perguntado ao eproc, nos dois graus. Agora é `retry`, sem cobrar; o "não localizado" do
+  e-SAJ só vale onde não há porta (`portaDoEproc()`). Testes em `EsajCoberturaTjspTest`.
+
+## 1º grau saía INDETERMINADO para todo vazio, corrigido em 23/11/2026
+
+- [x] Sintoma: desde 11/11, todo CPF/CNPJ sem processo no `tjsp_esaj_primeiro_grau` saía
+  INDETERMINADO (12 resultados na tela entre 11 e 22/11), com o acervo `cposgcr` em `retry`.
+- [x] Causa: `colegio_recursal` mora no portal `tjsp` e `EsajProvider::portalDe()` o passava aos
+  dois graus. No 1º grau o Colégio era consultado com os campos `dadosConsulta.*`; o `cposgcr` só
+  aceita os do 2º grau e devolvia o formulário (reproduzido por curl: campos do 1º grau, nada;
+  campos do 2º, 4 processos do INSS). Antes de 17/10 a falha era descartada em silêncio; a mescla
+  por acervo (`687d9502`) passou a marcar a relação como parcial.
+- [x] Correção: Colégio Recursal só no 2º grau (`portalDe()`), que é o que a config e o docblock já
+  diziam. Enumeração não muda (`cposgcr` já ia pelo slug do 2º grau). Teste
+  `EsajColegioRecursalTest` ("a busca do 1º grau não consulta o Colégio Recursal"). Workers
+  reiniciados com PID novo; `consulta:conferir-tribunal` no CNPJ da casa voltou `nao_encontrado`
+  nos dois graus, R$ 0.
 
 ## Publicação do preset CPF — 02/11/2026
 
@@ -776,6 +811,9 @@ Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidõe
 
 ## Log
 
+- 2026-11-24 — Prazo das certidões criminais (SAJ e eproc, comercial e `_direta`) medido em `certidao_pedidos`: SAJ 3, 6, 30 e 61 min (2 de CPF), eproc 1 e 1 min. O card trocou "alguns dias úteis" (prazo publicado pelo tribunal) por "minutos, no máximo algumas horas" (`CatalogoFontesAvulsas::PRAZO_DUAS_ETAPAS_MEDIDO`). Cível direta (até 90 h) e `certidao_tjsp_direta` (147 h) seguem no genérico.
+- 2026-11-24 — Certidões eproc por CPF (caminho próprio): pedem "somente com CPF", sem as caixas `*_nao_tem` (em mãe e pai elas declaram que o genitor não existe no registro civil) e sem endereço; a criminal exige mãe e nascimento (`requisitos_pf.certidao_tjsp_criminal_eproc`). Prova no CPF do dono, pedido 3221003, Negativa ([ledger](smokes.md)). A API `certidao-tjsp-civel` e as outras linhas de chave `_direta` voltavam `602` "indisponível" na matriz: corrigido.
+- 2026-11-24 — Criminal eproc por CPF provada: pedido 3233867 no CPF do dono, com mãe e nascimento, NADA CONSTAR e PDF sem filiação. O texto soma o SEEU (o PDF de CNPJ de 09/2026 não somava) e quebra "em nome de" no meio; o leitor devolvia INDETERMINADO e foi corrigido (`CertidaoEprocDocumento`, [ledger](smokes.md)).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 
 ## Sessão de certidões eproc no vigia compartilhado — 15/10/2026

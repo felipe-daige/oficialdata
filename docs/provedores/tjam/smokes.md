@@ -373,3 +373,10 @@ F5 continua não demonstrada; falta uma máquina com GPU real para avaliar a hip
 Não foi feita chamada ao TJAM, consulta de processo, emissão, débito, rebuild,
 recreate ou alteração de fonte. Custo de origem/solver R$ 0,00. Esta inspeção não é
 smoke positivo do Projudi e não altera a taxa histórica de 1/21.
+
+## 2026-11-23 — prova da API `processos-tjam-primeiro-grau`
+
+`consulta:conferir-tribunal tjam_esaj_primeiro_grau`, R$ 0,00. Com processo: Bradesco
+(`60746948000112`), `sucesso`, primeiro auto `0330025-88.2007.8.04.0001` (18ª Vara Cível de Manaus).
+Sem processo: CNPJ da casa, `nao_encontrado`. Petrobras também `nao_encontrado` neste acervo. A API
+abriu com a nota "Base parcial do tribunal" (acervo que não migrou para o Projudi).

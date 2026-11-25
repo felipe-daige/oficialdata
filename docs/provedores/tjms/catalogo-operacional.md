@@ -17,11 +17,11 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
 | [certidao_tjms](../../../app/Services/Consultas/Fontes/Advocacia/TjmsPedidoFonte.php) | `infosimples` | Terceiro | sim | não / sim | → `certidao_tjms_direta` (condicional ao alvo/config) |
-| [certidao_tjms_direta](../../../app/Services/Consultas/Fontes/Advocacia/TjmsCivelDiretaFonte.php) | `saj_certidoes` | Próprio | sim | fora da vitrine / fora da vitrine | Executa `certidao_tjms` (condicional) |
+| [certidao_tjms_direta](../../../app/Services/Consultas/Fontes/Advocacia/TjmsCivelDiretaFonte.php) | `eproc_certidoes` | Próprio | sim | fora da vitrine / fora da vitrine | Executa `certidao_tjms` (condicional) |
 | [certidao_tjms_criminal](../../../app/Services/Consultas/Fontes/Advocacia/TjmsCriminalFonte.php) | `saj_certidoes` | Próprio | sim | não / sim | — |
-| [certidao_tjms_falencia](../../../app/Services/Consultas/Fontes/Advocacia/TjmsFalenciaFonte.php) | `saj_certidoes` | Próprio | sim | não / sim | — |
+| [certidao_tjms_falencia](../../../app/Services/Consultas/Fontes/Advocacia/TjmsFalenciaFonte.php) | `eproc_certidoes` | Próprio | sim | não / sim | — |
 | [certidao_tjms_crime_militar](../../../app/Services/Consultas/Fontes/Advocacia/TjmsCrimeMilitarFonte.php) | `saj_certidoes` | Próprio | sim | não / sim | — |
-| [certidao_tjms_inventarios](../../../app/Services/Consultas/Fontes/Advocacia/TjmsInventariosFonte.php) | `saj_certidoes` | Próprio | sim | não / sim | — |
+| [certidao_tjms_inventarios](../../../app/Services/Consultas/Fontes/Advocacia/TjmsInventariosFonte.php) | `eproc_certidoes` | Próprio | sim | não / sim | — |
 | [tjms_esaj_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjmsEsajSegundoGrauFonte.php) | `esaj` | Próprio | sim | sim / sim | — |
 | [tjms_esaj_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjmsEsajPrimeiroGrauFonte.php) | `esaj` | Próprio | sim | sim / sim | — |
 | [tjms_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjmsEprocPrimeiroGrauFonte.php) | `eproc` | Próprio | sim | sim / sim | — |

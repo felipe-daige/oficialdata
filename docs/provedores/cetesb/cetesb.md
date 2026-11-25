@@ -1,15 +1,23 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-11-24
 owner: OficialData
 tags: [plataforma, rpa, cetesb, ambiental, utam]
 ---
 
 # CETESB — licenciamento ambiental de São Paulo
 
-> 🔴 **Venda SUSPENSA à mão em 20/10/2026, 19:31 BRT** (decisão do Felipe; `fora` + `origem=manual`).
-> Reativar só depois de uma consulta real conferida, pela entrada nova, nunca porque uma página voltou a
-> responder.
+> ✅ **VENDENDO de novo desde 24/11/2026, 08:45 BRT, pelo e-CETESB.** OK do Felipe no mesmo dia: "pode
+> migrar, vende com o aviso de 03/2023". Provider migrado para a API JSON pública do e-CETESB, smoke real
+> pela fonte conferido (positivo e negativo, R$ 0), linha `integracao_statuses` reaberta por
+> `IntegracaoStatusEditor::automatizar` (admin 1, votos zerados, `mensagem` de suspensão limpa).
+> Contrato em [Entrada nova: e-CETESB](#entrada-nova-e-cetesb-medida-em-24112026).
+> 🔴 A base começa em **07/03/2023**: licença do sistema SD legado não aparece, e a casa nova do legado
+> não foi achada. O aviso abre a descrição do card, vem no chip "Só desde 03/2023" e em toda mensagem
+> de resultado.
+>
+> **Histórico:** venda suspensa à mão em 20/10/2026, 19:31 BRT (`fora` + `origem=manual`) porque o ASP
+> saiu do ar; reaberta só depois de consulta real conferida pela entrada nova, como exigido.
 >
 > 🔴 **20/10/2026, 18:30 BRT:** o POST `processo_resultado.asp` usado pelo provider também responde
 > `404` ("File or directory not found", IIS), com corpo vazio e sem documento; o GET de
@@ -59,7 +67,75 @@ São **duas bases diferentes**, com viabilidades opostas — ver medições abai
 | `dados.sp.gov.br` (API CKAN) | timeout do container **e do host** (2026-08-26) | 🔴 abandonado |
 | **`datageo.ambiente.sp.gov.br/geoserver/datageo/ows`** (WFS) | 200 | ✅ **é aqui que está o passivo ambiental** (2026-08-26) |
 
-### Licenciamento ambiental — ✅ IMPLEMENTADO 2026-08-23
+### Entrada nova: e-CETESB, medida em 24/11/2026
+
+Achada pelo bundle do SPA (`/portal-servicos-frontend/`, chunk `PublicRequisition-*.js`, tela
+"Consulta pública de solicitações", rota `/publico/solicitacao`). Todas as chamadas abaixo foram
+`GET` do `oficialdata-app-1`, `curl -4`, R$ 0, sem emissão e sem login.
+
+| Item | Medido |
+|---|---|
+| Lista | `GET https://e.cetesb.sp.gov.br/portal-servicos-backend/v1/public/requisitions/?{filtro}&page=0&size=N` |
+| Detalhe | `GET .../public/requisitions/{id}` |
+| Filtros (grafia exata) | `requisitionNumber` · `objectId` · `registerCetesb` · **`cnpj`** · **`cpf`** · `stakeholderName` · `ventureName` |
+| Cabeçalhos | nenhum exigido (sem UA e sem Referer respondeu `200` em 37 ms); servidor nginx/envoy, sem `Retry-After` nem cabeçalho de cota |
+| Envelope | Spring `Page`: `content[]`, `totalElements`, `totalPages`, `last`. `size=1000` aceito |
+| Item da lista | `id`, `requisitionNumber`, `submittedAt` (`dd/mm/aaaa`), `object`, `relatedObjects`, `stakeholder`, `status`, `numEAmbiente`, `empreendimentoNome`, `propriedadeNome`, `etapaAnalise`, `tecnicoNome` |
+| Detalhe traz | `department` (agência), `objectName`, `expirationAt`, `statusUpdateAt`, `venture`/`property` com endereço, e **`documents[]` com `link` para o PDF emitido** em `autenticidade.cetesb.sp.gov.br/pdf_local/...` e `issued` |
+| Id inexistente | `400` JSON `{"title":"Erro regras de negócio.","detail":"Solicitação não encontrada"}` |
+
+Semântica medida:
+
+- **CNPJ casa exato, só o documento do interessado.** Telefônica (`02558157000162`, o mesmo alvo do
+  smoke de 23/08) devolve **9** solicitações, igual com ou sem máscara; a raiz de 8 dígitos devolve
+  **0** (não pega filial). CNPJ da casa: `200`, `totalElements: 0`.
+- 🔴 **Entrada inválida também é `200` com zero** (`cpf=123` → 0). Zero só vale como "nada consta" se
+  o documento foi validado ANTES de chamar; senão é o mesmo erro do `certidao_tcu`.
+- **O campo `cpf` existe e filtra** (CPF do dono, com e sem máscara: `200`, 0; sem filtro a base tem
+  287.815). Fecha a dúvida de 23/08 sobre o formulário aceitar PF. Ainda falta um CPF COM solicitação
+  para provar o positivo PF.
+- 🔴 **Alcance: a base começa em 07/03/2023** (última página, ordem padrão decrescente; primeiras são
+  VRA nº 93000003+). O legado SD do `processo_consulta.asp` (as 11 unidades / 12 solicitações da
+  Telefônica em 23/08) não aparece: as 9 de hoje vão de 09/01/2024 a 12/01/2026. Licença antiga ainda
+  válida (LO emitida antes de 2023) fica de fora. "Nenhuma solicitação no e-CETESB" não equivale ao
+  "Nenhuma Ocorrência" antigo, e o texto ao cliente tem de dizer o recorte.
+- **Legado sem casa nova achada.** No host `licenciamento.cetesb.sp.gov.br` o resto do site ASP
+  responde `200` (raiz, `deprn/consulta_deprn.asp`, `downloads.asp`), e a própria raiz ainda linka
+  `/cetesb/processo_consulta.asp`, que dá `404`; nenhum redirect. Tentados e negativos: variações de
+  caminho no mesmo host e em `sistemasinter`, `sistemasinter01` (`403`), `portalambiental` (PLA,
+  redireciona para a raiz), bundle do SPA (zero menção a legado). Central de ajuda da Softplan e
+  `cetesb.sp.gov.br` estão atrás de Cloudflare/WAF (`403`).
+- O cliente quer **licenciamento**: o e-CETESB devolve SOLICITAÇÕES de todo tipo (licença, VRA,
+  supressão, parecer de área contaminada, CADRI). Seguir fonte de DADO (`status_consulta`), nunca
+  veredito.
+
+Reabertura (24/11/2026):
+
+- [x] `CetesbProvider` fala com o JSON novo: lista (`size` = `max_lista`, 200) + detalhe das primeiras
+      `max_fichas` (12), DV conferido antes da chamada (`erro_participante` sem chamar), envelope fora do
+      `Page` vira `retry`. Evidência arquivada como `formato: json`. `LicenciamentoParser` (HTML) removido
+      depois do restart dos workers.
+- [x] Recorte em todo resultado (`cobertura_desde: 2023-03-07` + frase na `mensagem`), no chip da vitrine
+      e no começo da descrição do card (o card corta a descrição em duas linhas).
+- [x] `consulta:smoke-fonte cetesb_licenciamento` real: Telefônica `SUCESSO` com 9 solicitações (igual à
+      sondagem), CNPJ da casa `NAO_ENCONTRADO` com o recorte, DV inválido recusado sem chamar. R$ 0.
+- [x] OK do Felipe e `fora` manual retirado.
+- [ ] Decidir PF (o filtro existe; falta positivo real). Gate `cetesb_licenciamento_pf` segue fechado.
+- [ ] API `cetesb-licenciamento` segue fechada (`integravel() = false`); a spec já descreve o contrato novo.
+
+Chaves de `registros[]` (uma linha por solicitação): `solicitacao`, `data`, `objeto` (principal + relacionados),
+`situacao`, `desde`, `validade`, `processo` (nº e-Ambiente), `documento`, `empreendimento`, `municipio`,
+`endereco`, `agencia`, `cadastro` e `documento_url` (PDF emitido). As duas últimas ficam sem rótulo no card
+de propósito (vão para o dado e o comprovante). 🔴 `unidade` e `cadastro_cetesb` NÃO servem: no mapa de
+rótulos do presenter a chave repetida vence e elas saem "Unidade geotécnica" e "Consta na CETESB".
+Telefone do empreendimento existe no detalhe e não entra no resultado.
+
+Validação visual (24/11/2026, receita headless, render como admin): card da vitrine em claro e escuro, 1280
+e 390; o aviso "Desde março de 2023" aparece nas duas larguras. Prints em
+`assets-privados/cetesb-ecetesb-20261124/`. O card de RESULTADO não foi fotografado: coberto pelo teste
+que renderiza o bloco no presenter.
+
+### Licenciamento ambiental pelo ASP legado (histórico, fora do ar desde 20/10/2026)
 
 `processo_consulta.asp` é formulário ASP legado. **POST** para `processo_resultado.asp`, campos:
 
@@ -83,7 +159,7 @@ Submissões reais (grátis, sem cobrança, 2026-08-23):
   campo é `cgc` genérico e o backend não recusou 11 dígitos, mas sem um CPF real COM processo não
   dá para afirmar que a base indexa pessoa física. ⚠️ Não prometer CPF antes disso.
 
-### O que foi construído (2026-08-23)
+### O que foi construído (2026-08-23, histórico: o parser HTML saiu em 24/11/2026)
 
 | Peça | Papel |
 |---|---|
@@ -124,7 +200,7 @@ Submissões reais (grátis, sem cobrança, 2026-08-23):
 3. Com "Descrição da Atividade" **vazia**, o separador guloso atravessava `</td>` e o valor saía
    `SD Nº` — o cabeçalho da tabela seguinte.
 
-**✅ VENDENDO em produção desde 2026-08-24.** `cetesb_licenciamento` no gate
+**(Histórico) VENDIA pelo ASP de 2026-08-24 a 2026-10-20.** `cetesb_licenciamento` no gate
 `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS`, `config:cache` nos 5 contêineres (app + 3 workers +
 scheduler), `queue:restart` e `view:clear`. Vitrine com 84 fontes em PJ; app respondendo `200`.
 

@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-10-07
+atualizado: 2026-11-21
 owner: OficialData
 tags: [judicial, tribunal, tjmrs]
 ---
@@ -12,6 +12,8 @@ tags: [judicial, tribunal, tjmrs]
 Ramo: **Militar estadual**. Recorte territorial para organizar o trabalho: **RS**.
 
 ## Onde retomar
+
+**21/11/2026 — PDPJ serve o TJMRS** (JTR 921): Estado do RS → `200`, 1.097 processos, 100/100 com tramitação TJMRS, R$ 0. 🟢 **NO AR em 21/11/2026** como `pdpj_processos_tjmrs` (rito 3/3 CPF, nosso CNPJ `404`; [ligação](../cnj/smokes.md#2026-11-21--pdpj-rito-e-ligação-de-tse-tjmsp-tjmmg-e-tjmrs)), na busca nacional e no catálogo. [Ledger](../cnj/smokes.md#2026-11-21--pdpj-tse-tres-tjms-stm-e-tst-os-segmentos-fora-da-busca-nacional)
 
 Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
 

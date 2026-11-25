@@ -50,3 +50,15 @@ Configuração final do código, gate habilitado apenas em memória durante a so
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/smokes/eproc-expansao-20261001` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261001`.
+
+## 2026-11-22: reprova da API `processos-tjms-eproc-segundo-grau` (OK do Felipe)
+
+| Medição | Resultado |
+|---|---|
+| CNPJ Estado de MS (`15412257000128`), 2º grau | `nao_encontrado` |
+| Número `5000257-22.2026.8.12.0000`, 2º grau | `sucesso`; agravado **Banco C6 S.A.** |
+| CNPJ Banco C6 (`31872495000172`), 2º grau | `nao_encontrado`, embora seja parte do agravo acima |
+| CNPJ Banco C6, 1º grau (controle) | `sucesso`, **160** processos (`5000467-70.2026.8.12.0001`) |
+
+Leitura: a busca por documento do 2º grau não acha parte que está no grau. A API segue fechada (venderia falso
+"nada consta"); investigar a relação por documento do `eproc2g`. Gasto: 4 captchas (~R$ 0,06).

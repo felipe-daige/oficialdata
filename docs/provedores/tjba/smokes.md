@@ -1592,3 +1592,55 @@ ticket do Tencent ao IP de quem posta (o PJe do TJBA, mesmo captcha, não amarra
 vazio com critérios conferidos vira `nao_encontrado`; "sessão expirou" e "CAPTCHA inválido" ganham
 mensagem própria no `retry`. Saiu de `api.busca_nacional.fontes_fora`. **Gasto: R$ 0,12** (3 captchas).
 Positivo pela residencial não foi remedido (alvo de terceiro; o parser da relação cheia não mudou).
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+| Chave | Resultado |
+|---|---|
+| `certidao_tjba_civel` | negativa, `01460971E` |
+| `certidao_tjba_criminal` | negativa, `01460972E` |
+| `certidao_tjba_criminal_2g` | negativa, `00151763E` |
+| `certidao_tjba_falencia` | negativa, `01460973E` |
+| `certidao_tjba_juizado_civel` | negativa, `00052534` |
+
+R$ 0 de origem. Sem `--com-cadastro` as cinco recusam antes de chamar (nome e endereço vão impressos).
+
+Atualização 23/11/2026: as 4 só PF (inventário, interdição, eleitoral 2º, juizado criminal) recusam sem o município da pessoa (impresso como endereço). A API passou a publicar `municipio` nelas (`parametros_pf` na linha); prova pendente do município do dono.
+
+Atualização 23/11/2026 (CPF do dono): inventário, interdição, eleitoral 2º e juizado criminal negativas, PDF com o CPF; APIs abertas.
+
+## 2026-11-24: por que as fatias do 2º grau não fecham
+
+Sem captcha, R$ 0. Ponto de partida: lote 1170, PJe 2º grau, "as fatias de data não fecharam o total da origem" em 6 de 6 chamadas (31 a 39 captchas cada, ~700 s). Falha não arquiva página, então nada do 2º grau pôde ser relido.
+
+- **1º grau do mesmo alvo fecha** (33 relações arquivadas no lote 1170): 44 = 25 + 19, 31 = 22 + 9; nenhum CNJ repetido dentro de página; 341 CNJs, 341 `ca`.
+- **`ca` é estável por autuação no mesmo dia:** 240 de 240 CNJs vistos em mais de uma busca (sessão nova a cada uma) têm o mesmo `ca`; nenhum `ca` com dois CNJs. 🔴 **Entre dias, não:** em 24/11, 90 CNJs vistos em 23/11 voltaram com 90 `ca` diferentes (ver complementação abaixo).
+- **O código se contradiz:** em `particionar()` a fatia é folha quando `count(lista) === total` (linhas); em `coletar()` o pai exige `count(unique(processo)) === total` (CNJ único). CNJ em duas linhas passa na folha e nunca fecha no pai. Reproduzido com HTTP falso: principal e recurso interno na mesma fatia, e em fatias diferentes, dão `retry`.
+- **De onde viria a repetição:** no DJEN, 3 de 12 CNJs com agravo interno publicado trazem duas classes no mesmo número; um deles tem agravo de instrumento, `.1.AgIntCiv` e `.2.AgIntCiv`. Como a relação pública do `pje2g` lista isso **não foi medido**.
+- **Correção (aplicada às 00:15, OK do Felipe):** `coletar()` confere por `url` (ficha) única. Testes em `TjbaPjeTest`: fecha os dois cenários com recurso interno, recusa a fatia que perdeu linha e as fatias sobrepostas; o teste falhou antes da correção. Contar **linhas** seria errado: aceita fatias sobrepostas (22 processos como se fossem 44).
+
+**Leitura real do 2º grau (00:29, OK do Felipe, R$ 1,60 em 40 captchas, 744 s, origem `smoke`):** `33000167000101` (Petrobras), `somente_relacao`, páginas lidas no evento HTTP.
+
+- **O 2º grau repete o CNJ:** 484 autuações, 484 `ca`, **432 CNJs**; 36 CNJs com mais de uma autuação (19 apelação + embargos de declaração; o resto com agravo interno, até 6 autuações no mesmo número). Já na 1ª página: 30 linhas, 27 CNJs, 30 `ca`.
+- **`ca` estável também no 2º grau:** nenhum `ca` com dois textos entre as 40 buscas.
+- **O que NÃO provou:** a Petrobras é grande demais. Das 40 buscas, 34 vieram limitadas em 50 e as outras fecharam em até 28 linhas, então nenhum nó exato de 31 a 49 chegou à conferência. A relação saiu `sucesso`, truncada, com períodos não pesquisados.
+- **Prova da correção no alvo real (refação do lote 1170, 00:53 a 01:19, OK do Felipe):** 2º grau `sucesso`, 188 CNJs em 217 autuações (22 números repetidos: AI + EDCiv em 15), 2 períodos não pesquisados (28/07 a 07/08/2025). Páginas arquivadas: pai de 46 = 28 + 18 e pai de 46 = 20 + 26, com 46 fichas cada e **38 e 31 CNJs**. A conta antiga (CNJ) não fecha nenhum dos dois; a nova fecha. Terceiro par, sem repetição (34 = 29 + 5), fecha nas duas. Custo: R$ 1,56.
+- **A 1ª passada dessa refação falhou (743,6 s, R$ 1,48, 37 captchas)** e a nova tentativa do job entregou (756,1 s). Não foi "fatias não fecharam" (essa não é repetida). A mensagem some quando a tentativa seguinte dá certo, mas o `laravel.log` guardou a causa: `pje.transporte.queda` às 04:06:06 UTC, POST da página de uma **ficha**, cURL 35 (TLS derrubado) em 4,4 s, no mesmo segundo em que a chamada fechou em `retry` (`fonte_chamadas` 12026). A partição já estava pronta e paga; a ficha não tinha guarda própria e a exceção derrubou a relação inteira. O mesmo padrão aparece no monitoramento de 23/11 08:04 (2º grau, `retry` em 54 s, cURL 35 na ficha).
+- **Correção (24/11, 03:25, R$ 0, "ok" do Felipe):** na busca por parte, ficha que falha deixa o processo sem movimentos (`movimentacoes_nao_servidas`, entra em `fichas_truncadas`) e a relação sai; queda de conexão para de abrir as fichas seguintes; a página da ficha cuja conexão cai é repetida uma vez (sem captcha). Na busca por número a ficha é a resposta e segue `retry`, agora com o motivo ("A conexão com a origem caiu (cURL 35)."), nunca a URL. 4 testes novos em `TjbaPjeTest`, os 4 falharam antes. Toda tentativa `retry`/`fatal` de qualquer fonte passa a ir ao log como `consulta.tentativa_falhou` (lote, fonte, custo, motivo sem documento).
+- **Resto conhecido:** a relação entregue é por CNJ e a origem conta autuações. O aviso "Faltam N" só usa o total da raiz quando ela não foi limitada e nenhuma fatia pendente trouxe contagem; nesse caso raro o N sai alto pelo número de repetições.
+
+**#1171 (busca nacional de prova, CNPJ da casa, OK do Felipe):** PJe 1º `retry` (R$ 0,12) e depois `nao_encontrado` (R$ 0,04); PJe 2º `nao_encontrado` (R$ 0,04).
+
+## 2026-11-24: complementação do 1º grau do lote 1170 (OK do Felipe, teto R$ 1,20)
+
+O 1º grau do #1170 saiu com 341 processos e 12 janelas de autuação não pesquisadas (17/12/2019 a 29/11/2024).
+
+- **As 12 janelas, de graça:** o ledger tem R$ 1,32 = 33 captchas, e há 33 relações arquivadas: a partição parou por TEMPO (700 s), não por orçamento. As páginas não trazem as datas pedidas, mas a árvore é determinística: simulada com as 33 respostas em ordem (lotes 1, 2, 2, 2, 2, 4, 4, 8, 8), entrega os mesmos 341 CNJs um a um e as mesmas 12 janelas da mensagem. São 6 pares: 3 com pai de total exato (31, 34, 34, com 30 já listados) e 3 com pai cortado em 50.
+- **Economia conferida nas páginas reais:** nas 3 janelas exatas em que as duas metades tinham sido buscadas, a metade antiga estava inteira nos 30 da página do pai (sem exceção). Virou regra do provider (ver contrato).
+- **Chamadas (origem `cli:tjba:completar-periodos`, lote 1170, R$ 1,16 em 29 captchas):** 3 metades recentes das janelas exatas (28, 10 e 15 processos) e as 3 antigas (3, 24 e 19), R$ 0,28; as 6 janelas sob pai cortado numa chamada só (`periodos`, `max_buscas` 23): 22 buscas, 287 processos, 599 s, R$ 0,88, 9 janelas menores (11 a 45 dias, de 12/06/2021 a 07/11/2024) ficaram `nao_pesquisado` no teto.
+- **Resultado:** 341 → **547 processos** (+206: 2020 1, 2021 84, 2022 34, 2023 8, 2024 79). Junção por CNJ no bloco do resultado 2120, conferida antes por ida e volta (a montagem refez palavra por palavra a mensagem que o cliente recebeu); 27 páginas novas arquivadas (84 ao todo), comprovante refeito e os 2 anteriores preservados. Tela do cliente, tela da busca nacional e a projeção da API devolvem 547. Cliente não cobrado.
+- **2ª rodada, 17:26 (OK do Felipe, teto R$ 1,60):** as 9 janelas numa chamada (`periodos`, `max_buscas` 40): 40 buscas, R$ 1,60, 752 s, 354 processos, **191 novos: 547 → 738**. Junção pelo `TjbaPjeFonteBase::mesclarComplemento` (html-92), com ida e volta conferida antes; 124 páginas arquivadas, foto da tela refeita no terminal. Sobram 11 janelas, todas de 28/06 a 18/10/2024: 2 dias isolados com mais de 30 processos (faltam 10, a busca pública não divide um dia; só pelo número) e 9 não pesquisadas no teto. Total da complementação: R$ 2,76.
+- **3ª rodada, 17:55 (OK do Felipe):** 1º grau, as 9 janelas não pesquisadas: 9 buscas, R$ 0,36, 158 processos, **38 novos: 738 → 776**; 2º grau, as 2 janelas de 28/07 a 07/08/2025: 2 buscas, R$ 0,08, **188 → 193, sem pendência**. Sobram no 1º grau só 5 dias isolados de outubro/2024 com mais de 30 processos cada (34, 36, 41 e dois cortados em 50): ao menos 61 processos que a busca pública não entrega (um dia não se divide). Total das complementações do #1170: R$ 3,20.
+- 🔴 **Erro meu, R$ 0,12:** decidi se a metade antiga era necessária comparando `ca` de hoje com o de ontem, e o `ca` muda entre dias (90 de 90 diferentes). Pelo CNJ as 3 janelas exatas já fechavam com a metade recente. Juntar relações de dias diferentes é por CNJ no 1º grau; no 2º grau o CNJ se repete e não há chave estável entre dias.

@@ -1,13 +1,66 @@
 ---
-status: em-andamento
-atualizado: 2026-11-06
+status: congelado
+atualizado: 2026-11-23
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP — revenda homologada; login de máquina no gov.br FECHADO por hCaptcha (06/11), gate fechado
+# SEFAZ-SP: revenda no ar; caminho próprio DESLIGADO em 23/11 (gate fechado)
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
+
+## 23/11/2026: caminho próprio desligado, revenda segue vendendo
+
+**O produto não mudou.** `cnd_estadual` com `uf=SP` sai pela revenda com a nossa credencial gov.br
+(`consultas.cnd_estadual.ufs_govbr`), dias úteis 06h–21h. Gate próprio `cnd_estadual_direta_sp`
+segue comentado em `config/advocacia.php`. Nada no app aponta para os itens abaixo.
+
+**Por que desligou.** A frente estava parada desde 09/11 (decisão de ROI de 06/11, mais abaixo). O
+nó `oficialdata-rpa-sp-autonomia-1` tinha sido criado por `docker run` **sem `--init`**: o PID 1 era
+o `sefaz-fiscal-supervisor.mjs`, que não colhe órfãos. A cada 2 h um par de `cat` (o
+`/usr/bin/google-chrome` cria dois por execução) virava zumbi; 242 zumbis + 141 threads = 383 de
+384 do `pids_limit`, e em 19/11,21h23 o contêiner parou de criar processo (healthcheck,
+`docker exec` do monitor e threads do próprio Chrome). Em todas as 954 leituras do monitor que
+restavam no journal (16/11 a 19/11) o estado foi `AUTENTICACAO_NAO_COMPROVADA`: não havia login
+vivo a perder. O gêmeo `rpa-se-autonomia` foi criado com `--init` e não tem zumbi.
+
+**O que foi desligado (23/11, 08h21):**
+
+| Item | Estado agora |
+|---|---|
+| `oficialdata-rpa-sp-autonomia-1` | parado, `restart=no` (não removido: guarda env e mounts de referência) |
+| `oficialdata-sp-monitor-dedicado.timer` | `disabled` (fazia `docker exec` no nó a cada 240 s) |
+| `oficialdata-sefaz-sp-manter.timer` | `disabled` (vigiava o Chrome isolado de SP no `rpa-1`, CDP 9346, PID fixo 2193895, que já não existia; estado gravado parado desde 03/11) |
+
+**O que ficou preservado:** imagem `oficialdata-rpa-fiscal:20261105-1` (o SE usa), perfil do
+Chrome (416 MB) e releases em `assets-privados/rpa-sp-autonomia-20261105/` (montado como `/estado`),
+código em `docker/rpa/src/sefaz-sp/`, `CndEstadualDiretaSpFonte`, `SefazSpCertidaoProvider`, units
+systemd (só desabilitadas) e `docker/rpa/infra/compose.sefaz-fiscal.yml`.
+
+**Não mexido, de propósito:** `oficialdata-sefaz-monitor-passivo.timer` (servidor 3018 das
+estaduais, no `rpa-1`). Ele segue `INTERVENCAO_OU_DIAGNOSTICO` desde 03/11,23h22 porque exige as
+pontes humanas de SP **e de PE**, as duas em `AGUARDANDO_HUMANO`; nenhum app ou alerta lê esse
+estado. Tratar junto com PE, não aqui.
+
+### Para retomar
+
+1. **Gatilho.** A decisão de 06/11 vale: reabrir acima de ~R$ 300/mês de provedor nesta chave, ou
+   cliente com volume que a revenda não aguente.
+2. **Não dar `docker start` no contêiner parado.** Sem `--init`, os zumbis voltam e ele trava de
+   novo em ~10 dias. Recriar pelo `docker/rpa/infra/compose.sefaz-fiscal.yml` (serviço
+   `sp-autonomia`, já com `init: true`): `/estado` = `assets-privados/rpa-sp-autonomia-20261105`,
+   rede `postgres-internal`; `RPA_TOKEN` e `RPA_A1_SENHA` são os do contêiner parado (ler com
+   `docker inspect`, nunca copiar para doc). Remover o parado só depois de conferir o novo.
+3. **Rebuild antes de medir.** A imagem do nó está defasada da árvore (11 arquivos em
+   `src/sefaz-sp` contra 20, anotado em 06/11).
+4. **Onde parou (09/11):** o rumo é o Chrome real apresentar o A1 no handshake (NSS DB do perfil +
+   `AutoSelectCertificateForUrls`); pelo ISP o F5 Shape desafiou antes do certificado. Ver a seção
+   de 09/11 logo abaixo.
+5. **Timers.** `systemctl enable --now oficialdata-sp-monitor-dedicado.timer` só com o nó novo de
+   pé. O `sefaz-sp-manter` tem PID e início fixos no `ExecStart`: religar só com o Chrome isolado
+   recriado e a unit reescrita.
+6. **Gate.** Abrir `cnd_estadual_direta_sp` só depois da prova de emissão sem humano; gate de API
+   aberto exige `route:cache`.
 
 ## 🔴 09/11,20h42 — a cadeia andou inteira pelo ISP, e o F5 Shape barrou ANTES do certificado
 

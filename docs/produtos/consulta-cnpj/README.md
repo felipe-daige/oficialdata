@@ -1,11 +1,27 @@
 ---
 status: em-andamento
-atualizado: 2026-11-19
+atualizado: 2026-11-25
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Matriz e filiais pelo radical do CNPJ: 25/11/2026
+
+- [x] Botão "Ver matriz e filiais" (etapa Alvos, ficha do cliente/participante, resultado da busca nacional): lista grátis, o cliente marca quem vira alvo, filial entra como participante da empresa; fonte que vale para a raiz roda uma vez; busca nacional de vários CNPJs em sequência. Pedido de cliente. [Spec e log](filiais.md).
+
+## Busca nacional no histórico — 23/11/2026
+
+- [x] Linha da busca processual nacional no Histórico diz o que é (badge "Busca nacional", "N pesquisas") e conta cada pesquisa nos números da tela do lote (com processo · sem processo · inconclusivas · não responderam · na fila); menu com "Ver cada pesquisa" (`?visao=completa`). Desenho e regra: [`plataforma/api/busca-processual-nacional.md` §12](../../plataforma/api/busca-processual-nacional.md).
+
+Log: 23/11/2026 — Pedido do Felipe sobre o lote #1170 (antes "Avulsa · 103 fontes", origem crua "consulta", "4 irregulares"). Teste em `tests/Feature/Consultas/HistoricoBuscaNacionalTest.php`; captura headless claro/escuro em 1440 e 390 px.
+
+## Limite de fontes por consulta — 23/11/2026
+
+- [x] Teto único em `ConsultaController::MAX_FONTES_POR_CONSULTA` (80), usado no `executarFontesUmaVez` e no `salvarPlano` e exposto à tela em `data-max-fontes`. A tela confere antes de enviar (antes das pendências e do Pix) e abre o modal "Limite de fontes atingido" dizendo quantas desmarcar. O servidor responde em português (`mensagensSelecaoFontes`), porque o locale é `en` e o 422 chegava cru: "The fontes field must not have more than 80 items." sob o título genérico "Não foi possível continuar".
+
+Log: 23/11/2026 — Aviso de limite traduzido e com título próprio; teste em `tests/Feature/Advocacia/LimiteFontesPorConsultaTest.php`. Modal conferido em Chrome headless, 1366/390 px, claro e escuro, com transporte interceptado e sem cobrança.
 
 ## Cards da seleção de fontes — 17/11/2026
 

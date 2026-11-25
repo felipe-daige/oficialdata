@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-11-24
 owner: OficialData
 tags: [provedor, origem, cetesb]
 ---
@@ -34,6 +34,8 @@ Providers declarados no registry: `assistido`, `cetesb`, `datageo`.
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+- 2026-11-24: entrada nova do licenciamento localizada no e-CETESB (API JSON pública, R$ 0); base só desde 03/2023, legado sem casa nova; provider não migrado, venda segue suspensa ([contrato](cetesb.md#entrada-nova-e-cetesb-medida-em-24112026)).
+- 2026-11-24: provider migrado para o e-CETESB, smoke da fonte conferido (R$ 0) e venda reaberta com OK do Felipe, avisando o recorte de 03/2023 no card, no chip e no resultado.
 
 
 ## Canário público de acesso e contrato — 16/10/2026

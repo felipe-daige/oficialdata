@@ -195,3 +195,29 @@ segue só CNPJ.
 Alvo colhido no DJEN do CNJ (parte de processo cível, com o número CNJ para conferência), CPF
 resolvido pela nossa `busca_cpf_por_nome`. Nome e CPF em `assets-privados/varredura-pf-20261102/`;
 aqui só o CNJ. Sem emissão, protocolo ou débito de cliente. Autorização do Felipe em 02/11/2026.
+
+## 2026-11-22: prova das APIs de certidão por tribunal (OK do Felipe)
+
+Emissão real no CNPJ da casa pelo `consulta:smoke-fonte --com-cadastro` (espelha o cadastro da Receita do lote), PDF conferido: CNPJ impresso e veredito no texto. Abre a API `/v1/consultas/certidao-...` correspondente (`config/api_tribunais.php`, chave `certidoes`).
+
+Abrem `certidao-tjms-criminal` e `certidao-tjms-crime-militar` pelos pedidos reais de 21/11/2026 (CertidaoPedido 137 e 138, negativa, PDF com o CNPJ da casa). Cível (`certidao_tjms_direta`), falência e inventários: etapa 1 recusada pela origem em 22/11 ("Não foi possível executar esta operação. Tente novamente mais tarde.", duas vezes no cível), nada protocolado; seguem fechadas.
+
+## 2026-11-23: modelos cível, falência e inventários saíram do SAJ
+
+`esaj.tjms.jus.br/sco/abrirCadastro.do` hoje oferece só os modelos 92 (criminal) e 94 (crime militar). Os modelos 91 (cível), 93 (falências) e 95 (inventários) não existem mais no formulário, e a conferência de avisos responde "Não foi possível executar esta operação. Tente novamente mais tarde." (nada protocolado). O TJMS levou as certidões para o portal eproc `certidoes.tjms.jus.br`, que exige login gov.br (commit 21248805). `certidao_tjms_direta`, `_falencia` e `_inventarios` falham na tela também.
+
+## 2026-11-23: cível, falência e inventários pelo portal eproc, PJ e PF (OK do Felipe)
+
+Portal `certidoes.tjms.jus.br` (mesmo eproc do TJSP), conta gov.br da casa (nível ouro), R$ 0, todas **Negativas** com o PDF aberto:
+
+- PJ, CNPJ da casa: pedidos 153 (cível, `modelo[]` 1), 154 (falência, 4) e 155 (inventários, 7), emitidos em minutos.
+- PF, CPF do dono: 13756-13758 com as caixas `*_nao_tem` saíram com "Declarou não possuir esse genitor no registro civil" impresso; a caixa de mãe e pai é declaração de INEXISTÊNCIA, não "não conheço" (o mesmo vale no TJSP). Com "Requisitar somente com CPF" (`requisicao_somente_com_cpf_checkbox=1`), sem caixas e sem endereço, o PDF sai só com nome e CPF: 13763 (cível), 13765 (falência), 13767 (inventários). É o formato adotado.
+- O PDF cobre os dois acervos ("nos sistemas EPROC/SAJ") e não aponta processos em que o pesquisado é autor. Rodapé: "Solicitado por" com nome e CPF mascarado do titular da conta gov.br. Autenticidade conferível por 360 dias; o eproc não declara validade.
+
+As chaves comerciais seguem as mesmas (`certidao_tjms`/`_direta`, `_falencia`, `_inventarios`), agora sobre `TjmsEprocDistribuicaoFonteBase`. Sem revenda por baixo: com a sessão caída o pedido é recusado sem cobrança.
+
+## 2026-11-23/24: as três pelo motor, PJ e PF, e abertura (OK do Felipe)
+
+Pelo `consulta:smoke-fonte --registrar-pedido`, etapa 2 colhida pelo sweep em cerca de 1 minuto, R$ 0, todas **Negativas** com o PDF aberto (documento, natureza e ausência da frase de filiação conferidos): cível 156 (PJ) e 157 (PF) em 23/11; falência 158 (PJ) e 159 (PF) e inventários 160 (PJ) e 161 (PF) em 24/11.
+
+Em 24/11 as três saíram de `CONSULTAS_FONTES_PAUSADAS`; falência e inventários saíram da janela de admin e abriram na API (`certidao-tjms-falencia`, `certidao-tjms-inventarios`). A do cível segue fechada na API. O PDF de falência não fala em concordata e cobre todas as comarcas: o card foi corrigido.

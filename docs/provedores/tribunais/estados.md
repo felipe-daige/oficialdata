@@ -1,11 +1,26 @@
 ---
 status: em-andamento
-atualizado: 2026-11-18
+atualizado: 2026-11-22
 owner: OficialData
 tags: [judicial, estados, planejamento]
 ---
 
 # Trabalho judicial por estado
+
+**APIs de processos por tribunal, 22/11/2026:** uma API `/v1` por tribunal e grau, cadastrada como linha de `config/api_tribunais.php`; a linha diz se está aberta e, se fechada, o motivo medido. 48 APIs de processos abertas (42 por linha, depois da reprova da noite); 5 linhas fechadas: TJTO 1º/2º (sessão gov.br, nunca abre por esta via), TJMS eproc 2º (busca por CNPJ não acha parte conhecida) e TJBA PJe 1º/2º (sem resposta em 10 min). Certidões: uma API por certidão na chave `certidoes` da mesma tabela, 55 abertas de 74 em 23/11/2026 (PDF emitido no CNPJ da casa ou no CPF do dono). Estado e regra de abertura: [API](../../plataforma/api/README.md).
+
+**PR e RS, 21/11/2026 (fonte própria contra a dependência do PDPJ):** 🟢 o **TJPR tem eproc** (migração do Projudi
+em curso) com consulta pública aberta: `tjpr_eproc_{primeiro,segundo}_grau` ligados por CNPJ (Estado do PR: 1.000 no 1º,
+85 no 2º) e por CPF (laço fechado nos dois graus na mesma tarde), ao lado do PDPJ. 🔴 **TJRS sem porta própria por documento:** eproc segue `403`, com política
+declarada de bloqueio de robôs; login sem gov.br; o app novo busca parte só por nome. [Pedido de acesso](../tjrs/pedido-acesso-automatizado.md)
+enviado ao TJRS em 21/11 (suporte do eproc e SIC/LAI, prazo 11/12/2026); até lá, PDPJ. [TJPR](../tjpr/eproc-smokes.md) ·
+[TJRS](../tjrs/eproc-smokes.md#2026-11-21--remedição-sso-pelo-pdpj-login-nativo-e-o-app-novo-por-nome).
+
+**Superior e militar, 21/11/2026:** o **TSE** e os três **TJMs** (SP, MG, RS) entraram na busca nacional pelo PDPJ
+(`pdpj_processos_{tse,tjmsp,tjmmg,tjmrs}`), por CPF e CNPJ, R$ 0: **62 de 92 tribunais**. Os 27 **TREs não**: o PDPJ só
+mostra o dado eleitoral dos processos que subiram ao TSE (`404` filtrando pelo TRE com o documento presente na tramitação);
+o caminho segue sendo convênio/API com o TSE. STM sem controle (falta CNPJ do MPM), TST e STF fora.
+[Ledger](../cnj/smokes.md#2026-11-21--pdpj-rito-e-ligação-de-tse-tjmsp-tjmmg-e-tjmrs).
 
 **Estadual, 18/11/2026:** ES, PI e RS entraram por CNPJ pelo **PDPJ do CNJ** (`pdpj_processos_{tjes,tjpi,tjrs}`): base
 nacional filtrada por tribunal, pela sessão gov.br do Chrome `:90`, R$ 0. Capa e último ato de cada processo, sem a

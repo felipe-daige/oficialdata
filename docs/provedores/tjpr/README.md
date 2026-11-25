@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-18
+atualizado: 2026-11-21
 owner: OficialData
 tags: [judicial, tribunal, tjpr]
 ---
@@ -8,6 +8,12 @@ tags: [judicial, tribunal, tjpr]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJPR — memória de cobertura
+
+## 🟢 eproc próprio por CNPJ — 21/11/2026
+
+O TJPR migra do Projudi para o eproc. A consulta pública do eproc abre sem login; `tjpr_eproc_{primeiro,segundo}_grau`
+entraram na varredura PJ e na busca nacional ao lado do PDPJ (que segue cobrindo o acervo do Projudi). CPF pendente.
+[Contrato](eproc.md) · [ledger](eproc-smokes.md).
 
 ## 🟢 CNPJ de volta à busca nacional pelo PDPJ — 18/11/2026
 
@@ -49,6 +55,7 @@ indisponibilizar a fonte. Sem nova validação externa nesta revisão; CPF fica 
 
 ## Contratos, provas e contexto
 
+- [tjpr-eproc — contrato](eproc.md) · [smokes](eproc-smokes.md)
 - [tjpr-scmpp — contrato](scmpp.md) · [smokes](scmpp-smokes.md)
 - [certidoes-distribuicao-tjpr.md](../../verticais/advocacia/certidoes-distribuicao-tjpr.md) (contexto datado; pode ser documento local não versionado).
 - [Inventário documental completo](../tribunais/referencias.md): specs, produto, sistemas e memórias anteriores.
@@ -62,6 +69,8 @@ indisponibilizar a fonte. Sem nova validação externa nesta revisão; CPF fica 
 
 ## Log
 
+- 2026-11-21 — **eproc do TJPR por CPF também**: laço fechado nos dois graus (2º: 1 auto, o mesmo; 1º: 2 autos, os mesmos); prefixo do sequencial eproc = `60`. Busca nacional por CPF 91 → 93. [Ledger](eproc-smokes.md).
+- 2026-11-21 — **eproc do TJPR NO AR por CNPJ** (`tjpr_eproc_{primeiro,segundo}_grau`): consulta pública aberta, captcha de imagem do Infra; Estado do PR 1.000 (1º, teto) e 85 (2º), nosso CNPJ negativo, fichas com trilha. CPF pendente de laço. [Contrato](eproc.md) · [ledger](eproc-smokes.md).
 - 2026-11-16 — Projudi: Chrome honesto + residencial e 2Captcha v3 (score 0,9) também recusados, a R$ 0; frente por captcha encerrada, revenda descartada pelo Felipe; saída própria = SCMPP (credencial) + DJEN ([smokes](scmpp-smokes.md#2026-11-16-tarde--navegador-honesto-e-2captcha-v3-também-não-passam-revenda-descartada)).
 - 2026-11-16 — Projudi: 4 tokens recusados por score (residencial, mobile, v3 e `temCaptcha`); segue fora da busca nacional, decisão pendente ([smokes](scmpp-smokes.md#2026-11-16--projudi-recusa-todo-token-por-score-segue-fora-da-busca-nacional)).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
