@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Pest no container de teste da worktree (banco próprio). Ex.: scripts/agente/pest tests/Feature/X.php
+# Suíte da API: scripts/agente/pest -c phpunit-api.xml tests/Feature/Api
+exec "$(dirname "$0")/container" ./vendor/bin/pest "$@"

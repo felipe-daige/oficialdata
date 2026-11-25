@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Fecha uma tarefa: apaga a worktree, os bancos de teste dela e a branch (local e no GitHub).
+#
+#   scripts/agente/fechar-tarefa <agente>-<tarefa>            # só se a branch já entrou na main
+#   scripts/agente/fechar-tarefa <agente>-<tarefa> --forcar   # descarta mesmo sem merge
+#
+# "Entrou na main" = a branch é ancestral da origin/main (merge comum ou fast-forward) ou o PR
+# dela está MERGED no GitHub (squash).
+set -euo pipefail
+
+PROD=/var/www/html
+BASE_DIR=/var/www/trabalho
+die() { echo "erro: $*" >&2; exit 1; }
+
+NOME=${1:-}
+[ -n "$NOME" ] || die "uso: $0 <agente>-<tarefa> [--forcar]"
+FORCAR=0
+[ "${2:-}" = "--forcar" ] && FORCAR=1
+
+WT="$BASE_DIR/$NOME"
+[ -d "$WT" ] || die "$WT não existe (veja: git -C $PROD worktree list)"
+[ "$WT" != "$PROD" ] || die "isto é a produção"
+BRANCH=$(git -C "$WT" symbolic-ref --short HEAD) || die "a worktree não está numa branch"
+
+SUJO=$(git -C "$WT" status --porcelain)
+if [ -n "$SUJO" ] && [ $FORCAR = 0 ]; then
+    echo "$SUJO" >&2
+    die "a worktree tem mudança não commitada (acima). Commite ou use --forcar para descartar."
+fi
+
+git -C "$PROD" fetch -q origin
+ENTROU=0
+if git -C "$PROD" merge-base --is-ancestor "$BRANCH" origin/main; then
+    ENTROU=1
+elif [ "$(gh pr view "$BRANCH" --repo felipe-daige/oficialdata --json state --jq .state 2>/dev/null)" = "MERGED" ]; then
+    ENTROU=1
+fi
+[ $ENTROU = 1 ] || [ $FORCAR = 1 ] || die "a branch $BRANCH ainda não entrou na main. Use --forcar para descartar o trabalho."
+
+SLUG=$(basename "$WT" | tr 'A-Z-' 'a-z_' | tr -cd 'a-z0-9_')
+DB="oficialdata_test_wt_${SLUG}"
+
+if [ $FORCAR = 1 ]; then
+    git -C "$PROD" worktree remove --force "$WT"
+else
+    git -C "$PROD" worktree remove "$WT"
+fi
+for b in "$DB" "${DB}_api"; do
+    [[ $b =~ ^oficialdata_test_wt_[a-z0-9_]+$ ]] || die "nome de banco inesperado: $b"
+    docker exec postgres dropdb -U postgres --if-exists "$b"
+done
+
+git -C "$PROD" branch -D "$BRANCH" >/dev/null
+if git -C "$PROD" ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+    git -C "$PROD" push -q origin --delete "$BRANCH"
+fi
+
+CHAVE=$(printf '%s' "$WT" | sed 's#[^A-Za-z0-9]#-#g')
+[ -L "$HOME/.claude/projects/$CHAVE/memory" ] && rm "$HOME/.claude/projects/$CHAVE/memory"
+
+echo "fechada: $NOME (branch $BRANCH, bancos $DB e ${DB}_api)"
+[ $ENTROU = 1 ] || echo "atenção: o trabalho foi DESCARTADO sem merge (--forcar)"
