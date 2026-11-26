@@ -80,7 +80,20 @@
         var associacaoExplicita = false;
         var selecionada = null, filtroMatriculas = 'todas', expandida = null, termoMatriculas = '';
         var chave = raiz.dataset.rascunhoChave + ':pedido-especifico';
-        var nomes = { titular_telefone: 'Titularidade do telefone', confirmacao_veicular: 'Confirmação veicular', registradores_matricula: 'Visualização da matrícula', registradores_certidao: 'Certidão de inteiro teor' };
+        var nomes = { titular_telefone: 'Titularidade do telefone', confirmacao_veicular: 'Confirmação veicular', registradores_matricula: 'Visualização da matrícula', registradores_certidao: 'Certidão de inteiro teor', registradores_cadeia_dominial: 'Certidão de cadeia dominial' };
+        // Cadeia dominial (BETA): pedido R$ 0 direto ao orçamento do cartório, fora da cotação do
+        // motor. Municípios e cartórios vêm da lista do inteiro teor (o tipo 18 só se confirma no
+        // pedido, que é encerrado sem custo se o cartório não o oferecer).
+        var CADEIA = 'registradores_cadeia_dominial';
+        function fonteDaLista() { return fonte === CADEIA ? 'registradores_certidao' : fonte; }
+        function ajustarCadeia() {
+            var cadeia = fonte === CADEIA, bloco = $('ce-cadeia');
+            if (bloco) bloco.hidden = !cadeia;
+            if (tipo !== 'imovel') return;
+            $('ce-associacao-campo').hidden = cadeia;
+            $('ce-associacao-ajuda').hidden = cadeia;
+            $('ce-associacao').required = !cadeia;
+        }
         var brl = function (v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
         var esc = contexto.esc;
         function chaveCampo() { return tipo === 'imovel' ? 'imovel_matricula' : tipo === 'placa' ? 'placa' : 'telefone'; }
@@ -107,7 +120,7 @@
             if (ocupado || incerto) return;
             sequencia++; token = null;
             $('ce-revisao').hidden = true;
-            acao.textContent = 'Conferir valor'; acao.disabled = !fonte;
+            acao.textContent = fonte === CADEIA ? 'Pedir orçamento ao cartório' : 'Conferir valor'; acao.disabled = !fonte;
             acao.onclick = null; // oferta de Pix de uma cotação antiga não vale para dados novos
             status('');
         }
@@ -141,7 +154,7 @@
             opcoes($('ce-municipio'), [], 'Escolha o município'); opcoes($('ce-cartorio-numero'), [], 'Escolha o cartório');
             if (!$('ce-uf').value || !fonte) return;
             status('Carregando municípios…');
-            var r = await contexto.req('/app/consulta/nova/fontes/municipios-cartorio?uf=' + encodeURIComponent($('ce-uf').value) + '&fonte=' + fonte);
+            var r = await contexto.req('/app/consulta/nova/fontes/municipios-cartorio?uf=' + encodeURIComponent($('ce-uf').value) + '&fonte=' + fonteDaLista());
             if (seq !== localSeq || !modal.open) return;
             if (!r.success) { status(mensagem(r, 'Não foi possível carregar os municípios. Escolha a UF novamente.'), true); return; }
             opcoes($('ce-municipio'), r.municipios || [], 'Escolha o município', d && d.imovel_municipio);
@@ -153,7 +166,7 @@
             opcoes($('ce-cartorio-numero'), [], 'Escolha o cartório');
             if (!$('ce-municipio').value) return;
             status('Carregando cartórios…');
-            var r = await contexto.req('/app/consulta/nova/fontes/cartorios-cartorio?uf=' + encodeURIComponent($('ce-uf').value) + '&municipio=' + encodeURIComponent($('ce-municipio').value) + '&fonte=' + fonte);
+            var r = await contexto.req('/app/consulta/nova/fontes/cartorios-cartorio?uf=' + encodeURIComponent($('ce-uf').value) + '&municipio=' + encodeURIComponent($('ce-municipio').value) + '&fonte=' + fonteDaLista());
             if (seq !== localSeq || !modal.open) return;
             if (!r.success) { status(mensagem(r, 'Não foi possível carregar os cartórios. Escolha o município novamente.'), true); return; }
             opcoes($('ce-cartorio-numero'), r.cartorios || [], 'Escolha o cartório', d && d.imovel_cartorio);
@@ -241,6 +254,7 @@
             $('ce-dados').hidden = tipo === 'imovel';
             $('ce-matricula-ajuda').hidden = tipo !== 'imovel';
             $('ce-cartorio').hidden = tipo !== 'imovel'; $('ce-acervo').hidden = tipo !== 'imovel'; $('ce-acervo').open = false;
+            ajustarCadeia();
             form.querySelectorAll('[data-ce-filtro]').forEach(function (el) { el.setAttribute('aria-pressed', String(el.dataset.ceFiltro === 'todas')); });
             associacoes(salvo.ref);
             invalidar(); travar(false);
@@ -261,9 +275,9 @@
             if (e.target.name === 'servico') {
                 var preencher = dados();
                 if (!preencher.imovel_municipio && (modal._dadosIniciais || {}).imovel_municipio) preencher = modal._dadosIniciais;
-                fonte = e.target.value; $('ce-dados').hidden = false;
+                fonte = e.target.value; $('ce-dados').hidden = false; ajustarCadeia();
                 $('ce-titulo').textContent = nomes[fonte];
-                $('ce-alcance').textContent = 'Preencha os dados da matrícula para conferir o valor.';
+                $('ce-alcance').textContent = fonte === CADEIA ? 'Preencha os dados da matrícula para pedir o orçamento ao cartório.' : 'Preencha os dados da matrícula para conferir o valor.';
                 invalidar(); localidades(preencher); listar(false); $('ce-valor').focus(); return;
             }
             if (e.target.hasAttribute('data-ce-item')) {
@@ -335,6 +349,7 @@
         form.addEventListener('submit', async function (e) {
             e.preventDefault();
             if (ocupado || (!fonte && !incerto)) return;
+            if (fonte === CADEIA && !incerto) { await pedirCadeia(); return; }
             if (!token) {
                 var d = dados();
                 if (!validacao.validar()) { status('Confira os campos destacados para continuar.', true); return; }
@@ -392,6 +407,25 @@
             } else { travar(false); acao.textContent = 'Recuperar solicitação'; }
             status(mensagem(resultado, 'Resposta incerta. Recupere a mesma solicitação; não crie outro pedido.'), true);
         });
+        // Pedido R$ 0: sem cotação nem token. Repetir é seguro, porque o servidor devolve o pedido
+        // aberto da mesma matrícula em vez de criar outro (OrcamentoCadeiaDominial::solicitar).
+        async function pedirCadeia() {
+            if (!validacao.validar()) { status('Confira os campos destacados para continuar.', true); return; }
+            var d = dados(), seq = ++sequencia;
+            envioAtivo = true; travar(true); status('Enviando o pedido ao cartório…');
+            var r = await contexto.req(modal.dataset.urlCadeia, { method: 'POST', body: {
+                imovel_matricula: d.imovel_matricula, imovel_uf: d.imovel_uf, imovel_municipio: d.imovel_municipio,
+                imovel_cartorio: d.imovel_cartorio, imovel_finalidade: $('ce-cadeia-finalidade').value } });
+            envioAtivo = false;
+            if (seq !== sequencia || !modal.isConnected) return;
+            travar(false);
+            if (r.success && r.redirect_url) {
+                modal.close(); contexto.salvar();
+                if (typeof window.navigateTo === 'function') window.navigateTo(r.redirect_url); else window.location.href = r.redirect_url;
+                return;
+            }
+            status(mensagem(r, 'Não foi possível enviar o pedido. Confira os dados e tente novamente.'), true);
+        }
         window.prepararFechamentoConsultaModal(modal, function () { return envioAtivo; });
         modal.addEventListener('cancel', function (e) { if (envioAtivo) e.preventDefault(); });
         modal.addEventListener('keydown', function (e) {

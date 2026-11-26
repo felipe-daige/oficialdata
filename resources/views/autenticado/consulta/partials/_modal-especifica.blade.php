@@ -1,5 +1,10 @@
 <link rel="stylesheet" href="{{ asset('css/placa-veiculo.css') }}?v={{ filemtime(public_path('css/placa-veiculo.css')) }}">
-<dialog id="ca-especifica" class="ca-nome-modal ce-modal" aria-labelledby="ce-titulo">
+{{-- Cadeia dominial (BETA) entra como 3º serviço da matrícula, mas NÃO passa pela cotação do
+     motor: o pedido é R$ 0 e o cartório orça depois (OrcamentoCadeiaDominial). Só aparece com o
+     portão ligado e a rota no cache. docs/provedores/onr/cadeia-dominial.md --}}
+@php($cadeiaNoModal = \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::habilitada()
+    && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial.solicitar'))
+<dialog id="ca-especifica" class="ca-nome-modal ce-modal" aria-labelledby="ce-titulo"@if($cadeiaNoModal) data-url-cadeia="{{ route('app.consulta.cadeia-dominial.solicitar') }}"@endif>
     <div class="ca-nome-head"><h2 id="ce-titulo">Consulta específica</h2><button type="button" class="ca-btn ca-modal-fechar" data-ce-fechar aria-label="Fechar consulta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <form id="ce-form">
         <div class="ca-nome-corpo ce-corpo">
@@ -8,6 +13,9 @@
                 <legend>Qual serviço você quer solicitar?</legend>
                 <label class="ce-servico"><input type="radio" name="servico" value="registradores_matricula"><span><strong>Visualização da matrícula</strong><span class="ca-sub">Imagem para consulta e leitura, sem valor de certidão.</span></span></label>
                 <label class="ce-servico"><input type="radio" name="servico" value="registradores_certidao"><span><strong>Certidão de inteiro teor</strong><span class="ca-sub">Documento com fé pública, emitido pelo cartório. A emissão pode levar horas úteis.</span></span></label>
+                @if($cadeiaNoModal)
+                    <label class="ce-servico"><input type="radio" name="servico" value="registradores_cadeia_dominial"><span><strong>Certidão de cadeia dominial <small class="ce-beta">Beta</small></strong><span class="ca-sub">Sequência de proprietários do imóvel, certificada pelo cartório. O cartório informa o valor e você aprova antes de qualquer cobrança.</span></span></label>
+                @endif
             </fieldset>
             <div id="ce-dados" hidden>
                 <label class="ca-f ce-identificador"><span id="ce-valor-label">Identificador</span>
@@ -41,6 +49,16 @@
                     <label class="ca-f" id="ce-associacao-campo">Associar esta consulta a<select id="ce-associacao" required></select></label>
                     <p class="ca-sub" id="ce-associacao-ajuda">Esta associação organiza a consulta. Não confirma quem é proprietário do imóvel ou do veículo. Sem seleção na carteira, usamos sua empresa própria.</p>
                     <p class="ca-sub" id="ce-telefone-cliente" hidden>O titular encontrado será cadastrado automaticamente como cliente pelo CPF/CNPJ, com os dados retornados. Se ele já for cliente, usaremos a mesma ficha. Sem documento válido, o resultado permanece disponível para conferência.</p>
+                    @if($cadeiaNoModal)
+                        <div id="ce-cadeia" hidden>
+                            <label class="ca-f">Finalidade declarada ao cartório<select id="ce-cadeia-finalidade">
+                                <option value="2">Investigação jurídica sobre o imóvel</option>
+                                <option value="1">Avaliação de crédito ou solvência</option>
+                                <option value="3">Sou titular de direito real sobre o imóvel</option>
+                            </select></label>
+                            <p class="ca-sub">Pedir não custa nada. O cartório informa o valor, em geral em até 3 dias úteis, e você aprova antes de qualquer cobrança. Se ele não oferecer este tipo de certidão, o pedido é encerrado sem custo. O pedido fica registrado na sua empresa própria.</p>
+                        </div>
+                    @endif
                     <label class="ca-f" id="ce-finalidade-campo">Motivo da consulta<textarea id="ce-finalidade" maxlength="2000" minlength="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}"></textarea></label>
                     <div id="ce-revisao" class="ce-revisao" hidden></div>
                 </div>

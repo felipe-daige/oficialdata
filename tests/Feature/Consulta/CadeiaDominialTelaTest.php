@@ -77,3 +77,39 @@ it('pedido de outra conta responde 404 e não debita', function () {
     $this->actingAs($outro)->post(route('app.consulta.cadeia-dominial.aprovar', $p), ['versao' => $p->fresh()->correlacao['orcamento']['versao'], 'aceite' => '1'])->assertNotFound();
     expect(SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(0);
 });
+
+it('o modal Consultar matrícula oferece a cadeia só com o portão ligado', function () {
+    $html = view('autenticado.consulta.partials._modal-especifica')->render();
+    expect($html)->toContain('value="registradores_cadeia_dominial"')
+        ->and($html)->toContain('data-url-cadeia="'.route('app.consulta.cadeia-dominial.solicitar').'"')
+        ->and($html)->toContain('id="ce-cadeia-finalidade"');
+
+    config(['consultas.registradores.cadeia_dominial.habilitado' => false]);
+    $fechado = view('autenticado.consulta.partials._modal-especifica')->render();
+    expect($fechado)->not->toContain('registradores_cadeia_dominial')->and($fechado)->not->toContain('data-url-cadeia')
+        ->and($fechado)->toContain('value="registradores_certidao"');
+});
+
+it('o pedido pelo modal (JSON) cria um pedido só, sem cobrar, e leva à tela de aprovação', function () {
+    $u = telaDono();
+    $corpo = ['imovel_uf' => 'SP', 'imovel_municipio' => 'TAQUARITINGA', 'imovel_cartorio' => '1', 'imovel_matricula' => '1.000', 'imovel_finalidade' => '2'];
+
+    $this->actingAs($u)->postJson(route('app.consulta.cadeia-dominial.solicitar'), $corpo)->assertOk()
+        ->assertExactJson(['success' => true, 'redirect_url' => route('app.consulta.cadeia-dominial')])
+        ->assertSessionHas('status');
+    $this->actingAs($u)->postJson(route('app.consulta.cadeia-dominial.solicitar'), $corpo)->assertOk();
+
+    $pedidos = CertidaoPedido::where('tipo', 'registradores_cadeia_dominial')->get();
+    expect($pedidos)->toHaveCount(1)
+        ->and($pedidos[0]->alvo_contexto['imovel'])->toMatchArray(['uf' => 'SP', 'municipio' => 'TAQUARITINGA', 'cartorio' => 1, 'matricula' => '1000'])
+        ->and(SaldoTransacao::where('user_id', $u->id)->where('type', '!=', 'purchase')->count())->toBe(0);
+});
+
+it('sem depósito o modal recebe 422 com o motivo, e nada é pedido', function () {
+    config(['advocacia.fontes_exigem_deposito' => ['registradores_cadeia_dominial']]);
+    $u = User::factory()->create(['credits' => 100, 'cnpj' => '19131243000197', 'cpf' => null]); // saldo sem nunca ter depositado
+    $this->actingAs($u)->postJson(route('app.consulta.cadeia-dominial.solicitar'), [
+        'imovel_uf' => 'SP', 'imovel_municipio' => 'TAQUARITINGA', 'imovel_cartorio' => '1', 'imovel_matricula' => '1000', 'imovel_finalidade' => '2',
+    ])->assertStatus(422)->assertJsonPath('errors.pedido.0', \App\Support\Consultas\ExigeDeposito::MOTIVO);
+    expect(CertidaoPedido::where('tipo', 'registradores_cadeia_dominial')->count())->toBe(0);
+});

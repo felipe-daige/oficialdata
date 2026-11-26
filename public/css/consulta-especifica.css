@@ -13,6 +13,7 @@
 .ce-servico:has(input:checked) { border-color:var(--ui-action); background:var(--ui-tint-action-bg); }
 .ce-servico input { width:20px; height:20px; flex-shrink:0; accent-color:var(--ui-action); }
 .ce-servico span span { display:block; margin-top:6px; }
+.ce-servico .ce-beta { display:inline-block; vertical-align:middle; margin-left:6px; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; line-height:20px; color:var(--ui-tint-action-text); background-color:var(--ui-tint-action-bg); border:1px solid var(--ui-tint-action-border); }
 .ce-grade { display:grid; grid-template-columns:1fr 2fr; gap:0 12px; }
 .ce-largura { grid-column:1/-1; }
 .ce-rodape { display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--ui-border); padding:16px 20px; background:var(--ui-surface); }
@@ -23,7 +24,7 @@
 .ca .ce-modal.ce-imovel { width:min(880px,calc(100vw - 32px)); }
 .ca .ce-modal #ce-preenchimento > .ca-f { margin:16px 0; }
 .ca .ce-modal .ce-grade .ca-f { margin:8px 0; }
-.ce-modal .ce-servicos:has(input:checked) { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.ce-modal .ce-servicos:has(input:checked) { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
 .ce-modal .ce-servicos:has(input:checked) legend,.ce-modal .ce-servicos:has(input:checked) .ce-servico span span { display:none; }
 .ce-modal .ce-servicos:has(input:checked) .ce-servico { margin:0; align-items:center; padding:12px; }
 .ca .ce-modal.ce-imovel .ce-identificador { margin:8px 0 20px; }

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-24
+atualizado: 2026-11-26
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, certidao, cadeia-dominial, api, desenho]
 ---
@@ -238,3 +238,7 @@ declara), não as 4 h do inteiro teor.
   SUCESSO (CNS 120055, prazo 5 dias úteis); Dourados 1º RI = `TIPO_INDISPONIVEL`; card BETA "Solicitar orçamento".
   🔴 Quitação real NÃO homologada: o primeiro cliente que aprovar é a medição da tela pós-`btnConcluir`, e créditos
   ONR (R$ 124,31 em 23/11) precisam cobrir o orçamento.
+- 26/11/2026 — Pedido também pelo modal "Consultar matrícula" (chip Imóvel · matrícula, etapa de alvos), como
+  3º serviço ao lado da visualização e do inteiro teor, a pedido do Felipe. Mesmo `solicitar`, agora respondendo
+  JSON (`redirect_url` da tela de aprovação) quando o pedido vem por AJAX; municípios/cartórios do inteiro teor.
+  Sem custo novo e sem robô nos testes. Fluxo do modal: `docs/produtos/consulta-cnpj/fluxo-por-alvo.md` §4.
