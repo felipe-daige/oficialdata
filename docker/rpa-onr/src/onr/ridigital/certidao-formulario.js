@@ -25,6 +25,13 @@ export const UFS_CERTIDAO = Object.freeze({
 });
 
 export const normal = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+/**
+ * Capital no RI Digital (medido em 25/11/2026, lote #1176): os formulários listam a capital paulista como
+ * "SÃO PAULO - CAPITAL", mas a grade da confirmação e o catálogo do cliente escrevem "SÃO PAULO". O sufixo
+ * não distingue cidade nenhuma, então as comparações de cidade o ignoram nos dois lados.
+ */
+export const semCapital = (s) => normal(s).replace(/\s*-\s*CAPITAL$/, '');
+export const mesmaCidade = (a, b) => semCapital(a) === semCapital(b);
 const digitos = matriculaCertidao;
 export const reais = (s) => {
   const m = String(s ?? '').match(/^\s*R\$\s*(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})\s*$/);
@@ -73,7 +80,7 @@ export function validarConfirmacaoCertidao(tela, alvo, { cartorioEscolhido = nul
   const [item] = tela.itens;
   const cartorio = item.cartorio.match(/^\s*(\d+)\s*[º°]?\s*-\s*(.+?)\s*-\s*([A-Z]{2})\s*$/);
   if (!cartorio || Number(cartorio[1]) !== Number(alvo.cartorio) || cartorio[3] !== normal(alvo.uf)
-    || normal(cartorio[2]) !== normal(alvo.municipio)
+    || !mesmaCidade(cartorio[2], alvo.municipio)
     || (cartorioEscolhido !== null && normal(item.cartorio) !== `${normal(cartorioEscolhido)} - ${normal(alvo.uf)}`)) {
     throw layout('cartório divergente na confirmação');
   }
@@ -149,7 +156,12 @@ async function andarAteConfirmacao({ url, uf, alvo, tipo }) {
   t = await enviar(t, { 'Estado:txtEstado': `${uf[0]}|${uf[1]}`, ...botao(t, 'Estado:btnClick', 'estado') });
   exigir(t, 'Contrato:ckbConcordar', 'condições');
   t = await enviar(t, { 'Contrato:ckbConcordar': 'on', ...botao(t, 'Contrato:btnGoNext', 'condições') });
-  const cidade = opcao(t, 'Cartorio:ddlCidade', 'cidade', (o) => n(o.textContent) === n(alvo.municipio));
+  // Nome exato primeiro; sem ele, o mesmo nome com o sufixo " - CAPITAL" que o portal usa (ver semCapital).
+  const capital = (s) => n(s).replace(/\s*-\s*CAPITAL$/, '');
+  const listaCidades = [...exigir(t, 'Cartorio:ddlCidade', 'cidade').querySelectorAll('option')];
+  const exata = listaCidades.some((o) => (o.getAttribute('value') ?? '-1') !== '-1' && n(o.textContent) === n(alvo.municipio));
+  const cidade = opcao(t, 'Cartorio:ddlCidade', 'cidade',
+    (o) => (exata ? n(o.textContent) === n(alvo.municipio) : capital(o.textContent) === capital(alvo.municipio)));
   t = await enviar(t, { 'Cartorio:ddlCidade': cidade.getAttribute('value'), __EVENTTARGET: 'Cartorio$ddlCidade', __EVENTARGUMENT: '' });
   const cartorio = opcao(t, 'Cartorio:ddlCartorio', 'cartório',
     (o) => Number(n(o.textContent).match(/^(\d+)\s*[º°O]?\s*-/)?.[1]) === Number(alvo.cartorio));

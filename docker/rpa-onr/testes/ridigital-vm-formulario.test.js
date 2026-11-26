@@ -68,3 +68,21 @@ test('resposta do pedido: protocolo, formulário de volta e aviso', () => {
   assert.equal(lerRespostaVm(label).aviso, 'Matrícula não disponível.');
   assert.deepEqual(lerRespostaVm('<input id="btnConcluir">'), { protocolo: null, formularioDeVolta: true, aviso: null });
 });
+
+// 25/11/2026: o portal numera 3 = Amazonas e 4 = Amapá; a VM usava a ordem das siglas e abria trocado.
+test('URL da VM numera AM 3 e AP 4, igual ao assistente da certidão', () => {
+ assert.match(urlFormularioVm('AM'), /UF=3$/);
+ assert.match(urlFormularioVm('AP'), /UF=4$/);
+ assert.match(urlFormularioVm('AL'), /UF=2$/);
+ assert.match(urlFormularioVm('BA'), /UF=5$/);
+ assert.match(urlFormularioVm('TO'), /UF=27$/);
+});
+
+// Lote #1176 (25/11/2026): o formulário chama a capital de "SÃO PAULO - CAPITAL"; o sufixo não muda o imóvel.
+test('confirmação da VM aceita a capital com ou sem o sufixo, e segue recusando outra cidade', () => {
+ const sp={uf:'SP',municipio:'São Paulo',cartorio:'18',matricula:'100040',finalidade:'2'};
+ const telaSp={...tela,cidade:'SÃO PAULO - CAPITAL',cartorio:'18º',matricula:'100040'};
+ assert.equal(validarConfirmacaoVm(telaSp,sp).emolumento,23.08);
+ assert.equal(validarConfirmacaoVm({...telaSp,cidade:'SÃO PAULO'},{...sp,municipio:'SÃO PAULO - CAPITAL'}).emolumento,23.08);
+ assert.throws(()=>validarConfirmacaoVm({...telaSp,cidade:'SÃO PAULO DO POTENGI'},sp),/município/);
+});

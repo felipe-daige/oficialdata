@@ -11,8 +11,12 @@ const NAV = { waitUntil: 'networkidle2', timeout: 60000 };
 export function selecionarCidadeVm(opcoes, municipio) {
   const normal = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toUpperCase().replace(/\s+/g, ' ').trim();
-  const codigos = [...new Set(opcoes.filter((o) => o.value && o.value !== '0'
-    && normal(o.textContent) === normal(municipio)).map((o) => o.value))];
+  // Nome exato primeiro; sem ele, o mesmo nome com o sufixo " - CAPITAL" do portal (SP, 25/11/2026).
+  const capital = (s) => normal(s).replace(/\s*-\s*CAPITAL$/, '');
+  const validas = opcoes.filter((o) => o.value && o.value !== '0');
+  const exatas = validas.filter((o) => normal(o.textContent) === normal(municipio));
+  const codigos = [...new Set((exatas.length ? exatas : validas.filter((o) => capital(o.textContent) === capital(municipio)))
+    .map((o) => o.value))];
   return codigos.length === 1 ? codigos[0] : null;
 }
 
