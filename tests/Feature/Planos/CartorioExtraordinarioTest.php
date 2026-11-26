@@ -112,9 +112,10 @@ test('a escada do cartório preserva a ordem, com Escritório e Integrador empat
     $degraus = (array) config('planos.onr.taxas_por_degrau');
     $integrador = (array) config('planos.integradores.integrador.taxas');
     // Sem isto a tabela ausente faria o laço rodar vazio e o teste passar sem escada nenhuma.
-    expect($degraus)->toHaveCount(3)->and($integrador)->toHaveCount(3);
+    // A cadeia dominial (26/11/2026) tem taxa própria nas mesmas tabelas e segue a mesma escada.
+    expect($degraus)->toHaveCount(3)->and($integrador)->toHaveCount(count(PrecoOnr::FONTES_COM_TAXA));
 
-    foreach (PrecoOnr::FONTES as $fonte) {
+    foreach (PrecoOnr::FONTES_COM_TAXA as $fonte) {
         $tela = (float) config('planos.onr.taxas.'.$fonte);
         [$essencial, $profissional, $escritorio] = [
             (float) $degraus['essencial'][$fonte],

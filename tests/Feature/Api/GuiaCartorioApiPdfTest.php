@@ -28,16 +28,19 @@ function textoDoGuiaCartorio(bool $comPrecos): string
  * senão envelhece como o material do Marvin. Taxas e exemplo seguem a configuração.
  */
 it('lê taxas e Integrador da configuração, sem número digitado', function () {
-    config()->set('planos.onr.taxas', ['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 22.22, 'registradores_certidao' => 33.33]);
-    config()->set('planos.integradores.integrador.taxas', ['pesquisa_previa_bens' => 1.11, 'registradores_matricula' => 2.22, 'registradores_certidao' => 3.33]);
+    // A cadeia dominial tem taxa própria desde 26/11/2026; a linha dela sai da mesma config.
+    config()->set('consultas.registradores.cadeia_dominial.habilitado', true);
+    config()->set('planos.onr.taxas', ['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 22.22, 'registradores_certidao' => 33.33, 'registradores_cadeia_dominial' => 44.44]);
+    config()->set('planos.integradores.integrador.taxas', ['pesquisa_previa_bens' => 1.11, 'registradores_matricula' => 2.22, 'registradores_certidao' => 3.33, 'registradores_cadeia_dominial' => 4.44]);
 
     $dados = app(GuiaCartorioApiPdf::class)->dados();
 
-    expect($dados['taxas'])->toBe(['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 22.22, 'registradores_certidao' => 33.33])
+    expect($dados['taxas'])->toBe(['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 22.22, 'registradores_certidao' => 33.33, 'registradores_cadeia_dominial' => 44.44])
         ->and(array_column($dados['integrador']['linhas'], 'avulso'))->toBe([11.11, 22.22, 33.33])
         ->and(array_column($dados['integrador']['linhas'], 'plano'))->toBe([1.11, 2.22, 3.33]);
 
-    expect(textoDoGuiaCartorio(true))->toContain('R$ 22,22')->toContain('R$ 33,33')->toContain('R$ 2,22');
+    expect(textoDoGuiaCartorio(true))->toContain('R$ 22,22')->toContain('R$ 33,33')->toContain('R$ 2,22')
+        ->toContain('R$ 44,44')->toContain('R$ 4,44');
 });
 
 /**

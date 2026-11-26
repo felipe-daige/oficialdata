@@ -15,7 +15,8 @@ use Carbon\CarbonInterface;
  * segue a trilha EXISTENTE do inteiro teor próprio: esta classe herda a conferência por protocolo
  * (listagem + PDF com o validador do ONR) de {@see RegistradoresCertidaoDiretaFonte}.
  *
- * Não gasta cota. A taxa é a do inteiro teor (`PrecoOnr::detalhar('registradores_certidao', …)`).
+ * Não gasta cota. Taxa própria desde 26/11/2026 (`PrecoOnr::detalhar(PrecoOnr::CADEIA, …)`):
+ * 59,90 no Gratuito, 14,90/9,90/7,90 nos degraus, 7,90 no Integrador; antes era a do inteiro teor.
  */
 class RegistradoresCadeiaDominialFonte extends RegistradoresCertidaoDiretaFonte
 {

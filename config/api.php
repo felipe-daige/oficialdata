@@ -74,6 +74,8 @@ return [
         'pesquisa_previa_bens' => 9.90,
         'registradores_matricula' => 14.90,
         'registradores_certidao' => 19.90,
+        // Cadeia dominial (Felipe, 26/11/2026): 1,5× o inteiro teor, como a taxa da tela.
+        'registradores_cadeia_dominial' => 29.90,
     ],
     // 🔴 Não existe mais tabela de taxa só do piloto (Felipe, 2026-11-10). `api.onr_taxas_piloto` e
     // `api.onr_taxas_piloto_contas` (5/10/15, com lista de contas que a tinham comprado) foram

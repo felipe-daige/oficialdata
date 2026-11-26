@@ -57,6 +57,13 @@ it('a spec é BETA, fica no catálogo e a doc não cita Idempotency-Key', functi
         JSON_UNESCAPED_UNICODE))->not->toContain('Idempotency')->not->toContain('—');
 });
 
+// Vitrine da API: taxa própria da cadeia (26/11/2026), + emolumento. Antes devolvia `null`
+// (a chave caía em `FaixaPrecoApi`, que recusa o provider do RI Digital).
+it('vitrine mostra a taxa avulsa e a do Integrador da cadeia', function () {
+    $spec = app(CatalogoApisProprias::class)->porSlug('certidao-cadeia-dominial');
+    expect(\App\Support\Api\PrecoVitrineApi::de($spec))->toBe(['avulso' => 59.90, 'assinante' => 7.90, 'emolumento' => true]);
+});
+
 it('conta comum habilitada pede com 202 e price 0; sem escopo 403', function () {
     [, $owner, $t] = contaCadeia();
     $r = $this->postJson('/v1/consultas/certidao-cadeia-dominial', corpoCadeia(), hCadeia($t));
@@ -74,7 +81,9 @@ it('conta comum habilitada pede com 202 e price 0; sem escopo 403', function () 
 it('orçamento sem custo devolve preco_sob_orcamento e total nulo', function () {
     [, , $t] = contaCadeia();
     $this->postJson('/v1/orcamento/certidao-cadeia-dominial', corpoCadeia(), hCadeia($t))->assertOk()
-        ->assertJsonPath('data.0.preco_sob_orcamento', true)->assertJsonPath('data.0.total', null);
+        ->assertJsonPath('data.0.preco_sob_orcamento', true)->assertJsonPath('data.0.total', null)
+        // Taxa própria da cadeia (26/11/2026): 59,90 do Gratuito + R$ 0,48 de execução.
+        ->assertJsonPath('data.0.taxa', 60.38);
 });
 
 it('GET mostra o orçamento; aprovar 200 debita uma vez; repetir não debita', function () {

@@ -141,7 +141,7 @@ class OrcamentoCadeiaDominial
                 return; // orçamento já lido: o carrinho não é reaberto por isso
             }
             $ctx = (array) $p->alvo_contexto;
-            $preco = PrecoOnr::detalhar('registradores_certidao', $emolumento,
+            $preco = PrecoOnr::detalhar(PrecoOnr::CADEIA, $emolumento,
                 (float) app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
                 array_filter(['user_id' => $p->user_id, 'canal' => $ctx['canal'] ?? null]));
             $c = (array) $p->correlacao;

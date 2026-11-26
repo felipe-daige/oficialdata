@@ -70,7 +70,7 @@ final class GuiaCartorioApiPdf
             'base' => preg_replace('#^https?://#', '', Marca::urlApi()),
             'email' => Marca::emailSuporte(),
             'servicos' => $servicos,
-            'taxas' => PrecoOnr::taxasAvulsasApi(),
+            'taxas' => PrecoOnr::taxasAvulsasApi() + [PrecoOnr::CADEIA => PrecoOnr::taxaAvulsaApi(PrecoOnr::CADEIA)],
             'integrador' => [
                 'mensal' => $comparativo['mensal'],
                 'taxas' => (array) config('planos.integradores.integrador.taxas', []),

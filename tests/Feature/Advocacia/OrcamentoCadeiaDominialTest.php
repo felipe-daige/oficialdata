@@ -94,6 +94,29 @@ it('orçamento grava valor, taxa, versão e vence 2 dias depois do orcado_em', f
     expect($p->fresh()->correlacao['orcamento']['versao'])->toBe($o['versao']);
 });
 
+// Taxa própria da cadeia (Felipe, 26/11/2026): 1,5× o inteiro teor. Gratuito 59,90 + execução
+// (R$ 0,48); nos degraus a execução é nossa: Essencial 14,90, Profissional 9,90, Escritório em
+// diante 7,90. Orçamento real de Taquaritinga: R$ 153,96.
+it('orçamento usa a taxa própria da cadeia, não a do inteiro teor', function () {
+    $p = cadeiaOrcada(cadeiaDono());
+    expect($p->correlacao['orcamento']['taxa'])->toBe(60.38)
+        ->and($p->correlacao['orcamento']['total'])->toBe(214.34);
+});
+
+it('cadeia cobra a taxa do degrau do plano, na tela e na API', function (string $codigo, float $total) {
+    $u = usuarioNoPlano($codigo);
+    foreach ([[], ['canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API]] as $canal) {
+        expect(\App\Support\Consultas\PrecoOnr::detalhar(\App\Support\Consultas\PrecoOnr::CADEIA, 153.96, 0.48, ['user_id' => $u->id] + $canal)['total'])
+            ->toBe($total);
+    }
+})->with([
+    'Gratuito 59,90 + execução' => ['free', 214.34],
+    'Essencial 14,90' => ['essencial', 168.86],
+    'Profissional 9,90' => ['profissional', 163.86],
+    'Escritório 7,90' => ['escritorio', 161.86],
+    'Comercial 7,90' => ['corporativo', 161.86],
+]);
+
 it('aprovar duas vezes debita uma vez só e despacha uma quitação', function () {
     $u = cadeiaDono();
     $p = cadeiaOrcada($u);

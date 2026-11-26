@@ -37,7 +37,7 @@
         inteiro teor R$ {{ number_format(config('planos.onr.taxas.registradores_certidao'), 2, ',', '.') }} de taxa por pedido,
         mais emolumentos e execução aplicável. Pedidos de cartório não gastam cota; nos planos, paga-se
         o emolumento mais a taxa do degrau, sem custo de execução:
-        @php($faixaCota = fn (string $d) => collect(config("planos.onr.taxas_por_degrau.{$d}", []))->map(fn ($v) => str_replace(',00', '', number_format((float) $v, 2, ',', '.'))))
+        @php($faixaCota = fn (string $d) => collect(config("planos.onr.taxas_por_degrau.{$d}", []))->only(\App\Support\Consultas\PrecoOnr::FONTES)->map(fn ($v) => str_replace(',00', '', number_format((float) $v, 2, ',', '.'))))
         R$ {{ $faixaCota('essencial')->min() }} a R$ {{ $faixaCota('essencial')->max() }} no Essencial,
         R$ {{ $faixaCota('profissional')->min() }} a R$ {{ $faixaCota('profissional')->max() }} no Profissional e
         R$ {{ $faixaCota('escritorio')->min() }} a R$ {{ $faixaCota('escritorio')->max() }} no Escritório e acima.
