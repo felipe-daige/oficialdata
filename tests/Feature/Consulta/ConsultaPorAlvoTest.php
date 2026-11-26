@@ -41,7 +41,7 @@ it('admin abre a etapa de alvos', function () {
     config(['consulta_alvo.publico' => false]);
     $admin = User::factory()->create(['is_admin' => true]);
 
-    $this->actingAs($admin)->get('/consultas')
+    $this->actingAs($admin)->get('/app/consultas')
         ->assertOk()
         ->assertSee('Quem você vai consultar?', false)
         ->assertSee('data-limite-relacao="50"', false);
@@ -287,7 +287,7 @@ it('a tela traz busca e lista, filtros de atencao e selecionados', function () {
     config(['consulta_alvo.publico' => false]);
     // Fragmento AJAX: só a view entra na checagem de `text-xs` — o layout não é escopo da tela.
     $this->actingAs(User::factory()->create(['is_admin' => true]))
-        ->get('/consultas', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->get('/app/consultas', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()
         ->assertSee('id="ca-campo"', false)
         ->assertSee('role="combobox"', false)
@@ -308,7 +308,7 @@ it('a tela traz busca e lista, filtros de atencao e selecionados', function () {
 it('a tela entrega ao js os enderecos, o vinculo padrao e o religamento do spa', function () {
     config(['consulta_alvo.publico' => false]);
     $this->actingAs(User::factory()->create(['is_admin' => true]))
-        ->get('/consultas', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->get('/app/consultas', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()
         ->assertSee('data-url-resolver-lote="'.route('app.consulta.nova.alvo.resolver-lote').'"', false)
         ->assertSee('data-url-previa="'.route('app.consulta.alvos.previa').'"', false)
@@ -330,7 +330,7 @@ it('a tela entrega ao js a empresa propria para a entrada direta por matricula t
     $propria = Cliente::forceCreate(['user_id' => $user->id, 'nome' => 'Própria', 'documento' => '22333444000181', 'is_empresa_propria' => true]);
 
     $this->actingAs($user)
-        ->get('/consultas', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->get('/app/consultas', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()->assertSee('data-empresa-propria="cliente:'.$propria->id.'"', false)
         ->assertDontSee('data-empresa-propria="cliente:'.$alheia->id.'"', false)
         ->assertSee('sem ninguém selecionado, a consulta fica associada à sua própria empresa', false);
@@ -453,7 +453,7 @@ it('a carteira conta no grupo so as empresas, como a expansao do grupo', functio
     $pf = Participante::forceCreate(['user_id' => $u->id, 'cliente_id' => donoTeste($u->id), 'documento' => '52998224725', 'tipo_documento' => 'PF', 'origem_tipo' => 'MANUAL']);
     $g->participantes()->attach([$pj->id, $pf->id]);
 
-    $html = $this->actingAs($u)->get('/consultas', ['X-Requested-With' => 'XMLHttpRequest'])
+    $html = $this->actingAs($u)->get('/app/consultas', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()->getContent();
 
     // Lê o JSON do atributo como o JS lê (decodificado), não pela forma escapada no HTML.
@@ -473,7 +473,7 @@ it('o piloto reúne fontes dados e execução em duas etapas sem frequência', f
     $admin = User::factory()->create(['is_admin' => true]);
     $cliente = Cliente::forceCreate(['user_id' => $admin->id, 'nome' => 'Horizonte', 'documento' => '11222333000181']);
 
-    $this->actingAs($admin)->get('/consultas')
+    $this->actingAs($admin)->get('/app/consultas')
         ->assertOk()->assertDontSee('<span class="ca-trilha-n">3</span>', false);
     $this->get('/app/consultas?fluxo=alvos&alvo=cliente:'.$cliente->id.'&frequencia=mensal')
         ->assertOk()
@@ -612,11 +612,32 @@ it('redireciona o endereço antigo preservando os parâmetros', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get('/app/consultas/alvos?fonte=cndt&modo=monitoramento')
         ->assertStatus(301)
-        ->assertRedirect('/consultas?fonte=cndt&modo=monitoramento');
+        ->assertRedirect('/app/consultas?fonte=cndt&modo=monitoramento');
+});
+
+it('o endereço /consultas, de antes de 26/11/2026, leva a /app/consultas com os parâmetros', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)->get('/consultas?filiais=33000167000101&fonte=cndt')
+        ->assertStatus(301)
+        ->assertRedirect('/app/consultas?filiais=33000167000101&fonte=cndt');
+    $this->actingAs($admin)->get('/app/consultas?filiais=33000167000101&fonte=cndt')
+        ->assertOk()
+        ->assertSee('data-filiais-inicial="33000167000101"', false);
+});
+
+it('query a limpar redireciona uma vez para a etapa de alvos, sem laço', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)->get('/app/consultas?clientes=999999999&fonte=cndt')
+        ->assertRedirect('/app/consultas?fonte=cndt');
+    $this->actingAs($admin)->get('/app/consultas?fonte=cndt')
+        ->assertOk()
+        ->assertSee('Quem você vai consultar?', false);
 });
 
 it('sem alvo válido sempre retorna para a etapa de alvos', function (string $query) {
     $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get('/app/consultas?fluxo=alvos'.$query)
-        ->assertRedirect('/consultas');
+        ->assertRedirect('/app/consultas');
 })->with(['sem seleção' => '', 'referência inexistente' => '&alvo=cliente:999999999']);

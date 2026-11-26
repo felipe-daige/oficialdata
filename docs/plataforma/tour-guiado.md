@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-11-26
 owner: OficialData
 tags: [plataforma, ux, onboarding, topbar]
 ---
@@ -67,6 +67,7 @@ muda e o `topbar.js` segue abrindo `#modal-tour-breve`. Por isso o `topbar.js` n
 
 ## Log
 
+- 2026-11-26: `consulta-alvos` reconhece a etapa de alvos em `/app/consultas` sem `fluxo=alvos` (pela presença de `#consulta-alvos`), além do `/consultas` antigo.
 - 2026-10-18 — Roteiro e âncoras adaptados ao catálogo por categorias, carteira em cartões e barras de seleção; 12 passos conferidos em seis combinações de largura/tema com Blade real e rede interceptada.
 - 2026-09-30 — Motor e tour da consulta pelo alvo (10 passos: 6 em Alvos, 4 em Fontes). Smoke em
   Chromium com harness sintético (1440 e 390 px): fluxo completo com navegação SPA, reabertura pelo

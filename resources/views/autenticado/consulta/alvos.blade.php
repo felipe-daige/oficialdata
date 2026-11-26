@@ -18,6 +18,7 @@
      data-url-resolver="{{ route('app.consulta.nova.alvo.resolver') }}"
      data-url-resolver-lote="{{ route('app.consulta.nova.alvo.resolver-lote') }}"
      data-url-carteira="{{ route('app.consulta.alvos.carteira') }}"
+     data-url-filiais-contagem="{{ route('app.consulta.filiais.contagem') }}"
      data-carteira-lote="{{ \App\Actions\Consultas\GuardarCnpjsNaCarteira::MAX_POR_CHAMADA }}"
      data-url-descobrir-nome="{{ route('app.consulta.alvos.descobrir-nome') }}"
      data-url-guardar-cpf="{{ route('app.consulta.alvos.guardar-cpf') }}"
@@ -90,6 +91,8 @@
                     <span class="ca-kbd" aria-hidden="true">Enter</span>
                 </div>
             </div>
+            {{-- Some ao digitar: quem já começou não precisa mais da dica. docs/produtos/consulta-cnpj/filiais.md --}}
+            <p class="ca-sub ca-dica-filiais" id="ca-dica-filiais">Para ver a matriz e as filiais de uma empresa, digite só os 8 primeiros números do CNPJ.</p>
             <div class="ca-sr" id="ca-tipos" aria-live="polite"></div>
             <div id="ca-ja" aria-live="polite"></div>
             <div id="ca-previa" aria-live="polite"></div>

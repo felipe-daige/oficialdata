@@ -27,6 +27,7 @@ final class AdminNav
             'visao' => ['rotulo' => 'Central', 'href' => '/app/admin', 'filhos' => []],
             'usuarios' => ['rotulo' => 'Contas e pessoas', 'href' => '/app/admin/usuarios', 'filhos' => [
                 'usuarios' => ['Contas', '/app/admin/usuarios'],
+                'nova-conta' => ['Criar usuário', '/app/admin/usuarios/novo'],
                 'pessoas' => ['Pessoas', '/app/admin/usuarios?aba=pessoas'],
                 'atalho-analista' => ['Analista de uso', '/app/admin/analista'],
             ]],
@@ -50,6 +51,9 @@ final class AdminNav
                 'analista' => ['Analista de uso', '/app/admin/analista'],
                 'kits' => ['Kits', '/app/admin/kits'],
                 'perguntas' => ['Perguntas e pautas', '/app/admin/perguntas'],
+                'novo-kit' => ['Criar kit', '/app/admin/kits/novo'],
+                'nova-pergunta' => ['Criar pergunta', '/app/admin/perguntas/novo'],
+                'nova-pauta' => ['Criar pauta', '/app/admin/perguntas/pautas/nova'],
                 'parametros' => ['Parâmetros', '/app/admin/comercial'],
                 'cadastro' => ['Cadastro', '/app/admin/cadastro'],
             ]],

@@ -15,8 +15,10 @@ use Illuminate\Support\Str;
  * um CPF sem placa nenhuma na conversa — a fonte parte da placa para achar o dono, o contrário do que
  * se queria.
  *
- * Recorte do RECOMENDADOR (catálogo aberto pelo assistente). Roteiro não usa: lá a pauta já traz o
- * objeto ("Vendedor de imóvel" é sobre a matrícula). A tela de Consultas segue mostrando tudo.
+ * Recorte do RECOMENDADOR (catálogo aberto pelo assistente). O roteiro não TIRA a fonte da lista, porque
+ * lá a pauta já traz o objeto ("Vendedor de imóvel" é sobre a matrícula); desde 26/11/2026 só deixa a
+ * caixa dela desmarcada quando o objeto não foi citado (conversa 29: telefone e e-mail marcados para quem
+ * não tinha nenhum dos dois). A tela de Consultas segue mostrando tudo.
  */
 final class IdentificadorDeObjeto
 {
@@ -45,7 +47,7 @@ final class IdentificadorDeObjeto
         'imovel_uf' => ['matrícula', '/matricula|cartorio|\bimove(l|is)\b/'],
         'telefone' => ['telefone', '/telefone|celular|whats|\(?\b\d{2}\)?\s?9\d{4}-?\d{4}\b/'],
         'email' => ['e-mail', '/e-?mail|@/'],
-        'nome_busca' => ['nome sem CPF', '/pelo nome|so (o|tenho o) nome|sem (o )?cpf|nao (sei|tenho) o (cpf|documento)|descobrir o cpf/'],
+        'nome_busca' => ['nome sem CPF', '/pelo nome|so (o|tenho o) nome|sem (o )?cpf|nao (sei|tenho) o (cpf|documento)|(descobrir|encontrar|achar|localizar|saber|buscar) o cpf|\*{2,3}[\s.]*\d{3}/'],
     ];
 
     /**

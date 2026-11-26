@@ -137,11 +137,11 @@ it('a etapa de alvos recebe a matricula para abrir o modal', function () {
     config(['consulta_alvo.publico' => true]);
     $this->actingAs(User::factory()->create());
 
-    $this->get('/consultas?matricula=21916')
+    $this->get('/app/consultas?matricula=21916')
         ->assertOk()
         ->assertSee('data-matricula-inicial="21916"', false);
 
-    $this->get('/consultas?matricula=%3Cscript%3E')
+    $this->get('/app/consultas?matricula=%3Cscript%3E')
         ->assertOk()
         ->assertSee('data-matricula-inicial=""', false);
 });

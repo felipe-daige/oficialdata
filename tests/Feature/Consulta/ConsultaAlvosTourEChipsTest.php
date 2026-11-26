@@ -32,7 +32,7 @@ it('conta sem liberacao ve telefone e placa com cadeado, imovel aberto', functio
     $dono = User::factory()->create(['is_admin' => false]);
     contaDoTourDe($dono);
 
-    $html = $this->actingAs($dono)->get('/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($dono)->get('/app/consultas')->assertOk()->getContent();
 
     expect($html)->toMatch('/data-entrada="telefone"[^>]*data-bloqueada="1"/')
         ->toMatch('/data-entrada="placa"[^>]*data-bloqueada="1"/')
@@ -44,7 +44,7 @@ it('conta liberada so na placa mantem telefone trancado', function () {
     $dono = User::factory()->create(['is_admin' => false]);
     contaDoTourDe($dono, ['confirmacao_veicular']);
 
-    $html = $this->actingAs($dono->fresh())->get('/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($dono->fresh())->get('/app/consultas')->assertOk()->getContent();
 
     expect($html)->toMatch('/data-entrada="telefone"[^>]*data-bloqueada="1"/')
         ->not->toMatch('/data-entrada="placa"[^>]*data-bloqueada/');
@@ -53,7 +53,7 @@ it('conta liberada so na placa mantem telefone trancado', function () {
 it('admin ve todos os chips abertos', function () {
     $admin = User::factory()->create(['is_admin' => true]);
 
-    $html = $this->actingAs($admin)->get('/consultas')->assertOk()->getContent();
+    $html = $this->actingAs($admin)->get('/app/consultas')->assertOk()->getContent();
 
     expect($html)->not->toContain('data-bloqueada="1"');
 });
@@ -64,7 +64,7 @@ it('layout entrega ao tour os tours ja vistos pelo ator', function () {
     $dono = User::factory()->create(['is_admin' => false, 'dashboard_prefs' => ['tours' => ['consulta-alvos' => '2026-09-30T10:00:00-03:00']]]);
     contaDoTourDe($dono);
 
-    $this->actingAs($dono)->get('/consultas')->assertOk()
+    $this->actingAs($dono)->get('/app/consultas')->assertOk()
         ->assertSee('window.toursVistos = ["consulta-alvos"]', false)
         ->assertSee('js/tour-guiado.js', false);
 });
@@ -107,8 +107,8 @@ it('com a flag ligada, sidebar e ctrl+k levam ao fluxo por alvo', function () {
     $html = $this->actingAs($dono)->get('/app/consulta/historico')->assertOk()->getContent();
     $itens = collect(\App\Support\PaletteRegistry::build($dono));
 
-    expect($html)->toContain('href="/consultas" data-link data-sidebar-link')
-        ->and($itens->firstWhere('label', 'Nova consulta')['href'])->toBe('/consultas')
+    expect($html)->toContain('href="/app/consultas" data-link data-sidebar-link')
+        ->and($itens->firstWhere('label', 'Nova consulta')['href'])->toBe('/app/consultas')
         ->and($itens->firstWhere('label', 'Catálogo de consultas')['href'])->toBe('/app/consultas')
         ->and($itens->pluck('label'))->not->toContain('Nova consulta pelo alvo (piloto)');
 });
@@ -128,18 +128,20 @@ it('com a flag desligada, quem nao e admin segue no fluxo antigo', function () {
 
 // ───────────────────────────────────────────── tela antiga: entrada sem parâmetro sai de cena
 
-it('com a flag ligada, /app/consultas sem parametro vai para o fluxo por alvo', function () {
+it('com a flag ligada, /app/consultas sem parametro desenha a etapa de alvos', function () {
     $dono = User::factory()->create(['is_admin' => false]);
     contaDoTourDe($dono);
 
-    $this->actingAs($dono)->get('/app/consultas')->assertRedirect('/consultas');
+    $this->actingAs($dono)->get('/app/consultas')->assertOk()
+        ->assertSee('Quem você vai consultar?', false)
+        ->assertSee('id="consulta-alvos"', false);
 });
 
 it('sem alvos retorna à entrada e com a flag desligada mantém o catálogo', function () {
     $dono = User::factory()->create(['is_admin' => false]);
     contaDoTourDe($dono);
 
-    $this->actingAs($dono)->get('/app/consultas?fluxo=alvos')->assertRedirect('/consultas');
+    $this->actingAs($dono)->get('/app/consultas?fluxo=alvos')->assertRedirect('/app/consultas');
 
     config(['consulta_alvo.publico' => false]);
     $this->actingAs($dono)->get('/app/consultas')->assertOk();
@@ -211,19 +213,21 @@ it('?documento= fora da carteira abre a etapa de alvos com o documento e a fonte
     $dono = User::factory()->create(['is_admin' => false]);
     contaDoTourDe($dono);
 
-    [$path, $q] = destinoDe($this->actingAs($dono)->get('/app/consultas?documento=99888777000166&fonte=cndt')->assertRedirect());
+    // Desde 26/11/2026 a tradução já é a própria URL: a etapa de alvos é desenhada sem redirecionar.
+    $html = $this->actingAs($dono)->get('/app/consultas?documento=99888777000166&fonte=cndt')->assertOk()->getContent();
 
-    expect($path)->toBe('/consultas')
-        ->and($q)->toMatchArray(['documento' => '99888777000166', 'fonte' => 'cndt']);
+    expect($html)->toContain('data-documento-inicial="99888777000166"')
+        ->toContain('data-repasse="fonte=cndt"');
 });
 
 it('so ?fonte= sem alvo abre a etapa de alvos levando a fonte', function () {
     $dono = User::factory()->create(['is_admin' => false]);
     contaDoTourDe($dono);
 
-    [$path, $q] = destinoDe($this->actingAs($dono)->get('/app/consultas?fonte=cndt&kit=diligencia')->assertRedirect());
+    $html = $this->actingAs($dono)->get('/app/consultas?fonte=cndt&kit=diligencia')->assertOk()->getContent();
 
-    expect($path)->toBe('/consultas')->and($q)->toBe(['fonte' => 'cndt', 'kit' => 'diligencia']);
+    expect($html)->toContain('id="consulta-alvos"')
+        ->toContain('data-repasse="fonte=cndt&amp;kit=diligencia"');
 });
 
 it('alvo de outra conta nao atravessa a traducao', function () {
@@ -234,14 +238,14 @@ it('alvo de outra conta nao atravessa a traducao', function () {
 
     [$path, $q] = destinoDe($this->actingAs($dono)->get("/app/consultas?clientes={$alheio->id}")->assertRedirect());
 
-    expect($path)->toBe('/consultas')->and($q)->toBe([]);
+    expect($path)->toBe('/app/consultas')->and($q)->toBe([]);
 });
 
 it('a etapa de alvos repassa documento e fontes para a tela e para o Escolher fontes', function () {
     $dono = User::factory()->create(['is_admin' => false]);
     contaDoTourDe($dono);
 
-    $html = $this->actingAs($dono)->get('/consultas?documento=99888777000166&fonte=cndt&kit=diligencia')->assertOk()->getContent();
+    $html = $this->actingAs($dono)->get('/app/consultas?documento=99888777000166&fonte=cndt&kit=diligencia')->assertOk()->getContent();
 
     expect($html)->toContain('data-documento-inicial="99888777000166"')
         ->toContain('data-repasse="fonte=cndt&amp;kit=diligencia"');
@@ -255,7 +259,7 @@ it('contratar monitoramento sem parametro abre a etapa de alvos em modo monitora
 
     [$path, $q] = destinoDe($this->actingAs($dono)->get('/app/monitoramento/contratar')->assertRedirect());
 
-    expect($path)->toBe('/consultas')->and($q)->toBe(['modo' => 'monitoramento']);
+    expect($path)->toBe('/app/consultas')->and($q)->toBe(['modo' => 'monitoramento']);
 });
 
 it('monitorar esta selecao cai direto na etapa de fontes com a frequencia', function () {

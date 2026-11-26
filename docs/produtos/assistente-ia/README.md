@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-21
+atualizado: 2026-11-26
 owner: OficialData
 tags: [produtos, assistente, ia, beta]
 ---
@@ -21,7 +21,7 @@ A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própr
 - [x] 13/11/2026 — Quatro calculadoras em cartões inline, com editor ampliável, rascunho por tipo na conversa, preenchimento por campos ou mensagem e confirmação antes de salvar. [Contrato](#cálculos-em-cartões--13112026).
 
 - [x] 13/11/2026 — Identidade Clara aplicada ao início, apresentação, chat (respostas ao vivo e histórico), sidebar, Ctrl+K e origem dos lotes. Prompt identifica a Clara e orienta linguagem clara, acolhedora e profissional. 12 testes/75 asserções e Pint aprovados; 16 cenários Chromium em 390/1440 px, claro/escuro, sem overflow nem erros JS, com alternância de tema. Evidências em `/tmp/clara-visual/`; nenhuma chamada paga ao modelo nesta entrega.
-- [x] 13/11/2026 — Destaque no topo de `/app/dashboard`, mantendo ferramentas e “Ver painel”. Cliente vê “Em breve” e apresentação; admin vê campo, sugestões e continuidade. `POST /app/assistente/iniciar` preserva o pedido na sessão para revisar/enviar no chat, sem texto na URL ou chamada automática. Sidebar abaixo de Início compartilha o gate. 12 testes/75 asserções e Pint aprovados; Blade real com usuários sintéticos, Chromium em 390/1440 px, claro/escuro. Capturas em `/tmp/inicio-assistente-visual/`; sem chamada paga ou sessão real de cliente.
+- [x] 13/11/2026 — Destaque no topo de `/app/dashboard`, mantendo ferramentas e “Ver painel”. Cliente vê “Em breve” e apresentação; admin vê campo, sugestões e continuidade. `POST /app/assistente/iniciar` preserva o pedido na sessão, sem texto na URL. **Desde 26/11/2026 (pedido do Felipe) abre conversa NOVA e a tela envia o pedido sozinha**; antes caía na última conversa com o texto parado na caixa (ver Log). Sidebar abaixo de Início compartilha o gate. 12 testes/75 asserções e Pint aprovados; Blade real com usuários sintéticos, Chromium em 390/1440 px, claro/escuro. Capturas em `/tmp/inicio-assistente-visual/`; sem chamada paga ou sessão real de cliente.
 - [x] 13/11/2026 — Corrigida a faixa branca acima do envio no modo escuro: `--assistente-fundo` era consumida sem declaração e caía em `#fff`. Agora resolve para superfície clara/canvas escuro; CSS versionado por `filemtime`. Revisão da conversa com histórico simulado nos dois temas e tamanhos, incluindo alternância.
 - [x] Chat com histórico no banco, privado do ator, limite de 40 mensagens por dia, até três rodadas de resposta e ferramentas fechadas.
 - [x] `contexto_conta`: contagens de processos/clientes e até cinco cálculos recentes; `buscar_processos`: até dez processos da conta; `abrir_tela`: destinos fixos da plataforma.
@@ -143,6 +143,21 @@ A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própr
     porque a pauta já traz o objeto.
   - **Um aviso só:** "Abrir consultas" sai ao lado de cartão que já consulta, e o cartão com cesta não repete
     "Nada foi consultado".
+- [x] **CPF parcial vai à Investigação (26/11/2026).** Na conversa 29, "quero encontrar o cpf de uma pessoa, só
+  tenho uma parte" abriu "Localizar pessoa" com sete fontes marcadas (~R$ 83) e a pergunta "nome, telefone ou
+  e-mail?"; com o nome e `***.964.921-**` na mão, a Clara perguntou o estado e o usuário desistiu. Agora:
+  - **Máscara detectada em código** (`CpfParcial`): a mensagem com `***.ddd.ddd-**` ganha a instrução de levar à
+    Investigação, que filtra os homônimos pelos seis dígitos (`BuscarCpfPorNome`), e `roteiro_consulta` e
+    `catalogo_fontes` são recusados naquele turno, antes de gastar ferramenta. "Só tenho parte do CPF", sem
+    máscara ainda, ganha a instrução de pedir o nome civil completo e os dígitos que aparecem.
+  - **`abrir_tela` com `documento` e `nome`:** só para `investigacao` e máscara que a pessoa escreveu (máscara
+    inventada é recusada, sem cartão); nome que ela não escreveu fica de fora. A tela abre preenchida por
+    `?preparo=<token>` (cache de 30 min, só a mesma conta lê): máscara e nome não vão na URL. Com o nome, a
+    prévia sai sozinha; sem ele, o foco vai ao campo do nome.
+  - **Roteiro marca só o que tem do que partir** (pelo chat): sem documento do alvo, só a pergunta que acha o
+    CPF (`achar_cpf`); fonte que parte de telefone, e-mail, placa e afins só com o identificador citado
+    (`IdentificadorDeObjeto`). A fonte continua na lista, só nasce desmarcada.
+  - Falta: um turno pago de prova da OpenAI, só com o OK do Felipe.
 - [ ] Expansão de acesso e ações além da prévia de cálculo, sujeitas a contrato de autorização e confirmação por operação.
 
 ## Abertura a todos — 21/11/2026 (decisão do Felipe)
@@ -257,6 +272,8 @@ Prévia de custo usa o mesmo request e motor da calculadora existente. A confirm
 
 ## Log
 
+- 2026-11-26: **Pedido da home abre conversa nova e já é enviado** (pedido do Felipe: caía na última conversa, com o texto na caixa esperando o clique). `iniciar` cria a conversa (`HistoricoConversa::nova`, sem encerrar as outras, que seguem abertas com suas confirmações) e redireciona para `?conversa=<id>`; o texto vai por flash (`assistente_enviar`), e a tela marcada com `data-enviar-ao-abrir` envia uma vez pelo mesmo POST do botão, com os mesmos freios. A marca sai antes do envio: recarga, voltar do SPA e segundo init não reenviam. Nota da home: "Seu pedido abre uma conversa nova e já vai para a Clara." Testes: 4 Pest em `AssistenteTest` (vermelhos antes) e `tests/Frontend/assistente-envio-da-home.test.mjs` (vermelho antes; 1440/390, claro/escuro). Nota da home conferida por render da branch + Chrome headless nas quatro combinações. Nenhum turno pago.
+- 2026-11-26: **CPF parcial vai à Investigação** (conversa 29; ver item no Estado atual). Testes: `tests/Feature/Assistente/CpfParcialTest.php`, 22 verdes, vermelhos antes da implementação. Suítes `Feature/Assistente` e `Feature/Investigacao` sem falha nova (as 4 e as 11 que falham já falhavam na `main`). Tela preenchida conferida com render do código da branch + Chrome headless, 1440/390 px, claro/escuro, prévia respondida por JSON da própria rota (nada consultado nem cobrado). Nenhum turno pago.
 - 2026-11-21 — **Clara aberta a todos** (decisão do Felipe): gate `assistente.aberto_para_todos`, limite por plano ligado (Gratuito 10/dia, pagos 100/dia), privacidade 1.2 publicada com reaceite, selo "Beta", guarda de um turno por conversa (409) e `worker-assistente` em 3 réplicas. Smoke em prod por plano (free 10, escritório/corporativo/integrador 100, impersonação barrada), `/privacidade` servindo a 1.2, capturas 1440/390 claro/escuro do selo no chat e na home. Detalhe em [Abertura a todos](#abertura-a-todos--21112026-decisão-do-felipe).
 - 2026-11-20 — **Fonte que não concluiu ganhou saída no cartão** (lote #1155, conversa 39: CNDT do Felipe, `fatal 502` por defeito NOSSO na leitura do PDF — `CndtPdf`, ver `docs/provedores/tst/cndt-tst.md` §4.2). O cartão só dizia "A fonte não entregou desta vez" e não oferecia nada. Agora `situacao()` traz `refazer` (falha nossa já estornada, regra única do `TentarNovamenteLote`: código com `reconsulta_util`, fonte disponível agora, nada de cartório/sensível) e `reconsulta_desconto`. O botão "Tentar de novo" chama `consulta/preparar` com o mesmo alvo, fontes e dados, e o cartão novo pede o Confirmar — nada é cobrado sem o clique. Falha que a reconsulta com desconto cobre ganha o link para a tela do lote. Conversa encerrada recusa o preparar (403) e o cartão explica. Testes: `tests/Feature/Consultas/TentarNovamenteLoteTest.php` e os 7 de `tests/Frontend/assistente-*.test.mjs` verdes; capturas 1366/390 claro/escuro. Detalhe da tela do lote em [`retry-pendentes.md`](../../plataforma/camada-consultas/retry-pendentes.md).
 - 2026-11-20 — **Cartão de consulta repintado sem botão** (conversa 38, CNDT do Felipe): o turno entregou o token, mas a tela foi repintada do histórico — que não guarda o token — e o cartão ficou "Este pedido não foi confirmado", sem botão nem saída. Acontecia em qualquer repintura dentro dos 30 min: recarga, conversa aberta pela gaveta, voltar do SPA (`renovarAssistente`). Agora `preparar` grava o índice `pedido → token` com a mesma validade; `GET consulta/pedido/{uuid}` sem lote devolve `confirmacao` + `conversa_id` (`CestaConsulta::retomavel`: só o ator, conversa aberta, mesmo nonce, sem lote), e o JS volta a pintar preço e botão. Expirado ganha o link da tela de Consultas. Testes: 2 Pest em `CestaConsultaTest` (1 vermelho antes) e `tests/Frontend/assistente-cartao-retomado.test.mjs` (vermelho antes, capturas 1440/390 claro/escuro). Suítes: 345 Pest de `Feature/Assistente` e 3 testes de front relacionados verdes. `worker-assistente-1` reiniciado (PID 2147069).

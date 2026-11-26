@@ -15,6 +15,7 @@ use App\Models\Participante;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Arquivos\ArquivoUsuarioService;
+use App\Services\Assistente\CpfParcial;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\Investigacao\BuscarCpfPorNome;
@@ -520,6 +521,9 @@ class InvestigacaoController extends Controller
             // Faixa "Novidades nos seus casos": cruzamento, documento entregue, pedido parado na
             // origem e achado que chegou depois da última alteração do quadro. Só leitura.
             'novidades' => $this->novidades->para($user->id, $investigacoes),
+            // Campo de abertura já preenchido pela Clara (máscara + nome, `?preparo=<token>`). Só a
+            // mesma conta lê o preparo; token vencido ou de outra conta abre a tela vazia, como sempre.
+            'preparo' => CpfParcial::lerPreparo((string) $request->query('preparo', ''), $user->accountOwner()->id),
         ];
 
         if ($this->isAjaxRequest($request)) {

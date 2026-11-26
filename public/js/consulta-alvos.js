@@ -384,6 +384,7 @@
         var campo = $('#ca-campo');
         var previa = $('#ca-previa');
         var atalhoNome = $('#ca-atalho-nome');
+        var dicaFiliais = $('#ca-dica-filiais');
         $('#ca-buscar-cpf-nome').addEventListener('click', function () {
             $('[data-entrada="nome"]').click();
         });
@@ -1045,6 +1046,7 @@
             window.CamposConsulta.aplicarMascaraEntrada(campo, 'documento');
             var v = campo.value;
             atalhoNome.hidden = entrada !== 'pessoa' || modoSugestao(v) !== 'texto';
+            if (dicaFiliais) dicaFiliais.hidden = v.trim() !== '';
             var t = tipoDe(v);
             renderTipos(t);
             clearTimeout(nomeTimer);
@@ -1257,6 +1259,58 @@
         }
 
         // ---------- Carteira ----------
+        // Matriz e filiais no cartão (25/11/2026): "Ver filiais" em toda empresa e, quando a base da
+        // Receita acha mais de um estabelecimento, o selo com o número. A base é um piso (falta quem não
+        // tem contato), então sem selo o cartão não afirma "sem filial"; a janela mostra a lista inteira.
+        // docs/produtos/consulta-cnpj/filiais.md
+        var filiaisPorRaiz = {};
+        var filiaisPedidas = {};
+        var filiaisTeto = 1000;
+        function cnpjDaLinha(l) {
+            var d = digitos(l.doc);
+            return !l.grupoId && d.length === 14 ? d : '';
+        }
+        function seloFiliais(cnpj) {
+            var total = filiaisPorRaiz[cnpj.slice(0, 8)];
+            if (!total || total < 2) return '';
+            var noTeto = total >= filiaisTeto;
+            if (cnpj.slice(8, 12) === '0001') {
+                var n = total - 1;
+                return badge('info', noTeto ? n.toLocaleString('pt-BR') + '+ filiais' : plural(n, 'filial', 'filiais'));
+            }
+            return badge('info', noTeto ? total.toLocaleString('pt-BR') + '+ estabelecimentos' : plural(total, 'estabelecimento', 'estabelecimentos'));
+        }
+        function filiaisDaLinha(l) {
+            var cnpj = cnpjDaLinha(l);
+            if (!cnpj) return '';
+            return '<span class="ca-cart-filiais" data-filiais-raiz="' + cnpj.slice(0, 8) + '" data-filiais-cnpj="' + cnpj + '">'
+                + seloFiliais(cnpj)
+                + '<button type="button" class="ca-link" data-filiais="' + esc(cnpj) + '">Ver filiais</button></span>';
+        }
+        function contarFiliais(visiveis) {
+            var url = raiz.dataset.urlFiliaisContagem;
+            if (!url) return;
+            var faltam = [];
+            visiveis.forEach(function (l) {
+                var c = cnpjDaLinha(l);
+                var r = c.slice(0, 8);
+                if (c && !(r in filiaisPorRaiz) && !filiaisPedidas[r] && faltam.indexOf(r) === -1) faltam.push(r);
+            });
+            if (!faltam.length) return;
+            function liberar() { faltam.forEach(function (r) { filiaisPedidas[r] = false; }); }
+            faltam.forEach(function (r) { filiaisPedidas[r] = true; });
+            req(url + '?' + faltam.map(function (r) { return 'raizes[]=' + encodeURIComponent(r); }).join('&')).then(function (j) {
+                liberar();
+                // Base fora do ar: fica só o link, e a próxima pintura tenta de novo.
+                if (!j.success) return;
+                if (j.teto) filiaisTeto = j.teto;
+                faltam.forEach(function (r) { filiaisPorRaiz[r] = (j.totais && j.totais[r]) || 0; });
+                $$('#ca-tbody .ca-cart-filiais').forEach(function (el) {
+                    if (faltam.indexOf(el.dataset.filiaisRaiz) === -1 || el.querySelector('.ca-badge')) return;
+                    el.insertAdjacentHTML('afterbegin', seloFiliais(el.dataset.filiaisCnpj));
+                });
+            }, liberar);
+        }
         function linhaCliente(x) {
             return {
                 ref: 'cliente:' + x.id, nome: x.razao_social || x.nome || fmtDoc(x.documento), doc: fmtDoc(x.documento),
@@ -1371,6 +1425,9 @@
                     nome = nome.replace('</b>', '</b><div class="ca-identificacao-apoio" id="' + apoioId + '">');
                     nome = nome.slice(0, -6) + '</div><button type="button" class="ca-link ca-identificacao-ver" data-ver-identificacao aria-expanded="false" aria-controls="' + apoioId + '">Ver detalhes</button></div>';
                 }
+                // Por último na célula do nome: o clique cai em [data-filiais] antes do tr, então não seleciona a linha.
+                var filiaisHtml = filiaisDaLinha(l);
+                if (filiaisHtml) nome = nome.slice(0, -6) + filiaisHtml + '</div>';
                 var situ = l.motivos && l.motivos.length
                     ? badgeMotivo(l.motivos[0])
                     : l.alerta
@@ -1401,6 +1458,7 @@
             var faltam = seg === 'atencao' ? visiveis.filter(function (l) { return !naRelacao(l.ref); }).length : 0;
             $('#ca-cart-info').innerHTML = esc(info)
                 + (faltam ? ' <button type="button" class="ca-link" id="ca-atencao-add">Adicionar ' + (faltam === 1 ? 'o que falta' : 'os ' + faltam + ' que faltam') + ' à relação</button>' : '');
+            contarFiliais(visiveis);
         }
         function alternarPorRef(ref, deBusca) {
             if (naRelacao(ref)) { if (!deBusca) remover(ref); return; }
