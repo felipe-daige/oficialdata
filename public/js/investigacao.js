@@ -3105,6 +3105,15 @@
 
         atualizarTipoEntrada();
 
+        // Chegou preenchida pela Clara (`?preparo=`): máscara e nome já no campo, então a prévia sai
+        // sozinha, como sairia depois de a pessoa digitar os dois. Sem nome, o campo dele fica à vista
+        // e é ele que falta. A prévia é leitura do acervo: não consulta origem nem cobra.
+        if (ehMascara() && campoNome && campoNome.value.trim().length >= 5) {
+            pedirPrevia(true);
+        } else if (ehMascara() && campoNome) {
+            campoNome.focus();
+        }
+
         ligarFiltroDaLista(sinal);
         ligarExclusao(sinal);
     }
