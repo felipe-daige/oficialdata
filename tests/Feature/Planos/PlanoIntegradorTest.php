@@ -155,8 +155,8 @@ test('o card do integrador tem linhas curtas, com o valor na frente', function (
  * 10/15/20 → 2,90/3,90/4,90.
  *
  * 🔴 É o MENOR dos três descontos, não o maior. Com o avulso da API igual à tela do Gratuito
- * (30/30/40, Felipe, 25/11/2026) e o plano em 2,90/3,90/4,90, os reais são 90% na prévia, 87% na
- * matrícula e 87% no inteiro teor; anunciar 90% seria falso na matrícula, e o card não leva "até".
+ * (29,90/29,90/39,90, Felipe, 25/11/2026) e o plano em 2,90/3,90/4,90, os reais são 90% na prévia, 86%
+ * na matrícula e 87% no inteiro teor; anunciar 90% seria falso na matrícula, e o card não leva "até".
  * Derivado da config com `floor`.
  */
 test('a cota do card anuncia a economia contra o avulso da API', function () {
@@ -164,8 +164,8 @@ test('a cota do card anuncia a economia contra o avulso da API', function () {
     $colunas = MatrizPlanos::colunas(SubscriptionPlan::allActive());
 
     expect(MatrizPlanos::cotaCard($colunas['integrador']))->toBe([
-        'numero' => '−87%', 'por' => '', 'rotulo' => 'na taxa de cartório',
-        'nota' => 'comparado ao avulso da API · emolumento à parte', 'data' => '87',
+        'numero' => '−86%', 'por' => '', 'rotulo' => 'na taxa de cartório',
+        'nota' => 'comparado ao avulso da API · emolumento à parte', 'data' => '86',
     ]);
 });
 
@@ -249,7 +249,7 @@ test('a home publica a categoria do integrador com os rótulos dele', function (
         'R$ 2,90 na pesquisa prévia',
         'R$ 3,90 na matrícula',
         'R$ 4,90 no inteiro teor',
-    ])->and($card['cota_home']['numero'])->toBe('−87%');
+    ])->and($card['cota_home']['numero'])->toBe('−86%');
 });
 
 test('o plano declara tokens de API, senão a matriz anuncia o contrário do que ele vende', function () {

@@ -7,6 +7,7 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+- [x] 25/11/2026: **taxa de cartório da tela e do avulso da API: 30/30/40 → 29,90/29,90/39,90** (Felipe), um lugar só, `planos.onr.taxas`. O card do Integrador passa a anunciar −86% (menor desconto, matrícula 3,90 contra 29,90; Felipe aceitou em vez de baixar para 3,80). Planos investigativos descontam sobre a base nova (15%: 25,42/25,42/33,92), com o piso de `api.onr_taxas`. Pedido já aceito mantém o preço congelado.
 - [x] 25/11/2026: **cartório no Gratuito custa na API o mesmo da tela** (30/30/40 + emolumento e execução, Felipe). O avulso exibido em `/docs`, `/guia`, PDF de preços, proposta, vitrine e Clara sai de `PrecoOnr::taxaAvulsaApi`; `api.onr_taxas` (9,90/14,90/19,90) ficou para plano sem degrau e piso da tela. Ver [ONR](../../provedores/onr/README.md).
 
 - [x] 24/11/2026: **`processos-tjsp-segundo-grau` aberta** por CPF/CNPJ e por número, depois da correção do número inexistente na porta do eproc ([TJSP](../../provedores/tjsp/README.md)). INSS 503 e CNPJ da casa vazio (R$ 0); por número, existente e inexistente (captcha autorizado). Spec deixou de dizer que o 2º grau não indexa documento; notas: documento com zero à esquerda, segredo de justiça e eproc só por número.
@@ -677,7 +678,7 @@ Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem 
 > Vender autoatendimento nessas condições é prometer vazão e prazo que ninguém verificou.
 >
 > 💰 **Preço vigente do canal (31/10/2026):** a tabela vem de `CatalogoFontesAvulsas`, respeitando
-> acordos da conta. ONR avulso (Gratuito) usa a taxa da tela, R$30/30/40 para Pesquisa Prévia/Visualização/Inteiro Teor,
+> acordos da conta. ONR avulso (Gratuito) usa a taxa da tela, R$ 29,90/29,90/39,90 para Pesquisa Prévia/Visualização/Inteiro Teor,
 > mais emolumento e execução aplicável (25/11/2026; era 9,90/14,90/19,90). Integrador: R$97/mês e taxas R$2,90/3,90/4,90, com execução incluída.
 > 🔴 **Piloto (10/11/2026) = Integrador por 15 dias:** conta em `api.piloto_contas` paga 2,90/3,90/4,90
 > nos dois canais, com execução absorvida. A tabela própria de piloto (`api.onr_taxas_piloto`, 5/10/15)
@@ -1082,7 +1083,7 @@ Pedido do Felipe, a partir de um lead integrador que leu "R$ 54,20" no cartão d
 nosso preço. O índice (`api_docs.index`) e a página de contrato (`autenticado.apis.doc`), nas duas
 portas (pública e portal logado), passam a publicar **dois números lado a lado**: avulso e assinante
 do Integrador (o mesmo do piloto de 15 dias). Nas três APIs do registro de imóveis o número é a
-**taxa da requisição** (30/30/40 × 2,90/3,90/4,90 desde 25/11/2026), com "+ emolumento do cartório" à parte;
+**taxa da requisição** (29,90/29,90/39,90 × 2,90/3,90/4,90 desde 25/11/2026), com "+ emolumento do cartório" à parte;
 o total por UF segue na grade da pesquisa prévia, rotulado como total no avulso.
 
 - Fonte única: `App\Support\Api\PrecoVitrineApi::de($spec)`, que lê `PrecoOnr::taxaAvulsaApi`,

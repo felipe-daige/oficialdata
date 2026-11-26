@@ -59,6 +59,6 @@ it('API de porta fechada não publica par', function () {
 it('a página pública do inteiro teor mostra avulso e assinante, com emolumento à parte', function () {
     $html = view('api_docs.index', ['specs' => app(CatalogoApisProprias::class)->publicas()])->render();
 
-    expect($html)->toContain('R$ 40,00')->toContain('R$ 4,90')->not->toContain('R$ 19,90')->toContain('emolumento do cartório')
+    expect($html)->toContain('R$ 39,90')->toContain('R$ 4,90')->not->toContain('R$ 19,90')->toContain('emolumento do cartório')
         ->not->toContain('R$ 54,20');
 });

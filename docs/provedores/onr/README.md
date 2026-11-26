@@ -9,6 +9,7 @@ tags: [provedor, origem, onr]
 
 ## Capital no formulário e Gratuito na API — 25/11/2026
 
+- [x] Taxa da tela e do avulso da API: 30/30/40 → **29,90/29,90/39,90** (Felipe, 25/11/2026), em `planos.onr.taxas`.
 - [x] Caso real: lote #1176 (Marvin/NSIGHTS, script logado na tela, visualização da matrícula 100040
   do 18º RI de São Paulo) parou no preparo gratuito com `LAYOUT_DESCONHECIDO: cidade/formulário
   (matches=0)`. O formulário da visualização escreve a capital como `SÃO PAULO - CAPITAL`; o catálogo
@@ -449,7 +450,7 @@ número que não existiria depois. Conta em `api.piloto_contas` dentro da vigên
 Integrador acima (2,90/3,90/4,90), na tela e na API, com a execução absorvida; vencido o prazo, volta
 sozinha para a tabela do canal. Condições negociadas por conta prevalecem sobre a tabela de planos:
 Gustavo/101 em R$ 2,90/3,90/4,90 (reajustado em 09/11/2026, era 2/2/3) é a única conta em
-`planos.onr.taxas_por_conta` (conferido em 25/11/2026; o José/86 voltou ao Gratuito e paga 30/30/40).
+`planos.onr.taxas_por_conta` (conferido em 25/11/2026; o José/86 voltou ao Gratuito e paga a taxa da tela, 29,90/29,90/39,90).
 
 Somar o emolumento oficial em todos os casos. Execução absorvida nas taxas dos planos e nas
 taxas negociadas por conta; no avulso, matrícula/inteiro teor acrescentam a execução aplicável.

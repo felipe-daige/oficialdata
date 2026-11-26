@@ -4,8 +4,9 @@ return [
     // ONR: desconto apenas na taxa de serviço; emolumento e execução não usam cotas.
     // Reajuste de 2026-10-14 (15/20/25 → 30/30/40), ainda abaixo do varejo: pesquisa prévia R$ 99,90
     // fixo (Cartório Fácil), visualização ~R$ 74 e inteiro teor SP R$ 169,90 nos intermediários.
+    // 25/11/2026 (Felipe): 30/30/40 → 29,90/29,90/39,90, na tela e na API do Gratuito.
     'onr' => [
-        'taxas' => ['pesquisa_previa_bens' => 30.0, 'registradores_matricula' => 30.0, 'registradores_certidao' => 40.0],
+        'taxas' => ['pesquisa_previa_bens' => 29.90, 'registradores_matricula' => 29.90, 'registradores_certidao' => 39.90],
         // Taxa por degrau da escada, tela e API, SEMPRE — o cartório é extraordinário desde
         // 31/10/2026 e não gasta cota ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}).
         // Vale o maior degrau cuja cota o plano alcança (`EscadaPlanos::degrauCartorio`). Soma-se o
@@ -275,9 +276,10 @@ return [
     //
     // Desde 31/10/2026: R$ 97/mês, sem crédito de volta. Taxas iguais às do Escritório e
     // inferiores às do Profissional (4/5/7). Cartório não consome cota em nenhum dos planos.
-    // O avulso da API é a âncora: desde 25/11/2026 (Felipe) é a taxa da tela do Gratuito, 30/30/40
-    // (`PrecoOnr::taxaAvulsaApi`; era `api.onr_taxas`, 9,90/14,90/19,90). Descontos de 90%, 87% e 87%,
-    // sempre calculados a partir da configuração, com arredondamento para baixo; o card anuncia 87%.
+    // O avulso da API é a âncora: desde 25/11/2026 (Felipe) é a taxa da tela do Gratuito,
+    // 29,90/29,90/39,90 (`PrecoOnr::taxaAvulsaApi`; era `api.onr_taxas`, 9,90/14,90/19,90). Descontos de
+    // 90%, 86% e 87%, sempre calculados a partir da configuração, com arredondamento para baixo; o card
+    // anuncia o menor, 86% (Felipe aceitou em 25/11/2026 em vez de baixar a matrícula para 3,80).
     'integradores' => [
         'integrador' => [
             // 31/10/2026 (Felipe): R$ 129 → R$ 97 para apresentar dois dígitos frente ao Escritório

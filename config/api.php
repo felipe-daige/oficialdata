@@ -67,7 +67,7 @@ return [
     // pesquisa prévia a R$ 5 consumia a mesma capacidade do robô (~50/h) que a tela vende por R$ 30.
     // Avulso da API, sem plano (Felipe, 31/10/2026): 10/15/20 → 9,90/14,90/19,90.
     // 🔴 Desde 25/11/2026 (Felipe) o GRATUITO não paga mais esta tabela pela API: paga o mesmo da
-    // tela, `planos.onr.taxas` 30/30/40 (`PrecoOnr::condicao`), e o avulso exibido sai de
+    // tela, `planos.onr.taxas` 29,90/29,90/39,90 (`PrecoOnr::condicao`), e o avulso exibido sai de
     // `PrecoOnr::taxaAvulsaApi`. Esta tabela ficou para plano contratado sem degrau (investigativo)
     // e como piso do desconto da tela (`PrecoOnr::comDesconto`).
     'onr_taxas' => [
@@ -131,7 +131,7 @@ return [
     /*
     | Degrau de ASSINATURA (Felipe, 09/11/2026): as faixas acima valem para quem assina o plano
     | Integrador; quem chama sem plano paga o avulso. É a mesma lógica que o card do Integrador já
-    | anuncia nas taxas de cartório (avulso 30/30/40 contra 2,90/3,90/4,90 no plano, desde 25/11/2026).
+    | anuncia nas taxas de cartório (avulso 29,90/29,90/39,90 contra 2,90/3,90/4,90 no plano, desde 25/11/2026).
     |
     | R$ 0,33 fica ABAIXO do único preço público comparável, os R$ 0,36 modais do catálogo da Direct
     | Data — de propósito: é o número que o integrador lê antes de assinar qualquer coisa. E segue

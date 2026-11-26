@@ -91,7 +91,7 @@ final class PrecoOnr
             // O piloto NÃO chega aqui: desde 2026-11-10 ele paga a taxa do Integrador, resolvida
             // acima junto com o plano. Esta é a tabela de quem não tem plano nem piloto.
             //
-            // 🔴 GRATUITO paga pela API o MESMO da tela (Felipe, 25/11/2026): 30/30/40 + emolumento
+            // 🔴 GRATUITO paga pela API o MESMO da tela (Felipe, 25/11/2026): 29,90/29,90/39,90 + emolumento
             // e execução, e cai no fim do método junto com a tela. A tabela abaixo (9,90/14,90/19,90)
             // ficou para quem tem plano contratado sem degrau (investigativo) e segue piso de
             // `comDesconto`. Motivo: a API do Gratuito saía mais barata que a tela pelo mesmo ato, e
