@@ -24,7 +24,8 @@ const CONCLUIDA = {tipo: 'descoberta_cpf', estado: 'concluida', nome: 'NOEMIA DE
 // Com histórico, o servidor tira `assistente--vazia` e esconde a intro (o estado vazio esconde o log).
 const comHistorico = tela.replace(' assistente--vazia ', ' ').replace('data-intro >', 'data-intro hidden>').replace('data-intro>', 'data-intro hidden>');
 const pagina = historico => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
-<link rel="stylesheet" href="/build/${css}"></head><body>${(historico.length ? comHistorico : tela).replace('data-historico>[]<', `data-historico>${JSON.stringify(historico)}<`)}</body></html>`;
+<link rel="stylesheet" href="/build/${css}"><link rel="stylesheet" href="/css/finalidade-contador.css">
+<script src="/js/finalidade-contador.js"></script></head><body>${(historico.length ? comHistorico : tela).replace('data-historico>[]<', `data-historico>${JSON.stringify(historico)}<`)}</body></html>`;
 const sse = (nome, dados) => `event: ${nome}\ndata: ${JSON.stringify(dados)}\n\n`;
 
 async function abrir(browser, width, theme, historico) {
@@ -81,7 +82,11 @@ try {
             assert.match(await cartao.innerText(), /R\$\s?1,98/);
             const botao = cartao.locator('[data-confirmar-descoberta]');
             assert.equal(await botao.isDisabled(), true, 'sem finalidade, o botão espera');
+            // Contador global do mínimo da finalidade (26/11/2026): aparece embaixo e acompanha a digitação.
+            await cartao.locator('textarea').fill('curta');
+            assert.equal(await cartao.locator('[data-contador-finalidade]').innerText(), '5/10 caracteres · faltam 5');
             await cartao.locator('textarea').fill('Localizar a parte para citação no processo');
+            assert.equal(await cartao.locator('[data-contador-finalidade]').innerText(), '42/10 caracteres · mínimo atingido');
             assert.equal(await botao.isDisabled(), false, 'com finalidade, o botão libera');
             await cartao.screenshot({path: `${out}/pronta-${width}-${theme}.png`});
             await botao.click();

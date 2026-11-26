@@ -1,0 +1,14 @@
+/* Contador do mínimo da finalidade (LGPD): `public/js/finalidade-contador.js`. Tokens do tema, nos dois modos. */
+.finalidade-contador {
+    display: block;
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-text-muted, #6b7280);
+}
+
+.finalidade-contador[data-ok="1"] {
+    color: var(--ui-tint-green-text, #15803d);
+}

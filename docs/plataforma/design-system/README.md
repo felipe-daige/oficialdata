@@ -1,9 +1,31 @@
 ---
 status: em-andamento
-atualizado: 2026-11-20
+atualizado: 2026-11-26
 owner: OficialData
 tags: [plataforma, design-system]
 ---
+
+## Contador do mínimo da finalidade (LGPD): 26/11/2026
+
+Pedido do Felipe: todo campo de "Finalidade" mostra embaixo, enquanto a pessoa digita, quantos caracteres faltam
+para o mínimo ("7/10 caracteres · faltam 3"; ao atingir, "mínimo atingido" em verde). Um script só,
+`public/js/finalidade-contador.js` + `public/css/finalidade-contador.css`, carregado no layout logado e delegado no
+documento (como as máscaras): vale para carga direta, modal, SPA e campo criado depois (cartões da Clara, canvas).
+
+- **Quem ganha:** `data-finalidade-min` explícito, ou `name`/`id`/atributo `data-*` com "finalidade" (fora
+  "imovel", que é escolha e não texto). Campo novo de finalidade nasce coberto se seguir essa grafia; campo sem
+  nome nem id (os da Clara) declara `data-finalidade-min`.
+- **O mínimo:** `data-finalidade-min`, `data-minimo`, `data-min` ou `minlength` do campo; senão o
+  `data-finalidade-min` do container; senão a meta `finalidade-min` (`advocacia.sensivel.finalidade_min`).
+  Conta o texto aparado, como o servidor valida.
+- **Fica de fora (`data-sem-contador`):** a certidão assistida do TJGO (finalidade sem mínimo) e o campo da
+  Investigação que já tem contador próprio (`inv-alvo-nome-finalidade`).
+- **Onde aparece:** logo abaixo do campo; numa linha flex (campo + botão), abaixo da linha. Ligado ao campo por
+  `aria-describedby`. Tokens `--ui-text-muted` e `--ui-tint-green-text`, 14 px.
+
+Testes: `tests/Frontend/finalidade-contador.test.mjs` (formatos reais de campo, 1440/390, claro/escuro), o cartão
+"Descobrir o CPF" em `tests/Frontend/assistente-descoberta-cpf.test.mjs` e `tests/Feature/Plataforma/FinalidadeContadorTest.php`.
+Conferido também em Relatórios e Investigação reais (render da branch + Chrome headless, dois temas e tamanhos).
 
 ## Miniaturas de logos de órgão — 16/11/2026
 
