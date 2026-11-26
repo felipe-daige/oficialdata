@@ -86,6 +86,25 @@ class AbasConta
         ]);
     }
 
+    /**
+     * Prefixos extras que acendem cada tela do grupo na sidebar (`data-active-paths`), para as
+     * telas de detalhe que não começam pelo `href` da aba: o lote em `/app/consulta/{id}` é da
+     * Nova consulta, a nota em `/app/clearance/nota/{id}` é do Dashboard do clearance. Onde o
+     * `href` já cobre o detalhe por prefixo, a família fica de fora.
+     *
+     * @return array<string, string> id da aba => prefixos separados por vírgula
+     */
+    public static function caminhosAtivos(string $familia): array
+    {
+        return match ($familia) {
+            'consultas' => ['nova' => '/app/consulta,/app/consultas'],
+            'relatorios' => ['novo' => '/app/relatorios'],
+            'clearance' => ['dashboard' => '/app/clearance'],
+            'inteligencia' => ['dashboard' => '/app/bi'],
+            default => [],
+        };
+    }
+
     /** Abas de produto: destinos preservados e permissões iguais às rotas/Ctrl+K. */
     private static function produto(string $familia): array
     {

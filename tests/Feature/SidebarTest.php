@@ -35,20 +35,31 @@ function sidebarSectionTag(string $html, string $chave): string
     return $matches[0] ?? '';
 }
 
+/** XPath sobre o recorte da sidebar: sem DOM, contar substring não diz DENTRO de qual grupo está. */
+function sidebarXPath(string $sidebar): DOMXPath
+{
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$sidebar);
+
+    return new DOMXPath($dom);
+}
+
+/** Destinos do submenu de um grupo do produto (`x-sidebar.grupo-produto`), na ordem. */
+function grupoProdutoHrefs(string $sidebar, string $familia): array
+{
+    $links = sidebarXPath($sidebar)->query('//*[@data-grupo-produto="'.$familia.'"]//a[@data-sidebar-group-item]');
+
+    return array_map(fn ($link) => $link->getAttribute('href'), iterator_to_array($links));
+}
+
 /**
- * Sidebar: o item `Monitoramento` (/app/monitoramento) SAIU do menu em 2026-09-30, com a virada da
- * consulta pelo alvo. O painel continua existindo (atalho do topo da consulta, Ctrl+K, "Monitorar
- * esta seleção"), e as telas dele acendem o item Consulta.
+ * Sidebar: Monitoramento voltou para a sidebar em 2026-11-26, como tela do grupo Consultas (a faixa
+ * de abas sob a topbar saiu e o grupo flyout virou o caminho até cada tela do assunto).
  */
-it('sidebar nao lista o painel de monitoramento, e o item Consulta acende nele', function () {
-    $user = User::factory()->trialAtivo()->create();
+it('Monitoramento é uma tela do grupo Consultas', function () {
+    $sidebar = sidebarDe(User::factory()->trialAtivo()->create());
 
-    $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
-    $sidebar = substr($html, strpos($html, 'id="sidebar"'));
-
-    expect($sidebar)
-        ->not->toContain('href="/app/monitoramento"')
-        ->toMatch('#data-active-paths="[^"]*/app/monitoramento[^"]*"#');
+    expect(grupoProdutoHrefs($sidebar, 'consultas'))->toContain('/app/monitoramento');
 });
 
 it('sidebar leva direto às listagens e mantém o cadastro nos cabeçalhos', function () {
@@ -91,16 +102,41 @@ it('sidebar mostra Buscar Notas quando a busca avulsa está habilitada', functio
     expect($html)->toContain('\\/app\\/clearance\\/buscar');
 });
 
-it('Consultas reúne nova consulta e histórico em abas, sem atalho na sidebar', function () {
-    $user = User::factory()->trialAtivo()->create();
-    $sidebar = sidebarDe($user);
-    expect($sidebar)->toContain('href="/app/consultas" data-link data-sidebar-link')
-        ->toContain('data-active-paths="/app/consulta,/app/consultas,/app/monitoramento"')
-        ->not->toContain('data-sidebar-atalho')->not->toContain('href="/app/consulta/historico"');
-    foreach (['/app/consultas', '/app/consulta/historico'] as $rota) {
-        actingAs($user)->get($rota)->assertOk()->assertSee('data-abas-produto="consultas"', false)
-            ->assertSee('href="/app/consulta/historico" data-link data-no-active', false);
-    }
+it('Consultas é grupo com as telas do assunto', function () {
+    $sidebar = sidebarDe(User::factory()->trialAtivo()->create());
+    $hrefs = grupoProdutoHrefs($sidebar, 'consultas');
+
+    expect($sidebar)->toContain('popovertarget="sidebar-grupo-consultas"')
+        ->not->toContain('data-sidebar-atalho');
+    expect($hrefs[0])->toBe('/app/consultas')
+        ->and($hrefs)->toContain('/app/consulta/historico')->toContain('/app/monitoramento');
+});
+
+it('gatilho do grupo nasce ativo na tela do assunto', function () {
+    $sidebar = sidebarDe(User::factory()->trialAtivo()->create(), '/app/consulta/historico');
+    $gatilho = sidebarXPath($sidebar)->query('//*[@data-grupo-produto="consultas"]//*[@data-sidebar-group-trigger]')->item(0);
+
+    expect($gatilho)->not->toBeNull()
+        ->and($gatilho->getAttribute('class'))->toContain('sidebar__group-trigger--active');
+});
+
+it('AbasConta::caminhosAtivos dá prefixos de detalhe', function () {
+    expect(\App\Support\AbasConta::caminhosAtivos('consultas')['nova'])->toBe('/app/consulta,/app/consultas')
+        ->and(\App\Support\AbasConta::caminhosAtivos('clearance')['dashboard'])->toBe('/app/clearance')
+        ->and(\App\Support\AbasConta::caminhosAtivos('inteligencia')['dashboard'])->toBe('/app/bi')
+        ->and(\App\Support\AbasConta::caminhosAtivos('conta'))->toBe([]);
+});
+
+it('grupo com um filho vira link direto e sem filho some', function () {
+    $contexto = Mockery::mock(\App\Support\AccountContext::class);
+    $contexto->shouldReceive('permits')->andReturnUsing(fn ($modulo) => $modulo === 'consultas');
+    app()->instance(\App\Support\AccountContext::class, $contexto);
+
+    $um = \Illuminate\Support\Facades\Blade::render('<x-sidebar.grupo-produto familia="inteligencia" titulo="Inteligência" />');
+    $nenhum = \Illuminate\Support\Facades\Blade::render('<x-sidebar.grupo-produto familia="notas" titulo="Notas fiscais" />');
+
+    expect($um)->not->toContain('popover="auto"')->toContain('href="/app/score-risco"')->toContain('data-sidebar-link')
+        ->and(trim($nenhum))->toBe('');
 });
 
 it('esconde o pill quando pill-until já passou', function () {
@@ -134,14 +170,15 @@ it('sidebar traz os elementos de scroll fade no nav', function () {
         ->toContain('sidebar__nav-fade--bottom');
 });
 
-it('Fiscal mostra quatro acessos diretos e a página tem apenas suas abas', function () {
-    $user = User::factory()->trialAtivo()->create();
-    $sidebar = sidebarDe($user);
-    expect($sidebar)->toContain('href="/app/notas"')->not->toContain('data-sidebar-group-item');
+it('Fiscal tem quatro grupos na visão contador', function () {
+    $sidebar = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]));
+
     expect(array_column(\App\Support\AbasConta::para('fiscal'), 'label'))
         ->toBe(['Notas', 'Importação', 'Clearance', 'Inteligência']);
-    actingAs($user)->get('/app/clearance/dashboard')->assertOk()
-        ->assertSee('data-abas-produto="clearance"', false)->assertSee('href="/app/clearance/notas"', false);
+    expect(grupoProdutoHrefs($sidebar, 'notas'))->toBe(['/app/notas', '/app/notas/dashboard', '/app/catalogo'])
+        ->and(grupoProdutoHrefs($sidebar, 'importacao'))->toBe(['/app/importacao/efd', '/app/importacao/xml', '/app/importacao/historico'])
+        ->and(grupoProdutoHrefs($sidebar, 'clearance'))->toContain('/app/clearance/notas')
+        ->and(grupoProdutoHrefs($sidebar, 'inteligencia'))->toContain('/app/resumo-fiscal');
 });
 
 /**
@@ -162,17 +199,15 @@ it('CONTENCIOSO morreu e o painel de consulta aparece uma única vez na sidebar'
     }
 });
 
-it('Processos é um item e mantém os quatro destinos nas abas e no Ctrl+K', function () {
-    $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
-    $sidebar = sidebarDe($user);
-    expect($sidebar)->toContain('href="/app/processos"')->not->toContain('href="/app/processos/acervo"')
-        ->toContain('href="/app/vigilancia"')->toContain('href="/app/prazos"');
-    foreach (['/app/processos', '/app/processos/acervo', '/app/vigilancia', '/app/prazos'] as $rota) {
-        actingAs($user)->get($rota)->assertOk()->assertSee('data-abas-produto="processos"', false)
-            ->assertSee('href="'.$rota.'" data-link data-no-active', false);
-    }
-    expect(array_column(\App\Support\AbasConta::para('processos'), 'label'))
-        ->toBe(['Processos', 'Acervo', 'Vigilância', 'Prazos']);
+it('Processos é grupo e absorve Acervo, Vigilância e Prazos', function () {
+    $sidebar = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]));
+
+    expect(grupoProdutoHrefs($sidebar, 'processos'))
+        ->toBe(['/app/processos', '/app/processos/acervo', '/app/vigilancia', '/app/prazos'])
+        ->and(substr_count($sidebar, 'href="/app/prazos"'))->toBe(1)
+        ->and(substr_count($sidebar, 'href="/app/vigilancia"'))->toBe(1);
+    $soltos = sidebarXPath($sidebar)->query('//a[@data-sidebar-link and (@href="/app/oab" or @href="/app/calculos")]');
+    expect($soltos->length)->toBe(2);
 });
 
 it('Cálculos e OAB são exclusivos do menu de advogado', function () {
@@ -643,11 +678,8 @@ it('limita a marca do header mobile e usa no nome a fonte dos preços dos kits',
         ->toContain('max-height: 2.75rem');
 });
 
-it('Fiscal não tem popover e a ficha leva aos participantes do cliente', function () {
+it('a ficha do cliente leva aos participantes dele', function () {
     $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
-    $sidebar = sidebarDe($user);
-    expect(substr_count($sidebar, 'popover="auto"'))->toBe(0)
-        ->and($sidebar)->not->toContain('<details class="sidebar__group');
     $cliente = \App\Models\Cliente::create([
         'user_id' => $user->id, 'nome' => 'Cliente Sidebar', 'razao_social' => 'Cliente Sidebar',
         'tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'ativo' => true,
@@ -662,18 +694,19 @@ it('Fiscal não tem popover e a ficha leva aos participantes do cliente', functi
 });
 
 it('mostra exatamente os destinos diários de cada visão na ordem', function () {
-    config(['busca_bens.publica' => true]);
+    config(['busca_bens.publica' => true, 'relatorios.liberado_para' => 'todos']);
+    // Link direto = href; grupo flyout = alvo do popover (o gatilho é botão, não navega).
+    $topo = ['/app/dashboard', '/app/assistente', 'sidebar-grupo-consultas', '/app/investigacao', 'sidebar-grupo-relatorios'];
+    $organizacao = ['/app/mensagens', '/app/tarefas', '/app/perfil/equipe', '/app/clientes', '/app/participantes', '/app/arquivos'];
     $esperados = [
-        'advogado' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/oab', '/app/calculos', '/app/tarefas', '/app/perfil/equipe', '/app/clientes', '/app/participantes', '/app/arquivos'],
-        'imobiliaria' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/processos', '/app/prazos', '/app/vigilancia', '/app/tarefas', '/app/perfil/equipe', '/app/clientes', '/app/participantes', '/app/arquivos'],
-        'contador' => ['/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/notas', '/app/importacao/efd', '/app/clearance/dashboard', '/app/bi/dashboard', '/app/tarefas', '/app/perfil/equipe', '/app/clientes', '/app/participantes', '/app/arquivos'],
+        'advogado' => [...$topo, '/app/bens', 'sidebar-grupo-processos', '/app/oab', '/app/calculos', ...$organizacao],
+        'imobiliaria' => [...$topo, '/app/bens', 'sidebar-grupo-processos', ...$organizacao],
+        'contador' => [...$topo, 'sidebar-grupo-notas-fiscais', 'sidebar-grupo-importacao', 'sidebar-grupo-clearance', 'sidebar-grupo-inteligencia', ...$organizacao],
     ];
     foreach ($esperados as $visao => $destinos) {
         $html = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));
-        $dom = new DOMDocument;
-        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
-        $links = (new DOMXPath($dom))->query('//nav//a[@data-sidebar-link and not(ancestor::*[@hidden])]');
-        expect(array_map(fn ($link) => $link->getAttribute('href'), iterator_to_array($links)))->toBe($destinos);
+        $alvos = sidebarXPath($html)->query('//nav//*[((self::a and @data-sidebar-link) or @data-sidebar-group-trigger) and not(ancestor::*[@hidden])]');
+        expect(array_map(fn ($n) => $n->getAttribute('href') ?: $n->getAttribute('popovertarget'), iterator_to_array($alvos)))->toBe($destinos);
     }
 });
 

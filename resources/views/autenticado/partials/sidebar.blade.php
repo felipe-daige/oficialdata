@@ -139,10 +139,9 @@
             Clara · IA
         </x-sidebar.item>
         @if($__permite('consultas'))
-        <x-sidebar.item :href="\App\Support\ConsultaPorAlvo::entrada()" data-active-paths="/app/consulta,/app/consultas,/app/monitoramento">
+        <x-sidebar.grupo-produto familia="consultas" titulo="Consultas">
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></x-slot:icon>
-            Consultas
-        </x-sidebar.item>
+        </x-sidebar.grupo-produto>
         @endif
         {{-- Investigação fica no topo comum, fora dos blocos de visão: advogado, imobiliária e
              contador usam o canvas (Felipe, 2026-10-02). Mesmo gate da rota: módulo `consultas`
@@ -156,10 +155,16 @@
         {{-- Relatórios (R1, 2026-10-07): topo comum, todas as visões. Quem ainda não pode pedir vê o
              selo "Em breve" e a tela com os cards; o gate de verdade é o do controller. --}}
         @if($__permite('consultas'))
-        <x-sidebar.item href="/app/relatorios" :pill="\App\Services\Relatorios\RelatorioPedidoService::liberadoPara($__visaoUser) ? null : 'Em breve'" pill-tom="breve">
+        @if(\App\Services\Relatorios\RelatorioPedidoService::liberadoPara($__visaoUser))
+        <x-sidebar.grupo-produto familia="relatorios" titulo="Relatórios">
+            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM14 3v5h5"/></svg></x-slot:icon>
+        </x-sidebar.grupo-produto>
+        @else
+        <x-sidebar.item href="/app/relatorios" pill="Em breve" pill-tom="breve">
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM14 3v5h5"/></svg></x-slot:icon>
             Relatórios
         </x-sidebar.item>
+        @endif
         @endif
         {{-- Bens = acervo do que as investigações localizaram (penhora, due diligence de imóvel,
              fiador). Só advogado e imobiliária: para o contador é uso marginal e segue no Ctrl+K
@@ -177,35 +182,14 @@
         @if($__permite('processos'))
         <div class="sidebar__block" role="group" aria-label="Jurídico" data-sidebar-visoes="advogado imobiliaria" @if($__visaoAtual === 'contador') hidden @endif>
             <div class="sidebar__block-heading">Jurídico</div>
-            <x-sidebar.item href="/app/processos">
-            <x-slot:icon>
-                <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
-                </svg>
-            </x-slot:icon>
-            Processos
-        </x-sidebar.item>
-<x-sidebar.item href="/app/prazos" >
-            <x-slot:icon>
-                <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 3v4m8-4v4M4 10h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1zm3 9h3m-3 3h6"/></svg>
-            </x-slot:icon>
-            Prazos
-        </x-sidebar.item>
-<x-sidebar.item href="/app/vigilancia" >
-            <x-slot:icon>
-                <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm13 0a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            </x-slot:icon>
-            Vigilância
-        </x-sidebar.item>
-        {{-- Radar de distribuição: mesmo gate da tela e da aba (`liberadoPara` do ATOR) — hoje só admin. --}}
-        @if(\App\Services\Monitoramento\RadarDistribuicaoService::liberadoPara($__visaoUser))
-<x-sidebar.item href="/app/processos/radar">
-            <x-slot:icon>
-                <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 12l6-6M20.5 12A8.5 8.5 0 1112 3.5M16.5 12A4.5 4.5 0 1112 7.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
-            </x-slot:icon>
-            Radar
-        </x-sidebar.item>
-        @endif
+            {{-- Prazos, Vigilância e Radar moram só dentro do grupo (Felipe, 2026-11-26): soltos, apareciam duas vezes. --}}
+            <x-sidebar.grupo-produto familia="processos" titulo="Processos">
+                <x-slot:icon>
+                    <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                    </svg>
+                </x-slot:icon>
+            </x-sidebar.grupo-produto>
             <div data-visao-secao="direito" @if(! $__secoesVisiveis['direito']) hidden @endif>
                 <x-sidebar.item href="/app/oab" :pill="\App\Support\MonitoramentoOab::janelaPublica() ? null : 'Breve'" pill-tom="breve">
             <x-slot:icon>
@@ -236,21 +220,14 @@
                 'clearance' => 'M7 3h7l4 4v14H7V3zm7 0v5h5M9.5 14l2 2 4-4',
                 'inteligencia' => 'M4 5v14h16M7 15l4-5 3 3 5-7',
             ];
-            $__caminhosFiscais = [
-                'notas' => '/app/notas,/app/catalogo',
-                'importacao' => '/app/importacao',
-                'clearance' => '/app/clearance',
-                'inteligencia' => '/app/bi,/app/resumo-fiscal,/app/score-risco',
-            ];
         @endphp
         @if($__abasFiscais !== [])
         <div class="sidebar__block" role="group" aria-label="Fiscal" data-visao-secao="fiscal" @if(! $__secoesVisiveis['fiscal']) hidden @endif>
             <div class="sidebar__block-heading">Fiscal</div>
             @foreach($__abasFiscais as $__abaFiscal)
-                <x-sidebar.item :href="$__abaFiscal['href']" :data-active-paths="$__caminhosFiscais[$__abaFiscal['id']]">
+                <x-sidebar.grupo-produto :familia="$__abaFiscal['id']" :titulo="$__abaFiscal['id'] === 'notas' ? 'Notas fiscais' : $__abaFiscal['label']">
                     <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="{{ $__iconesFiscais[$__abaFiscal['id']] }}"/></svg></x-slot:icon>
-                    {{ $__abaFiscal['id'] === 'notas' ? 'Notas fiscais' : $__abaFiscal['label'] }}
-                </x-sidebar.item>
+                </x-sidebar.grupo-produto>
             @endforeach
         </div>
         @endif
