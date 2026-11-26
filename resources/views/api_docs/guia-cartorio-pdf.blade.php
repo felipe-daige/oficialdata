@@ -11,6 +11,8 @@
 
 @php
     $reais = fn ($valor) => 'R$ '.number_format((float) $valor, 2, ',', '.');
+    // Mensalidade como no site: "R$ 97", sem ",00".
+    $reaisCurto = fn ($valor) => fmod((float) $valor, 1.0) === 0.0 ? 'R$ '.number_format((float) $valor, 0, ',', '.') : $reais($valor);
     $minutos = fn (?int $s) => $s === null ? null : max(1, (int) round($s / 60));
     $previa = $servicos['pesquisa_previa_bens'] ?? null;
     $temCadeia = isset($servicos['registradores_cadeia_dominial']);
@@ -21,7 +23,7 @@
     $ufsAtendidas = count(array_filter($cobertura, fn ($c) => $c['previa'] !== null || $c['matricula'] !== null || $c['certidao'] !== null));
     $metaCapa = array_filter([
         'Data' => $hoje,
-        'Serviços' => count($servicos).' APIs de cartório',
+        'Serviços' => count($servicos).' serviços de cartório',
         'Cobertura' => $ufsAtendidas.' estados',
         'Documentação' => $base.'/guia',
         'Contato' => $email,
@@ -32,9 +34,37 @@
 
 @section('titulo', 'Guia das APIs de Registro de Imóveis')
 @section('rodape_emissor', 'OficialData')
-@section('rodape_nota', $comPrecos
-    ? 'Referência em '.$hoje.'. Taxas fixas; emolumentos estimados. O orçamento gratuito da API mostra o valor exato antes de cobrar.'
-    : 'Referência em '.$hoje.'. Condições comerciais: '.$email.'.')
+
+{{-- Rodapé de UMA linha com o contato: o guia é repassado, e cada folha precisa dizer com quem
+     falar. O "N / total" continua desenhado pelo script do `_footer`. --}}
+@section('rodape_conteudo')
+<div class="pdf-rodape" style="border-top:0.6pt solid #e2e6ec; padding-top:4px;">
+    <table style="width:100%; border-collapse:collapse; color:#6b7585; font-size:9pt;">
+        <tr>
+            <td style="border:none; vertical-align:middle;">
+                <span style="font-family:'InterSemi', sans-serif; color:#0f1a29;">{{ \App\Support\Marca::nome() }}</span>
+                &nbsp;&nbsp;{{ $email }}&nbsp;&nbsp;{{ $base }}/guia
+            </td>
+            <td style="border:none; width:60px;"></td>
+        </tr>
+    </table>
+</div>
+@endsection
+
+{{-- Cabeçalho do padrão, sem a hora de geração: em material comercial ela faz o guia parecer
+     relatório interno, e a data já está na capa. --}}
+@section('cabecalho')
+<div style="position:fixed; top:-90px; left:0; width:100%;">
+    <table style="width:100%; border-collapse:collapse; table-layout:fixed;">
+        <tr>
+            <td style="vertical-align:middle; border:none; padding:0 0 7px 0;">
+                @include('reports.partials._marca-cabecalho', ['titulo' => 'Guia das APIs de Registro de Imóveis'])
+            </td>
+        </tr>
+    </table>
+    <div style="height:0.6pt; background-color:#e2e6ec;"></div>
+</div>
+@endsection
 
 @section('capa')
     @include('reports.partials._capa-parecer', [
@@ -284,7 +314,7 @@
             <thead><tr>
                 <th style="width:44%;"><div class="p" style="font-size:10.5pt;">Taxa fixa por pedido</div><div class="m">mais o emolumento do cartório</div></th>
                 <th style="width:28%;"><div class="p">Avulso</div><div class="m">sem mensalidade</div></th>
-                <th class="ofer" style="width:28%;"><div class="p">Integrador</div><div class="m">{{ $reais($integrador['mensal']) }} por mês</div></th>
+                <th class="ofer" style="width:28%;"><div class="p">Integrador</div><div class="m">{{ $reaisCurto($integrador['mensal']) }} por mês</div></th>
             </tr></thead>
             <tbody>
                 @foreach($integrador['linhas'] as $linha)
@@ -322,7 +352,7 @@
             </td>
             <td class="dest">
                 <div class="t">Integrador</div>
-                <div class="v">{{ $reais($integrador['mensal']) }} por mês</div>
+                <div class="v">{{ $reaisCurto($integrador['mensal']) }} por mês</div>
                 <div class="x">Taxa de cartório reduzida em todos os pedidos. Compensa a partir de poucos pedidos por mês.</div>
             </td>
         </tr></table>
@@ -385,14 +415,7 @@
        "imovel_finalidade": 2}'</div>
         <p class="g-nota">O município é o do cartório, não o do imóvel. A finalidade é uma declaração exigida pelo cartório. Os demais serviços seguem o mesmo padrão; campos, respostas e códigos de cada um estão em {{ $base }}/docs.</p>
 
-        <h2 class="g-h2" style="margin-top:18px;">Limites</h2>
-        <div class="g-regua"></div>
-        <table class="g-lim">
-            <tr><td>Requisições por minuto, por token</td><td class="v">{{ $limites['por_token'] }}</td></tr>
-            <tr><td>Requisições por minuto, por conta</td><td class="v">{{ $limites['por_conta'] }}</td></tr>
-            <tr><td>Consultas em andamento ao mesmo tempo, por conta</td><td class="v">{{ $limites['em_voo_conta'] }}</td></tr>
-        </table>
-        <p class="g-nota">Acima do limite a API responde HTTP 429 com Retry-After, sem cobrar. Repita depois do tempo indicado.</p>
+        <p class="g-nota">Limites: {{ $limites['por_token'] }} requisições por minuto por token e {{ $limites['em_voo_conta'] }} consultas em andamento ao mesmo tempo por conta. Acima disso a API responde HTTP 429, sem cobrar; repita depois do tempo indicado.</p>
     </div>
 
     {{-- Cobrança e dúvidas. --}}
