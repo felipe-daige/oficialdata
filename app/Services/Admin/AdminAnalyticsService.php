@@ -12,6 +12,34 @@ class AdminAnalyticsService
 {
     public function __construct(private AuditoriaReceitaService $auditoria = new AuditoriaReceitaService) {}
 
+    public function executivo(int $dias): array
+    {
+        $fim = now('America/Sao_Paulo')->startOfDay();
+        $inicio = $fim->copy()->subDays($dias);
+        $periodos = [];
+        foreach ([$inicio, $inicio->copy()->subDays($dias)] as $de) {
+            $ate = $de->copy()->addDays($dias);
+            $deUtc = $de->copy()->utc();
+            $ateUtc = $ate->copy()->utc();
+            $vendas = $this->auditoria->pagamentosAprovados()
+                ->where('p.created_at', '>=', $deUtc)->where('p.created_at', '<', $ateUtc)
+                ->selectRaw('coalesce(sum(p.valor), 0) as receita, count(distinct p.user_id) as compradores')
+                ->first();
+            $periodos[] = [
+                'intervalo' => $de->format('d/m/Y').' – '.$ate->copy()->subDay()->format('d/m/Y'),
+                'receita' => (float) $vendas->receita,
+                'compradores' => (int) $vendas->compradores,
+                'cadastros' => $this->auditoria->titularesClientes()
+                    ->whereNotIn('titular.id', $this->auditoria->usuariosInternos())
+                    ->where('titular.created_at', '>=', $deUtc)->where('titular.created_at', '<', $ateUtc)->count(),
+            ];
+        }
+
+        $mrr = $this->auditoria->mrr();
+
+        return ['dias' => $dias, 'periodos' => $periodos, 'mrr' => $mrr['total'], 'pagantes' => $mrr['contagem_pagante']];
+    }
+
     /**
      * @param  array{periodo?:string}  $filtros
      */

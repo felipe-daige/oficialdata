@@ -44,6 +44,7 @@ final class AdminNav
                 'todas-fontes' => ['Todas as fontes', '/app/admin/sessoes/fontes'],
             ]],
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/qualificacoes', 'filhos' => [
+                'analytics' => ['Analytics executivo', '/app/admin/analytics'],
                 'planos' => ['Planos', '/app/admin/planos'],
                 'acordos' => ['Acordos personalizados', '/app/admin/acordos'],
                 'comparativo-planos' => ['Comparativo de planos', '/app/admin/comparativo-planos'],

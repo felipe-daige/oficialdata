@@ -29,6 +29,21 @@ class AdminAnalyticsController extends Controller
         private AuditoriaReceitaService $auditoria,
     ) {}
 
+    public function executivo(Request $request)
+    {
+        $dias = match ($request->query('periodo')) {
+            '7' => 7,
+            '90' => 90,
+            default => 30,
+        };
+        $view = 'autenticado.admin.analytics';
+        $dados = $this->analytics->executivo($dias);
+
+        return $this->isAjaxRequest($request)
+            ? view($view, $dados)
+            : view(self::AUTH_LAYOUT_VIEW, ['initialView' => $view] + $dados);
+    }
+
     public function index(Request $request)
     {
         $view = 'autenticado.admin.dashboard';
