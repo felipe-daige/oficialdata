@@ -436,6 +436,9 @@ Route::middleware([
             ->middleware('throttle:60,1,assistente-consulta-cotar')->name('consulta.cotar');
         Route::post('/consulta/confirmar', [$controller, 'consultaConfirmar'])
             ->middleware('throttle:20,60,assistente-consulta-confirmar')->name('consulta.confirmar');
+        // Busca do CPF pelo nome confirmada no chat: a descoberta paga de /app/consultas, sob trava por pedido.
+        Route::post('/descoberta/confirmar', [$controller, 'descobertaConfirmar'])
+            ->middleware('throttle:20,60,assistente-descoberta-confirmar')->name('descoberta.confirmar');
         // Organização de pastas proposta pelo assistente: só grava com o clique; token de uso único.
         Route::post('/pastas/confirmar', [$controller, 'pastasConfirmar'])
             ->middleware('throttle:30,1,assistente-pastas-confirmar')->block(20, 5)->name('pastas.confirmar');

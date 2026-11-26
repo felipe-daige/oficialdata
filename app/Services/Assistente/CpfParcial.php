@@ -67,16 +67,17 @@ class CpfParcial
             return str_contains($normal, 'cpf')
                 && preg_match('/\bparte\b|parcia|incomplet|mascarad|pedaco|metade|alguns (digitos|numeros)/', $normal) === 1
                 ? "\nA pessoa diz ter só PARTE do CPF do alvo: em uma frase, peça o nome civil completo e os dígitos que "
-                    .'aparecem (como ***.123.456-**). Com eles, a Investigação acha o CPF filtrando os homônimos. '
+                    .'aparecem (como ***.123.456-**). Com eles, a busca do CPF aqui no chat filtra os homônimos. '
                     .'Não pergunte telefone, e-mail nem estado.'
                 : '';
         }
 
+        // 26/11/2026 (conversa 49): o atalho para a Investigação parava a conversa sem buscar nada. A busca
+        // agora roda no próprio chat (`descobrir_cpf`), com o cartão de confirmar e o resultado na conversa.
         return "\nCPF PARCIAL nesta mensagem: ".implode(', ', $mascaras).' (dígitos do meio, como a Receita publica). '
-            .'O caminho é a Investigação, que filtra os homônimos por esses dígitos e confirma o CPF sozinha quando sobra '
-            .'um: chame abrir_tela com tela investigacao, documento com a máscara e nome com o nome civil completo que a '
-            .'pessoa escreveu ("" se ela não escreveu). Não chame roteiro_consulta nem catalogo_fontes neste turno. '
-            .'Não pergunte o estado: a busca não depende dele.';
+            .'Chame descobrir_cpf com nome = o nome civil completo que a pessoa escreveu ("" se ela não escreveu) e '
+            .'mascara = a máscara: o cartão busca o CPF filtrando os homônimos por esses dígitos, depois do clique dela. '
+            .'Não chame roteiro_consulta nem catalogo_fontes neste turno. Não pergunte o estado: a busca não depende dele.';
     }
 
     /**

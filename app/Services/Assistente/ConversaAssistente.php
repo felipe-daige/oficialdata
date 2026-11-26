@@ -205,12 +205,12 @@ PROMPT;
                     ? trim((string) ($args['grupo'] ?? '')) : '';
                 // 🔴 Conversa 29 (23/11/2026): com nome e CPF parcial na mão, o roteiro repetido virou
                 // "em que estado ela mora?" e o usuário desistiu. Roteiro e catálogo partem do CPF que
-                // ainda falta; quem o acha a partir da máscara é a Investigação.
+                // ainda falta; quem o acha a partir da máscara é `descobrir_cpf`, no próprio chat.
                 if ($temCpfParcial && in_array($call['name'], ['roteiro_consulta', 'catalogo_fontes'], true)) {
                     $historico[] = ['type' => 'function_call_output', 'call_id' => $call['call_id'],
                         'output' => json_encode(['erro' => 'A pessoa deu um CPF parcial; o catálogo não foi aberto.',
-                            'orientacao' => 'Chame abrir_tela com tela investigacao, documento com a máscara e nome com o '
-                                .'nome civil completo que ela escreveu. Não pergunte o estado.'], JSON_UNESCAPED_UNICODE)];
+                            'orientacao' => 'Chame descobrir_cpf com o nome civil completo que ela escreveu e a máscara. '
+                                .'Não pergunte o estado.'], JSON_UNESCAPED_UNICODE)];
 
                     continue;
                 }
@@ -451,6 +451,8 @@ PROMPT;
                 ['alvo_tipo' => ['type' => 'string', 'enum' => ['participante', 'cliente', 'documento']], 'alvo_id' => ['type' => 'integer'],
                     'documento' => ['type' => 'string'], 'nome' => ['type' => 'string'],
                     'fontes' => ['type' => 'array', 'items' => ['type' => 'string']], 'dados_json' => ['type' => 'string']]],
+            ['descobrir_cpf', 'Preparar a busca do CPF de uma pessoa pelo NOME CIVIL COMPLETO, filtrando os homônimos pelos dígitos do CPF parcial quando a pessoa os deu (máscara como ***.123.456-**). Não busca nem cobra: devolve o cartão com o preço desta conta, a finalidade (LGPD) e o botão Confirmar; só o clique dela executa, e o resultado volta à conversa. nome e mascara exatamente como a pessoa escreveu; mascara "" sem CPF parcial. Use quando a pessoa quer achar o CPF a partir do nome.',
+                ['nome' => ['type' => 'string'], 'mascara' => ['type' => 'string']]],
             ['abrir_tela', 'Retornar botão de navegação permitido. Não executa ação na tela. documento e nome só com tela investigacao e CPF parcial (máscara como ***.123.456-**): a máscara e o nome civil completo que a pessoa escreveu, e a tela abre preenchida; senão "".',
                 ['tela' => ['type' => 'string', 'enum' => array_keys(FerramentasAssistente::DESTINOS)],
                     'documento' => ['type' => 'string'], 'nome' => ['type' => 'string']]],

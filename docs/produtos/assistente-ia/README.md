@@ -179,6 +179,24 @@ A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própr
     CPF (`achar_cpf`); fonte que parte de telefone, e-mail, placa e afins só com o identificador citado
     (`IdentificadorDeObjeto`). A fonte continua na lista, só nasce desmarcada.
   - Falta: um turno pago de prova da OpenAI, só com o OK do Felipe.
+  - **Superado no mesmo dia pela busca no chat** (item abaixo): a máscara agora leva a `descobrir_cpf`. O atalho
+    `abrir_tela investigacao` com `?preparo=` continua existindo, mas deixou de ser o caminho da instrução.
+- [x] **Busca do CPF no próprio chat (26/11/2026).** Na conversa 49 a Clara montou o atalho para a Investigação e
+  parou ("não fez a consulta nem nada", Felipe). Agora:
+  - **Ferramenta `descobrir_cpf`** (`DescobertaCpf::preparar`, R$ 0): nome civil e máscara só como a pessoa
+    escreveu; devolve o cartão "Descobrir o CPF" com o preço desta conta, a finalidade (LGPD) e o botão Confirmar.
+    O token fica no servidor; o modelo nunca o recebe. Sem nome escrito: `falta_nome`; sem a fonte para a conta:
+    `indisponivel`, sem botão.
+  - **O clique** (`POST /app/assistente/descoberta/confirmar`) executa a MESMA descoberta paga da etapa de alvos de
+    `/app/consultas` (`DescobrirAlvoRelatorio`, contexto `assistente`, extrato "Clara · busca de CPF por nome"):
+    preço, débito, estorno da origem que falha e idempotência são os de lá, com o teto diário de gasto do
+    `PoliticaUso` (faixa 2). Os homônimos são filtrados pelos dígitos da máscara. Replay devolve o mesmo
+    resultado sem buscar de novo; finalidade curta ou teto não queimam o pedido.
+  - **O resultado entra na conversa** como fala da Clara (cartão no histórico + texto com o CPF). O `paraModelo`
+    passou a juntar fala da Clara sem pedido antes à resposta anterior, senão o modelo não saberia o CPF no turno
+    seguinte. "Seguir com este CPF" manda o próximo pedido pelo mesmo caminho do botão de enviar.
+  - **Roteiro "Localizar pessoa" sem CPF** orienta a Clara a `descobrir_cpf`: o botão de consultar do cartão
+    pediria o CPF que ainda não existe.
 - [ ] Expansão de acesso e ações além da prévia de cálculo, sujeitas a contrato de autorização e confirmação por operação.
 
 ## Abertura a todos — 21/11/2026 (decisão do Felipe)
@@ -293,6 +311,7 @@ Prévia de custo usa o mesmo request e motor da calculadora existente. A confirm
 
 ## Log
 
+- 2026-11-26: **Busca do CPF no próprio chat** (conversa 49; ver item no Estado atual). Testes: `tests/Feature/Assistente/DescobertaCpfTest.php` (12, vermelhos antes), rótulo do extrato em `DescobrirNomeAlvoTest` (vermelho antes) e `tests/Frontend/assistente-descoberta-cpf.test.mjs` (turno vivo pelo stream, clique, resultado, "Seguir com este CPF" e histórico reaberto; vermelho antes; 1440/390, claro/escuro, sem erro de JS nem rolagem horizontal). `Feature/Assistente` sem falha nova (as 2 de `CatalogoApisTest` já falhavam na `main`). Rota nova: exige `route:cache` (o `puxar` faz). Nenhum turno pago e nenhuma busca real.
 - 2026-11-26: **Conversa 46 (contato de empresa)**: pauta `contato_empresa`, erro de pauta com saída, `buscar_alvo` que pede o CNPJ dizendo o que destrava, regras de esclarecimento no prompt e corpus sem falsa conversão. Ver o item no [Estado atual](#estado-atual).
 - 2026-11-26: **Pedido da home abre conversa nova e já é enviado** (pedido do Felipe: caía na última conversa, com o texto na caixa esperando o clique). `iniciar` cria a conversa (`HistoricoConversa::nova`, sem encerrar as outras, que seguem abertas com suas confirmações) e redireciona para `?conversa=<id>`; o texto vai por flash (`assistente_enviar`), e a tela marcada com `data-enviar-ao-abrir` envia uma vez pelo mesmo POST do botão, com os mesmos freios. A marca sai antes do envio: recarga, voltar do SPA e segundo init não reenviam. Nota da home: "Seu pedido abre uma conversa nova e já vai para a Clara." Testes: 4 Pest em `AssistenteTest` (vermelhos antes) e `tests/Frontend/assistente-envio-da-home.test.mjs` (vermelho antes; 1440/390, claro/escuro). Nota da home conferida por render da branch + Chrome headless nas quatro combinações. Nenhum turno pago.
 - 2026-11-26: **CPF parcial vai à Investigação** (conversa 29; ver item no Estado atual). Testes: `tests/Feature/Assistente/CpfParcialTest.php`, 22 verdes, vermelhos antes da implementação. Suítes `Feature/Assistente` e `Feature/Investigacao` sem falha nova (as 4 e as 11 que falham já falhavam na `main`). Tela preenchida conferida com render do código da branch + Chrome headless, 1440/390 px, claro/escuro, prévia respondida por JSON da própria rota (nada consultado nem cobrado). Nenhum turno pago.

@@ -110,3 +110,15 @@ it('falha da origem estorna uma vez e o reenvio não chama nem cobra novamente',
     expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(20.0);
     $this->assertDatabaseCount('credit_transactions', 3);
 });
+
+it('a busca pedida pela Clara aparece como Clara no extrato, não como Relatórios', function () {
+    descobertaNomeMock();
+    $user = User::factory()->create(['is_admin' => true]);
+    app(SaldoService::class)->add($user, 20);
+
+    app(\App\Services\Relatorios\DescobrirAlvoRelatorio::class)
+        ->executar($user, $user, descobertaNomeDados() + ['tipo_pessoa' => 'PF'], 'assistente');
+
+    expect(\App\Models\SaldoTransacao::where('user_id', $user->id)->latest('id')->value('description'))
+        ->toBe('Clara · busca de CPF por nome');
+});

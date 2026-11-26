@@ -893,6 +893,68 @@ window.initAssistente = () => {
         acompanharLote(box, s.pedido, Array.isArray(s.fontes) ? s : null, vigiarAgora, s.esqueleto || null);
         link(box, s.url, 'Ver resultado completo');
     }
+    // Busca do CPF pelo nome (conversa 49, 26/11/2026). Pronta: preço, finalidade (LGPD) e Confirmar; o clique
+    // busca e o resultado entra na conversa como fala da Clara, igual ao que o histórico guarda. Concluída: o CPF
+    // e "Seguir com este CPF", que manda o próximo pedido pelo mesmo caminho do botão de enviar.
+    function cartaoDescoberta(box, data, anterior) {
+        box.classList.add('assistente__resultado--fontes', 'assistente__resultado--descoberta');
+        const achados = data.candidatos || [];
+        const titulos = { pronta: 'Descobrir o CPF', concluida: achados.length === 1 ? 'CPF encontrado' : 'Busca do CPF concluída',
+            falta_nome: 'Falta o nome completo', indisponivel: 'Busca do CPF indisponível' };
+        const head = el('header', null, 'assistente__rhead');
+        head.append(el('strong', titulos[data.estado] || 'Descobrir o CPF'));
+        const sub = [data.nome, data.mascara ? 'CPF ' + data.mascara : null].filter(Boolean).join(' · ');
+        if (sub) head.append(el('span', sub, 'assistente__rsub'));
+        box.append(head);
+        if (data.estado === 'concluida') {
+            achados.forEach(c => {
+                const linha = el('div', null, 'assistente__fonte assistente__fonte--fixa'); const corpo = el('div', null, 'assistente__fonte-corpo');
+                const topo = el('div', null, 'assistente__fonte-topo'); topo.append(el('span', c.documento_formatado, 'assistente__fonte-nome'));
+                corpo.append(topo, el('p', [c.nome, c.nascimento ? 'nascimento ' + c.nascimento : null].filter(Boolean).join(' · '), 'assistente__fonte-exige'));
+                const seguir = el('button', 'Seguir com este CPF'); seguir.type = 'button'; seguir.className = 'assistente__cesta-cta'; seguir.dataset.seguirCpf = '';
+                seguir.addEventListener('click', () => {
+                    if (busy) return;
+                    input.value = `Quero consultar a pessoa do CPF ${c.documento_formatado} (${c.nome || data.nome}).`;
+                    ajustarAltura(); form.requestSubmit();
+                });
+                corpo.append(seguir); linha.append(corpo); box.append(linha);
+            });
+            if (!achados.length) box.append(el('p', data.texto || 'Nenhum CPF encontrado para este nome.', 'assistente__nota'));
+            box.append(el('p', `Cobrado: ${brl(data.cobrado)}`, 'assistente__nota'));
+            return;
+        }
+        if (data.estado !== 'pronta') { nota(box, data.erro || data.observacao); return; }
+        // Reaberto (recarga, gaveta): o histórico não guarda o token. Se a busca saiu, o resultado está logo abaixo.
+        if (anterior || !data.confirmacao) {
+            box.append(el('p', 'Busca preparada nesta conversa. Se foi confirmada, o resultado está logo abaixo; se não, peça de novo.', 'assistente__nota'));
+            return;
+        }
+        box.append(el('p', `Preço desta conta: ${brl(data.preco)}`, 'assistente__cesta-preco'));
+        const finalidade = campo(box, 'Finalidade da busca (LGPD)', 'textarea'); finalidade.rows = 2;
+        finalidade.placeholder = 'Ex.: localizar a parte para citação no processo';
+        const rodape = el('footer', null, 'assistente__cesta');
+        const botao = el('button', 'Confirmar e buscar o CPF'); botao.type = 'button'; botao.className = 'assistente__cesta-cta';
+        botao.dataset.confirmarDescoberta = ''; botao.disabled = true;
+        const aviso = el('p', '', 'assistente__nota'); aviso.setAttribute('role', 'alert');
+        rodape.append(botao); box.append(rodape, aviso);
+        nota(box, data.observacao);
+        const pronto = () => finalidade.value.trim().length >= (data.finalidade_min || 10);
+        finalidade.addEventListener('input', () => { botao.disabled = !pronto(); });
+        botao.addEventListener('click', async () => {
+            if (!pronto()) return;
+            botao.disabled = true; botao.textContent = 'Buscando o CPF…'; aviso.textContent = '';
+            try {
+                const r = await post('descoberta/confirmar', { confirmacao: data.confirmacao, finalidade: finalidade.value.trim(), conversa_id: conversaId });
+                finalidade.closest('label').remove(); rodape.remove();
+                box.append(el('p', 'Busca confirmada. O resultado está logo abaixo.', 'assistente__nota'));
+                turn('Clara', r.texto || '', false); result(r);
+                log.scrollTop = log.scrollHeight;
+            } catch (e) {
+                // Recusa (finalidade, teto, origem) não queima o pedido: o mesmo botão volta a valer até expirar.
+                aviso.textContent = e.message; botao.textContent = 'Confirmar e buscar o CPF'; botao.disabled = !pronto();
+            }
+        });
+    }
     function cartaoCesta(box, data, anterior) {
         box.classList.add('assistente__resultado--fontes', 'assistente__resultado--cesta');
         const head = el('header', null, 'assistente__rhead');
@@ -1165,6 +1227,8 @@ window.initAssistente = () => {
                 return;
             }
             cartaoCalculadora(box, data);
+        } else if (data.tipo === 'descoberta_cpf') {
+            cartaoDescoberta(box, data, anterior);
         } else if (data.tipo === 'cesta_consulta') {
             cartaoCesta(box, data, anterior);
         } else if (data.tipo === 'pastas_processos') {
