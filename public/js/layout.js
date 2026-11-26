@@ -1148,7 +1148,7 @@ function initSidebarFlyouts() {
         const rect = trigger.getBoundingClientRect();
         const desktop = matchMedia('(min-width: 768px) and (hover: hover)').matches;
         const left = desktop ? sidebar.getBoundingClientRect().left + 264 : 12;
-        menu.style.left = Math.min(left, window.innerWidth - 252) + 'px';
+        menu.style.left = Math.min(left, window.innerWidth - menu.offsetWidth - 12) + 'px';
         menu.style.top = Math.max(12, Math.min(rect.top, window.innerHeight - menu.offsetHeight - 12)) + 'px';
     };
     const toggles = menus.map(menu => {

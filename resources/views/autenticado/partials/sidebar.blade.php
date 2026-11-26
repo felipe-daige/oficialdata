@@ -71,6 +71,17 @@
         ];
     @endphp
     <x-sidebar.section title="CONSOLE">
+        @if($__chapeu === 'admin' && $__visaoUser?->is_admin)
+            <x-sidebar.group title="Nesta tela" data-admin-local-nav>
+                <x-slot:icon>
+                    <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-width="1.8" d="M4 6h16M4 12h12M4 18h8"/>
+                    </svg>
+                </x-slot:icon>
+                <input type="search" data-admin-local-search aria-label="Buscar nesta tela" placeholder="Buscar nesta tela" class="admin-local-search">
+                <div data-admin-local-results></div>
+            </x-sidebar.group>
+        @endif
         @foreach($__consoleGrupos as $__gChave => $__g)
             @php
                 $__gChaves = $__g['filhos'] === [] ? [$__gChave] : array_keys($__g['filhos']);

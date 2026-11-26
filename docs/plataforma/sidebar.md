@@ -7,7 +7,7 @@ tags: [plataforma, sidebar]
 
 ## Console administrativo
 
-- [x] 26/11/2026 — Grupos com várias telas abrem o submenu da sidebar usando os destinos autorizados de `AdminNav`.
+- [x] 26/11/2026 — Grupos com várias telas abrem o submenu da sidebar usando os destinos autorizados de `AdminNav`. “Nesta tela” reúne seções, formulários administrativos e links do conteúdo aberto, com busca local.
 
 # Sidebar — refatoração por frequência de uso
 

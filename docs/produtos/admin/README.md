@@ -7,7 +7,7 @@ tags: [produtos, admin]
 
 ## Navegação do console
 
-- [x] 26/11/2026 — As telas de cada área podem ser abertas pela sidebar, incluindo pedidos de trial, acordos, filas e auditoria.
+- [x] 26/11/2026 — As telas de cada área podem ser abertas pela sidebar, incluindo pedidos de trial, acordos, filas e auditoria. “Nesta tela” reúne seções, formulários administrativos e links do conteúdo aberto, com busca local.
 
 ## Trilha de consultas: busca nacional, falha e custo legíveis (23/11/2026)
 
