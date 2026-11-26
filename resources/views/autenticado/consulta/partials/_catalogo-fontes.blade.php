@@ -1003,8 +1003,10 @@
                                                data-busca-extra="{{ \Illuminate\Support\Str::ascii(mb_strtolower(collect([$fonte['descricao'] ?? null, $grupo['label'], $fonte['esfera_label'] ?? null, $coberturaBusca[$fonte['chave']] ?? null])->filter()->implode(' '))) }}"
                                                data-estado="{{ $estado }}"
                                                data-esfera="{{ $fonte['esfera'] ?? '' }}"
-                                               data-tipos-pessoa='@json($fonte['tipos_pessoa'])'
-                                               data-tipos-planejados='@json($fonte['tipos_pessoa_planejados'])'
+                                               {{-- Tipos de alvo a que a TELA oferece a fonte: a busca que acha o CPF
+                                                    pelo nome não se oferece a alvo que já é um CPF (conversa 50, 26/11/2026). --}}
+                                               data-tipos-pessoa='@json(\App\Support\Consultas\DescobreDocumento::tiposDeOferta($fonte['chave'], $fonte['tipos_pessoa']))'
+                                               data-tipos-planejados='@json(\App\Support\Consultas\DescobreDocumento::tiposDeOferta($fonte['chave'], $fonte['tipos_pessoa_planejados']))'
                                                data-selecionavel-base="{{ $selecionavel ? '1' : '0' }}"
                                                data-documentos-label="{{ $documentosLabel }}">
                                             {{-- Card no desenho da vitrine de APIs (referência do Felipe, 12/11/2026): marca grande
@@ -1113,7 +1115,7 @@
                                                          `visibility:hidden`: assim segue focável pelo teclado e
                                                          anunciado por leitor de tela, com o `<label>` como rótulo. --}}
                                                     <input type="checkbox" name="fontes[]" value="{{ $fonte['chave'] }}" data-preco="{{ $fonte['preco'] }}" data-nome="{{ $fonte['nome'] }}"
-                                                           data-tipos-pessoa='@json($fonte['tipos_pessoa'])' data-documentos-label="{{ $documentosLabel }}"
+                                                           data-tipos-pessoa='@json(\App\Support\Consultas\DescobreDocumento::tiposDeOferta($fonte['chave'], $fonte['tipos_pessoa']))' data-documentos-label="{{ $documentosLabel }}"
                                                            data-requisitos-pf='@json($fonte['requisitos_pf'])'
                                                            data-requisitos-alvo='@json($fonte['requisitos_alvo'])'
                                                            {{-- Grupos alternativos de documento de identidade (RG × CIN):

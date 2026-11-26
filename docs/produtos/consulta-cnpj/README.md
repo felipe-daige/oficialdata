@@ -7,6 +7,17 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## "CPF pelo nome" não se oferece a alvo que já é CPF: 26/11/2026
+
+Pedido do Felipe (conversa 50 da Clara): "diversas vezes investigo a pessoa e vem essa fonte CPF pelo nome completo
+quando já tem o CPF". Na etapa de fontes o alvo é sempre um documento, então para pessoa física a busca que ACHA o
+CPF não aparece; para empresa continua (o CPF do sócio pelo nome). A regra é de OFERTA e mora em
+`App\Support\Consultas\DescobreDocumento`, usada pelo catálogo desta tela (`data-tipos-pessoa` e
+`data-tipos-planejados` do cartão) e pela Clara (roteiro, catálogo e cesta). O contrato da fonte
+(`BuscaCpfPorNomeFonte::aceitaPessoa`, PF e PJ) não mudou: API e canvas a usam com o documento do alvo e o nome de
+outra pessoa. Teste: `tests/Feature/Consulta/OfertaCpfPeloNomeTest.php`; conferido no Chrome headless com render da
+branch (alvo PF: cartão some, demais fontes de pessoa seguem; alvo PJ: aparece), claro e escuro.
+
 ## Matriz e filiais pelo radical do CNPJ: 25/11/2026
 
 - [x] Botão "Ver matriz e filiais" (etapa Alvos, ficha do cliente/participante, resultado da busca nacional): lista grátis, o cliente marca quem vira alvo, filial entra como participante da empresa; fonte que vale para a raiz roda uma vez; busca nacional de vários CNPJs em sequência. Pedido de cliente. [Spec e log](filiais.md).
