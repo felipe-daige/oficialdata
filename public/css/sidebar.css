@@ -124,4 +124,32 @@
 
 [data-admin-local-nav] .sidebar__flyout { width: min(320px, calc(100vw - 24px)); }
 .admin-local-search { width: 100%; margin-bottom: 6px; padding: 7px 10px; border: 1px solid var(--sb-cor-borda-forte); border-radius: 5px; background: #fff; color: #13294c; font-size: 16px; }
-[data-admin-local-results] .sidebar__group-menu-item { width: 100%; text-align: left; white-space: normal; font-size: 14px; }
+[data-admin-local-results] .sidebar__group-menu-item { width: 100%; text-align: left; white-space: normal; }
+
+/* Console: links, grupos e resultados da busca têm a mesma escala de leitura. */
+.admin-console-shell .sidebar__nav :is(.sidebar__item, .sidebar__group-trigger, .sidebar__group-menu-item) {
+    min-height: 44px;
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 500;
+}
+.admin-console-shell .sidebar__flyout {
+    width: min(320px, calc(100vw - 24px));
+    padding: 8px;
+    border-radius: 12px;
+}
+.admin-console-shell .sidebar__flyout-title {
+    padding: 8px 10px 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--sb-cor-borda-forte);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 650;
+    color: var(--sb-cor-texto);
+}
+.admin-console-shell .sidebar__flyout .sidebar__group-menu-item-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.admin-console-shell .admin-local-search { min-height: 44px; }
+.admin-console-shell .sidebar__user-role { font-size: 14px; }
