@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-25
+atualizado: 2026-11-26
 owner: Felipe + Claude
 tags: [produtos, consulta-cnpj, filiais, busca-nacional]
 ---
@@ -63,5 +63,6 @@ Pedido do Caio (WhatsApp, 24/11/2026): a busca nacional só olha o CNPJ digitado
 ## Log
 
 - 25/11/2026: spec e plano.
+- 26/11/2026: os links das fichas e da busca nacional apontam para `/app/consultas?filiais=…` (a etapa de alvos saiu de `/consultas`; ver [fluxo-por-alvo](fluxo-por-alvo.md)).
 - 25/11/2026: cartões da carteira e dica no campo vazio (pedido do Felipe: "não tem nada na tela de consultas que me ajude"). Contagem real com 50 raízes: `OR` de faixas 279 ms (5,1 s frio), subconsultas unidas 15 ms; 6 raízes 23 ms. Headless claro/escuro, 1440/390 px, com carteira e contagem simuladas: clique em "Ver filiais" abre a janela sem selecionar o cartão; CPF sem link.
 - 25/11/2026: no ar. Medido com a Produman (raiz 00.860.705): 5 estabelecimentos (matriz ativa, 4 filiais baixadas) em 0,8 s; Banco do Brasil: 5.148, página de 20 em 1,0 s. Testes em `tests/Feature/Consulta/Filiais*Test.php` e `tests/Feature/BuscaNacional/{BuscaNacionalEmSequencia,EmpresaBuscaNacional}Test.php`, banco `oficialdata_test_filiais` (`tests/phpunit-filiais.xml`). `route:cache` feito.

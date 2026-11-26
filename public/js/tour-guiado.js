@@ -392,8 +392,10 @@
         chave: 'consulta-alvos',
         pagina: function (loc) {
             if (loc.pathname === '/consultas') return 'alvos';
-            if (loc.pathname === '/app/consultas' && new URLSearchParams(loc.search).get('fluxo') === 'alvos') return 'fontes';
-            return null;
+            if (loc.pathname !== '/app/consultas') return null;
+            if (new URLSearchParams(loc.search).get('fluxo') === 'alvos') return 'fontes';
+            // Sem `fluxo=alvos` a rota desenha a etapa de alvos (26/11/2026), ou a tela antiga sem o gate.
+            return document.getElementById('consulta-alvos') ? 'alvos' : null;
         },
         marcos: { alvos: '#ca-campo', fontes: '.cfa-contexto' },
         rotulos: { alvos: 'Alvos', fontes: 'Fontes' },

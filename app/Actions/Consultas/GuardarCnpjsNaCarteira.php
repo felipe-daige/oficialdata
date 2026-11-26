@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Guarda CNPJs fora da carteira como CLIENTE, sem perguntar: a etapa Alvos
- * (`/consultas`) pedia "como guardar" documento a documento, inclusive numa lista colada
+ * (`/app/consultas`) pedia "como guardar" documento a documento, inclusive numa lista colada
  * de centenas. Pedido do Felipe em 2026-10-06: CNPJ novo vira cliente sozinho, com os dados da
  * Receita.
  *

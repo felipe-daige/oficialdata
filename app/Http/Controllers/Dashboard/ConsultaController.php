@@ -1154,7 +1154,22 @@ class ConsultaController extends Controller
 
         $query = ($documentoSolto !== null ? ['documento' => $documentoSolto] : []) + $resto;
 
-        return '/consultas'.($query !== [] ? '?'.http_build_query($query) : '');
+        return '/app/consultas'.($query !== [] ? '?'.http_build_query($query) : '');
+    }
+
+    /** O destino da tradução é a própria requisição (mesmo caminho, mesma query)? */
+    private function ehEstaUrl(string $destino, Request $request): bool
+    {
+        if (parse_url($destino, PHP_URL_PATH) !== '/'.ltrim($request->path(), '/')) {
+            return false;
+        }
+
+        parse_str((string) parse_url($destino, PHP_URL_QUERY), $query);
+        $atual = $request->query();
+        ksort($query);
+        ksort($atual);
+
+        return $query == $atual;
     }
 
     /**
@@ -1186,7 +1201,15 @@ class ConsultaController extends Controller
         if (! $fluxoPorAlvo && \App\Support\ConsultaPorAlvo::liberada()) {
             // `/app/monitoramento/contratar` (inclusive o "Monitorar esta seleção" do lote) entra
             // pela mesma tradução, marcado `modo=monitoramento` até a etapa de fontes.
-            return redirect($this->destinoNoFluxoPorAlvo($request, Auth::user(), $modoMonitoramento ? ['modo' => 'monitoramento'] : []));
+            $destino = $this->destinoNoFluxoPorAlvo($request, Auth::user(), $modoMonitoramento ? ['modo' => 'monitoramento'] : []);
+
+            // A etapa de alvos mora AQUI desde 26/11/2026. Tradução que já é esta mesma URL desenha a
+            // tela; qualquer outra (alvo na carteira, query a limpar) redireciona uma vez e cai aqui.
+            if ($request->routeIs('app.consulta.nova') && $this->ehEstaUrl($destino, $request)) {
+                return app()->call([app(ConsultaAlvosController::class), 'index']);
+            }
+
+            return redirect($destino);
         }
 
         $user = Auth::user();
@@ -1391,7 +1414,7 @@ class ConsultaController extends Controller
             $alvosPorRef = array_map($comIdentidade, $alvosPorRef);
 
             if ($fluxoPorAlvo && ! $alvoPrefill && $alvosPorRef === []) {
-                return redirect('/consultas'.($modoMonitoramento ? '?modo=monitoramento' : ''));
+                return redirect('/app/consultas'.($modoMonitoramento ? '?modo=monitoramento' : ''));
             }
 
             $tipoPrefill = $alvoPrefill['tipoPessoa'] ?? ($alvosPorRef[0]['tipoPessoa'] ?? null);
@@ -1427,7 +1450,7 @@ class ConsultaController extends Controller
         }
 
         if ($fluxoPorAlvo && ! $prefill) {
-            return redirect('/consultas'.($modoMonitoramento ? '?modo=monitoramento' : ''));
+            return redirect('/app/consultas'.($modoMonitoramento ? '?modo=monitoramento' : ''));
         }
 
         // Opções dos filtros do painel "Ver todos" (UF/situação dos participantes PJ). Queries
