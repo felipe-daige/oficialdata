@@ -1802,6 +1802,8 @@ Route::middleware([
     // Matriz e filiais pelo radical do CNPJ (25/11/2026). docs/produtos/consulta-cnpj/filiais.md
     Route::get('app/consultas/filiais', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'index'])
         ->middleware('throttle:30,1,consulta-filiais')->name('app.consulta.filiais');
+    Route::get('app/consultas/filiais/contagem', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'contagem'])
+        ->middleware('throttle:60,1,consulta-filiais-contagem')->name('app.consulta.filiais.contagem');
     Route::post('app/consultas/filiais', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'store'])
         ->middleware('throttle:30,1,consulta-filiais-guardar')->name('app.consulta.filiais.guardar');
     // Renovação automática de certidão + aba Vencimentos (2026-10-14). Nome `app.consulta.*` =
