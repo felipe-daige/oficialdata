@@ -35,7 +35,7 @@
             <button type="button" data-pedido="Quero calcular o custo de um processo. Quais dados você precisa?">Calcular custos <span aria-hidden="true">↗</span></button>
         </div>
         <div class="inicio-assistente__rodape">
-            <p class="inicio-assistente__nota">Seu pedido abre no chat para você revisar e enviar.</p>
+            <p class="inicio-assistente__nota">Seu pedido abre uma conversa nova e já vai para a Clara.</p>
             <a href="{{ route('app.assistente.index') }}" data-link>Continuar conversa <span aria-hidden="true">→</span></a>
         </div>
     @else

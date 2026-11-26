@@ -91,14 +91,54 @@ it('exibe a apresentação ao cliente sem abrir conversa e mantém os atalhos da
     Http::assertNothingSent();
 });
 
-it('transporta o pedido da home sem texto na URL e sem enviar à IA antes da revisão', function () {
+/*
+ * Pedido do Felipe (26/11/2026): o campo da home levava à ÚLTIMA conversa, com o texto parado na caixa.
+ * Agora abre uma conversa NOVA e a tela envia o pedido sozinha. O texto viaja por sessão (flash), nunca
+ * na URL, e o servidor não chama a IA no redirecionamento: quem envia é a tela, pelo mesmo POST do botão.
+ */
+it('o pedido da home abre conversa nova e a tela o envia sozinha, sem texto na URL', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $pedido = 'Confira este CNPJ e <script>alert(1)</script>';
-    $this->actingAs($admin)->post('/app/assistente/iniciar', ['mensagem' => $pedido])
-        ->assertRedirect('/app/assistente')->assertSessionHas('assistente_rascunho', $pedido);
-    $this->get('/app/assistente')->assertOk()->assertSee(e($pedido), false)->assertDontSee('<script>alert(1)</script>', false);
+    $resposta = $this->actingAs($admin)->post('/app/assistente/iniciar', ['mensagem' => $pedido]);
+
+    $nova = \App\Models\AssistenteConversa::where('ator_id', $admin->id)->latest('id')->first();
+    expect($nova)->not->toBeNull();
+    $resposta->assertRedirect('/app/assistente?conversa='.$nova->id)->assertSessionHas('assistente_enviar', $pedido);
+    $this->get('/app/assistente?conversa='.$nova->id)->assertOk()
+        ->assertSee('data-enviar-ao-abrir', false)
+        ->assertSee('data-conversa-id="'.$nova->id.'"', false)
+        ->assertSee(e($pedido), false)->assertDontSee('<script>alert(1)</script>', false);
     $this->postJson('/app/assistente/iniciar', ['mensagem' => str_repeat('x', 3001)])->assertUnprocessable();
     Http::assertNothingSent();
+});
+
+it('o pedido da home não cai na conversa anterior, que segue aberta e intacta', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $anterior = app(\App\Services\Assistente\HistoricoConversa::class)->abrir($admin);
+    app(\App\Services\Assistente\HistoricoConversa::class)->registrarUsuario($anterior, 'pedido antigo');
+
+    $this->actingAs($admin)->post('/app/assistente/iniciar', ['mensagem' => 'pedido novo']);
+
+    $nova = \App\Models\AssistenteConversa::where('ator_id', $admin->id)->latest('id')->first();
+    expect($nova->id)->not->toBe($anterior->id)
+        ->and($anterior->fresh()->encerrada_em)->toBeNull();
+    $this->get('/app/assistente?conversa='.$nova->id)->assertOk()->assertDontSee('pedido antigo');
+});
+
+it('recarregar a conversa não reenvia o pedido da home', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($admin)->post('/app/assistente/iniciar', ['mensagem' => 'pedido novo']);
+    $nova = \App\Models\AssistenteConversa::where('ator_id', $admin->id)->latest('id')->first();
+
+    $this->get('/app/assistente?conversa='.$nova->id)->assertSee('data-enviar-ao-abrir', false);
+    $this->get('/app/assistente?conversa='.$nova->id)->assertOk()->assertDontSee('data-enviar-ao-abrir', false);
+});
+
+it('a home diz que o pedido abre conversa nova, não que espera revisão', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)->get('/app/dashboard')->assertOk()
+        ->assertSee('abre uma conversa nova')->assertDontSee('para você revisar e enviar');
 });
 
 it('nega membro mesmo quando o usuario efetivo é o dono id 1 e nega impersonação', function () {
