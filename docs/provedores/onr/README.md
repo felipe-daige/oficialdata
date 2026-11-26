@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-25
+atualizado: 2026-11-26
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -528,6 +528,7 @@ têm a mesma proteção.
 
 ## Log
 
+- 2026-11-26 — [x] Certidão de inteiro teor verdadeira retida como "documento provisório": pedido #164 (1º RI de Valinhos/SP, 8,9 MB, 6 páginas "Microsoft: Print To PDF"). O cartório emitiu às 11h44 BRT, o robô achou a prova (`com_prova: true`), mas `App\Support\Pdf\TextoPdf::de()` usava `preg_match_all` lazy sobre o arquivo inteiro, que estourou o `pcre.backtrack_limit` e devolveu `false`: nenhum stream inflado, código "ausente". Ficou 15 min baixando a cada ~50 s, até `certidoes:entregar-manual --sem-codigo` às 12h03 (código `A3K6Q-…` confirmado no validador do ONR antes). Varredura trocada por `strpos`; teste `tests/Unit/Support/TextoPdfPdfGrandeTest.php`.
 - 2026-11-24 — [x] PDF da Pesquisa Prévia lista no máximo 300 matrículas (`ComprovanteArquivador::PESQUISA_PREVIA_LINHAS_PDF`) e avisa o total. Tela e PDF do lote também escrevem as primeiras 300 (`ResultadoDetalhePresenter::PREVIA_LINHAS_EXIBIDAS`) e a lista inteira sai na planilha (`?planilha=1` na rota de comprovante); bloco e API seguem completos. Lote #1174 (SABESP/SP, 1.810 matrículas): dompdf estourou 256 MB (fatal, fora do `catch`), a entrega tardia matou worker 9 vezes (3 em cada) e o card ficou em "Em andamento" com o ONR já respondido. Medido: 200 linhas 64 MB, 400 linhas 110 MB, 800 estoura.
 - 2026-11-24 — [x] Cadeia dominial (tipo 18, BETA) NO AR para todos: robô `rpa-20261124-onr-a-amd64`, portões ligados, provas R$ 0; quitação real ainda não homologada (1º cliente). [Desenho e log](cadeia-dominial.md).
 - 2026-11-21 — [x] Visualização: > 7 caracteres = CNM no ONR (medido); matrícula normalizada para o robô e 8+ dígitos recusados na entrada (`MatriculaVm`).
