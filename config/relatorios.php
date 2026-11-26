@@ -90,6 +90,13 @@ return [
         // Teto da espera pelo PDF da visualização (sai em minutos; o portal às vezes demora).
         'timeout_documento_min' => (int) env('RELATORIOS_IMOVEL_TIMEOUT_DOCUMENTO_MIN', 60),
         'finalidade_padrao' => 'Análise para compra de imóvel (due diligence imobiliária)',
+        // Certidões que a escritura e o banco pedem do vendedor e que a composição do R1 Essencial
+        // só traz para PJ: estadual (dívida ativa do estado alcança a venda, CTN art. 185),
+        // criminal federal e CEAT do TRT da UF do imóvel. Rodam no lote da UF do imóvel.
+        'vendedor_extras' => [
+            'PF' => ['cnd_estadual', 'certidao_trf_criminal', 'ceat_trt'],
+            'PJ' => [],
+        ],
         // Endereçadas por `sql` (contribuinte do IPTU). `svma_certidao_ambiental` fica FORA: taxa
         // da prefeitura e prazo de balcão.
         'prefeitura_sp' => [

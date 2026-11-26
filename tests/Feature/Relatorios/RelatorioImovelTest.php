@@ -204,6 +204,30 @@ it('prefeitura: SP capital com SQL compõe as 7 fontes; outras cidades, nenhuma'
         ->and($c->prefeitura('SP', 'São Paulo', null))->toBe([]);
 });
 
+// ── Vendedor ─────────────────────────────────────────────────────────────────────────────────
+
+it('vendedor PF leva estadual, criminal federal e CEAT no lote da UF do imóvel; PJ não muda', function () {
+    r2Catalogo(['cnd_federal', 'cndt', 'certidao_trf', 'cnd_estadual', 'certidao_trf_criminal', 'ceat_trt', 'crf_fgts']);
+    $c = app(ComposicaoImovel::class);
+
+    $pf = $c->vendedor('PF', 'ES', 'MG');
+    $pj = $c->vendedor('PJ', 'ES');
+
+    expect($pf['ES'])->toContain('cnd_federal', 'cnd_estadual', 'certidao_trf_criminal', 'ceat_trt')
+        ->and($pf['MG'] ?? [])->not->toContain('cnd_estadual')
+        ->and($pj['ES'])->toContain('cnd_estadual', 'ceat_trt')
+        ->and($pj['ES'])->not->toContain('certidao_trf_criminal');
+});
+
+it('extra do vendedor fora do ar some sem quebrar', function () {
+    $pf = app(ComposicaoImovel::class)->vendedor('PF', 'ES');
+
+    expect($pf['ES'])->toContain('cnd_federal')
+        ->and($pf['ES'])->not->toContain('cnd_estadual')
+        ->and($pf['ES'])->not->toContain('certidao_trf_criminal')
+        ->and($pf['ES'])->not->toContain('ceat_trt');
+});
+
 // ── Pedido e dinheiro ────────────────────────────────────────────────────────────────────────
 
 it('matrícula do acervo não cobra emolumento e o débito é único', function () {

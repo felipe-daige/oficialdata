@@ -53,6 +53,7 @@ class LeitorResultados
         'cndt' => 'trabalhista',
         'ceat_trt' => 'trabalhista',
         'certidao_trf' => 'judicial_federal',
+        'certidao_trf_criminal' => 'judicial_federal',
         'certidao_stj' => 'judicial_federal',
         'certidao_mpf' => 'judicial_federal',
         'pgfn_devedores' => 'divida',

@@ -29,6 +29,11 @@ class ComposicaoImovel
     {
         $ufs = $this->essencial->normalizarUfs(array_filter([$ufImovel, $ufDomicilio]));
         $mapa = $this->essencial->principal($tipoPessoa, $ufImovel, $ufs);
+        $ufBase = strtoupper($ufImovel);
+        $mapa[$ufBase] = array_values(array_unique(array_merge(
+            $mapa[$ufBase] ?? [],
+            $this->filtrar((array) config("relatorios.imovel.vendedor_extras.{$tipoPessoa}", []), $tipoPessoa),
+        )));
         foreach ($ufs as $uf) {
             $mapa[$uf] = array_values(array_unique(array_merge(
                 $mapa[$uf] ?? [],

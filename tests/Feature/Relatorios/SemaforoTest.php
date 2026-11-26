@@ -31,6 +31,16 @@ it('cada gatilho amarelo acende amarelo', function (string $grupo) {
     expect($r['cor'])->toBe(RelatorioPedido::SEMAFORO_AMARELO);
 })->with(['processos', 'protesto', 'divida', 'fiscal', 'tj_civel', 'trabalhista', 'judicial_federal']);
 
+it('criminal federal positiva acende vermelho; cível federal positiva só amarelo', function () {
+    $criminal = (new Semaforo)->avaliar([relSemItem('judicial_federal', 'positiva', 'certidao_trf_criminal')]);
+    $civel = (new Semaforo)->avaliar([relSemItem('judicial_federal', 'positiva', 'certidao_trf')]);
+
+    expect(app(LeitorResultados::class)->grupoDe('certidao_trf_criminal'))->toBe('judicial_federal')
+        ->and($criminal['cor'])->toBe(RelatorioPedido::SEMAFORO_VERMELHO)
+        ->and($criminal['gatilhos'][0]['texto'])->toBe('Certidão criminal positiva: certidao_trf_criminal')
+        ->and($civel['cor'])->toBe(RelatorioPedido::SEMAFORO_AMARELO);
+});
+
 it('CND indeterminada acende amarelo', function () {
     expect((new Semaforo)->avaliar([relSemItem('fiscal', 'indeterminada')])['cor'])->toBe(RelatorioPedido::SEMAFORO_AMARELO);
 });
