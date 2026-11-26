@@ -37,7 +37,8 @@ class AdminAnalyticsController extends Controller
             default => 30,
         };
         $view = 'autenticado.admin.analytics';
-        $dados = $this->analytics->executivo($dias);
+        $agrupar = $request->query('agrupar');
+        $dados = $this->analytics->executivo($dias, is_string($agrupar) ? $agrupar : null);
 
         return $this->isAjaxRequest($request)
             ? view($view, $dados)

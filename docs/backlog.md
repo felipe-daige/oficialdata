@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
+- [x] 26/11/2026 — Analytics executivo redesenhado: MRR em destaque, variação em % contra o período anterior, receita por comprador e gráficos de receita (assinatura × saldo pré-pago) e novos titulares por dia ou por semana.
 - [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
 - [x] 26/11/2026 — Sidebar do console com acesso direto às telas de cada grupo. Analytics executivo tem acesso direto após a Central.

@@ -122,3 +122,73 @@ it('compara períodos completos sem duplicar compradores e renderiza a visão ex
     $this->actingAs($admin)->get('/app/admin/analytics?periodo=7', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()->assertSee('R$ 50,00')->assertSee('19/11/2026');
 });
+
+it('agrupa receita e cadastros por dia no horário de Brasília, separando assinatura de saldo', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-26 14:00:00', 'UTC'));
+    $contas = app(\App\Services\Accounts\AccountService::class);
+    $cliente = User::factory()->create(['created_at' => '2026-11-19 03:00:00']);
+    $contas->ensureForOwner($cliente);
+    $admin = User::factory()->create(['is_admin' => true, 'created_at' => '2026-11-20 12:00:00']);
+    $contas->ensureForOwner($admin);
+    $pagar = fn (string $data, float $valor, string $tipo) => DB::table('mercado_pago_payments')->insert([
+        'user_id' => $cliente->id, 'pacote' => 'custom', 'status' => 'approved', 'valor' => $valor, 'creditos' => $valor,
+        'tipo' => $tipo, 'idempotency_key' => (string) \Illuminate\Support\Str::uuid(), 'created_at' => $data, 'updated_at' => $data,
+    ]);
+    $pagar('2026-11-19 02:59:59', 999, 'avulso');       // 18/11 em Brasília: fora da janela
+    $pagar('2026-11-19 03:00:00', 30, 'avulso');        // 19/11 00:00
+    $pagar('2026-11-19 20:00:00', 49, 'subscription');  // 19/11
+    $pagar('2026-11-26 02:59:59', 20, 'auto_topup');    // 25/11 23:59:59
+    $pagar('2026-11-26 03:00:00', 999, 'avulso');       // 26/11: hoje, fora
+
+    $dados = app(AdminAnalyticsService::class)->executivo(7, 'dia');
+    $baldes = $dados['serie']['baldes'];
+
+    expect($dados['agrupar'])->toBe('dia')
+        ->and($baldes)->toHaveCount(7)
+        ->and($baldes[0]['inicio'])->toBe('2026-11-19')
+        ->and($baldes[0]['assinaturas'])->toBe(49.0)
+        ->and($baldes[0]['saldo'])->toBe(30.0)
+        ->and($baldes[0]['receita'])->toBe(79.0)
+        ->and($baldes[0]['pagamentos'])->toBe(2)
+        ->and($baldes[0]['cadastros'])->toBe(1)
+        ->and($baldes[1]['cadastros'])->toBe(0) // operador não é titular de cliente
+        ->and($baldes[6]['inicio'])->toBe('2026-11-25')
+        ->and($baldes[6]['saldo'])->toBe(20.0)
+        ->and(array_sum(array_column($baldes, 'receita')))->toBe($dados['periodos'][0]['receita']);
+});
+
+it('agrupa por semana de segunda a domingo e marca as pontas parciais', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-26 14:00:00', 'UTC'));
+
+    $dados = app(AdminAnalyticsService::class)->executivo(30, 'semana');
+    $baldes = $dados['serie']['baldes'];
+
+    // Janela 27/10 (terça) a 25/11 (quarta): 6 + 7 + 7 + 7 + 3 dias.
+    expect(array_column($baldes, 'inicio'))->toBe(['2026-10-27', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'])
+        ->and(array_column($baldes, 'dias'))->toBe([6, 7, 7, 7, 3])
+        ->and(array_column($baldes, 'parcial'))->toBe([true, false, false, false, true]);
+});
+
+it('escolhe o agrupamento pelo período e recusa semana em 7 dias', function () {
+    $servico = app(AdminAnalyticsService::class);
+
+    expect($servico->executivo(7, 'semana')['agrupar'])->toBe('dia')
+        ->and($servico->executivo(7)['agrupamentos'])->toBe(['dia'])
+        ->and($servico->executivo(30)['agrupar'])->toBe('dia')
+        ->and($servico->executivo(90)['agrupar'])->toBe('semana')
+        ->and($servico->executivo(90, 'dia')['agrupar'])->toBe('dia')
+        ->and($servico->executivo(30, 'mes')['agrupar'])->toBe('dia');
+});
+
+it('renderiza os gráficos com a tabela de dados por semana', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-26 14:00:00', 'UTC'));
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)->get('/app/admin/analytics?periodo=30&agrupar=semana', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()
+        ->assertSee('Receita aprovada por semana')
+        ->assertSee('Novos titulares por semana')
+        ->assertSee('Semana de 23/11 a 25/11/2026')
+        ->assertSee('parcial', false)
+        ->assertSee('agrupar=dia', false);
+});
