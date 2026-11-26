@@ -1,4 +1,3 @@
-<x-abas-produto familia="consultas" atual="historico" />
 <style data-historico-compacto>
     #consultas-historico-container > div { padding-top: 16px; padding-bottom: 16px; }
     #consultas-historico-container .hc-pagina-topo { margin-bottom: 16px; }

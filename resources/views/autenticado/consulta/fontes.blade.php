@@ -1,4 +1,3 @@
-<x-abas-produto familia="consultas" atual="nova" />
 <link rel="stylesheet" href="/css/consulta-cnd-ufs.css?v={{ filemtime(public_path('css/consulta-cnd-ufs.css')) }}">
 <script type="application/json" id="cnd-estados-marcas">@json(collect(\App\Support\Uf::NOMES)->map(fn ($nome, $uf) => ['nome' => $nome] + (\App\Support\Consultas\MarcaCnd::para('cnd_estadual', ['uf' => $uf]) ?? [])))</script>
 {{-- Chaves que abrem o seletor "em quais estados?". Vem do BACKEND (`CndEstadualMultiUf::CHAVES`),

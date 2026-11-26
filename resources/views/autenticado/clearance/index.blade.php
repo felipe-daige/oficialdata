@@ -1,4 +1,3 @@
-<x-abas-produto familia="fiscal" atual="clearance" secundaria="dashboard" />
 @php
     $kpis = $kpis ?? [
         'total' => 0, 'verificadas' => 0, 'nao_verificadas' => 0,

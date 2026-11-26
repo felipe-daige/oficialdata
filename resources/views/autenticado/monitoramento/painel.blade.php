@@ -1,4 +1,3 @@
-<x-abas-produto familia="consultas" atual="monitoramento" />
 {{-- Painel de Monitoramento (`/app/monitoramento` desde 2026-08-17) — a tela do produto.
 
      Abre por "Precisa de você": piora no último ciclo, certidão a vencer, monitorado pausado.

@@ -1,4 +1,3 @@
-<x-abas-produto familia="fiscal" atual="inteligencia" secundaria="resumo" />
 <div id="resumo-fiscal-container" class="min-h-screen bg-gray-100">
 {{-- Largura TOTAL do shell: com a sidebar retrátil, o espaço que ela devolve ao recolher
      tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}

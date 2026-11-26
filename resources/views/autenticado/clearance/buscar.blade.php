@@ -1,4 +1,3 @@
-<x-abas-produto familia="fiscal" atual="clearance" secundaria="buscar" />
 @php
     $saldoAtual = (int) ($saldoAtual ?? 0);
     $custoEstimadoCreditos = (int) ($custoEstimadoCreditos ?? 14);

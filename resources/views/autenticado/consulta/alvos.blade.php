@@ -1,4 +1,3 @@
-<div class="ca-abas"><x-abas-produto familia="consultas" atual="nova" /></div>
 {{-- Consulta pelo alvo · etapa 1 "Quem você vai consultar?" (piloto, só admin — ConsultaPorAlvo).
      A tela só MONTA a relação: quem cria alvo, casa lista colada e cobra continua sendo o
      ConsultaController de sempre, e o que sai daqui é só `/app/consultas?alvo=cliente:1,…`.

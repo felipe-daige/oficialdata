@@ -155,11 +155,6 @@ it('esconde o pill quando pill-until já passou', function () {
         ->and($grupoVencido)->not->toContain('Novo');
 });
 
-it('XML permanece na navegação de importação sem selo Novo', function () {
-    $html = \Illuminate\Support\Facades\Blade::render('<x-abas-produto familia="fiscal" atual="importacao" secundaria="xml" />');
-    expect($html)->toContain('href="/app/importacao/xml"')->not->toContain('Novo');
-});
-
 it('sidebar traz os elementos de scroll fade no nav', function () {
     $user = User::factory()->trialAtivo()->create();
 
@@ -720,25 +715,14 @@ it('abas fiscais respeitam módulos e dão uma entrada válida ao acesso restrit
     expect(\App\Support\AbasConta::para('notas'))->toBe([]);
 });
 
-it('resposta SPA mantém as abas e o destino ativo em processos e consultas', function () {
-    $user = User::factory()->trialAtivo()->create();
-    foreach ([
-        ['/app/processos/acervo', 'processos', '/app/processos/acervo'],
-        ['/app/vigilancia', 'processos', '/app/vigilancia'],
-        ['/app/prazos', 'processos', '/app/prazos'],
-        ['/app/consulta/historico', 'consultas', '/app/consulta/historico'],
-    ] as [$rota, $familia, $ativo]) {
-        $html = actingAs($user)->get($rota, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
-        expect($html)->toContain('data-abas-produto="'.$familia.'"')
-            ->toMatch('#href="'.preg_quote($ativo, '#').'" data-link data-no-active\s+aria-current="page"#');
-    }
-});
-
-it('páginas fiscais têm uma única faixa de abas do assunto aberto', function () {
-    foreach ([['notas', 'listagem'], ['importacao', 'efd'], ['clearance', 'dashboard'], ['inteligencia', 'dashboard']] as [$assunto, $aba]) {
-        $html = \Illuminate\Support\Facades\Blade::render('<x-abas-produto familia="fiscal" :atual="$assunto" :secundaria="$aba" />', compact('assunto', 'aba'));
-        expect(substr_count($html, '<nav '))->toBe(1)
-            ->and($html)->toContain('data-abas-produto="'.$assunto.'"')->toContain('aria-current="page"');
+/** A faixa de abas sob a topbar saiu em 2026-11-26: as telas do assunto ficam no grupo da sidebar. */
+it('telas do produto não têm mais faixa de abas', function () {
+    config(['relatorios.liberado_para' => 'todos']);
+    $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
+    foreach (['/app/consultas', '/app/consulta/historico', '/app/processos', '/app/prazos', '/app/notas', '/app/clearance/dashboard', '/app/relatorios/historico'] as $rota) {
+        foreach ([[], ['X-Requested-With' => 'XMLHttpRequest']] as $cabecalhos) {
+            expect(actingAs($user)->get($rota, $cabecalhos)->assertOk()->getContent())->not->toContain('data-abas-produto');
+        }
     }
 });
 

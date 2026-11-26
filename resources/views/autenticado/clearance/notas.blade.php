@@ -1,4 +1,3 @@
-<x-abas-produto familia="fiscal" atual="clearance" secundaria="notas" />
 @php
     $notas = $notas ?? collect();
     $clientes = $clientes ?? collect();

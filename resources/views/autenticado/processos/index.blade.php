@@ -1,4 +1,3 @@
-<x-abas-produto familia="processos" atual="monitorados" />
 @php
     /**
      * Painel do monitoramento processual.
