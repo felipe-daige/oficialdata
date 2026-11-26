@@ -27,21 +27,28 @@ function textoDoGuiaCartorio(bool $comPrecos): string
  * O guia é repassado pelo integrador ao cliente dele: nenhum número pode estar digitado na view,
  * senão envelhece como o material do Marvin. Taxas e exemplo seguem a configuração.
  */
-it('lê taxas, Integrador e exemplo da configuração, sem número digitado', function () {
+it('lê taxas e Integrador da configuração, sem número digitado', function () {
     config()->set('planos.onr.taxas', ['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 22.22, 'registradores_certidao' => 33.33]);
     config()->set('planos.integradores.integrador.taxas', ['pesquisa_previa_bens' => 1.11, 'registradores_matricula' => 2.22, 'registradores_certidao' => 3.33]);
 
     $dados = app(GuiaCartorioApiPdf::class)->dados();
-    $exemplo = $dados['exemplo'];
 
     expect($dados['taxas'])->toBe(['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 22.22, 'registradores_certidao' => 33.33])
         ->and(array_column($dados['integrador']['linhas'], 'avulso'))->toBe([11.11, 22.22, 33.33])
-        ->and(array_column($dados['integrador']['linhas'], 'plano'))->toBe([1.11, 2.22, 3.33])
-        ->and($exemplo['taxa'])->toBe(22.22)
-        ->and($exemplo['total'])->toBe(round($exemplo['emolumento'] + 22.22 + $dados['execucao'], 2))
-        ->and($exemplo['integrador_total'])->toBe(round($exemplo['emolumento'] + 2.22, 2));
+        ->and(array_column($dados['integrador']['linhas'], 'plano'))->toBe([1.11, 2.22, 3.33]);
 
     expect(textoDoGuiaCartorio(true))->toContain('R$ 22,22')->toContain('R$ 33,33')->toContain('R$ 2,22');
+});
+
+/**
+ * Felipe, 25/11/2026: o guia não fala da execução, e separa o que é fixo (taxa) do que é
+ * estimativa (emolumento, que muda por cartório e por estado).
+ */
+it('não cita a execução e diz o que é fixo e o que é estimativa', function () {
+    $texto = textoDoGuiaCartorio(true);
+
+    expect($texto)->not->toContain('xecução')->not->toContain('R$ 0,48')
+        ->toContain('O que é fixo')->toContain('O que varia')->toContain('Valores estimados');
 });
 
 /**
