@@ -84,7 +84,6 @@ final class GuiaCartorioApiPdf
             ],
             'cobertura' => $this->cobertura($previa, $documentos),
             'coberturaPrevia' => $previaSpec !== null && method_exists($previaSpec, 'cobertura') ? (array) $previaSpec->cobertura() : [],
-            'medidoAte' => $documentos[0]['medidoAte'] ?? null,
             'limites' => [
                 'por_token' => (int) config('api.rate_limit.por_minuto', 60),
                 'por_conta' => (int) config('api.rate_limit.por_conta_minuto', 120),

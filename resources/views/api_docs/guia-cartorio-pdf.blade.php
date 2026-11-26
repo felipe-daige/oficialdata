@@ -364,7 +364,7 @@
         <h2 class="g-h2">Cobertura por estado</h2>
         <div class="g-regua"></div>
         @if($comPrecos)
-            <p class="g-p">{{ number_format((int) ($coberturaPrevia['cartorios'] ?? 0), 0, ',', '.') }} cartórios em {{ $ufsAtendidas }} estados. <span class="semi" style="color:#9a5b00;">Valores estimados</span> do total no uso avulso: na visualização e no inteiro teor, pelo cartório de menor emolumento do estado{{ $medidoAte ? ', medido até '.$medidoAte : '' }}. Outro cartório do mesmo estado pode custar mais; o orçamento mostra o valor exato.</p>
+            <p class="g-p">{{ number_format((int) ($coberturaPrevia['cartorios'] ?? 0), 0, ',', '.') }} cartórios em {{ $ufsAtendidas }} estados. <span class="semi" style="color:#9a5b00;">Valores estimados</span> do total no uso avulso: na visualização e no inteiro teor, pelo cartório de menor emolumento do estado. Outro cartório do mesmo estado pode custar mais; o orçamento mostra o valor exato.</p>
         @else
             <p class="g-p">{{ number_format((int) ($coberturaPrevia['cartorios'] ?? 0), 0, ',', '.') }} cartórios de registro de imóveis em {{ $ufsAtendidas }} estados.</p>
         @endif
