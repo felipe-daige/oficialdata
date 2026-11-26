@@ -21,6 +21,7 @@ use App\Support\BuscaBens;
 use App\Support\Consultas\EscopoUfFonte;
 use App\Support\Consultas\IdentificadorDeObjeto;
 use App\Support\Consultas\Pergunta;
+use App\Support\Documento;
 use App\Support\Monitoramento\TribunalCnj;
 use App\Support\NomeFonte;
 use App\Support\Uf;
@@ -84,6 +85,9 @@ class FerramentasAssistente
 
     private const PERGUNTAS_POR_LISTA = 12;
 
+    /** Perguntas que DESCOBREM o documento do alvo: as únicas que partem só do nome. */
+    private const PERGUNTAS_QUE_ACHAM_O_DOCUMENTO = ['achar_cpf'];
+
     private const GATES_DESTINO = [
         'investigacao' => [BuscaBens::class, 'liberadaPara'],
         'bens' => [BuscaBens::class, 'acervoLiberadoPara'],
@@ -118,7 +122,7 @@ class FerramentasAssistente
             'buscar_processos' => $this->processos($args, $dono->id),
             'preparar_calculo' => app(CalculadorasAssistente::class)->preparar($origem instanceof ContextoTurno ? $origem->conversa : app(HistoricoConversa::class)->abrirAtiva($dono, $origem->integer('conversa_id') ?: null), $args),
             'calcular_custo' => $this->calcular($args, $origem, $dono),
-            'abrir_tela' => $this->destino($args, $dono),
+            'abrir_tela' => $this->destino($args, $dono, $this->textoDaPessoa($origem)),
             'processos_movimentados' => $this->movimentados($args, $dono->id),
             'catalogo_fontes' => $this->catalogo($args, $dono->id, $this->textoDaPessoa($origem)),
             // Canal API: leitura de catálogo + config, R$ 0. Preço e acesso vêm daqui, nunca do prompt.
@@ -126,7 +130,8 @@ class FerramentasAssistente
             // Só PREPARA: o pedido de liberação é gravado no clique humano (`confirmarPedidoApi`). Liberar segue manual.
             'pedir_acesso_api' => $this->pedirAcessoApi($args, $origem, $dono),
             'roteiro_consulta' => $this->roteiro($args, $dono->id,
-                $origem instanceof ContextoTurno ? app(HistoricoConversa::class)->alvoEmFoco($origem->conversa) : null),
+                $origem instanceof ContextoTurno ? app(HistoricoConversa::class)->alvoEmFoco($origem->conversa) : null,
+                $this->textoDaPessoa($origem)),
             'buscar_alvo' => $this->alvos($args, $dono->id),
             'pastas_processos' => app(PastasProcessos::class)->ler($args, $dono->id),
             // Só PROPÕE: a mudança de pasta acontece no clique humano do cartão.
@@ -626,7 +631,7 @@ class FerramentasAssistente
      * `nao_se_aplica` (serve a outro tipo de alvo) e `pendente_de_uf` (depende do estado). Colapsar
      * qualquer uma em "não temos" é o assistente mentir com a verdade na mão.
      */
-    private function roteiro(array $args, int $donoId, ?array $foco = null): array
+    private function roteiro(array $args, int $donoId, ?array $foco = null, ?string $textoDaPessoa = null): array
     {
         $args['tipo_pessoa'] = strtoupper(trim((string) ($args['tipo_pessoa'] ?? '')));
         // `strict` torna todo campo obrigatório: "" = ainda não sei o estado, caminho PRINCIPAL da 1ª resposta.
@@ -710,13 +715,19 @@ class FerramentasAssistente
         }
         $omitidas = [];
         $vistas = [];
-        $lista = function (string $nome, bool $comResposta) use ($r, $tipo, $uf, $donoId, $catalogoPerguntas, $vitrine, &$omitidas, &$vistas): array {
+        // 🔴 Conversa 29 (23/11/2026): "quero encontrar o cpf de uma pessoa" abriu "Localizar pessoa" com sete
+        // fontes marcadas (~R$ 83), quatro delas partindo do CPF que a pessoa queria achar ou de telefone e
+        // e-mail que ela não tinha. Pelo chat (`$textoDaPessoa` não nulo) a caixa só nasce marcada quando a
+        // fonte tem do que partir: sem documento do alvo, só a pergunta que ACHA o documento; e fonte que
+        // parte de identificador (telefone, e-mail, placa...) só com ele citado. A fonte continua na lista.
+        $semDocumento = $textoDaPessoa !== null && $foco === null && ! self::textoTemDocumento($textoDaPessoa);
+        $lista = function (string $nome, bool $comResposta) use ($r, $tipo, $uf, $donoId, $catalogoPerguntas, $vitrine, $textoDaPessoa, $semDocumento, &$omitidas, &$vistas): array {
             $itens = array_slice($r[$nome], 0, $nome === 'perguntas' ? self::PERGUNTAS_QUE_ENTREGAM : self::PERGUNTAS_POR_LISTA);
             if (count($r[$nome]) > count($itens)) {
                 $omitidas[$nome] = count($r[$nome]) - count($itens);
             }
 
-            return array_map(function (Pergunta $q) use ($nome, $comResposta, $tipo, $uf, $donoId, $catalogoPerguntas, $vitrine, &$omitidas, &$vistas) {
+            return array_map(function (Pergunta $q) use ($nome, $comResposta, $tipo, $uf, $donoId, $catalogoPerguntas, $vitrine, $textoDaPessoa, $semDocumento, &$omitidas, &$vistas) {
                 $linha = [
                     'pergunta' => $q->chave, 'rotulo' => $q->rotulo, 'texto' => Str::limit($q->texto, 160),
                     ...($q->uf !== null ? ['uf' => $q->uf] : []),
@@ -768,7 +779,10 @@ class FerramentasAssistente
                     }
                     // Fonte de UM estado não vem marcada enquanto o estado do alvo é desconhecido: a
                     // JUCESP pré-marcada para um sócio que pode morar em Minas é cobrança por chute.
-                    if (in_array($c, $q->padrao, true) && ! ($uf === '' && $escopo !== null)) {
+                    $semPontoDePartida = $textoDaPessoa !== null
+                        && (($semDocumento && ! in_array($q->chave, self::PERGUNTAS_QUE_ACHAM_O_DOCUMENTO, true))
+                            || IdentificadorDeObjeto::faltandoNoTexto((array) ($f['requisitos_alvo'] ?? []), $textoDaPessoa) !== []);
+                    if (in_array($c, $q->padrao, true) && ! ($uf === '' && $escopo !== null) && ! $semPontoDePartida) {
                         $fonte['marcada'] = true;
                     }
                     $fontes[] = $fonte;
@@ -1064,9 +1078,10 @@ class FerramentasAssistente
         };
     }
 
-    private function destino(array $args, User $dono): array
+    private function destino(array $args, User $dono, ?string $textoDaPessoa = null): array
     {
-        $in = Validator::make($args, ['tela' => 'required|in:'.implode(',', array_keys(self::DESTINOS))])->validate();
+        $in = Validator::make($args, ['tela' => 'required|in:'.implode(',', array_keys(self::DESTINOS)),
+            'documento' => 'nullable|string|max:40', 'nome' => 'nullable|string|max:200'])->validate();
         [$url, $rotulo] = self::DESTINOS[$in['tela']];
         $gate = self::GATES_DESTINO[$in['tela']] ?? null;
         if ($gate !== null && ! $gate($dono)) {
@@ -1075,10 +1090,58 @@ class FerramentasAssistente
                 'orientacao' => 'Tela fechada para esta conta: é liberação nossa, não erro do usuário. '
                     .'Diga isso em uma linha e não ofereça botão.'];
         }
+        $documento = trim((string) ($in['documento'] ?? ''));
+        if ($in['tela'] === 'investigacao' && $documento !== '') {
+            return $this->investigacaoComCpfParcial($documento, (string) ($in['nome'] ?? ''), $dono, (string) $textoDaPessoa);
+        }
 
         return ['url' => $url, 'rotulo' => $rotulo,
             'observacao' => 'Nenhuma consulta foi contratada pelo chat.',
             'orientacao' => 'Botão de navegação entregue à tela. Não descreva o botão no texto.'];
+    }
+
+    /**
+     * Investigação aberta já com a máscara e o nome (conversa 29, 23/11/2026). A máscara tem de estar no
+     * que a pessoa escreveu, e o nome também: o modelo não inventa nem completa dado de terceiro. Nada vai
+     * na URL além de um token opaco (ver `CpfParcial`).
+     */
+    private function investigacaoComCpfParcial(string $documento, string $nome, User $dono, string $textoDaPessoa): array
+    {
+        $mascara = CpfParcial::mascaras($documento)[0] ?? null;
+        if ($mascara === null || ! in_array($mascara, CpfParcial::mascaras($textoDaPessoa), true)) {
+            return ['erro' => 'Esta máscara não aparece no que a pessoa escreveu; nenhum botão foi criado.',
+                'orientacao' => 'Use só a máscara que a pessoa escreveu, ou abrir_tela investigacao com documento "".'];
+        }
+        $nome = CpfParcial::nomeEscrito($nome, $textoDaPessoa);
+        $token = CpfParcial::preparar($dono->id, $mascara, $nome);
+        try {
+            $preco = round(app(CatalogoFontesAvulsas::class)->precoDe('busca_cpf_por_nome', [], $dono->id), 2);
+        } catch (\Throwable) {
+            $preco = null;
+        }
+
+        return ['url' => '/app/investigacao?preparo='.$token, 'rotulo' => 'Abrir investigação com o CPF parcial',
+            'observacao' => 'Nada foi consultado nem cobrado.',
+            ...($preco !== null ? ['preco_busca_cpf' => $preco] : []),
+            'orientacao' => 'Botão entregue à tela, com a máscara '.CpfParcial::formatada($mascara)
+                .($nome !== '' ? ' e o nome' : '').' já preenchidos. Em até duas frases, diga que a Investigação filtra os '
+                .'homônimos pelos seis dígitos e confirma o CPF sozinha quando sobra um, e que a busca do CPF só roda no '
+                .'clique dela, com o preço na tela'.($preco !== null ? ' (R$ '.number_format($preco, 2, ',', '.').' pela tabela desta conta)' : '').'. '
+                .($nome === '' ? 'Falta o nome civil completo: peça-o, a tela também o pede. ' : '')
+                .'Não pergunte o estado e não descreva o botão.'];
+    }
+
+    /** Há CPF ou CNPJ válido no texto? Telefone e máscara não passam pelo dígito verificador. */
+    private static function textoTemDocumento(string $texto): bool
+    {
+        preg_match_all('/[\d.\/-]{11,18}/', $texto, $achados);
+        foreach ($achados[0] as $bruto) {
+            if (Documento::valido($bruto)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function calcular(array $args, Request|ContextoTurno $origem, User $dono): array

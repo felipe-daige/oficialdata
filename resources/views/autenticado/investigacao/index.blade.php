@@ -1279,6 +1279,7 @@
                        role="combobox" aria-expanded="false" aria-autocomplete="list"
                        aria-controls="inv-sugestoes" aria-describedby="inv-status"
                        placeholder="CPF, CNPJ ou nome na sua carteira"
+                       @if (! empty($preparo['documento'])) value="{{ $preparo['documento'] }}" @endif
                        class="invl-combo-campo">
                 {{-- O que o campo entendeu, enquanto a pessoa digita: `ABC1D23` lido como placa,
                      não como nome. Texto pelo JS (`atualizarStatus`). --}}
@@ -1291,6 +1292,7 @@
                 <label for="inv-nome-mascarado" class="sr-only">Nome civil completo</label>
                 <input id="inv-nome-mascarado" type="text" autocomplete="off" maxlength="200"
                        placeholder="Nome civil completo como na Receita"
+                       @if (! empty($preparo['nome'])) value="{{ $preparo['nome'] }}" @endif
                        class="invl-combo-campo invl-combo-campo-solto">
             </div>
 
