@@ -764,3 +764,19 @@ it('grupos do produto têm a mesma tipografia e flyout dos grupos do console', f
         ->toContain('min-height: 44px')->toContain('font-size: 16px');
     expect($regra('.sidebar__flyout-title'))->toContain('font-size: 16px');
 });
+
+it('sem Popover API os grupos viram lista aberta e o JS não usa :popover-open sem checar suporte', function () {
+    $css = file_get_contents(public_path('css/sidebar.css'));
+    // Comentários citam o seletor de propósito; só código conta.
+    $js = preg_replace('#^\s*//.*$#m', '', file_get_contents(public_path('js/layout.js')));
+
+    // Safari/iOS < 17 ignora o atributo `popover`: sem esta regra todo submenu nasce visível,
+    // fixo e empilhado sobre o nav, e o botão do grupo não faz nada.
+    expect($css)->toMatch('/@supports not selector\(:popover-open\)\s*\{[^@]*\.sidebar__flyout\s*\{[^}]*position:\s*static/');
+    // `:popover-open` em seletor dá SyntaxError nesses navegadores e derruba o handler inteiro.
+    preg_match_all('/:popover-open/', $js, $usos, PREG_OFFSET_CAPTURE);
+    foreach ($usos[0] as [, $pos]) {
+        $antes = substr($js, max(0, $pos - 400), 400);
+        expect($antes)->toContain('suportaPopover');
+    }
+});

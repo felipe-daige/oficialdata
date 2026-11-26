@@ -341,24 +341,23 @@ it('o e-mail renderiza com a lista, as partes e o link do radar', function () {
         ->toContain('mostra os 1 primeiros');
 });
 
-it('a sidebar e o Ctrl+K levam ao radar só para quem tem acesso, logo depois de Vigilância', function () {
+it('a sidebar e o Ctrl+K levam ao radar só para quem tem acesso, no fim do grupo Processos', function () {
+    // Desde 26/11/2026 o Radar mora só dentro do grupo Processos da sidebar (sem item solto).
     $destinos = function (User $user) {
         $html = $this->actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
         $dom = new DOMDocument;
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
 
         return array_map(fn ($a) => $a->getAttribute('href'),
-            iterator_to_array((new DOMXPath($dom))->query('//nav//a[@data-sidebar-link and not(ancestor::*[@hidden])]')));
+            iterator_to_array((new DOMXPath($dom))->query('//nav//*[@data-grupo-produto="processos" and not(ancestor::*[@hidden])]//a[@data-sidebar-group-item]')));
     };
 
     $admin = User::factory()->trialAtivo()->create(['is_admin' => true, 'dashboard_prefs' => ['visao' => 'advogado']]);
-    $hrefs = $destinos($admin);
-    $i = array_search('/app/vigilancia', $hrefs, true);
-    expect($i)->not->toBeFalse()->and($hrefs[$i + 1] ?? null)->toBe('/app/processos/radar')
+    expect($destinos($admin))->toBe(['/app/processos', '/app/processos/acervo', '/app/vigilancia', '/app/prazos', '/app/processos/radar'])
         ->and(collect(\App\Support\PaletteRegistry::build($admin))->pluck('href'))->toContain('/app/processos/radar');
 
     $cliente = User::factory()->trialAtivo()->create(['is_admin' => false, 'dashboard_prefs' => ['visao' => 'advogado']]);
-    expect($destinos($cliente))->not->toContain('/app/processos/radar')
+    expect($destinos($cliente))->toBe(['/app/processos', '/app/processos/acervo', '/app/vigilancia', '/app/prazos'])
         ->and(collect(\App\Support\PaletteRegistry::build($cliente))->pluck('href'))->not->toContain('/app/processos/radar');
 });
 

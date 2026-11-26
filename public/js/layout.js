@@ -722,7 +722,7 @@ function lerSecoesDoChip(botao) {
 // do servidor — no clique via `data-secoes` do chip, na confirmação via corpo do POST. Quem
 // decide o empacotamento é o User::secoesAbertasPara, não uma cópia da lista aqui.
 function aplicarVisao(visao, secoes) {
-    document.querySelectorAll('.sidebar__flyout:popover-open').forEach(menu => menu.hidePopover());
+    submenusAbertos().forEach(menu => menu.hidePopover());
     document.querySelectorAll('[data-sidebar-visao] [data-visao]').forEach((btn) => {
         const ativa = btn.getAttribute('data-visao') === visao;
         // 🔴 O chip tem DUAS variantes e cada uma tem a sua classe de ativo: `sidebar__visao-btn`
@@ -1037,7 +1037,7 @@ document.addEventListener('keydown', event => {
         // Uma camada por Esc: com um submenu aberto, fecha só ele. O preventDefault acima também
         // impede o popover de se fechar sozinho, e fechar a gaveta deixava o submenu solto na
         // top layer, por cima da tela.
-        const submenu = drawer.querySelector('.sidebar__flyout:popover-open');
+        const [submenu] = submenusAbertos(drawer);
         if (submenu) {
             submenu.hidePopover();
             return;
@@ -1144,13 +1144,22 @@ function initVisaoPopover() {
 }
 
 
+// Popover API: Safari/iOS < 17, Chrome < 114 e Firefox < 125 não têm. Lá `:popover-open` em seletor
+// é SyntaxError e derrubaria o handler inteiro, então todo acesso aos submenus abertos passa por
+// aqui. O CSS (`@supports not selector(:popover-open)`) mostra os submenus como lista aberta.
+const suportaPopover = typeof HTMLElement !== 'undefined' && Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover');
+function submenusAbertos(raiz = document) {
+    if (!suportaPopover) return [];
+    return [...raiz.querySelectorAll('.sidebar__flyout')].filter(menu => menu.matches(':popover-open'));
+}
+
 let limparSidebarFlyouts;
 function initSidebarFlyouts() {
     limparSidebarFlyouts?.();
     const sidebar = document.querySelector('.sidebar');
-    if (!sidebar) return;
+    if (!sidebar || !suportaPopover) return;
     const menus = [...sidebar.querySelectorAll('.sidebar__flyout')];
-    const fechar = () => menus.forEach(menu => { if (menu.matches(':popover-open')) menu.hidePopover(); });
+    const fechar = () => submenusAbertos(sidebar).forEach(menu => menu.hidePopover());
     const posicionar = (menu) => {
         const trigger = menu.closest('[data-sidebar-group]').querySelector('[data-sidebar-group-trigger]');
         const rect = trigger.getBoundingClientRect();
@@ -1163,7 +1172,7 @@ function initSidebarFlyouts() {
         const toggle = (e) => {
             const aberto = e.newState === 'open';
             menu.closest('[data-sidebar-group]').querySelector('[data-sidebar-group-trigger]').setAttribute('aria-expanded', String(aberto));
-            const outroAberto = menus.some(outro => outro !== menu && outro.matches(':popover-open'));
+            const outroAberto = submenusAbertos(sidebar).some(outro => outro !== menu);
             sidebar.classList.toggle('sidebar--conta', aberto || outroAberto || !!sidebar.querySelector('.sidebar__user-panel[open]') || !!sidebar.querySelector('.sidebar__vision-popover:not([hidden])'));
             if (aberto) posicionar(menu);
         };

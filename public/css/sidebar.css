@@ -56,6 +56,16 @@
     padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--sb-cor-borda-forte);
     font-size: 16px; line-height: 22px; font-weight: 650; color: var(--sb-cor-texto);
 }
+/* Sem Popover API (Safari/iOS < 17, Chrome < 114, Firefox < 125) o atributo `popover` é ignorado e
+   o submenu nasceria visível, fixo e empilhado sobre o nav. Lá ele vira lista aberta sob o botão do
+   grupo: a navegação continua inteira, só mais longa. */
+@supports not selector(:popover-open) {
+    .sidebar__flyout {
+        position: static; width: auto; max-height: none; margin: 0; padding: 0 0 4px 12px;
+        border: 0; border-radius: 0; box-shadow: none; background-color: transparent !important;
+    }
+    .sidebar__flyout-title, .sidebar__group-arrow { display: none; }
+}
 .sidebar__flyout .sidebar__group-menu-item-label { opacity: 1 !important; transform: none !important; }
 .sidebar__group-arrow { margin-left: auto; width: 14px; height: 14px; }
 

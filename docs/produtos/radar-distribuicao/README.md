@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-11-26
 owner: Felipe
 tags: [produtos, processos, eproc, tjsp, distribuicao, radar, captacao, admin]
 ---
@@ -46,7 +46,7 @@ processos no 1º grau e **315.018** no 2º desde 2025; 112 classes, 775 assuntos
 | e-mail | `App\Notifications\RadarDistribuicaoNotification` (fila, só `mail`) |
 | alerta | tipo `radar_distribuicao` no `CatalogoAlertas` (classe `processos`, vertical `advogado`) |
 | tela | `RadarDistribuicaoController`; uma view para índice/ficha/cadastro/edição, `autenticado/processos/radar.blade.php`, com `_radar-lista`, `_radar-painel`, `_radar-form`, `_radar-tabela`, `_radar-checklist` e `_radar-cobertura` (modal); JS `public/js/radar-distribuicao.js` (`initRadarDistribuicao`); CSS `public/css/radar-distribuicao.css` (prefixo `rd-`, só tokens `--ui-*`, sem Tailwind novo) |
-| aba e sidebar | `AbasConta::produto('processos')` acrescenta a aba **Radar** e a sidebar o item **Radar** (grupo Jurídico, depois de Vigilância) só quando `liberadoPara()` do ator; Ctrl+K com gate `radar` no `PaletteRegistry` |
+| sidebar | `AbasConta::produto('processos')` acrescenta **Radar** ao grupo **Processos** da sidebar (`x-sidebar.grupo-produto`, último item) só quando `liberadoPara(auth()->user())`, o mesmo gate do controller. Desde 26/11/2026 não há item solto nem faixa de abas; Ctrl+K com gate `radar` no `PaletteRegistry` |
 | testes | `tests/Feature/Monitoramento/RadarDistribuicaoTest.php` (22 testes) |
 
 ### Rotas (`routes/web.php`, prefixo `app/processos/radar`, nome `app.processos.radar.*`)
@@ -266,6 +266,7 @@ com rótulo (`data-rotulo`).
 
 ## Log de progresso
 
+- 2026-11-26 — Radar passa a morar só dentro do grupo Processos da sidebar (sem item solto nem aba).
 - 2026-10-19 — Transições de tela, pré-carga no hover, esqueletos, mapa e opções das listas sob demanda, spinner nas listas em atualização; caixa do total removida (total no rodapé); 26 testes.
 - 2026-10-19 — Formulário em largura total no desktop (lista de radares recolhe, "Meus radares" volta) e Classe · Assunto · Localidade lado a lado, alinhadas por subgrid, listas de até 380 px; 2 colunas em 1024, empilhado no celular.
 - 2026-10-19 — Quantidades no formulário: total da UF, total com os filtros e "(n)" por opção no recorte de 30 dias, com carregamento e reordenação por quantidade; 25 testes.

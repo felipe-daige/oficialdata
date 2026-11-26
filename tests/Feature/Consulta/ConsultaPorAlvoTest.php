@@ -296,8 +296,9 @@ it('a tela traz busca e lista, filtros de atencao e selecionados', function () {
         ->assertDontSee('data-modo="planilha"', false)
         ->assertSee('id="ca-desfazer-btn"', false)
         ->assertSee('data-seg="atencao"', false)
-        ->assertSee('href="/app/consulta/historico"', false)
-        ->assertSee('href="/app/monitoramento"', false)
+        // Histórico e Monitoramento saíram da faixa de abas para o grupo Consultas da sidebar
+        // (26/11/2026); o fragmento AJAX não traz mais esses links.
+        ->assertDontSee('data-abas-produto', false)
         ->assertDontSee('id="ca-atalhos"', false)
         ->assertSee('id="ca-relacao"', false)
         ->assertSee('Cadastro sem custo. A busca por nome confirma o preço no modal.', false)
