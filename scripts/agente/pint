@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Pint (PSR-12) no container de teste da worktree. Ex.: scripts/agente/pint app/Services/X.php
+exec "$(dirname "$0")/container" ./vendor/bin/pint "$@"

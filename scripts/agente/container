@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Roda um comando no container de teste com o código DESTA worktree e banco de teste próprio.
+#
+#   scripts/agente/container ./vendor/bin/pest tests/Feature/X.php
+#   scripts/agente/container php artisan route:list --path=v1
+#
+# Usa o serviço app-test do docker-compose.yml da produção: mesma imagem (vendor com dev),
+# mesmas credenciais neutralizadas e os robôs apontados para 127.0.0.1. Só os volumes de código
+# passam a vir da worktree, e o banco vira oficialdata_test_wt_<pasta> (criado na 1ª vez).
+# O container é descartável (run --rm) e não mexe no oficialdata-app-test-1.
+set -euo pipefail
+
+PROD=/var/www/html
+die() { echo "erro: $*" >&2; exit 1; }
+
+WT=$(git rev-parse --show-toplevel 2>/dev/null) || die "rode de dentro de uma worktree"
+[ "$WT" != "$PROD" ] || die "isto é a produção; aqui o runner é: docker exec oficialdata-app-test-1 ..."
+[ $# -gt 0 ] || die "uso: $0 <comando...>"
+
+SLUG=$(basename "$WT" | tr 'A-Z-' 'a-z_' | tr -cd 'a-z0-9_')
+DB="oficialdata_test_wt_${SLUG}"
+DB_API="${DB}_api"
+[[ $DB =~ ^oficialdata_test_wt_[a-z0-9_]+$ ]] || die "nome de banco inválido: $DB"
+
+G="$WT/.trabalho"
+mkdir -p "$G"
+
+# Cópia do phpunit com o banco da worktree. O force="true" do original continua valendo, e é ele
+# que impede o teste de cair no banco de produção.
+gera_phpunit() {
+    local orig=$1 de=$2 para=$3 dest=$4
+    sed "s#name=\"DB_DATABASE\" value=\"$de\"#name=\"DB_DATABASE\" value=\"$para\"#" "$orig" > "$dest.tmp"
+    grep -q "name=\"DB_DATABASE\" value=\"$para\" force=\"true\"" "$dest.tmp" \
+        || { rm -f "$dest.tmp"; die "não achei DB_DATABASE=$de com force=\"true\" em $orig"; }
+    mv "$dest.tmp" "$dest"
+}
+gera_phpunit "$WT/phpunit.xml" oficialdata_test "$DB" "$G/phpunit.xml"
+gera_phpunit "$WT/phpunit-api.xml" oficialdata_test_api "$DB_API" "$G/phpunit-api.xml"
+
+for b in "$DB" "$DB_API"; do
+    if ! docker exec postgres psql -U postgres -Atc "select 1 from pg_database where datname='$b'" | grep -q 1; then
+        docker exec postgres createdb -U postgres "$b"
+        echo "banco de teste criado: $b" >&2
+    fi
+done
+
+# O compose junta volumes pelo caminho DENTRO do container: estes substituem os do app-test.
+cat > "$G/compose-teste.yml" <<EOF
+services:
+  app-test:
+    environment:
+      DB_DATABASE: $DB
+    volumes:
+      - $WT/app:/var/www/html/app
+      - $WT/config:/var/www/html/config
+      - $WT/database:/var/www/html/database
+      - $WT/routes:/var/www/html/routes
+      - $WT/resources:/var/www/html/resources
+      - $WT/tests:/var/www/html/tests
+      - $WT/docs:/var/www/html/docs:ro
+      - $WT/docker-compose.yml:/var/www/html/docker-compose.yml:ro
+      - $WT/public/js:/var/www/html/public/js
+      - $WT/public/css:/var/www/html/public/css
+      - $WT/public/images:/var/www/html/public/images:ro
+      - $PROD/public/build:/var/www/html/public/build:ro
+      - $WT/public/binary_files:/var/www/html/public/binary_files:ro
+      - $WT/public/favicon.ico:/var/www/html/public/favicon.ico:ro
+      - $WT/public/favicon-16x16.png:/var/www/html/public/favicon-16x16.png:ro
+      - $WT/public/favicon-32x32.png:/var/www/html/public/favicon-32x32.png:ro
+      - $WT/public/apple-touch-icon.png:/var/www/html/public/apple-touch-icon.png:ro
+      - $WT/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - $G/phpunit.xml:/var/www/html/phpunit.xml:ro
+      - $G/phpunit-api.xml:/var/www/html/phpunit-api.xml:ro
+EOF
+
+TTY=()
+{ [ -t 0 ] && [ -t 1 ]; } || TTY=(-T)
+
+# Os avisos "variable is not set" são de OUTROS serviços do compose de produção (webhooks n8n
+# mortos); não afetam o app-test e só poluem a saída.
+exec docker compose --progress quiet -p oficialdata -f "$PROD/docker-compose.yml" -f "$G/compose-teste.yml" \
+    run --rm --no-deps "${TTY[@]}" app-test "$@" 2> >(grep -v 'variable is not set' >&2)

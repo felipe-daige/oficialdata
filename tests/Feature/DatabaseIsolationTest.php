@@ -6,6 +6,9 @@
 // suíte (risco de wipe via RefreshDatabase). Ver memory feedback_phpunit_server_vars.
 it('nunca conecta no banco de produção durante testes', function () {
     expect(config('app.env'))->toBe('testing');
-    expect(\Illuminate\Support\Facades\DB::connection()->getDatabaseName())->toBe('oficialdata_test');
-    expect(\Illuminate\Support\Facades\DB::connection()->getDatabaseName())->not->toBe('oficialdata');
+    // Banco de teste = oficialdata_test ou uma variante dele (oficialdata_test_api, o banco
+    // próprio de cada worktree em scripts/agente/container, etc.). Nunca o de produção.
+    $banco = \Illuminate\Support\Facades\DB::connection()->getDatabaseName();
+    expect($banco)->toMatch('/^oficialdata_test(_[a-z0-9_]+)?$/');
+    expect($banco)->not->toBe('oficialdata');
 });

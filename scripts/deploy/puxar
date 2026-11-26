@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+# Põe no ar o que está na origin/main: fast-forward da pasta de produção + caches + workers + smoke.
+#
+#   scripts/deploy/puxar                 # deploy
+#   scripts/deploy/puxar --ver           # mostra o que entraria e para (não muda nada)
+#   scripts/deploy/puxar --exigir-ci     # recusa se o CI do commit alvo não estiver todo verde
+#   scripts/deploy/puxar --mesmo-sujo    # segue mesmo com arquivo editado direto na produção
+#                                        # (o próprio git recusa se o deploy tocar nesse arquivo)
+#   scripts/deploy/puxar --forcar        # aceita o que exige passo manual (composer, bootstrap/app.php)
+#   scripts/deploy/puxar --voltar <sha>  # volta a produção para um commit anterior (emergência)
+#
+# Regra: em /var/www/html só fast-forward da main (ou --voltar). Nunca checkout de outra branch,
+# reset --hard ou stash: a pasta É o site. Registro de cada execução em storage/logs/deploy.log.
+# Workers esperam o queue:restart por ESPERA_WORKERS segundos (padrão 120) antes do docker restart.
+set -euo pipefail
+
+PROD=/var/www/html
+REPO=felipe-daige/oficialdata
+LOG="$PROD/storage/logs/deploy.log"
+APP=oficialdata-app-1
+
+die() { echo "erro: $*" >&2; registra "abortado: $*"; exit 1; }
+registra() { echo "$(date '+%F %T') ${SUDO_USER:-$USER} ${MODO:-?} ${ATUAL:0:8}..${ALVO:0:8} $*" >> "$LOG" 2>/dev/null || true; }
+
+MODO=deploy
+ATUAL=""; ALVO=""
+VER=0; EXIGIR_CI=0; MESMO_SUJO=0; FORCAR=0; VOLTAR=""
+while [ $# -gt 0 ]; do
+    case $1 in
+        --ver) VER=1 ;;
+        --exigir-ci) EXIGIR_CI=1 ;;
+        --mesmo-sujo) MESMO_SUJO=1 ;;
+        --forcar) FORCAR=1 ;;
+        --voltar) MODO=voltar; VOLTAR=${2:-}; shift ;;
+        *) echo "opção desconhecida: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+cd "$PROD"
+exec 9>/run/lock/oficialdata-deploy.lock
+flock -n 9 || { echo "erro: outro deploy em andamento" >&2; exit 1; }
+
+[ "$(git symbolic-ref -q HEAD)" = refs/heads/main ] || die "a produção não está na branch main"
+ATUAL=$(git rev-parse HEAD)
+
+if [ $MODO = voltar ]; then
+    [ -n "$VOLTAR" ] || die "uso: --voltar <sha>"
+    ALVO=$(git rev-parse --verify "$VOLTAR^{commit}") || die "commit $VOLTAR não existe"
+    git merge-base --is-ancestor "$ALVO" "$ATUAL" || die "$VOLTAR não é anterior ao commit no ar"
+else
+    git fetch -q origin
+    ALVO=$(git rev-parse origin/main)
+    if [ "$ATUAL" = "$ALVO" ]; then
+        echo "nada a puxar: no ar $(git log -1 --format='%h %s')"
+        exit 0
+    fi
+    git merge-base --is-ancestor "$ATUAL" "$ALVO" \
+        || die "a main da produção tem commit que a origin/main não tem (git log origin/main..main): não é fast-forward"
+fi
+
+if [ $MODO = voltar ]; then
+    echo "VOLTA: sai $(git rev-list --count "$ALVO..$ATUAL") commit(s)"
+    git log --oneline "$ALVO..$ATUAL" | head -30
+else
+    echo "entra: $(git rev-list --count "$ATUAL..$ALVO") commit(s)"
+    git log --oneline "$ATUAL..$ALVO" | head -30
+fi
+ARQS=$(git diff --name-only "$ATUAL" "$ALVO")
+echo "arquivos: $(echo "$ARQS" | grep -c . || true)"
+tem() { grep -qE "$1" <<<"$ARQS"; }
+
+# Edição direta na produção = trabalho fora do git. Arquivo sujo que já está IGUAL ao do alvo é
+# trabalho que foi levado a uma worktree e entrou por PR: o deploy o adota mexendo só no índice,
+# sem reescrever arquivo. O que difere do alvo o deploy não decide por ninguém.
+ADOTAR=(); RESTO=()
+while IFS= read -r -d '' p; do
+    if [ $MODO = voltar ]; then
+        RESTO+=("$p")
+    elif [ -L "$p" ]; then
+        RESTO+=("$p")
+    elif [ -e "$p" ]; then
+        alvo=$(git rev-parse -q --verify "$ALVO:$p" 2>/dev/null || true)
+        if [ -n "$alvo" ] && [ "$(git hash-object -- "$p")" = "$alvo" ]; then ADOTAR+=("$p"); else RESTO+=("$p"); fi
+    elif git cat-file -e "$ALVO:$p" 2>/dev/null; then
+        RESTO+=("$p")
+    else
+        ADOTAR+=("$p")   # apagado aqui e apagado no alvo
+    fi
+done < <(git diff -z --name-only HEAD; git ls-files -z --others --exclude-standard)
+
+if [ ${#ADOTAR[@]} -gt 0 ]; then
+    echo
+    echo "↺ ${#ADOTAR[@]} arquivo(s) alterado(s) direto na produção já iguais ao alvo: o deploy os adota sem reescrever"
+    printf '   %s\n' "${ADOTAR[@]}" | head -30
+fi
+if [ ${#RESTO[@]} -gt 0 ]; then
+    echo
+    echo "⚠ arquivos alterados direto na produção (fora de qualquer commit):"
+    git status --porcelain -- "${RESTO[@]}" | head -30
+    if [ $MESMO_SUJO = 0 ] && [ $VER = 0 ]; then
+        die "pasta de produção suja. Leve essas mudanças para uma worktree e um PR (depois do merge o puxar as adota) ou o dono descarta; --mesmo-sujo para seguir assim."
+    fi
+    [ $MESMO_SUJO = 1 ] || echo "⛔ sem --mesmo-sujo o deploy recusa por causa destes arquivos"
+fi
+
+if [ $MODO = deploy ]; then
+    CI=$(gh api "repos/$REPO/commits/$ALVO/check-runs" \
+        --jq '[.check_runs[] | "\(.name)=\(.conclusion // .status)"] | join(", ")' 2>/dev/null || echo "indisponível")
+    echo
+    echo "CI de ${ALVO:0:8}: ${CI:-nenhum check}"
+    if [ $EXIGIR_CI = 1 ]; then
+        VERDE=$(gh api "repos/$REPO/commits/$ALVO/check-runs" \
+            --jq '(.check_runs | length > 0) and all(.check_runs[]; .conclusion == "success")' 2>/dev/null || echo false)
+        [ "$VERDE" = true ] || die "CI não está verde e --exigir-ci foi pedido"
+    fi
+fi
+
+BLOQ=(); AVISO=()
+tem '^composer\.(json|lock)$' && BLOQ+=("composer mudou: o vendor/ vem da IMAGEM. Sem rebuild, a produção quebra em 500 ao usar o pacote novo")
+tem '^bootstrap/app\.php$' && BLOQ+=("bootstrap/app.php é bind de ARQUIVO: depois do deploy, recriar: docker compose up -d --force-recreate app worker scheduler")
+tem '^database/migrations/' && AVISO+=("migration alterada: aplicar o delta no banco de produção à mão (ALTER ... IF NOT EXISTS) ANTES de o código depender dele")
+tem '^(package(-lock)?\.json|vite\.config|resources/(js|css)/)' && AVISO+=("assets do Vite mudaram: rodar npm run build (public/build não está no git)")
+tem '^docker-compose\.yml$' && AVISO+=("docker-compose.yml mudou: nenhum container foi recriado; aplicar à mão o serviço afetado")
+tem '^docker/' && AVISO+=("docker/ mudou: código dos robôs só entra no ar com rebuild da imagem do nó")
+tem '^phpunit(-api)?\.xml$' && AVISO+=("phpunit mudou: recriar o runner: docker compose --profile test up -d --force-recreate app-test")
+
+for b in "${BLOQ[@]}"; do echo "⛔ $b"; done
+for a in "${AVISO[@]}"; do echo "⚠ $a"; done
+
+if [ $VER = 1 ]; then
+    echo
+    echo "(--ver: nada foi alterado)"
+    exit 0
+fi
+[ ${#BLOQ[@]} -eq 0 ] || [ $FORCAR = 1 ] || die "há passo manual (⛔ acima); repita com --forcar quando estiver pronto para ele"
+
+echo
+if [ ${#ADOTAR[@]} -gt 0 ]; then
+    # O índice passa a ter, nesses caminhos, o blob do alvo (o mesmo que já está no disco), e o
+    # fast-forward não tem o que reescrever neles. Quem editar um deles neste meio-tempo continua
+    # com a edição intacta, como arquivo sujo.
+    git --literal-pathspecs ls-tree -r -z "$ALVO" -- "${ADOTAR[@]}" | git update-index -z --add --index-info
+    for p in "${ADOTAR[@]}"; do
+        git cat-file -e "$ALVO:$p" 2>/dev/null || git update-index --force-remove -- "$p"
+    done
+    registra "adotados ${#ADOTAR[@]} arquivo(s) sujos iguais ao alvo"
+fi
+if [ $MODO = voltar ]; then
+    git reset -q --keep "$ALVO"
+else
+    git merge -q --ff-only "$ALVO"
+fi
+echo "pasta de produção em $(git log -1 --format='%h %s')"
+
+PHP_CONTAINERS=$(docker ps --format '{{.Names}}' | grep -E '^oficialdata-(app|scheduler|worker[a-z-]*)-[0-9]+$' | sort)
+WORKERS=$(grep worker <<<"$PHP_CONTAINERS" || true)
+artisan() { local c=$1; shift; docker exec -u www-data -e HOME=/tmp "$c" php artisan "$@" >/dev/null; }
+
+if tem '^config/'; then
+    echo "config:cache em $(wc -w <<<"$PHP_CONTAINERS") containers"
+    for c in $PHP_CONTAINERS; do artisan "$c" config:cache || echo "⚠ config:cache falhou em $c"; done
+fi
+if tem '^routes/'; then
+    echo "route:cache em $(wc -w <<<"$PHP_CONTAINERS") containers"
+    for c in $PHP_CONTAINERS; do artisan "$c" route:cache || echo "⚠ route:cache falhou em $c"; done
+fi
+
+# Worker é processo longo: segura classe e config velhos na memória até reiniciar. O sinal do
+# queue:restart já falhou calado (22/09/2026), então a prova é o PID do queue:work mudar.
+pid_de() { docker top "$1" -eo pid,cmd 2>/dev/null | awk '/queue:work/ {print $1; exit}'; }
+if tem '^(app|config|routes|resources|database|bootstrap)/' && [ -n "$WORKERS" ]; then
+    declare -A PID0
+    for c in $WORKERS; do PID0[$c]=$(pid_de "$c"); done
+    artisan "$APP" queue:restart
+    PRAZO=$((SECONDS + ${ESPERA_WORKERS:-120}))
+    PENDENTES=($WORKERS)
+    while [ ${#PENDENTES[@]} -gt 0 ] && [ $SECONDS -lt $PRAZO ]; do
+        sleep 5
+        RESTA=()
+        for c in "${PENDENTES[@]}"; do
+            p=$(pid_de "$c")
+            if [ -z "$p" ] || [ "$p" = "${PID0[$c]}" ]; then RESTA+=("$c"); fi
+        done
+        PENDENTES=("${RESTA[@]}")
+    done
+    if [ ${#PENDENTES[@]} -gt 0 ]; then
+        echo "workers que não largaram o processo em ${ESPERA_WORKERS:-120}s, docker restart: ${PENDENTES[*]}"
+        docker restart "${PENDENTES[@]}" >/dev/null
+    fi
+    echo "workers reiniciados: $(wc -w <<<"$WORKERS")"
+fi
+
+codigo() { docker exec "$APP" curl -s -o /dev/null -w '%{http_code}' "http://localhost$1" || echo 000; }
+H=$(codigo /api/health)
+T=$(codigo /v1/token)
+echo "smoke: /api/health=$H (esperado 200) · /v1/token=$T (esperado 401)"
+if [ "$H" != 200 ] || [ "$T" != 401 ]; then
+    registra "SMOKE FALHOU health=$H token=$T"
+    echo
+    echo "🔴 SMOKE FALHOU. Para voltar ao commit anterior:"
+    echo "   $PROD/scripts/deploy/puxar --voltar ${ATUAL:0:12}"
+    echo "   e depois reverter o commit ruim na main do GitHub, senão o próximo puxar o traz de volta."
+    exit 1
+fi
+
+for b in "${BLOQ[@]}"; do echo "lembrete ⛔ $b"; done
+for a in "${AVISO[@]}"; do echo "lembrete ⚠ $a"; done
+[ $MODO = voltar ] && echo "lembrete: a origin/main ainda tem o commit retirado; reverter no GitHub antes do próximo puxar."
+registra "ok"
+echo "no ar: $(git log -1 --format='%h %s')"

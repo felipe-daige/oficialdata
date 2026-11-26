@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Abre uma tarefa: worktree própria + branch <agente>/<tarefa> a partir da origin/main.
+#
+#   scripts/agente/nova-tarefa <agente> <tarefa>
+#   ex.: scripts/agente/nova-tarefa claude cnd-go
+#        → pasta /var/www/trabalho/claude-cnd-go, branch claude/cnd-go
+#
+# /var/www/html é PRODUÇÃO: só recebe a main pelo scripts/deploy/puxar e ninguém edita lá.
+# Dentro da worktree: scripts/agente/pest <arquivos> roda os testes num banco próprio.
+# Ao terminar: commit, `git push -u origin HEAD`, `gh pr create --fill`, e depois do merge
+# scripts/agente/fechar-tarefa <agente>-<tarefa>.
+set -euo pipefail
+
+PROD=/var/www/html
+BASE_DIR=/var/www/trabalho
+
+die() { echo "erro: $*" >&2; exit 1; }
+
+[ $# -eq 2 ] || die "uso: $0 <agente> <tarefa>   (ex.: $0 claude cnd-go)"
+AGENTE=$1
+TAREFA=$2
+[[ $AGENTE =~ ^[a-z][a-z0-9-]*$ ]] || die "agente: só minúsculas, números e '-'"
+[[ $TAREFA =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "tarefa: só minúsculas, números e '-'"
+
+BRANCH="$AGENTE/$TAREFA"
+WT="$BASE_DIR/$AGENTE-$TAREFA"
+[ -e "$WT" ] && die "$WT já existe"
+git -C "$PROD" show-ref --verify --quiet "refs/heads/$BRANCH" && die "a branch $BRANCH já existe"
+
+# Caminhos locais (fora do git) que a worktree enxerga por link. O exclude mora no .git comum,
+# então vale para todas as worktrees e impede que os links entrem num `git add -A`.
+EXCLUDE="$(git -C "$PROD" rev-parse --path-format=absolute --git-common-dir)/info/exclude"
+for linha in '/.claude' '/assets-privados' '/.trabalho/'; do
+    grep -qxF "$linha" "$EXCLUDE" || echo "$linha" >> "$EXCLUDE"
+done
+
+git -C "$PROD" fetch -q origin
+mkdir -p "$BASE_DIR"
+git -C "$PROD" worktree add -q -b "$BRANCH" "$WT" origin/main
+# Sem upstream na origin/main: o push vai para origin/<branch> (git push -u origin HEAD).
+git -C "$WT" branch -q --unset-upstream 2>/dev/null || true
+
+liga() {
+    local alvo=$1 nome=$2
+    [ -e "$alvo" ] || return 0
+    [ -e "$WT/$nome" ] && return 0
+    ln -s "$alvo" "$WT/$nome"
+}
+liga "$PROD/CLAUDE.md" CLAUDE.md
+liga "$PROD/AGENTS.md" AGENTS.md
+liga "$PROD/.claude" .claude
+for d in comercial operacao _arquivo superpowers; do
+    liga "$PROD/docs/$d" "docs/$d"
+done
+liga "$PROD/assets-privados" assets-privados
+
+# Memória do Claude Code: se a chave for o caminho da pasta, a worktree usa a mesma memória da
+# produção. Se a chave for o repositório, este link fica sem uso e não atrapalha.
+MEM_PROD="$HOME/.claude/projects/-var-www-html/memory"
+if [ -d "$MEM_PROD" ]; then
+    CHAVE=$(printf '%s' "$WT" | sed 's#[^A-Za-z0-9]#-#g')
+    mkdir -p "$HOME/.claude/projects/$CHAVE"
+    [ -e "$HOME/.claude/projects/$CHAVE/memory" ] || ln -s "$MEM_PROD" "$HOME/.claude/projects/$CHAVE/memory"
+fi
+
+echo "pronto: $WT"
+echo "  branch $BRANCH, a partir de $(git -C "$WT" log -1 --format='%h %s')"
+echo
+echo "  cd $WT"
+echo "  scripts/agente/pest tests/Feature/...        # testes no banco próprio da worktree"
+echo "  git commit -m '...' && git push -u origin HEAD && gh pr create --fill"
+echo "  depois do merge: scripts/agente/fechar-tarefa $AGENTE-$TAREFA"
