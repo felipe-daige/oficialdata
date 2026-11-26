@@ -47,7 +47,9 @@ it('no console a sidebar vira o console e some com o menu de cliente', function 
         expect($html)->toContain($grupo);
     }
 
-    expect($html)->not->toContain('>Meus Arquivos<')
+    expect($html)->toContain('popovertarget="sidebar-grupo-comercial"')
+        ->toContain('href="/app/admin/acordos"')
+        ->not->toContain('>Meus Arquivos<')
         ->and($html)->not->toContain('Status dos serviços');
 });
 
@@ -86,7 +88,7 @@ it('o console não repete os 6 grupos dentro da página', function () {
 
 it('os grupos do console vêm da mesma fonte das abas da página', function () {
     expect(array_keys(\App\Support\AdminNav::grupos()))
-        ->toBe(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'sistema'])
+        ->toBe(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'assistente', 'sistema'])
         ->and(\App\Support\AdminNav::grupoAtivo('kits'))->toBe('comercial')
         ->and(\App\Support\AdminNav::grupoAtivo('integracoes'))->toBe('fontes')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/usuarios/571'))->toBe('usuarios')
