@@ -88,7 +88,8 @@ it('o console não repete os 6 grupos dentro da página', function () {
 
 it('os grupos do console vêm da mesma fonte das abas da página', function () {
     expect(array_keys(\App\Support\AdminNav::grupos()))
-        ->toBe(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'assistente', 'sistema'])
+        ->toBe(['visao', 'analytics', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'assistente', 'sistema'])
+        ->and(\App\Support\AdminNav::grupoDoCaminho('/app/admin/analytics?periodo=7'))->toBe('analytics')
         ->and(\App\Support\AdminNav::grupoAtivo('kits'))->toBe('comercial')
         ->and(\App\Support\AdminNav::grupoAtivo('integracoes'))->toBe('fontes')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/usuarios/571'))->toBe('usuarios')
@@ -126,6 +127,8 @@ it('admin mantém os mesmos destinos na sidebar de admin e marketing', function 
     foreach (['/app/admin', '/app/marketing', '/app/marketing/funil'] as $rota) {
         $html = actingAs($this->admin)->get($rota)->assertOk()->getContent();
         preg_match('/<aside\b.*?<\/aside>/s', $html, $matches);
+        expect($matches[0])->not->toContain('data-admin-local-nav')
+            ->and($matches[0])->toMatch('/<a href="\/app\/admin\/analytics" data-link data-sidebar-link/');
         foreach (\App\Support\AdminNav::gruposPara($this->admin) as $grupo) {
             expect($matches[0])->toContain('href="'.$grupo['href'].'"');
         }

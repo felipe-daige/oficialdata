@@ -25,6 +25,7 @@ final class AdminNav
     {
         $grupos = [
             'visao' => ['rotulo' => 'Central', 'href' => '/app/admin', 'filhos' => []],
+            'analytics' => ['rotulo' => 'Analytics executivo', 'href' => '/app/admin/analytics', 'filhos' => []],
             'usuarios' => ['rotulo' => 'Contas e pessoas', 'href' => '/app/admin/usuarios', 'filhos' => [
                 'usuarios' => ['Contas', '/app/admin/usuarios'],
                 'nova-conta' => ['Criar usuário', '/app/admin/usuarios/novo'],
@@ -44,7 +45,6 @@ final class AdminNav
                 'todas-fontes' => ['Todas as fontes', '/app/admin/sessoes/fontes'],
             ]],
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/qualificacoes', 'filhos' => [
-                'analytics' => ['Analytics executivo', '/app/admin/analytics'],
                 'planos' => ['Planos', '/app/admin/planos'],
                 'acordos' => ['Acordos personalizados', '/app/admin/acordos'],
                 'comparativo-planos' => ['Comparativo de planos', '/app/admin/comparativo-planos'],
@@ -94,7 +94,7 @@ final class AdminNav
             ]],
         ];
 
-        return array_replace(array_fill_keys(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'assistente', 'sistema'], []), $grupos);
+        return array_replace(array_fill_keys(['visao', 'analytics', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'assistente', 'sistema'], []), $grupos);
     }
 
     /** Mesmas permissões dos middlewares; sempre recebe o ator, nunca o dono da conta. */
