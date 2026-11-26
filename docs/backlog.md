@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-11-25: [ONR](provedores/onr/README.md): robô `rpa-20261125-onr-a-amd64` aceita a capital com o sufixo " - CAPITAL" (inteiro teor, cadeia e visualização) e numera AM 3 / AP 4 na visualização; falta conferir no ar com preparo R$ 0.
 - [x] 2026-11-25: taxa de cartório da tela e do avulso da API em 29,90/29,90/39,90 (era 30/30/40); card do Integrador anuncia −86% ([registro](plataforma/api/README.md)).
 - [x] 2026-11-25: [ONR](provedores/onr/README.md): visualização em capital (lote 1176, "SÃO PAULO - CAPITAL") repete o preparo com o sufixo; Gratuito paga na API o mesmo da tela (30/30/40); falta inteiro teor em capital e troca AM/AP no robô (rebuild `rpa-onr`).
 - [ ] 2026-11-25: catálogo de APIs da Clara quebra: `rpa_ridigital_certidao` (cadeia dominial) não está em `api.provedores_proprios` nem `api.provedores_pagos` (`CatalogoApisTest`).

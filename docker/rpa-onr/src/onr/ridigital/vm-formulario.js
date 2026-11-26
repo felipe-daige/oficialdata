@@ -1,10 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { CODIGO, FalhaRpa } from '../../erros.js';
 import { redigir } from './redigir.js';
+import { mesmaCidade } from './certidao-formulario.js';
 const PASTA_PEDIDO = 'app/private/rpa/ridigital/pedido-vm';
 const normal = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 const erro = m => { throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `LAYOUT_DESCONHECIDO: ${m}`); };
-const ufs = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'];
+// Numeração do PORTAL, medida: 3 = Amazonas e 4 = Amapá (ordem dos nomes, não das siglas), a mesma do
+// assistente da certidão (UFS_CERTIDAO). Até 25/11/2026 AP vinha antes de AM e os dois abriam trocados.
+const ufs = ['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'];
 export function urlFormularioVm(uf) {
  const id=ufs.indexOf(String(uf).toUpperCase())+1; if(!id) erro('UF inválida');
  return `https://ridigital.org.br/VisualizarMatricula/frmSolicitacaoMatricula.aspx?UF=${id}`;
@@ -22,7 +25,7 @@ export function validarConfirmacaoVm(t,alvo) {
  // Nomeia os campos e devolve o que a TELA mostrou (lote #1151, 20/11/2026: "imóvel divergente" sozinho
  // não dizia qual). Só dado do imóvel no contexto, nunca o pedido — o pedido pode trazer CPF.
  const divergentes=[
-  normal(t.cidade)!==normal(alvo.municipio) && 'município',
+  !mesmaCidade(t.cidade,alvo.municipio) && 'município',
   Number(String(t.cartorio).match(/^\s*(\d+)/)?.[1])!==Number(alvo.cartorio) && 'cartório',
   String(t.matricula).replace(/\D/g,'').replace(/^0+/,'')!==String(alvo.matricula).replace(/\D/g,'').replace(/^0+/,'') && 'matrícula',
  ].filter(Boolean);
@@ -97,8 +100,11 @@ export async function prepararFormularioVm(page,alvo) {
   let t=await ler(url);
   if(t.doc.querySelector('#chkConcordar')) {const p=campos(t.doc);p.set('chkConcordar','on');p.set('btnProsseguir','   Prosseguir   ');t=await ler(t.url,p);}
   const n=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
-  const cidades=[...new Map([...t.doc.querySelectorAll('#dpdCidade option')]
-    .filter(o=>n(o.textContent)===n(municipio)).map(o=>[o.value,o])).values()];
+  // Nome exato primeiro; sem ele, o mesmo nome com o sufixo " - CAPITAL" do portal (SP, 25/11/2026).
+  const capital=s=>n(s).replace(/\s*-\s*CAPITAL$/,'');
+  const opcoes=[...t.doc.querySelectorAll('#dpdCidade option')];
+  const exatas=opcoes.filter(o=>n(o.textContent)===n(municipio));
+  const cidades=[...new Map((exatas.length?exatas:opcoes.filter(o=>o.value&&capital(o.textContent)===capital(municipio))).map(o=>[o.value,o])).values()];
   if(cidades.length!==1 || !cidades[0].value || !t.doc.querySelector('#btnGerar')) throw new Error(`LAYOUT_DESCONHECIDO: cidade/formulário (matches=${cidades.length}, btnGerar=${!!t.doc.querySelector('#btnGerar')}, url=${t.url})`);
   const cidade=cidades[0];
   let r;

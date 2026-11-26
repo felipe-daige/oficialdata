@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 
 import { matriculaCertidao } from './certidao-ato.js';
 import { diaDeHoje } from './certidao-dia.js';
-import { URL_ASSISTENTE, andarCertidao, enviarPassoPagoCertidao, layout, normal, reais, texto } from './certidao-formulario.js';
+import { URL_ASSISTENTE, andarCertidao, enviarPassoPagoCertidao, layout, mesmaCidade, normal, reais, texto } from './certidao-formulario.js';
 import { redigir } from './redigir.js';
 import { estadoPedidosVm } from './vm-estado.js';
 import { prazoVm } from './vm-prazo.js';
@@ -46,7 +46,7 @@ export function validarConfirmacaoCadeia(tela, alvo) {
   if (tela.itens.length !== 1) throw layout(`carrinho com ${tela.itens.length} itens`);
   const [item] = tela.itens;
   const c = item.cartorio.match(/^\s*(\d+)\s*[º°]?\s*-\s*(.+?)\s*-\s*([A-Z]{2})\s*$/);
-  if (!c || Number(c[1]) !== Number(alvo.cartorio) || c[3] !== normal(alvo.uf) || normal(c[2]) !== normal(alvo.municipio)) {
+  if (!c || Number(c[1]) !== Number(alvo.cartorio) || c[3] !== normal(alvo.uf) || !mesmaCidade(c[2], alvo.municipio)) {
     throw layout('cartório divergente na confirmação');
   }
   const matricula = item.pedido.match(/Matr[ií]cula\s*\/\s*CNM\s*:\s*([\d.\-/]+)/i)?.[1];

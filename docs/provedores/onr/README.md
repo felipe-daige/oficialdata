@@ -19,11 +19,16 @@ tags: [provedor, origem, onr]
 - [x] Visualização: `MatriculaOnrPedidoService` repete o preparo UMA vez com ` - CAPITAL` quando o nó
   devolve `cidade/formulário (matches=0` e segue o pedido com esse nome (`RiDigitalVmCapitalTest`).
   Robô intocado.
-- [ ] Inteiro teor em capital: com o sufixo o robô passa da cidade, mas `validarConfirmacaoCertidao`
-  compara a cidade do item (sem sufixo) e recusa `cartório divergente na confirmação`. Exige mudar
-  `certidao-formulario.js` e reconstruir a imagem do `rpa-onr`.
-- [ ] `urlFormularioVm` numera UF pela ordem das siglas (AP=3, AM=4); o site numera pelo nome
-  (3=Amazonas, 4=Amapá). Visualização no AM ou AP abre o estado trocado. Mesmo rebuild.
+- [x] Inteiro teor em capital: com o sufixo o robô passava da cidade, mas `validarConfirmacaoCertidao`
+  comparava a cidade do item (sem sufixo) e recusava `cartório divergente na confirmação`. Robô
+  `rpa-20261125-onr-a-amd64`: `semCapital`/`mesmaCidade` (`certidao-formulario.js`) ignoram o sufixo
+  ` - CAPITAL` nas comparações de cidade (confirmação da certidão, da cadeia e da VM, listagem da VM), e a
+  escolha da cidade nos três formulários tenta o nome exato e, sem ele, o nome com o sufixo. O retry do
+  Laravel na visualização fica como rede, sem uso.
+- [x] `urlFormularioVm` numerava UF pela ordem das siglas (AP=3, AM=4); o site numera 3=Amazonas,
+  4=Amapá, igual a `UFS_CERTIDAO`. Visualização no AM ou AP abria o estado trocado. Mesma imagem.
+  Testes `ridigital-vm-formulario`, `-vm-clique`, `-certidao-pedido`, `-cadeia-pedido` (5 novos, que
+  falham na imagem anterior).
 - [x] Preço (Felipe, 25/11/2026): o **Gratuito paga na API o mesmo da tela**, 30/30/40 + emolumento
   e execução (`PrecoOnr::condicao`, ramo do canal). `api.onr_taxas` (9,90/14,90/19,90) ficou para
   plano contratado sem degrau (investigativo) e como piso de `comDesconto`. Vitrine, matriz, guia,
