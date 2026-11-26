@@ -8,7 +8,7 @@ tags: [plataforma, sidebar]
 ## Console administrativo
 
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
-- [x] 26/11/2026 — Grupos com várias telas abrem o submenu da sidebar usando os destinos autorizados de `AdminNav`. “Nesta tela” reúne seções, formulários administrativos e links do conteúdo aberto, com busca local.
+- [x] 26/11/2026 — Grupos com várias telas abrem o submenu da sidebar usando os destinos autorizados de `AdminNav`. Analytics executivo tem acesso direto após a Central.
 
 # Sidebar — refatoração por frequência de uso
 

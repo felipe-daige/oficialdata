@@ -5,10 +5,10 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [x] 26/11/2026 — Comercial → Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
+- [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
 - [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
-- [x] 26/11/2026 — Sidebar do console com acesso direto às telas de cada grupo. “Nesta tela” reúne seções, formulários administrativos e links do conteúdo aberto, com busca local.
+- [x] 26/11/2026 — Sidebar do console com acesso direto às telas de cada grupo. Analytics executivo tem acesso direto após a Central.
 
 - [x] 2026-11-25: [ONR](provedores/onr/README.md): robô `rpa-20261125-onr-a-amd64` aceita a capital com o sufixo " - CAPITAL" (inteiro teor, cadeia e visualização) e numera AM 3 / AP 4 na visualização; falta conferir no ar com preparo R$ 0.
 - [x] 2026-11-25: taxa de cartório da tela e do avulso da API em 29,90/29,90/39,90 (era 30/30/40); card do Integrador anuncia −86% ([registro](plataforma/api/README.md)).

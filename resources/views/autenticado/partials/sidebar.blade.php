@@ -48,6 +48,7 @@
         $__adminIcones = [
             'marketing' => 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z',
             'funil' => 'M3 4h18l-7 8v6l-4 2v-8L3 4z',
+            'analytics' => 'M3 3v18h18M7 16v-4m5 4V8m5 8V5',
             // Painel.
             'visao' => 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z',
             // Chave — sessões e logins do RPA.
@@ -71,17 +72,6 @@
         ];
     @endphp
     <x-sidebar.section title="CONSOLE">
-        @if($__chapeu === 'admin' && $__visaoUser?->is_admin)
-            <x-sidebar.group title="Nesta tela" data-admin-local-nav>
-                <x-slot:icon>
-                    <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-width="1.8" d="M4 6h16M4 12h12M4 18h8"/>
-                    </svg>
-                </x-slot:icon>
-                <input type="search" data-admin-local-search aria-label="Buscar nesta tela" placeholder="Buscar nesta tela" class="admin-local-search">
-                <div data-admin-local-results></div>
-            </x-sidebar.group>
-        @endif
         @foreach($__consoleGrupos as $__gChave => $__g)
             @php
                 $__gChaves = $__g['filhos'] === [] ? [$__gChave] : array_keys($__g['filhos']);
