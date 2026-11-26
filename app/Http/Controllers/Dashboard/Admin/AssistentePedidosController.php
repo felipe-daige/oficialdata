@@ -22,6 +22,9 @@ class AssistentePedidosController extends Controller
 
     private const POR_GRUPO = 15;
 
+    /** Minutos sem pedido novo depois do último que não entregou: a pessoa foi embora sem resultado. */
+    private const PARADA_MINUTOS = 30;
+
     public function index(Request $request)
     {
         $dias = in_array((int) $request->query('dias'), self::JANELAS, true) ? (int) $request->query('dias') : 30;
@@ -63,13 +66,34 @@ class AssistentePedidosController extends Controller
         return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => 'autenticado.admin.assistente-pedidos.index'], $data));
     }
 
-    /** @return list<array{lacuna: string, total: int}> */
+    /**
+     * As gravadas em cada pedido mais `parou_sem_resultado`, que só se sabe DEPOIS: a lacuna do turno não vê
+     * se a pessoa voltou. Na conversa 46 (25/11/2026) o último turno saiu como conversão e a pessoa sumiu.
+     *
+     * @return list<array{lacuna: string, total: int}>
+     */
     private function lacunasMaisFrequentes(callable $base): array
     {
-        return $base()->whereNotNull('lacunas')
+        $lacunas = $base()->whereNotNull('lacunas')
             ->selectRaw('l.valor as lacuna, count(*) as total')
             ->crossJoin(DB::raw('jsonb_array_elements_text(assistente_pedidos.lacunas) as l(valor)'))
             ->groupBy('l.valor')->orderByDesc('total')->orderBy('l.valor')->limit(10)->get()
-            ->map(fn ($l) => ['lacuna' => $l->lacuna, 'total' => (int) $l->total])->all();
+            ->map(fn ($l) => ['lacuna' => $l->lacuna, 'total' => (int) $l->total]);
+
+        $pararam = $this->pararamSemResultado($base);
+        if ($pararam > 0) {
+            $lacunas->push(['lacuna' => 'parou_sem_resultado', 'total' => $pararam]);
+        }
+
+        return $lacunas->sortBy([['total', 'desc'], ['lacuna', 'asc']])->take(10)->values()->all();
+    }
+
+    /** Conversas cujo ÚLTIMO pedido da janela não entregou e já ficou parado. Limite calculado no PHP (coluna sem fuso). */
+    private function pararamSemResultado(callable $base): int
+    {
+        $ultimos = $base()->whereNotNull('conversa_id')->selectRaw('max(id)')->groupBy('conversa_id')->toBase();
+
+        return AssistentePedido::whereIn('id', $ultimos)->where('converteu', false)
+            ->where('created_at', '<', now()->subMinutes(self::PARADA_MINUTOS))->count();
     }
 }

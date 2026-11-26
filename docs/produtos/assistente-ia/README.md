@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-21
+atualizado: 2026-11-26
 owner: OficialData
 tags: [produtos, assistente, ia, beta]
 ---
@@ -143,6 +143,27 @@ A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própr
     porque a pauta já traz o objeto.
   - **Um aviso só:** "Abrir consultas" sai ao lado de cartão que já consulta, e o cartão com cesta não repete
     "Nada foi consultado".
+- [x] 26/11/2026: **Pedido que não temos, e empresa dita só pelo nome** (conversa 46, 25/11: conta nova, "e-mails da
+  BD de Juiz de Fora, TI ou produção"). A Clara perguntou duas vezes a mesma coisa, chamou `localizar_pessoa` (só PF)
+  para empresa, recebeu erro seco e pediu "nome completo ou CNPJ" sem dizer o que entregaria; o corpus gravou o turno
+  como conversão. Agora:
+  - **Pauta `contato_empresa`** (PJ): `contato_da_empresa` (e-mail e telefone declarados à Receita, `cadastro`, R$ 0),
+    `socios_da_empresa` e a linha de autoconsciência `contato_por_setor` (contato de funcionário ou setor não existe em
+    fonte oficial). Dado, não prompt: [curadoria](../../plataforma/camada-consultas/perguntas-fase-2-curadoria.md).
+  - **Pauta do tipo errado traz a saída:** o `erro` fala a língua do cliente ("O roteiro "Localizar pessoa" é só para
+    pessoa física.", sem chave técnica, porque o cartão o mostra quando é o único resultado) e a `orientacao` manda
+    escolher entre as pautas daquele tipo e chamar de novo no mesmo turno. A descrição de `roteiro_consulta` lista
+    "Só PF" e "Só PJ", já que o `enum` não amarra pauta a tipo de pessoa.
+  - **`buscar_alvo` sem resultado:** diz que fora do acervo não existe busca de empresa por nome, manda pedir o CNPJ
+    dizendo o que ele destrava e proíbe "razão social ou CNPJ"; PF sem CPF vai ao `localizar_pessoa`.
+  - **Prompt:** esclarecer não começa por "Recomendo"; não repetir pergunta já respondida; FORA DO CATÁLOGO = dizer
+    que não temos, oferecer o mais próximo, uma pergunta; alvo só pelo nome passa por `buscar_alvo` antes de pedir
+    documento; saiu "piloto privado". Para caber no teto de 9.000 (o `main` já estava em 9.061), o formato do
+    `dados_json` do `calcular_custo` legado foi para a descrição da ferramenta: 8.918 caracteres.
+  - **Corpus:** ferramenta que devolve `erro` não conta como conversão e grava a lacuna `erro_ferramenta`; o painel
+    `/app/admin/assistente/pedidos` soma `parou_sem_resultado` (último pedido da conversa sem entrega, parado há 30 min),
+    que só se sabe depois do turno. Testes: `tests/Feature/Assistente/ContatoEmpresaTest.php` (7, vermelhos antes).
+  - Falta: busca de CNPJ por razão social + município fora do acervo ([backlog](../../backlog.md)).
 - [ ] Expansão de acesso e ações além da prévia de cálculo, sujeitas a contrato de autorização e confirmação por operação.
 
 ## Abertura a todos — 21/11/2026 (decisão do Felipe)
@@ -257,6 +278,7 @@ Prévia de custo usa o mesmo request e motor da calculadora existente. A confirm
 
 ## Log
 
+- 2026-11-26: **Conversa 46 (contato de empresa)**: pauta `contato_empresa`, erro de pauta com saída, `buscar_alvo` que pede o CNPJ dizendo o que destrava, regras de esclarecimento no prompt e corpus sem falsa conversão. Ver o item no [Estado atual](#estado-atual).
 - 2026-11-21 — **Clara aberta a todos** (decisão do Felipe): gate `assistente.aberto_para_todos`, limite por plano ligado (Gratuito 10/dia, pagos 100/dia), privacidade 1.2 publicada com reaceite, selo "Beta", guarda de um turno por conversa (409) e `worker-assistente` em 3 réplicas. Smoke em prod por plano (free 10, escritório/corporativo/integrador 100, impersonação barrada), `/privacidade` servindo a 1.2, capturas 1440/390 claro/escuro do selo no chat e na home. Detalhe em [Abertura a todos](#abertura-a-todos--21112026-decisão-do-felipe).
 - 2026-11-20 — **Fonte que não concluiu ganhou saída no cartão** (lote #1155, conversa 39: CNDT do Felipe, `fatal 502` por defeito NOSSO na leitura do PDF — `CndtPdf`, ver `docs/provedores/tst/cndt-tst.md` §4.2). O cartão só dizia "A fonte não entregou desta vez" e não oferecia nada. Agora `situacao()` traz `refazer` (falha nossa já estornada, regra única do `TentarNovamenteLote`: código com `reconsulta_util`, fonte disponível agora, nada de cartório/sensível) e `reconsulta_desconto`. O botão "Tentar de novo" chama `consulta/preparar` com o mesmo alvo, fontes e dados, e o cartão novo pede o Confirmar — nada é cobrado sem o clique. Falha que a reconsulta com desconto cobre ganha o link para a tela do lote. Conversa encerrada recusa o preparar (403) e o cartão explica. Testes: `tests/Feature/Consultas/TentarNovamenteLoteTest.php` e os 7 de `tests/Frontend/assistente-*.test.mjs` verdes; capturas 1366/390 claro/escuro. Detalhe da tela do lote em [`retry-pendentes.md`](../../plataforma/camada-consultas/retry-pendentes.md).
 - 2026-11-20 — **Cartão de consulta repintado sem botão** (conversa 38, CNDT do Felipe): o turno entregou o token, mas a tela foi repintada do histórico — que não guarda o token — e o cartão ficou "Este pedido não foi confirmado", sem botão nem saída. Acontecia em qualquer repintura dentro dos 30 min: recarga, conversa aberta pela gaveta, voltar do SPA (`renovarAssistente`). Agora `preparar` grava o índice `pedido → token` com a mesma validade; `GET consulta/pedido/{uuid}` sem lote devolve `confirmacao` + `conversa_id` (`CestaConsulta::retomavel`: só o ator, conversa aberta, mesmo nonce, sem lote), e o JS volta a pintar preço e botão. Expirado ganha o link da tela de Consultas. Testes: 2 Pest em `CestaConsultaTest` (1 vermelho antes) e `tests/Frontend/assistente-cartao-retomado.test.mjs` (vermelho antes, capturas 1440/390 claro/escuro). Suítes: 345 Pest de `Feature/Assistente` e 3 testes de front relacionados verdes. `worker-assistente-1` reiniciado (PID 2147069).

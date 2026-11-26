@@ -689,9 +689,21 @@ class FerramentasAssistente
             }
         }
         if ($pauta === null) {
-            return [...$comum, 'erro' => 'Pauta inexistente para este tipo de pessoa.',
-                'pautas_validas' => array_map(fn ($p) => $p->chave, $pautas),
-                'pautas_sugeridas' => array_map(fn ($p) => ['chave' => $p->chave, 'rotulo' => $p->rotulo], $pautas)];
+            // Conversa 46 (25/11/2026): `localizar_pessoa` (só PF) para uma empresa devolvia só o erro, e a
+            // resposta seguinte pedia "nome completo ou CNPJ" sem caminho nenhum. O erro agora traz a saída.
+            // `erro` vai ao cartão quando o turno não traz roteiro nenhum: rótulo, nunca a chave.
+            $deOutroTipo = $catalogo->de($chave);
+            $validas = array_map(fn ($p) => $p->chave, $pautas);
+
+            return [...$comum,
+                'erro' => $deOutroTipo?->tipoPessoa !== null
+                    ? 'O roteiro "'.$deOutroTipo->rotulo.'" é só para '.($deOutroTipo->tipoPessoa === 'PF' ? 'pessoa física' : 'pessoa jurídica').'.'
+                    : 'Pauta inexistente para este tipo de pessoa.',
+                'pautas_validas' => $validas,
+                'pautas_sugeridas' => array_map(fn ($p) => ['chave' => $p->chave, 'rotulo' => $p->rotulo], $pautas),
+                'orientacao' => 'Escolha entre as pautas de '.$in['tipo_pessoa'].' ('.implode(', ', $validas).') a que casa com o '
+                    .'pedido e chame roteiro_consulta de novo neste mesmo turno; se nenhuma casar, use catalogo_fontes. '
+                    .'Na resposta, não fale do erro com a pessoa: ela não vê esta chamada.'];
         }
 
         $r = $catalogo->resolver($pauta, $in['tipo_pessoa'], $uf !== '' ? $uf : null, $donoId);
@@ -1037,10 +1049,17 @@ class FerramentasAssistente
                 ? 'Nenhum cliente ou participante desta conta casou com a busca.'
                 : count($alvos).' alvo(s) no acervo desta conta.',
             'observacao' => 'Cadastro local desta conta. Leitura gratuita.',
-            'orientacao' => (count($alvos) > 1 ? 'Mais de um cadastro casou: peça para a pessoa escolher o alvo no cartão; não escolha por ela. ' : '')
-                .(count($alvos) === 1 ? 'Um cadastro casou e já vem escolhido no cartão: use-o como alvo, sem pedir documento. ' : '')
-                .'Alvo que não está aqui: peça o CPF ou CNPJ e use preparar_consulta com alvo_tipo documento, '
-                .'o cadastro nasce quando a pessoa confirmar o pedido. A tela já lista os alvos achados; não os repita no texto.'];
+            'orientacao' => $alvos === []
+                // Conversa 46 (25/11/2026): "BD juiz de fora" numa conta nova. Fora do acervo, nome de empresa
+                // não leva a lugar nenhum, então pedir "razão social ou CNPJ" convida a resposta que trava de novo.
+                ? 'Ninguém do acervo casou, e fora dele não existe busca de empresa por nome: peça o CNPJ numa frase só, '
+                    .'dizendo o que ele destrava para o pedido (a fonte que entrega e se é grátis), nunca "razão social ou CNPJ". '
+                    .'Pessoa física sem CPF: o roteiro localizar_pessoa acha o CPF pelo nome. Com o documento, use '
+                    .'preparar_consulta com alvo_tipo documento; o cadastro nasce quando a pessoa confirmar o pedido.'
+                : (count($alvos) > 1 ? 'Mais de um cadastro casou: peça para a pessoa escolher o alvo no cartão; não escolha por ela. ' : '')
+                    .(count($alvos) === 1 ? 'Um cadastro casou e já vem escolhido no cartão: use-o como alvo, sem pedir documento. ' : '')
+                    .'Alvo que não está aqui: peça o CPF ou CNPJ e use preparar_consulta com alvo_tipo documento, '
+                    .'o cadastro nasce quando a pessoa confirmar o pedido. A tela já lista os alvos achados; não os repita no texto.'];
     }
 
     /** PF/PJ pelo rótulo gravado; sem rótulo confiável, pelo tamanho do documento (CNPJ é alfanumérico). */

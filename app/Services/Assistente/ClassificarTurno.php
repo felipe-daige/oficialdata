@@ -8,8 +8,10 @@ namespace App\Services\Assistente;
  *
  * - intenção = a ferramenta mais "de ação" que rodou; sem ferramenta é `conversa_livre`, e isso já é lacuna.
  * - lacuna = onde o assistente não resolveu sozinho: `sem_ferramenta`, `encaminhou_tela:{rótulo}` (mandou a
- *   pessoa para uma tela), `turno_incompleto` (orçamento esgotado) e `falha`.
- * - converteu = devolveu dado de uma ferramenta (conta, processos, cálculo). Encaminhar para tela NÃO conta.
+ *   pessoa para uma tela), `turno_incompleto` (orçamento esgotado), `erro_ferramenta` (uma ferramenta devolveu
+ *   `erro`) e `falha`.
+ * - converteu = devolveu dado de uma ferramenta (conta, processos, cálculo). Encaminhar para tela NÃO conta, e
+ *   ferramenta que devolveu `erro` também não: na conversa 46 o roteiro errado saiu como conversão.
  * - desistiu = o turno não entregou (falha ou incompleto): a pessoa ficou sem resposta.
  */
 class ClassificarTurno
@@ -69,8 +71,13 @@ class ClassificarTurno
         if ($falhou) {
             $lacunas[] = 'falha';
         }
+        $comErro = array_filter($resultados, fn ($r) => ! empty($r['resultado']['erro'] ?? null));
+        if ($comErro !== []) {
+            $lacunas[] = 'erro_ferramenta';
+        }
+        $entregaram = array_column(array_diff_key($resultados, $comErro), 'ferramenta');
 
-        $entregouDado = array_intersect($usadas, ['preparar_calculo', 'calcular_custo', 'buscar_processos', 'contexto_conta',
+        $entregouDado = array_intersect($entregaram, ['preparar_calculo', 'calcular_custo', 'buscar_processos', 'contexto_conta',
             'processos_movimentados', 'catalogo_fontes', 'catalogo_apis', 'roteiro_consulta', 'buscar_alvo', 'preparar_consulta', 'pastas_processos', 'organizar_pastas']) !== [];
 
         return [

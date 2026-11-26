@@ -32,11 +32,12 @@ it('nunca marca pergunta sem entrega como disponível', function () {
     }
 });
 
-it('semeia as 11 linhas de autoconsciência, todas com resposta', function () {
+it('semeia as 12 linhas de autoconsciência, todas com resposta', function () {
     $this->seed(\Database\Seeders\ConsultaPerguntaSeeder::class);
     $linhas = ConsultaPergunta::where('cobertura', 'fora_do_catalogo')->get();
 
-    expect($linhas)->toHaveCount(11);
+    // 12 desde 26/11/2026: `contato_por_setor` (conversa 46 da Clara).
+    expect($linhas)->toHaveCount(12);
     foreach ($linhas as $l) {
         expect($l->fontes)->toBe([])->and($l->padrao)->toBe([])->and(trim((string) $l->resposta))->not->toBe('');
     }

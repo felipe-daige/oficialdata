@@ -35,7 +35,8 @@ it('semeia as pautas apontando para chaves de pergunta, nunca para fontes', func
     $socio = ConsultaPauta::where('chave', 'socio_futuro')->first();
     $chaves = $socio->perguntas->pluck('pergunta_chave')->all();
 
-    expect(ConsultaPauta::count())->toBe(8)
+    // 9 desde 26/11/2026: entrou `contato_empresa` (conversa 46 da Clara).
+    expect(ConsultaPauta::count())->toBe(9)
         ->and($chaves)->toContain('quem_e', 'empresas_do_socio', 'imoveis_no_nome', 'processos_{uf}')
         ->and($chaves)->not->toContain('dinheiro_esquecido');
 });
@@ -89,7 +90,8 @@ it('tem integridade: chaves existem no catálogo, padrão está nas fontes e nun
         }
     }
 
-    expect(ConsultaPergunta::count())->toBe(42);
+    // 44 desde 26/11/2026: `contato_da_empresa` e `contato_por_setor` (conversa 46 da Clara).
+    expect(ConsultaPergunta::count())->toBe(44);
     foreach (ConsultaPergunta::all() as $p) {
         foreach ($p->fontes as $f) {
             expect(isset($existentes[$f]))->toBeTrue("{$p->chave}: fonte {$f} não existe no catálogo");
