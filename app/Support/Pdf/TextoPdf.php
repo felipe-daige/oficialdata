@@ -38,17 +38,58 @@ class TextoPdf
 
         $partes = [$bytes];
 
-        if (preg_match_all('~stream\r?\n(.*?)endstream~s', $bytes, $m) > 0) {
-            foreach (array_slice($m[1], 0, self::MAX_STREAMS) as $stream) {
-                $texto = self::inflar(trim($stream, "\r\n"));
+        foreach (self::streams($bytes) as $stream) {
+            $texto = self::inflar(trim($stream, "\r\n"));
 
-                if ($texto !== null) {
-                    $partes[] = $texto;
-                }
+            if ($texto !== null) {
+                $partes[] = $texto;
             }
         }
 
         return implode("\n", $partes);
+    }
+
+    /**
+     * O conteúdo de cada `stream ... endstream`, até {@see MAX_STREAMS}, achado com `strpos`.
+     *
+     * 🔴 Não voltar ao `preg_match_all('~stream\r?\n(.*?)endstream~s')`. Num PDF grande o lazy
+     * percorre as imagens byte a byte, estoura o `pcre.backtrack_limit` e devolve `false`, e aí
+     * NENHUM stream é lido. Foi o pedido #164 (26/11/2026): certidão de 8,9 MB do 1º RI de
+     * Valinhos/SP, com o código do validador presente, retida como "documento provisório" até a
+     * entrega manual.
+     *
+     * @return list<string>
+     */
+    private static function streams(string $bytes): array
+    {
+        $streams = [];
+        $pos = 0;
+
+        while (count($streams) < self::MAX_STREAMS && ($ini = strpos($bytes, 'stream', $pos)) !== false) {
+            $inicio = $ini + 6;
+
+            if (substr($bytes, $inicio, 2) === "\r\n") {
+                $inicio += 2;
+            } elseif (substr($bytes, $inicio, 1) === "\n") {
+                $inicio += 1;
+            } else {
+                // `stream` sem quebra de linha não abre conteúdo (ex.: o fim de `endstream`).
+                $pos = $inicio;
+
+                continue;
+            }
+
+            $fim = strpos($bytes, 'endstream', $inicio);
+
+            if ($fim === false) {
+                break;
+            }
+
+            $streams[] = substr($bytes, $inicio, $fim - $inicio);
+            $pos = $fim + 9;
+        }
+
+        return $streams;
     }
 
     /**
