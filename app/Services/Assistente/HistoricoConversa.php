@@ -135,6 +135,11 @@ class HistoricoConversa
             } elseif ($pendente !== null) {
                 $pares[] = [['role' => 'user', 'content' => $pendente], ['role' => 'assistant', 'content' => (string) $m->texto]];
                 $pendente = null;
+            } elseif ($pares !== [] && trim((string) $m->texto) !== '') {
+                // Fala da Clara sem pedido antes: o desfecho de um clique (busca do CPF, 26/11/2026). Entra junto da
+                // resposta anterior; descartada, o modelo não saberia o CPF que a pessoa acabou de pagar para achar.
+                $ultimo = count($pares) - 1;
+                $pares[$ultimo][1]['content'] .= "\n\n".$m->texto;
             }
         }
         $saida = [];

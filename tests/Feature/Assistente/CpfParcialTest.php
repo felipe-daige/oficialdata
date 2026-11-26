@@ -90,7 +90,7 @@ it('formata a máscara como a Receita publica', function () {
     expect(CpfParcial::formatada('***964921**'))->toBe('***.964.921-**');
 });
 
-it('com CPF parcial no pedido, o modelo é mandado à Investigação e não ao estado', function () {
+it('com CPF parcial no pedido, o modelo é mandado à busca do CPF no chat e não ao estado', function () {
     cpfpPreparar();
     Http::fake(['*/responses' => Http::sequence()->push(cpfpFim())]);
 
@@ -99,8 +99,8 @@ it('com CPF parcial no pedido, o modelo é mandado à Investigação e não ao e
     Http::assertSent(function ($req) {
         $instrucoes = (string) ($req->data()['instructions'] ?? '');
 
-        return str_contains($instrucoes, '***964921**') && str_contains($instrucoes, 'abrir_tela')
-            && str_contains($instrucoes, 'investigacao') && str_contains($instrucoes, 'Não pergunte o estado');
+        return str_contains($instrucoes, '***964921**') && str_contains($instrucoes, 'Chame descobrir_cpf')
+            && str_contains($instrucoes, 'mascara') && str_contains($instrucoes, 'Não pergunte o estado');
     });
 });
 
@@ -138,7 +138,7 @@ it('com CPF parcial no pedido, roteiro e catálogo são recusados antes de gasta
 
     expect($r['resultados'])->toBe([]);
     Http::assertSent(fn ($req) => str_contains((string) $req->body(), 'CPF parcial')
-        && str_contains((string) $req->body(), 'abrir_tela'));
+        && str_contains((string) $req->body(), 'Chame descobrir_cpf'));
 })->with([
     'roteiro' => ['roteiro_consulta', ['pauta' => 'localizar_pessoa', 'tipo_pessoa' => 'PF', 'uf' => '']],
     'catálogo' => ['catalogo_fontes', ['tipo_pessoa' => 'PF', 'grupo' => '', 'uf' => '', 'destaque' => []]],

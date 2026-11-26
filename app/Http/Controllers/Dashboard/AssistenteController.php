@@ -7,6 +7,7 @@ use App\Jobs\ProcessarTurnoAssistenteJob;
 use App\Services\Assistente\AcessoAssistente;
 use App\Services\Assistente\CanalTurno;
 use App\Services\Assistente\CestaConsulta;
+use App\Services\Assistente\DescobertaCpf;
 use App\Services\Assistente\FerramentasAssistente;
 use App\Services\Assistente\HistoricoConversa;
 use App\Services\Assistente\ListaConversas;
@@ -240,6 +241,19 @@ class AssistenteController extends Controller
         [$status, $corpo] = $cesta->confirmar($request, $dono, $conversa, $in['confirmacao'], [
             'nome' => $in['nome'] ?? null, 'associacao' => $in['associacao'] ?? null,
             'finalidade' => $in['finalidade'] ?? null, 'aceite_cartorio' => (bool) ($in['aceite_cartorio'] ?? false)]);
+
+        return response()->json($corpo, $status);
+    }
+
+    /** O clique que busca o CPF pelo nome: a descoberta paga de /app/consultas, filtrada pela máscara. */
+    public function descobertaConfirmar(Request $request, HistoricoConversa $historico, DescobertaCpf $descoberta)
+    {
+        abort_unless(AcessoAssistente::permitido($request), 403);
+        [$ator, $dono] = $this->atorEDono($request);
+        $in = $request->validate(['confirmacao' => 'required|string|size:48', 'finalidade' => 'required|string|max:2000',
+            'conversa_id' => 'nullable|integer']);
+        $conversa = $historico->abrirAtiva($ator, isset($in['conversa_id']) ? (int) $in['conversa_id'] : null, $dono);
+        [$status, $corpo] = $descoberta->confirmar($dono, $ator, $conversa, $in['confirmacao'], $in['finalidade']);
 
         return response()->json($corpo, $status);
     }

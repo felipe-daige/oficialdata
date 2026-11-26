@@ -85,9 +85,15 @@ class DescobrirAlvoRelatorio
             Cache::put($chave, ['impressao' => $impressao], now()->addDay());
             Log::info($contexto.'.descoberta.solicitada', ['owner_id' => $owner->id, 'ator_id' => $ator->id, 'tipo_pessoa' => $tipo, 'finalidade' => trim($dados['finalidade'] ?? ''), 'solicitacao' => hash('sha256', $chave), 'preco' => $preco]);
             $debitado = false;
+            // Onde a busca foi pedida, como o extrato mostra. A Clara (26/11/2026) caía em "Relatórios".
+            $origem = match ($contexto) {
+                'consultas' => 'Consultas',
+                'assistente' => 'Clara',
+                default => 'Relatórios',
+            };
             try {
                 if ($preco > 0) {
-                    $debitado = $this->saldo->deduct($owner, $preco, 'consulta_lote', ($contexto === 'consultas' ? 'Consultas' : 'Relatórios').' · busca de CPF por nome');
+                    $debitado = $this->saldo->deduct($owner, $preco, 'consulta_lote', $origem.' · busca de CPF por nome');
                     if (! $debitado) {
                         throw new \RuntimeException('Saldo insuficiente ou indisponível para esta busca. Recarregue o saldo.');
                     }
@@ -125,7 +131,7 @@ class DescobrirAlvoRelatorio
                 $resultado = ['success' => true, 'candidatos' => $candidatos, 'total_origem' => $total, 'preco' => $preco];
             } catch (Throwable $e) {
                 if ($debitado) {
-                    $this->saldo->add($owner, $preco, 'consulta_refund', ($contexto === 'consultas' ? 'Consultas' : 'Relatórios').' · estorno da busca de CPF não concluída');
+                    $this->saldo->add($owner, $preco, 'consulta_refund', $origem.' · estorno da busca de CPF não concluída');
                 }
                 $erro = $debitado ? 'A origem não concluiu a busca. O valor foi estornado.' : ($e->getMessage() === 'Saldo insuficiente ou indisponível para esta busca. Recarregue o saldo.' ? $e->getMessage() : 'Não foi possível concluir a busca. Nada foi cobrado.');
                 Cache::put($chave, ['impressao' => $impressao, 'erro' => $erro], now()->addDay());

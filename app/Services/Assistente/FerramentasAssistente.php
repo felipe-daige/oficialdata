@@ -140,6 +140,10 @@ class FerramentasAssistente
             // Só PREPARA (R$ 0): confere alvo, fontes e dado faltando. Quem executa é o clique humano no cartão.
             'preparar_consulta' => app(CestaConsulta::class)->preparar($args, $dono,
                 $origem instanceof ContextoTurno ? $origem->conversa : app(HistoricoConversa::class)->abrir($dono)),
+            // Só PREPARA (R$ 0): a busca do CPF pelo nome roda no clique humano do cartão.
+            'descobrir_cpf' => app(DescobertaCpf::class)->preparar($args, $dono,
+                $origem instanceof ContextoTurno ? $origem->conversa : app(HistoricoConversa::class)->abrir($dono),
+                (string) $this->textoDaPessoa($origem)),
             default => throw ValidationException::withMessages(['ferramenta' => 'Ferramenta não permitida.']),
         };
     }
@@ -823,6 +827,13 @@ class FerramentasAssistente
         // de clique vêm na resposta seguinte, com a UF. Gatilho em código porque prompt não é trava.
         $pedeUf = $uf === '' && $pendentes !== [];
         $temTribunal = collect($pendentes)->contains(fn ($c) => preg_match('/^(processos|certidoes)_/', (string) $c) === 1);
+        // Sem CPF do alvo e com a pergunta que o acha, o passo é a busca no chat (26/11/2026): o botão de
+        // consultar do cartão pediria justamente o CPF que ainda não existe.
+        $achaCpf = $semDocumento && collect($perguntas)
+            ->contains(fn ($q) => in_array($q['pergunta'] ?? '', self::PERGUNTAS_QUE_ACHAM_O_DOCUMENTO, true));
+        $passoDoCpf = $achaCpf ? ' O CPF do alvo ainda não é conhecido: para achá-lo, chame descobrir_cpf com o nome civil '
+            .'completo que a pessoa escreveu (e a máscara, se ela deu dígitos); sem o nome, peça só o nome. As outras '
+            .'perguntas partem desse CPF.' : '';
 
         return [...$comum, 'pauta' => $pauta->chave, 'rotulo' => $pauta->rotulo, 'texto' => Str::limit($pauta->texto, 240),
             'perguntas' => $perguntas, 'sem_entrega' => $semEntrega, 'nao_se_aplica' => $naoSeAplica,
@@ -830,7 +841,7 @@ class FerramentasAssistente
             ...($omitidas !== [] ? ['omitidas' => $omitidas] : []),
             ...($relatorio !== null ? ['relatorio' => $relatorio] : []),
             'observacao' => 'Nada foi consultado nem cobrado.',
-            'orientacao' => $pedeUf
+            'orientacao' => $passoDoCpf.($pedeUf
                 ? 'O estado do alvo ainda não foi dito e parte das perguntas depende dele (pendente_de_uf). Neste turno '
                     .'escreva só duas frases: (1) o roteiro "'.$pauta->rotulo.'" está no cartão, com as fontes que não '
                     .'dependem do estado já marcadas; (2) PERGUNTE em que estado '
@@ -855,7 +866,7 @@ class FerramentasAssistente
                 .'pendente_de_uf = depende do estado.'
                 .($omitidas !== [] ? ' Algumas perguntas não couberam; diga isso se pedirem a lista inteira.' : '')
                 .($relatorio !== null ? ' Há também o caminho de PEDIDO ÚNICO (campo relatorio): diga em uma frase que ele existe, '
-                    .'sem descrevê-lo além do campo texto e sem prometer que cobre o mesmo que a lista.' : '')];
+                    .'sem descrevê-lo além do campo texto e sem prometer que cobre o mesmo que a lista.' : ''))];
     }
 
     /**
