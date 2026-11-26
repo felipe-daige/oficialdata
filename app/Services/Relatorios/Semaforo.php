@@ -24,6 +24,13 @@ class Semaforo
     private const AMARELO_SE_POSITIVA = ['processos', 'protesto', 'divida', 'fiscal', 'tj_civel', 'trabalhista', 'judicial_federal'];
 
     /**
+     * Fonte criminal fora do TJ: mora no grupo da sua esfera (a certidão criminal da Justiça Federal
+     * fica em `judicial_federal`, ao lado da cível, para o PDF agrupar por tribunal), mas positiva
+     * pesa como a criminal do TJ.
+     */
+    private const VERMELHO_SE_POSITIVA_CHAVES = ['certidao_trf_criminal'];
+
+    /**
      * @param  list<array{chave: string, rotulo?: string, grupo: string, situacao: string}>  $itens
      * @return array{cor: string, gatilhos: list<array{cor: string, texto: string, chave: string}>}
      */
@@ -43,6 +50,7 @@ class Semaforo
             if (self::apontamento($grupo, $situacao)) {
                 $gatilhos[] = match (true) {
                     $situacao === LeitorResultados::INDETERMINADA => $this->gatilho(RelatorioPedido::SEMAFORO_AMARELO, "{$rotulo}: sem emissão online (indeterminada)", $item),
+                    in_array((string) ($item['chave'] ?? ''), self::VERMELHO_SE_POSITIVA_CHAVES, true) => $this->gatilho(RelatorioPedido::SEMAFORO_VERMELHO, "Certidão criminal positiva: {$rotulo}", $item),
                     in_array($grupo, self::VERMELHO_SE_POSITIVA, true) => $this->gatilho(RelatorioPedido::SEMAFORO_VERMELHO, $this->textoVermelho($grupo, $rotulo), $item),
                     default => $this->gatilho(RelatorioPedido::SEMAFORO_AMARELO, $this->textoAmarelo($grupo, $rotulo), $item),
                 };

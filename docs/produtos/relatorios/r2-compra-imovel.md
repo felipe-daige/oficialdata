@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-13
+atualizado: 2026-11-26
 owner: Felipe
 tags: [produtos, relatorios, imovel, matricula, due-diligence]
 ---
@@ -120,6 +120,13 @@ preço.
 Para cada vendedor, a composição do **R1 Essencial** (`ComposicaoEssencial`, mesma UF do imóvel
 como UF judicial, mais a UF do domicílio do vendedor se diferente, sem custo extra até 2 UFs).
 Reaproveitar `LeitorResultados` e os grupos existentes. Nada de fonte nova.
+
+Desde 26/11/2026 o vendedor **PF** leva também, no lote da UF do imóvel, as três certidões que a
+escritura e o banco pedem e que o R1 Essencial só traz para PJ: `cnd_estadual`,
+`certidao_trf_criminal` e `ceat_trt` (`relatorios.imovel.vendedor_extras`; PJ já as recebia, menos
+a criminal, que não se aplica). Fonte fora do ar some; UF que não emite para CPF fica de fora pela
+matriz de aplicabilidade, sem acusar "não respondeu". Criminal federal positiva acende **vermelho**,
+como a criminal do TJ (`Semaforo::VERMELHO_SE_POSITIVA_CHAVES`).
 
 ### 4.5 Donos anteriores (etapa 3)
 
@@ -277,3 +284,5 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
 - 2026-10-11 — Proteção contra estorno por atraso, reconciliação do pagamento e devolução idempotente da parte do serviço; desconto da escada, custo desconhecido bloqueado e avisos antes da compra. Suíte de 212 testes/884 asserções e Pint aprovados, sem emissão paga; revisão visual desktop/mobile claro/escuro com dados simulados.
 
 - 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.
+
+- 2026-11-26 — Vendedor PF ganha CND estadual, Justiça Federal criminal e CEAT do TRT (pedido do Felipe ao responder lead imobiliário do ES). Sem preço novo; R2 segue sem nenhum pedido real em produção.
