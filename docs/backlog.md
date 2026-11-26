@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
 - [x] 26/11/2026 — Sidebar do console com acesso direto às telas de cada grupo. “Nesta tela” reúne seções, formulários administrativos e links do conteúdo aberto, com busca local.
 
 - [x] 2026-11-25: [ONR](provedores/onr/README.md): robô `rpa-20261125-onr-a-amd64` aceita a capital com o sufixo " - CAPITAL" (inteiro teor, cadeia e visualização) e numera AM 3 / AP 4 na visualização; falta conferir no ar com preparo R$ 0.

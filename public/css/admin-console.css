@@ -138,7 +138,7 @@
 }
 .trilha-cartao__rotulo,
 .trilha-cartao__apoio {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ui-text-muted);
 }
 .trilha-cartao__valor {
@@ -199,7 +199,7 @@
     border-radius: 6px;
     background-color: var(--ui-surface);
     color: var(--ui-text-soft);
-    font-size: 13px;
+    font-size: 14px;
 }
 .trilha-pedidos .trilha-pcel--pedido { min-width: 180px; }
 /* "membro · conta de Mariana" e "inclui a espera da origem" quebravam em quatro linhas numa coluna
@@ -305,7 +305,7 @@
     .trilha-pedidos .trilha-pcel--cobrado::before,
     .trilha-pedidos .trilha-pcel--margem::before {
         display: block;
-        font-size: 12px;
+        font-size: 14px;
         color: var(--ui-text-muted);
     }
     .trilha-pedidos .trilha-pcel--tempo::before { content: "Tempo"; }
@@ -314,7 +314,7 @@
     .trilha-pedidos .trilha-pcel--margem::before { content: "Margem"; }
     .trilha-pedidos .trilha-pcel--tempo .text-sm,
     .trilha-pedidos .trilha-pcel--custo .text-sm,
-    .trilha-pedidos .trilha-pcel--cobrado .text-sm { font-size: 12px; }
+    .trilha-pedidos .trilha-pcel--cobrado .text-sm { font-size: 14px; }
     .trilha-pedidos .trilha-maior-custo { margin-left: 0; overflow-wrap: anywhere; }
     .trilha-pedidos .trilha-fontes { display: block; }
     .trilha-pedidos .trilha-fontes[hidden] { display: none !important; }
@@ -371,7 +371,7 @@
     .trilha-monitorados .trilha-mcel--inicio,
     .trilha-monitorados .trilha-mcel--fim,
     .trilha-monitorados .trilha-mcel--ultima,
-    .trilha-monitorados .trilha-mcel--cobrado { padding-top: 8px !important; border-top: 1px solid var(--ui-border); font-size: 13px; }
+    .trilha-monitorados .trilha-mcel--cobrado { padding-top: 8px !important; border-top: 1px solid var(--ui-border); font-size: 14px; }
     .trilha-monitorados .trilha-mcel--inicio::before { content: "Início"; }
     .trilha-monitorados .trilha-mcel--fim::before { content: "Fim"; }
     .trilha-monitorados .trilha-mcel--ultima::before { content: "Última"; }
@@ -379,7 +379,7 @@
     .trilha-monitorados .trilha-mcel--inicio::before,
     .trilha-monitorados .trilha-mcel--fim::before,
     .trilha-monitorados .trilha-mcel--ultima::before,
-    .trilha-monitorados .trilha-mcel--cobrado::before { display: block; font-size: 12px; color: var(--ui-text-muted); }
+    .trilha-monitorados .trilha-mcel--cobrado::before { display: block; font-size: 14px; color: var(--ui-text-muted); }
     .trilha-monitorados .trilha-mcel--ultima .whitespace-nowrap { white-space: normal; }
     .trilha-monitorados .trilha-detalhe { display: block; }
     .trilha-monitorados .trilha-detalhe[hidden] { display: none !important; }
@@ -398,8 +398,8 @@
             "periodo   periodo   cobrado   cobrado";
     }
     .trilha-certidoes .trilha-mcel--acompanha { grid-area: acompanha; padding-top: 6px !important; }
-    .trilha-certidoes .trilha-mcel--periodo { grid-area: periodo; padding-top: 8px !important; border-top: 1px solid var(--ui-border); font-size: 13px; }
-    .trilha-certidoes .trilha-mcel--periodo::before { content: "Período"; display: block; font-size: 12px; color: var(--ui-text-muted); }
+    .trilha-certidoes .trilha-mcel--periodo { grid-area: periodo; padding-top: 8px !important; border-top: 1px solid var(--ui-border); font-size: 14px; }
+    .trilha-certidoes .trilha-mcel--periodo::before { content: "Período"; display: block; font-size: 14px; color: var(--ui-text-muted); }
     .trilha-certidoes .trilha-mcel--cobrado::before { content: "Disparos"; }
 }
 
