@@ -854,8 +854,9 @@ it('a API cobra a margem do CANAL, não a do tier do plano', function () {
     // mais caro que o cliente Corporativo da tela, que é o inverso de um canal de revenda.
     $porApi = $base + ['canal' => App\Support\Consultas\MargemOnrResolver::CANAL_API];
 
-    // Taxa do canal em `api.onr_taxas` (reajuste de 31/10/2026: 10/15/20 → 9,90/14,90/19,90).
-    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento + (float) config('api.onr_taxas.pesquisa_previa_bens'), 0.01);
+    // Sem plano, a API cobra o MESMO da tela (Felipe, 25/11/2026). A tabela `api.onr_taxas`
+    // (9,90/14,90/19,90) ficou para plano contratado sem degrau.
+    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento + 30.0, 0.01);
 
     // O canal vence o tier nos dois sentidos: o Corporativo (5%) também paga 10% pela API — o
     // número é do canal, não um teto nem um piso sobre a escada.

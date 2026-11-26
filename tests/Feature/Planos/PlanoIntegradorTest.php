@@ -109,8 +109,9 @@ test('quem não assina o integrador não vê a taxa de atacado', function () {
 
     expect(PrecoOnr::condicao('registradores_matricula', ['user_id' => $semPlano->id])['taxa'])
         ->toBe((float) config('planos.onr.taxas.registradores_matricula'))
+        // Pela API, o Gratuito paga o mesmo da tela (Felipe, 25/11/2026).
         ->and(PrecoOnr::condicao('registradores_matricula', ['user_id' => $semPlano->id, 'canal' => MargemOnrResolver::CANAL_API])['taxa'])
-        ->toBe((float) config('api.onr_taxas.registradores_matricula'));
+        ->toBe((float) config('planos.onr.taxas.registradores_matricula'));
 });
 
 test('a vitrine ganha a terceira aba, com o integrador sozinho nela', function () {
@@ -153,17 +154,18 @@ test('o card do integrador tem linhas curtas, com o valor na frente', function (
  * também não tem crédito. Ele passa a carregar a ECONOMIA contra o avulso da API, que é a oferta:
  * 10/15/20 → 2,90/3,90/4,90.
  *
- * 🔴 É o MENOR dos três descontos, não o maior. Com o avulso em 9,90/14,90/19,90 e o plano em
- * 2,90/3,90/4,90, os reais são 70% na prévia, 73% na matrícula e 75% no inteiro teor; anunciar 75%
- * seria falso na prévia, e o card não leva "até". Derivado da config com `floor`.
+ * 🔴 É o MENOR dos três descontos, não o maior. Com o avulso da API igual à tela do Gratuito
+ * (30/30/40, Felipe, 25/11/2026) e o plano em 2,90/3,90/4,90, os reais são 90% na prévia, 87% na
+ * matrícula e 87% no inteiro teor; anunciar 90% seria falso na matrícula, e o card não leva "até".
+ * Derivado da config com `floor`.
  */
 test('a cota do card anuncia a economia contra o avulso da API', function () {
     (new SubscriptionPlanSeeder)->run();
     $colunas = MatrizPlanos::colunas(SubscriptionPlan::allActive());
 
     expect(MatrizPlanos::cotaCard($colunas['integrador']))->toBe([
-        'numero' => '−70%', 'por' => '', 'rotulo' => 'na taxa de cartório',
-        'nota' => 'comparado ao avulso da API · emolumento à parte', 'data' => '70',
+        'numero' => '−87%', 'por' => '', 'rotulo' => 'na taxa de cartório',
+        'nota' => 'comparado ao avulso da API · emolumento à parte', 'data' => '87',
     ]);
 });
 
@@ -180,7 +182,7 @@ test('a economia anunciada é verdade nas três fontes, e é a menor delas', fun
 
     $reais = array_map(
         fn ($f) => (1 - (float) config("planos.integradores.integrador.taxas.{$f}")
-            / (float) config("api.onr_taxas.{$f}")) * 100,
+            / PrecoOnr::taxaAvulsaApi($f)) * 100,
         PrecoOnr::FONTES,
     );
 
@@ -247,7 +249,7 @@ test('a home publica a categoria do integrador com os rótulos dele', function (
         'R$ 2,90 na pesquisa prévia',
         'R$ 3,90 na matrícula',
         'R$ 4,90 no inteiro teor',
-    ])->and($card['cota_home']['numero'])->toBe('−70%');
+    ])->and($card['cota_home']['numero'])->toBe('−87%');
 });
 
 test('o plano declara tokens de API, senão a matriz anuncia o contrário do que ele vende', function () {

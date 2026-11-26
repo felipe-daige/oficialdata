@@ -147,7 +147,7 @@ class DocsController extends Controller
             'host' => Marca::dominioApi(),
             'siteHost' => parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'oficialdata.com.br',
 
-            'taxasOnr' => (array) config('api.onr_taxas'),
+            'taxasOnr' => \App\Support\Consultas\PrecoOnr::taxasAvulsasApi(),
             'ufs' => $ufs,
             // Os extremos pintam de verde e âmbar. Terços da lista ordenada, não faixa fixa em
             // reais: a tabela de emolumento muda por lei estadual, e um corte cravado envelhece.
@@ -219,7 +219,7 @@ class DocsController extends Controller
             'consultas' => $consultas,
             'hoje' => HoraBr::agora('d/m/Y'),
             'base' => Marca::urlApi(),
-            'taxasOnr' => (array) config('api.onr_taxas'),
+            'taxasOnr' => \App\Support\Consultas\PrecoOnr::taxasAvulsasApi(),
             'tarifaApi' => (float) config('api.faixa_propria_avulsa', 0.33),
             'documentosOnr' => $documentosOnr,
             'custoExecucaoOnr' => (float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),

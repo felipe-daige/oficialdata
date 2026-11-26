@@ -21,7 +21,8 @@ it('no cartório publica a TAXA da requisição, nunca o emolumento somado', fun
 
         expect($par)->not->toBeNull()
             ->and($par['emolumento'])->toBeTrue()
-            ->and($par['avulso'])->toBe((float) config("api.onr_taxas.{$chave}"))
+            // Avulso da API = preço da tela do Gratuito (Felipe, 25/11/2026), não `api.onr_taxas`.
+            ->and($par['avulso'])->toBe((float) config("planos.onr.taxas.{$chave}"))
             ->and($par['assinante'])->toBe((float) config("planos.integradores.integrador.taxas.{$chave}"))
             ->and($par['assinante'])->toBeLessThan($par['avulso']);
     }
@@ -58,6 +59,6 @@ it('API de porta fechada não publica par', function () {
 it('a página pública do inteiro teor mostra avulso e assinante, com emolumento à parte', function () {
     $html = view('api_docs.index', ['specs' => app(CatalogoApisProprias::class)->publicas()])->render();
 
-    expect($html)->toContain('R$ 19,90')->toContain('R$ 4,90')->toContain('emolumento do cartório')
+    expect($html)->toContain('R$ 40,00')->toContain('R$ 4,90')->not->toContain('R$ 19,90')->toContain('emolumento do cartório')
         ->not->toContain('R$ 54,20');
 });

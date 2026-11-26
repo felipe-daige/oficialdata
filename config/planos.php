@@ -275,8 +275,9 @@ return [
     //
     // Desde 31/10/2026: R$ 97/mês, sem crédito de volta. Taxas iguais às do Escritório e
     // inferiores às do Profissional (4/5/7). Cartório não consome cota em nenhum dos planos.
-    // O avulso da API (`api.onr_taxas`, 9,90/14,90/19,90) é a âncora: descontos conservadores de
-    // 70%, 73% e 75%, sempre calculados a partir da configuração, com arredondamento para baixo.
+    // O avulso da API é a âncora: desde 25/11/2026 (Felipe) é a taxa da tela do Gratuito, 30/30/40
+    // (`PrecoOnr::taxaAvulsaApi`; era `api.onr_taxas`, 9,90/14,90/19,90). Descontos de 90%, 87% e 87%,
+    // sempre calculados a partir da configuração, com arredondamento para baixo; o card anuncia 87%.
     'integradores' => [
         'integrador' => [
             // 31/10/2026 (Felipe): R$ 129 → R$ 97 para apresentar dois dígitos frente ao Escritório

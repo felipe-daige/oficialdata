@@ -41,3 +41,12 @@ it('a vitrine de APIs diz que o cartório na cota paga emolumento e taxa reduzid
 
     expect($html)->toContain(e(PrecoOnr::textoTaxasNaCota()));
 });
+
+// Felipe, 25/11/2026: sem plano, a API cobra a MESMA taxa da tela do Gratuito (30/30/40). O guia e a
+// tabela de preços diziam 9,90/14,90/19,90, a tabela antiga da API.
+it('o guia da API publica a taxa avulsa igual à da tela', function () {
+    $html = $this->get('https://api.oficialdata.com.br/guia')->assertOk()->getContent();
+
+    expect($html)->toContain('R$ 30,00')->toContain('na Pesquisa Prévia')->toContain('R$ 40,00')
+        ->not->toContain('R$ 9,90')->not->toContain('R$ 14,90')->not->toContain('R$ 19,90');
+});

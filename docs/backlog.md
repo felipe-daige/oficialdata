@@ -1,10 +1,12 @@
 ---
 status: em-andamento
-atualizado: 2026-11-24
+atualizado: 2026-11-25
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-11-25: [ONR](provedores/onr/README.md): visualização em capital (lote 1176, "SÃO PAULO - CAPITAL") repete o preparo com o sufixo; Gratuito paga na API o mesmo da tela (30/30/40); falta inteiro teor em capital e troca AM/AP no robô (rebuild `rpa-onr`).
+- [ ] 2026-11-25: catálogo de APIs da Clara quebra: `rpa_ridigital_certidao` (cadeia dominial) não está em `api.provedores_proprios` nem `api.provedores_pagos` (`CatalogoApisTest`).
 - [x] 2026-11-25: matriz e filiais pelo radical do CNPJ em toda consulta, pedido do Caio ([spec](produtos/consulta-cnpj/filiais.md)); falta PDF único da empresa.
 - [x] 2026-11-24: trilha de consultas: pedido feito por programa sai como "Fora da tela (script)" (`TelaOrigemConsulta::SCRIPT`, sem Referer e com user-agent de cliente HTTP) e o cadastral que entra sozinho sai como "incluída automaticamente".
 - [ ] 2026-11-24: `TelaOrigemConsultaTest` ("a trilha do admin diz a tela do pedido") falha porque a página lista zero lotes no cenário do teste; causa não investigada.

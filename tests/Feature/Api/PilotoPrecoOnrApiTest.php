@@ -59,7 +59,9 @@ it('o piloto vale também na tela, porque é a taxa de um plano', function () {
 it('piloto vencido volta para a tabela vigente', function () {
     $owner = donoEmPiloto(now('America/Sao_Paulo')->subDay()->toDateString());
 
-    expect(PrecoOnr::condicao('registradores_matricula', ['canal' => 'api', 'user_id' => $owner->id])['taxa'])->toBe(15.0)
+    // Vencido, volta ao Gratuito, que paga pela API o mesmo da tela (Felipe, 25/11/2026).
+    expect(PrecoOnr::condicao('registradores_matricula', ['canal' => 'api', 'user_id' => $owner->id])['taxa'])
+        ->toBe((float) config('planos.onr.taxas.registradores_matricula'))
         ->and(PrecoOnr::condicao('registradores_matricula', ['user_id' => $owner->id])['taxa'])
         ->toBe((float) config('planos.onr.taxas.registradores_matricula'));
 });
@@ -67,5 +69,6 @@ it('piloto vencido volta para a tabela vigente', function () {
 it('conta fora do piloto paga a tabela vigente', function () {
     $owner = donoEmPiloto(null);
 
-    expect(PrecoOnr::condicao('registradores_certidao', ['canal' => 'api', 'user_id' => $owner->id])['taxa'])->toBe(20.0);
+    expect(PrecoOnr::condicao('registradores_certidao', ['canal' => 'api', 'user_id' => $owner->id])['taxa'])
+        ->toBe((float) config('planos.onr.taxas.registradores_certidao'));
 });

@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-11-23
+atualizado: 2026-11-25
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
+
+- [x] 25/11/2026: **cartório no Gratuito custa na API o mesmo da tela** (30/30/40 + emolumento e execução, Felipe). O avulso exibido em `/docs`, `/guia`, PDF de preços, proposta, vitrine e Clara sai de `PrecoOnr::taxaAvulsaApi`; `api.onr_taxas` (9,90/14,90/19,90) ficou para plano sem degrau e piso da tela. Ver [ONR](../../provedores/onr/README.md).
 
 - [x] 24/11/2026: **`processos-tjsp-segundo-grau` aberta** por CPF/CNPJ e por número, depois da correção do número inexistente na porta do eproc ([TJSP](../../provedores/tjsp/README.md)). INSS 503 e CNPJ da casa vazio (R$ 0); por número, existente e inexistente (captcha autorizado). Spec deixou de dizer que o 2º grau não indexa documento; notas: documento com zero à esquerda, segredo de justiça e eproc só por número.
 
@@ -675,8 +677,8 @@ Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem 
 > Vender autoatendimento nessas condições é prometer vazão e prazo que ninguém verificou.
 >
 > 💰 **Preço vigente do canal (31/10/2026):** a tabela vem de `CatalogoFontesAvulsas`, respeitando
-> acordos da conta. ONR avulso usa taxas fixas R$9,90/14,90/19,90 para Pesquisa Prévia/Visualização/Inteiro Teor
-> mais emolumento e execução aplicável. Integrador: R$97/mês e taxas R$2,90/3,90/4,90, com execução incluída.
+> acordos da conta. ONR avulso (Gratuito) usa a taxa da tela, R$30/30/40 para Pesquisa Prévia/Visualização/Inteiro Teor,
+> mais emolumento e execução aplicável (25/11/2026; era 9,90/14,90/19,90). Integrador: R$97/mês e taxas R$2,90/3,90/4,90, com execução incluída.
 > 🔴 **Piloto (10/11/2026) = Integrador por 15 dias:** conta em `api.piloto_contas` paga 2,90/3,90/4,90
 > nos dois canais, com execução absorvida. A tabela própria de piloto (`api.onr_taxas_piloto`, 5/10/15)
 > e a lista `api.onr_taxas_piloto_contas` foram APAGADAS — um terceiro preço que não se vende em lugar
@@ -1080,10 +1082,10 @@ Pedido do Felipe, a partir de um lead integrador que leu "R$ 54,20" no cartão d
 nosso preço. O índice (`api_docs.index`) e a página de contrato (`autenticado.apis.doc`), nas duas
 portas (pública e portal logado), passam a publicar **dois números lado a lado**: avulso e assinante
 do Integrador (o mesmo do piloto de 15 dias). Nas três APIs do registro de imóveis o número é a
-**taxa da requisição** (9,90/14,90/19,90 × 2,90/3,90/4,90), com "+ emolumento do cartório" à parte;
+**taxa da requisição** (30/30/40 × 2,90/3,90/4,90 desde 25/11/2026), com "+ emolumento do cartório" à parte;
 o total por UF segue na grade da pesquisa prévia, rotulado como total no avulso.
 
-- Fonte única: `App\Support\Api\PrecoVitrineApi::de($spec)`, que lê `api.onr_taxas`,
+- Fonte única: `App\Support\Api\PrecoVitrineApi::de($spec)`, que lê `PrecoOnr::taxaAvulsaApi`,
   `planos.integradores.integrador.taxas` e `FaixaPrecoApi::precoDoDegrau()`. É vitrine, não cobra.
   Devolve `null` quando o avulso calculado não bate com `precos()` da spec (ex.: `cnd-estadual`
   unificada, 0,33 a 0,66) — aí a página segue com o preço de tabela.
