@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
 - [x] 26/11/2026 — Sidebar do console com acesso direto às telas de cada grupo. “Nesta tela” reúne seções, formulários administrativos e links do conteúdo aberto, com busca local.
 

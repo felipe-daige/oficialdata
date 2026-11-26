@@ -73,6 +73,17 @@ class TrilhaConsultasService
         private TrilhaBuscaNacional $buscaNacional = new TrilhaBuscaNacional,
     ) {}
 
+    /** Quantidade de alvos por lote, na ordem da paginação, para a lista e os cartões. */
+    public function alvosPorLote(array $filtros): array
+    {
+        [$base, $bind] = $this->montarBase($filtros);
+
+        return collect(DB::select("
+            SELECT l.id, count(DISTINCT r.id) AS alvos {$base}
+            GROUP BY l.id ORDER BY max(r.consultado_em) DESC NULLS LAST, l.id DESC", $bind))
+            ->pluck('alvos', 'id')->all();
+    }
+
     /**
      * Uma linha por LOTE — o que a tela pagina. As fontes ficam dentro, em `linhasDosLotes()`.
      *
@@ -87,14 +98,13 @@ class TrilhaConsultasService
      *
      * @param  array<string, mixed>  $filtros  user, lote, fonte, status, codigo, de, ate, q
      */
-    public function lotes(array $filtros, int $porPagina = 25, ?int $pagina = null): LengthAwarePaginator
+    public function lotes(array $filtros, int $porPagina = 25, ?int $pagina = null, ?array $alvosPorLote = null): LengthAwarePaginator
     {
-        [$base, $bind] = $this->montarBase($filtros);
-
-        $total = (int) (DB::selectOne("SELECT count(DISTINCT l.id) AS t {$base}", $bind)->t ?? 0);
-
+        $alvosPorLote ??= $this->alvosPorLote($filtros);
+        $total = count($alvosPorLote);
         $pagina = $pagina ?: LengthAwarePaginator::resolveCurrentPage();
-        $offset = ($pagina - 1) * $porPagina;
+        $paginaIds = array_slice(array_keys($alvosPorLote), ($pagina - 1) * $porPagina, $porPagina);
+        [$base, $bind] = $this->montarBase(['lote_ids' => $paginaIds] + $filtros);
 
         $registros = DB::select("
             SELECT
@@ -124,8 +134,7 @@ class TrilhaConsultasService
                 max(r.consultado_em) AS ultima
             {$base}
             GROUP BY l.id, l.user_id, l.status, l.origem, l.creditos_cobrados, l.created_at, l.processado_em, u.name, u.email
-            ORDER BY max(r.consultado_em) DESC NULLS LAST, l.id DESC
-            LIMIT {$porPagina} OFFSET {$offset}", $bind);
+            ORDER BY max(r.consultado_em) DESC NULLS LAST, l.id DESC", $bind);
 
         $loteIds = array_map(fn ($r) => (int) $r->id, $registros);
         $desfechos = $this->desfechosPorLote($filtros, $loteIds);
@@ -586,20 +595,10 @@ class TrilhaConsultasService
      * "cobrado nos N lote(s)", e não "cobrado nestas linhas". E é LÍQUIDO: o estorno por fonte que
      * não entregou volta para o cliente e não pode continuar contado como receita.
      */
-    public function resumo(array $filtros): object
+    public function resumo(array $filtros, ?array $alvosPorLote = null): object
     {
-        [$base, $bind] = $this->montarBase($filtros);
-
-        $agregado = DB::selectOne("
-            SELECT
-                count(DISTINCT l.id) AS lotes,
-                count(DISTINCT r.id) AS alvos
-            {$base}", $bind);
-
-        $todos = array_map(
-            fn ($r) => (int) $r->id,
-            DB::select("SELECT DISTINCT l.id {$base}", $bind),
-        );
+        $alvosPorLote ??= $this->alvosPorLote($filtros);
+        $todos = array_keys($alvosPorLote);
 
         // 🔴 Dinheiro é só de CLIENTE — regra do `/app/admin`. Teste nosso não traz receita e
         // queimava custo de provedor: em 18/10/2026, 463 dos 603 lotes eram internos e a margem da
@@ -666,8 +665,8 @@ class TrilhaConsultasService
             'margem' => round($receitaTotal - $custoTotal, 2),
             'lotes_internos' => count($internos),
             'custo_interno' => $custoInterno,
-            'lotes' => (int) ($agregado->lotes ?? 0),
-            'alvos' => (int) ($agregado->alvos ?? 0),
+            'lotes' => count($todos),
+            'alvos' => (int) array_sum($alvosPorLote),
         ];
     }
 

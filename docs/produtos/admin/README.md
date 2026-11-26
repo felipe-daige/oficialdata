@@ -5,6 +5,7 @@ owner: Codex
 tags: [produtos, admin]
 ---
 
+- [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
 - [x] 26/11/2026 — Despesas incluem vencimentos da VPS Hostinger (R$ 196,99 desde 12/12/2026), domínio anual (R$ 64,99 desde 15/07/2027) e diferença positiva entre faturamento diário Sollos e consumo local no mesmo dia UTC. Sincronização às 04h15 de São Paulo, desde 26/11/2026.
 ## Navegação do console
