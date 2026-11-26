@@ -344,3 +344,5 @@ Comparar a saída com este arquivo. Tabela que aparecer no banco e não aqui é 
 
 Schema na migration inicial existente `0001_01_01_000000_create_users_table.php`;
 instalação aditiva em banco existente: `artisan colaboracao:instalar`.
+
+- 26/11/2026 — `sollos_faturamento_diario` guarda o total faturado pela Sollos por dia UTC. Para implantação antes do código: `CREATE TABLE IF NOT EXISTS sollos_faturamento_diario (dia_utc date PRIMARY KEY, total_reais numeric(12,2) NOT NULL);`

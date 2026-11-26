@@ -39,6 +39,8 @@ return [
     | o identificador técnico (`ridigital`) é o que viaja no ledger e nunca muda.
     */
     'rotulos' => [
+        'hostinger' => 'Hostinger',
+        'dominio' => 'Domínio',
         'infosimples' => 'InfoSimples',
         'ridigital' => 'RI Digital (ONR)',
         'openai' => 'OpenAI (leitura da matrícula)',

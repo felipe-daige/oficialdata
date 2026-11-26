@@ -10,6 +10,10 @@ Artisan::command('inspire', function () {
 use App\Console\Commands\RpaCanarioCommand;
 use Illuminate\Support\Facades\Schedule;
 
+Artisan::command('provedores:sincronizar-fatura-diaria', function (\App\Services\Provedores\PosPagoProvedorService $servico) {
+    $servico->atualizarFaturamentoDiario();
+})->dailyAt('04:15')->timezone('America/Sao_Paulo')->withoutOverlapping();
+
 // Executado pelo tick real; a telemetria do host lê sem depender de Laravel, fila ou Docker exec.
 Schedule::command('saude:batimento-scheduler')->everyMinute()->withoutOverlapping(2);
 

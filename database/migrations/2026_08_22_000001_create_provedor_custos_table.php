@@ -23,6 +23,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::create('sollos_faturamento_diario', function (Blueprint $table) {
+            $table->date('dia_utc')->primary();
+            $table->decimal('total_reais', 12, 2);
+        });
+
         Schema::create('provedor_custos', function (Blueprint $table) {
             $table->id();
 
@@ -124,6 +129,7 @@ return new class extends Migration
     {
         Schema::dropIfExists('fonte_chamadas');
         Schema::dropIfExists('franquia_consumos');
+        Schema::dropIfExists('sollos_faturamento_diario');
         Schema::dropIfExists('provedor_custos');
     }
 };
