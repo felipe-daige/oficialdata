@@ -138,9 +138,23 @@ Status `Cancelado`/outro desconhecido → pedido `cancelado`, aviso, R$ 0.
 
 ### 4. Aprovação
 
-Preço ao cliente = emolumento orçado + nossa taxa (a mesma do inteiro teor, por `PrecoOnr`; não
-gasta cota). Cortesia nunca cobre emolumento
+Preço ao cliente = emolumento orçado + taxa PRÓPRIA da cadeia (`PrecoOnr::CADEIA`, desde 26/11/2026;
+antes era a do inteiro teor), sem gastar cota. Cortesia nunca cobre emolumento
 (`AcordoComercial::regra()`).
+
+| Quem | Taxa | Execução (R$ 0,48) |
+|---|---|---|
+| Gratuito, tela e API | R$ 59,90 | soma |
+| Essencial | R$ 14,90 | nossa |
+| Profissional | R$ 9,90 | nossa |
+| Escritório em diante, Integrador | R$ 7,90 | nossa |
+| Plano sem degrau (investigativo) | tela: 59,90 com o desconto do plano, piso R$ 29,90; API: R$ 29,90 (`api.onr_taxas`) | soma |
+
+1,5× a taxa do inteiro teor (Felipe, 26/11/2026): emolumento 2 a 4× maior, pago com nossos créditos
+ONR antes do PDF, e operação mais longa. Varejo medido no mesmo dia: Certidão Expressa R$ 370 a R$ 398
+fixo pela vintenária; o orçamento real de Taquaritinga (R$ 153,96) sai a R$ 214,34 no Gratuito.
+A cadeia fica FORA de `PrecoOnr::FONTES` (cotação e frases das três não mudam); quem lê as quatro
+usa `PrecoOnr::FONTES_COM_TAXA` (vitrine da API, Clara).
 
 - Tela: card do pedido mostra valor, prazo e botões Aprovar / Cancelar.
 - API: `GET /v1/consultas/{protocolo}` traz `orcamento: {emolumento, taxa, total, versao,
@@ -242,3 +256,8 @@ declara), não as 4 h do inteiro teor.
   3º serviço ao lado da visualização e do inteiro teor, a pedido do Felipe. Mesmo `solicitar`, agora respondendo
   JSON (`redirect_url` da tela de aprovação) quando o pedido vem por AJAX; municípios/cartórios do inteiro teor.
   Sem custo novo e sem robô nos testes. Fluxo do modal: `docs/produtos/consulta-cnpj/fluxo-por-alvo.md` §4.
+- 26/11/2026 — Taxa própria (Felipe, depois de pesquisa de concorrência): 59,90 no Gratuito, 14,90/9,90/7,90
+  nos degraus, 7,90 no Integrador, piso da API 29,90 (era a do inteiro teor, 39,90). Chave
+  `registradores_cadeia_dominial` em `planos.onr.taxas`, `taxas_por_degrau`, `integradores.integrador.taxas`
+  e `api.onr_taxas`. Vitrine da API passa a mostrar avulso/Integrador da cadeia; a Clara deixa de quebrar
+  (`FaixaPrecoApi` lançava LogicException para o provider do RI Digital). Guia PDF da API lê a taxa nova.

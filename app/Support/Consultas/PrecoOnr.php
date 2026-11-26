@@ -10,6 +10,17 @@ final class PrecoOnr
 {
     public const FONTES = ['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'];
 
+    /**
+     * Cadeia dominial: taxa PRÓPRIA nas mesmas tabelas (`planos.onr.taxas`, `taxas_por_degrau`,
+     * `integradores.*.taxas`, `api.onr_taxas`; Felipe, 26/11/2026), mas fora de {@see self::FONTES}:
+     * ela não passa pela cotação nem pelo carrinho genérico (o cartório orça depois do pedido), e as
+     * frases e cards das três seguem só com as três.
+     */
+    public const CADEIA = 'registradores_cadeia_dominial';
+
+    /** Toda chave com taxa ONR nas tabelas de config: as três da cotação mais a cadeia. */
+    public const FONTES_COM_TAXA = [...self::FONTES, self::CADEIA];
+
     public static function condicao(string $fonte, array $alvo = [], ?array &$explicacao = null): array
     {
         $explicacao = ['motivo' => 'emolumentos_e_servico', 'piso_minimo_aplicado' => false];

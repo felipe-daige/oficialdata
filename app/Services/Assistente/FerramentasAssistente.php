@@ -206,7 +206,9 @@ class FerramentasAssistente
     }
 
     /** Chaves de fonte cujo preço pela API é emolumento + TAXA (avulsa ou do plano Integrador). */
-    private const CHAVES_CARTORIO = ['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'];
+    // A cadeia entrou em 26/11/2026: fora daqui ela caía em `FaixaPrecoApi`, que lança
+    // LogicException para o provider do RI Digital (não é faixa, é taxa + emolumento).
+    private const CHAVES_CARTORIO = \App\Support\Consultas\PrecoOnr::FONTES_COM_TAXA;
 
     /**
      * Canal API para o assistente: as APIs ABERTAS (canônicas por chave, para as 27 irmãs da CND

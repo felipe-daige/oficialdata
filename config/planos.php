@@ -5,8 +5,16 @@ return [
     // Reajuste de 2026-10-14 (15/20/25 → 30/30/40), ainda abaixo do varejo: pesquisa prévia R$ 99,90
     // fixo (Cartório Fácil), visualização ~R$ 74 e inteiro teor SP R$ 169,90 nos intermediários.
     // 25/11/2026 (Felipe): 30/30/40 → 29,90/29,90/39,90, na tela e na API do Gratuito.
+    //
+    // Cadeia dominial (`registradores_cadeia_dominial`, Felipe, 26/11/2026): taxa PRÓPRIA, 1,5× a do
+    // inteiro teor (39,90 → 59,90; degraus 14,90/9,90/7,90; Integrador 7,90; piso da API 29,90).
+    // Até aqui ela pegava a do inteiro teor. Motivo: emolumento 2 a 4× maior, que sai dos nossos
+    // créditos ONR antes do PDF, e operação mais longa (orçamento, aprovação, até 5 dias úteis,
+    // conferência humana na quitação). Varejo medido em 26/11: Certidão Expressa R$ 370 a R$ 398
+    // fixo; o orçamento real de Taquaritinga (R$ 153,96) + 59,90 dá R$ 213,86. Ela NÃO entra em
+    // `PrecoOnr::FONTES` (textos e cotação das três seguem iguais); ver `PrecoOnr::FONTES_COM_TAXA`.
     'onr' => [
-        'taxas' => ['pesquisa_previa_bens' => 29.90, 'registradores_matricula' => 29.90, 'registradores_certidao' => 39.90],
+        'taxas' => ['pesquisa_previa_bens' => 29.90, 'registradores_matricula' => 29.90, 'registradores_certidao' => 39.90, 'registradores_cadeia_dominial' => 59.90],
         // Taxa por degrau da escada, tela e API, SEMPRE — o cartório é extraordinário desde
         // 31/10/2026 e não gasta cota ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}).
         // Vale o maior degrau cuja cota o plano alcança (`EscadaPlanos::degrauCartorio`). Soma-se o
@@ -16,15 +24,15 @@ return [
         // escolhida por PREÇO (custo ≤ `reserva_ordinaria`, R$ 0,05) e as três do ONR nunca
         // passaram nesse teste: são repasse, com emolumento de R$ 10 a R$ 77.
         'taxas_por_degrau' => [
-            'essencial' => ['pesquisa_previa_bens' => 6.0, 'registradores_matricula' => 8.0, 'registradores_certidao' => 10.0],
+            'essencial' => ['pesquisa_previa_bens' => 6.0, 'registradores_matricula' => 8.0, 'registradores_certidao' => 10.0, 'registradores_cadeia_dominial' => 14.90],
             // Reajuste de 31/10/2026 (Felipe): 3/4/5 → 4/5/7. Mantém a ordem da escada (abaixo do
             // Essencial 6/8/10, acima do Escritório 2/2/3) e segue acima do Integrador (2,90/3,90/4,90).
-            'profissional' => ['pesquisa_previa_bens' => 4.0, 'registradores_matricula' => 5.0, 'registradores_certidao' => 7.0],
+            'profissional' => ['pesquisa_previa_bens' => 4.0, 'registradores_matricula' => 5.0, 'registradores_certidao' => 7.0, 'registradores_cadeia_dominial' => 9.90],
             // 31/10/2026 (Felipe): o Escritório em diante passa a ter a MESMA taxa do Integrador —
             // 2/2/3 → 2,90/3,90/4,90. Os dois são o piso da escada e empatam de propósito; o que
             // diferencia o Integrador é a mensalidade de R$ 97, a API aberta pelo plano e a
             // ausência de cota. Não há crédito de volta.
-            'escritorio' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90],
+            'escritorio' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90, 'registradores_cadeia_dominial' => 7.90],
         ],
         // Taxa de cartório COMBINADA por conta (`PrecoOnr::taxaCombinadaDaConta`): vale na TELA e na
         // API, fora da cota, com a execução por nossa conta. Fonte ausente no mapa da conta segue o
@@ -285,7 +293,7 @@ return [
             // 31/10/2026 (Felipe): R$ 129 → R$ 97 para apresentar dois dígitos frente ao Escritório
             // de R$ 297. Sem crédito de volta; `rollover` = 0 porque não há saldo incluso.
             'nome' => 'Integrador', 'mensal' => 9700, 'rollover' => 0, 'assentos' => 1, 'ordem' => 20,
-            'taxas' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90],
+            'taxas' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90, 'registradores_cadeia_dominial' => 7.90],
         ],
     ],
 ];

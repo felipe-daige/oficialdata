@@ -327,8 +327,8 @@
                 @if($temCadeia)
                     <tr>
                         <td><span class="semi">Certidão de Cadeia Dominial</span><div class="d">emolumento orçado pelo cartório</div></td>
-                        <td>{{ $reais($taxas['registradores_certidao'] ?? 0) }}</td>
-                        <td class="ofer">{{ $reais($integrador['taxas']['registradores_certidao'] ?? 0) }}</td>
+                        <td>{{ $reais($taxas['registradores_cadeia_dominial'] ?? 0) }}</td>
+                        <td class="ofer">{{ $reais($integrador['taxas']['registradores_cadeia_dominial'] ?? 0) }}</td>
                     </tr>
                 @endif
                 @if($leitura['ativa'])

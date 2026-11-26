@@ -35,7 +35,7 @@ class CadeiaDominialController extends Controller
         }
         $this->validarImovel($request);
         $conta = $this->conta();
-        $taxa = PrecoOnr::detalhar('registradores_certidao', 0.0,
+        $taxa = PrecoOnr::detalhar(PrecoOnr::CADEIA, 0.0,
             (float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
             ['user_id' => (int) $conta->owner_user_id, 'canal' => MargemOnrResolver::CANAL_API])['total'];
 
