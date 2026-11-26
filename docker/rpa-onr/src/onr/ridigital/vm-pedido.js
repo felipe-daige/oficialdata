@@ -5,6 +5,7 @@ import { estadoPedidosVm } from './vm-estado.js';
 import { prepararFormularioVm } from './vm-formulario.js';
 import { protocolarPorCliqueVm } from './vm-clique.js';
 import { prazoVm } from './vm-prazo.js';
+import { mesmaCidade } from './certidao-formulario.js';
 const n=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
 const matricula=s=>String(s??'').replace(/\D/g,'').replace(/^0+/,'');
 export const pedidoVmPermitido=()=>(process.env.RPA_ONR_VM_PERMITIR_PEDIDO??'false').toLowerCase()==='true';
@@ -16,7 +17,7 @@ export async function pedirVm(page,alvo) {
    const r=await listarVm(page);
    return r.pedidos.filter(p=>{
     const cartorio=p.cartorio.match(/^\s*(\d+)\s*[º°]?\s*-\s*(.+?)\s*-\s*([A-Z]{2})\s*$/);
-    return cartorio && Number(cartorio[1])===Number(alvo.cartorio) && n(cartorio[2])===n(alvo.municipio)
+    return cartorio && Number(cartorio[1])===Number(alvo.cartorio) && mesmaCidade(cartorio[2],alvo.municipio)
       && cartorio[3]===n(alvo.uf) && matricula(p.matricula)===matricula(alvo.matricula);
    }).map(p=>p.protocolo);
   };

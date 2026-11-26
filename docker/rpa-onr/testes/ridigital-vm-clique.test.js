@@ -26,3 +26,16 @@ test('ausência, opção vazia e sentinela não escolhem outro município', () =
     { value: '2929', textContent: 'BARRA DO BUGRES' },
   ], 'Barra do Garças'), null);
 });
+
+// Lote #1176 (25/11/2026): capital paulista listada como "SÃO PAULO - CAPITAL".
+test('capital com sufixo é escolhida quando não há o nome exato; nome exato tem prioridade', () => {
+  const sp = [
+    { value: '0', textContent: 'Selecione' },
+    { value: '5270', textContent: 'SÃO PAULO - CAPITAL' },
+    { value: '5271', textContent: 'SÃO PEDRO' },
+  ];
+  assert.equal(selecionarCidadeVm(sp, 'São Paulo'), '5270');
+  assert.equal(selecionarCidadeVm(sp, 'SÃO PAULO - CAPITAL'), '5270');
+  assert.equal(selecionarCidadeVm([...sp, { value: '9000', textContent: 'SÃO PAULO' }], 'São Paulo'), '9000');
+  assert.equal(selecionarCidadeVm(sp, 'São Paulo do Potengi'), null);
+});

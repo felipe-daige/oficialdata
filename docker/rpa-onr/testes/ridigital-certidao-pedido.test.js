@@ -261,3 +261,14 @@ test('mesma chave para outro imóvel nunca reaproveita o protocolo', async () =>
   assert.equal((await executarAtoCertidao({ ...alvo, matricula: '9999' }, d)).estado, 'CHAVE_DIVERGENTE');
   assert.equal(d.cliques, 1);
 });
+
+// 25/11/2026: em SP capital o robô escolhe "SÃO PAULO - CAPITAL" na cidade e a grade escreve "SÃO PAULO";
+// a confirmação recusava o próprio pedido ("cartório divergente").
+test('confirmação aceita a capital com ou sem o sufixo, e segue recusando outra cidade', () => {
+  const sp = { ...alvo, uf: 'SP', municipio: 'São Paulo', cartorio: '18', matricula: '100040' };
+  const html = confirmacao({ itens: [['18º - SÃO PAULO - SP', 'Matrícula - Inteiro Teor', 'Nº de Matrícula/CNM: 100040', 'R$ 57,57']] });
+  assert.equal(validarConfirmacaoCertidao(lerConfirmacaoCertidao(html), sp).emolumento, 57.57);
+  assert.equal(validarConfirmacaoCertidao(lerConfirmacaoCertidao(html), { ...sp, municipio: 'SÃO PAULO - CAPITAL' }).emolumento, 57.57);
+  const outra = confirmacao({ itens: [['18º - SÃO PAULO DO POTENGI - SP', 'Matrícula - Inteiro Teor', 'Nº de Matrícula/CNM: 100040', 'R$ 57,57']] });
+  assert.throws(() => validarConfirmacaoCertidao(lerConfirmacaoCertidao(outra), sp), /cartório divergente/);
+});

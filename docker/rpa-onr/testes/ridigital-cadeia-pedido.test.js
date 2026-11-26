@@ -70,3 +70,9 @@ test('mesma chave com outro imóvel é recusada', async () => {
   await executarPedidoCadeia(alvo, d);
   assert.equal((await executarPedidoCadeia({ ...alvo, matricula: '2' }, d)).estado, 'CHAVE_DIVERGENTE');
 });
+
+test('confirmação da cadeia aceita a capital com o sufixo do formulário', () => {
+  const sp = { ...alvo, municipio: 'SÃO PAULO - CAPITAL', cartorio: '18' };
+  assert.equal(validarConfirmacaoCadeia(lerConfirmacaoCadeia(tela({ itens: item('18&#186; - S&#195;O PAULO - SP') })), sp).emolumento, 0);
+  assert.throws(() => validarConfirmacaoCadeia(lerConfirmacaoCadeia(tela({ itens: item('18&#186; - S&#195;O PEDRO - SP') })), sp), /LAYOUT_DESCONHECIDO/);
+});
