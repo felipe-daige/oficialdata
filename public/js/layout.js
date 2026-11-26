@@ -1034,6 +1034,14 @@ document.addEventListener('keydown', event => {
     if (!drawer || window.matchMedia('(min-width: 768px)').matches) return;
     if (event.key === 'Escape') {
         event.preventDefault();
+        // Uma camada por Esc: com um submenu aberto, fecha só ele. O preventDefault acima também
+        // impede o popover de se fechar sozinho, e fechar a gaveta deixava o submenu solto na
+        // top layer, por cima da tela.
+        const submenu = drawer.querySelector('.sidebar__flyout:popover-open');
+        if (submenu) {
+            submenu.hidePopover();
+            return;
+        }
         window.closeSidebarDrawer?.();
     } else if (event.key === 'Tab') {
         const controls = [...drawer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex="0"]')]

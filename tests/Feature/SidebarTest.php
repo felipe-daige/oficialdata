@@ -755,3 +755,12 @@ it('Bens aparece só para advogado e imobiliária, e só com o acervo aberto ao 
             ->and(str_contains($m[1].$m[2], 'hidden'))->toBe($escondido);
     }
 });
+
+it('grupos do produto têm a mesma tipografia e flyout dos grupos do console', function () {
+    $css = file_get_contents(public_path('css/sidebar.css'));
+    $regra = fn (string $seletor) => preg_match('/(^|\n)'.preg_quote($seletor, '/').'\s*\{([^}]*)\}/', $css, $m) ? $m[2] : '';
+
+    expect($regra('.sidebar__nav :is(.sidebar__group-trigger, .sidebar__group-menu-item)'))
+        ->toContain('min-height: 44px')->toContain('font-size: 16px');
+    expect($regra('.sidebar__flyout-title'))->toContain('font-size: 16px');
+});
