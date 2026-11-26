@@ -35,7 +35,7 @@
             <label>OAB/UF, complemento, período e tipo: prática forense <input name="oab_periodo" maxlength="500" value="{{ old('oab_periodo') }}" placeholder="Quantitativa ou normal/detalhada"></label>
         </div>
         <label style="margin-top:14px">Finalidade e conteúdo necessário
-            <textarea name="finalidade" required maxlength="1000" rows="3" placeholder="Descreva o conteúdo pretendido; em processo físico, informe também a serventia.">{{ old('finalidade') }}</textarea>
+            <textarea name="finalidade" data-sem-contador required maxlength="1000" rows="3" placeholder="Descreva o conteúdo pretendido; em processo físico, informe também a serventia.">{{ old('finalidade') }}</textarea>
         </label>
         <button type="submit">Solicitar orçamento</button>
         <p class="tjgo-muted">Nenhuma guia é emitida e nenhum valor é debitado ao enviar esta solicitação.</p>

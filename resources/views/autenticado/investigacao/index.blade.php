@@ -1921,7 +1921,7 @@
                     <span class="invl-finalidade-contador" data-finalidade-contador
                           data-min="{{ $finalidadeMin ?? 10 }}">0/{{ $finalidadeMin ?? 10 }}</span>
                 </div>
-                <textarea id="inv-alvo-nome-finalidade" rows="2" maxlength="2000"
+                <textarea id="inv-alvo-nome-finalidade" data-sem-contador rows="2" maxlength="2000"
                           class="invl-combo-campo invl-combo-campo-solto invl-finalidade-campo"
                           placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>
                 <p class="invl-finalidade-nota">

@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <link rel="stylesheet" href="{{ asset('css/aviso-cadastro.css') }}?v={{ filemtime(public_path('css/aviso-cadastro.css')) }}">
     <script src="{{ asset('js/mascaras-formulario.js') }}?v={{ filemtime(public_path('js/mascaras-formulario.js')) }}" defer></script>
+    {{-- Contador do mínimo da finalidade (LGPD) em todo campo de finalidade, delegado como as máscaras (26/11/2026).
+         A meta leva o mínimo do servidor para o campo que não declara o seu. --}}
+    <meta name="finalidade-min" content="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}">
+    <link rel="stylesheet" href="{{ asset('css/finalidade-contador.css') }}?v={{ filemtime(public_path('css/finalidade-contador.css')) }}">
+    <script src="{{ asset('js/finalidade-contador.js') }}?v={{ filemtime(public_path('js/finalidade-contador.js')) }}" defer></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.theme-head')

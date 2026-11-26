@@ -931,6 +931,7 @@ window.initAssistente = () => {
         }
         box.append(el('p', `Preço desta conta: ${brl(data.preco)}`, 'assistente__cesta-preco'));
         const finalidade = campo(box, 'Finalidade da busca (LGPD)', 'textarea'); finalidade.rows = 2;
+        finalidade.dataset.finalidadeMin = String(data.finalidade_min || 10); // contador global do mínimo
         finalidade.placeholder = 'Ex.: localizar a parte para citação no processo';
         const rodape = el('footer', null, 'assistente__cesta');
         const botao = el('button', 'Confirmar e buscar o CPF'); botao.type = 'button'; botao.className = 'assistente__cesta-cta';
@@ -1048,6 +1049,7 @@ window.initAssistente = () => {
         }
         if (data.exige_finalidade) {
             finalidade = campo(box, 'Finalidade da consulta (LGPD)', 'textarea'); finalidade.rows = 2;
+            finalidade.dataset.finalidadeMin = String(data.finalidade_min || 10); // contador global do mínimo
             finalidade.placeholder = 'Ex.: diligência prévia de contratação';
         }
         if (data.faixa >= 3) {
