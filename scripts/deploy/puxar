@@ -70,13 +70,38 @@ ARQS=$(git diff --name-only "$ATUAL" "$ALVO")
 echo "arquivos: $(echo "$ARQS" | grep -c . || true)"
 tem() { grep -qE "$1" <<<"$ARQS"; }
 
-# Edição direta na produção = trabalho fora do git. O deploy não decide por ninguém.
-SUJO=$(git status --porcelain)
-if [ -n "$SUJO" ]; then
+# Edição direta na produção = trabalho fora do git. Arquivo sujo que já está IGUAL ao do alvo é
+# trabalho que foi levado a uma worktree e entrou por PR: o deploy o adota mexendo só no índice,
+# sem reescrever arquivo. O que difere do alvo o deploy não decide por ninguém.
+ADOTAR=(); RESTO=()
+while IFS= read -r -d '' p; do
+    if [ $MODO = voltar ]; then
+        RESTO+=("$p")
+    elif [ -L "$p" ]; then
+        RESTO+=("$p")
+    elif [ -e "$p" ]; then
+        alvo=$(git rev-parse -q --verify "$ALVO:$p" 2>/dev/null || true)
+        if [ -n "$alvo" ] && [ "$(git hash-object -- "$p")" = "$alvo" ]; then ADOTAR+=("$p"); else RESTO+=("$p"); fi
+    elif git cat-file -e "$ALVO:$p" 2>/dev/null; then
+        RESTO+=("$p")
+    else
+        ADOTAR+=("$p")   # apagado aqui e apagado no alvo
+    fi
+done < <(git diff -z --name-only HEAD; git ls-files -z --others --exclude-standard)
+
+if [ ${#ADOTAR[@]} -gt 0 ]; then
+    echo
+    echo "↺ ${#ADOTAR[@]} arquivo(s) alterado(s) direto na produção já iguais ao alvo: o deploy os adota sem reescrever"
+    printf '   %s\n' "${ADOTAR[@]}" | head -30
+fi
+if [ ${#RESTO[@]} -gt 0 ]; then
     echo
     echo "⚠ arquivos alterados direto na produção (fora de qualquer commit):"
-    echo "$SUJO" | head -30
-    [ $MESMO_SUJO = 1 ] || die "pasta de produção suja. Leve essas mudanças para uma worktree (ou o dono descarta) e rode de novo; --mesmo-sujo para seguir assim."
+    git status --porcelain -- "${RESTO[@]}" | head -30
+    if [ $MESMO_SUJO = 0 ] && [ $VER = 0 ]; then
+        die "pasta de produção suja. Leve essas mudanças para uma worktree e um PR (depois do merge o puxar as adota) ou o dono descarta; --mesmo-sujo para seguir assim."
+    fi
+    [ $MESMO_SUJO = 1 ] || echo "⛔ sem --mesmo-sujo o deploy recusa por causa destes arquivos"
 fi
 
 if [ $MODO = deploy ]; then
@@ -111,6 +136,16 @@ fi
 [ ${#BLOQ[@]} -eq 0 ] || [ $FORCAR = 1 ] || die "há passo manual (⛔ acima); repita com --forcar quando estiver pronto para ele"
 
 echo
+if [ ${#ADOTAR[@]} -gt 0 ]; then
+    # O índice passa a ter, nesses caminhos, o blob do alvo (o mesmo que já está no disco), e o
+    # fast-forward não tem o que reescrever neles. Quem editar um deles neste meio-tempo continua
+    # com a edição intacta, como arquivo sujo.
+    git --literal-pathspecs ls-tree -r -z "$ALVO" -- "${ADOTAR[@]}" | git update-index -z --add --index-info
+    for p in "${ADOTAR[@]}"; do
+        git cat-file -e "$ALVO:$p" 2>/dev/null || git update-index --force-remove -- "$p"
+    done
+    registra "adotados ${#ADOTAR[@]} arquivo(s) sujos iguais ao alvo"
+fi
 if [ $MODO = voltar ]; then
     git reset -q --keep "$ALVO"
 else
