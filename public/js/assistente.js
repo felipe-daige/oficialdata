@@ -1715,6 +1715,13 @@ window.initAssistente = () => {
             status.textContent = 'Conversa reiniciada. Confirmações anteriores foram canceladas.';
         } catch(e) { status.textContent = e.message; }
     });
+    // Pedido da home (26/11/2026): o servidor abriu conversa nova e marcou a tela. Envia UMA vez, pelo mesmo
+    // caminho do botão (freios e bolhas iguais). A marca sai antes do envio: o snapshot do SPA e um segundo
+    // init não a encontram, e recarregar a página não reenvia (o flash da sessão já foi consumido).
+    if (root.hasAttribute('data-enviar-ao-abrir')) {
+        root.removeAttribute('data-enviar-ao-abrir');
+        if (input.value.trim()) form.requestSubmit();
+    }
 };
 // Troca a raiz restaurada do snapshot pela tela atual do servidor e religa os dois scripts. Leitura local
 // (a mesma do `index`), sem turno de IA. Falhou a busca: recarrega a pagina, que e sempre correta.

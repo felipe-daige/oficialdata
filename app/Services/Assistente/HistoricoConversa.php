@@ -34,8 +34,16 @@ class HistoricoConversa
             return $conversa;
         }
 
-        return $this->correnteDe($ator)
-            ?? AssistenteConversa::create(['user_id' => ($dono ?? $ator)->id, 'ator_id' => $ator->id, 'nonce' => Str::random(32)]);
+        return $this->correnteDe($ator) ?? $this->nova($ator, $dono);
+    }
+
+    /**
+     * Conversa NOVA, sem encerrar as outras: elas seguem abertas na gaveta, com as confirmações que
+     * tiverem. É o caminho do pedido da home (26/11/2026), que caía na última conversa.
+     */
+    public function nova(User $ator, ?User $dono = null): AssistenteConversa
+    {
+        return AssistenteConversa::create(['user_id' => ($dono ?? $ator)->id, 'ator_id' => $ator->id, 'nonce' => Str::random(32)]);
     }
 
     /** A conversa que `abrir()` retomaria, SEM criar nenhuma — é o que a lista marca como corrente. */

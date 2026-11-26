@@ -34,13 +34,20 @@ class AssistenteController extends Controller
         return $request->ajax() ? view($view) : view('autenticado.layouts.app', ['initialView' => $view]);
     }
 
-    /** Transporta o pedido por sessão, sem CPF/CNPJ ou texto livre na URL. */
-    public function iniciar(Request $request)
+    /**
+     * Pedido da home: abre conversa NOVA e a tela o envia sozinha (Felipe, 26/11/2026; antes caía na última
+     * conversa, com o texto parado na caixa). Só o id vai na URL; o texto viaja por sessão, uma vez só, e
+     * quem chama a IA é a tela, pelo mesmo POST do botão de enviar, com os mesmos freios do `PoliticaUso`.
+     */
+    public function iniciar(Request $request, HistoricoConversa $historico)
     {
         abort_unless(AcessoAssistente::permitido($request), 403);
         $in = $request->validate(['mensagem' => 'required|string|max:3000']);
+        [$ator, $dono] = $this->atorEDono($request);
+        $conversa = $historico->nova($ator, $dono);
 
-        return redirect()->route('app.assistente.index')->with('assistente_rascunho', $in['mensagem']);
+        return redirect()->route('app.assistente.index', ['conversa' => $conversa->id])
+            ->with('assistente_enviar', $in['mensagem']);
     }
 
     public function index(Request $request, HistoricoConversa $historico)
