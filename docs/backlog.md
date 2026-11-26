@@ -2262,3 +2262,5 @@ tags: [backlog]
 
 - 17/11/2026 — Admin usuários: coluna de uso compactada com detalhamento recolhido; revisão visual pendente (ver produtos/admin/README.md).
 - [ ] 2026-11-20 — Leitura da matrícula por IA na API no ar e publicada em `/guia`, `/docs` e OpenAPI (R$ 2,90 / R$ 1,90 Integrador): avisar o José (plataforma/api/leitura-matricula.md).
+
+- 26/11/2026 — Despesas do admin incluem VPS, domínio e conciliação diária Sollos.

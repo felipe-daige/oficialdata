@@ -363,7 +363,29 @@ class AdminProvedoresController extends Controller
             ->where('tipo', \App\Models\ProvedorSaldo::TIPO_MENSALIDADE)
             ->whereIn('provedor', $emReais);
 
-        return DB::query()->fromSub($custos->unionAll($mensalidades), 'despesas');
+        // Vencimentos contratados entram no dia local, mesmo após indisponibilidade do scheduler.
+        $recorrentes = DB::query()->fromRaw(<<<'SQL'
+            (values ('hostinger', 'VPS', 196.99, date '2026-12-12', interval '1 month'),
+                    ('dominio', 'Renovação de domínio', 64.99, date '2027-07-15', interval '1 year'))
+                as contrato(provedor, slug, valor, inicio, intervalo)
+            cross join lateral generate_series(inicio::timestamp, ?::timestamp, intervalo) as datas(dia)
+            SQL, [now('America/Sao_Paulo')->toDateString()])
+            ->selectRaw("0 as id, provedor, slug, valor as custo_reais, 'vencimento' as origem,
+                dia at time zone 'America/Sao_Paulo' at time zone 'UTC' as created_at");
+
+        // A origem fecha em UTC. O saldo da fatura cobre só o consumo ainda sem linha local.
+        $externas = DB::table('sollos_faturamento_diario as f')
+            ->selectRaw("0 as id, 'sollos' as provedor, 'Diferença da fatura diária Sollos' as slug,
+                f.total_reais - coalesce(sum(c.custo_reais), 0) as custo_reais,
+                'faturamento_externo' as origem, f.dia_utc + time '23:59:59' as created_at")
+            ->leftJoin('provedor_custos as c', function ($join) {
+                $join->where('c.provedor', 'sollos')
+                    ->whereRaw("c.created_at >= f.dia_utc and c.created_at < f.dia_utc + interval '1 day'");
+            })
+            ->groupBy('f.dia_utc', 'f.total_reais')
+            ->havingRaw('f.total_reais > coalesce(sum(c.custo_reais), 0)');
+
+        return DB::query()->fromSub($custos->unionAll($mensalidades)->unionAll($recorrentes)->unionAll($externas), 'despesas');
     }
 
     /** @return array<string, string> */

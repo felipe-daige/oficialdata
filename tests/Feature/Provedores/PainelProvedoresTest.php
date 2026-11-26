@@ -311,3 +311,19 @@ it('aceita descrição no limite e preserva data local de gasto anterior ao marc
         ->and($custo->created_at->timezone('America/Sao_Paulo')->toDateString())->toBe($dia)
         ->and(app(SaldoProvedorService::class)->situacao('infosimples')['saldo'])->toBe(100.0);
 });
+
+it('concilia o dia UTC uma vez e inclui os vencimentos na data contratada', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-27 12:00:00', 'UTC'));
+    config()->set('consultas.providers.sollos.token', 'teste');
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['total' => 10])]);
+    $this->artisan('provedores:sincronizar-fatura-diaria')->assertSuccessful();
+    $this->artisan('provedores:sincronizar-fatura-diaria')->assertSuccessful();
+    expect(DB::table('sollos_faturamento_diario')->count())->toBe(1);
+    ProvedorCusto::create(['provedor' => 'sollos', 'slug' => 'teste', 'custo_reais' => 3, 'created_at' => '2026-11-26 23:00:00']);
+    $controller = app(\App\Http\Controllers\Dashboard\AdminProvedoresController::class);
+    $despesas = fn () => (new ReflectionMethod($controller, 'despesas'))->invoke($controller);
+    expect((float) $despesas()->sum('custo_reais'))->toBe(10.0);
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2027-07-15 00:00:00', 'America/Sao_Paulo'));
+    expect($despesas()->where('provedor', 'hostinger')->count())->toBe(8)
+        ->and((float) $despesas()->where('provedor', 'dominio')->sum('custo_reais'))->toBe(64.99);
+});

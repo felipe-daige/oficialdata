@@ -198,6 +198,25 @@ class PosPagoProvedorService
         return $valor > 0 ? self::ESTADO_A_PAGAR : self::ESTADO_SEM_CONSUMO;
     }
 
+    public function atualizarFaturamentoDiario(): void
+    {
+        $ontem = now('UTC')->subDay()->startOfDay();
+        $ultimo = DB::table('sollos_faturamento_diario')->max('dia_utc');
+        $inicio = Carbon::parse($ultimo ?? '2026-11-26', 'UTC')->subDays(2)
+            ->max(Carbon::parse('2026-11-26', 'UTC'));
+
+        for ($dia = $inicio; $dia->lte($ontem); $dia->addDay()) {
+            $dados = $this->faturamentoOrigem('sollos', $dia, $dia, true);
+            if ($dados === null) {
+                throw new \RuntimeException('Faturamento diário da Sollos indisponível em '.$dia->toDateString());
+            }
+            DB::table('sollos_faturamento_diario')->upsert([
+                'dia_utc' => $dia->toDateString(),
+                'total_reais' => $dados['total'],
+            ], ['dia_utc'], ['total_reais']);
+        }
+    }
+
     /**
      * O faturamento que a Sollos informa para o período, com cache de 15 min. Sem `lerOrigem`, só
      * devolve o que já estiver em cache — abrir a tela não sai para a rede.
@@ -210,7 +229,7 @@ class PosPagoProvedorService
             return null;
         }
 
-        $chave = "pos_pago:origem:{$provedor}:{$inicioSp->format('Y-m')}";
+        $chave = "pos_pago:origem:{$provedor}:{$inicioSp->toDateString()}:{$fimSp->toDateString()}";
         if (! $lerOrigem) {
             return Cache::get($chave);
         }
@@ -235,6 +254,10 @@ class PosPagoProvedorService
             }
 
             $j = $resp->json();
+            if (! is_numeric($j['total'] ?? null) || $j['total'] < 0) {
+                return null;
+            }
+
             $dados = [
                 'total' => round((float) ($j['total'] ?? 0), 2),
                 'quantidade' => (int) ($j['queries_realizadas'] ?? 0),
