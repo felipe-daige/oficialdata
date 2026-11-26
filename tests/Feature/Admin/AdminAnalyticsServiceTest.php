@@ -105,3 +105,20 @@ it('o MRR do card exclui conta interna e vencida, delegando a regra à auditoria
         ->and($r['receita']['mrr_contagem'])->toBe(1)
         ->and($r['receita']['assinaturas_ativas'])->toBe(1);
 });
+
+it('compara períodos completos sem duplicar compradores e renderiza a visão executiva', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-26 14:00:00', 'UTC'));
+    $cliente = User::factory()->create();
+    foreach (['2026-11-19 02:59:59', '2026-11-19 03:00:00', '2026-11-26 02:59:59', '2026-11-26 03:00:00'] as $data) {
+        pagamentoAnalytics($cliente, 'approved', 25);
+        DB::table('mercado_pago_payments')->where('user_id', $cliente->id)->where('created_at', now())->update(['created_at' => $data]);
+    }
+    $dados = app(AdminAnalyticsService::class)->executivo(7);
+    expect($dados['periodos'][0]['receita'])->toBe(50.0)
+        ->and($dados['periodos'][0]['compradores'])->toBe(1)
+        ->and($dados['periodos'][1]['receita'])->toBe(25.0);
+    $this->actingAs($cliente)->get('/app/admin/analytics')->assertForbidden();
+    $admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($admin)->get('/app/admin/analytics?periodo=7', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->assertSee('R$ 50,00')->assertSee('19/11/2026');
+});
