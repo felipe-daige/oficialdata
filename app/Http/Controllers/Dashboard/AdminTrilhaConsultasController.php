@@ -105,14 +105,15 @@ class AdminTrilhaConsultasController extends Controller
 
         if ($aba === self::ABA_PEDIDOS) {
             $doLote = ['tipo_lote' => TrilhaConsultasService::LOTE_PEDIDO] + $filtros;
-            $lotes = $this->trilha->lotes($doLote)->withQueryString();
+            $alvosPorLote = $this->trilha->alvosPorLote($doLote);
+            $lotes = $this->trilha->lotes($doLote, alvosPorLote: $alvosPorLote)->withQueryString();
             $data['lotes'] = $lotes;
             // As fontes de todos os lotes da página, de uma vez: abrir um lote não vale uma
             // viagem ao servidor numa tela cujo maior pedido real tem 18 alvos.
             $linhas = $this->trilha->linhasDosLotes($doLote, collect($lotes->items())->pluck('id')->all());
             $data['linhasPorLote'] = $linhas->groupBy('lote_id');
             $data['temposPorLote'] = $this->trilha->temposAssincronos(collect($lotes->items())->pluck('id')->all(), $filtros['fonte'], $linhas);
-            $data['resumo'] = $this->trilha->resumo($doLote);
+            $data['resumo'] = $this->trilha->resumo($doLote, $alvosPorLote);
         }
 
         // Certidões monitoradas — UMA lista (redesenho de 21/10/2026): a assinatura, com os disparos
