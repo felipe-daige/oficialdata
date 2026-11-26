@@ -58,7 +58,7 @@ final class HomeAoVivo
             foreach (['pesquisa_previa_bens' => 'Pesquisa prévia', 'registradores_matricula' => 'Visualização de matrícula', 'registradores_certidao' => 'Certidão de inteiro teor'] as $chave => $nome) {
                 $taxas[] = [
                     'nome' => $nome,
-                    'avulso' => (float) config("api.onr_taxas.{$chave}", 0),
+                    'avulso' => \App\Support\Consultas\PrecoOnr::taxaAvulsaApi($chave),
                     'plano' => (float) config("planos.integradores.{$coluna['codigo']}.taxas.{$chave}", 0),
                 ];
             }

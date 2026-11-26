@@ -150,7 +150,7 @@ it('detalhe de visualizacao-matricula traz parÃ¢metros, caminho e taxas de cartÃ
 
     expect($r['api']['caminho'])->toBe('/v1/consultas/visualizacao-matricula')
         ->and($r['api']['metodo'])->toBe('POST')
-        ->and($r['api']['cartorio']['taxa_avulsa'])->toBe(14.90)
+        ->and($r['api']['cartorio']['taxa_avulsa'])->toBe(30.0)
         ->and($r['api']['cartorio']['taxa_integrador'])->toBe(3.90)
         ->and($r['api']['parametros'])->not->toBeEmpty()
         ->and($r['api']['parametros'][0])->toHaveKeys(['nome', 'obrigatorio', 'descricao'])

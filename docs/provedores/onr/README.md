@@ -1,11 +1,32 @@
 ---
 status: em-andamento
-atualizado: 2026-11-24
+atualizado: 2026-11-25
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Capital no formulário e Gratuito na API — 25/11/2026
+
+- [x] Caso real: lote #1176 (Marvin/NSIGHTS, script logado na tela, visualização da matrícula 100040
+  do 18º RI de São Paulo) parou no preparo gratuito com `LAYOUT_DESCONHECIDO: cidade/formulário
+  (matches=0)`. O formulário da visualização escreve a capital como `SÃO PAULO - CAPITAL`; o catálogo
+  de municípios (`CotacaoRiDigital`) tira o sufixo para o cliente e o robô casa por igualdade. Medido
+  no preparo (R$ 0): sem sufixo falha, com sufixo chega à confirmação com o mesmo emolumento (R$ 22,95).
+  Estorno de R$ 53,43 automático, nenhum ato.
+- [x] Visualização: `MatriculaOnrPedidoService` repete o preparo UMA vez com ` - CAPITAL` quando o nó
+  devolve `cidade/formulário (matches=0` e segue o pedido com esse nome (`RiDigitalVmCapitalTest`).
+  Robô intocado.
+- [ ] Inteiro teor em capital: com o sufixo o robô passa da cidade, mas `validarConfirmacaoCertidao`
+  compara a cidade do item (sem sufixo) e recusa `cartório divergente na confirmação`. Exige mudar
+  `certidao-formulario.js` e reconstruir a imagem do `rpa-onr`.
+- [ ] `urlFormularioVm` numera UF pela ordem das siglas (AP=3, AM=4); o site numera pelo nome
+  (3=Amazonas, 4=Amapá). Visualização no AM ou AP abre o estado trocado. Mesmo rebuild.
+- [x] Preço (Felipe, 25/11/2026): o **Gratuito paga na API o mesmo da tela**, 30/30/40 + emolumento
+  e execução (`PrecoOnr::condicao`, ramo do canal). `api.onr_taxas` (9,90/14,90/19,90) ficou para
+  plano contratado sem degrau (investigativo) e como piso de `comDesconto`. Vitrine, matriz, guia,
+  PDFs e Clara leem `PrecoOnr::taxaAvulsaApi`. O Integrador passou a anunciar −87% contra o avulso.
 
 ## Matrícula igual ao CPF/CNPJ e imóvel divergente — 21/11/2026
 
@@ -409,13 +430,14 @@ assistida; estas rotas nunca fazem login automático nem fallback para InfoSimpl
 ## Preços ONR vigentes — 31/10/2026
 
 - [x] Taxa por pedido conforme canal, plano contratado e acordo da conta; cartório não consome
-  cota ordinária. Autoridade: `PrecoOnr`, `api.onr_taxas`, `planos.onr.taxas`,
+  cota ordinária. Autoridade: `PrecoOnr`, `planos.onr.taxas`, `api.onr_taxas`,
   `planos.onr.taxas_por_degrau`, `planos.integradores` e `planos.onr.taxas_por_conta`.
+  Tabela atualizada em 25/11/2026 (Gratuito na API = tela).
 
 | Condição | Pesquisa Prévia | Visualização | Inteiro Teor |
 |---|---:|---:|---:|
-| API avulsa, sem plano | R$ 9,90 | R$ 14,90 | R$ 19,90 |
-| Tela avulsa, sem plano | R$ 30 | R$ 30 | R$ 40 |
+| Sem plano (Gratuito), tela e API | R$ 30 | R$ 30 | R$ 40 |
+| API de plano contratado sem degrau (investigativo) | R$ 9,90 | R$ 14,90 | R$ 19,90 |
 | Essencial, tela e API | R$ 6 | R$ 8 | R$ 10 |
 | Profissional, tela e API | R$ 4 | R$ 5 | R$ 7 |
 | Escritório em diante e Integrador, tela e API | R$ 2,90 | R$ 3,90 | R$ 4,90 |
@@ -426,8 +448,8 @@ APAGADAS — eram um terceiro preço de cartório que não se vende em lugar nen
 número que não existiria depois. Conta em `api.piloto_contas` dentro da vigência cai na linha do
 Integrador acima (2,90/3,90/4,90), na tela e na API, com a execução absorvida; vencido o prazo, volta
 sozinha para a tabela do canal. Condições negociadas por conta prevalecem sobre a tabela de planos:
-José/86 ao custo e Gustavo/101 em R$ 2,90/3,90/4,90 (reajustado em 09/11/2026, era 2/2/3) estão
-em `planos.onr.taxas_por_conta`.
+Gustavo/101 em R$ 2,90/3,90/4,90 (reajustado em 09/11/2026, era 2/2/3) é a única conta em
+`planos.onr.taxas_por_conta` (conferido em 25/11/2026; o José/86 voltou ao Gratuito e paga 30/30/40).
 
 Somar o emolumento oficial em todos os casos. Execução absorvida nas taxas dos planos e nas
 taxas negociadas por conta; no avulso, matrícula/inteiro teor acrescentam a execução aplicável.

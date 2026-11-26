@@ -68,6 +68,17 @@ class MatriculaOnrPedidoService
         // `0000000000021916` vão só com os dígitos. A intenção acima guarda o que o cliente mandou.
         $imovel['matricula'] = \App\Support\Consultas\MatriculaVm::paraOnr((string) ($imovel['matricula'] ?? ''));
         $preparo = $this->rpa->riVmPreparar($imovel);
+        // Capital no formulário da visualização leva sufixo ("SÃO PAULO - CAPITAL"), que o catálogo
+        // de municípios tira para o cliente. Lote #1176 (25/11/2026): "SÃO PAULO" voltou `matches=0`.
+        // Uma repetição do preparo gratuito com o nome do formulário; o pedido segue com ele.
+        if (str_contains((string) ($preparo['mensagem'] ?? ''), 'cidade/formulário (matches=0')
+            && preg_match('/-\s*capital\s*$/iu', (string) ($imovel['municipio'] ?? '')) !== 1) {
+            $comSufixo = ['municipio' => trim((string) $imovel['municipio']).' - CAPITAL'] + $imovel;
+            $segundo = $this->rpa->riVmPreparar($comSufixo);
+            if (($segundo['estado'] ?? '') === 'SUCESSO') {
+                [$imovel, $preparo] = [$comSufixo, $segundo];
+            }
+        }
         if (($preparo['estado'] ?? '') !== 'SUCESSO'
             || ($preparo['pedido_permitido'] ?? false) !== true
             || round((float) ($preparo['emolumento'] ?? 0), 2) !== round($emolumento, 2)

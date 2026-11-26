@@ -158,14 +158,15 @@ test('a única promessa por conta escrita na config é a da 101', function () {
     expect(array_keys((array) config('planos.onr.taxas_por_conta')))->toEqualCanonicalizing([101]);
 });
 
-test('quem não tem plano paga a tabela da tela, e pela API a do canal', function () {
+// Felipe, 25/11/2026: o Gratuito paga pela API o mesmo da tela (antes, a tabela `api.onr_taxas`).
+test('quem não tem plano paga a tabela da tela, na tela e na API', function () {
     $semPlano = User::factory()->create();
 
     foreach (PrecoOnr::FONTES as $fonte) {
         expect(PrecoOnr::condicao($fonte, ['user_id' => $semPlano->id])['taxa'])
             ->toBe((float) config('planos.onr.taxas.'.$fonte))
             ->and(PrecoOnr::condicao($fonte, ['user_id' => $semPlano->id, 'canal' => MargemOnrResolver::CANAL_API])['taxa'])
-            ->toBe((float) config('api.onr_taxas.'.$fonte));
+            ->toBe((float) config('planos.onr.taxas.'.$fonte));
     }
 });
 

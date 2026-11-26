@@ -54,9 +54,9 @@ it('fonte fora do acordo e conta sem acordo seguem o preço normal', function ()
     // Tela do Gratuito: a taxa de tabela (`planos.onr.taxas`).
     expect(PrecoOnr::condicao('pesquisa_previa_bens', ['user_id' => $user->id])['taxa'])
         ->toBe((float) config('planos.onr.taxas.pesquisa_previa_bens'))
-        // API fora do acordo: a taxa da API (`api.onr_taxas`).
+        // API fora do acordo: o Gratuito paga o mesmo da tela (Felipe, 25/11/2026).
         ->and(PrecoOnr::condicao('pesquisa_previa_bens', ['user_id' => $user->id, 'canal' => MargemOnrResolver::CANAL_API])['taxa'])
-        ->toBe((float) config('api.onr_taxas.pesquisa_previa_bens'));
+        ->toBe((float) config('planos.onr.taxas.pesquisa_previa_bens'));
 
     $outro = User::factory()->create();
     expect(PrecoOnr::condicao('registradores_matricula', ['user_id' => $outro->id])['taxa'])

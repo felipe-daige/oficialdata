@@ -52,7 +52,7 @@ final class PropostaApiPdf
             'site' => rtrim((string) config('app.url'), '/'),
             'email' => Marca::emailSuporte(),
             'execucao' => $execucao,
-            'taxasApi' => (array) config('api.onr_taxas', []),
+            'taxasApi' => \App\Support\Consultas\PrecoOnr::taxasAvulsasApi(),
             'taxasTela' => (array) config('planos.onr.taxas', []),
             'previa' => $previa,
             'documentos' => $this->documentosOnr($execucao),
@@ -101,7 +101,7 @@ final class PropostaApiPdf
 
         $linhas = [];
         foreach ($nomes as $chave => $nome) {
-            $avulso = (float) config("api.onr_taxas.{$chave}", 0);
+            $avulso = \App\Support\Consultas\PrecoOnr::taxaAvulsaApi($chave);
             $plano = (float) config("planos.integradores.integrador.taxas.{$chave}", 0);
             $economia = $avulso - $plano;
             $linhas[] = [

@@ -26,13 +26,14 @@ beforeEach(function () {
     ]);
 });
 
-it('a doc da API publica o piso da matrícula e do inteiro teor com a taxa do canal', function () {
+// Felipe, 25/11/2026: sem plano, a API cobra a taxa da TELA (30/40), então o piso publicado é o dela.
+it('a doc da API publica o piso da matrícula e do inteiro teor com a taxa de quem não tem plano', function () {
     $catalogo = app(CatalogoApisProprias::class);
 
     expect(min(array_filter($catalogo->porSlug('visualizacao-matricula')->precos())))
-        ->toBe(pisoEsperado('visualizacao', 'registradores_matricula', 15.0))
+        ->toBe(pisoEsperado('visualizacao', 'registradores_matricula', 30.0))
         ->and(min(array_filter($catalogo->porSlug('certidao-inteiro-teor')->precos())))
-        ->toBe(pisoEsperado('certidao', 'registradores_certidao', 20.0));
+        ->toBe(pisoEsperado('certidao', 'registradores_certidao', 40.0));
 });
 
 it('o piso da tela continua com a taxa da tela', function () {

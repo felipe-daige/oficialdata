@@ -193,7 +193,7 @@ class MatrizPlanos
         if (($coluna['categoria'] ?? 'juridico') === SubscriptionPlan::CATEGORIA_INTEGRADOR) {
             $descontos = [];
             foreach (\App\Support\Consultas\PrecoOnr::FONTES as $fonte) {
-                $avulso = (float) config("api.onr_taxas.{$fonte}", 0);
+                $avulso = \App\Support\Consultas\PrecoOnr::taxaAvulsaApi($fonte);
                 $plano = (float) config("planos.integradores.{$coluna['codigo']}.taxas.{$fonte}", 0);
                 if ($avulso > 0) {
                     $descontos[] = (int) floor((1 - $plano / $avulso) * 100);

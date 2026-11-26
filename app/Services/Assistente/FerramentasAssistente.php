@@ -201,7 +201,7 @@ class FerramentasAssistente
     /**
      * Canal API para o assistente: as APIs ABERTAS (canônicas por chave, para as 27 irmãs da CND
      * estadual não virarem 27 linhas), preço avulso × Integrador × desta conta, e a situação de acesso
-     * da conta. Nada aqui vem da memória do modelo: `FaixaPrecoApi`, `api.onr_taxas`,
+     * da conta. Nada aqui vem da memória do modelo: `FaixaPrecoApi`, `PrecoOnr::taxaAvulsaApi`,
      * `planos.integradores` e `PedidoAcessoApi::situacao` são as fontes. R$ 0, nenhuma origem tocada.
      */
     private function catalogoApis(array $args, User $dono, ?User $ator): array
@@ -250,7 +250,7 @@ class FerramentasAssistente
                 'doc_url' => '/apis/'.(string) ($fonte['slug_publico'] ?? ($chave !== '' ? $chave : $spec->slug())),
                 'cartorio' => $cartorio];
             if ($cartorio) {
-                $out['preco_avulso'] = round((float) config("api.onr_taxas.{$chave}", 0), 2);
+                $out['preco_avulso'] = round(\App\Support\Consultas\PrecoOnr::taxaAvulsaApi($chave), 2);
                 $out['preco_integrador'] = round((float) config("planos.integradores.integrador.taxas.{$chave}", 0), 2);
                 $out['preco_conta'] = round((float) \App\Support\Consultas\PrecoOnr::condicao($chave, ['canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API, 'user_id' => $dono->id])['taxa'] ?? $out['preco_avulso'], 2);
             } else {

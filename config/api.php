@@ -65,8 +65,11 @@ return [
     // ONR: taxa fixa por pedido + emolumento e execução. Acordos vigentes prevalecem.
     // Reajuste de 2026-10-14 (5/10/15 → 10/15/20): revendedor precisa de margem própria, mas a
     // pesquisa prévia a R$ 5 consumia a mesma capacidade do robô (~50/h) que a tela vende por R$ 30.
-    // Avulso da API, sem plano (Felipe, 31/10/2026): 10/15/20 → 9,90/14,90/19,90. É o preço âncora
-    // da proposta; o plano Integrador desce para 2,90/3,90/4,90, ~70% abaixo.
+    // Avulso da API, sem plano (Felipe, 31/10/2026): 10/15/20 → 9,90/14,90/19,90.
+    // 🔴 Desde 25/11/2026 (Felipe) o GRATUITO não paga mais esta tabela pela API: paga o mesmo da
+    // tela, `planos.onr.taxas` 30/30/40 (`PrecoOnr::condicao`), e o avulso exibido sai de
+    // `PrecoOnr::taxaAvulsaApi`. Esta tabela ficou para plano contratado sem degrau (investigativo)
+    // e como piso do desconto da tela (`PrecoOnr::comDesconto`).
     'onr_taxas' => [
         'pesquisa_previa_bens' => 9.90,
         'registradores_matricula' => 14.90,
@@ -128,7 +131,7 @@ return [
     /*
     | Degrau de ASSINATURA (Felipe, 09/11/2026): as faixas acima valem para quem assina o plano
     | Integrador; quem chama sem plano paga o avulso. É a mesma lógica que o card do Integrador já
-    | anuncia nas taxas de cartório (avulso 9,90/14,90/19,90 contra 2,90/3,90/4,90 no plano).
+    | anuncia nas taxas de cartório (avulso 30/30/40 contra 2,90/3,90/4,90 no plano, desde 25/11/2026).
     |
     | R$ 0,33 fica ABAIXO do único preço público comparável, os R$ 0,36 modais do catálogo da Direct
     | Data — de propósito: é o número que o integrador lê antes de assinar qualquer coisa. E segue

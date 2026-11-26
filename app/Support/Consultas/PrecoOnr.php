@@ -90,10 +90,21 @@ final class PrecoOnr
 
             // O piloto NÃO chega aqui: desde 2026-11-10 ele paga a taxa do Integrador, resolvida
             // acima junto com o plano. Esta é a tabela de quem não tem plano nem piloto.
-            $taxas = (array) config('api.onr_taxas', []);
-            $explicacao['piso_minimo_aplicado'] = (float) ($taxas[$fonte] ?? 0) < $piso;
+            //
+            // 🔴 GRATUITO paga pela API o MESMO da tela (Felipe, 25/11/2026): 30/30/40 + emolumento
+            // e execução, e cai no fim do método junto com a tela. A tabela abaixo (9,90/14,90/19,90)
+            // ficou para quem tem plano contratado sem degrau (investigativo) e segue piso de
+            // `comDesconto`. Motivo: a API do Gratuito saía mais barata que a tela pelo mesmo ato, e
+            // quem automatizava a tela (conta 79) pagava o dobro de quem tinha token.
+            // Sem usuário (vitrine, guia, PDF de preços) é quem ainda não tem plano: preço da tela.
+            $dono = $userId > 0 ? User::find($userId)?->accountOwner() : null;
+            $plano = $dono === null ? null : app(EntitlementService::class)->planoContratado($dono);
+            if ($plano !== null && $plano->codigo !== \App\Models\SubscriptionPlan::CODIGO_FREE) {
+                $taxas = (array) config('api.onr_taxas', []);
+                $explicacao['piso_minimo_aplicado'] = (float) ($taxas[$fonte] ?? 0) < $piso;
 
-            return ['taxa' => max($piso, (float) ($taxas[$fonte] ?? 0)), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+                return ['taxa' => max($piso, (float) ($taxas[$fonte] ?? 0)), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+            }
         }
 
         // Plano CONTRATADO (trial não barateia o cartório): o mesmo desconto das consultas extras.
@@ -101,6 +112,23 @@ final class PrecoOnr
         $margem = $user === null ? null : app(EntitlementService::class)->planoContratado($user->accountOwner())->capability('margem_avulsa');
 
         return self::comDesconto($fonte, self::descontoDe($margem));
+    }
+
+    /**
+     * Taxa de cartório de quem chama a API SEM plano: a mesma da tela do Gratuito (Felipe,
+     * 25/11/2026). Fonte única do "avulso da API" em vitrine, matriz, guia, PDFs e na Clara —
+     * `api.onr_taxas` deixou de ser esse número (ficou piso de `comDesconto` e taxa da API para
+     * plano contratado sem degrau).
+     */
+    public static function taxaAvulsaApi(string $fonte): float
+    {
+        return (float) config('planos.onr.taxas.'.$fonte, 0);
+    }
+
+    /** @return array<string, float> as três taxas avulsas da API, na ordem de {@see self::FONTES} */
+    public static function taxasAvulsasApi(): array
+    {
+        return array_combine(self::FONTES, array_map(self::taxaAvulsaApi(...), self::FONTES));
     }
 
     /**

@@ -35,7 +35,9 @@ final class PrecoVitrineApi
         }
 
         // Cartório: o preço da requisição é a TAXA. O emolumento é dinheiro de terceiro, à parte.
-        $avulsoOnr = config("api.onr_taxas.{$chave}");
+        // Avulso = taxa da tela do Gratuito (Felipe, 25/11/2026); só as três do ONR têm uma.
+        $avulsoOnr = in_array($chave, \App\Support\Consultas\PrecoOnr::FONTES, true)
+            ? \App\Support\Consultas\PrecoOnr::taxaAvulsaApi($chave) : null;
         $assinanteOnr = config("planos.integradores.integrador.taxas.{$chave}");
 
         if (is_numeric($avulsoOnr) && is_numeric($assinanteOnr)) {

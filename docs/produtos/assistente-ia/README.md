@@ -235,7 +235,7 @@ A voz é feminina, clara, acolhedora e profissional, com perguntas objetivas e s
 Prévia de custo usa o mesmo request e motor da calculadora existente. A confirmação guarda apenas os dados validados, não os argumentos brutos enviados pelo modelo. O token nunca retorna ao modelo.
 
 - [x] **Canal API pelo assistente (12/11/2026).** Ferramenta `catalogo_apis` (panorama das APIs abertas por
-  grupo, uma por chave de fonte, com preço avulso × Integrador × desta conta via `FaixaPrecoApi`/`api.onr_taxas`/
+  grupo, uma por chave de fonte, com preço avulso × Integrador × desta conta via `FaixaPrecoApi`/`PrecoOnr::taxaAvulsaApi`/
   `planos.integradores`, e a situação de acesso da conta por `PedidoAcessoApi::situacao`); ação `pedir_acesso_api`
   (prévia + clique humano em `POST /app/assistente/api/confirmar`) que grava `accounts.api_pedida_em` e avisa o
   WhatsApp admin (`AvisarPedidoAcessoApiAdminJob`) — a liberação continua manual na ficha do usuário; `abrir_tela`

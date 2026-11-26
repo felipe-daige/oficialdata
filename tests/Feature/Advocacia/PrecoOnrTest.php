@@ -36,16 +36,16 @@ it('cobra a taxa do degrau na cota e a taxa cheia no Gratuito', function ($codig
     'Comercial 2,90/3,90/4,90' => ['corporativo', 10.52, 27.26, 62.47],
 ]);
 
-// API: fora da cota, a taxa avulsa 9,90/14,90/19,90 (Felipe, 31/10/2026, `api.onr_taxas`); na cota, a
-// MESMA taxa do degrau da tela.
-it('na API o Gratuito paga a taxa avulsa e o plano paga a taxa do degrau, igual à tela', function ($codigo, $previa, $visualizacao, $certidao) {
+// API: o Gratuito paga o MESMO da tela, 30/30/40 + emolumento e execução (Felipe, 25/11/2026; antes
+// era a avulsa 9,90/14,90/19,90 de `api.onr_taxas`); o plano paga a MESMA taxa do degrau da tela.
+it('na API o Gratuito paga o preço da tela e o plano paga a taxa do degrau, igual à tela', function ($codigo, $previa, $visualizacao, $certidao) {
     $user = usuarioNoPlano($codigo);
     $alvo = ['canal' => 'api', 'uf' => 'SP', 'imovel_uf' => 'SP', 'imovel_municipio' => 'São Paulo', 'imovel_cartorio' => '1'];
     foreach (array_combine(PrecoOnr::FONTES, [$previa, $visualizacao, $certidao]) as $chave => $preco) {
         expect(app(CatalogoFontesAvulsas::class)->precoDe($chave, $alvo, $user->id))->toBe($preco);
     }
 })->with([
-    'Gratuito, avulso 9,90/14,90/19,90' => ['free', 17.52, 38.74, 77.95],
+    'Gratuito, preço da tela 30/30/40' => ['free', 37.62, 53.84, 98.05],
     'Essencial na cota' => ['essencial', 13.62, 31.36, 67.57],
     'Comercial na cota' => ['corporativo', 10.52, 27.26, 62.47],
 ]);
@@ -97,7 +97,9 @@ it('trial não concede isenção comercial sem assinatura', function () {
 it('preserva condição congelada e pedidos aceitos antes do reajuste', function () {
     $alvo = ['canal' => 'api'];
     $alvo['_preco_onr']['pesquisa_previa_bens'] = PrecoOnr::condicao('pesquisa_previa_bens', $alvo);
+    // Sem plano, a API cobra a taxa da tela (30, desde 25/11/2026); reajuste depois do aceite não muda o pedido.
+    config()->set('planos.onr.taxas.pesquisa_previa_bens', 99);
     config()->set('api.onr_taxas.pesquisa_previa_bens', 99);
-    expect(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: $alvo)['total'])->toBe(17.52)
+    expect(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: $alvo)['total'])->toBe(37.62)
         ->and(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: ['canal' => 'api', '_margem_onr_pct' => 20])['total'])->toBe(9.14);
 });
