@@ -33,7 +33,7 @@ class CadeiaDominialController extends Controller
 
     public function solicitar(Request $request)
     {
-        abort_unless(Fonte::habilitada() && $this->podeAgir(), 403);
+        abort_unless(Fonte::habilitada() && $this->podeAgir(), 403, 'Seu acesso não permite pedir certidões nesta conta.');
         $dados = $request->validate([
             'imovel_uf' => ['required', 'string', 'size:2'],
             'imovel_municipio' => ['required', 'string', 'max:120'],
@@ -42,8 +42,17 @@ class CadeiaDominialController extends Controller
             'imovel_finalidade' => ['required', 'integer', 'in:1,2,3'],
         ]);
         $this->orcamento->solicitar($request->user()->accountOwner(), $dados, 'web');
+        $aviso = 'Pedido enviado ao cartório. Nada foi cobrado; avisamos quando o valor chegar.';
 
-        return to_route('app.consulta.cadeia-dominial')->with('status', 'Pedido enviado ao cartório. Nada foi cobrado; avisamos quando o valor chegar.');
+        // O modal "Consultar matrícula" (etapa de alvos) pede por AJAX e leva o usuário a esta
+        // tela, onde o orçamento é aprovado; o aviso vai na sessão para a navegação seguinte.
+        if ($request->expectsJson()) {
+            $request->session()->flash('status', $aviso);
+
+            return response()->json(['success' => true, 'redirect_url' => route('app.consulta.cadeia-dominial')]);
+        }
+
+        return to_route('app.consulta.cadeia-dominial')->with('status', $aviso);
     }
 
     public function aprovar(Request $request, CertidaoPedido $pedido)
