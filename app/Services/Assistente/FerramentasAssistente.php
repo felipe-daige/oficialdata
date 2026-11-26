@@ -18,6 +18,7 @@ use App\Services\CustoProcesso\MotorCustoProcesso;
 use App\Services\Publico\CatalogoApiService;
 use App\Support\Api\FaixaPrecoApi;
 use App\Support\BuscaBens;
+use App\Support\Consultas\DescobreDocumento;
 use App\Support\Consultas\EscopoUfFonte;
 use App\Support\Consultas\IdentificadorDeObjeto;
 use App\Support\Consultas\Pergunta;
@@ -490,7 +491,12 @@ class FerramentasAssistente
             // quando o alvo é de São Paulo, e as 42 de outros estados nunca deviam ter ocupado a
             // tela. `uf_escopo` nulo = sem recorte (nacional ou UF como parâmetro).
             [$fontes, $forenses, $foraDeVenda, $porObjeto] = [[], 0, [], []];
+            // Conversa 50: alvo PF com o CPF já dito não recebe a busca que acha o CPF pelo nome.
+            $cpfConhecido = $in['tipo_pessoa'] === 'PF' && $textoDaPessoa !== null && self::textoTemDocumento($textoDaPessoa);
             foreach ((array) ($grupos[$grupo]['fontes'] ?? []) as $f) {
+                if ($cpfConhecido && DescobreDocumento::descobreCpf((string) ($f['chave'] ?? ''))) {
+                    continue;
+                }
                 $escopo = EscopoUfFonte::ufsDe((string) ($f['chave'] ?? ''), $f['uf_escopo'] ?? null);
                 if ($uf !== '' && $escopo !== null && ! in_array($uf, $escopo, true)) {
                     $forenses++;
@@ -718,6 +724,15 @@ class FerramentasAssistente
         $r = $catalogo->resolver($pauta, $in['tipo_pessoa'], $uf !== '' ? $uf : null, $donoId);
         $catalogoPerguntas = $catalogo->perguntas();
         $tipo = $in['tipo_pessoa'];
+        // 🔴 Conversa 50 (26/11/2026): com o CPF já na conversa, "Localizar pessoa" voltou com "CPF pelo nome"
+        // marcado. A pergunta que ACHA o CPF some do cartão quando ele já é conhecido (no texto ou no alvo em foco).
+        if ($tipo === 'PF' && $textoDaPessoa !== null
+            && (($foco['tipo_pessoa'] ?? null) === 'PF' || self::textoTemDocumento($textoDaPessoa))) {
+            foreach (['perguntas', 'sem_entrega', 'nao_se_aplica'] as $lista) {
+                $r[$lista] = array_values(array_filter($r[$lista],
+                    fn (Pergunta $q) => ! in_array($q->chave, self::PERGUNTAS_QUE_ACHAM_O_DOCUMENTO, true)));
+            }
+        }
         // Linha da VITRINE de cada fonte (nome, preço desta conta, cota, requisitos): a mesma que o cartão
         // de `catalogo_fontes` desenha. Em 10/11/2026 o roteiro saiu só com rótulo de pergunta e contagem
         // ("5 fontes entregam") — sem nome, sem preço, sem caixa e sem botão — e o dono do produto leu,

@@ -16,6 +16,7 @@ use App\Services\Consultas\Aplicabilidade\Matriz;
 use App\Services\Consultas\Aplicabilidade\Modo;
 use App\Services\PrivCpfDataService;
 use App\Support\Cnpj;
+use App\Support\Consultas\DescobreDocumento;
 use App\Support\Cpf;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
@@ -113,6 +114,14 @@ class CestaConsulta
                 'observacao' => 'Nada foi consultado nem cobrado.',
                 'orientacao' => 'Falta o alvo. Peça o CPF ou CNPJ em uma frase (ou use buscar_alvo se a pessoa deu um nome) '
                     .'e chame preparar_consulta de novo com as mesmas fontes.'];
+        }
+        // Conversa 50 (26/11/2026): alvo que já é um CPF não recebe a busca que acha o CPF pelo nome.
+        if ($alvo['tipo_pessoa'] === 'PF') {
+            foreach (array_filter($fontes, [DescobreDocumento::class, 'descobreCpf']) as $chave) {
+                $fora[] = ['fonte' => NomeFonte::de($chave), 'motivo' => DescobreDocumento::motivo()];
+            }
+            $fontes = array_values(array_filter($fontes, fn (string $c) => ! DescobreDocumento::descobreCpf($c)));
+            $nomesFontes = array_values(array_filter($nomesFontes, fn (array $f) => ! DescobreDocumento::descobreCpf($f['chave'])));
         }
 
         $linha = $this->alvoParaMatriz($alvo, $dados);
