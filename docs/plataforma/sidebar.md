@@ -1,9 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-11-13
+atualizado: 2026-11-26
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
+
+## Console administrativo
+
+- [x] 26/11/2026 — Grupos com várias telas abrem o submenu da sidebar usando os destinos autorizados de `AdminNav`.
 
 # Sidebar — refatoração por frequência de uso
 

@@ -1,9 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-11-23
+atualizado: 2026-11-26
 owner: Codex
 tags: [produtos, admin]
 ---
+
+## Navegação do console
+
+- [x] 26/11/2026 — As telas de cada área podem ser abertas pela sidebar, incluindo pedidos de trial, acordos, filas e auditoria.
 
 ## Trilha de consultas: busca nacional, falha e custo legíveis (23/11/2026)
 

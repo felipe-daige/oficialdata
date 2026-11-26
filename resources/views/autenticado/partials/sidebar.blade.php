@@ -76,18 +76,31 @@
                 $__gChaves = $__g['filhos'] === [] ? [$__gChave] : array_keys($__g['filhos']);
                 $__gBadge = collect($__gChaves)->sum(fn ($c) => $__adminContagens[$c] ?? 0);
             @endphp
-            <x-sidebar.item :href="$__g['href']"
-                            :data-active-paths="implode(',', \App\Support\AdminNav::caminhosDoGrupo($__gChave))"
-                            :badge="$__gBadge ?: null"
-                            :badge-label="'Itens na fila de '.$__g['rotulo']"
-                            @class(['sidebar__item--active' => $__adminGrupoAtivo === $__gChave])>
-                <x-slot:icon>
-                    <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $__adminIcones[$__gChave] }}"></path>
-                    </svg>
-                </x-slot:icon>
-                {{ $__g['rotulo'] }}
-            </x-sidebar.item>
+            @if(count($__g['filhos']) > 1)
+                <x-sidebar.group :title="$__g['rotulo']" :badge="$__gBadge" :open="$__adminGrupoAtivo === $__gChave">
+                    <x-slot:icon>
+                        <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $__adminIcones[$__gChave] }}"></path>
+                        </svg>
+                    </x-slot:icon>
+                    @foreach($__g['filhos'] as $__folha => [$__rotulo, $__href])
+                        <x-sidebar.group-item :href="$__href" :data-nav-shortcut="str_starts_with($__folha, 'atalho-') ? 'true' : null">{{ $__rotulo }}</x-sidebar.group-item>
+                    @endforeach
+                </x-sidebar.group>
+            @else
+                <x-sidebar.item :href="$__g['href']"
+                                :data-active-paths="implode(',', \App\Support\AdminNav::caminhosDoGrupo($__gChave))"
+                                :badge="$__gBadge ?: null"
+                                :badge-label="'Itens na fila de '.$__g['rotulo']"
+                                @class(['sidebar__item--active' => $__adminGrupoAtivo === $__gChave])>
+                    <x-slot:icon>
+                        <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $__adminIcones[$__gChave] }}"></path>
+                        </svg>
+                    </x-slot:icon>
+                    {{ $__g['rotulo'] }}
+                </x-sidebar.item>
+            @endif
         @endforeach
 
         {{-- Saída explícita. Sem ela a única forma de voltar ao produto era a logo (que não se
