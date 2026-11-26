@@ -276,3 +276,72 @@ it('rota: fechada para visitante e para conta sem a tela liberada', function () 
     $this->getJson('/app/consultas/filiais?documento='.FILIAIS_RAIZ)->assertStatus(401);
     $this->actingAs(User::factory()->create(['is_admin' => false]))->getJson('/app/consultas/filiais?documento='.FILIAIS_RAIZ)->assertStatus(403);
 });
+
+/** @param array<string, int>|null $totais raiz => estabelecimentos na base; null = base fora do ar */
+function filiaisTotais(?array $totais, ?array &$pedidas = null): void
+{
+    $pedidas = [];
+    app()->instance(EstabelecimentosDaRaiz::class, new class($totais, $pedidas) extends EstabelecimentosDaRaiz
+    {
+        public function __construct(private ?array $totais, private array &$pedidas) {}
+
+        public function totaisDe(array $raizes): ?array
+        {
+            $this->pedidas = $raizes;
+
+            return $this->totais === null ? null : array_intersect_key($this->totais, array_flip($raizes));
+        }
+    });
+}
+
+it('contagem da carteira: devolve só as empresas com mais de um estabelecimento', function () {
+    $user = User::factory()->create();
+    filiaisTotais([FILIAIS_RAIZ => 5, '00000000' => 1, '11222333' => 0], $pedidas);
+
+    $this->actingAs($user)->getJson('/app/consultas/filiais/contagem?'.http_build_query(['raizes' => [FILIAIS_RAIZ, '00000000', '11222333']]))
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('totais.'.FILIAIS_RAIZ, 5)
+        ->assertJsonMissingPath('totais.00000000')
+        ->assertJsonMissingPath('totais.11222333');
+
+    expect($pedidas)->toBe([FILIAIS_RAIZ, '00000000', '11222333']);
+});
+
+it('contagem da carteira: repetida, minúscula ou com máscara não vai duas vezes à base', function () {
+    $user = User::factory()->create();
+    filiaisTotais(['12ABC345' => 3], $pedidas);
+
+    $this->actingAs($user)->getJson('/app/consultas/filiais/contagem?'.http_build_query(['raizes' => ['12abc345', '12ABC345']]))
+        ->assertOk()->assertJsonPath('totais.12ABC345', 3);
+
+    expect($pedidas)->toBe(['12ABC345']);
+});
+
+it('🔴 contagem da carteira: base fora do ar não vira "sem filial"', function () {
+    filiaisTotais(null);
+
+    $this->actingAs(User::factory()->create())
+        ->getJson('/app/consultas/filiais/contagem?'.http_build_query(['raizes' => [FILIAIS_RAIZ]]))
+        ->assertStatus(503)->assertJsonPath('success', false)->assertJsonMissingPath('totais');
+});
+
+it('contagem da carteira: recusa raiz inválida e mais raízes que uma página', function () {
+    $user = User::factory()->create();
+    filiaisTotais([]);
+
+    $this->actingAs($user)->getJson('/app/consultas/filiais/contagem?'.http_build_query(['raizes' => ['123']]))->assertStatus(422);
+    $this->actingAs($user)->getJson('/app/consultas/filiais/contagem?'.http_build_query(['raizes' => [FILIAIS_RAIZ.'0001']]))->assertStatus(422);
+    $this->actingAs($user)->getJson('/app/consultas/filiais/contagem')->assertStatus(422);
+    $demais = array_map(fn (int $i) => str_pad((string) $i, 8, '0', STR_PAD_LEFT), range(1, 51));
+    $this->actingAs($user)->getJson('/app/consultas/filiais/contagem?'.http_build_query(['raizes' => $demais]))->assertStatus(422);
+});
+
+it('contagem da carteira: fechada para visitante e para conta sem a tela liberada', function () {
+    config(['consulta_alvo.publico' => false]);
+    filiaisTotais([FILIAIS_RAIZ => 5]);
+    $q = '/app/consultas/filiais/contagem?'.http_build_query(['raizes' => [FILIAIS_RAIZ]]);
+
+    $this->getJson($q)->assertStatus(401);
+    $this->actingAs(User::factory()->create(['is_admin' => false]))->getJson($q)->assertStatus(403);
+});

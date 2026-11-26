@@ -31,7 +31,7 @@
         {{-- Mesma busca nas filiais: abre a lista de matriz e filiais com a busca já marcada. --}}
         @php $bnpCnpj = \App\Support\Documento::normalizar((string) ($lote->resultado_resumo['busca_nacional']['documento'] ?? '')); @endphp
         @if(strlen((string) $bnpCnpj) === 14 && \App\Support\ConsultaPorAlvo::liberada())
-            <a href="{{ route('app.consulta.alvos', ['filiais' => $bnpCnpj, 'fonte' => \App\Support\Api\PrecoBuscaNacional::CHAVE_COTA]) }}" data-link data-no-active class="bnp-link">Buscar também nas filiais</a>
+            <a href="{{ route('app.consulta.nova', ['filiais' => $bnpCnpj, 'fonte' => \App\Support\Api\PrecoBuscaNacional::CHAVE_COTA]) }}" data-link data-no-active class="bnp-link">Buscar também nas filiais</a>
         @endif
         @include('autenticado.consulta.partials.busca-nacional-empresa', ['empresa' => app(\App\Services\Api\BuscaNacional\EmpresaBuscaNacional::class)->montar($lote)])
     </header>

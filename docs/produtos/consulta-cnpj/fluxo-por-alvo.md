@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-23
+atualizado: 2026-11-26
 owner: OficialData
 tags: [produtos, consulta-cnpj, ux, piloto]
 ---
@@ -345,7 +345,8 @@ na etapa 2, que segue sem instrumentação.
 
 ## Escopo desta entrega (piloto F1)
 
-- Rota `GET /consultas`, gate `App\Support\ConsultaPorAlvo::liberada()`:
+- Rota `GET /app/consultas` sem `fluxo=alvos` (até 25/11/2026 era `GET /consultas`, que hoje redireciona
+  com a query), gate `App\Support\ConsultaPorAlvo::liberada()`:
   `config('consulta_alvo.publico')` (`CONSULTA_ALVO_PUBLICO`, default `false`) **ou** ator admin.
   Mesmo desenho de `App\Support\BuscaBens` — lê o **ator**, nunca o dono da conta.
   Quem não passa é redirecionado para `/app/consultas`.
@@ -443,6 +444,7 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 
 ## Log
 
+- 2026-11-26: **Etapa de alvos em `/app/consultas`** (pedido do Felipe). `fontesIndex` desenha a tela quando a tradução de `destinoNoFluxoPorAlvo` já é a própria URL (`ehEstaUrl`); alvo na carteira ou query a limpar redireciona uma vez. `/consultas` e `/app/consultas/alvos` dão 301 para `/app/consultas` com a query; `ConsultaPorAlvo::entrada()` é sempre `/app/consultas`. A etapa 2 segue em `/app/consultas?fluxo=alvos&alvo=…`. Tour reconhece as duas URLs. Testes: `ConsultaPorAlvoTest` (301 com parâmetros, sem laço) e `ConsultaAlvosTourEChipsTest`.
 - 2026-10-15 — Abas Buscar ou adicionar / Colar lista sobem para entre o título e o campo (estavam abaixo do painel que trocam), como controle segmentado; no celular, duas metades iguais. Revisado no Chrome headless em 1440/390 px, claro/escuro, nos dois modos. Contador discreto “N de 50 selecionados” à direita sob o campo (`#ca-limite`), em tom de aviso acima do limite; conferido com 0, 3 e 52 alvos.
 
 - 2026-10-14 — Desempenho Alvos → Fontes: prefill e contagem de roadmap reutilizam `gruposFontes`, sem reconstruir o catálogo do comprador; os seis painéis de cobertura saíram do HTML inicial e são servidos por `GET /app/consultas/cobertura/{painel}` (autenticado, allowlist, sem consulta externa). `consulta-coberturas.js` deduplica cliques, permite retry e descarta respostas após sair da página; nova montagem SPA limpa painéis do snapshot. Amostra AJAX no servidor: 462 → 302 queries, HTML 3.407.663 → 3.067.426 bytes, ~1,3 s → ~0,7 s (tempo local, sem rede/browser). Suíte principal: 46 testes/202 asserções; sete casos adicionais de endpoint/login aprovados. Sem chamada paga.
