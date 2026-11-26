@@ -189,7 +189,7 @@
             <div class="xl:col-span-2 space-y-4">
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <p class="text-lg font-semibold text-gray-900">Conta e acesso</p>
+                        <h2 class="text-lg font-semibold text-gray-900">Conta e acesso</h2>
                     </div>
                     <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 p-4 text-sm">
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">ID interno</dt><dd class="font-semibold text-gray-900 text-right">#{{ $usuario->id }}</dd></div>
@@ -207,7 +207,7 @@
 
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                        <p class="text-lg font-semibold text-gray-900">Uso do produto</p>
+                        <h2 class="text-lg font-semibold text-gray-900">Uso do produto</h2>
                         <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">30 dias + total</span>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-200">
@@ -252,7 +252,7 @@
 
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <p class="text-lg font-semibold text-gray-900">Financeiro</p>
+                        <h2 class="text-lg font-semibold text-gray-900">Financeiro</h2>
                     </div>
                     <div class="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-gray-200">
                         <div class="p-4">
@@ -309,7 +309,7 @@
 
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                        <p class="text-lg font-semibold text-gray-900">Atividade recente</p>
+                        <h2 class="text-lg font-semibold text-gray-900">Atividade recente</h2>
                         {{-- A timeline resume o LOTE ("consulta de 3 CNPJs"); quando o cliente
                              pergunta qual fonte falhou e com que código, a resposta está na trilha. --}}
                         <a href="/app/admin/consultas?user={{ $usuario->id }}"
@@ -337,13 +337,13 @@
             <div class="space-y-4">
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <p class="text-lg font-semibold text-gray-900">Ações administrativas</p>
+                        <h2 class="text-lg font-semibold text-gray-900">Ações administrativas</h2>
                     </div>
                     <div class="p-4 space-y-4">
                         <div class="border border-gray-200 rounded p-3">
                             <div class="flex items-center justify-between gap-2 mb-2">
                                 <div>
-                                    <p class="text-lg font-semibold text-gray-600">Assinatura e plano</p>
+                                    <h2 class="text-lg font-semibold text-gray-600">Assinatura e plano</h2>
                                     <p class="text-sm text-gray-500">{{ $assinaturaAtual ? (($assinaturaAtual->plano_nome ?? 'Plano').' · '.$assinaturaAtual->status) : 'Sem assinatura local: cai no Gratuito.' }}</p>
                                 </div>
                             </div>
@@ -426,7 +426,7 @@
                         </div>
 
                         <div class="border border-gray-200 rounded p-3">
-                            <p class="text-lg font-semibold text-gray-600">Trial manual</p>
+                            <h2 class="text-lg font-semibold text-gray-600">Trial manual</h2>
                             <p class="text-sm text-gray-500">Aprovação inicial: Pedidos de trial, sete dias do plano {{ \App\Support\TrialOferta::plano() }} após formulário, sem saldo. Aqui você gerencia um trial já aprovado; não é permitido conceder bônus.</p>
                             <form method="POST" action="{{ route('app.admin.usuarios.trial', $usuario->id) }}" class="space-y-2 mt-2" onsubmit="return confirm('Alterar os campos de trial deste usuário?');">
                                 @csrf
@@ -687,7 +687,7 @@
 
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <p class="text-lg font-semibold text-gray-900">Perfil de cadastro</p>
+                        <h2 class="text-lg font-semibold text-gray-900">Perfil de cadastro</h2>
                     </div>
                     <dl class="p-4 space-y-3 text-sm" data-ficha-cadastro>
                         <div class="flex justify-between gap-3"><dt class="text-gray-500">Profissão</dt><dd class="text-gray-900 text-right">{{ $profissao ?? '-' }}@if($usuario->persona_outro) <span class="text-gray-500">({{ $usuario->persona_outro }})</span>@endif</dd></div>
@@ -735,7 +735,7 @@
 
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <p class="text-lg font-semibold text-gray-900">Trilha administrativa</p>
+                        <h2 class="text-lg font-semibold text-gray-900">Trilha administrativa</h2>
                     </div>
                     <table class="w-full text-sm tabela-cards">
                         <tbody class="divide-y divide-gray-100">

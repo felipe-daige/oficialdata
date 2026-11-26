@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Services\Assistente;
+
+use App\Services\Rfb\NomeCanonico;
+use App\Services\Rfb\ParticipacaoSocietaria;
+use Illuminate\Support\Str;
+
+/**
+ * CPF parcial no texto da pessoa: a máscara que a Receita e os diários publicam (`***.964.921-**`).
+ *
+ * 🔴 Conversa 29 (23/11/2026): com o nome completo e os seis dígitos na mão, a Clara perguntou o
+ * ESTADO, e o usuário desistiu. O caminho certo já existia: a Investigação abre um alvo mascarado e
+ * `BuscarCpfPorNome` filtra os homônimos por esses dígitos, confirmando sozinha quando sobra um.
+ * A detecção é em código porque prompt não é trava, e o que o modelo recebe daqui é instrução,
+ * nunca o nome da pessoa.
+ *
+ * O preparo (`?preparo=<token>`) existe para a máscara e o nome não viajarem na URL: a URL vai para
+ * o log de acesso e para o histórico do navegador; o token é opaco e expira.
+ */
+class CpfParcial
+{
+    /** Asteriscos, seis dígitos com a pontuação da Receita no meio, asteriscos. */
+    private const PADRAO = '/\*{2,3}[\s.]*\d{3}[\s.]*\d{3}[\s.\-]*\*{1,2}/u';
+
+    private const PREPARO_MINUTOS = 30;
+
+    /**
+     * Máscaras do texto, normalizadas (`***964921**`), sem repetição e na ordem em que aparecem.
+     *
+     * @return list<string>
+     */
+    public static function mascaras(string $texto): array
+    {
+        preg_match_all(self::PADRAO, $texto, $achados);
+        $mascaras = [];
+        foreach ($achados[0] as $bruto) {
+            $mascara = ParticipacaoSocietaria::normalizarMascara($bruto);
+            if ($mascara !== null && ! in_array($mascara, $mascaras, true)) {
+                $mascaras[] = $mascara;
+            }
+        }
+
+        return $mascaras;
+    }
+
+    /** `***964921**` → `***.964.921-**`, o formato que o campo da Investigação reconhece. */
+    public static function formatada(string $mascara): string
+    {
+        $d = (string) preg_replace('/\D/', '', $mascara);
+
+        return '***.'.substr($d, 0, 3).'.'.substr($d, 3, 3).'-**';
+    }
+
+    /**
+     * Instrução do turno, ou '' quando a mensagem não fala de CPF parcial.
+     *
+     * Sem máscara ainda, "só tenho uma parte do CPF" é o 1º turno da conversa 29, que a Clara leu como
+     * "parte dos dados" e respondeu "que parte você tem: nome, telefone ou e-mail?".
+     */
+    public static function instrucao(string $mensagem): string
+    {
+        $mascaras = self::mascaras($mensagem);
+        if ($mascaras === []) {
+            $normal = mb_strtolower(Str::ascii($mensagem));
+
+            return str_contains($normal, 'cpf')
+                && preg_match('/\bparte\b|parcia|incomplet|mascarad|pedaco|metade|alguns (digitos|numeros)/', $normal) === 1
+                ? "\nA pessoa diz ter só PARTE do CPF do alvo: em uma frase, peça o nome civil completo e os dígitos que "
+                    .'aparecem (como ***.123.456-**). Com eles, a Investigação acha o CPF filtrando os homônimos. '
+                    .'Não pergunte telefone, e-mail nem estado.'
+                : '';
+        }
+
+        return "\nCPF PARCIAL nesta mensagem: ".implode(', ', $mascaras).' (dígitos do meio, como a Receita publica). '
+            .'O caminho é a Investigação, que filtra os homônimos por esses dígitos e confirma o CPF sozinha quando sobra '
+            .'um: chame abrir_tela com tela investigacao, documento com a máscara e nome com o nome civil completo que a '
+            .'pessoa escreveu ("" se ela não escreveu). Não chame roteiro_consulta nem catalogo_fontes neste turno. '
+            .'Não pergunte o estado: a busca não depende dele.';
+    }
+
+    /**
+     * O nome, se a PESSOA o escreveu: o modelo não inventa nem completa nome de terceiro.
+     * Compara sem acento e sem caixa; exige duas palavras, porque a busca é por nome civil completo.
+     */
+    public static function nomeEscrito(string $nome, string $textoDaPessoa): string
+    {
+        $nome = trim((string) preg_replace('/\s+/u', ' ', $nome));
+        $canonico = NomeCanonico::normalizar($nome);
+        if (mb_strlen($canonico) < 5 || ! str_contains($canonico, ' ')) {
+            return '';
+        }
+        $texto = NomeCanonico::normalizar((string) preg_replace('/\s+/u', ' ', $textoDaPessoa));
+
+        return str_contains($texto, $canonico) ? $nome : '';
+    }
+
+    public static function chavePreparo(string $token): string
+    {
+        return 'assistente:investigacao:preparo:'.$token;
+    }
+
+    /** Guarda máscara e nome para a tela e devolve o token opaco. */
+    public static function preparar(int $donoId, string $mascara, string $nome): string
+    {
+        $token = bin2hex(random_bytes(20));
+        cache()->put(self::chavePreparo($token),
+            ['dono_id' => $donoId, 'documento' => self::formatada($mascara), 'nome' => $nome],
+            now()->addMinutes(self::PREPARO_MINUTOS));
+
+        return $token;
+    }
+
+    /**
+     * O preparo, se for desta conta. Token de outra conta não abre nada: devolve null em silêncio,
+     * como um token vencido.
+     *
+     * @return array{documento: string, nome: string}|null
+     */
+    public static function lerPreparo(string $token, int $donoId): ?array
+    {
+        if (preg_match('/^[0-9a-f]{40}$/', $token) !== 1) {
+            return null;
+        }
+        $preparo = cache()->get(self::chavePreparo($token));
+
+        return is_array($preparo) && (int) ($preparo['dono_id'] ?? 0) === $donoId
+            ? ['documento' => (string) $preparo['documento'], 'nome' => (string) $preparo['nome']]
+            : null;
+    }
+}

@@ -46,7 +46,7 @@
         <x-perfil.editar :url="route('app.cliente.edit', $cliente->id)" />
         {{-- Matriz e filiais pelo radical (25/11/2026). docs/produtos/consulta-cnpj/filiais.md --}}
         @if(\App\Support\ConsultaPorAlvo::liberada() && strlen((string) $cliente->documento) === 14)
-            <a href="{{ route('app.consulta.alvos', ['filiais' => $cliente->documento]) }}" data-link
+            <a href="{{ route('app.consulta.nova', ['filiais' => $cliente->documento]) }}" data-link
                class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 font-medium text-gray-700 hover:bg-gray-50 xl:w-auto">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5M9 10h.01M15 10h.01"/></svg>
                 <span>Consultar filiais</span>

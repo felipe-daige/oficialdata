@@ -106,6 +106,10 @@ PROMPT;
         // não é pedido de catálogo: é a hora de perguntar para que serve a consulta (ver guarda abaixo).
         $objetivoConhecido = collect($naTela)->contains(fn ($c) => preg_match('/^roteiro:[^:]+:/', (string) $c) === 1);
         $instrucoes .= app(CalculadorasAssistente::class)->contexto($conversa);
+        // CPF parcial (`***.964.921-**`) na mensagem: o caminho é a Investigação, nunca o estado. Só a
+        // mensagem do turno: "agora quero os processos dela", depois, não pode ficar presa a esta regra.
+        $instrucoes .= CpfParcial::instrucao($mensagem);
+        $temCpfParcial = CpfParcial::mascaras($mensagem) !== [];
         $resultados = [];
         // Turno encerrado sem texto final do modelo: grava o que o usuário viu, marcado incompleto,
         // para a mensagem seguinte não perder o contexto. O texto parcial já exibido no canal entra na
@@ -199,6 +203,17 @@ PROMPT;
                 // porquê para recomendar com o panorama que já leu em vez de pedir grupo atrás de grupo.
                 $grupoPedido = $call['name'] === 'catalogo_fontes' && is_array($args)
                     ? trim((string) ($args['grupo'] ?? '')) : '';
+                // 🔴 Conversa 29 (23/11/2026): com nome e CPF parcial na mão, o roteiro repetido virou
+                // "em que estado ela mora?" e o usuário desistiu. Roteiro e catálogo partem do CPF que
+                // ainda falta; quem o acha a partir da máscara é a Investigação.
+                if ($temCpfParcial && in_array($call['name'], ['roteiro_consulta', 'catalogo_fontes'], true)) {
+                    $historico[] = ['type' => 'function_call_output', 'call_id' => $call['call_id'],
+                        'output' => json_encode(['erro' => 'A pessoa deu um CPF parcial; o catálogo não foi aberto.',
+                            'orientacao' => 'Chame abrir_tela com tela investigacao, documento com a máscara e nome com o '
+                                .'nome civil completo que ela escreveu. Não pergunte o estado.'], JSON_UNESCAPED_UNICODE)];
+
+                    continue;
+                }
                 // 🔴 Recomendar sem objetivo (conversa 37, 20/11/2026): depois da CNDT, "quais outras consultas
                 // você recomendaria" abriu "Patrimônio e ativos" por conta própria e recomendou "Participação
                 // societária" sem saber se era venda de imóvel, contratação ou sócio. Com alvo em foco e algo
@@ -279,7 +294,10 @@ PROMPT;
                     // `orientacao` é instrução ao MODELO (o que oferecer, o que não repetir no texto): a
                     // TELA não a mostra. Espelha `para_tela`, que faz o caminho inverso. Sem esta linha o
                     // usuário lia "Só ofereça fonte com estado disponivel" como se fosse resposta.
-                    if (! $soOFoco) {
+                    // Botão recusado (máscara que a pessoa não escreveu) não tem o que desenhar: sem isto a
+                    // tela pintava uma caixa vazia. O modelo recebe o erro normalmente, logo abaixo.
+                    $botaoRecusado = $call['name'] === 'abrir_tela' && isset($resultado['erro']);
+                    if (! $soOFoco && ! $botaoRecusado) {
                         $resultados[] = ['ferramenta' => $call['name'], 'resultado' => Arr::except($resultado, ['orientacao'])];
                     }
                     $canal?->registrarEtapa(['ferramenta' => $call['name'], 'status' => 'ok']);
@@ -433,7 +451,9 @@ PROMPT;
                 ['alvo_tipo' => ['type' => 'string', 'enum' => ['participante', 'cliente', 'documento']], 'alvo_id' => ['type' => 'integer'],
                     'documento' => ['type' => 'string'], 'nome' => ['type' => 'string'],
                     'fontes' => ['type' => 'array', 'items' => ['type' => 'string']], 'dados_json' => ['type' => 'string']]],
-            ['abrir_tela', 'Retornar botão de navegação permitido. Não executa ação na tela.', ['tela' => ['type' => 'string', 'enum' => array_keys(FerramentasAssistente::DESTINOS)]]],
+            ['abrir_tela', 'Retornar botão de navegação permitido. Não executa ação na tela. documento e nome só com tela investigacao e CPF parcial (máscara como ***.123.456-**): a máscara e o nome civil completo que a pessoa escreveu, e a tela abre preenchida; senão "".',
+                ['tela' => ['type' => 'string', 'enum' => array_keys(FerramentasAssistente::DESTINOS)],
+                    'documento' => ['type' => 'string'], 'nome' => ['type' => 'string']]],
         ];
 
         return array_map(fn ($d) => ['type' => 'function', 'name' => $d[0], 'description' => $d[1], 'strict' => true,

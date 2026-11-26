@@ -3,7 +3,8 @@
      pílula é mais alta; o JS derruba a classe no primeiro envio (tudo desce para o pé) e a devolve no "nova conversa". --}}
 {{-- `data-spa-init` na RAIZ (não só no <script>): voltar pelo histórico do SPA repõe o `#app` de um snapshot
      sem scripts, e só os inits declarados fora de <script> são chamados. Sem ele a tela voltava morta (20/11/2026). --}}
-<section class="assistente @if(empty($mensagens)) assistente--vazia @endif" data-assistente data-spa-init="initAssistente" data-conversa-id="{{ $conversaId ?? '' }}" aria-label="Clara, assistente de IA da OficialData">
+{{-- `data-enviar-ao-abrir`: pedido vindo da home, enviado pela tela UMA vez (o flash some na próxima carga). --}}
+<section class="assistente @if(empty($mensagens)) assistente--vazia @endif" data-assistente data-spa-init="initAssistente" data-conversa-id="{{ $conversaId ?? '' }}" @if(session()->has('assistente_enviar')) data-enviar-ao-abrir @endif aria-label="Clara, assistente de IA da OficialData">
     @include('autenticado.assistente._gaveta')
     {{-- Palco: barra, conversa e envio numa coluna de altura fixa. Com a conversa vazia (conversa nova)
          o envio `sticky` nao tinha o que grudar e parava no MEIO da tela, logo abaixo da introducao;
@@ -70,7 +71,7 @@
                 <label for="assistente-mensagem" class="assistente__oculto">Seu pedido</label>
                 <div class="assistente__caixa">
                     <textarea id="assistente-mensagem" name="mensagem" rows="1" maxlength="3000" required
-                              placeholder="Pergunte à Clara…">{{ session('assistente_rascunho', '') }}</textarea>
+                              placeholder="Pergunte à Clara…">{{ session('assistente_enviar', '') }}</textarea>
                     <button type="submit" class="assistente__enviar" aria-label="Enviar pedido">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
                     </button>

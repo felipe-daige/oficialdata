@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-25
+atualizado: 2026-11-26
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -890,9 +890,10 @@ Validação: build Vite concluído; 75 testes / 383 assertions nas suítes de de
 
 | Papel | URI | Observação |
 |---|---|---|
-| **Entrada canônica** | `/consultas` | `ConsultaAlvosController@index`, nome `app.consulta.alvos`; sidebar e Ctrl+K |
+| **Entrada canônica** | `/app/consultas` (sem `fluxo=alvos`) | `ConsultaController@fontesIndex` desenha `ConsultaAlvosController@index` desde 26/11/2026; sidebar e Ctrl+K |
+| Entrada antiga | `/consultas` | 301 para `/app/consultas`, preserva query string; nome `app.consulta.alvos` |
 | Fontes | `/app/consultas?fluxo=alvos&alvo=…` | `ConsultaController@fontesIndex`, nome `app.consulta.nova`; sem alvo válido retorna à entrada |
-| Alvos legado | `/app/consultas/alvos` | 301 para `/consultas`, preserva query string |
+| Alvos legado | `/app/consultas/alvos` | 301 para `/app/consultas`, preserva query string |
 | Histórico | `/app/consulta/historico` | |
 | Lote | `/app/consulta/lote/{id}` | + `/resultados`, `/status`, `/baixar`, `/retry`, `/retry/pendentes` |
 | Legado | `/app/consulta/painel`, `/app/consulta/nova` | Closure, nome sufixado `.legado`. Não linkar em doc novo |

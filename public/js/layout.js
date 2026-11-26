@@ -971,13 +971,20 @@ function setActiveLink(path) {
     let bestSpaGroupItem = null;
     let bestSpaGroupItemLen = -1;
     sidebarGroupItems.forEach(link => {
-        const len = sidebarMatchLength(link, path);
+        if (link.dataset.navShortcut) return;
+        const destino = new URL(link.href, window.location.origin);
+        const busca = new URLSearchParams(window.location.search);
+        if ([...destino.searchParams].some(([chave, valor]) => busca.get(chave) !== valor)) return;
+        const tamanho = sidebarMatchLength(link, path);
+        const len = tamanho < 0 ? -1 : tamanho + (destino.search ? 0.5 : 0);
         if (len > bestSpaGroupItemLen) {
             bestSpaGroupItemLen = len;
             bestSpaGroupItem = link;
         }
     });
-    if (bestSpaGroupItem) {
+    if (bestSpaGroupItem && bestSpaGroupItemLen >= bestSpaLinkLen) {
+        bestSpaLink?.classList.remove('sidebar__item--active');
+        bestSpaLink?.removeAttribute('aria-current');
         bestSpaGroupItem.classList.add('sidebar__group-menu-item--active');
         bestSpaGroupItem.setAttribute('aria-current', 'page');
 
@@ -1141,7 +1148,7 @@ function initSidebarFlyouts() {
         const rect = trigger.getBoundingClientRect();
         const desktop = matchMedia('(min-width: 768px) and (hover: hover)').matches;
         const left = desktop ? sidebar.getBoundingClientRect().left + 264 : 12;
-        menu.style.left = Math.min(left, window.innerWidth - 252) + 'px';
+        menu.style.left = Math.min(left, window.innerWidth - menu.offsetWidth - 12) + 'px';
         menu.style.top = Math.max(12, Math.min(rect.top, window.innerHeight - menu.offsetHeight - 12)) + 'px';
     };
     const toggles = menus.map(menu => {

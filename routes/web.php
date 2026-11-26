@@ -1774,12 +1774,14 @@ Route::middleware([
     Route::get('app/consultas/cobertura/{painel}', \App\Http\Controllers\Dashboard\ConsultaCoberturaController::class)
         ->name('app.consulta.cobertura');
 
-    // Piloto "consulta pelo alvo" (etapa 1). Fechado para admin por ConsultaPorAlvo; o handoff
-    // devolve para /app/consultas?alvo=… e a cobrança segue no fluxo atual.
-    // docs/produtos/consulta-cnpj/fluxo-por-alvo.md
-    Route::get('consultas', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'index'])->name('app.consulta.alvos');
+    // Etapa 1 da consulta pelo alvo: desde 26/11/2026 é desenhada em /app/consultas (sem `fluxo=alvos`)
+    // por ConsultaController::fontesIndex. /consultas e /app/consultas/alvos ficam como endereços
+    // antigos, com os parâmetros. docs/produtos/consulta-cnpj/fluxo-por-alvo.md
+    Route::get('consultas', fn (Request $request) => redirect(
+        '/app/consultas'.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301,
+    ))->name('app.consulta.alvos');
     Route::get('app/consultas/alvos', fn (Request $request) => redirect(
-        '/consultas'.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301,
+        '/app/consultas'.($request->getQueryString() ? '?'.$request->getQueryString() : ''), 301,
     ))->name('app.consulta.alvos.legado');
     Route::get('app/consultas/alvos/atalhos', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'atalhos'])->name('app.consulta.alvos.atalhos');
     Route::get('app/consultas/alvos/ja-consultados', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'jaConsultados'])
@@ -1802,6 +1804,8 @@ Route::middleware([
     // Matriz e filiais pelo radical do CNPJ (25/11/2026). docs/produtos/consulta-cnpj/filiais.md
     Route::get('app/consultas/filiais', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'index'])
         ->middleware('throttle:30,1,consulta-filiais')->name('app.consulta.filiais');
+    Route::get('app/consultas/filiais/contagem', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'contagem'])
+        ->middleware('throttle:60,1,consulta-filiais-contagem')->name('app.consulta.filiais.contagem');
     Route::post('app/consultas/filiais', [\App\Http\Controllers\Dashboard\ConsultaFiliaisController::class, 'store'])
         ->middleware('throttle:30,1,consulta-filiais-guardar')->name('app.consulta.filiais.guardar');
     // Renovação automática de certidão + aba Vencimentos (2026-10-14). Nome `app.consulta.*` =

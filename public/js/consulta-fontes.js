@@ -401,7 +401,7 @@
             guardarFontesDoPiloto();
             guardarDadosDoPiloto();
             guardarAlvosDoPiloto();
-            if (window.navigateTo) window.navigateTo('/consultas'); else window.location.href = '/consultas';
+            if (window.navigateTo) window.navigateTo('/app/consultas'); else window.location.href = '/app/consultas';
         }
         // Alvos do topo da etapa Consultas: um chip por alvo, com o DOCUMENTO e o selo "Sua
         // empresa". Antes era só a lista de nomes, cortada em três — a empresa própria cadastrada

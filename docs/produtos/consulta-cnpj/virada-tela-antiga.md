@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-11-26
 owner: OficialData
 tags: [produtos, consulta-cnpj, virada, legado]
 ---
@@ -19,12 +19,12 @@ e sem `fluxo=alvos` (que já é a etapa 2 do fluxo novo). Os ~15 atalhos espalha
 
 | Entrada antiga | Destino |
 |---|---|
-| sem parâmetro | `/consultas` |
+| sem parâmetro | a própria `/app/consultas` desenha a etapa de alvos (era `/consultas` até 25/11/2026) |
 | `?clientes=1,2` / `?participantes=3` | `?fluxo=alvos&alvo=cliente:1,cliente:2` / `participante:3` |
 | `?alvo=…` | o mesmo, com `fluxo=alvos` |
 | `?documento=X` na carteira (participante antes de cliente) | `?fluxo=alvos&alvo=<ref>` |
-| `?documento=X` fora da carteira | `/consultas?documento=X` — campo de busca preenchido, prévia da Receita |
-| só `?fonte=`/`?kit=` | `/consultas?fonte=…` — seguem no "Escolher fontes" |
+| `?documento=X` fora da carteira | `/app/consultas?documento=X` (etapa de alvos): campo de busca preenchido, prévia da Receita |
+| só `?fonte=`/`?kit=` | `/app/consultas?fonte=…` (etapa de alvos): seguem no "Escolher fontes" |
 
 - **O resto da query segue junto** (fonte, kit, campos do imóvel, `uf`…): é o `data-prefill` da etapa
   de fontes que os lê, igual à tela antiga. Na etapa de alvos, vão em `data-repasse` e são anexados
@@ -55,6 +55,7 @@ etapa 2 do fluxo por alvo estar commitada (são os mesmos arquivos, hoje editado
 
 ## Log
 
+- 2026-11-26: Destino sem alvo passou de `/consultas` para `/app/consultas`: quando a tradução é a própria URL, `fontesIndex` desenha a etapa de alvos em vez de redirecionar (`ehEstaUrl`). `/consultas` redireciona com 301. Ver [fluxo-por-alvo](fluxo-por-alvo.md).
 - 2026-09-30 — Fase A no ar: tradução única em `fontesIndex`, etapa de alvos recebe `?documento=`
   e repassa fontes/kit/imóvel. `nova.blade.php` e `ConsultaController::index` removidos antes, no
   commit da virada.

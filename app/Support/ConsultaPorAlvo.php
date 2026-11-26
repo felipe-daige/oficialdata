@@ -30,12 +30,12 @@ class ConsultaPorAlvo
     }
 
     /**
-     * Para onde "Consulta" (sidebar) e "Nova consulta" (Ctrl+K) levam. Segue o MESMO gate da tela:
-     * ligar `CONSULTA_ALVO_PUBLICO` faz a virada das entradas e desligar desfaz, sem deploy.
+     * Para onde "Consulta" (sidebar) e "Nova consulta" (Ctrl+K) levam. Desde 26/11/2026 é sempre
+     * `/app/consultas`: com o gate, a rota desenha a etapa de alvos; sem ele, a tela antiga.
      */
     public static function entrada(?User $user = null): string
     {
-        return self::liberadaPara($user ?? self::ator()) ? '/consultas' : '/app/consultas';
+        return '/app/consultas';
     }
 
     private static function ator(): ?User

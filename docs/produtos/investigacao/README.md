@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-20
+atualizado: 2026-11-26
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -2624,6 +2624,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-11-26: `/app/investigacao?preparo=<token>` abre com o CPF mascarado e o nome já no campo de abertura, quando a Clara manda a pessoa para cá (`App\Services\Assistente\CpfParcial`). O token é opaco, vale 30 min e só a mesma conta o lê; vencido ou de outra conta, a tela abre vazia como sempre. Com o nome, a prévia sai sozinha. Ver [assistente](../assistente-ia/README.md).
 - 2026-11-20 — Drawer da investigação completa: “Role para ver mais” acima do card de total/botões (`data-mp-rodape`), card encostado na borda sem a lista vazar por baixo e hint duplicado removido; revisão 1280/390 px claro/escuro em página isolada.
 
 - 2026-10-14 — Cotas investigativas no canvas e cota ordinária dos jurídicos: reserva antes da chamada, estorno em falha/resposta desconhecida ou sem nome, uso justo de 50/dia no Ilimitado; regressões com ponte simulada, sem chamadas externas. Regras comerciais em `docs/comercial/precos-planos/README.md`.
