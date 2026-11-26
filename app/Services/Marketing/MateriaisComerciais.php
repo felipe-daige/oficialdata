@@ -48,6 +48,19 @@ final class MateriaisComerciais
             'padrao' => '#^propostas-api/Proposta-API-comercial-\d{4}-\d{2}-\d{2}\.pdf$#',
             'arquivo' => 'Proposta API OficialData',
         ],
+        // Guia de cartório (25/11/2026): `php artisan api:guia-cartorio-pdf [--sem-precos]`.
+        'guia_cartorio' => [
+            'rotulo' => 'Guia das APIs de cartório',
+            'descricao' => 'Serviços, preços, cobertura por estado e integração. Pode ser repassado.',
+            'padrao' => '#^propostas-api/Guia-Cartorio-API-\d{4}-\d{2}-\d{2}\.pdf$#',
+            'arquivo' => 'Guia APIs de Cartorio OficialData',
+        ],
+        'guia_cartorio_sem_preco' => [
+            'rotulo' => 'Guia das APIs de cartório, sem preço',
+            'descricao' => 'O mesmo guia, sem valores. Para parceiro que revende.',
+            'padrao' => '#^propostas-api/Guia-Cartorio-API-sem-precos-\d{4}-\d{2}-\d{2}\.pdf$#',
+            'arquivo' => 'Guia APIs de Cartorio OficialData (sem precos)',
+        ],
         'catalogo_com_preco' => [
             'rotulo' => 'Catálogo de consultas, com preço',
             'descricao' => 'Todas as fontes, com o preço de tabela de cada uma.',

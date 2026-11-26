@@ -90,7 +90,7 @@ final class PropostaApiPdf
      *
      * @return array{mensal: float, escritorio_mensal: float, economia_mensal_escritorio: float, desconto_mensal_escritorio: int, desconto_minimo: int, desconto_maximo: int, linhas: list<array{chave: string, nome: string, avulso: float, plano: float, escritorio: float, desconto_percentual: int, equilibrio: ?int}>}
      */
-    private function comparativo(): array
+    public function comparativo(): array
     {
         $mensal = (float) config('planos.integradores.integrador.mensal', 0) / 100;
         $nomes = [
@@ -211,7 +211,7 @@ final class PropostaApiPdf
      *
      * @return list<array{nome: string, slug: string, chave: string, medidoAte: ?string, referencias: array<string, array{minimo: ?float, maximo: ?float, desde: ?float}>}>
      */
-    private function documentosOnr(float $execucao): array
+    public function documentosOnr(float $execucao): array
     {
         $ufs = EmolumentosOnr::ufs();
         $datas = array_filter(array_column($ufs, 'medido_em'));
