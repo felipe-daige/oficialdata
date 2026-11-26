@@ -2,6 +2,8 @@
 
 namespace App\Services\Admin;
 
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -12,9 +14,26 @@ class AdminAnalyticsService
 {
     public function __construct(private AuditoriaReceitaService $auditoria = new AuditoriaReceitaService) {}
 
-    public function executivo(int $dias): array
+    private const FUSO = 'America/Sao_Paulo';
+
+    /**
+     * Agrupamentos que o período comporta. Semana em 7 dias seria uma ou duas colunas parciais:
+     * não mostra tendência nenhuma, então nem é oferecida.
+     *
+     * @return list<string>
+     */
+    public static function agrupamentosPara(int $dias): array
     {
-        $fim = now('America/Sao_Paulo')->startOfDay();
+        return $dias > 7 ? ['dia', 'semana'] : ['dia'];
+    }
+
+    public function executivo(int $dias, ?string $agrupar = null): array
+    {
+        $agrupamentos = self::agrupamentosPara($dias);
+        // 90 colunas diárias de receita esparsa viram um pente de zeros; a semana lê a tendência.
+        $agrupar = in_array($agrupar, $agrupamentos, true) ? $agrupar : ($dias >= 90 ? 'semana' : 'dia');
+
+        $fim = now(self::FUSO)->startOfDay();
         $inicio = $fim->copy()->subDays($dias);
         $periodos = [];
         foreach ([$inicio, $inicio->copy()->subDays($dias)] as $de) {
@@ -26,7 +45,7 @@ class AdminAnalyticsService
                 ->selectRaw('coalesce(sum(p.valor), 0) as receita, count(distinct p.user_id) as compradores')
                 ->first();
             $periodos[] = [
-                'intervalo' => $de->format('d/m/Y').' – '.$ate->copy()->subDay()->format('d/m/Y'),
+                'intervalo' => $de->format('d/m/Y').' a '.$ate->copy()->subDay()->format('d/m/Y'),
                 'receita' => (float) $vendas->receita,
                 'compradores' => (int) $vendas->compradores,
                 'cadastros' => $this->auditoria->titularesClientes()
@@ -37,7 +56,86 @@ class AdminAnalyticsService
 
         $mrr = $this->auditoria->mrr();
 
-        return ['dias' => $dias, 'periodos' => $periodos, 'mrr' => $mrr['total'], 'pagantes' => $mrr['contagem_pagante']];
+        return [
+            'dias' => $dias,
+            'agrupar' => $agrupar,
+            'agrupamentos' => $agrupamentos,
+            'periodos' => $periodos,
+            'serie' => ['baldes' => $this->serie($inicio->toImmutable(), $fim->toImmutable(), $agrupar)],
+            'mrr' => $mrr['total'],
+            'pagantes' => $mrr['contagem_pagante'],
+        ];
+    }
+
+    /**
+     * Receita e cadastros do período corrente, por dia ou por semana (segunda a domingo).
+     *
+     * Os recortes são os MESMOS dos cards (`pagamentosAprovados`, `titularesClientes` sem contas
+     * internas), então a soma das colunas fecha com o número do card. O agrupamento é feito aqui
+     * e não no SQL: as colunas são `timestamp` sem fuso gravado em UTC, e converter no PHP evita
+     * depender do `timezone` da sessão do PostgreSQL, que em produção é São Paulo.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function serie(CarbonImmutable $inicio, CarbonImmutable $fim, string $agrupar): array
+    {
+        $baldes = [];
+        $cursor = $agrupar === 'semana' ? $inicio->startOfWeek(CarbonInterface::MONDAY) : $inicio;
+        while ($cursor < $fim) {
+            $proximo = $agrupar === 'semana' ? $cursor->addWeek() : $cursor->addDay();
+            $de = $cursor->max($inicio);
+            $ultimo = $proximo->min($fim)->subDay();
+            $diasNoBalde = (int) round($de->diffInDays($ultimo)) + 1;
+            $baldes[$de->format('Y-m-d')] = [
+                'inicio' => $de->format('Y-m-d'),
+                'rotulo' => $de->format('d/m'),
+                'rotulo_longo' => $agrupar === 'semana'
+                    ? 'Semana de '.$de->format('d/m').' a '.$ultimo->format('d/m/Y')
+                    : ucfirst(rtrim($de->locale('pt_BR')->isoFormat('ddd'), '.')).', '.$de->format('d/m/Y'),
+                'dias' => $diasNoBalde,
+                'parcial' => $agrupar === 'semana' && $diasNoBalde < 7,
+                'assinaturas' => 0.0,
+                'saldo' => 0.0,
+                'receita' => 0.0,
+                'pagamentos' => 0,
+                'cadastros' => 0,
+            ];
+            $cursor = $proximo;
+        }
+
+        $chave = function (string $gravadoUtc) use ($agrupar, $inicio): string {
+            $local = CarbonImmutable::parse($gravadoUtc, 'UTC')->setTimezone(self::FUSO)->startOfDay();
+
+            return ($agrupar === 'semana' ? $local->startOfWeek(CarbonInterface::MONDAY)->max($inicio) : $local)->format('Y-m-d');
+        };
+        $deUtc = $inicio->utc();
+        $ateUtc = $fim->utc();
+
+        $pagamentos = $this->auditoria->pagamentosAprovados()
+            ->where('p.created_at', '>=', $deUtc)->where('p.created_at', '<', $ateUtc)
+            ->get(['p.created_at', 'p.valor', 'p.tipo']);
+        foreach ($pagamentos as $pagamento) {
+            $balde = $chave($pagamento->created_at);
+            // Só a mensalidade é recorrente; avulso, recarga e recarga automática são saldo pré-pago.
+            $baldes[$balde][$pagamento->tipo === 'subscription' ? 'assinaturas' : 'saldo'] += (float) $pagamento->valor;
+            $baldes[$balde]['pagamentos']++;
+        }
+
+        $cadastros = $this->auditoria->titularesClientes()
+            ->whereNotIn('titular.id', $this->auditoria->usuariosInternos())
+            ->where('titular.created_at', '>=', $deUtc)->where('titular.created_at', '<', $ateUtc)
+            ->pluck('titular.created_at');
+        foreach ($cadastros as $criadoEm) {
+            $baldes[$chave($criadoEm)]['cadastros']++;
+        }
+
+        return array_values(array_map(function (array $balde) {
+            $balde['assinaturas'] = round($balde['assinaturas'], 2);
+            $balde['saldo'] = round($balde['saldo'], 2);
+            $balde['receita'] = round($balde['assinaturas'] + $balde['saldo'], 2);
+
+            return $balde;
+        }, $baldes));
     }
 
     /**

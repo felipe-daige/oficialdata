@@ -6,9 +6,21 @@ tags: [produtos, admin]
 ---
 
 - [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
+- [x] 26/11/2026 — Analytics executivo redesenhado: MRR em destaque, variação em % contra o período anterior, receita por comprador e gráficos de receita (assinatura × saldo pré-pago) e novos titulares por dia ou por semana.
 - [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
 - [x] 26/11/2026 — Despesas incluem vencimentos da VPS Hostinger (R$ 196,99 desde 12/12/2026), domínio anual (R$ 64,99 desde 15/07/2027) e diferença positiva entre faturamento diário Sollos e consumo local no mesmo dia UTC. Sincronização às 04h15 de São Paulo, desde 26/11/2026.
+## Analytics executivo: redesenho e gráficos — 26/11/2026
+
+- [x] `/app/admin/analytics?periodo=7|30|90&agrupar=dia|semana`. Sem `agrupar`, 90 dias abre por semana e os demais por dia; 7 dias não oferece semana.
+- [x] Semana de segunda a domingo no horário de Brasília; as pontas do período são parciais, esmaecidas no gráfico e marcadas na dica e na tabela.
+- [x] Série em `AdminAnalyticsService::executivo()['serie']`, com os mesmos recortes dos cards (`pagamentosAprovados`, `titularesClientes` sem contas internas): a soma das colunas fecha com o card. Agrupamento no PHP, porque a sessão do PostgreSQL de produção roda em São Paulo e as colunas são UTC sem fuso.
+- [x] Receita empilhada: `tipo = subscription` é Assinaturas; avulso, recarga e recarga automática são Saldo pré-pago.
+- [x] Gráfico em HTML/CSS desenhado no servidor (`admin/partials/grafico-colunas.blade.php`), eixo por `App\Support\Admin\EscalaGrafico`. Dica por hover, toque e teclado (setas, Home/End, Esc) com script inline sem listener global; tabela recolhida com todos os valores. Paleta validada nos dois temas.
+- [x] Pest: `AdminAnalyticsServiceTest` (11) + `EscalaGraficoTest` (3), console e navegação, 36 testes. Chrome headless com dados de exemplo em 1440/390 px, claro e escuro, sem rolagem horizontal.
+
+Log 26/11/2026: analytics executivo ganha gráficos por dia e por semana e variação percentual.
+
 ## Navegação do console
 
 - [x] 26/11/2026 — As telas de cada área podem ser abertas pela sidebar, incluindo pedidos de trial, acordos, filas e auditoria. Analytics executivo tem acesso direto após a Central.
