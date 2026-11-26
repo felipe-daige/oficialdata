@@ -17,8 +17,10 @@ use App\Support\PdfReport;
  * prazos medidos, leitura por IA e limites saem da configuração e das specs na hora de gerar. O
  * texto descreve o serviço; quem diz quanto custa e onde atende é o sistema.
  *
- * 🔴 **Custo = o que o CLIENTE paga** (emolumento + taxa + execução), nunca o nosso custo nem a
- * nossa margem. A versão `semPrecos` tira todo valor em R$ para o integrador que revende.
+ * 🔴 **Custo = o que o CLIENTE paga** (emolumento + taxa), nunca o nosso custo nem a nossa margem.
+ * A execução não é citada no guia (Felipe, 25/11/2026); ela segue somada ao total estimado por UF e
+ * ao orçamento. Taxa é FIXA, emolumento é ESTIMATIVA: a view separa os dois. A versão `semPrecos`
+ * tira todo valor em R$ para o integrador que revende.
  *
  * Gerado por `php artisan api:guia-cartorio-pdf` (com `--sem-precos` para a cópia sem valores).
  */
@@ -68,7 +70,6 @@ final class GuiaCartorioApiPdf
             'base' => preg_replace('#^https?://#', '', Marca::urlApi()),
             'email' => Marca::emailSuporte(),
             'servicos' => $servicos,
-            'execucao' => $execucao,
             'taxas' => PrecoOnr::taxasAvulsasApi(),
             'integrador' => [
                 'mensal' => $comparativo['mensal'],
@@ -81,7 +82,6 @@ final class GuiaCartorioApiPdf
                 'avulso' => (float) config('api.leitura_matricula.preco_avulso', 0),
                 'assinante' => (float) config('api.leitura_matricula.preco_assinante', 0),
             ],
-            'exemplo' => $this->exemplo($documentos, $execucao),
             'cobertura' => $this->cobertura($previa, $documentos),
             'coberturaPrevia' => $previaSpec !== null && method_exists($previaSpec, 'cobertura') ? (array) $previaSpec->cobertura() : [],
             'medidoAte' => $documentos[0]['medidoAte'] ?? null,
@@ -97,35 +97,6 @@ final class GuiaCartorioApiPdf
     public function render(bool $comPrecos = true): string
     {
         return PdfReport::render('api_docs.guia-cartorio-pdf', $this->dados($comPrecos))->output();
-    }
-
-    /**
-     * Uma conta resolvida, com números reais: a visualização no estado de São Paulo, pelo menor
-     * emolumento medido. Mesma conta do orçamento (`PrecoOnr::detalhar`, canal API, sem plano).
-     *
-     * @param  list<array<string, mixed>>  $documentos
-     * @return ?array{uf: string, emolumento: float, taxa: float, execucao: float, total: float, integrador_taxa: float, integrador_total: float}
-     */
-    private function exemplo(array $documentos, float $execucao): ?array
-    {
-        $uf = 'SP';
-        $emolumento = $documentos[0]['referencias'][$uf]['minimo'] ?? null;
-        if ($emolumento === null) {
-            return null;
-        }
-        $avulso = PrecoOnr::detalhar('registradores_matricula', (float) $emolumento, $execucao, ['canal' => 'api']);
-        $taxaIntegrador = (float) config('planos.integradores.integrador.taxas.registradores_matricula', 0);
-
-        return [
-            'uf' => $uf,
-            'emolumento' => (float) $avulso['emolumento'],
-            'taxa' => (float) $avulso['taxa_servico'],
-            'execucao' => (float) $avulso['custo_api'],
-            'total' => (float) $avulso['total'],
-            'integrador_taxa' => $taxaIntegrador,
-            // Integrador: execução por nossa conta (`PrecoOnr::condicao`, `execucao_absorvida`).
-            'integrador_total' => round((float) $avulso['emolumento'] + $taxaIntegrador, 2),
-        ];
     }
 
     /**
