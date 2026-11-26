@@ -118,7 +118,7 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
   ordinária, pela API também (R$ 0; cartório na cota = emolumento + taxa do degrau 6/8/10, 3/4/5
   ou 2/2/3 desde 2026-10-27 (pesquisa prévia reajustada em 29/10/2026); conta 86 só emolumento) —, ou paga o piso
   `api.preco_consulta` = **R$ 0,30**, inclusive o Gratuito (o piso de R$ 1,00 de quem não assina não vale
-  na API; fonte sensível mantém o dele). Cartório fora da cota: emolumento + taxa 30/30/40 no Gratuito, igual à tela (25/11/2026). Ver `PrecoOnr::condicao` e
+  na API; fonte sensível mantém o dele). Cartório fora da cota: emolumento + taxa 29,90/29,90/39,90 no Gratuito, igual à tela (25/11/2026). Ver `PrecoOnr::condicao` e
   `CatalogoFontesAvulsas::comPisoDaApi`.
 - **Preço próprio de canal** (`api.precos_por_fonte`, 2026-10-20): sobe o preço de uma fonte acima do
   piso, para todo plano, depois da cota. Primeira: CAR a R$ 2,99. Nunca derruba o piso de R$ 0,30.

@@ -18,7 +18,7 @@ beforeEach(function () {
 // Regra vigente (Felipe, 27/10/2026, `d30317fc`; teste atualizado em 21/11): cartório gasta 1 da cota em
 // TODO plano da escada, na tela e na API, e dentro dela paga emolumento + taxa do degrau
 // (`planos.onr.taxas_por_degrau`: Essencial 6/8/10, Profissional 4/5/7, Escritório para cima
-// 2,90/3,90/4,90), com a execução por nossa conta. O Gratuito, sem cota, paga a taxa da tela 30/30/40
+// 2,90/3,90/4,90), com a execução por nossa conta. O Gratuito, sem cota, paga a taxa da tela 29,90/29,90/39,90
 // mais emolumento e execução. Emolumento do mock: prévia 7,62 (com a execução), demais 23,36 e 57,57.
 it('cobra a taxa do degrau na cota e a taxa cheia no Gratuito', function ($codigo, $previa, $visualizacao, $certidao) {
     $user = usuarioNoPlano($codigo);
@@ -29,14 +29,14 @@ it('cobra a taxa do degrau na cota e a taxa cheia no Gratuito', function ($codig
             ->and(\App\Support\Planos\EscadaPlanos::ordinaria($chave))->toBeFalse();
     }
 })->with([
-    'Gratuito 30/30/40 + execução' => ['free', 37.62, 53.84, 98.05],
+    'Gratuito 29,90/29,90/39,90 + execução' => ['free', 37.52, 53.74, 97.95],
     'Essencial 6/8/10' => ['essencial', 13.62, 31.36, 67.57],
     'Profissional 4/5/7' => ['profissional', 11.62, 28.36, 64.57],
     'Escritório 2,90/3,90/4,90' => ['escritorio', 10.52, 27.26, 62.47],
     'Comercial 2,90/3,90/4,90' => ['corporativo', 10.52, 27.26, 62.47],
 ]);
 
-// API: o Gratuito paga o MESMO da tela, 30/30/40 + emolumento e execução (Felipe, 25/11/2026; antes
+// API: o Gratuito paga o MESMO da tela, 29,90/29,90/39,90 + emolumento e execução (Felipe, 25/11/2026; antes
 // era a avulsa 9,90/14,90/19,90 de `api.onr_taxas`); o plano paga a MESMA taxa do degrau da tela.
 it('na API o Gratuito paga o preço da tela e o plano paga a taxa do degrau, igual à tela', function ($codigo, $previa, $visualizacao, $certidao) {
     $user = usuarioNoPlano($codigo);
@@ -45,7 +45,7 @@ it('na API o Gratuito paga o preço da tela e o plano paga a taxa do degrau, igu
         expect(app(CatalogoFontesAvulsas::class)->precoDe($chave, $alvo, $user->id))->toBe($preco);
     }
 })->with([
-    'Gratuito, preço da tela 30/30/40' => ['free', 37.62, 53.84, 98.05],
+    'Gratuito, preço da tela 29,90/29,90/39,90' => ['free', 37.52, 53.74, 97.95],
     'Essencial na cota' => ['essencial', 13.62, 31.36, 67.57],
     'Comercial na cota' => ['corporativo', 10.52, 27.26, 62.47],
 ]);
@@ -91,15 +91,15 @@ it('preserva custo e preço fixo negociados na tela e na API', function () {
 
 it('trial não concede isenção comercial sem assinatura', function () {
     $user = \App\Models\User::factory()->create(['trial_expires_at' => now()->addDays(7), 'trial_source' => 'trial_empresarial_admin']);
-    expect(app(FonteRegistry::class)->get('pesquisa_previa_bens')->precoPara(['uf' => 'SP', 'user_id' => $user->id]))->toBe(37.62);
+    expect(app(FonteRegistry::class)->get('pesquisa_previa_bens')->precoPara(['uf' => 'SP', 'user_id' => $user->id]))->toBe(37.52);
 });
 
 it('preserva condição congelada e pedidos aceitos antes do reajuste', function () {
     $alvo = ['canal' => 'api'];
     $alvo['_preco_onr']['pesquisa_previa_bens'] = PrecoOnr::condicao('pesquisa_previa_bens', $alvo);
-    // Sem plano, a API cobra a taxa da tela (30, desde 25/11/2026); reajuste depois do aceite não muda o pedido.
+    // Sem plano, a API cobra a taxa da tela (29,90, desde 25/11/2026); reajuste depois do aceite não muda o pedido.
     config()->set('planos.onr.taxas.pesquisa_previa_bens', 99);
     config()->set('api.onr_taxas.pesquisa_previa_bens', 99);
-    expect(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: $alvo)['total'])->toBe(37.62)
+    expect(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: $alvo)['total'])->toBe(37.52)
         ->and(PrecoOnr::detalhar('pesquisa_previa_bens', 7.62, alvo: ['canal' => 'api', '_margem_onr_pct' => 20])['total'])->toBe(9.14);
 });

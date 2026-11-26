@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-11-25: [ONR](provedores/onr/README.md): robô `rpa-20261125-onr-a-amd64` aceita a capital com o sufixo " - CAPITAL" (inteiro teor, cadeia e visualização) e numera AM 3 / AP 4 na visualização; falta conferir no ar com preparo R$ 0.
+- [x] 2026-11-25: taxa de cartório da tela e do avulso da API em 29,90/29,90/39,90 (era 30/30/40); card do Integrador anuncia −86% ([registro](plataforma/api/README.md)).
 - [x] 2026-11-25: guia das APIs de cartório em PDF, com e sem preços (`api:guia-cartorio-pdf`), para a Prognum repassar ([registro](plataforma/api/README.md)).
 - [ ] 2026-11-25: `PropostaApiPdfTest` (3) e `MateriaisComerciaisTest` ("proposta geral atual") falham na `main` desde o avulso da API = tela; os testes esperam `api.onr_taxas` e o rótulo antigo.
 - [x] 2026-11-25: [ONR](provedores/onr/README.md): visualização em capital (lote 1176, "SÃO PAULO - CAPITAL") repete o preparo com o sufixo; Gratuito paga na API o mesmo da tela (30/30/40); falta inteiro teor em capital e troca AM/AP no robô (rebuild `rpa-onr`).

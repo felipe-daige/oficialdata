@@ -155,8 +155,8 @@ it('Essencial com a cota esgotada paga a taxa da tela com o desconto do plano', 
 
     $r = app(ExecutarLoteAvulsoService::class)->executar($user, matrizCartorioNaCota($user), ['tab_id' => 'c5']);
 
-    // 23,36 de emolumento + 0,48 de execução + 25,50 (R$ 30 com 15% do Essencial).
-    expect($r['custo_total'])->toBe(49.34)
+    // 23,36 de emolumento + 0,48 de execução + 25,42 (R$ 29,90 com 15% do Essencial).
+    expect($r['custo_total'])->toBe(49.26)
         ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(0);
     Bus::assertBatched(fn ($batch) => ! array_key_exists('_cota_onr', $batch->jobs->first()->alvo));
 });

@@ -41,13 +41,13 @@ it('segue aceitando valor livre nos parâmetros sem opções', function () {
  */
 it('mostra prévia que bate com o preço realmente cobrado, por plano', function () {
     $comercial = app(ComercialParametroService::class);
-    // Fora da cota (21/11/2026): taxa da tela 30 com o desconto do plano e piso na taxa avulsa da API
-    // (14,90 na visualização, `api.onr_taxas`). Gratuito paga 30; o Comercial (80%) cai no piso.
+    // Fora da cota (21/11/2026): taxa da tela 29,90 com o desconto do plano e piso na taxa avulsa da API
+    // (14,90 na visualização, `api.onr_taxas`). Gratuito paga 29,90; o Comercial (80%) cai no piso.
     foreach ($comercial->previaPrecoCartorio() as $linha) {
         // Integrador tem taxa própria de 2,90/3,90/4,90 (31/10/2026), abaixo do piso avulso.
-        expect($linha['taxa_servico'])->toBeGreaterThanOrEqual(3.9)->toBeLessThanOrEqual(30.0);
+        expect($linha['taxa_servico'])->toBeGreaterThanOrEqual(3.9)->toBeLessThanOrEqual(29.9);
         if ($linha['praca'] === 'São Paulo/SP' && $linha['plano'] === 'Gratuito') {
-            expect($linha['taxa_servico'])->toBe(30.0)->and($linha['total'])->toBe(53.43);
+            expect($linha['taxa_servico'])->toBe(29.9)->and($linha['total'])->toBe(53.33);
         }
         if ($linha['praca'] === 'São Paulo/SP' && $linha['plano'] === 'Comercial') {
             expect($linha['taxa_servico'])->toBe(14.9)->and($linha['total'])->toBe(38.33);

@@ -224,8 +224,8 @@ it('sem plano, o cartório paga a tabela do canal', function () {
     $this->withHeader('Authorization', 'Bearer '.$token)
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
         ->assertOk()
-        // R$ 16,90 de emolumento + R$ 30 da tela: o Gratuito paga na API o mesmo da tela (25/11/2026).
-        ->assertJsonPath('data.0.preco.total', 46.90)
+        // R$ 16,90 de emolumento + R$ 29,90 da tela: o Gratuito paga na API o mesmo da tela (25/11/2026).
+        ->assertJsonPath('data.0.preco.total', 46.80)
         ->assertJsonPath('data.0.preco.motivo', 'emolumentos_e_servico');
     Http::assertNothingSent();
 });

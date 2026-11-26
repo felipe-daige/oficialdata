@@ -847,7 +847,7 @@ it('a API cobra a margem do CANAL, não a do tier do plano', function () {
     $semPlano = User::factory()->create();
     $base = ['user_id' => $semPlano->id, 'uf' => 'SP'];
 
-    expect($fonte->precoPara($base))->toEqualWithDelta($emolumento + 30.0, 0.01);
+    expect($fonte->precoPara($base))->toEqualWithDelta($emolumento + 29.90, 0.01);
 
     // 🔴 Pela API, 10% — independente de plano. Quem integra é REVENDEDOR e precisa de margem
     // própria em cima da nossa; sem este eixo ele pagava os 25% do "demais" (chega sem assinatura),
@@ -856,7 +856,7 @@ it('a API cobra a margem do CANAL, não a do tier do plano', function () {
 
     // Sem plano, a API cobra o MESMO da tela (Felipe, 25/11/2026). A tabela `api.onr_taxas`
     // (9,90/14,90/19,90) ficou para plano contratado sem degrau.
-    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento + 30.0, 0.01);
+    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento + 29.90, 0.01);
 
     // O canal vence o tier nos dois sentidos: o Corporativo (5%) também paga 10% pela API — o
     // número é do canal, não um teto nem um piso sobre a escada.

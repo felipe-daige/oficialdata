@@ -9,6 +9,7 @@ tags: [provedor, origem, onr]
 
 ## Capital no formulário e Gratuito na API — 25/11/2026
 
+- [x] Taxa da tela e do avulso da API: 30/30/40 → **29,90/29,90/39,90** (Felipe, 25/11/2026), em `planos.onr.taxas`.
 - [x] Caso real: lote #1176 (Marvin/NSIGHTS, script logado na tela, visualização da matrícula 100040
   do 18º RI de São Paulo) parou no preparo gratuito com `LAYOUT_DESCONHECIDO: cidade/formulário
   (matches=0)`. O formulário da visualização escreve a capital como `SÃO PAULO - CAPITAL`; o catálogo
@@ -18,11 +19,16 @@ tags: [provedor, origem, onr]
 - [x] Visualização: `MatriculaOnrPedidoService` repete o preparo UMA vez com ` - CAPITAL` quando o nó
   devolve `cidade/formulário (matches=0` e segue o pedido com esse nome (`RiDigitalVmCapitalTest`).
   Robô intocado.
-- [ ] Inteiro teor em capital: com o sufixo o robô passa da cidade, mas `validarConfirmacaoCertidao`
-  compara a cidade do item (sem sufixo) e recusa `cartório divergente na confirmação`. Exige mudar
-  `certidao-formulario.js` e reconstruir a imagem do `rpa-onr`.
-- [ ] `urlFormularioVm` numera UF pela ordem das siglas (AP=3, AM=4); o site numera pelo nome
-  (3=Amazonas, 4=Amapá). Visualização no AM ou AP abre o estado trocado. Mesmo rebuild.
+- [x] Inteiro teor em capital: com o sufixo o robô passava da cidade, mas `validarConfirmacaoCertidao`
+  comparava a cidade do item (sem sufixo) e recusava `cartório divergente na confirmação`. Robô
+  `rpa-20261125-onr-a-amd64`: `semCapital`/`mesmaCidade` (`certidao-formulario.js`) ignoram o sufixo
+  ` - CAPITAL` nas comparações de cidade (confirmação da certidão, da cadeia e da VM, listagem da VM), e a
+  escolha da cidade nos três formulários tenta o nome exato e, sem ele, o nome com o sufixo. O retry do
+  Laravel na visualização fica como rede, sem uso.
+- [x] `urlFormularioVm` numerava UF pela ordem das siglas (AP=3, AM=4); o site numera 3=Amazonas,
+  4=Amapá, igual a `UFS_CERTIDAO`. Visualização no AM ou AP abria o estado trocado. Mesma imagem.
+  Testes `ridigital-vm-formulario`, `-vm-clique`, `-certidao-pedido`, `-cadeia-pedido` (5 novos, que
+  falham na imagem anterior).
 - [x] Preço (Felipe, 25/11/2026): o **Gratuito paga na API o mesmo da tela**, 30/30/40 + emolumento
   e execução (`PrecoOnr::condicao`, ramo do canal). `api.onr_taxas` (9,90/14,90/19,90) ficou para
   plano contratado sem degrau (investigativo) e como piso de `comDesconto`. Vitrine, matriz, guia,
@@ -449,7 +455,7 @@ número que não existiria depois. Conta em `api.piloto_contas` dentro da vigên
 Integrador acima (2,90/3,90/4,90), na tela e na API, com a execução absorvida; vencido o prazo, volta
 sozinha para a tabela do canal. Condições negociadas por conta prevalecem sobre a tabela de planos:
 Gustavo/101 em R$ 2,90/3,90/4,90 (reajustado em 09/11/2026, era 2/2/3) é a única conta em
-`planos.onr.taxas_por_conta` (conferido em 25/11/2026; o José/86 voltou ao Gratuito e paga 30/30/40).
+`planos.onr.taxas_por_conta` (conferido em 25/11/2026; o José/86 voltou ao Gratuito e paga a taxa da tela, 29,90/29,90/39,90).
 
 Somar o emolumento oficial em todos os casos. Execução absorvida nas taxas dos planos e nas
 taxas negociadas por conta; no avulso, matrícula/inteiro teor acrescentam a execução aplicável.
