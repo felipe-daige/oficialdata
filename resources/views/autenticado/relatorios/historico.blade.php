@@ -1,5 +1,4 @@
 <link rel="stylesheet" href="/css/relatorios.css?v={{ filemtime(public_path('css/relatorios.css')) }}">
-<x-abas-produto familia="relatorios" atual="historico" />
 
 <div id="relatorios-container">
     <div class="rel-wrap rel-wrap--historico">

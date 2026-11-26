@@ -1,4 +1,3 @@
-<x-abas-produto familia="fiscal" atual="inteligencia" secundaria="score" />
 {{-- Score de Risco - Dashboard (DANFE Modernizado) --}}
 @php
     $classBadge = [

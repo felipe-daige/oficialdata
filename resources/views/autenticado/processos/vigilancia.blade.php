@@ -1,4 +1,3 @@
-<x-abas-produto familia="processos" atual="vigilancia" />
 <link rel="stylesheet" href="{{ asset('css/vigilancia.css') }}?v={{ filemtime(public_path('css/vigilancia.css')) }}">
 @php
     /**

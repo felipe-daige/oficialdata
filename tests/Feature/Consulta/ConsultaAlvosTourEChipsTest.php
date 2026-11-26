@@ -107,7 +107,7 @@ it('com a flag ligada, sidebar e ctrl+k levam ao fluxo por alvo', function () {
     $html = $this->actingAs($dono)->get('/app/consulta/historico')->assertOk()->getContent();
     $itens = collect(\App\Support\PaletteRegistry::build($dono));
 
-    expect($html)->toContain('href="/app/consultas" data-link data-sidebar-link')
+    expect($html)->toMatch('#href="/app/consultas"\s+data-link\s+data-sidebar-group-item#')
         ->and($itens->firstWhere('label', 'Nova consulta')['href'])->toBe('/app/consultas')
         ->and($itens->firstWhere('label', 'Catálogo de consultas')['href'])->toBe('/app/consultas')
         ->and($itens->pluck('label'))->not->toContain('Nova consulta pelo alvo (piloto)');
@@ -121,7 +121,7 @@ it('com a flag desligada, quem nao e admin segue no fluxo antigo', function () {
     $html = $this->actingAs($dono)->get('/app/consulta/historico')->assertOk()->getContent();
     $itens = collect(\App\Support\PaletteRegistry::build($dono));
 
-    expect($html)->toContain('href="/app/consultas" data-link data-sidebar-link')
+    expect($html)->toMatch('#href="/app/consultas"\s+data-link\s+data-sidebar-group-item#')
         ->not->toContain('href="/consultas"')
         ->and($itens->firstWhere('label', 'Nova consulta')['href'])->toBe('/app/consultas');
 });

@@ -1,4 +1,3 @@
-<x-abas-produto familia="processos" atual="radar" />
 <link rel="stylesheet" href="{{ asset('css/radar-distribuicao.css') }}?v={{ filemtime(public_path('css/radar-distribuicao.css')) }}">
 {{-- Radar de distribuição: processo NOVO por tema e região, sem parte conhecida. Lê o índice da
      Lista de Distribuição do eproc do TJSP (RadarDistribuicaoService). Só admin no teste.

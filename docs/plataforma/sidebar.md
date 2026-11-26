@@ -152,7 +152,39 @@ Log 16/10/2026 — API ligada ao portal com login único; header móvel preserva
 
 Validação: Blade real com ator sintético e Chromium, três visões × 1366/390 px × claro/escuro, sem overflow horizontal; rede termina até 657 px no desktop e 630 px no celular. Painéis mobile de Relatórios/Rotina abaixo de 280 px, teclados e alternância de tema conferidos. Troca imobiliária → advogado → imobiliária exercitada com `layout.js` real, recarga real de documento e resposta de salvamento simulada em desktop/celular claro/escuro. A casca autenticada em produção não foi validada com sessão real. Evidências: `assets-privados/dashboard-visoes-20261011/`. Em telas menores ou com zoom, rolagem natural preserva o conteúdo.
 
-## Regra vigente — acessos visíveis, grupos discretos (2026-10-01)
+## Regra vigente — grupos flyout no produto (2026-11-26)
+
+**Pedido do Felipe:** acessibilidade, chegar em cada tela pela sidebar como no console, e tirar a
+faixa de abas sob a topbar (achada feia). Abordagem escolhida entre três (botão dividido e sanfona
+descartados): a mesma peça do console.
+
+| Bloco | Destinos |
+|---|---|
+| Inicial, todas as visões | Início · Clara · **Consultas** (grupo) · Investigação · **Relatórios** (grupo) |
+| Inicial, advogado e imobiliária | Bens |
+| Jurídico, advogado | **Processos** (grupo: Processos, Acervo, Vigilância, Prazos, Radar) · OAB · Cálculos |
+| Jurídico, imobiliária | **Processos** (grupo) |
+| Fiscal, contador | **Notas fiscais** · **Importação** · **Clearance** · **Inteligência** (4 grupos) |
+| Organização | Mensagens · Tarefas · Equipe · Clientes · Participantes · Arquivos |
+
+- [x] `x-sidebar.grupo-produto` lê os filhos de `AbasConta::para($familia)`, com os mesmos gates de
+  módulo. Mais de um filho: grupo flyout; um: link direto; nenhum: some.
+- [x] `AbasConta::caminhosAtivos()` acende o filho certo nas telas de detalhe (lote, nota do
+  clearance, `/app/bi/*`). O gatilho nasce aceso no servidor; o `setActiveLink` refaz no SPA.
+- [x] Prazos, Vigilância e Radar existem só dentro de Processos (soltos, apareciam duas vezes).
+- [x] Relatórios sem liberação segue link direto com selo "Em breve".
+- [x] `x-abas-produto` apagado das 27 telas. `x-abas-pagina` (Minha conta, Assinatura e saldo) fica.
+- [x] Tipografia e flyout de grupo (16 px, 44 px, flyout de até 320 px com título) saíram do
+  escopo `.admin-console-shell` e valem para console e produto.
+- [x] Celular: Esc fecha uma camada por vez (submenu, depois gaveta). Antes, o Esc do drawer
+  fechava a gaveta e deixava o submenu solto na top layer, também no console.
+
+Validação: Blade da worktree com ator sintético (transação desfeita), Chrome headless, 5 telas ×
+1440/390 px × claro/escuro: sem faixa de abas, sem overflow, sem erro JS, grupo da tela aceso,
+submenu abre por clique e fecha por Esc. Limite: o headless reporta `hover: none`, então rail
+64 ↔ 256 e o flyout ao lado da sidebar (desktop) não foram medidos; é o mesmo código do console.
+
+## Regra anterior — acessos visíveis, grupos discretos (2026-10-01; abas e itens soltos de Processos substituídos em 2026-11-26)
 
 **Feedback do Felipe:** a redução rígida a 7/5/5 itens não ficou boa. A preferência passou a
 ser **mais destinos visíveis, com grupos discretos**, seguida do pedido de aumentar a fonte.
@@ -192,10 +224,9 @@ Os títulos são pequenos orientadores, sem caixa, chevron ou interação de exp
 
 ### Artefatos e invariantes
 
-`autenticado.partials.sidebar` organiza os blocos. Os quatro destinos fiscais vêm de
-`AbasConta::para('fiscal')`, com fallback para uma rota permitida em contas restritas.
-`x-abas-produto` usa `x-abas-pagina`, `data-link` e `data-no-active`; nas páginas fiscais
-seleciona apenas a família do assunto aberto. O `PaletteRegistry` segue independente da visão.
+`autenticado.partials.sidebar` organiza os blocos. Os quatro assuntos fiscais vêm de
+`AbasConta::para('fiscal')`, com fallback para uma rota permitida em contas restritas, e cada um
+vira `x-sidebar.grupo-produto` (2026-11-26). O `PaletteRegistry` segue independente da visão.
 
 `public/css/sidebar.css` define tipografia e espaçamento. Os títulos de bloco mantêm sua
 altura e mudam apenas opacidade no rail: sem `display` na coreografia. `hidden` filtra visão.
@@ -226,6 +257,8 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 - Prévia dos três menus: `/var/www/html/storage/app/arquivo-assets-20261015/preservados/previas-antigas/sidebar-v3-preview.png`.
 
 ### Log de progresso
+
+- 2026-11-26 — Grupos flyout no produto (Consultas, Relatórios, Processos, 4 fiscais) e fim da faixa `x-abas-produto`; Esc no celular fecha uma camada por vez.
 
 - 2026-10-12 — Dashboard com mais respiro entre grupos e atalhos. Blade real com ator sintético validado no Chromium nas três visões, 1366/900/390/320 px e ambos os temas: sem overflow horizontal ou erros JS, popovers, foco e alternância de tema aprovados. Revisão visual desktop/celular claro/escuro; sem sessão autenticada real de produção. A medição de altura de 11/10 acima é histórica, anterior a este espaçamento.
 

@@ -1,4 +1,3 @@
-<x-abas-produto familia="fiscal" atual="notas" secundaria="catalogo" />
 @php
     $kpis = $kpis ?? [];
     $itens = $itens ?? collect();

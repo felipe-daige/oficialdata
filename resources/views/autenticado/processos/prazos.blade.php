@@ -1,4 +1,3 @@
-<x-abas-produto familia="processos" atual="prazos" />
 @php
     // Agenda local: a mesma janela e o mesmo recorte alimentam lista e calendário.
     $semanas = $semanas ?? [];

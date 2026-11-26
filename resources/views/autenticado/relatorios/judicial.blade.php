@@ -1,6 +1,5 @@
 <link rel="stylesheet" href="/css/relatorio-judicial.css?v={{ filemtime(public_path('css/relatorio-judicial.css')) }}">
 <link rel="stylesheet" href="/css/relatorios.css?v={{ filemtime(public_path('css/relatorios.css')) }}">
-<x-abas-produto familia="relatorios" atual="novo" />
 <div id="judicial-page" class="judicial-pagina" data-spa-init="initRelatorioJudicial" data-judicial-contexto="{{ $dossieContexto }}">
     <header class="judicial-cabecalho">
         <a href="{{ route('app.relatorios.index') }}" data-link class="judicial-voltar">← Relatórios</a>

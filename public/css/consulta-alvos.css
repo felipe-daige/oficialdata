@@ -140,8 +140,6 @@
 .ca-ajuda { max-width: 1360px; margin: 12px auto 20px; }
 .ca .ca-ajuda .od-consultas-rule { background: transparent; color: var(--ca-ink-2); border: 0; border-radius: 0; padding: 0; }
 .ca .ca-ajuda .od-consultas-rule summary { padding: 10px 0; min-height: 44px; font-size: 14px; }
-.ca-abas nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.ca-abas nav a { flex-shrink: 0; white-space: nowrap; min-height: 44px; }
 @media (max-width: 640px) {
     .ca > .ca-console { padding: 18px 14px 14px; }
     .ca-busca-intro h1 { font-size: 22px; text-align: left; }

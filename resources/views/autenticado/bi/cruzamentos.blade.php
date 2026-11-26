@@ -1,4 +1,3 @@
-<x-abas-produto familia="fiscal" atual="inteligencia" secundaria="cruzamentos" />
 @php
     $fmtMoeda = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
     $flagCores = ['verde' => '#16a34a', 'amarelo' => '#b45309', 'vermelho' => '#dc2626', 'neutro' => '#6b7280', 'sem_dado' => '#9ca3af'];

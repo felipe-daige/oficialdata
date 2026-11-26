@@ -1,4 +1,3 @@
-<x-abas-produto familia="fiscal" atual="importacao" secundaria="xml" />
 {{-- Monitoramento - Importar XMLs --}}
 <div class="min-h-screen bg-gray-100" id="importacao-xml-container">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">

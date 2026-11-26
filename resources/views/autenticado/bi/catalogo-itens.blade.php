@@ -1,4 +1,3 @@
-<x-abas-produto familia="fiscal" atual="inteligencia" secundaria="catalogo" />
 @php
     $fmtMoeda = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
 

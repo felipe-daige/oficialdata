@@ -1,4 +1,3 @@
-<x-abas-produto familia="consultas" atual="vencimentos" />
 
 {{-- Aba Vencimentos: toda certidão já consultada, a mais recente por alvo e tipo (a tabela
      `certidoes` já guarda só ela), pelo vencimento. Liga/desliga a renovação automática.

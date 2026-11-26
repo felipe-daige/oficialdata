@@ -46,14 +46,26 @@
 .sidebar__nav { padding-top: 8px; padding-bottom: 8px; }
 /* Os submenus ficam fora do fluxo e do recorte do nav, na top layer nativa. */
 .sidebar__flyout {
-    position: fixed; inset: auto; margin: 0; padding: 8px; width: 240px;
+    position: fixed; inset: auto; margin: 0; padding: 8px; width: min(320px, calc(100vw - 24px));
     max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto;
-    border: 1px solid var(--sb-cor-borda-forte); border-radius: 8px;
+    border: 1px solid var(--sb-cor-borda-forte); border-radius: 12px;
     box-shadow: 0 8px 24px #0004; color: var(--sb-cor-texto);
     --sb-item-recuo: 0px; --sb-nav-px: 8px;
 }
-.sidebar__flyout-title { padding: 4px 10px 8px; font-size: 11px; font-weight: 600; color: var(--sb-cor-texto-3); }
-.sidebar__flyout .sidebar__group-menu-item { min-height: 34px; font-size: 13px; }
+.sidebar__flyout-title {
+    padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--sb-cor-borda-forte);
+    font-size: 16px; line-height: 22px; font-weight: 650; color: var(--sb-cor-texto);
+}
+/* Sem Popover API (Safari/iOS < 17, Chrome < 114, Firefox < 125) o atributo `popover` é ignorado e
+   o submenu nasceria visível, fixo e empilhado sobre o nav. Lá ele vira lista aberta sob o botão do
+   grupo: a navegação continua inteira, só mais longa. */
+@supports not selector(:popover-open) {
+    .sidebar__flyout {
+        position: static; width: auto; max-height: none; margin: 0; padding: 0 0 4px 12px;
+        border: 0; border-radius: 0; box-shadow: none; background-color: transparent !important;
+    }
+    .sidebar__flyout-title, .sidebar__group-arrow { display: none; }
+}
 .sidebar__flyout .sidebar__group-menu-item-label { opacity: 1 !important; transform: none !important; }
 .sidebar__group-arrow { margin-left: auto; width: 14px; height: 14px; }
 
@@ -123,42 +135,37 @@
 }
 
 
-/* Botões com largura automática encolhem até o texto quando o grupo está ativo. */
-.admin-console-shell .sidebar__nav .sidebar__group {
+/* Grupos flyout: console e produto usam a mesma peça desde 2026-11-26 (a faixa de abas do produto
+   saiu e os assuntos viraram grupos). Botões com largura automática encolhem até o texto quando o
+   grupo está ativo. */
+.sidebar__nav .sidebar__group {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
 }
 @media (max-width: 767px) {
-    .admin-console-shell .sidebar__nav .sidebar__group-trigger--active {
+    .sidebar__nav .sidebar__group-trigger--active {
         padding-right: calc(var(--sb-nav-px) + 0.75rem);
     }
 }
-.admin-console-shell .sidebar__group-trigger > div {
+.sidebar__group-trigger > div {
     min-width: 0;
     flex-shrink: 1;
 }
 
-.admin-console-shell .sidebar__nav :is(.sidebar__item, .sidebar__group-trigger, .sidebar__group-menu-item) {
+.sidebar__nav :is(.sidebar__group-trigger, .sidebar__group-menu-item) {
     min-height: 44px;
     font-size: 16px;
     line-height: 22px;
     font-weight: 500;
 }
-.admin-console-shell .sidebar__flyout {
-    width: min(320px, calc(100vw - 24px));
-    padding: 8px;
-    border-radius: 12px;
-}
-.admin-console-shell .sidebar__flyout-title {
-    padding: 8px 10px 10px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--sb-cor-borda-forte);
+.sidebar__flyout .sidebar__group-menu-item { min-height: 44px; font-size: 16px; line-height: 22px; }
+.admin-console-shell .sidebar__nav .sidebar__item {
+    min-height: 44px;
     font-size: 16px;
     line-height: 22px;
-    font-weight: 650;
-    color: var(--sb-cor-texto);
+    font-weight: 500;
 }
-.admin-console-shell .sidebar__flyout .sidebar__group-menu-item-label {
+.sidebar__flyout .sidebar__group-menu-item-label {
     white-space: normal;
     overflow-wrap: anywhere;
 }
