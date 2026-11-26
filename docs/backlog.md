@@ -1541,6 +1541,7 @@ tags: [backlog]
 
 ## A fazer
 
+- [ ] 2026-11-26: Clara, achar CNPJ por razão social + município fora do acervo (conversa 46: conta nova sem acervo só tem o nome da empresa; hoje a saída é pedir o CNPJ) ([assistente](produtos/assistente-ia/README.md)).
 - [x] 2026-11-23 — Fatia longa da busca nacional rodava em dobro e cancelava o resto (lote 1170): graus do TJBA PJe separados, sem repetir "fatias não fecharam" e trava de reentrega ([busca nacional](plataforma/api/busca-processual-nacional.md)). Busca real de prova: #1171.
 - [x] 2026-11-24 — TJBA PJe 2º grau: "as fatias não fecharam" (lote 1170). O 2º grau lista embargos e agravo interno com o mesmo CNJ; `coletar()` passou a conferir por ficha (`ca=`). Provado no alvo real: pais de 46 com 38 e 31 CNJs ([medição](provedores/tjba/smokes.md#2026-11-24-por-que-as-fatias-do-2º-grau-não-fecham)).
 - [x] 2026-11-24 (no ar): busca processual nacional na tela: ao terminar o processamento, mostrar o resultado (ir para a tela canônica de resultado da consulta, ou um relatório ao lado do mapa). Pedido do Felipe. Protótipo de 24/11 em aprovação (tela, celular e PDF, com mapa do Brasil do IBGE e processos por UF): cada CNJ conta uma vez, no tribunal de origem; mapa medido de 1 a 6 dígitos em 660, 690 e 900 px; abaixo de 760 px, grade de quadrados com forma curta (`88k`) a partir de 10.000, porque 5 dígitos estouram o quadrado até 390 px.

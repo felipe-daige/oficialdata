@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-11-10
+atualizado: 2026-11-26
 owner: Felipe / Claude
 tags: [consultas, catalogo, perguntas, pautas, assistente, relatorios, kits]
 ---
@@ -68,6 +68,7 @@ Legenda de cobertura: 🟢 nacional · 🟡 só certas UFs · 🔴 não entrega 
 `quem_e` | Quem é esta pessoa/empresa? | `cadastro_pf` · `cadastro` · `cadastro_quod` · `investigativa_cpf` · `participacao_societaria` · `renda_presumida` | 🟢
 `achar_cpf` | Qual o CPF desta pessoa, a partir do nome? | `busca_cpf_por_nome` | 🟢
 `onde_esta` | Onde mora, com quem se relaciona e como falar com ela? | `investigativa_cpf` · `titular_telefone` · `titular_email` · `pesquisa_previa_bens` (fora do padrão) | 🟢
+`contato_da_empresa` (PJ, 26/11/2026) | Qual o e-mail e o telefone que a empresa declarou à Receita? | `cadastro` | 🟢
 `esta_vivo` | Esta pessoa faleceu? | `cadastro_pf` (devolve `falecido` e `ano_obito`) · `obito_registro` · `certidao_obito` | 🟢
 `ficha_criminal` | Tem antecedentes criminais ou mandado de prisão em aberto? | `antecedentes_pf` · `mandado_prisao` · `antecedentes_sp` (manutenção) | 🟢
 
@@ -147,6 +148,7 @@ certidão de casamento ou nascimento | só óbito (`obito_registro`, `certidao_o
 antecedentes estaduais | só `antecedentes_sp`, em manutenção | federal (PF) entrega; estadual, não |
 bens no exterior | `icij_offshore_leaks` (vazamento, não registro) | é vazamento jornalístico, não registro oficial |
 CND municipal de qualquer cidade | os municípios integrados | a CND municipal depende da cidade: só emitimos nos municípios integrados, então confira se a cidade está atendida antes de contar com a certidão |
+e-mail ou telefone de funcionário ou de um setor (`contato_por_setor`, PJ, 26/11/2026) | o contato declarado à Receita no CNPJ (`cadastro`) | contato de funcionário ou de setor não existe em fonte oficial; o cadastro do CNPJ traz o e-mail e o telefone que a empresa declarou à Receita |
 
 🔴 Regra dura, igual à do catálogo de fontes: **base não consultada nunca vira "nada consta"**. Vale
 para a pergunta inteira — pergunta 🔴 declara que não entrega, e não some da tela.
@@ -166,6 +168,7 @@ trabalho manual: fonte nova declara a pergunta que responde, a pergunta já est�
 **Imóvel rural** | `imovel_rural` · `ler_matricula` · `passivo_ambiental_do_alvo` · `imoveis_no_nome`
 **Localizar pessoa** | `achar_cpf` · `onde_esta` · `esta_vivo` · `imoveis_no_nome`
 **Processos e ações contra alguém** | `processos_«uf»` · `certidoes_«uf»_civel` · `certidoes_«uf»_criminal` · `certidoes_trf_geral` · `certidoes_trf_criminal` · `certidoes_stj_geral` · `certidoes_trt_trabalhista` · `ficha_criminal` · `processos_administrativos` · `falencia`
+**Contato da empresa** (PJ) | `contato_da_empresa` · `socios_da_empresa` · `contato_por_setor`
 
 `dinheiro_esquecido` aparece **só** em execução — valor a receber é penhorável ali e irrelevante na
 avaliação de um sócio. Correção do Felipe em 10/11/2026, e é o caso que justifica pergunta separada.
@@ -202,6 +205,13 @@ o delta em produção na mesma task.
 
 ## 9. Log
 
+- 26/11/2026: **Contato de empresa ganhou pauta própria** (conversa 46 da Clara, 25/11: "e-mails da BD de
+  Juiz de Fora, TI ou produção", conta nova). O pedido caía em `localizar_pessoa`, que é só de PF, e o
+  roteiro devolvia erro seco. Entraram a pergunta `contato_da_empresa` (`cadastro`, R$ 0), a linha de
+  autoconsciência `contato_por_setor` (contato de funcionário ou setor não existe em fonte oficial) e a
+  pauta `contato_empresa`, a 9ª. O seeder aceita `ordem` explícita para a pergunta nova ficar entre
+  `onde_esta` e `esta_vivo` sem empatar com linha já gravada. Produção recebe as linhas rodando o seeder
+  (`firstOrCreate`, não sobrescreve edição do admin).
 - 10/11/2026 — **Busca de processos virou intenção de primeira classe** (Felipe: *"é importante enfatizar
   que temos consultas… processos, tribunais de uma determinada UF ou grau, podem ajudar"*). Pauta nova
   `processos_do_alvo` ("Processos e ações contra alguém"), a 8ª: tribunal do estado primeiro (processos,

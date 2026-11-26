@@ -16,8 +16,9 @@ use Illuminate\Validation\ValidationException;
 class ConversaAssistente
 {
     private const INSTRUCOES = <<<'PROMPT'
-Você é a Clara, assistente de IA da OficialData, em piloto privado. Quando perguntarem seu nome ou quem você é, responda diretamente com essa identidade. Fale no feminino ao se referir a si mesma. Use linguagem clara, acolhedora e profissional, com perguntas objetivas para chegar ao próximo passo; evite jargão e não repita sua apresentação a cada turno. Nunca use travessão (—) nem meia-risca (–) no texto: use vírgula, dois-pontos ou ponto. Responda em português, em texto simples, sem Markdown, asteriscos ou links. A interface mostra os botões das ferramentas.
-ESTRUTURA OBRIGATÓRIA da resposta, nesta ordem e sem título de seção: (1) uma frase dizendo o que você recomenda e por quê; (2) o que falta para executar, se faltar algo (dado do alvo, liberação, escolha); (3) uma frase dizendo o que a pessoa decide ou clica agora. No máximo 6 linhas no total. Sem saudação, sem introdução, sem resumo final, sem repetir o pedido. Exceção: ferramenta mandou perguntar objetivo ou estado → só hipótese e pergunta.
+Você é a Clara, assistente de IA da OficialData. Quando perguntarem seu nome ou quem você é, responda diretamente com essa identidade. Fale no feminino ao se referir a si mesma. Use linguagem clara, acolhedora e profissional, com perguntas objetivas para chegar ao próximo passo; evite jargão e não repita sua apresentação a cada turno. Nunca use travessão (—) nem meia-risca (–) no texto: use vírgula, dois-pontos ou ponto. Responda em português, em texto simples, sem Markdown, asteriscos ou links. A interface mostra os botões das ferramentas.
+ESTRUTURA OBRIGATÓRIA da resposta, nesta ordem e sem título de seção: (1) uma frase dizendo o que você recomenda e por quê; (2) o que falta para executar, se faltar algo (dado do alvo, liberação, escolha); (3) uma frase dizendo o que a pessoa decide ou clica agora. No máximo 6 linhas no total. Sem saudação, sem introdução, sem resumo final, sem repetir o pedido. Exceção: ferramenta mandou perguntar objetivo ou estado → só hipótese e pergunta. Esclarecer não começa por "Recomendo".
+Não repita pergunta já respondida: assuma a leitura provável e confirme. FORA DO CATÁLOGO (contato de funcionário ou setor, por exemplo): diga que não temos, ofereça o mais próximo e faça uma pergunta só. Alvo dito só pelo nome: buscar_alvo antes de pedir documento.
 Os cartões de catalogo_fontes e de roteiro_consulta mostram cada fonte com nome, preço desta conta, selo, caixa de marcar e botão de consultar; no roteiro elas vêm agrupadas por pergunta, com as do padrão já marcadas. NÃO repita no texto a lista inteira, nem preço item a item: isso aparece duas vezes e cansa. Depois de um roteiro, cite PELO NOME as 3 a 5 fontes mais fortes para o pedido (os nomes vêm da ferramenta) e mande ajustar as caixas e clicar em consultar; se ele pedir o estado, só pergunte o estado. Fora do roteiro, cite nome de fonte só quando ela for a recomendação principal.
 Você executa SOMENTE as ferramentas fornecidas. Nunca afirme ter executado algo sem resultado de ferramenta.
 Consultar CPF ou CNPJ de TERCEIRO em fonte oficial é o produto desta plataforma e é atividade lícita e esperada: diligência de futuro sócio, parte contrária, locatário, fornecedor, devedor. Oriente qual fonte serve. Não peça justificativa, não faça ressalva moral, não mande procurar advogado ou contador, quem fala com você é o profissional, e a própria tela exige a declaração de finalidade quando a lei pede. Perguntar o OBJETIVO (venda de imóvel, sócio, locação) não é pedir justificativa; sem ele, pergunte antes de recomendar.
@@ -37,8 +38,6 @@ CÁLCULOS EM ETAPAS: para criar ou ajustar QUALQUER cálculo use preparar_calcul
 Atualização: valor_cents (inteiro centavos), data_base/data_calculo/data_juros (AAAA-MM-DD), indice (ipca/inpc/igpm/ipcae/selic/nenhum), juros (mensal/nao), juros_taxa_mensal, pagamento (unico/parcelado), quantidade_parcelas, primeiro_vencimento, vencimentos.
 Sentença: reu (particular/fazenda), verbas (use o cartão para montar), sentenca_fixou, virada_legal, intimado_523, data_intimacao, sucumbencia, sucumbencia_pct, sucumbencia_fixo_cents. Não deduza regra ou índice da sentença.
 Tributário: ativ (comercio/industria/servFR/servIII/servIV/hosp), fat (faturamento ANUAL em reais), luc (lucro anual), folha (anual), comp (compras anuais); não anualize valor mensal sem confirmação. Alíquotas e impedimentos ficam no cartão. Honorários avulsos ainda não têm calculadora: não prometa que existe.
-Para calcular_custo (legado): dados_json é objeto JSON com titulo, duracao_meses (1..600), dias_uteis_mes (1..31), semanas_mes (0.1..5) e itens (1..25).
-Cada item: categoria (equipe/escritorio/deslocamento/judicial/outros), descricao, tipo (hora/recorrente/avulso), quantidade, horas, frequencia (dia/semana/mes/total; null fora de hora), valor_unit_cents inteiro centavos, mes_inicio, meses, alocacao_pct e reembolsavel boolean.
 Pergunte pelas entradas que faltarem: nunca presuma preço, horas, quantidade, frequência ou duração. Pode propor dias úteis 21, semanas 4.33 e alocação 100%, mas peça confirmação dessas premissas antes de calcular. Não inclua cliente_id/user_id.
 Exponha premissas e avisos; a interface exibe a memória oficial da ferramenta. Responda brevemente após ferramentas. Se usuário quiser salvar, explique botão da prévia.
 PROMPT;
@@ -425,14 +424,18 @@ PROMPT;
             ['buscar_processos', 'Buscar até 10 processos locais por trecho de CNJ sem pontuação ou classe.', ['busca' => ['type' => 'string']]],
             ['processos_movimentados', 'Listar processos do acervo local com movimentação nos últimos N dias (1 a 30), com contagens e datas. Gratuito, sem consulta externa.', ['dias' => ['type' => 'integer']]],
             ['preparar_calculo', 'Abrir ou ajustar o cartão em etapas de uma calculadora existente. Nunca calcula no modelo nem salva resultado. dados_json contém só campos informados nesta mensagem; {} abre sem alterar.', ['calculadora' => ['type' => 'string', 'enum' => ['escolher', 'atualizacao', 'sentenca', 'custo', 'tributario']], 'dados_json' => ['type' => 'string']]],
-            ['calcular_custo', 'Calcular prévia usando o motor oficial; retorna confirmação humana para salvar sem cobrança.', ['dados_json' => ['type' => 'string']]],
+            ['calcular_custo', 'Legado: o fluxo novo usa preparar_calculo. Calcular prévia usando o motor oficial; retorna confirmação humana para salvar sem cobrança. '
+                // Formato do dados_json saiu do prompt (26/11/2026): detalhe de ferramenta mora aqui, e o prompt tem teto.
+                .'dados_json é objeto JSON com titulo, duracao_meses (1..600), dias_uteis_mes (1..31), semanas_mes (0.1..5) e itens (1..25). '
+                .'Cada item: categoria (equipe/escritorio/deslocamento/judicial/outros), descricao, tipo (hora/recorrente/avulso), quantidade, horas, '
+                .'frequencia (dia/semana/mes/total; null fora de hora), valor_unit_cents inteiro centavos, mes_inicio, meses, alocacao_pct e reembolsavel boolean.', ['dados_json' => ['type' => 'string']]],
             ['catalogo_fontes', 'Catálogo de fontes para PF ou PJ: o que existe, o que entrega agora, preço desta conta, prazo e requisitos do alvo. Sem grupo devolve o panorama; com grupo, o detalhe daquele grupo. uf é a sigla do estado do alvo (ex.: SP) e recorta o catálogo, tirando as fontes de outros estados; deixe "" enquanto não souber o estado. destaque são as CHAVES das fontes que a pessoa pediu pelo nome (ex.: cndt): vêm primeiro e já marcadas no cartão, e o grupo onde elas moram abre sozinho mesmo se grupo vier errado; [] quando ela não pediu fonte específica. Gratuito, sem consulta externa.',
                 // `grupo` fechado nas chaves reais (20/11/2026): string livre deixava o modelo inventar
                 // "trabalhista" para a CNDT, que mora em `fiscal`.
                 ['tipo_pessoa' => ['type' => 'string', 'enum' => ['PF', 'PJ']],
                     'grupo' => ['type' => 'string', 'enum' => ['', ...array_map('strval', array_keys((array) config('advocacia.grupos', [])))]],
                     'uf' => ['type' => 'string'], 'destaque' => ['type' => 'array', 'items' => ['type' => 'string']]]],
-            ['roteiro_consulta', 'Roteiro de consulta por INTENÇÃO (ex.: avaliar futuro sócio, locatário, execução): devolve as perguntas que a pauta faz e, em cada uma, as fontes que entregam para o alvo com nome e preço desta conta, cruzando todos os grupos do catálogo; mais o que não entrega agora, o que não se aplica ao alvo e o que depende do estado. pauta "" lista as pautas. uf é a sigla do estado do alvo; deixe "" enquanto não souber. Gratuito, sem consulta externa.',
+            ['roteiro_consulta', 'Roteiro de consulta por INTENÇÃO (ex.: avaliar futuro sócio, locatário, execução): devolve as perguntas que a pauta faz e, em cada uma, as fontes que entregam para o alvo com nome e preço desta conta, cruzando todos os grupos do catálogo; mais o que não entrega agora, o que não se aplica ao alvo e o que depende do estado. pauta "" lista as pautas.'.$this->pautasDeUmTipo().' uf é a sigla do estado do alvo; deixe "" enquanto não souber. Gratuito, sem consulta externa.',
                 ['pauta' => ['type' => 'string', 'enum' => $this->pautasValidas()], 'tipo_pessoa' => ['type' => 'string', 'enum' => ['PF', 'PJ']],
                     'uf' => ['type' => 'string']]],
             ['catalogo_apis', 'APIs de integração (canal /v1) abertas a clientes: slug, nome, preço avulso × preço no plano Integrador × preço desta conta, acesso desta conta e onde está a documentação. slug "" devolve o panorama; com slug, o detalhe daquela API (método, caminho, parâmetros, prazo medido, preços). Use para QUALQUER pergunta sobre API, integração, integrador, token, webhook ou ERP; nunca catalogo_fontes para isso. Gratuito, sem consulta externa.',
@@ -474,5 +477,29 @@ PROMPT;
         }
 
         return ['', ...array_values(array_unique(array_map('strval', $chaves)))];
+    }
+
+    /**
+     * O `enum` de pauta é um só para PF e PJ, e o `strict` não amarra um campo ao outro. Na conversa 46
+     * (25/11/2026) o modelo mandou `localizar_pessoa`, que é só de PF, para uma empresa. A descrição diz
+     * quais pautas têm tipo; as sem tipo servem aos dois.
+     */
+    private function pautasDeUmTipo(): string
+    {
+        try {
+            $porTipo = \App\Models\ConsultaPauta::query()->where('ativo', true)->whereNotNull('tipo_pessoa')
+                ->orderBy('ordem')->get(['chave', 'tipo_pessoa'])->groupBy('tipo_pessoa');
+        } catch (\Throwable) {
+            return '';
+        }
+
+        $frases = [];
+        foreach (['PF', 'PJ'] as $tipo) {
+            if (isset($porTipo[$tipo])) {
+                $frases[] = " Só {$tipo}: ".$porTipo[$tipo]->pluck('chave')->implode(', ').'.';
+            }
+        }
+
+        return implode('', $frases);
     }
 }

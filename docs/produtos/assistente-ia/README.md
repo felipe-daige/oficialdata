@@ -143,6 +143,27 @@ A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própr
     porque a pauta já traz o objeto.
   - **Um aviso só:** "Abrir consultas" sai ao lado de cartão que já consulta, e o cartão com cesta não repete
     "Nada foi consultado".
+- [x] 26/11/2026: **Pedido que não temos, e empresa dita só pelo nome** (conversa 46, 25/11: conta nova, "e-mails da
+  BD de Juiz de Fora, TI ou produção"). A Clara perguntou duas vezes a mesma coisa, chamou `localizar_pessoa` (só PF)
+  para empresa, recebeu erro seco e pediu "nome completo ou CNPJ" sem dizer o que entregaria; o corpus gravou o turno
+  como conversão. Agora:
+  - **Pauta `contato_empresa`** (PJ): `contato_da_empresa` (e-mail e telefone declarados à Receita, `cadastro`, R$ 0),
+    `socios_da_empresa` e a linha de autoconsciência `contato_por_setor` (contato de funcionário ou setor não existe em
+    fonte oficial). Dado, não prompt: [curadoria](../../plataforma/camada-consultas/perguntas-fase-2-curadoria.md).
+  - **Pauta do tipo errado traz a saída:** o `erro` fala a língua do cliente ("O roteiro "Localizar pessoa" é só para
+    pessoa física.", sem chave técnica, porque o cartão o mostra quando é o único resultado) e a `orientacao` manda
+    escolher entre as pautas daquele tipo e chamar de novo no mesmo turno. A descrição de `roteiro_consulta` lista
+    "Só PF" e "Só PJ", já que o `enum` não amarra pauta a tipo de pessoa.
+  - **`buscar_alvo` sem resultado:** diz que fora do acervo não existe busca de empresa por nome, manda pedir o CNPJ
+    dizendo o que ele destrava e proíbe "razão social ou CNPJ"; PF sem CPF vai ao `localizar_pessoa`.
+  - **Prompt:** esclarecer não começa por "Recomendo"; não repetir pergunta já respondida; FORA DO CATÁLOGO = dizer
+    que não temos, oferecer o mais próximo, uma pergunta; alvo só pelo nome passa por `buscar_alvo` antes de pedir
+    documento; saiu "piloto privado". Para caber no teto de 9.000 (o `main` já estava em 9.061), o formato do
+    `dados_json` do `calcular_custo` legado foi para a descrição da ferramenta: 8.918 caracteres.
+  - **Corpus:** ferramenta que devolve `erro` não conta como conversão e grava a lacuna `erro_ferramenta`; o painel
+    `/app/admin/assistente/pedidos` soma `parou_sem_resultado` (último pedido da conversa sem entrega, parado há 30 min),
+    que só se sabe depois do turno. Testes: `tests/Feature/Assistente/ContatoEmpresaTest.php` (7, vermelhos antes).
+  - Falta: busca de CNPJ por razão social + município fora do acervo ([backlog](../../backlog.md)).
 - [x] **CPF parcial vai à Investigação (26/11/2026).** Na conversa 29, "quero encontrar o cpf de uma pessoa, só
   tenho uma parte" abriu "Localizar pessoa" com sete fontes marcadas (~R$ 83) e a pergunta "nome, telefone ou
   e-mail?"; com o nome e `***.964.921-**` na mão, a Clara perguntou o estado e o usuário desistiu. Agora:
@@ -272,6 +293,7 @@ Prévia de custo usa o mesmo request e motor da calculadora existente. A confirm
 
 ## Log
 
+- 2026-11-26: **Conversa 46 (contato de empresa)**: pauta `contato_empresa`, erro de pauta com saída, `buscar_alvo` que pede o CNPJ dizendo o que destrava, regras de esclarecimento no prompt e corpus sem falsa conversão. Ver o item no [Estado atual](#estado-atual).
 - 2026-11-26: **Pedido da home abre conversa nova e já é enviado** (pedido do Felipe: caía na última conversa, com o texto na caixa esperando o clique). `iniciar` cria a conversa (`HistoricoConversa::nova`, sem encerrar as outras, que seguem abertas com suas confirmações) e redireciona para `?conversa=<id>`; o texto vai por flash (`assistente_enviar`), e a tela marcada com `data-enviar-ao-abrir` envia uma vez pelo mesmo POST do botão, com os mesmos freios. A marca sai antes do envio: recarga, voltar do SPA e segundo init não reenviam. Nota da home: "Seu pedido abre uma conversa nova e já vai para a Clara." Testes: 4 Pest em `AssistenteTest` (vermelhos antes) e `tests/Frontend/assistente-envio-da-home.test.mjs` (vermelho antes; 1440/390, claro/escuro). Nota da home conferida por render da branch + Chrome headless nas quatro combinações. Nenhum turno pago.
 - 2026-11-26: **CPF parcial vai à Investigação** (conversa 29; ver item no Estado atual). Testes: `tests/Feature/Assistente/CpfParcialTest.php`, 22 verdes, vermelhos antes da implementação. Suítes `Feature/Assistente` e `Feature/Investigacao` sem falha nova (as 4 e as 11 que falham já falhavam na `main`). Tela preenchida conferida com render do código da branch + Chrome headless, 1440/390 px, claro/escuro, prévia respondida por JSON da própria rota (nada consultado nem cobrado). Nenhum turno pago.
 - 2026-11-21 — **Clara aberta a todos** (decisão do Felipe): gate `assistente.aberto_para_todos`, limite por plano ligado (Gratuito 10/dia, pagos 100/dia), privacidade 1.2 publicada com reaceite, selo "Beta", guarda de um turno por conversa (409) e `worker-assistente` em 3 réplicas. Smoke em prod por plano (free 10, escritório/corporativo/integrador 100, impersonação barrada), `/privacidade` servindo a 1.2, capturas 1440/390 claro/escuro do selo no chat e na home. Detalhe em [Abertura a todos](#abertura-a-todos--21112026-decisão-do-felipe).

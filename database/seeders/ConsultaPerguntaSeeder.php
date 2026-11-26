@@ -33,7 +33,8 @@ class ConsultaPerguntaSeeder extends Seeder
                 'padrao' => $p['padrao'] ?? array_values(array_diff($p['fontes'], $p['fora_do_padrao'] ?? [])),
                 'cobertura' => $p['cobertura'] ?? 'nacional',
                 'resposta' => $p['resposta'] ?? null,
-                'ordem' => ($i + 1) * 10,
+                // `ordem` explícita encaixa pergunta nova entre as gravadas sem empatar com nenhuma.
+                'ordem' => $p['ordem'] ?? ($i + 1) * 10,
                 'ativo' => true,
             ]);
         }
@@ -72,6 +73,10 @@ class ConsultaPerguntaSeeder extends Seeder
             ['chave' => 'onde_esta', 'rotulo' => 'Onde está', 'eixo' => 'identidade', 'texto' => 'Onde mora, com quem se relaciona e como falar com ela?',
                 'fontes' => ['investigativa_cpf', 'titular_telefone', 'titular_email', 'pesquisa_previa_bens'],
                 'padrao' => ['investigativa_cpf', 'titular_telefone', 'titular_email']],
+            // Conversa 46 (25/11/2026): "e-mails da BD de Juiz de Fora". O contato que existe em fonte
+            // oficial para empresa é o declarado à Receita no CNPJ; contato de setor, não (ver G).
+            ['chave' => 'contato_da_empresa', 'rotulo' => 'Contato da empresa', 'eixo' => 'identidade', 'tipo_pessoa' => 'PJ', 'ordem' => 35,
+                'texto' => 'Qual o e-mail e o telefone que a empresa declarou à Receita?', 'fontes' => ['cadastro']],
             ['chave' => 'esta_vivo', 'rotulo' => 'Está vivo', 'eixo' => 'identidade', 'tipo_pessoa' => 'PF', 'texto' => 'Esta pessoa faleceu?',
                 'fontes' => ['cadastro_pf', 'obito_registro', 'certidao_obito']],
             ['chave' => 'ficha_criminal', 'rotulo' => 'Ficha criminal', 'eixo' => 'identidade', 'tipo_pessoa' => 'PF', 'texto' => 'Tem antecedentes criminais ou mandado de prisão em aberto?',
@@ -180,6 +185,10 @@ class ConsultaPerguntaSeeder extends Seeder
             ['chave' => 'cnd_municipal_qualquer_cidade', 'rotulo' => 'CND municipal de qualquer cidade', 'eixo' => 'dinheiro', 'texto' => 'Dá para emitir CND municipal de qualquer cidade?',
                 'fontes' => [], 'padrao' => [], 'cobertura' => 'fora_do_catalogo',
                 'resposta' => 'A CND municipal depende da cidade: só emitimos nos municípios integrados, então confira se a cidade está atendida antes de contar com a certidão.'],
+            ['chave' => 'contato_por_setor', 'rotulo' => 'Contato de funcionário ou setor', 'eixo' => 'identidade', 'tipo_pessoa' => 'PJ',
+                'texto' => 'Dá para ter e-mail ou telefone de um funcionário ou de um setor (TI, compras, produção)?',
+                'fontes' => [], 'padrao' => [], 'cobertura' => 'fora_do_catalogo',
+                'resposta' => 'Contato de funcionário ou de setor não existe em fonte oficial; o cadastro do CNPJ traz o e-mail e o telefone que a empresa declarou à Receita.'],
         ];
     }
 
@@ -208,6 +217,9 @@ class ConsultaPerguntaSeeder extends Seeder
             // O tribunal do estado vem primeiro: é ele que responde, e é por ele que se pergunta a UF.
             ['chave' => 'processos_do_alvo', 'rotulo' => 'Processos e ações contra alguém', 'texto' => 'Saber se uma pessoa ou empresa tem processo, em que tribunal e em que grau.',
                 'perguntas' => ['processos_{uf}', 'certidoes_{uf}_civel', 'certidoes_{uf}_criminal', 'certidoes_trf_geral', 'certidoes_trf_criminal', 'certidoes_stj_geral', 'certidoes_trt_trabalhista', 'ficha_criminal', 'processos_administrativos', 'falencia']],
+            // Conversa 46 (25/11/2026): pedido de contato de empresa caía em `localizar_pessoa`, que é só de PF.
+            ['chave' => 'contato_empresa', 'rotulo' => 'Contato da empresa', 'texto' => 'Achar o e-mail, o telefone e quem responde por uma empresa.', 'tipo_pessoa' => 'PJ',
+                'perguntas' => ['contato_da_empresa', 'socios_da_empresa', 'contato_por_setor']],
         ];
     }
 }
