@@ -83,13 +83,20 @@ Tempo medido: página 0,3 s, captcha 0,9 s, envio 0,3 s.
 - Não grava em `certidoes`: o registro canônico é por documento da pessoa, e dois imóveis do mesmo
   vendedor se sobrescreveriam.
 - Custo nosso: ~US$ 0,0008 por captcha, até 2 por consulta. Origem gratuita.
+- Preço (Felipe, 26/11/2026): **R$ 4,90 para o Gratuito**, a faixa da CND municipal da pessoa.
+  Quem decide é `advocacia.precos.cnd_imovel_municipal`: sem ela a etapa `imoveis` põe a fonte na
+  categoria `simples` e a tela mostrava R$ 2,99 (o 4,90 de `consultas.fontes` só alimenta
+  `custoCreditos()`, lido pelo retry). Planos da escada pagam com o desconto sobre os 4,90 acima da
+  cota. Referência de mercado: prefeitura emite de graça online; intermediários R$ 24,90 a R$ 187.
+  "Nenhum cadastro" (inscrição errada) cobra, como toda resposta da origem.
 - Gate: `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` (env). Fora da vitrine e sem campo na tela; a entrada
   prevista é o R2 (compra de imóvel), que passa inscrição e município do imóvel.
 
 ## Pendências
 
 - [ ] Emissão com inscrição real (Vila Velha ou Cariacica): medir `checkrel`, o PDF, o tipo no texto e, se houver, a recusa por débito.
-- [ ] Decidir preço (provisório R$ 4,90 em `consultas.fontes.cnd_imovel_municipal`) e abrir a fonte.
+- [x] Preço decidido em 26/11/2026: R$ 4,90 (ver Regras).
+- [ ] Abrir a fonte, depois da emissão real.
 - [ ] Ligar ao R2: inscrição + município do imóvel no pedido, certidão no bloco da prefeitura, sai do checklist.
 - [ ] Serra: resolver a cadeia TLS com a intermediária correta. Guarapari: medir a versão antiga.
 - [ ] As 18 cidades de SP no mesmo sistema (endereços levantados no censo de 26/11, ainda não persistidos no repositório).
