@@ -1,0 +1,347 @@
+<?php
+
+use App\Services\Captcha\CapSolver;
+use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
+use App\Services\Consultas\Providers\TributosWebProvider;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Certidão de débitos do IMÓVEL no Tributos Web (Smarapd/SIL), pela inscrição imobiliária.
+ *
+ * Medido em Vila Velha em 26/11/2026: a aba abre sem login, o captcha é de IMAGEM, o envio é um
+ * `fastSubmit` ao servlet e a resposta é texto `true¬{id}` / `false¬{mensagem}`. As frases
+ * "Nenhum cadastro foi encontrado." e "Texto da imagem incorreto." são as da origem. O caminho do
+ * PDF (`checkrel` + `finalizar ExecRel`) vem do JavaScript do portal e ainda não teve emissão real.
+ */
+beforeEach(function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['cnd_imovel_municipal']);
+    config()->set('consultas.providers.tributos_web.tentativas_captcha', 2);
+    config()->set('consultas.cnd_imovel_municipal.municipios', [
+        'es:vila-velha' => ['nome' => 'Vila Velha', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => 'https://tributacao.vv.test/tbw'],
+        'es:serra' => ['nome' => 'Serra', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => 'https://tributacao.serra.test:8080/tbserra', 'ativo' => false],
+    ]);
+});
+
+/** A aba como a origem entrega: aspas simples, form `id='form'`, campos com o prefixo da aba. */
+function tbwTela(string $prefixo = 'i25'): string
+{
+    return <<<HTML
+    <html><body>
+    <form action='/tbw/servlet/controle' id='form' name='form' tipo='form'>
+      <input type='hidden' id="_{$prefixo}panel1status" name="_{$prefixo}panel1status" value=""/>
+      <label tipo='_label' for='{$prefixo}inscricao'>Inscrição do Imóvel</label>
+      <input tipo='_input' autocomplete='off' name='{$prefixo}inscricao' id='{$prefixo}inscricao' type='text' value=''/>
+      <img id='{$prefixo}captchaimg' src='/tbw/getCaptcha.jpg'/>
+      <input tipo='_input' name='{$prefixo}captchafield' id='{$prefixo}captchafield' type='text' value=''/>
+      <button id='{$prefixo}btngerar' type='button' onclick='{$prefixo}btngerar_onclick(this)'>Gerar</button>
+      <input type='hidden' name='originurl' value='loginWeb.jsp'/>
+      <input type='hidden' name='_context' value='/tbw'/>
+      <input type='hidden' name='obj' id='obj' value='ServicosWebSite'/>
+      <input type='hidden' name='win' id='win' value='W1'/>
+      <input type='hidden' name='tag' id='tag' value=''/>
+      <input type='hidden' name='cmd' id='cmd' value=''/>
+      <input type='hidden' name='parametros' id='parametros' value=''/>
+      <input type='radio' name='opcao' value='1'/>
+    </form>
+    </body></html>
+    HTML;
+}
+
+/** PDF mínimo com o texto num stream comprimido, como o parser de certidões lê. */
+function tbwPdf(string $titulo = 'CERTIDÃO NEGATIVA DE DÉBITOS IMOBILIÁRIOS'): string
+{
+    $texto = "(PREFEITURA MUNICIPAL DE VILA VELHA) Tj ({$titulo}) Tj\n"
+        .'(Certidão Nº: 12345/2026) Tj (Inscrição do Imóvel: 0123456) Tj'
+        ."\n(Data de emissão: 27/11/2026) Tj (Válida até 26/01/2027) Tj";
+
+    $stream = gzcompress(mb_convert_encoding($texto, 'Windows-1252', 'UTF-8'));
+
+    return "%PDF-1.4\n1 0 obj\n<< /Length ".strlen($stream)." /Filter /FlateDecode >>\nstream\n".$stream."\nendstream\nendobj\n%%EOF";
+}
+
+/**
+ * Portal falso: responde pela URL e, no servlet, pelo `cmd`/`tag` do corpo — os três POSTs vão ao
+ * MESMO endereço. `$gerar` é a fila de respostas do botão gerar (uma por tentativa).
+ *
+ * @param  list<string>  $gerar
+ */
+function tbwPortal(array $gerar, string $pronto = 'true', ?string $documento = null, ?array &$envios = null): void
+{
+    $envios = [];
+
+    Http::fake(function (Request $request) use (&$gerar, $pronto, $documento, &$envios) {
+        $url = $request->url();
+
+        if (str_contains($url, 'loginWeb.jsp')) {
+            return Http::response(tbwTela());
+        }
+
+        if (str_contains($url, 'getCaptcha.jpg')) {
+            return Http::response("\xFF\xD8\xFFimagem", 200, ['Content-Type' => 'image/jpeg']);
+        }
+
+        if (str_contains($url, '/tbw/servlet/controle')) {
+            $corpo = $request->data();
+            $envios[] = ['corpo' => $corpo, 'bruto' => $request->body()];
+
+            return match ($corpo['cmd'] ?? null) {
+                'checkrel' => Http::response($pronto),
+                'finalizar' => Http::response($documento ?? tbwPdf(), 200, ['Content-Type' => 'application/pdf']),
+                default => Http::response(array_shift($gerar) ?? 'false¬sem resposta'),
+            };
+        }
+
+        return Http::response('', 404);
+    });
+}
+
+/** Provider com captcha de imagem resolvido — o CapSolver real não entra em teste. */
+function tbwProvider(?string $texto = 'pby6d', ?int &$chamadas = null): TributosWebProvider
+{
+    $chamadas = 0;
+
+    $captcha = new class($texto, $chamadas) extends CapSolver
+    {
+        private ?string $texto;
+
+        private mixed $chamadas;
+
+        public function __construct(?string $texto, int &$chamadas)
+        {
+            $this->texto = $texto;
+            $this->chamadas = &$chamadas;
+        }
+
+        public function resolverImagem(string $base64, array $opcoes = []): ?string
+        {
+            $this->chamadas++;
+
+            return $this->texto;
+        }
+    };
+
+    return new TributosWebProvider($captcha);
+}
+
+function tbwParams(string $inscricao = '0123456'): array
+{
+    return (new CndImovelMunicipalFonte)->params([
+        'documento' => '63112970000107',
+        'inscricao_imobiliaria' => $inscricao,
+        'municipio_imovel' => 'Vila Velha',
+        'uf_imovel' => 'ES',
+    ]);
+}
+
+it('emite a certidão do imóvel: gerar, checkrel e finalizar, e lê o tipo no PDF', function () {
+    tbwPortal(['true¬987'], envios: $envios);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->billable)->toBeFalse()
+        ->and($resposta->price)->toBe(0.0)
+        ->and($resposta->raw['emitida'])->toBeTrue()
+        ->and($resposta->raw['status'])->toBe('Negativa')
+        ->and($resposta->raw['data_validade'])->toBe('26/01/2027')
+        ->and(base64_decode($resposta->raw['certidao_pdf_base64']))->toStartWith('%PDF');
+
+    // O pedido como o portal manda: comando vazio, `fastSubmit`, botão da aba e os ocultos do form.
+    $gerar = $envios[0];
+    expect($gerar['bruto'])->toStartWith('cmd=&parametros=&submitedType=fastSubmit&tag=i25btngerar&')
+        ->and($gerar['corpo']['i25inscricao'])->toBe('0123456')
+        ->and($gerar['corpo']['i25captchafield'])->toBe('pby6d')
+        ->and($gerar['corpo']['obj'])->toBe('ServicosWebSite')
+        ->and($gerar['corpo'])->not->toHaveKey('opcao');
+
+    // Depois o relatório: o id do `true¬{id}` vai no checkrel e no ExecRel.
+    expect($envios[1]['corpo'])->toMatchArray(['cmd' => 'checkrel', 'parametros' => '987'])
+        ->and($envios[2]['corpo'])->toMatchArray(['cmd' => 'finalizar', 'parametros' => 'ExecRel,987', 'submitedType' => 'toNewWin']);
+
+    $bloco = (new CndImovelMunicipalFonte)->normalizar($resposta->raw)['cnd_imovel_municipal'];
+
+    expect($bloco['status'])->toBe('Negativa')
+        ->and($bloco['inscricao_imobiliaria'])->toBe('0123456')
+        ->and($bloco['municipio'])->toBe('Vila Velha')
+        ->and($bloco['uf'])->toBe('ES')
+        ->and($bloco['mensagem'])->toContain('não constam débitos do imóvel')
+        ->and($bloco['mensagem'])->not->toContain('—');
+});
+
+it('inscrição que a prefeitura não conhece é NAO_ENCONTRADA, nunca negativa', function () {
+    tbwPortal(['false¬Nenhum cadastro foi encontrado.']);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams('000000000'));
+
+    expect($resposta->status)->toBe('nao_encontrado')
+        ->and($resposta->origemRespondeu)->toBeTrue();
+
+    $bloco = (new CndImovelMunicipalFonte)->normalizar($resposta->raw, $resposta->status)['cnd_imovel_municipal'];
+
+    expect($bloco['status'])->toBe('NAO_ENCONTRADA')
+        ->and($bloco['mensagem'])->toBe('Nenhum cadastro foi encontrado.');
+});
+
+it('captcha recusado tenta de novo com imagem nova e segue quando passa', function () {
+    tbwPortal(['false¬Texto da imagem incorreto.', 'true¬55'], envios: $envios);
+
+    $resposta = tbwProvider(chamadas: $chamadas)->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($chamadas)->toBe(2)
+        ->and($envios[2]['corpo']['parametros'])->toBe('55');
+});
+
+it('captcha recusado em todas as tentativas é retry, sem veredito', function () {
+    tbwPortal(['false¬Texto da imagem incorreto.', 'false¬Texto da imagem incorreto.']);
+
+    $resposta = tbwProvider(chamadas: $chamadas)->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('retry')
+        ->and($chamadas)->toBe(2)
+        ->and((new CndImovelMunicipalFonte)->normalizar($resposta->raw, $resposta->status))->toBe([]);
+});
+
+it('captcha que o solver não lê é retry e nem chega a enviar', function () {
+    tbwPortal([], envios: $envios);
+
+    expect(tbwProvider(texto: null)->consultar('tributos-web/certidao-negativa-imovel', tbwParams())->status)->toBe('retry')
+        ->and($envios)->toBe([]);
+});
+
+it('recusa por débito é certidão positiva sem documento', function () {
+    tbwPortal(['false¬Existem débitos para o imóvel. Não é possível emitir a certidão.']);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['emitida'])->toBeFalse();
+
+    $bloco = (new CndImovelMunicipalFonte)->normalizar($resposta->raw)['cnd_imovel_municipal'];
+
+    expect($bloco['status'])->toBe('Positiva')
+        ->and($bloco)->not->toHaveKey('comprovante_bytes_base64')
+        ->and($bloco['mensagem'])->toContain('recusou a certidão negativa do imóvel por débito')
+        ->and($bloco['mensagem'])->toContain('Existem débitos para o imóvel');
+});
+
+it('frase desconhecida da origem é fatal sem cobrança e preserva o texto', function () {
+    tbwPortal(['false¬Serviço temporariamente indisponível para este cadastro.']);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('fatal')
+        ->and($resposta->origemRespondeu)->toBeTrue()
+        ->and($resposta->mensagem)->toBe('Serviço temporariamente indisponível para este cadastro.');
+});
+
+it('documento que não é PDF volta retry, nunca vira certidão', function () {
+    tbwPortal(['true¬987'], documento: '<html><body>Sessão expirada</body></html>');
+
+    expect(tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams())->status)->toBe('retry');
+});
+
+it('relatório não liberado no checkrel volta retry', function () {
+    tbwPortal(['true¬987'], pronto: 'false,param,{}');
+
+    expect(tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams())->status)->toBe('retry');
+});
+
+it('PDF sem o tipo legível fica INDETERMINADO, sem supor negativa', function () {
+    tbwPortal(['true¬987'], documento: tbwPdf('DOCUMENTO DE ARRECADAÇÃO'));
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+    $bloco = (new CndImovelMunicipalFonte)->normalizar($resposta->raw)['cnd_imovel_municipal'];
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($bloco['status'])->toBe('INDETERMINADO')
+        ->and($bloco['mensagem'])->toContain('Confira o PDF');
+});
+
+it('lê o prefixo dos campos da tela, sem fixar i25', function () {
+    $form = (new TributosWebProvider)->lerFormulario(str_replace('i25', 'i31', tbwTela()), 'https://tributacao.vv.test/tbw');
+
+    expect($form['prefixo'])->toBe('i31')
+        ->and($form['action'])->toBe('https://tributacao.vv.test/tbw/servlet/controle')
+        ->and($form['captcha'])->toBe('https://tributacao.vv.test/tbw/getCaptcha.jpg')
+        ->and($form['campos'])->not->toHaveKeys(['cmd', 'parametros', 'tag']);
+});
+
+it('entende a resposta em Latin-1 do portal antigo', function () {
+    $provider = new TributosWebProvider;
+
+    expect($provider->lerRetorno(mb_convert_encoding('false¬Nenhum cadastro foi encontrado.', 'ISO-8859-1', 'UTF-8')))
+        ->toBe(['ok' => false, 'valor' => 'Nenhum cadastro foi encontrado.'])
+        ->and($provider->lerRetorno('true¬123'))->toBe(['ok' => true, 'valor' => '123'])
+        ->and($provider->lerRetorno('<html>erro</html>'))->toBeNull();
+});
+
+it('identifica o imóvel pelo município DELE, sem cair no município da pessoa', function () {
+    $fonte = new CndImovelMunicipalFonte;
+
+    // Pessoa de Vila Velha, imóvel sem município informado: a numeração de inscrição é local, e
+    // usar o município do cadastro daria a certidão de outro imóvel.
+    expect($fonte->aplicavelPara(['inscricao_imobiliaria' => '0123456', 'municipio' => 'Vila Velha', 'uf' => 'ES']))->toBeFalse()
+        ->and($fonte->aplicavelPara(['inscricao_imobiliaria' => '0123456', 'municipio_imovel' => 'Vila Velha', 'uf_imovel' => 'es']))->toBeTrue()
+        ->and($fonte->aplicavelPara(['municipio_imovel' => 'Vila Velha', 'uf_imovel' => 'ES']))->toBeFalse()
+        ->and($fonte->motivoIndisponivel([]))->toContain('inscrição imobiliária');
+});
+
+it('cidade inativa fica fora da cobertura e da aplicação', function () {
+    $fonte = new CndImovelMunicipalFonte;
+
+    expect($fonte->aplicavelPara(['inscricao_imobiliaria' => '1', 'municipio_imovel' => 'Serra', 'uf_imovel' => 'ES']))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(['inscricao_imobiliaria' => '1', 'municipio_imovel' => 'Serra', 'uf_imovel' => 'ES']))->toContain('Serra/ES')
+        ->and(CndImovelMunicipalFonte::coberturaPorUf())->toBe(['ES' => ['Vila Velha']]);
+});
+
+it('nasce desligada: só abre com a chave liberada', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', []);
+
+    expect((new CndImovelMunicipalFonte)->pronta())->toBeFalse();
+
+    config()->set('advocacia.fontes_publicas_liberadas', ['cnd_imovel_municipal']);
+
+    expect((new CndImovelMunicipalFonte)->pronta())->toBeTrue();
+});
+
+it('a configuração real cobre Vila Velha e Cariacica, com Serra inativa', function () {
+    $municipios = require base_path('config/consultas.php');
+    $mapa = $municipios['cnd_imovel_municipal']['municipios'];
+
+    expect($mapa)->toHaveKeys(['es:vila-velha', 'es:cariacica', 'es:serra'])
+        ->and($mapa['es:serra']['ativo'])->toBeFalse()
+        ->and($mapa['es:vila-velha']['base_url'])->toStartWith('https://')
+        ->and($mapa['es:cariacica']['base_url'])->toStartWith('https://');
+});
+
+it('o card do resultado mostra a certidão do imóvel com o veredito e a frase', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $negativa = $fonte->normalizar([
+        'emitida' => true, 'status' => 'Negativa', 'inscricao' => '0123456',
+        'municipio' => 'Vila Velha', 'uf' => 'ES', 'data_validade' => '26/01/2027',
+    ])['cnd_imovel_municipal'];
+    $recusada = $fonte->normalizar([
+        'emitida' => false, 'status' => 'Positiva', 'inscricao' => '0123456',
+        'municipio' => 'Vila Velha', 'uf' => 'ES', 'mensagem' => 'Existem débitos para o imóvel.',
+    ])['cnd_imovel_municipal'];
+
+    $presenter = app(\App\Services\Consultas\ResultadoDetalhePresenter::class);
+    $json = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+
+    $card = collect($presenter->blocos(new \App\Models\ConsultaResultado(['resultado_dados' => [
+        'cnd_imovel_municipal' => $negativa,
+    ]])))->keyBy('chave')['cnd_imovel_municipal'] ?? null;
+
+    expect($card)->not->toBeNull()
+        ->and(json_encode($card, $json))->toContain('Certidão de débitos do imóvel (IPTU)')
+        ->and(json_encode($card, $json))->toContain('não constam débitos do imóvel')
+        ->and(collect($card['itens'])->firstWhere('label', 'Inscrição do imóvel')['valor'] ?? null)->toBe('0123456');
+
+    $card = collect($presenter->blocos(new \App\Models\ConsultaResultado(['resultado_dados' => [
+        'cnd_imovel_municipal' => $recusada,
+    ]])))->keyBy('chave')['cnd_imovel_municipal'] ?? null;
+
+    expect(json_encode($card, $json))->toContain('Existem débitos para o imóvel');
+});

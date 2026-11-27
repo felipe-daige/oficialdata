@@ -42,6 +42,7 @@ use App\Services\Consultas\Providers\TjbaCertidoesProvider;
 use App\Services\Consultas\Providers\TjdftCertidoesProvider;
 use App\Services\Consultas\Providers\TjrjCertidoesProvider;
 use App\Services\Consultas\Providers\TjrsCertidoesProvider;
+use App\Services\Consultas\Providers\TributosWebProvider;
 use App\Services\Consultas\Providers\WebCidadaoProvider;
 use App\Services\Consultas\Saude\FonteSaudeService;
 
@@ -233,6 +234,9 @@ class ProviderResolver
             // gratuito e sem login — a diferença é que ele EMITE documento, e o formulário tem
             // captcha, resolvido pelo CapSolver a custo nosso.
             'webcidadao' => app(WebCidadaoProvider::class),
+            // Tributos Web (Smarapd/SIL): certidão de débitos do IMÓVEL na prefeitura, pela
+            // inscrição. Mesmo perfil do WebCidadão, com captcha de imagem no lugar do reCAPTCHA.
+            'tributos_web' => app(TributosWebProvider::class),
             // GeoServer público da SEMIL/SIMA (IDE-SP). É por onde sai o cadastro de áreas
             // contaminadas da CETESB — o portal dela está atrás de WAF e responde `202` a tudo.
             'datageo' => app(DataGeoProvider::class),

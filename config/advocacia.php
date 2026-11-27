@@ -2502,6 +2502,7 @@ return [
         'pref_sp_ccm' => 'municipal',
         'cnd_municipal_direta' => 'municipal',
         'cnd_estadual_direta_mg' => 'estadual',
+        'cnd_imovel_municipal' => 'municipal',
 
         // Societária e licenças. Junta Comercial é órgão ESTADUAL (executa o registro do comércio
         // sob supervisão federal do DREI); vigilância sanitária e bombeiros também são estaduais.

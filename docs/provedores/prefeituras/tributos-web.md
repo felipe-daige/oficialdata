@@ -1,0 +1,95 @@
+---
+status: em-andamento
+atualizado: 2026-11-26
+owner: Claude
+tags: [provedor, contrato, prefeituras, iptu, tributos-web]
+---
+
+# Tributos Web (Smarapd/SIL): certidão de débitos do imóvel
+
+[Visão geral das prefeituras](README.md) · [Catálogo](catalogo-operacional.md) · [Smokes](smokes.md)
+
+Sistema tributário municipal da Smarapd/SIL. Atende a chave `cnd_imovel_municipal` (certidão de
+débitos do IMÓVEL pela inscrição imobiliária), provider `tributos_web`. Código:
+`App\Services\Consultas\Providers\TributosWebProvider` e
+`App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte`.
+
+## Por que este sistema primeiro
+
+Não existe API nacional de IPTU, e a revenda não cobre: a InfoSimples tem 10 slugs de IPTU, todos
+restritos, nenhum no ES. A escala é por fornecedor de software tributário, não por cidade. No censo
+dos sites das 1.000 maiores cidades (26/11/2026), o Tributos Web foi o fornecedor de maior população
+entre os identificados: 23 cidades, 4,7 mi de habitantes, 18 em SP e 4 no ES (Vila Velha, Serra,
+Cariacica, Guarapari).
+
+🔴 **Ele roda no domínio da prefeitura**, não num host do fornecedor
+(`https://tributacao.vilavelha.es.gov.br/tbw/loginWeb.jsp`). Busca por domínio do fornecedor não o
+encontra; a assinatura é o caminho `…/loginWeb.jsp?execobj=ServicosWebSite`.
+
+## Cobertura
+
+`config('consultas.cnd_imovel_municipal.municipios')`, chave `uf:cidade-normalizada`:
+
+| Município | `base_url` | Estado |
+|---|---|---|
+| Vila Velha/ES | `https://tributacao.vilavelha.es.gov.br/tbw` | ativo; pedido medido em 26/11 |
+| Cariacica/ES | `https://sistemas.cariacica.es.gov.br/tbw` | ativo; mesma aba e campos conferidos por GET |
+| Serra/ES | `https://tributacao.serra.es.gov.br:8080/tbserra` | **inativo**: HTTPS com cadeia de certificado incompleta (curl 60). Não desligar verificação de TLS para buscar documento oficial |
+| Guarapari/ES | `http://servicos-tributario.guarapari.es.gov.br:8080/tb` | fora: versão antiga, `execobj=ServicoCertidaoNegativaContrib`, sem medição |
+
+Município novo do mesmo sistema = uma linha no mapa.
+
+## Contrato (medido em Vila Velha, 26/11/2026)
+
+Sem login. Tudo na mesma sessão (cookie `JSESSIONID`).
+
+1. `GET {base}/loginWeb.jsp?execobj=ServicosWebSite&tab=tabCertNegImovel` → HTML da aba
+   "Certidão Negativa de Imóvel". `<form action='/tbw/servlet/controle' id='form'>`, campos
+   `{p}inscricao` e `{p}captchafield`, botão `{p}btngerar`, onde `{p}` é o prefixo da aba (`i25` em
+   Vila Velha e Cariacica). O provider lê o prefixo do `id` do botão.
+2. `GET /tbw/getCaptcha.jpg` → JPEG de 5 caracteres. Captcha de IMAGEM (não reCAPTCHA), resolvido
+   por `CapSolver::resolverImagem` (`ImageToTextTask`).
+3. `POST {action}` (`application/x-www-form-urlencoded`), corpo
+   `cmd=&parametros=&submitedType=fastSubmit&tag={p}btngerar&` + os inputs do form (menos rádio,
+   checkbox e botão) com `{p}inscricao` e `{p}captchafield` preenchidos. Resposta em texto puro:
+   - `false¬Nenhum cadastro foi encontrado.` (inscrição inexistente, medido);
+   - `false¬Texto da imagem incorreto.` (captcha errado, medido);
+   - `true¬{id}` (pedido aceito; não medido).
+4. `POST {action}` `cmd=checkrel&parametros={id}&submitedType=fastSubmit&tag=` → `true` quando o
+   relatório está pronto. **Não medido**, lido de `retornoi25` + `jsSubmit.js`.
+5. `POST {action}` `cmd=finalizar&parametros=ExecRel,{id}&submitedType=toNewWin&tag=` → o PDF (ou
+   uma página que o embute). **Não medido.** O provider exige `%PDF` e segue no máximo um link.
+
+Tempo medido: página 0,3 s, captcha 0,9 s, envio 0,3 s.
+
+## Desfechos na fonte
+
+| Origem | Provider | Bloco | Cobra |
+|---|---|---|---|
+| PDF emitido | `sucesso` | status lido do texto do PDF; sem tipo legível = `INDETERMINADO` | sim |
+| "Nenhum cadastro…" | `nao_encontrado` | `NAO_ENCONTRADA` (não é negativa) | sim |
+| Recusa citando débito/dívida/pendência | `sucesso` | `Positiva`, `emitida=false`, frase da origem | sim |
+| Captcha recusado nas 2 tentativas | `retry` | nenhum | não |
+| Outra frase | `fatal` + `origemRespondeu` | nenhum | não |
+| Sem `%PDF` depois do `true¬{id}` | `retry` | nenhum, página arquivada | não |
+
+⚠️ A frase da recusa por débito ainda não foi vista; o casamento por palavra é provisório.
+
+## Regras
+
+- O imóvel é a inscrição **e o município do imóvel** (`municipio_imovel`, `uf_imovel`). Sem
+  fallback para o município do cadastro da pessoa: a numeração é local e o mesmo número em outra
+  prefeitura é outro imóvel.
+- Não grava em `certidoes`: o registro canônico é por documento da pessoa, e dois imóveis do mesmo
+  vendedor se sobrescreveriam.
+- Custo nosso: ~US$ 0,0008 por captcha, até 2 por consulta. Origem gratuita.
+- Gate: `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` (env). Fora da vitrine e sem campo na tela; a entrada
+  prevista é o R2 (compra de imóvel), que passa inscrição e município do imóvel.
+
+## Pendências
+
+- [ ] Emissão com inscrição real (Vila Velha ou Cariacica): medir `checkrel`, o PDF, o tipo no texto e, se houver, a recusa por débito.
+- [ ] Decidir preço (provisório R$ 4,90 em `consultas.fontes.cnd_imovel_municipal`) e abrir a fonte.
+- [ ] Ligar ao R2: inscrição + município do imóvel no pedido, certidão no bloco da prefeitura, sai do checklist.
+- [ ] Serra: resolver a cadeia TLS com a intermediária correta. Guarapari: medir a versão antiga.
+- [ ] As 18 cidades de SP no mesmo sistema (endereços levantados no censo de 26/11, ainda não persistidos no repositório).
