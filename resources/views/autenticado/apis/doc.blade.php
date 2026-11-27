@@ -93,11 +93,22 @@
                     @endforeach
                 </dl>
                 @if ($pagina['aviso'] !== [])
+                    {{-- Mesma linha de "Detalhes" (título | texto): o aviso tem o mesmo formato de nota,
+                         e em parágrafo corrido ele terminava no meio de uma coluna da página. --}}
                     <div class="epd-aviso" role="note" aria-label="Antes de integrar">
                         <p class="epd-aviso-t">Antes de integrar</p>
-                        @foreach ($pagina['aviso'] as $nota)
-                            <p><strong>{{ $nota['titulo'] }}.</strong> {!! implode(' ', $nota['paragrafos']) !!}</p>
-                        @endforeach
+                        <ul class="epd-linhas">
+                            @foreach ($pagina['aviso'] as $nota)
+                                <li class="epd-linha">
+                                    <div class="epd-nome"><span class="epd-titulo">{{ $nota['titulo'] }}</span></div>
+                                    <div class="epd-desc">
+                                        @foreach ($nota['paragrafos'] as $paragrafo)
+                                            <p>{!! $paragrafo !!}</p>
+                                        @endforeach
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
                     </div>
                 @endif
             </header>

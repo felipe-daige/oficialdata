@@ -45,3 +45,19 @@ it('os exemplos de cada API orçam e pedem no próprio endpoint', function () us
             ->toContain('curl -X POST https://api.oficialdata.com.br/v1/consultas/'.$slug);
     }
 });
+
+it('o aviso "Antes de integrar" usa as linhas de Detalhes: título numa coluna, parágrafos na outra', function () use ($slugsOnr) {
+    foreach ($slugsOnr as $slug) {
+        $html = $this->get('https://api.oficialdata.com.br/docs/'.$slug)->assertOk()->getContent();
+
+        expect(preg_match('#<div class="epd-aviso".*?</ul>\s*</div>#s', $html, $m))->toBe(1);
+        $aviso = $m[0];
+
+        // Em parágrafo corrido, com o título em <strong> na frente, o aviso terminava no meio de
+        // uma coluna da página (26/11/2026). Agora cada nota é uma linha da mesma grade.
+        expect($aviso)->toContain('<ul class="epd-linhas">')->not->toMatch('#<p><strong>#');
+        expect(substr_count($aviso, 'class="epd-linha"'))
+            ->toBeGreaterThan(0)
+            ->toBe(substr_count($aviso, 'class="epd-titulo"'));
+    }
+});
