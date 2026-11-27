@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-25
+atualizado: 2026-11-26
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -798,6 +798,7 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-11-26 — [x] Parágrafos da doc de cada API fora da grade (pedido do Felipe, `/docs/certidao-cadeia-dominial` e `/docs/pesquisa-previa-bens`): "Antes de integrar" era título em `<strong>` + texto corrido com `max-width: 96ch` e recuo, e terminava no meio de uma coluna; virou as mesmas `.epd-linha` de Detalhes (título | parágrafos, um `<p>` por parágrafo da spec, fio do topo na cor de dinheiro). Resumo, lead e nota deixaram de medir em `ch`: o resumo termina na 2ª das 4 colunas de `.epd-fatos`, lead e nota na 2ª das 3 de `.epd-fluxo`, e no celular ocupam tudo. Vale para os três hosts (view compartilhada). Teste no `DocsOnrSecoesCanonicasTest`; Chrome headless 1440/900/390 × claro/escuro sem rolagem lateral.
 - 2026-11-24 — [x] `certidao-cadeia-dominial` (BETA, no ar 24/11 19:30): rotas próprias fora do laço genérico (`EspecificacaoRotaPropria`): `POST /v1/orcamento/…` (sem custo, `preco_sob_orcamento`), `POST /v1/consultas/…` (202, R$ 0), `POST /v1/consultas/{protocolo}/aprovar` (`{versao}`, débito único, 402 sem saldo) e `/cancelar`; o GET mostra `orcamento`. Existe só com `CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO` + `route:cache`. [Desenho](../../provedores/onr/cadeia-dominial.md).
 - 2026-11-23 — [x] Conta 123 (Jaime/Prognum, trial Integrador até 26/11) recebia `422` "Disponível depois do primeiro depósito" no orçamento da pesquisa prévia: o saldo de teste de R$ 40 é `manual_add`, que não conta como depósito. Felipe autorizou a liberação; `advocacia.fontes_dispensa_deposito_por_conta[123]` dispensa só `pesquisa_previa_bens` e `registradores_certidao`. Saldo, preço e demais fontes seguem iguais (visualização de matrícula continua bloqueada).
 - 2026-11-16 — [x] `/documentacao` (portal e `/docs` público) levava ~5 s no servidor: o índice chamava `precos()` de TODA spec para um teto que só aparece sem `PrecoVitrineApi::de()`; só a pesquisa prévia (27 UFs) custava ~2,6 s descartados. `$teto` agora só é calculado quando `$par === null` (`api_docs/index.blade.php`). Medido: render da página inteira 5,1 s → 0,3–0,6 s; 78 testes de doc/preço verdes.
