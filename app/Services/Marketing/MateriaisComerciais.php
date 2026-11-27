@@ -48,6 +48,13 @@ final class MateriaisComerciais
             'padrao' => '#^propostas-api/Proposta-API-comercial-\d{4}-\d{2}-\d{2}\.pdf$#',
             'arquivo' => 'Proposta API OficialData',
         ],
+        // Guia das APIs (27/11/2026): todas as APIs abertas, com preço. `php artisan api:guia-pdf`.
+        'guia_apis' => [
+            'rotulo' => 'Guia das APIs',
+            'descricao' => 'Todas as consultas por API, com preço, cobertura de cartório e integração. Pode ser repassado.',
+            'padrao' => '#^propostas-api/Guia-APIs-\d{4}-\d{2}-\d{2}\.pdf$#',
+            'arquivo' => 'Guia das APIs OficialData',
+        ],
         // Guia de cartório (25/11/2026): `php artisan api:guia-cartorio-pdf [--sem-precos]`.
         'guia_cartorio' => [
             'rotulo' => 'Guia das APIs de cartório',

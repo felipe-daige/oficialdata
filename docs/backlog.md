@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-11-27: Guia das APIs (todas as APIs abertas, com preço) e Proposta da API atualizada ([registro](plataforma/api/README.md)).
 - [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
 - [x] 26/11/2026 — Analytics executivo redesenhado: MRR em destaque, variação em % contra o período anterior, receita por comprador e gráficos de receita (assinatura × saldo pré-pago) e novos titulares por dia ou por semana.
 - [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.

@@ -84,9 +84,7 @@ it('gera a proposta da API pela tela, sem terminal', function () {
     $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
     $catalogo = Mockery::mock(\App\Services\Api\CatalogoApisProprias::class);
     $catalogo->shouldReceive('porSlug')->andReturnNull();
-    $fontes = Mockery::mock(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
-    $fontes->shouldReceive('grupos')->andReturn([]);
-    $this->app->instance(PropostaApiPdf::class, new PropostaApiPdf($catalogo, $fontes));
+    $this->app->instance(PropostaApiPdf::class, new PropostaApiPdf($catalogo));
 
     actingAs($this->marketing)->post('/app/marketing/materiais/proposta-api', ['para' => 'Maria Souza', 'teste_ate' => '2026-11-10'])
         ->assertRedirect('/app/marketing/materiais')
@@ -217,8 +215,8 @@ it('publica a proposta geral atual sem confundi-la com propostas por cliente', f
     expect($anteriores)->toContain($antiga)->not->toContain($atual);
 
     actingAs($this->marketing)->get('/app/marketing/materiais')->assertOk()
-        ->assertSeeInOrder(['Materiais atuais', 'Proposta da API', 'Propostas da API', 'Proposta da API — Gustavo Oliveira'])
-        ->assertDontSee('Proposta da API — Comercial');
+        ->assertSeeInOrder(['Materiais atuais', 'Proposta da API', 'Propostas da API', 'Proposta da API: Gustavo Oliveira'])
+        ->assertDontSee('Proposta da API: Comercial');
     $download = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo='.urlencode($atual))->assertOk();
     expect($download->headers->get('content-disposition'))->toContain('Proposta API OficialData - 01-11-2026.pdf')
         ->not->toContain('Comercial');

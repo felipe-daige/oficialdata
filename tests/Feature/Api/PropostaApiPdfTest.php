@@ -16,6 +16,7 @@ beforeEach(function () {
 });
 
 it('usa a tarifa da API e mantém a oferta negociada separada dos planos de investigação', function () {
+    // Desde 25/11/2026 o avulso da API é a taxa da tela do Gratuito (`planos.onr.taxas`).
     config()->set('api.onr_taxas.registradores_matricula', 123.0);
     config()->set('planos.onr.taxas.registradores_matricula', 999.0);
 
@@ -27,10 +28,10 @@ it('usa a tarifa da API e mantém a oferta negociada separada dos planos de inve
     $fontes = Mockery::mock(CatalogoFontesAvulsas::class);
     $fontes->shouldReceive('grupos')->withNoArgs()->andReturn([]);
 
-    $dados = (new PropostaApiPdf($catalogo, $fontes))->dados(' José Vitor ', '2026-10-28');
+    $dados = (new PropostaApiPdf($catalogo))->dados(' José Vitor ', '2026-10-28');
     $matricula = $dados['documentos'][0]['referencias']['MG'];
 
-    expect($matricula['desde'])->toBe(round($matricula['minimo'] + 123 + $dados['execucao'], 2))
+    expect($matricula['desde'])->toBe(round($matricula['minimo'] + 999 + $dados['execucao'], 2))
         ->and($dados['para'])->toBe('José Vitor')
         ->and($dados['testeAte'])->toBe('28/10/2026')
         ->and(array_column($dados['planos'], 'nome'))->not->toContain('Investigação fora da escada')
@@ -38,48 +39,18 @@ it('usa a tarifa da API e mantém a oferta negociada separada dos planos de inve
         ->and(collect($dados['planos'])->firstWhere('nome', 'Empresarial')['resumo'])->not->toBeEmpty();
 });
 
-it('reúne as duas listas em Certidões e consultas e marca todos os serviços em desenvolvimento sem preços', function () {
-    $catalogo = Mockery::mock(CatalogoApisProprias::class);
-    $catalogo->shouldReceive('porSlug')->with('pesquisa-previa-bens')->andReturnNull();
-    $fontes = Mockery::mock(CatalogoFontesAvulsas::class);
-    $marca = ['orgao_nome' => 'Tribunal de Justiça de Minas Gerais', 'orgao_logo' => 'images/orgaos/tjmg.png'];
-    $civel = $marca + ['chave' => 'certidao_tjmg_civel', 'nome' => 'Certidão Cível (TJMG, por comarca)', 'selecionavel' => true, 'tipos_pessoa' => ['PF', 'PJ']];
-    $fontes->shouldReceive('grupos')->withNoArgs()->andReturn([
-        'judicial' => ['fontes' => [
-            $civel, $civel,
-            $marca + ['chave' => 'certidao_tjmg_falencia', 'nome' => 'Certidão de Falência (TJMG)', 'selecionavel' => false, 'estado_label' => 'Em manutenção', 'tipos_pessoa' => ['PJ']],
-        ]],
-        'processual' => ['fontes' => [
-            $marca + ['chave' => 'tjmg_eproc_primeiro_grau', 'nome' => 'TJMG / eproc: Processos do 1º grau', 'selecionavel' => true, 'tipos_pessoa' => ['PF', 'PJ']],
-        ]],
-        'pessoa_fisica' => ['fontes' => [
-            ['chave' => 'investigativa_cpf', 'nome' => 'Ficha privada', 'selecionavel' => true],
-        ]],
-    ]);
-    $fontes->shouldNotReceive('precoDe');
+it('resume as outras famílias abertas por API, sem a lista "em desenvolvimento"', function () {
+    $dados = app(PropostaApiPdf::class)->dados();
+    $familias = collect($dados['familias']);
 
-    $dados = (new PropostaApiPdf($catalogo, $fontes))->dados();
-
-    $lista = collect($dados['consultasCertidoes']);
-    expect($lista)->toHaveCount(14)
-        ->and($lista->pluck('referencia')->unique()->all())->toBe(['Em desenvolvimento'])
-        ->and($lista->flatMap(fn ($item) => $item['chaves'])->all())->toEqualCanonicalizing([
-            'certidao_tjmg_civel', 'certidao_tjmg_falencia', 'tjmg_eproc_primeiro_grau',
-        ])
-        ->and($lista->firstWhere('nome', 'Certidão Cível (TJMG, por comarca)')['descricoes'])->toBe(['TJMG · PF/PJ'])
-        ->and($lista->firstWhere('nome', 'Certidão Cível (TJMG, por comarca)')['logo'])->toStartWith('data:image/png;base64,');
+    expect($familias)->not->toBeEmpty()
+        ->and($familias->pluck('label')->all())->not->toContain('Registro de imóveis')
+        ->and($familias->sum('total'))->toBeGreaterThan(0)
+        ->and($familias->every(fn ($f) => $f['avulso'] === null || $f['avulso'] > 0))->toBeTrue();
 
     $html = view('api_docs.proposta-pdf', $dados)->render();
-    $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
-    $xpath = new DOMXPath($dom);
-    expect($xpath->query('//table[@class="pdf-lista-orgaos"]')->length)->toBe(1)
-        ->and($xpath->query('//table[@class="pdf-lista-orgaos"]//tr')->length)->toBe(14)
-        ->and($html)->toContain('>Certidões e consultas</div>', 'Certidão de Falência (TJMG)', 'CND Municipal: direto na prefeitura', 'Devedores inscritos: dívida ativa da União', 'Dados oficiais')
-        ->and($html)->not->toContain('Ficha privada', 'Certidões e consultas na plataforma', '>Em desenvolvimento <span', '3 APIs');
-    $texto = $xpath->evaluate('string(//table[@class="pdf-lista-orgaos"])');
-    expect(substr_count($texto, 'Em desenvolvimento'))->toBe(14)
-        ->and($texto)->not->toContain('R$', 'desde ', 'Gratuito', 'Na plataforma', 'Em manutenção', 'Indisponível');
+    expect($html)->toContain('Outras consultas por API', 'Guia das APIs OficialData')
+        ->not->toContain('Em desenvolvimento', 'em preparação');
     Http::assertNothingSent();
 });
 
@@ -147,10 +118,10 @@ it('compara API avulsa, Escritório e Integrador em uma única tabela com os pre
     expect($dados['comparativo']['mensal'])->toBe(97.0)
         ->and($dados['comparativo']['economia_mensal_escritorio'])->toBe(200.0)
         ->and($dados['comparativo']['desconto_mensal_escritorio'])->toBe(67)
-        ->and(array_column($dados['comparativo']['linhas'], 'avulso'))->toBe([9.90, 14.90, 19.90])
+        ->and(array_column($dados['comparativo']['linhas'], 'avulso'))->toBe([29.90, 29.90, 39.90])
         ->and(array_column($dados['comparativo']['linhas'], 'plano'))->toBe([2.90, 3.90, 4.90])
-        ->and(array_column($dados['comparativo']['linhas'], 'desconto_percentual'))->toBe([70, 73, 75])
-        ->and(array_column($dados['comparativo']['linhas'], 'equilibrio'))->toBe([14, 9, 7]);
+        ->and(array_column($dados['comparativo']['linhas'], 'desconto_percentual'))->toBe([90, 86, 87])
+        ->and(array_column($dados['comparativo']['linhas'], 'equilibrio'))->toBe([4, 4, 3]);
 
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.view('api_docs.proposta-pdf', $dados)->render());
@@ -159,8 +130,8 @@ it('compara API avulsa, Escritório e Integrador em uma única tabela com os pre
     expect($xpath->query('//table[@class="prop-comparativo"]')->length)->toBe(1);
     $texto = $xpath->evaluate('string(//table[@class="prop-comparativo"])');
     expect($texto)->toContain('API avulsa', 'Escritório', 'Integrador', 'R$ 297,00', 'R$ 97,00',
-        'R$ 9,90', 'R$ 14,90', 'R$ 19,90', 'R$ 2,90', 'R$ 3,90', 'R$ 4,90',
-        '70% de desconto', '73% de desconto', '75% de desconto');
+        'R$ 29,90', 'R$ 39,90', 'R$ 2,90', 'R$ 3,90', 'R$ 4,90',
+        '90% de desconto', '86% de desconto', '87% de desconto');
 
     foreach (['R$ 2,90', 'R$ 3,90', 'R$ 4,90'] as $i => $taxa) {
         $linha = $i + 1;
@@ -172,7 +143,7 @@ it('compara API avulsa, Escritório e Integrador em uma única tabela com os pre
 });
 
 it('recalcula o desconto e o equilíbrio da proposta sem anunciar números fixos', function () {
-    config()->set('api.onr_taxas', [
+    config()->set('planos.onr.taxas', [
         'pesquisa_previa_bens' => 8.0, 'registradores_matricula' => 12.0, 'registradores_certidao' => 16.0,
     ]);
     config()->set('planos.integradores.integrador.mensal', 8800);

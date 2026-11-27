@@ -38,32 +38,13 @@
 {{-- Rodapé de UMA linha com o contato: o guia é repassado, e cada folha precisa dizer com quem
      falar. O "N / total" continua desenhado pelo script do `_footer`. --}}
 @section('rodape_conteudo')
-<div class="pdf-rodape" style="border-top:0.6pt solid #e2e6ec; padding-top:4px;">
-    <table style="width:100%; border-collapse:collapse; color:#6b7585; font-size:9pt;">
-        <tr>
-            <td style="border:none; vertical-align:middle;">
-                <span style="font-family:'InterSemi', sans-serif; color:#0f1a29;">{{ \App\Support\Marca::nome() }}</span>
-                &nbsp;&nbsp;{{ $email }}&nbsp;&nbsp;{{ $base }}/guia
-            </td>
-            <td style="border:none; width:60px;"></td>
-        </tr>
-    </table>
-</div>
+    @include('api_docs.partials.guia._rodape')
 @endsection
 
 {{-- Cabeçalho do padrão, sem a hora de geração: em material comercial ela faz o guia parecer
      relatório interno, e a data já está na capa. --}}
 @section('cabecalho')
-<div style="position:fixed; top:-90px; left:0; width:100%;">
-    <table style="width:100%; border-collapse:collapse; table-layout:fixed;">
-        <tr>
-            <td style="vertical-align:middle; border:none; padding:0 0 7px 0;">
-                @include('reports.partials._marca-cabecalho', ['titulo' => 'Guia das APIs de Registro de Imóveis'])
-            </td>
-        </tr>
-    </table>
-    <div style="height:0.6pt; background-color:#e2e6ec;"></div>
-</div>
+    @include('api_docs.partials.guia._cabecalho', ['tituloGuia' => 'Guia das APIs de Registro de Imóveis'])
 @endsection
 
 @section('capa')
@@ -77,105 +58,7 @@
 @endsection
 
 @push('estilos')
-<style>
-    /* Escala: 22 / 14 / 12 / 10.5 / 9.5 / 9 pt. Uma família (Inter), pesos Semi e XB para hierarquia. */
-    .g-h1 { font-family:'InterXB','Inter',sans-serif; font-size:22pt; line-height:1.15; color:#0f1a29; margin:0 0 10px; }
-    .g-h2 { font-family:'InterXB','Inter',sans-serif; font-size:14pt; line-height:1.2; color:#0f1a29; margin:0 0 4px; }
-    .g-lead { font-size:11pt; color:#334155; line-height:1.55; margin:0 0 14px; }
-    .g-p { font-size:10.5pt; color:#334155; line-height:1.5; margin:0 0 8px; }
-    .g-nota { font-size:9pt; color:#5b6676; line-height:1.45; margin:6px 0 0; }
-    .g-secao { margin:0 0 18px; }
-    .g-regua { border-top:1.2pt solid #0f1a29; margin:0 0 10px; }
-
-    /* Cadeia: três estações numa linha. O passo 3 leva o selo verde de fé pública. */
-    .g-trilho { width:100%; border-collapse:collapse; margin:6px 0 4px; }
-    .g-trilho td { vertical-align:top; padding:0; }
-    .g-trilho .est { width:31%; }
-    .g-trilho .lig { width:3.5%; }
-    .g-trilho tr.num td { font-family:'InterXB','Inter',sans-serif; font-size:28pt; line-height:1; color:#12304f; padding-bottom:5px; }
-    .g-trilho tr.num td.fe { color:#165b3a; }
-    .g-trilho tr.corpo td { border-top:2pt solid #12304f; padding-top:8px; }
-    .g-trilho tr.corpo td.fe { border-top-color:#165b3a; }
-    .g-trilho tr.corpo td.lig { border-top:2pt solid #c3ccd6; }
-    .g-est-nome { font-family:'InterXB','Inter',sans-serif; font-size:12pt; color:#0f1a29; margin:0 0 4px; }
-    .g-est-txt { font-size:9.5pt; color:#334155; line-height:1.45; }
-    .g-est-sai { font-size:9pt; color:#334155; line-height:1.4; margin-top:7px; padding:5px 7px; background-color:#f1f4f8; }
-    .g-est-sai.fe { background-color:#e8f3ec; color:#174a31; }
-
-    .g-ganhos { width:100%; border-collapse:collapse; }
-    .g-ganhos td { padding:6px 0; border-bottom:0.5pt solid #e2e8f0; vertical-align:top; font-size:10pt; line-height:1.45; color:#334155; }
-    .g-ganhos td.q { width:34%; font-family:'InterSemi','Inter',sans-serif; color:#0f1a29; padding-right:12px; }
-
-    /* Serviço: régua lateral (verde = fé pública), nome grande, fatos em duas colunas. */
-    .g-serv { border-left:3pt solid #9aa8b8; padding:2px 0 2px 12px; margin:0 0 16px; page-break-inside:avoid; }
-    .g-serv.fe { border-left-color:#165b3a; }
-    .g-serv-cab { width:100%; border-collapse:collapse; }
-    .g-serv-cab td { vertical-align:baseline; padding:0; }
-    .g-serv-nome { font-family:'InterXB','Inter',sans-serif; font-size:13pt; color:#0f1a29; }
-    .g-marca { text-align:right; font-family:'InterSemi','Inter',sans-serif; font-size:9pt; color:#5b6676; white-space:nowrap; }
-    .g-marca.fe { color:#165b3a; }
-    .g-marca.beta { color:#9a5b00; }
-    .g-serv-desc { font-size:10pt; color:#334155; line-height:1.45; margin:3px 0 6px; }
-    .g-fatos { width:100%; border-collapse:collapse; }
-    .g-fatos td { padding:3px 0; vertical-align:top; font-size:9.5pt; line-height:1.4; color:#334155; }
-    .g-fatos td.r { width:22%; color:#5b6676; }
-
-    /* Preço: fórmula tipográfica, painel fixo × estimativa, tabela de taxas. */
-    .g-formula { width:100%; border-collapse:collapse; margin:2px 0 10px; }
-    .g-formula td { vertical-align:top; padding:0; }
-    .g-formula .termo { font-family:'InterXB','Inter',sans-serif; font-size:15pt; color:#0f1a29; line-height:1.2; }
-    .g-formula .op { width:7%; text-align:center; font-family:'InterXB','Inter',sans-serif; font-size:15pt; color:#9aa8b8; }
-    .g-formula .sub { font-size:9pt; color:#5b6676; margin-top:3px; line-height:1.35; }
-    .g-fixo { width:100%; border-collapse:collapse; margin:0 0 10px; }
-    .g-fixo td { width:50%; vertical-align:top; padding:7px 11px; font-size:9.5pt; line-height:1.45; color:#334155; }
-    .g-fixo .t { font-family:'InterSemi','Inter',sans-serif; font-size:10.5pt; margin-bottom:3px; }
-    .g-taxas { width:100%; border-collapse:collapse; margin:4px 0 6px; }
-    .g-taxas th { padding:5px 8px; text-align:center; font-weight:normal; vertical-align:bottom; border-bottom:1.2pt solid #0f1a29; }
-    .g-taxas th:first-child { text-align:left; padding-left:0; }
-    .g-taxas th .p { font-family:'InterSemi','Inter',sans-serif; font-size:12pt; color:#0f1a29; }
-    .g-taxas th .m { font-size:9pt; color:#5b6676; margin-top:2px; }
-    .g-taxas th.ofer .p { color:#165b3a; }
-    .g-taxas td { padding:4px 8px; border-bottom:0.5pt solid #dce3e9; text-align:center; font-size:11pt; color:#0f1a29; vertical-align:middle; }
-    .g-taxas td:first-child { text-align:left; padding-left:0; font-size:10pt; color:#334155; }
-    .g-taxas td .d { font-size:9pt; color:#5b6676; margin-top:1px; }
-    .g-taxas td.ofer { background-color:#eef6f1; color:#165b3a; font-family:'InterSemi','Inter',sans-serif; }
-
-    /* Cobertura por estado. */
-    .g-uf td { padding:1px 5px; line-height:1.2; font-size:9.5pt; }
-    .g-uf th { padding:3px 5px; }
-    .g-ind { color:#a3adba; }
-    .g-ok { color:#165b3a; font-family:'InterSemi','Inter',sans-serif; }
-
-    /* Integração. */
-    .g-passo { width:100%; border-collapse:collapse; }
-    .g-passo td { padding:6px 0; border-bottom:0.5pt solid #e2e6ec; vertical-align:top; font-size:10pt; line-height:1.45; color:#334155; }
-    .g-passo td.n { width:22px; font-family:'InterXB','Inter',sans-serif; color:#12304f; }
-    .g-code { font-family:'DejaVu Sans Mono', monospace; font-size:8.5pt; color:#0f1a29; }
-    .g-bloco-code { font-family:'DejaVu Sans Mono', monospace; font-size:8.5pt; line-height:1.45; color:#0f1a29; background-color:#f4f6f9; border-left:3pt solid #12304f; padding:8px 10px; margin:6px 0 8px; white-space:pre; }
-    .g-lim { width:100%; border-collapse:collapse; margin-top:4px; }
-    .g-lim td { padding:4px 0; border-bottom:0.5pt solid #e2e8f0; font-size:10pt; color:#334155; }
-    .g-lim td.v { text-align:right; font-family:'InterSemi','Inter',sans-serif; color:#0f1a29; }
-
-    .g-regra { width:100%; border-collapse:collapse; }
-    .g-regra td { padding:5px 0; border-bottom:0.5pt solid #e2e8f0; vertical-align:top; font-size:10pt; line-height:1.4; color:#334155; }
-    .g-regra td.q { width:36%; font-family:'InterSemi','Inter',sans-serif; color:#0f1a29; padding-right:12px; }
-    .g-faq .q { font-family:'InterSemi','Inter',sans-serif; font-size:10.5pt; color:#0f1a29; margin:9px 0 2px; }
-    .g-faq .a { font-size:10pt; color:#334155; line-height:1.45; }
-
-    /* Fecho: as duas formas de contratar e a faixa de contato. */
-    .g-opcoes { width:100%; border-collapse:collapse; margin:4px 0 12px; page-break-inside:avoid; }
-    .g-opcoes td { width:50%; vertical-align:top; padding:8px 12px; border-top:3pt solid #9aa8b8; background-color:#f6f8fa; }
-    .g-opcoes td.dest { border-top-color:#165b3a; background-color:#eef6f1; }
-    .g-opcoes .t { font-family:'InterSemi','Inter',sans-serif; font-size:12pt; color:#0f1a29; }
-    .g-opcoes .v { font-family:'InterXB','Inter',sans-serif; font-size:15pt; color:#0f1a29; margin:2px 0 3px; }
-    .g-opcoes td.dest .v { color:#165b3a; }
-    .g-opcoes .x { font-size:9.5pt; color:#334155; line-height:1.45; }
-    .g-contato { width:100%; border-collapse:collapse; background-color:#12304f; page-break-inside:avoid; }
-    .g-contato td { padding:14px 16px; vertical-align:middle; color:#ffffff; }
-    .g-contato .t { font-family:'InterXB','Inter',sans-serif; font-size:14pt; }
-    .g-contato .x { font-size:9.5pt; color:#dce7f4; margin-top:3px; }
-    .g-contato .c { text-align:right; font-family:'InterSemi','Inter',sans-serif; font-size:10.5pt; line-height:1.6; }
-</style>
+@include('api_docs.partials.guia._estilos')
 @endpush
 
 @section('conteudo')
@@ -184,29 +67,7 @@
     <h1 class="g-h1">Do CPF ao documento do imóvel, sem sair do seu sistema.</h1>
     <p class="g-lead">A OficialData liga o seu sistema aos cartórios de registro de imóveis do Brasil, pelo RI Digital, o serviço eletrônico oficial dos registradores. Você envia os dados por API; nós fazemos o pedido no cartório, pagamos o emolumento, acompanhamos até o documento sair e o guardamos para você baixar quando quiser.</p>
 
-    <table class="g-trilho">
-        <tr class="num"><td class="est">1</td><td class="lig"></td><td class="est">2</td><td class="lig"></td><td class="est fe">3</td></tr>
-        <tr class="corpo">
-        <td class="est">
-            <div class="g-est-nome">Pesquisa Prévia</div>
-            <div class="g-est-txt">Descobre em quais cartórios de um estado um CPF ou CNPJ aparece em matrícula.</div>
-            <div class="g-est-sai">Devolve cartório, município e número da matrícula.</div>
-        </td>
-        <td class="lig"></td>
-        <td class="est">
-            <div class="g-est-nome">Visualização de Matrícula</div>
-            <div class="g-est-txt">Traz o conteúdo da matrícula: titular, ônus, penhoras, hipotecas e atos.</div>
-            <div class="g-est-sai">Para análise e decisão. Sem fé pública.</div>
-        </td>
-        <td class="lig"></td>
-        <td class="est fe">
-            <div class="g-est-nome">Certidão de Inteiro Teor</div>
-            <div class="g-est-txt">O mesmo conteúdo, emitido e assinado digitalmente pelo cartório.</div>
-            <div class="g-est-sai fe">Com fé pública: vale perante terceiros.</div>
-        </td>
-        </tr>
-    </table>
-    <p class="g-nota">Os passos são independentes: quem já sabe o cartório e a matrícula começa no passo 2 ou no 3.@if($temCadeia) A Certidão de Cadeia Dominial, com a sequência de proprietários, completa o conjunto.@endif</p>
+    @include('api_docs.partials.guia._cadeia')
 
     <div class="g-secao" style="margin-top:20px;">
         <h2 class="g-h2">O que você ganha</h2>
@@ -360,38 +221,7 @@
     @endif
 
     {{-- Cobertura. Com preço: estimativa pelo menor emolumento; sem preço: atende ou não. --}}
-    <div class="g-secao" style="page-break-before:always;">
-        <h2 class="g-h2">Cobertura por estado</h2>
-        <div class="g-regua"></div>
-        @if($comPrecos)
-            <p class="g-p">{{ number_format((int) ($coberturaPrevia['cartorios'] ?? 0), 0, ',', '.') }} cartórios em {{ $ufsAtendidas }} estados. <span class="semi" style="color:#9a5b00;">Valores estimados</span> do total no uso avulso: na visualização e no inteiro teor, pelo cartório de menor emolumento do estado. Outro cartório do mesmo estado pode custar mais; o orçamento mostra o valor exato.</p>
-        @else
-            <p class="g-p">{{ number_format((int) ($coberturaPrevia['cartorios'] ?? 0), 0, ',', '.') }} cartórios de registro de imóveis em {{ $ufsAtendidas }} estados.</p>
-        @endif
-        <table class="table g-uf">
-            <thead><tr>
-                <th style="width:16%;">Estado</th>
-                <th class="right" style="width:28%;">Pesquisa Prévia</th>
-                <th class="right" style="width:28%;">Visualização{{ $comPrecos ? ', a partir de' : '' }}</th>
-                <th class="right" style="width:28%;">Inteiro teor{{ $comPrecos ? ', a partir de' : '' }}</th>
-            </tr></thead>
-            <tbody>
-                @foreach($cobertura as $uf => $c)
-                    <tr>
-                        <td><span class="semi">{{ $uf }}</span></td>
-                        @foreach(['previa', 'matricula', 'certidao'] as $col)
-                            <td class="right">
-                                @if($c[$col] === null)<span class="g-ind">Indisponível</span>
-                                @elseif($comPrecos){{ $reais($c[$col]) }}
-                                @else<span class="g-ok">Disponível</span>@endif
-                            </td>
-                        @endforeach
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-        <p class="g-nota">"Indisponível": o cartório do estado não publica o valor antes do pedido, ou a origem não informa o emolumento, e não vendemos sem preço fechado. A cobertura cresce sem mudança na integração.</p>
-    </div>
+    @include('api_docs.partials.guia._cobertura-uf')
 
     {{-- Integração. Os passos são uma sequência real, por isso numerados. --}}
     <div class="g-secao" style="page-break-before:always;">
@@ -448,10 +278,7 @@
 
     {{-- Fecho: segue o FAQ, sem página própria. --}}
     <div class="g-secao" style="page-break-inside:avoid;">
-        <table class="g-contato"><tr>
-            <td><div class="t">Fale com a gente</div><div class="x">{{ $comPrecos ? 'Liberação da API, período de teste e dúvidas de integração.' : 'A API é liberada pela equipe comercial. Condições, período de teste e preços sob consulta.' }}</div></td>
-            <td class="c">{{ $email }}<br>{{ $base }}/guia</td>
-        </tr></table>
+        @include('api_docs.partials.guia._contato')
     </div>
 
 @endsection

@@ -32,7 +32,14 @@
 
 @section('titulo', 'Proposta comercial da API'.($para ? ', '.$para : ''))
 @section('rodape_emissor', 'Equipe comercial')
-@section('rodape_nota', 'Valores de referência em '.$hoje.'. O orçamento da API (gratuito) informa o preço exato de cada pedido antes de cobrar.')
+{{-- Mesmo cabeçalho e rodapé dos guias de API (27/11/2026): sem a hora de geração e com o contato
+     em toda folha, porque a proposta também é repassada. --}}
+@section('rodape_conteudo')
+    @include('api_docs.partials.guia._rodape', ['base' => preg_replace('#^https?://#', '', $base)])
+@endsection
+@section('cabecalho')
+    @include('api_docs.partials.guia._cabecalho', ['tituloGuia' => 'Proposta comercial da API'.($para ? ', '.$para : '')])
+@endsection
 
 @section('capa')
     @include('reports.partials._capa-parecer', [
@@ -163,7 +170,7 @@
             <td>
                 <div class="semi">Menos por pedido que no avulso</div>
                 <div class="numero">{{ $comparativo['desconto_minimo'] }}% a {{ $comparativo['desconto_maximo'] }}%</div>
-                <div class="nota">De desconto na taxa da API. Execução incluída na taxa do Integrador.</div>
+                <div class="nota">De desconto na taxa da API.</div>
             </td>
         </tr></table>
 
@@ -174,7 +181,7 @@
             Pedidos dos três serviços também podem ser combinados.</p>
 
         <div class="prop-condicoes">
-            <p>* Desconto sobre a taxa avulsa da API. <span class="semi">Emolumento oficial repassado à parte</span>, igual nas três opções. Execução incluída nos planos; no avulso, matrícula e inteiro teor acrescentam {{ $reais($execucao) }} de execução.</p>
+            <p>* Desconto sobre a taxa avulsa da API. <span class="semi">Emolumento oficial repassado à parte</span>, igual nas três opções. Taxas fixas; o emolumento é estimado e varia por cartório.</p>
             <p style="margin-top:6px;">O Integrador já libera a API; no avulso, a equipe libera a conta. Cartório não usa cota. Pedidos usam saldo pré-pago; a mensalidade não vira saldo. O orçamento gratuito informa o total antes de cobrar.</p>
             @if($testeAte)
                 <p style="margin-top:6px;">Período de teste autorizado até {{ $testeAte }}; o orçamento informa a condição da conta.</p>
@@ -184,7 +191,7 @@
 
     {{-- 3. Preços por estado. --}}
     <div class="secao" style="page-break-before:always;">
-        <div class="secao-header">Preço por estado <span class="meta">emolumentos medidos até {{ $documentos[0]['medidoAte'] ?? '-' }}</span></div>
+        <div class="secao-header">Preço por estado <span class="meta">valores estimados</span></div>
         <div class="secao-body">
             <table class="table prop-uf">
                 <thead>
@@ -201,13 +208,13 @@
                             <td><span class="semi">{{ $uf }}</span></td>
                             <td class="right">{{ isset($previa[$uf]) ? $reais($previa[$uf]) : 'Indisponível' }}</td>
                             @foreach ($documentos as $documento)
-                                <td class="right">{{ $documento['referencias'][$uf]['desde'] === null ? 'Sob orçamento' : $reais($documento['referencias'][$uf]['desde']) }}</td>
+                                <td class="right">{{ $documento['referencias'][$uf]['desde'] === null ? 'Indisponível' : $reais($documento['referencias'][$uf]['desde']) }}</td>
                             @endforeach
                         </tr>
                     @endforeach
                 </tbody>
             </table>
-            <p class="small muted" style="margin-top:6px;">Referência do uso avulso, sem assinatura: emolumento mais taxa da API e execução aplicável. Com o Integrador, a taxa cai para {{ $reais($comparativo['linhas'][0]['plano']) }} / {{ $reais($comparativo['linhas'][1]['plano']) }} / {{ $reais($comparativo['linhas'][2]['plano']) }}, com execução incluída. O emolumento é o mesmo nos dois casos. Matrícula e inteiro teor: menor emolumento medido no estado; varia por cartório. "Sob orçamento": sem medição de referência.</p>
+            <p class="small muted" style="margin-top:6px;">Estimativa do uso avulso, sem assinatura, pelo cartório de menor emolumento do estado; outro cartório pode custar mais, e o orçamento mostra o valor exato. Com o Integrador, a taxa cai para {{ $reais($comparativo['linhas'][0]['plano']) }} / {{ $reais($comparativo['linhas'][1]['plano']) }} / {{ $reais($comparativo['linhas'][2]['plano']) }}; o emolumento é o mesmo. "Indisponível": o cartório não publica o valor antes do pedido, e não vendemos sem preço fechado.</p>
         </div>
     </div>
 
@@ -237,13 +244,32 @@
         </div>
     </div>
 
-    {{-- Seleção em desenvolvimento e catálogo da plataforma reunidos em UMA lista comercial. --}}
-    @if ($consultasCertidoes !== [])
+    {{-- Outras APIs abertas, por família (`PropostaApiPdf::familias`). A lista completa, com o preço
+         de cada consulta, está no Guia das APIs (`api:guia-pdf`). --}}
+    @if ($familias !== [])
     <div class="secao" style="page-break-before:always;">
-        <div class="secao-header">Certidões e consultas</div>
+        <div class="secao-header">Outras consultas por API</div>
         <div class="secao-body">
-            <p class="prop-lead" style="margin-bottom:8px;">Serviços em preparação para integração por API. Preços e datas de disponibilização a definir.</p>
-            @include('reports.partials._lista-orgaos', ['itens' => $consultasCertidoes])
+            <p class="prop-lead" style="margin-bottom:8px;">Além do registro de imóveis, {{ array_sum(array_column($familias, 'total')) }} consultas abertas, com o mesmo token e o mesmo formato de pedido e resposta.</p>
+            <table class="table">
+                <thead><tr>
+                    <th style="width:46%;">Família</th>
+                    <th class="right" style="width:14%;">Consultas</th>
+                    <th class="right" style="width:20%;">Avulso, desde</th>
+                    <th class="right" style="width:20%;">Integrador, desde</th>
+                </tr></thead>
+                <tbody>
+                    @foreach ($familias as $f)
+                        <tr>
+                            <td><span class="semi">{{ $f['label'] }}</span></td>
+                            <td class="right">{{ $f['total'] }}</td>
+                            <td class="right">{{ $f['avulso'] === null ? '-' : $reais($f['avulso']) }}</td>
+                            <td class="right">{{ $f['assinante'] === null ? '-' : $reais($f['assinante']) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <p class="small muted" style="margin-top:6px;">Lista completa, com o preço de cada consulta, no Guia das APIs OficialData e em {{ preg_replace('#^https?://#', '', $base) }}/docs.</p>
         </div>
     </div>
     @endif
@@ -257,7 +283,7 @@
                     <td>
                         <div class="prop-eyebrow">NOSSA PROPOSTA PARA SUA API</div>
                         <div class="titulo">Integrador · {{ $reais($comparativo['mensal']) }}/mês</div>
-                        <div class="texto">Mesmas taxas de cartório do Escritório. Execução incluída.</div>
+                        <div class="texto">Mesmas taxas de cartório do Escritório.</div>
                     </td>
                     <td class="economia">
                         <div class="numero">{{ $reais($comparativo['economia_mensal_escritorio']) }}/mês a menos</div>
