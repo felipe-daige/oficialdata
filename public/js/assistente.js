@@ -893,17 +893,43 @@ window.initAssistente = () => {
         acompanharLote(box, s.pedido, Array.isArray(s.fontes) ? s : null, vigiarAgora, s.esqueleto || null);
         link(box, s.url, 'Ver resultado completo');
     }
+    // Pacote do roteiro (kit ou relatorio): painel proprio, com chamada, nome, o que cobre, preco e botao.
+    function oferta(olho, nome, texto, precosBrutos, url, cta) {
+        const caixa = el('aside', null, 'assistente__oferta assistente__oferta--solta');
+        const corpo = el('div', null, 'assistente__oferta-corpo');
+        corpo.append(el('span', olho, 'assistente__oferta-olho'), el('strong', nome, 'assistente__oferta-nome'));
+        if (texto) corpo.append(el('p', texto, 'assistente__oferta-texto'));
+        const precos = (precosBrutos || []).filter(x => typeof x.preco === 'number' && x.preco > 0);
+        if (precos.length) {
+            const faixa = el('div', null, 'assistente__oferta-precos');
+            precos.forEach(x => {
+                const p = el('span', null, 'assistente__oferta-preco');
+                p.append(el('span', x.nome), el('strong', brl(x.preco)));
+                faixa.append(p);
+            });
+            corpo.append(faixa);
+        }
+        const pe = el('div', null, 'assistente__oferta-pe');
+        link(pe, url, cta, 'assistente__oferta-cta');
+        if (precos.length) pe.append(el('span', 'Preço de tabela; o da sua conta aparece antes de confirmar.', 'assistente__oferta-nota'));
+        caixa.append(corpo, pe);
+        return caixa;
+    }
     // Busca do CPF pelo nome (conversa 49, 26/11/2026). Pronta: preço, finalidade (LGPD) e Confirmar; o clique
     // busca e o resultado entra na conversa como fala da Clara, igual ao que o histórico guarda. Concluída: o CPF
     // e "Seguir com este CPF", que manda o próximo pedido pelo mesmo caminho do botão de enviar.
     function cartaoDescoberta(box, data, anterior) {
         box.classList.add('assistente__resultado--fontes', 'assistente__resultado--descoberta');
         const achados = data.candidatos || [];
-        const titulos = { pronta: 'Descobrir o CPF', concluida: achados.length === 1 ? 'CPF encontrado' : 'Busca do CPF concluída',
+        // Conferencia (conversa 51): o CPF veio inteiro e a busca diz se ele e desta pessoa.
+        const conferir = !!data.cpf_informado;
+        const titulos = { pronta: conferir ? 'Conferir o CPF pelo nome' : 'Descobrir o CPF',
+            concluida: conferir ? (data.confere ? 'CPF confere' : 'CPF não confere') : (achados.length === 1 ? 'CPF encontrado' : 'Busca do CPF concluída'),
             falta_nome: 'Falta o nome completo', indisponivel: 'Busca do CPF indisponível' };
         const head = el('header', null, 'assistente__rhead');
         head.append(el('strong', titulos[data.estado] || 'Descobrir o CPF'));
-        const sub = [data.nome, data.mascara ? 'CPF ' + data.mascara : null].filter(Boolean).join(' · ');
+        const cpfDito = data.cpf_informado || data.mascara;
+        const sub = [data.nome, cpfDito ? 'CPF ' + cpfDito : null].filter(Boolean).join(' · ');
         if (sub) head.append(el('span', sub, 'assistente__rsub'));
         box.append(head);
         if (data.estado === 'concluida') {
@@ -934,7 +960,8 @@ window.initAssistente = () => {
         finalidade.dataset.finalidadeMin = String(data.finalidade_min || 10); // contador global do mínimo
         finalidade.placeholder = 'Ex.: localizar a parte para citação no processo';
         const rodape = el('footer', null, 'assistente__cesta');
-        const botao = el('button', 'Confirmar e buscar o CPF'); botao.type = 'button'; botao.className = 'assistente__cesta-cta';
+        const rotuloBotao = conferir ? 'Confirmar e conferir o CPF' : 'Confirmar e buscar o CPF';
+        const botao = el('button', rotuloBotao); botao.type = 'button'; botao.className = 'assistente__cesta-cta';
         botao.dataset.confirmarDescoberta = ''; botao.disabled = true;
         const aviso = el('p', '', 'assistente__nota'); aviso.setAttribute('role', 'alert');
         rodape.append(botao); box.append(rodape, aviso);
@@ -943,7 +970,7 @@ window.initAssistente = () => {
         finalidade.addEventListener('input', () => { botao.disabled = !pronto(); });
         botao.addEventListener('click', async () => {
             if (!pronto()) return;
-            botao.disabled = true; botao.textContent = 'Buscando o CPF…'; aviso.textContent = '';
+            botao.disabled = true; botao.textContent = conferir ? 'Conferindo o CPF…' : 'Buscando o CPF…'; aviso.textContent = '';
             try {
                 const r = await post('descoberta/confirmar', { confirmacao: data.confirmacao, finalidade: finalidade.value.trim(), conversa_id: conversaId });
                 finalidade.closest('label').remove(); rodape.remove();
@@ -952,7 +979,7 @@ window.initAssistente = () => {
                 log.scrollTop = log.scrollHeight;
             } catch (e) {
                 // Recusa (finalidade, teto, origem) não queima o pedido: o mesmo botão volta a valer até expirar.
-                aviso.textContent = e.message; botao.textContent = 'Confirmar e buscar o CPF'; botao.disabled = !pronto();
+                aviso.textContent = e.message; botao.textContent = rotuloBotao; botao.disabled = !pronto();
             }
         });
     }
@@ -1397,31 +1424,18 @@ window.initAssistente = () => {
                 cesta(box, caixas, todasFontes);
                 // Segundo caminho: o relatorio varre a intencao num pedido so. O texto vem do servidor e diz o
                 // que o relatorio cobre DE FATO — a composicao dele nao e igual a lista acima.
-                if (data.relatorio) {
-                    // OFERTA, nao linha de lista: o relatorio e o segundo produto do roteiro e saia como mais
-                    // uma linha de fonte com um link solto ("muito fraco", 11/11/2026). Agora e um painel
-                    // proprio — chamada, nome, o que cobre, preco por versao e botao — e nasce FORA do cartao
-                    // de fontes, logo abaixo dele: consultas numa bolha, relatorio na seguinte.
-                    const rel = el('aside', null, 'assistente__oferta assistente__oferta--solta');
-                    const corpo = el('div', null, 'assistente__oferta-corpo');
-                    corpo.append(el('span', 'Prefere tudo num pedido só?', 'assistente__oferta-olho'));
-                    corpo.append(el('strong', data.relatorio.rotulo, 'assistente__oferta-nome'));
-                    corpo.append(el('p', data.relatorio.texto, 'assistente__oferta-texto'));
-                    const precos = (data.relatorio.precos || []).filter(x => typeof x.preco === 'number' && x.preco > 0);
-                    if (precos.length) {
-                        const faixa = el('div', null, 'assistente__oferta-precos');
-                        precos.forEach(x => {
-                            const p = el('span', null, 'assistente__oferta-preco');
-                            p.append(el('span', x.nome), el('strong', brl(x.preco)));
-                            faixa.append(p);
-                        });
-                        corpo.append(faixa);
-                    }
-                    const pe = el('div', null, 'assistente__oferta-pe');
-                    link(pe, data.relatorio.url, 'Pedir relatório', 'assistente__oferta-cta');
-                    if (precos.length) pe.append(el('span', 'Preço de tabela; o da sua conta aparece antes de confirmar.', 'assistente__oferta-nota'));
-                    rel.append(corpo, pe); depois = rel;
-                }
+                // OFERTA, nao linha de lista: o relatorio e o segundo produto do roteiro e saia como mais
+                // uma linha de fonte com um link solto ("muito fraco", 11/11/2026). Agora e um painel
+                // proprio — chamada, nome, o que cobre, preco e botao — e nasce FORA do cartao de fontes,
+                // logo abaixo dele: consultas numa bolha, pacotes na seguinte. O KIT da vitrine de Consultas
+                // e o terceiro caminho (conversa 51, 27/11/2026: "consulta, kit ou relatorio mais adequado").
+                const ofertas = [];
+                if (data.kit) ofertas.push(oferta('Prefere o pacote pronto?', data.kit.nome, data.kit.texto,
+                    [{nome: plural(data.kit.fontes, 'fonte', 'fontes'), preco: data.kit.preco}], data.kit.url, 'Usar o kit'));
+                if (data.relatorio) ofertas.push(oferta('Prefere tudo num pedido só?', data.relatorio.rotulo, data.relatorio.texto,
+                    data.relatorio.precos, data.relatorio.url, 'Pedir relatório'));
+                if (ofertas.length === 1) depois = ofertas[0];
+                else if (ofertas.length) { depois = el('div', null, 'assistente__ofertas'); depois.append(...ofertas); }
                 lista('Existem e não entregam agora', data.sem_entrega, q => q.resposta || q.texto, true);
                 lista('Não se aplicam a este alvo', data.nao_se_aplica, q => `${q.texto || ''} Serve a outro tipo de alvo, não a este.`.trim(), true);
                 // Pergunta pendente de UF vem como chave crua com o token `{uf}`: o rotulo legivel e o proprio texto da chave.

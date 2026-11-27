@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-11-27
 owner: OficialData
 tags: [produtos, assistente, ia, beta]
 ---
@@ -197,6 +197,21 @@ A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própr
     seguinte. "Seguir com este CPF" manda o próximo pedido pelo mesmo caminho do botão de enviar.
   - **Roteiro "Localizar pessoa" sem CPF** orienta a Clara a `descobrir_cpf`: o botão de consultar do cartão
     pediria o CPF que ainda não existe.
+- [x] **CPF inteiro de quem queria achá-lo é CONFERIDO pelo nome; depois do objetivo, consulta, kit ou relatório
+  (27/11/2026).** Na conversa 51 a pessoa disse que só tinha parte do CPF e, pedidos nome e dígitos, mandou nome +
+  CPF inteiro: a Clara foi direto ao objetivo ("deveria ter oferecido a consulta de CPF pelo nome", Felipe). Agora:
+  - `CpfParcial::instrucaoCpfCompleto`: CPF válido na mensagem + pedido de achar CPF na conversa
+    (`pedeParaAcharCpf`: "parte", "descobrir/achar/qual o CPF") + nenhuma busca de CPF ainda
+    (`HistoricoConversa::temBuscaDeCpf`) = o turno manda `descobrir_cpf` com `mascara` = o CPF inteiro e recusa
+    roteiro/catálogo. Uma vez por conversa: "Seguir com este CPF" depois vai ao objetivo.
+  - `descobrir_cpf` aceita o CPF inteiro que a pessoa escreveu (outro é recusado): a busca é a mesma, filtrada pelos
+    dígitos do meio, e o resultado diz se **confere** (`cpf_informado`, `confere`). Homônimo com os mesmos dígitos não
+    confirma, mas fica no cartão (pode ser erro de digitação). Cartão "Conferir o CPF pelo nome" / "CPF confere".
+  - **Kit no roteiro**: `FerramentasAssistente::KIT_DA_PAUTA` liga pauta + tipo de pessoa a um kit da vitrine de
+    Consultas (só o que a conta vê); o cartão ganha a oferta "Usar o kit" (`/app/consultas?kit=slug`) ao lado do
+    relatório, e a orientação manda INDICAR o caminho mais adequado ao objetivo (avulsas, kit ou relatório), não só
+    avisar que o pacote existe. Mapa à mão: a sobreposição de fontes casava kit de contador com futuro sócio PF.
+    Sem kit hoje: localizar pessoa, imóvel rural, futuro sócio PF, locatário PJ.
 - [ ] Expansão de acesso e ações além da prévia de cálculo, sujeitas a contrato de autorização e confirmação por operação.
 
 ## Abertura a todos — 21/11/2026 (decisão do Felipe)
@@ -311,6 +326,7 @@ Prévia de custo usa o mesmo request e motor da calculadora existente. A confirm
 
 ## Log
 
+- 2026-11-27: **Conversa 51: conferir o CPF inteiro pelo nome e indicar consulta, kit ou relatório** (ver item no Estado atual). Testes: `tests/Feature/Assistente/CpfCompletoEObjetivoTest.php` (19; 16 vermelhos antes, os 3 verdes são guardas do caminho normal; "parte contrária, CPF ..." e "qual consulta faço com o CPF" não contam como pedido de achar CPF) e `tests/Frontend/assistente-conferir-cpf-e-kit.test.mjs` (cartão de conferência, "CPF confere", seguir, kit + relatório; vermelho contra o JS anterior; 1440/390, claro/escuro, sem erro de JS nem rolagem horizontal). `Feature/Assistente` sem falha nova (a de `CatalogoApisTest` já falha na `main`); front da busca do CPF, recomendação, cesta e cartão retomado verdes. Nenhum turno pago e nenhuma busca real.
 - 2026-11-26: **"CPF pelo nome" não volta quando o CPF já é conhecido** (conversa 50: depois de achar o CPF, "puxar a capivara" trouxe a fonte MARCADA, porque o "encontrar o cpf" do começo da conversa ainda casava). Com o CPF no texto ou alvo PF em foco, o roteiro tira a pergunta `achar_cpf`, o grupo `pessoa_fisica` não lista a busca e a cesta a põe em "fora" com o motivo. Regra única em `App\Support\Consultas\DescobreDocumento` (também na tela de Consultas). Testes: `tests/Feature/Assistente/CpfPeloNomeComCpfTest.php` (3 vermelhos antes; o 4º prende o caminho sem CPF). `Feature/Assistente` e `Feature/Consulta` sem falha nova.
 - 2026-11-26: **Busca do CPF no próprio chat** (conversa 49; ver item no Estado atual). Testes: `tests/Feature/Assistente/DescobertaCpfTest.php` (12, vermelhos antes), rótulo do extrato em `DescobrirNomeAlvoTest` (vermelho antes) e `tests/Frontend/assistente-descoberta-cpf.test.mjs` (turno vivo pelo stream, clique, resultado, "Seguir com este CPF" e histórico reaberto; vermelho antes; 1440/390, claro/escuro, sem erro de JS nem rolagem horizontal). `Feature/Assistente` sem falha nova (as 2 de `CatalogoApisTest` já falhavam na `main`). Rota nova: exige `route:cache` (o `puxar` faz). Nenhum turno pago e nenhuma busca real.
 - 2026-11-26: **Conversa 46 (contato de empresa)**: pauta `contato_empresa`, erro de pauta com saída, `buscar_alvo` que pede o CNPJ dizendo o que destrava, regras de esclarecimento no prompt e corpus sem falsa conversão. Ver o item no [Estado atual](#estado-atual).

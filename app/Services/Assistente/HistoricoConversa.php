@@ -259,6 +259,16 @@ class HistoricoConversa
         return [...$foco, 'fontes' => array_values(array_unique($fontes))];
     }
 
+    /** A busca do CPF pelo nome já apareceu nesta conversa (cartão pronto ou resultado)? */
+    public function temBuscaDeCpf(AssistenteConversa $c): bool
+    {
+        $mensagens = $c->mensagens()->where('papel', 'assistente')->whereNotNull('payload')
+            ->orderByDesc('id')->limit(self::MAX_CARTOES_LIDOS)->get(['payload']);
+
+        return $mensagens->contains(fn ($m) => collect((array) $m->payload)
+            ->contains(fn ($r) => ($r['ferramenta'] ?? '') === 'descobrir_cpf'));
+    }
+
     /** O que a PESSOA escreveu nas últimas mensagens desta conversa, para detectar um dado que ela citou. */
     public function textoDaPessoa(AssistenteConversa $c, int $mensagens = 10): string
     {
