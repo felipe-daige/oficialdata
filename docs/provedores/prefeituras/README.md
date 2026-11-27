@@ -40,6 +40,7 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 
 ## Log
 
+- 2026-11-26 — `cnd_imovel_municipal` a R$ 4,90 no Gratuito (decisão do Felipe), via `advocacia.precos`; a tela mostrava R$ 2,99 pela categoria `simples`. Fonte segue desligada.
 - 2026-11-26 — Tributos Web (Smarapd/SIL): provider `tributos_web` e fonte `cnd_imovel_municipal` (certidão do imóvel pela inscrição), desligada; pedido sem login e captcha de imagem medidos em Vila Velha.
 - 2026-10-15 — Marcas municipais nos resultados, com procedência/resolução/hash no acervo e revisão desktop/celular claro/escuro; corrigida a contagem de municípios versus aliases. Sem consulta fiscal externa ou alteração do contrato/conector; registro no ledger.
 - 2026-10-14 — Pendência registrada: CND Municipal própria, começando por sistemas compartilhados.

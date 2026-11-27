@@ -76,8 +76,8 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
     }
 
     /**
-     * ⚠️ Preço provisório, decidido antes de abrir a fonte. A origem é gratuita; o custo nosso é o
-     * captcha de imagem (~US$ 0,0008 por tentativa).
+     * R$ 4,90 (26/11/2026), igual ao preço da tela em `advocacia.precos`, que é quem decide a
+     * vitrine. A origem é gratuita; o custo nosso é o captcha de imagem (~US$ 0,0008 por tentativa).
      */
     public function custoCreditos(): float
     {

@@ -4806,7 +4806,8 @@ return [
         // emissão gasta uma resolução de captcha (~US$ 0,0008). O preço acompanha a `cnd_municipal`
         // porque para quem compra é a MESMA certidão — só muda por onde ela é buscada.
         'cnd_municipal_direta' => (float) env('CONSULTA_CREDITOS_CND_MUNICIPAL_DIRETA', 1.00),
-        // Provisório: decidir antes de abrir a fonte. Origem gratuita, custo nosso = captcha.
+        // Igual ao preço da tela (`advocacia.precos`, 26/11/2026): é o que o retry cobra quando o lote
+        // não gravou o preço por alvo. Este valor sozinho NÃO define o preço da vitrine.
         'cnd_imovel_municipal' => (float) env('CONSULTA_CREDITOS_CND_IMOVEL_MUNICIPAL', 4.90),
         // Origem GRATUITA e SEM custo nosso por chamada (não há captcha nem provedor): o
         // certificado A1 já está pago e o portal do CDT não cobra. O preço acompanha a

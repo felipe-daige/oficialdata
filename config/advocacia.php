@@ -6907,6 +6907,10 @@ return [
     ],
 
     'precos' => [
+        // Certidão de débitos do imóvel (IPTU), Felipe, 26/11/2026: R$ 4,90, a faixa da CND
+        // municipal da pessoa. Sem esta linha a etapa `imoveis` a põe na categoria `simples`
+        // (R$ 2,99). Origem gratuita; custo nosso ~R$ 0,01 de captcha.
+        'cnd_imovel_municipal' => 4.90,
         // TJES: mesmo preço único das demais certidões de tribunal (decisão de 2026-09-18).
         'certidao_tjes' => 1.00,
         'certidao_tjes_civel_2g' => 1.00,
