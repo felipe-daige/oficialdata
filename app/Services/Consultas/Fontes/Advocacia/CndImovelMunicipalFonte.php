@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Services\Consultas\Fontes\Advocacia;
+
+use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
+
+/**
+ * Certidão de débitos do IMÓVEL (IPTU e taxas do imóvel), emitida no sistema da prefeitura pela
+ * inscrição imobiliária.
+ *
+ * Existe para a compra de imóvel fora de São Paulo capital: a escritura cobra a quitação do IPTU
+ * (o débito acompanha o imóvel, CTN art. 130), e até aqui o R2 só tinha dado municipal do imóvel
+ * para SP. Não há API nacional de IPTU nem revenda que cubra (InfoSimples tem 10 slugs, todos
+ * restritos). A escala é por FORNECEDOR do sistema municipal: esta fonte começa pelo Tributos Web
+ * (Smarapd/SIL) e o município novo do mesmo sistema é uma linha de
+ * `consultas.cnd_imovel_municipal.municipios`.
+ *
+ * 🔴 **O imóvel é identificado pela inscrição E pelo município do IMÓVEL, sem fallback para o
+ * município do consultado.** Numeração de inscrição é local: o mesmo número em outra prefeitura é
+ * outro imóvel, e cair no município do cadastro da pessoa entregaria a certidão de um imóvel que
+ * ninguém pediu.
+ *
+ * 🔴 **Não grava em `certidoes`** (não é `FonteDocumentoVigente`): o registro canônico é um por
+ * (usuário, documento da PESSOA, fonte), e duas certidões de dois imóveis do mesmo vendedor se
+ * sobrescreveriam. O PDF da prefeitura continua sendo o comprovante da consulta.
+ *
+ * ⚠️ **Desligada** (`pronta()` só com a chave em `advocacia.fontes_publicas_liberadas`) até a
+ * primeira emissão com inscrição real: o pedido sem login, o captcha e a resposta "Nenhum cadastro"
+ * foram medidos em 26/11/2026; o PDF e a recusa por débito, não.
+ */
+class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
+{
+    public function chave(): string
+    {
+        return 'cnd_imovel_municipal';
+    }
+
+    public function fornece(): array
+    {
+        return [$this->chave()];
+    }
+
+    public function provider(): string
+    {
+        return 'tributos_web';
+    }
+
+    public function slug(): string
+    {
+        return 'tributos-web/certidao-negativa-imovel';
+    }
+
+    public function slugPara(array $alvo): string
+    {
+        return $this->slug();
+    }
+
+    public function params(array $alvo): array
+    {
+        $municipio = $this->municipioDoAlvo($alvo);
+
+        return [
+            'inscricao' => $this->inscricao($alvo),
+            'base_url' => (string) ($municipio['base_url'] ?? ''),
+            'aba' => (string) ($municipio['aba'] ?? 'tabCertNegImovel'),
+            'municipio' => (string) ($municipio['nome'] ?? ''),
+            'uf' => strtoupper((string) ($municipio['uf'] ?? '')),
+        ];
+    }
+
+    /** O documento do alvo só diz QUEM pede; o bem é a inscrição. */
+    public function aceitaPessoa(): array
+    {
+        return ['PF', 'PJ'];
+    }
+
+    /**
+     * ⚠️ Preço provisório, decidido antes de abrir a fonte. A origem é gratuita; o custo nosso é o
+     * captcha de imagem (~US$ 0,0008 por tentativa).
+     */
+    public function custoCreditos(): float
+    {
+        return (float) config('consultas.fontes.cnd_imovel_municipal', 4.90);
+    }
+
+    public function pronta(): bool
+    {
+        return in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas', []), true);
+    }
+
+    public function aplicavelPara(array $alvo): bool
+    {
+        return $this->inscricao($alvo) !== '' && $this->municipioDoAlvo($alvo) !== null;
+    }
+
+    public function motivoIndisponivel(array $alvo): string
+    {
+        if ($this->inscricao($alvo) === '') {
+            return 'A certidão de débitos do imóvel precisa da inscrição imobiliária (número do carnê do IPTU).';
+        }
+
+        $cidade = trim((string) ($alvo['municipio_imovel'] ?? ''));
+        $uf = strtoupper(trim((string) ($alvo['uf_imovel'] ?? '')));
+
+        if ($cidade === '' || $uf === '') {
+            return 'A certidão de débitos do imóvel precisa do município e da UF onde fica o imóvel.';
+        }
+
+        return "A certidão de débitos do imóvel ainda não é emitida para {$cidade}/{$uf}. "
+            .'Os municípios atendidos estão na vitrine da fonte.';
+    }
+
+    public function normalizar(array $raw, string $status = 'sucesso'): array
+    {
+        $municipio = trim((string) ($raw['municipio'] ?? '')) ?: null;
+        $uf = strtoupper(trim((string) ($raw['uf'] ?? ''))) ?: null;
+        $inscricao = trim((string) ($raw['inscricao'] ?? '')) ?: null;
+
+        if ($status === 'sucesso') {
+            $emitida = (bool) ($raw['emitida'] ?? false);
+            $tipo = $raw['status'] ?? null;
+
+            return $this->bloco([
+                // Emitida sem tipo legível no PDF fica INDETERMINADO: "Negativa" por suposição
+                // venderia uma regularidade que o documento talvez não afirme.
+                'status' => $tipo ?? 'INDETERMINADO',
+                'emitida' => $emitida,
+                'inscricao_imobiliaria' => $inscricao,
+                'municipio' => $municipio,
+                'uf' => $uf,
+                'certidao_codigo' => $raw['numero_certidao'] ?? null,
+                'chave_autenticidade' => $raw['codigo_autenticidade'] ?? null,
+                'emissao_data' => $raw['emissao_data'] ?? null,
+                'data_validade' => $raw['data_validade'] ?? null,
+                'mensagem' => $this->frase($tipo, $emitida, $municipio, (string) ($raw['mensagem'] ?? '')),
+                // Lido e APAGADO pelo job depois de arquivar o PDF; nunca chega ao banco.
+                'comprovante_bytes_base64' => $raw['certidao_pdf_base64'] ?? null,
+                'comprovante_sha256' => $raw['certidao_pdf_sha256'] ?? null,
+                'consultado_em' => now()->toIso8601String(),
+            ]);
+        }
+
+        if ($status === 'nao_encontrado') {
+            return $this->bloco([
+                // 🔴 NÃO é Negativa: a prefeitura disse que não conhece a inscrição, não que o
+                // imóvel está quite.
+                'status' => 'NAO_ENCONTRADA',
+                'inscricao_imobiliaria' => $inscricao,
+                'municipio' => $municipio,
+                'uf' => $uf,
+                'mensagem' => trim((string) ($raw['mensagem'] ?? ''))
+                    ?: 'A prefeitura não encontrou imóvel com esta inscrição. Confira o número no carnê do IPTU.',
+                'consultado_em' => now()->toIso8601String(),
+            ]);
+        }
+
+        if ($status === 'nao_aplicavel') {
+            return $this->bloco([
+                'status' => 'INDISPONIVEL',
+                'mensagem' => $raw['_motivo'] ?? $this->motivoIndisponivel([]),
+            ]);
+        }
+
+        return [];
+    }
+
+    /**
+     * Município do IMÓVEL dentro da cobertura, ou `null`.
+     *
+     * @return array{nome: string, uf: string, sistema: string, base_url: string, aba?: string}|null
+     */
+    public function municipioDoAlvo(array $alvo): ?array
+    {
+        $uf = strtolower(trim((string) ($alvo['uf_imovel'] ?? '')));
+        $cidade = CndMunicipalDiretaFonte::normalizarCidade((string) ($alvo['municipio_imovel'] ?? ''));
+
+        if ($uf === '' || $cidade === '') {
+            return null;
+        }
+
+        $municipio = config('consultas.cnd_imovel_municipal.municipios')[$uf.':'.$cidade] ?? null;
+
+        return is_array($municipio)
+            && ($municipio['base_url'] ?? '') !== ''
+            && ($municipio['ativo'] ?? true) !== false
+            ? $municipio
+            : null;
+    }
+
+    /**
+     * Cobertura para a vitrine: `['ES' => ['Cariacica', 'Vila Velha']]`. Só entra município ativo e
+     * com endereço, a mesma régua de `aplicavelPara()`.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function coberturaPorUf(): array
+    {
+        $porUf = [];
+
+        foreach ((array) config('consultas.cnd_imovel_municipal.municipios', []) as $municipio) {
+            if (! is_array($municipio)
+                || ($municipio['nome'] ?? '') === ''
+                || ($municipio['base_url'] ?? '') === ''
+                || ($municipio['ativo'] ?? true) === false) {
+                continue;
+            }
+
+            $porUf[strtoupper(trim((string) ($municipio['uf'] ?? '')))][] = (string) $municipio['nome'];
+        }
+
+        foreach ($porUf as $uf => $cidades) {
+            $cidades = array_values(array_unique($cidades));
+            sort($cidades);
+            $porUf[$uf] = $cidades;
+        }
+
+        ksort($porUf);
+
+        return $porUf;
+    }
+
+    /**
+     * Inscrição como o contribuinte a lê no carnê. Formato varia por município (com ou sem pontos);
+     * só se tiram espaços nas pontas e repetidos. ⚠️ Se o portal recusa a máscara, não foi medido.
+     */
+    private function inscricao(array $alvo): string
+    {
+        return trim(preg_replace('/\s+/', ' ', (string) ($alvo['inscricao_imobiliaria'] ?? '')) ?? '');
+    }
+
+    private function frase(?string $tipo, bool $emitida, ?string $municipio, string $mensagemOrigem): string
+    {
+        $onde = $municipio !== null ? " na Prefeitura de {$municipio}" : ' na prefeitura';
+
+        if (! $emitida && $tipo === 'Positiva') {
+            return "A prefeitura recusou a certidão negativa do imóvel por débito{$onde}"
+                .($mensagemOrigem !== '' ? ": {$mensagemOrigem}" : '.');
+        }
+
+        return match ($tipo) {
+            'Negativa' => "Certidão negativa do imóvel{$onde}: não constam débitos do imóvel.",
+            'Positiva com efeito de negativa' => "Certidão positiva com efeito de negativa do imóvel{$onde}: "
+                .'há débitos com exigibilidade suspensa ou garantida.',
+            'Positiva' => "Certidão positiva do imóvel{$onde}: constam débitos do imóvel.",
+            default => "A prefeitura emitiu a certidão do imóvel{$onde}, mas o tipo não pôde ser lido no documento. Confira o PDF.",
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function bloco(array $dados): array
+    {
+        return [
+            $this->chave() => array_filter($dados, fn ($v) => $v !== null),
+            'consultas_realizadas' => [$this->chave()],
+        ];
+    }
+}

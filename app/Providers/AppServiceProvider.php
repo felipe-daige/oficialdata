@@ -379,6 +379,9 @@ class AppServiceProvider extends ServiceProvider
             // SIAM/MG: processos ambientais de Minas (SEMAD/FEAM/IEF/IGAM), origem pública grátis.
             new \App\Services\Consultas\Fontes\Advocacia\SiamProcessosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte,
+            // Certidão de débitos do IMÓVEL (IPTU) pela inscrição, no Tributos Web da prefeitura.
+            // Desligada até a primeira emissão real (`advocacia.fontes_publicas_liberadas`).
+            new \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte,
             // CND estadual de MG emitida DIRETO no CDT da SEFAZ-MG, com certificado A1 por mTLS.
             // Caminho de EXECUÇÃO da `cnd_estadual`, não produto novo — quem escolhe é a UF do
             // alvo, no ProcessarConsultaJob. Instanciada e exercida antes de entrar nesta lista

@@ -152,6 +152,10 @@ Fontes já no catálogo, todas endereçadas por `sql`:
 - Outras cidades: a seção diz "não temos consulta automática à prefeitura de {cidade}; peça ao
   vendedor a certidão negativa de débitos do IPTU" e o item vai para o checklist. IPTU de outras
   capitais é futuro (memória `project_iptu_capitais_futuro`).
+- Fora de SP, a fonte `cnd_imovel_municipal` (Tributos Web, Vila Velha e Cariacica, 26/11/2026)
+  emite a certidão do imóvel pela inscrição. Está desligada e ainda não entra na composição:
+  falta a primeira emissão real e o campo de inscrição no pedido
+  ([contrato](../../provedores/prefeituras/tributos-web.md)).
 
 ## 5. Checklist (texto fixo, no fim do PDF)
 
@@ -286,3 +290,4 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
 - 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.
 
 - 2026-11-26 — Vendedor PF ganha CND estadual, Justiça Federal criminal e CEAT do TRT (pedido do Felipe ao responder lead imobiliário do ES). Sem preço novo; R2 segue sem nenhum pedido real em produção.
+- 2026-11-26 — Fonte `cnd_imovel_municipal` (certidão do imóvel no Tributos Web, Vila Velha e Cariacica) criada desligada; ligação ao R2 pendente da primeira emissão real.

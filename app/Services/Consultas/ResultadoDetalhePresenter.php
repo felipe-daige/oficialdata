@@ -102,6 +102,9 @@ class ResultadoDetalhePresenter
         'cnd_federal_direta',
         'cnd_municipal',
         'cnd_municipal_direta',
+        // Certidão do IMÓVEL (IPTU), não da pessoa: fica fora de CERTIDOES_BADGE para um débito do
+        // imóvel não pintar de irregular a situação fiscal do consultado no monitoramento.
+        'cnd_imovel_municipal',
         'crf_fgts',
         'cndt',
         'sintegra',
@@ -714,6 +717,7 @@ class ResultadoDetalhePresenter
         'cnd_estadual_propria' => 'EST',
         'cnd_municipal' => 'MUN',
         'cnd_municipal_direta' => 'MUN',
+        'cnd_imovel_municipal' => 'IPTU',
         'cnd_estadual_direta_mg' => 'EST',
         // Mesma sigla da `cnd_federal`: para o cliente é a MESMA certidão, e o caminho não é
         // assunto dele.
@@ -1102,6 +1106,7 @@ class ResultadoDetalhePresenter
         'cnd_estadual_propria' => 'A Secretaria da Fazenda Estadual (SEFAZ)',
         'cnd_municipal' => 'A Prefeitura',
         'cnd_municipal_direta' => 'A Prefeitura',
+        'cnd_imovel_municipal' => 'A Prefeitura',
         'cnd_estadual_direta_mg' => 'A Secretaria de Estado de Fazenda de Minas Gerais (SEFAZ-MG)',
         'cnd_federal_direta' => 'A Receita Federal/PGFN',
         'cnd_obra' => 'A Receita Federal (Cadastro Nacional de Obras)',
@@ -7141,6 +7146,8 @@ class ResultadoDetalhePresenter
             $this->item('Situação informada', $situacaoInformada),
             $this->item('UF', $uf),
             $this->item('Município', $d['municipio'] ?? null),
+            // Certidão do IMÓVEL: diz de qual imóvel é a certidão (só a `cnd_imovel_municipal` grava).
+            $this->item('Inscrição do imóvel', $d['inscricao_imobiliaria'] ?? null),
             // Quem a certidão certifica. As certidões do PROVEDOR não trazem isto (o alvo já é o
             // que foi pedido), mas as de origem PRÓPRIA trazem — e é o que confirma, olhando o
             // card, que o documento emitido é do alvo certo e não de um homônimo.

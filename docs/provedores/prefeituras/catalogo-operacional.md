@@ -18,6 +18,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 |---|---|---|---|---|---|
 | [cnd_municipal](../../../app/Services/Consultas/Fontes/CndMunicipalFonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `cnd_municipal_direta` (condicional ao alvo/config) |
 | [cnd_municipal_direta](../../../app/Services/Consultas/Fontes/Advocacia/CndMunicipalDiretaFonte.php) | `webcidadao` | Próprio | sim | fora da vitrine / fora da vitrine | Executa `cnd_municipal` (condicional) |
+| [cnd_imovel_municipal](../../../app/Services/Consultas/Fontes/Advocacia/CndImovelMunicipalFonte.php) | `tributos_web` | Próprio | não (gate por env, 26/11/2026) | fora da vitrine / fora da vitrine | Nenhum; entrada prevista pelo R2. Contrato em [tributos-web.md](tributos-web.md) |
 
 ## Evidência e regras compartilhadas
 

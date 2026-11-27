@@ -190,6 +190,15 @@ return [
             'timeout' => (int) env('WEBCIDADAO_TIMEOUT', 45),
             'user_agent' => env('WEBCIDADAO_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // Tributos Web (Smarapd/SIL) — sistema tributário que roda NO DOMÍNIO de cada prefeitura,
+        // por isso o endereço mora no mapa `cnd_imovel_municipal.municipios`, não aqui. Público e
+        // sem login; o gate é um captcha de IMAGEM, resolvido pelo CapSolver (custo NOSSO, ~US$
+        // 0,0008). Captcha recusado tem resposta própria, então vale uma segunda tentativa.
+        'tributos_web' => [
+            'timeout' => (int) env('TRIBUTOS_WEB_TIMEOUT', 45),
+            'tentativas_captcha' => (int) env('TRIBUTOS_WEB_TENTATIVAS_CAPTCHA', 2),
+            'user_agent' => env('TRIBUTOS_WEB_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
 
         /*
          * e-SAJ — consulta processual pública dos tribunais que rodam SAJ, por HTTP DIRETO.
@@ -3445,6 +3454,7 @@ return [
         'siam_processos' => 'ambiental',
         'cetesb_areas_contaminadas' => 'ambiental',
         'cnd_municipal_direta' => 'certidoes_estaduais',
+        'cnd_imovel_municipal' => 'imoveis',
         'cnd_estadual_direta_mg' => 'certidoes_estaduais',
         'geosampa_melhoramento_viario' => 'imoveis',
         'geosampa_tombamento' => 'imoveis',
@@ -3768,6 +3778,7 @@ return [
         // aparece na barra de progresso e no histórico. "(prefeitura direta)" ali contava ao
         // comprador qual fornecedor respondeu o pedido dele, que é informação nossa, não dele.
         'cnd_municipal_direta' => 'CND Municipal',
+        'cnd_imovel_municipal' => 'Certidão de débitos do imóvel (IPTU)',
         // Mesmo nome da `cnd_estadual`, pelo mesmo motivo do par municipal: é o MESMO produto, e
         // o rótulo aparece na barra de progresso e no histórico. Dizer "(SEFAZ direta)" ali contaria
         // ao comprador qual caminho respondeu o pedido dele — informação nossa, não dele.
@@ -4306,6 +4317,29 @@ return [
         ],
     ],
 
+    /**
+     * Certidão de débitos do IMÓVEL pela inscrição imobiliária, no sistema da prefeitura.
+     * Chave = "uf:cidade-normalizada", a mesma grafia de `cnd_municipal_direta`.
+     *
+     * Município novo do Tributos Web entra aqui e mais nada: `base_url` é o contexto do sistema
+     * no domínio da prefeitura (o caminho antes de `/loginWeb.jsp`), lido do site dela.
+     * `ativo => false` deixa a cidade fora da cobertura sem apagar o que se sabe dela.
+     *
+     * - Vila Velha: aba medida em 26/11/2026 (captcha aceito, "Nenhum cadastro foi encontrado.").
+     * - Cariacica: mesma aba e mesmos campos (`i25…`), conferidos por GET em 26/11/2026.
+     * - Serra: mesma aba, mas o HTTPS da `:8080` responde com cadeia de certificado incompleta
+     *   (curl 60). Fica inativa: verificação de TLS não se desliga para buscar documento oficial.
+     * - Guarapari roda versão antiga (`/tb/`, `execobj=ServicoCertidaoNegativaContrib`) e precisa
+     *   de medição própria antes de entrar.
+     */
+    'cnd_imovel_municipal' => [
+        'municipios' => [
+            'es:vila-velha' => ['nome' => 'Vila Velha', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_VILA_VELHA', 'https://tributacao.vilavelha.es.gov.br/tbw')],
+            'es:cariacica' => ['nome' => 'Cariacica', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_CARIACICA', 'https://sistemas.cariacica.es.gov.br/tbw')],
+            'es:serra' => ['nome' => 'Serra', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => 'https://tributacao.serra.es.gov.br:8080/tbserra', 'ativo' => false],
+        ],
+    ],
+
     'cnd_municipal' => [
         // Municípios cujo endpoint EXISTE no catálogo mas está fora do ar agora (pausado ou
         // indisponível na origem, snapshot do painel de 2026-07-29). Enquanto listados, a CND fica
@@ -4772,6 +4806,8 @@ return [
         // emissão gasta uma resolução de captcha (~US$ 0,0008). O preço acompanha a `cnd_municipal`
         // porque para quem compra é a MESMA certidão — só muda por onde ela é buscada.
         'cnd_municipal_direta' => (float) env('CONSULTA_CREDITOS_CND_MUNICIPAL_DIRETA', 1.00),
+        // Provisório: decidir antes de abrir a fonte. Origem gratuita, custo nosso = captcha.
+        'cnd_imovel_municipal' => (float) env('CONSULTA_CREDITOS_CND_IMOVEL_MUNICIPAL', 4.90),
         // Origem GRATUITA e SEM custo nosso por chamada (não há captcha nem provedor): o
         // certificado A1 já está pago e o portal do CDT não cobra. O preço acompanha a
         // `cnd_estadual` porque para quem compra é a MESMA certidão — só muda por onde ela sai.
