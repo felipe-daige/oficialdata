@@ -62,8 +62,9 @@ tem duas casas de letra, depois do 6º e do 9º dígito; vazias viram espaço: `
 ## Regras do provider
 
 - A guia de outro índice nunca é entregue (`retry`).
-- Só "encontra-se regular" vira `Negativa`. Mensagem sem `window.open` (débito ou texto novo) volta
-  `retry` com a página coletada, sem veredito.
+- Só "encontra-se regular" (palavra inteira) vira `Negativa`. Mensagem sem `window.open` (débito ou
+  texto novo) volta `retry` com a página coletada, sem veredito, com `origemRespondeu` e
+  `semRetentativa`: a recusa de um alvo não derruba a fonte das outras cidades nem é repetida.
 - "Captcha inválido": novo token, até `tentativas_captcha` (2).
 - A guia vira PDF pelo dompdf, sem recursos remotos, com o código de controle visível.
 

@@ -59,24 +59,35 @@ Custo ~R$ 0,02 por emissão.
 
 ## Contrato da rota do robô
 
-- `POST /sp-iptu/certidao {sql}` → `CAPTCHA_PENDENTE {sessao, tipo: 'form', imagemBase64, tamanhoEsperado: 4}`.
-- `POST /sp-iptu/certidao/captcha {sessao, resposta}` → um destes:
+- `POST /sp-iptu/certidao {sql, prazo}` → `CAPTCHA_PENDENTE {sessao, tipo: 'form', imagemBase64, tamanhoEsperado: 4}`.
+- `POST /sp-iptu/certidao/captcha {sessao, resposta, prazo}` → um destes:
   - `CAPTCHA_PENDENTE` com `tipo` `f5` (6) ou `form` (4, imagem nova);
   - `VAZIO {mensagem}`: outro diálogo da prefeitura;
   - `SUCESSO {pdfBase64, texto}`: `texto` é o `pdftotext -layout`.
 - Erros (`FalhaRpa`, recuperáveis): `SESSAO_EXPIRADA`, `SELETOR_AUSENTE`, `DESAFIO_ANTIBOT`
   (desafio já na abertura), `TIMEOUT`, `FONTE_EM_MANUTENCAO`.
-- Uma sessão por vez, TTL 3 min.
+- `POST /sp-iptu/certidao/encerrar {sessao}` (fora da fila): fecha a aba que o Laravel abandonou.
+- `prazo` (epoch em ms) é até quando o Laravel lê a resposta (timeout − 5 s). O robô descarta, com
+  `TIMEOUT` e sem abrir Chrome, o pedido que esperou na fila serial além dele.
+- Uma sessão por vez, TTL 3 min. Postback esperado por até 45 s e desfecho por até 25 s.
 
 ## Regras do provider
 
-- Tetos: 3 captchas de formulário e 3 desafios da F5 por emissão; 20 emissões por hora
-  (`rpa.sp_iptu.*`). Leitura do solver de tamanho errado não é enviada.
+- Uma emissão de SP por vez na aplicação (`Cache::lock`); quem não pega a vez em 120 s volta
+  `retry`.
+- Tetos (`rpa.sp_iptu.*`):
+  - por emissão, 3 captchas de formulário e 3 desafios da F5;
+  - 20 emissões por hora;
+  - prazo total de 420 s, abaixo do `--timeout=600` do worker;
+  - 150 s por chamada ao robô.
+- Leitura do solver de tamanho errado não é enviada. Toda desistência fecha a aba no robô.
 - A Ruling M do DUC vale aqui: bloqueio não se insiste, espera-se.
 - O SQL impresso no PDF precisa ser o pedido; senão `retry`, nunca entrega.
 - `é: REGULAR` → `Negativa`. Qualquer outra situação fica sem veredito (`INDETERMINADO`) até haver
   fixture.
-- Diálogo com "não encontrado / não cadastrado / inexistente" → `nao_encontrado`; outro → `retry`.
+- Diálogo com "não encontrado / não cadastrado / inexistente" → `nao_encontrado`; outro → `retry`
+  com `origemRespondeu` e `semRetentativa`: recusa de um alvo não derruba a fonte das outras
+  cidades nem é repetida.
 
 ## Não medido
 
