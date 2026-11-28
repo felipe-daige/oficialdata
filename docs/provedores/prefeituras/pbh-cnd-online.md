@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-27
+atualizado: 2026-11-28
 owner: Claude
 tags: [provedor, contrato, prefeituras, iptu, belo-horizonte]
 ---
@@ -50,7 +50,19 @@ navegador. Gate: reCAPTCHA v3 **Enterprise**:
    - período e índice;
    - "encontra-se regular".
 
-Tempo ~7 s; custo ~R$ 0,02 (um token).
+6. Autenticação (a certidão de fato), medida em 28/11/2026:
+   - ajax do rádio `TIPO6`: o painel traz quatro campos `ui-inputmask`, nesta ordem:
+     - nº documento/certidão (`9?99999999999`, só dígitos);
+     - exercício (`9999`);
+     - código de controle;
+     - data de emissão (`99/99/9999`);
+   - pesquisa com esses quatro campos, mais um token novo (mesma action) e `execute=@all`;
+   - a resposta abre `guiaCND2.xhtml`: "CONFIRMAÇÃO DE AUTENTICIDADE / CERTIDÃO DE QUITAÇÃO DE
+     IPTU/TAXAS IMOBILIARIAS", com o mesmo nº, índice e texto de regularidade, sem o aviso de
+     documento auxiliar. Vem em HTML: o provider entrega em PDF.
+
+Tempo ~10 s; custo ~R$ 0,04 (dois tokens). Na 1ª tentativa de 28/11 o token da autenticação veio
+"Captcha inválido" (pontuação varia); a 2ª, com sessão nova, passou.
 
 ## Índice cadastral
 
@@ -66,13 +78,13 @@ tem duas casas de letra, depois do 6º e do 9º dígito; vazias viram espaço: `
   texto novo) volta `retry` com a página coletada, sem veredito, com `origemRespondeu` e
   `semRetentativa`: a recusa de um alvo não derruba a fonte das outras cidades nem é repetida.
 - "Captcha inválido": novo token, até `tentativas_captcha` (2).
-- A guia vira PDF pelo dompdf, sem recursos remotos, com o código de controle visível.
+- Entrega a certidão autenticada (`documento_pbh` = `certidao_autenticada`). Se a autenticação
+  falhar ou devolver outro nº ou índice, entrega a guia (`documento_auxiliar`), que é a
+  representação gráfica oficial com o código de controle.
+- O HTML vira PDF pelo dompdf, sem recursos remotos, PHP ou JavaScript.
 
 ## Não medido
 
-- A guia se declara "documento auxiliar": a certidão de fato sai da **autenticação dos registros
-  de acesso** (opção `TIPO6`) com o código de controle. Falta medir se ela devolve PDF oficial;
-  se devolver, é ela que se entrega.
 - Caso positivo (índice com débito).
 - Índice com letra.
 

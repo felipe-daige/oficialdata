@@ -67,3 +67,13 @@ fora do repositório; nenhum dado pessoal.
   - Não medido: positiva, SQL inexistente.
 - Rio de Janeiro: portal "Serviço em manutenção" às 05:53; sem medição.
 - Gasto total do dia em captcha: ~R$ 0,10.
+
+## 2026-11-28: Belo Horizonte, autenticação da certidão (TIPO6)
+
+Guia nº 40.206.248 de 27/11, com o código de controle IDJEGININJ, autenticada pela opção
+"Autenticação": a página `guiaCND2.xhtml` devolveu "CONFIRMAÇÃO DE AUTENTICIDADE / CERTIDÃO DE
+QUITAÇÃO DE IPTU/TAXAS IMOBILIARIAS", com o mesmo nº, índice 122085 005 0018 e "regular".
+
+Foram duas tentativas: a 1ª deu "Captcha inválido" no token; a 2ª, com sessão nova e todos os
+campos do formulário, passou. Custo: 2 tokens do CapSolver, ~R$ 0,04. Respostas guardadas como
+fixtures do teste (`tests/Fixtures/PrefeituraImovel/bh_*autentica*`).

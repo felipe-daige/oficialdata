@@ -27,10 +27,14 @@ use Illuminate\Support\Facades\Log;
  *  4. Ajax da pesquisa (`execute=@all`) com período, índice mascarado e token.
  *  5. A resposta traz `window.open('/CNDOnline/guiaCND.xhtml')`; o GET devolve a guia em HTML.
  *
- * ⚠️ A guia se declara "documento auxiliar": a certidão de fato sai da autenticação dos registros
- * de acesso (opção `TIPO6`), que ainda NÃO foi medida. Até lá entrega-se a guia em PDF, com o
- * código de controle à vista. Caso com débito também não foi medido: mensagem desconhecida volta
- * `retry` com a página coletada, nunca veredito.
+ *  6. A guia se declara "documento auxiliar": a certidão de fato sai da opção "Autenticação"
+ *     (`TIPO6`) com nº, exercício, código de controle e data de emissão, mais um token, e abre
+ *     `guiaCND2.xhtml` ("CONFIRMAÇÃO DE AUTENTICIDADE / CERTIDÃO DE QUITAÇÃO", medido em
+ *     28/11/2026). É ela que se entrega em PDF; se a autenticação falhar, entrega-se a guia, que
+ *     continua sendo a representação gráfica oficial com o código de controle.
+ *
+ * Caso com débito não foi medido: mensagem desconhecida volta `retry` com a página coletada, nunca
+ * veredito.
  */
 class PbhCndOnlineProvider implements ConsultaProvider
 {
@@ -156,6 +160,10 @@ class PbhCndOnlineProvider implements ConsultaProvider
 
         $this->coletarPagina('Resposta da pesquisa', 'POST', $form['action'], ['indice' => $informado, 'periodo' => "{$inicio} a {$fim}"], $resposta);
 
+        if ($resposta !== null) {
+            $viewstate = $this->viewState($resposta->body()) ?? $viewstate;
+        }
+
         if ($resposta === null || ! $this->abreGuia($resposta->body())) {
             // A PBH respondeu sobre ESTE índice com uma frase que não é captcha (débito, índice
             // desconhecido, texto novo): repetir dá o mesmo, e a recusa de um alvo não pode votar
@@ -195,6 +203,11 @@ class PbhCndOnlineProvider implements ConsultaProvider
 
         $this->coletarPagina('Guia da certidão', 'GET', $urlGuia, [], $guiaHttp, principal: false);
 
+        // 6) A certidão de fato, pela autenticação da guia. Sem ela, vale a guia.
+        $autenticada = $this->autenticar($form, $viewstate, $guia, $informado, $origem, $url, $cookies, $timeout);
+        $documento = $autenticada ?? $guia;
+        $html = $autenticada !== null ? $this->ultimaAutenticada : $html;
+
         $pdf = $this->pdfDaGuia($html);
 
         if ($pdf === null) {
@@ -206,7 +219,8 @@ class PbhCndOnlineProvider implements ConsultaProvider
             200,
             $contexto + [
                 'emitida' => true,
-                'status' => $guia->regular() ? 'Negativa' : null,
+                'status' => $documento->regular() ? 'Negativa' : null,
+                'documento_pbh' => $autenticada !== null ? 'certidao_autenticada' : 'documento_auxiliar',
                 'numero_certidao' => $guia->numero(),
                 'codigo_autenticidade' => $guia->codigoControle(),
                 'emissao_data' => $guia->emissao(),
@@ -215,13 +229,111 @@ class PbhCndOnlineProvider implements ConsultaProvider
                 // Sobe base64 e é ARQUIVADO pelo job, que apaga a chave em seguida.
                 'certidao_pdf_base64' => base64_encode($pdf),
                 'certidao_pdf_sha256' => hash('sha256', $pdf),
-                'certidao_texto' => $guia->texto(),
+                'certidao_texto' => $documento->texto(),
             ],
             billable: false,
             price: 0.0,
             paginas: $this->paginasColetadas(),
             origemRespondeu: true,
         );
+    }
+
+    /** HTML da última certidão autenticada (a página `guiaCND2.xhtml`), para virar o PDF. */
+    private string $ultimaAutenticada = '';
+
+    /**
+     * Opção "Autenticação" (`TIPO6`): confirma a guia pelo nº, exercício, código de controle e data,
+     * com outro token. Devolve a certidão autenticada, ou `null` (a guia segue valendo).
+     *
+     * @param  array{action: string, viewstate: string, campos: array<string, string>}  $form
+     */
+    private function autenticar(array $form, string $viewstate, GuiaCndPbh $guia, string $informado, string $origem, string $url, CookieJar $cookies, int $timeout): ?GuiaCndPbh
+    {
+        $numero = preg_replace('/\D/', '', (string) $guia->numero()) ?? '';
+        $codigo = (string) $guia->codigoControle();
+        $emissao = (string) $guia->emissao();
+        $exercicio = $guia->exercicio() ?? substr($emissao, -4);
+
+        if ($numero === '' || $codigo === '' || $emissao === '') {
+            return null;
+        }
+
+        $painel = $this->ajax($form['action'], [
+            'meuForm' => 'meuForm',
+            'meuForm:customRadio' => 'TIPO6',
+            'javax.faces.ViewState' => $viewstate,
+            'javax.faces.source' => 'meuForm:customRadio',
+            'javax.faces.partial.event' => 'change',
+            'javax.faces.partial.execute' => 'meuForm:customRadio',
+            'javax.faces.partial.render' => 'meuForm:panel',
+            'javax.faces.behavior.event' => 'valueChange',
+            'javax.faces.partial.ajax' => 'true',
+        ], $cookies, $timeout, $url);
+
+        $campos = $painel === null ? [] : $this->camposDePeriodo($painel->body());
+
+        if (count($campos) < 4) {
+            return null;
+        }
+
+        $viewstate = $this->viewState($painel->body()) ?? $viewstate;
+        $tentativas = max(1, (int) config('consultas.providers.pbh_cnd_online.tentativas_captcha', 2));
+
+        for ($tentativa = 1; $tentativa <= $tentativas; $tentativa++) {
+            $token = $this->captcha->resolverRecaptchaV3Enterprise(
+                (string) config('consultas.providers.pbh_cnd_online.site_key'),
+                $url,
+                (string) config('consultas.providers.pbh_cnd_online.acao'),
+                [],
+            );
+
+            if ($token === null || $token === '') {
+                return null;
+            }
+
+            $resposta = $this->ajax($form['action'], array_merge($form['campos'], [
+                $campos[0] => $numero,
+                $campos[1] => $exercicio,
+                $campos[2] => $codigo,
+                $campos[3] => $emissao,
+                'meuForm:customRadio' => 'TIPO6',
+                'meuForm:token' => $token,
+                'javax.faces.ViewState' => $viewstate,
+                'javax.faces.partial.ajax' => 'true',
+                'javax.faces.source' => 'meuForm:pesquisa',
+                'javax.faces.partial.execute' => '@all',
+                'meuForm:pesquisa' => 'meuForm:pesquisa',
+            ]), $cookies, $timeout, $url);
+
+            if ($resposta === null || $resposta->status() >= 400) {
+                return null;
+            }
+
+            if (str_contains($resposta->body(), "window.open('/CNDOnline/guiaCND2.xhtml'")) {
+                $pagina = $this->pedir('GET', $origem.'/CNDOnline/guiaCND2.xhtml', [], $cookies, $timeout, $url);
+                $certidao = GuiaCndPbh::deHtml($pagina?->body() ?? '');
+
+                // Mesma regra da guia: certidão de outro índice ou outro número nunca é entregue.
+                if ($pagina === null || ! $certidao->autenticada()
+                    || $this->compacto((string) $certidao->indice()) !== $this->compacto($informado)
+                    || preg_replace('/\D/', '', (string) $certidao->numero()) !== $numero) {
+                    return null;
+                }
+
+                $this->coletarPagina('Certidão autenticada', 'GET', $origem.'/CNDOnline/guiaCND2.xhtml', [], $pagina, principal: false);
+                $this->ultimaAutenticada = $pagina->body();
+
+                return $certidao;
+            }
+
+            $viewstate = $this->viewState($resposta->body()) ?? $viewstate;
+
+            if (preg_match('/captcha/iu', $this->mensagem($resposta->body())) !== 1) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /**

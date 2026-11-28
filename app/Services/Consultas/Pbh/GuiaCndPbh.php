@@ -34,6 +34,22 @@ final class GuiaCndPbh
         return preg_match('/DOCUMENTO AUXILIAR DA CERTID[ÃA]O/iu', $this->texto) === 1;
     }
 
+    /**
+     * A certidão de fato: a página da opção "Autenticação" (`guiaCND2.xhtml`), medida em
+     * 28/11/2026, "CONFIRMAÇÃO DE AUTENTICIDADE / CERTIDÃO DE QUITAÇÃO DE IPTU/TAXAS IMOBILIARIAS",
+     * sem o aviso de documento auxiliar.
+     */
+    public function autenticada(): bool
+    {
+        return preg_match('/CONFIRMA[ÇC][ÃA]O DE AUTENTICIDADE/iu', $this->texto) === 1
+            && preg_match('/CERTID[ÃA]O DE QUITA[ÇC][ÃA]O/iu', $this->texto) === 1;
+    }
+
+    public function exercicio(): ?string
+    {
+        return $this->capturar('/Exerc[íi]cio:\s*(\d{4})/iu');
+    }
+
     public function numero(): ?string
     {
         return $this->capturar('/Certid[ãa]o\s+n[ºo°]\s*([0-9][0-9.]*)/iu');

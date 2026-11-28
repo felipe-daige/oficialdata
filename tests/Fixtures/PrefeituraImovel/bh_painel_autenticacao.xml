@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<partial-response><changes><update id="meuForm:j_idt32"><![CDATA[<div id="meuForm:j_idt32" class="ui-messages ui-widget"></div>]]></update><update id="meuForm:panel"><![CDATA[<span id="meuForm:panel" class="tableConsulta">
+												<div style="margin-left: 10px; vertical-align: top;"><span id="meuForm:panelAutenticacao"><span id="meuForm:j_idt163"></span><script type="text/javascript">$(function(){PrimeFaces.focus(null, 'meuForm:panelAutenticacao');});</script>Número Documento/Certidão:
+														<br /><input id="meuForm:j_idt166" name="meuForm:j_idt166" type="text" value="" class="ui-inputfield ui-inputmask ui-widget ui-state-default ui-corner-all comboPesquisa" /><script id="meuForm:j_idt166_s" type="text/javascript">PrimeFaces.cw('InputMask','widget_meuForm_j_idt166',{id:'meuForm:j_idt166',mask:'9?99999999999'});</script>
+														<br />Exercício:
+														<br /><input id="meuForm:j_idt170" name="meuForm:j_idt170" type="text" value="" class="ui-inputfield ui-inputmask ui-widget ui-state-default ui-corner-all comboPesquisa" /><script id="meuForm:j_idt170_s" type="text/javascript">PrimeFaces.cw('InputMask','widget_meuForm_j_idt170',{id:'meuForm:j_idt170',mask:'9999'});</script>
+														<br />Código de Controle:
+														<br /><input id="meuForm:j_idt174" name="meuForm:j_idt174" type="text" value="" class="ui-inputfield ui-inputmask ui-widget ui-state-default ui-corner-all comboPesquisa" /><script id="meuForm:j_idt174_s" type="text/javascript">PrimeFaces.cw('InputMask','widget_meuForm_j_idt174',{id:'meuForm:j_idt174',mask:''});</script>
+														<br />Data de Emissao:
+														<br /><input id="meuForm:j_idt178" name="meuForm:j_idt178" type="text" value="" class="ui-inputfield ui-inputmask ui-widget ui-state-default ui-corner-all comboPesquisa" /><script id="meuForm:j_idt178_s" type="text/javascript">PrimeFaces.cw('InputMask','widget_meuForm_j_idt178',{id:'meuForm:j_idt178',mask:'99/99/9999'});</script></span>
+
+												</div></span>]]></update><update id="j_id1:javax.faces.ViewState:0"><![CDATA[-252422568645855842:-3774085430442364455]]></update></changes></partial-response>

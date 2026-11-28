@@ -38,16 +38,23 @@ function bhMensagem(string $texto): string
 }
 
 /**
- * Portal falso. `$pesquisas` é a fila de respostas do botão Pesquisar (uma por tentativa).
+ * Portal falso. `$pesquisas` é a fila de respostas do Pesquisar do IPTU (uma por tentativa) e
+ * `$autenticacoes` a do Pesquisar da Autenticação (TIPO6), medida em 28/11/2026.
  *
  * @param  list<string>  $pesquisas
+ * @param  list<string>|null  $autenticacoes
  */
-function bhPortal(array $pesquisas, ?string $guia = null, ?array &$envios = null): void
+function bhPortal(array $pesquisas, ?string $guia = null, ?array &$envios = null, ?array $autenticacoes = null, ?string $autenticada = null): void
 {
     $envios = [];
+    $autenticacoes ??= [bhFixture('bh_autenticacao.xml')];
 
-    Http::fake(function (Request $request) use (&$pesquisas, $guia, &$envios) {
+    Http::fake(function (Request $request) use (&$pesquisas, &$autenticacoes, $guia, $autenticada, &$envios) {
         $url = $request->url();
+
+        if ($request->method() === 'GET' && str_contains($url, 'guiaCND2.xhtml')) {
+            return Http::response($autenticada ?? bhFixture('bh_autenticada.html'));
+        }
 
         if ($request->method() === 'GET' && str_contains($url, 'guiaCND.xhtml')) {
             return Http::response($guia ?? bhFixture('bh_guia.html'));
@@ -61,9 +68,13 @@ function bhPortal(array $pesquisas, ?string $guia = null, ?array &$envios = null
             $corpo = $request->data();
             $envios[] = $corpo;
 
+            $autenticacao = ($corpo['meuForm:customRadio'] ?? null) === 'TIPO6';
+
             return match ($corpo['javax.faces.source'] ?? null) {
-                'meuForm:customRadio' => Http::response(bhFixture('bh_h2.xml'), 200, ['Content-Type' => 'text/xml']),
-                'meuForm:pesquisa' => Http::response(array_shift($pesquisas) ?? bhMensagem('sem resposta'), 200, ['Content-Type' => 'text/xml']),
+                'meuForm:customRadio' => Http::response(bhFixture($autenticacao ? 'bh_painel_autenticacao.xml' : 'bh_h2.xml'), 200, ['Content-Type' => 'text/xml']),
+                'meuForm:pesquisa' => Http::response(
+                    ($autenticacao ? array_shift($autenticacoes) : array_shift($pesquisas)) ?? bhMensagem('sem resposta'),
+                    200, ['Content-Type' => 'text/xml']),
                 default => Http::response('', 400),
             };
         }
@@ -73,7 +84,7 @@ function bhPortal(array $pesquisas, ?string $guia = null, ?array &$envios = null
 }
 
 /** Provider com o token do reCAPTCHA resolvido; o CapSolver real não entra em teste. */
-function bhProvider(array $tokens = ['tok'], ?int &$chamadas = null): PbhCndOnlineProvider
+function bhProvider(array $tokens = ['tok', 'tok-autenticacao'], ?int &$chamadas = null): PbhCndOnlineProvider
 {
     $chamadas = 0;
 
@@ -185,10 +196,11 @@ it('mensagem desconhecida sem window.open é retry com página coletada', functi
 it('captcha inválido tenta de novo até o teto', function () {
     bhPortal([bhMensagem('Captcha inválido'), bhFixture('bh_h3.xml')]);
 
-    $resposta = bhProvider(['tok1', 'tok2'], $chamadas)->consultar('pbh/cnd-imovel', bhParams());
+    $resposta = bhProvider(['tok1', 'tok2', 'tok3'], $chamadas)->consultar('pbh/cnd-imovel', bhParams());
 
+    // 2 na emissão (a 1ª recusada) + 1 na autenticação.
     expect($resposta->status)->toBe('sucesso')
-        ->and($chamadas)->toBe(2);
+        ->and($chamadas)->toBe(3);
 });
 
 it('captcha inválido esgotado não se declara resposta da origem', function () {
@@ -233,4 +245,62 @@ it('falha ao gerar o PDF da guia é retry, sem erro interno', function () {
     expect($resposta->status)->toBe('retry')
         ->and($resposta->billable)->toBeFalse()
         ->and($resposta->mensagem)->toContain('PDF');
+});
+
+it('entrega a certidão autenticada pelo código de controle', function () {
+    bhPortal([bhFixture('bh_h3.xml')], envios: $envios);
+
+    $resposta = bhProvider(['tok', 'tok-autenticacao'], $chamadas)->consultar('pbh/cnd-imovel', bhParams());
+
+    $autenticacao = collect($envios)->last(fn ($e) => ($e['javax.faces.source'] ?? null) === 'meuForm:pesquisa');
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($chamadas)->toBe(2)
+        ->and($resposta->raw['status'])->toBe('Negativa')
+        ->and($resposta->raw['numero_certidao'])->toBe('40.206.248')
+        ->and($resposta->raw['codigo_autenticidade'])->toBe('IDJEGININJ')
+        ->and($resposta->raw['documento_pbh'])->toBe('certidao_autenticada')
+        ->and($resposta->raw['certidao_texto'])->toContain('CONFIRMAÇÃO DE AUTENTICIDADE')
+        ->and($autenticacao)->toMatchArray([
+            'meuForm:customRadio' => 'TIPO6',
+            'meuForm:j_idt166' => '40206248',
+            'meuForm:j_idt170' => '2026',
+            'meuForm:j_idt174' => 'IDJEGININJ',
+            'meuForm:j_idt178' => '27/11/2026',
+            'meuForm:token' => 'tok-autenticacao',
+        ]);
+});
+
+it('autenticação que falha entrega o documento auxiliar', function () {
+    bhPortal([bhFixture('bh_h3.xml')], autenticacoes: [bhMensagem('Captcha inválido'), bhMensagem('Captcha inválido')]);
+
+    $resposta = bhProvider(['tok', 'a1', 'a2'])->consultar('pbh/cnd-imovel', bhParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['documento_pbh'])->toBe('documento_auxiliar')
+        ->and($resposta->raw['certidao_texto'])->toContain('DOCUMENTO AUXILIAR')
+        ->and(base64_decode($resposta->raw['certidao_pdf_base64']))->toStartWith('%PDF');
+});
+
+it('GuiaCndPbh reconhece a certidão autenticada e lê o exercício', function () {
+    $autenticada = GuiaCndPbh::deHtml(bhFixture('bh_autenticada.html'));
+    $auxiliar = GuiaCndPbh::deHtml(bhFixture('bh_guia.html'));
+
+    expect($autenticada->autenticada())->toBeTrue()
+        ->and($autenticada->ehGuia())->toBeFalse()
+        ->and($autenticada->indice())->toBe('122085 005 0018')
+        ->and($autenticada->regular())->toBeTrue()
+        ->and($auxiliar->autenticada())->toBeFalse()
+        ->and($auxiliar->exercicio())->toBe('2026');
+});
+
+it('certidão autenticada de outro índice não é entregue: vale a guia', function () {
+    $outra = str_replace('122085 005 0018', '999999 999 9999', bhFixture('bh_autenticada.html'));
+    bhPortal([bhFixture('bh_h3.xml')], autenticada: $outra);
+
+    $resposta = bhProvider()->consultar('pbh/cnd-imovel', bhParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['documento_pbh'])->toBe('documento_auxiliar')
+        ->and($resposta->raw['certidao_texto'])->not->toContain('999999 999 9999');
 });
