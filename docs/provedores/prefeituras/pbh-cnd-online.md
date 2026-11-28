@@ -68,25 +68,44 @@ Tempo ~10 s; custo ~R$ 0,04 (dois tokens). Na 1ª tentativa de 28/11 o token da 
 
 Formato `122085 005 0018`. A máscara do campo (`maskIndiceCadastral`, no JavaScript da página)
 tem duas casas de letra, depois do 6º e do 9º dígito; vazias viram espaço: `122.085 .005 .001.8`.
-Índice com letra (`121374A027 0028`, visto no edital de leilão 001/2026 da PBH) fica
-`121.374A.027 .002.8`. Esse formato foi lido do JavaScript e **ainda não foi emitido**.
+A letra ocupa a casa do espaço. Medido em 28/11/2026:
+- `121374A027 0028` (edital de leilão 001/2026 da PBH): enviado como `121.374A.027 .002.8`, guia
+  nº 40.220.663;
+- `010013 003A042 8` (edital de leilão do TJMG), letra na 2ª casa: enviado como
+  `010.013 .003A.042.8`; a guia imprime `010013 003A0428`.
 
 ## Regras do provider
 
 - A guia de outro índice nunca é entregue (`retry`).
-- Só "encontra-se regular" (palavra inteira) vira `Negativa`. Mensagem sem `window.open` (débito ou
-  texto novo) volta `retry` com a página coletada, sem veredito, com `origemRespondeu` e
-  `semRetentativa`: a recusa de um alvo não derruba a fonte das outras cidades nem é repetida.
+- Status:
+  - "encontra-se regular" (palavra inteira) vira `Negativa`;
+  - "CERTIDÃO POSITIVA" com "CONSTA(M) PARA O CONTRIBUINTE ... DEBITOS" vira `Positiva`;
+  - "efeito(s) de negativa" vira `Positiva com efeito de negativa`, regra ainda não medida;
+  - o resto fica sem veredito.
+- Mensagem sem `window.open` (texto novo) volta `retry` com a página coletada, sem veredito, com
+  `origemRespondeu` e `semRetentativa`: a recusa de um alvo não derruba a fonte das outras cidades
+  nem é repetida.
 - "Captcha inválido": novo token, até `tentativas_captcha` (2).
 - Entrega a certidão autenticada (`documento_pbh` = `certidao_autenticada`). Se a autenticação
   falhar ou devolver outro nº ou índice, entrega a guia (`documento_auxiliar`), que é a
   representação gráfica oficial com o código de controle.
-- O HTML vira PDF pelo dompdf, sem recursos remotos, PHP ou JavaScript.
+- O HTML vira PDF pelo dompdf, sem recursos remotos, PHP ou JavaScript. A página com débito tem
+  tabela malformada, e o dompdf recusa ("Parent table not found for table cell"). Nesse caso o PDF
+  sai do texto do documento, com todo o conteúdo, inclusive as pendências.
+
+## Caso positivo (medido em 28/11/2026)
+
+Índice de um imóvel penhorado em edital de leilão do TJMG. A guia é o "DOCUMENTO AUXILIAR DA
+CERTIDÃO POSITIVA DE DEBITOS DE IPTU/TAXAS IMOBILIARIAS"; o texto diz "CERTIFICAMOS QUE CONSTA(M)
+PARA O CONTRIBUINTE ACIMA IDENTIFICADO DEBITOS" e traz a tabela "PENDENCIAS", com tipo (débito
+ajuizado, lançamento com débito), tributo, exercício e lançamento. A autenticação devolve a
+"CONFIRMAÇÃO DE AUTENTICIDADE / CERTIDÃO POSITIVA DE DEBITOS".
+
+Nome, CPF e endereço do dono aparecem no documento: as fixtures do teste foram anonimizadas.
 
 ## Não medido
 
-- Caso positivo (índice com débito).
-- Índice com letra.
+- "Positiva com efeito de negativa".
 
 Notas da medição:
 - O Chrome com reCAPTCHA nativo passou 1 vez e na 2ª deu "Captcha inválido" (o score cai com a

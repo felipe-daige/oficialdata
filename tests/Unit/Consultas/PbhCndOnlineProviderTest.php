@@ -304,3 +304,30 @@ it('certidão autenticada de outro índice não é entregue: vale a guia', funct
         ->and($resposta->raw['documento_pbh'])->toBe('documento_auxiliar')
         ->and($resposta->raw['certidao_texto'])->not->toContain('999999 999 9999');
 });
+
+it('imóvel com débito: certidão positiva autenticada, status Positiva', function () {
+    bhPortal([bhFixture('bh_h3.xml')], bhFixture('bh_guia_positiva.html'), autenticada: bhFixture('bh_autenticada_positiva.html'));
+
+    $resposta = bhProvider()->consultar('pbh/cnd-imovel', bhParams('010013 003A042 8', '010.013 .003A.042.8'));
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and(base64_decode($resposta->raw['certidao_pdf_base64']))->toStartWith('%PDF')
+        ->and($resposta->raw['emitida'])->toBeTrue()
+        ->and($resposta->raw['status'])->toBe('Positiva')
+        ->and($resposta->raw['documento_pbh'])->toBe('certidao_autenticada')
+        ->and($resposta->raw['numero_certidao'])->toBe('40.220.666')
+        ->and($resposta->raw['certidao_texto'])->toContain('CERTIDÃO POSITIVA')
+        ->and($resposta->raw['certidao_texto'])->not->toContain('599.612');
+});
+
+it('GuiaCndPbh lê a positiva e o índice com letra na segunda casa', function () {
+    $positiva = GuiaCndPbh::deHtml(bhFixture('bh_guia_positiva.html'));
+
+    expect($positiva->ehGuia())->toBeTrue()
+        ->and($positiva->regular())->toBeFalse()
+        ->and($positiva->positiva())->toBeTrue()
+        ->and($positiva->positivaComEfeitoDeNegativa())->toBeFalse()
+        ->and($positiva->indice())->toBe('010013 003A0428')
+        ->and(GuiaCndPbh::deHtml(bhFixture('bh_autenticada_positiva.html'))->autenticada())->toBeTrue()
+        ->and(GuiaCndPbh::deHtml(bhFixture('bh_guia.html'))->positiva())->toBeFalse();
+});

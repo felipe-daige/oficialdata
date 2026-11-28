@@ -77,3 +77,15 @@ QUITAÇÃO DE IPTU/TAXAS IMOBILIARIAS", com o mesmo nº, índice 122085 005 0018
 Foram duas tentativas: a 1ª deu "Captcha inválido" no token; a 2ª, com sessão nova e todos os
 campos do formulário, passou. Custo: 2 tokens do CapSolver, ~R$ 0,04. Respostas guardadas como
 fixtures do teste (`tests/Fixtures/PrefeituraImovel/bh_*autentica*`).
+
+## 2026-11-28: Belo Horizonte, índice com letra e caso positivo
+
+- **Índice com letra na 1ª casa:** `121374A027 0028` (imóvel do Município, edital da PBH 001/2026),
+  enviado como `121.374A.027 .002.8`. Guia nº 40.220.663, regular.
+- **Positivo, com a letra na 2ª casa:** `010013 003A042 8` (imóvel penhorado, edital de leilão do
+  TJMG), enviado como `010.013 .003A.042.8`.
+  - Guia "DOCUMENTO AUXILIAR DA CERTIDÃO POSITIVA DE DEBITOS", nº 40.220.666, com pendências de
+    IPTU de 2021 a 2025.
+  - Autenticada: "CONFIRMAÇÃO DE AUTENTICIDADE / CERTIDÃO POSITIVA DE DEBITOS".
+  - Fixtures anonimizadas (nome, CPF e endereço trocados).
+- Custo: 3 tokens do CapSolver, ~R$ 0,06, com autorização do Felipe para passar do teto de R$ 0,20.

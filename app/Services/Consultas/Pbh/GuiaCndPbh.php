@@ -36,13 +36,40 @@ final class GuiaCndPbh
 
     /**
      * A certidão de fato: a página da opção "Autenticação" (`guiaCND2.xhtml`), medida em
-     * 28/11/2026, "CONFIRMAÇÃO DE AUTENTICIDADE / CERTIDÃO DE QUITAÇÃO DE IPTU/TAXAS IMOBILIARIAS",
-     * sem o aviso de documento auxiliar.
+     * 28/11/2026, "CONFIRMAÇÃO DE AUTENTICIDADE" seguida de "CERTIDÃO DE QUITAÇÃO" (imóvel regular)
+     * ou "CERTIDÃO POSITIVA DE DEBITOS" (com débito), sem o aviso de documento auxiliar.
      */
     public function autenticada(): bool
     {
         return preg_match('/CONFIRMA[ÇC][ÃA]O DE AUTENTICIDADE/iu', $this->texto) === 1
-            && preg_match('/CERTID[ÃA]O DE QUITA[ÇC][ÃA]O/iu', $this->texto) === 1;
+            && preg_match('/CERTID[ÃA]O (DE QUITA[ÇC][ÃA]O|POSITIVA)/iu', $this->texto) === 1;
+    }
+
+    /**
+     * Débito do imóvel (medido em 28/11/2026, índice de edital do TJMG): "CERTIDÃO POSITIVA DE
+     * DEBITOS" e "CERTIFICAMOS QUE CONSTA(M) ... DEBITOS", com a tabela de pendências.
+     */
+    public function positiva(): bool
+    {
+        return preg_match('/CERTID[ÃA]O POSITIVA/iu', $this->texto) === 1
+            && preg_match('/CONSTA\(?M?\)?\s+PARA O CONTRIBUINTE[^.]*D[ÉE]BITOS/iu', $this->texto) === 1;
+    }
+
+    /** Não medido: só vale se a própria PBH escrever "efeito(s) de negativa". */
+    public function positivaComEfeitoDeNegativa(): bool
+    {
+        return $this->positiva() && preg_match('/EFEITOS? DE NEGATIVA/iu', $this->texto) === 1;
+    }
+
+    /** Status no vocabulário da fonte; o que o texto não afirma fica `null` (INDETERMINADO). */
+    public function status(): ?string
+    {
+        return match (true) {
+            $this->regular() => 'Negativa',
+            $this->positivaComEfeitoDeNegativa() => 'Positiva com efeito de negativa',
+            $this->positiva() => 'Positiva',
+            default => null,
+        };
     }
 
     public function exercicio(): ?string

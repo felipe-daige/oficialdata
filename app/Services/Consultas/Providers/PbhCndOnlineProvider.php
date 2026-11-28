@@ -208,7 +208,7 @@ class PbhCndOnlineProvider implements ConsultaProvider
         $documento = $autenticada ?? $guia;
         $html = $autenticada !== null ? $this->ultimaAutenticada : $html;
 
-        $pdf = $this->pdfDaGuia($html);
+        $pdf = $this->pdfDaGuia($html, $documento);
 
         if ($pdf === null) {
             return $this->falha('retry', 200, 'A Prefeitura de Belo Horizonte emitiu a guia, mas o PDF não pôde ser gerado. A certidão será tentada de novo.');
@@ -219,7 +219,7 @@ class PbhCndOnlineProvider implements ConsultaProvider
             200,
             $contexto + [
                 'emitida' => true,
-                'status' => $documento->regular() ? 'Negativa' : null,
+                'status' => $documento->status(),
                 'documento_pbh' => $autenticada !== null ? 'certidao_autenticada' : 'documento_auxiliar',
                 'numero_certidao' => $guia->numero(),
                 'codigo_autenticidade' => $guia->codigoControle(),
@@ -439,22 +439,40 @@ class PbhCndOnlineProvider implements ConsultaProvider
      * A guia vira PDF sem buscar nada de fora e sem executar nada dela (CSS e imagem remotos, PHP e
      * JavaScript ficam de fora). Falha aqui vem DEPOIS da emissão: vira `retry`, não erro interno.
      */
-    private function pdfDaGuia(string $html): ?string
+    private function pdfDaGuia(string $html, GuiaCndPbh $documento): ?string
     {
         $limpo = preg_replace('/<script\b[\s\S]*?<\/script>/i', '', $html) ?? $html;
 
-        try {
-            return Pdf::loadHTML($limpo)
-                ->setOption('isRemoteEnabled', false)
-                ->setOption('isPhpEnabled', false)
-                ->setOption('isJavascriptEnabled', false)
-                ->setOption('defaultFont', 'DejaVu Sans')
-                ->output();
-        } catch (\Throwable $e) {
-            Log::warning('pbh_cnd_online: PDF da guia falhou', ['erro' => $e->getMessage()]);
-
-            return null;
+        // A página da PBH com débito traz tabela malformada ("Parent table not found for table
+        // cell", medido em 28/11/2026): aí o PDF sai do TEXTO do documento, com todo o conteúdo.
+        foreach ([$limpo, $this->htmlDoTexto($documento->texto())] as $versao) {
+            try {
+                return Pdf::loadHTML($versao)
+                    ->setOption('isRemoteEnabled', false)
+                    ->setOption('isPhpEnabled', false)
+                    ->setOption('isJavascriptEnabled', false)
+                    ->setOption('defaultFont', 'DejaVu Sans')
+                    ->output();
+            } catch (\Throwable $e) {
+                Log::warning('pbh_cnd_online: PDF da guia falhou', ['erro' => $e->getMessage()]);
+            }
         }
+
+        return null;
+    }
+
+    /** O texto da página, quebrado nos rótulos que a PBH imprime, num HTML simples e válido. */
+    private function htmlDoTexto(string $texto): string
+    {
+        $quebras = '/\s(?=(Codigo de Controle:|C[óo]digo de Controle:|Documento\/Certid|Certid[ãa]o n[ºo°]|Exerc[íi]cio:|Emiss[ãa]o em:|'
+            .'Requerimento em:|Validade:|Nome:|CNPJ:|CPF:|Endereco:|Periodo pesquisado:|Indice cadastral|CERTIFICAMOS|'
+            .'Ressalvando|PENDENCIAS|Para regulariza|Nos termos))/u';
+        $linhas = preg_split($quebras, $texto) ?: [$texto];
+        $corpo = implode('', array_map(fn (string $l) => '<p>'.e(trim($l)).'</p>', $linhas));
+
+        return '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:"DejaVu Sans";font-size:11pt}'
+            .'p{margin:0 0 6pt}</style></head><body>'.$corpo
+            .'<p style="font-size:9pt;color:#555">Texto da página oficial da Prefeitura de Belo Horizonte (cnd.pbh.gov.br).</p></body></html>';
     }
 
     private function origem(string $url): string
