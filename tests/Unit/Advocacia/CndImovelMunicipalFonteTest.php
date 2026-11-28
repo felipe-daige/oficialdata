@@ -85,9 +85,15 @@ function tbwPortal(array $gerar, string $pronto = 'true', ?string $documento = n
             $corpo = $request->data();
             $envios[] = ['corpo' => $corpo, 'bruto' => $request->body()];
 
+            // Como o portal real (medido em 28/11/2026): sem os campos do formulário, o servlet
+            // responde `<error>null</error>` ao checkrel e ao finalizar.
+            $comForm = ($corpo['obj'] ?? null) === 'ServicosWebSite';
+
             return match ($corpo['cmd'] ?? null) {
-                'checkrel' => Http::response($pronto),
-                'finalizar' => Http::response($documento ?? tbwPdf(), 200, ['Content-Type' => 'application/pdf']),
+                'checkrel' => Http::response($comForm ? $pronto : '<error>null</error>'),
+                'finalizar' => $comForm
+                    ? Http::response($documento ?? tbwPdf(), 200, ['Content-Type' => 'application/pdf'])
+                    : Http::response('<error>null</error>'),
                 default => Http::response(array_shift($gerar) ?? 'false¬sem resposta'),
             };
         }
@@ -415,4 +421,51 @@ it('a fonte avisa que a emissão pode levar perto de um minuto', function () {
 
     expect($aviso)->toContain('minuto')
         ->and($aviso)->not->toContain('—');
+});
+
+/** PDF mínimo com o texto na ORDEM em que o parser lê a certidão real de Vila Velha (28/11/2026). */
+function tbwPdfVilaVelha(string $inscricao = '04.06.026.1173.000'): string
+{
+    $texto = "(PREFEITURA MUNICIPAL DE VILA VELHA) Tj (Data Emissão: Data Geração: 28/11/2026) Tj\n"
+        ."(Inscrição Proprietário Responsável Trib Local do Imóvel) Tj ({$inscricao} IdFisico 148514 Situação: Ativo) Tj\n"
+        ."(Certificamos que, até a presente data, não existe débito em face do Cadastro Municipal especificado) Tj\n"
+        ."(Controle: 273801/2026 28/12/2026 Esta Certidão é valida até: Número da Certidão: 273801/2026) Tj\n"
+        ."(DE DÉBITOS PARA COM A FAZENDA PÚBLICA MUNICIPAL) Tj (N° CERTIDÃO NEGATIVA) Tj\n"
+        .'(Certidão emitida gratuitamente pela internet em 28/11/2026) Tj';
+
+    $stream = gzcompress(mb_convert_encoding($texto, 'Windows-1252', 'UTF-8'));
+
+    return "%PDF-1.4\n1 0 obj\n<< /Length ".strlen($stream)." /Filter /FlateDecode >>\nstream\n".$stream."\nendstream\nendobj\n%%EOF";
+}
+
+it('checkrel e finalizar levam os campos do formulário, como o portal', function () {
+    tbwPortal(['true¬CertidaoNegativadeDebito'], envios: $envios);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($envios[1]['corpo'])->toMatchArray(['cmd' => 'checkrel', 'parametros' => 'CertidaoNegativadeDebito', 'obj' => 'ServicosWebSite', 'i25inscricao' => '0123456'])
+        ->and($envios[2]['corpo'])->toMatchArray(['cmd' => 'finalizar', 'parametros' => 'ExecRel,CertidaoNegativadeDebito', 'submitedType' => 'toNewWin', 'obj' => 'ServicosWebSite']);
+});
+
+it('lê número, validade e emissão da certidão real de Vila Velha', function () {
+    tbwPortal(['true¬CertidaoNegativadeDebito'], documento: tbwPdfVilaVelha());
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams('04.06.026.1173.000'));
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['status'])->toBe('Negativa')
+        ->and($resposta->raw['numero_certidao'])->toBe('273801/2026')
+        ->and($resposta->raw['data_validade'])->toBe('28/12/2026')
+        ->and($resposta->raw['emissao_data'])->toBe('28/11/2026');
+});
+
+it('PDF de outra inscrição não é entregue', function () {
+    tbwPortal(['true¬CertidaoNegativadeDebito'], documento: tbwPdfVilaVelha('09.09.099.9999.999'));
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams('04.06.026.1173.000'));
+
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->billable)->toBeFalse()
+        ->and($resposta->raw)->not->toHaveKey('certidao_pdf_base64');
 });

@@ -89,3 +89,14 @@ fixtures do teste (`tests/Fixtures/PrefeituraImovel/bh_*autentica*`).
   - Autenticada: "CONFIRMAÇÃO DE AUTENTICIDADE / CERTIDÃO POSITIVA DE DEBITOS".
   - Fixtures anonimizadas (nome, CPF e endereço trocados).
 - Custo: 3 tokens do CapSolver, ~R$ 0,06, com autorização do Felipe para passar do teto de R$ 0,20.
+
+## 2026-11-28: Vila Velha (Tributos Web), primeira certidão real
+
+Inscrição `04.06.026.1173.000`, imóvel do edital de leilão 001/2026 da Prefeitura de Vila Velha.
+- O provider em produção parou no `checkrel` (`<error>null</error>`).
+- Um reconhecimento no Chrome do rpa mostrou o fluxo certo:
+  - o `checkrel` e o `finalizar` vão com todos os campos do formulário;
+  - o `finalizar` redireciona (302) para `/tbw/resultados/{código}.pdf`.
+- PDF emitido: CERTIDÃO NEGATIVA nº 273801/2026, válida até 28/12/2026.
+- Custo: 4 captchas de imagem no CapSolver (2 pelo provider, 2 no reconhecimento), menos de
+  R$ 0,01.
