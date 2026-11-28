@@ -4,6 +4,7 @@ namespace App\Services\Assistente;
 
 use App\Services\Rfb\NomeCanonico;
 use App\Services\Rfb\ParticipacaoSocietaria;
+use App\Support\Cpf;
 use Illuminate\Support\Str;
 
 /**
@@ -78,6 +79,69 @@ class CpfParcial
             .'Chame descobrir_cpf com nome = o nome civil completo que a pessoa escreveu ("" se ela não escreveu) e '
             .'mascara = a máscara: o cartão busca o CPF filtrando os homônimos por esses dígitos, depois do clique dela. '
             .'Não chame roteiro_consulta nem catalogo_fontes neste turno. Não pergunte o estado: a busca não depende dele.';
+    }
+
+    /**
+     * A pessoa quer ACHAR o CPF de alguém ("só tenho uma parte", "descobrir o CPF", "qual o CPF de...").
+     * Pedir para CONSULTAR um CPF que ela já tem não conta.
+     */
+    public static function pedeParaAcharCpf(string $texto): bool
+    {
+        $normal = mb_strtolower(Str::ascii($texto));
+        if (! str_contains($normal, 'cpf')) {
+            return false;
+        }
+
+        // "Parte" só como PEDAÇO do CPF: "parte contrária, CPF ..." é o alvo do advogado, não um CPF incompleto.
+        return preg_match('/\b(so|apenas) tenho (uma |a )?parte\b|\bparte do (cpf|numero|documento)|parcia|incomplet|mascarad'
+            .'|pedaco|metade|alguns (digitos|numeros)/', $normal) === 1
+            // Só artigo entre o verbo e o CPF: "qual consulta faço com o CPF" não é pedido de achar.
+            || preg_match('/\b(encontrar|achar|descobrir|localizar|saber|qual(?: e| seria)?|nao sei|nao tenho|buscar|busca)'
+                .'(?:\s+(?:o|a|do|da|de|um|seu|meu|numero))*\s+cpf\b/', $normal) === 1;
+    }
+
+    /**
+     * CPFs inteiros e válidos do texto, formatados, sem repetição. Dígito verificador errado não passa:
+     * telefone e número de processo não viram CPF.
+     *
+     * @return list<string>
+     */
+    public static function cpfsCompletos(string $texto): array
+    {
+        preg_match_all('/(?<![\d*])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d*])/', $texto, $achados);
+        $cpfs = [];
+        foreach ($achados[0] as $bruto) {
+            $cpf = Cpf::formatar($bruto);
+            if (Cpf::valido($bruto) && ! in_array($cpf, $cpfs, true)) {
+                $cpfs[] = $cpf;
+            }
+        }
+
+        return $cpfs;
+    }
+
+    /**
+     * 🔴 Conversa 51 (27/11/2026): a pessoa disse que só tinha parte do CPF e, pedidos nome e dígitos,
+     * mandou nome + CPF INTEIRO. A Clara foi direto ao objetivo e o CPF ficou sem conferência. Quem
+     * queria achar o CPF e aparece com ele inteiro recebe a oferta de conferi-lo pelo nome (a mesma
+     * busca, filtrada pelos dígitos do meio); o objetivo vem depois. Uma vez por conversa: com a busca
+     * já no histórico, "Seguir com este CPF" vai ao objetivo.
+     *
+     * @param  string  $pedidosAnteriores  o que a pessoa escreveu antes nesta conversa
+     */
+    public static function instrucaoCpfCompleto(string $mensagem, string $pedidosAnteriores, bool $jaBuscouCpf): string
+    {
+        $cpfs = self::cpfsCompletos($mensagem);
+        if ($jaBuscouCpf || $cpfs === [] || self::mascaras($mensagem) !== []
+            || ! self::pedeParaAcharCpf($pedidosAnteriores."\n".$mensagem)) {
+            return '';
+        }
+
+        return "\nCPF COMPLETO nesta mensagem (".implode(', ', $cpfs).'), e nesta conversa a pessoa queria ACHAR o CPF. '
+            .'Antes de recomendar consulta, ofereça conferir se ele é mesmo desta pessoa: chame descobrir_cpf com nome = o '
+            .'nome civil completo que ela escreveu ("" se não escreveu) e mascara = o CPF inteiro, como ela escreveu. '
+            .'Não chame roteiro_consulta nem catalogo_fontes neste turno e não pergunte o objetivo ainda: ele vem depois '
+            .'da conferência, e a pessoa pode dizê-lo agora se preferir seguir sem conferir.';
     }
 
     /**

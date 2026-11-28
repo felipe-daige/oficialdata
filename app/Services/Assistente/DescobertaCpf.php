@@ -8,6 +8,7 @@ use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Assistente\Exceptions\UsoRecusado;
 use App\Services\Relatorios\DescobrirAlvoRelatorio;
 use App\Services\Rfb\ParticipacaoSocietaria;
+use App\Support\Cpf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -43,7 +44,16 @@ class DescobertaCpf
         $base = ['tipo' => 'descoberta_cpf', 'observacao' => 'Nada foi consultado nem cobrado.'];
         $mascaraDita = trim((string) ($args['mascara'] ?? ''));
         $mascara = null;
-        if ($mascaraDita !== '') {
+        // Conversa 51: CPF INTEIRO de quem queria achá-lo. A busca é a mesma, filtrada pelos dígitos do meio;
+        // o CPF dito fica guardado para o resultado dizer se confere. Só vale o que a pessoa escreveu.
+        $cpfInformado = CpfParcial::cpfsCompletos($mascaraDita)[0] ?? null;
+        if ($cpfInformado !== null) {
+            if (! in_array($cpfInformado, CpfParcial::cpfsCompletos($textoDaPessoa), true)) {
+                return $base + ['estado' => 'erro', 'erro' => 'Este CPF não aparece no que a pessoa escreveu.',
+                    'orientacao' => 'Use só o CPF que a pessoa escreveu, ou mascara "".'];
+            }
+            $mascara = ParticipacaoSocietaria::mascara($cpfInformado);
+        } elseif ($mascaraDita !== '') {
             $mascara = CpfParcial::mascaras($mascaraDita)[0] ?? null;
             if ($mascara === null || ! in_array($mascara, CpfParcial::mascaras($textoDaPessoa), true)) {
                 return $base + ['estado' => 'erro', 'erro' => 'Esta máscara não aparece no que a pessoa escreveu.',
@@ -64,16 +74,23 @@ class DescobertaCpf
 
         $token = Str::random(48);
         Cache::put($this->chave($dono, $conversa, $token), ['nome' => $nome, 'mascara' => $mascara,
-            'preco' => (float) $oferta['preco'], 'resultado' => null], now()->addMinutes(self::TTL_MINUTOS));
+            'cpf_informado' => $cpfInformado, 'preco' => (float) $oferta['preco'], 'resultado' => null],
+            now()->addMinutes(self::TTL_MINUTOS));
 
         return ['tipo' => 'descoberta_cpf', 'estado' => 'pronta', 'nome' => $nome,
-            'mascara' => $mascara !== null ? CpfParcial::formatada($mascara) : null, 'preco' => (float) $oferta['preco'],
+            'mascara' => $mascara !== null ? CpfParcial::formatada($mascara) : null,
+            ...($cpfInformado !== null ? ['cpf_informado' => $cpfInformado] : []), 'preco' => (float) $oferta['preco'],
             'finalidade_min' => (int) config('advocacia.sensivel.finalidade_min', 10),
             'confirmacao' => $token, 'expira_em' => now()->addMinutes(self::TTL_MINUTOS)->toIso8601String(),
             'observacao' => 'Nada foi consultado nem cobrado ainda. A busca só sai com o seu clique em Confirmar.',
             'orientacao' => 'Cartão pronto, com o preço desta conta, o campo de finalidade e o botão Confirmar. Responda em UMA '
-                .'frase: '.($mascara !== null ? 'a busca filtra os homônimos pelos dígitos do CPF parcial; ' : 'a busca lista as pessoas com este nome; ')
-                .'escrever a finalidade e confirmar. Não cite preço e NUNCA diga que buscou: só o clique da pessoa executa.'];
+                .'frase: '.match (true) {
+                    $cpfInformado !== null => 'o CPF veio inteiro, e a busca pelo nome confere se ele é desta pessoa e traz o '
+                        .'nascimento; escrever a finalidade e confirmar, ou dizer o objetivo para seguir sem conferir. ',
+                    $mascara !== null => 'a busca filtra os homônimos pelos dígitos do CPF parcial; escrever a finalidade e confirmar. ',
+                    default => 'a busca lista as pessoas com este nome; escrever a finalidade e confirmar. ',
+                }
+                .'Não cite preço e NUNCA diga que buscou: só o clique da pessoa executa.'];
     }
 
     /**
@@ -127,10 +144,16 @@ class DescobertaCpf
                 $todos = array_values((array) ($r['candidatos'] ?? []));
                 $batem = $p['mascara'] === null ? $todos : array_values(array_filter($todos,
                     fn (array $c) => ParticipacaoSocietaria::mascara((string) ($c['documento'] ?? '')) === $p['mascara']));
+                // Conferência do CPF inteiro: confere quando ELE está entre os achados; um homônimo com os
+                // mesmos dígitos do meio não confirma nada, mas fica no cartão (pode ser erro de digitação).
+                $cpfInformado = $p['cpf_informado'] ?? null;
+                $exatos = $cpfInformado === null ? [] : array_values(array_filter($batem,
+                    fn (array $c) => Cpf::digitos((string) ($c['documento'] ?? '')) === Cpf::digitos($cpfInformado)));
                 $resultado = ['tipo' => 'descoberta_cpf', 'estado' => 'concluida', 'nome' => $p['nome'],
                     'mascara' => $p['mascara'] !== null ? CpfParcial::formatada($p['mascara']) : null,
+                    ...($cpfInformado !== null ? ['cpf_informado' => $cpfInformado, 'confere' => $exatos !== []] : []),
                     'candidatos' => array_map(fn (array $c) => array_intersect_key($c,
-                        array_flip(['documento', 'documento_formatado', 'nome', 'nascimento', 'sexo'])), $batem),
+                        array_flip(['documento', 'documento_formatado', 'nome', 'nascimento', 'sexo'])), $exatos !== [] ? $exatos : $batem),
                     'total_homonimos' => count($todos), 'total_origem' => (int) ($r['total_origem'] ?? count($todos)),
                     'cobrado' => $cobrado];
                 $resultado['texto'] = self::texto($resultado);
@@ -151,6 +174,9 @@ class DescobertaCpf
     /** O desfecho em uma ou duas frases, como a Clara o diria. */
     public static function texto(array $r): string
     {
+        if (isset($r['cpf_informado'])) {
+            return self::textoDaConferencia($r);
+        }
         $mascara = $r['mascara'];
         $n = count($r['candidatos']);
         if ($n === 1) {
@@ -170,6 +196,28 @@ class DescobertaCpf
         }
 
         return 'A busca terminou sem nenhum CPF para este nome. Confira se o nome civil está completo e correto.';
+    }
+
+    /** Conferência do CPF inteiro: confere ou não, e o passo seguinte, que é o objetivo. */
+    private static function textoDaConferencia(array $r): string
+    {
+        $cpf = $r['cpf_informado'];
+        $quem = fn (array $c) => trim(($c['nome'] ?? '').(filled($c['nascimento'] ?? null) ? ', nascimento em '.$c['nascimento'] : ''));
+        if ($r['confere'] ?? false) {
+            $c = $r['candidatos'][0];
+
+            return "Confere: o CPF {$cpf} é de ".$quem($c).'. Siga com este CPF e me diga o objetivo, para eu indicar a '
+                .'consulta, o kit ou o relatório mais adequado.';
+        }
+        if ($r['candidatos'] !== []) {
+            $outros = implode('; ', array_map(fn (array $c) => $c['documento_formatado'].' ('.$quem($c).')', $r['candidatos']));
+
+            return "O CPF {$cpf} não confere com este nome. Com os mesmos dígitos do meio, a busca achou: {$outros}. "
+                .'Confira no cartão com qual seguir.';
+        }
+
+        return "O CPF {$cpf} não confere com este nome: a busca achou {$r['total_homonimos']} "
+            .($r['total_homonimos'] === 1 ? 'pessoa' : 'pessoas').' com o nome, nenhuma com este CPF. Confira o nome civil e o CPF.';
     }
 
     private function chave(User $dono, AssistenteConversa $conversa, string $token): string

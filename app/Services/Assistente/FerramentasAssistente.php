@@ -84,6 +84,21 @@ class FerramentasAssistente
         'locatario' => 'inquilino',
     ];
 
+    /**
+     * Pauta → kit da vitrine de Consultas (slug de `consulta_kits`) que serve a mesma intenção, por tipo de
+     * pessoa. Terceiro caminho do roteiro (conversa 51, 27/11/2026, Felipe: "indica a consulta, kit ou
+     * relatório mais adequado"). Mapa à mão de propósito: medido em 27/11, a sobreposição de fontes casava
+     * kit de contador com futuro sócio PF. Kit de PF (`cadastro_pf`) não vai a empresa. Sem linha = sem kit.
+     */
+    private const KIT_DA_PAUTA = [
+        'socio_futuro' => ['PJ' => 'due-diligence'],
+        'fornecedor_licitacao' => ['PJ' => 'licitacao'],
+        'processos_do_alvo' => ['PF' => 'contencioso', 'PJ' => 'contencioso'],
+        'locatario' => ['PF' => 'imobiliaria-locacao-inquilino'],
+        'vendedor_imovel' => ['PF' => 'imobiliaria-vendedor-pf', 'PJ' => 'imobiliaria-vendedor-pj'],
+        'execucao' => ['PF' => 'busca-de-bens', 'PJ' => 'busca-de-bens'],
+    ];
+
     private const PERGUNTAS_POR_LISTA = 12;
 
     /** Perguntas que DESCOBREM o documento do alvo: as únicas que partem só do nome. */
@@ -837,6 +852,7 @@ class FerramentasAssistente
         $semEntrega = $lista('sem_entrega', true);
         $naoSeAplica = $lista('nao_se_aplica', false);
         $relatorio = $this->relatorioDaPauta($pauta->chave, $donoId);
+        $kit = $this->kitDaPauta($pauta->chave, $tipo, $donoId);
         // Estado do alvo desconhecido e a pauta depende dele: o turno é SÓ a pergunta da UF. Medido em
         // 12/11/2026 num turno real (clique em "Futuro sócio", PJ): com a orientação de sempre o texto listava
         // seis fontes, a indisponível, as que não se aplicam e o relatório, e mandava "clique em consultar"
@@ -857,6 +873,7 @@ class FerramentasAssistente
             'pendente_de_uf' => $pendentes,
             ...($omitidas !== [] ? ['omitidas' => $omitidas] : []),
             ...($relatorio !== null ? ['relatorio' => $relatorio] : []),
+            ...($kit !== null ? ['kit' => $kit] : []),
             'observacao' => 'Nada foi consultado nem cobrado.',
             'orientacao' => $passoDoCpf.($pedeUf
                 ? 'O estado do alvo ainda não foi dito e parte das perguntas depende dele (pendente_de_uf). Neste turno '
@@ -882,8 +899,54 @@ class FerramentasAssistente
                 .'este alvo (nós temos, só não serve a este tipo de alvo), nunca "não temos"; '
                 .'pendente_de_uf = depende do estado.'
                 .($omitidas !== [] ? ' Algumas perguntas não couberam; diga isso se pedirem a lista inteira.' : '')
-                .($relatorio !== null ? ' Há também o caminho de PEDIDO ÚNICO (campo relatorio): diga em uma frase que ele existe, '
-                    .'sem descrevê-lo além do campo texto e sem prometer que cobre o mesmo que a lista.' : ''))];
+                .self::orientacaoDosPacotes($kit, $relatorio))];
+    }
+
+    /**
+     * Fontes avulsas, kit ou relatório: a Clara INDICA o mais adequado ao objetivo dito, em vez de só
+     * avisar que o pacote existe (conversa 51, 27/11/2026). Sem kit nem relatório, não há o que escolher.
+     */
+    private static function orientacaoDosPacotes(?array $kit, ?array $relatorio): string
+    {
+        if ($kit === null && $relatorio === null) {
+            return '';
+        }
+        $pacotes = array_values(array_filter([
+            $kit !== null ? 'o KIT (campo kit: as fontes padrão desta intenção num pedido, com o preço do pacote)' : null,
+            $relatorio !== null ? 'o PEDIDO ÚNICO (campo relatorio: o relatório, num pedido só)' : null,
+        ]));
+        $criterios = array_values(array_filter([
+            $relatorio !== null ? 'relatório quando ela quer tudo pronto num pedido só' : null,
+            $kit !== null ? 'kit quando ela quer a varredura padrão desta intenção' : null,
+            'fontes avulsas quando ela quer responder perguntas pontuais ou algo que '
+                .($kit !== null && $relatorio !== null ? 'os pacotes não cobrem' : 'o pacote não cobre'),
+        ]));
+
+        return ' Além das fontes avulsas do cartão, há '.implode(' e ', $pacotes).'. Indique o caminho mais adequado ao '
+            .'objetivo dito: '.implode('; ', $criterios).'. Diga o escolhido na frase de recomendação e cite o outro caminho '
+            .'em meia frase, sem descrevê-lo além do campo texto e sem prometer que cobre o mesmo que a lista.';
+    }
+
+    /**
+     * Terceiro caminho do roteiro: o kit da vitrine de Consultas para a mesma intenção. Só o kit que a
+     * conta VÊ (segmentação do admin) e com fonte disponível; o preço é o do pacote, como na vitrine.
+     *
+     * @return array{rotulo: string, nome: string, texto: string, url: string, preco: float, preco_bruto: float, fontes: int}|null
+     */
+    private function kitDaPauta(string $pauta, string $tipo, int $donoId): ?array
+    {
+        $slug = self::KIT_DA_PAUTA[$pauta][$tipo] ?? null;
+        if ($slug === null) {
+            return null;
+        }
+        $kit = collect(app(CatalogoFontesAvulsas::class)->kits($donoId))->firstWhere('slug', $slug);
+        if ($kit === null || (array) ($kit['fontes'] ?? []) === []) {
+            return null;
+        }
+
+        return ['rotulo' => 'Kit de consultas', 'nome' => (string) $kit['nome'], 'texto' => (string) ($kit['descricao'] ?? ''),
+            'url' => '/app/consultas?kit='.rawurlencode($slug), 'preco' => round((float) $kit['preco_total'], 2),
+            'preco_bruto' => round((float) $kit['preco_bruto'], 2), 'fontes' => count((array) $kit['fontes'])];
     }
 
     /**
