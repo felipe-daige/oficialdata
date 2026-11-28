@@ -199,6 +199,19 @@ return [
             'tentativas_captcha' => (int) env('TRIBUTOS_WEB_TENTATIVAS_CAPTCHA', 2),
             'user_agent' => env('TRIBUTOS_WEB_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // CNDOnline da PBH (JSF/PrimeFaces), certidão de IPTU por índice cadastral, medido em
+        // 27/11/2026 com emissão real. Gate: reCAPTCHA v3 ENTERPRISE, token do CapSolver sem proxy
+        // (aceito do nosso IP). Período (mês/ano inicial e final) é obrigatório na origem.
+        // Contrato: docs/provedores/prefeituras/pbh-cnd-online.md.
+        'pbh_cnd_online' => [
+            'url' => env('PBH_CND_URL', 'https://cnd.pbh.gov.br/CNDOnline/'),
+            'timeout' => (int) env('PBH_CND_TIMEOUT', 30),
+            'tentativas_captcha' => (int) env('PBH_CND_TENTATIVAS_CAPTCHA', 2),
+            'site_key' => env('PBH_CND_SITE_KEY', '6LdBvoonAAAAAG2RduAxWppMsMH2xp4FLowz6x2t'),
+            'acao' => env('PBH_CND_ACAO', 'cndonline_certidao_negativa_debitos'),
+            'anos_periodo' => (int) env('PBH_CND_ANOS_PERIODO', 5),
+            'user_agent' => env('PBH_CND_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
 
         /*
          * e-SAJ — consulta processual pública dos tribunais que rodam SAJ, por HTTP DIRETO.
