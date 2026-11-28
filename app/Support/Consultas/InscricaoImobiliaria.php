@@ -18,8 +18,9 @@ final class InscricaoImobiliaria
      *
      * - `sp_certidao_anonima`: SQL, 11 dígitos (setor 3, quadra 3, lote 4, dígito 1).
      * - `pbh_cnd_online`: índice cadastral `122085 005 0018` na máscara do campo
-     *   (`122.085 .005 .001.8`). O índice com letra (`121374A027 0028`, visto em edital da PBH)
-     *   segue a mesma divisão, com a letra no primeiro grupo; esse formato NÃO foi medido no portal.
+     *   (`122.085 .005 .001.8`, medido). O índice com letra (`121374A027 0028`, visto em edital da
+     *   PBH) põe a letra na casa do espaço (`121.374A.027 .002.8`), lido do JavaScript do portal
+     *   (`maskIndiceCadastral`) e ainda NÃO emitido de verdade.
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
      */
     public static function normalizar(string $sistema, string $bruta): ?string
@@ -48,10 +49,15 @@ final class InscricaoImobiliaria
     {
         $compacto = strtoupper(preg_replace('/[\s.\-]/', '', $valor) ?? '');
 
-        if (preg_match('/^(\d{6}[A-Z]?)(\d{3})(\d{4})$/', $compacto, $m) !== 1) {
+        if (preg_match('/^(\d{6})([A-Z]?)(\d{3})([A-Z]?)(\d{4})$/', $compacto, $m) !== 1) {
             return null;
         }
 
-        return substr($m[1], 0, 3).'.'.substr($m[1], 3).' .'.$m[2].' .'.substr($m[3], 0, 3).'.'.substr($m[3], 3);
+        // Duas casas de letra (depois do 6º e do 9º dígito): vazias, viram espaço, como a máscara
+        // `maskIndiceCadastral` do próprio portal escreve.
+        $casa = static fn (string $letra): string => $letra === '' ? ' ' : $letra;
+
+        return substr($m[1], 0, 3).'.'.substr($m[1], 3).$casa($m[2]).'.'.$m[3].$casa($m[4])
+            .'.'.substr($m[5], 0, 3).'.'.substr($m[5], 3);
     }
 }

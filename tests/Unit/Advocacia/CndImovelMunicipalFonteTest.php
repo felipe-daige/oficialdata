@@ -374,7 +374,7 @@ it('BH põe o índice na máscara do campo', function () {
     $fonte = new CndImovelMunicipalFonte;
 
     expect($fonte->params(imovelAlvo('122085 005 0018', 'Belo Horizonte', 'MG'))['inscricao'])->toBe('122.085 .005 .001.8')
-        ->and($fonte->params(imovelAlvo('121374a027 0028', 'Belo Horizonte', 'MG'))['inscricao'])->toBe('121.374A .027 .002.8')
+        ->and($fonte->params(imovelAlvo('121374a027 0028', 'Belo Horizonte', 'MG'))['inscricao'])->toBe('121.374A.027 .002.8')
         ->and($fonte->params(imovelAlvo('122085 005 0018', 'Belo Horizonte', 'MG'))['sistema'])->toBe('pbh_cnd_online');
 });
 
