@@ -4,6 +4,10 @@ use App\Services\Captcha\TwoCaptcha;
 use App\Services\Consultas\PrefeituraSp\CertidaoImovelSpDocumento;
 use App\Services\Consultas\Providers\SpCertidaoImovelProvider;
 use App\Services\Rpa\RpaClient;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -13,7 +17,12 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 beforeEach(function () {
     RateLimiter::clear('sp-iptu-certidao');
-    config()->set('rpa.sp_iptu', ['timeout' => 120, 'tentativas_form' => 3, 'tentativas_f5' => 3, 'max_por_hora' => 20]);
+    Cache::lock('sp-iptu-certidao-emissao')->forceRelease();
+    config()->set('rpa.sp_iptu', ['timeout' => 150, 'tentativas_form' => 3, 'tentativas_f5' => 3, 'max_por_hora' => 20, 'prazo_total' => 420, 'espera_vez' => 0]);
+});
+
+afterEach(function () {
+    Carbon::setTestNow();
 });
 
 function spTexto(): string
@@ -36,17 +45,24 @@ function spSucesso(?string $texto = null): array
  *
  * @param  list<array<string, mixed>>  $respostas
  */
-function spRobo(array $respostas, ?array &$chamadas = null): RpaClient
+function spRobo(array $respostas, ?array &$chamadas = null, int $segundosPorResposta = 0): RpaClient
 {
     $chamadas = [];
 
-    return new class($respostas, $chamadas) extends RpaClient
+    return new class($respostas, $chamadas, $segundosPorResposta) extends RpaClient
     {
         private mixed $chamadas;
 
-        public function __construct(private array $respostas, array &$chamadas)
+        public function __construct(private array $respostas, array &$chamadas, private int $segundosPorResposta)
         {
             $this->chamadas = &$chamadas;
+        }
+
+        public function spIptuEncerrar(string $sessao): array
+        {
+            $this->chamadas[] = ['encerrar', $sessao];
+
+            return ['estado' => 'VAZIO'];
         }
 
         public function spIptuCertidao(string $sql): array
@@ -59,6 +75,10 @@ function spRobo(array $respostas, ?array &$chamadas = null): RpaClient
         public function spIptuResponder(string $sessao, string $resposta): array
         {
             $this->chamadas[] = ['responder', $resposta];
+
+            if ($this->segundosPorResposta > 0) {
+                Carbon::setTestNow(now()->addSeconds($this->segundosPorResposta));
+            }
 
             return array_shift($this->respostas) ?? ['estado' => 'FALHA', 'codigo' => 'SEM_RESPOSTA'];
         }
@@ -152,7 +172,7 @@ it('leitura do solver de tamanho errado não é enviada', function () {
     $resposta = $provider->consultar('sp/certidao-imovel', spParams());
 
     expect($resposta->status)->toBe('retry')
-        ->and($chamadas)->toBe([['abrir', '00107103931']]);
+        ->and($chamadas)->toBe([['abrir', '00107103931'], ['encerrar', 's1']]);
 });
 
 it('solver sem leitura é retry sem responder', function () {
@@ -160,7 +180,7 @@ it('solver sem leitura é retry sem responder', function () {
     $provider = new SpCertidaoImovelProvider($robo, spSolver([null]));
 
     expect($provider->consultar('sp/certidao-imovel', spParams())->status)->toBe('retry')
-        ->and($chamadas)->toBe([['abrir', '00107103931']]);
+        ->and($chamadas)->toBe([['abrir', '00107103931'], ['encerrar', 's1']]);
 });
 
 it('teto de captchas do formulário', function () {
@@ -170,7 +190,8 @@ it('teto de captchas do formulário', function () {
     $resposta = $provider->consultar('sp/certidao-imovel', spParams());
 
     expect($resposta->status)->toBe('retry')
-        ->and(collect($chamadas)->where(0, 'responder')->count())->toBe(3);
+        ->and(collect($chamadas)->where(0, 'responder')->count())->toBe(3)
+        ->and(end($chamadas))->toBe(['encerrar', 's1']);
 });
 
 it('teto de desafios da F5', function () {
@@ -201,6 +222,8 @@ it('diálogo da prefeitura: inscrição desconhecida é não encontrada, o resto
     expect($a->status)->toBe('nao_encontrado')
         ->and($a->raw['mensagem'])->toContain('não encontrado')
         ->and($b->status)->toBe('retry')
+        ->and($b->origemRespondeu)->toBeTrue()
+        ->and($b->semRetentativa)->toBeTrue()
         ->and($b->mensagem)->toContain('Erro qualquer')
         ->and($b->mensagem)->not->toContain('—');
 });
@@ -226,4 +249,47 @@ it('CertidaoImovelSpDocumento lê os campos', function () {
         ->and($doc->validade())->toBe('26/05/2027')
         ->and($doc->codigoAutenticidade())->toBe('1D47EF2D')
         ->and($doc->situacao())->toBe('REGULAR');
+});
+
+it('outra emissão de SP em andamento: espera a vez e desiste sem chamar o robô', function () {
+    $trava = Cache::lock('sp-iptu-certidao-emissao', 60);
+    $trava->get();
+
+    $robo = spRobo([spPendente('form')], $chamadas);
+    $resposta = (new SpCertidaoImovelProvider($robo, spSolver(['abcd'])))->consultar('sp/certidao-imovel', spParams());
+
+    $trava->release();
+
+    expect($resposta->status)->toBe('retry')
+        ->and($chamadas)->toBe([]);
+});
+
+it('prazo total vencido encerra a sessão e devolve retry', function () {
+    Carbon::setTestNow(Carbon::parse('2026-11-27 10:00'));
+    $robo = spRobo([spPendente('form'), spPendente('f5'), spPendente('f5'), spPendente('f5')], $chamadas, 200);
+    $provider = new SpCertidaoImovelProvider($robo, spSolver(['abcd', 'abcdef', 'abcdef', 'abcdef']));
+
+    $resposta = $provider->consultar('sp/certidao-imovel', spParams());
+
+    expect($resposta->status)->toBe('retry')
+        ->and(collect($chamadas)->where(0, 'responder')->count())->toBe(3)
+        ->and(end($chamadas))->toBe(['encerrar', 's1']);
+});
+
+it('o pedido ao robô leva o prazo, e o encerrar vai à rota própria', function () {
+    config()->set('rpa.base_url', 'http://rpa:3000');
+    config()->set('rpa.token', 'token-de-teste');
+    Carbon::setTestNow(Carbon::parse('2026-11-27 10:00:00'));
+    Http::fake(['*' => Http::response(['estado' => 'VAZIO'])]);
+
+    $rpa = new RpaClient;
+    $rpa->spIptuCertidao('00107103931');
+    $rpa->spIptuEncerrar('s1');
+
+    $agoraMs = Carbon::parse('2026-11-27 10:00:00')->getTimestampMs();
+
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/sp-iptu/certidao')
+        && $r['sql'] === '00107103931'
+        && $r['prazo'] === $agoraMs + 145000);
+    Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/sp-iptu/certidao/encerrar') && $r['sessao'] === 's1');
 });

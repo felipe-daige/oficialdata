@@ -6,7 +6,7 @@ import { buscarNoPortal, imprimirPortal } from './portal-transparencia.js';
 import { pedirCertidao as pedirCertidaoMpsp } from './mpsp/certidao.js';
 import { pedirCertidao as pedirCertidaoCjf } from './cjf/certidao.js';
 import { pedirCertidao as pedirCertidaoMpf } from './mpf/certidao.js';
-import { pedirCertidao as pedirCertidaoSpIptu, responderCaptcha as responderCaptchaSpIptu, varrerSessoesSpIptu } from './sp-iptu/certidao.js';
+import { encerrarSessao as encerrarSessaoSpIptu, pedirCertidao as pedirCertidaoSpIptu, responderCaptcha as responderCaptchaSpIptu, varrerSessoesSpIptu } from './sp-iptu/certidao.js';
 import { pedirCertidao as pedirCertidaoAp } from './sefaz-ap/certidao.mjs';
 import { servicoPe } from './sefaz-pe/servico.mjs';
 import { servicoSp } from './sefaz-sp/servico.mjs';
@@ -242,6 +242,9 @@ const rotas = {
   // própria e uma sessão por vez: a F5 da Prodam pune insistência.
   'POST /sp-iptu/certidao': async (corpo) => emFila('sp-iptu', 'sp-iptu-certidao', () => pedirCertidaoSpIptu(corpo)),
   'POST /sp-iptu/certidao/captcha': async (corpo) => emFila('sp-iptu', 'sp-iptu-captcha', () => responderCaptchaSpIptu(corpo)),
+  // Fora da fila de propósito: só fecha a aba que o Laravel abandonou. Esperar atrás de um pedido
+  // de cartório manteria a única vaga de SP ocupada por minutos.
+  'POST /sp-iptu/certidao/encerrar': async (corpo) => encerrarSessaoSpIptu(corpo),
   'POST /sefaz-ap/certidao': async (corpo) => emFila('sefaz-ap', 'sefaz-ap-certidao', () => pedirCertidaoAp(corpo)),
   // PE: só a operação administrativa preparar inicia conexão consentida. Consulta não reloga.
   'POST /sefaz-pe/preparar': async () => servicoPe.preparar(),

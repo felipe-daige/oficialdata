@@ -24,7 +24,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import { log } from '../log.js';
 import { abrirChromeHonesto } from '../navegador-honesto.js';
-import { classificarDialogo, sqlDigitos } from './leitura.js';
+import { classificarDialogo, prazoVencido, sqlDigitos } from './leitura.js';
 
 const URL = 'https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaEmissaoCertificado.aspx';
 const TIPO_IPTU = '2';
@@ -82,7 +82,9 @@ const clicar = async (page, elemento, rotulo) => {
   await page.mouse.move(x, y, { steps: 8 });
   await dorme(400);
   await Promise.all([
-    page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => null),
+    // 45 s: o postback medido leva poucos segundos, e o pedido inteiro precisa caber no prazo
+    // do Laravel (`rpa.sp_iptu.timeout`) junto com os 25 s de `observar`.
+    page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => null),
     page.mouse.click(x, y),
   ]);
 };
@@ -161,8 +163,11 @@ const observar = async (id, sessao) => {
 };
 
 /** Abre a aba, escolhe a Certidão Tributária de IPTU e devolve o captcha do formulário. */
-export const pedirCertidao = async ({ sql }) => {
+export const pedirCertidao = async ({ sql, prazo }) => {
   const digitos = sqlDigitos(sql);
+  if (prazoVencido(prazo)) {
+    throw new FalhaRpa(CODIGO.TIMEOUT, 'o pedido de certidão de SP esperou na fila além do prazo do Laravel', { recuperavel: true });
+  }
   await varrerSessoesSpIptu();
 
   if (sessoes.size >= MAXIMO) {
@@ -223,10 +228,10 @@ export const pedirCertidao = async ({ sql }) => {
 };
 
 /** Responde o captcha pendente (do formulário ou da F5) NA MESMA ABA e devolve o próximo passo. */
-export const responderCaptcha = async ({ sessao: id, resposta }) => {
+export const responderCaptcha = async ({ sessao: id, resposta, prazo }) => {
   const sessao = sessoes.get(id);
 
-  if (!sessao || sessao.expiraEm <= Date.now()) {
+  if (!sessao || sessao.expiraEm <= Date.now() || prazoVencido(prazo)) {
     if (sessao) {
       sessoes.delete(id);
       await encerrar(sessao);
@@ -262,4 +267,17 @@ export const responderCaptcha = async ({ sessao: id, resposta }) => {
     await encerrar(sessao);
     throw e;
   }
+};
+
+/**
+ * O Laravel desistiu da emissão (teto de captcha, leitura inválida, prazo total): fecha a aba na
+ * hora, sem esperar os 3 min do TTL, para a próxima certidão de SP não achar a vaga ocupada.
+ */
+export const encerrarSessao = async ({ sessao: id }) => {
+  const sessao = sessoes.get(id);
+  if (sessao) {
+    sessoes.delete(id);
+    await encerrar(sessao);
+  }
+  return { estado: ESTADO.VAZIO, encerrada: Boolean(sessao) };
 };

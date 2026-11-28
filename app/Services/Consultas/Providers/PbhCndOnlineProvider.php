@@ -157,6 +157,15 @@ class PbhCndOnlineProvider implements ConsultaProvider
         $this->coletarPagina('Resposta da pesquisa', 'POST', $form['action'], ['indice' => $informado, 'periodo' => "{$inicio} a {$fim}"], $resposta);
 
         if ($resposta === null || ! $this->abreGuia($resposta->body())) {
+            // A PBH respondeu sobre ESTE índice com uma frase que não é captcha (débito, índice
+            // desconhecido, texto novo): repetir dá o mesmo, e a recusa de um alvo não pode votar
+            // como queda e derrubar a fonte para as outras cidades.
+            if ($mensagem !== '' && preg_match('/captcha/iu', $mensagem) !== 1) {
+                return $this->falha('retry', $resposta?->status() ?? 200,
+                    "A Prefeitura de Belo Horizonte não emitiu a certidão: {$mensagem}",
+                    origemRespondeu: true, semRetentativa: true);
+            }
+
             $frase = $mensagem !== ''
                 ? "A Prefeitura de Belo Horizonte não emitiu a certidão: {$mensagem}"
                 : 'A Prefeitura de Belo Horizonte não emitiu a certidão e não disse o motivo.';
@@ -366,8 +375,13 @@ class PbhCndOnlineProvider implements ConsultaProvider
         }
     }
 
-    private function falha(string $status, int $http, string $mensagem): RespostaProvider
-    {
+    private function falha(
+        string $status,
+        int $http,
+        string $mensagem,
+        ?bool $origemRespondeu = null,
+        bool $semRetentativa = false,
+    ): RespostaProvider {
         return new RespostaProvider(
             $status,
             $http,
@@ -376,6 +390,8 @@ class PbhCndOnlineProvider implements ConsultaProvider
             billable: false,
             price: 0.0,
             paginas: $this->paginasColetadas(),
+            origemRespondeu: $origemRespondeu,
+            semRetentativa: $semRetentativa,
         );
     }
 }

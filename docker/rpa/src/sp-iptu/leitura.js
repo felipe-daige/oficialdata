@@ -19,3 +19,13 @@ export const sqlDigitos = (sql) => {
  */
 export const classificarDialogo = (mensagem) =>
   /c[óo]digo da imagem inv[áa]lido/i.test(String(mensagem ?? '')) ? 'CAPTCHA_FORM' : 'OUTRO';
+
+/**
+ * O Laravel manda `prazo` (epoch em ms) até quando ainda espera a resposta. Pedido que ficou na
+ * fila serial do robô além disso não deve abrir Chrome nem responder captcha: ninguém vai ler o
+ * resultado, e a aba aberta ocuparia a única vaga de SP.
+ */
+export const prazoVencido = (prazo, agora = Date.now()) => {
+  const limite = Number(prazo);
+  return Number.isFinite(limite) && limite > 0 && agora > limite;
+};

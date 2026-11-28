@@ -958,8 +958,8 @@ class RpaClient
      */
     public function spIptuCertidao(string $sql): array
     {
-        return $this->chamar('post', '/sp-iptu/certidao', ['sql' => $sql],
-            (int) config('rpa.sp_iptu.timeout', 120));
+        return $this->chamar('post', '/sp-iptu/certidao', ['sql' => $sql, 'prazo' => $this->prazoSpIptu()],
+            (int) config('rpa.sp_iptu.timeout', 150));
     }
 
     /**
@@ -972,8 +972,23 @@ class RpaClient
     public function spIptuResponder(string $sessao, string $resposta): array
     {
         return $this->chamar('post', '/sp-iptu/certidao/captcha',
-            ['sessao' => $sessao, 'resposta' => $resposta],
-            (int) config('rpa.sp_iptu.timeout', 120));
+            ['sessao' => $sessao, 'resposta' => $resposta, 'prazo' => $this->prazoSpIptu()],
+            (int) config('rpa.sp_iptu.timeout', 150));
+    }
+
+    /** IPTU de SP: fecha no robô a aba de uma emissão que o Laravel abandonou. */
+    public function spIptuEncerrar(string $sessao): array
+    {
+        return $this->chamar('post', '/sp-iptu/certidao/encerrar', ['sessao' => $sessao], 15);
+    }
+
+    /**
+     * Até quando (epoch em ms) o Laravel ainda lê a resposta: o timeout menos 5 s de folga. O robô
+     * descarta o pedido que esperou na fila serial além disso, em vez de abrir uma aba órfã.
+     */
+    private function prazoSpIptu(): int
+    {
+        return now()->getTimestampMs() + ((int) config('rpa.sp_iptu.timeout', 150) - 5) * 1000;
     }
 
     public function jucerLoginAbrir(): array

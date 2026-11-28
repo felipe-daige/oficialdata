@@ -173,6 +173,8 @@ it('mensagem desconhecida sem window.open é retry com página coletada', functi
     $resposta = bhProvider()->consultar('pbh/cnd-imovel', bhParams());
 
     expect($resposta->status)->toBe('retry')
+        ->and($resposta->origemRespondeu)->toBeTrue()
+        ->and($resposta->semRetentativa)->toBeTrue()
         ->and($resposta->paginas)->not->toBeEmpty()
         ->and($resposta->raw)->not->toHaveKey('status')
         ->and($resposta->mensagem)->toContain('Existem débitos')
@@ -186,6 +188,16 @@ it('captcha inválido tenta de novo até o teto', function () {
 
     expect($resposta->status)->toBe('sucesso')
         ->and($chamadas)->toBe(2);
+});
+
+it('captcha inválido esgotado não se declara resposta da origem', function () {
+    bhPortal([bhMensagem('Captcha inválido'), bhMensagem('Captcha inválido')]);
+
+    $resposta = bhProvider(['tok1', 'tok2'])->consultar('pbh/cnd-imovel', bhParams());
+
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->origemRespondeu)->toBeNull()
+        ->and($resposta->semRetentativa)->toBeFalse();
 });
 
 it('captcha inválido em todas as tentativas é retry', function () {
@@ -207,5 +219,6 @@ it('GuiaCndPbh lê os campos', function () {
         ->and($guia->validade())->toBe('27/12/2026')
         ->and($guia->indice())->toBe('122085 005 0018')
         ->and($guia->regular())->toBeTrue()
-        ->and(GuiaCndPbh::deHtml('<html>outra coisa</html>')->ehGuia())->toBeFalse();
+        ->and(GuiaCndPbh::deHtml('<html>outra coisa</html>')->ehGuia())->toBeFalse()
+        ->and(GuiaCndPbh::deHtml(str_replace('encontra-se regular ', 'encontra-se regularizado parcialmente ', bhFixture('bh_guia.html')))->regular())->toBeFalse();
 });

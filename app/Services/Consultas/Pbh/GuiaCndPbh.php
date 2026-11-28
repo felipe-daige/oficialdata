@@ -63,7 +63,7 @@ final class GuiaCndPbh
     /** Só a frase que certifica a quitação vale como regular; o resto não é suposto. */
     public function regular(): bool
     {
-        return preg_match('/encontra-se regular/iu', $this->texto) === 1;
+        return preg_match('/encontra-se regular\b/iu', $this->texto) === 1;
     }
 
     private function capturar(string $regex): ?string
