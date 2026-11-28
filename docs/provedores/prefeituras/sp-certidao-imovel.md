@@ -1,0 +1,93 @@
+---
+status: em-andamento
+atualizado: 2026-11-27
+owner: Claude
+tags: [provedor, contrato, prefeituras, iptu, sao-paulo, rpa]
+---
+
+# São Paulo: certidão de IPTU pelo formulário anônimo do DUC
+
+[Visão geral das prefeituras](README.md) · [Catálogo](catalogo-operacional.md) · [Smokes](smokes.md)
+
+Atende a chave `cnd_imovel_municipal` para imóvel em São Paulo/SP (`sistema` `sp_certidao_anonima`
+no mapa `consultas.cnd_imovel_municipal.municipios`), pelo roteador `prefeitura_imovel`. Código:
+- PHP: `App\Services\Consultas\Providers\SpCertidaoImovelProvider` (laço de captcha e leitura),
+  `App\Services\Consultas\PrefeituraSp\CertidaoImovelSpDocumento` (texto do PDF),
+  `RpaClient::spIptuCertidao` e `spIptuResponder`;
+- robô: `docker/rpa/src/sp-iptu/certidao.js` (rotas `POST /sp-iptu/certidao` e
+  `POST /sp-iptu/certidao/captcha`, fila `sp-iptu`).
+
+## Origem
+
+`https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaEmissaoCertificado.aspx`
+(Prodam-SP, ASP.NET WebForms). Gratuita, sem login, sem certificado. Documento: "Certidão Conjunta
+de Débitos de Tributos Imobiliários", validade de 6 meses, com código de autenticidade.
+
+- Cadeia TLS incompleta: falta o intermediário `Sectigo Public Server Authentication CA OV R36`.
+  A imagem do rpa já o instala (`docker/rpa/intermediarias/`). Nunca desligar a verificação.
+- curl: a imagem do captcha (`pgImagem.ashx`) leva reset de conexão (TSPD da F5). Por isso o
+  caminho é o Chrome honesto do rpa.
+
+## Fluxo (medido em 27/11/2026)
+
+1. Abrir a página. Selecionar `#ctl00_ConteudoPrincipal_ddlTipoCertidao` = `2` (Certidão
+   Tributária de IPTU). Isso faz um postback.
+2. Captcha do formulário: imagem `#ctl00_ConteudoPrincipal_imgCaptcha`, 4 caracteres.
+3. Digitar o SQL (11 dígitos; o campo `#ctl00_ConteudoPrincipal_txtSQL` põe a máscara) e o código
+   (`#ctl00_ConteudoPrincipal_txtValorCaptcha`). Clicar `#ctl00_ConteudoPrincipal_btnEmitir` com
+   o mouse.
+4. **Desafio de imagem da F5** ("Este desafio é para testar se você é um visitante legítimo dos
+   serviços da Prefeitura / Prodam-SP", com Support ID):
+   - imagem `img[alt='Red dot']`, 6 caracteres;
+   - campo `#ans`, botão `#jar`.
+
+   Aparece também para pessoa no navegador de casa (Felipe, 27/11): faz parte do fluxo. Respondido,
+   a F5 reenvia sozinha o POST do formulário. Resposta errada: a página volta com "Você digitou o
+   código errado" e imagem nova.
+5. Desfechos:
+   - captcha do formulário errado: `alert("Código da imagem inválido.")` e imagem nova na mesma aba;
+   - sucesso: iframe `forms/frmEmissaoCertidoes.aspx?parm=…` com "Emissão da certidão concluída!",
+     e o PDF chega como **download** de `Relatorio/CertidaoDebTributosImob.aspx` (ReportViewer).
+     Refazer o GET devolve erro do ReportViewer: a sessão já foi consumida. O robô captura o
+     download pelo CDP (`Browser.setDownloadBehavior`).
+
+## Captcha
+
+O CapSolver errou letras nos dois captchas (`tjod` para `tjOd`, `tzzpa5` para `fz2Pa5`). O
+2Captcha (`TwoCaptcha::resolverImagem` com `case`, `min` e `max`) acertou os dois na emissão real.
+Custo ~R$ 0,02 por emissão.
+
+## Contrato da rota do robô
+
+- `POST /sp-iptu/certidao {sql}` → `CAPTCHA_PENDENTE {sessao, tipo: 'form', imagemBase64, tamanhoEsperado: 4}`.
+- `POST /sp-iptu/certidao/captcha {sessao, resposta}` → um destes:
+  - `CAPTCHA_PENDENTE` com `tipo` `f5` (6) ou `form` (4, imagem nova);
+  - `VAZIO {mensagem}`: outro diálogo da prefeitura;
+  - `SUCESSO {pdfBase64, texto}`: `texto` é o `pdftotext -layout`.
+- Erros (`FalhaRpa`, recuperáveis): `SESSAO_EXPIRADA`, `SELETOR_AUSENTE`, `DESAFIO_ANTIBOT`
+  (desafio já na abertura), `TIMEOUT`, `FONTE_EM_MANUTENCAO`.
+- Uma sessão por vez, TTL 3 min.
+
+## Regras do provider
+
+- Tetos: 3 captchas de formulário e 3 desafios da F5 por emissão; 20 emissões por hora
+  (`rpa.sp_iptu.*`). Leitura do solver de tamanho errado não é enviada.
+- A Ruling M do DUC vale aqui: bloqueio não se insiste, espera-se.
+- O SQL impresso no PDF precisa ser o pedido; senão `retry`, nunca entrega.
+- `é: REGULAR` → `Negativa`. Qualquer outra situação fica sem veredito (`INDETERMINADO`) até haver
+  fixture.
+- Diálogo com "não encontrado / não cadastrado / inexistente" → `nao_encontrado`; outro → `retry`.
+
+## Não medido
+
+- Saída de imóvel com débito (situação diferente de REGULAR).
+- Texto do diálogo de SQL inexistente.
+- Se o cookie de confiança da F5 dura entre sessões (economizaria um captcha).
+
+🔴 O classificador do Claude Code nega ao agente rodar a emissão viva de SP. A prova viva é
+rodada pelo Felipe (`!` no terminal) ou pela própria aplicação.
+
+## Estado
+
+Configurado e **desligado** (`'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', false)`). Abre depois
+das provas da fase 2 e do rebuild da imagem do rpa (rota nova).

@@ -1,0 +1,86 @@
+---
+status: em-andamento
+atualizado: 2026-11-27
+owner: Claude
+tags: [provedor, contrato, prefeituras, iptu, belo-horizonte]
+---
+
+# Belo Horizonte: certidão de IPTU no CNDOnline
+
+[Visão geral das prefeituras](README.md) · [Catálogo](catalogo-operacional.md) · [Smokes](smokes.md)
+
+Atende a chave `cnd_imovel_municipal` para imóvel em Belo Horizonte/MG (`sistema` `pbh_cnd_online`),
+pelo roteador `prefeitura_imovel`. Código: `App\Services\Consultas\Providers\PbhCndOnlineProvider`
+e `App\Services\Consultas\Pbh\GuiaCndPbh`. Config: `consultas.providers.pbh_cnd_online`.
+
+## Origem
+
+`https://cnd.pbh.gov.br/CNDOnline/` (JSF/PrimeFaces). Gratuita, sem login. HTTP puro, sem
+navegador. Gate: reCAPTCHA v3 **Enterprise**:
+- siteKey `6LdBvoonAAAAAG2RduAxWppMsMH2xp4FLowz6x2t`;
+- action `cndonline_certidao_negativa_debitos`.
+
+## Fluxo (medido em 27/11/2026)
+
+1. GET da página: `action` do form `meuForm` (com `jsessionid`), campos e
+   `javax.faces.ViewState`. Os campos do requerente (`meuForm:j_idt…`) mudam de nome entre
+   sessões: ir vazios, lidos do form.
+2. POST ajax com:
+   - `meuForm:customRadio=TIPO4` (IPTU);
+   - `javax.faces.source=meuForm:customRadio`, `javax.faces.partial.event=change`;
+   - `javax.faces.partial.execute=meuForm:customRadio`, `javax.faces.partial.render=meuForm:panel`;
+   - `javax.faces.behavior.event=valueChange`, `javax.faces.partial.ajax=true`;
+   - cabeçalhos `Faces-Request: partial/ajax` e `X-Requested-With`.
+
+   O painel volta com dois campos `ui-inputmask` (mês/ano inicial e final) cujos nomes `j_idt…`
+   **mudam entre sessões**: ler do XML.
+3. Token: `CapSolver::resolverRecaptchaV3Enterprise(siteKey, url, action, [])`, sem proxy. O token
+   do datacenter foi aceito.
+4. POST ajax da pesquisa com:
+   - todos os campos do form, o período (`01/AAAA` de 5 anos atrás até o mês atual, obrigatório:
+     sem ele "O Mês/Ano Inicial e Final e o índice cadastral devem ser informados");
+   - `meuForm:inputIndice` mascarado (`122.085 .005 .001.8`), `meuForm:token`;
+   - `javax.faces.source=meuForm:pesquisa`, `javax.faces.partial.execute=@all`,
+     `meuForm:pesquisa=meuForm:pesquisa`.
+5. Sucesso: a resposta traz `window.open('/CNDOnline/guiaCND.xhtml'…)`. O GET na mesma sessão
+   devolve a guia HTML "DOCUMENTO AUXILIAR DA CERTIDÃO DE QUITAÇÃO DE IPTU/TAXAS IMOBILIARIAS",
+   com:
+   - código de controle, nº, exercício, emissão e validade de 30 dias;
+   - nome, CNPJ e endereço;
+   - período e índice;
+   - "encontra-se regular".
+
+Tempo ~7 s; custo ~R$ 0,02 (um token).
+
+## Índice cadastral
+
+Formato `122085 005 0018`. A máscara do campo (`maskIndiceCadastral`, no JavaScript da página)
+tem duas casas de letra, depois do 6º e do 9º dígito; vazias viram espaço: `122.085 .005 .001.8`.
+Índice com letra (`121374A027 0028`, visto no edital de leilão 001/2026 da PBH) fica
+`121.374A.027 .002.8`. Esse formato foi lido do JavaScript e **ainda não foi emitido**.
+
+## Regras do provider
+
+- A guia de outro índice nunca é entregue (`retry`).
+- Só "encontra-se regular" vira `Negativa`. Mensagem sem `window.open` (débito ou texto novo) volta
+  `retry` com a página coletada, sem veredito.
+- "Captcha inválido": novo token, até `tentativas_captcha` (2).
+- A guia vira PDF pelo dompdf, sem recursos remotos, com o código de controle visível.
+
+## Não medido
+
+- A guia se declara "documento auxiliar": a certidão de fato sai da **autenticação dos registros
+  de acesso** (opção `TIPO6`) com o código de controle. Falta medir se ela devolve PDF oficial;
+  se devolver, é ela que se entrega.
+- Caso positivo (índice com débito).
+- Índice com letra.
+
+Notas da medição:
+- O Chrome com reCAPTCHA nativo passou 1 vez e na 2ª deu "Captcha inválido" (o score cai com a
+  repetição). Por isso o caminho é o token do CapSolver.
+- Os índices de teste vieram do edital de leilão 001/2026 da PBH (imóveis do próprio Município).
+
+## Estado
+
+Configurado e **desligado** (`'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', false)`). Abre depois
+das provas da fase 2.

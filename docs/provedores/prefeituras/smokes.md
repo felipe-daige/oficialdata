@@ -45,3 +45,25 @@ captcha 0,9 s, envio 0,3 s. Custo: um captcha, ~US$ 0,0008; origem gratuita. Car
 conferidas só por GET da aba (R$ 0): mesma aba e campos; o HTTPS de Serra falhou na verificação
 da cadeia de certificado. Limitação: sem inscrição real, não houve `true¬{id}`, PDF nem recusa por
 débito. Evidência privada: scratchpad da sessão, não versionada. Contrato: [tributos-web.md](tributos-web.md).
+
+## 2026-11-27: São Paulo e Belo Horizonte: certidão de IPTU emitida (medição, fora do produto)
+
+Medição autorizada pelo Felipe (só captcha, teto R$ 0,20), com imóveis de dono público tirados de
+fontes abertas (GeoSampa para SP; edital de leilão 001/2026 da PBH para BH). Scripts e PDFs ficaram
+fora do repositório; nenhum dado pessoal.
+
+- **BH, CNDOnline, HTTP puro:** índice 122085 005 0018 → guia nº 40.206.248, "regular", validade
+  30 dias, código de controle. Antes, pelo Chrome, índice 824028 013 0017 → nº 40.206.221. Os dois
+  imóveis são do Município de BH. Token reCAPTCHA v3 Enterprise do CapSolver aceito sem proxy.
+  ~7 s, ~R$ 0,02. Não medido: autenticação (TIPO6), positiva, índice com letra.
+- **SP, formulário anônimo do DUC, Chrome honesto:** SQL 001.071.0393-1 → Certidão Conjunta de
+  Débitos de Tributos Imobiliários nº 0002665489-2026, REGULAR, validade 26/05/2027, código de
+  autenticidade 1D47EF2D. ~45 s, 2 captchas no 2Captcha (~R$ 0,02).
+  - A F5 mostrou o desafio de imagem depois do Emitir em todas as rodadas; o Felipe confirmou o
+    mesmo desafio no navegador de casa.
+  - O CapSolver errou letras; o 2Captcha acertou.
+  - A rodada final (captura do download) foi rodada pelo Felipe no terminal: o classificador do
+    Claude Code negou ao agente.
+  - Não medido: positiva, SQL inexistente.
+- Rio de Janeiro: portal "Serviço em manutenção" às 05:53; sem medição.
+- Gasto total do dia em captcha: ~R$ 0,10.

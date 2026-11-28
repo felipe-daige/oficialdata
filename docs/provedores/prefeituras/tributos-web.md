@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-11-27
 owner: Claude
 tags: [provedor, contrato, prefeituras, iptu, tributos-web]
 ---
@@ -10,7 +10,8 @@ tags: [provedor, contrato, prefeituras, iptu, tributos-web]
 [Visão geral das prefeituras](README.md) · [Catálogo](catalogo-operacional.md) · [Smokes](smokes.md)
 
 Sistema tributário municipal da Smarapd/SIL. Atende a chave `cnd_imovel_municipal` (certidão de
-débitos do IMÓVEL pela inscrição imobiliária), provider `tributos_web`. Código:
+débitos do IMÓVEL pela inscrição imobiliária), provider `tributos_web`, chamado pelo roteador
+`prefeitura_imovel` desde 27/11/2026 (o mesmo que leva SP e BH; ver [README](README.md)). Código:
 `App\Services\Consultas\Providers\TributosWebProvider` e
 `App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte`.
 
