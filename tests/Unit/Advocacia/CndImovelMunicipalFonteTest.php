@@ -345,3 +345,52 @@ it('o card do resultado mostra a certidão do imóvel com o veredito e a frase',
 
     expect(json_encode($card, $json))->toContain('Existem débitos para o imóvel');
 });
+
+/** Alvo de imóvel numa cidade do mapa; põe SP e BH (ativas) no mapa do teste. */
+function imovelAlvo(string $inscricao, string $cidade, string $uf): array
+{
+    config()->set('consultas.cnd_imovel_municipal.municipios', array_merge(
+        (array) config('consultas.cnd_imovel_municipal.municipios'),
+        [
+            'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => true],
+            'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => true],
+        ],
+    ));
+
+    return ['documento' => '63112970000107', 'inscricao_imobiliaria' => $inscricao, 'municipio_imovel' => $cidade, 'uf_imovel' => $uf];
+}
+
+it('SP normaliza o SQL e manda ao roteador', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $params = $fonte->params(imovelAlvo('001.071.0393-1', 'São Paulo', 'SP'));
+
+    expect($fonte->provider())->toBe('prefeitura_imovel')
+        ->and($params['sistema'])->toBe('sp_certidao_anonima')
+        ->and($params['inscricao'])->toBe('00107103931')
+        ->and($params['inscricao_informada'])->toBe('001.071.0393-1');
+});
+
+it('BH põe o índice na máscara do campo', function () {
+    $fonte = new CndImovelMunicipalFonte;
+
+    expect($fonte->params(imovelAlvo('122085 005 0018', 'Belo Horizonte', 'MG'))['inscricao'])->toBe('122.085 .005 .001.8')
+        ->and($fonte->params(imovelAlvo('121374a027 0028', 'Belo Horizonte', 'MG'))['inscricao'])->toBe('121.374A .027 .002.8')
+        ->and($fonte->params(imovelAlvo('122085 005 0018', 'Belo Horizonte', 'MG'))['sistema'])->toBe('pbh_cnd_online');
+});
+
+it('inscrição de formato inválido não roda nem cobra', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = imovelAlvo('12345', 'São Paulo', 'SP');
+
+    expect($fonte->aplicavelPara($alvo))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo))->toContain('formato')
+        ->and($fonte->motivoIndisponivel($alvo))->toContain('São Paulo')
+        ->and($fonte->motivoIndisponivel($alvo))->not->toContain('—');
+});
+
+it('Tributos Web segue como estava', function () {
+    $params = (new CndImovelMunicipalFonte)->params(imovelAlvo('0123456', 'Vila Velha', 'ES'));
+
+    expect($params['sistema'])->toBe('tributos_web')
+        ->and($params['inscricao'])->toBe('0123456');
+});

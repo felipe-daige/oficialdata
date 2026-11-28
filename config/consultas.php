@@ -4337,6 +4337,10 @@ return [
             'es:vila-velha' => ['nome' => 'Vila Velha', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_VILA_VELHA', 'https://tributacao.vilavelha.es.gov.br/tbw')],
             'es:cariacica' => ['nome' => 'Cariacica', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_CARIACICA', 'https://sistemas.cariacica.es.gov.br/tbw')],
             'es:serra' => ['nome' => 'Serra', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => 'https://tributacao.serra.es.gov.br:8080/tbserra', 'ativo' => false],
+            // Capitais com sistema próprio (27/11/2026). Desligadas até a prova real da fase 2:
+            // docs/provedores/prefeituras/sp-certidao-imovel.md e pbh-cnd-online.md.
+            'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', false)],
+            'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', false)],
         ],
     ],
 

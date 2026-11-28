@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
+use App\Support\Consultas\InscricaoImobiliaria;
 
 /**
  * Certidão de débitos do IMÓVEL (IPTU e taxas do imóvel), emitida no sistema da prefeitura pela
@@ -12,9 +13,10 @@ use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
  * Existe para a compra de imóvel fora de São Paulo capital: a escritura cobra a quitação do IPTU
  * (o débito acompanha o imóvel, CTN art. 130), e até aqui o R2 só tinha dado municipal do imóvel
  * para SP. Não há API nacional de IPTU nem revenda que cubra (InfoSimples tem 10 slugs, todos
- * restritos). A escala é por FORNECEDOR do sistema municipal: esta fonte começa pelo Tributos Web
- * (Smarapd/SIL) e o município novo do mesmo sistema é uma linha de
- * `consultas.cnd_imovel_municipal.municipios`.
+ * restritos). A escala é por FORNECEDOR do sistema municipal: a fonte roteia por sistema
+ * (`prefeitura_imovel`, lido do mapa `consultas.cnd_imovel_municipal.municipios`) para o Tributos
+ * Web (Smarapd/SIL, ES), o CNDOnline de Belo Horizonte e a certidão anônima do DUC de São Paulo.
+ * Município novo de um sistema já atendido é uma linha do mapa; sistema novo é um driver.
  *
  * 🔴 **O imóvel é identificado pela inscrição E pelo município do IMÓVEL, sem fallback para o
  * município do consultado.** Numeração de inscrição é local: o mesmo número em outra prefeitura é
@@ -43,7 +45,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
 
     public function provider(): string
     {
-        return 'tributos_web';
+        return 'prefeitura_imovel';
     }
 
     public function slug(): string
@@ -60,8 +62,12 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
     {
         $municipio = $this->municipioDoAlvo($alvo);
 
+        $sistema = $this->sistema($municipio);
+
         return [
-            'inscricao' => $this->inscricao($alvo),
+            'inscricao' => (string) InscricaoImobiliaria::normalizar($sistema, $this->inscricao($alvo)),
+            'inscricao_informada' => $this->inscricao($alvo),
+            'sistema' => $sistema,
             'base_url' => (string) ($municipio['base_url'] ?? ''),
             'aba' => (string) ($municipio['aba'] ?? 'tabCertNegImovel'),
             'municipio' => (string) ($municipio['nome'] ?? ''),
@@ -91,7 +97,10 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
 
     public function aplicavelPara(array $alvo): bool
     {
-        return $this->inscricao($alvo) !== '' && $this->municipioDoAlvo($alvo) !== null;
+        $municipio = $this->municipioDoAlvo($alvo);
+
+        return $municipio !== null
+            && InscricaoImobiliaria::normalizar($this->sistema($municipio), $this->inscricao($alvo)) !== null;
     }
 
     public function motivoIndisponivel(array $alvo): string
@@ -105,6 +114,13 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
 
         if ($cidade === '' || $uf === '') {
             return 'A certidão de débitos do imóvel precisa do município e da UF onde fica o imóvel.';
+        }
+
+        $municipio = $this->municipioDoAlvo($alvo);
+
+        if ($municipio !== null) {
+            return 'A inscrição informada não tem o formato usado pela Prefeitura de '
+                .$municipio['nome'].'. Confira o número no carnê do IPTU.';
         }
 
         return "A certidão de débitos do imóvel ainda não é emitida para {$cidade}/{$uf}. "
@@ -218,6 +234,12 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
         ksort($porUf);
 
         return $porUf;
+    }
+
+    /** Sistema da prefeitura no mapa; o Tributos Web é o primeiro e o padrão das linhas antigas. */
+    private function sistema(?array $municipio): string
+    {
+        return (string) ($municipio['sistema'] ?? 'tributos_web') ?: 'tributos_web';
     }
 
     /**

@@ -1,0 +1,92 @@
+<?php
+
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Providers\PbhCndOnlineProvider;
+use App\Services\Consultas\Providers\PrefeituraImovelProvider;
+use App\Services\Consultas\Providers\SpCertidaoImovelProvider;
+use App\Services\Consultas\Providers\TributosWebProvider;
+
+/**
+ * Roteador da certidão do imóvel: a fonte é uma só e o sistema da prefeitura (lido do mapa de
+ * municípios) escolhe o driver. Sistema fora da lista é erro de configuração, nunca chamada.
+ */
+function roteadorComFakes(?array &$chamadas = null): PrefeituraImovelProvider
+{
+    $chamadas = [];
+    $fake = function (string $rotulo) use (&$chamadas) {
+        return new class($rotulo, $chamadas) extends TributosWebProvider
+        {
+            private mixed $chamadas;
+
+            public function __construct(private string $rotulo, array &$chamadas)
+            {
+                $this->chamadas = &$chamadas;
+            }
+
+            public function consultar(string $slug, array $params): RespostaProvider
+            {
+                $this->chamadas[] = $this->rotulo;
+
+                return new RespostaProvider('sucesso', 200, ['de' => $this->rotulo]);
+            }
+        };
+    };
+
+    $pbh = new class($chamadas) extends PbhCndOnlineProvider
+    {
+        private mixed $chamadas;
+
+        public function __construct(array &$chamadas)
+        {
+            $this->chamadas = &$chamadas;
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            $this->chamadas[] = 'pbh';
+
+            return new RespostaProvider('sucesso', 200, ['de' => 'pbh']);
+        }
+    };
+
+    $sp = new class($chamadas) extends SpCertidaoImovelProvider
+    {
+        private mixed $chamadas;
+
+        public function __construct(array &$chamadas)
+        {
+            $this->chamadas = &$chamadas;
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            $this->chamadas[] = 'sp';
+
+            return new RespostaProvider('sucesso', 200, ['de' => 'sp']);
+        }
+    };
+
+    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp);
+}
+
+it('delega pelo sistema', function () {
+    $roteador = roteadorComFakes($chamadas);
+
+    expect($roteador->nome())->toBe('prefeitura_imovel')
+        ->and($roteador->consultar('x', ['sistema' => 'pbh_cnd_online'])->raw['de'])->toBe('pbh')
+        ->and($roteador->consultar('x', ['sistema' => 'sp_certidao_anonima'])->raw['de'])->toBe('sp')
+        ->and($roteador->consultar('x', ['sistema' => 'tributos_web'])->raw['de'])->toBe('tbw')
+        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw']);
+});
+
+it('sistema desconhecido é fatal e não chama ninguém', function () {
+    $roteador = roteadorComFakes($chamadas);
+
+    $resposta = $roteador->consultar('x', ['sistema' => 'betha']);
+
+    expect($resposta->status)->toBe('fatal')
+        ->and($resposta->billable)->toBeFalse()
+        ->and($resposta->price)->toBe(0.0)
+        ->and($resposta->mensagem)->not->toContain('—')
+        ->and($chamadas)->toBe([]);
+});

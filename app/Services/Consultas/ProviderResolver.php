@@ -18,6 +18,7 @@ use App\Services\Consultas\Providers\MinhaReceitaProvider;
 use App\Services\Consultas\Providers\PjeConsultaApiProvider;
 use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use App\Services\Consultas\Providers\PortalTransparenciaProvider;
+use App\Services\Consultas\Providers\PrefeituraImovelProvider;
 use App\Services\Consultas\Providers\ProviderObservado;
 use App\Services\Consultas\Providers\RfbCertidoesProvider;
 use App\Services\Consultas\Providers\RfbDumpProvider;
@@ -237,6 +238,9 @@ class ProviderResolver
             // Tributos Web (Smarapd/SIL): certidão de débitos do IMÓVEL na prefeitura, pela
             // inscrição. Mesmo perfil do WebCidadão, com captcha de imagem no lugar do reCAPTCHA.
             'tributos_web' => app(TributosWebProvider::class),
+            // Certidão do imóvel (IPTU) por sistema municipal (27/11/2026): roteia para Tributos Web,
+            // CNDOnline de BH e certidão anônima de SP. `tributos_web` fica para o histórico.
+            'prefeitura_imovel' => app(PrefeituraImovelProvider::class),
             // GeoServer público da SEMIL/SIMA (IDE-SP). É por onde sai o cadastro de áreas
             // contaminadas da CETESB — o portal dela está atrás de WAF e responde `202` a tudo.
             'datageo' => app(DataGeoProvider::class),
