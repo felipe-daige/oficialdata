@@ -197,6 +197,10 @@ class PbhCndOnlineProvider implements ConsultaProvider
 
         $pdf = $this->pdfDaGuia($html);
 
+        if ($pdf === null) {
+            return $this->falha('retry', 200, 'A Prefeitura de Belo Horizonte emitiu a guia, mas o PDF não pôde ser gerado. A certidão será tentada de novo.');
+        }
+
         return new RespostaProvider(
             'sucesso',
             200,
@@ -319,12 +323,26 @@ class PbhCndOnlineProvider implements ConsultaProvider
         return strtoupper(preg_replace('/[^0-9A-Za-z]/', '', $indice) ?? '');
     }
 
-    /** A guia vira PDF sem buscar nada de fora (CSS e imagem remotos ficam de fora). */
-    private function pdfDaGuia(string $html): string
+    /**
+     * A guia vira PDF sem buscar nada de fora e sem executar nada dela (CSS e imagem remotos, PHP e
+     * JavaScript ficam de fora). Falha aqui vem DEPOIS da emissão: vira `retry`, não erro interno.
+     */
+    private function pdfDaGuia(string $html): ?string
     {
         $limpo = preg_replace('/<script\b[\s\S]*?<\/script>/i', '', $html) ?? $html;
 
-        return Pdf::loadHTML($limpo)->setOption('isRemoteEnabled', false)->output();
+        try {
+            return Pdf::loadHTML($limpo)
+                ->setOption('isRemoteEnabled', false)
+                ->setOption('isPhpEnabled', false)
+                ->setOption('isJavascriptEnabled', false)
+                ->setOption('defaultFont', 'DejaVu Sans')
+                ->output();
+        } catch (\Throwable $e) {
+            Log::warning('pbh_cnd_online: PDF da guia falhou', ['erro' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     private function origem(string $url): string

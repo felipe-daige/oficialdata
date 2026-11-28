@@ -3134,6 +3134,16 @@ return [
     // não são p50/p95 nem prazo garantido; a fila não entra na duração do atendente.
     // O provider faz parte da chave para não levar a medição própria para a revenda.
     'tempos_fontes' => [
+        // Certidão do imóvel (IPTU), 27/11/2026: Tributos Web ~1,5 s, BH ~7 s, SP ~45 s (dois
+        // captchas e o desafio da F5 no Chrome do rpa). Uma linha só porque o roteador é um
+        // provider só; o aviso usa o pior caso, SP.
+        'cnd_imovel_municipal' => [
+            'prefeitura_imovel' => [
+                'medido_em' => '2026-11-27',
+                'sem_classificacao' => ['min_s' => 1.5, 'max_s' => 45.0, 'amostras' => 4],
+                'aviso' => env('CND_IMOVEL_AVISO_TEMPO', 'a emissão no sistema da prefeitura leva de poucos segundos a cerca de 1 minuto, conforme a cidade; a fila do seu lote pode aumentar esse tempo'),
+            ],
+        ],
         // CND estadual pelo portal da SEFAZ-GO: UMA amostra, a do próprio ato de homologação
         // (30/10/2026, certidão 77359855). Dois passos possíveis — o portal pode emitir no
         // primeiro POST, como aconteceu aqui, ou pedir confirmação de nome antes; o caminho com

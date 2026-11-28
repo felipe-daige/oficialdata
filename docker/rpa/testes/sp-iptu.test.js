@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { classificarDialogo, prazoVencido, sqlDigitos } from '../src/sp-iptu/leitura.js';
+import { classificarDialogo, prazoVencido, resumoTela, sqlDigitos } from '../src/sp-iptu/leitura.js';
 
 /**
  * Certidão de IPTU de SP (certidão anônima do DUC), contra o que foi MEDIDO em 27/11/2026.
@@ -37,4 +37,10 @@ test('pedido que esperou na fila além do prazo do Laravel não abre navegador',
   assert.equal(prazoVencido(3000, 2000), false);
   assert.equal(prazoVencido(undefined, 2000), false);
   assert.equal(prazoVencido('abc', 2000), false);
+});
+
+test('trecho da tela que vai no erro: espaços colapsados e tamanho limitado', () => {
+  assert.equal(resumoTela('  SQL\n\n  inexistente  '), 'SQL inexistente');
+  assert.equal(resumoTela('x'.repeat(500)).length, 300);
+  assert.equal(resumoTela(null), '');
 });

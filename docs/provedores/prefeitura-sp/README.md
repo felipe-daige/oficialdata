@@ -16,6 +16,7 @@ tags: [provedor, origem, prefeitura-sp]
 - [cadin-sp](cadin-sp.md): contrato/contexto técnico existente; observar sua data.
 - [duc-prefeitura-sp](duc-prefeitura-sp.md): contrato/contexto técnico existente; observar sua data.
 - [geosampa](geosampa.md): contrato/contexto técnico existente; observar sua data.
+- Certidão de IPTU por SQL, sem login (formulário anônimo do DUC, 27/11/2026): contrato em [prefeituras/sp-certidao-imovel.md](../prefeituras/sp-certidao-imovel.md), porque a fonte `cnd_imovel_municipal` é do seletor municipal. A Ruling M do [DUC](duc-prefeitura-sp.md) vale para ela.
 
 ## Contrato e autoridade
 

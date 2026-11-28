@@ -29,3 +29,6 @@ export const prazoVencido = (prazo, agora = Date.now()) => {
   const limite = Number(prazo);
   return Number.isFinite(limite) && limite > 0 && agora > limite;
 };
+
+/** Trecho curto da tela para o erro e o log, quando o desfecho não é reconhecido. */
+export const resumoTela = (texto, limite = 300) => String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, limite);

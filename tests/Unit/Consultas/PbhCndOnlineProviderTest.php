@@ -3,6 +3,7 @@
 use App\Services\Captcha\CapSolver;
 use App\Services\Consultas\Pbh\GuiaCndPbh;
 use App\Services\Consultas\Providers\PbhCndOnlineProvider;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -221,4 +222,15 @@ it('GuiaCndPbh lê os campos', function () {
         ->and($guia->regular())->toBeTrue()
         ->and(GuiaCndPbh::deHtml('<html>outra coisa</html>')->ehGuia())->toBeFalse()
         ->and(GuiaCndPbh::deHtml(str_replace('encontra-se regular ', 'encontra-se regularizado parcialmente ', bhFixture('bh_guia.html')))->regular())->toBeFalse();
+});
+
+it('falha ao gerar o PDF da guia é retry, sem erro interno', function () {
+    bhPortal([bhFixture('bh_h3.xml')]);
+    Pdf::shouldReceive('loadHTML')->andThrow(new RuntimeException('dompdf caiu'));
+
+    $resposta = bhProvider()->consultar('pbh/cnd-imovel', bhParams());
+
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->billable)->toBeFalse()
+        ->and($resposta->mensagem)->toContain('PDF');
 });

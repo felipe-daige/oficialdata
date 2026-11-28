@@ -24,7 +24,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import { log } from '../log.js';
 import { abrirChromeHonesto } from '../navegador-honesto.js';
-import { classificarDialogo, prazoVencido, sqlDigitos } from './leitura.js';
+import { classificarDialogo, prazoVencido, resumoTela, sqlDigitos } from './leitura.js';
 
 const URL = 'https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaEmissaoCertificado.aspx';
 const TIPO_IPTU = '2';
@@ -159,7 +159,11 @@ const observar = async (id, sessao) => {
     await dorme(1000);
   }
 
-  throw new FalhaRpa(CODIGO.TIMEOUT, 'A Prefeitura de São Paulo não devolveu a certidão nem um desafio.', { recuperavel: true });
+  // Sem desfecho reconhecido: leva um trecho da tela, para a fase de provas ver o que a prefeitura
+  // mostrou (ex.: aviso de SQL inexistente na própria página, e não em diálogo).
+  const tela = resumoTela(await page.evaluate(() => document.body?.innerText ?? '').catch(() => ''));
+  log.aviso('sp-iptu: sem desfecho reconhecido', { sessao: id, tela });
+  throw new FalhaRpa(CODIGO.TIMEOUT, `A Prefeitura de São Paulo não devolveu a certidão nem um desafio. Tela: ${tela}`, { recuperavel: true });
 };
 
 /** Abre a aba, escolhe a Certidão Tributária de IPTU e devolve o captcha do formulário. */

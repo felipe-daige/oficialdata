@@ -10,10 +10,10 @@ use App\Support\Consultas\InscricaoImobiliaria;
  * Certidão de débitos do IMÓVEL (IPTU e taxas do imóvel), emitida no sistema da prefeitura pela
  * inscrição imobiliária.
  *
- * Existe para a compra de imóvel fora de São Paulo capital: a escritura cobra a quitação do IPTU
- * (o débito acompanha o imóvel, CTN art. 130), e até aqui o R2 só tinha dado municipal do imóvel
- * para SP. Não há API nacional de IPTU nem revenda que cubra (InfoSimples tem 10 slugs, todos
- * restritos). A escala é por FORNECEDOR do sistema municipal: a fonte roteia por sistema
+ * Existe para a compra de imóvel: a escritura cobra a quitação do IPTU (o débito acompanha o
+ * imóvel, CTN art. 130). Começou fora de SP capital, onde o R2 não tinha dado municipal do imóvel,
+ * e desde 27/11/2026 cobre também SP capital (certidão anônima do DUC) e Belo Horizonte.
+ * Não há API nacional de IPTU nem revenda que cubra (InfoSimples tem 10 slugs, todos restritos). A escala é por FORNECEDOR do sistema municipal: a fonte roteia por sistema
  * (`prefeitura_imovel`, lido do mapa `consultas.cnd_imovel_municipal.municipios`) para o Tributos
  * Web (Smarapd/SIL, ES), o CNDOnline de Belo Horizonte e a certidão anônima do DUC de São Paulo.
  * Município novo de um sistema já atendido é uma linha do mapa; sistema novo é um driver.

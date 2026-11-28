@@ -394,3 +394,25 @@ it('Tributos Web segue como estava', function () {
     expect($params['sistema'])->toBe('tributos_web')
         ->and($params['inscricao'])->toBe('0123456');
 });
+
+it('SQL copiado de PDF com travessão também normaliza', function () {
+    $fonte = new CndImovelMunicipalFonte;
+
+    expect($fonte->params(imovelAlvo('001.071.0393–1', 'São Paulo', 'SP'))['inscricao'])->toBe('00107103931')
+        ->and($fonte->params(imovelAlvo('001.071.0393—1', 'São Paulo', 'SP'))['inscricao'])->toBe('00107103931');
+});
+
+it('índice de BH fora do formato não roda', function () {
+    $fonte = new CndImovelMunicipalFonte;
+
+    expect($fonte->aplicavelPara(imovelAlvo('12345', 'Belo Horizonte', 'MG')))->toBeFalse()
+        ->and($fonte->aplicavelPara(imovelAlvo('122085 005 001', 'Belo Horizonte', 'MG')))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(imovelAlvo('12345', 'Belo Horizonte', 'MG')))->toContain('Belo Horizonte');
+});
+
+it('a fonte avisa que a emissão pode levar perto de um minuto', function () {
+    $aviso = (string) config('consultas.tempos_fontes.cnd_imovel_municipal.prefeitura_imovel.aviso');
+
+    expect($aviso)->toContain('minuto')
+        ->and($aviso)->not->toContain('—');
+});

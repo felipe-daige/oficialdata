@@ -42,7 +42,8 @@ final class InscricaoImobiliaria
     {
         $digitos = preg_replace('/\D/', '', $valor) ?? '';
 
-        return strlen($digitos) === 11 && preg_match('/^[\d.\s-]+$/', $valor) === 1 ? $digitos : null;
+        // Traço comum, meia-risca ou travessão: quem copia o SQL de um PDF traz qualquer um deles.
+        return strlen($digitos) === 11 && preg_match('/^[\d.\s\-–—]+$/u', $valor) === 1 ? $digitos : null;
     }
 
     private static function indicePbh(string $valor): ?string

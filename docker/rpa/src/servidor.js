@@ -6,7 +6,7 @@ import { buscarNoPortal, imprimirPortal } from './portal-transparencia.js';
 import { pedirCertidao as pedirCertidaoMpsp } from './mpsp/certidao.js';
 import { pedirCertidao as pedirCertidaoCjf } from './cjf/certidao.js';
 import { pedirCertidao as pedirCertidaoMpf } from './mpf/certidao.js';
-import { encerrarSessao as encerrarSessaoSpIptu, pedirCertidao as pedirCertidaoSpIptu, responderCaptcha as responderCaptchaSpIptu, varrerSessoesSpIptu } from './sp-iptu/certidao.js';
+import { encerrarSessao as encerrarSessaoSpIptu, pedirCertidao as pedirCertidaoSpIptu, responderCaptcha as responderCaptchaSpIptu, sessoesSpIptuEstado, varrerSessoesSpIptu } from './sp-iptu/certidao.js';
 import { pedirCertidao as pedirCertidaoAp } from './sefaz-ap/certidao.mjs';
 import { servicoPe } from './sefaz-pe/servico.mjs';
 import { servicoSp } from './sefaz-sp/servico.mjs';
@@ -169,6 +169,9 @@ const rotas = {
     },
     jucesp: {
       sessoes: sessoesJucespEstado(),
+    },
+    spIptu: {
+      sessoes: sessoesSpIptuEstado(),
     },
     jucer: {
       permitirProtocolo: config.jucer.permitirProtocolo,
