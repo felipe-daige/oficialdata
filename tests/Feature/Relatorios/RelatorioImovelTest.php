@@ -352,6 +352,52 @@ it('montagem gera PDF com a seção de ônus e checklist de IPTU fora de SP', fu
         ->and(strlen((string) Storage::disk('local')->get($pedido->arquivo_path)))->toBeGreaterThan(1000);
 });
 
+// ── Certidão de IPTU do imóvel (28/11/2026) ─────────────────────────────────────────────────
+
+it('R2 leva a certidão de IPTU da cidade escolhida, sem mudar o preço', function () {
+    Bus::fake([GerarRelatorioJob::class]);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $acervo = r2Acervo($dono);
+
+    $p = app(PedidoRelatorioImovel::class)->abrir($dono, $dono, r2Dados([
+        'acervo_resultado_id' => $acervo->id, 'iptu_prefeitura' => 'mg:belo-horizonte', 'iptu_inscricao' => '122085 005 0018',
+    ]));
+
+    expect(data_get($p->composicao, 'opcoes.iptu'))->toBe(['prefeitura' => 'mg:belo-horizonte', 'inscricao' => '122085 005 0018'])
+        ->and((float) $p->preco_cobrado)->toBe(129.0);
+});
+
+it('inscrição fora do formato da cidade é recusada antes de cobrar', function () {
+    Bus::fake([GerarRelatorioJob::class]);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $acervo = r2Acervo($dono);
+
+    expect(fn () => app(PedidoRelatorioImovel::class)->abrir($dono, $dono, r2Dados([
+        'acervo_resultado_id' => $acervo->id, 'iptu_prefeitura' => 'mg:belo-horizonte', 'iptu_inscricao' => '12345',
+    ])))->toThrow(RuntimeException::class, 'formato usado pela Prefeitura de Belo Horizonte');
+
+    expect((float) $dono->fresh()->credits)->toBe(500.0);
+    Bus::assertNotDispatched(GerarRelatorioJob::class);
+});
+
+it('cidade fechada é recusada na validação do pedido', function () {
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    $this->actingAs($dono)->postJson(route('app.relatorios.imovel.orcamento'), r2Dados(['iptu_prefeitura' => 'es:cariacica', 'iptu_inscricao' => '0123456']))
+        ->assertStatus(422)->assertJsonValidationErrors(['iptu_prefeitura']);
+});
+
+it('SP capital com SQL: a certidão de IPTU entra sozinha quando SP abrir', function () {
+    $pedido = app(PedidoRelatorioImovel::class);
+
+    expect($pedido->iptu([], 'SP', '00107103931'))->toBeNull();
+
+    config()->set('consultas.cnd_imovel_municipal.municipios.sp:sao-paulo.ativo', true);
+
+    expect($pedido->iptu([], 'SP', '00107103931'))->toBe(['prefeitura' => 'sp:sao-paulo', 'inscricao' => '00107103931'])
+        ->and($pedido->iptu([], 'MS', null))->toBeNull();
+});
+
 it('não-admin vê "Em breve" e recebe 403 no pedido', function () {
     $user = User::factory()->create(['is_admin' => false, 'credits' => 500]);
 
@@ -369,6 +415,16 @@ it('admin vê o card e o formulário', function () {
 
     expect(view('autenticado.relatorios._imovel', ['parte' => 'card'])->render())->toContain('rel-novo-imovel')
         ->and(view('autenticado.relatorios._imovel', ['parte' => 'form'])->render())->toContain('rel-imovel-form');
+});
+
+it('o formulário oferece a certidão de IPTU só das cidades abertas', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $html = view('autenticado.relatorios._imovel', ['parte' => 'form'])->render();
+
+    expect($html)->toContain('id="rel-imovel-iptu-cidade"')
+        ->toContain('<option value="mg:belo-horizonte">Belo Horizonte/MG</option>')
+        ->toContain('id="rel-imovel-iptu-inscricao"')
+        ->not->toContain('value="es:cariacica"');
 });
 
 if (! function_exists('LeituraMatriculaServiceDoc')) {
