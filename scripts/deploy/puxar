@@ -168,7 +168,10 @@ fi
 
 # Worker é processo longo: segura classe e config velhos na memória até reiniciar. O sinal do
 # queue:restart já falhou calado (22/09/2026), então a prova é o PID do queue:work mudar.
-pid_de() { docker top "$1" -eo pid,cmd 2>/dev/null | awk '/queue:work/ {print $1; exit}'; }
+# O queue:work é o processo principal do contêiner: ao sair, o Docker reinicia o contêiner e, nesses
+# segundos, `docker top` falha. Com `set -e` + `pipefail` isso matava o deploy calado no meio da
+# espera (28/11/2026). PID vazio = ainda não voltou; o laço tenta de novo.
+pid_de() { docker top "$1" -eo pid,cmd 2>/dev/null | awk '/queue:work/ {print $1; exit}' || true; }
 if tem '^(app|config|routes|resources|database|bootstrap)/' && [ -n "$WORKERS" ]; then
     declare -A PID0
     for c in $WORKERS; do PID0[$c]=$(pid_de "$c"); done
