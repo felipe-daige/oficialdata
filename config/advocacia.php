@@ -1901,6 +1901,10 @@ return [
         // O alvo do lote é o CPF/CNPJ do consulente; o imóvel é identificado pelo SQL (11 dígitos)
         // da Prefeitura de São Paulo. Sem ele a fonte fica INDISPONÍVEL — não chama e não cobra.
         'pref_sp_valor_referencia' => ['sql'],
+        // Certidão de IPTU do imóvel: a cidade vem de uma LISTA fechada (valor = chave do mapa
+        // `consultas.cnd_imovel_municipal.municipios`), nunca digitada — cidade fora da cobertura
+        // não chega a ser cobrada. A inscrição é a do carnê, no formato de cada prefeitura.
+        'cnd_imovel_municipal' => ['imovel_prefeitura', 'inscricao_imobiliaria'],
         // A SVMA emite a certidão ambiental sobre o IMÓVEL: o SP156 exige IPTU ou matrícula no
         // requerimento, e é por eles que o endereço é identificado. Sem o SQL o pedido é recusado
         // no balcão — depois de o cliente já ter pago a taxa da prefeitura.
@@ -2004,6 +2008,8 @@ return [
         // Alvo (PF e PJ)
         'ano' => 'Ano consultado',
         'sql' => 'SQL do imóvel',
+        'imovel_prefeitura' => 'Cidade do imóvel',
+        'inscricao_imobiliaria' => 'Inscrição imobiliária (carnê do IPTU)',
         'cno' => 'CNO da obra',
         'afericao' => 'Aferição da obra',
         'cib' => 'CIB do imóvel rural',
