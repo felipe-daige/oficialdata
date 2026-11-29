@@ -4033,6 +4033,14 @@ return [
             'descricao' => 'Valor Venal de Referência (base de cálculo do ITBI) de um imóvel de São Paulo.',
             'especificidades' => [['rotulo' => 'Exige SQL', 'peso' => 3, 'texto' => 'Exige o SQL do imóvel (11 dígitos); não atesta regularidade.']],
         ],
+        // Certidão de IPTU do imóvel, robôs próprios por prefeitura (28/11/2026). A cidade é
+        // escolhida numa lista fechada com só as abertas (`CndImovelMunicipalFonte::opcoesPrefeitura`).
+        'cnd_imovel_municipal' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + imóvel',
+            'descricao' => 'Certidão de débitos de IPTU do imóvel, emitida pela prefeitura pela inscrição imobiliária.',
+            'especificidades' => [['rotulo' => 'Exige inscrição', 'peso' => 3, 'texto' => 'Exige a inscrição imobiliária do carnê do IPTU; as cidades atendidas estão na lista do campo.']],
+        ],
 
         // F9 — dados societários da JUCESP: somente catálogo até confirmar contrato/login.
 
@@ -9161,6 +9169,7 @@ return [
         'registradores_certidao' => 'certidao de matricula inteiro teor cartorio registro de imoveis imovel',
         'onr_mapa_registro' => 'cartorio do imovel registro de imoveis rural fazenda',
         'pref_sp_valor_referencia' => 'itbi valor venal imovel prefeitura sao paulo transmissao',
+        'cnd_imovel_municipal' => 'iptu certidao negativa debitos imovel prefeitura inscricao imobiliaria carne',
         'spu_dados_imoveis' => 'terreno de marinha uniao foro laudemio praia imovel publico',
         'spu_certidao_imoveis' => 'terreno de marinha uniao foro laudemio certidao imovel publico',
 
@@ -9547,6 +9556,8 @@ return [
                 // próprio para duas fontes cada seria fatiar a vitrine em baldes de um item.
                 'spu_dados_imoveis', 'spu_certidao_imoveis',
                 'pref_sp_valor_referencia',
+                // Certidão de débitos de IPTU do imóvel, pela inscrição, nas cidades da lista.
+                'cnd_imovel_municipal',
                 // Entra pelo MESMO SQL do `pref_sp_valor_referencia` — o campo já existe na tela.
                 // Fica aqui, e não no grupo `ambiental`, porque a pergunta é sobre o IMÓVEL (o lote
                 // é atingido?), não sobre quem o consulta.

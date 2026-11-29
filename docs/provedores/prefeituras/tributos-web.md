@@ -101,8 +101,8 @@ Tempo medido: página 0,3 s, captcha 0,9 s, envio 0,3 s.
   cota. Referência de mercado: prefeitura emite de graça online; intermediários R$ 24,90 a R$ 187.
   "Nenhum cadastro" (inscrição errada) cobra, como toda resposta da origem.
 - Gate: `cnd_imovel_municipal` em `advocacia.fontes_publicas_liberadas`, aberto em 28/11/2026; cada
-  cidade por `ativo` no mapa. Fora da vitrine e sem campo na tela; a entrada prevista é o R2 (compra
-  de imóvel), que passa inscrição e município do imóvel.
+  cidade por `ativo` no mapa. Na vitrine desde 28/11/2026 (Registro de imóveis): a cidade vem de uma lista
+  fechada (`imovel_prefeitura`, chave do mapa) e a inscrição como no carnê. API e R2 a seguir.
 
 ## Pendências
 

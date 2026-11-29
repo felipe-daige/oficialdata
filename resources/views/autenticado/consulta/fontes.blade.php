@@ -1429,6 +1429,11 @@
             \App\Support\ComarcaTjmg::opcoes(),
         )]
         : [];
+    // Certidão de IPTU do imóvel: a cidade é escolhida numa lista com só as abertas, e o valor é a
+    // chave do mapa (`mg:belo-horizonte`). Cidade fora da lista não chega a ser cobrada.
+    if ((new \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte)->pronta()) {
+        $opcoesEscopo['imovel_prefeitura'] = \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura();
+    }
 
     // Município → comarca competente, para o campo já nascer preenchido também quando a cidade do
     // alvo NÃO é sede de comarca. O servidor sempre soube disso (`ComarcaTjmg::resolver` lê os 853

@@ -1937,6 +1937,10 @@ class ConsultaController extends Controller
             'dados_pf.*.uf' => ['nullable', 'string', \App\Support\Uf::regra('UF da consulta')],
             'dados_pf.*.municipio' => ['nullable', 'string', 'max:80', self::REGEX_MUNICIPIO],
             'dados_pf.*.comarca' => ['nullable', 'string', 'max:80', \App\Support\ComarcaTjmg::regra()],
+            // Certidão de IPTU do imóvel: cidade só da LISTA das abertas (rascunho com cidade que
+            // fechou depois cai aqui, antes de cobrar) e a inscrição como está no carnê.
+            'dados_pf.*.imovel_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
+            'dados_pf.*.inscricao_imobiliaria' => ['nullable', 'string', 'max:40', 'regex:/^[\pL\d.\s\-–—\/]+$/u'],
             'dados_pf.*.cnd_estadual_ufs' => 'sometimes|array|min:1|max:27',
             'dados_pf.*.cnd_estadual_ufs.*' => ['required', 'string', \App\Support\Uf::regra()],
             // UUID da parcela SIGEF. Vem do dossiê de bens (nunca digitado) e é o que torna o
@@ -3804,6 +3808,10 @@ class ConsultaController extends Controller
             // Validada contra o rol (`ComarcaTjmg::regra`) para o erro cair no campo, e não virar
             // uma fonte que some da lista sem explicação.
             'dados_pf.*.comarca' => ['nullable', 'string', 'max:80', \App\Support\ComarcaTjmg::regra()],
+            // Certidão de IPTU do imóvel: cidade só da LISTA das abertas (rascunho com cidade que
+            // fechou depois cai aqui, antes de cobrar) e a inscrição como está no carnê.
+            'dados_pf.*.imovel_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
+            'dados_pf.*.inscricao_imobiliaria' => ['nullable', 'string', 'max:40', 'regex:/^[\pL\d.\s\-–—\/]+$/u'],
             'dados_pf.*.titulo_eleitoral' => ['nullable', 'string', 'max:20', 'regex:/^[\d\s.\-]*$/'],
             // Atestado de antecedentes da SSP-SP: gênero (a origem só tem os dois valores) e o
             // DOCUMENTO DE IDENTIDADE, em um dos dois ramos — RG + dígito + expedição, ou a data de
@@ -4107,6 +4115,10 @@ class ConsultaController extends Controller
                 // referência hoje; IPTU quando o RESTRITO liberar) endereçam o SQL, e o CPF/CNPJ
                 // do alvo só diz quem consulta.
                 'sql' => preg_replace('/\D/', '', (string) ($dadosPf['sql'] ?? '')),
+                // Certidão de IPTU do imóvel: chave da cidade (lista fechada) e inscrição do carnê, como
+                // digitada; quem normaliza por sistema é `InscricaoImobiliaria`, dentro da fonte.
+                'imovel_prefeitura' => strtolower(trim((string) ($dadosPf['imovel_prefeitura'] ?? ''))),
+                'inscricao_imobiliaria' => trim(preg_replace('/\s+/', ' ', (string) ($dadosPf['inscricao_imobiliaria'] ?? '')) ?? ''),
                 // CIB e NIRF são alfanuméricos na origem; o CAR carrega hífens que fazem parte da
                 // grafia — nenhum dos três pode ser reduzido a dígitos como o SQL.
                 'cib' => trim((string) ($dadosPf['cib'] ?? '')),
