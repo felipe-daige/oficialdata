@@ -1,5 +1,16 @@
 <?php
 
+// As fontes de cada TRT (processos por grau e CEAT nacional) levam a marca da Justiça do Trabalho,
+// a mesma do `LogoTribunal` para TRT sem marca própria. Geradas aqui para que um TRT novo não
+// nasça sem logo por falta de linha (auditoria de 28/11/2026: 83 chaves sem marca).
+$justicaTrabalho = ['trt_processos' => 'justica_trabalho'];
+foreach (range(1, 24) as $n) {
+    $justicaTrabalho["trt{$n}_pje_consulta_api_primeiro_grau"] = 'justica_trabalho';
+    $justicaTrabalho["trt{$n}_pje_consulta_api_segundo_grau"] = 'justica_trabalho';
+    $justicaTrabalho["ceat_trt_nacional_trt{$n}"] = 'justica_trabalho';
+    $justicaTrabalho["ceat_trt_digital_nacional_trt{$n}"] = 'justica_trabalho';
+}
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -50,6 +61,11 @@ return [
         'tjms' => [
             'logo' => 'images/orgaos/tjms-oficial.svg',
             'referencia_url' => 'https://www.tjms.jus.br/img/logotjms.svg',
+        ],
+        'tjrr' => [
+            'logo' => 'images/orgaos/tjrr-oficial.png',
+            'fundo' => '#193a60',
+            'referencia_url' => 'https://www.tjrr.jus.br/images/01_Site/logo_site_1.png',
         ],
     ],
 
@@ -229,12 +245,10 @@ return [
         'jucesp' => [
             'nome' => 'Junta Comercial do Estado de São Paulo (JUCESP)',
             'site' => 'https://www.jucesponline.sp.gov.br/',
-            // Bandeira do estado, vetorial. O PNG anterior era a MESMA bandeira rasterizada em
-            // 48x48 — mesma identidade, um oitavo da nitidez. O portal da JUCESP está atrás de
-            // WAF (devolve HTML no lugar do PNG, conferido 2026-08-25), então o wordmark próprio
-            // deles não se baixa.
-            'logo' => 'images/orgaos/jucesp.svg',
-            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bandeira_do_estado_de_S%C3%A3o_Paulo.svg',
+            // Marca própria da Junta, do cabeçalho do portal (28/11/2026). Até ali era a bandeira
+            // do estado, porque o WAF do portal devolvia HTML no lugar do PNG (2026-08-25).
+            'logo' => 'images/orgaos/jucesp-oficial.png',
+            'referencia_url' => 'https://www.jucesponline.sp.gov.br/images/logoJucespNovo.png',
         ],
         'ministerio_fazenda' => [
             'nome' => 'Ministério da Fazenda',
@@ -460,14 +474,12 @@ return [
         'tjal' => [
             'nome' => 'Tribunal de Justiça do Estado de Alagoas (TJAL)',
             'site' => 'https://www.tjal.jus.br/',
-            // 🔴 Brasão do ESTADO, não do tribunal — e é escolha, mesma do TJMS. O portal do TJAL
-            // é SPA e só publica a marca BRANCA (`/img/tjal/tjal-logo.png` e o símbolo
-            // `logo_centraliz_brc.png`, 45x76), feita para o cabeçalho escuro: some no card
-            // claro, e o PDF não lê `logo_fundo`. Não há marca do tribunal no Commons. O brasão
-            // de armas do estado é o mais próximo honesto; inventar brasão de tribunal, não.
-            // Domínio público (Commons), 330px.
-            'logo' => 'images/orgaos/tjal.png',
-            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_armas_do_Estado_de_Alagoas.png',
+            // Marca oficial do tribunal (a mesma do bucket `tribunais`), que o portal só publica em
+            // BRANCO: vai sobre o azul do próprio cabeçalho dele. Até 28/11/2026 era o brasão do
+            // estado; o PDF passou a usar a versão achatada em `orgaos/pdf/`, então o fundo vale lá.
+            'logo' => 'images/orgaos/tjal-oficial.png',
+            'logo_fundo' => '#193a60',
+            'referencia_url' => 'https://www.tjal.jus.br/img/tjal/tjal-logo.png',
         ],
         'tjam' => [
             'nome' => 'Tribunal de Justiça do Estado do Amazonas (TJAM)',
@@ -536,11 +548,10 @@ return [
         'tjms' => [
             'nome' => 'Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
             'site' => 'https://www.tjms.jus.br/',
-            // Bandeira do estado, vetorial: o domínio do TJMS não responde daqui (timeout em
-            // `tjms.jus.br` e `esaj.tjms.jus.br`, 2026-08-25) e o tribunal não tem marca no
-            // Commons. Marca estadual é o mais próximo honesto — não inventa brasão de tribunal.
-            'logo' => 'images/orgaos/tjms.svg',
-            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bandeira_de_Mato_Grosso_do_Sul.svg',
+            // Marca oficial do tribunal, a mesma do bucket `tribunais`. Até 28/11/2026 era a
+            // bandeira do estado, de quando o portal não respondia daqui (2026-08-25).
+            'logo' => 'images/orgaos/tjms-oficial.svg',
+            'referencia_url' => 'https://www.tjms.jus.br/img/logotjms.svg',
         ],
         // Reusa o ativo já validado no bucket `tribunais` (modal de cobertura) — mesmo arquivo,
         // mesma procedência. Faltava só a entrada AQUI (vitrine/`por_fonte`): o Projudi do TJPR
@@ -550,6 +561,8 @@ return [
             'nome' => 'Tribunal de Justiça do Paraná (TJPR)',
             'site' => 'https://www.tjpr.jus.br/',
             'logo' => 'images/orgaos/tjpr.png',
+            // Marca BRANCA: sem este fundo o card e o PDF mostravam um quadrado vazio (28/11/2026).
+            'logo_fundo' => '#193a60',
             'referencia_url' => 'https://projudi.tjpr.jus.br/projudi/imagens/marcaTJPR-apenas-sigla-horizontal-branco.png',
         ],
         'tjrj' => [
@@ -585,8 +598,9 @@ return [
         'tjap' => [
             'nome' => 'Tribunal de Justiça do Estado do Amapá (TJAP)',
             'site' => 'https://www.tjap.jus.br/',
-            'logo' => 'images/orgaos/tjap.png',
-            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_do_Amap%C3%A1.svg', // Public domain
+            // Símbolo do tribunal (balança e TJ), do portal, desde 28/11/2026; antes, brasão do estado.
+            'logo' => 'images/orgaos/tjap-oficial.png',
+            'referencia_url' => 'https://www.tjap.jus.br/portal/images/imagens/portal/logo-tjap.png',
         ],
         'tjes' => [
             'nome' => 'Tribunal de Justiça do Estado do Espírito Santo (TJES)',
@@ -633,14 +647,17 @@ return [
         'tjro' => [
             'nome' => 'Tribunal de Justiça do Estado de Rondônia (TJRO)',
             'site' => 'https://www.tjro.jus.br/',
-            'logo' => 'images/orgaos/tjro.png',
-            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Rond%C3%B4nia.svg', // CC BY-SA 4.0
+            // Símbolo do tribunal (o prédio), recortado da marca do cabeçalho do portal (28/11/2026).
+            'logo' => 'images/orgaos/tjro-oficial.png',
+            'referencia_url' => 'https://www.tjro.jus.br/templates/portal_tjro_helix_j6/images/presets/default/logo.png',
         ],
         'tjrr' => [
             'nome' => 'Tribunal de Justiça do Estado de Roraima (TJRR)',
             'site' => 'https://www.tjrr.jus.br/',
-            'logo' => 'images/orgaos/tjrr.png',
-            'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Roraima.svg', // Public domain
+            // Símbolo do Poder Judiciário de Roraima, do portal, em BRANCO (28/11/2026).
+            'logo' => 'images/orgaos/tjrr-oficial.png',
+            'logo_fundo' => '#193a60',
+            'referencia_url' => 'https://www.tjrr.jus.br/images/01_Site/logo_site_1.png',
         ],
         'tjse' => [
             'nome' => 'Tribunal de Justiça do Estado de Sergipe (TJSE)',
@@ -718,6 +735,12 @@ return [
             'site' => 'https://www.tse.jus.br/',
             'logo' => 'images/orgaos/tse.png',
             'referencia_url' => 'https://commons.wikimedia.org/wiki/File:Tribunal_Superior_Eleitoral.png',
+        ],
+        'justica_trabalho' => [
+            'nome' => 'Justiça do Trabalho',
+            'site' => 'https://www.tst.jus.br/',
+            'logo' => 'images/orgaos/justica-trabalho.svg',
+            'referencia_url' => 'https://portal.trt3.jus.br/++theme++trt3.subthemes5.diazo/internet2019/assets/img/logo.svg?v=2',
         ],
         'tst' => [
             'nome' => 'Tribunal Superior do Trabalho (TST)',
@@ -1138,7 +1161,31 @@ return [
         'jucesp_nire_socio_direta' => 'jucesp',
         'anvisa_empresa' => 'anvisa',
         'pm_sp_licenca_bombeiros' => 'bombeiros_sp',
-    ],
+
+        // Auditoria de 28/11/2026 (Guia das APIs): fontes de tribunal que o catálogo e a API
+        // mostravam SEM logo, embora a marca do tribunal já morasse aqui. `LogosFontesTest` trava.
+        'tjap_pje_primeiro_grau' => 'tjap',
+        'tjap_pje_segundo_grau' => 'tjap',
+        'tjba_carteira_cnpj' => 'tjba',
+        'tjba_carteira_falencias_cnpj' => 'tjba',
+        'tjce_pje_primeiro_grau' => 'tjce',
+        'tjce_pje_segundo_grau' => 'tjce',
+        'tjma_pje_primeiro_grau' => 'tjma',
+        'tjma_pje_segundo_grau' => 'tjma',
+        'tjpa_processos_primeiro_grau' => 'tjpa',
+        'tjpe_pje_primeiro_grau' => 'tjpe',
+        'tjpe_pje_segundo_grau' => 'tjpe',
+        'tjro_pje_primeiro_grau' => 'tjro',
+        'tjro_pje_segundo_grau' => 'tjro',
+        'tjrr_projudi_primeiro_grau' => 'tjrr',
+        'tjal_eproc_primeiro_grau' => 'tjal',
+        'tjal_eproc_segundo_grau' => 'tjal',
+        'tjmg_pje_processos' => 'tjmg',
+        'tjrj_dcp_processos' => 'tjrj',
+        'jucesp_ficha' => 'jucesp',
+        // DataJud é a base nacional do CNJ.
+        'datajud_historico' => 'cnj',
+    ] + $justicaTrabalho,
     /*
     |--------------------------------------------------------------------------
     | Siglas das fontes sem brasão

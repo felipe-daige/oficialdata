@@ -5,26 +5,23 @@ namespace App\Services\Api;
 use App\Models\SubscriptionPlan;
 use App\Services\Admin\ComercialParametroService;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
-use App\Support\Api\CatalogoGuiaApis;
-use App\Support\Api\CategoriaApi;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\DataBr;
 use App\Support\HoraBr;
 use App\Support\Marca;
-use App\Support\PdfReport;
 use App\Support\Planos\MatrizPlanos;
 
 /**
- * Proposta específica da API (2026-10-14): imóveis, certidões, planos e limites.
- * O portfólio comercial consolidado é gerado por Comercial\PortfolioComercialPdf (15/10/2026).
+ * Dados comerciais da API (2026-10-14): imóveis, certidões, planos e limites. Desde 28/11/2026 não
+ * gera PDF próprio: o PDF da API é o Guia das APIs ({@see GuiaApisPdf}, canônico), que lê daqui o
+ * comparativo e os documentos do ONR, e o portfólio (`Comercial\PortfolioComercialPdf`) lê `dados()`.
  *
  * 🔴 **Nenhum número é digitado na view.** Taxas, preços por UF, planos, limites e regra de acesso
  * saem do sistema na hora de gerar — o material do Marvin (10/10) envelheceu em quatro dias porque
  * era HTML feito à mão. Planos vêm da `MatrizPlanos` filtrados por `planos.escada`: a escada é a
  * vitrine pública, e plano ativo fora dela (ex.: os de investigação) não entra por acidente.
  *
- * Gerado por `php artisan api:proposta-pdf`. A tabela pública de preços da API
- * (`DocsController::precosPdf`) continua sendo outra peça.
+ * A tabela pública de preços da API (`DocsController::precosPdf`) continua sendo outra peça.
  */
 final class PropostaApiPdf
 {
@@ -55,7 +52,6 @@ final class PropostaApiPdf
             'documentos' => $this->documentosOnr($execucao),
             'comparativo' => $this->comparativo(),
             'planos' => $this->planos(),
-            'familias' => $this->familias(),
             'depositoMinimo' => (float) config('api.deposito_minimo', 500),
             'limites' => [
                 'por_token' => (int) config('api.rate_limit.por_minuto', 60),
@@ -66,11 +62,6 @@ final class PropostaApiPdf
                 'janela_matricula_dias' => (int) config('consultas.registradores.janela_bloqueio_dias', 7),
             ],
         ];
-    }
-
-    public function render(?string $para = null, ?string $testeAte = null): string
-    {
-        return PdfReport::render('api_docs.proposta-pdf', $this->dados($para, $testeAte))->output();
     }
 
     /**
@@ -230,33 +221,5 @@ final class PropostaApiPdf
             // A oferta Empresarial é negociada: o card sintético não é o plano efetivo da conta.
             'api' => ($coluna['codigo'] ?? '') === 'empresarial' ? null : (bool) ($capabilities['api_tokens'] ?? false),
         ];
-    }
-
-    /**
-     * As outras famílias de API abertas (fora o registro de imóveis, que a proposta já detalha),
-     * com o preço "desde" nos dois degraus. Lida de {@see CatalogoGuiaApis}: API aberta amanhã
-     * entra sozinha. Substituiu a lista "em desenvolvimento" de 31/10, que envelheceu quando as
-     * certidões e os processos abriram (21 a 24/11).
-     *
-     * @return list<array{label: string, total: int, avulso: ?float, assinante: ?float}>
-     */
-    private function familias(): array
-    {
-        $out = [];
-        foreach (CatalogoGuiaApis::secoes() as $chave => $secao) {
-            if ($chave === CategoriaApi::DESTAQUE) {
-                continue;
-            }
-            $avulsos = array_filter(array_column($secao['apis'], 'avulso'), 'is_numeric');
-            $assinantes = array_filter(array_column($secao['apis'], 'assinante'), 'is_numeric');
-            $out[] = [
-                'label' => $secao['label'],
-                'total' => count($secao['apis']),
-                'avulso' => $avulsos === [] ? null : (float) min($avulsos),
-                'assinante' => $assinantes === [] ? null : (float) min($assinantes),
-            ];
-        }
-
-        return $out;
     }
 }

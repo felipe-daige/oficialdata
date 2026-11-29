@@ -1,7 +1,8 @@
-{{-- Guia das APIs OficialData (27/11/2026): todas as APIs abertas, por família, com preço. Material
-     para o integrador ler e repassar. Mesmo desenho do guia de cartório (parciais em
-     `api_docs/partials/guia`). Dados de `App\Services\Api\GuiaApisPdf`: nenhum número digitado
-     aqui. Texto lido por cliente: sem travessão. A execução do cartório não é citada. --}}
+{{-- Guia das APIs OficialData: o PDF CANÔNICO da API (28/11/2026; substituiu a proposta e o guia de
+     cartório). Todas as APIs abertas, por área e por órgão, com a logo oficial de cada órgão. Com
+     `$comPrecos = false` sai a cópia sem valores, para o parceiro que revende. Dados de
+     `App\Services\Api\GuiaApisPdf`: nenhum número digitado aqui. Texto lido por cliente: sem
+     travessão. A execução do cartório não é citada. --}}
 @extends('reports.layout')
 
 @php
@@ -9,23 +10,29 @@
     $reaisCurto = fn ($valor) => fmod((float) $valor, 1.0) === 0.0 ? 'R$ '.number_format((float) $valor, 0, ',', '.') : $reais($valor);
     $temCadeia = isset($servicos['registradores_cadeia_dominial']);
     $ufsAtendidas = count(array_filter($cobertura, fn ($c) => $c['previa'] !== null || $c['matricula'] !== null || $c['certidao'] !== null));
-    $comPrecos = true;
+    $tituloGuia = 'Guia das APIs OficialData';
     $metaCapa = array_filter([
         'Data' => $hoje,
         'Catálogo' => $totalApis.' consultas por API',
-        'Famílias' => count($secoes).' áreas',
+        'Origens' => count($orgaos).' órgãos e tribunais',
         'Documentação' => $base.'/docs',
         'Contato' => $email,
     ]);
+    // Placa do órgão sem logo (multi-origem: Fazendas estaduais, prefeituras): iniciais do nome.
+    $iniciais = fn (string $nome) => mb_strtoupper(implode('', array_map(
+        fn ($p) => mb_substr($p, 0, 1),
+        array_slice(array_values(array_filter(preg_split('/\s+/u', $nome), fn ($p) => mb_strlen($p) > 2)), 0, 3),
+    )));
+    $plural = fn (int $n, string $um, string $varios) => $n === 1 ? $um : $varios;
 @endphp
 
-@section('titulo', 'Guia das APIs OficialData')
+@section('titulo', $tituloGuia)
 @section('rodape_emissor', 'OficialData')
 @section('rodape_conteudo')
     @include('api_docs.partials.guia._rodape')
 @endsection
 @section('cabecalho')
-    @include('api_docs.partials.guia._cabecalho', ['tituloGuia' => 'Guia das APIs OficialData'])
+    @include('api_docs.partials.guia._cabecalho', ['tituloGuia' => $tituloGuia])
 @endsection
 
 @section('capa')
@@ -41,32 +48,51 @@
 @push('estilos')
 @include('api_docs.partials.guia._estilos')
 <style>
-    /* Mapa do catálogo: o número de cada família é o elemento forte da abertura. */
-    .a-mapa { width:100%; border-collapse:collapse; margin:4px 0 6px; }
-    .a-mapa td { width:25%; vertical-align:top; padding:9px 10px 10px 0; border-top:2pt solid #12304f; }
-    .a-mapa td.cart { border-top-color:#165b3a; }
-    .a-mapa .n { font-family:'InterXB','Inter',sans-serif; font-size:24pt; line-height:1; color:#12304f; }
-    .a-mapa td.cart .n { color:#165b3a; }
-    .a-mapa .l { font-size:9.5pt; color:#334155; line-height:1.35; margin-top:5px; }
+    /* Mosaico de origens: as marcas oficiais são o elemento forte da abertura. */
+    .a-origens { width:100%; border-collapse:collapse; margin:6px 0 4px; }
+    .a-origens td { width:10%; text-align:center; vertical-align:top; padding:6px 1px 5px; border-bottom:0.5pt solid #e7ebf0; }
+    .a-origens img { width:28px; height:28px; }
+    .a-origens .s { font-family:'InterSemi','Inter',sans-serif; font-size:7.5pt; color:#334155; margin-top:3px; line-height:1.15; }
 
-    /* Catálogo completo: uma tabela por família. */
-    .a-fam { margin:0 0 16px; }
-    .a-fam.a-junta { page-break-inside:avoid; }
-    .a-fam-cab { page-break-after:avoid; }
-    .a-fam-cab { width:100%; border-collapse:collapse; border-bottom:1.2pt solid #0f1a29; margin-bottom:2px; }
-    .a-fam-cab td { padding:0 0 4px; vertical-align:baseline; }
-    .a-fam-cab .t { font-family:'InterXB','Inter',sans-serif; font-size:13pt; color:#0f1a29; }
-    .a-fam-cab .c { text-align:right; font-size:9pt; color:#5b6676; white-space:nowrap; }
-    .a-lista { width:100%; border-collapse:collapse; }
-    .a-lista th { font-family:'InterSemi','Inter',sans-serif; font-weight:normal; font-size:8.5pt; color:#5b6676; text-align:right; padding:3px 0 3px 8px; }
-    .a-lista th:first-child { text-align:left; padding-left:0; }
-    .a-lista td { padding:3px 0 3px 8px; border-bottom:0.5pt solid #e7ebf0; vertical-align:top; font-size:9.5pt; color:#0f1a29; text-align:right; white-space:nowrap; }
-    .a-lista td:first-child { text-align:left; padding-left:0; white-space:normal; }
-    .a-lista tr { page-break-inside:avoid; }
-    .a-slug { font-family:'DejaVu Sans Mono', monospace; font-size:7.5pt; color:#7a8595; }
-    .a-lista td.int { color:#165b3a; font-family:'InterSemi','Inter',sans-serif; }
-    .a-lista .em { font-size:8pt; color:#9a5b00; }
-    .a-beta { font-family:'InterSemi','Inter',sans-serif; font-size:8pt; color:#9a5b00; }
+    /* O que você ganha: grade de três colunas, título e frase. */
+    .a-ganhos { width:100%; border-collapse:collapse; margin-top:2px; }
+    .a-ganhos td { width:33.3%; vertical-align:top; padding:6px 12px 7px 0; border-bottom:0.5pt solid #e2e8f0; font-size:9pt; line-height:1.4; color:#334155; }
+    .a-ganhos td.fim { padding-right:0; }
+    .a-ganhos .t { font-family:'InterSemi','Inter',sans-serif; font-size:10pt; color:#0f1a29; margin-bottom:1px; }
+
+    /* Áreas: número grande e rótulo, em uma faixa (índice do catálogo). */
+    .a-mapa { width:100%; border-collapse:collapse; margin:4px 0 2px; }
+    .a-mapa td { width:25%; vertical-align:top; padding:8px 10px 9px 0; border-top:2pt solid #12304f; }
+    .a-mapa td.cart { border-top-color:#165b3a; }
+    .a-mapa .n { font-family:'InterXB','Inter',sans-serif; font-size:20pt; line-height:1; color:#12304f; }
+    .a-mapa td.cart .n { color:#165b3a; }
+    .a-mapa .l { font-size:9pt; color:#334155; line-height:1.35; margin-top:4px; }
+
+    /* Catálogo: uma linha por órgão (logo, nome, consultas em duas colunas). */
+    .a-cat { width:100%; border-collapse:collapse; }
+    .a-area-cab { width:100%; border-collapse:collapse; border-bottom:1.6pt solid #12304f; }
+    .a-area-cab.cart { border-bottom-color:#165b3a; }
+    .a-area-cab td { padding:6px 0 4px; vertical-align:baseline; }
+    .a-area-cab .t { font-family:'InterXB','Inter',sans-serif; font-size:14pt; color:#0f1a29; }
+    .a-area-cab .c { text-align:right; font-size:9pt; color:#5b6676; white-space:nowrap; }
+    .a-area-preco { font-size:9pt; color:#5b6676; padding:4px 0 2px; }
+    .a-area-preco .v { font-family:'InterSemi','Inter',sans-serif; color:#0f1a29; }
+    .a-area-preco .i { font-family:'InterSemi','Inter',sans-serif; color:#165b3a; }
+    .a-cat tr.org-linha { page-break-inside:avoid; }
+    .a-cat tr.org-linha > td { vertical-align:top; padding:8px 0 6px; border-bottom:0.5pt solid #dfe5ec; }
+    .a-cat td.lg { width:34px; padding-right:8px; }
+    .a-cat td.lg img { width:30px; height:30px; }
+    .a-placa { width:30px; height:30px; line-height:30px; text-align:center; background-color:#e7edf4; color:#12304f; font-family:'InterXB','Inter',sans-serif; font-size:8pt; }
+    .a-cat td.org { width:22%; padding-right:14px; }
+    .a-cat td.org .s { font-family:'InterXB','Inter',sans-serif; font-size:10.5pt; color:#0f1a29; line-height:1.15; }
+    .a-cat td.org .n { font-size:8pt; color:#5b6676; line-height:1.3; margin-top:2px; }
+    .a-sub { width:100%; border-collapse:collapse; }
+    .a-sub td { width:50%; vertical-align:top; padding:0 8px 5px 0; font-size:9pt; line-height:1.3; color:#0f1a29; }
+    .a-sub .slug { font-family:'DejaVu Sans Mono', monospace; font-size:7pt; color:#7a8595; }
+    .a-sub .pr { font-size:8.5pt; margin-top:1px; }
+    .a-sub .av { color:#0f1a29; font-family:'InterSemi','Inter',sans-serif; }
+    .a-sub .in { color:#165b3a; font-family:'InterSemi','Inter',sans-serif; padding-left:6px; }
+    .a-sub .em { font-size:8pt; color:#9a5b00; padding-left:4px; }
 
     .a-faixas td.qt { color:#5b6676; font-size:10pt; }
 </style>
@@ -74,40 +100,49 @@
 
 @section('conteudo')
 
-    {{-- Abertura: o que é e o tamanho do catálogo. --}}
+    {{-- Abertura: o que é e de onde os dados vêm. --}}
     <h1 class="g-h1">Consultas oficiais no seu sistema, com uma integração só.</h1>
-    <p class="g-lead">A OficialData consulta cartórios, tribunais, Receita, Fazendas estaduais e outros órgãos públicos e devolve o resultado por API, no mesmo formato para todas as fontes. Você envia os dados; nós fazemos a consulta na origem, cobramos uma vez e guardamos o documento para você baixar quando quiser.</p>
+    <p class="g-lead">A OficialData consulta cartórios, tribunais, Receita, Fazendas estaduais e outros órgãos públicos e devolve o resultado por API, no mesmo formato para todas as fontes. Você envia os dados; nós fazemos a consulta na origem e guardamos o documento para você baixar quando quiser.</p>
 
-    @php
-        $familias = array_map(fn ($s) => ['label' => $s['label'], 'n' => count($s['apis'])], $secoes);
-        $linhasMapa = array_chunk($familias, 4, true);
-    @endphp
-    <table class="a-mapa">
-        @foreach($linhasMapa as $linha)
+    <h2 class="g-h2">De onde vêm os dados</h2>
+    <div class="g-regua"></div>
+    <p class="g-p">Cada consulta vai direto ao órgão responsável. Estes são os {{ count($orgaos) }} órgãos e tribunais atendidos hoje pela API.</p>
+    <table class="a-origens">
+        @foreach(array_chunk($orgaos, 10) as $linha)
             <tr>
-                @foreach($linha as $chave => $f)
-                    <td class="{{ $chave === 'imoveis_registro' ? 'cart' : '' }}"><div class="n">{{ $f['n'] }}</div><div class="l">{{ $f['label'] }}</div></td>
+                @foreach($linha as $o)
+                    <td><img src="{{ $o['logo'] }}" alt=""><div class="s">{{ $o['sigla'] }}</div></td>
                 @endforeach
-                @for($i = count($linha); $i < 4; $i++)
-                    <td style="border-top:none;"></td>
-                @endfor
+                @for($i = count($linha); $i < 10; $i++)<td style="border-bottom:none;"></td>@endfor
             </tr>
         @endforeach
     </table>
-    <p class="g-nota">{{ $totalApis }} consultas abertas hoje. A lista completa, com o preço de cada uma, começa na página 4.</p>
 
-    <div class="g-secao" style="margin-top:18px;">
+    @php
+        $ganhos = [
+            ['Um contrato, todas as fontes', 'O mesmo token e o mesmo formato de pedido e de resposta em todas as consultas, sem cadastro em cada portal.'],
+            ['Preço antes de pedir', 'O orçamento da API é gratuito e mostra o valor exato antes de qualquer cobrança.'],
+            ['Documento guardado', 'Certidões e comprovantes ficam arquivados conosco e são baixados pelo nosso link, que não expira.'],
+            ['Cobrança clara', 'Toda resposta diz se foi cobrada e quanto. Origem fora do ar não é cobrada.'],
+            ['Aviso quando termina', 'Acompanhe pelo protocolo ou receba um webhook quando a consulta estiver pronta.'],
+            ['Consultas novas sem obra', 'Uma consulta aberta depois usa o mesmo token e o mesmo formato; basta chamar o novo endereço.'],
+        ];
+    @endphp
+    <div class="g-secao" style="margin-top:14px; page-break-inside:avoid;">
         <h2 class="g-h2">O que você ganha</h2>
-        <div class="g-regua"></div>
-        <table class="g-ganhos">
-            <tr><td class="q">Um contrato, todas as fontes</td><td>O mesmo token, o mesmo formato de pedido e de resposta em todas as consultas, sem cadastro em cada portal.</td></tr>
-            <tr><td class="q">Preço antes de pedir</td><td>O orçamento da API é gratuito e mostra o valor exato antes de qualquer cobrança.</td></tr>
-            <tr><td class="q">Documento guardado</td><td>Certidões e comprovantes ficam arquivados conosco e são baixados pelo nosso link, que não expira.</td></tr>
-            <tr><td class="q">Cobrança clara</td><td>Toda resposta diz se foi cobrada e quanto. Origem fora do ar não é cobrada.</td></tr>
-            <tr><td class="q">Aviso quando termina</td><td>Acompanhe pelo protocolo ou receba um webhook quando a consulta estiver pronta.</td></tr>
+        <div class="g-regua" style="margin-bottom:2px;"></div>
+        <table class="a-ganhos">
+            @foreach(array_chunk($ganhos, 3) as $trio)
+                <tr>
+                    @foreach($trio as [$titulo, $texto])
+                        <td class="{{ $loop->last ? 'fim' : '' }}"><div class="t">{{ $titulo }}</div>{{ $texto }}</td>
+                    @endforeach
+                </tr>
+            @endforeach
         </table>
     </div>
 
+    @if($comPrecos)
     {{-- Preço e contratação. --}}
     <div class="g-secao" style="page-break-before:always;">
         <h2 class="g-h2">Quanto custa</h2>
@@ -171,45 +206,59 @@
         </tr></table>
         </div>
     </div>
+    @endif
 
-    {{-- Catálogo completo, por família. --}}
+    {{-- Catálogo completo: área, órgão, consulta. --}}
     <div class="g-secao" style="page-break-before:always;">
         <h2 class="g-h2">Todas as consultas</h2>
         <div class="g-regua"></div>
-        <p class="g-p">Em cada linha, o nome da consulta e o endereço dela na API (<span class="g-code">POST /v1/consultas/</span> seguido do código cinza).</p>
-        <p class="g-nota" style="margin-top:-4px;">Na documentação, as consultas abertas mais recentemente aparecem como beta: funcionam em produção, com cobrança normal, e podem ganhar campos novos na resposta.</p>
+        <p class="g-p">Por área e por órgão. Embaixo de cada consulta, o endereço dela na API: <span class="g-code">POST /v1/consultas/</span> seguido do código cinza.@if($comPrecos) O preço comum da área vem no topo; a consulta só mostra preço quando é diferente: primeiro o avulso e, em verde, o do Integrador.@endif</p>
+        <p class="g-nota" style="margin:-2px 0 10px;">Na documentação, as consultas abertas mais recentemente aparecem como beta: funcionam em produção, com cobrança normal, e podem ganhar campos novos na resposta.</p>
+
+        <table class="a-mapa" style="margin-bottom:18px;">
+            @foreach(array_chunk($secoes, 4, true) as $linha)
+                <tr>
+                    @foreach($linha as $chave => $s)
+                        <td class="{{ $chave === 'imoveis_registro' ? 'cart' : '' }}"><div class="n">{{ count($s['apis']) }}</div><div class="l">{{ $s['label'] }}</div></td>
+                    @endforeach
+                    @for($i = count($linha); $i < 4; $i++)<td style="border-top:none;"></td>@endfor
+                </tr>
+            @endforeach
+        </table>
 
         @foreach($secoes as $chave => $secao)
-            <div class="a-fam{{ count($secao['apis']) <= 10 ? ' a-junta' : '' }}">
-                <table class="a-fam-cab"><tr>
+            @php
+                $cart = $chave === 'imoveis_registro';
+                $foraDoPadrao = collect($secao['grupos'])->flatMap(fn ($g) => $g['apis'])->contains(fn ($a) => ! $a['no_padrao']);
+                // Área curta vai inteira para a página seguinte, em vez de deixar o título no pé.
+                $inteira = count($secao['grupos']) <= 4 && count($secao['apis']) <= 8;
+            @endphp
+            {{-- Título da área e o primeiro órgão num bloco só: o título nunca fica sozinho no pé
+                 da página. Área curta vai inteira. --}}
+            <div style="page-break-inside:avoid;">
+                <table class="a-area-cab{{ $cart ? ' cart' : '' }}"><tr>
                     <td class="t">{{ $secao['label'] }}</td>
-                    <td class="c">{{ count($secao['apis']) }} {{ count($secao['apis']) === 1 ? 'consulta' : 'consultas' }}</td>
+                    <td class="c">{{ count($secao['apis']) }} {{ $plural(count($secao['apis']), 'consulta', 'consultas') }}, {{ count($secao['grupos']) }} {{ $plural(count($secao['grupos']), 'origem', 'origens') }}</td>
                 </tr></table>
-                <table class="a-lista">
-                    <thead><tr>
-                        <th style="width:68%;">Consulta</th>
-                        <th style="width:16%;">Avulso</th>
-                        <th style="width:16%;">Integrador</th>
-                    </tr></thead>
-                    <tbody>
-                        @foreach($secao['apis'] as $api)
-                            <tr>
-                                <td>{{ $api['nome'] }}<br><span class="a-slug">{{ $api['slug'] }}</span></td>
-                                <td>
-                                    @if($api['avulso'] === null)-
-                                    @else{{ $api['a_partir'] ? 'desde ' : '' }}{{ $reais($api['avulso']) }}@endif
-                                    @if($api['emolumento'])<br><span class="em">+ emolumento</span>@endif
-                                </td>
-                                <td class="int">
-                                    @if($api['assinante'] === null)-
-                                    @else{{ $reais($api['assinante']) }}@endif
-                                    @if($api['emolumento'])<br><span class="em">+ emolumento</span>@endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                @if($comPrecos && $secao['padrao'])
+                    <div class="a-area-preco">Preço de cada consulta: <span class="v">{{ $reais($secao['padrao']['avulso']) }}</span> avulso, <span class="i">{{ $reais($secao['padrao']['assinante']) }}</span> no Integrador{{ $foraDoPadrao ? '; a consulta com preço próprio mostra o dela' : '' }}.</div>
+                @elseif($comPrecos && $cart)
+                    <div class="a-area-preco">Taxa do serviço, <span class="v">avulso</span> e <span class="i">no Integrador</span>, mais o emolumento do cartório, que varia por cartório e estado.</div>
+                @endif
+                <table class="a-cat">
+                    @foreach($inteira ? $secao['grupos'] : array_slice($secao['grupos'], 0, 1) as $g)
+                        @include('api_docs.partials.guia._orgao-linha')
+                    @endforeach
                 </table>
             </div>
+            @if(! $inteira)
+                <table class="a-cat">
+                    @foreach(array_slice($secao['grupos'], 1) as $g)
+                        @include('api_docs.partials.guia._orgao-linha')
+                    @endforeach
+                </table>
+            @endif
+            <div style="height:16px;"></div>
         @endforeach
     </div>
 
@@ -244,7 +293,7 @@
     </div>
 
     {{-- Cobrança e dúvidas: a regra é a da tabela de códigos do guia web (/guia). --}}
-    <div class="g-secao" style="page-break-before:always;">
+    <div class="g-secao" style="margin-top:8px; page-break-inside:avoid;">
         <h2 class="g-h2">Quando cobra e quando não cobra</h2>
         <div class="g-regua"></div>
         <table class="g-regra">
@@ -257,7 +306,7 @@
         <p class="g-nota">Toda resposta traz se foi cobrada e o valor cobrado. Concilie por esses dois campos.</p>
     </div>
 
-    <div class="g-secao g-faq">
+    <div class="g-secao g-faq" style="page-break-inside:avoid;">
         <h2 class="g-h2">Perguntas frequentes</h2>
         <div class="g-regua"></div>
         <div class="q">Preciso de um token para cada consulta?</div>
@@ -266,8 +315,8 @@
         <div class="a">A maioria responde em segundos ou minutos. Algumas certidões saem em duas etapas ou dependem do prazo do órgão; a resposta avisa e o protocolo acompanha até o fim.</div>
         <div class="q">"Nada consta" é cobrado?</div>
         <div class="a">Sim. A origem foi consultada e respondeu; para certidões, o documento negativo é justamente o que se precisa.</div>
-        <div class="q">Consultas novas entram na mesma integração?</div>
-        <div class="a">Sim. Uma consulta aberta depois usa o mesmo token e o mesmo formato; basta chamar o novo endereço.</div>
+        <div class="q">Posso testar antes de contratar?</div>
+        <div class="a">Sim. Peça o período de teste pelo contato abaixo; o orçamento da API funciona desde o primeiro token, sem cobrar.</div>
     </div>
 
     <div class="g-secao" style="page-break-inside:avoid;">

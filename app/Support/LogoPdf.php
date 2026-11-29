@@ -3,7 +3,8 @@
 namespace App\Support;
 
 /**
- * Logo do tribunal para PDF, em `public/images/orgaos/pdf/<arquivo>.jpg` (128 px, fundo achatado).
+ * Logo de órgão para PDF, em `public/images/orgaos/pdf/<arquivo>.jpg` (128 px, quadrado, fundo da
+ * marca achatado).
  *
  * A miniatura da tela é WEBP e o GD da imagem não lê WEBP; PNG com transparência o dompdf decodifica
  * em memória. JPEG entra no PDF como está. Sem arquivo devolve nulo e o relatório sai sem a imagem.
@@ -14,10 +15,19 @@ final class LogoPdf
     /** @var array<string, ?string> */
     private static array $memo = [];
 
+    /** Logo do tribunal pela sigla (mesma regra do `x-logo-tribunal`). */
     public static function dataUri(?string $sigla): ?string
     {
-        $logo = LogoTribunal::para($sigla)['logo'] ?? null;
-        if ($logo === null) {
+        return self::doArquivo(LogoTribunal::para($sigla)['logo'] ?? null);
+    }
+
+    /**
+     * Logo de qualquer marca pelo caminho do original (`images/orgaos/...`), como `config/orgaos.php`
+     * e `EspecificacaoApi::orgao()` o publicam. A versão de PDF tem o mesmo nome, em `orgaos/pdf/`.
+     */
+    public static function doArquivo(?string $logo): ?string
+    {
+        if ($logo === null || $logo === '') {
             return null;
         }
 

@@ -1,4 +1,4 @@
-{{-- Materiais comerciais (2026-10-27): propostas da API, portfólio e catálogo em PDF e, desde
+{{-- Materiais comerciais (2026-10-27): Guia das APIs, portfólio e catálogo em PDF e, desde
      18/11/2026, o vídeo de anúncio, para admin e marketing abrirem e baixarem sem terminal. Abrir/Baixar NÃO levam `data-link`: a
      resposta é o arquivo, e o SPA trocaria o miolo da página por ele. Cores só por token `--ui-*`. --}}
 @php
@@ -52,7 +52,7 @@
 
     @if(session('material_gerado'))
         <div class="mat-aviso" role="status">
-            <span>Proposta gerada: <strong>{{ basename(session('material_gerado')) }}</strong></span>
+            <span>Guia gerado: <strong>{{ basename(session('material_gerado')) }}</strong></span>
             <a href="/app/marketing/materiais/abrir?arquivo={{ urlencode(session('material_gerado')) }}" target="_blank" rel="noopener">Abrir</a>
             <a href="/app/marketing/materiais/baixar?arquivo={{ urlencode(session('material_gerado')) }}">Baixar</a>
         </div>
@@ -99,28 +99,6 @@
                 </ul>
             </section>
 
-            <section class="mat-card" aria-labelledby="mat-propostas">
-                <div class="mat-card-head">
-                    <h2 id="mat-propostas">Propostas da API</h2>
-                    <span>{{ count($propostas) }} {{ count($propostas) === 1 ? 'proposta' : 'propostas' }}</span>
-                </div>
-                @if($propostas === [])
-                    <p class="mat-vazio">Nenhuma proposta gerada ainda. Use o formulário ao lado.</p>
-                @else
-                    <ul class="mat-lista">
-                        @foreach($propostas as $proposta)
-                            <li class="mat-item">
-                                <div class="mat-info">
-                                    <p class="mat-nome">{{ $proposta['rotulo'] }}</p>
-                                    <p class="mat-meta">Gerada em {{ $quando($proposta) }} · {{ $fmtTamanho($proposta['tamanho']) }}</p>
-                                </div>
-                                @include('autenticado.marketing.partials.material-acoes', ['arquivo' => $proposta])
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-            </section>
-
             @if($totalAnteriores > 0)
                 <details class="mat-card mat-anteriores">
                     <summary class="mat-card-head">
@@ -150,17 +128,12 @@
 
         <aside class="mat-lateral min-w-0">
             <section class="mat-card" aria-labelledby="mat-gerar">
-                <div class="mat-card-head"><h2 id="mat-gerar">Gerar proposta da API</h2></div>
-                <form method="POST" action="/app/marketing/materiais/proposta-api" class="mat-form">
+                <div class="mat-card-head"><h2 id="mat-gerar">Atualizar o Guia das APIs</h2></div>
+                <form method="POST" action="/app/marketing/materiais/guia-apis" class="mat-form">
                     @csrf
-                    <label>Para quem
-                        <input type="text" name="para" value="{{ old('para') }}" maxlength="120" required placeholder="Nome do cliente ou da empresa">
-                    </label>
-                    <label>Fim do teste <span class="mat-ajuda">(opcional, só aparece no PDF)</span>
-                        <input type="date" name="teste_ate" value="{{ old('teste_ate') }}">
-                    </label>
-                    <p class="mat-ajuda">Preços e planos de hoje. Não libera a API nem envia nada ao cliente.</p>
-                    <button type="submit" class="mat-btn mat-btn--primario">Gerar PDF</button>
+                    <p class="mat-ajuda">Gera de novo com as consultas e os preços de hoje. A versão nova entra no lugar da atual. Não envia nada ao cliente.</p>
+                    <button type="submit" name="versao" value="com" class="mat-btn mat-btn--primario">Gerar com preços</button>
+                    <button type="submit" name="versao" value="sem" class="mat-btn">Gerar sem preços</button>
                 </form>
             </section>
             <p class="mat-ajuda" style="margin-top:12px">Catálogo, portfólio e vídeo são gerados pela equipe técnica. A versão nova entra no lugar da atual sozinha, e a de antes vai para "Versões anteriores".</p>

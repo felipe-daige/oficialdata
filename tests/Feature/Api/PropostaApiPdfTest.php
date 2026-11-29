@@ -10,6 +10,11 @@ use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
+/*
+ * Desde 28/11/2026 a `PropostaApiPdf` não gera PDF: o PDF da API é o Guia das APIs (GuiaApisPdfTest).
+ * Ela segue como fonte dos dados comerciais que o guia e o portfólio leem; é isso que se testa aqui.
+ */
+
 beforeEach(function () {
     Http::preventStrayRequests();
     $this->seed(SubscriptionPlanSeeder::class);
@@ -39,27 +44,6 @@ it('usa a tarifa da API e mantém a oferta negociada separada dos planos de inve
         ->and(collect($dados['planos'])->firstWhere('nome', 'Empresarial')['resumo'])->not->toBeEmpty();
 });
 
-it('resume as outras famílias abertas por API, sem a lista "em desenvolvimento"', function () {
-    $dados = app(PropostaApiPdf::class)->dados();
-    $familias = collect($dados['familias']);
-
-    expect($familias)->not->toBeEmpty()
-        ->and($familias->pluck('label')->all())->not->toContain('Registro de imóveis')
-        ->and($familias->sum('total'))->toBeGreaterThan(0)
-        ->and($familias->every(fn ($f) => $f['avulso'] === null || $f['avulso'] > 0))->toBeTrue();
-
-    $html = view('api_docs.proposta-pdf', $dados)->render();
-    expect($html)->toContain('Outras consultas por API', 'Guia das APIs OficialData')
-        ->not->toContain('Em desenvolvimento', 'em preparação');
-    Http::assertNothingSent();
-});
-
-it('recusa datas inválidas antes de gerar o arquivo', function (string $data) {
-    $this->artisan('api:proposta-pdf', ['--teste-ate' => $data])
-        ->expectsOutput('Use --teste-ate=AAAA-MM-DD com uma data válida.')
-        ->assertFailed();
-})->with(['28/10/2026', '2026-02-30']);
-
 it('compara os planos com benefícios atuais e usa as cotas próprias da oferta Empresarial', function () {
     config()->set('ofertas.empresarial.consultas', 777);
     config()->set('ofertas.empresarial.processos', 160);
@@ -85,31 +69,7 @@ it('compara os planos com benefícios atuais e usa as cotas próprias da oferta 
             'relatorios' => '3 Essencial + 2 Completo',
         ]);
 
-    $html = view('api_docs.proposta-pdf', $dados)->render();
-    expect($html)->toContain('Benefícios incluídos', 'Processos acompanhados', 'R$ 111,99', '3 Essencial + 2 Completo')
-        ->and($html)->not->toContain('com processos ilimitados');
     Http::assertNothingSent();
-});
-
-it('recusa extensão que não seja PDF', function () {
-    $this->artisan('api:proposta-pdf', ['--saida' => '/tmp/proposta-api.html'])
-        ->expectsOutput('O caminho de saída deve terminar em .pdf.')
-        ->assertFailed();
-});
-
-it('gera o PDF no design system, com capa e conteúdo', function () {
-    $pdf = app(PropostaApiPdf::class)->render('Cliente de teste', '2026-12-31');
-
-    expect(substr($pdf, 0, 5))->toBe('%PDF-')
-        ->and(strlen($pdf))->toBeGreaterThan(20000);
-});
-
-it('não pede Idempotency-Key ao cliente', function () {
-    // Decisão do Felipe (18–20/10/2026): chamada = token + dados; o header não aparece em material nenhum.
-    $html = view('api_docs.proposta-pdf', app(PropostaApiPdf::class)->dados('Cliente de teste'))->render();
-
-    expect($html)->toContain('POST /v1/consultas/{serviço}')
-        ->and($html)->not->toContain('Idempotency-Key');
 });
 
 it('compara API avulsa, Escritório e Integrador em uma única tabela com os preços vigentes', function () {
@@ -122,22 +82,6 @@ it('compara API avulsa, Escritório e Integrador em uma única tabela com os pre
         ->and(array_column($dados['comparativo']['linhas'], 'plano'))->toBe([2.90, 3.90, 4.90])
         ->and(array_column($dados['comparativo']['linhas'], 'desconto_percentual'))->toBe([90, 86, 87])
         ->and(array_column($dados['comparativo']['linhas'], 'equilibrio'))->toBe([4, 4, 3]);
-
-    $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">'.view('api_docs.proposta-pdf', $dados)->render());
-    $xpath = new DOMXPath($dom);
-
-    expect($xpath->query('//table[@class="prop-comparativo"]')->length)->toBe(1);
-    $texto = $xpath->evaluate('string(//table[@class="prop-comparativo"])');
-    expect($texto)->toContain('API avulsa', 'Escritório', 'Integrador', 'R$ 297,00', 'R$ 97,00',
-        'R$ 29,90', 'R$ 39,90', 'R$ 2,90', 'R$ 3,90', 'R$ 4,90',
-        '90% de desconto', '86% de desconto', '87% de desconto');
-
-    foreach (['R$ 2,90', 'R$ 3,90', 'R$ 4,90'] as $i => $taxa) {
-        $linha = $i + 1;
-        expect(trim($xpath->evaluate('string(//table[@class="prop-comparativo"]/tbody/tr['.$linha.']/td[3])')))->toBe($taxa)
-            ->and($xpath->evaluate('string(//table[@class="prop-comparativo"]/tbody/tr['.$linha.']/td[4])'))->toContain($taxa);
-    }
 
     Http::assertNothingSent();
 });
@@ -153,12 +97,12 @@ it('recalcula o desconto e o equilíbrio da proposta sem anunciar números fixos
     SubscriptionPlan::where('codigo', 'escritorio')->update(['preco_mensal_centavos' => 49900]);
 
     $dados = app(PropostaApiPdf::class)->dados();
-    $html = view('api_docs.proposta-pdf', $dados)->render();
 
     expect($dados['comparativo']['escritorio_mensal'])->toBe(499.0)
-        ->and(array_column($dados['comparativo']['linhas'], 'equilibrio'))->toBe([18, 11, 8])
-        ->and($html)->toContain('62% a 68%', 'R$ 88,00', 'R$ 499,00', 'R$ 411,00')
-        ->and($html)->not->toContain('70% de desconto', 'R$ 97,00');
+        ->and($dados['comparativo']['mensal'])->toBe(88.0)
+        ->and($dados['comparativo']['desconto_minimo'])->toBe(62)
+        ->and($dados['comparativo']['desconto_maximo'])->toBe(68)
+        ->and(array_column($dados['comparativo']['linhas'], 'equilibrio'))->toBe([18, 11, 8]);
 
     Http::assertNothingSent();
 });
