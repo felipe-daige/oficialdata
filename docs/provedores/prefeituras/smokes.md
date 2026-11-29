@@ -100,3 +100,18 @@ Inscrição `04.06.026.1173.000`, imóvel do edital de leilão 001/2026 da Prefe
 - PDF emitido: CERTIDÃO NEGATIVA nº 273801/2026, válida até 28/12/2026.
 - Custo: 4 captchas de imagem no CapSolver (2 pelo provider, 2 no reconhecimento), menos de
   R$ 0,01.
+
+## 2026-11-28: São Paulo, SQL inexistente e imóvel com débito (medição, fora do produto)
+
+Três rodadas do formulário anônimo do DUC no Chrome honesto do `rpa-1` (script de medição, não a
+rota do robô, que ainda não está no ar). Captchas no 2Captcha: 9 imagens, cerca de R$ 0,05.
+- `001.071.0393-2` (dígito trocado): diálogo "Setor Quadra Lote informado incorretamente" antes do
+  Emitir. Daí a regra do dígito na fonte.
+- `001.071.9999-8` (dígito certo, lote inexistente): diálogo "SQL informado não existe na Base.
+  Informe um SQL válido" depois do captcha do formulário.
+- SQL de imóvel penhorado por dívida de IPTU (edital de leilão judicial do Foro Regional de
+  Santana): captcha do formulário, 2 desafios da F5 e a tela "Não foi possivel emitir a certidão
+  para SQL informado. O débito pode estar no SQL informado ou no SQL ascendente.". SP não emite
+  positiva pela internet.
+- Um pedido direto ao `ValidaSQL.js` levou `ERR_CONNECTION_RESET` da F5 (sem formulário): não
+  repetir; a regra do dígito saiu de SQLs reais.

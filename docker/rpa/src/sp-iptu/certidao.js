@@ -24,7 +24,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import { log } from '../log.js';
 import { abrirChromeHonesto } from '../navegador-honesto.js';
-import { classificarDialogo, prazoVencido, resumoTela, sqlDigitos } from './leitura.js';
+import { classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from './leitura.js';
 
 const URL = 'https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaEmissaoCertificado.aspx';
 const TIPO_IPTU = '2';
@@ -114,7 +114,8 @@ const capturaDoCaptcha = async (page) => {
 };
 
 /**
- * Depois do Emitir (ou da resposta à F5): espera o PDF, o diálogo do formulário ou o desafio da F5.
+ * Depois do Emitir (ou da resposta à F5): espera o PDF, o diálogo do formulário, a tela de recusa
+ * por débito ou o desafio da F5.
  * Devolve o próximo passo; SUCESSO e VAZIO fecham a sessão.
  */
 const observar = async (id, sessao) => {
@@ -146,6 +147,18 @@ const observar = async (id, sessao) => {
       sessoes.delete(id);
       await encerrar(sessao);
       return { estado: ESTADO.VAZIO, mensagem };
+    }
+
+    // SP não emite positiva pela internet: a recusa por débito é uma TELA, sem PDF nem diálogo.
+    const debito = recusaPorDebito(
+      page.url(),
+      await page.evaluate(() => document.body?.innerText ?? '').catch(() => ''),
+    );
+    if (debito) {
+      sessoes.delete(id);
+      await encerrar(sessao);
+      log.info('sp-iptu: recusa por débito', { sessao: id, ms: Date.now() - sessao.t0 });
+      return { estado: ESTADO.VAZIO, mensagem: debito, motivo: 'DEBITO' };
     }
 
     const desafio = await page.$(SEL.f5Botao).catch(() => null);

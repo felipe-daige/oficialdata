@@ -415,6 +415,28 @@ it('Tributos Web segue como estava', function () {
         ->and($params['inscricao'])->toBe('0123456');
 });
 
+it('SQL com dígito verificador errado não roda nem gasta captcha', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $aplica = fn (string $sql) => $fonte->aplicavelPara(imovelAlvo($sql, 'São Paulo', 'SP'));
+
+    // Medido em 28/11/2026: o formulário recusa `…0393-2` ("Setor Quadra Lote informado
+    // incorretamente") e aceita `…9999-8`, que só cai depois, como SQL inexistente.
+    expect($aplica('001.071.0393-1'))->toBeTrue()
+        ->and($aplica('001.071.0393-2'))->toBeFalse()
+        ->and($aplica('001.071.9999-8'))->toBeTrue()
+        ->and($aplica('001.071.9999-7'))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(imovelAlvo('001.071.0393-2', 'São Paulo', 'SP')))->toContain('carnê');
+});
+
+it('resto 10 do dígito do SQL aceita 0 ou 1 até haver SQL real com esse resto', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $aplica = fn (string $sql) => $fonte->aplicavelPara(imovelAlvo($sql, 'São Paulo', 'SP'));
+
+    expect($aplica('001.071.0007-0'))->toBeTrue()
+        ->and($aplica('001.071.0007-1'))->toBeTrue()
+        ->and($aplica('001.071.0007-2'))->toBeFalse();
+});
+
 it('SQL copiado de PDF com travessão também normaliza', function () {
     $fonte = new CndImovelMunicipalFonte;
 

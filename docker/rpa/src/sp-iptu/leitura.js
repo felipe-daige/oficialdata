@@ -32,3 +32,24 @@ export const prazoVencido = (prazo, agora = Date.now()) => {
 
 /** Trecho curto da tela para o erro e o log, quando o desfecho não é reconhecido. */
 export const resumoTela = (texto, limite = 300) => String(texto ?? '').replace(/\s+/g, ' ').trim().slice(0, limite);
+
+/**
+ * Recusa por débito (medida em 28/11/2026): depois do captcha e da F5, a aba vai para
+ * `frmListaInconsistenciasImob.aspx` com "Não foi possivel emitir a certidão para SQL informado. O
+ * débito pode estar no SQL informado ou no SQL ascendente.", sem PDF nem diálogo. SP não emite
+ * certidão positiva pela internet: esta tela É a resposta. Devolve a frase da prefeitura, ou `null`.
+ */
+export const recusaPorDebito = (url, texto) => {
+  const tela = String(texto ?? '').replace(/\s+/g, ' ');
+  const frase = tela.match(/N[ãa]o foi poss[íi]vel emitir a certid[ãa]o[^.]*\.(?:\s*O d[ée]bito[^.]*\.)?/i);
+
+  if (frase) {
+    return frase[0].replace(/\s+\./g, '.').trim();
+  }
+
+  if (/frmListaInconsistenciasImob/i.test(String(url ?? ''))) {
+    return resumoTela(tela) || 'A Prefeitura de São Paulo não emitiu a certidão por pendência no SQL.';
+  }
+
+  return null;
+};

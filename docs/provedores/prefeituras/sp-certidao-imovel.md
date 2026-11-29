@@ -63,6 +63,7 @@ Custo ~R$ 0,02 por emissão.
 - `POST /sp-iptu/certidao/captcha {sessao, resposta, prazo}` → um destes:
   - `CAPTCHA_PENDENTE` com `tipo` `f5` (6) ou `form` (4, imagem nova);
   - `VAZIO {mensagem}`: outro diálogo da prefeitura;
+  - `VAZIO {mensagem, motivo: 'DEBITO'}`: tela de recusa por débito (`recusaPorDebito`);
   - `SUCESSO {pdfBase64, texto}`: `texto` é o `pdftotext -layout`.
 - Erros (`FalhaRpa`, recuperáveis): `SESSAO_EXPIRADA`, `SELETOR_AUSENTE`, `DESAFIO_ANTIBOT`
   (desafio já na abertura), `TIMEOUT`, `FONTE_EM_MANUTENCAO`.
@@ -85,18 +86,35 @@ Custo ~R$ 0,02 por emissão.
 - O SQL impresso no PDF precisa ser o pedido; senão `retry`, nunca entrega.
 - `é: REGULAR` → `Negativa`. Qualquer outra situação fica sem veredito (`INDETERMINADO`) até haver
   fixture.
-- Diálogo com "não encontrado / não cadastrado / inexistente" → `nao_encontrado`; outro → `retry`
-  com `origemRespondeu` e `semRetentativa`: recusa de um alvo não derruba a fonte das outras
-  cidades nem é repetida.
+- Recusa por débito (`motivo: 'DEBITO'`) → `sucesso` sem documento: `emitida=false`, `Positiva`, com
+  a frase da prefeitura. É resposta conclusiva sobre o imóvel, e cobra como tal.
+- Diálogo com "não encontrado / não cadastrado / não existe / inexistente / informado
+  incorretamente" → `nao_encontrado`; outro → `retry` com `origemRespondeu` e `semRetentativa`:
+  recusa de um alvo não derruba a fonte das outras cidades nem é repetida.
+- O dígito do SQL é conferido na fonte (`InscricaoImobiliaria`), antes de gastar captcha: soma dos
+  10 primeiros dígitos com pesos 0 a 9 da esquerda para a direita, resto por 11. Resto 10 aceita 0
+  ou 1 até haver SQL real com esse resto.
+
+## Respostas sem certidão (medidas em 28/11/2026)
+
+| Caso | O que a prefeitura mostra | Quando |
+|---|---|---|
+| Dígito errado (`001.071.0393-2`) | diálogo "Existem inconsistências no formulário. Favor verifique. Documento. Setor Quadra Lote informado incorretamente" | ao sair do campo, antes do Emitir; o captcha nem vale e a F5 não aparece |
+| Dígito certo, lote inexistente (`001.071.9999-8`) | diálogo "SQL informado não existe na Base. Informe um SQL válido" | depois do Emitir, com o captcha do formulário aceito, antes da F5 |
+| Imóvel com débito de IPTU (edital de leilão judicial) | tela `frmListaInconsistenciasImob.aspx`: "Não foi possivel emitir a certidão para SQL informado. O débito pode estar no SQL informado ou no SQL ascendente.", com links para o extrato de débitos e o da dívida ativa | depois do captcha do formulário e de 2 desafios da F5; sem PDF e sem diálogo |
+
+SP **não emite certidão positiva** pela internet: a recusa é a resposta. "SQL ascendente" é o
+lote de origem (antes de desdobro ou unificação).
 
 ## Não medido
 
-- Saída de imóvel com débito (situação diferente de REGULAR).
-- Texto do diálogo de SQL inexistente.
 - Se o cookie de confiança da F5 dura entre sessões (economizaria um captcha).
+- SQL real com resto 10 no dígito.
+- Certidão "positiva com efeito de negativa" (débito parcelado ou suspenso).
 
-🔴 O classificador do Claude Code nega ao agente rodar a emissão viva de SP. A prova viva é
-rodada pelo Felipe (`!` no terminal) ou pela própria aplicação.
+As provas vivas de 28/11/2026 foram rodadas pelo agente a pedido explícito do Felipe; em 27/11 o
+classificador do Claude Code havia negado. Na dúvida, a prova viva é rodada pelo Felipe (`!` no
+terminal) ou pela própria aplicação.
 
 ## Estado
 
