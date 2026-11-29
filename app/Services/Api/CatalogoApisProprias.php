@@ -52,6 +52,9 @@ class CatalogoApisProprias
         EspecificacaoCertidaoTjmgCriminal::class,
         EspecificacaoCndt::class,
         EspecificacaoCndMunicipalDireta::class,
+        // Certidão de IPTU do imóvel (28/11/2026): a GERAL, canônica da chave. Os endpoints por
+        // cidade saem do mapa de cidades em `especificacoes()`.
+        EspecificacaoCertidaoIptu::class,
 
         // CND estadual: a UNIFICADA primeiro (a UF é parâmetro dela) e depois um endpoint por UF,
         // todos sobre a MESMA chave `cnd_estadual`. 🔴 A ordem importa aqui, e não é estética: a
@@ -214,6 +217,13 @@ class CatalogoApisProprias
                 ?? throw new \LogicException("Família \"{$linha->familia}\" desconhecida em config/api_tribunais.php.");
 
             yield [$familia.' ('.$linha->tribunal.' '.$linha->grau.'º grau)', app($familia)->comLinha($linha)];
+        }
+
+        // Certidão de IPTU, um endpoint por cidade ABERTA no mapa (28/11/2026), a mesma lista da
+        // tela. Cidade fechada não ganha endpoint, para a doc pública não anunciar "em breve" uma
+        // prefeitura sem data; aberta, o endpoint nasce fechado até a prova pela API.
+        foreach (\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura() as $opcao) {
+            yield [EspecificacaoCertidaoIptuPorCidade::class.' ('.$opcao['valor'].')', app(EspecificacaoCertidaoIptuPorCidade::class)->comCidade($opcao['valor'])];
         }
     }
 

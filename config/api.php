@@ -196,6 +196,8 @@ return [
         'sefaz_df_certidao', 'sefaz_pb_certidao', 'sefaz_pe_certidao', 'sefaz_rr_certidao',
         'sefaz_sc_certidao', 'sefaz_se_certidao', 'sefaz_sp_certidao',
         'webcidadao', 'pgfn_dados_abertos', 'bcb_svr', 'ceat_direta',
+        // Certidão de IPTU do imóvel: robôs próprios por sistema municipal (28/11/2026).
+        'prefeitura_imovel',
         // `rfb_certidoes` e `cnj_improbidade` têm custo de solver/proxy (R$ 0,30 e R$ 0,0150
         // medidos), mas o caminho é nosso: não há fatura de provedor de dados por trás.
         'rfb_certidoes', 'cnj_improbidade', 'assistido',
@@ -346,6 +348,15 @@ return [
     | Direct Data vende as equivalentes a R$ 2,95 e R$ 8,10 — estes preços ficam 2 a 3× abaixo dela.
     | CAR saiu daqui no mesmo dia: é caminho nosso (SICAR), então cai na faixa própria.
     */
+    /*
+    | Cidades da certidão de IPTU com o endpoint provado pela API (28/11/2026). O endpoint de cada
+    | cidade (`certidao-iptu-{cidade}`) só abre com a cidade `ativo` no mapa
+    | `consultas.cnd_imovel_municipal.municipios` (que já exige emissão real) E a chave aqui, depois
+    | de uma emissão pelo mesmo caminho do endpoint, registrada em
+    | `docs/provedores/prefeituras/smokes.md`.
+    */
+    'cnd_imovel_cidades_provadas' => [],
+
     'precos_por_fonte' => [
         'protestos_resumo' => 1.49,
         'protestos' => 4.49,

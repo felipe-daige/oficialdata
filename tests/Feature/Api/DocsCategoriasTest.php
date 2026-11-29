@@ -36,7 +36,9 @@ it('registro de imóveis abre, na ordem de uso', function () {
     expect(array_key_first($secoes))->toBe('imoveis_registro')
         ->and($primeira['destaque'])->toBeTrue()
         ->and($primeira['label'])->toBe('Registro de imóveis')
-        ->and(array_keys($primeira['specs']))->toBe(['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor']);
+        // A seção ABRE pela cadeia do cartório; depois vêm as outras perguntas sobre o imóvel
+        // (cadeia dominial, certidão de IPTU por cidade).
+        ->and(array_slice(array_keys($primeira['specs']), 0, 3))->toBe(['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor']);
 });
 
 it('dentro da seção, abertas antes das fechadas, cada bloco de A a Z', function () {
