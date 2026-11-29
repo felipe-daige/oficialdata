@@ -11,13 +11,13 @@ use App\Support\Marca;
 use App\Support\PdfReport;
 
 /**
- * Guia das APIs OficialData: o PDF CANÔNICO da API (Felipe, 28/11/2026). Substituiu o guia de
- * cartório (25/11) e a proposta em PDF: todas as APIs abertas, por área e por órgão, com a logo de
- * cada órgão, o preço, o capítulo de registro de imóveis e a integração. Material que o integrador
- * lê e repassa; por isso sem destinatário nem data de teste.
+ * Guia das APIs OficialData (Felipe, 28/11/2026): todas as APIs abertas, por área e por órgão, com
+ * a logo de cada órgão, o preço, o capítulo de registro de imóveis e a integração. Substituiu o guia
+ * de cartório (25/11) e a proposta da API em PDF.
  *
- * Duas saídas do mesmo documento: com preço, e sem preço para o parceiro que revende (`semPrecos`
- * tira todo valor em R$ e as seções de contratação).
+ * Com preço, é a Parte 2 da proposta comercial canônica (`Comercial\PropostaComercialPdf`, mesmo
+ * corpo `api_docs.partials.guia._corpo`). Sozinho, sai sem preço para o parceiro que revende
+ * (`semPrecos` tira todo valor em R$ e as seções de contratação).
  *
  * 🔴 **Nenhum número na view**: a lista e os preços saem de {@see CatalogoGuiaApis} (catálogo de
  * specs + vitrine de preços), as taxas de cartório de `PrecoOnr`/`planos.integradores`, a cobertura
@@ -41,7 +41,7 @@ final class GuiaApisPdf
 
     public function __construct(
         private readonly CatalogoApisProprias $catalogo,
-        private readonly PropostaApiPdf $proposta,
+        private readonly PrecosCartorioApi $precos,
     ) {}
 
     /** @return array<string, mixed> */
@@ -187,8 +187,8 @@ final class GuiaApisPdf
     {
         $execucao = (float) app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48);
         $previaSpec = $this->catalogo->porSlug('pesquisa-previa-bens');
-        $documentos = $this->proposta->documentosOnr($execucao);
-        $comparativo = $this->proposta->comparativo();
+        $documentos = $this->precos->documentosOnr($execucao);
+        $comparativo = $this->precos->comparativo();
 
         $servicos = [];
         foreach (self::SERVICOS as $chave => $slug) {

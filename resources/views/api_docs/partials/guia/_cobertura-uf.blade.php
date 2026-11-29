@@ -1,6 +1,6 @@
 {{-- Cobertura por estado. Usa $comPrecos, $cobertura, $coberturaPrevia, $ufsAtendidas, $reais. --}}
     <div class="g-secao" style="page-break-before:always;">
-        <h2 class="g-h2">Cobertura por estado</h2>
+        <h2 class="g-h2" id="guia-cobertura">Cobertura por estado</h2>
         <div class="g-regua"></div>
         @if($comPrecos)
             <p class="g-p">{{ number_format((int) ($coberturaPrevia['cartorios'] ?? 0), 0, ',', '.') }} cartórios em {{ $ufsAtendidas }} estados. <span class="semi" style="color:#9a5b00;">Valores estimados</span> do total no uso avulso: na visualização e no inteiro teor, pelo cartório de menor emolumento do estado. Outro cartório do mesmo estado pode custar mais; o orçamento mostra o valor exato.</p>

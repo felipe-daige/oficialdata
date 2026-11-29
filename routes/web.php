@@ -1416,7 +1416,7 @@ Route::middleware([
             Route::get('/materiais', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'index'])->name('materiais');
             Route::get('/materiais/abrir', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'abrir'])->name('materiais.abrir');
             Route::get('/materiais/baixar', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'baixar'])->name('materiais.baixar');
-            Route::post('/materiais/guia-apis', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'gerarGuiaApis'])->name('materiais.guia-apis');
+            Route::post('/materiais/gerar', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'gerar'])->name('materiais.gerar');
             Route::delete('/materiais', [\App\Http\Controllers\Marketing\MateriaisComerciaisController::class, 'excluir'])->name('materiais.excluir');
             Route::post('/ficha/{id}/contatos', [\App\Http\Controllers\Marketing\MarketingContatoController::class, 'store'])->name('clientes.contatos.store')->whereNumber('id');
             Route::delete('/ficha/{id}/contatos/{contato}', [\App\Http\Controllers\Marketing\MarketingContatoController::class, 'destroy'])->name('clientes.contatos.destroy')->whereNumber('id')->whereNumber('contato');
