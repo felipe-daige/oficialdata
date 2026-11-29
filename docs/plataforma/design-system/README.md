@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-11-28
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -39,6 +39,18 @@ Conferido também em Relatórios e Investigação reais (render da branch + Chro
   `public/images/orgaos/pdf/<arquivo>.jpg` (128 px, fundo da marca achatado, mesmo recorte do `simbolo_largura`),
   porque o GD da imagem não lê WEBP. Gerar com Pillow no host; SVG passa antes pelo `chromium --headless` do host.
   Sem arquivo, a seção sai sem logo; `LogoTribunalNoPdfTest` acusa tribunal da busca nacional que ficou sem.
+- **Logo de qualquer órgão em PDF (28/11/2026):** `LogoPdf::doArquivo($logo)` pelo caminho do original
+  (`orgaos.marcas`, `EspecificacaoApi::orgao()`). Toda marca, tribunal e bandeira de estado tem a versão
+  `orgaos/pdf/` (128 px quadrado, recortada pelo alfa, ~112 px úteis, fundo da marca); `LogosFontesTest`
+  acusa logo nova sem ela e API aberta sem logo.
+- **Auditoria das logos (28/11/2026):** 12 fontes de tribunal da vitrine (TJAP, TJBA carteira, TJCE,
+  TJMA, TJPA, TJPE, TJRO, TJRR) e 11 APIs abertas saíam sem logo por falta de linha em `por_fonte`;
+  as 83 chaves de TRT (processos e CEAT) ganharam a marca `justica_trabalho` por laço no topo do config. Logos oficiais no lugar
+  de brasão/bandeira de estado: TJAL e TJMS (já estavam no bucket `tribunais`), TJAP, TJRO e TJRR
+  (cabeçalho dos portais) e JUCESP. TJPR e TJAL/TJRR são marcas BRANCAS e levam `logo_fundo`. Seguem
+  com o brasão do estado, por falta de marca própria baixável (WAF ou marca = brasão): TJES, TJGO,
+  TJMA, TJMT, TJPA, TJPB, TJPE, TJPI, TJTO. Sem marca de propósito: CND estadual/municipal
+  multi-origem, bureaus privados, CCC e registro de imóveis na tela (`MarcaOrgaoCoberturaTest`).
 - **Logo novo:** sem miniatura ele funciona (original). Para gerar: PNG/JPG com Pillow no host
   (`thumbnail` pela regra acima, WEBP q90, só se ficar < 80% do original); SVG rasterizado no Chrome
   do `oficialdata-rpa-1` (`img.decode()` + canvas, perfil em `/tmp`, saída copiada com `docker cp`

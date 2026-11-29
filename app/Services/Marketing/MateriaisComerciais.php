@@ -2,14 +2,13 @@
 
 namespace App\Services\Marketing;
 
-use App\Services\Api\PropostaApiPdf;
-use App\Support\HoraBr;
+use App\Services\Api\GuiaApisPdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
- * Materiais comerciais no servidor (Felipe, 2026-10-27): propostas da API, portfólio e catálogo em PDF
+ * Materiais comerciais no servidor (Felipe, 2026-10-27): Guia das APIs, portfólio e catálogo em PDF
  * e, desde 18/11/2026, o vídeo de anúncio — listados para admin e marketing abrirem e baixarem sem terminal.
  *
  * Só as pastas de {@see PASTAS}, cada uma com a sua extensão ({@see EXTENSOES}): o caminho chega do navegador e é resolvido com
@@ -19,7 +18,7 @@ final class MateriaisComerciais
 {
     /** Pasta (relativa à raiz) => rótulo na tela, na ordem da tela. */
     public const PASTAS = [
-        'propostas-api' => 'Propostas da API',
+        'propostas-api' => 'Guia das APIs',
         'portfolio-comercial' => 'Portfólio comercial',
         'catalogo' => 'Catálogo de consultas',
         'videos' => 'Vídeos',
@@ -42,24 +41,19 @@ final class MateriaisComerciais
      * @var array<string, array{rotulo: string, descricao: string, padrao: string, arquivo: string}>
      */
     public const MATERIAIS = [
-        'proposta_api' => [
-            'rotulo' => 'Proposta da API',
-            'descricao' => 'Integração, taxas e plano Integrador. Proposta geral, sem destinatário.',
-            'padrao' => '#^propostas-api/Proposta-API-comercial-\d{4}-\d{2}-\d{2}\.pdf$#',
-            'arquivo' => 'Proposta API OficialData',
+        // Guia das APIs: o PDF CANÔNICO da API desde 28/11/2026 (substituiu a proposta e o guia de
+        // cartório). `php artisan api:guia-pdf [--sem-precos]` ou o botão desta tela.
+        'guia_apis' => [
+            'rotulo' => 'Guia das APIs',
+            'descricao' => 'Todas as consultas por API, com a logo de cada órgão, preço, cartórios e integração. Pode ser repassado.',
+            'padrao' => '#^propostas-api/Guia-APIs-\d{4}-\d{2}-\d{2}\.pdf$#',
+            'arquivo' => 'Guia das APIs OficialData',
         ],
-        // Guia de cartório (25/11/2026): `php artisan api:guia-cartorio-pdf [--sem-precos]`.
-        'guia_cartorio' => [
-            'rotulo' => 'Guia das APIs de cartório',
-            'descricao' => 'Serviços, preços, cobertura por estado e integração. Pode ser repassado.',
-            'padrao' => '#^propostas-api/Guia-Cartorio-API-\d{4}-\d{2}-\d{2}\.pdf$#',
-            'arquivo' => 'Guia APIs de Cartorio OficialData',
-        ],
-        'guia_cartorio_sem_preco' => [
-            'rotulo' => 'Guia das APIs de cartório, sem preço',
+        'guia_apis_sem_preco' => [
+            'rotulo' => 'Guia das APIs, sem preço',
             'descricao' => 'O mesmo guia, sem valores. Para parceiro que revende.',
-            'padrao' => '#^propostas-api/Guia-Cartorio-API-sem-precos-\d{4}-\d{2}-\d{2}\.pdf$#',
-            'arquivo' => 'Guia APIs de Cartorio OficialData (sem precos)',
+            'padrao' => '#^propostas-api/Guia-APIs-sem-precos-\d{4}-\d{2}-\d{2}\.pdf$#',
+            'arquivo' => 'Guia das APIs OficialData (sem precos)',
         ],
         'catalogo_com_preco' => [
             'rotulo' => 'Catálogo de consultas, com preço',
@@ -107,10 +101,7 @@ final class MateriaisComerciais
         ],
     ];
 
-    /** Proposta gerada por {@see gerarPropostaApi()}: `Proposta-API-{cliente}-{AAAA-MM-DD}.pdf`. */
-    private const PADRAO_PROPOSTA = '#^propostas-api/Proposta-API-(.+)-(\d{4}-\d{2}-\d{2})\.pdf$#';
-
-    public function __construct(private readonly PropostaApiPdf $proposta) {}
+    public function __construct(private readonly GuiaApisPdf $guia) {}
 
     /**
      * A versão atual de cada material (`null` quando ainda não foi gerado).
@@ -130,30 +121,14 @@ final class MateriaisComerciais
     }
 
     /**
-     * Propostas da API, uma por cliente, com o nome legível do cliente.
-     *
-     * @return list<array<string, mixed>>
-     */
-    public function propostas(): array
-    {
-        return collect($this->todosArquivos())
-            ->filter(fn (array $a) => preg_match(self::PADRAO_PROPOSTA, $a['caminho']) === 1)
-            ->reject(fn (array $a) => preg_match(self::MATERIAIS['proposta_api']['padrao'], $a['caminho']) === 1)
-            ->map(fn (array $a) => $a + ['rotulo' => 'Proposta da API: '.$this->clienteDaProposta($a['caminho'])])
-            ->values()
-            ->all();
-    }
-
-    /**
-     * Tudo o que não é versão atual nem proposta, por pasta — fica recolhido na tela.
+     * Tudo o que não é versão atual, por pasta — fica recolhido na tela. As propostas por cliente de
+     * antes do guia canônico (até 28/11/2026) caem aqui.
      *
      * @return list<array{chave: string, rotulo: string, arquivos: list<array<string, mixed>>}>
      */
     public function anteriores(): array
     {
-        $usados = collect($this->atuais())->pluck('arquivo.caminho')->filter()
-            ->merge(collect($this->propostas())->pluck('caminho'))
-            ->flip();
+        $usados = collect($this->atuais())->pluck('arquivo.caminho')->filter()->flip();
 
         return collect($this->grupos())
             ->map(fn (array $g) => ['arquivos' => array_values(array_filter($g['arquivos'], fn ($a) => ! $usados->has($a['caminho'])))] + $g)
@@ -162,15 +137,10 @@ final class MateriaisComerciais
             ->all();
     }
 
-    /** Nome do arquivo baixado: legível para material atual e proposta; o original no resto. */
+    /** Nome do arquivo baixado: legível para material atual; o original no resto. */
     public function nomeDownload(string $relativo): string
     {
         $relativo = ltrim(str_replace('\\', '/', trim($relativo)), '/');
-
-        if (preg_match(self::PADRAO_PROPOSTA, $relativo) === 1
-            && preg_match(self::MATERIAIS['proposta_api']['padrao'], $relativo) !== 1) {
-            return 'Proposta API OficialData - '.$this->clienteDaProposta($relativo).'.pdf';
-        }
 
         foreach ($this->atuais() as $chave => $material) {
             if (($material['arquivo']['caminho'] ?? null) === $relativo) {
@@ -179,13 +149,6 @@ final class MateriaisComerciais
         }
 
         return basename($relativo);
-    }
-
-    private function clienteDaProposta(string $relativo): string
-    {
-        preg_match(self::PADRAO_PROPOSTA, $relativo, $m);
-
-        return Str::title(str_replace('-', ' ', $m[1] ?? 'cliente'));
     }
 
     /** @return list<array<string, mixed>> Todos os PDFs das pastas, do mais novo ao mais velho. */
@@ -274,13 +237,14 @@ final class MateriaisComerciais
     }
 
     /**
-     * Mesmo PDF do `php artisan api:proposta-pdf`, com o mesmo nome de arquivo. Renderiza antes de
-     * gravar, para uma falha não deixar arquivo pela metade. Devolve o caminho relativo.
+     * Mesmo PDF do `php artisan api:guia-pdf [--sem-precos]`, com o mesmo nome de arquivo: a versão
+     * nova vira a atual. Renderiza antes de gravar, para uma falha não deixar arquivo pela metade.
+     * Devolve o caminho relativo.
      */
-    public function gerarPropostaApi(string $para, ?string $testeAte = null): string
+    public function gerarGuiaApis(bool $comPrecos): string
     {
-        $pdf = $this->proposta->render($para, $testeAte);
-        $relativo = 'propostas-api/Proposta-API-'.(Str::slug($para) ?: 'comercial').'-'.HoraBr::agora('Y-m-d').'.pdf';
+        $pdf = $this->guia->render($comPrecos);
+        $relativo = 'propostas-api/'.GuiaApisPdf::arquivo($comPrecos);
         $destino = $this->raiz().'/'.$relativo;
         File::ensureDirectoryExists(dirname($destino));
         File::put($destino.'.tmp', $pdf);

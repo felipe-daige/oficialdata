@@ -25,7 +25,6 @@ class MateriaisComerciaisController extends Controller
         $view = 'autenticado.marketing.materiais';
         $data = [
             'atuais' => $this->materiais->atuais(),
-            'propostas' => $this->materiais->propostas(),
             'anteriores' => $this->materiais->anteriores(),
             'podeExcluir' => (bool) $this->ator()?->is_admin,
         ];
@@ -55,14 +54,12 @@ class MateriaisComerciaisController extends Controller
         return response()->download($caminho, $this->materiais->nomeDownload((string) $request->query('arquivo', '')), ['Content-Type' => $this->materiais->mime((string) $request->query('arquivo', ''))]);
     }
 
-    public function gerarPropostaApi(Request $request)
+    /** Gera de novo o Guia das APIs (o PDF canônico), com ou sem preço. */
+    public function gerarGuiaApis(Request $request)
     {
-        $dados = $request->validate([
-            'para' => ['required', 'string', 'max:120'],
-            'teste_ate' => ['nullable', 'date_format:Y-m-d'],
-        ], [], ['para' => 'destinatário', 'teste_ate' => 'fim do teste']);
+        $dados = $request->validate(['versao' => ['required', 'in:com,sem']]);
 
-        $relativo = $this->materiais->gerarPropostaApi(trim($dados['para']), $dados['teste_ate'] ?? null);
+        $relativo = $this->materiais->gerarGuiaApis($dados['versao'] === 'com');
 
         return redirect('/app/marketing/materiais')->with('material_gerado', $relativo);
     }

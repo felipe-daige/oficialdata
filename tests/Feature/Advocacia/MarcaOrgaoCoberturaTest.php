@@ -28,6 +28,15 @@ function semMarcaPermitidas(): array
         // Agregador privado (Direct Data), não órgão. A marca de um DETRAN atribuiria ao órgão uma
         // consulta que não passa por ele.
         'historico_veicular',
+        // Bureau de crédito (Sollos): base privada, sem órgão e sem brasão; a placa de sigla
+        // (`orgaos.siglas`) separa PF de PJ.
+        'credito_score_pf',
+        'credito_score_pj',
+        'cadastro_quod',
+        'renda_presumida',
+        // Cadastro Centralizado de Contribuintes: base das SEFAZ servida pela SVRS, sem marca
+        // própria publicada (auditoria das logos, 28/11/2026).
+        'ccc_ie',
     ];
 }
 
@@ -38,6 +47,9 @@ it('dá a marca do órgão a toda fonte oficial do catálogo', function () {
         ->flatMap(fn (array $g) => $g['fontes'])
         // O bot do Telegram é base privada, não órgão — e não é divulgado.
         ->reject(fn (array $f) => $registry->get($f['chave'])?->provider() === 'skynet')
+        // Registro de imóveis sai como "Registro de Imóveis", sem logo, na tela (12/11/2026); só a
+        // API leva o símbolo do ONR (`RegistroImoveisApresentacao::marcaApi`).
+        ->reject(fn (array $f) => \App\Support\RegistroImoveisApresentacao::fonte($f['chave']))
         ->filter(fn (array $f) => empty($f['orgao_logo']))
         ->pluck('chave')
         ->reject(fn (string $chave) => in_array($chave, semMarcaPermitidas(), true))
@@ -74,7 +86,8 @@ it('mostra as marcas novas na vitrine de consultas', function () {
 
     // Uma de cada marca criada em 2026-09-14. Olha o HTML SERVIDO, e não só o config: o que o
     // cliente vê é o que precisa estar certo.
-    foreach (['tjal', 'tjce', 'tjac', 'tjam', 'registro-civil'] as $arquivo) {
+    // TJAL com a marca oficial do tribunal desde 28/11/2026 (era o brasão do estado).
+    foreach (['tjal-oficial', 'tjce', 'tjac', 'tjam', 'registro-civil'] as $arquivo) {
         expect($html)->toContain(\App\Support\LogoMiniatura::caminho("images/orgaos/{$arquivo}.png"));
     }
 });

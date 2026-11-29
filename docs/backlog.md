@@ -5,16 +5,18 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-11-27: Guia das APIs (todas as APIs abertas, com preço) e Proposta da API atualizada ([registro](plataforma/api/README.md)).
 - [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
 - [x] 26/11/2026 — Analytics executivo redesenhado: MRR em destaque, variação em % contra o período anterior, receita por comprador e gráficos de receita (assinatura × saldo pré-pago) e novos titulares por dia ou por semana.
 - [x] 26/11/2026 — A trilha administrativa compartilha a contagem de alvos por lote entre cartões e paginação e detalha apenas os pedidos da página.
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
 - [x] 26/11/2026 — Sidebar do console com acesso direto às telas de cada grupo. Analytics executivo tem acesso direto após a Central.
 
-- [x] 2026-11-25: [ONR](provedores/onr/README.md): robô `rpa-20261125-onr-a-amd64` aceita a capital com o sufixo " - CAPITAL" (inteiro teor, cadeia e visualização) e numera AM 3 / AP 4 na visualização; falta conferir no ar com preparo R$ 0.
+- [x] 2026-11-28: Guia das APIs é o PDF único da API (com e sem preço), com a logo de cada órgão; guia de cartório e proposta em PDF aposentados; auditoria das logos da vitrine e da API ([registro](plataforma/api/README.md)).
+- [x] 2026-11-25: [ONR](provedores/onr/README.md): robô `rpa-20261125-onr-a-amd64` aceita a capital com o sufixo " - CAPITAL" (inteiro teor, cadeia e visualização) e numera AM 3 / AP 4 na visualização; conferido no ar com preparo R$ 0 (VM Manaus, inteiro teor e VM na capital de SP).
 - [x] 2026-11-25: taxa de cartório da tela e do avulso da API em 29,90/29,90/39,90 (era 30/30/40); card do Integrador anuncia −86% ([registro](plataforma/api/README.md)).
 - [x] 2026-11-25: guia das APIs de cartório em PDF, com e sem preços (`api:guia-cartorio-pdf`), para a Prognum repassar ([registro](plataforma/api/README.md)).
-- [ ] 2026-11-25: `PropostaApiPdfTest` (3) e `MateriaisComerciaisTest` ("proposta geral atual") falham na `main` desde o avulso da API = tela; os testes esperam `api.onr_taxas` e o rótulo antigo.
+- [x] 2026-11-25: `PropostaApiPdfTest` (3) e `MateriaisComerciaisTest` ("proposta geral atual") falhavam na `main` desde o avulso da API = tela; corrigidos no PR do guia geral (27/11).
 - [x] 2026-11-25: [ONR](provedores/onr/README.md): visualização em capital (lote 1176, "SÃO PAULO - CAPITAL") repete o preparo com o sufixo; Gratuito paga na API o mesmo da tela (30/30/40); falta inteiro teor em capital e troca AM/AP no robô (rebuild `rpa-onr`).
 - [ ] 2026-11-25: catálogo de APIs da Clara quebra: `rpa_ridigital_certidao` (cadeia dominial) não está em `api.provedores_proprios` nem `api.provedores_pagos` (`CatalogoApisTest`).
 - [x] 2026-11-25: matriz e filiais pelo radical do CNPJ em toda consulta, pedido do Caio ([spec](produtos/consulta-cnpj/filiais.md)); falta PDF único da empresa.
