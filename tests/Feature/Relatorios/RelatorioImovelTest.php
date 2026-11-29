@@ -150,7 +150,17 @@ it('cada gatilho amarelo acende sozinho', function (array $f) {
     'campos recusados' => [['recusados' => 2]],
     'vendedor amarelo no R1' => [['vendedores_cor' => [['nome' => 'X', 'cor' => 'amarelo']]]],
     'fonte sem resposta' => [['sem_resposta' => ['CNDT']]],
+    'IPTU com débito' => [['prefeitura' => [['chave' => 'cnd_imovel_municipal', 'situacao' => 'positiva']]]],
+    'inscrição do IPTU não encontrada' => [['prefeitura' => [['chave' => 'cnd_imovel_municipal', 'situacao' => 'nao_encontrada']]]],
 ]);
+
+it('IPTU não encontrado diz para conferir a inscrição; IPTU negativo não acende nada', function () {
+    $nao = (new SemaforoImovel)->avaliar(['leitura_status' => 'concluida', 'prefeitura' => [['chave' => 'cnd_imovel_municipal', 'situacao' => 'nao_encontrada']]]);
+    $neg = (new SemaforoImovel)->avaliar(['leitura_status' => 'concluida', 'prefeitura' => [['chave' => 'cnd_imovel_municipal', 'situacao' => 'negativa']]]);
+
+    expect(collect($nao['gatilhos'])->pluck('texto')->implode(' '))->toContain('inscrição do IPTU não encontrada')
+        ->and($neg['cor'])->toBe('verde');
+});
 
 it('tudo limpo é verde, e o verde não diz "livre"', function () {
     $r = (new SemaforoImovel)->avaliar(['leitura_status' => 'concluida', 'conferencia' => ['vendedores' => [['nome' => 'X', 'resultado' => 'confere']], 'nao_informados' => []]]);
@@ -612,4 +622,101 @@ it('reserva operacional entra no piso da escada sem dar desconto ao emolumento',
         ->and($depois['nosso'])->toBeGreaterThan($antes['nosso'])
         ->and($depois['emolumento'])->toBe(44.1)
         ->and($depois['nosso'])->toBeGreaterThanOrEqual(App\Support\Planos\EscadaPlanos::comImpostos($depois['custo_estimado']));
+});
+
+// ── Certidão de IPTU na execução e na montagem (28/11/2026) ───────────────────────────────────
+
+/** Pedido do R2 em montagem com a matrícula lida e um lote da prefeitura com estes resultados. */
+function r2PedidoComPrefeitura(User $dono, array $fontes, array $resultadoDados, array $opcoesExtra = []): RelatorioPedido
+{
+    $acervo = r2Acervo($dono);
+    $leitura = MatriculaLeitura::create(['account_id' => app(App\Services\Accounts\AccountService::class)->ensureForOwner($dono)->account_id,
+        'user_id' => $dono->id, 'arquivo_path' => LeituraMatriculaServiceDoc($acervo), 'arquivo_sha256' => str_repeat('c', 64), 'status' => 'concluida', 'origem' => 'relatorio',
+        'leitura' => ['imovel' => ['matricula' => '555'], 'proprietarios_atuais' => [['nome' => 'MARIA DA SILVA', 'documento' => R2_CPF, 'ato' => 'R.2']], 'cadeia' => [],
+            'onus_vigentes' => [], 'onus_cancelados' => []], 'alertas' => []]);
+    $lote = ConsultaLote::create(['user_id' => $dono->id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'r2-pref-'.uniqid()]);
+    ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'resultado_dados' => $resultadoDados, 'consultado_em' => now()]);
+
+    return RelatorioPedido::create(['user_id' => $dono->id, 'tipo' => 'imovel', 'documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'finalidade' => 'x', 'nome_informado' => 'MARIA DA SILVA',
+        'status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa' => RelatorioPedido::ETAPA_MONTAGEM, 'preco_cobrado' => 129,
+        'composicao' => ['leitura_id' => $leitura->id, 'documento' => ['path' => $leitura->arquivo_path],
+            'conferencia' => (new ConferenciaVendedor)->conferir([['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA']], $leitura->leitura['proprietarios_atuais']),
+            'pessoas' => [], 'prefeitura_lotes' => ['fontes' => $fontes, 'lotes' => [$lote->id]],
+            'opcoes' => ['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']] + $opcoesExtra]]);
+}
+
+it('só o bloco de SP (sem certidão de IPTU) mantém o item de IPTU no checklist', function () {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = r2PedidoComPrefeitura($dono, ['geosampa_tombamento'], ['geosampa_tombamento' => ['status_consulta' => 'SUCESSO', 'tombado' => false]]);
+
+    expect(collect(app(MontarRelatorioImovel::class)->dados($pedido)['checklist'])->pluck(0)->implode(' '))->toContain('IPTU');
+});
+
+it('certidão de IPTU negativa sai do checklist e entra como anexo', function () {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pdf = "comprovantes/{$dono->id}/2026/11/iptu_".uniqid().'.pdf';
+    Storage::disk('local')->put($pdf, '%PDF-1.4 certidão de IPTU');
+    $pedido = r2PedidoComPrefeitura($dono, ['cnd_imovel_municipal'], [
+        'cnd_imovel_municipal' => ['status' => 'Negativa', 'emitida' => true, 'municipio' => 'Belo Horizonte', 'uf' => 'MG', 'comprovante_arquivo' => $pdf,
+            'mensagem' => 'Certidão negativa do imóvel na Prefeitura de Belo Horizonte: não constam débitos do imóvel.'],
+        '_fontes_meta' => ['cnd_imovel_municipal' => ['status' => 'sucesso']],
+    ], ['iptu' => ['prefeitura' => 'mg:belo-horizonte', 'inscricao' => '122085 005 0018']]);
+
+    $dados = app(MontarRelatorioImovel::class)->dados($pedido);
+
+    expect(collect($dados['checklist'])->pluck(0)->implode(' '))->not->toContain('IPTU')
+        ->and(collect($dados['prefeitura'])->firstWhere('chave', 'cnd_imovel_municipal')['situacao'])->toBe('negativa')
+        ->and($dados['iptu_documento']['path'] ?? null)->toBe($pdf);
+});
+
+it('certidão de IPTU positiva ou inscrição não encontrada mantêm o item e pintam amarelo', function (array $bloco, string $situacao) {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = r2PedidoComPrefeitura($dono, ['cnd_imovel_municipal'], [
+        'cnd_imovel_municipal' => $bloco + ['municipio' => 'Belo Horizonte', 'uf' => 'MG'],
+        '_fontes_meta' => ['cnd_imovel_municipal' => ['status' => $situacao === 'nao_encontrada' ? 'nao_encontrado' : 'sucesso']],
+    ], ['iptu' => ['prefeitura' => 'mg:belo-horizonte', 'inscricao' => '122085 005 0018']]);
+
+    $dados = app(MontarRelatorioImovel::class)->dados($pedido);
+
+    expect(collect($dados['checklist'])->pluck(0)->implode(' '))->toContain('IPTU')
+        ->and(collect($dados['prefeitura'])->firstWhere('chave', 'cnd_imovel_municipal')['situacao'])->toBe($situacao)
+        ->and($dados['semaforo']['cor'])->toBe('amarelo');
+})->with([
+    'positiva' => [['status' => 'Positiva', 'emitida' => true], 'positiva'],
+    'recusa por débito' => [['status' => 'Positiva', 'emitida' => false], 'positiva'],
+    'não encontrada' => [['status' => 'NAO_ENCONTRADA'], 'nao_encontrada'],
+]);
+
+it('pedido com IPTU abre o lote da prefeitura com a cidade e a inscrição', function () {
+    Bus::fake([GerarRelatorioJob::class]);
+    r2Catalogo(['cnd_federal', 'cndt', 'cnd_imovel_municipal']);
+    r2Leitor('concluida', ['imovel' => ['matricula' => '555'], 'proprietarios_atuais' => [['nome' => 'MARIA', 'documento' => R2_CPF, 'ato' => 'R.2']],
+        'cadeia' => [], 'onus_vigentes' => [], 'onus_cancelados' => []]);
+    $abertos = [];
+    $lotes = Mockery::mock(LoteRelatorio::class);
+    $lotes->shouldReceive('abrir')->andReturnUsing(function (RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa) use (&$abertos) {
+        $abertos[] = ['alvo' => $alvo, 'fontes' => $fontes];
+        $lote = ConsultaLote::create(['user_id' => $pedido->user_id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'r2-l-'.uniqid(), 'fontes_selecionadas' => $fontes]);
+        $l = (array) $pedido->lotes;
+        $l[$etapa][] = $lote->id;
+        $pedido->update(['lotes' => $l]);
+
+        return $lote;
+    });
+    $lotes->shouldReceive('fechados')->andReturn(true);
+    app()->instance(LoteRelatorio::class, $lotes);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $acervo = r2Acervo($dono);
+    $pedido = RelatorioPedido::create(['user_id' => $dono->id, 'tipo' => 'imovel', 'documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'finalidade' => 'x',
+        'status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa' => RelatorioPedido::ETAPA_PRINCIPAL, 'etapa_iniciada_em' => now(), 'preco_cobrado' => 129,
+        'composicao' => ['documento' => ['path' => LeituraMatriculaServiceDoc($acervo), 'resultado_id' => $acervo->id],
+            'opcoes' => ['imovel' => ['matricula' => '555', 'uf' => 'MG', 'municipio' => 'Belo Horizonte'], 'vendedores' => [['documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'nome' => 'MARIA']],
+                'iptu' => ['prefeitura' => 'mg:belo-horizonte', 'inscricao' => '122085 005 0018']]]]);
+
+    app(ExecutarRelatorioImovel::class)->executar($pedido);
+
+    $iptu = collect($abertos)->first(fn ($a) => in_array('cnd_imovel_municipal', $a['fontes'], true));
+    expect($iptu)->not->toBeNull()
+        ->and($iptu['alvo'])->toMatchArray(['imovel_prefeitura' => 'mg:belo-horizonte', 'inscricao_imobiliaria' => '122085 005 0018'])
+        ->and(data_get($pedido->fresh()->composicao, 'prefeitura_lotes.fontes'))->toContain('cnd_imovel_municipal');
 });

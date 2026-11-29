@@ -179,11 +179,21 @@ class ExecutarRelatorioImovel
                 'data_transmissao' => $d['data'], 'ato' => $d['ato'], 'fontes' => [$uf => $fontes], 'lotes' => $lotes];
         }
 
+        // Prefeitura num lote só: o bloco de SP (pelo SQL) e a certidão de IPTU (cidade e inscrição).
         $prefeitura = ['fontes' => [], 'lotes' => []];
+        $fontesPrefeitura = [];
+        $extra = [];
         if (! empty($opcoes['prefeitura']) && ($fontes = $this->composicao->prefeitura($uf, 'São Paulo', (string) ($opcoes['sql'] ?? ''))) !== []) {
-            $v = $vendedores[0];
-            $alvo = $this->pedidos->alvoPessoa($pedido, $v, $uf, ['sql' => (string) $opcoes['sql'], 'municipio' => 'São Paulo']);
-            $prefeitura = ['fontes' => $fontes, 'lotes' => [$this->lotes->abrir($pedido, $alvo, $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id]];
+            $fontesPrefeitura = $fontes;
+            $extra = ['sql' => (string) $opcoes['sql'], 'municipio' => 'São Paulo'];
+        }
+        if (($iptu = $this->composicao->iptu($opcoes)) !== []) {
+            $fontesPrefeitura = array_merge($fontesPrefeitura, $iptu);
+            $extra += ['imovel_prefeitura' => (string) $opcoes['iptu']['prefeitura'], 'inscricao_imobiliaria' => (string) $opcoes['iptu']['inscricao']];
+        }
+        if ($fontesPrefeitura !== []) {
+            $alvo = $this->pedidos->alvoPessoa($pedido, $vendedores[0], $uf, $extra);
+            $prefeitura = ['fontes' => $fontesPrefeitura, 'lotes' => [$this->lotes->abrir($pedido, $alvo, $fontesPrefeitura, RelatorioPedido::ETAPA_PROCESSOS)->id]];
             $pedido->refresh();
         }
 
