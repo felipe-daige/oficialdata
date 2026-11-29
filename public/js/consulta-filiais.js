@@ -37,7 +37,7 @@
                 + '<span class="ca-fil-id"><span class="ca-mono ca-fil-doc">' + esc(i.formatado) + '</span>'
                 + '<span class="ca-sub">' + esc([i.municipio, i.uf].filter(Boolean).join('/') || 'Endereço não informado') + '</span></span>'
                 + '<span class="ca-fil-selos">' + (i.matriz ? badge('info', 'Matriz') : '') + badge(tom, situ)
-                + (na ? badge('ok', 'Já na relação') : (i.ref ? badge('mute', 'Na carteira') : '')) + '</span>'
+                + (na ? badge('ok', 'Já selecionado') : (i.ref ? badge('mute', 'Na carteira') : '')) + '</span>'
                 + '</label></li>';
         }
 
@@ -50,7 +50,8 @@
             var livres = api.livres();
             var excede = n > livres;
             botaoAdd.disabled = n === 0 || excede;
-            botaoAdd.textContent = n ? 'Adicionar ' + plural(n, 'CNPJ', 'CNPJs') + ' à relação' : 'Marque quem consultar';
+            // "Usar na consulta", não "Adicionar": quem já está na carteira só entra nos selecionados (28/11/2026).
+            botaoAdd.textContent = n ? 'Usar ' + plural(n, 'CNPJ', 'CNPJs') + ' na consulta' : 'Marque quem consultar';
             $('#ca-fil-limite').hidden = !excede;
             $('#ca-fil-limite').textContent = excede ? 'Cabem mais ' + plural(livres, 'alvo', 'alvos') + ' nesta consulta. Desmarque ' + (n - livres) + '.' : '';
         }
@@ -118,7 +119,7 @@
                 var falhas = resultados.filter(function (r) { return !r.item; });
                 api.adicionarVarios(itens);
                 if (!falhas.length) { modal.close(); return; }
-                status.textContent = plural(itens.length, 'CNPJ entrou', 'CNPJs entraram') + ' na relação. '
+                status.textContent = plural(itens.length, 'CNPJ entrou', 'CNPJs entraram') + ' na consulta. '
                     + falhas.map(function (f) { return api.fmtDoc(f.documento) + ': ' + (f.motivo || 'não entrou'); }).join(' ');
                 carregar(estado.documento, 1);
             });
