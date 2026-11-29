@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-11-28
 owner: Felipe
 tags: [produtos, relatorios, imovel, matricula, due-diligence]
 ---
@@ -73,6 +73,7 @@ Fecha com semáforo por regra (§6) e leitura escrita (`LeituraRelatorio`, padr�
 | "Usar matrícula que já comprei" | alternativa | lista os resultados `registradores_matricula`/`registradores_certidao` da conta com `comprovante_arquivo` |
 | Vendedor: CPF/CNPJ e nome | sim (1) | extras pelo botão "+ vendedor" |
 | Imóvel em São Paulo capital? SQL (contribuinte do IPTU, 11 dígitos) | não | só aparece quando UF = SP; sem SQL o bloco da prefeitura fica de fora e o preço não muda |
+| Cidade do imóvel, para a certidão de IPTU, e inscrição imobiliária (carnê) | não | lista só com as cidades abertas de `cnd_imovel_municipal` (`iptu_prefeitura`, chave do mapa) e `iptu_inscricao`; inscrição fora do formato da cidade recusa o pedido antes de cobrar; preço não muda. Em SP capital o SQL vira a inscrição quando SP abrir |
 | Aceite | sim | "Declaro ter legítimo interesse na compra deste imóvel" (LGPD: finalidade em `composicao.opcoes`) |
 
 Alvo do pedido (`relatorio_pedidos` e lotes) = o **primeiro vendedor**. Imóvel, SQL e vendedores
@@ -152,10 +153,12 @@ Fontes já no catálogo, todas endereçadas por `sql`:
 - Outras cidades: a seção diz "não temos consulta automática à prefeitura de {cidade}; peça ao
   vendedor a certidão negativa de débitos do IPTU" e o item vai para o checklist. IPTU de outras
   capitais é futuro (memória `project_iptu_capitais_futuro`).
-- Fora de SP, a fonte `cnd_imovel_municipal` (Tributos Web, Vila Velha e Cariacica, 26/11/2026)
-  emite a certidão do imóvel pela inscrição. Está desligada e ainda não entra na composição:
-  falta a primeira emissão real e o campo de inscrição no pedido
-  ([contrato](../../provedores/prefeituras/tributos-web.md)).
+- **Certidão de IPTU (28/11/2026):** com `opcoes.iptu`, a `cnd_imovel_municipal` entra no MESMO
+  lote da prefeitura, com `imovel_prefeitura` e `inscricao_imobiliaria` no alvo
+  (`ComposicaoImovel::iptu`). Cidades: as abertas no mapa (hoje Belo Horizonte e Vila Velha).
+  Situação lida do próprio bloco (`MontarRelatorioImovel::situacaoIptu`): "não encontrada" NÃO é
+  negativa. O PDF da prefeitura vai anexo depois da matrícula
+  ([contrato](../../provedores/prefeituras/README.md)).
 
 ## 5. Checklist (texto fixo, no fim do PDF)
 
@@ -163,7 +166,8 @@ Itens que nenhuma fonte entrega, com uma linha de "por quê":
 
 - Declaração de quitação do condomínio assinada pelo síndico, com a ata que o elegeu (dívida de
   condomínio acompanha o imóvel).
-- Certidão negativa de IPTU (fora de São Paulo capital).
+- Certidão negativa de IPTU. Sai do checklist só quando a `cnd_imovel_municipal` vem Negativa (ou
+  positiva com efeito de negativa). O bloco de SP (GeoSampa) não emite IPTU e não tira o item.
 - Certidão de inteiro teor da matrícula com até 30 dias na data da escritura (fé pública; a
   visualização deste relatório não tem). Botão para pedir pela própria plataforma.
 - Consulta à CNIB (Central de Indisponibilidade) em nome dos vendedores — **não fazemos
@@ -187,6 +191,8 @@ Itens que nenhuma fonte entrega, com uma linha de "por quê":
 - vendedor `nao_verificavel`, ou proprietário atual não informado como vendedor;
 - dono anterior com ação distribuída antes da transmissão (§4.5);
 - área contaminada, melhoramento viário, imóvel notificado;
+- certidão de IPTU positiva ou recusada por débito (a dívida acompanha o imóvel), ou inscrição do
+  IPTU não encontrada (conferir o carnê);
 - leitura ilegível ou com campos derrubados pela trava (`recusados > 0`);
 - algum vendedor amarelo no R1;
 - fonte do relatório sem resposta.
@@ -263,6 +269,11 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
 - Monitoramento da matrícula até a escritura.
 
 ## Log
+
+- 28/11/2026: certidão de IPTU no R2. Campos opcionais de cidade (lista das abertas) e inscrição;
+  sem acréscimo no preço; lote da prefeitura com a `cnd_imovel_municipal`; PDF anexo; débito ou
+  recusa por débito e inscrição não encontrada pintam amarelo; o item do checklist sai só com
+  Negativa (corrige: antes saía com qualquer bloco de SP, que não emite IPTU).
 
 - 2026-10-08 — spec criada (leitura da matrícula como base; preço R$ 129 + emolumento).
 - 2026-10-08 — Construído e no ar só para admin (`RELATORIOS_IMOVEL_LIBERADO_PARA=admin`). Peças:

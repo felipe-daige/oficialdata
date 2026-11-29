@@ -34,6 +34,9 @@ window.initRelatorioImovel = function () {
             var v = {}; f.querySelectorAll('[data-v]').forEach(function (i) { if (i.value) v[i.getAttribute('data-v')] = i.value.trim(); }); return v;
         });
         var d = { vendedores: vend, sql: $('rel-imovel-sql').value || null, aceite: $('rel-imovel-aceite').checked ? 1 : 0 };
+        // Certidão de IPTU: só sai com cidade escolhida na lista (as abertas).
+        var iptuCidade = $('rel-imovel-iptu-cidade');
+        if (iptuCidade && iptuCidade.value) { d.iptu_prefeitura = iptuCidade.value; d.iptu_inscricao = $('rel-imovel-iptu-inscricao').value.trim(); }
         if (acervo && acervo.value) { d.acervo_resultado_id = Number(acervo.value); }
         else { d.imovel = { matricula: $('rel-imovel-matricula').value.trim(), cartorio: $('rel-imovel-cartorio').value.trim(), municipio: $('rel-imovel-municipio').value.trim(), uf: $('rel-imovel-uf').value }; }
         return d;
@@ -51,6 +54,8 @@ window.initRelatorioImovel = function () {
         var doAcervo = !!(acervo && acervo.value);
         $('rel-imovel-campos-matricula').hidden = doAcervo;
         $('rel-imovel-sql-campo').hidden = uf() !== 'SP';
+        var iptuCidade = $('rel-imovel-iptu-cidade');
+        if (iptuCidade) $('rel-imovel-iptu-inscricao-campo').hidden = !iptuCidade.value;
         invalidar();
     }
 
@@ -59,6 +64,7 @@ window.initRelatorioImovel = function () {
     form.addEventListener('input', function (e) { if (e.target.id !== 'rel-imovel-aceite') invalidar(); });
     if (acervo) acervo.addEventListener('change', sincronizar);
     $('rel-imovel-uf').addEventListener('change', sincronizar);
+    if ($('rel-imovel-iptu-cidade')) $('rel-imovel-iptu-cidade').addEventListener('change', sincronizar);
 
     $('rel-imovel-cotar').addEventListener('click', function () {
         erro(''); var b = this; b.disabled = true; b.textContent = 'Cotando…';

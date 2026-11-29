@@ -54,6 +54,19 @@
             <input id="rel-imovel-sql" inputmode="numeric" maxlength="20" placeholder="11 dígitos do contribuinte" autocomplete="off">
             <span class="rel-ajuda">Com o SQL incluímos tombamento, desapropriação, melhoramento viário, área contaminada, valor de referência e multas, sem mudar o preço.</span>
         </div>
+        @php
+            // Certidão de IPTU do imóvel (28/11/2026): só as cidades abertas; o valor é a chave do mapa.
+            $iptuCidades = \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura();
+        @endphp
+        @if ($iptuCidades !== [])
+            <div class="rel-col" id="rel-imovel-iptu">
+                <div class="rel-linha">
+                    <div class="rel-campo"><label for="rel-imovel-iptu-cidade">Cidade do imóvel, para a certidão de IPTU (opcional)</label><select id="rel-imovel-iptu-cidade"><option value="">Outra cidade</option>@foreach ($iptuCidades as $cidadeIptu)<option value="{{ $cidadeIptu['valor'] }}">{{ $cidadeIptu['label'] }}</option>@endforeach</select></div>
+                    <div class="rel-campo" id="rel-imovel-iptu-inscricao-campo" hidden><label for="rel-imovel-iptu-inscricao">Inscrição imobiliária (carnê do IPTU)</label><input id="rel-imovel-iptu-inscricao" maxlength="40" placeholder="Como no carnê do IPTU" autocomplete="off"></div>
+                </div>
+                <span class="rel-ajuda">Com a cidade e a inscrição incluímos a certidão de débitos de IPTU emitida pela prefeitura, sem mudar o preço.</span>
+            </div>
+        @endif
 
         <div class="rel-passo"><div><h3>Vendedores</h3><p>Quem assina a venda. Cônjuge, condômino ou sócio que assina também entra ({{ $brlImovel($extraImovel) }} cada).</p></div></div>
         <div id="rel-imovel-vendedores" class="rel-col"></div>

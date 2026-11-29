@@ -20,7 +20,13 @@ class SemaforoImovel
 
     private const PREFEITURA_VERMELHO = ['geosampa_tombamento', 'geosampa_desapropriacao'];
 
-    private const PREFEITURA_AMARELO = ['geosampa_areas_contaminadas', 'geosampa_melhoramento_viario', 'geosampa_imovel_notificado'];
+    private const PREFEITURA_AMARELO = ['geosampa_areas_contaminadas', 'geosampa_melhoramento_viario', 'geosampa_imovel_notificado', 'cnd_imovel_municipal'];
+
+    /**
+     * Situação própria da certidão de IPTU: a prefeitura não conhece a inscrição. Não é negativa
+     * (o imóvel não foi dado como quite), e o leitor genérico a trataria como tal.
+     */
+    public const IPTU_NAO_ENCONTRADA = 'nao_encontrada';
 
     /**
      * @param  array{
@@ -63,11 +69,18 @@ class SemaforoImovel
         }
 
         foreach ((array) ($f['prefeitura'] ?? []) as $p) {
+            if ($p['chave'] === 'cnd_imovel_municipal' && ($p['situacao'] ?? null) === self::IPTU_NAO_ENCONTRADA) {
+                $g[] = [$a, 'Prefeitura: inscrição do IPTU não encontrada; confira o número no carnê.'];
+
+                continue;
+            }
             if (($p['situacao'] ?? null) !== LeitorResultados::POSITIVA) {
                 continue;
             }
             $rotulo = (string) ($p['rotulo'] ?? $p['chave']);
-            if (in_array($p['chave'], self::PREFEITURA_VERMELHO, true)) {
+            if ($p['chave'] === 'cnd_imovel_municipal') {
+                $g[] = [$a, 'Prefeitura: consta débito de IPTU do imóvel. A dívida acompanha o imóvel; exija a quitação antes da escritura.'];
+            } elseif (in_array($p['chave'], self::PREFEITURA_VERMELHO, true)) {
                 $g[] = [$v, "Prefeitura: {$rotulo}."];
             } elseif (in_array($p['chave'], self::PREFEITURA_AMARELO, true)) {
                 $g[] = [$a, "Prefeitura: {$rotulo}."];

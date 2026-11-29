@@ -50,6 +50,10 @@ class MontarRelatorioImovel
         if (($caminho = AnexosPdf::caminho($dados['documento']['path'] ?? null, (int) $pedido->user_id)) !== null) {
             $anexos[] = $caminho;
         }
+        // Certidão de IPTU da prefeitura, depois da matrícula.
+        if (($caminho = AnexosPdf::caminho($dados['iptu_documento']['path'] ?? null, (int) $pedido->user_id)) !== null) {
+            $anexos[] = $caminho;
+        }
         $paginasAnexas = array_sum(array_map(fn ($c) => (int) (AnexosPdf::paginas($c) ?? 0), $anexos));
         $bytes = AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.imovel', $dados, $paginasAnexas), $anexos);
 
@@ -107,16 +111,24 @@ class MontarRelatorioImovel
         }
 
         $prefeitura = [];
+        $iptuDocumento = null;
         $pl = (array) ($comp['prefeitura_lotes'] ?? []);
         if (! empty($pl['lotes'])) {
             $resultados = GerarRelatorioJob::dadosDosLotes((array) $pl['lotes']);
             foreach ((array) $pl['fontes'] as $chave) {
-                $prefeitura[] = ['chave' => $chave, 'rotulo' => NomeFonte::de($chave), 'situacao' => $this->leitor->situacao($resultados, $chave),
-                    'status_texto' => $this->leitor->statusTexto($resultados, $chave)];
-                if ($this->leitor->situacao($resultados, $chave) === LeitorResultados::NAO_RESPONDEU) {
+                $situacao = $chave === 'cnd_imovel_municipal'
+                    ? $this->situacaoIptu($resultados)
+                    : $this->leitor->situacao($resultados, $chave);
+                $prefeitura[] = ['chave' => $chave, 'rotulo' => NomeFonte::de($chave), 'situacao' => $situacao,
+                    'status_texto' => $chave === 'cnd_imovel_municipal'
+                        ? (string) ($resultados['cnd_imovel_municipal']['mensagem'] ?? $this->leitor->statusTexto($resultados, $chave))
+                        : $this->leitor->statusTexto($resultados, $chave)];
+                if ($situacao === LeitorResultados::NAO_RESPONDEU) {
                     $semResposta[] = NomeFonte::de($chave);
                 }
             }
+            $iptuPath = (string) ($resultados['cnd_imovel_municipal']['comprovante_arquivo'] ?? '');
+            $iptuDocumento = $iptuPath !== '' ? ['path' => $iptuPath] : null;
         }
 
         $semaforo = $this->semaforo->avaliar([
@@ -134,8 +146,10 @@ class MontarRelatorioImovel
         $semaforo['rotulo'] = SemaforoImovel::rotulo($semaforo['cor']);
 
         $imovel = (array) ($opcoes['imovel'] ?? []);
-        $comPrefeitura = $prefeitura !== [];
-        $checklist = array_values(array_filter(self::CHECKLIST, fn ($item) => ! ($comPrefeitura && str_contains($item[0], 'IPTU'))));
+        // O item do IPTU só sai do checklist com a certidão de IPTU negativa em mãos. O bloco de São
+        // Paulo (GeoSampa e valor de referência) NÃO emite IPTU: até 28/11/2026 ele tirava o item.
+        $iptuNegativa = collect($prefeitura)->contains(fn ($p) => $p['chave'] === 'cnd_imovel_municipal' && $p['situacao'] === LeitorResultados::NEGATIVA);
+        $checklist = array_values(array_filter(self::CHECKLIST, fn ($item) => ! ($iptuNegativa && str_contains($item[0], 'IPTU'))));
 
         $dados = [
             'comCapa' => false,
@@ -152,7 +166,8 @@ class MontarRelatorioImovel
             'donos' => $donos,
             'donosSemDocumento' => (array) ($comp['donos_sem_documento'] ?? []),
             'prefeitura' => $prefeitura,
-            'prefeituraSolicitada' => ! empty($opcoes['prefeitura']),
+            'iptu_documento' => $iptuDocumento,
+            'prefeituraSolicitada' => ! empty($opcoes['prefeitura']) || ! empty($opcoes['iptu']),
             'municipioImovel' => $imovel['municipio'] ?? '',
             'checklist' => $checklist,
             'semaforo' => $semaforo,
@@ -217,5 +232,25 @@ class MontarRelatorioImovel
         }
 
         return $saida;
+    }
+
+    /**
+     * Situação da certidão de IPTU lida do PRÓPRIO bloco: o leitor genérico dá "não encontrado" como
+     * negativa, e aqui isso tiraria o item do checklist sem certidão nenhuma. "Positiva com efeito
+     * de negativa" vale como negativa para a escritura.
+     */
+    private function situacaoIptu(array $resultados): string
+    {
+        $bloco = $resultados['cnd_imovel_municipal'] ?? null;
+        if (! is_array($bloco)) {
+            return $this->leitor->situacao($resultados, 'cnd_imovel_municipal');
+        }
+
+        return match ((string) ($bloco['status'] ?? '')) {
+            'Negativa', 'Positiva com efeito de negativa' => LeitorResultados::NEGATIVA,
+            'Positiva' => LeitorResultados::POSITIVA,
+            'NAO_ENCONTRADA' => SemaforoImovel::IPTU_NAO_ENCONTRADA,
+            default => LeitorResultados::INDETERMINADA,
+        };
     }
 }

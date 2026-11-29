@@ -74,6 +74,21 @@ class ComposicaoImovel
         return $this->filtrar((array) config('relatorios.imovel.prefeitura_sp', []), 'PJ', aceitarQualquerTipo: true);
     }
 
+    /**
+     * Certidão de IPTU do imóvel quando o pedido escolheu cidade e inscrição (`opcoes.iptu`). Fonte
+     * fora do ar some sem quebrar, como as da prefeitura de SP.
+     *
+     * @return list<string>
+     */
+    public function iptu(array $opcoes): array
+    {
+        if (empty($opcoes['iptu']['prefeitura']) || trim((string) ($opcoes['iptu']['inscricao'] ?? '')) === '') {
+            return [];
+        }
+
+        return $this->filtrar(['cnd_imovel_municipal'], 'PJ', aceitarQualquerTipo: true);
+    }
+
     public static function ehSaoPauloCapital(?string $municipio): bool
     {
         return \Illuminate\Support\Str::slug((string) $municipio) === 'sao-paulo';

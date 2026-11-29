@@ -8,6 +8,7 @@ use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Cartorio\LeituraMatriculaService;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
 use App\Services\SaldoService;
 use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
@@ -108,6 +109,8 @@ class PedidoRelatorioImovel
         $sql = preg_replace('/\D/', '', (string) ($dados['sql'] ?? '')) ?: null;
         // O SQL só é pedido na tela para imóvel em São Paulo capital: informado = imóvel na capital.
         $prefeitura = $sql !== null && $this->composicao->prefeitura($imovel['uf'], 'São Paulo', $sql) !== [];
+        // Antes do débito: inscrição fora do formato da cidade escolhida recusa o pedido inteiro.
+        $iptu = $this->iptu($dados, $imovel['uf'], $sql);
 
         $emolumento = 0.0;
         if ($acervo === null) {
@@ -121,6 +124,7 @@ class PedidoRelatorioImovel
             'vendedores' => $vendedores,
             'imovel' => $imovel,
             'sql' => $sql,
+            'iptu' => $iptu,
             'acervo' => $acervo,
             'prefeitura' => $prefeitura,
             'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar('imovel', $vendedores[0]['tipo_pessoa'], [$imovel['uf']], $imovel['uf'], $vendedores[0]['documento'], ['vendedores' => $vendedores, 'imovel' => $imovel]),
@@ -184,6 +188,7 @@ class PedidoRelatorioImovel
                     'imovel' => $orc['imovel'],
                     'sql' => $orc['sql'],
                     'prefeitura' => $orc['prefeitura'],
+                    'iptu' => $orc['iptu'],
                     'vendedores' => $orc['vendedores'],
                     'acervo' => $orc['acervo'],
                     // LGPD: finalidade declarada pelo aceite da tela.
@@ -248,6 +253,37 @@ class PedidoRelatorioImovel
     }
 
     /** Emolumento cotado da visualização (repasse), ou null quando o cartório não cota. */
+    /**
+     * Certidão de IPTU do imóvel no R2 (28/11/2026): `['prefeitura' => chave do mapa, 'inscricao' =>
+     * como no carnê]`, ou `null` sem cidade. Em São Paulo capital o SQL que o formulário já pede é a
+     * inscrição, e entra sozinho quando SP estiver aberta no mapa. Sem acréscimo no preço.
+     *
+     * @return array{prefeitura: string, inscricao: string}|null
+     *
+     * @throws \RuntimeException inscrição fora do formato da cidade escolhida (antes de cobrar)
+     */
+    public function iptu(array $dados, string $ufImovel, ?string $sql): ?array
+    {
+        $chave = strtolower(trim((string) ($dados['iptu_prefeitura'] ?? '')));
+        $abertas = array_column(CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor');
+
+        if ($chave === '') {
+            return strtoupper($ufImovel) === 'SP' && strlen((string) $sql) === 11 && in_array('sp:sao-paulo', $abertas, true)
+                ? ['prefeitura' => 'sp:sao-paulo', 'inscricao' => (string) $sql]
+                : null;
+        }
+
+        $inscricao = trim(preg_replace('/\s+/', ' ', (string) ($dados['iptu_inscricao'] ?? '')) ?? '');
+        $fonte = new CndImovelMunicipalFonte;
+        $alvo = ['imovel_prefeitura' => $chave, 'inscricao_imobiliaria' => $inscricao];
+
+        if (! $fonte->aplicavelPara($alvo)) {
+            throw new \RuntimeException($fonte->motivoIndisponivel($alvo));
+        }
+
+        return ['prefeitura' => $chave, 'inscricao' => $inscricao];
+    }
+
     public function emolumento(array $imovel): ?float
     {
         $fonte = $this->fonteMatricula();

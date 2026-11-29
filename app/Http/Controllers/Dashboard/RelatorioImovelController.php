@@ -81,6 +81,9 @@ class RelatorioImovelController extends Controller
             'imovel.municipio' => 'nullable|string|max:100',
             'imovel.uf' => 'nullable|string|size:2',
             'sql' => 'nullable|string|max:20',
+            // Certidão de IPTU do imóvel: cidade só da lista das abertas; inscrição como no carnê.
+            'iptu_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
+            'iptu_inscricao' => 'nullable|string|max:40',
             'vendedores' => "required|array|min:1|max:{$max}",
             'vendedores.*.documento' => 'required|string|max:20',
             'vendedores.*.nome' => 'required|string|min:3|max:200',
