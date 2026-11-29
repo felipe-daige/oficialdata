@@ -4358,12 +4358,14 @@ return [
     'cnd_imovel_municipal' => [
         'municipios' => [
             'es:vila-velha' => ['nome' => 'Vila Velha', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_VILA_VELHA', 'https://tributacao.vilavelha.es.gov.br/tbw')],
-            'es:cariacica' => ['nome' => 'Cariacica', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_CARIACICA', 'https://sistemas.cariacica.es.gov.br/tbw')],
+            // Cariacica: mesmo sistema de Vila Velha, mas sem emissão real com inscrição de lá.
+            'es:cariacica' => ['nome' => 'Cariacica', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_CARIACICA', 'https://sistemas.cariacica.es.gov.br/tbw'), 'ativo' => (bool) env('CND_IMOVEL_CARIACICA_ATIVO', false)],
             'es:serra' => ['nome' => 'Serra', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => 'https://tributacao.serra.es.gov.br:8080/tbserra', 'ativo' => false],
-            // Capitais com sistema próprio (27/11/2026). Desligadas até a prova real da fase 2:
-            // docs/provedores/prefeituras/sp-certidao-imovel.md e pbh-cnd-online.md.
+            // Capitais com sistema próprio (27/11/2026). BH aberta em 28/11/2026 depois das emissões
+            // reais; SP fechada até o robô ter serviço próprio (recriar o rpa-1 derruba os Chromes
+            // gov.br). docs/provedores/prefeituras/sp-certidao-imovel.md e pbh-cnd-online.md.
             'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', false)],
-            'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', false)],
+            'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', true)],
         ],
     ],
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-11-28
 owner: OficialData
 tags: [provedor, catalogo, prefeituras]
 ---
@@ -18,7 +18,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 |---|---|---|---|---|---|
 | [cnd_municipal](../../../app/Services/Consultas/Fontes/CndMunicipalFonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `cnd_municipal_direta` (condicional ao alvo/config) |
 | [cnd_municipal_direta](../../../app/Services/Consultas/Fontes/Advocacia/CndMunicipalDiretaFonte.php) | `webcidadao` | Próprio | sim | fora da vitrine / fora da vitrine | Executa `cnd_municipal` (condicional) |
-| [cnd_imovel_municipal](../../../app/Services/Consultas/Fontes/Advocacia/CndImovelMunicipalFonte.php) | `prefeitura_imovel` (roteia a `tributos_web`, `pbh_cnd_online`, `sp_certidao_anonima`) | Próprio | não (gate por env; SP e BH também por `ativo`, 27/11/2026) | fora da vitrine / fora da vitrine | Nenhum; entrada prevista pelo R2. Contratos em [tributos-web.md](tributos-web.md), [sp-certidao-imovel.md](sp-certidao-imovel.md), [pbh-cnd-online.md](pbh-cnd-online.md) |
+| [cnd_imovel_municipal](../../../app/Services/Consultas/Fontes/Advocacia/CndImovelMunicipalFonte.php) | `prefeitura_imovel` (roteia a `tributos_web`, `pbh_cnd_online`, `sp_certidao_anonima`) | Próprio | sim desde 28/11/2026 (gate em `advocacia.fontes_publicas_liberadas`); cidades por `ativo`: Vila Velha e BH abertas, Cariacica, SP e Serra fechadas | fora da vitrine / fora da vitrine | Nenhum; entrada prevista pelo R2. Contratos em [tributos-web.md](tributos-web.md), [sp-certidao-imovel.md](sp-certidao-imovel.md), [pbh-cnd-online.md](pbh-cnd-online.md) |
 
 ## Evidência e regras compartilhadas
 

@@ -964,6 +964,11 @@ $fontesPublicasValidadas = [
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md
     'cnd_estadual_pi_duas_etapas',
+    // Certidão de IPTU por imóvel, robôs próprios (Felipe, 28/11/2026). A fonte abre, e cada cidade
+    // abre no mapa `consultas.cnd_imovel_municipal.municipios` só depois de emissão real: Vila Velha
+    // (nº 273801/2026) e Belo Horizonte (regular, índice com letra, positiva e autenticação).
+    // docs/provedores/prefeituras/smokes.md
+    'cnd_imovel_municipal',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é

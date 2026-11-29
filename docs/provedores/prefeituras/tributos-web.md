@@ -33,8 +33,8 @@ encontra; a assinatura é o caminho `…/loginWeb.jsp?execobj=ServicosWebSite`.
 
 | Município | `base_url` | Estado |
 |---|---|---|
-| Vila Velha/ES | `https://tributacao.vilavelha.es.gov.br/tbw` | ativo; pedido medido em 26/11 |
-| Cariacica/ES | `https://sistemas.cariacica.es.gov.br/tbw` | ativo; mesma aba e campos conferidos por GET |
+| Vila Velha/ES | `https://tributacao.vilavelha.es.gov.br/tbw` | **aberto** em 28/11; certidão real nº 273801/2026 |
+| Cariacica/ES | `https://sistemas.cariacica.es.gov.br/tbw` | **inativo** (`CND_IMOVEL_CARIACICA_ATIVO`, padrão `false`): mesma aba e campos conferidos por GET, falta emissão real |
 | Serra/ES | `https://tributacao.serra.es.gov.br:8080/tbserra` | **inativo**: HTTPS com cadeia de certificado incompleta (curl 60). Não desligar verificação de TLS para buscar documento oficial |
 | Guarapari/ES | `http://servicos-tributario.guarapari.es.gov.br:8080/tb` | fora: versão antiga, `execobj=ServicoCertidaoNegativaContrib`, sem medição |
 
@@ -100,15 +100,16 @@ Tempo medido: página 0,3 s, captcha 0,9 s, envio 0,3 s.
   `custoCreditos()`, lido pelo retry). Planos da escada pagam com o desconto sobre os 4,90 acima da
   cota. Referência de mercado: prefeitura emite de graça online; intermediários R$ 24,90 a R$ 187.
   "Nenhum cadastro" (inscrição errada) cobra, como toda resposta da origem.
-- Gate: `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` (env). Fora da vitrine e sem campo na tela; a entrada
-  prevista é o R2 (compra de imóvel), que passa inscrição e município do imóvel.
+- Gate: `cnd_imovel_municipal` em `advocacia.fontes_publicas_liberadas`, aberto em 28/11/2026; cada
+  cidade por `ativo` no mapa. Fora da vitrine e sem campo na tela; a entrada prevista é o R2 (compra
+  de imóvel), que passa inscrição e município do imóvel.
 
 ## Pendências
 
 - [x] Emissão com inscrição real (28/11/2026, Vila Velha): `checkrel` e `finalizar` exigem os campos do formulário; PDF de certidão negativa lido.
 - [ ] Recusa por débito (positiva) e Cariacica com inscrição real.
 - [x] Preço decidido em 26/11/2026: R$ 4,90 (ver Regras).
-- [ ] Abrir a fonte, depois da emissão real.
+- [x] Abrir a fonte, depois da emissão real (28/11/2026: Vila Velha; Cariacica fica inativa até a sua).
 - [ ] Ligar ao R2: inscrição + município do imóvel no pedido, certidão no bloco da prefeitura, sai do checklist.
 - [ ] Serra: resolver a cadeia TLS com a intermediária correta. Guarapari: medir a versão antiga.
 - [ ] As 18 cidades de SP no mesmo sistema (endereços levantados no censo de 26/11, ainda não persistidos no repositório).

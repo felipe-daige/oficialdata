@@ -114,5 +114,6 @@ Notas da medição:
 
 ## Estado
 
-Configurado e **desligado** (`'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', false)`). Abre depois
-das provas da fase 2.
+**Aberto em 28/11/2026** (`'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', true)`), depois das provas
+reais: regular, índice com letra, positiva e autenticação. A fonte `cnd_imovel_municipal` ainda não
+tem entrada para o usuário (ver [README](README.md)).
