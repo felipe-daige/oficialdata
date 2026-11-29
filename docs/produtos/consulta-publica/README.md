@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-20
+atualizado: 2026-11-29
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -250,6 +250,8 @@ duas frentes, nenhuma delas nesta view:
   ≥1024px — ver [`docs/comercial/landing/header-desktop-menu-mobile.md`].
 
 ## Log de progresso
+
+- **2026-11-29**: Tabela "Forma de tributação por ano" ilegível com o sistema em tema escuro: os cartões da página têm fundo branco inline e não acompanham o tema, mas as células da tabela não tinham cor própria e herdavam o texto quase branco do tema escuro (contraste 1,19). As células ganharam cor inline (`#374151` no ano, `#111827` na forma). Regra: nesta página, todo texto dentro de cartão declara cor; nada herda do `body`. Varredura de contraste nos dois temas não achou outro caso (o selo "principal" das atividades fica em 4,25 nos dois temas, pendência menor).
 
 - **2026-11-20** — Matrícula no mesmo campo: "matrícula 12345", "mat. 12.345" ou CNM de 16 dígitos vira prévia `/consultar` (visualização e inteiro teor, preço a partir de, aviso de depósito) e, depois do cadastro/login, `/app/consultas?matricula=` abre o modal "Consultar matrícula" com o número. Ver seção 11.
 

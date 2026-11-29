@@ -375,8 +375,8 @@
                             <tbody>
                                 @foreach($historicoRegime as $linha)
                                     <tr style="border-bottom:1px solid #f3f4f6;">
-                                        <td style="padding:.5rem 1rem .5rem 0;font-family:ui-monospace,monospace;">{{ $linha['ano'] }}</td>
-                                        <td style="padding:.5rem 0;">{{ $linha['forma'] ?: '-' }}</td>
+                                        <td style="padding:.5rem 1rem .5rem 0;font-family:ui-monospace,monospace;color:#374151;">{{ $linha['ano'] }}</td>
+                                        <td style="padding:.5rem 0;color:#111827;">{{ $linha['forma'] ?: '-' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
