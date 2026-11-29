@@ -66,6 +66,9 @@ Pedido do Caio (WhatsApp, 24/11/2026): a busca nacional só olha o CNPJ digitado
 
 - 25/11/2026: spec e plano.
 - 26/11/2026: os links das fichas e da busca nacional apontam para `/app/consultas?filiais=…` (a etapa de alvos saiu de `/consultas`; ver [fluxo-por-alvo](fluxo-por-alvo.md)).
+- 28/11/2026: textos da janela no vocabulário da tela ("selecionados"): botão "Usar N CNPJs na consulta" (era "Adicionar
+  N CNPJs à relação", que soava como cadastrar de novo quem já está na carteira) e selo "Já selecionado" (era "Já na
+  relação"). Pedido do Felipe: "deve ser algo tipo usar para consulta".
 - 28/11/2026: a janela deixou de marcar quem já está na carteira. Aberta pelo cartão de uma empresa sem filial, vinha
   com ela marcada e "Adicionar 1 CNPJ à relação" (Felipe: "mesmo que a empresa já esteja adicionada fica pra adicionar
   ela"). Reproduzido em headless com a carteira real da conta 1 (DEVECCHI & CAMPOS, 1 estabelecimento).
