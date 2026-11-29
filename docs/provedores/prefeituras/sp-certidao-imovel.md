@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-27
+atualizado: 2026-11-28
 owner: Claude
 tags: [provedor, contrato, prefeituras, iptu, sao-paulo, rpa]
 ---
@@ -101,4 +101,7 @@ rodada pelo Felipe (`!` no terminal) ou pela própria aplicação.
 ## Estado
 
 Configurado e **desligado** (`'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', false)`). Abre depois
-das provas da fase 2 e do rebuild da imagem do rpa (rota nova).
+das provas da fase 2 e de o robô ganhar serviço próprio. 🔴 Não reconstruir nem recriar o `rpa-1`
+para isso: a imagem no ar diverge da árvore e recriar mata os três Chromes gov.br de dispositivo
+confiável. O caminho é imagem DELTA (`FROM` a imagem do ar + `src/sp-iptu/` + `servidor.js` dela
+com as rotas) num serviço próprio roteado por `RpaClient::baseUrlDe`, como o `rpa-cjf`.

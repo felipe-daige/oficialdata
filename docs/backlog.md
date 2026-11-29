@@ -2270,5 +2270,5 @@ tags: [backlog]
 - [ ] 2026-11-20 — Leitura da matrícula por IA na API no ar e publicada em `/guia`, `/docs` e OpenAPI (R$ 2,90 / R$ 1,90 Integrador): avisar o José (plataforma/api/leitura-matricula.md).
 
 - 26/11/2026 — Despesas do admin incluem VPS, domínio e conciliação diária Sollos.
-- [ ] 2026-11-26 — IPTU fora de SP: emitir a 1ª certidão real no Tributos Web (Vila Velha/Cariacica), decidir preço, abrir `cnd_imovel_municipal` e ligar ao R2 (provedores/prefeituras/tributos-web.md).
+- [ ] 2026-11-26 — IPTU: 1ª certidão real, preço (R$ 4,90) e abertura feitos em 28/11 (Vila Velha e BH); falta entrada para o usuário (R2, tela ou API), Cariacica real e SP por serviço próprio (provedores/prefeituras/README.md).
 - [ ] 2026-11-27: IPTU próprio fase 2: provas reais de SP (positiva, SQL inexistente; roda o Felipe) e BH (autenticação TIPO6, positiva, índice com letra), rebuild do rpa e abertura por cidade (provedores/prefeituras/README.md).

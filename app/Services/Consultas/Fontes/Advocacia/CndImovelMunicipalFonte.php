@@ -27,9 +27,10 @@ use App\Support\Consultas\InscricaoImobiliaria;
  * (usuário, documento da PESSOA, fonte), e duas certidões de dois imóveis do mesmo vendedor se
  * sobrescreveriam. O PDF da prefeitura continua sendo o comprovante da consulta.
  *
- * ⚠️ **Desligada** (`pronta()` só com a chave em `advocacia.fontes_publicas_liberadas`) até a
- * primeira emissão com inscrição real: o pedido sem login, o captcha e a resposta "Nenhum cadastro"
- * foram medidos em 26/11/2026; o PDF e a recusa por débito, não.
+ * Gate em `advocacia.fontes_publicas_liberadas`, aberto em 28/11/2026. Cada cidade abre no mapa
+ * `consultas.cnd_imovel_municipal.municipios` só depois de emissão real: hoje Vila Velha e Belo
+ * Horizonte; Cariacica, São Paulo e Serra seguem `ativo=false`. Ainda sem entrada para o usuário
+ * (fora da vitrine, sem campo de inscrição na tela, fora da API): a prevista é o R2.
  */
 class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
 {

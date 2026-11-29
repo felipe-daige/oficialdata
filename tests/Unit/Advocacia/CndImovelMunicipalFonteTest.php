@@ -312,6 +312,20 @@ it('nasce desligada: só abre com a chave liberada', function () {
     expect((new CndImovelMunicipalFonte)->pronta())->toBeTrue();
 });
 
+it('abre só as cidades com emissão real provada: Vila Velha e Belo Horizonte', function () {
+    $consultas = require base_path('config/consultas.php');
+    $advocacia = require base_path('config/advocacia.php');
+    $mapa = $consultas['cnd_imovel_municipal']['municipios'];
+    $ativa = fn (string $chave) => ($mapa[$chave]['ativo'] ?? true) !== false;
+
+    expect($advocacia['fontes_publicas_liberadas'])->toContain('cnd_imovel_municipal')
+        ->and($ativa('es:vila-velha'))->toBeTrue()
+        ->and($ativa('mg:belo-horizonte'))->toBeTrue()
+        ->and($ativa('es:cariacica'))->toBeFalse()
+        ->and($ativa('sp:sao-paulo'))->toBeFalse()
+        ->and($ativa('es:serra'))->toBeFalse();
+});
+
 it('a configuração real cobre Vila Velha e Cariacica, com Serra inativa', function () {
     $municipios = require base_path('config/consultas.php');
     $mapa = $municipios['cnd_imovel_municipal']['municipios'];
