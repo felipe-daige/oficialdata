@@ -25,7 +25,8 @@ Pedido do Caio (WhatsApp, 24/11/2026): a busca nacional só olha o CNPJ digitado
 - **Filial entra como Participante ligado à empresa**, não como Cliente novo (o teto de clientes do plano
   não é gasto). Sem ninguém do radical na carteira, a matriz (ou a primeira marcada) vira o Cliente, como já
   acontece com CNPJ digitado; no teto do plano, o vínculo é a empresa própria.
-- **Até 10 estabelecimentos, todos vêm marcados; acima, só a matriz.** Teto de 50 alvos por consulta mantido.
+- **Até 10 estabelecimentos, todos vêm marcados; acima, só a matriz.** Quem já está na carteira não vem marcado
+  (selo "Na carteira", marca-se à mão) e quem já está na relação vem travado. Teto de 50 alvos por consulta mantido.
 - **Fonte que já cobre a raiz roda uma vez** (`consultas.fontes_da_raiz`): as irmãs saem na matriz fonte x alvo
   com `coberta_pela_raiz`, sem cobrança. Só quando a irmã está no MESMO pedido; filial sozinha roda normal.
 - **Busca nacional em sequência por conta:** cada busca espera a anterior da mesma conta fechar.
@@ -65,6 +66,9 @@ Pedido do Caio (WhatsApp, 24/11/2026): a busca nacional só olha o CNPJ digitado
 
 - 25/11/2026: spec e plano.
 - 26/11/2026: os links das fichas e da busca nacional apontam para `/app/consultas?filiais=…` (a etapa de alvos saiu de `/consultas`; ver [fluxo-por-alvo](fluxo-por-alvo.md)).
+- 28/11/2026: a janela deixou de marcar quem já está na carteira. Aberta pelo cartão de uma empresa sem filial, vinha
+  com ela marcada e "Adicionar 1 CNPJ à relação" (Felipe: "mesmo que a empresa já esteja adicionada fica pra adicionar
+  ela"). Reproduzido em headless com a carteira real da conta 1 (DEVECCHI & CAMPOS, 1 estabelecimento).
 - 28/11/2026: no cartão, selo + link viraram um botão só ("Ver filiais" na matriz, "Ver matriz e filiais" numa filial), com ícone de prédio, borda e o número dentro quando a base acha 2+ (`.ca-btn-filiais`, `.ca-fil-n`; 36 px, 44 px no celular). Pedido do Felipe: "melhore o botão de ver filiais", antes do vídeo do Caio.
 - 25/11/2026: cartões da carteira e dica no campo vazio (pedido do Felipe: "não tem nada na tela de consultas que me ajude"). Contagem real com 50 raízes: `OR` de faixas 279 ms (5,1 s frio), subconsultas unidas 15 ms; 6 raízes 23 ms. Headless claro/escuro, 1440/390 px, com carteira e contagem simuladas: clique em "Ver filiais" abre a janela sem selecionar o cartão; CPF sem link.
 - 25/11/2026: no ar. Medido com a Produman (raiz 00.860.705): 5 estabelecimentos (matriz ativa, 4 filiais baixadas) em 0,8 s; Banco do Brasil: 5.148, página de 20 em 1,0 s. Testes em `tests/Feature/Consulta/Filiais*Test.php` e `tests/Feature/BuscaNacional/{BuscaNacionalEmSequencia,EmpresaBuscaNacional}Test.php`, banco `oficialdata_test_filiais` (`tests/phpunit-filiais.xml`). `route:cache` feito.
