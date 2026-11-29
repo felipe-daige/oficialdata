@@ -10,3 +10,11 @@ use App\Support\Consultas\CustoFonte;
 it('certidão do imóvel tem custo próprio de captcha', function () {
     expect(CustoFonte::de('cnd_imovel_municipal'))->toBe(0.04);
 });
+
+/**
+ * Entra na cota do plano (Felipe, 29/11/2026: "se seguir aquela regra de custar até uns 20 centavos
+ * pode ser sim dentro do plano"). O custo de R$ 0,04 cabe na `planos.reserva_ordinaria` (R$ 0,05).
+ */
+it('certidão do imóvel é ordinária: gasta cota do plano', function () {
+    expect(\App\Support\Planos\EscadaPlanos::ordinaria('cnd_imovel_municipal'))->toBeTrue();
+});
