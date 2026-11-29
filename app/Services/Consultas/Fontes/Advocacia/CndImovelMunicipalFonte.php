@@ -113,6 +113,13 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
         $cidade = trim((string) ($alvo['municipio_imovel'] ?? ''));
         $uf = strtoupper(trim((string) ($alvo['uf_imovel'] ?? '')));
 
+        if ($this->chavePrefeitura($alvo) !== '') {
+            return $this->municipioDoAlvo($alvo) !== null
+                ? 'A inscrição informada não tem o formato usado pela Prefeitura de '
+                    .$this->municipioDoAlvo($alvo)['nome'].'. Confira o número no carnê do IPTU.'
+                : 'A certidão de débitos do imóvel ainda não é emitida para esta cidade. Os municípios atendidos estão na lista.';
+        }
+
         if ($cidade === '' || $uf === '') {
             return 'A certidão de débitos do imóvel precisa do município e da UF onde fica o imóvel.';
         }
@@ -189,20 +196,54 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
      */
     public function municipioDoAlvo(array $alvo): ?array
     {
-        $uf = strtolower(trim((string) ($alvo['uf_imovel'] ?? '')));
-        $cidade = CndMunicipalDiretaFonte::normalizarCidade((string) ($alvo['municipio_imovel'] ?? ''));
+        // A tela, a API e o R2 escolhem a cidade numa lista fechada cujo valor É a chave do mapa
+        // (`mg:belo-horizonte`). Município + UF por extenso ficam para alvos antigos.
+        $chave = $this->chavePrefeitura($alvo);
 
-        if ($uf === '' || $cidade === '') {
-            return null;
+        if ($chave === '') {
+            $uf = strtolower(trim((string) ($alvo['uf_imovel'] ?? '')));
+            $cidade = CndMunicipalDiretaFonte::normalizarCidade((string) ($alvo['municipio_imovel'] ?? ''));
+
+            if ($uf === '' || $cidade === '') {
+                return null;
+            }
+
+            $chave = $uf.':'.$cidade;
         }
 
-        $municipio = config('consultas.cnd_imovel_municipal.municipios')[$uf.':'.$cidade] ?? null;
+        $municipio = config('consultas.cnd_imovel_municipal.municipios')[$chave] ?? null;
 
         return is_array($municipio)
             && ($municipio['base_url'] ?? '') !== ''
             && ($municipio['ativo'] ?? true) !== false
             ? $municipio
             : null;
+    }
+
+    /**
+     * Opções da lista "Cidade do imóvel" (tela, API e R2): só cidades abertas e com endereço, a
+     * mesma régua de `aplicavelPara()`. O valor é a chave do mapa; o rótulo, `Cidade/UF`.
+     *
+     * @return list<array{valor: string, label: string}>
+     */
+    public static function opcoesPrefeitura(): array
+    {
+        $opcoes = [];
+
+        foreach ((array) config('consultas.cnd_imovel_municipal.municipios', []) as $chave => $municipio) {
+            if (! is_array($municipio)
+                || ($municipio['nome'] ?? '') === ''
+                || ($municipio['base_url'] ?? '') === ''
+                || ($municipio['ativo'] ?? true) === false) {
+                continue;
+            }
+
+            $opcoes[] = ['valor' => (string) $chave, 'label' => $municipio['nome'].'/'.strtoupper((string) ($municipio['uf'] ?? ''))];
+        }
+
+        usort($opcoes, fn (array $a, array $b) => strcmp($a['label'], $b['label']));
+
+        return $opcoes;
     }
 
     /**
@@ -247,6 +288,12 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
      * Inscrição como o contribuinte a lê no carnê. Formato varia por município (com ou sem pontos);
      * só se tiram espaços nas pontas e repetidos. ⚠️ Se o portal recusa a máscara, não foi medido.
      */
+    /** Chave do mapa escolhida na lista (`mg:belo-horizonte`), ou vazio. */
+    private function chavePrefeitura(array $alvo): string
+    {
+        return strtolower(trim((string) ($alvo['imovel_prefeitura'] ?? '')));
+    }
+
     private function inscricao(array $alvo): string
     {
         return trim(preg_replace('/\s+/', ' ', (string) ($alvo['inscricao_imobiliaria'] ?? '')) ?? '');

@@ -505,3 +505,31 @@ it('PDF de outra inscrição não é entregue', function () {
         ->and($resposta->billable)->toBeFalse()
         ->and($resposta->raw)->not->toHaveKey('certidao_pdf_base64');
 });
+
+it('endereça a cidade pela chave da lista', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios.mg:belo-horizonte', ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => true]);
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = ['documento' => '63112970000107', 'imovel_prefeitura' => 'mg:belo-horizonte', 'inscricao_imobiliaria' => '122085 005 0018'];
+
+    expect($fonte->aplicavelPara($alvo))->toBeTrue()
+        ->and($fonte->params($alvo))->toMatchArray(['sistema' => 'pbh_cnd_online', 'municipio' => 'Belo Horizonte', 'uf' => 'MG']);
+});
+
+it('chave de cidade fechada ou desconhecida não roda', function () {
+    $fonte = new CndImovelMunicipalFonte;
+
+    expect($fonte->aplicavelPara(['imovel_prefeitura' => 'es:serra', 'inscricao_imobiliaria' => '1']))->toBeFalse()
+        ->and($fonte->aplicavelPara(['imovel_prefeitura' => 'xx:nada', 'inscricao_imobiliaria' => '1']))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(['imovel_prefeitura' => 'xx:nada', 'inscricao_imobiliaria' => '1']))
+        ->toContain('ainda não é emitida para esta cidade')
+        ->not->toContain('xx:nada');
+});
+
+it('a lista da tela tem só as cidades abertas', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios', (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios']);
+
+    expect(CndImovelMunicipalFonte::opcoesPrefeitura())->toBe([
+        ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
+        ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],
+    ])->and(config('advocacia.requisitos_alvo.cnd_imovel_municipal'))->toBe(['imovel_prefeitura', 'inscricao_imobiliaria']);
+});

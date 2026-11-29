@@ -205,6 +205,11 @@
         { chave: 'comarca', label: 'Comarca do TJMG', controle: 'lista', escopo: true, largura: 'sm:col-span-2' },
         { chave: 'ano', label: 'Ano consultado', tipo: 'number', min: '1900', max: function () { return String(new Date().getFullYear()); }, mascara: 'digitos' },
         { chave: 'sql', label: 'SQL do imóvel (11 dígitos)', inputMode: 'numeric', maxLength: 20, placeholder: '000.000.0000-0', mascara: 'sql', valida: 'sql' },
+        // Certidão de IPTU do imóvel: a cidade é uma LISTA com só as abertas (opções servidas pela
+        // tela em `#fontes-opcoes-escopo`, valor = chave do mapa); a inscrição vai como no carnê,
+        // porque cada prefeitura tem o seu formato e a fonte normaliza por sistema.
+        { chave: 'imovel_prefeitura', label: 'Cidade do imóvel', controle: 'lista' },
+        { chave: 'inscricao_imobiliaria', label: 'Inscrição imobiliária (carnê do IPTU)', maxLength: 40, placeholder: 'Como no carnê do IPTU' },
         // Certidão de Obra (CNO). O par vem SEMPRE do cliente — não derivamos nenhum dos dois do
         // SQL, da matrícula ou do CNPJ do incorporador.
         { chave: 'cno', label: 'CNO da obra', inputMode: 'numeric', maxLength: 16, placeholder: '00.000.00000/00', mascara: 'cno', valida: 'cno' },
