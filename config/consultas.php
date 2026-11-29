@@ -199,6 +199,19 @@ return [
             'tentativas_captcha' => (int) env('TRIBUTOS_WEB_TENTATIVAS_CAPTCHA', 2),
             'user_agent' => env('TRIBUTOS_WEB_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // CNDOnline da PBH (JSF/PrimeFaces), certidão de IPTU por índice cadastral, medido em
+        // 27/11/2026 com emissão real. Gate: reCAPTCHA v3 ENTERPRISE, token do CapSolver sem proxy
+        // (aceito do nosso IP). Período (mês/ano inicial e final) é obrigatório na origem.
+        // Contrato: docs/provedores/prefeituras/pbh-cnd-online.md.
+        'pbh_cnd_online' => [
+            'url' => env('PBH_CND_URL', 'https://cnd.pbh.gov.br/CNDOnline/'),
+            'timeout' => (int) env('PBH_CND_TIMEOUT', 30),
+            'tentativas_captcha' => (int) env('PBH_CND_TENTATIVAS_CAPTCHA', 2),
+            'site_key' => env('PBH_CND_SITE_KEY', '6LdBvoonAAAAAG2RduAxWppMsMH2xp4FLowz6x2t'),
+            'acao' => env('PBH_CND_ACAO', 'cndonline_certidao_negativa_debitos'),
+            'anos_periodo' => (int) env('PBH_CND_ANOS_PERIODO', 5),
+            'user_agent' => env('PBH_CND_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
 
         /*
          * e-SAJ — consulta processual pública dos tribunais que rodam SAJ, por HTTP DIRETO.
@@ -3121,6 +3134,16 @@ return [
     // não são p50/p95 nem prazo garantido; a fila não entra na duração do atendente.
     // O provider faz parte da chave para não levar a medição própria para a revenda.
     'tempos_fontes' => [
+        // Certidão do imóvel (IPTU), 27/11/2026: Tributos Web ~1,5 s, BH ~7 s, SP ~45 s (dois
+        // captchas e o desafio da F5 no Chrome do rpa). Uma linha só porque o roteador é um
+        // provider só; o aviso usa o pior caso, SP.
+        'cnd_imovel_municipal' => [
+            'prefeitura_imovel' => [
+                'medido_em' => '2026-11-27',
+                'sem_classificacao' => ['min_s' => 1.5, 'max_s' => 45.0, 'amostras' => 4],
+                'aviso' => env('CND_IMOVEL_AVISO_TEMPO', 'a emissão no sistema da prefeitura leva de poucos segundos a cerca de 1 minuto, conforme a cidade; a fila do seu lote pode aumentar esse tempo'),
+            ],
+        ],
         // CND estadual pelo portal da SEFAZ-GO: UMA amostra, a do próprio ato de homologação
         // (30/10/2026, certidão 77359855). Dois passos possíveis — o portal pode emitir no
         // primeiro POST, como aconteceu aqui, ou pedir confirmação de nome antes; o caminho com
@@ -4337,6 +4360,10 @@ return [
             'es:vila-velha' => ['nome' => 'Vila Velha', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_VILA_VELHA', 'https://tributacao.vilavelha.es.gov.br/tbw')],
             'es:cariacica' => ['nome' => 'Cariacica', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_CARIACICA', 'https://sistemas.cariacica.es.gov.br/tbw')],
             'es:serra' => ['nome' => 'Serra', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => 'https://tributacao.serra.es.gov.br:8080/tbserra', 'ativo' => false],
+            // Capitais com sistema próprio (27/11/2026). Desligadas até a prova real da fase 2:
+            // docs/provedores/prefeituras/sp-certidao-imovel.md e pbh-cnd-online.md.
+            'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', false)],
+            'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', false)],
         ],
     ],
 

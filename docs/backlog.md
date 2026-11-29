@@ -2269,3 +2269,4 @@ tags: [backlog]
 
 - 26/11/2026 — Despesas do admin incluem VPS, domínio e conciliação diária Sollos.
 - [ ] 2026-11-26 — IPTU fora de SP: emitir a 1ª certidão real no Tributos Web (Vila Velha/Cariacica), decidir preço, abrir `cnd_imovel_municipal` e ligar ao R2 (provedores/prefeituras/tributos-web.md).
+- [ ] 2026-11-27: IPTU próprio fase 2: provas reais de SP (positiva, SQL inexistente; roda o Felipe) e BH (autenticação TIPO6, positiva, índice com letra), rebuild do rpa e abertura por cidade (provedores/prefeituras/README.md).

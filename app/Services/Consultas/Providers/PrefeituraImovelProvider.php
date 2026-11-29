@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+
+/**
+ * Roteador da certidão de débitos do IMÓVEL (`cnd_imovel_municipal`) pelo sistema da prefeitura.
+ *
+ * A fonte é uma só (mesma chave, preço e vitrine); quem muda de cidade para cidade é o sistema
+ * municipal, lido do mapa `consultas.cnd_imovel_municipal.municipios` e passado em `sistema`.
+ * Existe porque `Fonte::provider()` não recebe o alvo, e o `CaminhoDiretoResolver` troca revenda
+ * por caminho próprio, o que pediria uma chave por cidade.
+ *
+ * Sistema novo = um driver aqui. Cidade nova num sistema já atendido = uma linha no mapa.
+ */
+class PrefeituraImovelProvider implements ConsultaProvider
+{
+    public function __construct(
+        private ?TributosWebProvider $tributosWeb = null,
+        private ?PbhCndOnlineProvider $pbh = null,
+        private ?SpCertidaoImovelProvider $sp = null,
+    ) {}
+
+    public function nome(): string
+    {
+        return 'prefeitura_imovel';
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $driver = match ((string) ($params['sistema'] ?? '')) {
+            'tributos_web' => $this->tributosWeb ??= app(TributosWebProvider::class),
+            'pbh_cnd_online' => $this->pbh ??= app(PbhCndOnlineProvider::class),
+            'sp_certidao_anonima' => $this->sp ??= app(SpCertidaoImovelProvider::class),
+            default => null,
+        };
+
+        if ($driver === null) {
+            $mensagem = 'O sistema da prefeitura deste município não está configurado para a certidão do imóvel.';
+
+            return new RespostaProvider('fatal', 0, ['mensagem' => $mensagem], $mensagem, billable: false, price: 0.0);
+        }
+
+        return $driver->consultar($slug, $params);
+    }
+}

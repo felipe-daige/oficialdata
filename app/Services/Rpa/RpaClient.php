@@ -94,6 +94,9 @@ class RpaClient
      */
     public const ESTADOS_INTERMEDIARIOS = [
         '/jucesp/socio-empresas' => ['CAPTCHA_PENDENTE'],
+        // IPTU de SP (27/11/2026): as duas rotas devolvem o próximo captcha com a aba viva.
+        '/sp-iptu/certidao' => ['CAPTCHA_PENDENTE'],
+        '/sp-iptu/certidao/captcha' => ['CAPTCHA_PENDENTE'],
         '/onr/vm/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO',
             'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
             'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE',
@@ -945,6 +948,47 @@ class RpaClient
         return $this->chamar('post', '/jucesp/socio-empresas/captcha',
             ['sessao' => $sessao, 'resposta' => $resposta],
             (int) config('rpa.jucesp.timeout', 180));
+    }
+
+    /**
+     * IPTU de SP: abre o formulário anônimo do DUC e devolve o captcha do formulário
+     * (`CAPTCHA_PENDENTE`, `tipo` `form`), com a aba viva no robô por até 3 min.
+     *
+     * @return array<string, mixed>
+     */
+    public function spIptuCertidao(string $sql): array
+    {
+        return $this->chamar('post', '/sp-iptu/certidao', ['sql' => $sql, 'prazo' => $this->prazoSpIptu()],
+            (int) config('rpa.sp_iptu.timeout', 150));
+    }
+
+    /**
+     * IPTU de SP: responde o captcha pendente NA MESMA ABA. Devolve o próximo desafio
+     * (`CAPTCHA_PENDENTE` com `tipo` `form` ou `f5`), a recusa da prefeitura (`VAZIO` com
+     * `mensagem`) ou o PDF (`SUCESSO` com `pdfBase64` e `texto`).
+     *
+     * @return array<string, mixed>
+     */
+    public function spIptuResponder(string $sessao, string $resposta): array
+    {
+        return $this->chamar('post', '/sp-iptu/certidao/captcha',
+            ['sessao' => $sessao, 'resposta' => $resposta, 'prazo' => $this->prazoSpIptu()],
+            (int) config('rpa.sp_iptu.timeout', 150));
+    }
+
+    /** IPTU de SP: fecha no robô a aba de uma emissão que o Laravel abandonou. */
+    public function spIptuEncerrar(string $sessao): array
+    {
+        return $this->chamar('post', '/sp-iptu/certidao/encerrar', ['sessao' => $sessao], 15);
+    }
+
+    /**
+     * Até quando (epoch em ms) o Laravel ainda lê a resposta: o timeout menos 5 s de folga. O robô
+     * descarta o pedido que esperou na fila serial além disso, em vez de abrir uma aba órfã.
+     */
+    private function prazoSpIptu(): int
+    {
+        return now()->getTimestampMs() + ((int) config('rpa.sp_iptu.timeout', 150) - 5) * 1000;
     }
 
     public function jucerLoginAbrir(): array

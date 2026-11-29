@@ -85,9 +85,15 @@ function tbwPortal(array $gerar, string $pronto = 'true', ?string $documento = n
             $corpo = $request->data();
             $envios[] = ['corpo' => $corpo, 'bruto' => $request->body()];
 
+            // Como o portal real (medido em 28/11/2026): sem os campos do formulário, o servlet
+            // responde `<error>null</error>` ao checkrel e ao finalizar.
+            $comForm = ($corpo['obj'] ?? null) === 'ServicosWebSite';
+
             return match ($corpo['cmd'] ?? null) {
-                'checkrel' => Http::response($pronto),
-                'finalizar' => Http::response($documento ?? tbwPdf(), 200, ['Content-Type' => 'application/pdf']),
+                'checkrel' => Http::response($comForm ? $pronto : '<error>null</error>'),
+                'finalizar' => $comForm
+                    ? Http::response($documento ?? tbwPdf(), 200, ['Content-Type' => 'application/pdf'])
+                    : Http::response('<error>null</error>'),
                 default => Http::response(array_shift($gerar) ?? 'false¬sem resposta'),
             };
         }
@@ -344,4 +350,122 @@ it('o card do resultado mostra a certidão do imóvel com o veredito e a frase',
     ]])))->keyBy('chave')['cnd_imovel_municipal'] ?? null;
 
     expect(json_encode($card, $json))->toContain('Existem débitos para o imóvel');
+});
+
+/** Alvo de imóvel numa cidade do mapa; põe SP e BH (ativas) no mapa do teste. */
+function imovelAlvo(string $inscricao, string $cidade, string $uf): array
+{
+    config()->set('consultas.cnd_imovel_municipal.municipios', array_merge(
+        (array) config('consultas.cnd_imovel_municipal.municipios'),
+        [
+            'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => true],
+            'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => true],
+        ],
+    ));
+
+    return ['documento' => '63112970000107', 'inscricao_imobiliaria' => $inscricao, 'municipio_imovel' => $cidade, 'uf_imovel' => $uf];
+}
+
+it('SP normaliza o SQL e manda ao roteador', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $params = $fonte->params(imovelAlvo('001.071.0393-1', 'São Paulo', 'SP'));
+
+    expect($fonte->provider())->toBe('prefeitura_imovel')
+        ->and($params['sistema'])->toBe('sp_certidao_anonima')
+        ->and($params['inscricao'])->toBe('00107103931')
+        ->and($params['inscricao_informada'])->toBe('001.071.0393-1');
+});
+
+it('BH põe o índice na máscara do campo', function () {
+    $fonte = new CndImovelMunicipalFonte;
+
+    expect($fonte->params(imovelAlvo('122085 005 0018', 'Belo Horizonte', 'MG'))['inscricao'])->toBe('122.085 .005 .001.8')
+        ->and($fonte->params(imovelAlvo('121374a027 0028', 'Belo Horizonte', 'MG'))['inscricao'])->toBe('121.374A.027 .002.8')
+        ->and($fonte->params(imovelAlvo('122085 005 0018', 'Belo Horizonte', 'MG'))['sistema'])->toBe('pbh_cnd_online');
+});
+
+it('inscrição de formato inválido não roda nem cobra', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = imovelAlvo('12345', 'São Paulo', 'SP');
+
+    expect($fonte->aplicavelPara($alvo))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo))->toContain('formato')
+        ->and($fonte->motivoIndisponivel($alvo))->toContain('São Paulo')
+        ->and($fonte->motivoIndisponivel($alvo))->not->toContain('—');
+});
+
+it('Tributos Web segue como estava', function () {
+    $params = (new CndImovelMunicipalFonte)->params(imovelAlvo('0123456', 'Vila Velha', 'ES'));
+
+    expect($params['sistema'])->toBe('tributos_web')
+        ->and($params['inscricao'])->toBe('0123456');
+});
+
+it('SQL copiado de PDF com travessão também normaliza', function () {
+    $fonte = new CndImovelMunicipalFonte;
+
+    expect($fonte->params(imovelAlvo('001.071.0393–1', 'São Paulo', 'SP'))['inscricao'])->toBe('00107103931')
+        ->and($fonte->params(imovelAlvo('001.071.0393—1', 'São Paulo', 'SP'))['inscricao'])->toBe('00107103931');
+});
+
+it('índice de BH fora do formato não roda', function () {
+    $fonte = new CndImovelMunicipalFonte;
+
+    expect($fonte->aplicavelPara(imovelAlvo('12345', 'Belo Horizonte', 'MG')))->toBeFalse()
+        ->and($fonte->aplicavelPara(imovelAlvo('122085 005 001', 'Belo Horizonte', 'MG')))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(imovelAlvo('12345', 'Belo Horizonte', 'MG')))->toContain('Belo Horizonte');
+});
+
+it('a fonte avisa que a emissão pode levar perto de um minuto', function () {
+    $aviso = (string) config('consultas.tempos_fontes.cnd_imovel_municipal.prefeitura_imovel.aviso');
+
+    expect($aviso)->toContain('minuto')
+        ->and($aviso)->not->toContain('—');
+});
+
+/** PDF mínimo com o texto na ORDEM em que o parser lê a certidão real de Vila Velha (28/11/2026). */
+function tbwPdfVilaVelha(string $inscricao = '04.06.026.1173.000'): string
+{
+    $texto = "(PREFEITURA MUNICIPAL DE VILA VELHA) Tj (Data Emissão: Data Geração: 28/11/2026) Tj\n"
+        ."(Inscrição Proprietário Responsável Trib Local do Imóvel) Tj ({$inscricao} IdFisico 148514 Situação: Ativo) Tj\n"
+        ."(Certificamos que, até a presente data, não existe débito em face do Cadastro Municipal especificado) Tj\n"
+        ."(Controle: 273801/2026 28/12/2026 Esta Certidão é valida até: Número da Certidão: 273801/2026) Tj\n"
+        ."(DE DÉBITOS PARA COM A FAZENDA PÚBLICA MUNICIPAL) Tj (N° CERTIDÃO NEGATIVA) Tj\n"
+        .'(Certidão emitida gratuitamente pela internet em 28/11/2026) Tj';
+
+    $stream = gzcompress(mb_convert_encoding($texto, 'Windows-1252', 'UTF-8'));
+
+    return "%PDF-1.4\n1 0 obj\n<< /Length ".strlen($stream)." /Filter /FlateDecode >>\nstream\n".$stream."\nendstream\nendobj\n%%EOF";
+}
+
+it('checkrel e finalizar levam os campos do formulário, como o portal', function () {
+    tbwPortal(['true¬CertidaoNegativadeDebito'], envios: $envios);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($envios[1]['corpo'])->toMatchArray(['cmd' => 'checkrel', 'parametros' => 'CertidaoNegativadeDebito', 'obj' => 'ServicosWebSite', 'i25inscricao' => '0123456'])
+        ->and($envios[2]['corpo'])->toMatchArray(['cmd' => 'finalizar', 'parametros' => 'ExecRel,CertidaoNegativadeDebito', 'submitedType' => 'toNewWin', 'obj' => 'ServicosWebSite']);
+});
+
+it('lê número, validade e emissão da certidão real de Vila Velha', function () {
+    tbwPortal(['true¬CertidaoNegativadeDebito'], documento: tbwPdfVilaVelha());
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams('04.06.026.1173.000'));
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['status'])->toBe('Negativa')
+        ->and($resposta->raw['numero_certidao'])->toBe('273801/2026')
+        ->and($resposta->raw['data_validade'])->toBe('28/12/2026')
+        ->and($resposta->raw['emissao_data'])->toBe('28/11/2026');
+});
+
+it('PDF de outra inscrição não é entregue', function () {
+    tbwPortal(['true¬CertidaoNegativadeDebito'], documento: tbwPdfVilaVelha('09.09.099.9999.999'));
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams('04.06.026.1173.000'));
+
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->billable)->toBeFalse()
+        ->and($resposta->raw)->not->toHaveKey('certidao_pdf_base64');
 });

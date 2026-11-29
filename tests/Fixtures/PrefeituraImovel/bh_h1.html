@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<meta http-equiv="X-UA-Compatible" content="IE=EmulateIE7" /><head><link type="text/css" rel="stylesheet" href="/CNDOnline/javax.faces.resource/theme.css.xhtml?ln=primefaces-aristo" /><link type="text/css" rel="stylesheet" href="/CNDOnline/javax.faces.resource/primefaces.css.xhtml;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1?ln=primefaces&amp;v=3.0" /><link type="text/css" rel="stylesheet" href="/CNDOnline/javax.faces.resource/style.css.xhtml;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1?ln=css" /><script type="text/javascript" src="/CNDOnline/javax.faces.resource/jquery/jquery.js.xhtml;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1?ln=primefaces&amp;v=3.0"></script><script type="text/javascript" src="/CNDOnline/javax.faces.resource/primefaces.js.xhtml;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1?ln=primefaces&amp;v=3.0"></script><script type="text/javascript" src="/CNDOnline/javax.faces.resource/jsf.js.xhtml;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1?ln=javax.faces"></script>
+	<title>
+        	Certidão Negativa de Débito
+      	
+	</title></head><body>
+
+	<div id="header"><table id="display" cellpadding="0" width="100%">
+<tbody>
+<tr>
+<td><img src="/CNDOnline/resources/imagens/logo_pbh.JPG;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1" style="border:0px;" /></td>
+<td>  
+		<h1>Certidão Negativa de Débito</h1></td>
+<td><img src="/CNDOnline/resources/imagens/logo_cnd.JPG;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1" style="border:0px;align:right;" /></td>
+</tr>
+</tbody>
+</table>
+
+	</div>
+
+	<div class="content" align="left">
+<form id="meuForm" name="meuForm" method="post" action="/CNDOnline/index.xhtml;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1" enctype="application/x-www-form-urlencoded">
+<input type="hidden" name="meuForm" value="meuForm" />
+
+			<script type="text/javascript">
+				/* <![CDATA[ */
+				function maskGenericaIndice(e) {
+
+					var vr = document.getElementById('meuForm:panelIPTU').value;
+					this.maskIndiceCadastral(vr, e);
+					srcElem = event.target ? event.target : event.srcElement;
+					vr = srcElem.value;
+					document.getElementById('meuForm:panelIPTU').value = vr;
+
+				}
+
+				function maskIndiceCadastral(vr, event) {
+					var exp_reg = new RegExp("^[a-zA-Z ]*$");
+					var exp_reg2 = new RegExp("^[0-9xX]*$");
+					var exp_reg3 = new RegExp("^[0-9a-zA-Z]*$");
+					var numeros = new RegExp("[0-9]");
+					expressao = new RegExp("^[^.]*$");
+
+					//vr = event.srcElement.value.toUpperCase();
+					//vr = filtraPorExpressao(expressao, vr);
+
+					srcEle = event.target ? event.target : event.srcElement;
+					vr = srcEle.value.toUpperCase();
+					vr = filtraPorExpressao(expressao, vr);
+
+					tam = vr.length;
+					if (tam <= 15) {
+						tam = vr.length;
+					} else if (tam > 15) {
+						vr = vr.substr(0, 15);
+						tam = vr.length;
+					}
+					// verifica as letras
+					var str = "";
+					if (tam < 7) {
+						str = filtraCaracteres(vr);
+					}
+					if ((tam >= 7) && (tam < 11)) {
+						if (exp_reg.test(vr.substr(6, 1))) {
+							str = filtraCaracteres(vr.substr(0, 6))
+									+ vr.substr(6, 1)
+									+ filtraCaracteres(vr.substr(7, tam));
+						} else if (numeros.test(vr.substr(6, 1))) {
+							str = filtraCaracteres(vr.substr(0, 6));
+							str = str + " " + vr.substr(6, 1);
+						} else {
+							str = filtraCaracteres(vr.substr(0, 6));
+						}
+					}
+					if ((tam >= 11) && (tam < 13)) {
+						if ((exp_reg.test(vr.substr(6, 1)))
+								&& (exp_reg.test(vr.substr(10, 1)))
+								&& (exp_reg3.test(vr.substr(11, 1)))) {
+							str = filtraCaracteres(vr.substr(0, 6))
+									+ vr.substr(6, 1)
+									+ filtraCaracteres(vr.substr(7, 3))
+									+ vr.substr(10, 2)
+									+ filtraCaracteres(vr.substr(12, tam));
+						} else {
+							if (exp_reg.test(vr.substr(6, 1))) {
+								str = filtraCaracteres(vr.substr(0, 6))
+										+ vr.substr(6, 1)
+										+ filtraCaracteres(vr.substr(7, 3));
+							} else if (numeros.test(vr.substr(6, 1))) {
+								str = filtraCaracteres(vr.substr(0, 6));
+								str = str + " " + vr.substr(6, 1);
+							}
+							if (numeros.test(vr.substr(10, 1))) {
+								str = str + " " + vr.substr(10, 1);
+							} else {
+								if (exp_reg.test(vr.substr(10, 1))) {
+									str = str + vr.substr(10, 1);
+								}
+							}
+							if (exp_reg3.test(vr.substr(11, 1))) {
+								str = str + vr.substr(11, 1);
+							}
+						}
+					}
+					if (tam >= 13) {
+						if ((exp_reg.test(vr.substr(6, 1)))
+								&& (exp_reg.test(vr.substr(10, 1)))
+								&& (exp_reg3.test(vr.substr(11, 1)))
+								&& (exp_reg2.test(vr.substr(14, 1)))) {
+							str = filtraCaracteres(vr.substr(0, 6))
+									+ vr.substr(6, 1)
+									+ filtraCaracteres(vr.substr(7, 3))
+									+ vr.substr(10, 2)
+									+ filtraCaracteres(vr.substr(12, 2))
+									+ vr.substr(14, 1);
+						} else {
+							if (exp_reg.test(vr.substr(6, 1))) {
+								str = filtraCaracteres(vr.substr(0, 6))
+										+ vr.substr(6, 1)
+										+ filtraCaracteres(vr.substr(7, 3));
+								if (numeros.test(vr.substr(10, 1))) {
+									str = str + " " + vr.substr(10, 1);
+								} else {
+									if (exp_reg.test(vr.substr(10, 1))) {
+										str = str + vr.substr(10, 1);
+									}
+								}
+								if (exp_reg3.test(vr.substr(11, 1))) {
+									str = str + vr.substr(11, 3);
+								}
+							}
+						}
+					}
+					// atualiza os valores
+					vr = str;
+					tam = vr.length;
+					// formata os espaçamentos
+					if (tam <= 1) {
+						srcEle.value = vr;
+					}
+					if ((tam >= 2) && (tam <= 4)) {
+						srcEle.value = vr.substr(0, tam - 1) + '.'
+								+ vr.substr(tam - 1, tam);
+					}
+					if ((tam >= 5) && (tam <= 8)) {
+						srcEle.value = vr.substr(0, tam - 4) + '.'
+								+ vr.substr(tam - 4, 3) + '.'
+								+ vr.substr(tam - 1, tam);
+					}
+					if ((tam >= 9) && (tam <= 12)) {
+						srcEle.value = vr.substr(0, tam - 8) + '.'
+								+ vr.substr(tam - 8, 4) + '.'
+								+ vr.substr(tam - 4, 3) + '.'
+								+ vr.substr(tam - 1, tam);
+					}
+					if ((tam >= 13) && (tam <= 15)) {
+						srcEle.value = vr.substr(0, tam - 12) + '.'
+								+ vr.substr(tam - 12, 4) + '.'
+								+ vr.substr(tam - 8, 4) + '.'
+								+ vr.substr(tam - 4, 3) + '.'
+								+ vr.substr(tam - 1, tam);
+					}
+				}
+
+				function filtraPorExpressao(expressao, valor) {
+					exp_reg = expressao;
+					tam = valor.length;
+					var str = "";
+					for (i = 0; i < tam; i++) {
+						if (exp_reg.test(valor.substr(i, 1))) {
+							str += valor.substr(i, 1);
+						}
+					}
+					return str;
+				}
+
+				function filtraCaracteres(valor) {
+					exp_reg = new RegExp("^[0-9]*$");
+					tam = valor.length;
+					var str = "";
+					for (i = 0; i < tam; i++) {
+						if (exp_reg.test(valor.substr(i, 1))) {
+							str += valor.substr(i, 1);
+						}
+					}
+					return str;
+				}
+
+				function converterMaiusculo(el) {
+					el.value = el.value.toUpperCase();
+				}
+
+				function aplicarMascara(value, mask) {
+				    let i = 0;
+				    return mask.replace(/#/g, _ => value[i++] || '').toUpperCase();
+				}
+
+				function formatarCPFCNPJ(el) {
+				    let v = el.value || '';
+
+				    if (v.length == 11) {
+					    v = aplicarMascara(v, '###.###.###-##');
+					} else if (v.length == 14) {
+						v = aplicarMascara(v, '##.###.###/####-##');
+					}
+
+				    el.value = v;
+				}
+
+				/* ]]> */
+			</script>
+			<table border="0" class="tableConsultaSemBorda" style="width: 720px; margin-left: auto; margin-right: auto;" id="tabelaPrincipal">
+				<tr>
+					<td class="tableConsultaSemBorda"><div id="meuForm:j_idt32" class="ui-messages ui-widget"></div>
+
+
+						<fieldset>
+								<h2>Identificação do Contribuinte</h2>
+								<br />
+								<table border="0" style="height: 100px;">
+									<tr>
+										<td class="labelText" colspan="7"><b> Dados do
+												requerente (Opcional):</b></td>
+									</tr>
+									<tr>
+										<td height="5px">Nome</td>
+										<td align="center">   </td>
+										<td>Email</td>
+										<td align="center">   </td>
+										<td>CPF/CNPJ</td>
+										<td align="center">   </td>
+										<td>Telefone de contato</td>
+									</tr>
+									<tr>
+										<td height="5px"><input id="meuForm:j_idt54" name="meuForm:j_idt54" type="text" value="" size="30" style="font-size: 12px; font-weight:normal;" class="ui-inputfield ui-inputtext ui-widget ui-state-default ui-corner-all" /><script id="meuForm:j_idt54_s" type="text/javascript">PrimeFaces.cw('InputText','widget_meuForm_j_idt54',{id:'meuForm:j_idt54'});</script></td>
+										<td align="center">   </td>
+										<td><input id="meuForm:j_idt61" name="meuForm:j_idt61" type="text" value="" size="30" style="font-size: 12px; font-weight:normal;" class="ui-inputfield ui-inputtext ui-widget ui-state-default ui-corner-all" /><script id="meuForm:j_idt61_s" type="text/javascript">PrimeFaces.cw('InputText','widget_meuForm_j_idt61',{id:'meuForm:j_idt61'});</script></td>
+										<td align="center">   </td>
+										<td><input id="meuForm:j_idt65" name="meuForm:j_idt65" type="text" value="" maxlength="18" size="18" style="font-size: 12px; font-weight:normal;" class="ui-inputfield ui-inputtext ui-widget ui-state-default ui-corner-all" /><script id="meuForm:j_idt65_s" type="text/javascript">PrimeFaces.cw('InputText','widget_meuForm_j_idt65',{id:'meuForm:j_idt65'});</script>
+										</td>
+										<td align="center">   </td>
+										<td><input id="meuForm:j_idt71" name="meuForm:j_idt71" type="text" value="" size="15" style="font-size: 12px; font-weight:normal;" class="ui-inputfield ui-inputtext ui-widget ui-state-default ui-corner-all" /><script id="meuForm:j_idt71_s" type="text/javascript">PrimeFaces.cw('InputText','widget_meuForm_j_idt71',{id:'meuForm:j_idt71'});</script></td>
+									</tr>
+
+								</table>
+
+								<table border="0" style="height: 20px;">
+									<tr>
+										<td class="labelText" colspan="7" style="font-size: 11px; font-weight: normal;">
+											**Preenchendo os dados acima, enviaremos infomações caso haja
+											alguma ocorrência.</td>
+									</tr>
+								</table>
+
+								<table border="0" style="height: 180px;">
+
+									<tr>
+										<td class="labelText" colspan="2"><br /> <b> Modalidade
+												da Certidão:</b></td>
+									</tr>
+									<tr>
+										<td width="50%"><span id="meuForm:j_idt73"><span id="meuForm:customRadio"></span><table>
+<tbody>
+<tr>
+<td>
+													<table class="tableConsultaSemBorda" width="100%">
+														<tr></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO1" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:0" name="meuForm:customRadio" type="radio" value="TIPO1" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO1_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO1',{id:'meuForm:TIPO1',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script><label for="meuForm:TIPO1">      Quitação Plena Pessoa Jurídica</label></td>
+</tr>
+<tr>
+<td>
+														</tr>
+														<tr></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO2" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:1" name="meuForm:customRadio" type="radio" value="TIPO2" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO2_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO2',{id:'meuForm:TIPO2',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script>      Quitação Plena Pessoa Física</td>
+</tr>
+<tr>
+<td>
+
+
+														</tr>
+
+														<tr></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO3" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:2" name="meuForm:customRadio" type="radio" value="TIPO3" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO3_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO3',{id:'meuForm:TIPO3',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script><label for="meuForm:TIPO3">      ISS - Imposto sobre Serviços</label></td>
+</tr>
+<tr>
+<td>
+
+
+														</tr>
+
+														<tr></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO4" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:3" name="meuForm:customRadio" type="radio" value="TIPO4" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO4_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO4',{id:'meuForm:TIPO4',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script><label for="meuForm:TIPO4">      IPTU - Imposto Predial e Territorial Urbano e Taxas</label></td>
+</tr>
+<tr>
+<td>
+
+														</tr>
+
+														<tr></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO5" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:4" name="meuForm:customRadio" type="radio" value="TIPO5" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO5_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO5',{id:'meuForm:TIPO5',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script><label for="meuForm:TIPO5">      ITBI - Imposto sobre a Transmissão de Bens Intervivos</label></td>
+</tr>
+<tr>
+<td>
+
+
+														</tr>
+														<tr></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO9" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:5" name="meuForm:customRadio" type="radio" value="TIPO9" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO9_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO9',{id:'meuForm:TIPO9',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script><label for="meuForm:TIPO9">      ISS - Para fins junto ao INSS </label></td>
+</tr>
+<tr>
+<td>
+
+
+														</tr>
+														<tr></td>
+</tr>
+<tr>
+<td>
+																<br /><label for="meuForm:TIPO6" style="font-weight:bold" class="labelText">Certidão: </label></td>
+</tr>
+<tr>
+<td>
+														</tr>
+
+
+														<tr></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO6" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:6" name="meuForm:customRadio" type="radio" value="TIPO6" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO6_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO6',{id:'meuForm:TIPO6',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script><label for="meuForm:TIPO6">      Autenticação</label></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO7" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:7" name="meuForm:customRadio" type="radio" value="TIPO7" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO7_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO7',{id:'meuForm:TIPO7',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script><label for="meuForm:TIPO7">      Impressão de 2ª via do documento auxiliar</label></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO8" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:8" name="meuForm:customRadio" type="radio" value="TIPO8" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO8_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO8',{id:'meuForm:TIPO8',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script><label for="meuForm:TIPO8">      Relação de Ressalvas</label></td>
+</tr>
+<tr>
+<td><div id="meuForm:TIPO10" class="ui-radiobutton ui-widget"><div class="ui-helper-hidden"><input id="meuForm:customRadio:9" name="meuForm:customRadio" type="radio" value="TIPO10" /></div><div class="ui-radiobutton-box ui-widget ui-corner-all ui-radiobutton-relative ui-state-default"><span class="ui-radiobutton-icon"></span></div></div><script id="meuForm:TIPO10_s" type="text/javascript">$(function() {PrimeFaces.cw('RadioButton','widget_meuForm_TIPO10',{id:'meuForm:TIPO10',behaviors:{change:function(event) {mojarra.ab('meuForm:customRadio',event,'valueChange',0,'meuForm:panel')}}});});</script><label for="meuForm:TIPO10">      Relação Pendências Simples Nacional</label></td>
+</tr>
+<tr>
+<td>
+
+														</tr>
+
+													</table></td>
+</tr>
+</tbody>
+</table>
+</span></td>
+										<td width="30%"><span id="meuForm:panel" class="tableConsulta">
+												<div style="margin-left: 10px; vertical-align: top;">
+
+												</div></span></td>
+										<td align="right" width="20%">
+											<table class="tableConsulta" width="170px;">
+												<tr>
+													
+													<td align="center"><a id="meuForm:pesquisar" href="#" onclick="jsf.util.chain(this,event,'return pesquisar()','mojarra.jsfcljs(document.getElementById(\'meuForm\'),{\'meuForm:pesquisar\':\'meuForm:pesquisar\'},\'\')');return false"><img src="/CNDOnline/resources/icones/pesquisar.JPG;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1" alt="Pesquisar" style="border:0px;" /></a></td>
+												</tr>
+											</table>
+
+										</td>
+									</tr>
+								</table>
+						</fieldset></td>
+				</tr>
+			</table><a id="meuForm:pesquisa" href="javascript:void(0);" class="ui-commandlink" onclick="PrimeFaces.ab({formId:'meuForm',source:'meuForm:pesquisa',process:'@all'});" style="display: none"></a><input id="meuForm:token" type="hidden" name="meuForm:token" /><input id="meuForm:publicKey" type="hidden" name="meuForm:publicKey" value="6LdBvoonAAAAAG2RduAxWppMsMH2xp4FLowz6x2t" />
+			<script src="https://www.google.com/recaptcha/enterprise.js?render=6LdBvoonAAAAAG2RduAxWppMsMH2xp4FLowz6x2t"></script>
+			
+			<script>
+				
+				function pesquisar() {
+					grecaptcha.enterprise.ready(function() {
+						var publicKey = document.getElementById('meuForm:publicKey').value;
+						grecaptcha.enterprise.execute(publicKey,{action : 'cndonline_certidao_negativa_debitos'}).then(
+						function(token) {
+							document.getElementById('meuForm:token').value = token;
+							document.getElementById('meuForm:pesquisa').click();
+							
+						});
+					});
+					return false;
+				}
+			</script><input type="hidden" name="javax.faces.ViewState" id="j_id1:javax.faces.ViewState:0" value="4511596631275620361:-7253606316935468992" autocomplete="off" />
+</form>
+	</div>
+
+	<div id="footer">
+ 		<br /><table id="display2" cellspacing="0" style="width:800px; margin:0px auto;">
+<tbody>
+<tr>
+<td><img src="/CNDOnline/resources/icones/orientacoes.JPG;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1" onclick="window.open('/CNDOnline/instrucoes_cnd.xhtml', '_blank', 'width=800,height=500,center=yes,resizable=yes,help=yes,status=yes,menu=yes,scrollbars=yes');" style="border:0px;cursor:pointer;" /></td>
+<td><img src="/CNDOnline/resources/icones/pendencias.JPG;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1" onclick="window.open('/CNDOnline/pendencias_cnd.pdf', '_blank', 'width=800,height=500,center=yes,resizable=yes,help=yes,status=yes,menu=yes,scrollbars=yes');" style="border:0px;cursor:pointer;" /></td>
+<td><img src="/CNDOnline/resources/icones/disque156.JPG;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1" style="border:0px;" /></td>
+<td>
+				<a href="mailto: atendimentofinancas@pbh.gov.br"><img src="/CNDOnline/resources/icones/email.JPG;jsessionid=EEAD3B2F562E74B834497EB6529055B9.cndonline1" style="border:0px;" />
+				</a></td>
+</tr>
+</tbody>
+</table>
+
+		<br /><br />		  		
+ 		<hr />
+		<h5>Prefeitura de Belo Horizonte</h5>
+	</div><input id="analyticsId" type="hidden" name="analyticsId" value="G-2EHK2LR2ZF" /><input id="enableAnalytics" type="hidden" name="enableAnalytics" value="S" />
+	
+	<script type="text/javascript">
+		//<![CDATA[
+    	function loadGoogleAnalytics(){
+    	    var ga = document.createElement('script'); 
+    	    ga.type = 'text/javascript'; 
+    	    ga.async = true;
+    	    ga.src = 'https://www.googletagmanager.com/gtag/js?id=' + document.getElementById('analyticsId').value;
+
+    	    var s = document.getElementsByTagName('script')[0];
+    	    s.parentNode.insertBefore(ga, s);
+    	}
+
+    	if(document.getElementById('enableAnalytics').value == 'S' && document.getElementById('analyticsId').value) {
+    		loadGoogleAnalytics(); //Create the script  
+
+        	window.dataLayer = window.dataLayer || [];
+        	function gtag(){dataLayer.push(arguments);}
+        	gtag('js', new Date());
+
+        	gtag('config', document.getElementById('analyticsId').value);
+    	}
+    	//]]>
+   	</script></body>
+</html>

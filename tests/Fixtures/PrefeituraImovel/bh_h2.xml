@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<partial-response><changes><update id="meuForm:j_idt32"><![CDATA[<div id="meuForm:j_idt32" class="ui-messages ui-widget"></div>]]></update><update id="meuForm:panel"><![CDATA[<span id="meuForm:panel" class="tableConsulta">
+												<div style="margin-left: 10px; vertical-align: top;"><span id="meuForm:panelIPTU"><span id="meuForm:j_idt135"></span><script type="text/javascript">$(function(){PrimeFaces.focus(null, 'meuForm:panelIPTU');});</script>Mês/Ano Inicial:
+														<br /><input id="meuForm:j_idt138" name="meuForm:j_idt138" type="text" value="" class="ui-inputfield ui-inputmask ui-widget ui-state-default ui-corner-all comboPesquisa" /><script id="meuForm:j_idt138_s" type="text/javascript">PrimeFaces.cw('InputMask','widget_meuForm_j_idt138',{id:'meuForm:j_idt138',mask:'99/9999'});</script>
+														<br />Mês/Ano Final:
+														<br /><input id="meuForm:j_idt142" name="meuForm:j_idt142" type="text" value="" class="ui-inputfield ui-inputmask ui-widget ui-state-default ui-corner-all comboPesquisa" /><script id="meuForm:j_idt142_s" type="text/javascript">PrimeFaces.cw('InputMask','widget_meuForm_j_idt142',{id:'meuForm:j_idt142',mask:'99/9999'});</script>
+														<br />Índice Cadastral:
+														<br /><input id="meuForm:inputIndice" name="meuForm:inputIndice" type="text" value="" onkeyup="maskGenericaIndice(event);" class="ui-inputfield ui-inputtext ui-widget ui-state-default ui-corner-all comboPesquisa" /><script id="meuForm:inputIndice_s" type="text/javascript">PrimeFaces.cw('InputText','widget_meuForm_inputIndice',{id:'meuForm:inputIndice'});</script></span>
+
+												</div></span>]]></update><update id="j_id1:javax.faces.ViewState:0"><![CDATA[4511596631275620361:-7253606316935468992]]></update></changes></partial-response>

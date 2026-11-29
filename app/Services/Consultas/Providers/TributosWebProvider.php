@@ -32,7 +32,11 @@ use Illuminate\Support\Facades\Log;
  *  3. POST no `action` do form (`/tbw/servlet/controle`) com `cmd=&parametros=&submitedType=fastSubmit
  *     &tag={prefixo}btngerar` + os campos do form. Resposta em texto: `true¬{id}` ou `false¬{msg}`.
  *  4. POST `cmd=checkrel&parametros={id}` → `true` quando o relatório está pronto.
- *  5. POST `cmd=finalizar&parametros=ExecRel,{id}&submitedType=toNewWin` → o PDF.
+ *  5. POST `cmd=finalizar&parametros=ExecRel,{id}&submitedType=toNewWin` → 302 para
+ *     `/tbw/resultados/{código}.pdf`.
+ * 🔴 Os passos 4 e 5 vão com TODOS os campos do formulário, como o `fastSubmit`/`toNewWin` do
+ * portal: sem eles o servlet responde `<error>null</error>` (medido em Vila Velha, 28/11/2026,
+ * primeira emissão real: `{id}` = `CertidaoNegativadeDebito`, certidão nº 273801/2026).
  *
  * ⚠️ **Os passos 4 e 5 vêm do JavaScript do portal (`retornoi25` + `jsSubmit.js`) e ainda não foram
  * exercidos com inscrição real.** Por isso o `%PDF` é exigido antes de chamar qualquer coisa de
@@ -149,11 +153,13 @@ class TributosWebProvider implements ConsultaProvider
             return $this->recusa($retorno['valor'], $contexto, $envio?->status() ?? 200);
         }
 
-        // 4) O relatório está pronto? O portal pergunta antes de abrir a janela do PDF.
+        // 4) O relatório está pronto? O portal pergunta antes de abrir a janela do PDF, mandando o
+        //    formulário inteiro (inscrição e captcha inclusos) junto com o comando.
         $id = $retorno['valor'];
-        $pronto = $this->pedir('POST', $form['action'], [
+        $doFormulario = array_diff_key($corpo, array_flip(['cmd', 'parametros', 'submitedType', 'tag']));
+        $pronto = $this->pedir('POST', $form['action'], array_merge($doFormulario, [
             'cmd' => 'checkrel', 'parametros' => $id, 'submitedType' => 'fastSubmit', 'tag' => '',
-        ], $cookies, $timeout, $entrada);
+        ]), $cookies, $timeout, $entrada);
 
         if ($pronto === null || trim($pronto->body()) !== 'true') {
             $this->coletarPagina('Verificação do relatório', 'POST', $form['action'], ['cmd' => 'checkrel'], $pronto);
@@ -162,9 +168,9 @@ class TributosWebProvider implements ConsultaProvider
         }
 
         // 5) O documento.
-        $documento = $this->pedir('POST', $form['action'], [
+        $documento = $this->pedir('POST', $form['action'], array_merge($doFormulario, [
             'cmd' => 'finalizar', 'parametros' => 'ExecRel,'.$id, 'submitedType' => 'toNewWin', 'tag' => '',
-        ], $cookies, $timeout, $entrada);
+        ]), $cookies, $timeout, $entrada);
 
         $bytes = $this->pdfDe($documento, $base, $cookies, $timeout, $entrada);
 
@@ -178,15 +184,27 @@ class TributosWebProvider implements ConsultaProvider
 
         $texto = $this->pdf->texto($bytes);
 
+        // 🔴 Certidão de outra inscrição nunca é entregue: o comprador levaria a do vizinho. O
+        // parser lê o texto fora de ordem, então procura-se a inscrição em qualquer ponto.
+        if (! $this->textoTemInscricao($texto, $inscricao)) {
+            Log::warning('tributos_web: certidão sem a inscrição pedida', ['inscricao' => $inscricao, 'municipio' => $municipio]);
+
+            return $this->falha('retry', 200, 'A certidão devolvida pela prefeitura não traz a inscrição pedida.');
+        }
+
         return new RespostaProvider(
             'sucesso',
             200,
             $contexto + [
                 'emitida' => true,
                 'status' => $this->statusDoTexto($texto),
-                'numero_certidao' => $this->capturar($texto, '/Certid[ãa]o\s+(?:N[ºo°.]*|N[úu]mero)\s*:?\s*([0-9][0-9.\/-]{2,30})/iu'),
+                'numero_certidao' => $this->capturar($texto, '/N[úu]mero da Certid[ãa]o\s*:?\s*([0-9][0-9.\/-]{2,30})/iu')
+                    ?? $this->capturar($texto, '/Certid[ãa]o\s+(?:N[ºo°.]*|N[úu]mero)\s*:?\s*([0-9][0-9.\/-]{2,30})/iu'),
                 'emissao_data' => $this->capturar($texto, '/(?:emitid[ao]|emiss[ãa]o)[^0-9]{0,40}(\d{2}\/\d{2}\/\d{4})/iu'),
-                'data_validade' => $this->capturar($texto, '/(?:v[áa]lid[ao]|validade)[^0-9]{0,40}(\d{2}\/\d{2}\/\d{4})/iu'),
+                // Vila Velha: o parser põe a data ANTES do rótulo ("28/12/2026 Esta Certidão é
+                // valida até:"), então vale também a data colada antes dele.
+                'data_validade' => $this->capturar($texto, '/(?:v[áa]lid[ao]|validade)[^0-9]{0,40}(\d{2}\/\d{2}\/\d{4})/iu')
+                    ?? $this->capturar($texto, '/(\d{2}\/\d{2}\/\d{4})\s+Esta Certid[ãa]o [ée] v[áa]lida/iu'),
                 'codigo_autenticidade' => $this->capturar($texto, '/(?:autenticidade|c[óo]digo de controle|verifica[çc][ãa]o)\s*:?\s*([A-Z0-9.-]{6,60})/iu'),
                 'mensagem' => null,
                 // Sobe base64 e é ARQUIVADO pelo job, que apaga a chave em seguida.
@@ -407,6 +425,20 @@ class TributosWebProvider implements ConsultaProvider
             str_contains($t, 'CERTIDÃO NEGATIVA') || str_contains($t, 'CERTIDAO NEGATIVA') => 'Negativa',
             default => null,
         };
+    }
+
+    /** A inscrição pedida aparece no texto, com ou sem pontos e espaços entre os dígitos. */
+    private function textoTemInscricao(string $texto, string $inscricao): bool
+    {
+        $digitos = preg_replace('/\D/', '', $inscricao) ?? '';
+
+        if ($digitos === '') {
+            return false;
+        }
+
+        $padrao = '/(?<!\d)'.implode('[.\s\/-]*', str_split($digitos)).'(?!\d)/u';
+
+        return preg_match($padrao, $texto) === 1;
     }
 
     private function capturar(string $texto, string $regex): ?string

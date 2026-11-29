@@ -684,6 +684,25 @@ return [
         'espera_captcha_segundos' => (int) env('RPA_JUCESP_ESPERA_CAPTCHA', 15),
     ],
 
+    // Certidão de IPTU de SP (formulário anônimo do DUC), medida em 27/11/2026 com emissão real.
+    // Dois captchas de imagem por emissão, os dois no 2Captcha: o do formulário (4 caracteres) e o
+    // desafio da F5 (6), que aparece para qualquer visitante. ~45 s ponta a ponta. A F5 da Prodam
+    // pune insistência (Ruling M do DUC): teto por tipo de captcha e teto por hora, sem laço.
+    // Contrato: docs/provedores/prefeituras/sp-certidao-imovel.md.
+    'sp_iptu' => [
+        // Pior caso de UMA chamada ao robô: 45 s de postback + 25 s esperando desfecho, mais a fila
+        // serial do contêiner. O robô descarta o pedido que passar do prazo (timeout − 5 s).
+        'timeout' => (int) env('RPA_SP_IPTU_TIMEOUT', 150),
+        'tentativas_form' => (int) env('RPA_SP_IPTU_TENTATIVAS_FORM', 3),
+        'tentativas_f5' => (int) env('RPA_SP_IPTU_TENTATIVAS_F5', 3),
+        'max_por_hora' => (int) env('RPA_SP_IPTU_MAX_POR_HORA', 20),
+        // Prazo da emissão inteira (até 7 chamadas ao robô), abaixo do `--timeout=600` do worker.
+        'prazo_total' => (int) env('RPA_SP_IPTU_PRAZO_TOTAL', 420),
+        // Uma emissão de SP por vez em toda a aplicação (o robô só tem uma vaga): quanto um job
+        // espera a vez antes de devolver `retry`. Espera + prazo total ficam abaixo dos 600 s.
+        'espera_vez' => (int) env('RPA_SP_IPTU_ESPERA_VEZ', 120),
+    ],
+
     /**
      * DUC — Prefeitura de SP, bloco imobiliário. Contrato e decisões:
      * docs/superpowers/specs/2026-09-14-duc-imobiliario-design.md

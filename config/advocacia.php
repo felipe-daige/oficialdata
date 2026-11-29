@@ -7456,6 +7456,10 @@ return [
     // PJe TJBA por partes: 1 captcha por número/busca pequena, até 40 numa carteira grande —
     // R$ 0,40 é a média ESTIMADA; recalibrar pelo `provedor_custos` depois das primeiras semanas.
     'custo_proprio' => [
+        // Certidão do imóvel (IPTU), 27 e 28/11/2026: só captcha, pelo pior caso. SP = 2 imagens no
+        // 2Captcha (formulário e desafio da F5, ~R$ 0,02); BH = 2 tokens reCAPTCHA no CapSolver
+        // (emissão e autenticação, ~R$ 0,04); Tributos Web = 1 imagem no CapSolver.
+        'cnd_imovel_municipal' => 0.04,
         'certidao_tjgo_civel_1g_pf' => 0.03,
         'certidao_tjgo_criminal_1g_pf' => 0.03,
 

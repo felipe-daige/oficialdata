@@ -6,6 +6,7 @@ import { buscarNoPortal, imprimirPortal } from './portal-transparencia.js';
 import { pedirCertidao as pedirCertidaoMpsp } from './mpsp/certidao.js';
 import { pedirCertidao as pedirCertidaoCjf } from './cjf/certidao.js';
 import { pedirCertidao as pedirCertidaoMpf } from './mpf/certidao.js';
+import { encerrarSessao as encerrarSessaoSpIptu, pedirCertidao as pedirCertidaoSpIptu, responderCaptcha as responderCaptchaSpIptu, sessoesSpIptuEstado, varrerSessoesSpIptu } from './sp-iptu/certidao.js';
 import { pedirCertidao as pedirCertidaoAp } from './sefaz-ap/certidao.mjs';
 import { servicoPe } from './sefaz-pe/servico.mjs';
 import { servicoSp } from './sefaz-sp/servico.mjs';
@@ -169,6 +170,9 @@ const rotas = {
     jucesp: {
       sessoes: sessoesJucespEstado(),
     },
+    spIptu: {
+      sessoes: sessoesSpIptuEstado(),
+    },
     jucer: {
       permitirProtocolo: config.jucer.permitirProtocolo,
       sessoes: sessoesJucerEstado(),
@@ -236,6 +240,14 @@ const rotas = {
   // Certidão Negativa do MPF, PF e PJ. Fila PRÓPRIA: cada pedido sobe um Chrome honesto só dele
   // (o compartilhado, com stealth, não ganha o token do Turnstile) — serial para nunca haver dois.
   'POST /mpf/certidao': async (corpo) => emFila('mpf', 'mpf-certidao', () => pedirCertidaoMpf(corpo)),
+  // Certidão de IPTU de SP (formulário anônimo do DUC). Duas rotas, como a JUCESP: a aba fica VIVA
+  // entre os captchas de imagem (o do formulário e o desafio da F5), que o Laravel resolve. Fila
+  // própria e uma sessão por vez: a F5 da Prodam pune insistência.
+  'POST /sp-iptu/certidao': async (corpo) => emFila('sp-iptu', 'sp-iptu-certidao', () => pedirCertidaoSpIptu(corpo)),
+  'POST /sp-iptu/certidao/captcha': async (corpo) => emFila('sp-iptu', 'sp-iptu-captcha', () => responderCaptchaSpIptu(corpo)),
+  // Fora da fila de propósito: só fecha a aba que o Laravel abandonou. Esperar atrás de um pedido
+  // de cartório manteria a única vaga de SP ocupada por minutos.
+  'POST /sp-iptu/certidao/encerrar': async (corpo) => encerrarSessaoSpIptu(corpo),
   'POST /sefaz-ap/certidao': async (corpo) => emFila('sefaz-ap', 'sefaz-ap-certidao', () => pedirCertidaoAp(corpo)),
   // PE: só a operação administrativa preparar inicia conexão consentida. Consulta não reloga.
   'POST /sefaz-pe/preparar': async () => servicoPe.preparar(),
@@ -996,6 +1008,7 @@ setInterval(() => {
   varrerSessoesTjmg().catch((e) => log.aviso('varredura de sessões do TJMG falhou', { erro: e.message }));
   varrerSessoesJucer().catch((e) => log.aviso('varredura de sessões da JUCER falhou', { erro: e.message }));
   varrerSessoesJucesp().catch((e) => log.aviso('varredura de sessões da JUCESP falhou', { erro: e.message }));
+  varrerSessoesSpIptu().catch((e) => log.aviso('varredura de sessões do IPTU de SP falhou', { erro: e.message }));
   varrerSessoesTjpa().catch((e) => log.aviso('varredura de sessões do TJPA falhou', { erro: e.message }));
   varrerSessoesTjrj().catch((e) => log.aviso('varredura de sessões do TJRJ falhou', { erro: e.message }));
   // Reciclagem diferida do chromium: a cota pode ter estourado enquanto a lane CNDT tinha contexto
