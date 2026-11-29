@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-28
+atualizado: 2026-11-29
 owner: OficialData
 tags: [provedor, origem, prefeituras]
 ---
@@ -30,6 +30,46 @@ Providers declarados no registry: `infosimples`, `webcidadao`, `tributos_web` e 
 
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
+
+## Certidão de IPTU do imóvel: estado em 29/11/2026
+
+No ar em produção (`d4aa5707`). Chave comercial `cnd_imovel_municipal`, roteador `prefeitura_imovel`.
+
+| Onde | Estado |
+|---|---|
+| Vitrine (tela) | Card em Registro de imóveis. R$ 4,90 no Gratuito; **ordinária** (gasta cota do plano). Cidade numa lista fechada (`imovel_prefeitura` = chave do mapa `consultas.cnd_imovel_municipal.municipios`) e inscrição do carnê (`inscricao_imobiliaria`). |
+| R2 (compra de imóvel) | Campos opcionais de cidade e inscrição; certidão no bloco da prefeitura, PDF anexo, sem acréscimo no preço. Débito ou inscrição não encontrada: amarelo. O item de IPTU sai do checklist só com Negativa. |
+| API | `certidao-iptu` (geral, cidade em `imovel_prefeitura`) e `certidao-iptu-{cidade}` (cidade na rota) para cada cidade aberta. Faixa própria + R$ 0,10 do PDF. **Fechada**: cada cidade abre com a chave em `api.cnd_imovel_cidades_provadas`. |
+
+| Cidade | Sistema | Estado |
+|---|---|---|
+| Belo Horizonte/MG | `pbh_cnd_online` | aberta (regular, índice com letra, positiva e autenticação emitidas) |
+| Vila Velha/ES | `tributos_web` | aberta (certidão nº 273801/2026) |
+| Cariacica/ES | `tributos_web` | fechada (`CND_IMOVEL_CARIACICA_ATIVO`): falta emissão real com inscrição de lá |
+| São Paulo/SP | `sp_certidao_anonima` | fechada (`CND_IMOVEL_SP_ATIVO`): robô medido, sem serviço no ar |
+| Serra/ES | `tributos_web` | fechada: TLS com cadeia incompleta |
+
+Custo próprio por emissão: até R$ 0,04 em BH (dois tokens de reCAPTCHA), menos de R$ 0,01 em Vila
+Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitura não cobra.
+
+### Próximos passos da certidão de IPTU (em ordem)
+
+1. **Abrir a API por cidade.** Uma emissão real por cidade montando o alvo como o endpoint monta
+   (`App\Support\Api\CamposDeAlvo` com a spec `certidao-iptu-{cidade}` e o CNPJ da casa), ~R$ 0,05
+   de captcha, só com OK do Felipe. Registrar em [smokes](smokes.md) e, em PR, pôr a chave da
+   cidade em `api.cnd_imovel_cidades_provadas`. O teste "abertas são exatamente as provadas"
+   (`CatalogoApisPropriasTest`) passa a listar os slugs abertos.
+2. **São Paulo.** O robô (`docker/rpa/src/sp-iptu/`) precisa de serviço próprio por imagem DELTA
+   (`FROM` a imagem do `rpa-1` + `src/sp-iptu/` + o `servidor.js` dela com as rotas), roteado por
+   `RpaClient::baseUrlDe`, como o `rpa-cjf`. 🔴 Não reconstruir nem recriar o `rpa-1`. Depois,
+   `CND_IMOVEL_SP_ATIVO=true`. O R2 já usa o SQL como inscrição quando SP abrir.
+3. **Cariacica.** Uma emissão real com inscrição pública de lá (edital de leilão), depois
+   `CND_IMOVEL_CARIACICA_ATIVO=true`.
+4. **Rio de Janeiro.** O serviço oficial estava em manutenção em 27 e 28/11/2026. Formato
+   conhecido: certidão de situação fiscal e enfitêutica, 4 quadros, validade de 90 dias, traz o CIB.
+5. **Próximos sistemas compartilhados** (censo de 26/11/2026): Betha, IPM, E&L.
+6. Pequenos, adiados: R2 repetido com outra inscrição devolve o pedido já aberto; `imovel_prefeitura`
+   em maiúsculas cai na validação da tela.
 
 ## Próximos passos e manutenção
 
