@@ -139,6 +139,9 @@
 @endif
 @endpush
 
+{{-- Escopo do tema escuro: as regras do <style> do fim do arquivo só valem aqui dentro. --}}
+<div class="od-consulta">
+
 {{-- ───────────────────────── HERO ───────────────────────── --}}
 <section style="background:#0b1f3a;color:#fff;">
     <div style="max-width:72rem;margin:0 auto;padding:2.5rem 1rem;">
@@ -322,7 +325,7 @@
                         <div style="margin-top:.9rem;border-radius:8px;background:#eaf1fb;padding:.75rem 1rem;font-size:.875rem;">
                             <span style="font-family:ui-monospace,monospace;font-weight:700;color:#133a73;">{{ $cnaePrincipal['codigo'] }}</span>
                             <span style="margin-left:.5rem;color:#111827;">{{ $cnaePrincipal['descricao'] }}</span>
-                            <span style="margin-left:.5rem;font-size: 0.875rem;font-weight:800;text-transform:uppercase;color:#6b7280;">principal</span>
+                            <span style="margin-left:.5rem;font-size: 0.875rem;font-weight:800;text-transform:uppercase;color:#374151;">principal</span>
                         </div>
                     @endif
                     @if($cnaesSecundarios->isNotEmpty())
@@ -794,3 +797,62 @@
     </div>
 </section>
 @endif
+
+<style>
+    /* ─────────── Tema escuro ───────────
+       As cores desta página são `style=` inline, e inline só perde para `!important`. Em vez de
+       reescrever cada atributo, estas regras casam pelo VALOR inline e o trocam pelo token do tema
+       (o mesmo vocabulário de resources/css/dark-theme.css). No claro nenhuma regra daqui vale.
+
+       Ficam como estão, de propósito: a faixa azul do topo (#0b1f3a, já escura), o texto branco e
+       amarelo dela e os selos de situação (fundo escuro, texto branco).
+
+       🔴 Cor NOVA em `style=` dentro de `.od-consulta` precisa de linha aqui. Sem ela o elemento
+       fica claro no meio do cartão escuro, ou o texto herda o claro do tema sobre um fundo branco
+       (foi o bug da tabela de tributação, 29/11/2026). Cada valor termina em `;` no seletor para
+       que `#fff` não case com o começo de outra cor. */
+    [data-theme="dark"] .od-consulta [style*="background:#fff;"] { background: var(--ui-surface) !important; }
+    [data-theme="dark"] .od-consulta [style*="background:#f8fbff;"] { background: var(--ui-canvas) !important; }
+    [data-theme="dark"] .od-consulta [style*="background:#f9fafb;"] { background: var(--ui-surface-muted) !important; }
+    [data-theme="dark"] .od-consulta [style*="background:#eaf1fb;"] { background: var(--ui-tint-action-bg) !important; }
+
+    [data-theme="dark"] .od-consulta [style*="color:#111827;"] { color: var(--ui-text) !important; }
+    [data-theme="dark"] .od-consulta [style*="color:#374151;"] { color: var(--ui-text-soft) !important; }
+    [data-theme="dark"] .od-consulta [style*="color:#6b7280;"] { color: var(--ui-text-muted) !important; }
+    [data-theme="dark"] .od-consulta [style*="color:#9ca3af;"] { color: var(--ui-text-faint) !important; }
+    [data-theme="dark"] .od-consulta [style*="color:#133a73;"],
+    [data-theme="dark"] .od-consulta [style*="color:#1e4fa0;"] { color: var(--ui-action) !important; }
+    /* Tipo do sócio PF (o PJ sai em #133a73, acima). */
+    [data-theme="dark"] .od-consulta [style*="color:#065f46;"] { color: var(--ui-tint-green-text) !important; }
+
+    [data-theme="dark"] .od-consulta [style*="solid #e5e7eb;"],
+    [data-theme="dark"] .od-consulta [style*="solid #f3f4f6;"] { border-color: var(--ui-border-soft) !important; }
+    [data-theme="dark"] .od-consulta [style*="solid #cbd5e1;"] { border-color: var(--ui-border) !important; }
+    [data-theme="dark"] .od-consulta [style*="solid #1e4fa0;"] { border-color: var(--ui-action) !important; }
+    /* Botão cheio: fundo e borda no azul sólido, que segura o texto branco. Vem depois da borda
+       de contorno acima porque os dois casam no mesmo elemento. */
+    [data-theme="dark"] .od-consulta [style*="background:#1e4fa0;"] {
+        background: var(--ui-action-solido) !important;
+        border-color: var(--ui-action-solido) !important;
+    }
+
+    /* Classes do <style> do dossiê: sem inline, basta especificidade maior. */
+    [data-theme="dark"] .od-consulta .od-secoes a { color: var(--ui-text-soft); }
+    [data-theme="dark"] .od-consulta .od-tabela thead tr,
+    [data-theme="dark"] .od-consulta .od-tabela tbody tr { border-color: var(--ui-border-soft); }
+    [data-theme="dark"] .od-consulta .od-tabela th { color: var(--ui-text-muted); }
+    [data-theme="dark"] .od-consulta .od-tabela td { color: var(--ui-text-soft); }
+    [data-theme="dark"] .od-consulta .od-tabela__nome { color: var(--ui-text); }
+    [data-theme="dark"] .od-consulta .od-tabela__mono { color: var(--ui-text-muted); }
+    [data-theme="dark"] .od-consulta .od-tabela__btn { border-color: var(--ui-border); color: var(--ui-text-soft); }
+    [data-theme="dark"] .od-consulta .od-tabela__btn--primario {
+        border-color: var(--ui-action); background: var(--ui-tint-action-bg); color: var(--ui-action);
+    }
+    [data-theme="dark"] .od-consulta .od-socios-mais {
+        border-color: var(--ui-border); background: var(--ui-surface); color: var(--ui-action);
+    }
+    [data-theme="dark"] .od-consulta .od-tabela--socios tbody tr { background: var(--ui-surface); }
+    [data-theme="dark"] .od-consulta .od-tabela--socios td[data-rotulo]::before { color: var(--ui-text-faint); }
+    [data-theme="dark"] .od-consulta .od-tabela--socios td.od-tabela__acoes { border-top-color: var(--ui-border-soft); }
+</style>
+</div>

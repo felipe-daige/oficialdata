@@ -84,6 +84,40 @@
         padding: .9rem 1.5rem; border-top: 1px solid #e5e7eb;
         font-size: 0.875rem; color: #6b7280; background: #f9fafb; border-radius: 0 0 14px 14px;
     }
+
+    /* ── Tema escuro ──
+       As regras escuras da vitrine em resources/css/dark-theme.css só valem dentro de
+       `.od-home-catalog` (a home). O modal é a mesma vitrine fora dela: sem estas linhas ficava
+       branco, com o campo de busca escuro no meio (o campo pega o tema global). Moram aqui, e não
+       no dark-theme.css, para valer sem `npm run build`. Mesmas cores da home, em token do tema. */
+    [data-theme="dark"] .od-cat-modal { background: var(--ui-surface); color: var(--ui-text); }
+    [data-theme="dark"] .od-cat-modal__head { background: var(--ui-surface); border-color: var(--ui-border-soft); }
+    [data-theme="dark"] .od-cat-modal__head p,
+    [data-theme="dark"] .od-cat-modal__close { color: var(--ui-text-muted); }
+    [data-theme="dark"] .od-cat-modal .od-cat-tools,
+    [data-theme="dark"] .od-cat-modal__foot {
+        background: var(--ui-surface-muted); border-color: var(--ui-border-soft); color: var(--ui-text-muted);
+    }
+    [data-theme="dark"] .od-cat-modal .od-cat-busca,
+    [data-theme="dark"] .od-cat-modal .od-cat-filtros button {
+        border-color: var(--ui-border); background: var(--ui-surface); color: var(--ui-text);
+    }
+    [data-theme="dark"] .od-cat-modal .od-cat-filtros button span,
+    [data-theme="dark"] .od-cat-modal .od-cat-card__tag { background: var(--ui-surface-strong); color: var(--ui-text-soft); }
+    [data-theme="dark"] .od-cat-modal .od-cat-filtros button[aria-pressed="true"] {
+        border-color: #42658b; background: #203752; color: #d9ebff;
+    }
+    [data-theme="dark"] .od-cat-modal .od-cat-filtros button[aria-pressed="true"] span { background: #315d8d; color: #fff; }
+    [data-theme="dark"] .od-cat-modal .od-cat-card {
+        border-color: var(--ui-border); background: var(--ui-surface-raised); color: var(--ui-text);
+    }
+    [data-theme="dark"] .od-cat-modal .od-cat-card:hover,
+    [data-theme="dark"] .od-cat-modal .od-cat-card:focus-visible { border-color: var(--ui-action); box-shadow: none; }
+    [data-theme="dark"] .od-cat-modal .od-cat-card__preco { color: #a9cdf7; }
+    [data-theme="dark"] .od-cat-modal .od-cat-card p,
+    [data-theme="dark"] .od-cat-modal .od-cat-contador,
+    [data-theme="dark"] .od-cat-modal .od-cat-vazio { color: var(--ui-text-muted); }
+    [data-theme="dark"] .od-cat-modal .od-cat-card__tag--alerta { background: #3a2e1a; color: #f1d18b; }
 </style>
 
 <script>
