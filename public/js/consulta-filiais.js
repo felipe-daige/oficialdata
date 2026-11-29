@@ -33,7 +33,7 @@
             var situ = i.situacao ? i.situacao.charAt(0) + i.situacao.slice(1).toLowerCase() : 'Situação não informada';
             var tom = i.ativa === true ? 'ok' : (i.ativa === false ? 'bad' : 'mute');
             return '<li><label class="ca-fil-item' + (na ? ' is-dentro' : '') + '">'
-                + '<input type="checkbox" value="' + esc(i.documento) + '"' + (na ? ' checked disabled' : '') + ' data-ativa="' + (i.ativa === false ? '0' : '1') + '" data-matriz="' + (i.matriz ? '1' : '0') + '">'
+                + '<input type="checkbox" value="' + esc(i.documento) + '"' + (na ? ' checked disabled' : '') + ' data-ativa="' + (i.ativa === false ? '0' : '1') + '" data-matriz="' + (i.matriz ? '1' : '0') + '" data-carteira="' + (i.ref ? '1' : '0') + '">'
                 + '<span class="ca-fil-id"><span class="ca-mono ca-fil-doc">' + esc(i.formatado) + '</span>'
                 + '<span class="ca-sub">' + esc([i.municipio, i.uf].filter(Boolean).join('/') || 'Endereço não informado') + '</span></span>'
                 + '<span class="ca-fil-selos">' + (i.matriz ? badge('info', 'Matriz') : '') + badge(tom, situ)
@@ -77,9 +77,11 @@
                 $('#ca-fil-aviso').hidden = j.completa;
                 pintar(j.itens, pagina > 1);
                 if (pagina === 1) {
-                    // Até 10 vêm todos marcados; acima, só a matriz.
+                    // Até 10 vêm todos marcados; acima, só a matriz. Quem já está na carteira não vem
+                    // marcado (28/11/2026): a janela sugere o que é novo, e o cartão da carteira é que
+                    // põe a empresa na relação. Dá para marcar à mão.
                     lista.querySelectorAll('input:not(:disabled)').forEach(function (c) {
-                        c.checked = j.total <= MARCAR_TODAS_ATE || c.dataset.matriz === '1';
+                        c.checked = c.dataset.carteira !== '1' && (j.total <= MARCAR_TODAS_ATE || c.dataset.matriz === '1');
                     });
                     atualizarRodape();
                 }
