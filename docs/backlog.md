@@ -12,6 +12,7 @@ tags: [backlog]
 - [x] 26/11/2026 — Console com links e submenus de 16 px, linhas de 44 px e textos auxiliares da trilha a partir de 14 px.
 - [x] 26/11/2026 — Sidebar do console com acesso direto às telas de cada grupo. Analytics executivo tem acesso direto após a Central.
 
+- [x] 2026-11-28: Proposta comercial OficialData (planos + Guia das APIs) substitui o portfólio como PDF canônico de venda, edição geral e Brasil Salomão ([registro](plataforma/api/README.md)).
 - [x] 2026-11-28: Guia das APIs é o PDF único da API (com e sem preço), com a logo de cada órgão; guia de cartório e proposta em PDF aposentados; auditoria das logos da vitrine e da API ([registro](plataforma/api/README.md)).
 - [x] 2026-11-25: [ONR](provedores/onr/README.md): robô `rpa-20261125-onr-a-amd64` aceita a capital com o sufixo " - CAPITAL" (inteiro teor, cadeia e visualização) e numera AM 3 / AP 4 na visualização; conferido no ar com preparo R$ 0 (VM Manaus, inteiro teor e VM na capital de SP).
 - [x] 2026-11-25: taxa de cartório da tela e do avulso da API em 29,90/29,90/39,90 (era 30/30/40); card do Integrador anuncia −86% ([registro](plataforma/api/README.md)).

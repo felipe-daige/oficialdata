@@ -1,4 +1,4 @@
-{{-- Materiais comerciais (2026-10-27): Guia das APIs, portfólio e catálogo em PDF e, desde
+{{-- Materiais comerciais (2026-10-27): proposta comercial, Guia das APIs e catálogo em PDF e, desde
      18/11/2026, o vídeo de anúncio, para admin e marketing abrirem e baixarem sem terminal. Abrir/Baixar NÃO levam `data-link`: a
      resposta é o arquivo, e o SPA trocaria o miolo da página por ele. Cores só por token `--ui-*`. --}}
 @php
@@ -52,7 +52,7 @@
 
     @if(session('material_gerado'))
         <div class="mat-aviso" role="status">
-            <span>Guia gerado: <strong>{{ basename(session('material_gerado')) }}</strong></span>
+            <span>PDF gerado: <strong>{{ basename(session('material_gerado')) }}</strong></span>
             <a href="/app/marketing/materiais/abrir?arquivo={{ urlencode(session('material_gerado')) }}" target="_blank" rel="noopener">Abrir</a>
             <a href="/app/marketing/materiais/baixar?arquivo={{ urlencode(session('material_gerado')) }}">Baixar</a>
         </div>
@@ -128,15 +128,16 @@
 
         <aside class="mat-lateral min-w-0">
             <section class="mat-card" aria-labelledby="mat-gerar">
-                <div class="mat-card-head"><h2 id="mat-gerar">Atualizar o Guia das APIs</h2></div>
-                <form method="POST" action="/app/marketing/materiais/guia-apis" class="mat-form">
+                <div class="mat-card-head"><h2 id="mat-gerar">Gerar de novo</h2></div>
+                <form method="POST" action="/app/marketing/materiais/gerar" class="mat-form">
                     @csrf
-                    <p class="mat-ajuda">Gera de novo com as consultas e os preços de hoje. A versão nova entra no lugar da atual. Não envia nada ao cliente.</p>
-                    <button type="submit" name="versao" value="com" class="mat-btn mat-btn--primario">Gerar com preços</button>
-                    <button type="submit" name="versao" value="sem" class="mat-btn">Gerar sem preços</button>
+                    <p class="mat-ajuda">Com os planos, as consultas e os preços de hoje. A versão nova entra no lugar da atual. Não envia nada ao cliente.</p>
+                    <button type="submit" name="versao" value="proposta" class="mat-btn mat-btn--primario">Proposta comercial</button>
+                    <button type="submit" name="versao" value="proposta_bs" class="mat-btn">Proposta: Brasil Salomão</button>
+                    <button type="submit" name="versao" value="guia_sem_preco" class="mat-btn">Guia das APIs, sem preço</button>
                 </form>
             </section>
-            <p class="mat-ajuda" style="margin-top:12px">Catálogo, portfólio e vídeo são gerados pela equipe técnica. A versão nova entra no lugar da atual sozinha, e a de antes vai para "Versões anteriores".</p>
+            <p class="mat-ajuda" style="margin-top:12px">Catálogo e vídeo são gerados pela equipe técnica. A versão nova entra no lugar da atual sozinha, e a de antes vai para "Versões anteriores".</p>
         </aside>
     </div>
 </x-comunicacao.pagina>

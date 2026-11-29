@@ -3,12 +3,13 @@
 namespace App\Services\Marketing;
 
 use App\Services\Api\GuiaApisPdf;
+use App\Services\Comercial\PropostaComercialPdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
- * Materiais comerciais no servidor (Felipe, 2026-10-27): Guia das APIs, portfólio e catálogo em PDF
+ * Materiais comerciais no servidor (Felipe, 2026-10-27): proposta comercial, Guia das APIs e catálogo em PDF
  * e, desde 18/11/2026, o vídeo de anúncio — listados para admin e marketing abrirem e baixarem sem terminal.
  *
  * Só as pastas de {@see PASTAS}, cada uma com a sua extensão ({@see EXTENSOES}): o caminho chega do navegador e é resolvido com
@@ -18,8 +19,10 @@ final class MateriaisComerciais
 {
     /** Pasta (relativa à raiz) => rótulo na tela, na ordem da tela. */
     public const PASTAS = [
-        'propostas-api' => 'Guia das APIs',
-        'portfolio-comercial' => 'Portfólio comercial',
+        'propostas-api' => 'Proposta comercial e Guia das APIs',
+        // Portfólio comercial (até 28/11/2026): virou a proposta comercial; os arquivos dele ficam
+        // em "Versões anteriores".
+        'portfolio-comercial' => 'Portfólio comercial (antigo)',
         'catalogo' => 'Catálogo de consultas',
         'videos' => 'Vídeos',
     ];
@@ -41,17 +44,25 @@ final class MateriaisComerciais
      * @var array<string, array{rotulo: string, descricao: string, padrao: string, arquivo: string}>
      */
     public const MATERIAIS = [
-        // Guia das APIs: o PDF CANÔNICO da API desde 28/11/2026 (substituiu a proposta e o guia de
-        // cartório). `php artisan api:guia-pdf [--sem-precos]` ou o botão desta tela.
-        'guia_apis' => [
-            'rotulo' => 'Guia das APIs',
-            'descricao' => 'Todas as consultas por API, com a logo de cada órgão, preço, cartórios e integração. Pode ser repassado.',
-            'padrao' => '#^propostas-api/Guia-APIs-\d{4}-\d{2}-\d{2}\.pdf$#',
-            'arquivo' => 'Guia das APIs OficialData',
+        // Proposta comercial: o PDF CANÔNICO de venda desde 28/11/2026 (planos e Guia das APIs).
+        // Substituiu o portfólio, a proposta da API e o guia de cartório. `php artisan
+        // comercial:proposta-pdf [--brasil-salomao]` ou o botão desta tela.
+        'proposta_comercial' => [
+            'rotulo' => 'Proposta comercial',
+            'descricao' => 'Planos, investigação e relatórios, e o Guia das APIs com todas as consultas, a logo de cada órgão e os preços.',
+            'padrao' => '#^propostas-api/Proposta-Comercial-OficialData-\d{4}-\d{2}-\d{2}\.pdf$#',
+            'arquivo' => 'Proposta comercial OficialData',
         ],
+        'proposta_comercial_bs' => [
+            'rotulo' => 'Proposta comercial: Brasil Salomão',
+            'descricao' => 'A mesma proposta, com a economia e as condições exclusivas da parceria. Uso reservado.',
+            'padrao' => '#^propostas-api/Proposta-Comercial-OficialData-Brasil-Salomao-\d{4}-\d{2}-\d{2}\.pdf$#',
+            'arquivo' => 'Proposta comercial OficialData - Brasil Salomao',
+        ],
+        // Guia das APIs sem preço: a cópia para o parceiro que revende a API. `api:guia-pdf --sem-precos`.
         'guia_apis_sem_preco' => [
             'rotulo' => 'Guia das APIs, sem preço',
-            'descricao' => 'O mesmo guia, sem valores. Para parceiro que revende.',
+            'descricao' => 'Só a parte da API, sem valores. Para parceiro que revende.',
             'padrao' => '#^propostas-api/Guia-APIs-sem-precos-\d{4}-\d{2}-\d{2}\.pdf$#',
             'arquivo' => 'Guia das APIs OficialData (sem precos)',
         ],
@@ -67,30 +78,6 @@ final class MateriaisComerciais
             'padrao' => '#^catalogo/sem-preco/catalogo-consultas-\d{8}\.pdf$#',
             'arquivo' => 'Catalogo de Consultas OficialData (sem precos)',
         ],
-        'portfolio_geral' => [
-            'rotulo' => 'Portfólio: geral',
-            'descricao' => 'Planos, API, cartórios e fontes oficiais. Sem fontes privadas.',
-            'padrao' => '#^portfolio-comercial/[^/]+/GERAL__SEM-FONTES-PRIVADAS__[^/]+\.pdf$#',
-            'arquivo' => 'Portfolio OficialData',
-        ],
-        'portfolio_geral_privadas' => [
-            'rotulo' => 'Portfólio: geral, com fontes privadas',
-            'descricao' => 'Inclui crédito, renda presumida e localização. Só para quem pediu.',
-            'padrao' => '#^portfolio-comercial/[^/]+/GERAL__COM-FONTES-PRIVADAS__[^/]+\.pdf$#',
-            'arquivo' => 'Portfolio OficialData (com fontes privadas)',
-        ],
-        'portfolio_bs' => [
-            'rotulo' => 'Portfólio: Brasil Salomão',
-            'descricao' => 'Com as condições exclusivas da parceria. Sem fontes privadas.',
-            'padrao' => '#^portfolio-comercial/[^/]+/BRASIL-SALOMAO__SEM-FONTES-PRIVADAS__[^/]+\.pdf$#',
-            'arquivo' => 'Portfolio OficialData - Brasil Salomao',
-        ],
-        'portfolio_bs_privadas' => [
-            'rotulo' => 'Portfólio: Brasil Salomão, com fontes privadas',
-            'descricao' => 'Condições da parceria e as fontes privadas.',
-            'padrao' => '#^portfolio-comercial/[^/]+/BRASIL-SALOMAO__COM-FONTES-PRIVADAS__[^/]+\.pdf$#',
-            'arquivo' => 'Portfolio OficialData - Brasil Salomao (com fontes privadas)',
-        ],
         // Vídeo final da campanha (18/11/2026), 9:16 com narração e legenda queimada. Versão nova
         // entra como arquivo novo na mesma pasta; a de antes desce para "Versões anteriores".
         'video_anuncio' => [
@@ -101,7 +88,13 @@ final class MateriaisComerciais
         ],
     ];
 
-    public function __construct(private readonly GuiaApisPdf $guia) {}
+    /** O que a tela gera: chave do botão => material. */
+    public const GERAVEIS = ['proposta' => 'proposta_comercial', 'proposta_bs' => 'proposta_comercial_bs', 'guia_sem_preco' => 'guia_apis_sem_preco'];
+
+    public function __construct(
+        private readonly PropostaComercialPdf $proposta,
+        private readonly GuiaApisPdf $guia,
+    ) {}
 
     /**
      * A versão atual de cada material (`null` quando ainda não foi gerado).
@@ -237,14 +230,20 @@ final class MateriaisComerciais
     }
 
     /**
-     * Mesmo PDF do `php artisan api:guia-pdf [--sem-precos]`, com o mesmo nome de arquivo: a versão
-     * nova vira a atual. Renderiza antes de gravar, para uma falha não deixar arquivo pela metade.
-     * Devolve o caminho relativo.
+     * Mesmo PDF do comando (`comercial:proposta-pdf [--brasil-salomao]` ou `api:guia-pdf --sem-precos`),
+     * com o mesmo nome de arquivo: a versão nova vira a atual. Renderiza antes de gravar, para uma falha
+     * não deixar arquivo pela metade. Devolve o caminho relativo.
+     *
+     * @param  key-of<self::GERAVEIS>  $versao
      */
-    public function gerarGuiaApis(bool $comPrecos): string
+    public function gerar(string $versao): string
     {
-        $pdf = $this->guia->render($comPrecos);
-        $relativo = 'propostas-api/'.GuiaApisPdf::arquivo($comPrecos);
+        [$pdf, $arquivo] = match ($versao) {
+            'proposta' => [$this->proposta->render(false), PropostaComercialPdf::arquivo(false)],
+            'proposta_bs' => [$this->proposta->render(true), PropostaComercialPdf::arquivo(true)],
+            'guia_sem_preco' => [$this->guia->render(false), GuiaApisPdf::arquivo(false)],
+        };
+        $relativo = 'propostas-api/'.$arquivo;
         $destino = $this->raiz().'/'.$relativo;
         File::ensureDirectoryExists(dirname($destino));
         File::put($destino.'.tmp', $pdf);

@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\File;
 use function Pest\Laravel\actingAs;
 
 /*
- * PDFs comerciais (Felipe, 2026-10-27): Guia das APIs, portfólio e catálogo gerados no servidor,
- * num lugar só para admin e marketing abrirem, baixarem e gerarem o guia sem terminal. Desde
- * 28/11/2026 o Guia das APIs é o PDF único da API; as propostas por cliente viraram versões anteriores.
+ * PDFs comerciais (Felipe, 2026-10-27): proposta comercial, Guia das APIs e catálogo gerados no
+ * servidor, num lugar só para admin e marketing abrirem, baixarem e gerarem sem terminal. Desde
+ * 28/11/2026 a proposta comercial (planos + Guia das APIs) é o PDF canônico de venda; portfólio,
+ * propostas por cliente e guia de cartório viraram versões anteriores.
  * A raiz é configurável para o teste NUNCA tocar o storage real.
  */
 
@@ -46,10 +47,9 @@ afterEach(function () {
 it('admin e marketing veem os PDFs por pasta; o resto fica de fora', function (string $quem) {
     actingAs($this->{$quem})->get('/app/marketing/materiais')
         ->assertOk()
-        ->assertSee('Guia das APIs')
-        ->assertSee('Atualizar o Guia das APIs')
+        ->assertSee('Proposta comercial')
+        ->assertSee('Gerar de novo')
         ->assertSee('Catálogo de consultas, com preço')
-        ->assertSee('Portfólio: geral')
         ->assertDontSee('anotacao.txt')
         ->assertDontSee('segredo.pdf');
 })->with(['admin', 'marketing']);
@@ -79,23 +79,26 @@ it('recusa caminho fora das pastas, subida de diretório e arquivo que não é P
     'vazio' => '',
 ]);
 
-it('gera o Guia das APIs pela tela, sem terminal', function () {
+it('gera a proposta comercial e o guia sem preço pela tela, sem terminal', function (string $versao, string $padrao, string $material) {
     $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
 
-    actingAs($this->marketing)->post('/app/marketing/materiais/guia-apis', ['versao' => 'sem'])
+    actingAs($this->marketing)->post('/app/marketing/materiais/gerar', ['versao' => $versao])
         ->assertRedirect('/app/marketing/materiais')
         ->assertSessionHas('material_gerado');
 
-    $gerados = File::glob($this->raiz.'/propostas-api/Guia-APIs-sem-precos-*.pdf');
+    $gerados = File::glob($this->raiz.'/propostas-api/'.$padrao);
     expect($gerados)->toHaveCount(1)
         ->and(substr(File::get($gerados[0]), 0, 4))->toBe('%PDF')
         ->and(File::exists($gerados[0].'.tmp'))->toBeFalse()
-        ->and(app(App\Services\Marketing\MateriaisComerciais::class)->atuais()['guia_apis_sem_preco']['arquivo']['caminho'])
+        ->and(app(App\Services\Marketing\MateriaisComerciais::class)->atuais()[$material]['arquivo']['caminho'])
         ->toBe('propostas-api/'.basename($gerados[0]));
-});
+})->with([
+    'proposta geral' => ['proposta', 'Proposta-Comercial-OficialData-2*.pdf', 'proposta_comercial'],
+    'guia sem preço' => ['guia_sem_preco', 'Guia-APIs-sem-precos-*.pdf', 'guia_apis_sem_preco'],
+]);
 
-it('recusa versão desconhecida do guia', function () {
-    actingAs($this->admin)->post('/app/marketing/materiais/guia-apis', ['versao' => 'cliente'])
+it('recusa versão desconhecida', function () {
+    actingAs($this->admin)->post('/app/marketing/materiais/gerar', ['versao' => 'cliente'])
         ->assertSessionHasErrors(['versao']);
 });
 
@@ -127,18 +130,20 @@ it('mostra só a versão atual de cada material; as outras ficam em versões ant
 
     expect($atuais['catalogo_com_preco'])->toBe('catalogo/catalogo-consultas-20261027.pdf')
         ->and($atuais['catalogo_sem_preco'])->toBe('catalogo/sem-preco/catalogo-consultas-20261027.pdf')
-        ->and($atuais['portfolio_geral'])->toBe('portfolio-comercial/20261027/GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-27.pdf')
-        ->and($atuais['portfolio_geral_privadas'])->toBeNull();
+        ->and($atuais['proposta_comercial'])->toBeNull()
+        ->and($atuais->keys()->all())->not->toContain('portfolio_geral');
 
     $anteriores = collect($materiais->anteriores())->flatMap(fn ($g) => $g['arquivos'])->pluck('caminho');
+    // O portfólio saiu dos materiais atuais em 28/11/2026: as edições dele descem para as anteriores.
     expect($anteriores->sort()->values()->all())->toBe([
         'catalogo/catalogo-consultas-20261019.pdf',
         'portfolio-comercial/20261021/GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-21.pdf',
+        'portfolio-comercial/20261027/GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-27.pdf',
         'propostas-api/Proposta-API-gustavo-oliveira-2026-10-27.pdf',
     ]);
 
     actingAs($this->admin)->get('/app/marketing/materiais')->assertOk()
-        ->assertSeeInOrder(['Catálogo de consultas, com preço', 'Portfólio: geral', 'Versões anteriores', 'catalogo-consultas-20261019.pdf']);
+        ->assertSeeInOrder(['Proposta comercial', 'Catálogo de consultas, com preço', 'Versões anteriores', 'catalogo-consultas-20261019.pdf']);
 });
 
 it('baixa o material atual com nome legível e o antigo com o nome dele', function () {
@@ -198,33 +203,35 @@ it('recusa mp4 fora da pasta de vídeos e PDF dentro dela', function (string $ar
 ]);
 
 /*
- * Guia das APIs (28/11/2026): o PDF único da API, com e sem preço. A proposta geral e o guia de
- * cartório saíram dos materiais atuais e o arquivo deles fica em "Versões anteriores".
+ * Proposta comercial (28/11/2026): o PDF canônico de venda, geral e Brasil Salomão, e o Guia das APIs
+ * sem preço. Portfólio, proposta da API, guia de cartório e guia com preço sozinho descem para
+ * "Versões anteriores".
  */
-it('publica o Guia das APIs com e sem preço e rebaixa a proposta e o guia de cartório', function () {
+it('publica a proposta comercial e o guia sem preço e rebaixa os materiais antigos', function () {
     $arquivos = [
         'propostas-api/Proposta-API-comercial-2026-11-01.pdf' => '2026-11-01 10:00',
         'propostas-api/Guia-Cartorio-API-2026-11-25.pdf' => '2026-11-25 10:00',
-        'propostas-api/Guia-APIs-2026-11-27.pdf' => '2026-11-27 10:00',
         'propostas-api/Guia-APIs-2026-11-28.pdf' => '2026-11-28 10:00',
         'propostas-api/Guia-APIs-sem-precos-2026-11-28.pdf' => '2026-11-28 10:01',
+        'propostas-api/Proposta-Comercial-OficialData-2026-11-28.pdf' => '2026-11-28 11:00',
+        'propostas-api/Proposta-Comercial-OficialData-Brasil-Salomao-2026-11-28.pdf' => '2026-11-28 11:01',
     ];
     foreach ($arquivos as $arquivo => $quando) {
-        File::put($this->raiz.'/'.$arquivo, '%PDF-guia');
+        File::put($this->raiz.'/'.$arquivo, '%PDF-x');
         touch($this->raiz.'/'.$arquivo, strtotime($quando));
     }
 
     $materiais = app(App\Services\Marketing\MateriaisComerciais::class);
-    expect($materiais->atuais()['guia_apis']['arquivo']['caminho'])->toBe('propostas-api/Guia-APIs-2026-11-28.pdf')
+    expect($materiais->atuais()['proposta_comercial']['arquivo']['caminho'])->toBe('propostas-api/Proposta-Comercial-OficialData-2026-11-28.pdf')
+        ->and($materiais->atuais()['proposta_comercial_bs']['arquivo']['caminho'])->toBe('propostas-api/Proposta-Comercial-OficialData-Brasil-Salomao-2026-11-28.pdf')
         ->and($materiais->atuais()['guia_apis_sem_preco']['arquivo']['caminho'])->toBe('propostas-api/Guia-APIs-sem-precos-2026-11-28.pdf')
-        ->and(array_keys($materiais->atuais()))->not->toContain('proposta_api', 'guia_cartorio', 'guia_cartorio_sem_preco');
+        ->and(array_keys($materiais->atuais()))->not->toContain('guia_apis', 'proposta_api', 'guia_cartorio', 'portfolio_geral');
     $anteriores = collect($materiais->anteriores())->flatMap(fn ($grupo) => $grupo['arquivos'])->pluck('caminho');
-    expect($anteriores)->toContain('propostas-api/Proposta-API-comercial-2026-11-01.pdf', 'propostas-api/Guia-Cartorio-API-2026-11-25.pdf', 'propostas-api/Guia-APIs-2026-11-27.pdf')
-        ->not->toContain('propostas-api/Guia-APIs-2026-11-28.pdf');
+    expect($anteriores)->toContain('propostas-api/Proposta-API-comercial-2026-11-01.pdf', 'propostas-api/Guia-Cartorio-API-2026-11-25.pdf', 'propostas-api/Guia-APIs-2026-11-28.pdf')
+        ->not->toContain('propostas-api/Proposta-Comercial-OficialData-2026-11-28.pdf');
 
     actingAs($this->marketing)->get('/app/marketing/materiais')->assertOk()
-        ->assertSeeInOrder(['Materiais atuais', 'Guia das APIs', 'Guia das APIs, sem preço'])
-        ->assertDontSee('Gerar proposta da API');
-    $download = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo='.urlencode('propostas-api/Guia-APIs-2026-11-28.pdf'))->assertOk();
-    expect($download->headers->get('content-disposition'))->toContain('Guia das APIs OficialData - 28-11-2026.pdf');
+        ->assertSeeInOrder(['Materiais atuais', 'Proposta comercial', 'Proposta comercial: Brasil Salomão', 'Guia das APIs, sem preço']);
+    $download = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo='.urlencode('propostas-api/Proposta-Comercial-OficialData-2026-11-28.pdf'))->assertOk();
+    expect($download->headers->get('content-disposition'))->toContain('Proposta comercial OficialData - 28-11-2026.pdf');
 });

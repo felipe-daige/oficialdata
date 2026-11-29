@@ -54,12 +54,12 @@ class MateriaisComerciaisController extends Controller
         return response()->download($caminho, $this->materiais->nomeDownload((string) $request->query('arquivo', '')), ['Content-Type' => $this->materiais->mime((string) $request->query('arquivo', ''))]);
     }
 
-    /** Gera de novo o Guia das APIs (o PDF canônico), com ou sem preço. */
-    public function gerarGuiaApis(Request $request)
+    /** Gera de novo a proposta comercial (geral ou Brasil Salomão) ou o Guia das APIs sem preço. */
+    public function gerar(Request $request)
     {
-        $dados = $request->validate(['versao' => ['required', 'in:com,sem']]);
+        $dados = $request->validate(['versao' => ['required', 'in:'.implode(',', array_keys(MateriaisComerciais::GERAVEIS))]]);
 
-        $relativo = $this->materiais->gerarGuiaApis($dados['versao'] === 'com');
+        $relativo = $this->materiais->gerar($dados['versao']);
 
         return redirect('/app/marketing/materiais')->with('material_gerado', $relativo);
     }
