@@ -16,7 +16,8 @@ final class InscricaoImobiliaria
     /**
      * Valor pronto para a origem, ou `null` quando o formato não serve àquele sistema.
      *
-     * - `sp_certidao_anonima`: SQL, 11 dígitos (setor 3, quadra 3, lote 4, dígito 1).
+     * - `sp_certidao_anonima`: SQL, 11 dígitos (setor 3, quadra 3, lote 4, dígito 1), com o dígito
+     *   conferido: o formulário recusa dígito errado antes de emitir, e a recusa gastaria captcha.
      * - `pbh_cnd_online`: índice cadastral `122085 005 0018` na máscara do campo
      *   (`122.085 .005 .001.8`, medido). O índice com letra (`121374A027 0028`, visto em edital da
      *   PBH) põe a letra na casa do espaço (`121.374A.027 .002.8`), lido do JavaScript do portal
@@ -43,7 +44,33 @@ final class InscricaoImobiliaria
         $digitos = preg_replace('/\D/', '', $valor) ?? '';
 
         // Traço comum, meia-risca ou travessão: quem copia o SQL de um PDF traz qualquer um deles.
-        return strlen($digitos) === 11 && preg_match('/^[\d.\s\-–—]+$/u', $valor) === 1 ? $digitos : null;
+        if (strlen($digitos) !== 11 || preg_match('/^[\d.\s\-–—]+$/u', $valor) !== 1) {
+            return null;
+        }
+
+        return in_array((int) $digitos[10], self::digitosSql(substr($digitos, 0, 10)), true) ? $digitos : null;
+    }
+
+    /**
+     * Dígito(s) aceitos para os 10 primeiros dígitos do SQL: soma com pesos 0 a 9 da esquerda para
+     * a direita, resto por 11. Deduzida em 28/11/2026 de três SQLs reais (um emitido, dois de
+     * editais) e confirmada no formulário do DUC, que recusou `001.071.0393-2` e aceitou
+     * `001.071.9999-8`. Nenhum SQL real visto tem resto 10: até medir, aceita 0 e 1, porque recusar
+     * um SQL válido tira a certidão de quem tem direito a ela.
+     *
+     * @return list<int>
+     */
+    private static function digitosSql(string $base): array
+    {
+        $resto = 0;
+
+        foreach (str_split($base) as $peso => $digito) {
+            $resto += $peso * (int) $digito;
+        }
+
+        $resto %= 11;
+
+        return $resto === 10 ? [0, 1] : [$resto];
     }
 
     private static function indicePbh(string $valor): ?string

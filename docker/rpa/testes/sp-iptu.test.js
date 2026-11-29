@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { classificarDialogo, prazoVencido, resumoTela, sqlDigitos } from '../src/sp-iptu/leitura.js';
+import { classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from '../src/sp-iptu/leitura.js';
 
 /**
  * Certidão de IPTU de SP (certidão anônima do DUC), contra o que foi MEDIDO em 27/11/2026.
@@ -43,4 +43,30 @@ test('trecho da tela que vai no erro: espaços colapsados e tamanho limitado', (
   assert.equal(resumoTela('  SQL\n\n  inexistente  '), 'SQL inexistente');
   assert.equal(resumoTela('x'.repeat(500)).length, 300);
   assert.equal(resumoTela(null), '');
+});
+
+// Medido em 28/11/2026 com SQL de imóvel em leilão por dívida de IPTU: depois do captcha e da F5, a
+// aba vai para `frmListaInconsistenciasImob.aspx`, sem PDF nem diálogo.
+const TELA_DEBITO = 'Prefeitura da Cidade de São Paulo Secretaria Municipal da Fazenda Emissão de Certidão de '
+  + 'Tributos Imobiliários SQL: 000.000.0000-0 Não foi possivel emitir a certidão para SQL informado . '
+  + 'O débito pode estar no SQL informado ou no SQL ascendente. Para solicitar a certidão, o contribuinte '
+  + 'deverá verificar eventuais pendências nos Sistemas de Levantamento de Débitos abaixo: - Extrato de '
+  + 'débitos fiscais por meio do DUC. (Clique aqui) - Extrato de Dívida Ativa. (Clique aqui)';
+
+test('tela de recusa por débito vira a frase da prefeitura, sem o rodapé', () => {
+  const url = 'https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmListaInconsistenciasImob.aspx';
+  assert.equal(
+    recusaPorDebito(url, TELA_DEBITO),
+    'Não foi possivel emitir a certidão para SQL informado. O débito pode estar no SQL informado ou no SQL ascendente.',
+  );
+});
+
+test('a frase basta mesmo se a prefeitura trocar o endereço da tela', () => {
+  assert.match(recusaPorDebito('https://duc.prefeitura.sp.gov.br/certidoes/outra.aspx', TELA_DEBITO), /SQL ascendente\.$/);
+});
+
+test('formulário e certidão não são recusa por débito', () => {
+  const form = 'https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaEmissaoCertificado.aspx';
+  assert.equal(recusaPorDebito(form, 'Emissão de Certidão Conjunta de Tributos Municipais Informe o número do SQL'), null);
+  assert.equal(recusaPorDebito(form, ''), null);
 });

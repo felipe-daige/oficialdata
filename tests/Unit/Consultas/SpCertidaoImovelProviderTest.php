@@ -228,6 +228,43 @@ it('diálogo da prefeitura: inscrição desconhecida é não encontrada, o resto
         ->and($b->mensagem)->not->toContain('—');
 });
 
+it('SQL inexistente e SQL mal digitado (medidos em 28/11/2026) são não encontrados', function () {
+    $mensagens = [
+        'SQL informado não existe na Base. Informe um SQL válido',
+        "Existem inconsistências no formulário. Favor verifique.\n\nDocumento. Setor Quadra Lote informado incorretamente\n",
+    ];
+
+    foreach ($mensagens as $mensagem) {
+        $resposta = (new SpCertidaoImovelProvider(spRobo([spPendente('form'), ['estado' => 'VAZIO', 'mensagem' => $mensagem]]), spSolver(['abcd'])))
+            ->consultar('sp/certidao-imovel', spParams());
+
+        expect($resposta->status)->toBe('nao_encontrado')
+            ->and($resposta->origemRespondeu)->toBeTrue()
+            ->and($resposta->raw['inscricao'])->toBe('001.071.0393-1');
+    }
+});
+
+it('recusa por débito (SP não emite positiva) é resposta: Positiva sem documento', function () {
+    $frase = 'Não foi possivel emitir a certidão para SQL informado. O débito pode estar no SQL informado ou no SQL ascendente.';
+    $resposta = (new SpCertidaoImovelProvider(
+        spRobo([spPendente('form'), spPendente('f5'), ['estado' => 'VAZIO', 'mensagem' => $frase, 'motivo' => 'DEBITO']]),
+        spSolver(['abcd', 'abcdef']),
+    ))->consultar('sp/certidao-imovel', spParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->origemRespondeu)->toBeTrue()
+        ->and($resposta->raw['emitida'])->toBeFalse()
+        ->and($resposta->raw['status'])->toBe('Positiva')
+        ->and($resposta->raw['mensagem'])->toBe($frase)
+        ->and($resposta->raw)->not->toHaveKey('certidao_pdf_base64');
+
+    $bloco = (new App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte)->normalizar($resposta->raw)['cnd_imovel_municipal'];
+
+    expect($bloco['status'])->toBe('Positiva')
+        ->and($bloco['mensagem'])->toContain('recusou a certidão negativa do imóvel por débito na Prefeitura de São Paulo')
+        ->and($bloco['mensagem'])->toContain('SQL ascendente');
+});
+
 it('teto por hora não chama o robô', function () {
     for ($i = 0; $i < 20; $i++) {
         RateLimiter::hit('sp-iptu-certidao', 3600);

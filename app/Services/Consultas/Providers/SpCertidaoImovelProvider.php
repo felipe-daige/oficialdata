@@ -146,7 +146,21 @@ class SpCertidaoImovelProvider implements ConsultaProvider
         if ($estado === 'VAZIO') {
             $mensagem = trim((string) ($resposta['mensagem'] ?? ''));
 
-            if (preg_match('/n[ãa]o (encontrad|localizad|cadastrad)|inexistente/iu', $mensagem) === 1) {
+            // SP não emite certidão positiva pela internet: a tela "Não foi possivel emitir a
+            // certidão... O débito pode estar no SQL informado ou no SQL ascendente" (medida em
+            // 28/11/2026) é a resposta sobre ESTE imóvel. Resposta conclusiva, sem documento.
+            if (($resposta['motivo'] ?? null) === 'DEBITO') {
+                return new RespostaProvider('sucesso', 200, $contexto + [
+                    'emitida' => false,
+                    'status' => 'Positiva',
+                    'mensagem' => $mensagem,
+                ], $mensagem, billable: false, price: 0.0, origemRespondeu: true);
+            }
+
+            // Medidos em 28/11/2026: "SQL informado não existe na Base" (dígito certo, lote que não
+            // existe) e "Setor Quadra Lote informado incorretamente" (dígito errado; a fonte já
+            // recusa antes, mas o diálogo diz o mesmo: não há imóvel com este SQL).
+            if (preg_match('/n[ãa]o (encontrad|localizad|cadastrad|existe)|inexistente|informado incorretamente/iu', $mensagem) === 1) {
                 return new RespostaProvider('nao_encontrado', 200, $contexto + ['mensagem' => $mensagem], $mensagem,
                     billable: false, price: 0.0, origemRespondeu: true);
             }
