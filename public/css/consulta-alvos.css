@@ -651,12 +651,27 @@ tr.is-on .ca-cx svg { display: block; }
 
 /* Matriz e filiais no cartão da carteira e dica no campo vazio (25/11/2026).
    docs/produtos/consulta-cnpj/filiais.md */
-.ca-cart-filiais { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
-.ca .ca-cart-filiais .ca-link { display: inline-flex; align-items: center; min-height: 28px; }
+.ca-cart-filiais { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
+/* Botão de matriz e filiais no cartão (28/11/2026): um controle só, com ícone e o número dentro. */
+.ca .ca-btn-filiais {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 10px 6px 12px;
+    border: 1px solid var(--ca-primary); border-radius: 8px; background: var(--ca-primary-soft);
+    color: var(--ca-primary); font-size: 14px; font-weight: 600; line-height: 1.2; cursor: pointer;
+    transition: background-color .15s, color .15s;
+}
+.ca .ca-btn-filiais:hover { background: var(--ca-primary); color: var(--ca-surface); }
+.ca .ca-btn-filiais:hover .ca-fil-n { background: var(--ca-surface); color: var(--ca-primary); }
+.ca .ca-btn-filiais svg { width: 18px; height: 18px; flex-shrink: 0; }
+.ca .ca-btn-filiais svg:last-child { width: 16px; height: 16px; margin-left: -2px; }
+.ca .ca-fil-n {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 7px;
+    border-radius: 999px; background: var(--ca-primary); color: var(--ca-surface); font-size: 13px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
 .ca .ca-dica-filiais { margin-top: 10px; }
 /* Logo abaixo da cidade (ordem 3, depois dela no DOM) e antes do motivo (4), no cartão e na pilha do celular. */
 .ca.ca-categorias .ca-tabela tr[data-ref] .ca-cart-filiais { order: 3; }
 @media (max-width: 640px) {
     .ca-tabela tbody tr[data-ref] .ca-cart-filiais { order: 3; margin-top: 6px; }
-    .ca .ca-cart-filiais .ca-link { min-height: 44px; }
+    .ca .ca-btn-filiais { min-height: 44px; }
 }

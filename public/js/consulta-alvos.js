@@ -83,6 +83,8 @@
         x: '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></svg>',
         grupo: '<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1m18 0v-1a4 4 0 00-3-3.87M14 3.13a4 4 0 010 7.75M10 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>',
         seta: '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6"/></svg>',
+        predio: '<svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V5a2 2 0 012-2h6a2 2 0 012 2v16m0-10h2a2 2 0 012 2v8M9 7h2m-2 4h2m-2 4h2"/></svg>',
+        chevron: '<svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg>',
     };
 
     var EXIBIR_CARTEIRA = 20;
@@ -1259,9 +1261,10 @@
         }
 
         // ---------- Carteira ----------
-        // Matriz e filiais no cartão (25/11/2026): "Ver filiais" em toda empresa e, quando a base da
-        // Receita acha mais de um estabelecimento, o selo com o número. A base é um piso (falta quem não
-        // tem contato), então sem selo o cartão não afirma "sem filial"; a janela mostra a lista inteira.
+        // Matriz e filiais no cartão (25/11/2026): botão em toda empresa e, quando a base da Receita
+        // acha mais de um estabelecimento, o número dentro dele (28/11: um botão só, com ícone, no
+        // lugar de selo + link). A base é um piso (falta quem não tem contato), então sem número o
+        // cartão não afirma "sem filial"; a janela mostra a lista inteira.
         // docs/produtos/consulta-cnpj/filiais.md
         var filiaisPorRaiz = {};
         var filiaisPedidas = {};
@@ -1270,22 +1273,29 @@
             var d = digitos(l.doc);
             return !l.grupoId && d.length === 14 ? d : '';
         }
-        function seloFiliais(cnpj) {
+        function ehMatriz(cnpj) { return cnpj.slice(8, 12) === '0001'; }
+        // Número que vai no botão: filiais na matriz, estabelecimentos (matriz incluída) numa filial.
+        function contagemFiliais(cnpj) {
             var total = filiaisPorRaiz[cnpj.slice(0, 8)];
-            if (!total || total < 2) return '';
+            if (!total || total < 2) return null;
+            var n = ehMatriz(cnpj) ? total - 1 : total;
             var noTeto = total >= filiaisTeto;
-            if (cnpj.slice(8, 12) === '0001') {
-                var n = total - 1;
-                return badge('info', noTeto ? n.toLocaleString('pt-BR') + '+ filiais' : plural(n, 'filial', 'filiais'));
-            }
-            return badge('info', noTeto ? total.toLocaleString('pt-BR') + '+ estabelecimentos' : plural(total, 'estabelecimento', 'estabelecimentos'));
+            var txt = n.toLocaleString('pt-BR') + (noTeto ? '+' : '');
+            var leitura = ehMatriz(cnpj)
+                ? (noTeto ? 'mais de ' + n.toLocaleString('pt-BR') + ' filiais' : plural(n, 'filial', 'filiais'))
+                : (noTeto ? 'mais de ' + n.toLocaleString('pt-BR') + ' estabelecimentos' : plural(n, 'estabelecimento', 'estabelecimentos'));
+            return { txt: txt, leitura: leitura };
         }
+        function rotuloFiliais(cnpj) { return ehMatriz(cnpj) ? 'Ver filiais' : 'Ver matriz e filiais'; }
+        function numeroFiliais(c) { return c ? '<span class="ca-fil-n" aria-hidden="true">' + esc(c.txt) + '</span>' : ''; }
+        function ariaFiliais(cnpj, c) { return rotuloFiliais(cnpj) + (c ? ', ' + c.leitura : ''); }
         function filiaisDaLinha(l) {
             var cnpj = cnpjDaLinha(l);
             if (!cnpj) return '';
+            var c = contagemFiliais(cnpj);
             return '<span class="ca-cart-filiais" data-filiais-raiz="' + cnpj.slice(0, 8) + '" data-filiais-cnpj="' + cnpj + '">'
-                + seloFiliais(cnpj)
-                + '<button type="button" class="ca-link" data-filiais="' + esc(cnpj) + '">Ver filiais</button></span>';
+                + '<button type="button" class="ca-btn-filiais" data-filiais="' + esc(cnpj) + '" aria-label="' + esc(ariaFiliais(cnpj, c)) + '">'
+                + ICO.predio + '<span>' + rotuloFiliais(cnpj) + '</span>' + numeroFiliais(c) + ICO.chevron + '</button></span>';
         }
         function contarFiliais(visiveis) {
             var url = raiz.dataset.urlFiliaisContagem;
@@ -1301,13 +1311,17 @@
             faltam.forEach(function (r) { filiaisPedidas[r] = true; });
             req(url + '?' + faltam.map(function (r) { return 'raizes[]=' + encodeURIComponent(r); }).join('&')).then(function (j) {
                 liberar();
-                // Base fora do ar: fica só o link, e a próxima pintura tenta de novo.
+                // Base fora do ar: fica o botão sem número, e a próxima pintura tenta de novo.
                 if (!j.success) return;
                 if (j.teto) filiaisTeto = j.teto;
                 faltam.forEach(function (r) { filiaisPorRaiz[r] = (j.totais && j.totais[r]) || 0; });
                 $$('#ca-tbody .ca-cart-filiais').forEach(function (el) {
-                    if (faltam.indexOf(el.dataset.filiaisRaiz) === -1 || el.querySelector('.ca-badge')) return;
-                    el.insertAdjacentHTML('afterbegin', seloFiliais(el.dataset.filiaisCnpj));
+                    var btn = el.querySelector('[data-filiais]');
+                    if (faltam.indexOf(el.dataset.filiaisRaiz) === -1 || !btn || btn.querySelector('.ca-fil-n')) return;
+                    var c = contagemFiliais(el.dataset.filiaisCnpj);
+                    if (!c) return;
+                    btn.lastElementChild.insertAdjacentHTML('beforebegin', numeroFiliais(c));
+                    btn.setAttribute('aria-label', ariaFiliais(el.dataset.filiaisCnpj, c));
                 });
             }, liberar);
         }
