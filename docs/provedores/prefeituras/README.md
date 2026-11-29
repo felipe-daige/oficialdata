@@ -42,6 +42,8 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 
 ## Log
 
+- 2026-11-29: `cnd_imovel_municipal` passa a ser ORDINÁRIA (`planos.ordinarias`): gasta cota do plano. Custo próprio até R$ 0,04 por emissão (BH, dois tokens; Vila Velha menos de R$ 0,01), dentro da `planos.reserva_ordinaria` (R$ 0,05). Decisão do Felipe.
+
 - 2026-11-28: certidão de IPTU do imóvel na vitrine (Registro de imóveis), R$ 4,90, cidade por lista fechada (`imovel_prefeitura`) e inscrição do carnê; cidade fechada é recusada na validação, antes de cobrar.
 
 - 2026-11-28: `cnd_imovel_municipal` aberta (gate em `advocacia.fontes_publicas_liberadas`) para Vila Velha e Belo Horizonte, as cidades com emissão real; Cariacica passa a `ativo=false` até a sua. PR #32 no ar (Laravel); o robô de SP não entrou no `rpa-1` de propósito.
