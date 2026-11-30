@@ -4431,7 +4431,7 @@ return [
             'sp:igaracu-do-tiete' => ['nome' => 'Igaraçu do Tietê', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/igaracutiete', 'ativo' => false],
             // Betha Cidadão Web (30/11/2026): as entidades do Sudeste cuja tela "Certidão negativa de
             // imóvel" aceita a inscrição, maiores primeiro. `entidade` é o código da prefeitura no
-            // portal. Ribeirão das Neves, Timóteo e Rincão pedem captcha. Abertas as 11 com emissão
+            // portal. Ribeirão das Neves, Timóteo e Rincão pedem captcha. Abertas as 14 com emissão
             // pelo alvo do endpoint em 30/11/2026 (inscrições de editais de leilão); as demais,
             // fechadas até a sua. Ficaram de fora 17 que só emitem pelo CPF/CNPJ do dono e 19 que
             // não abrem a área do contribuinte. docs/provedores/prefeituras/betha-cidadao-web.md.
@@ -4453,12 +4453,12 @@ return [
             'sp:batatais' => ['nome' => 'Batatais', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '9173', 'ativo' => true],
             'rj:cachoeiras-de-macacu' => ['nome' => 'Cachoeiras de Macacu', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '89', 'ativo' => false],
             'mg:congonhas' => ['nome' => 'Congonhas', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '836', 'ativo' => false],
-            'mg:lagoa-da-prata' => ['nome' => 'Lagoa da Prata', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3202', 'ativo' => false],
+            'mg:lagoa-da-prata' => ['nome' => 'Lagoa da Prata', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3202', 'ativo' => true],
             'sp:jardinopolis' => ['nome' => 'Jardinópolis', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '415', 'ativo' => false],
             'sp:serrana' => ['nome' => 'Serrana', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1134', 'ativo' => false],
-            'sp:socorro' => ['nome' => 'Socorro', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12008', 'ativo' => false],
+            'sp:socorro' => ['nome' => 'Socorro', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12008', 'ativo' => true],
             'mg:ouro-branco' => ['nome' => 'Ouro Branco', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '2356', 'ativo' => false],
-            'sp:santa-fe-do-sul' => ['nome' => 'Santa Fé do Sul', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '9325', 'ativo' => false],
+            'sp:santa-fe-do-sul' => ['nome' => 'Santa Fé do Sul', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '9325', 'ativo' => true],
             'sp:aguai' => ['nome' => 'Aguaí', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '4568', 'ativo' => false],
             'rj:itatiaia' => ['nome' => 'Itatiaia', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '98', 'ativo' => false],
             'mg:claudio' => ['nome' => 'Cláudio', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3333', 'ativo' => false],

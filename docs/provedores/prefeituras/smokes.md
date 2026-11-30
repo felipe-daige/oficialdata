@@ -295,3 +295,19 @@ público do banco dono.
 
 Conclusão: o servidor confere o par inscrição + dono. Nenhuma emissão (os dois que bateram têm
 débito); as 5 cidades seguem fechadas.
+
+## 2026-11-30: Betha, 3ª prova pelo alvo do endpoint (no ar `72b3b263`)
+
+Alvo montado como `certidao-iptu-{cidade}` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem saldo,
+sem captcha: R$ 0. Inscrições de anúncios de leilão da Caixa e de leiloeiro.
+
+- Lagoa da Prata/MG `01.06.149.0075.1` (a Caixa publica `10614900751`, sem o zero à esquerda): **Positiva**
+  nº 7208, validade 30/12/2026, 4 s.
+- Socorro/SP `01.02.251.0070.001`: **Negativa** nº 3568, validade 30/12/2026, 6,8 s. O modelo põe
+  "Número Validade 30/12/2026 3568": número lido depois da correção (vinha nulo).
+- Santa Fé do Sul/SP `1782500`: **Positiva** nº 4315, validade 30/12/2026, 4,3 s.
+
+As três abrem. Captcha e busca: Ribeirão das Neves/MG `200511050024000` (captcha via 2Captcha, dois
+pedidos, centavos, custo exato não medido) emitiu positiva nº 19435, mas o PDF não traz a inscrição: `retry`, fica fechada. Busca grátis por
+código do imóvel (tela sem inscrição): Jardinópolis `17389`, Serrana `1050425`/`900422`, Cachoeiras
+`76950`/`959079` acharam; falta a emissão.

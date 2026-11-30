@@ -110,6 +110,13 @@ function bethaPortal(array $opcoes = [], ?array &$registro = null): void
                 return Http::response(bethaPagina('busca_captcha_errado.xml'), 200, $xml);
             }
 
+            // Variante por código do imóvel: a linha achada traz o código pedido.
+            if (isset($dados['mainForm:btIImoveis'])) {
+                return in_array($dados['mainForm:iImoveis'], $opcoes['codigos'] ?? [], true)
+                    ? Http::response(str_replace('12345', isset($opcoes['linhaErrada']) ? '999' : (string) $dados['mainForm:iImoveis'], bethaPagina('busca_encontrado.xml')), 200, $xml)
+                    : Http::response(str_replace('para a inscrição imobiliária informada', 'para o código informado', bethaPagina('busca_nao_encontrado.xml')), 200, $xml);
+            }
+
             $inscricao = (string) ($dados['mainForm:inscrImob'] ?? '');
 
             return in_array($inscricao, $existentes, true)
@@ -437,6 +444,22 @@ it('lê o modelo de Atibaia: número depois do nome da prefeitura, sem validade 
         ->and($resposta->raw['codigo_autenticidade'])->toBe('CWWAMG6ZMWWKBNA3');
 });
 
+it('lê o modelo de Socorro: Número e Validade como cabeçalhos, e os valores depois', function () {
+    $pdf = bethaPdfTexto('CERTIDÃO NEGATIVA DE DÉBITOS | Número | Validade | 30/12/2026 | 3568 | PREFEITURA MUNICIPAL DE SOCORRO'
+        .' | Aviso | Sem débitos pendentes até a presente data. | Inscrição'
+        .' | Imóvel: 12345 - Inscrição: 01.01.001.0001.0001.1 - Quadra: I - Lote: 11 - Matrícula: 1000'
+        .' | Código de Controle | CWMN1Y6WDWC9MTT1 | Socorro, 30 de Novembro de 2026');
+    bethaPortal(['documento' => $pdf]);
+
+    $resposta = (new BethaCidadaoWebProvider(bethaSolver(null)))->consultar('cnd_imovel_municipal', bethaParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['status'])->toBe('Negativa')
+        ->and($resposta->raw['numero_certidao'])->toBe('3568')
+        ->and($resposta->raw['data_validade'])->toBe('30/12/2026')
+        ->and($resposta->raw['emissao_data'])->toBe('30/11/2026');
+});
+
 it('PDF de outra inscrição nunca é entregue', function () {
     bethaPortal(['documento' => bethaPdf('NEGATIVA', '07.07.777.7777.7777.7')]);
 
@@ -444,6 +467,52 @@ it('PDF de outra inscrição nunca é entregue', function () {
 
     expect($resposta->status)->toBe('retry')
         ->and($resposta->mensagem)->toContain('não traz a inscrição');
+});
+
+it('cidade que só pede o código do imóvel (Jardinópolis, Serrana…) busca por ele e emite', function () {
+    bethaPortal(['formulario' => 'cndimovel_form_codigo.html', 'codigos' => ['17389'], 'documento' => bethaPdf()], $registro);
+
+    $resposta = (new BethaCidadaoWebProvider(bethaSolver(null)))->consultar('cnd_imovel_municipal', bethaParams('17389'));
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($registro['buscas'])->toHaveCount(1)
+        ->and($registro['buscas'][0]['mainForm:iImoveis'])->toBe('17389')
+        ->and($registro['buscas'][0]['mainForm:btIImoveis'])->toBe('mainForm:btIImoveis')
+        ->and($registro['buscas'][0])->not->toHaveKey('mainForm:inscrImob')
+        // O resultado traz a inscrição da prefeitura, e o relatório é o do código achado.
+        ->and($resposta->raw['inscricao'])->toBe('01.01.001.0001.0001.1')
+        ->and($registro['relatorio'][0]['iReferList'] ?? null)->toBe('17389');
+});
+
+it('cidade que pede o código recusa a inscrição longa ou com letra, sem buscar', function () {
+    foreach (['02041030115001', '10106013I001091', '01.01.001.0001.0001.1', '2147483648', '0'] as $inscricao) {
+        bethaPortal(['formulario' => 'cndimovel_form_codigo.html', 'codigos' => ['17389']], $registro);
+
+        $resposta = (new BethaCidadaoWebProvider(bethaSolver(null)))->consultar('cnd_imovel_municipal', bethaParams($inscricao));
+
+        expect($resposta->status)->toBe('fatal')
+            ->and($resposta->billable)->toBeFalse()
+            ->and($resposta->mensagem)->toContain('código do imóvel')
+            ->and($registro['buscas'])->toBe([]);
+    }
+});
+
+it('código que a prefeitura não conhece é não encontrado, sem pedir relatório', function () {
+    bethaPortal(['formulario' => 'cndimovel_form_codigo.html', 'codigos' => []], $registro);
+
+    $resposta = (new BethaCidadaoWebProvider(bethaSolver(null)))->consultar('cnd_imovel_municipal', bethaParams('17389'));
+
+    expect($resposta->status)->toBe('nao_encontrado')
+        ->and($registro['relatorio'])->toBe([]);
+});
+
+it('linha com outro código nunca vira certidão', function () {
+    bethaPortal(['formulario' => 'cndimovel_form_codigo.html', 'codigos' => ['17389'], 'linhaErrada' => true], $registro);
+
+    $resposta = (new BethaCidadaoWebProvider(bethaSolver(null)))->consultar('cnd_imovel_municipal', bethaParams('17389'));
+
+    expect($resposta->status)->toBe('retry')
+        ->and($registro['relatorio'])->toBe([]);
 });
 
 it('sem entidade ou sem inscrição não chama o portal', function () {
