@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Http;
  *  - TJSE: só residencial, Turnstile, host `-down`, ficha só dentro da sessão do captcha.
  */
 beforeEach(function () {
+    // A saída residencial é do `.env` de produção; no CI ela não existe e a fonte recusa sair
+    // direto. O host é sintético e o HTTP é falso: nada sai daqui.
+    config()->set('rpa.proxy_residencial', ['ativo' => true, 'host' => 'proxy-sintetico.example', 'porta' => 8080, 'usuario' => '', 'senha' => '']);
     config()->set('consultas.providers.eproc.pausa_ms', 0);
     config()->set('consultas.providers.eproc.max_fichas', 1);
     config()->set('consultas.providers.eproc.custo_captcha', 0.015);

@@ -29,6 +29,8 @@ test('eproc do TJAL esta registrado, declara o tribunal e nasce fechado', functi
     // prova que o freio é a decisão (gate + chave) e que o resto da classe está íntegro.
     config()->set('consultas.providers.eproc.portais.tjal.primeiro-grau.habilitado', true);
     config()->set('egresso.sobrepor', 'tjal_eproc_primeiro_grau=residencial');
+    // A saída residencial é do `.env` de produção; sem ela ativa a fonte não fica pronta no CI.
+    config()->set('rpa.proxy_residencial.ativo', true);
     expect((new TjalEprocPrimeiroGrauFonte)->pronta())->toBeTrue();
 });
 
