@@ -359,15 +359,21 @@ return [
     // 274218/2026, São Paulo nº 0002665489-2026 (pelo nó rpa-sp-iptu).
     // Betha Cidadão Web, 30/11/2026 (alvo do endpoint, inscrições de editais de leilão): Barbacena
     // nº 11880, Ibirité 107666, Atibaia, Resende 22927, Araras 114472, Itaúna 24980, Formiga 6950,
-    // Batatais 6000, Alfenas 7138; na 2ª prova, Divinópolis 46603 e Varginha 30112.
+    // Batatais 6000, Alfenas 7138; na 2ª prova, Divinópolis 46603 e Varginha 30112; na 3ª, Lagoa da
+    // Prata 7208 (positiva), Socorro 3568 e Santa Fé do Sul 4315 (positiva); na 4ª (pelo código do imóvel), Jardinópolis 44416
+    // (positiva), Serrana 5979 e Cachoeiras de Macacu 6142.
     // Rio de Janeiro, 30/11/2026 (alvo do endpoint, ~R$ 0,03 de captcha): nº 00-9.237.760/2026-5.
     // Conam, 30/11/2026 (alvo do endpoint, R$ 0): Ferraz de Vasconcelos nº 4161/2026, Poá 2985/2026,
-    // Caieiras 59694/2026 (positiva); Itapeva 4069/2026 (pelo código do cadastro).
+    // Caieiras 59694/2026 (positiva); Itapeva 4069/2026 (pelo código do cadastro); na 3ª, Porto Ferreira
+    // 12745, Santa Rita do Passa Quatro e Igaraçu do Tietê 809/2026 (as três positivas).
     'cnd_imovel_cidades_provadas' => [
         'mg:belo-horizonte', 'es:vila-velha', 'sp:sao-paulo',
         'mg:barbacena', 'mg:ibirite', 'sp:atibaia', 'rj:resende', 'sp:araras', 'mg:itauna', 'mg:formiga', 'sp:batatais', 'mg:alfenas',
         'mg:divinopolis', 'mg:varginha', 'rj:rio-de-janeiro',
+        'mg:lagoa-da-prata', 'sp:socorro', 'sp:santa-fe-do-sul',
+        'sp:jardinopolis', 'sp:serrana', 'rj:cachoeiras-de-macacu',
         'sp:ferraz-de-vasconcelos', 'sp:poa', 'sp:caieiras', 'sp:itapeva',
+        'sp:porto-ferreira', 'sp:santa-rita-do-passa-quatro', 'sp:igaracu-do-tiete',
     ],
 
     'precos_por_fonte' => [

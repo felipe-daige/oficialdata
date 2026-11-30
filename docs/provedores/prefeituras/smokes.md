@@ -295,3 +295,46 @@ público do banco dono.
 
 Conclusão: o servidor confere o par inscrição + dono. Nenhuma emissão (os dois que bateram têm
 débito); as 5 cidades seguem fechadas.
+
+## 2026-11-30: Betha, 3ª prova pelo alvo do endpoint (no ar `72b3b263`)
+
+Alvo montado como `certidao-iptu-{cidade}` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem saldo,
+sem captcha: R$ 0. Inscrições de anúncios de leilão da Caixa e de leiloeiro.
+
+- Lagoa da Prata/MG `01.06.149.0075.1` (a Caixa publica `10614900751`, sem o zero à esquerda): **Positiva**
+  nº 7208, validade 30/12/2026, 4 s.
+- Socorro/SP `01.02.251.0070.001`: **Negativa** nº 3568, validade 30/12/2026, 6,8 s. O modelo põe
+  "Número Validade 30/12/2026 3568": número lido depois da correção (vinha nulo).
+- Santa Fé do Sul/SP `1782500`: **Positiva** nº 4315, validade 30/12/2026, 4,3 s.
+
+As três abrem. Captcha e busca: Ribeirão das Neves/MG `200511050024000` (captcha via 2Captcha, dois
+pedidos, centavos, custo exato não medido) emitiu positiva nº 19435, mas o PDF não traz a inscrição: `retry`, fica fechada. Busca grátis por
+código do imóvel (tela sem inscrição): Jardinópolis `17389`, Serrana `1050425`/`900422`, Cachoeiras
+`76950`/`959079` acharam; falta a emissão.
+
+## 2026-11-30: Betha, 4ª prova pelo alvo do endpoint, pelo código do imóvel (no ar `f0407133`)
+
+Alvo `certidao-iptu-{cidade}` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem saldo, sem captcha:
+R$ 0. Códigos de anúncios de leilão (o campo `inscricao_imobiliaria` leva o código).
+
+- Jardinópolis/SP `17389` (inscrição `00197.MOD.A.000.1`): **Positiva** nº 44416, validade 28/02/2027, 4 s.
+- Serrana/SP `1050425` (inscrição `1.053.00624.00.1`): **Negativa** nº 5979, validade 30/12/2026, 3,9 s.
+- Cachoeiras de Macacu/RJ `76950` (inscrição `01.06.032.0096.002`): **Negativa** nº 6142, validade
+  29/05/2027, 4 s.
+
+As três abrem.
+
+## 2026-11-30: Conam, 3ª prova pelo alvo do endpoint (no ar `82daa553`)
+
+Alvo `certidao-iptu-{cidade}`, nada persistido, sem saldo, sem captcha: R$ 0. Números de anúncios de leilão.
+
+- Porto Ferreira `0068-0005-0018`: **Positiva** impressa nº 12745, validade 30 dias, 4,8 s (só os dígitos
+  `006800050018` não acha).
+- Santa Rita do Passa Quatro `02.1075.0079.000`: **Positiva** impressa sem número, "Valido até 90 dias", 2,1 s.
+- Igaraçu do Tietê `395` (código do cadastro): **Positiva** impressa nº 809/2026, válida até 31/12/2026, 2,5 s.
+
+Número e validade vinham nulos (o driver não lia os três modelos); corrigido. Barra Bonita `01.03.815.0300.001`
+e `01.01.155.0190.001`: dois imóveis sem débito, botão "Imprimir" que o driver não aceitava; corrigido, a emissão
+fica para depois do deploy. Sem débito não achados: Bebedouro (4 inscrições), Cordeirópolis (1, com débito).
+
+As três abrem.

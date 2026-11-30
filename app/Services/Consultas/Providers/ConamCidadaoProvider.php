@@ -164,7 +164,9 @@ class ConamCidadaoProvider implements ConsultaProvider
             ? trim(preg_replace('/\s+/', ' ', $frase[1]) ?? '')
             : null;
 
-        if (! str_contains($resultado, 'Visualizar/Imprimir')) {
+        // A página de débito traz o mesmo form de impressão, só sem o botão: quem decide é ele. Barra
+        // Bonita escreve "Imprimir", as outras "Visualizar/Imprimir".
+        if (! $this->temBotaoImprimir($resultado)) {
             if ($debito !== null) {
                 return new RespostaProvider(
                     'sucesso',
@@ -228,7 +230,11 @@ class ConamCidadaoProvider implements ConsultaProvider
                 'emitida' => true,
                 'status' => $this->statusDoTexto($texto),
                 'codigo_imovel' => $codigo,
-                'numero_certidao' => ($n = $this->capturar($texto, '/(?:Nro|N\.?\s*[ºo°])\s*[:.]?\s*(\d{1,10}\s*\/\s*\d{4})/u')) !== null
+                'numero_certidao' => ($n = $this->capturar($texto, '/(?:Nro|N\.?\s*[ºo°])\s*[:.]?\s*(\d{1,10}\s*\/\s*\d{4})/u')
+                    // Igaraçu: "Nº CERTIDÃO 809/2026". Porto Ferreira: "Número: 12745" no cabeçalho, antes do
+                    // "CERTIFICA" (depois dele o número pode ser o da rua).
+                    ?? $this->capturar($texto, '/N[º°]\s*CERTID[ÃA]O\s+(\d{1,10}\s*\/\s*\d{4})/iu')
+                    ?? $this->capturar($texto, '/N[úu]mero\s*:\s*(\d{1,12})\b(?=.*?CERTIFICA)/isu')) !== null
                     ? preg_replace('/\s+/', '', $n) : null,
                 'emissao_data' => $emissao,
                 'data_validade' => $this->validade($texto, $emissao),
@@ -251,6 +257,13 @@ class ConamCidadaoProvider implements ConsultaProvider
     private function campoDoResultado(string $html, string $rotulo): ?string
     {
         return preg_match('/'.$rotulo.'\s*<\/small>\s*<h6[^>]*>\s*([^<]+?)\s*<\/h6>/iu', $html, $m) === 1 ? html_entity_decode($m[1]) : null;
+    }
+
+    /** O botão de imprimir dentro do form da certidão (não em outro lugar da página). */
+    private function temBotaoImprimir(string $html): bool
+    {
+        return preg_match('/<form\b[^>]*target=["\']?blanck["\']?[^>]*>.*?<\/form>/is', $html, $form) === 1
+            && preg_match('/<button\b[^>]*type=["\']?submit["\']?[^>]*>\s*(?:Visualizar\/)?Imprimir\s*<\/button>/i', $form[0]) === 1;
     }
 
     /** @return array{action: string, campos: array<string, string>}|null */
@@ -301,12 +314,18 @@ class ConamCidadaoProvider implements ConsultaProvider
     }
 
     /**
-     * "sua validade é de 180 dias" / "30 (trinta) dias" / "tem validade de 06 (seis) meses" (Itapeva)
-     * a partir da emissão; validade condicional fica nula.
+     * "sua validade é de 180 dias" / "30 (trinta) dias" / "tem validade de 06 (seis) meses" (Itapeva) /
+     * "Validade da Certidão: 30 (trinta) dias" (Porto Ferreira) / "Valido até 90 (noventa) dias" (Santa
+     * Rita) a partir da emissão, ou a data pronta, "Válido até 31/12/2026" (Igaraçu); validade
+     * condicional fica nula.
      */
     private function validade(string $texto, ?string $emissao): ?string
     {
-        if ($emissao === null || preg_match('/validade\s+(?:(?:é|e)\s+)?de\s+(\d{1,3})\s*(?:\([^)]*\)\s*)?(dias|meses)/iu', $texto, $m) !== 1) {
+        if (preg_match('/v[áa]lid[oa]\s+at[ée]\s+(\d{2}\/\d{2}\/\d{4})/iu', $texto, $pronta) === 1) {
+            return $pronta[1];
+        }
+
+        if ($emissao === null || preg_match('/(?:validade\s+(?:(?:é|e)\s+)?de|validade\s+da\s+certid[ãa]o\s*:|v[áa]lid[oa]\s+at[ée])\s+(\d{1,3})\s*(?:\([^)]*\)\s*)?(dias|meses)/iu', $texto, $m) !== 1) {
             return null;
         }
 
