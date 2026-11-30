@@ -266,3 +266,15 @@ saldo, sem captcha: R$ 0. Inscrições de editais de leilão.
   30/12/2026, 2,8 s.
 
 As três abrem.
+
+## 2026-11-30: Conam, Itapeva pelo alvo do endpoint
+
+Busca grátis com inscrições de anúncios de leilão: Itapeva pelo código do cadastro (a página só tem
+esse campo), Caçapava pela inscrição. Caçapava achou os 3 imóveis, todos com "Consta Débito" (sem
+botão de imprimir): segue fechada até um imóvel sem débito.
+
+- Itapeva `0014193` pelo alvo `certidao-iptu-itapeva`, R$ 0: **Negativa** nº 4069/2026, 2,1 s. O PDF
+  traz "validade de 06 (seis) meses": o driver lia só dias e devolvia validade nula; corrigido
+  (30/11/2026 → 30/05/2027).
+
+Abre.

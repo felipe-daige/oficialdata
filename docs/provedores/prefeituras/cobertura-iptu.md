@@ -18,7 +18,7 @@ robô inteiro. Cidade só abre com emissão real ([smokes](smokes.md)).
 
 Sudeste: 1.668 municípios, 89 mi hab. Abertas: São Paulo, Rio de Janeiro, Belo Horizonte, Vila Velha,
 11 cidades do Betha (30/11/2026: Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena,
-Itaúna, Alfenas, Formiga, Batatais) e 3 do Conam (Ferraz de Vasconcelos, Poá, Caieiras), 23,4 mi, 26,3%. As 4
+Itaúna, Alfenas, Formiga, Batatais) e 4 do Conam (Ferraz de Vasconcelos, Poá, Caieiras, Itapeva), 23,5 mi, 26,4%. As 4
 maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%; as ~1.000 menores,
 3,5%.
 
@@ -30,10 +30,10 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 | ~~2~~ | Rio de Janeiro | 6,73 mi | driver HTTP `rio_certidao_fiscal` | **aberta em 30/11/2026** ([rio-certidao-fiscal.md](rio-certidao-fiscal.md)) |
 | 3 | Betha | ~3,3 mi (69 entidades com a certidão pela inscrição; 66 sem captcha) | driver HTTP `betha_cidadao_web` | **11 abertas em 30/11/2026** (1,46 mi), as outras 58 no mapa fechadas até a emissão pelo endpoint ([betha-cidadao-web.md](betha-cidadao-web.md)) |
 | 4 | Tributos Web com o documento do dono | 1,92 mi (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho, Cubatão) | driver existe, falta o campo `{p}cnpj` | falta um par público inscrição + dono para provar ([variante](tributos-web.md#variante-com-o-documento-do-dono-sondada-em-29112026)) |
-| 5 | Conam | 1,44 mi (16) | driver HTTP `conam_cidadao` | Ferraz, Poá e Caieiras **abertas em 30/11/2026** (~0,39 mi); 11 fechadas até a prova; Praia Grande (reCAPTCHA) e Mairiporã fora ([conam-cidadao.md](conam-cidadao.md)) |
-| 6 | Fiorilli | 1,39 mi (37) | novo driver | sondar |
-| 7 | Guarulhos | 1,35 mi | próprio | sondar |
-| 8 | E&L | 1,31 mi (27) | novo driver | 16 cidades com link direto de certidão em `el.com.br` |
+| 5 | Conam | 1,44 mi (16) | driver HTTP `conam_cidadao` | Ferraz, Poá, Caieiras e Itapeva **abertas em 30/11/2026** (~0,48 mi); 10 fechadas até a prova; Praia Grande (reCAPTCHA) e Mairiporã fora ([conam-cidadao.md](conam-cidadao.md)) |
+| 6 | Fiorilli | 1,39 mi (37) | novo driver (PrimeFaces, uma instalação por prefeitura, portas e TLS variadas) | sondado em 30/11/2026: o diálogo do imóvel pede o código do cadastro **e o CPF/CNPJ do dono** na maioria (Monte Alto, Garça, Bariri, Itapira, Pedreira…); só 7 pedem só o código (São Joaquim da Barra, Pontal, Serra Negra, Cândido Mota, Bady Bassitt, Brodowski, Guapiaçu, ~0,23 mi); ~10 não respondem do nosso IP ou têm TLS quebrada. Adiado: entra com a decisão do documento do dono (item 4) |
+| 7 | Guarulhos | 1,35 mi | próprio (Oracle APEX, `fazenda.guarulhos.sp.gov.br/ords/sirfpmg`, app 2628) | sondado em 30/11/2026: o login pela inscrição (máscara `000.00.00.0000.00.000`) é aberto e lista as certidões, mas a **Certidão de Débito Imobiliário** sai de outro app (`guarulhos.sisvetor.com.br`, app 2843) que pede **CPF/CNPJ e senha** de cadastro no portal. Cadeia TLS incompleta (Thawte TLS RSA CA G1, resolve com `CadeiaIncompleta`). Depende de decidir abrir uma conta da casa |
+| 8 | E&L | 1,31 mi (27) | novo driver | sondado em 30/11/2026: o portal (`gpiNN.cloud.el.com.br/ServerExec/acessoBase`) é app GWT, só com navegador; robô com Chrome, esforço maior |
 | 9 | Tributos Web, outras variantes | 2,1 mi | ajustes no driver | TLS incompleta (Serra, São Caetano do Sul, Bertioga); identificação antes da aba (Bauru, Hortolândia); versão `/tb` (8 cidades); `portalcidadaotb` (Matão, Nova Odessa, Olímpia) |
 | 10 | Campinas, Cetil (13), e-Cidade (Niterói, Volta Redonda, Maricá…) | ~1,1 mi cada | próprio / novo driver | sondar |
 | 11 | Demais cidades grandes com sistema próprio | 0,5 a 0,9 mi cada | um robô por cidade | lista abaixo |

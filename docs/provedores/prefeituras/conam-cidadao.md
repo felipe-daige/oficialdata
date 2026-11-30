@@ -49,6 +49,7 @@ de trazer a inscrição (com qualquer pontuação) ou o código do cadastro.
 | Ferraz de Vasconcelos | PDF 1.3, fonte simples | CERTIDÃO NEGATIVA DE TRIBUTOS IMOBILIÁRIOS | `Nro: 4160/2026` | "validade é de 180 dias" | `Número de controle : {hash}` |
 | Poá | PDF 1.3 | idem; inscrição formatada `43231.62.36.0712.00.000` | `Nro: 2984/2026` | condicional (exercício pago à vista ou 30 dias): nula | idem |
 | Caieiras | PDF 1.7, fonte sem `ToUnicode` | CERTIDÃO POSITIVA DE DÉBITOS IMOBILIÁRIO | `N.º 59693/ 2026` | "30 (trinta) dias" | `Veracidade: …/caieiras/{uuid}` |
+| Itapeva | PDF 1.3 | CERTIDÃO NEGATIVA DE TRIBUTOS IMOBILIÁRIOS | `Nro: 4069/2026` | "06 (seis) meses a partir de sua emissão" | `Número de controle : {hash}` |
 
 Texto: `TextoPdf::melhorEsforco` e, sem "CERTIDÃO" legível (Caieiras sai como "????"), o
 `pdftotext` do contêiner; por último o leitor de literais. Emissão pelo "às HH:MM", por
@@ -70,8 +71,10 @@ Texto: `TextoPdf::melhorEsforco` e, sem "CERTIDÃO" legível (Caieiras sai como 
 ## Cobertura (30/11/2026)
 
 16 prefeituras no censo; 14 sem captcha no mapa. **Abertas na tela, no R2 e na API desde 30/11/2026:
-Ferraz de Vasconcelos, Poá e Caieiras** (~0,39 mi hab, emissão pelo alvo do endpoint, R$ 0). As
-outras 11, fechadas até a sua: Caçapava, Itapeva, Bebedouro, Embu-Guaçu, Porto Ferreira, Cabreúva,
+Ferraz de Vasconcelos, Poá, Caieiras e Itapeva** (~0,48 mi hab, emissão pelo alvo do endpoint, R$ 0).
+Itapeva só aceita o código do cadastro (7 casas, o "Código" do carnê); a inscrição longa volta
+`fatal` pedindo o código. As outras 10, fechadas até a sua: Caçapava (3 imóveis de edital, todos
+com débito: não emite), Bebedouro, Embu-Guaçu, Porto Ferreira, Cabreúva,
 Barra Bonita, Cordeirópolis, Santa Rita do Passa Quatro, Cajuru, Igaraçu do Tietê (~0,97 mi hab).
 Fora: **Praia Grande** (371 mil, reCAPTCHA Enterprise invisível, sitekey
 `6LeaI8gsAAAAAJG-RyNBoSCYFIaRGrDsOyxkvbOE`: caminho do token a fazer, como BH) e **Mairiporã**
@@ -89,3 +92,4 @@ Imóvel com débito não emite; para a prova vale um sem débito (ou Caieiras, q
   (negativa) e Caieiras (positiva), R$ 0; 14 cidades no mapa, fechadas.
 - 2026-11-30: emissão pelo alvo do endpoint em produção (`a1bc132e`): Ferraz nº 4161/2026, Poá
   2985/2026, Caieiras 59694/2026 (positiva); as três abrem.
+- 2026-11-30: Itapeva abre (nº 4069/2026, pelo código do cadastro); validade em meses passa a ser lida.

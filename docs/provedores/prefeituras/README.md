@@ -57,8 +57,8 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 | Rio de Janeiro/RJ | `rio_certidao_fiscal` | aberta na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint nº 00-9.237.760/2026-5, ~R$ 0,03 de captcha); `CND_IMOVEL_RIO_ATIVO` desliga |
 | Divinópolis/MG, Ibirité/MG, Atibaia/SP, Varginha/MG, Resende/RJ, Araras/SP, Barbacena/MG, Itaúna/MG, Alfenas/MG, Formiga/MG, Batatais/SP | `betha_cidadao_web` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
 | Outras 58 do Betha (Ribeirão das Neves, Conselheiro Lafaiete, Pará de Minas…) | `betha_cidadao_web` | fechadas até a emissão pelo alvo do endpoint |
-| Ferraz de Vasconcelos/SP, Poá/SP, Caieiras/SP | `conam_cidadao` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
-| Outras 11 do Conam (Caçapava, Itapeva, Bebedouro…) | `conam_cidadao` | fechadas até a emissão pelo alvo do endpoint (falta inscrição pública de prova) |
+| Ferraz de Vasconcelos/SP, Poá/SP, Caieiras/SP, Itapeva/SP | `conam_cidadao` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
+| Outras 10 do Conam (Caçapava, Bebedouro, Embu-Guaçu…) | `conam_cidadao` | fechadas até a emissão pelo alvo do endpoint (falta inscrição pública de prova) |
 
 Custo próprio por emissão: até R$ 0,04 em BH (dois tokens de reCAPTCHA), menos de R$ 0,01 em Vila
 Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitura não cobra.
@@ -81,8 +81,8 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 5. **Betha.** 11 abertas em 30/11/2026 ([betha-cidadao-web.md](betha-cidadao-web.md)). Próximas: as
    demais com inscrição pública de edital, maiores primeiro; Ribeirão das Neves, Timóteo e Rincão
    pedem captcha.
-5a. **Conam.** Ferraz, Poá e Caieiras abertas em 30/11/2026 ([conam-cidadao.md](conam-cidadao.md));
-   as outras 11 esperam inscrição pública de prova. Praia Grande espera o caminho do reCAPTCHA
+5a. **Conam.** Ferraz, Poá, Caieiras e Itapeva abertas em 30/11/2026 ([conam-cidadao.md](conam-cidadao.md));
+   as outras 10 esperam inscrição pública de prova. Praia Grande espera o caminho do reCAPTCHA
    Enterprise.
 5b. **Próximos sistemas compartilhados:** ordem em [cobertura-iptu.md](cobertura-iptu.md) (censo de 29/11/2026): Fiorilli, E&L, Cetil, e-Cidade.
 6. Pequenos, adiados: R2 repetido com outra inscrição devolve o pedido já aberto; `imovel_prefeitura`
@@ -101,6 +101,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 - 2026-11-30: Conam ganha driver (`conam_cidadao`, HTTP puro, sem captcha em 14 das 16 cidades); 14 cidades no mapa, fechadas até a emissão pelo alvo do endpoint.
 - 2026-11-30: Conam abre Ferraz de Vasconcelos, Poá e Caieiras (emissão pelo alvo do endpoint, R$ 0).
+- 2026-11-30: Conam abre Itapeva (pelo código do cadastro). Sondados sem abrir: Fiorilli, Guarulhos e E&L ([cobertura](cobertura-iptu.md)).
 - 2026-11-30: Divinópolis e Varginha abertas (2ª prova do Betha); 11 cidades do Betha no ar.
 - 2026-11-30: 9 cidades do Betha abertas na tela, no R2 e na API (Ibirité, Atibaia, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga, Batatais), com emissão pelo alvo do endpoint, R$ 0.
 - 2026-11-30: Betha Cidadão Web ganha driver (`betha_cidadao_web`, HTTP puro, relatório assíncrono, sem captcha em 66 das 69 entidades com a certidão); 69 cidades no mapa, fechadas até a emissão pelo alvo do endpoint.
