@@ -323,3 +323,18 @@ R$ 0. Códigos de anúncios de leilão (o campo `inscricao_imobiliaria` leva o c
   29/05/2027, 4 s.
 
 As três abrem.
+
+## 2026-11-30: Conam, 3ª prova pelo alvo do endpoint (no ar `82daa553`)
+
+Alvo `certidao-iptu-{cidade}`, nada persistido, sem saldo, sem captcha: R$ 0. Números de anúncios de leilão.
+
+- Porto Ferreira `0068-0005-0018`: **Positiva** impressa nº 12745, validade 30 dias, 4,8 s (só os dígitos
+  `006800050018` não acha).
+- Santa Rita do Passa Quatro `02.1075.0079.000`: **Positiva** impressa sem número, "Valido até 90 dias", 2,1 s.
+- Igaraçu do Tietê `395` (código do cadastro): **Positiva** impressa nº 809/2026, válida até 31/12/2026, 2,5 s.
+
+Número e validade vinham nulos (o driver não lia os três modelos); corrigido. Barra Bonita `01.03.815.0300.001`
+e `01.01.155.0190.001`: dois imóveis sem débito, botão "Imprimir" que o driver não aceitava; corrigido, a emissão
+fica para depois do deploy. Sem débito não achados: Bebedouro (4 inscrições), Cordeirópolis (1, com débito).
+
+As três abrem.

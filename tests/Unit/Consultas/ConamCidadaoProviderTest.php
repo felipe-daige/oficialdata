@@ -68,7 +68,11 @@ function conamPortal(array $opcoes = [], ?array &$registro = null): void
             $registro['buscas'][] = $dados;
             $chave = (string) (($dados['frm_inscricao_imobiliaria'] ?? '') ?: ($dados['frm_codigo_imobiliario'] ?? ''));
 
-            return Http::response(conamPagina($achados[$chave] ?? 'resultado_nenhum.html'), 200, $iso);
+            $pagina = conamPagina($achados[$chave] ?? 'resultado_nenhum.html');
+
+            $pagina = $opcoes['pagina'] ?? $pagina;
+
+            return Http::response(isset($opcoes['botao']) ? str_replace('Visualizar/Imprimir', $opcoes['botao'], $pagina) : $pagina, 200, $iso);
         }
 
         return Http::response('', 404);
@@ -109,6 +113,29 @@ it('emite a negativa: acha a página pela home, pesquisa a inscrição e imprime
         ->and($registro['impressoes'][0]['comportamento'])->toBe('imprimir')
         ->and($registro['impressoes'][0]['frm_situacao'])->toBe('negativa')
         ->and($registro['impressoes'][0]['dados'])->not->toBe('');
+});
+
+it('botão "Imprimir" (Barra Bonita) vale como "Visualizar/Imprimir"', function () {
+    conamPortal(['botao' => 'Imprimir'], $registro);
+
+    $resposta = (new ConamCidadaoProvider)->consultar('cnd_imovel_municipal', conamParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['emitida'])->toBeTrue()
+        ->and($registro['impressoes'])->toHaveCount(1);
+});
+
+it('"Imprimir" fora do formulário da certidão não libera nada', function () {
+    $pagina = str_replace('</body>', '<form name="outro" action="/x" method="POST"><button type="submit">Imprimir</button></form></body>', conamPagina('resultado_debito.html'));
+    conamPortal(['achados' => ['1000100020000' => 'resultado_debito.html'], 'pagina' => $pagina], $registro);
+
+    expect($pagina)->toContain('<button type="submit">Imprimir</button>');
+
+    $resposta = (new ConamCidadaoProvider)->consultar('cnd_imovel_municipal', conamParams('1000100020000'));
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['emitida'])->toBeFalse()
+        ->and($registro['impressoes'])->toBe([]);
 });
 
 it('imóvel com débito sem botão de imprimir: positiva não emitida, com a frase da prefeitura', function () {
@@ -224,6 +251,40 @@ it('lê a validade em meses (Itapeva: "06 (seis) meses a partir de sua emissão"
         ->and($resposta->raw['numero_certidao'])->toBe('4069/2026')
         ->and($resposta->raw['emissao_data'])->toBe('30/11/2026')
         ->and($resposta->raw['data_validade'])->toBe('30/05/2027');
+});
+
+it('lê as positivas impressas de Porto Ferreira, Santa Rita e Igaraçu: número e validade de cada modelo', function () {
+    $ler = function (string $texto) {
+        conamPortal(['documento' => conamPdf($texto)]);
+
+        return (new ConamCidadaoProvider)->consultar('cnd_imovel_municipal', conamParams())->raw;
+    };
+
+    // Porto Ferreira: número no cabeçalho, validade em dias a partir da emissão por extenso.
+    Http::swap(new \Illuminate\Http\Client\Factory);
+    $porto = $ler('CERTIDÃO POSITIVA DE DÉBITOS IMOBILIÁRIO | Número: 12745 | CERTIFICA-SE que encontra-se em DÉBITO'
+        .' | Inscrição: 1000100010000 Código: 0012345 | Emitido em: 30 de Novembro de 2026 | Validade da Certidão: 30 \\(trinta\\) dias.');
+
+    expect($porto['status'])->toBe('Positiva')
+        ->and($porto['numero_certidao'])->toBe('12745')
+        ->and($porto['emissao_data'])->toBe('30/11/2026')
+        ->and($porto['data_validade'])->toBe('30/12/2026');
+
+    // Santa Rita do Passa Quatro: sem número, "valido até 90 (noventa) dias".
+    Http::swap(new \Illuminate\Http\Client\Factory);
+    $santaRita = $ler('CERTIDÃO POSITIVA DE DÉBITOS MUNICIPAIS | Inscrição Cadastral: 1000100010000 Código: 0012345'
+        .' | Data de emissão: 30 de Novembro de 2026 | Valido até 90 \\(noventa\\) dias apos a data de emissão');
+
+    expect($santaRita['numero_certidao'])->toBeNull()
+        ->and($santaRita['data_validade'])->toBe('28/02/2027');
+
+    // Igaraçu do Tietê: Nº CERTIDÃO no cabeçalho e data de validade por extenso em dd/mm/aaaa.
+    Http::swap(new \Illuminate\Http\Client\Factory);
+    $igaracu = $ler('CERTIDÃO POSITIVA DE DÉBITOS | Nº CERTIDÃO 809/2026 | Inscrição Cadastral: 1000100010000 Código: 0012345'
+        .' | Igaraçu, 30 de Novembro de 2026 | Válido até 31/12/2026');
+
+    expect($igaracu['numero_certidao'])->toBe('809/2026')
+        ->and($igaracu['data_validade'])->toBe('31/12/2026');
 });
 
 it('documento que não é PDF ou PDF de outro imóvel nunca vira certidão', function () {

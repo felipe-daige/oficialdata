@@ -448,7 +448,7 @@ it('a configuração real traz as prefeituras do Betha com entidade', function (
     }
 });
 
-it('a configuração real traz as prefeituras do Conam sem captcha; abertas só as 4 com emissão pelo endpoint (30/11/2026)', function () {
+it('a configuração real traz as prefeituras do Conam sem captcha; abertas só as 7 com emissão pelo endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $conam = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'conam_cidadao');
 
@@ -458,7 +458,7 @@ it('a configuração real traz as prefeituras do Conam sem captcha; abertas só 
 
     $abertas = array_keys(array_filter($conam, fn (array $m) => $m['ativo'] !== false));
     sort($abertas);
-    expect($abertas)->toBe(['sp:caieiras', 'sp:ferraz-de-vasconcelos', 'sp:itapeva', 'sp:poa']);
+    expect($abertas)->toBe(['sp:caieiras', 'sp:ferraz-de-vasconcelos', 'sp:igaracu-do-tiete', 'sp:itapeva', 'sp:poa', 'sp:porto-ferreira', 'sp:santa-rita-do-passa-quatro']);
 
     foreach ($conam as $chave => $m) {
         expect($m['base_url'])->toStartWith('https://portal.cidadao.conam.com.br/')
@@ -742,14 +742,17 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'sp:ferraz-de-vasconcelos', 'label' => 'Ferraz de Vasconcelos/SP'],
         ['valor' => 'mg:formiga', 'label' => 'Formiga/MG'],
         ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
+        ['valor' => 'sp:igaracu-do-tiete', 'label' => 'Igaraçu do Tietê/SP'],
         ['valor' => 'sp:itapeva', 'label' => 'Itapeva/SP (código do imóvel)'],
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
         ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
         ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
+        ['valor' => 'sp:porto-ferreira', 'label' => 'Porto Ferreira/SP'],
         ['valor' => 'sp:poa', 'label' => 'Poá/SP'],
         ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
         ['valor' => 'rj:rio-de-janeiro', 'label' => 'Rio de Janeiro/RJ'],
         ['valor' => 'sp:santa-fe-do-sul', 'label' => 'Santa Fé do Sul/SP'],
+        ['valor' => 'sp:santa-rita-do-passa-quatro', 'label' => 'Santa Rita do Passa Quatro/SP'],
         ['valor' => 'sp:serrana', 'label' => 'Serrana/SP (código do imóvel)'],
         ['valor' => 'sp:socorro', 'label' => 'Socorro/SP'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
