@@ -4361,6 +4361,15 @@ return [
             // Cariacica: mesmo sistema de Vila Velha, mas sem emissão real com inscrição de lá.
             'es:cariacica' => ['nome' => 'Cariacica', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_CARIACICA', 'https://sistemas.cariacica.es.gov.br/tbw'), 'ativo' => (bool) env('CND_IMOVEL_CARIACICA_ATIVO', false)],
             'es:serra' => ['nome' => 'Serra', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => 'https://tributacao.serra.es.gov.br:8080/tbserra', 'ativo' => false],
+            // Mesmo formulário de Vila Velha (aba `tabCertNegImovel`, prefixo i25, captcha de imagem),
+            // sondado em 29/11/2026, MAS com o campo "CNPJ/CPF do Proprietário" (`{p}cnpj`). Duas
+            // inscrições de leilão por cidade deram "Cadastro de Imobiliário/Contribuinte não
+            // localizado" com o campo vazio: provável que exijam o par inscrição + documento do dono.
+            // Fechadas até a emissão real. docs/provedores/prefeituras/tributos-web.md.
+            'sp:mogi-das-cruzes' => ['nome' => 'Mogi das Cruzes', 'uf' => 'SP', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_MOGI_DAS_CRUZES', 'https://servicos.mogidascruzes.sp.gov.br/tbw'), 'ativo' => false],
+            'sp:itaquaquecetuba' => ['nome' => 'Itaquaquecetuba', 'uf' => 'SP', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_ITAQUAQUECETUBA', 'https://itaquaquecetuba.siltecnologia.com.br'), 'ativo' => false],
+            'sp:sertaozinho' => ['nome' => 'Sertãozinho', 'uf' => 'SP', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_SERTAOZINHO', 'https://pmsertaozinho.smarapd.com.br/tb'), 'ativo' => false],
+            'sp:cubatao' => ['nome' => 'Cubatão', 'uf' => 'SP', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_CUBATAO', 'https://smarweb.cubatao.sp.gov.br/tbw'), 'ativo' => false],
             // Capitais com sistema próprio (27/11/2026). BH aberta em 28/11/2026 depois das emissões
             // reais; SP fechada até o robô ter serviço próprio (recriar o rpa-1 derruba os Chromes
             // gov.br). docs/provedores/prefeituras/sp-certidao-imovel.md e pbh-cnd-online.md.

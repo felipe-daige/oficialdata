@@ -115,3 +115,20 @@ rota do robô, que ainda não está no ar). Captchas no 2Captcha: 9 imagens, cer
   positiva pela internet.
 - Um pedido direto ao `ValidaSQL.js` levou `ERR_CONNECTION_RESET` da F5 (sem formulário): não
   repetir; a regra do dígito saiu de SQLs reais.
+
+## 2026-11-29: prova da API (BH e Vila Velha) e sondagem de 5 cidades Tributos Web
+
+Autorizada pelo Felipe (só captcha). Cada emissão montou o alvo como o endpoint
+`certidao-iptu-{cidade}` monta (`CamposDeAlvo` + spec da cidade, CNPJ da casa como quem pede) e
+chamou o roteador `prefeitura_imovel` no `oficialdata-app-1`, sem persistir e sem saldo.
+
+- **BH** (`122085 005 0018`, edital PBH 001/2026): sucesso, Negativa, nº 40.226.052, validade
+  29/12/2026, autenticada; 11,7 s.
+- **Vila Velha** (`04.06.026.1173.000`, edital PMVV 001/2026): sucesso, Negativa, nº 274218/2026,
+  validade 29/12/2026; 3,4 s.
+- **Mogi das Cruzes, Itaquaquecetuba, Sertãozinho, Cubatão:** 2 inscrições de anúncio de leilão
+  cada, todas "Cadastro de Imobiliário/Contribuinte não localizado!!" (0,4 a 3,6 s). **Cariacica:**
+  2 inscrições, "Nenhum cadastro foi encontrado.". O formulário dessas 5 tem o campo do CPF/CNPJ do
+  dono (`i25cnpj`), enviado vazio; ver a variante em [tributos-web.md](tributos-web.md).
+- Custo: ~R$ 0,07 (12 emissões; captchas de imagem e 2 tokens de reCAPTCHA em BH).
+- Inscrições e PDFs no scratchpad da sessão, fora do repositório; nenhum dado pessoal aqui.

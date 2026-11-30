@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-28
+atualizado: 2026-11-29
 owner: Claude
 tags: [provedor, contrato, prefeituras, iptu, tributos-web]
 ---
@@ -34,11 +34,35 @@ encontra; a assinatura é o caminho `…/loginWeb.jsp?execobj=ServicosWebSite`.
 | Município | `base_url` | Estado |
 |---|---|---|
 | Vila Velha/ES | `https://tributacao.vilavelha.es.gov.br/tbw` | **aberto** em 28/11; certidão real nº 273801/2026 |
-| Cariacica/ES | `https://sistemas.cariacica.es.gov.br/tbw` | **inativo** (`CND_IMOVEL_CARIACICA_ATIVO`, padrão `false`): mesma aba e campos conferidos por GET, falta emissão real |
+| Cariacica/ES | `https://sistemas.cariacica.es.gov.br/tbw` | **inativo** (`CND_IMOVEL_CARIACICA_ATIVO`, padrão `false`): mesma aba, MAS com o campo do dono (abaixo); 2 inscrições de leilão deram "Nenhum cadastro foi encontrado." em 29/11 |
+| Mogi das Cruzes/SP | `https://servicos.mogidascruzes.sp.gov.br/tbw` | **inativo** desde 29/11: campo do dono; "Cadastro de Imobiliário/Contribuinte não localizado!!" em 2 inscrições |
+| Itaquaquecetuba/SP | `https://itaquaquecetuba.siltecnologia.com.br` (sem `/tbw`) | **inativo** desde 29/11: campo do dono; máscara da inscrição `#####-##-##-####-##-###`; não localizado em 2 inscrições |
+| Sertãozinho/SP | `https://pmsertaozinho.smarapd.com.br/tb` | **inativo** desde 29/11: campo do dono; não localizado em 2 inscrições |
+| Cubatão/SP | `https://smarweb.cubatao.sp.gov.br/tbw` | **inativo** desde 29/11: campo do dono; não localizado em 2 inscrições |
 | Serra/ES | `https://tributacao.serra.es.gov.br:8080/tbserra` | **inativo**: HTTPS com cadeia de certificado incompleta (curl 60). Não desligar verificação de TLS para buscar documento oficial |
 | Guarapari/ES | `http://servicos-tributario.guarapari.es.gov.br:8080/tb` | fora: versão antiga, `execobj=ServicoCertidaoNegativaContrib`, sem medição |
 
 Município novo do mesmo sistema = uma linha no mapa.
+
+### Variante com o documento do dono (sondada em 29/11/2026)
+
+Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho e Cubatão têm a mesma aba
+`tabCertNegImovel` (prefixo `i25`, captcha de imagem), mas com um campo a mais, **`i25cnpj`**,
+rotulado "CNPJ/CPF do Proprietário, Compromissário, Posseiro ou Responsável". O JavaScript não o
+exige. Com o campo vazio, as 10 inscrições de anúncio de leilão (2 por cidade) voltaram "Cadastro
+de Imobiliário/Contribuinte não localizado!!" (Cariacica: "Nenhum cadastro foi encontrado.").
+Hipótese, ainda não provada: o servidor procura o PAR inscrição + documento do dono. Para provar
+falta um par público por cidade. Se confirmada, o provider preenche `{p}cnpj` com o documento do
+alvo (no R2 é o vendedor) e a tela pede o documento do proprietário.
+
+Diferença a medir junto: no retorno `true¬{id}`, o JS dessas cidades chama
+`toNewWin(null, "finalizar", "checkExecRel," + id)` direto, sem o `checkrel` + `ExecRel` de Vila
+Velha.
+
+Outras do censo (sondagem por GET, R$ 0): Serra, São Caetano do Sul e Bertioga com cadeia TLS
+incompleta; Bauru e Hortolândia com a aba atrás de identificação (nome, e-mail, celular); Guarapari,
+Itatiba, Ituiutaba, Ourinhos, Nova Odessa, Pederneiras, Itápolis e Ituverava na versão antiga `/tb`
+(`ServicoHome`); Itapevi (502), Ribeirão Pires e Olímpia (tempo esgotado) fora do ar na sondagem.
 
 ## Contrato (medido em Vila Velha, 26/11/2026)
 
@@ -108,8 +132,9 @@ Tempo medido: página 0,3 s, captcha 0,9 s, envio 0,3 s.
 
 - [x] Emissão com inscrição real (28/11/2026, Vila Velha): `checkrel` e `finalizar` exigem os campos do formulário; PDF de certidão negativa lido.
 - [ ] Recusa por débito (positiva) e Cariacica com inscrição real.
+- [ ] Variante com o documento do dono: um par público por cidade (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho, Cubatão) e, provada, `{p}cnpj` com o documento do alvo.
 - [x] Preço decidido em 26/11/2026: R$ 4,90 (ver Regras).
 - [x] Abrir a fonte, depois da emissão real (28/11/2026: Vila Velha; Cariacica fica inativa até a sua).
 - [ ] Ligar ao R2: inscrição + município do imóvel no pedido, certidão no bloco da prefeitura, sai do checklist.
 - [ ] Serra: resolver a cadeia TLS com a intermediária correta. Guarapari: medir a versão antiga.
-- [ ] As 18 cidades de SP no mesmo sistema (endereços levantados no censo de 26/11, ainda não persistidos no repositório).
+- [x] Cidades do mesmo sistema persistidas em [cobertura-iptu.md](cobertura-iptu.md) (censo de 29/11/2026, 28 cidades) e sondadas acima.

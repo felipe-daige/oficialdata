@@ -111,7 +111,7 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As demais seguem card.
  */
-it('as cento e trinta e nove abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+it('as cento e quarenta e três abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -121,6 +121,9 @@ it('as cento e trinta e nove abertas são exatamente as provadas; gate fechado e
         'pesquisa-previa-bens',
         'visualizacao-matricula',
         'certidao-inteiro-teor',
+        // Cadeia dominial (ONR), aberta em 24/11/2026 (PR #26) sem entrar nesta lista: o teste
+        // falhava na main desde então. Conferido em 29/11/2026.
+        'certidao-cadeia-dominial',
         // Abertas em 2026-11-09, cada uma com smoke pago autorizado no alvo próprio e desfecho
         // registrado no ledger do provedor. A CND estadual é a UNIFICADA (UF por parâmetro) e
         // atende MG e RS — a cobertura é derivada do resolver, não escrita.
@@ -133,6 +136,9 @@ it('as cento e trinta e nove abertas são exatamente as provadas; gate fechado e
         // Cobertura de UM município (Piumhi/MG), derivada de `CndMunicipalDiretaFonte`: fora dela a
         // consulta é recusada na entrada, sem cobrar.
         'cnd-municipal-direta',
+        // Certidão de IPTU: a geral abre quando alguma cidade está provada, e cada cidade provada
+        // ganha o seu endpoint no fim da lista. Emissões pelo alvo do endpoint em 29/11/2026.
+        'certidao-iptu',
         // A UNIFICADA: a UF é parâmetro, a cobertura é derivada do resolver (MG e RS).
         'cnd-estadual',
         // Caminho NOSSO, faixa própria R$ 0,33 / R$ 0,19. As outras 11 UFs de caminho próprio
@@ -304,6 +310,8 @@ it('as cento e trinta e nove abertas são exatamente as provadas; gate fechado e
         'certidao-trf6-civel',
         'certidao-trf6-criminal',
         'certidao-trf6-eleitoral',
+        'certidao-iptu-belo-horizonte',
+        'certidao-iptu-vila-velha',
     ]);
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
     // 🔴 O exemplo de `somenteAdmin()` era a `cndt`, que abriu em 10/11/2026. Agora é uma UF da

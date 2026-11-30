@@ -323,17 +323,26 @@ it('abre só as cidades com emissão real provada: Vila Velha e Belo Horizonte',
         ->and($ativa('mg:belo-horizonte'))->toBeTrue()
         ->and($ativa('es:cariacica'))->toBeFalse()
         ->and($ativa('sp:sao-paulo'))->toBeFalse()
-        ->and($ativa('es:serra'))->toBeFalse();
+        ->and($ativa('es:serra'))->toBeFalse()
+        // Sondadas em 29/11/2026: mesmo formulário de Vila Velha, mas com o CPF/CNPJ do dono, e
+        // nenhuma inscrição de prova localizada sem ele. Fechadas até a emissão real.
+        ->and($ativa('sp:mogi-das-cruzes'))->toBeFalse()
+        ->and($ativa('sp:itaquaquecetuba'))->toBeFalse()
+        ->and($ativa('sp:sertaozinho'))->toBeFalse()
+        ->and($ativa('sp:cubatao'))->toBeFalse();
 });
 
 it('a configuração real cobre Vila Velha e Cariacica, com Serra inativa', function () {
     $municipios = require base_path('config/consultas.php');
     $mapa = $municipios['cnd_imovel_municipal']['municipios'];
 
-    expect($mapa)->toHaveKeys(['es:vila-velha', 'es:cariacica', 'es:serra'])
-        ->and($mapa['es:serra']['ativo'])->toBeFalse()
-        ->and($mapa['es:vila-velha']['base_url'])->toStartWith('https://')
-        ->and($mapa['es:cariacica']['base_url'])->toStartWith('https://');
+    expect($mapa)->toHaveKeys(['es:vila-velha', 'es:cariacica', 'es:serra', 'sp:mogi-das-cruzes', 'sp:itaquaquecetuba', 'sp:sertaozinho', 'sp:cubatao'])
+        ->and($mapa['es:serra']['ativo'])->toBeFalse();
+
+    foreach (['es:vila-velha', 'es:cariacica', 'sp:mogi-das-cruzes', 'sp:itaquaquecetuba', 'sp:sertaozinho', 'sp:cubatao'] as $chave) {
+        expect($mapa[$chave]['sistema'])->toBe('tributos_web')
+            ->and($mapa[$chave]['base_url'])->toStartWith('https://');
+    }
 });
 
 it('o card do resultado mostra a certidão do imóvel com o veredito e a frase', function () {

@@ -9,8 +9,12 @@ use App\Services\Api\CatalogoApisProprias;
  * sem a versão de PDF (`public/images/orgaos/pdf/`). A vitrine é coberta por `MarcaOrgaoCoberturaTest`.
  */
 
-/** APIs abertas multi-origem: o guia mostra a placa com as iniciais. */
-const APIS_SEM_LOGO_DE_PROPOSITO = ['cnd-estadual', 'cnd-municipal-direta'];
+/**
+ * APIs abertas multi-origem (ou de prefeitura sem marca no acervo): o guia mostra a placa com as
+ * iniciais. A certidão de IPTU (geral e por cidade, 29/11/2026) segue a `cnd-municipal-direta`.
+ */
+const APIS_SEM_LOGO_DE_PROPOSITO = ['cnd-estadual', 'cnd-municipal-direta', 'certidao-iptu'];
+const PREFIXOS_SEM_LOGO_DE_PROPOSITO = ['certidao-iptu-'];
 
 it('toda marca aponta para um arquivo de logo que existe, com a versão de PDF', function () {
     $faltam = [];
@@ -42,7 +46,8 @@ it('todo vínculo de fonte aponta para uma marca que existe', function () {
 it('toda API aberta tem a logo do órgão, também no PDF', function () {
     $semLogo = [];
     foreach (app(CatalogoApisProprias::class)->publicas() as $spec) {
-        if (! $spec->integravel() || in_array($spec->slug(), APIS_SEM_LOGO_DE_PROPOSITO, true)) {
+        if (! $spec->integravel() || in_array($spec->slug(), APIS_SEM_LOGO_DE_PROPOSITO, true)
+            || collect(PREFIXOS_SEM_LOGO_DE_PROPOSITO)->contains(fn ($p) => str_starts_with($spec->slug(), $p))) {
             continue;
         }
         $logo = $spec->orgao()['logo'];

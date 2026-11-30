@@ -82,8 +82,13 @@ it('diz o preço padrão da área uma vez e marca só o que foge dele', function
     // A maior área (certidões judiciais) é toda de caminho próprio: R$ 0,33 avulso, R$ 0,19 Integrador.
     expect($maior['padrao'])->toBe(['avulso' => (float) config('api.faixa_propria_avulsa'), 'assinante' => (float) config('api.faixa_propria')]);
 
-    $cartorio = collect($dados['secoes']['imoveis_registro']['grupos'])->flatMap(fn ($g) => $g['apis']);
-    expect($cartorio->every(fn ($a) => $a['no_padrao'] === false))->toBeTrue();
+    // Na área do imóvel, o cartório (emolumento) nunca é "padrão"; a certidão de IPTU, preço fixo,
+    // é quem dá o padrão da área desde 29/11/2026.
+    $imovel = collect($dados['secoes']['imoveis_registro']['grupos'])->flatMap(fn ($g) => $g['apis']);
+    [$iptu, $cartorio] = $imovel->partition(fn ($a) => str_starts_with($a['slug'], 'certidao-iptu'));
+    expect($cartorio->every(fn ($a) => $a['no_padrao'] === false))->toBeTrue()
+        ->and($iptu)->not->toBeEmpty()
+        ->and($iptu->every(fn ($a) => $a['no_padrao'] === true))->toBeTrue();
 
     foreach (CatalogoGuiaApis::faixas(CatalogoGuiaApis::secoes()) as $faixa) {
         expect($faixa['avulso'])->toBeGreaterThan(0)->and($faixa['assinante'])->toBeGreaterThan(0);
