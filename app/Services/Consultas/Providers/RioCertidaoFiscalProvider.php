@@ -72,6 +72,12 @@ class RioCertidaoFiscalProvider implements ConsultaProvider
                 return $this->falha('retry', $pagina?->status() ?? 0, 'O portal da certidão de IPTU da Prefeitura do Rio não abriu.');
             }
 
+            // Manutenção vem com status 200 no lugar do formulário (medido em 27, 28 e 30/11/2026,
+            // de madrugada): nem pede captcha.
+            if (preg_match('/Servi[çc]o em manuten[çc][ãa]o/iu', CertidaoSituacaoFiscalRio::deHtml($pagina->body())->texto()) === 1) {
+                return $this->falha('retry', $pagina->status(), 'O portal da certidão de IPTU da Prefeitura do Rio está em manutenção. A certidão será tentada de novo.');
+            }
+
             $imagem = $this->pedir('GET', $base.'/include/captcha.asp', [], $cookies, $timeout, $formulario);
             $png = $imagem === null || $imagem->status() >= 400 ? null : $this->png($imagem->body());
 

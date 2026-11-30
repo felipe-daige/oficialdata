@@ -48,6 +48,7 @@ Cada tentativa é uma sessão nova (cookie de sessão ASP):
 
 | Caso | O que o portal mostra | Desfecho |
 |---|---|---|
+| Manutenção | "Desculpe o transtorno. Serviço em manutenção! Retornaremos em breve!" no lugar do formulário, status 200 (27 e 28/11 de madrugada, 30/11 de ~01:00 em diante) | `retry` sem pedir captcha |
 | Certidão | página com "CERTIDÃO DE SITUAÇÃO FISCAL E ENFITÊUTICA DO IMÓVEL" e "NÚMERO DA CERTIDÃO" | `sucesso` com PDF |
 | Código errado | "Código digitado não confere! Favor refazer a consulta!" | nova sessão e novo captcha |
 | Envio cedo demais | "Sessão expirada! Favor refazer a consulta!" | nova sessão e novo captcha |
@@ -97,8 +98,9 @@ Custo médio por emissão ~R$ 0,025 (2 a 3 leituras), teto R$ 0,05.
 
 ## Estado
 
-Configurado e **fechado** (`'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', false)`). Abre depois
-da emissão pelo alvo do endpoint, com a chave em `api.cnd_imovel_cidades_provadas`.
+**Aberto** na tela, no R2 e na API desde 30/11/2026 (`'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', true)`,
+chave em `api.cnd_imovel_cidades_provadas`), depois da emissão pelo alvo do endpoint: Negativa
+nº 00-9.237.760/2026-5 em 46 s ([smokes](smokes.md)). `CND_IMOVEL_RIO_ATIVO=false` fecha sem deploy.
 
 ## Não medido
 

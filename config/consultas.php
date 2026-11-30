@@ -4410,7 +4410,7 @@ return [
             'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', true)],
             // Rio: driver HTTP medido em 30/11/2026 (três certidões reais por script). Fechado até a
             // emissão pelo alvo do endpoint. docs/provedores/prefeituras/rio-certidao-fiscal.md.
-            'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', false)],
+            'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', true)],
             // Conam (portal do cidadão, 30/11/2026): uma pasta por prefeitura no mesmo host, sem captcha.
             // Fechadas até a emissão pelo alvo do endpoint. Fora: Praia Grande (reCAPTCHA Enterprise)
             // e Mairiporã (código + inscrição juntos e captcha). docs/provedores/prefeituras/conam-cidadao.md.

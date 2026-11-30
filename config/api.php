@@ -360,10 +360,11 @@ return [
     // Betha Cidadão Web, 30/11/2026 (alvo do endpoint, inscrições de editais de leilão): Barbacena
     // nº 11880, Ibirité 107666, Atibaia, Resende 22927, Araras 114472, Itaúna 24980, Formiga 6950,
     // Batatais 6000, Alfenas 7138; na 2ª prova, Divinópolis 46603 e Varginha 30112.
+    // Rio de Janeiro, 30/11/2026 (alvo do endpoint, ~R$ 0,03 de captcha): nº 00-9.237.760/2026-5.
     'cnd_imovel_cidades_provadas' => [
         'mg:belo-horizonte', 'es:vila-velha', 'sp:sao-paulo',
         'mg:barbacena', 'mg:ibirite', 'sp:atibaia', 'rj:resende', 'sp:araras', 'mg:itauna', 'mg:formiga', 'sp:batatais', 'mg:alfenas',
-        'mg:divinopolis', 'mg:varginha',
+        'mg:divinopolis', 'mg:varginha', 'rj:rio-de-janeiro',
     ],
 
     'precos_por_fonte' => [
