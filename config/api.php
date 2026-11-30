@@ -357,7 +357,13 @@ return [
     */
     // Provadas em 29/11/2026, alvo montado como o endpoint: BH nº 40.226.052, Vila Velha nº
     // 274218/2026, São Paulo nº 0002665489-2026 (pelo nó rpa-sp-iptu).
-    'cnd_imovel_cidades_provadas' => ['mg:belo-horizonte', 'es:vila-velha', 'sp:sao-paulo'],
+    // Betha Cidadão Web, 30/11/2026 (alvo do endpoint, inscrições de editais de leilão): Barbacena
+    // nº 11880, Ibirité 107666, Atibaia, Resende 22927, Araras 114472, Itaúna 24980, Formiga 6950,
+    // Batatais 6000, Alfenas 7138.
+    'cnd_imovel_cidades_provadas' => [
+        'mg:belo-horizonte', 'es:vila-velha', 'sp:sao-paulo',
+        'mg:barbacena', 'mg:ibirite', 'sp:atibaia', 'rj:resende', 'sp:araras', 'mg:itauna', 'mg:formiga', 'sp:batatais', 'mg:alfenas',
+    ],
 
     'precos_por_fonte' => [
         'protestos_resumo' => 1.49,
