@@ -333,16 +333,13 @@ it('abre só as cidades com emissão real provada: Vila Velha, Belo Horizonte e 
         ->and($ativa('sp:cubatao'))->toBeFalse();
 });
 
-it('do Betha abrem só as 9 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
+it('do Betha abrem só as 11 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $abertas = array_keys(array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web' && ($m['ativo'] ?? true) !== false));
     sort($abertas);
 
-    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais'])
-        // Divinópolis (PDF sem o último grupo da inscrição) e Varginha (recusa em 2 de 5 imóveis,
-        // modelo próprio de PDF) esperam nova prova com a leitura corrigida.
-        ->and($mapa['mg:divinopolis']['ativo'])->toBeFalse()
-        ->and($mapa['mg:varginha']['ativo'])->toBeFalse()
+    // Divinópolis e Varginha na 2ª prova (leitura dos modelos de PDF corrigida, nº 46603 e 30112).
+    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:varginha', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais'])
         ->and($mapa['mg:ribeirao-das-neves']['ativo'])->toBeFalse();
 });
 
@@ -631,11 +628,13 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:barbacena', 'label' => 'Barbacena/MG'],
         ['valor' => 'sp:batatais', 'label' => 'Batatais/SP'],
         ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
+        ['valor' => 'mg:divinopolis', 'label' => 'Divinópolis/MG'],
         ['valor' => 'mg:formiga', 'label' => 'Formiga/MG'],
         ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
         ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
+        ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],
     ])->and(config('advocacia.requisitos_alvo.cnd_imovel_municipal'))->toBe(['imovel_prefeitura', 'inscricao_imobiliaria']);
 });

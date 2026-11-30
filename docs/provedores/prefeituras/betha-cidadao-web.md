@@ -142,12 +142,13 @@ prova: editais de leilão (Caixa) costumam publicar a inscrição municipal.
 
 ## Estado (30/11/2026)
 
-**Abertas** (tela, R2 e API `certidao-iptu-{cidade}`), com emissão pelo alvo do endpoint: Ibirité,
-Atibaia, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga, Batatais (~1,07 mi hab). Divinópolis
-e Varginha: nova prova com a leitura corrigida. As outras 58: fechadas até a sua.
+**Abertas** (tela, R2 e API `certidao-iptu-{cidade}`), com emissão pelo alvo do endpoint:
+Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga,
+Batatais (~1,46 mi hab). As outras 58: fechadas até a sua.
 
 ## Histórico
 
+- 2026-11-30: 2ª prova, Divinópolis e Varginha abertas (11 no total).
 - 2026-11-30: prova pelo alvo do endpoint em 11 cidades; 9 abertas. Leitura dos modelos de Atibaia,
   Varginha e Divinópolis corrigida.
 
