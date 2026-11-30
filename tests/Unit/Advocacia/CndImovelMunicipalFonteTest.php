@@ -24,14 +24,18 @@ beforeEach(function () {
 });
 
 /** A aba como a origem entrega: aspas simples, form `id='form'`, campos com o prefixo da aba. */
-function tbwTela(string $prefixo = 'i25'): string
+function tbwTela(string $prefixo = 'i25', bool $comDono = false): string
 {
+    // Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho e Cubatão: campo do documento do dono.
+    $dono = $comDono ? "<input tipo='_input' name='{$prefixo}cnpj' id='{$prefixo}cnpj' type='text' value=''/>" : '';
+
     return <<<HTML
     <html><body>
     <form action='/tbw/servlet/controle' id='form' name='form' tipo='form'>
       <input type='hidden' id="_{$prefixo}panel1status" name="_{$prefixo}panel1status" value=""/>
       <label tipo='_label' for='{$prefixo}inscricao'>Inscrição do Imóvel</label>
       <input tipo='_input' autocomplete='off' name='{$prefixo}inscricao' id='{$prefixo}inscricao' type='text' value=''/>
+      {$dono}
       <img id='{$prefixo}captchaimg' src='/tbw/getCaptcha.jpg'/>
       <input tipo='_input' name='{$prefixo}captchafield' id='{$prefixo}captchafield' type='text' value=''/>
       <button id='{$prefixo}btngerar' type='button' onclick='{$prefixo}btngerar_onclick(this)'>Gerar</button>
@@ -66,15 +70,15 @@ function tbwPdf(string $titulo = 'CERTIDÃO NEGATIVA DE DÉBITOS IMOBILIÁRIOS')
  *
  * @param  list<string>  $gerar
  */
-function tbwPortal(array $gerar, string $pronto = 'true', ?string $documento = null, ?array &$envios = null): void
+function tbwPortal(array $gerar, string $pronto = 'true', ?string $documento = null, ?array &$envios = null, bool $comDono = false): void
 {
     $envios = [];
 
-    Http::fake(function (Request $request) use (&$gerar, $pronto, $documento, &$envios) {
+    Http::fake(function (Request $request) use (&$gerar, $pronto, $documento, &$envios, $comDono) {
         $url = $request->url();
 
         if (str_contains($url, 'loginWeb.jsp')) {
-            return Http::response(tbwTela());
+            return Http::response(tbwTela(comDono: $comDono));
         }
 
         if (str_contains($url, 'getCaptcha.jpg')) {
@@ -230,6 +234,62 @@ it('recusa por débito é certidão positiva sem documento', function () {
         ->and($bloco)->not->toHaveKey('comprovante_bytes_base64')
         ->and($bloco['mensagem'])->toContain('recusou a certidão negativa do imóvel por débito')
         ->and($bloco['mensagem'])->toContain('Existem débitos para o imóvel');
+});
+
+it('manda o documento do alvo como o do dono; só vai ao portal se a tela tiver o campo', function () {
+    expect(tbwParams()['documento_proprietario'])->toBe('63112970000107');
+
+    $cpf = (new CndImovelMunicipalFonte)->params([
+        'documento' => '123.456.789-09', 'inscricao_imobiliaria' => '0123456', 'municipio_imovel' => 'Vila Velha', 'uf_imovel' => 'ES',
+    ]);
+    expect($cpf['documento_proprietario'])->toBe('12345678909');
+
+    // Vila Velha não tem o campo: o documento não sai daqui.
+    tbwPortal(['true¬987'], envios: $envios);
+    tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+    expect($envios[0]['corpo'])->not->toHaveKey('i25cnpj');
+});
+
+it('cidade que pede o documento do dono (Mogi, Cariacica…) recebe o CPF/CNPJ do alvo no campo dela', function () {
+    tbwPortal(['true¬987'], envios: $envios, comDono: true);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($envios[0]['corpo']['i25cnpj'])->toBe('63112970000107')
+        ->and($envios[0]['corpo']['i25inscricao'])->toBe('0123456');
+});
+
+it('cidade que pede o documento do dono, sem documento, não gasta captcha', function () {
+    tbwPortal([], envios: $envios, comDono: true);
+
+    $resposta = tbwProvider(chamadas: $chamadas)->consultar('tributos-web/certidao-negativa-imovel', ['documento_proprietario' => ''] + tbwParams());
+
+    expect($resposta->status)->toBe('fatal')
+        ->and($resposta->mensagem)->toContain('CPF/CNPJ do proprietário')
+        ->and($chamadas)->toBe(0)
+        ->and($envios)->toBe([]);
+});
+
+it('com o documento do dono, cadastro não localizado avisa que o par inscrição + dono não confere', function () {
+    tbwPortal(['false¬Cadastro de Imobiliário/Contribuinte não localizado!! '], comDono: true);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('nao_encontrado')
+        ->and($resposta->raw['mensagem'])->toStartWith('Cadastro de Imobiliário/Contribuinte não localizado!!')
+        ->and($resposta->raw['mensagem'])->toContain('CPF/CNPJ consultado é o do dono no cadastro da prefeitura');
+});
+
+it('"restrições" (Mogi, Cariacica, medido em 30/11/2026) é positiva sem documento, com a frase sem HTML', function () {
+    tbwPortal(['false¬<p>Aten&ccedil;&atilde;o! Foram encontradas restri&ccedil;&otilde;es. Favor entrar em contato com a prefeitura.</p>¬'], comDono: true);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['emitida'])->toBeFalse()
+        ->and($resposta->raw['status'])->toBe('Positiva')
+        ->and($resposta->raw['mensagem'])->toBe('Atenção! Foram encontradas restrições. Favor entrar em contato com a prefeitura.');
 });
 
 it('frase desconhecida da origem é fatal sem cobrança e preserva o texto', function () {

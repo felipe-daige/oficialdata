@@ -67,6 +67,7 @@ class TributosWebProvider implements ConsultaProvider
         $base = rtrim(trim((string) ($params['base_url'] ?? '')), '/');
         $aba = trim((string) ($params['aba'] ?? 'tabCertNegImovel')) ?: 'tabCertNegImovel';
         $municipio = trim((string) ($params['municipio'] ?? ''));
+        $documentoDono = preg_replace('/\D/', '', (string) ($params['documento_proprietario'] ?? '')) ?? '';
         $uf = strtoupper(trim((string) ($params['uf'] ?? '')));
 
         if ($inscricao === '' || $base === '') {
@@ -91,6 +92,16 @@ class TributosWebProvider implements ConsultaProvider
 
         if ($form === null) {
             return $this->falha('retry', $tela->status(), 'A tela da certidão do imóvel mudou de formato e não foi reconhecida.');
+        }
+
+        // Variante com o documento do dono (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho,
+        // Cubatão): o servidor procura o PAR inscrição + CPF/CNPJ do proprietário, e com o campo vazio
+        // responde "não localizado" para todo imóvel (medido em 29 e 30/11/2026). Sem documento, não
+        // adianta gastar captcha.
+        $comDono = array_key_exists($form['prefixo'].'cnpj', $form['campos']);
+
+        if ($comDono && $documentoDono === '') {
+            return $this->falha('fatal', 400, 'Esta prefeitura só emite a certidão do imóvel com o CPF/CNPJ do proprietário junto da inscrição.');
         }
 
         // 2 e 3) Captcha + envio. Captcha errado tem resposta própria da origem ("Texto da imagem
@@ -120,7 +131,7 @@ class TributosWebProvider implements ConsultaProvider
             ] + array_merge($form['campos'], [
                 $form['prefixo'].'inscricao' => $inscricao,
                 $form['prefixo'].'captchafield' => $texto,
-            ]);
+            ], $comDono ? [$form['prefixo'].'cnpj' => $documentoDono] : []);
 
             $envio = $this->pedir('POST', $form['action'], $corpo, $cookies, $timeout, $entrada);
 
@@ -150,7 +161,7 @@ class TributosWebProvider implements ConsultaProvider
         $contexto = ['inscricao' => $inscricao, 'municipio' => $municipio, 'uf' => $uf];
 
         if (! $retorno['ok']) {
-            return $this->recusa($retorno['valor'], $contexto, $envio?->status() ?? 200);
+            return $this->recusa($retorno['valor'], $contexto, $envio?->status() ?? 200, $comDono);
         }
 
         // 4) O relatório está pronto? O portal pergunta antes de abrir a janela do PDF, mandando o
@@ -310,7 +321,10 @@ class TributosWebProvider implements ConsultaProvider
             return null;
         }
 
-        return ['ok' => $m[1] === 'true', 'valor' => trim($m[2])];
+        // Mogi e Cariacica mandam a frase em HTML com entidades e um `¬` sobrando no fim.
+        $valor = $m[1] === 'true' ? trim($m[2]) : trim(html_entity_decode(strip_tags($m[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'), " \t\n\r\0\x0B¬");
+
+        return ['ok' => $m[1] === 'true', 'valor' => $valor];
     }
 
     private function captchaRecusado(string $mensagem): bool
@@ -329,9 +343,12 @@ class TributosWebProvider implements ConsultaProvider
      *  - qualquer outra frase → `fatal` sem veredito (não cobra), com a frase da origem preservada.
      *    Captcha ainda errado depois das tentativas cai em `retry`.
      *
+     * "Foram encontradas/detectadas restrições" (Cariacica e Mogi, 30/11/2026, imóveis de leilão com
+     * IPTU atrasado) também é recusa por débito.
+     *
      * @param  array{inscricao: string, municipio: string, uf: string}  $contexto
      */
-    private function recusa(string $mensagem, array $contexto, int $http): RespostaProvider
+    private function recusa(string $mensagem, array $contexto, int $http, bool $comDono = false): RespostaProvider
     {
         $m = mb_strtolower($mensagem);
 
@@ -341,6 +358,10 @@ class TributosWebProvider implements ConsultaProvider
 
         if (str_contains($m, 'nenhum cadastro') || str_contains($m, 'não encontrad') || str_contains($m, 'nao encontrad')
             || str_contains($m, 'inexistente') || str_contains($m, 'não localizad') || str_contains($m, 'nao localizad')) {
+            if ($comDono) {
+                $mensagem .= ' Confira a inscrição e se o CPF/CNPJ consultado é o do dono no cadastro da prefeitura.';
+            }
+
             return new RespostaProvider(
                 'nao_encontrado',
                 $http,
@@ -353,7 +374,7 @@ class TributosWebProvider implements ConsultaProvider
             );
         }
 
-        if (preg_match('/d[ée]bito|d[íi]vida|pend[êe]ncia|em aberto/u', $m) === 1) {
+        if (preg_match('/d[ée]bito|d[íi]vida|pend[êe]ncia|em aberto|restri[çc]/u', $m) === 1) {
             return new RespostaProvider(
                 'sucesso',
                 $http,

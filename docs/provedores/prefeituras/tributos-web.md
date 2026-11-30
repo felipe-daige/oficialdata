@@ -44,16 +44,25 @@ encontra; a assinatura é o caminho `…/loginWeb.jsp?execobj=ServicosWebSite`.
 
 Município novo do mesmo sistema = uma linha no mapa.
 
-### Variante com o documento do dono (sondada em 29/11/2026)
+### Variante com o documento do dono (sondada em 29/11/2026, provada em 30/11/2026)
 
 Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho e Cubatão têm a mesma aba
 `tabCertNegImovel` (prefixo `i25`, captcha de imagem), mas com um campo a mais, **`i25cnpj`**,
 rotulado "CNPJ/CPF do Proprietário, Compromissário, Posseiro ou Responsável". O JavaScript não o
 exige. Com o campo vazio, as 10 inscrições de anúncio de leilão (2 por cidade) voltaram "Cadastro
 de Imobiliário/Contribuinte não localizado!!" (Cariacica: "Nenhum cadastro foi encontrado.").
-Hipótese, ainda não provada: o servidor procura o PAR inscrição + documento do dono. Para provar
-falta um par público por cidade. Se confirmada, o provider preenche `{p}cnpj` com o documento do
-alvo (no R2 é o vendedor) e a tela pede o documento do proprietário.
+**Provado em 30/11/2026: o servidor procura o PAR inscrição + documento do dono.** Mesma inscrição de
+Mogi das Cruzes (imóvel de leilão de banco): com o CNPJ do banco dono, "Foram detectadas restrições,
+favor verificar as pendências…"; com outro CNPJ ou vazio, "não localizado". Em Cariacica, imóvel da
+Caixa com o CNPJ da Caixa: "Foram encontradas restrições". As duas respostas são recusa por débito
+(IPTU atrasado de imóvel de leilão), tratadas como Positiva sem documento.
+
+O driver manda o CPF/CNPJ do alvo em `{p}cnpj` só quando a tela tem o campo (o documento do alvo vai
+em `documento_proprietario` para todo sistema e os outros o ignoram). Tela com o campo e alvo sem
+documento: `fatal` antes do captcha. Com o campo, "não localizado" ganha a dica de conferir se o
+documento consultado é o do dono. No R2 o alvo é o vendedor; na tela e na API, o documento
+consultado. **As 5 seguem fechadas até uma emissão real** (falta um imóvel sem débito com dono
+conhecido).
 
 Diferença a medir junto: no retorno `true¬{id}`, o JS dessas cidades chama
 `toNewWin(null, "finalizar", "checkExecRel," + id)` direto, sem o `checkrel` + `ExecRel` de Vila
@@ -132,7 +141,8 @@ Tempo medido: página 0,3 s, captcha 0,9 s, envio 0,3 s.
 
 - [x] Emissão com inscrição real (28/11/2026, Vila Velha): `checkrel` e `finalizar` exigem os campos do formulário; PDF de certidão negativa lido.
 - [ ] Recusa por débito (positiva) e Cariacica com inscrição real.
-- [ ] Variante com o documento do dono: um par público por cidade (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho, Cubatão) e, provada, `{p}cnpj` com o documento do alvo.
+- [x] Variante com o documento do dono: provada em 30/11/2026 (Mogi e Cariacica), `{p}cnpj` com o documento do alvo.
+- [ ] Abrir as 5 da variante: emissão real com um imóvel sem débito e dono conhecido; ao abrir, a tela e a doc da API dizem que o CPF/CNPJ consultado tem de ser o do dono.
 - [x] Preço decidido em 26/11/2026: R$ 4,90 (ver Regras).
 - [x] Abrir a fonte, depois da emissão real (28/11/2026: Vila Velha; Cariacica fica inativa até a sua).
 - [ ] Ligar ao R2: inscrição + município do imóvel no pedido, certidão no bloco da prefeitura, sai do checklist.

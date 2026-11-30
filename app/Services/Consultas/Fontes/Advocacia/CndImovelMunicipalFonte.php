@@ -75,10 +75,18 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
             'entidade' => (string) ($municipio['entidade'] ?? ''),
             'municipio' => (string) ($municipio['nome'] ?? ''),
             'uf' => strtoupper((string) ($municipio['uf'] ?? '')),
+            // Tributos Web de Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho e Cubatão: a
+            // prefeitura só acha o imóvel pelo PAR inscrição + CPF/CNPJ do dono (provado em
+            // 30/11/2026). O documento consultado vai junto; o driver só o manda à prefeitura cuja
+            // tela tem o campo. No R2 o alvo é o vendedor, que é quem consta no cadastro.
+            'documento_proprietario' => preg_replace('/\D/', '', (string) ($alvo['documento'] ?? $alvo['cnpj'] ?? $alvo['cpf'] ?? '')) ?? '',
         ];
     }
 
-    /** O documento do alvo só diz QUEM pede; o bem é a inscrição. */
+    /**
+     * O documento do alvo diz QUEM pede; o bem é a inscrição. Nas cidades do Tributos Web com o campo
+     * do dono, o documento também tem de ser o do proprietário no cadastro da prefeitura.
+     */
     public function aceitaPessoa(): array
     {
         return ['PF', 'PJ'];
