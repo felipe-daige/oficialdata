@@ -26,6 +26,8 @@ final class InscricaoImobiliaria
      *   esquerda incluído, como o portal recebeu em 30/11/2026). O dígito é o Luhn (módulo 10),
      *   que bate nas quatro inscrições reais vistas; o portal só recusa o dígito errado DEPOIS do
      *   captcha ("Inscrição Imobiliária Inválida!", medido).
+     * - `cetil_cidadao`: número do cadastro, só dígitos e sem o dígito verificador (`106964-0` vira
+     *   `106964`, como o campo do portal pede); com letra não roda.
      * - `ecidade_matricula` (Niterói): matrícula municipal, só dígitos (até 10): o portal diz que não
      *   confere quando o número vai com hífen ou ponto (`126462-1`), e acha `1264621`.
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
@@ -43,6 +45,7 @@ final class InscricaoImobiliaria
             'pbh_cnd_online' => self::indicePbh($limpa),
             'rio_certidao_fiscal' => self::inscricaoRio($limpa),
             'ecidade_matricula' => self::matricula($limpa),
+            'cetil_cidadao' => self::cadastroCetil($limpa),
             default => $limpa,
         };
     }
@@ -58,6 +61,15 @@ final class InscricaoImobiliaria
         $limpa = trim($bruta);
 
         return preg_match('/^\d{1,10}$/', $limpa) === 1 && (int) $limpa >= 1 && (int) $limpa <= 2147483647 ? $limpa : null;
+    }
+
+    /** Cadastro do Cetil: o dígito verificador depois do hífen sai; o resto tem de ser dígito. */
+    private static function cadastroCetil(string $valor): ?string
+    {
+        $semDigito = preg_replace('/-\d$/', '', trim($valor)) ?? '';
+        $digitos = preg_replace('/[.\s]/', '', $semDigito) ?? '';
+
+        return preg_match('/^\d{1,12}$/', $digitos) === 1 && ltrim($digitos, '0') !== '' ? $digitos : null;
     }
 
     /** Matrícula do e-Cidade: pontos, hífen, barra e espaço saem; o resto tem de ser dígito. */
