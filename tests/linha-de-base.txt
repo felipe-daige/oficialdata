@@ -611,11 +611,3 @@ Tests\Unit\Support\ProcedenciaFonteTest::it lê o caminho que de fato roda, não
 Tests\Unit\Support\TrialOfertaTest::it acompanha uma mudança de config sem tocar em blade
 Tests\Unit\Support\TrialOfertaTest::it monta a oferta a partir do config, nunca de número escrito à mão
 Tests\Unit\Support\TrialOfertaTest::it não promete Corporativo nem saldo no cadastro
-Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('BA')"
-Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('GO')"
-Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('MS')"
-Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('MT')"
-Tests\Feature\Api\CndEstadualApiTest::it lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra with data set "@('BA')"
-Tests\Feature\Api\CndEstadualApiTest::it lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra with data set "@('GO')"
-Tests\Feature\Api\CndEstadualApiTest::it lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra with data set "@('MT')"
-Tests\Feature\Api\CndEstadualApiTest::it MS recupera download no mesmo protocolo arquiva original e preserva ledger sem reemitir
