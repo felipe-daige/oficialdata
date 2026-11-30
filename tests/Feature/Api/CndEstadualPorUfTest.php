@@ -9,6 +9,10 @@ use App\Services\Api\EspecificacaoCndEstadualSp;
 use App\Support\Api\CamposDeAlvo;
 use Illuminate\Http\Request;
 
+// Este arquivo grava no banco (usuário, assinatura) e não tinha transação: a linha sobrevivia ao
+// teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /*
  * A família de endpoints por UF da CND estadual (10/11/2026).
  *

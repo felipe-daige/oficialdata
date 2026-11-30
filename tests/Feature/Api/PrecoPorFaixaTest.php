@@ -5,6 +5,10 @@ use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\Api\FaixaPrecoApi;
 
+// Este arquivo grava no banco (usuário, assinatura) e não tinha transação: a linha sobrevivia ao
+// teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * Guarda de custo da §3.6 da spec: nenhuma API aberta pode ser vendida abaixo do que a chamada nos
  * custa. A comparação usa o custo DECLARADO (`advocacia.custo_provedor`, ou o `custoCreditos()` da
