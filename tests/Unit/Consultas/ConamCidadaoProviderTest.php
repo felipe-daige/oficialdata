@@ -210,6 +210,22 @@ it('aceita o PDF que imprime a inscrição com pontos (Poá) e sem validade fixa
         ->and($resposta->raw['data_validade'])->toBeNull();
 });
 
+it('lê a validade em meses (Itapeva: "06 (seis) meses a partir de sua emissão")', function () {
+    $pdf = conamPdf('PREFEITURA MUNICIPAL DE ITAPEVA | CERTIDÃO NEGATIVA DE TRIBUTOS IMOBILIÁRIOS Nro: 4069/2026'
+        .' | Inscrição cadastral: 1000100010000 Código: 0012345'
+        .' | A presente Certidão tem validade de 06 \\(seis\\) meses a partir de sua emissão, conforme o art. 121,'
+        .' | Itapeva 30/11/2026 às 08:38:05 | Número de controle : 5c2a1dcd3a40d9e02847d5d290998b08');
+    conamPortal(['documento' => $pdf]);
+
+    $resposta = (new ConamCidadaoProvider)->consultar('cnd_imovel_municipal', conamParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['status'])->toBe('Negativa')
+        ->and($resposta->raw['numero_certidao'])->toBe('4069/2026')
+        ->and($resposta->raw['emissao_data'])->toBe('30/11/2026')
+        ->and($resposta->raw['data_validade'])->toBe('30/05/2027');
+});
+
 it('documento que não é PDF ou PDF de outro imóvel nunca vira certidão', function () {
     conamPortal(['documento' => '<html>erro</html>']);
     $naoPdf = (new ConamCidadaoProvider)->consultar('cnd_imovel_municipal', conamParams());

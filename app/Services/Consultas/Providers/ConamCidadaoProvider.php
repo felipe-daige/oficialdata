@@ -300,14 +300,20 @@ class ConamCidadaoProvider implements ConsultaProvider
         };
     }
 
-    /** "sua validade é de 180 dias" / "30 (trinta) dias" a partir da emissão; validade condicional fica nula. */
+    /**
+     * "sua validade é de 180 dias" / "30 (trinta) dias" / "tem validade de 06 (seis) meses" (Itapeva)
+     * a partir da emissão; validade condicional fica nula.
+     */
     private function validade(string $texto, ?string $emissao): ?string
     {
-        if ($emissao === null || preg_match('/validade\s+(?:é|e)\s+de\s+(\d{1,3})\s*(?:\([^)]*\)\s*)?dias/iu', $texto, $m) !== 1) {
+        if ($emissao === null || preg_match('/validade\s+(?:(?:é|e)\s+)?de\s+(\d{1,3})\s*(?:\([^)]*\)\s*)?(dias|meses)/iu', $texto, $m) !== 1) {
             return null;
         }
 
-        return CarbonImmutable::createFromFormat('!d/m/Y', $emissao)->addDays((int) $m[1])->format('d/m/Y');
+        $data = CarbonImmutable::createFromFormat('!d/m/Y', $emissao);
+
+        return (mb_strtolower($m[2]) === 'meses' ? $data->addMonthsNoOverflow((int) $m[1]) : $data->addDays((int) $m[1]))
+            ->format('d/m/Y');
     }
 
     /** "Caieiras, 30 de Novembro de 2026" → 30/11/2026. */

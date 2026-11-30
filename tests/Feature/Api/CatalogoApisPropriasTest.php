@@ -111,7 +111,7 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As demais seguem card.
  */
-it('as cento e cinquenta e nove abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+it('as cento e sessenta abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -321,6 +321,7 @@ it('as cento e cinquenta e nove abertas são exatamente as provadas; gate fechad
         'certidao-iptu-ferraz-de-vasconcelos',
         'certidao-iptu-formiga',
         'certidao-iptu-ibirite',
+        'certidao-iptu-itapeva',
         'certidao-iptu-itauna',
         'certidao-iptu-poa',
         'certidao-iptu-resende',

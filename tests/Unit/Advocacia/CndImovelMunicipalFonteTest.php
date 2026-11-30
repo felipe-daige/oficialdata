@@ -388,7 +388,7 @@ it('a configuração real traz as prefeituras do Betha com entidade', function (
     }
 });
 
-it('a configuração real traz as prefeituras do Conam sem captcha; abertas só as 3 com emissão pelo endpoint (30/11/2026)', function () {
+it('a configuração real traz as prefeituras do Conam sem captcha; abertas só as 4 com emissão pelo endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $conam = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'conam_cidadao');
 
@@ -398,7 +398,7 @@ it('a configuração real traz as prefeituras do Conam sem captcha; abertas só 
 
     $abertas = array_keys(array_filter($conam, fn (array $m) => $m['ativo'] !== false));
     sort($abertas);
-    expect($abertas)->toBe(['sp:caieiras', 'sp:ferraz-de-vasconcelos', 'sp:poa']);
+    expect($abertas)->toBe(['sp:caieiras', 'sp:ferraz-de-vasconcelos', 'sp:itapeva', 'sp:poa']);
 
     foreach ($conam as $chave => $m) {
         expect($m['base_url'])->toStartWith('https://portal.cidadao.conam.com.br/')
@@ -652,6 +652,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'sp:ferraz-de-vasconcelos', 'label' => 'Ferraz de Vasconcelos/SP'],
         ['valor' => 'mg:formiga', 'label' => 'Formiga/MG'],
         ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
+        ['valor' => 'sp:itapeva', 'label' => 'Itapeva/SP'],
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
         ['valor' => 'sp:poa', 'label' => 'Poá/SP'],
         ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
