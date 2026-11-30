@@ -129,6 +129,11 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
                 .'só com números. A inscrição com pontos não serve nessa cidade.';
         }
 
+        if ($municipioAlvo !== null && self::rotuloIdentificador($municipioAlvo) !== null) {
+            return 'A Prefeitura de '.$municipioAlvo['nome'].' pede o número do carnê do IPTU ('
+                .self::rotuloIdentificador($municipioAlvo).'), só com números.';
+        }
+
         if ($this->chavePrefeitura($alvo) !== '') {
             return $municipioAlvo !== null
                 ? 'A inscrição informada não tem o formato usado pela Prefeitura de '
@@ -238,8 +243,8 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
 
     /**
      * Opções da lista "Cidade do imóvel" (tela, API e R2): só cidades abertas e com endereço, a
-     * mesma régua de `aplicavelPara()`. O valor é a chave do mapa; o rótulo, `Cidade/UF`, com
-     * " (código do imóvel)" quando a prefeitura não aceita a inscrição.
+     * mesma régua de `aplicavelPara()`. O valor é a chave do mapa; o rótulo, `Cidade/UF`, com o nome do
+     * número que a prefeitura pede quando não é a inscrição (ver `rotuloIdentificador()`).
      *
      * @return list<array{valor: string, label: string}>
      */
@@ -258,7 +263,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
             $opcoes[] = [
                 'valor' => (string) $chave,
                 'label' => $municipio['nome'].'/'.strtoupper((string) ($municipio['uf'] ?? ''))
-                    .(($municipio['identificador'] ?? null) === 'codigo' ? ' (código do imóvel)' : ''),
+                    .(self::rotuloIdentificador($municipio) !== null ? ' ('.self::rotuloIdentificador($municipio).')' : ''),
             ];
         }
 
@@ -297,6 +302,20 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
         ksort($porUf);
 
         return $porUf;
+    }
+
+    /**
+     * Como a prefeitura chama o número que pede, quando não é a inscrição imobiliária. A matrícula do
+     * IPTU (Niterói) tem o nome da do cartório: digitar a outra devolve a certidão de outro imóvel.
+     */
+    public static function rotuloIdentificador(array $municipio): ?string
+    {
+        return match ($municipio['identificador'] ?? null) {
+            'codigo' => 'código do imóvel',
+            'cadastro' => 'número do cadastro do IPTU',
+            'matricula' => 'matrícula do IPTU, não a do cartório',
+            default => null,
+        };
     }
 
     /** A prefeitura pede o código do imóvel, e não a inscrição (`'identificador' => 'codigo'` no mapa). */

@@ -159,6 +159,45 @@ it('outra recusa da prefeitura é fatal com a frase e sem cobrar', function () {
         ->and($resposta->mensagem)->toBe('Cadastro com pendência cadastral.');
 });
 
+function cetilPdfMontesClaros(string $frase = 'NÃO HÁ DÉBITOS DE TRIBUTOS', string $cadastro = '1069640'): string
+{
+    $texto = 'CERTIDÃO Nº 252214/2026 | Consultando nossos arquivos da Secretaria de Finanças do Município de Montes Claros,'
+        ." | constatamos que {$frase} em nome de CONTRIBUINTE ANONIMIZADO, | inscrito no CPF/CNPJ 00000000000 , relativo ao IPTU"
+        ." | Inscrição Imobiliária.: 01.28.514.0110.001 | Número de Cadastro....: {$cadastro} | FINALIDADE.: Transf. de Imóvel / Financia."
+        .' | mandei expedir a presente certidão no dia  30/11/2026 a qual será entregue ao requerente. | Esta certidão é valida até.:30/12/2026'
+        .' | Prefeitura de Montes Claros,30 de Novembro de 2026 | 939359729939359 | Código Autenticidade:';
+    $literais = implode(' ', array_map(fn (string $t) => '('.$t.') Tj', explode(' | ', $texto)));
+    $stream = gzcompress(mb_convert_encoding($literais, 'Windows-1252', 'UTF-8'));
+
+    return "%PDF-1.4\n1 0 obj\n<< /Length ".strlen($stream)." /Filter /FlateDecode >>\nstream\n".$stream."\nendstream\nendobj\n%%EOF";
+}
+
+it('lê o modelo de Montes Claros: cadastro com o zero final que o portal manda omitir', function () {
+    cetilPortal(['documento' => cetilPdfMontesClaros()]);
+
+    $resposta = (new CetilCidadaoProvider)->consultar('cnd_imovel_municipal', cetilParams('106964'));
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['status'])->toBe('Negativa')
+        ->and($resposta->raw['numero_certidao'])->toBe('252214/2026')
+        ->and($resposta->raw['emissao_data'])->toBe('30/11/2026')
+        ->and($resposta->raw['data_validade'])->toBe('30/12/2026')
+        ->and($resposta->raw['codigo_autenticidade'])->toBe('939359729939359');
+});
+
+it('Montes Claros: "HÁ DÉBITOS" é positiva, e o cadastro vizinho nunca é aceito', function () {
+    cetilPortal(['documento' => cetilPdfMontesClaros('HÁ DÉBITOS DE TRIBUTOS')]);
+    $positiva = (new CetilCidadaoProvider)->consultar('cnd_imovel_municipal', cetilParams('106964'));
+
+    Http::swap(new \Illuminate\Http\Client\Factory);
+    // 1069641 não é 106964 com o zero final: é outro imóvel.
+    cetilPortal(['documento' => cetilPdfMontesClaros(cadastro: '1069641')]);
+    $vizinho = (new CetilCidadaoProvider)->consultar('cnd_imovel_municipal', cetilParams('106964'));
+
+    expect($positiva->raw['status'])->toBe('Positiva')
+        ->and($vizinho->status)->toBe('retry');
+});
+
 it('PDF de outro cadastro, ou que não é PDF, nunca vira certidão', function () {
     cetilPortal(['documento' => cetilPdf(cadastro: '555555-0')]);
     $outro = (new CetilCidadaoProvider)->consultar('cnd_imovel_municipal', cetilParams());

@@ -159,20 +159,23 @@ class CetilCidadaoProvider implements ConsultaProvider
 
         $texto = TextoPdf::melhorEsforco($bytes, true);
 
-        if (preg_match('/CADASTRO/u', $texto) !== 1) {
+        if (preg_match('/CADASTRO/iu', $texto) !== 1) {
             $texto = (new CertidaoPdfParser)->texto($bytes) ?: $texto;
         }
 
         // 🔴 Certidão de outro cadastro nunca é entregue.
-        if (preg_match('/N[ºo°]?\s*CADASTRO\s*:?\s*([\d.]+)(?:\s*-\s*\d)?/iu', $texto, $doPdf) !== 1
-            || ltrim(preg_replace('/\D/', '', $doPdf[1]) ?? '', '0') !== ltrim($cadastro, '0')) {
+        if (! $this->textoTemCadastro($texto, $cadastro)) {
             Log::warning('cetil_cidadao: certidão sem o cadastro pedido', ['municipio' => $municipio]);
 
             return $this->falha('retry', 200, 'A certidão devolvida pela prefeitura não traz o cadastro pedido.');
         }
 
+        // Araruama: "NUMERO: 2026 / 346155". Montes Claros: "CERTIDÃO Nº 252214/2026".
         $numero = $this->capturar($texto, '/NUMERO\s*:?\s*(\d{4})\s*\/\s*\d{1,10}/u');
         $sequencia = $this->capturar($texto, '/NUMERO\s*:?\s*\d{4}\s*\/\s*(\d{1,10})/u');
+        $numeroCertidao = $numero !== null && $sequencia !== null
+            ? $sequencia.'/'.$numero
+            : $this->capturar($texto, '/CERTID[ÃA]O\s+N[ºo°]?\s*(\d{1,10}\/\d{4})/iu');
 
         return new RespostaProvider(
             'sucesso',
@@ -180,11 +183,13 @@ class CetilCidadaoProvider implements ConsultaProvider
             $contexto + [
                 'emitida' => true,
                 'status' => $this->statusDoTexto($texto),
-                'numero_certidao' => $numero !== null && $sequencia !== null ? $sequencia.'/'.$numero : null,
-                'emissao_data' => $this->capturar($texto, '/EMISS[ÃA]O\s*:?\s*(\d{2}\/\d{2}\/\d{4})/iu'),
-                'data_validade' => $this->capturar($texto, '/VALIDADE\s*:?\s*(\d{2}\/\d{2}\/\d{4})/iu'),
+                'numero_certidao' => $numeroCertidao,
+                'emissao_data' => $this->capturar($texto, '/EMISS[ÃA]O\s*:?\s*(\d{2}\/\d{2}\/\d{4})/iu')
+                    ?? $this->capturar($texto, '/no\s+dia\s+(\d{2}\/\d{2}\/\d{4})/iu'),
+                'data_validade' => $this->capturar($texto, '/VALIDADE\s*:?\s*(\d{2}\/\d{2}\/\d{4})/iu')
+                    ?? $this->capturar($texto, '/v[áa]lida at[ée]\s*\.?\s*:?\s*(\d{2}\/\d{2}\/\d{4})/iu'),
                 'codigo_autenticidade' => $this->capturar($texto, '/C[ÓO]DIGO DE CONTROLE\s*:?\s*(\d{6,40})\b/u')
-                    ?? $this->capturar($texto, '/\b(\d{12,20})\s*C[ÓO]DIGO DE CONTROLE/u'),
+                    ?? $this->capturar($texto, '/\b(\d{12,20})\s*C[ÓO]DIGO (?:DE CONTROLE|AUTENTICIDADE)/iu'),
                 'mensagem' => null,
                 // Sobe base64 e é ARQUIVADO pelo job, que apaga a chave em seguida.
                 'certidao_pdf_base64' => base64_encode($bytes),
@@ -267,15 +272,35 @@ class CetilCidadaoProvider implements ConsultaProvider
         return $texto === '' || strcasecmp($texto, 'txt_mensagem') === 0 ? null : $texto;
     }
 
-    /** "constatamos NÃO EXISTIR débitos" / "constatamos A EXISTÊNCIA de débitos", ou o título. */
+    /**
+     * O cadastro no PDF: "Nº CADASTRO : 106964-0" (Araruama, dígito depois do hífen) ou "Número de
+     * Cadastro....: 14601880" (Montes Claros, com o zero final que o formulário manda omitir). Só o zero
+     * final é aceito a mais: outro dígito é outro imóvel.
+     */
+    private function textoTemCadastro(string $texto, string $cadastro): bool
+    {
+        $pedido = ltrim($cadastro, '0');
+
+        foreach (['/N[ºo°]?\s*CADASTRO\s*:?\s*([\d.]+)(?:\s*-\s*\d)?/iu', '/N[úu]mero\s+de\s+Cadastro\.*\s*:\s*(\d+)/iu'] as $padrao) {
+            if (preg_match($padrao, $texto, $doPdf) === 1) {
+                $achado = ltrim(preg_replace('/\D/', '', $doPdf[1]) ?? '', '0');
+
+                return $achado !== '' && ($achado === $pedido || $achado === $pedido.'0');
+            }
+        }
+
+        return false;
+    }
+
+    /** "constatamos NÃO EXISTIR débitos" / "constatamos A EXISTÊNCIA de débitos" / "NÃO HÁ DÉBITOS", ou o título. */
     private function statusDoTexto(string $texto): ?string
     {
         $t = mb_strtoupper(preg_replace('/\s+/', ' ', $texto) ?? '');
 
         return match (true) {
             preg_match('/POSITIVA COM EFEITOS? DE NEGATIVA/u', $t) === 1 => 'Positiva com efeito de negativa',
-            preg_match('/CONSTATAMOS A EXIST[ÊE]NCIA DE D[ÉE]BITOS|CERTID[ÃA]O POSITIVA/u', $t) === 1 => 'Positiva',
-            preg_match('/N[ÃA]O EXISTIR D[ÉE]BITOS|CERTID[ÃA]O NEGATIVA/u', $t) === 1 => 'Negativa',
+            preg_match('/N[ÃA]O (?:EXISTIR|H[ÁA]|CONSTA[MR]?) D[ÉE]BITOS|CERTID[ÃA]O NEGATIVA/u', $t) === 1 => 'Negativa',
+            preg_match('/A EXIST[ÊE]NCIA DE D[ÉE]BITOS|CONSTATAMOS QUE (?:H[ÁA]|CONSTAM?|EXISTEM?) D[ÉE]BITOS|CERTID[ÃA]O POSITIVA/u', $t) === 1 => 'Positiva',
             default => null,
         };
     }

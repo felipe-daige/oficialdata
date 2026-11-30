@@ -386,3 +386,15 @@ sem saldo, sem captcha, R$ 0. Cadastros de anúncios de leilão; nome do requere
   para provar.
 
 O driver `cetil_cidadao` entra fechado; a emissão pelo alvo do endpoint é depois do deploy.
+
+## 2026-11-30: Cetil, provas (no ar `b9d1bb00`)
+
+Alvo `certidao-iptu-araruama` em produção, nada persistido, sem saldo, sem captcha, R$ 0.
+
+- Araruama `106964`: **Negativa** nº 346167/2026, validade 28/02/2027, 7,1 s; `116513`: **Positiva** nº
+  346169/2026. **Abre.**
+- Montes Claros `1460188` e Paraíba do Sul `30718`, com o driver de produção: `retry`, a trava não achou o
+  cadastro no PDF. Motivos: o de Montes Claros traz o cadastro com um zero a mais (`14601880`) e outros rótulos; o
+  de Paraíba do Sul é uma imagem. Montes Claros corrigido e provado com o código novo contra o portal real
+  (Negativa nº 252217/2026); emissão pelo endpoint depois do deploy. Paraíba do Sul fechada.
+- Sem cadastro achado: Pádua (`942671`) e Campo Limpo Paulista (`04101003004`): "Cadastro inexistente".

@@ -82,6 +82,16 @@ it('cidade que pede o código do imóvel diz isso no endpoint e na lista do gera
         ->and($descricao($specs['certidao-iptu']))->toContain('código do imóvel');
 });
 
+it('cidade que pede a matrícula do IPTU avisa na descrição do endpoint', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios.rj:niteroi', [
+        'nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://niteroi.test/e-cidadeonline', 'identificador' => 'matricula', 'ativo' => true,
+    ]);
+    $descricao = fn (EspecificacaoApi $s) => collect($s->parametros())->firstWhere('nome', 'inscricao_imobiliaria')['descricao'];
+
+    expect($descricao(iptuApiTodas()['certidao-iptu-niteroi']))->toContain('matrícula do IPTU')
+        ->toContain('não a do cartório');
+});
+
 it('o geral representa a fonte e pede a cidade', function () {
     iptuApiTodas();
     $geral = app(CatalogoApisProprias::class)->canonicas()['cnd_imovel_municipal'];
