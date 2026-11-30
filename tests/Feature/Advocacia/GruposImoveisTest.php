@@ -27,9 +27,13 @@ it('põe as fontes de registro num grupo que não promete propriedade rural', fu
         'pesquisa_previa_bens',
         'registradores_matricula',
         'registradores_certidao',
+        // Cadeia dominial (24/11/2026): o histórico da matrícula, mesmo cartório das três acima.
+        'registradores_cadeia_dominial',
         'spu_dados_imoveis',
         'spu_certidao_imoveis',
         'pref_sp_valor_referencia',
+        // Certidão de IPTU do imóvel (30/11/2026): a pergunta é a mesma, o que pesa sobre ESTE imóvel.
+        'cnd_imovel_municipal',
         'geosampa_melhoramento_viario',
         'geosampa_tombamento',
         'geosampa_areas_contaminadas',
@@ -56,6 +60,8 @@ it('mantém no grupo rural só o que exige identificador de imóvel rural', func
     // lado das irmãs, porque a entrada é que decide para quem a fonte serve.
     expect($fontesDoGrupo('imoveis_rural'))->toBe([
         'sigef_parcelas',
+        // Detalhe de UMA parcela do SIGEF: entra pelo código da parcela, identificador rural.
+        'sigef_detalhes_parcela',
         'car_imovel',
         'car_demonstrativo',
         'onr_mapa_registro',
