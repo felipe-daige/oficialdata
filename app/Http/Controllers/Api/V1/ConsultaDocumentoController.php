@@ -178,8 +178,14 @@ class ConsultaDocumentoController extends Controller
             $nome = ComprovanteArquivador::rotuloDePath($path) ?? "documento-{$slug}-{$lote->id}";
 
             if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($chaveFonte)) {
-                return app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
-                    ->resposta(Storage::disk('local')->path($path), $copiaLeitura, $request->boolean('preview'));
+                try {
+                    return app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
+                        ->resposta(Storage::disk('local')->path($path), $copiaLeitura, $request->boolean('preview'));
+                } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                    // O serviço é o mesmo da tela e recusa com `abort()`: sem isto o integrador recebia
+                    // o erro padrão do framework (`message`), fora do envelope da API (`code_message`).
+                    return RespostaApi::erroTransporte($e->getStatusCode(), $e->getMessage(), [], $request);
+                }
             }
 
             if ($copiaLeitura) {
