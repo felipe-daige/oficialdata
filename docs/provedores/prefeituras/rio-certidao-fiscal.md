@@ -48,6 +48,7 @@ Cada tentativa é uma sessão nova (cookie de sessão ASP):
 
 | Caso | O que o portal mostra | Desfecho |
 |---|---|---|
+| Manutenção | "Desculpe o transtorno. Serviço em manutenção! Retornaremos em breve!" no lugar do formulário, status 200 (27 e 28/11 de madrugada, 30/11 de ~01:00 em diante) | `retry` sem pedir captcha |
 | Certidão | página com "CERTIDÃO DE SITUAÇÃO FISCAL E ENFITÊUTICA DO IMÓVEL" e "NÚMERO DA CERTIDÃO" | `sucesso` com PDF |
 | Código errado | "Código digitado não confere! Favor refazer a consulta!" | nova sessão e novo captcha |
 | Envio cedo demais | "Sessão expirada! Favor refazer a consulta!" | nova sessão e novo captcha |
