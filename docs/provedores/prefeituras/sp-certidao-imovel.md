@@ -118,8 +118,9 @@ terminal) ou pela própria aplicação.
 
 ## Estado
 
-Configurado e **desligado** (`'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', false)`). Abre depois
-da prova pelo alvo do endpoint, já com o robô no serviço próprio.
+**Aberta** desde 29/11/2026 na tela, no R2 e na API (`certidao-iptu-sao-paulo`), com o robô no
+serviço próprio. `CND_IMOVEL_SP_ATIVO=false` no `.env` fecha a cidade sem deploy de código (exige
+`config:cache` e restart dos workers). Prova pelo alvo do endpoint em [smokes](smokes.md).
 
 ### Serviço próprio `rpa-sp-iptu` (29/11/2026)
 

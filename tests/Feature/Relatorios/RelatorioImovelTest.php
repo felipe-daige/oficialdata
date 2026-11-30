@@ -397,9 +397,11 @@ it('cidade fechada é recusada na validação do pedido', function () {
         ->assertStatus(422)->assertJsonValidationErrors(['iptu_prefeitura']);
 });
 
-it('SP capital com SQL: a certidão de IPTU entra sozinha quando SP abrir', function () {
+it('SP capital com SQL: a certidão de IPTU entra sozinha quando SP está aberta', function () {
     $pedido = app(PedidoRelatorioImovel::class);
 
+    // Aberta em 29/11/2026; com a cidade fechada o R2 não pede a certidão.
+    config()->set('consultas.cnd_imovel_municipal.municipios.sp:sao-paulo.ativo', false);
     expect($pedido->iptu([], 'SP', '00107103931'))->toBeNull();
 
     config()->set('consultas.cnd_imovel_municipal.municipios.sp:sao-paulo.ativo', true);

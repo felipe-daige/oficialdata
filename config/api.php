@@ -355,8 +355,9 @@ return [
     | de uma emissão pelo mesmo caminho do endpoint, registrada em
     | `docs/provedores/prefeituras/smokes.md`.
     */
-    // Provadas em 29/11/2026 (negativas nº 40.226.052 e 274218/2026, alvo montado como o endpoint).
-    'cnd_imovel_cidades_provadas' => ['mg:belo-horizonte', 'es:vila-velha'],
+    // Provadas em 29/11/2026, alvo montado como o endpoint: BH nº 40.226.052, Vila Velha nº
+    // 274218/2026, São Paulo nº 0002665489-2026 (pelo nó rpa-sp-iptu).
+    'cnd_imovel_cidades_provadas' => ['mg:belo-horizonte', 'es:vila-velha', 'sp:sao-paulo'],
 
     'precos_por_fonte' => [
         'protestos_resumo' => 1.49,
