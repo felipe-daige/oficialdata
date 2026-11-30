@@ -1,7 +1,11 @@
 # Linha de base do CI — falhas conhecidas da suíte Pest.
-# Gerada em 2026-10-13 pelo ensaio do .github/workflows/ci.yml na imagem do runner (código do
-# HEAD a00f7b07 + renomeação do helper), banco do próprio runner e .env do .env.example.
-# 11.611 testes: 11.124 passam, 447 falham, 40 pulados.
+# Regerada em 2026-11-30 do run 46331554753 (branch claude/ci-helpers, PR #48), banco do próprio
+# runner e .env do .env.example. 16.605 testes: 15.896 passam, 666 falham, 43 pulados.
+# A anterior (13/10, 447 falhas) ficou velha porque de 25/11 a 30/11 a suíte nem carregava
+# ("Cannot redeclare saldoDe") e antes disso não houve run na main desde 19/10: 347 falhas novas
+# se acumularam sem ninguém ver, quase todas teste desatualizado em relação ao código ou dado
+# deixado por outro teste no mesmo banco. Aceitas aqui como dívida, por decisão do Felipe
+# (30/11/2026), para o CI voltar a pegar regressão NOVA; o conserto vai por área.
 #
 # Regra: falha NOVA (fora desta lista) reprova o CI. Consertou um teste? Tire a linha daqui no
 # mesmo PR. Nunca acrescente linha para fazer o CI passar sem dizer no PR por quê.
@@ -10,19 +14,23 @@ Tests\Feature\Accounts\AccountTeamTest::it instalador é idempotente e faz backf
 Tests\Feature\Accounts\TrilhaEquipeTest::it não registra prefetch do SPA como visita
 Tests\Feature\Accounts\TrilhaEquipeTest::it poda navegação antes de auditoria
 Tests\Feature\Admin\AdminAnalyticsServiceTest::it agrega crescimento, receita, créditos e uso no período
+Tests\Feature\Admin\AdminFontesPropriasTest::it corrida pedida aparece na linha durante a trava
+Tests\Feature\Admin\AdminFontesPropriasTest::it mostra os contadores e os estados por extenso
+Tests\Feature\Admin\AdminFontesPropriasTest::it o botão aparece onde há teste e o motivo onde não há
+Tests\Feature\Admin\AdminFontesPropriasTest::it padrão mostra só o que precisa de atenção
+Tests\Feature\Admin\AdminFontesPropriasTest::it verificar enfileira e avisa; só admin
 Tests\Feature\Admin\AdminIntegracoesSaudeTest::it grava a trilha de falhas com código, faturamento e alvo mascarado
 Tests\Feature\Admin\AdminIntegracoesSaudeTest::it mostra falha faturada como não-votante na trilha
 Tests\Feature\Admin\AdminIntegracoesSaudeTest::it máscara distingue alvos diferentes — sufixo de CNPJ sozinho não distingue
-Tests\Feature\Admin\AdminPlanosTest::it admin edita limites e capabilities e persiste no catálogo
-Tests\Feature\Admin\AdminUsuarioCrudTest::it admin ajusta trial do usuário
+Tests\Feature\Admin\AdminPendenciaHttpTest::it nav admin mostra aba pendencias e badge de vencidas
+Tests\Feature\Admin\AdminRedesignTest::it oferece nove grupos em ordem e mantém cada folha com gate próprio
+Tests\Feature\Admin\AdminRedesignTest::it omite caixas antigos de assentos e identifica saldo interno sem valor fictício
 Tests\Feature\Admin\AdminUsuariosServiceTest::it lista usuários com contagens derivadas e busca
-Tests\Feature\Admin\AuditoriaReceitaTest::it conta interna vencida é contada como interna, nunca nas duas
-Tests\Feature\Admin\AuditoriaReceitaTest::it mantém no MRR a assinatura cujo renova_em ainda está no futuro
-Tests\Feature\Admin\AuditoriaReceitaTest::it mensaliza o ciclo anual dividindo por 12
-Tests\Feature\Admin\AuditoriaReceitaTest::it não soma add-on no MRR — ele é debitado do saldo, e já foi contado como recarga
-Tests\Feature\Admin\AuditoriaReceitaTest::it tira conta admin e conta do domínio próprio do MRR, mas as mostra classificadas
-Tests\Feature\Admin\AuditoriaReceitaTest::it tira do MRR a assinatura paga com renova_em no passado, e diz desde quando
-Tests\Feature\Admin\PricingOverrideReflectsOnFrontendTest::it a tela /app/planos mostra o saldo incluso em R$ (ledger é em reais)
+Tests\Feature\Admin\TrilhaAbasTest::it fora de pedido não repete a chamada do lote nem a da varredura
+Tests\Feature\Admin\TrilhaExecucoesTest::it mostra quem pediu pelo lote, pela conta e marca o que não tem dono
+Tests\Feature\Admin\TrilhaExecucoesTest::it 🔴 comTitular grava a conta e a origem no ledger e devolve o contexto ao sair
+Tests\Feature\Admin\TrilhaMonitoramentoTest::a verificação de processo grava o tempo e o custo da chamada ao tribunal
+Tests\Feature\Admin\TrilhaMonitoramentoTest::medir soma o que o ledger gravou dentro dela, inclusive aninhada
 Tests\Feature\Advocacia\BecoSemSaidaRetryTest::it oferece o suporte mesmo sem nenhuma reconsulta anterior
 Tests\Feature\Advocacia\BuscaCatalogoTest::it 🔴 todo sinônimo aponta para uma fonte que existe no catálogo
 Tests\Feature\Advocacia\BuscaDeBensTest::it o checkout abre o painel de estados da prévia e avisa que município não é escolha
@@ -31,38 +39,41 @@ Tests\Feature\Advocacia\BuscaDeBensTest::it o dossie oferece a Pesquisa Previa p
 Tests\Feature\Advocacia\BuscaDeBensTest::it o painel da prévia mostra o emolumento por UF, e UF sem preço na origem não vira grátis
 Tests\Feature\Advocacia\BuscaDeBensTest::it o painel de Consultas preserva as duas coberturas do ONR antes da compra
 Tests\Feature\Advocacia\CamposAlvoNoFormularioTest::it monta o payload dos alvos a partir de CAMPOS_ALVO, sem lista paralela
+Tests\Feature\Advocacia\CamposAlvoNoFormularioTest::it preview de preço e executar mandam o MESMO payload de alvo
 Tests\Feature\Advocacia\CanarioTribunalTest::it corrida que não gastou solve não escreve linha no ledger
 Tests\Feature\Advocacia\CanarioTribunalTest::it quando a fonte sai do catálogo: UMA pendência no kanban e UM aviso ao admin
 Tests\Feature\Advocacia\CeatDigitalTrtDiretaMotorTest::it liberada: o job troca para o TRT23, grava Negativa e arquiva o PDF
-Tests\Feature\Advocacia\CertidaoPedido2EtapasTest::CertidaoTrf3Fonte: single-call (resolve na etapa 1), veredito por nada_consta
+Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it avisa a equipe uma vez por pedido, mesmo com várias conferências retidas
+Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it o recibo do pedido não é entregue como certidão — o pedido segue em emissão
+Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it o recibo retido sai da pasta do cliente e fica guardado para auditoria
+Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it pedido da API: o recibo não dispara o webhook de conclusão; a certidão verdadeira dispara
+Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it quando a certidão verdadeira chega, entrega normalmente e avisa uma vez
+Tests\Feature\Advocacia\CertidaoImovelNoAlertaTest::it cai para a regra de 30 dias quando a conferência não respondeu
+Tests\Feature\Advocacia\CertidaoImovelNoAlertaTest::it entra no alerta de vencimento, sem prometer re-emissão em 1 clique
+Tests\Feature\Advocacia\CertidaoImovelNoAlertaTest::it registra a certidão entregue com a validade publicada pelo ONR
+Tests\Feature\Advocacia\CertidaoMptDiretaMotorTest::it liberada: o job troca para o site da PRT, grava Negativa e arquiva o PDF
 Tests\Feature\Advocacia\CertidaoTjspCivel2GrauPrecoTest::sem comprador conhecido a vitrine mostra o preço CHEIO, igual ao da irmã idêntica
 Tests\Feature\Advocacia\CertidaoTjspCivel2GrauPrecoTest::🔴 o Corporativo parou de dar prejuízo: paga o CUSTO, não o piso abaixo dele
 Tests\Feature\Advocacia\CertidoesRegistroTest::it e2e: consulta avulsa grava registro em certidoes com validade da resposta e PDF arquivado
 Tests\Feature\Advocacia\CobrancaSemCotacaoTest::it aponta o município digitado errado e sugere o certo
-Tests\Feature\Advocacia\ConsultaAvulsaFontesTest::it catalogo nao tem mais promessa, entao nao ha roadmap a revelar
+Tests\Feature\Advocacia\CodigoValidadorCertidaoTest::it PDF sem o código do validador NÃO é entregue — o pedido segue em emissão
+Tests\Feature\Advocacia\CodigoValidadorCertidaoTest::it persiste o código na entrega e mostra onde conferir
 Tests\Feature\Advocacia\ConsultaAvulsaFontesTest::it visão advogado recebe a seção FISCAL colapsada e contador expandida
-Tests\Feature\Advocacia\ConsultarNovamenteAlaCarteTest::it POST da reconsulta à la carte cobra a seleção inteira e cria lote NOVO
-Tests\Feature\Advocacia\ConsultarNovamenteAlaCarteTest::it fonte que exige dado de imóvel ausente no contexto cai na TELA com a seleção marcada
-Tests\Feature\Advocacia\ConsultarNovamenteAlaCarteTest::it fonte que saiu do catálogo/está pausada é removida e explicada, não reofertada
-Tests\Feature\Advocacia\ConsultarNovamenteAlaCarteTest::it lote misto reoferece a fonte que roda em PARTE dos alvos, em vez de tirá-la de todos
-Tests\Feature\Advocacia\ConsultarNovamenteAlaCarteTest::it lote à la carte refaz a MESMA seleção, não o plano Gratuito de R$ 0,00
-Tests\Feature\Advocacia\ConsultarNovamenteAlaCarteTest::it preço do modal é somado POR ALVO, não unitário × N
 Tests\Feature\Advocacia\ContextoPedidoMatriculaTest::it a cotação da tela de consulta devolve o total sem abrir a margem
 Tests\Feature\Advocacia\ContextoPedidoMatriculaTest::it congela o imóvel pedido e a quebra do preço no pedido
 Tests\Feature\Advocacia\ContextoPedidoMatriculaTest::it devolve ao bloco o protocolo, o imóvel e o preço que a etapa 2 não traz
 Tests\Feature\Advocacia\CotaNoPreviewTest::o preview casa com o débito real: cota cobrindo também não debita nada no executar
 Tests\Feature\Advocacia\CotaNoPreviewTest::preview com cota sobrando mostra total R$ 0 e libera o Executar, mesmo com saldo R$ 0
-Tests\Feature\Advocacia\EscadaPrecoFontePlanoTest::PJe TJBA sai pela categoria processos e a cobrança não desconta de novo with data set "@dataset "Escritório""
-Tests\Feature\Advocacia\EscadaPrecoFontePlanoTest::PJe TJBA sai pela categoria processos e a cobrança não desconta de novo with data set "@dataset "Essencial""
-Tests\Feature\Advocacia\EscadaPrecoFontePlanoTest::PJe TJBA sai pela categoria processos e a cobrança não desconta de novo with data set "@dataset "Pro""
-Tests\Feature\Advocacia\EscadaPrecoFontePlanoTest::fonte com custo desconhecido cai no preco do tier, nunca em zero
-Tests\Feature\Advocacia\EscadaPrecoFontePlanoTest::fonte simples sai pelo desconto percentual do tier sobre o Gratuito with data set "@dataset "Escritório""
-Tests\Feature\Advocacia\EscadaPrecoFontePlanoTest::fonte simples sai pelo desconto percentual do tier sobre o Gratuito with data set "@dataset "Essencial""
-Tests\Feature\Advocacia\EscadaPrecoFontePlanoTest::fonte simples sai pelo desconto percentual do tier sobre o Gratuito with data set "@dataset "Pro""
-Tests\Feature\Advocacia\EscadaPrecoFontePlanoTest::fontes da Sollos (tabela de custo da Direct Data) entram na escada percentual
-Tests\Feature\Advocacia\EscadaPrecoFontePlanoTest::🔴 desconto percentual nunca fica abaixo do custo (D20)
+Tests\Feature\Advocacia\EntregaAposEstornoTest::it diz ao cliente, no card, que o documento veio sem nova cobrança
+Tests\Feature\Advocacia\EntregaAposEstornoTest::it entrega o documento e NÃO recobra quando o valor já tinha voltado
+Tests\Feature\Advocacia\EntregaAposEstornoTest::it 🔴 grita o protocolo quando o pedido morre com o documento pago do outro lado
 Tests\Feature\Advocacia\EscopoConsultaEscolhidoTest::it a UF escolhida destrava a fonte que só roda naquele estado
 Tests\Feature\Advocacia\EsferaFonteTest::it mapeia a esfera de toda fonte publicada no catálogo
+Tests\Feature\Advocacia\Etapa2LoginFalhouTest::it a conferência da etapa 2 grava o custo no ledger COM o lote do pedido
+Tests\Feature\Advocacia\Etapa2LoginFalhouTest::it parâmetro realmente recusado continua sendo falha terminal
+Tests\Feature\Advocacia\Etapa2LoginFalhouTest::it quando o pedido morre, a TELA para de prometer o documento
+Tests\Feature\Advocacia\ExpansaoPaginasBotaoTest::it a vitrine mostra o botão de cobertura da CND Municipal com a contagem real
+Tests\Feature\Advocacia\ExpansaoPaginasBotaoTest::it oferece somente as paginas seguras do SIGEF e estrutura cada registro para leitura
 Tests\Feature\Advocacia\ExpansaoPaginasBotaoTest::it orcamento nao cobra e expandir exige saldo
 Tests\Feature\Advocacia\ExpansaoPaginasBotaoTest::it respeita a quantidade escolhida pelo usuario e nunca cobra alem do que falta
 Tests\Feature\Advocacia\FilaCreditoProvedorTest::it avisa o usuário e o admin ao represar
@@ -70,10 +81,14 @@ Tests\Feature\Advocacia\FilaCreditoProvedorTest::it não repete o aviso de admin
 Tests\Feature\Advocacia\FontesSpPublicacaoTest::painel aceita somente as fontes SP publicadas e mantém CADE fora da cobrança
 Tests\Feature\Advocacia\FranquiaTopoPrecoTest::plano SEM franquia declarada nao ganha cortesia por omissao
 Tests\Feature\Advocacia\GruposImoveisTest::it mantém no grupo rural só o que exige identificador de imóvel rural
+Tests\Feature\Advocacia\GruposImoveisTest::it põe as fontes de registro num grupo que não promete propriedade rural
 Tests\Feature\Advocacia\LiberacaoFonteSensivelTest::it devolve a fonte sensível a chavesDisponiveis depois da liberação
 Tests\Feature\Advocacia\MarcaOrgaoCoberturaTest::it dá a marca do órgão a toda fonte oficial do catálogo
 Tests\Feature\Advocacia\MargemAvulsaTest::🔴 trial não compra a custo + %: a margem avulsa lê o plano CONTRATADO
-Tests\Feature\Advocacia\MeusPlanosTest::it salva preset pessoal com user_id e preco = soma (sem desconto)
+Tests\Feature\Advocacia\MascarasDeEntradaTest::it todo campo de parâmetro declara máscara, controle ou tipo — nenhum é texto livre
+Tests\Feature\Advocacia\MatriculaCopiaLeituraTest::it a API aceita true no download e preserva autenticação, isolamento, original e dinheiro
+Tests\Feature\Advocacia\MatriculaCopiaLeituraTest::it a API responde erro claro para tarja desconhecida e o original continua disponível
+Tests\Feature\Advocacia\MatriculaCopiaLeituraTest::it na interface o padrão entrega o original e a opção explícita entrega a cópia sem alterar o acervo
 Tests\Feature\Advocacia\ParametrosNoResultadoTest::it a tela renderiza o bloco "Consultado com"
 Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it NUNCA cobra o preço default de R$ 1 por um documento de cartório
 Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it cobra o preço do cartório do alvo, não um preço de tabela
@@ -83,75 +98,179 @@ Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it marca a fonte como "a pa
 Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it precificar leva o alvo até o preço dinâmico
 Tests\Feature\Advocacia\PrecoPreviewIgualCobradoTest::it o preview com imóvel devolve o preço real do cartório, não o piso
 Tests\Feature\Advocacia\PrecoPreviewIgualCobradoTest::it soma por alvo em vez de multiplicar o primeiro — emolumento varia por município
-Tests\Feature\Advocacia\PrecoProtestosPorPlanoTest::protestos: cada plano paga o desconto dele, nunca abaixo de custo + 20% with data set "@dataset "Escritório −60%""
-Tests\Feature\Advocacia\PrecoProtestosPorPlanoTest::protestos: cada plano paga o desconto dele, nunca abaixo de custo + 20% with data set "@dataset "Essencial −20%""
-Tests\Feature\Advocacia\PrecoProtestosPorPlanoTest::protestos: cada plano paga o desconto dele, nunca abaixo de custo + 20% with data set "@dataset "Pro −40%""
-Tests\Feature\Advocacia\PrecoProtestosPorPlanoTest::protestos: o preço do plano é final — cobrança e vitrine mostram o mesmo número with data set "@dataset "Escritório −60%""
-Tests\Feature\Advocacia\PrecoProtestosPorPlanoTest::protestos: o preço do plano é final — cobrança e vitrine mostram o mesmo número with data set "@dataset "Essencial −20%""
-Tests\Feature\Advocacia\PrecoProtestosPorPlanoTest::protestos: o preço do plano é final — cobrança e vitrine mostram o mesmo número with data set "@dataset "Pro −40%""
 Tests\Feature\Advocacia\PrecoSkynetEnterpriseTest::catálogo e views da Investigação mostram fontes próprias inclusas na assinatura Corporativo
 Tests\Feature\Advocacia\PrecoSkynetEnterpriseTest::fontes Skynet fora do Corporativo pagam o Gratuito com o desconto do plano, nunca menos de R$ 1
 Tests\Feature\Advocacia\PrimeiroCardAbertoTest::it abre o primeiro card de fonte e mantem os demais retraidos
-Tests\Feature\Advocacia\RetryAlaCarteTest::it GET retry/pendentes de lote à la carte lista os elegíveis (antes voltava sempre vazio)
-Tests\Feature\Advocacia\RetryAlaCarteTest::it GET retry/pendentes?html=1 devolve o corpo e o rodapé do modal renderizados
-Tests\Feature\Advocacia\RetryAlaCarteTest::it POST retry de lote à la carte cobra e despacha (não é mais 422)
-Tests\Feature\Advocacia\RetryAlaCarteTest::it executar debita a soma das fontes e grava o envelope de cobrança POR FONTE
-Tests\Feature\Advocacia\RetryAlaCarteTest::it fonte NAO IDEMPOTENTE nunca é oferecida — repetir paga outro emolumento no cartório
-Tests\Feature\Advocacia\RetryAlaCarteTest::it fonte PENDURADA não é elegível nem entra no preço (o valor dela já está retido)
-Tests\Feature\Advocacia\RetryAlaCarteTest::it fonte com origem fora do ar (pausada/breaker) não é oferecida — cobraria sem chamar
-Tests\Feature\Advocacia\RetryAlaCarteTest::it kit nao desconta fonte elegivel ao preco fixo do plano: retry cobra 50% do unitario do plano
-Tests\Feature\Advocacia\RetryAlaCarteTest::it lote à la carte deixa de precificar R$ 0,00: cobra por FONTE com erro, não pelo carrinho
-Tests\Feature\Advocacia\RetryAlaCarteTest::it montarJob leva precosVenda no lote à la carte (pendura retém o preço PAGO, não o custo interno)
-Tests\Feature\Advocacia\RetryAlaCarteTest::it reconsulta pelo caminho DIRETO custa o preço da fonte vendida, não R$ 0,00
-Tests\Feature\Advocacia\RetryAlaCarteTest::it reconsultar 1 fonte custa 1 fonte — o preço acompanha quantas falharam
-Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it acompanhamento adota o protocolo único e sem dono da listagem do dia, e ativa a conferência
-Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it acompanhamento com dois candidatos sem dono não adota ninguém e reagenda
+Tests\Feature\Advocacia\RiDigitalImovelDivergenteTest::it falha de preparo sem divergência de imóvel mantém a mensagem genérica
+Tests\Feature\Advocacia\RiDigitalImovelDivergenteTest::it inteiro teor: matrícula ou cartório divergente diz o que conferir, sem ato with data set "@('cartório divergente na confirmação', 'Confira o cartório informado')"
+Tests\Feature\Advocacia\RiDigitalImovelDivergenteTest::it inteiro teor: matrícula ou cartório divergente diz o que conferir, sem ato with data set "@('matrícula divergente', 'Confira a matrícula informada')"
+Tests\Feature\Advocacia\RiDigitalImovelDivergenteTest::it visualização: CNM inválido explica que número longo é lido como CNM
+Tests\Feature\Advocacia\RiDigitalImovelDivergenteTest::it visualização: com o motivo da origem, o cliente lê o motivo do cartório
+Tests\Feature\Advocacia\RiDigitalImovelDivergenteTest::it visualização: confirmação vazia diz que o cartório não aceitou o imóvel
+Tests\Feature\Advocacia\RiDigitalImovelDivergenteTest::it visualização: dois campos divergentes aparecem juntos
+Tests\Feature\Advocacia\RiDigitalImovelDivergenteTest::it visualização: o robô nomeia o campo e a mensagem cita só ele
+Tests\Feature\Advocacia\RiDigitalImovelDivergenteTest::it visualização: robô antigo, sem o campo, recebe a mensagem dos três campos
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it CNM com dezesseis dígitos e zero inicial chega intacto ao robô
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it acompanhamento recupera só o protocolo da mesma intenção durável e ativa a conferência
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it ato ambíguo nunca é repetido e agenda o acompanhamento gratuito
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it cotação, saldo, crédito, CNS ou portão do robô divergentes recusam ANTES do ato with data set "@dataset "CNS ilegível""
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it cotação, saldo, crédito, CNS ou portão do robô divergentes recusam ANTES do ato with data set "@dataset "cotação divergente""
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it cotação, saldo, crédito, CNS ou portão do robô divergentes recusam ANTES do ato with data set "@dataset "créditos não cobrem""
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it cotação, saldo, crédito, CNS ou portão do robô divergentes recusam ANTES do ato with data set "@dataset "portão do robô desligado""
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it cotação, saldo, crédito, CNS ou portão do robô divergentes recusam ANTES do ato with data set "@dataset "saldo abaixo do emolumento""
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it limite cheio recusa antes do preparo sem criar intenção nem comprar fallback
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it listagem do mesmo dia não identifica imóvel e a reconciliação fica persistida para o sweep
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it motor adota a intenção existente sem criar pedido nem custo de novo
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it piloto administrativo impede emissão por cliente antes de criar intenção ou chamar o nó
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it portão fechado não cria intenção nem chama o nó
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it protocolo de certidão já pertencente a outro pedido nunca é apropriado
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it protocolo: intenção antes do ato, custo e protocolo únicos no replay, equipe avisada
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it reconciliação não adota protocolo com chave, imóvel, finalidade, cotação ou CNS diferentes with data set "@dataset "CNS""
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it reconciliação não adota protocolo com chave, imóvel, finalidade, cotação ou CNS diferentes with data set "@dataset "chave""
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it reconciliação não adota protocolo com chave, imóvel, finalidade, cotação ou CNS diferentes with data set "@dataset "cotação""
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it reconciliação não adota protocolo com chave, imóvel, finalidade, cotação ou CNS diferentes with data set "@dataset "finalidade""
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it reconciliação não adota protocolo com chave, imóvel, finalidade, cotação ou CNS diferentes with data set "@dataset "imóvel""
 Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it recusa do robô antes do ato vira fatal sem custo
+Tests\Feature\Advocacia\RiDigitalPedidoCertidaoTest::it replay de pedido existente continua legível depois de fechar o gate, sem outro ato
 Tests\Feature\Advocacia\RiDigitalVmAcompanhamentoTest::it leitura transitória ou ausência não regride protocolo pago nem registra custo presumido with data set "@(['FALHA', 'SESSAO_EXPIRADA'])"
 Tests\Feature\Advocacia\RiDigitalVmAcompanhamentoTest::it leitura transitória ou ausência não regride protocolo pago nem registra custo presumido with data set "@(['VAZIO', []])"
+Tests\Feature\Advocacia\RiDigitalVmCapitalTest::it cidade que não existe nem com sufixo: recusa com uma única repetição, sem pedido
+Tests\Feature\Advocacia\RiDigitalVmPedidoTest::it captcha recusado duas vezes desiste sem ato e diz que nada foi cobrado
+Tests\Feature\Advocacia\RiDigitalVmPedidoTest::it captcha recusado sem ato tenta de novo uma vez, com outro token e outra chave
 Tests\Feature\Advocacia\RiDigitalVmPedidoTest::it grava intenção antes do ato e mantém protocolo e ledger únicos no replay
 Tests\Feature\Advocacia\RiDigitalVmPedidoTest::it motor adota a intenção existente sem criar pedido ou custo novamente
+Tests\Feature\Advocacia\RiDigitalVmPedidoTest::it os dois solvers desistindo recusa sem ato e sem chamar o pedido
 Tests\Feature\Advocacia\RiDigitalVmPedidoTest::it portão fechado não cria intenção, chama nó ou solver
+Tests\Feature\Advocacia\RiDigitalVmPedidoTest::it recusa da origem devolve o motivo real e não tenta de novo
 Tests\Feature\Advocacia\RiDigitalVmPedidoTest::it timeout ou estado ambíguo nunca repete o pedido e agenda reconciliação gratuita
+Tests\Feature\Advocacia\TjgoAtendimentoTest::it isola conta, bloqueia cotação não admin e exige identidade PF e entrada da modalidade
+Tests\Feature\Advocacia\TjgoAtendimentoTest::it recebe solicitação idempotente sem cobrar, sem emitir e fora do sweep
+Tests\Feature\Advocacia\TjgoCertidoesMotorTest::it motor arquiva PDF e registra vigência sem prazo inventado; manual estorna integralmente uma única vez with data set "@(false, 'PF', 'civel', …) #2"
+Tests\Feature\Advocacia\TjgoCertidoesMotorTest::it motor arquiva PDF e registra vigência sem prazo inventado; manual estorna integralmente uma única vez with data set "@(false, 'PF', 'criminal', …) #2"
 Tests\Feature\AlertaAutoResolveEscopoTest::it continua resolvendo o que ele mesmo detecta e nao achou mais
 Tests\Feature\Alertas\FranquiaAlertaTest::plano sem franquia nunca é avisado
-Tests\Feature\Api\AutenticacaoApiTest::it recusa com 403 token existente quando a assinatura deixa de estar ativa
-Tests\Feature\Api\ConsultaApiTest::it cobra a escada do plano: a API paga o mesmo preço da tela
-Tests\Feature\Api\PrecoCanalApiTest::API respeita custo do Corporativo e tabela de canal dos demais planos
-Tests\Feature\Api\PrecoCanalApiTest::Corporativo paga o custo do provedor atual na tela
+Tests\Feature\Api\BuscaNacionalCeatDigitalTest::it a página pública traz a legenda da Justiça do Trabalho sem pintar estado de TRT
+Tests\Feature\Api\BuscaNacionalCoberturaTest::it a página pública da busca mostra mapa, tabela e o item no índice
+Tests\Feature\Api\BuscaNacionalCoberturaTest::it outra API não ganha a seção de cobertura de tribunais
+Tests\Feature\Api\BuscaNacionalExecutorTest::it lote da busca leva api_slug e o plano da busca no resumo
+Tests\Feature\Api\BuscaNacionalExecutorTest::it monta UMA cadeia de jobs por sistema, na fila api-busca
+Tests\Feature\Api\BuscaNacionalExecutorTest::it o cenário de teste tem as quatro fontes aplicáveis
+Tests\Feature\Api\BuscaNacionalExecutorTest::it o plano da busca guarda a composição das fatias
+Tests\Feature\Api\CatalogoApisPropriasTest::it as cento e quarenta e três abertas são exatamente as provadas; gate fechado e sondagem reprovada, não
+Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('BA')"
+Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('GO')"
+Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('MS')"
+Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('MT')"
+Tests\Feature\Api\CndEstadualApiTest::it MS recupera download no mesmo protocolo arquiva original e preserva ledger sem reemitir
+Tests\Feature\Api\CndEstadualApiTest::it lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra with data set "@('BA')"
+Tests\Feature\Api\CndEstadualApiTest::it lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra with data set "@('GO')"
+Tests\Feature\Api\CndEstadualApiTest::it lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra with data set "@('MT')"
+Tests\Feature\Api\DocsCategoriasTest::it API fechada leva o selo de em desenvolvimento
+Tests\Feature\Api\DocsCategoriasTest::it a doc pública abre por registro de imóveis e lista uma seção por categoria
+Tests\Feature\Api\DocsCategoriasTest::it o portal logado mostra as mesmas seções
+Tests\Feature\Api\DocsOnrSecoesCanonicasTest::it as três APIs do registro de imóveis têm as mesmas seções e a lista de preço por UF
+Tests\Feature\Api\DocsOnrSecoesCanonicasTest::it o aviso "Antes de integrar" usa as linhas de Detalhes: título numa coluna, parágrafos na outra
+Tests\Feature\Api\DocsOnrSecoesCanonicasTest::it os exemplos de cada API orçam e pedem no próprio endpoint
+Tests\Feature\Api\DocsSecoesCanonicasTest::it cada página traz os três exemplos, o mapa de erros com um exemplo por código e nenhum travessão
+Tests\Feature\Api\DocsSecoesCanonicasTest::it o texto de limites é da spec: a fila por sessão do ONR não aparece em outra API
+Tests\Feature\Api\DocsSecoesCanonicasTest::it toda página pública de API tem as mesmas seções, na mesma ordem
+Tests\Feature\Api\DocsSemIdempotencyKeyTest::it o OpenAPI, o guia e as páginas de cada API não citam o cabeçalho
+Tests\Feature\Api\DocsTaxaNaCotaTest::it o guia da API explica a taxa reduzida dentro da cota
+Tests\Feature\Api\DocsTaxaNaCotaTest::it o guia da API publica a taxa avulsa igual à da tela
+Tests\Feature\Api\InteiroTeorProprioTest::it API e sistema entregam PDF pelo motor próprio para admin e usuário comum with data set "@dataset "API, admin""
+Tests\Feature\Api\InteiroTeorProprioTest::it API e sistema entregam PDF pelo motor próprio para admin e usuário comum with data set "@dataset "API, usuário comum""
+Tests\Feature\Api\InteiroTeorProprioTest::it API e sistema entregam PDF pelo motor próprio para admin e usuário comum with data set "@dataset "sistema, admin""
+Tests\Feature\Api\InteiroTeorProprioTest::it API e sistema entregam PDF pelo motor próprio para admin e usuário comum with data set "@dataset "sistema, usuário comum""
+Tests\Feature\Api\InteiroTeorProprioTest::it usuário comum emite dois pedidos distintos pela API após o fim do piloto
+Tests\Feature\Api\PortalApiTest::it a documentação do portal mantém referência guia e contratos dentro do login
+Tests\Feature\Api\PortalApiTest::it a entrada API apresenta login próprio e conserva o destino da passagem with data set "@(false)"
+Tests\Feature\Api\PortalApiTest::it a entrada API apresenta login próprio e conserva o destino da passagem with data set "@(true)"
+Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('api') / ('ambas')"
+Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('api') / ('senha')"
+Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('api') / ('termos')"
+Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('plataforma') / ('ambas')"
+Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('plataforma') / ('senha')"
+Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('plataforma') / ('termos')"
+Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('visitante') / ('ambas')"
+Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('visitante') / ('senha')"
+Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('visitante') / ('termos')"
+Tests\Feature\Api\PortalApiTest::it a escolha de um membro não altera o dono e não concede gestão financeira ou tokens
+Tests\Feature\Api\PortalApiTest::it a passagem dispensa CSRF apenas no callback e mantém proteção para criar token
+Tests\Feature\Api\PortalApiTest::it a passagem estilizada mantém o segredo no POST e conecta ao destino solicitado
+Tests\Feature\Api\PortalApiTest::it a passagem recusa estado ausente e credencial de usuário suspenso
+Tests\Feature\Api\PortalApiTest::it a raiz pública apresenta a documentação e reserva o login ao painel
+Tests\Feature\Api\PortalApiTest::it a retomada após pendências aceita somente a passagem canônica e filtra o destino
+Tests\Feature\Api\PortalApiTest::it as páginas do portal usam menu próprio e não autenticam a API com sessão de browser
+Tests\Feature\Api\PortalApiTest::it chamadas contam somente pedidos da conta e conciliam estornos no total e na linha
+Tests\Feature\Api\PortalApiTest::it conecta sem segunda senha, sem emitir token de API e sem aceitar replay
+Tests\Feature\Api\PortalApiTest::it emissão e revogação de token usam as mesmas regras e voltam para o portal
+Tests\Feature\Api\PortalApiTest::it filtros inválidos não provocam consulta externa e o portal não publica exemplo de porta fechada
+Tests\Feature\Api\PortalApiTest::it header do portal mostra saldo e cota do dono e avatar do membro
+Tests\Feature\Api\PortalApiTest::it liberação da API mantém a plataforma como entrada e a escolha de espaço disponível
+Tests\Feature\Api\PortalApiTest::it o acesso pendente não oferece emissão e o webhook continua desabilitado
+Tests\Feature\Api\PortalApiTest::it o login iniciado pela API chega ao portal com ou sem sessão na plataforma with data set "@(false) / (false)"
+Tests\Feature\Api\PortalApiTest::it o login iniciado pela API chega ao portal com ou sem sessão na plataforma with data set "@(false) / (true)"
+Tests\Feature\Api\PortalApiTest::it o login iniciado pela API chega ao portal com ou sem sessão na plataforma with data set "@(true) / (false)"
+Tests\Feature\Api\PortalApiTest::it o login iniciado pela API chega ao portal com ou sem sessão na plataforma with data set "@(true) / (true)"
+Tests\Feature\Api\PortalApiTest::it trocar de espaço mostra carregamento e oferece continuação para o destino correto with data set "@('api', 'https://oficialdata.com.br/app/espacos', 'https://api.oficialdata.com.br/entrar')"
+Tests\Feature\Api\PortalApiTest::it trocar de espaço mostra carregamento e oferece continuação para o destino correto with data set "@('plataforma', 'https://api.oficialdata.com.br/espacos', 'https://oficialdata.com.br/ap…hboard')"
+Tests\Feature\Api\PortalApiTest::it webhook só abre para ator admin e mantém o selo lateral canônico
+Tests\Feature\Api\PrecoPorFaixaTest::it classifica o provider de toda fonte publicada na api
+Tests\Feature\Api\PrecosComerciaisPublicadosTest::it o guia e os contratos públicos explicam todos os motivos e estados do orçamento
+Tests\Feature\Api\PrecosComerciaisPublicadosTest::it publica a faixa do TJGO na documentação pública
+Tests\Feature\Assistente\CatalogoApisTest::it panorama lista só APIs abertas com os dois degraus de preço
+Tests\Feature\Assistente\CorpusPedidosTest::it pedido de diligência de sócio resolve pela pauta, com patrimônio e crédito
+Tests\Feature\Assistente\CpfParcialTest::it com o CPF do alvo, fonte que parte de telefone ou e-mail só vem marcada se a pessoa os citou
+Tests\Feature\Assistente\CpfParcialTest::it sem documento do alvo, o roteiro de localizar pessoa só marca o que acha o CPF
+Tests\Feature\Assistente\CpfPeloNomeComCpfTest::it o grupo de pessoa física da Clara não oferece a busca pelo nome a quem já deu o CPF
+Tests\Feature\Assistente\CpfPeloNomeComCpfTest::it pedida para um alvo que já é CPF, a busca pelo nome sai da cesta com o motivo
+Tests\Feature\Assistente\CpfPeloNomeComCpfTest::it sem o CPF, achar o CPF continua sendo a primeira pergunta
+Tests\Feature\Assistente\DescobertaCpfTest::it roteiro de localizar pessoa sem CPF manda achar o CPF pela busca no chat
+Tests\Feature\Assistente\GestaoConversasTest::it a mensagem depois de nova conversa nao herda historico de conversa aberta antiga
+Tests\Feature\Assistente\GestaoConversasTest::it a resposta do envio carrega o titulo recem-dado, para a barra nao recortar de novo
+Tests\Feature\Assistente\RoteiroConsultaTest::it devolve o roteiro da intenção cruzando grupos, com o que depende do estado
+Tests\Feature\Assistente\RoteiroConsultaTest::it fonte cara aparece pelo nome mas NÃO vem marcada, e fonte de um estado não vem marcada sem a UF
+Tests\Feature\Assistente\RoteiroConsultaTest::it o roteiro de futuro sócio NOMEIA as fontes que o dono do produto pediu, com preço e marcação
+Tests\Feature\Auth\VerificacaoContatoTest::membro de leitura consegue enviar o codigo
 Tests\Feature\Bi\BiExportPdfDossiesTest::it export PDF com dossies=20 retorna PDF
 Tests\Feature\Bi\BiExportPdfDossiesTest::it export PDF sem dossies continua retornando PDF (regressão)
 Tests\Feature\Bi\BiExportRelatorioTest::it GET /app/bi/exportar-pdf baixa um pdf
 Tests\Feature\Bi\BiExportRelatorioTest::it GET /app/bi/exportar-pdf?cliente_id baixa pdf em modo cliente
 Tests\Feature\Bi\BiExportRelatorioTest::it exportar-pdf aceita o param meses (datas computadas server-side)
 Tests\Feature\Bi\BiExportRelatorioTest::it seta cookie bi_download com o token quando download_token é informado (spinner)
-Tests\Feature\Cadastro\BoasVindasSemSaldoCreditadoTest::it convida para o formulário do bônus com o teto do config
+Tests\Feature\BonusQualificacao\TrialIntegradorTest::it o trial de integrador compra a taxa de cartório e o preço de assinante da API, e abre a porta
 Tests\Feature\Cadastro\SaldoAguardandoConfirmacaoTest::it convida a confirmar o e-mail para ganhar o bônus
 Tests\Feature\Cadastro\TrialAposVerificacaoTest::it recusa o cadastro com CNPJ de dígito verificador quebrado
-Tests\Feature\Catalogo\CatalogoPecaComercialTest::it lê a oferta do CTA da config do trial, nunca de texto escrito no desenho
+Tests\Feature\CadastrosListasEstruturaTest::it aplica o cockpit vertical aos formulários e perfis de clientes e participantes
+Tests\Feature\CatalogoApiProcedenciaTest::it mostra o mesmo selo no catálogo do portal da API
+Tests\Feature\CatalogoApiProcedenciaTest::it põe brasão ou logo oficial em cada cartão do portal, e placa de sigla só sem marca
+Tests\Feature\Catalogo\CatalogoDownloadTest::it mantém busca, catálogo e filtros com a mesma altura
+Tests\Feature\Catalogo\CatalogoPecaComercialTest::it marca com o slug da API só as fontes cuja API está aberta a cliente
 Tests\Feature\ClearanceListagemUnificadaTest::it status=validadas retorna apenas XML com validacao preenchida
 Tests\Feature\Clearance\SnapshotPersisterTest::it arquiva links DF-e dentro de payload.comprovantes_arquivos
+Tests\Feature\ClienteShowMovimentacaoTest::it perfil do cliente mostra detalhamento do score quando há consulta
+Tests\Feature\ClienteShowMovimentacaoTest::it view do cliente lista produtos e CFOPs
 Tests\Feature\CndIndeterminadoTest::it detalhe do lote mostra Indeterminada em ambar e o motivo, sem vermelho
-Tests\Feature\ConsultaLoteDetalheViewTest::it renderiza andamento no detalhe para lote em processamento
-Tests\Feature\ConsultaLoteResultadoEmFocoTest::it trata nenhum resultado como desfecho válido, sem badge de erro
+Tests\Feature\Comercial\CatalogoFontesPdfTest::it separa disponibilidade na plataforma de endpoint API e exclui preços e fontes privadas
+Tests\Feature\Consulta\ConsultaEspecificaTest::it diferencia documento ausente, excluido, em emissao e local acessivel sem executar
+Tests\Feature\Consulta\ConsultaPorAlvoTest::it o atalho vai aos dados que faltam e depois a confirmacao, sem enviar sozinho
+Tests\Feature\Consultas\AutoconscienciaPerguntaTest::it conta sem o primeiro deposito recebe a frase do deposito, nunca "nenhuma fonte disponivel"
 Tests\Feature\Consultas\AvisoCoberturaAntesDaCompraTest::it o preview relê o município do CADASTRO e avisa antes do débito
-Tests\Feature\Consultas\BcbValoresReceberComprovanteTest::it o comprovante emitido depois data a consulta pela hora real dela
+Tests\Feature\Consultas\AvisosFonteAgrupadosTest::it ausência de admins não descarta aviso e nova configuração permite recuperação
+Tests\Feature\Consultas\CatalogoPautasTest::it execucao PF/SP segue a sequência curada nas listas que a compõem
+Tests\Feature\Consultas\CatalogoPautasTest::it resolve a pauta em perguntas, do nacional para o estadual
+Tests\Feature\Consultas\CatalogoPautasTest::it socio_futuro PF/SP segue a sequência curada exata
+Tests\Feature\Consultas\CatalogoSemNmaisUmAssinaturaTest::it 🔴 o catálogo inteiro resolve a assinatura do comprador poucas vezes, não uma por fonte
+Tests\Feature\Consultas\CndEstadualDiretaGoTest::it o gate nasce FECHADO no config do repositório
+Tests\Feature\Consultas\CndEstadualDiretaMtTest::it o gate de MT nasce FECHADO na configuração de produção
+Tests\Feature\Consultas\CompletarEntradaFonteTest::it sem telefone do dono da conta recusa ANTES de cobrar e não grava nada
+Tests\Feature\Consultas\ComprovanteComTelaDaOrigemTest::it dá folga de memória só enquanto monta o PDF com a foto e devolve o limite do worker
+Tests\Feature\Consultas\Credito\SerasaFonteTest::it exige_deposito_bloqueia
 Tests\Feature\Consultas\CustoProvedorAmarradoAoLoteTest::it amarra o custo do provedor ao lote que o gastou
 Tests\Feature\Consultas\DadosDaReceitaCoberturaTest::it nenhuma declaração está obsoleta — o que foi declarado ainda depende
-Tests\Feature\Consultas\DadosDaReceitaCoberturaTest::it toda chave declarada existe no registro e aceita CNPJ
-Tests\Feature\Consultas\DadosDaReceitaCoberturaTest::it toda consulta que depende de município, endereço ou abertura está declarada
-Tests\Feature\Consultas\FonteForaDoArNaExecucaoTest::it fontesForaDoArDe é o complemento exato de fontesDe
-Tests\Feature\Consultas\FonteForaDoArNaExecucaoTest::it lote avulso com recorte por alvo ainda carimba INDISPONIVEL e estorna
-Tests\Feature\Consultas\FonteSaudeServiceTest::it não polui a trilha com transição que não mudou o status
+Tests\Feature\Consultas\DispensaCadastralTest::it 🔴 dados_receita.tambem_leem cobre exatamente quem depende de razão social ou UF
+Tests\Feature\Consultas\FonteDesconhecidaNaExecucaoTest::it reteste escopado não grava INDISPONIVEL: a pendência é dona do valor e da escada
+Tests\Feature\Consultas\FonteSaudeAvisosPersistentesTest::it retorno sem admin mantém incidente e só encerra depois de conseguir enfileirar
 Tests\Feature\Consultas\FranquiaConsumoTest::certidão de robô não mostra rótulo de peso; certidão cara pesa como consulta (F5)
 Tests\Feature\Consultas\FranquiaConsumoTest::só a célula que a reserva GRAVOU no ledger aparece no medidor
 Tests\Feature\Consultas\FranquiaNaTelaTest::/app/saldo mostra o 3º medidor de certidões quando o plano declara a cota (Step 5, render-test)
@@ -169,14 +288,21 @@ Tests\Feature\Consultas\PreenchimentoNomeAlvoTest::it oferece o preço sem consu
 Tests\Feature\Consultas\PreenchimentoNomeAlvoTest::it persiste a ficha preconsultada no lote sem chamar novamente o provedor
 Tests\Feature\Consultas\PreenchimentoNomeAlvoTest::it reaproveita a ficha paga no lote sem cobrar a fonte novamente
 Tests\Feature\Consultas\PreenchimentoNomeAlvoTest::it recusa token de outra aba antes de debitar o lote
-Tests\Feature\Consultas\ProcessarConsultaJobTest::it progresso multi-alvo é global e NÃO reseta entre empresas (empresa 2 não volta a 0%)
+Tests\Feature\Consultas\ProcessarConsultaJobTest::it usa a UF autoritativa do cadastro p/ liberar a CND Estadual (alvo sem UF)
 Tests\Feature\Consultas\RessalvaNoCardTest::it o complemento que é CERTIDÃO não se anuncia como pesquisa
-Tests\Feature\Consultas\RpaCndtProviderTest::it o PDF emitido volta no resultado da consulta como comprovante
-Tests\Feature\Consultas\RpaCndtProviderTest::it roda PELO MOTOR: dispatchSync fecha a consulta sem cobrar duas vezes
+Tests\Feature\Consultas\ResumoPerguntaTest::it conta 1 ordinaria e lista as extras com preco
 Tests\Feature\Consultas\StatusPaginaTest::it mostra previsão futura e omite previsão vazia ou vencida
 Tests\Feature\Consultas\StatusPaginaTest::it problema fica visível sem interação e os grupos nascem recolhidos
-Tests\Feature\Consultas\StatusPaginaTest::it toda linha de consulta tem família (senão some do agrupamento da tela)
-Tests\Feature\CustoProcesso\CustoProcessoControllerTest::it abre a tela de novo cálculo de custo
+Tests\Feature\Consultas\TelaOrigemConsultaTest::it a trilha do admin diz a tela do pedido, e não chuta a de lote sem registro
+Tests\Feature\Consultas\TelefoneDiretoClienteTest::it API e consultas combinadas conservam contrato existente sem cadastro automatico como cliente with data set "@(['api'])"
+Tests\Feature\Consultas\TelefoneDiretoClienteTest::it API e consultas combinadas conservam contrato existente sem cadastro automatico como cliente with data set "@([['titular_telefone', 'cndt']])"
+Tests\Feature\Consultas\TelefoneDiretoClienteTest::it fechamento preserva marcador, settle estorno e somente depois associa titular
+Tests\Feature\Consultas\TelefoneDiretoClienteTest::it respeita limite de clientes sem perder resultado pago
+Tests\Feature\Consultas\TelefoneDiretoClienteTest::it reusa cliente da conta, completa lacunas e preserva cadastro manual
+Tests\Feature\Consultas\TelefoneDiretoClienteTest::it sem CPF valido ou nome preserva resultado e informa pendencia with data set "@([''])"
+Tests\Feature\Consultas\TelefoneDiretoClienteTest::it sem CPF valido ou nome preserva resultado e informa pendencia with data set "@(['***982247**'])"
+Tests\Feature\Consultas\TelefoneDiretoClienteTest::it sem CPF valido ou nome preserva resultado e informa pendencia with data set "@(['11111111111'])"
+Tests\Feature\Consultas\TelefoneDiretoClienteTest::it telefone direto nao cria participante antes do fechamento
 Tests\Feature\DashboardInitialStateTest::it renderiza o dashboard com o estado inicial do cockpit
 Tests\Feature\DashboardPainelDetalhesTest::it agrupa a mesma parte vigiada em vários tribunais numa linha só
 Tests\Feature\DashboardPainelDetalhesTest::it exibe a movimentação em português, não a chave de classificação
@@ -200,7 +326,9 @@ Tests\Feature\Emails\TrialSaldoFallbackTest::it a nova ganha da legada quando am
 Tests\Feature\Emails\TrialSaldoFallbackTest::it converte TRIAL_CREDITOS legado (×0,20) quando só a antiga existe
 Tests\Feature\Emails\TrialSaldoFallbackTest::it default R$20 quando nenhuma existe
 Tests\Feature\Emails\TrialSaldoFallbackTest::it usa TRIAL_SALDO_REAIS quando presente
-Tests\Feature\Emails\VerificacaoEmailTest::it signup dispara boas-vindas e verificacao de e-mail
+Tests\Feature\Entitlements\AcordoComercialTest::it admin salva acordo misto e preços coincidem na vitrine, orçamento e API
+Tests\Feature\Entitlements\AcordoComercialTest::it distingue trial com piso de um real da assinatura Corporativo ao custo
+Tests\Feature\Entitlements\AcordoComercialTest::it repassa cotação real de cartório sem margem também na API do acordo ao custo
 Tests\Feature\Entitlements\CotasNegociadasTest::it aplica cotas Empresarial e Parceiro por acordo sem alterar o Comercial with data set "@('empresarial', 15)"
 Tests\Feature\Entitlements\CotasNegociadasTest::it aplica cotas Empresarial e Parceiro por acordo sem alterar o Comercial with data set "@('parceiro_brasil_salomao', 15)"
 Tests\Feature\Entitlements\CotasNegociadasTest::it modelo Empresarial é uma prévia e só o POST administrativo aplica suas cotas
@@ -210,27 +338,28 @@ Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem excel) recebe 403 em toda rota de export XLSX with data set "@('get', '/app/clearance/dashboard/exportar-xlsx')"
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem excel) recebe 403 em toda rota de export XLSX with data set "@('get', '/app/notas/dashboard/exportar-xlsx')"
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem excel) recebe 403 em toda rota de export XLSX with data set "@('get', '/app/resumo-fiscal/exportar-xlsx')"
-Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem excel) recebe 403 em toda rota de export XLSX with data set "@('get', '/app/score-fiscal/exportar-xlsx')"
+Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem excel) recebe 403 em toda rota de export XLSX with data set "@('get', '/app/score-risco/exportar-xlsx')"
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem excel) recebe 403 em toda rota de export XLSX with data set "@('post', '/app/clientes/exportar-xlsx')"
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem excel) recebe 403 em toda rota de export XLSX with data set "@('post', '/app/participantes/exportar-xlsx')"
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it formats por plano batem com o seeder (free → enterprise)
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it sidebar mantém links reais e marca com cadeado pro Free
-Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it sidebar sem cadeado pro plano pago
-Tests\Feature\Entitlements\MonitoramentoFase5Test::it a CADÊNCIA depende do tier; a profundidade não (2026-08-20)
-Tests\Feature\Entitlements\MonitoramentoFase5Test::it o teto de cadência do plano vale também no POST direto de assinatura
+Tests\Feature\Entitlements\ExigeDepositoTest::it a lista de produção mora no nível raiz de config/advocacia.php
+Tests\Feature\Entitlements\PlanoPersonalizadoTest::todas as fontes de tabela ficam gratuitas, na tela e na API, sem tocar no saldo
+Tests\Feature\Entitlements\SubscriptionPlanSeederTest::it a escada de preço, saldo e assentos é monotônica
 Tests\Feature\Entitlements\SubscriptionPlanSeederTest::it expõe capabilities como array tipado
 Tests\Feature\Entitlements\SubscriptionPlanSeederTest::it libera tokens de API somente do Essencial para cima
+Tests\Feature\Entitlements\SubscriptionPlanSeederTest::it reseeda de forma idempotente (updateOrCreate)
 Tests\Feature\Entitlements\SubscriptionPlanSeederTest::it seeda os 6 tiers com preços e saldo da escada comercial
 Tests\Feature\Entitlements\TrialCorporativoTest::it admin estende por anos sem conceder saldo novamente
 Tests\Feature\Entitlements\TrialCorporativoTest::it mantém benefícios sem saldo e encerra exatamente no vencimento
+Tests\Feature\Entitlements\TrialCorporativoTest::it não vende nada ao custo nem de graça pelo Corporativo emprestado do trial
 Tests\Feature\Entitlements\TrialCorporativoTest::it oferece limites e preços do Corporativo com apenas o saldo inicial, sem assinatura
 Tests\Feature\Entitlements\TrialCorporativoTest::it permite criar e usar API durante trial liberado e bloqueia token ao vencer
 Tests\Feature\Entitlements\TrialCorporativoTest::it preserva a assinatura contratada ao terminar o trial
 Tests\Feature\ExampleTest::it apresenta a camada operacional para contadores e advogados sem se vender como ERP genérico
-Tests\Feature\ExampleTest::it apresenta consulta e monitoramento com radar acessível na página inicial
+Tests\Feature\ExampleTest::it apresenta consulta e monitoramento com demonstração acessível na página inicial
 Tests\Feature\Identidade\PortasDeEntradaTest::it as duas telas mostram o mesmo rótulo para o mesmo vínculo
 Tests\Feature\Identidade\RebaixarClienteParaParticipanteTest::it cobre toda coluna de alvo que exista nas duas tabelas
-Tests\Feature\IntegracaoStatusCacheTest::it cacheia problemasCount e invalida quando um status muda
 Tests\Feature\Investigacao\AlvoPorNomeTest::it abre diligência de PESSOA só com o nome, sem documento e sem cadastrar ninguém
 Tests\Feature\Investigacao\AlvoPorNomeTest::it busca CPF pelo nome sem máscara, cobra, e promove o candidato ÚNICO sozinho
 Tests\Feature\Investigacao\AlvoPorNomeTest::it convida numa linha e leva a escolha para o modal
@@ -239,8 +368,6 @@ Tests\Feature\Investigacao\AlvoPorNomeTest::it recusa documento do tipo errado p
 Tests\Feature\Investigacao\AlvoPorSementeTest::it abre diligência por e-mail, telefone e placa sem documento, consulta ou cadastro with data set "@dataset "e-mail""
 Tests\Feature\Investigacao\AlvoPorSementeTest::it abre diligência por e-mail, telefone e placa sem documento, consulta ou cadastro with data set "@dataset "placa""
 Tests\Feature\Investigacao\AlvoPorSementeTest::it abre diligência por e-mail, telefone e placa sem documento, consulta ou cadastro with data set "@dataset "telefone""
-Tests\Feature\Investigacao\BuscaCpfSkynetTest::it a resposta paga sobrevive a uma falha na confirmação
-Tests\Feature\Investigacao\BuscaCpfSkynetTest::it cobra uma vez e devolve somente candidato com nome e máscara exatos
 Tests\Feature\Investigacao\CanvasInvestigacaoTest::it abre investigação por máscara e nome sem criar participante nem inventar CPF
 Tests\Feature\Investigacao\CanvasInvestigacaoTest::it centraliza e destaca todos os botões de consulta do drawer
 Tests\Feature\Investigacao\CanvasInvestigacaoTest::it mostra a mensagem que o servidor mandou, e recusa a finalidade curta antes do POST
@@ -249,74 +376,94 @@ Tests\Feature\Investigacao\CanvasInvestigacaoTest::it oferece na prévia do alvo
 Tests\Feature\Investigacao\CanvasInvestigacaoTest::it pendura no nó do imóvel a oferta de matrícula com cartório e município já preenchidos
 Tests\Feature\Investigacao\CanvasInvestigacaoTest::it prioriza a rede relacional, separa imóveis e apresenta os dados úteis da matrícula
 Tests\Feature\Investigacao\CanvasInvestigacaoTest::it projeta a matrícula encontrada pela ONR e a desenha como imóvel-indício no canvas
+Tests\Feature\Investigacao\CruzamentoDossieTest::it inclui o cruzamento com corroboração no paraDocumento
 Tests\Feature\Investigacao\DescobrirIdentidadeCpfTest::it descobre nome e nascimento do CPF, cobra uma vez e é idempotente
 Tests\Feature\Investigacao\DescobrirIdentidadeCpfTest::it descobre o nome do alvo dentro do quadro e troca o título que era o CPF
-Tests\Feature\Investigacao\DescobrirIdentidadeCpfTest::it não cobra de novo por identidade que o perfil PF já conhece
-Tests\Feature\LandingDiscoveryTest::it descobre referência e catálogo pelo sitemap e pelo resumo textual
-Tests\Feature\LandingDiscoveryTest::it liga CTA e aba de relatórios à página própria com prévia estática
-Tests\Feature\LandingHomeDemonstracoesTest::it anuncia o saldo de teste condicionado à qualificação com valor e prazo do config
-Tests\Feature\LandingHomeDemonstracoesTest::it publica preços e limites do banco sem vender uma assinatura pelo checkout antigo
+Tests\Feature\LandingDiscoveryTest::it liga a etapa do dossiê à página própria de relatórios
+Tests\Feature\LandingFerramentasPublicasTest::it oferece destinos públicos para as ferramentas da rotina
+Tests\Feature\LandingHomeDemonstracoesTest::it apresenta a órbita com cadastro, mesa e catálogo real
+Tests\Feature\LandingHomeDemonstracoesTest::it publica nome, preço, cota e destino do plano do banco
 Tests\Feature\LandingPricingViewTest::it apresenta o bônus de qualificação separado da recarga paga
 Tests\Feature\LandingPricingViewTest::it mantém todos os cards de assinatura na matriz comercial aprovada
 Tests\Feature\LandingSolutionsViewTest::it vende imobiliária pelo dossiê da pessoa e pelo fluxo registral já operacional
+Tests\Feature\Layout\PendenciasCadastroTest::it mostra o aviso nos dois headers e permite completar os dados pelo perfil
+Tests\Feature\Layout\PendenciasCadastroTest::it preserva pendências após uma correção parcial e recusa telefone inválido
 Tests\Feature\Marketing\FunilMarketingTest::it a etapa do funil é acumulada: quem converteu continua contando como respondeu
 Tests\Feature\Marketing\FunilMarketingTest::it o funil conta cliente e ignora quem trabalha aqui
-Tests\Feature\MercadoPago\OfertaExclusivaTest::it oferta Parceiro mantém custo, cotas próprias e exceções no pagamento e no reenvio
+Tests\Feature\Monitoramento\AcervoHibridoTest::it exige novo aceite mesmo quando a vigilância é gratuita
 Tests\Feature\Monitoramento\AcervoPorClienteTest::o grupo oferece as paginas restantes quando a origem avisou que ha mais
 Tests\Feature\Monitoramento\AcervoPorClienteTest::o painel conta partes com a MESMA chave do acervo — participante 5 nao e cliente 5
-Tests\Feature\Monitoramento\AlterarFrequenciaTest::it aplica o teto de cadência do plano pago — o endpoint é chamável direto
+Tests\Feature\Monitoramento\AcervoPorClienteTest::o painel mostra a carteira MONITORADA, nao o acervo
 Tests\Feature\Monitoramento\AssinaturaAlaCarteTest::it custoCiclo à la carte lê o total precificado do catálogo, não o plano
 Tests\Feature\Monitoramento\AssinaturaAlaCarteTest::it disparo à la carte cria lote SEM plano e COM fontes_selecionadas, cobra o total do catálogo
-Tests\Feature\Monitoramento\AssinaturaAlaCarteTest::it store aceita fontes[] e cria assinatura à la carte (plano_id null)
-Tests\Feature\Monitoramento\BuscaPorDocumentoTest::nenhuma fonte processual do catalogo fica sem rotulo
+Tests\Feature\Monitoramento\BuscaPorDocumentoTest::o filtro por alvo recorta o acervo e nao alcanca outra conta
 Tests\Feature\Monitoramento\BuscaPorDocumentoTest::so a parte PROCESSUAL do lote e abatida
+Tests\Feature\Monitoramento\BuscaUnicaTest::o topo e uma caixa e um botao, a mesma no painel e no acervo with data set "@('/app/processos')"
+Tests\Feature\Monitoramento\BuscaUnicaTest::o topo e uma caixa e um botao, a mesma no painel e no acervo with data set "@('/app/processos/acervo')"
 Tests\Feature\Monitoramento\CalculoNoProcessoTest::a previa corrige o valor da causa sem juros, multa ou honorarios
 Tests\Feature\Monitoramento\CompletarFichasTest::a fatia respeita o ORÇAMENTO DE TEMPO e devolve o resto para a fila
 Tests\Feature\Monitoramento\CompletarFichasTest::a leitura COMPLETA carimba a marca — é ela que fecha a fila
 Tests\Feature\Monitoramento\CompletarFichasTest::a linha sem ficha guarda o endereco dela e entra na fila de completacao
 Tests\Feature\Monitoramento\CompletarFichasTest::o job abre a ficha pelo endereco guardado, SEM captcha e sem custo
 Tests\Feature\Monitoramento\CompletarFichasTest::o job anda em FATIAS e re-despacha o resto — job longo demais seria re-executado
+Tests\Feature\Monitoramento\ConfirmacaoMonitoramentoTest::agenda recebe unidade e frequencia do servico de monitoramento sem executar consulta
+Tests\Feature\Monitoramento\ConfirmacaoMonitoramentoTest::agenda recusa valor mensal alterado mesmo com preco avulso confirmado correto
 Tests\Feature\Monitoramento\ConfirmacaoMonitoramentoTest::preco alterado desde a confirmacao bloqueia ativacao antes do job
 Tests\Feature\Monitoramento\ConfirmacaoMonitoramentoTest::previa mostra preco efetivo sem ativar consultar ou cobrar with data set "@(0.0)"
 Tests\Feature\Monitoramento\ConfirmacaoMonitoramentoTest::previa mostra preco efetivo sem ativar consultar ou cobrar with data set "@(0.2)"
 Tests\Feature\Monitoramento\ConfirmacaoMonitoramentoTest::previa mostra preco efetivo sem ativar consultar ou cobrar with data set "@(1.0)"
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it aceita a carteira inteira e a frequência por querystring (o atalho da tela do lote)
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it com frequência cria a assinatura e usa o lote recém-rodado como ciclo 1
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it contratar o mesmo alvo de novo faz MERGE — nunca uma segunda assinatura
+Tests\Feature\Monitoramento\ContratarNaConsultaTest::it congela a linha de CADA alvo: a mesma fonte pode sair da repetição de um e ficar na do outro
 Tests\Feature\Monitoramento\ContratarNaConsultaTest::it fonte sensível ENTRA na assinatura quando a finalidade é declarada, e a declaração vai junto
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it não mexe na assinatura por PLANO — não a converte em à la carte pelas costas
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it o preview de custo devolve o valor do CICLO, que é menor quando há fonte barrada
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it recusa cadência abaixo do teto do plano, sem debitar
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it sem frequência (ou com uma_vez) o lote roda e NADA vira assinatura
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it uma assinatura por alvo quando o lote tem vários
+Tests\Feature\Monitoramento\ContratarNaConsultaTest::it o preview marca como PARCIAL a fonte que sai da repetição de só um dos alvos
+Tests\Feature\Monitoramento\EsperaForaDoModalTest::a tela da busca nao mostra progresso depois que o lote fecha
+Tests\Feature\Monitoramento\EsperaForaDoModalTest::acervo sem ?lote= nao renderiza banner ativo
+Tests\Feature\Monitoramento\EsperaForaDoModalTest::lote nao numerico na URL e ignorado
+Tests\Feature\Monitoramento\EsperaForaDoModalTest::painel NAO acompanha a busca — ela tem tela propria
 Tests\Feature\Monitoramento\FilaVarreduraTest::a rodada registra o atraso da fila
 Tests\Feature\Monitoramento\FilaVarreduraTest::despacha um job por origem, na fila monitoramento
-Tests\Feature\Monitoramento\FontesMonitoraveisTest::it classifica o motivo de cada barrada: sensível, requer dados, indisponível
-Tests\Feature\Monitoramento\FontesMonitoraveisTest::it fontesNaoMonitoraveis mapeia só as barradas, com o motivo de cada uma
-Tests\Feature\Monitoramento\FranquiaProcessosExcedenteTest::a estimativa mensal cobra só o excedente
-Tests\Feature\Monitoramento\FranquiaProcessosExcedenteTest::com 19 monitorados no Pro (18), só o mais novo paga
-Tests\Feature\Monitoramento\FranquiaProcessosExcedenteTest::com exatamente 18 monitorados nenhum paga
+Tests\Feature\Monitoramento\FreioAvisaAntesTest::it avisa tambem quando quem adia e a renovacao por vencimento
 Tests\Feature\Monitoramento\FreioConsumoV2Test::it notifica consumoProximoDoLimite ao cruzar 80% do cap, 1x por ciclo
+Tests\Feature\Monitoramento\GateDestinoTest::it a excecao NAO reabre sensivel nem requer_dados
+Tests\Feature\Monitoramento\GateProcessualTest::it nao barra processual que a Vigilancia nao cobre por documento
 Tests\Feature\Monitoramento\LinhaDoTempoTest::mudanca de vara e de juiz vira trilha — o UPDATE sozinho apagaria a evidencia
 Tests\Feature\Monitoramento\LinhaDoTempoTest::valor da acao retificado entra na trilha ja formatado em reais
+Tests\Feature\Monitoramento\LoteColadoCnjHttpTest::confirmar com preco errado devolve 409 e nao cria nada
+Tests\Feature\Monitoramento\LoteColadoCnjHttpTest::confirmar devolve pasta_url do acervo filtrado
+Tests\Feature\Monitoramento\LoteColadoCnjTest::101 números distintos devolve limite e não cria nada
+Tests\Feature\Monitoramento\LoteColadoCnjTest::cliente de outra conta recusa o lote inteiro
+Tests\Feature\Monitoramento\LoteColadoCnjTest::conferir separa os grupos e não escreve nada
+Tests\Feature\Monitoramento\LoteColadoCnjTest::confirmar debita o total, cria sem cliente, enche a pasta e despacha pré-pago
+Tests\Feature\Monitoramento\LoteColadoCnjTest::nome de pasta vazio ou longo demais devolve pasta e não cria nada
+Tests\Feature\Monitoramento\LoteColadoCnjTest::preço diferente do conferido devolve preco_mudou e não cria nada
+Tests\Feature\Monitoramento\LoteColadoCnjTest::saldo que não cobre o total não cria nada
+Tests\Feature\Monitoramento\MigrarParaVigilanciaTest::it mista cuja unica sobra e sensivel sem finalidade encerra, nao deixa ciclo vazio
 Tests\Feature\Monitoramento\MonitorarDoCardTest::previa devolve as DUAS opcoes quando o tribunal cobre e nada cobra
 Tests\Feature\Monitoramento\MonitorarDoCardTest::processo do TCU explica que o orgao nao e acompanhado e ainda oferece vigiar a parte
-Tests\Feature\Monitoramento\PararMonitoramentoTest::a tela volta a oferecer Monitorar, sem badge de monitorado
+Tests\Feature\Monitoramento\NumeroForaDoSistemaTest::quem não reconhece o número fica por último entre os outros sistemas
 Tests\Feature\Monitoramento\PararMonitoramentoTest::processo parado nao e varrido nem cobrado pelo ciclo do scheduler
 Tests\Feature\Monitoramento\ParteObrigatoriaTest::cliente_id de outra conta devolve 422 e nao cria processo
-Tests\Feature\Monitoramento\ParteObrigatoriaTest::monitorar sem parte e sem empresa propria devolve 422 com codigo sem_parte
 Tests\Feature\Monitoramento\ParteObrigatoriaTest::o lote inteiro e recusado quando a parte e de outra conta
 Tests\Feature\Monitoramento\ParteObrigatoriaTest::participante_id de outra conta devolve 422 e nao cria processo
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::a cadencia escolhida define o preco da assinatura
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::a diaria custa menos do plano Equipe para cima, e o degrau e cravado na compra
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::a tela de lote declara a multiplicacao e o que ja e vigiado
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::a tela declara a cobertura ANTES do preco
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::custo nao mapeado nao vira consulta de graca no Corporativo
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::fonte de duas etapas NAO entra no ao custo — o preco medido e de uma etapa so
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::job imediato cobra o primeiro ciclo antes de formar a linha de base
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::nenhuma fonte do catalogo fica ACIMA do preco fixo no plano ao custo
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::no Corporativo a fonte avulsa custa o repasse medido, nao o preco fixo do plano
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::no Corporativo a vigilancia sai AO CUSTO da fonte, nao de graca
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::o ciclo mensal cobra o preco da assinatura e libera a varredura
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::o lote assina a matriz de partes por tribunal e grau de uma vez
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::o lote inteiro assina na cadencia escolhida
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::o preco vigente entra na assinatura nova, sem remarcar quem ja assinou
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::plano fora da lista ao custo continua no preco fixo
-Tests\Feature\Monitoramento\PeriodoVerificacaoTest::a tela oferece os periodos com o risco medido
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::repetir o lote nao duplica cobranca nem remarca quem ja assinou
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::sem plano pago a diaria e a de tabela
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::tribunal de robo proprio tem tabela propria e o pago segue na de sempre
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::trocar de cadencia remarca a linha sem cobrar ciclo novo
+Tests\Feature\Monitoramento\PartesEVigilanciaTest::zerar a tabela BASE nao vira vigilancia de graca — so o degrau do plano zera
 Tests\Feature\Monitoramento\PersistenciaProcessosTest::"e outros" da linha virando a lista completa da ficha NAO e mudanca de partes
 Tests\Feature\Monitoramento\PersistenciaProcessosTest::Projudi recupera duplicata colapsada no legado como histórica
 Tests\Feature\Monitoramento\PersistenciaProcessosTest::a MESMA alteracao gera alerta quando o processo tem assinatura
@@ -332,33 +479,58 @@ Tests\Feature\Monitoramento\PersistenciaProcessosTest::vinculo com a parte so pr
 Tests\Feature\Monitoramento\PrecoMonitoramentoTest::a cobranca debita o preco fixo do plano, sem desconto por cima
 Tests\Feature\Monitoramento\PrecoMonitoramentoTest::job imediato e scheduler nao cobram duas vezes a mesma varredura
 Tests\Feature\Monitoramento\PrecoMonitoramentoTest::no Corporativo a cobranca debita o CUSTO da fonte, nao o preco fixo
-Tests\Feature\Monitoramento\PrecoMonitoramentoTest::o plano assinado tem preco fixo por verificacao, nao mais um desconto sobre a tabela
 Tests\Feature\Monitoramento\PrecoMonitoramentoTest::sem custo medido o Corporativo volta ao preco fixo, nunca a zero
+Tests\Feature\Monitoramento\ProcessosSulTelaTest::it oferece o portal oficial sem vender acompanhamento ainda desabilitado
 Tests\Feature\Monitoramento\ProcessosTelaTest::cliente_id de outra conta e recusado, nao descartado em silencio
 Tests\Feature\Monitoramento\ProcessosTelaTest::monitorar recusa tribunal descoberto com 422
+Tests\Feature\Monitoramento\RedesignProcessosTest::PDF conserva todas as fontes e limites de uma cobertura extensa
+Tests\Feature\Monitoramento\RedesignProcessosTest::PDF da busca oferece todos os volumes sem repetir os primeiros quarenta
+Tests\Feature\Monitoramento\RedesignProcessosTest::PDF da busca preserva cobertura e exclui processos de outras buscas e contas
+Tests\Feature\Monitoramento\RedesignProcessosTest::fonte unificada preserva as instancias do mesmo CNJ sem atribuir seus dois graus a cada processo
 Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o PDF do processo sai para plano SEM export — e o Free recebe com marca dagua
 Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o lote nao traz calculo de OUTRA conta com o mesmo numero
 Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o lote resolve os calculos salvos em UMA query, nao uma por processo
 Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o lote tambem funciona pela chave de cliente
 Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o relatorio em lote traz todos os processos da parte
+Tests\Feature\Monitoramento\RenovacaoDigestTest::it o resumo das 18h sai num dia só com previstas
+Tests\Feature\Monitoramento\SeeuPublicoPersistenciaTest::it persiste ficha e todos os atos válidos SEEU inclusive repetições reais de texto no mesmo dia
+Tests\Feature\Monitoramento\SistemaProcessualTest::cobertura por tribunal agrupa os sistemas e seus graus
+Tests\Feature\Monitoramento\SistemaProcessualTest::ficha do processo monitorado diz o sistema consultado e o alternativo
+Tests\Feature\Monitoramento\SistemaProcessualTest::fontes do processo: principal, outro grau e o outro sistema do tribunal
+Tests\Feature\Monitoramento\SistemaProcessualTest::modal de cobertura agrupa por justiça e mostra o sistema de cada tribunal
+Tests\Feature\Monitoramento\SistemaProcessualTest::toda fonte processual com movimentações nasce com sistema conhecido
+Tests\Feature\Monitoramento\TjbaCarteiraCnpjTest::it vigilância inclui descoberta CNPJ adicional mesmo se o principal falha e não a consulta para CPF with data set "@('08403652178', 1, 'sucesso', …)"
+Tests\Feature\Monitoramento\TjbaCarteiraCnpjTest::it vigilância inclui descoberta CNPJ adicional mesmo se o principal falha e não a consulta para CPF with data set "@('29979036000140', 2, 'retry', …)"
+Tests\Feature\Monitoramento\TjbaCarteiraCnpjTest::it vigilância inclui descoberta CNPJ adicional mesmo se o principal falha e não a consulta para CPF with data set "@('29979036000140', 2, 'sucesso', …)"
+Tests\Feature\Monitoramento\TjmtMonitoramentoTest::cancelamento durante resposta impede gravação e um job antigo não ressuscita a coleta
+Tests\Feature\Monitoramento\TjmtMonitoramentoTest::descoberta percorre todas as páginas com continuação, sem voltar ao rodízio de uma página
+Tests\Feature\Monitoramento\TjmtMonitoramentoTest::documento não confirmado nunca vincula processo e consta no alcance parcial
+Tests\Feature\Monitoramento\TjmtMonitoramentoTest::falha retoma a página pendente e não transforma silêncio em verificação concluída
+Tests\Feature\Monitoramento\VarreduraJudicialTest::kit completo contrata todas as candidatas disponiveis sem perder fontes no lote ou job with data set "@dataset "CPF""
 Tests\Feature\Monitoramento\VarreduraProcessosTest::nao ativa monitoramento de tribunal descoberto — nao cobra pelo que nao consulta
 Tests\Feature\Monitoramento\VinculosENumerosTest::a persistencia promove area e numeracao alternativa para coluna
 Tests\Feature\Monitoramento\VinculosENumerosTest::processo SEM area nao some da lista nem quebra a tela
 Tests\Feature\Monitoramento\VinculosENumerosTest::processo sem numeracao alternativa nao some da busca textual
+Tests\Feature\Oab\CarteiraTribunalOabTest::it não conclui a carteira quando o Projudi retorna retry
+Tests\Feature\Oab\CarteiraTribunalOabTest::it não repete a consulta quando o provider já coletou todas as páginas da carteira
+Tests\Feature\Oab\CarteiraTribunalOabTest::it rejeita carteira Projudi inconsistente antes de gravar vínculos with data set "@dataset "duplicado""
+Tests\Feature\Oab\CarteiraTribunalOabTest::it rejeita carteira Projudi inconsistente antes de gravar vínculos with data set "@dataset "faltando processo""
+Tests\Feature\Oab\CarteiraTribunalOabTest::it rejeita carteira Projudi inconsistente antes de gravar vínculos with data set "@dataset "outro tribunal""
+Tests\Feature\Oab\CarteiraTribunalOabTest::it rejeita carteira Projudi inconsistente antes de gravar vínculos with data set "@dataset "truncada""
 Tests\Feature\Oab\RegistrarComunicacoesDjenTest::it comunicação que já chega cancelada não cria processo nem movimentação
 Tests\Feature\Oab\RegistrarComunicacoesDjenTest::it cria processo não monitorado, comunicação limpa e movimentação
 Tests\Feature\Oab\RegistrarComunicacoesDjenTest::it reusa processo que já existe na conta — monitorado ou arquivado — sem mexer no monitoramento
+Tests\Feature\Oab\TjgoCarteiraOabTest::it não inventa grau para Turma Recursal ou ficha sem grau declarado
+Tests\Feature\Onr\BuscaMapaTest::it consulta sem alvo PF PJ retorna ocorrência sem emitir documento ou debitar
+Tests\Feature\ParticipanteScoreDetalhamentoTest::it perfil consolida certidões anteriores quando a consulta mais recente é apenas cadastral
+Tests\Feature\Participantes\ParticipanteFichaPreviewTest::it ficha mostra bloco de movimentacoes e botao de dossie
 Tests\Feature\Participantes\ParticipantesListaMovimentacaoTest::it gera dossie em lote de participantes (PDF) para os ids selecionados
-Tests\Feature\Pdf\PdfMarcaDaguaTest::it plano pago (Essencial) NÃO recebe marca d'água
-Tests\Feature\Pdf\PdfMarcaDaguaTest::it todo PDF gerado pela aplicação usa o layout com a política global de marca d'água
-Tests\Feature\PerfilCnpjUnificadoTest::empresa própria cliente e participante usam o mesmo fluxo de cards e ações superiores
+Tests\Feature\Pdf\PesquisaPreviaPdfTest::it limita a tabela do PDF e avisa o total quando a busca traz milhares de matrículas
 Tests\Feature\PerfilCnpjUnificadoTest::participante CPF mantém a sequência com estados não aplicáveis
-Tests\Feature\PerfilConsultasHistoricoTest::it clearance completo alimenta o histórico e os cards fiscais do participante
-Tests\Feature\PerfilConsultasHistoricoTest::it remove a lateral do cliente e mostra as consultas CNPJ e clearance no card final
-Tests\Feature\PerfilOrigemImportacaoTest::it perfil do cliente oferece atalho para o resultado da importação de origem
-Tests\Feature\Planos\EscadaComercial2026Test::acessores devolvem a franquia por tier, nulo só no Gratuito (escada 2026-10)
-Tests\Feature\Planos\EscadaComercial2026Test::cotas mensais aparecem nos quatro pagos, não só no topo (escada 2026-10)
+Tests\Feature\PerfilOrigemImportacaoTest::it perfil do participante mantém a assinatura ativa no mesmo fluxo vertical
+Tests\Feature\PerfilOrigemImportacaoTest::it perfil do participante oferece o mesmo atalho na célula de origem
 Tests\Feature\Planos\EscadaComercial2026Test::fontes_inclusas desceu para o 1.200 e o topo nao a declara
+Tests\Feature\Planos\EscadaOrdinarias20261009Test::opção semanal mostra as vagas da conta incluindo membros e excluindo canceladas
 Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito dos cinco relatórios seguem o plano da conta with data set "@dataset "Comercial""
 Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito dos cinco relatórios seguem o plano da conta with data set "@dataset "Empresarial""
 Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito dos cinco relatórios seguem o plano da conta with data set "@dataset "Escritório""
@@ -366,15 +538,16 @@ Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito 
 Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito dos cinco relatórios seguem o plano da conta with data set "@dataset "Gratuito""
 Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito dos cinco relatórios seguem o plano da conta with data set "@dataset "Parceiro""
 Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito dos cinco relatórios seguem o plano da conta with data set "@dataset "Profissional""
-Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito dos cinco relatórios seguem o plano da conta with data set "@dataset "Trial Empresarial""
+Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito dos cinco relatórios seguem o plano da conta with data set "@dataset "Trial Comercial""
+Tests\Feature\Planos\EscadaOrdinarias20261009Test::vitrines públicas e autenticada usam o mesmo card e cotas atuais
 Tests\Feature\Planos\MatrizEscada2026Test::a matriz mostra OAB ilimitada, certidões e consultas por plano
+Tests\Feature\Planos\PlanosInvestigativosCatalogoTest::planos:semear grava só os códigos pedidos
 Tests\Feature\Planos\PlanosViewTest::it deriva os valores da matriz das capabilities do plano
 Tests\Feature\Planos\PlanosViewTest::it explicita integração por API a partir do Pro no cabeçalho da seção
 Tests\Feature\Planos\PlanosViewTest::it expõe o armazenamento incluído em cada tier
 Tests\Feature\Planos\PlanosViewTest::it expõe uso pago sem teto e a proteção do gratuito
 Tests\Feature\Planos\PlanosViewTest::it planos simples: 4 cards pagos com público, "Mais escolhido" no Pro e a matriz completa recolhida
-Tests\Feature\Planos\RepasseEscada20261008Test::as cotas e o desconto de cada plano seguem o repasse
-Tests\Feature\Planos\RepasseEscada20261008Test::o card anuncia a cota ordinária compartilhada e as combinações de partes
+Tests\Feature\Planos\PlanosViewTest::it renderiza os tiers mesmo se a tabela estiver vazia (fallback resiliente)
 Tests\Feature\Provedores\CustoGravaNoCaminhoRealTest::it grava o custo sozinho quando a chamada passa pelo resolver
 Tests\Feature\Provedores\CustoGravaNoCaminhoRealTest::it registra chamada fora do catálogo — probe também é dinheiro que sai
 Tests\Feature\Provedores\LedgerAtribuicaoTest::a conta vem de quem chama, nao do AccountContext
@@ -383,34 +556,76 @@ Tests\Feature\Provedores\LedgerCustoProvedorTest::it grava o custo de uma chamad
 Tests\Feature\Provedores\LedgerCustoProvedorTest::it ignora chamada não faturada que não custou nada
 Tests\Feature\Provedores\LedgerCustoProvedorTest::it não inventa custo quando o provedor diz faturado mas não manda preço
 Tests\Feature\Provedores\LedgerCustoProvedorTest::it registra erro que o provedor cobrou — é o gasto que mais dói
-Tests\Feature\Provedores\LedgerCustoProvedorTest::it 🔴 grava o solve que o provedor não faturou — o dinheiro saiu do nosso caixa
+Tests\Feature\Provedores\LedgerCustoProvedorTest::it 🔴 grava o solve que o provedor não faturou, o dinheiro saiu do nosso caixa
 Tests\Feature\Provedores\MensalidadeIproyalTest::it residencial: fontes derivadas do egresso, consumo desde o pagamento e valor em dólar
 Tests\Feature\Provedores\MensalidadeSkynetTest::it plano expirado trava as fontes do bot, avisa o admin uma vez e manda o cliente ao WhatsApp
 Tests\Feature\Provedores\PainelProvedoresTest::it avisa os admins quando o saldo cruza o limiar, uma vez a cada 12h
+Tests\Feature\Provedores\PainelProvedoresTest::it concilia o dia UTC uma vez e inclui os vencimentos na data contratada
+Tests\Feature\Provedores\PainelProvedoresTest::it filtra despesas e extrato sem duplicar recarga ou acerto nem somar dólares
+Tests\Feature\Provedores\PainelProvedoresTest::it permite registrar um custo manual no ledger e abate do saldo estimado
+Tests\Feature\Provedores\PainelProvedoresTest::it restringe lançamentos ao admin e valida provedor, precisão e descrição
 Tests\Feature\Provedores\PainelProvedoresTest::it volta a avisar depois que o saldo se recupera e cai de novo
-Tests\Feature\Provedores\TempoPorFonteTest::it a tela de tempos abre para admin e fecha para quem não é
 Tests\Feature\Provedores\TempoPorFonteTest::it grava a duração de toda chamada, com a fonte e o lote do contexto
 Tests\Feature\Provedores\TempoPorFonteTest::it grava também a chamada que estourou em exceção — e a exceção segue viva
+Tests\Feature\Provedores\VerificacaoSkynetTest::it captcha trava o bot, tira as fontes da venda, avisa uma vez e não cobra
+Tests\Feature\Provedores\VerificacaoSkynetTest::it o vigia libera quando o desafio some do chat e reabre só o que o captcha derrubou
+Tests\Feature\Provedores\VigiaCaixaOnrTest::it 🔴 gasto sem registro vira linha sem cliente e avisa os admins na segunda leitura
+Tests\Feature\Relatorios\CoberturaRelatoriosTest::it MS inclui cível e criminal por CPF somente após liberação e distingue o recorte do Inquilino
+Tests\Feature\Relatorios\DossieJudicialTest::fonte que nao e certidao judicial nunca entra no dossie
 Tests\Feature\Relatorios\MontarRelatorioTest::it auditoria deduplica arquivos compartilhados e preserva pedidos sem inventar IA gratuita
 Tests\Feature\Relatorios\RelatorioBensTest::it Bens sugere cartório na sede conhecida quando os estados não foram informados
 Tests\Feature\Relatorios\RelatorioBensTest::it aplica desconto da escada só ao relatório e preserva piso com impostos e pesquisas
 Tests\Feature\Relatorios\RelatorioBensTest::it cartório escolhido explicitamente soma emolumentos e taxas ao orçamento
 Tests\Feature\Relatorios\RelatorioBensTest::it desconto na base e extras preserva preço por UF e total nacional
 Tests\Feature\Relatorios\RelatorioBensTest::it soma emolumento e taxa por estado ao relatório de 49 reais sem duplicar UFs
+Tests\Feature\Reports\BiExecutivoDossiesTest::it bi-executivo mostra a seção Dossiês quando $dossies é passado
+Tests\Feature\RetryFontesFalhaTest::it fonte com timeout (retry) não é persistida como blob e vira retriável
 Tests\Feature\Rfb\RepositorioDumpRfbDownloadTest::it usa 2 conexões por padrão — 6 fazem a origem estrangular (medido 2026-09-25)
-Tests\Feature\Rpa\CndtCanarioComandoTest::it a mesma fonte saindo por OUTRA causa não abre uma segunda linha no kanban
-Tests\Feature\Rpa\CndtCanarioComandoTest::it a recusa da saida tira da venda todas as fontes que dependem dela
-Tests\Feature\Rpa\CndtCanarioComandoTest::it abre pendência no kanban quando a fonte sai do catálogo
-Tests\Feature\Rpa\CndtCanarioComandoTest::it fecha a pendencia sozinho quando a fonte volta a vender
-Tests\Feature\Rpa\CndtCanarioComandoTest::it não duplica: a fonte que sai de novo atualiza a pendência que já está aberta
+Tests\Feature\Rpa\AuditarFrotaAvisoTest::it avisa o admin no primeiro achado e NÃO repete na leitura seguinte
+Tests\Feature\Rpa\AuditarFrotaAvisoTest::it inventário vazio não é frota limpa: os Chromes catalogados passam a faltar
+Tests\Feature\Rpa\AuditarFrotaAvisoTest::it volta a avisar quando aparece um achado que não havia
+Tests\Feature\Rpa\CanarioHttpPublicoTest::it APIs JSON: cada alvo conhece as fontes do seu portal e a consolidada do TCU fica de fora
+Tests\Feature\Rpa\CanarioHttpPublicoTest::it portas de certidão: cada alvo conhece as fontes do seu portal
+Tests\Feature\Rpa\CanarioHttpPublicoTest::it todo alvo tem fonte real e cada camada geosampa tem identidade independente
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it arquivo de batimento removido depois de observado pede intervencao
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it batimento malformado nao passa como processo saudavel
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it certificado configurado mas ilegivel nunca e sinal verde
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it certificado vencido ou proximo do vencimento avisa e a troca valida recupera
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it falha tecnica persistente avisa sem chamar WAF ou contrato desconhecido de sessao expirada
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it falhas prolongadas recebem lembrete uma vez por dia e nao somem em sete dias
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it inscricao inicial que nunca termina tambem fica em silencio
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it inspecao sem aviso nao envia nem consome deduplicacao
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it o sinal de uma fonte nao esconde o silencio nem a recuperacao da outra
 Tests\Feature\Rpa\JuntasSessaoVigiaTest::it o vigia avisa quando o keep-alive para de relatar
 Tests\Feature\Rpa\JuntasSessaoVigiaTest::it queda avisa os admins UMA vez por episodio, e volta a avisar depois de recuperar
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it sem destinatario nao consome aviso e tenta novamente quando um admin existe
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it sessao caida relembra uma vez por dia, nao a cada 6 h
+Tests\Feature\Rpa\JuntasSessaoVigiaTest::it vigia os batimentos existentes sem confundir processo vivo com sessao viva
+Tests\Feature\Rpa\PesquisaPreviaFonteTest::it o parâmetro publicado pela spec vira campo de alvo de verdade
+Tests\Feature\Rpa\PesquisaPreviaFonteTest::it o preço acompanha o emolumento da UF — não existe preço único nesta fonte
 Tests\Feature\Rpa\RpaClientTest::`rpa:canario` → it não repete o aviso dentro da janela — alerta repetido treina o operador a filtrar
 Tests\Feature\Saldo\SaldoViewTest::it usa a validade do trial do config (não hardcoda 30 dias)
+Tests\Feature\Saude\PainelFontesPropriasTest::it canário que só confere a tela (rpa:canario) é porta, nunca consulta
+Tests\Feature\Saude\PainelFontesPropriasTest::it consulta real boa nas últimas 24 h é funciona
+Tests\Feature\Saude\PainelFontesPropriasTest::it consulta vencida vira sem prova desde a última
+Tests\Feature\Saude\PainelFontesPropriasTest::it fonte sem linha de status aparece como sem prova
+Tests\Feature\Saude\PainelFontesPropriasTest::it fora da venda vence a prova recente
+Tests\Feature\Saude\PainelFontesPropriasTest::it lista só fontes próprias
+Tests\Feature\Saude\PainelFontesPropriasTest::it ordena fora, depois sem prova, depois funciona
+Tests\Feature\Saude\PainelFontesPropriasTest::it porta HP respondendo é só acessível — HTTP 200 não prova consulta
+Tests\Feature\Saude\PainelFontesPropriasTest::it porta que falha agora é falha técnica e guarda a última vez que respondeu
+Tests\Feature\Saude\PainelFontesPropriasTest::it primeira falha do teste de porta aparece como em confirmação, desde a falha
+Tests\Feature\Saude\PainelFontesPropriasTest::it suspensão à mão aparece como suspensa, com o motivo
+Tests\Feature\Saude\PainelFontesPropriasTest::it só falha não prova nada
+Tests\Feature\Saude\PainelFontesPropriasTest::it teste de porta manual conta como porta e falha mais nova que o último ok é falha
+Tests\Feature\Saude\PainelFontesPropriasTest::it timestamp ilegível do vigia não quebra
+Tests\Feature\Saude\PortaPjeManualTest::it saída direta não lança custo, e recusa da borda não aprova a porta
+Tests\Feature\Saude\VerificacaoManualTest::it fonte do canário de site simples verifica de graça pelo alvo dela
+Tests\Feature\Saude\VerificacaoManualTest::it pedir enfileira uma vez e trava a mesma corrida por 5 minutos
 Tests\Feature\ScoreFiscalViewTest::it detalhe inline usa badges compactos com tooltip
 Tests\Feature\SidebarTest::it dá um ícone a cada visão na faixa da sidebar, e nenhum no header
+Tests\Feature\SidebarTest::it menu tem grupos discretos e mantém destinos da conta no rodapé
 Tests\Feature\SidebarTest::it mostra exatamente os destinos diários de cada visão na ordem
-Tests\Feature\SidebarTest::it sidebar nao lista o painel de monitoramento, e o item Consulta acende nele
 Tests\Feature\SmokeAuthenticatedPagesTest::it nenhuma rota GET autenticada sem parâmetro retorna 5xx
 Tests\Feature\StatusCarregandoPadraoTest::it marca as regiões que recarregam com data-carregando
 Tests\Feature\StatusCarregandoPadraoTest::it renderiza o pill de carregamento no dashboard, no dashboard de notas e no BI
@@ -420,35 +635,44 @@ Tests\Feature\StatusPageTest::it banner geral verde quando tudo operacional
 Tests\Feature\SupportControllerTest::renderiza tela de suporte autenticada
 Tests\Feature\TrialBannerTest::it mostra banner de trial no dashboard e widget na sidebar para usuário em trial
 Tests\Feature\TrialConfigTest::it trial R$20 de saldo e cap gratuito 5
-Tests\Feature\Whatsapp\PerfilContatoTest::it conta comercial traz endereço, site, e-mail, categoria e horário
-Tests\Feature\Whatsapp\PerfilContatoTest::it contato sem foto/nome na Evolution cai no que já está salvo
-Tests\Unit\Advocacia\ChipUnicoVitrineTest::it o chip único é o que muda a decisão de compra with data set "@dataset "TJMS cível""
+Tests\Unit\Advocacia\BuscaCpfPorNomeFonteTest::it o controller valida, injeta no alvo e devolve o campo no "consultar novamente"
 Tests\Unit\Advocacia\CoberturaChipsVitrineTest::it nenhuma fonte do catálogo fica com chip que não cabe no card
 Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it TJMS 1º: Turnstile pelo sitekey do tribunal e prazo declarado na ficha
 Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it TJSE 1º: Turnstile no host -down, ficha e trilha do número
 Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it TJSE: "Nenhum registro encontrado" real vira nada consta, com o captcha declarado
 Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it formulário devolvido no lugar da relação é retry, nunca nada consta (o host de entrada do TJSE)
-Tests\Unit\Advocacia\EprocTjrjTest::it o Rio passa a ser coberto nos DOIS graus
-Tests\Unit\Advocacia\EprocTjrjTest::it o card processual do Rio é o eproc direto, e as duas revendas saem da prateleira
 Tests\Unit\Advocacia\FontesSpPublicacaoTest::publica somente fontes com fluxo por pessoa e smoke confirmado
-Tests\Unit\Advocacia\FontesSpScaffoldTest::catalogo nao aceita fonte sem integracao escrita
+Tests\Unit\Advocacia\PesquisaProcessualNaoECertidaoTest::toda fonte do grupo processual carrega o chip "Nao e certidao"
 Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it toda certidão de tribunal cobra exatamente R$ 1,00
 Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it 🔴 a vitrine anuncia o MESMO que a execução cobra
+Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it 🔴 fonte SEM linha de preço não cobra mais que o preço único, nem em silêncio
+Tests\Unit\Advocacia\TjalEprocFonteTest::eproc do TJAL esta registrado, declara o tribunal e nasce fechado
 Tests\Unit\Advocacia\TjgoServicosPublicosTest::it complementa ficha gratuita e preserva sucesso se responsável opcional não confirma with data set "@(false)"
 Tests\Unit\Advocacia\TjgoServicosPublicosTest::it complementa ficha gratuita e preserva sucesso se responsável opcional não confirma with data set "@(true)"
 Tests\Unit\Advocacia\TjrjDistribuicaoFonteTest::it fica fora da venda sem portal configurado ou sem a chave liberada
 Tests\Unit\Advocacia\TjspCriminalSegundoGrauFonteTest::tjsp.jus.br está na allowlist do inbox — sem isso a certidão cai em quarentena
 Tests\Unit\Advocacia\TodaFonteRenderizavelTest::toda fonte registrada tem sigla na fita da tabela
 Tests\Unit\Advocacia\TodaFonteRenderizavelTest::toda fonte registrada é renderizável no detalhe do resultado
+Tests\Unit\Advocacia\Trt23ForaDeVendaTest::it as duas fontes do TRT23 nao vendem, mas continuam prontas para varrer
 Tests\Unit\Advocacia\Trt23ForaDeVendaTest::it os outros 21 TRTs seguem vendendo — a queda e de UM tribunal, nao da familia
+Tests\Unit\Consultas\ArquiteturaEgressoTest::it a §1.1 é a saída de egresso:tabela --markdown
+Tests\Unit\Consultas\ArquiteturaEgressoTest::it ninguém em app/ monta proxy fora do App\Support\Egresso
 Tests\Unit\Consultas\Djen\DjenTextoTest::it oferece checagem de consulta para publicação sem resumo e com processo associado
 Tests\Unit\Consultas\Djen\DjenTextoTest::it renderiza o resumo em campos e mantém a leitura completa sem preview cortado
+Tests\Unit\Consultas\EgressoCaracterizacaoTest::it a matriz de egresso do config versionado bate com a medida em produção em 2026-09-28
 Tests\Unit\Consultas\EscopoUfFontesTest::it o bloqueio por UF sai do CATÁLOGO, e não de um if por fonte
-Tests\Unit\Consultas\ProxyResidencialTest::it deriva do config quais fontes dependem da saida residencial
+Tests\Unit\Consultas\FontesCompliancesTest::it CND Estadual: cobertura por UF (aplicavelPara) + INDISPONIVEL fora da cobertura
+Tests\Unit\Consultas\OrigemExecucaoTest::it o card de fornecedor externo leva o selo no topo e o MESMO texto no rodapé
+Tests\Unit\Consultas\ResultadoDetalhePresenterTest::it completa a UF da CND Estadual a partir do endereço quando a resposta vem sem UF
 Tests\Unit\Entitlements\EntitlementServiceTest::it can() respeita capabilities booleanas do plano
 Tests\Unit\Entitlements\EntitlementServiceTest::it desconto do tier sai da capability inclusive no trial Corporativo
 Tests\Unit\Entitlements\EntitlementServiceTest::it exportFormats e capability cru
 Tests\Unit\Entitlements\EntitlementServiceTest::it permits(): plano pago libera conforme a capability
+Tests\Unit\IconeDimensaoIntrinsecaTest::it não deixa ícone sem width/height depender de CSS que chega tarde
+Tests\Unit\IntegracaoStatusSeederTest::it semeia as 4 integrações de plataforma (lista fixa, não derivada)
+Tests\Unit\Patrimonio\CartorioDaPreviaTest::it confere no snapshot de cartórios: sem ordinal só resolve onde o município tem um RI
+Tests\Unit\Support\NomeFonteTest::toda fonte registrada tem rotulo de catalogo — humanizar e a rede, nao o padrao
+Tests\Unit\Support\ProcedenciaFonteTest::it lê o caminho que de fato roda, não o provider declarado pela fonte
 Tests\Unit\Support\TrialOfertaTest::it acompanha uma mudança de config sem tocar em blade
 Tests\Unit\Support\TrialOfertaTest::it monta a oferta a partir do config, nunca de número escrito à mão
 Tests\Unit\Support\TrialOfertaTest::it não promete Corporativo nem saldo no cadastro

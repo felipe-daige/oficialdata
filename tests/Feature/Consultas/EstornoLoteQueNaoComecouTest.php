@@ -29,30 +29,30 @@ function loteCobradoSemResultado(array $sobrescreve = []): array
     return [$loteId, $participanteId, $userId];
 }
 
-function saldoDe(int $userId): float
+function saldoDoUsuario(int $userId): float
 {
     return round((float) app(SaldoService::class)->getBalance(User::find($userId)), 2);
 }
 
 it('devolve o lote inteiro quando o job morreu antes de gravar qualquer resultado', function () {
     [$loteId, , $userId] = loteCobradoSemResultado();
-    $antes = saldoDe($userId);
+    $antes = saldoDoUsuario($userId);
 
     app(FecharLoteService::class)->fechar($loteId);
 
-    expect(saldoDe($userId))->toBe(round($antes + 69.58, 2))
+    expect(saldoDoUsuario($userId))->toBe(round($antes + 69.58, 2))
         ->and(ConsultaLote::find($loteId)->totalEstornado())->toBe(69.58);
 });
 
 it('a expiração devolve o valor uma vez só e marca o lote como erro', function () {
     config(['consultas.lote.stale_minutos' => 20]);
     [$loteId, , $userId] = loteCobradoSemResultado(['created_at' => now()->subMinutes(45)]);
-    $antes = saldoDe($userId);
+    $antes = saldoDoUsuario($userId);
 
     $this->artisan('consultas:expirar-travados')->assertSuccessful();
     app(FecharLoteService::class)->fechar($loteId);
 
-    expect(saldoDe($userId))->toBe(round($antes + 69.58, 2))
+    expect(saldoDoUsuario($userId))->toBe(round($antes + 69.58, 2))
         ->and(ConsultaLote::find($loteId)->error_code)->toBe('lote_expirado');
 });
 
@@ -60,22 +60,22 @@ it('lote já encerrado antes da correção não é estornado em retroativo', fun
     [$loteId, , $userId] = loteCobradoSemResultado([
         'status' => ConsultaLote::STATUS_ERRO, 'error_code' => 'lote_expirado',
     ]);
-    $antes = saldoDe($userId);
+    $antes = saldoDoUsuario($userId);
 
     app(FecharLoteService::class)->fechar($loteId);
 
-    expect(saldoDe($userId))->toBe($antes);
+    expect(saldoDoUsuario($userId))->toBe($antes);
 });
 
 // Clearance entrega em nfe_consultas/cte_consultas; página adicional e ficha da JUCESP entregam no
 // resultado de ORIGEM. Nenhum dos três grava linha no próprio lote, e cada um tem estorno próprio.
 it('lote que entrega fora de consulta_resultados não é devolvido por falta de linha', function (array $lote) {
     [$loteId, , $userId] = loteCobradoSemResultado($lote);
-    $antes = saldoDe($userId);
+    $antes = saldoDoUsuario($userId);
 
     app(FecharLoteService::class)->fechar($loteId);
 
-    expect(saldoDe($userId))->toBe($antes);
+    expect(saldoDoUsuario($userId))->toBe($antes);
 })->with([
     'clearance' => [['fontes_selecionadas' => null, 'resultado_resumo' => ['tier' => 'basico']]],
     'páginas adicionais' => [['resultado_resumo' => ['modo' => 'expansao_paginas', 'resultado_origem_id' => 1]]],

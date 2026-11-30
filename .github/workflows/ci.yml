@@ -49,10 +49,12 @@ jobs:
       # de 12/10/2026 a 13/10/2026 (loteComResultado).
       - name: Guarda — nenhuma função global declarada duas vezes em tests/
         run: |
-          dup=$(grep -rhoP '^function\s+\K[A-Za-z_][A-Za-z0-9_]*' tests --include=*.php | sort | uniq -d)
+          # Nome = tudo até espaço ou `(`. Classe ASCII cortava `robôTjpa` e `robôCje` no `ô` e os
+          # dois viravam "rob": duplicata falsa, com a lista de arquivos vazia (29/11/2026).
+          dup=$(grep -rhoP '^function\s+\K[^\s(]+' tests --include=*.php | sort | uniq -d)
           if [ -n "$dup" ]; then
             for f in $dup; do
-              echo "::error::função global '$f' declarada em: $(grep -rlP "^function\s+$f\s*\(" tests --include=*.php | tr '\n' ' ')"
+              echo "::error::função global '$f' declarada em: $(grep -rlP "^function\s+\Q$f\E\s*\(" tests --include=*.php | tr '\n' ' ')"
             done
             exit 1
           fi
@@ -112,7 +114,9 @@ jobs:
     # cancelado.
     needs: [rapidos]
     if: ${{ !cancelled() }}
-    timeout-minutes: 120
+    # 120 deu 119 min em 30/11/2026 (16.605 testes num processo só). Folga até a suíte ganhar
+    # `--parallel`; passar do teto cancela o job e o JUnit sai vazio.
+    timeout-minutes: 180
     env:
       APP_ENV: testing
       DB_CONNECTION: pgsql
