@@ -161,7 +161,12 @@ if tem '^config/'; then
     echo "config:cache em $(wc -w <<<"$PHP_CONTAINERS") containers"
     for c in $PHP_CONTAINERS; do artisan "$c" config:cache || echo "⚠ config:cache falhou em $c"; done
 fi
-if tem '^routes/'; then
+# As rotas da API pública (`/v1/consultas/{slug}`) saem do catálogo (`CatalogoApisProprias`), que
+# lê `config/` e as specs de `app/`; o `then:` do `bootstrap/app.php` monta o grupo. Só com
+# `routes/` no gatilho, abrir uma API mexendo em config deixou o slug em 404 depois do deploy, com
+# config e catálogo certos no contêiner (29/11/2026, IPTU de BH e Vila Velha). Vem depois do
+# config:cache, que o catálogo lê.
+if tem '^(app|config|routes|bootstrap)/'; then
     echo "route:cache em $(wc -w <<<"$PHP_CONTAINERS") containers"
     for c in $PHP_CONTAINERS; do artisan "$c" route:cache || echo "⚠ route:cache falhou em $c"; done
 fi
