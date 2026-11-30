@@ -33,8 +33,9 @@ it('NUNCA cobra o preço default de R$ 1 por um documento de cartório', functio
 
     $catalogo = app(CatalogoFontesAvulsas::class);
 
-    // Sem user_id no alvo, margem cai no piso "demais" (25%): (23,08+0,48) × 1,25 = 29,45, ao centavo.
-    expect($catalogo->precoDe('registradores_matricula', alvoCartorio()))->toBe(29.45)
+    // Sem user_id no alvo vale a tela do Gratuito (25/11/2026): emolumento + R$ 0,48 de execução +
+    // R$ 29,90 de taxa = 23,08 + 0,48 + 29,90 = 53,46, ao centavo. Era margem de 25% (29,45).
+    expect($catalogo->precoDe('registradores_matricula', alvoCartorio()))->toBe(53.46)
         // Sem alvo cai no PISO, jamais no default do sistema.
         ->and($catalogo->precoDe('registradores_matricula'))
         ->toBeGreaterThan((float) config('advocacia.preco_fonte_default', 1.00));
@@ -51,10 +52,10 @@ it('cobra o preço do cartório do alvo, não um preço de tabela', function () 
 
     $catalogo = app(CatalogoFontesAvulsas::class);
 
-    // Margem "demais" (25%, sem user_id no alvo): (emolumento + 0,48) × 1,25, AO CENTAVO.
-    expect($catalogo->precoDe('registradores_matricula', alvoCartorio('Rio de Janeiro', 'RJ')))->toBe(65.83)
-        ->and($catalogo->precoDe('registradores_matricula', alvoCartorio('Belo Horizonte', 'MG')))->toBe(12.84)
-        ->and($catalogo->precoDe('registradores_matricula', alvoCartorio('São Paulo', 'SP')))->toBe(29.29);
+    // Tela do Gratuito (sem user_id no alvo): emolumento + 0,48 de execução + 29,90 de taxa, AO CENTAVO.
+    expect($catalogo->precoDe('registradores_matricula', alvoCartorio('Rio de Janeiro', 'RJ')))->toBe(82.56)
+        ->and($catalogo->precoDe('registradores_matricula', alvoCartorio('Belo Horizonte', 'MG')))->toBe(40.17)
+        ->and($catalogo->precoDe('registradores_matricula', alvoCartorio('São Paulo', 'SP')))->toBe(53.33);
 });
 
 it('o preço cobrado cobre o emolumento em qualquer cartório — nunca vende no prejuízo', function () {
@@ -75,8 +76,9 @@ it('precificar leva o alvo até o preço dinâmico', function () {
     $preco = app(CatalogoFontesAvulsas::class)
         ->precificar(['registradores_matricula'], 1, alvoCartorio('Rio de Janeiro', 'RJ'));
 
-    expect($preco['total'])->toBe(65.83)
-        ->and($preco['precos']['registradores_matricula'])->toBe(65.83);
+    // 52,18 + 0,48 + 29,90 (o usuário 1 do teste não tem plano: tela do Gratuito).
+    expect($preco['total'])->toBe(82.56)
+        ->and($preco['precos']['registradores_matricula'])->toBe(82.56);
 });
 
 /**
@@ -94,10 +96,12 @@ it('marca a fonte como "a partir de" na vitrine', function () {
         ->and($fonte['preco_a_partir_de'])->toBeTrue()
         // O piso é o MENOR emolumento medido no país (`onr:medir-emolumentos`), não uma praça
         // escolhida: até 2026-09-25 era BH (R$ 12,84), e a varredura achou Aiuruoca/MG mais barata.
-        ->and($fonte['preco'])->toBe(app(\App\Services\Consultas\Cartorio\PrecoDocumentoCartorio::class)->aplicarMargem(
+        // Desde 25/11/2026 o piso leva a taxa da tela (não mais a margem percentual).
+        ->and($fonte['preco'])->toBe(\App\Support\Consultas\PrecoOnr::detalhar(
+            'registradores_matricula',
             \App\Services\Consultas\Cartorio\EmolumentosOnr::piso('visualizacao')['valor'],
-            \App\Support\Consultas\MargemOnrResolver::PADRAO_PCT,
-        ))
+            0.48,
+        )['total'])
         // O rótulo não pode ser o padrão "CPF e CNPJ": sugeriria que a busca parte do documento da
         // pessoa, quando o que endereça a matrícula é cartório + município + UF + número.
         // O texto exato é decisão de produto (`advocacia.catalogo_fontes.*.documentos_label`);

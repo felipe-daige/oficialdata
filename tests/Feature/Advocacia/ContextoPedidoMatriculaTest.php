@@ -69,8 +69,8 @@ it('congela o imóvel pedido e a quebra do preço no pedido', function () {
         // O emolumento é REPASSE ao cartório: o valor do dia do pedido é o que vale na nota, não o
         // da tabela de hoje.
         ->and($contexto['preco']['emolumento'])->toBe(23.08)
-        // Sem user_id no alvo, margem "demais" (25%): (23,08 + 0,48) × 1,25 = 29,45.
-        ->and($contexto['preco']['total'])->toBe(38.56);
+        // Sem user_id no alvo. Tela do Gratuito desde 25/11/2026: 23,08 + 0,48 de execução + 29,90 de taxa = 53,46.
+        ->and($contexto['preco']['total'])->toBe(53.46);
 });
 
 /**
@@ -104,8 +104,8 @@ it('devolve ao bloco o protocolo, o imóvel e o preço que a etapa 2 não traz',
     expect($final['identificadores']['numero_pedido'])->toBe('VM030158741')
         ->and($final['identificadores']['matricula'])->toBe('21916')
         ->and($final['dados']['cartorio'])->toBe('1º RI de Taquaritinga/SP')
-        // Sem user_id no alvo, margem "demais" (25%): (23,08 + 0,48) × 1,25 = 29,45.
-        ->and($final['dados']['total_pago'])->toBe('R$ 38,56')
+        // Sem user_id no alvo. Tela do Gratuito desde 25/11/2026: 23,08 + 0,48 de execução + 29,90 de taxa = 53,46.
+        ->and($final['dados']['total_pago'])->toBe('R$ 53,46')
         // O bloco vira card E export: a quebra do preço não sai daqui, só o total.
         ->and($final['dados'])->not->toHaveKey('emolumento')
         ->and($final['dados'])->not->toHaveKey('servico_interno')
@@ -187,9 +187,9 @@ it('a cotação da tela de consulta devolve o total sem abrir a margem', functio
         ->json();
 
     // `total` é a ÚNICA chave: um `toHaveKey` por campo deixaria passar a próxima que for somada.
-    // Usuário recém-criado sem assinatura = plano Gratuito = margem "demais" (25%): 29,45.
+    // Usuário recém-criado sem assinatura = plano Gratuito. Tela do Gratuito desde 25/11/2026: 23,08 + 0,48 de execução + 29,90 de taxa = 53,46.
     expect(array_keys($resposta['preco']))->toBe(['total'])
-        ->and((float) $resposta['preco']['total'])->toBe(38.56);
+        ->and((float) $resposta['preco']['total'])->toBe(53.46);
 });
 
 /**
