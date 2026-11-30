@@ -69,10 +69,10 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
    o mesmo rito: emissão pelo alvo do endpoint (`App\Support\Api\CamposDeAlvo` + spec
    `certidao-iptu-{cidade}`), [smokes](smokes.md), chave em `api.cnd_imovel_cidades_provadas`.
 1a. **As 5 do Tributos Web com o campo do dono** (Mogi das Cruzes, Itaquaquecetuba, Cariacica,
-   Sertãozinho, Cubatão, 1,9 mi hab): achar UM par público inscrição + CPF/CNPJ do dono por cidade
-   para provar a hipótese; se confirmada, o driver passa a preencher `{p}cnpj` com o documento do
-   alvo (o vendedor no R2) e a tela pede o documento do proprietário. O JS delas também chama
-   `finalizar` com `checkExecRel` direto: medir junto.
+   Sertãozinho, Cubatão, 1,9 mi hab): hipótese provada em 30/11/2026 e o driver já manda o CPF/CNPJ
+   do alvo em `{p}cnpj` (no R2, o vendedor). Falta uma emissão real por cidade com imóvel sem débito
+   e dono conhecido; ao abrir, a tela e a doc da API dizem que o documento consultado tem de ser o do
+   dono. O JS delas chama `finalizar` com `checkExecRel` direto: medir na primeira emissão.
 2. ~~São Paulo~~: aberta em 29/11/2026 no nó próprio `rpa-sp-iptu` (imagem delta,
    [sp-certidao-imovel.md](sp-certidao-imovel.md)). O R2 usa o SQL como inscrição.
 3. **Cariacica.** Uma emissão real com inscrição pública de lá (edital de leilão), depois
@@ -101,6 +101,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 - 2026-11-30: Conam ganha driver (`conam_cidadao`, HTTP puro, sem captcha em 14 das 16 cidades); 14 cidades no mapa, fechadas até a emissão pelo alvo do endpoint.
 - 2026-11-30: Conam abre Ferraz de Vasconcelos, Poá e Caieiras (emissão pelo alvo do endpoint, R$ 0).
+- 2026-11-30: Tributos Web: provado que Mogi, Cariacica e as outras 3 da variante acham o imóvel pelo par inscrição + CPF/CNPJ do dono; o driver passa a mandar o documento do alvo. Seguem fechadas até emissão real.
 - 2026-11-30: Conam abre Itapeva (pelo código do cadastro). Sondados sem abrir: Fiorilli, Guarulhos e E&L ([cobertura](cobertura-iptu.md)).
 - 2026-11-30: Divinópolis e Varginha abertas (2ª prova do Betha); 11 cidades do Betha no ar.
 - 2026-11-30: 9 cidades do Betha abertas na tela, no R2 e na API (Ibirité, Atibaia, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga, Batatais), com emissão pelo alvo do endpoint, R$ 0.

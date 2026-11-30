@@ -278,3 +278,20 @@ botão de imprimir): segue fechada até um imóvel sem débito.
   (30/11/2026 → 30/05/2027).
 
 Abre.
+
+## 2026-11-30: Tributos Web, variante com o documento do dono (hipótese)
+
+Script em tinker no app (passos do driver + `{p}cnpj`), nada persistido, sem saldo; 6 captchas do
+CapSolver (~US$ 0,005), com o OK do Felipe. Inscrições de anúncios de leilão; documento = CNPJ
+público do banco dono.
+
+- Mogi das Cruzes `27.029.053.006-3`: CNPJ do banco dono → "Foram detectadas restrições, favor
+  verificar as pendências na Emissão do boleto ou Compareça a Prefeitura."; CNPJ da casa →
+  "Cadastro de Imobiliário/Contribuinte não localizado!!"; vazio → idem.
+- Cariacica `3412112690145001`, CNPJ da Caixa → "Atenção! Foram encontradas restrições. Favor entrar
+  em contato com a prefeitura." (HTML com entidades); `3414314380001000`, CNPJ da Caixa → "Nenhum
+  cadastro foi encontrado." (o cadastro deve estar no nome do mutuário antigo).
+- Itaquaquecetuba `44452-12-96-0200-05-006`, CNPJ da Caixa → "não localizado".
+
+Conclusão: o servidor confere o par inscrição + dono. Nenhuma emissão (os dois que bateram têm
+débito); as 5 cidades seguem fechadas.
