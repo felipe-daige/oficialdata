@@ -935,6 +935,14 @@ return [
         'registradores_matricula_direta' => 'onr',
         'registradores_certidao_direta' => 'onr',
         'registradores_cadeia_dominial' => 'onr',
+        'registradores_pesquisa_qualificada' => 'onr',
+        'registradores_certidao_onus' => 'onr',
+        'registradores_certidao_vintenaria' => 'onr',
+        'registradores_certidao_transcricao' => 'onr',
+        'registradores_documento_arquivado' => 'onr',
+        'registradores_monitor_registral' => 'onr',
+        'registradores_eprotocolo' => 'onr',
+        'pesquisa_previa_nacional' => 'onr',
         // A Pesquisa Prévia sai do MESMO ONR que as três acima (é o serviço 6 do PNB, contra o
         // mesmo balcão), e ficava sem marca no card só porque a chave nunca foi mapeada aqui.
         'pesquisa_previa_bens' => 'onr',

@@ -46,6 +46,15 @@ class CatalogoApisProprias
         EspecificacaoRegistradoresMatricula::class,
         EspecificacaoRegistradoresCertidao::class,
         EspecificacaoRegistradoresCadeiaDominial::class,
+        // RI Digital em breve (30/11/2026): card e documentação, sem endpoint. Ver `EspecificacaoOnrEmBreve`.
+        EspecificacaoPesquisaQualificada::class,
+        EspecificacaoCertidaoOnusReais::class,
+        EspecificacaoCertidaoVintenaria::class,
+        EspecificacaoCertidaoTranscricao::class,
+        EspecificacaoCertidaoDocumentoArquivado::class,
+        EspecificacaoMonitorRegistral::class,
+        EspecificacaoProtocoloEletronico::class,
+        EspecificacaoPesquisaPreviaNacional::class,
 
         // Certidões: origem gratuita, o preço paga a automação e o arquivamento.
         EspecificacaoCertidaoTjmgCivel::class,

@@ -27,6 +27,10 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [registradores_matricula](../../../app/Services/Consultas/Fontes/Advocacia/RegistradoresMatriculaFonte.php) | `rpa_ridigital_vm` efetivo na emissão e conferência; declaração legada `infosimples` substituída pelo resolver | Próprio ativo | sim | sim / sim | `registradores_matricula_direta`: leitura e pedido homologados (#88/lote 915); protocolo ativo, sem fallback automático ([contrato](README.md)) |
 | [registradores_certidao](../../../app/Services/Consultas/Fontes/Advocacia/RegistradoresCertidaoFonte.php) | `rpa_ridigital_certidao` efetivo na emissão e conferência; declaração legada `infosimples` substituída pelo resolver | Próprio ativo E2E | sim | sim / sim | `registradores_certidao_direta`: pedido, conferência e PDF ativos, pedido107/lote989 entregue; API aberta às contas habilitadas ([contrato](README.md)) |
 
+Em breve, sem classe no registry (30/11/2026): `registradores_pesquisa_qualificada`, `registradores_certidao_onus`,
+`registradores_certidao_vintenaria`, `registradores_certidao_transcricao`, `registradores_documento_arquivado`,
+`registradores_monitor_registral`, `registradores_eprotocolo`, `pesquisa_previa_nacional` ([produtos-novos](produtos-novos.md)).
+
 Log19/10/2026 — Catálogo alinhado à entrega real e à liberação geral; conferência local sem
 emissão paga. Histórico de testes e prova no [ledger](smokes.md).
 

@@ -1,0 +1,52 @@
+<?php
+
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Api\CatalogoApisProprias;
+use App\Services\Api\EspecificacaoOnrEmBreve;
+use App\Support\Onr\TabelaPublicaOnr;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+function specsOnrEmBreve(): array
+{
+    return array_filter(app(CatalogoApisProprias::class)->todas(), fn ($s) => $s instanceof EspecificacaoOnrEmBreve);
+}
+
+it('os oito produtos do RI Digital são documentação, sem endpoint e sem preço', function () {
+    $specs = specsOnrEmBreve();
+
+    expect(array_keys($specs))->toBe([
+        'pesquisa-qualificada', 'certidao-onus-reais', 'certidao-vintenaria', 'certidao-transcricao',
+        'certidao-documento-arquivado', 'monitor-registral', 'protocolo-eletronico', 'pesquisa-previa-nacional',
+    ]);
+
+    foreach ($specs as $slug => $spec) {
+        expect($spec->integravel())->toBeFalse()
+            ->and(array_filter($spec->precos(), fn ($p) => $p !== null))->toBe([])
+            ->and(json_encode([$spec->descricao(), $spec->notas(), $spec->resumo()], JSON_UNESCAPED_UNICODE))->not->toContain('—');
+        $this->postJson('/v1/consultas/'.$slug, $spec->exemploRequisicao())->assertNotFound();
+    }
+});
+
+it('o card da vitrine nasce em breve, não selecionável e sem número de preço', function () {
+    $porChave = collect(app(CatalogoFontesAvulsas::class)->grupos())->flatMap(fn ($g) => $g['fontes'])->keyBy('chave');
+
+    foreach (specsOnrEmBreve() as $spec) {
+        $card = $porChave[$spec->chaveFonte()] ?? null;
+        expect($card)->not->toBeNull($spec->chaveFonte())
+            ->and($card['estado'])->toBe('em_breve')
+            ->and($card['selecionavel'])->toBeFalse()
+            ->and($card['preco_sob_consulta'])->toBeTrue();
+    }
+});
+
+it('a tabela pública nunca publica zero como valor', function () {
+    foreach (['pesquisa_qualificada', 'monitor_registral', 'certidao_onus', 'certidao_vintenaria', 'certidao_transcricao', 'certidao_documento_arquivado'] as $servico) {
+        $texto = implode(' ', TabelaPublicaOnr::frases($servico));
+        expect($texto)->toContain('R$ ')->not->toContain('R$ 0,00');
+    }
+
+    expect(TabelaPublicaOnr::frases('eprotocolo'))->toBeNull()
+        ->and(implode(' ', TabelaPublicaOnr::frases('pesquisa_qualificada')))->toContain('SP R$ 7,62')->toContain('Sem valor publicado: MA');
+});

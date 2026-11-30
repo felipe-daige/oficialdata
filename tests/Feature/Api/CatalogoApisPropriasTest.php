@@ -48,6 +48,11 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
             foreach ($fontes as $chaveMulti) {
                 expect($registry->get($chaveMulti))->not->toBeNull();
             }
+        } elseif ($spec instanceof \App\Services\Api\EspecificacaoOnrEmBreve) {
+            // "Em breve" sem integração (30/11/2026, pedido do Felipe): a fonte ainda não existe, e por
+            // isso a porta TEM de estar fechada, inclusive para admin. Nasceu a fonte, sai desta base.
+            expect($registry->get((string) $spec->chaveFonte()))->toBeNull();
+            expect(app(CatalogoApisProprias::class)->roteavel($spec))->toBeFalse();
         } else {
             expect($registry->get((string) $spec->chaveFonte()))->not->toBeNull();
         }

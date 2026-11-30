@@ -1,0 +1,114 @@
+---
+status: em-andamento
+atualizado: 2026-11-30
+owner: OficialData
+tags: [provedor, onr, catalogo, precos]
+---
+
+# ONR: produtos do RI Digital que ainda não vendemos
+
+Oito produtos entraram como **"Em breve"** em 30/11/2026 (pedido do Felipe): card na vitrine
+(`?roadmap=1`) e página na documentação da API, **sem endpoint, sem preço e sem robô**. Nenhum tem
+classe no `FonteRegistry`. `localizar por endereço` segue fora, por decisão do Felipe.
+
+Classe base: `App\Services\Api\EspecificacaoOnrEmBreve` (a porta fechada é testada em
+`OnrEmBreveTest` e no `CatalogoApisPropriasTest`). Abrir um produto: criar a fonte, trocar a base da
+spec e tirar `solicita_orcamento` do card, tudo com o ato real provado antes.
+
+| Produto | Chave | Slug da API | Como o ONR oferece |
+|---|---|---|---|
+| Pesquisa qualificada | `registradores_pesquisa_qualificada` | `pesquisa-qualificada` | `/CE/DefaultCE.aspx`; desenho em [F5](f4-f5-multi-uf-e-qualificada.md) |
+| Certidão de ônus | `registradores_certidao_onus` | `certidao-onus-reais` | Certidão Digital; vários tipos parecidos, ver abaixo |
+| Vintenária | `registradores_certidao_vintenaria` | `certidao-vintenaria` | Certidão Digital; valor quase sempre por cálculo do cartório |
+| Transcrição | `registradores_certidao_transcricao` | `certidao-transcricao` | Certidão Digital |
+| Documento arquivado | `registradores_documento_arquivado` | `certidao-documento-arquivado` | Certidão Digital |
+| Monitor registral | `registradores_monitor_registral` | `monitor-registral` | menu próprio do RI Digital e `monitorregistral.asmx` |
+| e-Protocolo | `registradores_eprotocolo` | `protocolo-eletronico` | `/eProtocolo/` e `eprotocolo.asmx`; emolumento do registro calculado pelo cartório |
+| Pesquisa prévia nacional | `pesquisa_previa_nacional` | `pesquisa-previa-nacional` | a F4 multi-UF, 26 pedidos pagos |
+
+## Emolumento por estado (R$, 30/11/2026, sem login e sem custo)
+
+Página pública `ConsultaTaxas`, um cartório por estado: o primeiro da lista na capital, ou na
+primeira cidade que o serviço lista quando a capital não aparece (¹: AC/Assis Brasil, AM/Itacoatiara, BA/Brumado, CE/Catarina, GO/Perolândia, MA/Paço do Lumiar, MS/Anaurilândia, MT/Alta Floresta, PE/Brejinho, RN/Acari). É amostra: outro cartório do mesmo
+estado pode ter outro valor. Sem a nossa taxa. A fonte dos números no código é
+`App\Support\Onr\TabelaPublicaOnr`.
+
+`cálculo` = valor informado depois do pedido, em até 24 horas do expediente · `inativo` = o cartório
+consultado não oferece · `sem valor` = a origem devolveu 0,00 (desconhecido, nunca grátis) · `-` =
+não aparece na tabela.
+
+| UF | Pesquisa qualificada | Monitor registral | Ônus e Alienações | Vintenária | Transcrição | Documento arquivado |
+|---|---|---|---|---|---|---|
+| AC | 9,60 | 105,64 ¹ | cálculo | 185,80 | cálculo | cálculo |
+| AL | 45,29 | - | inativo | 181,12 | inativo | inativo |
+| AM | 51,34 | 296,04 ¹ | 127,22 | 127,22 | 293,04 | cálculo |
+| AP | 36,60 | - | inativo | cálculo | 109,77 | 31,36 |
+| BA | 39,58 | 237,56 ¹ | 118,78 | 178,18 | 118,78 | cálculo |
+| CE | 12,75 | sem valor ¹ | cálculo | cálculo | cálculo | cálculo |
+| DF | 12,90 | 88,56 | - | - | 44,28 | - |
+| ES | 8,42 | 16,84 | 96,06 | cálculo | 96,06 | cálculo |
+| GO | 28,81 | 278,22 ¹ | inativo | cálculo | 139,93 | cálculo |
+| MA | sem valor ¹ | - | cálculo | cálculo | cálculo | cálculo |
+| MG | 14,16 | 84,98 | - | inativo | 42,49 | 66,30 |
+| MS | 17,47 | 87,86 ¹ | 57,57 | cálculo | 57,57 | 57,57 |
+| MT | 24,98 | 149,90 ¹ | 74,95 | 74,95 | 74,95 | cálculo |
+| PA | 17,83 | 135,82 | inativo | inativo | 199,94 | cálculo |
+| PB | 47,81 | 361,80 | 180,90 | 180,90 | 180,90 | 180,90 |
+| PE | 6,24 | sem valor ¹ | 62,52 | inativo | 62,52 | inativo |
+| PI | 31,50 | 32,02 | 51,98 | 51,98 | 51,98 | inativo |
+| PR | 15,84 | 160,26 | 80,13 | cálculo | 80,13 | 80,13 |
+| RJ | 52,18 | 104,36 | inativo | inativo | 193,54 | cálculo |
+| RN | 19,48 ¹ | - | 209,65 | cálculo | 143,64 | inativo |
+| RO | 12,45 | 82,28 | 41,14 | cálculo | 41,14 | cálculo |
+| RR | 10,96 | - | cálculo | cálculo | cálculo | cálculo |
+| RS | 29,02 | 169,24 | inativo | cálculo | 84,62 | cálculo |
+| SC | 11,73 | 70,40 | inativo | cálculo | 35,20 | cálculo |
+| SE | 24,43 | 146,60 | 76,42 | cálculo | 76,42 | cálculo |
+| SP | 7,62 | 15,24 | 76,54 | cálculo | 76,54 | 76,54 |
+| TO | 17,58 | - | 60,58 | 60,58 | 60,58 | 60,58 |
+
+## Prazo publicado (SLA do cartório, não medição nossa)
+
+- Certidões da tabela acima: **5 dias úteis**. As que a tabela publica em 4 horas úteis são o inteiro
+  teor por matrícula, o pacto antenupcial por registro e as de Livro 3 por número de registro.
+- Pesquisa qualificada: imediata se nada consta, até 5 dias úteis com ocorrência (texto da página,
+  ver F5). Monitor registral, e-Protocolo e pesquisa nacional: **sem prazo publicado**.
+
+## O que os números mostram
+
+- **Monitor registral:** 21 estados na tabela, e em vários só em poucas cidades. De R$ 15,24 (SP) a
+  R$ 361,80 (PB). O contrato público devolve `VlPedidoMensal`, `QtdeMeses` e `VlTotal`, o que sugere
+  valor **por mês**, mas a tabela não diz; confirmar no formulário antes de prometer. É a peça do
+  "vigia até a escritura", e fora de SP e ES ela é cara.
+- **Pesquisa qualificada:** 26 estados com valor, de R$ 6,24 (PE) a R$ 52,18 (RJ), por cartório. É a de
+  maior cobertura e a mais barata.
+- **Certidão de ônus:** não existe um tipo único. "Ônus e Alienações" atende 18 dos 27 (14 com valor, 4
+  por cálculo). Somando os tipos irmãos, 25 oferecem algum por matrícula; DF e RJ, nenhum na amostra.
+- **Vintenária e documento arquivado:** maioria por cálculo do cartório. O fluxo é o da
+  [cadeia dominial](cadeia-dominial.md) (orçamento, aprovação, emissão).
+
+## Outros tipos que o portal oferece (não entraram como card)
+
+Positiva/negativa de propriedade (27 estados), pacto antenupcial (26), convenção de condomínio,
+Livro 3 garantias e auxiliar, certidão do agronegócio, por quesitos, negativa de penhor, usucapião e
+situação jurídica atualizada do imóvel. No menu do site: indisponibilidade de bens, acompanhamento
+registral, usucapião extrajudicial, regularização fundiária, validar certidão e verificador de CNM.
+
+## Antes de abrir qualquer um
+
+- [ ] Taxa da casa por produto (decisão do Felipe).
+- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais (a tabela é amostra).
+- [ ] Ato pago em alvo próprio, com OK do Felipe, e PDF conferido.
+- [ ] Monitor: confirmar unidade do valor, forma do aviso e cidades atendidas.
+- [ ] Os contratos `.asmx` são públicos, mas chamar exige convênio de parceiro, que não temos. O caminho
+  é o robô no site, como os que já funcionam.
+
+## Exceção à regra do catálogo
+
+Desde 28/07/2026 o catálogo só aceita fonte com classe (`FontesSpScaffoldTest`). Estes oito são a exceção
+pedida pelo Felipe em 30/11/2026, em lista literal no teste. Na vitrine ficam fora da grade; o link "Ver o
+que vem por aí" voltou a aparecer, com 8 itens. Na documentação pública da API o selo é "Em desenvolvimento".
+
+## Log
+
+- 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve.

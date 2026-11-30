@@ -2459,6 +2459,15 @@ return [
         'registradores_matricula' => 'cartorio',
         'registradores_certidao' => 'cartorio',
         'registradores_cadeia_dominial' => 'cartorio',
+        // Em breve, RI Digital (docs/provedores/onr/produtos-novos.md).
+        'registradores_pesquisa_qualificada' => 'cartorio',
+        'registradores_certidao_onus' => 'cartorio',
+        'registradores_certidao_vintenaria' => 'cartorio',
+        'registradores_certidao_transcricao' => 'cartorio',
+        'registradores_documento_arquivado' => 'cartorio',
+        'registradores_monitor_registral' => 'cartorio',
+        'registradores_eprotocolo' => 'cartorio',
+        'pesquisa_previa_nacional' => 'cartorio',
         'spu_dados_imoveis' => 'federal',
         'spu_certidao_imoveis' => 'federal',
         'pref_sp_valor_referencia' => 'municipal',
@@ -2750,6 +2759,55 @@ return [
                 'texto' => 'O emolumento não é tabelado: o cartório analisa a matrícula e informa o valor, em geral em até 3 dias úteis. '
                     .'Você vê emolumento, taxa e total e só então aprova. A certidão sai em até 5 dias úteis depois do pagamento ao cartório.',
             ]],
+        ],
+        // Em breve, RI Digital: card sem preço (`solicita_orcamento` = "Sob consulta") até a taxa ser decidida.
+        'registradores_pesquisa_qualificada' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + cartórios',
+            'descricao' => 'Confirma, nos cartórios escolhidos, os imóveis em que o CPF/CNPJ tem direito ativo e os ônus de cada um. Complementa a pesquisa de matrículas, que só indica onde o documento aparece.',
+            'solicita_orcamento' => true,
+        ],
+        'registradores_certidao_onus' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Matrícula + cartório',
+            'descricao' => 'Diz, com fé pública, se o imóvel tem hipoteca, alienação fiduciária, penhora, usufruto ou ação registrada. É a certidão que o tabelião pede para a escritura.',
+            'solicita_orcamento' => true,
+        ],
+        'registradores_certidao_vintenaria' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Matrícula + cartório',
+            'descricao' => 'O histórico de 20 anos do imóvel: titulares, transmissões e ônus do período, com fé pública.',
+            'solicita_orcamento' => true,
+        ],
+        'registradores_certidao_transcricao' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Transcrição + cartório',
+            'descricao' => 'A certidão do imóvel registrado no sistema antigo, anterior a 1976, que ainda não tem matrícula.',
+            'solicita_orcamento' => true,
+        ],
+        'registradores_documento_arquivado' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Matrícula + cartório',
+            'descricao' => 'Cópia certificada de um documento guardado no cartório, como a escritura, o contrato ou a planta do imóvel.',
+            'solicita_orcamento' => true,
+        ],
+        'registradores_monitor_registral' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Matrícula + cartório',
+            'descricao' => 'Acompanha a matrícula pelo período contratado e avisa quando entra ato novo, como penhora, hipoteca ou venda.',
+            'solicita_orcamento' => true,
+        ],
+        'registradores_eprotocolo' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Título assinado + cartório',
+            'descricao' => 'Envia a escritura ou o contrato para registro no cartório de imóveis e acompanha até o registro ou a exigência.',
+            'solicita_orcamento' => true,
+        ],
+        'pesquisa_previa_nacional' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ',
+            'descricao' => 'Em quais matrículas o CPF/CNPJ aparece, em todos os estados num pedido só. Resultado é indício, como na pesquisa por estado.',
+            'solicita_orcamento' => true,
         ],
         'certidao_tjgo_civel_1g_pf' => [
             'descricao' => 'Certidão Cível PF do TJGO, 1º grau: negativa automática para todas as comarcas. PDF oficial conferido no localizador; exige CPF, nome, mãe e nascimento reais.',
@@ -9167,6 +9225,14 @@ return [
         'pesquisa_previa_bens' => 'casa apartamento terreno imovel imoveis bens patrimonio matricula',
         'registradores_matricula' => 'matricula imovel cartorio registro de imoveis escritura casa terreno',
         'registradores_certidao' => 'certidao de matricula inteiro teor cartorio registro de imoveis imovel',
+        'registradores_pesquisa_qualificada' => 'pesquisa qualificada dono do imovel proprietario bens onus penhora cartorio',
+        'registradores_certidao_onus' => 'onus reais penhora hipoteca alienacao fiduciaria escritura compra e venda imovel cartorio',
+        'registradores_certidao_vintenaria' => 'vintenaria 20 anos historico imovel antecessores usucapiao cartorio',
+        'registradores_certidao_transcricao' => 'transcricao imovel antigo livro 3 antes de 1976 cartorio',
+        'registradores_documento_arquivado' => 'copia escritura contrato planta documento arquivado titulo cartorio imovel',
+        'registradores_monitor_registral' => 'monitorar matricula alerta penhora acompanhar imovel vigia escritura',
+        'registradores_eprotocolo' => 'e-protocolo registrar escritura contrato registro de imoveis prenotacao',
+        'pesquisa_previa_nacional' => 'bens imoveis brasil todos os estados patrimonio matricula nacional',
         'onr_mapa_registro' => 'cartorio do imovel registro de imoveis rural fazenda',
         'pref_sp_valor_referencia' => 'itbi valor venal imovel prefeitura sao paulo transmissao',
         'cnd_imovel_municipal' => 'iptu certidao negativa debitos imovel prefeitura inscricao imobiliaria carne',
@@ -9551,6 +9617,16 @@ return [
                 'registradores_matricula', 'registradores_certidao',
                 // Cadeia dominial (BETA): orçamento do cartório antes da cobrança; card com CTA próprio.
                 'registradores_cadeia_dominial',
+                // Produtos do RI Digital SEM integração (30/11/2026): não têm classe no registry, então a
+                // vitrine os trata como "Em breve" (só com `?roadmap=1`). docs/provedores/onr/produtos-novos.md
+                'registradores_pesquisa_qualificada',
+                'registradores_certidao_onus',
+                'registradores_certidao_vintenaria',
+                'registradores_certidao_transcricao',
+                'registradores_documento_arquivado',
+                'registradores_monitor_registral',
+                'registradores_eprotocolo',
+                'pesquisa_previa_nacional',
                 // Patrimônio da União e valor de referência do ITBI paulistano: não são registro,
                 // mas são perguntas sobre o IMÓVEL que ninguém procura no grupo rural. Grupo
                 // próprio para duas fontes cada seria fatiar a vitrine em baldes de um item.
