@@ -74,5 +74,6 @@ Guariba (sem resposta) na sondagem, Teodoro Sampaio (portal só em HTTP).
 ## Estado
 
 **Araruama aberta** na tela, no R2 e na API desde 30/11/2026, emissão pelo alvo do endpoint: negativa nº
-346167/2026 e positiva nº 346169/2026 ([smokes](smokes.md)). **Montes Claros:** modelo lido e emissão real pelo
-driver (nº 252217/2026, fora do endpoint); abre depois do deploy deste código. As outras 5: fechadas.
+346167/2026 e positiva nº 346169/2026 ([smokes](smokes.md)). **Montes Claros** aberta no mesmo dia: negativa
+nº 252286/2026 pelo alvo do endpoint. Positiva de Montes Claros ainda não vista: frase diferente das conhecidas
+sai sem status, nunca Negativa por suposição. As outras 5: fechadas.

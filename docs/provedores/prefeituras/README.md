@@ -46,7 +46,7 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 |---|---|
 | Vitrine (tela) | Card em Registro de imóveis. R$ 4,90 no Gratuito; **ordinária** (gasta cota do plano). Cidade numa lista fechada (`imovel_prefeitura` = chave do mapa `consultas.cnd_imovel_municipal.municipios`) e inscrição do carnê (`inscricao_imobiliaria`). |
 | R2 (compra de imóvel) | Campos opcionais de cidade e inscrição; certidão no bloco da prefeitura, PDF anexo, sem acréscimo no preço. Débito ou inscrição não encontrada: amarelo. O item de IPTU sai do checklist só com Negativa. |
-| API | `certidao-iptu` (geral, cidade em `imovel_prefeitura`) e `certidao-iptu-{cidade}` (cidade na rota) para cada cidade aberta. Faixa própria + R$ 0,10 do PDF. **Abertas BH, Vila Velha e São Paulo** (29/11/2026), **20 do Betha**, **Rio de Janeiro**, **Niterói**, **Araruama** e **8 do Conam** (30/11/2026) (`api.cnd_imovel_cidades_provadas`); cidade nova abre com a chave lá, depois da emissão pelo caminho do endpoint. |
+| API | `certidao-iptu` (geral, cidade em `imovel_prefeitura`) e `certidao-iptu-{cidade}` (cidade na rota) para cada cidade aberta. Faixa própria + R$ 0,10 do PDF. **Abertas BH, Vila Velha e São Paulo** (29/11/2026), **20 do Betha**, **Rio de Janeiro**, **Niterói**, **2 do Cetil** (Araruama e Montes Claros) e **8 do Conam** (30/11/2026) (`api.cnd_imovel_cidades_provadas`); cidade nova abre com a chave lá, depois da emissão pelo caminho do endpoint. |
 
 | Cidade | Sistema | Estado |
 |---|---|---|
@@ -59,8 +59,8 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 | Rio de Janeiro/RJ | `rio_certidao_fiscal` | aberta na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint nº 00-9.237.760/2026-5, ~R$ 0,03 de captcha); `CND_IMOVEL_RIO_ATIVO` desliga |
 | Divinópolis/MG, Ibirité/MG, Atibaia/SP, Varginha/MG, Resende/RJ, Araras/SP, Barbacena/MG, Itaúna/MG, Alfenas/MG, Formiga/MG, Batatais/SP, Lagoa da Prata/MG, Socorro/SP, Santa Fé do Sul/SP, Jardinópolis/SP, Serrana/SP, Cachoeiras de Macacu/RJ (as três últimas pelo código do imóvel), Cláudio/MG, Pinheiral/RJ, Santa Rosa de Viterbo/SP | `betha_cidadao_web` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
 | Outras 49 do Betha (Ribeirão das Neves, Conselheiro Lafaiete, Pará de Minas…) | `betha_cidadao_web` | fechadas até a emissão pelo alvo do endpoint |
-| Araruama/RJ | `cetil_cidadao` | aberta na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
-| Montes Claros/MG, Campo Limpo Paulista/SP e mais 4 do Cetil | `cetil_cidadao` | fechadas; Montes Claros com emissão real pelo driver, abre depois do deploy; Paraíba do Sul devolve PDF em imagem |
+| Montes Claros/MG, Araruama/RJ | `cetil_cidadao` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
+| Campo Limpo Paulista/SP e mais 4 do Cetil | `cetil_cidadao` | fechadas; Paraíba do Sul devolve PDF em imagem |
 | Niterói/RJ | `ecidade_matricula` | aberta na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, as três situações, R$ 0) |
 | Ferraz de Vasconcelos/SP, Poá/SP, Caieiras/SP, Itapeva/SP, Porto Ferreira/SP, Santa Rita do Passa Quatro/SP, Igaraçu do Tietê/SP, Barra Bonita/SP | `conam_cidadao` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
 | Outras 6 do Conam (Caçapava, Bebedouro, Embu-Guaçu…) | `conam_cidadao` | fechadas até a emissão pelo alvo do endpoint (falta inscrição pública de prova) |
@@ -90,7 +90,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
    30/11/2026 ([conam-cidadao.md](conam-cidadao.md)); as outras 6 esperam inscrição pública de prova. Praia Grande espera o caminho do reCAPTCHA
    Enterprise.
 5c. ~~Niterói (e-Cidade)~~: aberta em 30/11/2026 ([ecidade-imovel.md](ecidade-imovel.md)).
-5d. **Cetil.** Araruama aberta em 30/11/2026 ([cetil-cidadao.md](cetil-cidadao.md)); Montes Claros em seguida.
+5d. **Cetil.** Araruama e Montes Claros abertas em 30/11/2026 ([cetil-cidadao.md](cetil-cidadao.md)); as outras 5 esperam número público.
 5b. **Próximos sistemas compartilhados:** ordem em [cobertura-iptu.md](cobertura-iptu.md) (censo de 29/11/2026): Fiorilli, E&L, Cetil, e-Cidade.
 6. Pequenos, adiados: R2 repetido com outra inscrição devolve o pedido já aberto; `imovel_prefeitura`
    em maiúsculas cai na validação da tela.
@@ -111,6 +111,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 - 2026-11-30: Tributos Web: provado que Mogi, Cariacica e as outras 3 da variante acham o imóvel pelo par inscrição + CPF/CNPJ do dono; o driver passa a mandar o documento do alvo. Seguem fechadas até emissão real.
 - 2026-11-30: Conam abre Itapeva (pelo código do cadastro). Sondados sem abrir: Fiorilli, Guarulhos e E&L ([cobertura](cobertura-iptu.md)).
 - 2026-11-30: Cetil ganha driver (`cetil_cidadao`, HTTP puro, sem captcha), 7 cidades no mapa, fechadas.
+- 2026-11-30: Montes Claros (Cetil) aberta; 35 cidades, 25,1 mi.
 - 2026-11-30: Araruama (Cetil) aberta; lista avisa "matrícula do IPTU" (Niterói) e "número do cadastro" (Cetil); 34 cidades, 24,7 mi.
 - 2026-11-30: Niterói aberta na tela, no R2 e na API; 33 cidades, 24,5 mi.
 - 2026-11-30: Niterói ganha driver (`ecidade_matricula`, HTTP puro, sem captcha), fechado até a emissão pelo alvo do endpoint.

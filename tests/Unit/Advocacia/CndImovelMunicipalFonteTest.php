@@ -487,7 +487,9 @@ it('a configuração real traz o Cetil com cadastro imobiliário, aberto só o q
         // Só emitem pelo CPF/CNPJ do dono, pedem sequência ou só têm HTTP: fora do mapa.
         ->and($cetil)->not->toHaveKeys(['sp:sao-roque', 'mg:arcos', 'sp:sao-pedro', 'sp:teodoro-sampaio']);
 
-    expect(array_keys(array_filter($cetil, fn (array $m) => $m['ativo'] !== false)))->toBe(['rj:araruama']);
+    $abertas = array_keys(array_filter($cetil, fn (array $m) => $m['ativo'] !== false));
+    sort($abertas);
+    expect($abertas)->toBe(['mg:montes-claros', 'rj:araruama']);
 
     foreach ($cetil as $chave => $m) {
         expect($m['base_url'])->toStartWith('https://')
@@ -826,6 +828,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
         ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
         ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
+        ['valor' => 'mg:montes-claros', 'label' => 'Montes Claros/MG (número do cadastro do IPTU)'],
         ['valor' => 'rj:niteroi', 'label' => 'Niterói/RJ (matrícula do IPTU, não a do cartório)'],
         ['valor' => 'rj:pinheiral', 'label' => 'Pinheiral/RJ'],
         ['valor' => 'sp:porto-ferreira', 'label' => 'Porto Ferreira/SP'],

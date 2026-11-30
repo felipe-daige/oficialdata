@@ -398,3 +398,11 @@ Alvo `certidao-iptu-araruama` em produção, nada persistido, sem saldo, sem cap
   de Paraíba do Sul é uma imagem. Montes Claros corrigido e provado com o código novo contra o portal real
   (Negativa nº 252217/2026); emissão pelo endpoint depois do deploy. Paraíba do Sul fechada.
 - Sem cadastro achado: Pádua (`942671`) e Campo Limpo Paulista (`04101003004`): "Cadastro inexistente".
+
+## 2026-11-30: Cetil, Montes Claros pelo alvo do endpoint (no ar `87620fe4`)
+
+Alvo `certidao-iptu-montes-claros`, nada persistido, sem saldo, sem captcha, R$ 0.
+
+- `1460188`: **Negativa** nº 252286/2026, validade 30/12/2026, 10,7 s.
+
+Abre. Positiva de Montes Claros ainda não vista.
