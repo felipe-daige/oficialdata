@@ -57,7 +57,8 @@ it('oferece o suporte mesmo sem nenhuma reconsulta anterior', function () {
     // Sem isto o cliente fica sem UM caminho sequer: não pode reconsultar (por design) e não vê
     // como falar com alguém.
     expect($pend['suporte'])->not->toBeNull()
-        ->and($pend['suporte']['contexto'])->toContain('Matrícula do imóvel')
+        // O nome da fonte na tela passou a ser "Visualização da matrícula".
+        ->and($pend['suporte']['contexto'])->toContain('Visualização da matrícula')
         // "após a reconsulta" seria mentira num pedido que nunca foi reconsultado.
         ->and($pend['suporte']['mensagem'])->not->toContain('após a reconsulta')
         ->and($pend['suporte']['mensagem'])->toContain('não podem ser repetidas automaticamente');
