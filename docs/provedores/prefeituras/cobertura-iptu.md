@@ -38,7 +38,7 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 | 8 | E&L | 1,31 mi (27) | novo driver | sondado em 30/11/2026: o portal (`gpiNN.cloud.el.com.br/ServerExec/acessoBase`) é app GWT, só com navegador; robô com Chrome, esforço maior |
 | 9 | Tributos Web, outras variantes | 2,1 mi | ajustes no driver | TLS incompleta (Serra, São Caetano do Sul, Bertioga); identificação antes da aba (Bauru, Hortolândia); versão `/tb` (8 cidades); `portalcidadaotb` (Matão, Nova Odessa, Olímpia) |
 | ~~10~~ | Niterói (e-Cidade) | 517 mil | driver HTTP `ecidade_matricula` | **aberta em 30/11/2026** ([ecidade-imovel.md](ecidade-imovel.md)) |
-| 10a | Cetil (13: Montes Claros, Araruama, Itaperuna…) | 1,14 mi | novo driver | sondado em 30/11/2026: portal `cidadao` com área pública "Certidão Negativa de Débitos" (Montes Claros) e "Certidão" (Araruama), formulário GeneXus; falta medir se a certidão do imóvel sai pela inscrição |
+| 10a | Cetil (13: Montes Claros, Araruama, Campo Limpo Paulista…) | 1,14 mi | driver HTTP `cetil_cidadao` | **driver pronto em 30/11/2026**, sem captcha; 7 no mapa fechadas (~0,80 mi), as outras 6 só por CPF/CNPJ, com sequência ou fora do ar ([cetil-cidadao.md](cetil-cidadao.md)) |
 | 10b | Campinas | ~1,1 mi | próprio | por sondar |
 | 10c | Outras do e-Cidade (Volta Redonda 280 mil, Maricá 213 mil, Valença, Paty do Alferes) | 0,6 mi | próprio | Maricá, Valença e Paty do Alferes não mostram a certidão do imóvel; Volta Redonda usa outro portal, por sondar |
 | 11 | Demais cidades grandes com sistema próprio | 0,5 a 0,9 mi cada | um robô por cidade | lista abaixo |

@@ -479,6 +479,34 @@ it('a configuração real traz o Rio no sistema próprio, aberto desde a emissã
     ]);
 });
 
+it('a configuração real traz o Cetil com cadastro imobiliário, fechado até a emissão pelo endpoint', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $cetil = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'cetil_cidadao');
+
+    expect(array_keys($cetil))->toContain('mg:montes-claros', 'rj:araruama', 'sp:campo-limpo-paulista')
+        // Só emitem pelo CPF/CNPJ do dono, pedem sequência ou só têm HTTP: fora do mapa.
+        ->and($cetil)->not->toHaveKeys(['sp:sao-roque', 'mg:arcos', 'sp:sao-pedro', 'sp:teodoro-sampaio']);
+
+    foreach ($cetil as $chave => $m) {
+        expect($m['base_url'])->toStartWith('https://')
+            ->and($m['base_url'])->toEndWith('/cidadao')
+            ->and($m['ativo'])->toBeFalse()
+            ->and($chave)->toBe(strtolower($m['uf']).':'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
+    }
+});
+
+it('Cetil: o cadastro vai só com dígitos, sem o dígito verificador', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios', [
+        'rj:araruama' => ['nome' => 'Araruama', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-araruama.cidade360.cloud:8443/cidadao'],
+    ]);
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = fn (string $numero) => ['documento' => '63112970000107', 'imovel_prefeitura' => 'rj:araruama', 'inscricao_imobiliaria' => $numero];
+
+    expect($fonte->params($alvo('106964-0'))['inscricao'])->toBe('106964')
+        ->and($fonte->aplicavelPara($alvo('106964')))->toBeTrue()
+        ->and($fonte->aplicavelPara($alvo('1.07.1R.002.0002.00')))->toBeFalse();
+});
+
 it('a configuração real traz Niterói no e-Cidade, aberta desde a emissão pelo endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
 
