@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-29
+atualizado: 2026-11-30
 owner: OficialData
 tags: [provedor, origem, prefeituras]
 ---
@@ -18,6 +18,7 @@ tags: [provedor, origem, prefeituras]
 - [Tributos Web](tributos-web.md): contrato da certidão de débitos do imóvel (IPTU) pela inscrição, sistema Smarapd/SIL.
 - [São Paulo, certidão de IPTU](sp-certidao-imovel.md): formulário anônimo do DUC por SQL, robô com Chrome honesto e dois captchas de imagem (formulário e F5).
 - [Belo Horizonte, CNDOnline](pbh-cnd-online.md): certidão de IPTU por índice cadastral, HTTP puro com reCAPTCHA v3 Enterprise.
+- [Rio de Janeiro, certidão fiscal e enfitêutica](rio-certidao-fiscal.md): certidão de IPTU por inscrição, HTTP puro com captcha de imagem e espera mínima de envio.
 - [Cobertura e fila do Sudeste](cobertura-iptu.md): censo das 500 maiores cidades (sistema de cada prefeitura) e a ordem de abertura por habitantes ganhos por robô.
 
 ## Contrato e autoridade
@@ -27,7 +28,7 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `infosimples`, `webcidadao`, `tributos_web` e o roteador `prefeitura_imovel` (certidão do imóvel; delega a `tributos_web`, `pbh_cnd_online` e `sp_certidao_anonima` pelo `sistema` do município).
+Providers declarados no registry: `infosimples`, `webcidadao`, `tributos_web` e o roteador `prefeitura_imovel` (certidão do imóvel; delega a `tributos_web`, `pbh_cnd_online`, `sp_certidao_anonima` e `rio_certidao_fiscal` pelo `sistema` do município).
 
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
@@ -51,6 +52,7 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 | Mogi das Cruzes/SP, Itaquaquecetuba/SP, Sertãozinho/SP, Cubatão/SP | `tributos_web` | fechadas (29/11/2026): formulário de Vila Velha com o campo do CPF/CNPJ do dono; "Cadastro de Imobiliário/Contribuinte não localizado" em 2 inscrições de leilão cada, com o campo vazio |
 | São Paulo/SP | `sp_certidao_anonima` | aberta na tela, no R2 e na API desde 29/11/2026: robô no nó próprio `rpa-sp-iptu`, emissão pelo alvo do endpoint (nº 0002665489-2026); `CND_IMOVEL_SP_ATIVO` desliga |
 | Serra/ES | `tributos_web` | fechada: TLS com cadeia incompleta |
+| Rio de Janeiro/RJ | `rio_certidao_fiscal` | driver pronto (30/11/2026), fechado até a emissão pelo alvo do endpoint (`CND_IMOVEL_RIO_ATIVO`); 3 certidões reais na medição |
 
 Custo próprio por emissão: até R$ 0,04 em BH (dois tokens de reCAPTCHA), menos de R$ 0,01 em Vila
 Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitura não cobra.
@@ -69,8 +71,9 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
    [sp-certidao-imovel.md](sp-certidao-imovel.md)). O R2 usa o SQL como inscrição.
 3. **Cariacica.** Uma emissão real com inscrição pública de lá (edital de leilão), depois
    `CND_IMOVEL_CARIACICA_ATIVO=true`.
-4. **Rio de Janeiro.** O serviço oficial estava em manutenção em 27 e 28/11/2026. Formato
-   conhecido: certidão de situação fiscal e enfitêutica, 4 quadros, validade de 90 dias, traz o CIB.
+4. **Rio de Janeiro.** Driver HTTP pronto em 30/11/2026 ([rio-certidao-fiscal.md](rio-certidao-fiscal.md)).
+   Falta a emissão pelo alvo do endpoint em produção e abrir (`CND_IMOVEL_RIO_ATIVO` e
+   `api.cnd_imovel_cidades_provadas`).
 5. **Próximos sistemas compartilhados:** ordem em [cobertura-iptu.md](cobertura-iptu.md) (censo de 29/11/2026): Betha, Conam, Fiorilli, E&L, Cetil, e-Cidade.
 6. Pequenos, adiados: R2 repetido com outra inscrição devolve o pedido já aberto; `imovel_prefeitura`
    em maiúsculas cai na validação da tela.
@@ -86,6 +89,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 ## Log
 
+- 2026-11-30: Rio de Janeiro ganha driver próprio (`rio_certidao_fiscal`, HTTP puro, 2Captcha, espera mínima de 10 s, PDF com a chancela); fechado até a emissão pelo alvo do endpoint.
 - 2026-11-29: São Paulo aberta na tela, no R2 e na API (`certidao-iptu-sao-paulo`), pelo nó `rpa-sp-iptu`; prova pelo alvo do endpoint, negativa nº 0002665489-2026.
 - 2026-11-29: robô de SP ganha serviço próprio (`rpa-sp-iptu`, imagem delta) e rota no `RpaClient`; SP segue fechada até a prova pelo alvo do endpoint.
 - 2026-11-29: censo das 500 maiores cidades do Sudeste e fila de cobertura em [cobertura-iptu.md](cobertura-iptu.md).

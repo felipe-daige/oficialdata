@@ -22,6 +22,10 @@ final class InscricaoImobiliaria
      *   (`122.085 .005 .001.8`, medido). O índice com letra (`121374A027 0028`, visto em edital da
      *   PBH) põe a letra na casa do espaço (`121.374A.027 .002.8`), lido do JavaScript do portal
      *   (`maskIndiceCadastral`) e ainda NÃO emitido de verdade.
+     * - `rio_certidao_fiscal`: 7 dígitos + dígito verificador, enviados como 8 dígitos (zero à
+     *   esquerda incluído, como o portal recebeu em 30/11/2026). O dígito é o Luhn (módulo 10),
+     *   que bate nas quatro inscrições reais vistas; o portal só recusa o dígito errado DEPOIS do
+     *   captcha ("Inscrição Imobiliária Inválida!", medido).
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
      */
     public static function normalizar(string $sistema, string $bruta): ?string
@@ -35,6 +39,7 @@ final class InscricaoImobiliaria
         return match ($sistema) {
             'sp_certidao_anonima' => self::sql($limpa),
             'pbh_cnd_online' => self::indicePbh($limpa),
+            'rio_certidao_fiscal' => self::inscricaoRio($limpa),
             default => $limpa,
         };
     }
@@ -71,6 +76,31 @@ final class InscricaoImobiliaria
         $resto %= 11;
 
         return $resto === 10 ? [0, 1] : [$resto];
+    }
+
+    private static function inscricaoRio(string $valor): ?string
+    {
+        $digitos = preg_replace('/\D/', '', $valor) ?? '';
+
+        if (preg_match('/^[\d.\s\-–—]+$/u', $valor) !== 1 || strlen($digitos) < 2 || strlen($digitos) > 8) {
+            return null;
+        }
+
+        $digitos = str_pad($digitos, 8, '0', STR_PAD_LEFT);
+
+        return self::luhnValido($digitos) ? $digitos : null;
+    }
+
+    private static function luhnValido(string $digitos): bool
+    {
+        $soma = 0;
+
+        foreach (array_reverse(str_split($digitos)) as $posicao => $digito) {
+            $valor = (int) $digito * ($posicao % 2 === 1 ? 2 : 1);
+            $soma += $valor > 9 ? $valor - 9 : $valor;
+        }
+
+        return $soma % 10 === 0;
     }
 
     private static function indicePbh(string $valor): ?string

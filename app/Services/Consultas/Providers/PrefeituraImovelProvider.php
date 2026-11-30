@@ -21,6 +21,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
         private ?TributosWebProvider $tributosWeb = null,
         private ?PbhCndOnlineProvider $pbh = null,
         private ?SpCertidaoImovelProvider $sp = null,
+        private ?RioCertidaoFiscalProvider $rio = null,
     ) {}
 
     public function nome(): string
@@ -34,6 +35,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
             'tributos_web' => $this->tributosWeb ??= app(TributosWebProvider::class),
             'pbh_cnd_online' => $this->pbh ??= app(PbhCndOnlineProvider::class),
             'sp_certidao_anonima' => $this->sp ??= app(SpCertidaoImovelProvider::class),
+            'rio_certidao_fiscal' => $this->rio ??= app(RioCertidaoFiscalProvider::class),
             default => null,
         };
 
