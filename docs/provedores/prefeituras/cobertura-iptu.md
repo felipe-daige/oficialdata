@@ -30,7 +30,7 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 | 2 | Rio de Janeiro | 6,73 mi | driver HTTP `rio_certidao_fiscal` | driver pronto em 30/11/2026, falta a emissão pelo endpoint ([rio-certidao-fiscal.md](rio-certidao-fiscal.md)) |
 | 3 | Betha | ~3,3 mi (69 entidades com a certidão pela inscrição; 66 sem captcha) | driver HTTP `betha_cidadao_web` | **11 abertas em 30/11/2026** (1,46 mi), as outras 58 no mapa fechadas até a emissão pelo endpoint ([betha-cidadao-web.md](betha-cidadao-web.md)) |
 | 4 | Tributos Web com o documento do dono | 1,92 mi (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho, Cubatão) | driver existe, falta o campo `{p}cnpj` | falta um par público inscrição + dono para provar ([variante](tributos-web.md#variante-com-o-documento-do-dono-sondada-em-29112026)) |
-| 5 | Conam | 1,44 mi (16) | novo driver | sondar |
+| 5 | Conam | 1,44 mi (16) | driver HTTP `conam_cidadao` | driver pronto em 30/11/2026 (3 certidões reais por script), 14 cidades no mapa fechadas (~0,97 mi); Praia Grande (reCAPTCHA) e Mairiporã fora ([conam-cidadao.md](conam-cidadao.md)) |
 | 6 | Fiorilli | 1,39 mi (37) | novo driver | sondar |
 | 7 | Guarulhos | 1,35 mi | próprio | sondar |
 | 8 | E&L | 1,31 mi (27) | novo driver | 16 cidades com link direto de certidão em `el.com.br` |

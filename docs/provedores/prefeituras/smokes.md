@@ -219,3 +219,22 @@ Mesmo script, com a leitura dos modelos de PDF do PR #55 no ar. R$ 0.
 
 As duas abrem.
 
+## 2026-11-30: Conam, medição por script (antes do driver)
+
+Script no host que só fala HTTP com `portal.cidadao.conam.com.br`, sem captcha, sem saldo.
+Inscrições de editais de leilão (Caixa e judiciais). R$ 0.
+
+- **Formulários** (GET das 16 cidades do censo): 14 sem captcha; Praia Grande com reCAPTCHA
+  Enterprise invisível; Mairiporã pede código e inscrição juntos com captcha. Página
+  `certidao_imobiliario.php` ou `…_soap.php`, lida da home.
+- **Ferraz de Vasconcelos:** 5 inscrições achadas; 4 com "Existem débitos para este cadastro" (sem
+  botão de imprimir) e 1 emitida: Negativa nº 4160/2026, validade de 180 dias.
+- **Poá:** 4 de 5 achadas; 1 com débito; emitida Negativa nº 2984/2026 (inscrição impressa com
+  pontos).
+- **Caçapava:** 3 achadas, todas "Consta Débito para este cadastro"; a inscrição vale com ou sem
+  pontos e sem o zero à esquerda.
+- **Caieiras:** 1 achada e **impressa positiva** (nº 59693/2026, validade de 30 dias), PDF 1.7 com
+  fonte sem `ToUnicode`, lido pelo `pdftotext`.
+- Fixtures em `tests/Fixtures/PrefeituraImovel/conam_*`, com proprietário, inscrição, código e o
+  JSON `dados` trocados. PDFs no scratchpad da sessão, fora do repositório.
+

@@ -1,0 +1,179 @@
+   <!doctype html>
+   <html lang="en" class="h-100">
+     <head>
+       <meta charset="utf-8">
+       <meta name="viewport" content="width=device-width, initial-scale=1">
+       <meta name="description" content="">
+       <meta name="author" content="Evandro">
+       <title>Serviços online - Certidão Negativa do Imobiliário</title>
+       <link rel="canonical" href="https://portal.evandro.conam.com.br/web/">
+       <!-- Bootstrap core CSS -->
+      <link href="pacotes/bootstrap-5.0.0-beta2-dist/css/bootstrap.min.css" rel="stylesheet">
+      <script src="pacotes/bootstrap-5.0.0-beta2-dist/js/bootstrap.bundle.min.js"></script>
+      <script src="pacotes/jquery/jquery-3.6.0.min.js"></script>     
+      
+       <!-- Custom styles for thisdahdashjsha template -->
+       <link href=css/dashboard.css rel="stylesheet">
+       <link href=css/offcanvas.css rel="stylesheet">
+       <link href=css/cidadao.css   rel="stylesheet">
+       <style>
+       :root {
+          --portal-cor-header: #6c757d;
+          --portal-cor-texto-header: #ffffff;
+          --portal-cor-navbar: #212529;
+          --portal-cor-sidebar: #f8f9fa;
+          --portal-cor-primaria: #0d6efd;
+          --portal-cor-portal-cidadao: #212529;
+       }
+       .header-logo { background-color: var(--portal-cor-header) !important; }
+       .header-logo a, .header-logo a:hover { color: var(--portal-cor-texto-header) !important; }
+       .navbar.bg-dark { background-color: var(--portal-cor-navbar) !important; }
+       .navbar-brand { background-color: var(--portal-cor-portal-cidadao) !important; box-shadow: none !important; }
+       #sidebarMenu.bg-light { background-color: var(--portal-cor-sidebar) !important; }
+       .btn-primary { background-color: var(--portal-cor-primaria) !important; border-color: var(--portal-cor-primaria) !important; }
+       a, .nav-link { color: var(--portal-cor-primaria); }
+       .alert-heading { color: var(--portal-cor-primaria) !important; }
+       </style>
+       <link href=css/menu.css rel="stylesheet">
+       <!-- acessibilidade.css fica por ultimo de proposito, pra sempre vencer as cores de personalizacao -->
+       <link href=css/acessibilidade.css rel="stylesheet">
+     </head>
+      <body class="d-flex flex-column h-100">
+        <div vw class="enabled">
+          <div vw-access-button class="active"></div>
+          <div vw-plugin-wrapper>
+            <div class="vw-plugin-top-wrapper"></div>
+          </div>
+        </div>
+        <div id="acessibilidade" class="acessibilidade">
+          <button id="btnAcessibilidade" type="button" aria-label="Abrir opções de acessibilidade" aria-haspopup="true" aria-expanded="false">
+            <span aria-hidden="true">&#9855;</span>
+          </button>
+          <div id="menuAcessibilidade" class="acessibilidade-menu" hidden>
+            <div class="acessibilidade-header">
+              <div class="acessibilidade-titulo">Acessibilidade</div>
+              <div class="acessibilidade-acoes">
+                <button id="btnFixarAcessibilidade" type="button" class="ac-icone" aria-label="Fixar ou desafixar o menu de acessibilidade" title="Fixar/Desafixar">
+                  Fixar
+                </button>
+                <button id="btnFecharAcessibilidade" type="button" class="ac-icone" aria-label="Ocultar menu de acessibilidade" title="Ocultar menu">
+                  &times;
+                </button>
+              </div>
+            </div>
+            <button type="button" class="ac-btn" onclick="aumentarTexto()" aria-label="Aumentar texto">A+ Aumentar texto</button>
+            <button type="button" class="ac-btn" onclick="diminuirTexto()" aria-label="Diminuir texto">A- Diminuir texto</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-cinza')" aria-label="Ativar ou desativar escala de cinza">Escala de Cinza</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-alto-contraste')" aria-label="Ativar ou desativar alto contraste">Alto Contraste</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-negativo')" aria-label="Ativar ou desativar contraste negativo">Contraste Negativo</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-fundo-claro')" aria-label="Ativar ou desativar fundo claro">Fundo Claro</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-links')" aria-label="Ativar ou desativar links sublinhados">Links Sublinhados</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-fonte')" aria-label="Ativar ou desativar fonte legível">Fonte Legível</button>
+            <button type="button" class="ac-btn" onclick="ativarLibras()" aria-label="Ativar interprete de Libras (VLibras)">Libras (VLibras)</button>
+            <button type="button" class="ac-btn ac-reset" onclick="resetarAcessibilidade()" aria-label="Resetar acessibilidade">Resetar</button>
+          </div>
+        </div>
+        <header class='header-logo' >
+            <div class=" col-md-12 col-lg-12 bg-secondary header-logo">
+               <img class="bd-placeholder-img bd-placeholder-img-lg img-fluid " src="images/brasao_cliente.png" >
+				</div>            
+         </header>
+                  <div class="navbar navbar-dark sticky-top bg-dark flex-md-nowrap p-0 shadow">
+            <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3" href="#">Portal do cidadão</a>
+            <button class="navbar-toggler position-absolute d-md-none collapsed" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+            </button>
+         </div>
+                  
+         <div class="container-fluid">
+            <div class="row">
+                              <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-light sidebar offcanvas-collapse">
+                  <div class="position-sticky pt-3">
+                                          <ul class="nav flex-column">
+                            <li class="nav-item"><a class="nav-link" href="2via_iptu.php">&nbsp; 2&ordf; Via de IPTU - Ano Vigente</a></li>
+    <li class="nav-item"><a class="nav-link" href="certidao_imobiliario.php">&nbsp; Certid&atilde;o Negativa Imobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="extrato_imobiliario_soap.php">&nbsp; Extrato D&eacute;bitos Imobili&aacute;rios</a></li>
+    <li class="nav-item"><a class="nav-link" href="2via_iss_taxas.php">&nbsp; 2&ordf; Via de ISS / Taxas - Ano Vigente</a></li>
+    <li class="nav-item"><a class="nav-link" href="extrato_mobiliario_soap.php">&nbsp; Extrato D&eacute;bitos Mobili&aacute;rios</a></li>
+    <li class="nav-item"><a class="nav-link" href="boleto_avista_imobiliario.php">&nbsp; D&iacute;vida - Boleto &agrave; Vista Imobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="boleto_avista_mobiliario.php">&nbsp; D&iacute;vida - Boleto &agrave; Vista Mobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="2via_parcelamento.php">&nbsp; 2&ordf; Via Parcelamento Por Documento D&iacute;vida Ativa</a></li>
+    <li class="nav-item"><a class="nav-link" href="veracidade.php">&nbsp; Autenticidade das Certid&otilde;es</a></li>
+                     </ul><br><br><br>
+                                       </div>
+               </nav>
+                              <!-- Begin page content -->
+               <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                  <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                     	   <form name="formulario" action="/ferrazdevasconcelos/certidao_imobiliario.php" method="POST" target='blanck'>
+	   <INPUT type="hidden" name="comportamento" value="imprimir">
+      <INPUT type="hidden" name="dados" value="eyJjb2RpZ28iOiAiMDAxMjM0NSIsICJpbnNjcmljYW8iOiAiMTAwMDEwMDAxMDAwMCIsICJwcm9wcmlldGFyaW8iOiAiQ09OVFJJQlVJTlRFIEFOT05JTUlaQURPIiwgInNpdHVhY2FvIjogIm5lZ2F0aXZhIn0=" id='dados'>
+    <input type="hidden"	name="frm_situacao" value="negativa">
+	   <div class="col-md-12 col-lg-12 ">
+       <HR>
+         <legend class="text-info">Resultado da Pesquisa</legend>
+         <h4 class="d-flex justify-content-between align-items-center mb-3"></h4>
+         <ul class="list-group mb-3">
+            <li class="list-group-item d-flex justify-content-between lh-sm">
+               <div>
+                  <small class="text-muted">Código Imobiliário</small>
+                  <h6 class="my-0">0012345</h6>
+               </div>
+            </li>
+            <li class="list-group-item d-flex justify-content-between lh-sm">
+               <div>
+                  <small class="text-muted">Inscrição Imobiliária</small>
+                  <h6 class="my-0">1000100010000</h6>
+               </div>
+            </li>
+            <li class="list-group-item d-flex justify-content-between lh-sm">
+               <div>
+                  <small>Proprietário</small>
+                  <h6 class="my-0">CONTRIBUINTE ANONIMIZADO</h6>
+               </div>
+            </li>
+         </ul>
+      </div>
+      <div class="form-actions jumbotron">
+         <button type="submit" class="btn btn-mini btn-primary btn-sm  pull-right">Visualizar/Imprimir</button>
+      </div>
+
+      <div class="col-md-12 col-lg-12 ">
+         <hr>
+         <div class="alert alert-warning" role="alert">
+            <h4 class="alert-heading">Atenção Contribuinte!</h4>
+            <p>Para um melhor resultado da impressão, recomendamos utilizar uma impressora laser, papel A4 e de
+            <p>Para visualizar, é necessário ter instalado na máquina o Adobe Reader. Caso não tenha instalado, basta clicar no icone abaixo e instalar.<p>
+            <a class="azul" href="http://www.brasil.adobe.com/products/acrobat/readstep2.html" target="_blank"><img src="images/get_adobe_reader.gif"></a>
+            <hr>
+         </div>
+      </div>
+      		</form>
+	                     </div>
+               </main>
+            </div>
+         </div>
+         <nav class="navbar fixed-bottom navbar-expand-sm navbar-dark bg-dark">
+            <div class="container-fluid">
+               <div class="collapse navbar-collapse" id="navbarCollapse">
+                  <ul class="navbar-nav">
+                  <li class="nav-item">.
+                  </li>
+                  <li class="nav-item">
+                  </li>
+               </ul>
+               </div>
+            </div>
+            </nav>
+      </body>
+      <script src=js//form-validation.js></script>
+      <script src=js//offcanvas.js></script>
+      <script src=js//util.js></script>
+      <script src=js/menu.js></script>
+      <script src=js/acessibilidade.js></script>
+      <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+      <script>
+         if ( window.VLibras ) { new window.VLibras.Widget('https://vlibras.gov.br/app'); }
+      </script>
+   </html>
+   
