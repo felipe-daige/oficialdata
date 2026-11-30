@@ -1,0 +1,307 @@
+<div id='int_perc1' align="left"
+	 style="position: absolute; top: 30%; left: 35%; float: left; width: 200; background-color: #ECEDF2;
+	        padding: 5px; margin: 0px; border: 0px #C2C7CB solid; margin-left: 10px; font-size: 80%; visibility: hidden">
+  <div style="border: 0px #ffffff solid; margin: 8px 3px 3px 3px;">
+    <div id='int_perc2' style="width: 100%; background-color: #eaeaea;" align="center">
+	  <img src="imagens/processando.gif" align="center"> Processando...
+    </div>
+  </div>
+</div>
+<script>
+  document.getElementById('int_perc1').style.visibility='visible';
+</script>
+<script>   function js_voltar(){ 	 document.cookie = 'cookie_codigo_cgm = ';	 location.href = 'certidaoimovel003.php';	 }</script><html>
+<head>
+<title>Prefeitura Municipal de Niterói</title>
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<link rel="stylesheet" type="text/css" href="include/estilodai.css?v=1548414012">
+
+<script language="JavaScript" src="scripts/db_script.js?v=1614632526"></script>
+<style type="text/css">
+
+
+.bordas {
+        border: 2px outset;
+        border-color: #eaeaea;
+        background-color: #cccccc;
+        cursor: hand;
+}
+.linksmenu {
+        font-style: normal;
+        font-size: 11px;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: bold;
+        color: #000000;
+        text-decoration: none;
+}
+.texto{
+		font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #000000;
+}
+.titulo{
+		font-size: 11px;
+        font-weight: bold;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #000000;
+}
+.radioOption {
+        font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: normal;
+        color: #000000;
+
+}
+a.links {
+        font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: normal;
+        color: #000000;
+        text-decoration: none;
+}
+a.links:hover {
+        font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: bold;
+        color: #000000;
+        text-decoration: underline;
+}
+a.links:visited {
+        font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: normal;
+        color: #000000;
+        text-decoration: none;
+}
+body {
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 12px;
+        color: #000000;
+}
+
+input {
+        font-family: Arial, Helvetica, sans-serif;
+        font-style: normal;
+        font-size: 11px;
+        color: #000000;
+        background-color: #FFFFFF;
+        border: 1px solid #444444;
+}
+.readonly {
+        font-family: Arial, Helvetica, sans-serif;
+        font-style: normal;
+        font-size: 11px;
+        color: #000000;
+        background-color: #EEEEE2;
+        border: 1px solid #444444;
+
+ }
+
+select {
+        font-family: Arial, Helvetica, sans-serif;
+        font-style: normal;
+        font-size: 11px;
+        color: #000000;
+        background-color: #FFFFFF;
+        border: 1px solid #444444;
+}
+textarea{
+        font-family: Arial, Helvetica, sans-serif;
+        font-style: normal;
+        font-size: 11px;
+        color: #000000;
+        background-color: #FFFFFF;
+        border: 1px solid #444444;
+}
+table.lov {
+	border-collapse: collapse;
+}
+table.lov th {
+	border:1px solid #eaeaea;  ;
+	font-family: Arial, Helvetica, sans-serif;
+    font-size: 11px;
+    color: #000000;
+}
+table.lov td {
+	border:1px solid #eaeaea;  ;
+	font-size: 11px;
+    font-style: normal;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000000;
+}
+table.tab {
+	border-collapse: collapse;
+}
+table.tab th {
+	border:1px solid #eaeaea;  ;
+	background-color: #cccccc;
+	font-family: Arial, Helvetica, sans-serif;
+    font-size: 11px;
+    color: #000000;
+}
+table.tab td {
+	border:1px solid #eaeaea;  ;
+	background-color: #FFFFCC;
+	font-size: 11px;
+    font-style: normal;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000000;
+}
+
+.botao{
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      font-style: normal;
+      font-weight: normal;
+      color: #000000;
+      background-color: #CCCCCC;
+      border: 0px outset #999999;
+      }
+.botao:disabled{
+	  font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      font-style: normal;
+      font-weight: normal;
+      color: #999999;
+      background-color: #CCCCCC;
+      border:1px;
+}
+div.menuBar,
+div.menuBar a.menuButton,
+div.menu,
+div.menu a.menuItem {
+  font-family:Arial, Helvetica, sans-serif;
+  font-size:  11px;
+  font-style: normal ;
+  font-weight:bold ;
+  color: #000000;
+  border: 2px outset;
+  border-color: #eaeaea;
+}
+
+div.menuBar {
+  border: 2px outset;
+  border-color: #eaeaea;
+  background-color: #FFFFCC;
+  padding: 3px 3px 3px 3px;
+  text-align: left;
+}
+
+div.menuBar a.menuButton {
+  background-color:#cccccc;
+  border: 1px solid;
+  border-color:#eaeaea;
+  color: #000000;
+  cursor: default;
+  left: 0px;
+  margin: 1px;
+  padding: 1px 6px 1px 6px;
+  position: relative;
+  text-decoration: none;
+  top: 0px;
+  z-index: 100;
+}
+
+div.menuBar a.menuButton:hover {
+  background-color: #EAEAEA;<!-- cor do fundo qd passa o mouse -->
+  color: #000000; <!--  cor da fonte quando passa o mouse por cima do menu-->
+}
+
+div.menuBar a.menuButtonActive,
+div.menuBar a.menuButtonActive:hover {
+  background-color:#cccccc;   <!-- cor do fundo qd clica -->
+  border-color: #eaeaea;
+  color: #000000;  <!--  cor da fonte do menu principal qd clica-->
+  left: 1px;
+  top: 1px;
+}
+
+div.menu {
+  background-color: #cccccc; <!--  cor do fundo dos submenus -->
+  left: 0px;
+  padding: 0px 0px 0px 0px;
+  position: absolute;
+  top: 0px;
+  visibility: hidden;
+  z-index: 101;
+}
+
+div.menu a.menuItem {
+  color:#000000; <!-- cor dda fonte dos submenus -->
+  cursor: default;
+  display: block;
+  padding: 3px 1em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+div.menu a.menuItem:hover, div.menu a.menuItemHighlight {
+  background-color: #EAEAEA; <!-- cor do fundo dos submenus qd passa o mouse por cima-->
+
+}
+
+div.menu a.menuItem span.menuItemText {}
+
+div.menu a.menuItem span.menuItemArrow {
+  margin-right: -.75em;
+}
+
+div.menu div.menuItemSep {
+  border-top: 1px solid #909090;
+  border-bottom: 1px solid #f0f0f0;
+  margin: 4px 2px;
+}
+
+</style>
+</head>
+<body leftmargin="0" topmargin="0" marginwidth="0" marginheight="0"	bgcolor="#FFFFCC" onLoad=""   onhelp="MM_showHideLayers('','',(document.getElementById('').style.visibility=='visible'?'hide':'show'));;return false"
+  >
+<table align="center" width="60%" border="0" cellspacing="0" cellpadding="0">
+	<tr class="bold3">
+		<td height="50" align="center"><font style="font-size:15px">Escolha uma das opções abaixo:</font></td>
+	</tr>
+	<tr>
+		<td height="200" align="center" valign="middle">		<table width="100%" border="0" bordercolor="#cccccc" cellpadding="5"
+			cellspacing="0">
+			<tr>
+				<td width="100%" nowrap height="28" bgcolor="#eaeaea">
+				<table width="100%" border="0" cellpadding="1" cellspacing="0">
+					<tr class="texto">
+						<td><img src="imagens/icone.gif" border="0"></td>
+						<td>CNPJ/CPF: <span class="bold3">00000000000</span><br>
+             Matrícula:&nbsp; <span
+							class="bold3">1234567</span><br>
+							              </span>
+            </td>
+            <td></td>
+					</tr>
+				</table>
+				</td>
+			</tr>
+             <tr>
+				<td height="28"><a class='links'
+					href="cai3_certidao.php?matricula=1234567"> <img
+					src="imagens/folder4.gif" border="0"> Emitir Certidão por matricula</a>	</td>
+			</tr>
+						<tr>
+				<td align="center">
+				  <input type="submit" value="Voltar" class="botao" onclick="js_voltar();">
+				</td>
+			</tr>
+		</table>
+		   </td>
+	</tr>
+	<tr>
+		<td height="60" align="center"></td>
+	</tr>
+</table>
+</center>
+<input type="hidden" name="sK00_tipo" id="sK00_tipo" value="">
+<script>
+  document.getElementById('int_perc1').style.visibility='hidden';
+</script>

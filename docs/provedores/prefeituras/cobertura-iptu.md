@@ -37,7 +37,10 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 | 7 | Guarulhos | 1,35 mi | próprio (Oracle APEX, `fazenda.guarulhos.sp.gov.br/ords/sirfpmg`, app 2628) | sondado em 30/11/2026: o login pela inscrição (máscara `000.00.00.0000.00.000`) é aberto e lista as certidões, mas a **Certidão de Débito Imobiliário** sai de outro app (`guarulhos.sisvetor.com.br`, app 2843) que pede **CPF/CNPJ e senha** de cadastro no portal. Cadeia TLS incompleta (Thawte TLS RSA CA G1, resolve com `CadeiaIncompleta`). Depende de decidir abrir uma conta da casa |
 | 8 | E&L | 1,31 mi (27) | novo driver | sondado em 30/11/2026: o portal (`gpiNN.cloud.el.com.br/ServerExec/acessoBase`) é app GWT, só com navegador; robô com Chrome, esforço maior |
 | 9 | Tributos Web, outras variantes | 2,1 mi | ajustes no driver | TLS incompleta (Serra, São Caetano do Sul, Bertioga); identificação antes da aba (Bauru, Hortolândia); versão `/tb` (8 cidades); `portalcidadaotb` (Matão, Nova Odessa, Olímpia) |
-| 10 | Campinas, Cetil (13), e-Cidade (Niterói, Volta Redonda, Maricá…) | ~1,1 mi cada | próprio / novo driver | sondar |
+| 10 | Niterói (e-Cidade) | 517 mil | driver HTTP `ecidade_matricula` | **driver pronto em 30/11/2026**, sem captcha, 3 emissões reais por script; falta a emissão pelo endpoint ([ecidade-imovel.md](ecidade-imovel.md)) |
+| 10a | Cetil (13: Montes Claros, Araruama, Itaperuna…) | 1,14 mi | novo driver | sondado em 30/11/2026: portal `cidadao` com área pública "Certidão Negativa de Débitos" (Montes Claros) e "Certidão" (Araruama), formulário GeneXus; falta medir se a certidão do imóvel sai pela inscrição |
+| 10b | Campinas | ~1,1 mi | próprio | por sondar |
+| 10c | Outras do e-Cidade (Volta Redonda 280 mil, Maricá 213 mil, Valença, Paty do Alferes) | 0,6 mi | próprio | Maricá, Valença e Paty do Alferes não mostram a certidão do imóvel; Volta Redonda usa outro portal, por sondar |
 | 11 | Demais cidades grandes com sistema próprio | 0,5 a 0,9 mi cada | um robô por cidade | lista abaixo |
 
 ## Método do censo (29/11/2026)

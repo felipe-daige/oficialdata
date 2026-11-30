@@ -1,0 +1,349 @@
+<html>
+<head>
+<title>Prefeitura Municipal de Niterói</title>
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<script language="JavaScript" src="scripts/db_script.js?v=1614632526"></script>
+<style type="text/css">
+
+
+.bordas {
+        border: 2px outset;
+        border-color: #eaeaea;
+        background-color: #cccccc;
+        cursor: hand;
+}
+.linksmenu {
+        font-style: normal;
+        font-size: 11px;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: bold;
+        color: #000000;
+        text-decoration: none;
+}
+.texto{
+		font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #000000;
+}
+.titulo{
+		font-size: 11px;
+        font-weight: bold;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #000000;
+}
+.radioOption {
+        font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: normal;
+        color: #000000;
+
+}
+a.links {
+        font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: normal;
+        color: #000000;
+        text-decoration: none;
+}
+a.links:hover {
+        font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: bold;
+        color: #000000;
+        text-decoration: underline;
+}
+a.links:visited {
+        font-size: 11px;
+        font-style: normal;
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: normal;
+        color: #000000;
+        text-decoration: none;
+}
+body {
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 12px;
+        color: #000000;
+}
+
+input {
+        font-family: Arial, Helvetica, sans-serif;
+        font-style: normal;
+        font-size: 11px;
+        color: #000000;
+        background-color: #FFFFFF;
+        border: 1px solid #444444;
+}
+.readonly {
+        font-family: Arial, Helvetica, sans-serif;
+        font-style: normal;
+        font-size: 11px;
+        color: #000000;
+        background-color: #EEEEE2;
+        border: 1px solid #444444;
+
+ }
+
+select {
+        font-family: Arial, Helvetica, sans-serif;
+        font-style: normal;
+        font-size: 11px;
+        color: #000000;
+        background-color: #FFFFFF;
+        border: 1px solid #444444;
+}
+textarea{
+        font-family: Arial, Helvetica, sans-serif;
+        font-style: normal;
+        font-size: 11px;
+        color: #000000;
+        background-color: #FFFFFF;
+        border: 1px solid #444444;
+}
+table.lov {
+	border-collapse: collapse;
+}
+table.lov th {
+	border:1px solid #eaeaea;  ;
+	font-family: Arial, Helvetica, sans-serif;
+    font-size: 11px;
+    color: #000000;
+}
+table.lov td {
+	border:1px solid #eaeaea;  ;
+	font-size: 11px;
+    font-style: normal;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000000;
+}
+table.tab {
+	border-collapse: collapse;
+}
+table.tab th {
+	border:1px solid #eaeaea;  ;
+	background-color: #cccccc;
+	font-family: Arial, Helvetica, sans-serif;
+    font-size: 11px;
+    color: #000000;
+}
+table.tab td {
+	border:1px solid #eaeaea;  ;
+	background-color: #FFFFCC;
+	font-size: 11px;
+    font-style: normal;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000000;
+}
+
+.botao{
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      font-style: normal;
+      font-weight: normal;
+      color: #000000;
+      background-color: #CCCCCC;
+      border: 0px outset #999999;
+      }
+.botao:disabled{
+	  font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      font-style: normal;
+      font-weight: normal;
+      color: #999999;
+      background-color: #CCCCCC;
+      border:1px;
+}
+div.menuBar,
+div.menuBar a.menuButton,
+div.menu,
+div.menu a.menuItem {
+  font-family:Arial, Helvetica, sans-serif;
+  font-size:  11px;
+  font-style: normal ;
+  font-weight:bold ;
+  color: #000000;
+  border: 2px outset;
+  border-color: #eaeaea;
+}
+
+div.menuBar {
+  border: 2px outset;
+  border-color: #eaeaea;
+  background-color: #FFFFCC;
+  padding: 3px 3px 3px 3px;
+  text-align: left;
+}
+
+div.menuBar a.menuButton {
+  background-color:#cccccc;
+  border: 1px solid;
+  border-color:#eaeaea;
+  color: #000000;
+  cursor: default;
+  left: 0px;
+  margin: 1px;
+  padding: 1px 6px 1px 6px;
+  position: relative;
+  text-decoration: none;
+  top: 0px;
+  z-index: 100;
+}
+
+div.menuBar a.menuButton:hover {
+  background-color: #EAEAEA;<!-- cor do fundo qd passa o mouse -->
+  color: #000000; <!--  cor da fonte quando passa o mouse por cima do menu-->
+}
+
+div.menuBar a.menuButtonActive,
+div.menuBar a.menuButtonActive:hover {
+  background-color:#cccccc;   <!-- cor do fundo qd clica -->
+  border-color: #eaeaea;
+  color: #000000;  <!--  cor da fonte do menu principal qd clica-->
+  left: 1px;
+  top: 1px;
+}
+
+div.menu {
+  background-color: #cccccc; <!--  cor do fundo dos submenus -->
+  left: 0px;
+  padding: 0px 0px 0px 0px;
+  position: absolute;
+  top: 0px;
+  visibility: hidden;
+  z-index: 101;
+}
+
+div.menu a.menuItem {
+  color:#000000; <!-- cor dda fonte dos submenus -->
+  cursor: default;
+  display: block;
+  padding: 3px 1em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+div.menu a.menuItem:hover, div.menu a.menuItemHighlight {
+  background-color: #EAEAEA; <!-- cor do fundo dos submenus qd passa o mouse por cima-->
+
+}
+
+div.menu a.menuItem span.menuItemText {}
+
+div.menu a.menuItem span.menuItemArrow {
+  margin-right: -.75em;
+}
+
+div.menu div.menuItemSep {
+  border-top: 1px solid #909090;
+  border-bottom: 1px solid #f0f0f0;
+  margin: 4px 2px;
+}
+
+</style>
+<link href="config/estilos.css?v=1548414012" rel="stylesheet" type="text/css">
+<script>
+ function js_valida(){
+   var parmdbpref = "f";
+   var matimovel  = document.getElementById('matricula1').value;
+
+   if(parmdbpref == "t"){
+     var cnpj       = document.getElementById('cgc').value;
+     var cpf        = document.getElementById('cpf').value;
+     var iTamCnpj   = js_tamanho(cnpj);
+     var iTamCpf    = js_tamanho(cpf);
+
+     if(matimovel == ""){
+       alert('Preencha o campo MATRICULA DO IMÓVEL!');
+       return false;
+     } else if(cnpj == "" && cpf == ""){
+       alert('Preencha um dos campo CNPJ/CPF!');
+       return false;
+     } else {
+       if(cnpj != "" && iTamCnpj < 14){
+         alert('CNPJ Inconsistente!');
+         var retorno = false;
+       }
+
+       if(cpf != "" && iTamCpf < 11){
+         alert('CPF Inconsistente!');
+         var retorno = false;
+       }
+
+       if(retorno === false){
+         return false;
+       }
+     }
+   } else {
+     if(matimovel == ""){
+       alert('Preencha o campo MATRICULA DO IMÓVEL!');
+       return false;
+     }
+   }
+ }
+
+ function js_carregando(bool){
+   var bolean = bool;
+
+   if (bolean === true) {
+     document.getElementById('int_perc1').style.visibility='hidden';
+     document.getElementById('int_perc2').style.visibility='hidden';
+   } else {
+     document.getElementById('int_perc1').style.visibility='visible';
+     document.getElementById('int_perc2').style.visibility='visible';
+   }
+ }
+
+ function js_tamanho(Campo){
+   var vr = Campo;
+       vr = vr.replace(".", "");
+       vr = vr.replace(".", "");
+       vr = vr.replace("-", "");
+       vr = vr.replace("/", "");
+   var iTamCampo = vr.length
+   return iTamCampo;
+ }
+</script>
+</head>
+<body leftmargin="0" topmargin="0" marginwidth="0" marginheight="0" bgcolor="#FFFFCC"
+      onLoad="js_carregando(true);"   onhelp="MM_showHideLayers('','',(document.getElementById('').style.visibility=='visible'?'hide':'show'));;return false"
+  >
+<div id='int_perc1' align="left" style="position:absolute;top:30%;left:35%; float:left; width:200; background-color:#ECEDF2;padding:5px;
+                                        margin:0px; border:1px #C2C7CB solid; margin-left:10px; font-size:80%; visibility:hidden">
+  <div style="border:1px #ffffff solid; margin:8px 3px 3px 3px;">
+   <div id='int_perc2' style="width:100%; background-color:#eaeaea;" align="center">
+   <img src="imagens/processando.gif" align="center"> Processando...</div>
+   </div>
+  </div>
+</div>
+<br /> <br /> <br /> <center>
+   <form name="form1" method="post" onsubmit="return js_verificaCGCCPF((this.cgc.value==''?'':this.cgc),this.cpf);" action="opcoescertidao.php">
+    <table width="100%" border="0" cellspacing="0" cellpadding="0" class="texto">
+     <tr>
+     	<td colspan=2 align="center"></td>
+     </tr>
+     <tr>
+      <td width="50%" height="30" align="right">
+        Matr&iacute;cula do Im&oacute;vel:&nbsp;
+      </td>
+      <td width="50%" height="30">
+       <input name="matricula1" type="text" class="digitacgccpf" id="matricula1" size="10" maxlength="10">
+      </td>
+     </tr>
+     <tr>
+      <td width="50%" height="30">&nbsp;</td>
+      <td width="50%" height="30">
+         <input  class="botao" type="submit" name="pesquisa" value="Pesquisa" class="botaoconfirma" onClick="return js_valida();">
+         <input type="hidden" name="opcao" value="m" >
+      </td>
+     </tr>
+    </table>
+  </form>
+<script>
+   js_carregando(false);
+</script>
+</body>
+</html>
