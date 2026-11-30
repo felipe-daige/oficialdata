@@ -37,25 +37,14 @@ Tests\Feature\Admin\TrilhaMonitoramentoTest::medir soma o que o ledger gravou de
 Tests\Feature\Advocacia\CamposAlvoNoFormularioTest::it monta o payload dos alvos a partir de CAMPOS_ALVO, sem lista paralela
 Tests\Feature\Advocacia\CamposAlvoNoFormularioTest::it preview de preço e executar mandam o MESMO payload de alvo
 Tests\Feature\Advocacia\CanarioTribunalTest::it quando a fonte sai do catálogo: UMA pendência no kanban e UM aviso ao admin
-Tests\Feature\Advocacia\CertidaoTjspCivel2GrauPrecoTest::sem comprador conhecido a vitrine mostra o preço CHEIO, igual ao da irmã idêntica
-Tests\Feature\Advocacia\CertidaoTjspCivel2GrauPrecoTest::🔴 o Corporativo parou de dar prejuízo: paga o CUSTO, não o piso abaixo dele
 Tests\Feature\Advocacia\ConsultaAvulsaFontesTest::it visão advogado recebe a seção FISCAL colapsada e contador expandida
-Tests\Feature\Advocacia\CotaNoPreviewTest::o preview casa com o débito real: cota cobrindo também não debita nada no executar
-Tests\Feature\Advocacia\CotaNoPreviewTest::preview com cota sobrando mostra total R$ 0 e libera o Executar, mesmo com saldo R$ 0
 Tests\Feature\Advocacia\EscopoConsultaEscolhidoTest::it a UF escolhida destrava a fonte que só roda naquele estado
-Tests\Feature\Advocacia\FontesSpPublicacaoTest::painel aceita somente as fontes SP publicadas e mantém CADE fora da cobrança
-Tests\Feature\Advocacia\FranquiaTopoPrecoTest::plano SEM franquia declarada nao ganha cortesia por omissao
 Tests\Feature\Advocacia\LiberacaoFonteSensivelTest::it devolve a fonte sensível a chavesDisponiveis depois da liberação
-Tests\Feature\Advocacia\MargemAvulsaTest::🔴 trial não compra a custo + %: a margem avulsa lê o plano CONTRATADO
 Tests\Feature\Advocacia\MascarasDeEntradaTest::it todo campo de parâmetro declara máscara, controle ou tipo — nenhum é texto livre
 Tests\Feature\Advocacia\MatriculaCopiaLeituraTest::it a API aceita true no download e preserva autenticação, isolamento, original e dinheiro
 Tests\Feature\Advocacia\MatriculaCopiaLeituraTest::it a API responde erro claro para tarja desconhecida e o original continua disponível
 Tests\Feature\Advocacia\MatriculaCopiaLeituraTest::it na interface o padrão entrega o original e a opção explícita entrega a cópia sem alterar o acervo
 Tests\Feature\Advocacia\ParametrosNoResultadoTest::it a tela renderiza o bloco "Consultado com"
-Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it fonte inclusa no plano custa zero, e a exclusividade é do tier que a inclui
-Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it fonte inclusa no plano é sempre robô próprio — inclusão de fonte PAGA é vender abaixo do custo
-Tests\Feature\Advocacia\PrecoSkynetEnterpriseTest::catálogo e views da Investigação mostram fontes próprias inclusas na assinatura Corporativo
-Tests\Feature\Advocacia\PrecoSkynetEnterpriseTest::fontes Skynet fora do Corporativo pagam o Gratuito com o desconto do plano, nunca menos de R$ 1
 Tests\Feature\Advocacia\PrimeiroCardAbertoTest::it abre o primeiro card de fonte e mantem os demais retraidos
 Tests\Feature\AlertaAutoResolveEscopoTest::it continua resolvendo o que ele mesmo detecta e nao achou mais
 Tests\Feature\Alertas\FranquiaAlertaTest::plano sem franquia nunca é avisado
@@ -232,13 +221,7 @@ Tests\Feature\Layout\PendenciasCadastroTest::it mostra o aviso nos dois headers 
 Tests\Feature\Layout\PendenciasCadastroTest::it preserva pendências após uma correção parcial e recusa telefone inválido
 Tests\Feature\Marketing\FunilMarketingTest::it a etapa do funil é acumulada: quem converteu continua contando como respondeu
 Tests\Feature\Marketing\FunilMarketingTest::it o funil conta cliente e ignora quem trabalha aqui
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::a diaria custa menos do plano Equipe para cima, e o degrau e cravado na compra
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::custo nao mapeado nao vira consulta de graca no Corporativo
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::fonte de duas etapas NAO entra no ao custo — o preco medido e de uma etapa so
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::nenhuma fonte do catalogo fica ACIMA do preco fixo no plano ao custo
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::no Corporativo a fonte avulsa custa o repasse medido, nao o preco fixo do plano
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::no Corporativo a vigilancia sai AO CUSTO da fonte, nao de graca
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::plano fora da lista ao custo continua no preco fixo
 Tests\Feature\Monitoramento\VarreduraJudicialTest::kit completo contrata todas as candidatas disponiveis sem perder fontes no lote ou job with data set "@dataset "CPF""
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não conclui a carteira quando o Projudi retorna retry
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não repete a consulta quando o provider já coletou todas as páginas da carteira
@@ -368,9 +351,6 @@ Tests\Unit\Advocacia\BuscaCpfPorNomeFonteTest::it o controller valida, injeta no
 Tests\Unit\Advocacia\CoberturaChipsVitrineTest::it nenhuma fonte do catálogo fica com chip que não cabe no card
 Tests\Unit\Advocacia\FontesSpPublicacaoTest::publica somente fontes com fluxo por pessoa e smoke confirmado
 Tests\Unit\Advocacia\PesquisaProcessualNaoECertidaoTest::toda fonte do grupo processual carrega o chip "Nao e certidao"
-Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it toda certidão de tribunal cobra exatamente R$ 1,00
-Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it 🔴 a vitrine anuncia o MESMO que a execução cobra
-Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it 🔴 fonte SEM linha de preço não cobra mais que o preço único, nem em silêncio
 Tests\Unit\Advocacia\TjspCriminalSegundoGrauFonteTest::tjsp.jus.br está na allowlist do inbox — sem isso a certidão cai em quarentena
 Tests\Unit\Advocacia\TodaFonteRenderizavelTest::toda fonte registrada tem sigla na fita da tabela
 Tests\Unit\Advocacia\TodaFonteRenderizavelTest::toda fonte registrada é renderizável no detalhe do resultado

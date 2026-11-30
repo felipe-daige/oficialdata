@@ -1,69 +1,77 @@
 <?php
 
+use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\Contracts\FonteAtendimentoAssistido;
 use App\Services\Consultas\FonteRegistry;
 
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
 /**
- * 🔴 **Preço ÚNICO de R$ 1,00 em toda certidão de tribunal** — decisão do Felipe em 2026-09-18:
- * *"padroniza tudo um real… fica bem consistente os preços do catálogo"*.
+ * 🔴 **Preço ÚNICO das certidões de tribunal** — decisão do Felipe em 2026-09-18: *"padroniza tudo um
+ * real… fica bem consistente os preços do catálogo"*.
  *
- * O que este teste protege não é o número, é a CONSISTÊNCIA: o catálogo tinha 17 certidões a
- * R$ 2,00 com uma justificativa que caducou (o ciclo do TJSP caiu de R$ 0,52 para R$ 0,28, e as
- * `*_direta` nunca foram revenda), uma divergência entre a vitrine e a cobrança (TJMS), e três
- * fontes sem linha de preço que cobravam o DOBRO do anunciado por um default de código (TJAL).
+ * O que este teste protege não é o número, é a CONSISTÊNCIA, e ela é medida no que o cliente PAGA
+ * (`precificar`) e no que ele VÊ (card da vitrine). Até 30/11/2026 ele comparava
+ * `custoCreditos()` com `advocacia.precos`, dois números que a escada deixou de usar: acusava o TJTO
+ * e o TJGO de "anunciar R$ 1,00 e cobrar R$ 0,00" quando os dois lados diziam R$ 4,90.
+ *
+ * De fora: pedido sob orçamento (`FonteAtendimentoAssistido`), que não tem preço de catálogo, e o
+ * que não tem card (caminho de execução de outra fonte). A fonte SENSÍVEL entra na comparação vitrine
+ * × cobrança, mas não na do preço único: `categoriaDePreco()` a põe em `investigacao`. Hoje é uma só,
+ * a `certidao_tjmg_criminal`, a R$ 9,90 contra R$ 4,90 das irmãs (levado ao Felipe em 30/11/2026).
+ *
+ * @return array<string, array{card: float, cobrado: float}>
  */
-function certidoesDeTribunal(): array
+function precosDasCertidoesDeTribunal(?User $user, bool $comSensiveis = true): array
 {
-    return collect(app(FonteRegistry::class)->todas())
-        ->filter(fn ($f) => preg_match('/^certidao_(tj|trf|stj|trt|mp)/', $f->chave()) === 1)
-        ->values()->all();
+    $catalogo = new CatalogoFontesAvulsas(app(FonteRegistry::class));
+
+    return collect($catalogo->grupos(null, $user?->id, true))->flatMap(fn (array $g) => $g['fontes'])
+        ->filter(fn (array $f) => preg_match('/^certidao_(tj|trf|stj|trt|mp)/', $f['chave']) === 1
+            && ! app(FonteRegistry::class)->get($f['chave']) instanceof FonteAtendimentoAssistido
+            && ($comSensiveis || ! array_key_exists($f['chave'], (array) config('advocacia.fontes_sensiveis'))))
+        ->mapWithKeys(fn (array $f) => [$f['chave'] => [
+            'card' => (float) $f['preco'],
+            'cobrado' => $user === null ? $catalogo->precoDe($f['chave'])
+                : (float) $catalogo->precificar([$f['chave']], $user->id, ['user_id' => $user->id])['precos'][$f['chave']],
+        ]])->all();
 }
 
-it('toda certidão de tribunal cobra exatamente R$ 1,00', function () {
-    $fora = collect(certidoesDeTribunal())
-        ->reject(fn ($f) => $f->custoCreditos() === 1.00)
-        ->map(fn ($f) => $f->chave().'='.number_format($f->custoCreditos(), 2))
-        ->values()->all();
-
-    expect($fora)->toBe([])
-        // 67 → 69 em 2026-09-27: `certidao_trf_direta` e `certidao_trf_criminal_direta` (robô CJF),
-        // que herdam o preço da vendida. → 70 em 2026-09-28: `certidao_trf_eleitoral`. → 71 no mesmo
-        // dia: `certidao_stj_direta` (formulário público do STJ), que também herda o preço. → 72:
-        // `certidao_mpf_direta` (robô no portal do MPF), idem. → 73: `certidao_mpt_direta` (site da PRT).
-        // → 76 em 2026-09-29: `certidao_trf3_direta`, `certidao_trf6_civel_direta` e
-        // `certidao_trf6_criminal_direta` (robôs do TRF3 e do TRF6), que herdam o preço das vendidas.
-        // → 78 no mesmo dia: `certidao_trf3_criminal` e `certidao_trf6_eleitoral` (robôs, sem gêmea paga).
-        // → 79: `certidao_trf3_eleitoral` (o envio com CPF foi consertado no robô).
-        ->and(certidoesDeTribunal())->toHaveCount(79);
-});
-
-it('🔴 a vitrine anuncia o MESMO que a execução cobra', function () {
-    // A vitrine lê `advocacia.precos`; quem cobra é `consultas.fontes` via `custoCreditos()`. As
-    // duas discordavam no TJMS (2,00 x 1,00) — o cliente via um preço e pagava outro
-    // ([[feedback-preco-venda-nao-e-chave-de-execucao]]).
-    $venda = (array) config('advocacia.precos', []);
-    $divergentes = [];
-
-    foreach (certidoesDeTribunal() as $fonte) {
-        $anunciado = $venda[$fonte->chave()] ?? null;
-
-        if ($anunciado !== null && (float) $anunciado !== $fonte->custoCreditos()) {
-            $divergentes[] = $fonte->chave()." anuncia {$anunciado}, cobra ".$fonte->custoCreditos();
-        }
+it('🔴 a vitrine anuncia o MESMO que a execução cobra, em todo plano', function (?string $plano) {
+    $user = $plano === null ? null : usuarioNoPlano($plano);
+    if ($user !== null) {
+        $this->actingAs($user);
     }
+    $precos = precosDasCertidoesDeTribunal($user);
 
-    expect($divergentes)->toBe([]);
+    // Sem a vitrine carregada o laço abaixo não provaria nada.
+    expect(count($precos))->toBeGreaterThan(40)
+        ->and(array_filter($precos, fn (array $p) => abs($p['card'] - $p['cobrado']) > 0.001))->toBe([]);
+})->with([[null], ['free'], ['essencial'], ['profissional'], ['escritorio'], ['corporativo'], ['enterprise']]);
+
+it('toda certidão de tribunal custa o mesmo no Gratuito: a categoria, sem exceção por tribunal', function () {
+    $fora = array_filter(precosDasCertidoesDeTribunal(null, comSensiveis: false),
+        fn (array $p) => $p['cobrado'] !== (float) config('advocacia.preco_gratuito_por_categoria.certidoes'));
+
+    expect(array_map(fn (array $p) => $p['cobrado'], $fora))->toBe([]);
 });
 
-it('🔴 fonte SEM linha de preço não cobra mais que o preço único, nem em silêncio', function () {
-    // O TJAL não tinha linha em `consultas.fontes` e herdava um default de 2.00 escrito no código:
-    // cobrava o dobro do anunciado sem que nada acusasse. O default agora é o próprio preço único.
-    $semLinha = collect(certidoesDeTribunal())
-        ->reject(fn ($f) => array_key_exists($f->chave(), (array) config('consultas.fontes', [])))
-        ->map(fn ($f) => $f->chave().'='.number_format($f->custoCreditos(), 2))
-        ->reject(fn ($t) => str_ends_with($t, '=1.00'))
-        ->values()->all();
+it('na escada todas levam o mesmo desconto do plano, e nenhuma sai de graça', function (string $plano, int $desconto) {
+    $user = usuarioNoPlano($plano);
+    $this->actingAs($user);
+    $esperado = round((float) config('advocacia.preco_gratuito_por_categoria.certidoes') * (1 - $desconto / 100), 2);
+    $fora = array_filter(precosDasCertidoesDeTribunal($user, comSensiveis: false), fn (array $p) => abs($p['cobrado'] - $esperado) > 0.001);
 
-    expect($semLinha)->toBe([]);
+    expect(array_map(fn (array $p) => $p['cobrado'], $fora))->toBe([]);
+})->with([['essencial', 15], ['profissional', 30], ['escritorio', 50], ['corporativo', 80]]);
+
+it('pedido sob orçamento não se executa pela consulta avulsa, então não tem preço de catálogo', function () {
+    $sob = collect(app(FonteRegistry::class)->todas())
+        ->filter(fn ($f) => preg_match('/^certidao_(tj|trf|stj|trt|mp)/', $f->chave()) === 1 && $f instanceof FonteAtendimentoAssistido)->keys();
+
+    expect($sob)->not->toBeEmpty()
+        ->and(array_intersect($sob->all(), app(CatalogoFontesAvulsas::class)->chavesDisponiveis()))->toBe([]);
 });
 
 it('a margem do TJSC é a pior do catálogo, e isso é sabido — não um acidente', function () {

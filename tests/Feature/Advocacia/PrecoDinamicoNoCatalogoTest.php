@@ -172,44 +172,21 @@ it('sem assinatura o preço da fonte de tabela não muda', function () {
         ->and($preco['precos']['cnd_federal'])->toBe($catalogo->precoDe('cnd_federal'));
 });
 
-it('fonte inclusa no plano custa zero, e a exclusividade é do tier que a inclui', function () {
-    // Decisão comercial de 2026-08-23: `participacao_societaria` (CPF → empresas em que é sócio)
-    // entra INCLUSA no Corporativo. Ela sai do dump da RFB carregado aqui dentro, custo marginal
-    // zero — o brinde é de margem, não de caixa. Nos demais planos segue a escada normal.
+it('a participação societária é grátis na tabela, para todo comprador', function () {
+    // Era brinde só do Corporativo (23/08/2026); com `advocacia.precos` em zero ela sai grátis para
+    // todos, e nenhuma margem de plano pode voltar a cobrá-la de quem assina.
     config()->set('advocacia.fontes_publicas_liberadas', ['participacao_societaria']);
+    expect((float) config('advocacia.precos.participacao_societaria'))->toBe(0.0);
 
-    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    foreach ([null, 'essencial', 'escritorio', 'corporativo', 'enterprise'] as $plano) {
+        $id = $plano === null ? null : usuarioNoPlano($plano)->id;
+        $catalogo = new CatalogoFontesAvulsas(app(App\Services\Consultas\FonteRegistry::class));
 
-    $corporativo = App\Models\User::factory()->create();
-    App\Models\AccountSubscription::create([
-        'user_id' => $corporativo->id,
-        'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'enterprise')->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
-
-    $equipe = App\Models\User::factory()->create();
-    App\Models\AccountSubscription::create([
-        'user_id' => $equipe->id,
-        'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'escritorio')->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
-
-    $semPlano = App\Models\User::factory()->create();
-    $catalogo = app(CatalogoFontesAvulsas::class);
-
-    // Vitrine e cobrança leem a MESMA autoridade: preço anunciado zerado que cobrasse depois
-    // seria a pior falha possível nesta categoria.
-    expect($catalogo->precoDe('participacao_societaria', [], $corporativo->id))->toBe(0.0)
-        ->and($catalogo->precificar(['participacao_societaria'], $corporativo->id)['total'])->toBe(0.0)
-        // `preco_avulsa_infosimples` do Equipe (`escritorio`) mudou de R$ 0,80 para R$ 0,40 em
-        // 2026-09-14 (D21), quando o piso por tier virou escada real. `participacao_societaria` é
-        // fonte InfoSimples de verdade — não Direct Data —, então ela segue essa escada normalmente.
-        ->and($catalogo->precoDe('participacao_societaria', [], $equipe->id))->toBe(0.40)
-        ->and($catalogo->precoDe('participacao_societaria', [], $semPlano->id))->toBe(1.00)
-        // Sem comprador conhecido o preço é o cheio — a inclusão é do plano de alguém.
-        ->and($catalogo->precoDe('participacao_societaria'))->toBe(1.00);
+        expect($catalogo->precoDe('participacao_societaria', [], $id))->toBe(0.0, (string) $plano);
+        if ($id !== null) {
+            expect($catalogo->precificar(['participacao_societaria'], $id)['total'])->toBe(0.0, $plano);
+        }
+    }
 });
 
 it('a inclusão do plano nunca alcança fonte de repasse — emolumento não é brinde', function () {
@@ -296,9 +273,13 @@ it('fonte inclusa no plano é sempre robô próprio — inclusão de fonte PAGA 
     // allowlist. Ver `docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`.
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
 
-    // A lista desceu do `enterprise` para o `corporativo` (Escritório) na cascata de 2026-09-14 (D2).
-    // O invariante é da LISTA, não do tier: onde ela morar, não pode conter fonte paga.
-    $inclusas = array_filter((array) (App\Models\SubscriptionPlan::where('codigo', 'corporativo')->value('capabilities')['fontes_inclusas'] ?? []), fn ($chave) => App\Support\Consultas\AcordoComercial::permiteGratuidade($chave));
+    // 30/11/2026: `cndt` e `cnd_federal` seguem na lista, mas `permiteGratuidade()` as barra (junto das
+    // outras cinco pagas ou sensíveis), então o "vermelho de propósito" acima deixou de se aplicar.
+    // Nenhum plano à venda tem mais fonte inclusa (a escada trocou inclusão por cota); a lista viva é a
+    // dos acordos legados. O alarme segue a LISTA, onde ela morar. 30/11/2026: ele estava vermelho por
+    // a lista do plano ter esvaziado, ou seja, não vigiava nada.
+    expect(App\Models\SubscriptionPlan::all()->filter(fn ($p) => (array) (($p->capabilities ?? [])['fontes_inclusas'] ?? []) !== [])->pluck('codigo')->all())->toBe([]);
+    $inclusas = array_filter((array) config('planos.legado_acordos.fontes_inclusas'), fn ($chave) => App\Support\Consultas\AcordoComercial::permiteGratuidade($chave));
     expect($inclusas)->not->toBeEmpty();
 
     $registry = app(App\Services\Consultas\FonteRegistry::class);
