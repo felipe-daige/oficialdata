@@ -388,7 +388,7 @@ it('a configuração real traz as prefeituras do Betha com entidade', function (
     }
 });
 
-it('a configuração real traz as prefeituras do Conam sem captcha, fechadas até a emissão pelo endpoint', function () {
+it('a configuração real traz as prefeituras do Conam sem captcha; abertas só as 3 com emissão pelo endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $conam = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'conam_cidadao');
 
@@ -396,9 +396,13 @@ it('a configuração real traz as prefeituras do Conam sem captcha, fechadas at�
         ->and($conam)->not->toHaveKey('sp:praia-grande')
         ->and($mapa['sp:poa']['base_url'])->toBe('https://portal.cidadao.conam.com.br/poa');
 
+    $abertas = array_keys(array_filter($conam, fn (array $m) => $m['ativo'] !== false));
+    sort($abertas);
+    expect($abertas)->toBe(['sp:caieiras', 'sp:ferraz-de-vasconcelos', 'sp:poa']);
+
     foreach ($conam as $chave => $m) {
         expect($m['base_url'])->toStartWith('https://portal.cidadao.conam.com.br/')
-            ->and($m['ativo'])->toBeFalse()
+            ->and($m['ativo'])->toBeBool()
             ->and($chave)->toBe('sp:'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
     }
 });
@@ -643,10 +647,13 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:barbacena', 'label' => 'Barbacena/MG'],
         ['valor' => 'sp:batatais', 'label' => 'Batatais/SP'],
         ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
+        ['valor' => 'sp:caieiras', 'label' => 'Caieiras/SP'],
         ['valor' => 'mg:divinopolis', 'label' => 'Divinópolis/MG'],
+        ['valor' => 'sp:ferraz-de-vasconcelos', 'label' => 'Ferraz de Vasconcelos/SP'],
         ['valor' => 'mg:formiga', 'label' => 'Formiga/MG'],
         ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
+        ['valor' => 'sp:poa', 'label' => 'Poá/SP'],
         ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
         ['valor' => 'rj:rio-de-janeiro', 'label' => 'Rio de Janeiro/RJ'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],

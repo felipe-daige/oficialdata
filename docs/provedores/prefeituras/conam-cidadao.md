@@ -69,8 +69,9 @@ Texto: `TextoPdf::melhorEsforco` e, sem "CERTIDÃO" legível (Caieiras sai como 
 
 ## Cobertura (30/11/2026)
 
-16 prefeituras no censo; 14 sem captcha no mapa (fechadas até a emissão pelo endpoint): Ferraz de
-Vasconcelos, Poá, Caçapava, Caieiras, Itapeva, Bebedouro, Embu-Guaçu, Porto Ferreira, Cabreúva,
+16 prefeituras no censo; 14 sem captcha no mapa. **Abertas na tela, no R2 e na API desde 30/11/2026:
+Ferraz de Vasconcelos, Poá e Caieiras** (~0,39 mi hab, emissão pelo alvo do endpoint, R$ 0). As
+outras 11, fechadas até a sua: Caçapava, Itapeva, Bebedouro, Embu-Guaçu, Porto Ferreira, Cabreúva,
 Barra Bonita, Cordeirópolis, Santa Rita do Passa Quatro, Cajuru, Igaraçu do Tietê (~0,97 mi hab).
 Fora: **Praia Grande** (371 mil, reCAPTCHA Enterprise invisível, sitekey
 `6LeaI8gsAAAAAJG-RyNBoSCYFIaRGrDsOyxkvbOE`: caminho do token a fazer, como BH) e **Mairiporã**
@@ -86,3 +87,5 @@ Imóvel com débito não emite; para a prova vale um sem débito (ou Caieiras, q
 
 - 2026-11-30: driver HTTP `conam_cidadao`; certidões reais por script em Ferraz (negativa), Poá
   (negativa) e Caieiras (positiva), R$ 0; 14 cidades no mapa, fechadas.
+- 2026-11-30: emissão pelo alvo do endpoint em produção (`a1bc132e`): Ferraz nº 4161/2026, Poá
+  2985/2026, Caieiras 59694/2026 (positiva); as três abrem.
