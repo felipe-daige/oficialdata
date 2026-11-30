@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Nome do banco de teste de uma worktree: `scripts/agente/banco-de-teste <caminho-da-worktree>`.
+# Fonte ÚNICA para `container` (que cria) e `fechar-tarefa` (que apaga): os dois derivavam o nome
+# cada um por conta própria.
+#
+# 🔴 O Postgres corta identificador em 63 bytes e só avisa com NOTICE, sem erro. Com tarefa de nome
+# longo, `oficialdata_test_wt_<pasta>` e `..._api` viravam o MESMO banco depois do corte, e a suíte
+# da API dividia o banco com a normal sem ninguém ver (29/11/2026,
+# `claude-consulta-publica-tributacao-contraste`, 64 caracteres).
+#
+# Pasta curta: o nome de sempre. Pasta longa: começo da pasta + 8 hex do sha1 dela, para caber o
+# `_api` (prefixo 20 + pasta 39 + `_api` 4 = 63). Dois nomes longos com o mesmo começo não colidem
+# porque o hash é da pasta inteira.
+set -euo pipefail
+
+WT=${1:?uso: banco-de-teste <caminho-da-worktree>}
+SLUG=$(basename "$WT" | tr 'A-Z-' 'a-z_' | tr -cd 'a-z0-9_')
+[ -n "$SLUG" ] || { echo "erro: pasta sem caractere válido para nome de banco: $WT" >&2; exit 1; }
+
+MAX=39
+if [ ${#SLUG} -gt $MAX ]; then
+    HASH=$(printf '%s' "$SLUG" | sha1sum | cut -c1-8)
+    SLUG="${SLUG:0:$((MAX - 9))}_${HASH}"
+fi
+
+printf 'oficialdata_test_wt_%s\n' "$SLUG"
