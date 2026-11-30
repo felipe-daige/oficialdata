@@ -110,3 +110,35 @@ it('o portal logado mostra as mesmas seções', function () {
         ->assertSee('data-api-secao="imoveis_registro"', false)
         ->assertSee('data-api-categoria="judicial"', false);
 });
+
+it('o destaque da documentação tem só RI Digital, um card de IPTU e a busca nacional', function () {
+    $secoes = CategoriaApi::secoes(app(CatalogoApisProprias::class)->publicas(), vitrine: true);
+    $destaque = $secoes['imoveis_registro'];
+    $slugs = array_keys($destaque['specs']);
+
+    expect($destaque['label'])->toBe('Em destaque')
+        ->and(array_slice($slugs, 0, 6))->toBe([
+            'pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'certidao-cadeia-dominial',
+            'certidao-iptu', 'busca-processual-nacional',
+        ])
+        ->and(array_values(array_filter($slugs, fn ($s) => str_starts_with($s, 'certidao-iptu'))))->toBe(['certidao-iptu']);
+
+    foreach ($destaque['specs'] as $slug => $spec) {
+        if (in_array($slug, ['certidao-iptu', 'busca-processual-nacional'], true)) {
+            continue;
+        }
+        expect(config('orgaos.por_fonte.'.$spec->chaveFonte()))->toBe('onr', $slug);
+    }
+
+    // Saíram do destaque, não da documentação: as cidades estão em outra seção, e a busca não se repete.
+    expect(array_keys($secoes['fiscal']['specs']))->toContain('certidao-iptu-belo-horizonte')
+        ->and(array_keys($secoes['processual']['specs']))->not->toContain('busca-processual-nacional');
+});
+
+it('fora da página de documentação a classificação não muda', function () {
+    $secoes = CategoriaApi::secoes(app(CatalogoApisProprias::class)->publicas());
+
+    expect($secoes['imoveis_registro']['label'])->toBe('Registro de imóveis')
+        ->and(array_keys($secoes['imoveis_registro']['specs']))->toContain('certidao-iptu')->toContain('certidao-iptu-belo-horizonte')
+        ->and(array_keys($secoes['processual']['specs']))->toContain('busca-processual-nacional');
+});

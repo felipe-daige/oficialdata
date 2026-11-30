@@ -113,11 +113,12 @@
     @php
         /*
          * Uma seção por categoria, com as MESMAS categorias da tela de consultas (23/11/2026).
-         * Registro de imóveis abre a página, na ordem de uso (Felipe, 11/11/2026); dentro das
+         * O destaque abre a página: registro de imóveis na ordem de uso (Felipe, 11/11/2026), um card
+         * de IPTU e a busca nacional de processos (Felipe, 30/11/2026); dentro das
          * demais, abertas de A a Z e depois as fechadas. Ordem e classificação moram em
          * `CategoriaApi`, a view só apresenta.
          */
-        $secoes = \App\Support\Api\CategoriaApi::secoes($specs);
+        $secoes = \App\Support\Api\CategoriaApi::secoes($specs, vitrine: true);
         $totalDisponiveis = count(array_filter($specs, fn ($s) => $s->integravel()));
         $totalPrevistas = count($specs) - $totalDisponiveis;
     @endphp
@@ -169,7 +170,8 @@
                 @if ($emDestaque)
                     <p class="text-sm text-gray-600 leading-relaxed max-w-3xl mb-2">
                         Registro de imóveis de ponta a ponta: localize os imóveis de um CPF ou CNPJ,
-                        leia a matrícula e peça a certidão com fé pública.
+                        leia a matrícula e peça a certidão com fé pública. E mais: a certidão de IPTU do
+                        imóvel e a busca nacional de processos.
                     </p>
                 @endif
 
