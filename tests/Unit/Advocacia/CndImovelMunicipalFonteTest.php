@@ -479,7 +479,7 @@ it('a configuração real traz o Rio no sistema próprio, aberto desde a emissã
     ]);
 });
 
-it('a configuração real traz Niterói no e-Cidade, fechada até a emissão pelo endpoint', function () {
+it('a configuração real traz Niterói no e-Cidade, aberta desde a emissão pelo endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
 
     expect($mapa['rj:niteroi'] ?? null)->toMatchArray([
@@ -487,7 +487,7 @@ it('a configuração real traz Niterói no e-Cidade, fechada até a emissão pel
         'uf' => 'RJ',
         'sistema' => 'ecidade_matricula',
         'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline',
-        'ativo' => false,
+        'ativo' => true,
     ]);
 });
 
@@ -774,6 +774,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
         ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
         ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
+        ['valor' => 'rj:niteroi', 'label' => 'Niterói/RJ'],
         ['valor' => 'rj:pinheiral', 'label' => 'Pinheiral/RJ'],
         ['valor' => 'sp:porto-ferreira', 'label' => 'Porto Ferreira/SP'],
         ['valor' => 'sp:poa', 'label' => 'Poá/SP'],

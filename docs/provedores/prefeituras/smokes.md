@@ -363,3 +363,13 @@ saldo, sem captcha, R$ 0. Matrículas de anúncios de leilão.
 - A busca mostra o CPF/CNPJ do dono sem máscara: a página não é guardada.
 
 O driver `ecidade_matricula` entra fechado; a emissão pelo alvo do endpoint é depois do deploy.
+
+## 2026-11-30: Niterói, emissão pelo alvo do endpoint (no ar `568561a9`)
+
+Alvo `certidao-iptu-niteroi` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem saldo, sem captcha, R$ 0.
+Matrículas de anúncios de leilão.
+
+- `1264621`: **Negativa**, validade 30/12/2026, 1,4 s.
+- `2324705`: **Positiva**, 2 s; `1482892`: **Positiva com efeito de negativa**, 1,5 s.
+
+Abre.
