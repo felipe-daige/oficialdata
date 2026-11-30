@@ -4454,8 +4454,8 @@ return [
             // emissão pelo alvo do endpoint. docs/provedores/prefeituras/rio-certidao-fiscal.md.
             'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', true)],
             // e-Cidade (DBSeller), certidão conjunta do imóvel pela matrícula municipal, HTTP puro sem captcha.
-            // Fechada até a emissão pelo alvo do endpoint. docs/provedores/prefeituras/ecidade-imovel.md.
-            'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline', 'ativo' => false],
+            // Aberta em 30/11/2026 (emissão pelo alvo do endpoint). docs/provedores/prefeituras/ecidade-imovel.md.
+            'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline', 'ativo' => true],
             // Conam (portal do cidadão, 30/11/2026): uma pasta por prefeitura no mesmo host, sem captcha.
             // Abertas Ferraz, Poá, Caieiras, Itapeva, Porto Ferreira, Santa Rita do Passa Quatro e Igaraçu do
             // Tietê e Barra Bonita (emissão pelo alvo do endpoint, 30/11/2026); as demais,

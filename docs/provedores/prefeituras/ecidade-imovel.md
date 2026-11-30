@@ -63,5 +63,5 @@ Redonda usa outro portal (`/smf/mod/e-cidade/`). Sondado por GET em 30/11/2026, 
 
 ## Estado
 
-**Fechada** até a emissão pelo alvo do endpoint em produção. Emissões reais por script em 30/11/2026
-(R$ 0): negativa, positiva e positiva com efeito de negativa ([smokes](smokes.md)).
+**Aberta** na tela, no R2 e na API desde 30/11/2026, com emissão pelo alvo do endpoint: negativa,
+positiva e positiva com efeito de negativa, 1,4 a 2 s cada, R$ 0 ([smokes](smokes.md)).
