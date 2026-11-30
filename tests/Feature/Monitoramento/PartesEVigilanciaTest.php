@@ -27,6 +27,10 @@ beforeEach(function () {
     // A fila de teste é sync. A assinatura só deve provar o dispatch; os testes específicos do
     // job chamam `handle()` diretamente para não fazer uma consulta paga em todo teste de tela.
     Bus::fake([VarrerVigilanciasParteJob::class]);
+    // Estes testes descrevem a tabela MENSAL por cadência (`precosLegados`), que segue valendo
+    // para os contratos anteriores a 18/10/2026. A cobrança por verificação, que é o padrão das
+    // contratações novas, tem arquivo próprio: VigilanciaPrecoPorVerificacaoTest.
+    config(['monitoramento_processos.vigilancia_parte.cobranca_por_verificacao' => false]);
     $this->user = User::factory()->create();
     // A pasta virou obrigatória: processo não nasce sem cliente/participante
     // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o
@@ -633,8 +637,8 @@ test('a tela de lote declara a multiplicacao e o que ja e vigiado', function () 
     $html = $this->actingAs($this->user)->get('/app/vigilancia')->assertOk()->getContent();
 
     // Multiplicação parte × tribunal é o que passa despercebido numa tela de lote.
-    expect($html)->toContain('Combinação = cliente × tribunal × grau')
-        ->and($html)->toContain('Selecionar os visíveis')
+    expect($html)->toContain('Cada cliente × tribunal × grau é uma combinação')
+        ->and($html)->toContain('Marcar os visíveis')
         // O que já se paga não pode entrar na conta como novo.
         ->and($html)->toContain('participante:'.$parte->id.'|8.26|1')
         // Contratação em três etapas NA PÁGINA (2026-10-16): sem o modal de seleção nem a
@@ -649,7 +653,7 @@ test('a tela de lote declara a multiplicacao e o que ja e vigiado', function () 
 
     // A cobertura continua visível ANTES do preço por cadência.
     expect(strpos($html, 'Onde vigiamos hoje'))
-        ->toBeLessThan(strpos($html, 'Com que frequência verificamos?'));
+        ->toBeLessThan(strpos($html, 'Com que frequência?'));
 });
 
 test('cancelar encerra a vigilancia e tira da fila', function () {
@@ -705,13 +709,14 @@ test('a tela declara a cobertura ANTES do preco', function () {
 
     // A cobertura aparece antes do bloco de preço na ordem do documento.
     expect(strpos($html, 'Onde vigiamos hoje'))
-        ->toBeLessThan(strpos($html, 'Com que frequência verificamos?'));
+        ->toBeLessThan(strpos($html, 'Com que frequência?'));
 
     // E as quatro cadências aparecem com o preço de cada uma: a tabela É o produto.
-    expect($html)->toContain('Com que frequência verificamos')
+    // Cartões enxutos desde a revisão de frequência (nome em cima, ritmo e preço embaixo).
+    expect($html)->toContain('Com que frequência?')
         ->and($html)->toContain('Todo dia útil')
-        ->and($html)->toContain('Semanal · a cada 7 dias')
-        ->and($html)->toContain('1x por mês');
+        ->and($html)->toContain('Semanal')
+        ->and($html)->toContain('Mensal');
 });
 
 test('parte sem documento nao aparece na lista de contratacao', function () {
@@ -1534,7 +1539,7 @@ test('tribunal de robo proprio tem tabela propria e o pago segue na de sempre', 
 
     // Desde 2026-09-17 o TJRJ também é lido por nós (`tjrj_eproc_primeiro_grau`), e entra na tabela
     // do robô próprio junto com o TJSP.
-    expect($vigilancias->precos(null, '8.19', 1))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 30 => 0.50]);
+    expect($vigilancias->precos(null, '8.19', 1))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 15 => 0.75, 30 => 0.50]);
 
     // ⚠️ O destino PAGO desta comparação é o TJRJ SÓ COM A REVENDA. Era o TJSP 2º grau até
     // 2026-09-06 e o TJRJ de verdade até 2026-09-17 — os dois passaram a ser lidos por nós, e não

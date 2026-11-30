@@ -213,7 +213,10 @@ test('processo do TCU explica que o orgao nao e acompanhado e ainda oferece vigi
         ->assertJsonPath('vigilancia.sugerido', null);
 
     // O que não cobrimos pode virar cobertura: o pedido vai pelo WhatsApp COMERCIAL, já escrito.
-    config(['support.comercial_whatsapp_url' => 'https://wa.me/551151042175']);
+    // Os dois números têm o MESMO default no config; em produção o .env os separa. O teste os
+    // separa também, senão a última asserção comparava o número com ele mesmo.
+    config(['support.comercial_whatsapp_url' => 'https://wa.me/551151042175',
+        'support.whatsapp_url' => 'https://wa.me/550000000001']);
     $url = $this->actingAs($this->user)->postJson('/app/processos/opcoes-do-card', [
         'numero' => '015.398/2002-5', 'resultado_id' => $resultado->id,
     ])->json('suporte_url');

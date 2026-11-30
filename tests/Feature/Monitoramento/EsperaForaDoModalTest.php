@@ -13,6 +13,15 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
+// O cartão de progresso leva `data-lote="<id>"` quando acompanha uma busca, e é esse número que
+// liga o poll. O modal de vincular parte usa o mesmo atributo para outra coisa (o texto no plural),
+// então procurar só `data-lote=` reprovava a tela por um modal que não acompanha nada.
+\Illuminate\Testing\TestResponse::macro('assertSemEsperaDeLote', function () {
+    expect($this->getContent())->not->toMatch('/data-lote="\\d/');
+
+    return $this;
+});
+
 uses(RefreshDatabase::class);
 
 /**
@@ -321,7 +330,7 @@ test('a tela da busca nao mostra progresso depois que o lote fecha', function ()
         ->assertOk()
         // Sem `data-lote` o poll não liga: banner escondido perguntando "já chegou?" a cada 1,5s
         // é requisição por nada.
-        ->assertDontSee('data-lote=', false)
+        ->assertSemEsperaDeLote()
         ->assertSee('Processos encontrados');
 });
 
@@ -346,14 +355,14 @@ test('acervo sem ?lote= nao renderiza banner ativo', function () {
     $this->actingAs($this->user)
         ->get('/app/processos/acervo')
         ->assertOk()
-        ->assertDontSee('data-lote=', false);
+        ->assertSemEsperaDeLote();
 });
 
 test('lote nao numerico na URL e ignorado', function () {
     $this->actingAs($this->user)
         ->get('/app/processos/acervo?lote=abc')
         ->assertOk()
-        ->assertDontSee('data-lote=', false);
+        ->assertSemEsperaDeLote();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -491,7 +500,7 @@ test('painel NAO acompanha a busca — ela tem tela propria', function () {
     $this->actingAs($this->user)
         ->get('/app/processos?lote=987')
         ->assertOk()
-        ->assertDontSee('data-lote=', false)
+        ->assertSemEsperaDeLote()
         ->assertDontSee('Buscando processos no tribunal');
 });
 

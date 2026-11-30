@@ -7,6 +7,10 @@ use App\Services\Consultas\Contracts\FonteCertidaoDireta;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\Consultas\OrigemExecucao;
 
+// Este arquivo grava no banco (usuário, chamada de fonte, custo de provedor) e não tinha
+// transação: a linha sobrevivia ao teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * Base própria × integração direta × fornecedor externo — o canto inferior direito do card da
  * vitrine (e o selo do topo, quando é fornecedor externo). Ver `OrigemExecucao`.

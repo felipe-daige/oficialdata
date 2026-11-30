@@ -88,10 +88,12 @@ it('uma conta com varias assinaturas adiadas recebe um aviso so', function () {
 });
 
 it('avisa tambem quando quem adia e a renovacao por vencimento', function () {
+    // O expediente (dia util 9h-17h) e checado pelo comando: fixa uma terca ao meio-dia de SP.
+    // ANTES de criar a assinatura: a vencida nasce em `now()->subDay()`, e com o relogio movido
+    // depois ela ficava no futuro e nao entrava na rodada.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-03 15:00:00', 'UTC'));
     $user = avisaAntesUsuarioNoTetoDefault(149.50);
     avisaAntesAssinaturaVencida($user, '11222333000181', ['modo' => MonitoramentoAssinatura::MODO_VENCIMENTO]);
-    // O expediente (dia util 9h-17h) e checado pelo comando: fixa uma terca ao meio-dia de SP.
-    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-03 15:00:00', 'UTC'));
 
     // O veredito do freio na renovacao e do ExecutarRenovacao (coberto a parte); aqui importa o
     // que o comando faz com ele.

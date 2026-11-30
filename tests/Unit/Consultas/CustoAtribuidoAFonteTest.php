@@ -3,6 +3,10 @@
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Provedores\RegistroCustoProvedor;
 
+// Este arquivo grava no banco (usuário, chamada de fonte, custo de provedor) e não tinha
+// transação: a linha sobrevivia ao teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * O custo tem de cair na FONTE que gastou, não na primeira da família.
  *

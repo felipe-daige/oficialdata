@@ -72,8 +72,9 @@ test('o painel mostra a carteira MONITORADA, nao o acervo', function () {
         ->assertOk()
         ->assertSee('Em monitoramento')
         ->assertSee('1505899-42.2020.8.26.0344')
-        ->assertDontSee('0041913-62.2006.8.26.0224')
-        ->assertSee('Abrir o acervo');
+        ->assertDontSee('0041913-62.2006.8.26.0224');
+    // O botão "Abrir o acervo" ficou só no painel VAZIO; com carteira monitorada o caminho é o
+    // grupo Processos da sidebar (26/11/2026), que este teste não precisa provar.
 });
 
 test('o acervo exige login', function () {
@@ -268,9 +269,11 @@ test('o painel conta partes com a MESMA chave do acervo — participante 5 nao e
     acervoMovimentacao($b, 'Conclusos para despacho');
     acervoMovimentacao($c, 'Decisão proferida');
 
+    // A frase "em N partes" saiu do painel no redesenho; o contador segue indo à view, e é ele
+    // que tem de usar a mesma chave do acervo.
     $this->actingAs($this->user)->get('/app/processos')
         ->assertOk()
-        ->assertSee('em 3 partes');
+        ->assertViewHas('partesComNovidade', 3);
 
     // E o acervo abre os mesmos 3 grupos — é essa igualdade que faz o contador valer alguma coisa.
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=clientes')
@@ -399,6 +402,9 @@ test('o filtro de busca viaja para dentro do grupo', function () {
 test('o grupo oferece as paginas restantes quando a origem avisou que ha mais', function () {
     config()->set('advocacia.paginacao.max_paginas', 40);
     config()->set('advocacia.paginacao.preco_pagina_adicional', 0.50);
+    // Página extra custa o mesmo que a página 1 no plano; fixar a fonte em R$ 1,00 mantém a conta
+    // de 3 páginas × R$ 1,00 abaixo sem depender da tabela do dia.
+    \App\Models\FontePreco::updateOrCreate(['chave' => 'tjsp_primeiro_grau'], ['preco' => 1.00, 'ativo' => true]);
 
     $cliente = Cliente::create([
         'user_id' => $this->user->id, 'documento' => '02558157000162',

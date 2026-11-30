@@ -47,6 +47,10 @@ it('recusa revisão com preço alterado sem contratar', function () {
 });
 
 it('exige novo aceite mesmo quando a vigilância é gratuita', function () {
+    // Gratuidade pela tabela mensal (`precosLegados` zera quem tem consumo gratuito). Na cobrança
+    // por verificação o zero vem do acordo de cortesia no catálogo, que este teste não monta; o
+    // assunto aqui é o aceite, não a origem do zero.
+    config(['monitoramento_processos.vigilancia_parte.cobranca_por_verificacao' => false]);
     $beneficios = Mockery::mock(app(\App\Services\Entitlements\EntitlementService::class));
     $beneficios->shouldReceive('consumoGratuito')->andReturn(true);
     app()->instance(\App\Services\Entitlements\EntitlementService::class, $beneficios);

@@ -7,6 +7,11 @@ use App\Services\Monitoramento\FontesDoProcesso;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Support\Monitoramento\SistemaProcessual;
 
+// Em arquivo, não por teste: `->uses()` numa chamada de teste não liga o trait no Pest 3, e o
+// processo/usuário criados aqui ficavam GRAVADOS no banco de teste. Os testes seguintes da mesma
+// rodada achavam esse processo a mais (`Processo::first()`, contagens) e falhavam só no CI.
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
 /**
  * Sistema do tribunal (PJe, eproc, e-SAJ, Projudi...) por fonte e por processo: a "fonte" que o
  * cliente vê na ficha e no modal de cobertura. Nunca o fornecedor por trás — a gêmea paga do TJSP
@@ -148,7 +153,7 @@ test('modal de cobertura agrupa por justiça e mostra o sistema de cada tribunal
         // Fornecedor nunca aparece como fonte.
         ->and(strtolower($modal->textContent))->not->toContain('infosimples');
     \Illuminate\Support\Facades\Http::assertNothingSent();
-})->uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+});
 
 test('ficha do processo monitorado diz o sistema consultado e o alternativo', function () {
     \Illuminate\Support\Facades\Http::preventStrayRequests();
@@ -171,4 +176,4 @@ test('ficha do processo monitorado diz o sistema consultado e o alternativo', fu
     expect($bloco)->not->toBeNull()
         ->and($bloco->textContent)->toContain('Fonte oficial consultada', 'e-SAJ', '1º grau', '2º grau no e-SAJ', 'procuramos também em', 'eproc');
     \Illuminate\Support\Facades\Http::assertNothingSent();
-})->uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+});
