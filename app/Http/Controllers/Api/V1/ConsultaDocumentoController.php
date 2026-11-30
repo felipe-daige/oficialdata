@@ -164,7 +164,7 @@ class ConsultaDocumentoController extends Controller
                 return RespostaApi::resultado6xx(602, 'Original ainda não disponível.', [], $request);
             }
 
-            return Storage::disk('local')->download($original, "cnd-".strtolower($bloco['uf'])."-{$lote->id}-original.html", [
+            return Storage::disk('local')->download($original, 'cnd-'.strtolower($bloco['uf'])."-{$lote->id}-original.html", [
                 'Content-Type' => ($bloco['uf'] ?? '') === 'CE' ? 'text/html; charset=UTF-8' : 'text/html; charset=ISO-8859-1', 'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "sandbox; default-src 'none'",
                 'X-Documento-Versao' => 'original-html',

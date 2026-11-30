@@ -366,23 +366,14 @@ Tests\Feature\TrialBannerTest::it mostra banner de trial no dashboard e widget n
 Tests\Feature\TrialConfigTest::it trial R$20 de saldo e cap gratuito 5
 Tests\Unit\Advocacia\BuscaCpfPorNomeFonteTest::it o controller valida, injeta no alvo e devolve o campo no "consultar novamente"
 Tests\Unit\Advocacia\CoberturaChipsVitrineTest::it nenhuma fonte do catálogo fica com chip que não cabe no card
-Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it TJMS 1º: Turnstile pelo sitekey do tribunal e prazo declarado na ficha
-Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it TJSE 1º: Turnstile no host -down, ficha e trilha do número
-Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it TJSE: "Nenhum registro encontrado" real vira nada consta, com o captcha declarado
-Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it formulário devolvido no lugar da relação é retry, nunca nada consta (o host de entrada do TJSE)
 Tests\Unit\Advocacia\FontesSpPublicacaoTest::publica somente fontes com fluxo por pessoa e smoke confirmado
 Tests\Unit\Advocacia\PesquisaProcessualNaoECertidaoTest::toda fonte do grupo processual carrega o chip "Nao e certidao"
 Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it toda certidão de tribunal cobra exatamente R$ 1,00
 Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it 🔴 a vitrine anuncia o MESMO que a execução cobra
 Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it 🔴 fonte SEM linha de preço não cobra mais que o preço único, nem em silêncio
-Tests\Unit\Advocacia\TjalEprocFonteTest::eproc do TJAL esta registrado, declara o tribunal e nasce fechado
-Tests\Unit\Advocacia\TjgoServicosPublicosTest::it complementa ficha gratuita e preserva sucesso se responsável opcional não confirma with data set "@(false)"
-Tests\Unit\Advocacia\TjgoServicosPublicosTest::it complementa ficha gratuita e preserva sucesso se responsável opcional não confirma with data set "@(true)"
 Tests\Unit\Advocacia\TjspCriminalSegundoGrauFonteTest::tjsp.jus.br está na allowlist do inbox — sem isso a certidão cai em quarentena
 Tests\Unit\Advocacia\TodaFonteRenderizavelTest::toda fonte registrada tem sigla na fita da tabela
 Tests\Unit\Advocacia\TodaFonteRenderizavelTest::toda fonte registrada é renderizável no detalhe do resultado
-Tests\Unit\Advocacia\Trt23ForaDeVendaTest::it as duas fontes do TRT23 nao vendem, mas continuam prontas para varrer
-Tests\Unit\Advocacia\Trt23ForaDeVendaTest::it os outros 21 TRTs seguem vendendo — a queda e de UM tribunal, nao da familia
 Tests\Unit\Consultas\ArquiteturaEgressoTest::it a §1.1 é a saída de egresso:tabela --markdown
 Tests\Unit\Consultas\ArquiteturaEgressoTest::it ninguém em app/ monta proxy fora do App\Support\Egresso
 Tests\Unit\Consultas\Djen\DjenTextoTest::it oferece checagem de consulta para publicação sem resumo e com processo associado
