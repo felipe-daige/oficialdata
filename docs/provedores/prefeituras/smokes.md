@@ -208,3 +208,14 @@ casa), roteador `prefeitura_imovel`, sem persistir e sem saldo. Inscrições de 
 
 As 9 primeiras abrem; Divinópolis e Varginha esperam nova prova com a leitura corrigida no ar.
 
+## 2026-11-30: Betha, 2ª prova pelo alvo do endpoint (no ar `d2a8ee54`)
+
+Mesmo script, com a leitura dos modelos de PDF do PR #55 no ar. R$ 0.
+
+- Divinópolis/MG `01.036.00246.00136.00002.1`: Negativa nº 46603, validade 28/02/2027, código
+  CWHD5BJW2ESIG6M1 (o PDF segue imprimindo a inscrição sem o `.1`; aceito pelo código do imóvel).
+- Varginha/MG `180640500127` → `18.064.0500.127`: Negativa nº 30112, validade 29/01/2027, código
+  CW2XXPACYMDK3WQ1.
+
+As duas abrem.
+

@@ -43,7 +43,7 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 |---|---|
 | Vitrine (tela) | Card em Registro de imóveis. R$ 4,90 no Gratuito; **ordinária** (gasta cota do plano). Cidade numa lista fechada (`imovel_prefeitura` = chave do mapa `consultas.cnd_imovel_municipal.municipios`) e inscrição do carnê (`inscricao_imobiliaria`). |
 | R2 (compra de imóvel) | Campos opcionais de cidade e inscrição; certidão no bloco da prefeitura, PDF anexo, sem acréscimo no preço. Débito ou inscrição não encontrada: amarelo. O item de IPTU sai do checklist só com Negativa. |
-| API | `certidao-iptu` (geral, cidade em `imovel_prefeitura`) e `certidao-iptu-{cidade}` (cidade na rota) para cada cidade aberta. Faixa própria + R$ 0,10 do PDF. **Abertas BH, Vila Velha e São Paulo** (29/11/2026) e **9 do Betha** (30/11/2026) (`api.cnd_imovel_cidades_provadas`); cidade nova abre com a chave lá, depois da emissão pelo caminho do endpoint. |
+| API | `certidao-iptu` (geral, cidade em `imovel_prefeitura`) e `certidao-iptu-{cidade}` (cidade na rota) para cada cidade aberta. Faixa própria + R$ 0,10 do PDF. **Abertas BH, Vila Velha e São Paulo** (29/11/2026) e **11 do Betha** (30/11/2026) (`api.cnd_imovel_cidades_provadas`); cidade nova abre com a chave lá, depois da emissão pelo caminho do endpoint. |
 
 | Cidade | Sistema | Estado |
 |---|---|---|
@@ -54,8 +54,8 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 | São Paulo/SP | `sp_certidao_anonima` | aberta na tela, no R2 e na API desde 29/11/2026: robô no nó próprio `rpa-sp-iptu`, emissão pelo alvo do endpoint (nº 0002665489-2026); `CND_IMOVEL_SP_ATIVO` desliga |
 | Serra/ES | `tributos_web` | fechada: TLS com cadeia incompleta |
 | Rio de Janeiro/RJ | `rio_certidao_fiscal` | driver pronto (30/11/2026), fechado até a emissão pelo alvo do endpoint (`CND_IMOVEL_RIO_ATIVO`); 3 certidões reais na medição |
-| Ibirité/MG, Atibaia/SP, Resende/RJ, Araras/SP, Barbacena/MG, Itaúna/MG, Alfenas/MG, Formiga/MG, Batatais/SP | `betha_cidadao_web` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
-| Outras 60 do Betha (Divinópolis, Varginha, Ribeirão das Neves…) | `betha_cidadao_web` | fechadas até a emissão pelo alvo do endpoint; Divinópolis e Varginha com a leitura corrigida esperando nova prova |
+| Divinópolis/MG, Ibirité/MG, Atibaia/SP, Varginha/MG, Resende/RJ, Araras/SP, Barbacena/MG, Itaúna/MG, Alfenas/MG, Formiga/MG, Batatais/SP | `betha_cidadao_web` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
+| Outras 58 do Betha (Ribeirão das Neves, Conselheiro Lafaiete, Pará de Minas…) | `betha_cidadao_web` | fechadas até a emissão pelo alvo do endpoint |
 
 Custo próprio por emissão: até R$ 0,04 em BH (dois tokens de reCAPTCHA), menos de R$ 0,01 em Vila
 Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitura não cobra.
@@ -77,9 +77,9 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 4. **Rio de Janeiro.** Driver HTTP pronto em 30/11/2026 ([rio-certidao-fiscal.md](rio-certidao-fiscal.md)).
    Falta a emissão pelo alvo do endpoint em produção e abrir (`CND_IMOVEL_RIO_ATIVO` e
    `api.cnd_imovel_cidades_provadas`).
-5. **Betha.** 9 abertas em 30/11/2026 ([betha-cidadao-web.md](betha-cidadao-web.md)). Próximas:
-   Divinópolis e Varginha (nova prova), depois as demais com inscrição pública de edital, maiores
-   primeiro; Ribeirão das Neves, Timóteo e Rincão pedem captcha.
+5. **Betha.** 11 abertas em 30/11/2026 ([betha-cidadao-web.md](betha-cidadao-web.md)). Próximas: as
+   demais com inscrição pública de edital, maiores primeiro; Ribeirão das Neves, Timóteo e Rincão
+   pedem captcha.
 5a. **Próximos sistemas compartilhados:** ordem em [cobertura-iptu.md](cobertura-iptu.md) (censo de 29/11/2026): Conam, Fiorilli, E&L, Cetil, e-Cidade.
 6. Pequenos, adiados: R2 repetido com outra inscrição devolve o pedido já aberto; `imovel_prefeitura`
    em maiúsculas cai na validação da tela.
@@ -95,6 +95,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 ## Log
 
+- 2026-11-30: Divinópolis e Varginha abertas (2ª prova do Betha); 11 cidades do Betha no ar.
 - 2026-11-30: 9 cidades do Betha abertas na tela, no R2 e na API (Ibirité, Atibaia, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga, Batatais), com emissão pelo alvo do endpoint, R$ 0.
 - 2026-11-30: Betha Cidadão Web ganha driver (`betha_cidadao_web`, HTTP puro, relatório assíncrono, sem captcha em 66 das 69 entidades com a certidão); 69 cidades no mapa, fechadas até a emissão pelo alvo do endpoint.
 - 2026-11-30: Rio de Janeiro ganha driver próprio (`rio_certidao_fiscal`, HTTP puro, 2Captcha, espera mínima de 10 s, PDF com a chancela); fechado até a emissão pelo alvo do endpoint.

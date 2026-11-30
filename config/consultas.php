@@ -4406,15 +4406,15 @@ return [
             'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', false)],
             // Betha Cidadão Web (30/11/2026): as entidades do Sudeste cuja tela "Certidão negativa de
             // imóvel" aceita a inscrição, maiores primeiro. `entidade` é o código da prefeitura no
-            // portal. Ribeirão das Neves, Timóteo e Rincão pedem captcha. Abertas as 9 com emissão
+            // portal. Ribeirão das Neves, Timóteo e Rincão pedem captcha. Abertas as 11 com emissão
             // pelo alvo do endpoint em 30/11/2026 (inscrições de editais de leilão); as demais,
             // fechadas até a sua. Ficaram de fora 17 que só emitem pelo CPF/CNPJ do dono e 19 que
             // não abrem a área do contribuinte. docs/provedores/prefeituras/betha-cidadao-web.md.
             'mg:ribeirao-das-neves' => ['nome' => 'Ribeirão das Neves', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '8400', 'ativo' => false],
-            'mg:divinopolis' => ['nome' => 'Divinópolis', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '10065', 'ativo' => false],
+            'mg:divinopolis' => ['nome' => 'Divinópolis', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '10065', 'ativo' => true],
             'mg:ibirite' => ['nome' => 'Ibirité', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12004', 'ativo' => true],
             'sp:atibaia' => ['nome' => 'Atibaia', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '11229', 'ativo' => true],
-            'mg:varginha' => ['nome' => 'Varginha', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '9916', 'ativo' => false],
+            'mg:varginha' => ['nome' => 'Varginha', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '9916', 'ativo' => true],
             'mg:conselheiro-lafaiete' => ['nome' => 'Conselheiro Lafaiete', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '7949', 'ativo' => false],
             'rj:resende' => ['nome' => 'Resende', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '195', 'ativo' => true],
             'sp:araras' => ['nome' => 'Araras', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '955', 'ativo' => true],
