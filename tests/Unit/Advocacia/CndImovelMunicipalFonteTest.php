@@ -312,7 +312,7 @@ it('nasce desligada: só abre com a chave liberada', function () {
     expect((new CndImovelMunicipalFonte)->pronta())->toBeTrue();
 });
 
-it('abre só as cidades com emissão real provada: Vila Velha e Belo Horizonte', function () {
+it('abre só as cidades com emissão real provada: Vila Velha, Belo Horizonte e São Paulo', function () {
     $consultas = require base_path('config/consultas.php');
     $advocacia = require base_path('config/advocacia.php');
     $mapa = $consultas['cnd_imovel_municipal']['municipios'];
@@ -322,7 +322,8 @@ it('abre só as cidades com emissão real provada: Vila Velha e Belo Horizonte',
         ->and($ativa('es:vila-velha'))->toBeTrue()
         ->and($ativa('mg:belo-horizonte'))->toBeTrue()
         ->and($ativa('es:cariacica'))->toBeFalse()
-        ->and($ativa('sp:sao-paulo'))->toBeFalse()
+        // São Paulo: emissão pelo nó próprio rpa-sp-iptu em 29/11/2026 (nº 0002665489-2026).
+        ->and($ativa('sp:sao-paulo'))->toBeTrue()
         ->and($ativa('es:serra'))->toBeFalse()
         // Sondadas em 29/11/2026: mesmo formulário de Vila Velha, mas com o CPF/CNPJ do dono, e
         // nenhuma inscrição de prova localizada sem ele. Fechadas até a emissão real.
@@ -539,6 +540,7 @@ it('a lista da tela tem só as cidades abertas', function () {
 
     expect(CndImovelMunicipalFonte::opcoesPrefeitura())->toBe([
         ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
+        ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],
     ])->and(config('advocacia.requisitos_alvo.cnd_imovel_municipal'))->toBe(['imovel_prefeitura', 'inscricao_imobiliaria']);
 });

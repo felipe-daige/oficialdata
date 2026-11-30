@@ -132,3 +132,16 @@ chamou o roteador `prefeitura_imovel` no `oficialdata-app-1`, sem persistir e se
   dono (`i25cnpj`), enviado vazio; ver a variante em [tributos-web.md](tributos-web.md).
 - Custo: ~R$ 0,07 (12 emissões; captchas de imagem e 2 tokens de reCAPTCHA em BH).
 - Inscrições e PDFs no scratchpad da sessão, fora do repositório; nenhum dado pessoal aqui.
+
+## 2026-11-29: São Paulo pelo nó próprio `rpa-sp-iptu` (prova da tela e da API)
+
+Autorizada pelo Felipe (só captcha). Alvo montado como o endpoint `certidao-iptu-sao-paulo`
+(`CamposDeAlvo` + spec da cidade, CNPJ da casa), roteador `prefeitura_imovel` no
+`oficialdata-app-1`, sem persistir e sem saldo. O pedido foi ao `rpa-sp-iptu` (log do nó: certidão
+e 2 captchas, formulário e F5; o `rpa-1` não recebeu nada).
+
+- SQL `001.071.0393-1` (GeoSampa, o mesmo de 27/11): sucesso, Negativa, nº 0002665489-2026,
+  emissão 27/11/2026, validade 26/05/2027, autenticidade 1D47EF2D; PDF de 64 KB; 27,2 s.
+- A prefeitura devolveu a MESMA certidão da medição de 27/11: com uma certidão válida, o DUC não
+  gera outra.
+- Custo: 2 captchas no 2Captcha, ~R$ 0,02.
