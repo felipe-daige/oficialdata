@@ -366,9 +366,10 @@ class BethaCidadaoWebProvider implements ConsultaProvider
     }
 
     /**
-     * Inscrições a tentar, na ordem: como veio; na máscara da tela (quando veio só com dígitos e
-     * do tamanho dela); e com o último grupo sem zeros à esquerda. Barbacena guarda "0006.1" onde
-     * a máscara e os editais escrevem "0006.001" (medido em 30/11/2026).
+     * Inscrições a tentar, na ordem: como veio; na máscara da tela (quando veio só com dígitos);
+     * e com o último grupo sem zeros à esquerda. Barbacena guarda "0006.1" onde a máscara e os
+     * editais escrevem "0006.001"; Varginha só acha "31.199.0370.000", nunca "311990370000"
+     * (medido em 30/11/2026).
      *
      * @return list<string>
      */
@@ -377,15 +378,24 @@ class BethaCidadaoWebProvider implements ConsultaProvider
         $lista = [$inscricao];
         $digitos = preg_replace('/\D/', '', $inscricao) ?? '';
 
-        if ($mascara !== null && preg_match('/^\d+$/', $inscricao) === 1 && strlen($digitos) === substr_count($mascara, 'X')) {
-            $formatada = '';
-            $i = 0;
+        // Só dígitos: preenche os grupos da máscara na ordem; o último leva o que sobrar (1 casa ou
+        // mais), porque o cadastro guarda o último grupo sem zeros (Barbacena e Atibaia, medido).
+        // Grupo faltando inteiro não se completa: seria adivinhar dígito de outro imóvel.
+        $grupos = $mascara === null ? [] : array_map('strlen', preg_split('/[^X]+/', $mascara, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $separadores = $mascara === null ? [] : (preg_split('/X+/', $mascara, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $antes = array_sum(array_slice($grupos, 0, -1));
 
-            foreach (str_split($mascara) as $casa) {
-                $formatada .= $casa === 'X' ? $digitos[$i++] : $casa;
+        if ($grupos !== [] && count($separadores) === count($grupos) - 1 && preg_match('/^\d+$/', $inscricao) === 1
+            && strlen($digitos) > $antes && strlen($digitos) <= $antes + end($grupos)) {
+            $formatada = '';
+            $posicao = 0;
+
+            foreach (array_slice($grupos, 0, -1) as $i => $tamanho) {
+                $formatada .= substr($digitos, $posicao, $tamanho).$separadores[$i];
+                $posicao += $tamanho;
             }
 
-            $lista[] = $formatada;
+            $lista[] = $formatada.substr($digitos, $posicao);
         }
 
         foreach ($lista as $valor) {

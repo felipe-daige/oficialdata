@@ -259,6 +259,19 @@ it('aceita a inscrição só com dígitos e põe na máscara que a própria tela
         ->and(collect($registro['buscas'])->pluck('mainForm:inscrImob')->last())->toBe('01.01.001.0001.0001.001');
 });
 
+it('inscrição só com dígitos encaixa na máscara mesmo com o último grupo mais curto', function () {
+    // Medido em 30/11/2026: Atibaia guarda `07.085.001.03.0121799.1` (máscara termina em XXX) e o
+    // edital publica `070850010301217991`; Varginha guarda os 12 dígitos inteiros na máscara.
+    $provider = new BethaCidadaoWebProvider(bethaSolver(null));
+
+    expect($provider->candidatos('070850010301217991', 'XX.XXX.XXX.XX.XXXXXXX.XXX'))->toContain('07.085.001.03.0121799.1')
+        ->and($provider->candidatos('0202009017400061', 'XX.XX.XXX.XXXX.XXXX.XXX'))->toContain('02.02.009.0174.0006.1')
+        ->and($provider->candidatos('311990370000', 'XX.XXX.XXXX.XXX'))->toContain('31.199.0370.000')
+        // Faltando um grupo inteiro não se adivinha dígito: só a forma digitada.
+        ->and($provider->candidatos('0103600246001360000', 'XX.XXX.XXXXX.XXXXX.XXXXX.XXX'))->toBe(['0103600246001360000'])
+        ->and($provider->candidatos('123', null))->toBe(['123']);
+});
+
 it('entidade que sumiu da lista da UF não emite e diz o motivo', function () {
     bethaPortal([], $registro);
 

@@ -59,8 +59,20 @@ A busca é por string EXATA, no formato do cadastro. A tela mostra uma máscara 
 (`mensagemPadrao`, ex.: `XX.XX.XXX.XXXX.XXXX.XXX` em Barbacena), mas o cadastro de Barbacena guarda o
 último grupo sem zeros (`02.02.009.0174.0006.1`): a inscrição do edital (`…0006.001`), só com
 dígitos, ou sem o ponto não acha (medido). O driver tenta, de graça: como veio; na máscara da tela
-(se veio só com dígitos e do tamanho dela); e com o último grupo sem zeros à esquerda. A linha achada
-tem de bater grupo a grupo com a tentativa.
+(se veio só com dígitos, o último grupo leva o que sobrar, de 1 casa até o tamanho dele); e com o
+último grupo sem zeros à esquerda. A linha achada tem de bater grupo a grupo com a tentativa.
+
+Formatos medidos (30/11/2026, busca sem emitir):
+
+| Cidade | Máscara da tela | Como o cadastro guarda | Edital → achou como |
+|---|---|---|---|
+| Barbacena | `XX.XX.XXX.XXXX.XXXX.XXX` | `02.02.009.0174.0006.1` | `…0006.001` → `…0006.1` |
+| Varginha | `XX.XXX.XXXX.XXX` | `31.199.0370.000` | `311990370000` → na máscara (5 de 5) |
+| Atibaia | `XX.XXX.XXX.XX.XXXXXXX.XXX` | `07.085.001.03.0121799.1` | 18 dígitos → último grupo de 1 casa |
+| Divinópolis | `XX.XXX.XXXXX.XXXXX.XXXXX.XXX` | `01.036.00246.00136.00002.1` | o edital omite o `.1` final (4 de 4 achados com ele) |
+| Ibirité | `XX.XX.XXX.XXXX.XXX.XXX.XXX` | `02.83.002.0109.001.000.1` | 1 de 5 editais achado |
+
+Grupo inteiro faltando (Divinópolis sem o `.1`) não é completado: seria adivinhar dígito.
 
 Há também a busca por "Código do imóvel" (código interno): o driver NÃO a usa, porque um número curto
 de inscrição poderia casar com o código de outro imóvel.
