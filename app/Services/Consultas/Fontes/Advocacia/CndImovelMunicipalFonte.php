@@ -71,6 +71,8 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
             'sistema' => $sistema,
             'base_url' => (string) ($municipio['base_url'] ?? ''),
             'aba' => (string) ($municipio['aba'] ?? 'tabCertNegImovel'),
+            // Betha: a prefeitura é uma entidade do servidor único do fornecedor (Barbacena = 668).
+            'entidade' => (string) ($municipio['entidade'] ?? ''),
             'municipio' => (string) ($municipio['nome'] ?? ''),
             'uf' => strtoupper((string) ($municipio['uf'] ?? '')),
         ];
@@ -192,7 +194,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
     /**
      * Município do IMÓVEL dentro da cobertura, ou `null`.
      *
-     * @return array{nome: string, uf: string, sistema: string, base_url: string, aba?: string}|null
+     * @return array{nome: string, uf: string, sistema: string, base_url: string, aba?: string, entidade?: string}|null
      */
     public function municipioDoAlvo(array $alvo): ?array
     {

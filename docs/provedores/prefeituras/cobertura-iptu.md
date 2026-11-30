@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-29
+atualizado: 2026-11-30
 owner: Claude
 tags: [prefeituras, iptu, cobertura, sudeste, censo]
 ---
@@ -27,7 +27,7 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 |---|---|---|---|---|
 | ~~1~~ | São Paulo capital | 11,91 mi | nó próprio `rpa-sp-iptu` | **aberta em 29/11/2026** ([sp-certidao-imovel.md](sp-certidao-imovel.md)) |
 | 2 | Rio de Janeiro | 6,73 mi | driver HTTP `rio_certidao_fiscal` | driver pronto em 30/11/2026, falta a emissão pelo endpoint ([rio-certidao-fiscal.md](rio-certidao-fiscal.md)) |
-| 3 | Betha | 2,60 mi (30 cidades) | novo driver | sondar a certidão do imóvel no cidadão web |
+| 3 | Betha | ~3,3 mi (69 entidades com a certidão pela inscrição; 66 sem captcha) | driver HTTP `betha_cidadao_web` | driver pronto em 30/11/2026 (3 certidões reais em Barbacena por script), 69 cidades no mapa fechadas até a emissão pelo endpoint ([betha-cidadao-web.md](betha-cidadao-web.md)) |
 | 4 | Tributos Web com o documento do dono | 1,92 mi (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho, Cubatão) | driver existe, falta o campo `{p}cnpj` | falta um par público inscrição + dono para provar ([variante](tributos-web.md#variante-com-o-documento-do-dono-sondada-em-29112026)) |
 | 5 | Conam | 1,44 mi (16) | novo driver | sondar |
 | 6 | Fiorilli | 1,39 mi (37) | novo driver | sondar |

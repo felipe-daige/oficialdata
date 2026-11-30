@@ -346,6 +346,38 @@ it('a configuração real cobre Vila Velha e Cariacica, com Serra inativa', func
     }
 });
 
+it('Betha manda a entidade da prefeitura e a inscrição como foi escrita', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $params = $fonte->params(imovelAlvo(' 02.02.009.0174.0006.001 ', 'Barbacena', 'MG'));
+
+    expect($params)->toMatchArray([
+        'sistema' => 'betha_cidadao_web',
+        'base_url' => 'https://e-gov.betha.com.br/cdweb',
+        'entidade' => '668',
+        'inscricao' => '02.02.009.0174.0006.001',
+        'municipio' => 'Barbacena',
+        'uf' => 'MG',
+    ]);
+});
+
+it('a configuração real traz as prefeituras do Betha com entidade, todas fechadas até a emissão pelo endpoint', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $betha = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web');
+
+    expect(count($betha))->toBeGreaterThanOrEqual(60)
+        ->and($mapa['mg:barbacena'] ?? null)->toMatchArray([
+            'nome' => 'Barbacena', 'uf' => 'MG', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '668', 'ativo' => false,
+        ])
+        ->and($mapa['mg:divinopolis']['entidade'] ?? null)->toBe('10065');
+
+    foreach ($betha as $chave => $m) {
+        expect($m['entidade'])->toMatch('/^\d+$/', $chave)
+            ->and($m['ativo'])->toBeFalse()
+            ->and(in_array($m['uf'], ['MG', 'SP', 'RJ', 'ES'], true))->toBeTrue()
+            ->and($chave)->toBe(strtolower($m['uf']).':'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
+    }
+});
+
 it('a configuração real traz o Rio no sistema próprio, fechado até a emissão pelo endpoint', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
 
@@ -388,7 +420,7 @@ it('o card do resultado mostra a certidão do imóvel com o veredito e a frase',
     expect(json_encode($card, $json))->toContain('Existem débitos para o imóvel');
 });
 
-/** Alvo de imóvel numa cidade do mapa; põe SP, BH e Rio (ativas) no mapa do teste. */
+/** Alvo de imóvel numa cidade do mapa; põe SP, BH, Rio e Barbacena (ativas) no mapa do teste. */
 function imovelAlvo(string $inscricao, string $cidade, string $uf): array
 {
     config()->set('consultas.cnd_imovel_municipal.municipios', array_merge(
@@ -397,6 +429,7 @@ function imovelAlvo(string $inscricao, string $cidade, string $uf): array
             'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => true],
             'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => true],
             'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => true],
+            'mg:barbacena' => ['nome' => 'Barbacena', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '668', 'ativo' => true],
         ],
     ));
 
