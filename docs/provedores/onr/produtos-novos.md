@@ -7,7 +7,7 @@ tags: [provedor, onr, catalogo, precos]
 
 # ONR: produtos do RI Digital que ainda não vendemos
 
-Dezoito produtos entraram como **"Em breve"** em 30/11/2026 (pedido do Felipe; os oito primeiros e, no mesmo dia, as dez certidões): card na vitrine
+Dezenove produtos entraram como **"Em breve"** em 30/11/2026 (pedido do Felipe; os oito primeiros e, no mesmo dia, as dez certidões e a indisponibilidade de bens): card na vitrine
 (`?roadmap=1`) e página na documentação da API, **sem endpoint, sem preço e sem robô**. Nenhum tem
 classe no `FonteRegistry`. `localizar por endereço` segue fora, por decisão do Felipe.
 
@@ -25,6 +25,7 @@ spec e tirar `solicita_orcamento` do card, tudo com o ato real provado antes.
 | Monitor registral | `registradores_monitor_registral` | `monitor-registral` | menu próprio do RI Digital e `monitorregistral.asmx` |
 | e-Protocolo | `registradores_eprotocolo` | `protocolo-eletronico` | `/eProtocolo/` e `eprotocolo.asmx`; emolumento do registro calculado pelo cartório |
 | Pesquisa prévia nacional | `pesquisa_previa_nacional` | `pesquisa-previa-nacional` | a F4 multi-UF, 26 pedidos pagos |
+| Indisponibilidade de bens | `cnib_indisponibilidade` | `indisponibilidade-de-bens` | site da CNIB; só conferência do relatório do titular, ver abaixo |
 | Certidão de propriedade (positiva ou negativa) | `registradores_certidao_propriedade` | `certidao-propriedade` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
 | Certidão de pacto antenupcial | `registradores_certidao_pacto` | `certidao-pacto-antenupcial` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
 | Certidão de convenção de condomínio | `registradores_certidao_condominio` | `certidao-convencao-condominio` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
@@ -99,7 +100,7 @@ não aparece na tabela.
 
 ## As dez certidões (mesma amostra)
 
-Valor e prazo da forma de pedir indicada. Por estado: `TabelaPublicaOnr`. Os campos da documentação vêm do
+Valor e prazo de uma forma de pedir por certidão (`pedido_por` na linha da classe). Por estado: `TabelaPublicaOnr`. Os campos da documentação vêm do
 contrato público `certidoes.asmx`, lido sem chamar método.
 
 | Certidão | Com valor (menor a maior) | Por cálculo | Inativo | Fora da tabela | Prazo publicado |
@@ -117,9 +118,21 @@ contrato público `certidoes.asmx`, lido sem chamar método.
 
 Agronegócio: só 4 de 17 cartórios publicam prazo, então a página não mostra prazo.
 
+## Indisponibilidade de bens (CNIB): não há consulta de terceiro
+
+Conferido em 30/11/2026 no site oficial (`indisponibilidade.onr.org.br`, páginas públicas, R$ 0): o menu
+tem **Consulta Pessoal** (certificado digital do próprio titular, gratuita), **Consultar Cancelamento** e
+**Validar Relatório** (pelo hash, com desafio na tela). Não há consulta pública por CPF/CNPJ; o registro
+de imóveis a anunciou em 17/02/2025 para o 1º semestre daquele ano. Blogs dizem que já existe, e o site
+não mostra. Também não foi lido o texto do Provimento CNJ 188/2024 (o CNJ devolveu 403).
+
+Por isso o card promete só **conferir o relatório que o vendedor emitiu**. Não pedir certificado A1 de
+cliente para consultar por ele, e não contornar o acesso: se a consulta pública abrir, o contrato muda e aí
+a consulta de terceiro vale ser medida.
+
 ## Fora desta leva
 
-No menu do site, sem card: indisponibilidade de bens, acompanhamento registral, usucapião extrajudicial,
+No menu do site, sem card: acompanhamento registral, usucapião extrajudicial,
 regularização fundiária, validar certidão e verificador de CNM. Os tipos irmãos da certidão de ônus ficam
 dentro do produto de ônus.
 
@@ -134,10 +147,10 @@ dentro do produto de ônus.
 
 ## Exceção à regra do catálogo
 
-Desde 28/07/2026 o catálogo só aceita fonte com classe (`FontesSpScaffoldTest`). Estes dezoito são a exceção
+Desde 28/07/2026 o catálogo só aceita fonte com classe (`FontesSpScaffoldTest`). Estes dezenove são a exceção
 pedida e confirmada pelo Felipe em 30/11/2026, em lista literal no teste. Na vitrine ficam fora da grade; o link "Ver o
-que vem por aí" voltou a aparecer, com 18 itens. Na documentação pública da API o selo é "Em desenvolvimento".
+que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da API o selo é "Em desenvolvimento".
 
 ## Log
 
-- 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve; no mesmo dia, mais 10 certidões.
+- 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve; no mesmo dia, mais 10 certidões e a indisponibilidade de bens.

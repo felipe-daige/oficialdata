@@ -943,6 +943,7 @@ return [
         'registradores_monitor_registral' => 'onr',
         'registradores_eprotocolo' => 'onr',
         'pesquisa_previa_nacional' => 'onr',
+        'cnib_indisponibilidade' => 'onr',
         'registradores_certidao_propriedade' => 'onr',
         'registradores_certidao_pacto' => 'onr',
         'registradores_certidao_condominio' => 'onr',

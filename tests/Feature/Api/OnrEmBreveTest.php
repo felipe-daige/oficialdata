@@ -13,12 +13,12 @@ function specsOnrEmBreve(): array
     return array_filter(app(CatalogoApisProprias::class)->todas(), fn ($s) => $s instanceof EspecificacaoOnrEmBreve);
 }
 
-it('os dezoito produtos do RI Digital são documentação, sem endpoint e sem preço', function () {
+it('os dezenove produtos do ONR são documentação, sem endpoint e sem preço', function () {
     $specs = specsOnrEmBreve();
 
     expect(array_keys($specs))->toBe([
         'pesquisa-qualificada', 'certidao-onus-reais', 'certidao-vintenaria', 'certidao-transcricao',
-        'certidao-documento-arquivado', 'monitor-registral', 'protocolo-eletronico', 'pesquisa-previa-nacional',
+        'certidao-documento-arquivado', 'monitor-registral', 'protocolo-eletronico', 'pesquisa-previa-nacional', 'indisponibilidade-de-bens',
         'certidao-propriedade', 'certidao-pacto-antenupcial', 'certidao-convencao-condominio', 'certidao-livro3-garantias',
         'certidao-livro3-auxiliar', 'certidao-agronegocio', 'certidao-por-quesitos', 'certidao-negativa-penhor',
         'certidao-usucapiao', 'certidao-situacao-juridica',
@@ -53,4 +53,11 @@ it('a tabela pública nunca publica zero como valor', function () {
 
     expect(TabelaPublicaOnr::frases('eprotocolo'))->toBeNull()
         ->and(implode(' ', TabelaPublicaOnr::frases('pesquisa_qualificada')))->toContain('SP R$ 7,62')->toContain('Sem valor publicado: MA');
+});
+
+it('a indisponibilidade não promete consultar terceiro nem pede certificado', function () {
+    $spec = app(CatalogoApisProprias::class)->porSlug('indisponibilidade-de-bens');
+
+    expect(implode(' ', $spec->descricao()))->toContain('não está disponível na origem')
+        ->and(array_column($spec->parametros(), 'nome'))->toBe(['cpf_cnpj', 'relatorio_hash']);
 });

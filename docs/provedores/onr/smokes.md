@@ -1502,3 +1502,8 @@ volume do `rpa-onr`: `/dados/app/private/rpa/ridigital/medir-pedido/2026-11-13T2
 Certidão Digital (27), um cartório por estado, 75 consultas com 1,5 s entre requisições, zero erro.
 Nenhum pedido, nenhum ato. WSDLs públicos lidos (`monitorregistral`, `consultaeletronica`, `certidoes`,
 `eprotocolo`), sem chamar método. Valores e leitura: [produtos-novos.md](produtos-novos.md).
+
+### 2026-11-30 — CNIB, páginas públicas, R$ 0
+
+Lidas a inicial, `relatoriogratuito`, `acessoadvogado`, `sobre` e `validar`. Sem login, nenhum CPF consultado.
+Sem consulta pública de terceiro no menu. Rota de 1 nível inexistente responde 405 (controle), então 405 não prova nada.

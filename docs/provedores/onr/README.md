@@ -9,7 +9,7 @@ tags: [provedor, origem, onr]
 
 ## Produtos novos "Em breve" — 30/11/2026
 
-- [x] Dezoito produtos do RI Digital com card e documentação da API, sem endpoint e sem preço; emolumento por estado e prazo publicados medidos na tabela pública (R$ 0). Autoridade: [produtos-novos.md](produtos-novos.md).
+- [x] Dezenove produtos do ONR com card e documentação da API, sem endpoint e sem preço; emolumento por estado e prazo publicados medidos na tabela pública (R$ 0). Autoridade: [produtos-novos.md](produtos-novos.md).
 
 ## Capital no formulário e Gratuito na API — 25/11/2026
 

@@ -55,6 +55,7 @@ class CatalogoApisProprias
         EspecificacaoMonitorRegistral::class,
         EspecificacaoProtocoloEletronico::class,
         EspecificacaoPesquisaPreviaNacional::class,
+        EspecificacaoIndisponibilidadeBens::class,
 
         // Certidões: origem gratuita, o preço paga a automação e o arquivamento.
         EspecificacaoCertidaoTjmgCivel::class,

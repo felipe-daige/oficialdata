@@ -29,7 +29,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 Em breve, sem classe no registry (30/11/2026): `registradores_pesquisa_qualificada`, `registradores_certidao_onus`,
 `registradores_certidao_vintenaria`, `registradores_certidao_transcricao`, `registradores_documento_arquivado`,
-`registradores_monitor_registral`, `registradores_eprotocolo`, `pesquisa_previa_nacional` e as dez `registradores_certidao_*` de `EspecificacaoOnrCertidaoEmBreve` ([produtos-novos](produtos-novos.md)).
+`registradores_monitor_registral`, `registradores_eprotocolo`, `pesquisa_previa_nacional`, `cnib_indisponibilidade` e as dez `registradores_certidao_*` de `EspecificacaoOnrCertidaoEmBreve` ([produtos-novos](produtos-novos.md)).
 
 Log19/10/2026 — Catálogo alinhado à entrega real e à liberação geral; conferência local sem
 emissão paga. Histórico de testes e prova no [ledger](smokes.md).
