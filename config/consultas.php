@@ -4412,7 +4412,8 @@ return [
             // emissão pelo alvo do endpoint. docs/provedores/prefeituras/rio-certidao-fiscal.md.
             'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', true)],
             // Conam (portal do cidadão, 30/11/2026): uma pasta por prefeitura no mesmo host, sem captcha.
-            // Abertas Ferraz, Poá, Caieiras e Itapeva (emissão pelo alvo do endpoint, 30/11/2026); as demais,
+            // Abertas Ferraz, Poá, Caieiras, Itapeva, Porto Ferreira, Santa Rita do Passa Quatro e Igaraçu do
+            // Tietê (emissão pelo alvo do endpoint, 30/11/2026); as demais,
             // fechadas até a sua. Fora: Praia Grande (reCAPTCHA Enterprise)
             // e Mairiporã (código + inscrição juntos e captcha). docs/provedores/prefeituras/conam-cidadao.md.
             'sp:ferraz-de-vasconcelos' => ['nome' => 'Ferraz de Vasconcelos', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/ferrazdevasconcelos', 'ativo' => true],
@@ -4422,13 +4423,13 @@ return [
             'sp:itapeva' => ['nome' => 'Itapeva', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/itapeva', 'identificador' => 'codigo', 'ativo' => true],
             'sp:bebedouro' => ['nome' => 'Bebedouro', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/bebedouro', 'ativo' => false],
             'sp:embu-guacu' => ['nome' => 'Embu-Guaçu', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/embuguacu', 'identificador' => 'codigo', 'ativo' => false],
-            'sp:porto-ferreira' => ['nome' => 'Porto Ferreira', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/portoferreira', 'ativo' => false],
+            'sp:porto-ferreira' => ['nome' => 'Porto Ferreira', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/portoferreira', 'ativo' => true],
             'sp:cabreuva' => ['nome' => 'Cabreúva', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/cabreuva', 'ativo' => false],
             'sp:barra-bonita' => ['nome' => 'Barra Bonita', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/barrabonita', 'ativo' => false],
             'sp:cordeiropolis' => ['nome' => 'Cordeirópolis', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/cordeiropolis', 'ativo' => false],
-            'sp:santa-rita-do-passa-quatro' => ['nome' => 'Santa Rita do Passa Quatro', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/santarita', 'ativo' => false],
+            'sp:santa-rita-do-passa-quatro' => ['nome' => 'Santa Rita do Passa Quatro', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/santarita', 'ativo' => true],
             'sp:cajuru' => ['nome' => 'Cajuru', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/cajuru', 'ativo' => false],
-            'sp:igaracu-do-tiete' => ['nome' => 'Igaraçu do Tietê', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/igaracutiete', 'ativo' => false],
+            'sp:igaracu-do-tiete' => ['nome' => 'Igaraçu do Tietê', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/igaracutiete', 'ativo' => true],
             // Betha Cidadão Web (30/11/2026): as entidades do Sudeste cuja tela "Certidão negativa de
             // imóvel" aceita a inscrição, maiores primeiro. `entidade` é o código da prefeitura no
             // portal. Ribeirão das Neves, Timóteo e Rincão pedem captcha. `identificador => codigo`: a tela não
