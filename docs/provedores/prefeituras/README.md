@@ -19,6 +19,7 @@ tags: [provedor, origem, prefeituras]
 - [São Paulo, certidão de IPTU](sp-certidao-imovel.md): formulário anônimo do DUC por SQL, robô com Chrome honesto e dois captchas de imagem (formulário e F5).
 - [Belo Horizonte, CNDOnline](pbh-cnd-online.md): certidão de IPTU por índice cadastral, HTTP puro com reCAPTCHA v3 Enterprise.
 - [Rio de Janeiro, certidão fiscal e enfitêutica](rio-certidao-fiscal.md): certidão de IPTU por inscrição, HTTP puro com captcha de imagem e espera mínima de envio.
+- [Betha Cidadão Web](betha-cidadao-web.md): certidão negativa de imóvel pela inscrição no servidor único da Betha (69 prefeituras do Sudeste), HTTP puro, relatório assíncrono, sem captcha na maioria.
 - [Cobertura e fila do Sudeste](cobertura-iptu.md): censo das 500 maiores cidades (sistema de cada prefeitura) e a ordem de abertura por habitantes ganhos por robô.
 
 ## Contrato e autoridade
@@ -28,7 +29,7 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `infosimples`, `webcidadao`, `tributos_web` e o roteador `prefeitura_imovel` (certidão do imóvel; delega a `tributos_web`, `pbh_cnd_online`, `sp_certidao_anonima` e `rio_certidao_fiscal` pelo `sistema` do município).
+Providers declarados no registry: `infosimples`, `webcidadao`, `tributos_web` e o roteador `prefeitura_imovel` (certidão do imóvel; delega a `tributos_web`, `pbh_cnd_online`, `sp_certidao_anonima`, `rio_certidao_fiscal` e `betha_cidadao_web` pelo `sistema` do município).
 
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
@@ -53,6 +54,7 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 | São Paulo/SP | `sp_certidao_anonima` | aberta na tela, no R2 e na API desde 29/11/2026: robô no nó próprio `rpa-sp-iptu`, emissão pelo alvo do endpoint (nº 0002665489-2026); `CND_IMOVEL_SP_ATIVO` desliga |
 | Serra/ES | `tributos_web` | fechada: TLS com cadeia incompleta |
 | Rio de Janeiro/RJ | `rio_certidao_fiscal` | driver pronto (30/11/2026), fechado até a emissão pelo alvo do endpoint (`CND_IMOVEL_RIO_ATIVO`); 3 certidões reais na medição |
+| 69 prefeituras do Betha (Divinópolis, Ibirité, Atibaia, Varginha, Conselheiro Lafaiete, Resende, Araras, Barbacena…) | `betha_cidadao_web` | driver pronto (30/11/2026), todas fechadas até a emissão pelo alvo do endpoint; 3 certidões reais em Barbacena na medição, R$ 0 |
 
 Custo próprio por emissão: até R$ 0,04 em BH (dois tokens de reCAPTCHA), menos de R$ 0,01 em Vila
 Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitura não cobra.
@@ -74,7 +76,10 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 4. **Rio de Janeiro.** Driver HTTP pronto em 30/11/2026 ([rio-certidao-fiscal.md](rio-certidao-fiscal.md)).
    Falta a emissão pelo alvo do endpoint em produção e abrir (`CND_IMOVEL_RIO_ATIVO` e
    `api.cnd_imovel_cidades_provadas`).
-5. **Próximos sistemas compartilhados:** ordem em [cobertura-iptu.md](cobertura-iptu.md) (censo de 29/11/2026): Betha, Conam, Fiorilli, E&L, Cetil, e-Cidade.
+5. **Betha.** Driver pronto em 30/11/2026 ([betha-cidadao-web.md](betha-cidadao-web.md)), 69 cidades no
+   mapa fechadas. Falta a emissão pelo alvo do endpoint, cidade a cidade (inscrição pública de edital),
+   maiores primeiro; Ribeirão das Neves, Timóteo e Rincão pedem captcha.
+5a. **Próximos sistemas compartilhados:** ordem em [cobertura-iptu.md](cobertura-iptu.md) (censo de 29/11/2026): Conam, Fiorilli, E&L, Cetil, e-Cidade.
 6. Pequenos, adiados: R2 repetido com outra inscrição devolve o pedido já aberto; `imovel_prefeitura`
    em maiúsculas cai na validação da tela.
 
@@ -89,6 +94,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 ## Log
 
+- 2026-11-30: Betha Cidadão Web ganha driver (`betha_cidadao_web`, HTTP puro, relatório assíncrono, sem captcha em 66 das 69 entidades com a certidão); 69 cidades no mapa, fechadas até a emissão pelo alvo do endpoint.
 - 2026-11-30: Rio de Janeiro ganha driver próprio (`rio_certidao_fiscal`, HTTP puro, 2Captcha, espera mínima de 10 s, PDF com a chancela); fechado até a emissão pelo alvo do endpoint.
 - 2026-11-29: São Paulo aberta na tela, no R2 e na API (`certidao-iptu-sao-paulo`), pelo nó `rpa-sp-iptu`; prova pelo alvo do endpoint, negativa nº 0002665489-2026.
 - 2026-11-29: robô de SP ganha serviço próprio (`rpa-sp-iptu`, imagem delta) e rota no `RpaClient`; SP segue fechada até a prova pelo alvo do endpoint.

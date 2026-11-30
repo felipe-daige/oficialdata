@@ -166,3 +166,23 @@ portal: nada persistido, sem saldo. Inscrições de editais de leilão da JFRJ (
 - Custo: ~R$ 0,15 (cerca de 25 leituras de captcha, das duas casas).
 - Fixtures em `tests/Fixtures/PrefeituraImovel/rio_*`, com nome e endereço do contribuinte trocados.
   Respostas brutas no scratchpad da sessão, fora do repositório.
+
+## 2026-11-30: Betha Cidadão Web, Barbacena/MG (script, antes do driver)
+
+Por script no host que só fala HTTP com `e-gov.betha.com.br/cdweb`: nada persistido, sem saldo, sem
+captcha (Barbacena não pede). Inscrições de editais de leilão da Caixa e de leilão judicial.
+
+- **Formato:** a busca é por string exata. `02.02.009.0174.0006.001` (como o edital publica), só
+  dígitos e sem o ponto: "Não foi encontrado o imóvel para a inscrição imobiliária informada."
+  `02.02.009.0174.0006.1` achou o imóvel (endereço e matrícula do edital). Idem para as outras duas.
+- **Certidões emitidas** (PDF de ~16,6 KB, 3 a 6 s): nº 11877 Negativa e nº 11878 Negativa, validade
+  28/02/2027; nº 11879 **Positiva** ("Com débitos pendentes até a presente data"). Código de controle
+  de 16 caracteres em cada.
+- **Relatório:** `<report reportId>` no 1º POST; a 1ª volta com o `reportId` responde vazio, a 2ª
+  tem a conexão fechada pelo servidor, a 3ª traz a `<url>` do PDF. Igual nas três.
+- **Varredura das entidades do Sudeste** (110, só GET e busca de código inexistente): 69 com a
+  certidão pela inscrição (3 com captcha), 17 só pelo CPF/CNPJ do dono, 19 sem área do contribuinte.
+- Custo: R$ 0.
+- Fixtures em `tests/Fixtures/PrefeituraImovel/betha_*`, com endereço, inscrição, código do imóvel e
+  IP trocados. PDFs e respostas brutas no scratchpad da sessão, fora do repositório.
+
