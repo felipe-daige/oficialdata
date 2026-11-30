@@ -373,3 +373,16 @@ Matrículas de anúncios de leilão.
 - `2324705`: **Positiva**, 2 s; `1482892`: **Positiva com efeito de negativa**, 1,5 s.
 
 Abre.
+
+## 2026-11-30: Cetil, Araruama (script, antes do driver)
+
+Por script no host que só fala HTTP com `webapp1-araruama.cidade360.cloud:8443/cidadao`: nada persistido,
+sem saldo, sem captcha, R$ 0. Cadastros de anúncios de leilão; nome do requerente genérico ("INTERESSADO").
+
+- `106964`, `10989`, `6382`, `7397`: **Negativa** (`NUMERO` 2026/346155 a 346160), validade 28/02/2027.
+- `116513`: **Positiva**, com a lista das parcelas em aberto.
+- `497090`: "Cadastro inexistente na base de dados.".
+- Montes Claros (`1325670240000` sem o último 0 e variações): "Cadastro inexistente"; sem cadastro público
+  para provar.
+
+O driver `cetil_cidadao` entra fechado; a emissão pelo alvo do endpoint é depois do deploy.
