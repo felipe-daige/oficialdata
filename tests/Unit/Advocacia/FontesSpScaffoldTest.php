@@ -75,12 +75,22 @@ test('catalogo nao aceita fonte sem integracao escrita', function () {
     // 2026-07-28: prometiam consulta que ninguém conseguia comprar. Este guard impede a
     // reintrodução — fonte entra no catálogo junto com a classe, nunca antes.
     //
-    // Exceção pedida pelo Felipe em 30/11/2026: os oito produtos do RI Digital entram "Em breve".
+    // Exceção pedida pelo Felipe em 30/11/2026: os dezoito produtos do RI Digital entram "Em breve".
     // A lista é LITERAL: chave nova sem classe continua reprovando, e chave que ganhar a classe sai daqui.
     $emBrevePedidas = [
         'registradores_pesquisa_qualificada', 'registradores_certidao_onus', 'registradores_certidao_vintenaria',
         'registradores_certidao_transcricao', 'registradores_documento_arquivado', 'registradores_monitor_registral',
         'registradores_eprotocolo', 'pesquisa_previa_nacional',
+        'registradores_certidao_propriedade',
+        'registradores_certidao_pacto',
+        'registradores_certidao_condominio',
+        'registradores_certidao_livro3_garantias',
+        'registradores_certidao_livro3_auxiliar',
+        'registradores_certidao_agronegocio',
+        'registradores_certidao_quesitos',
+        'registradores_certidao_negativa_penhor',
+        'registradores_certidao_usucapiao',
+        'registradores_certidao_situacao_juridica',
     ];
     $registry = app(FonteRegistry::class);
     $orfas = collect(app(CatalogoFontesAvulsas::class)->grupos())

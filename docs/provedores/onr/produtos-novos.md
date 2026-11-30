@@ -7,7 +7,7 @@ tags: [provedor, onr, catalogo, precos]
 
 # ONR: produtos do RI Digital que ainda não vendemos
 
-Oito produtos entraram como **"Em breve"** em 30/11/2026 (pedido do Felipe): card na vitrine
+Dezoito produtos entraram como **"Em breve"** em 30/11/2026 (pedido do Felipe; os oito primeiros e, no mesmo dia, as dez certidões): card na vitrine
 (`?roadmap=1`) e página na documentação da API, **sem endpoint, sem preço e sem robô**. Nenhum tem
 classe no `FonteRegistry`. `localizar por endereço` segue fora, por decisão do Felipe.
 
@@ -25,6 +25,16 @@ spec e tirar `solicita_orcamento` do card, tudo com o ato real provado antes.
 | Monitor registral | `registradores_monitor_registral` | `monitor-registral` | menu próprio do RI Digital e `monitorregistral.asmx` |
 | e-Protocolo | `registradores_eprotocolo` | `protocolo-eletronico` | `/eProtocolo/` e `eprotocolo.asmx`; emolumento do registro calculado pelo cartório |
 | Pesquisa prévia nacional | `pesquisa_previa_nacional` | `pesquisa-previa-nacional` | a F4 multi-UF, 26 pedidos pagos |
+| Certidão de propriedade (positiva ou negativa) | `registradores_certidao_propriedade` | `certidao-propriedade` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão de pacto antenupcial | `registradores_certidao_pacto` | `certidao-pacto-antenupcial` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão de convenção de condomínio | `registradores_certidao_condominio` | `certidao-convencao-condominio` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão de garantias (Livro 3) | `registradores_certidao_livro3_garantias` | `certidao-livro3-garantias` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão de outros registros (Livro 3) | `registradores_certidao_livro3_auxiliar` | `certidao-livro3-auxiliar` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão do agronegócio | `registradores_certidao_agronegocio` | `certidao-agronegocio` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão por quesitos | `registradores_certidao_quesitos` | `certidao-por-quesitos` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão negativa de penhor | `registradores_certidao_negativa_penhor` | `certidao-negativa-penhor` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão para fins de usucapião | `registradores_certidao_usucapiao` | `certidao-usucapiao` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão da situação jurídica atualizada do imóvel | `registradores_certidao_situacao_juridica` | `certidao-situacao-juridica` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
 
 ## Emolumento por estado (R$, 30/11/2026, sem login e sem custo)
 
@@ -87,12 +97,31 @@ não aparece na tabela.
 - **Vintenária e documento arquivado:** maioria por cálculo do cartório. O fluxo é o da
   [cadeia dominial](cadeia-dominial.md) (orçamento, aprovação, emissão).
 
-## Outros tipos que o portal oferece (não entraram como card)
+## As dez certidões (mesma amostra)
 
-Positiva/negativa de propriedade (27 estados), pacto antenupcial (26), convenção de condomínio,
-Livro 3 garantias e auxiliar, certidão do agronegócio, por quesitos, negativa de penhor, usucapião e
-situação jurídica atualizada do imóvel. No menu do site: indisponibilidade de bens, acompanhamento
-registral, usucapião extrajudicial, regularização fundiária, validar certidão e verificador de CNM.
+Valor e prazo da forma de pedir indicada. Por estado: `TabelaPublicaOnr`. Os campos da documentação vêm do
+contrato público `certidoes.asmx`, lido sem chamar método.
+
+| Certidão | Com valor (menor a maior) | Por cálculo | Inativo | Fora da tabela | Prazo publicado |
+|---|---|---|---|---|---|
+| Certidão de propriedade (positiva ou negativa) | 19: R$ 35,20 (SC) a R$ 193,54 (RJ) | 8 | 0 | 0 | 5 dias úteis (26 de 27) |
+| Certidão de pacto antenupcial | 21: R$ 35,20 (SC) a R$ 193,54 (RJ) | 5 | 0 | 1 | 5 dias úteis (25 de 26) |
+| Certidão de convenção de condomínio | 17: R$ 35,20 (SC) a R$ 193,54 (RJ) | 5 | 4 | 1 | 5 dias úteis (25 de 26) |
+| Certidão de garantias (Livro 3) | 14: R$ 35,20 (SC) a R$ 193,54 (RJ) | 7 | 5 | 1 | 5 dias úteis (25 de 26) |
+| Certidão de outros registros (Livro 3) | 18: R$ 35,20 (SC) a R$ 193,54 (RJ) | 6 | 3 | 0 | 5 dias úteis (26 de 27) |
+| Certidão do agronegócio | 8: R$ 60,58 (TO) a R$ 180,90 (PB) | 6 | 3 | 10 | 5 dias úteis (4 de 17) |
+| Certidão por quesitos | 8: R$ 35,20 (SC) a R$ 293,04 (AM) | 5 | 13 | 1 | 5 dias úteis (26 de 26) |
+| Certidão negativa de penhor | 5: R$ 35,20 (SC) a R$ 118,78 (BA) | 2 | 15 | 5 | 5 dias úteis (22 de 22) |
+| Certidão para fins de usucapião | 4: R$ 60,58 (TO) a R$ 118,78 (BA) | 6 | 13 | 4 | 5 dias úteis (22 de 23) |
+| Certidão da situação jurídica atualizada do imóvel | 4: R$ 60,58 (TO) a R$ 199,94 (PA) | 2 | 10 | 11 | 5 dias úteis (9 de 16) |
+
+Agronegócio: só 4 de 17 cartórios publicam prazo, então a página não mostra prazo.
+
+## Fora desta leva
+
+No menu do site, sem card: indisponibilidade de bens, acompanhamento registral, usucapião extrajudicial,
+regularização fundiária, validar certidão e verificador de CNM. Os tipos irmãos da certidão de ônus ficam
+dentro do produto de ônus.
 
 ## Antes de abrir qualquer um
 
@@ -105,10 +134,10 @@ registral, usucapião extrajudicial, regularização fundiária, validar certid�
 
 ## Exceção à regra do catálogo
 
-Desde 28/07/2026 o catálogo só aceita fonte com classe (`FontesSpScaffoldTest`). Estes oito são a exceção
-pedida pelo Felipe em 30/11/2026, em lista literal no teste. Na vitrine ficam fora da grade; o link "Ver o
-que vem por aí" voltou a aparecer, com 8 itens. Na documentação pública da API o selo é "Em desenvolvimento".
+Desde 28/07/2026 o catálogo só aceita fonte com classe (`FontesSpScaffoldTest`). Estes dezoito são a exceção
+pedida e confirmada pelo Felipe em 30/11/2026, em lista literal no teste. Na vitrine ficam fora da grade; o link "Ver o
+que vem por aí" voltou a aparecer, com 18 itens. Na documentação pública da API o selo é "Em desenvolvimento".
 
 ## Log
 
-- 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve.
+- 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve; no mesmo dia, mais 10 certidões.

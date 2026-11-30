@@ -215,6 +215,11 @@ class CatalogoApisProprias
             yield [$classe, app($classe)];
         }
 
+        // Certidões do RI Digital em breve, uma por linha da tabela da classe (30/11/2026).
+        foreach (array_keys(EspecificacaoOnrCertidaoEmBreve::TIPOS) as $slug) {
+            yield [EspecificacaoOnrCertidaoEmBreve::class." ({$slug})", app(EspecificacaoOnrCertidaoEmBreve::class)->comTipo($slug)];
+        }
+
         $linhas = array_merge(
             (array) config('api_tribunais.processos', []),
             (array) config('api_tribunais.certidoes', []),

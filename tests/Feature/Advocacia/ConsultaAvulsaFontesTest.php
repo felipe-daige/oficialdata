@@ -941,14 +941,14 @@ it('vitrine renderiza os ganchos do catalogo responsivo e da trilha', function (
         ->assertSee('id="consulta-filtro-grupo"', false);
 });
 
-it('a unica promessa do catalogo sao os oito do RI Digital, escondidos atras do link', function () {
+it('a unica promessa do catalogo sao os dezoito do RI Digital, escondidos atras do link', function () {
     [$user] = criarUserComParticipante(7.50);
 
-    // As 36 entradas sem integração foram removidas em 2026-07-28. Em 30/11/2026 o Felipe pediu oito
+    // As 36 entradas sem integração foram removidas em 2026-07-28. Em 30/11/2026 o Felipe pediu dezoito
     // produtos do RI Digital "Em breve": ficam fora da grade e aparecem só com `?roadmap=1`.
     $this->actingAs($user)->get('/app/consultas')
         ->assertOk()
-        ->assertViewHas('totalRoadmap', 8)
+        ->assertViewHas('totalRoadmap', 18)
         ->assertSee('Ver o que vem por aí')
         ->assertDontSee('Monitor registral da matrícula');
 

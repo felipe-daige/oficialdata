@@ -13,12 +13,15 @@ function specsOnrEmBreve(): array
     return array_filter(app(CatalogoApisProprias::class)->todas(), fn ($s) => $s instanceof EspecificacaoOnrEmBreve);
 }
 
-it('os oito produtos do RI Digital são documentação, sem endpoint e sem preço', function () {
+it('os dezoito produtos do RI Digital são documentação, sem endpoint e sem preço', function () {
     $specs = specsOnrEmBreve();
 
     expect(array_keys($specs))->toBe([
         'pesquisa-qualificada', 'certidao-onus-reais', 'certidao-vintenaria', 'certidao-transcricao',
         'certidao-documento-arquivado', 'monitor-registral', 'protocolo-eletronico', 'pesquisa-previa-nacional',
+        'certidao-propriedade', 'certidao-pacto-antenupcial', 'certidao-convencao-condominio', 'certidao-livro3-garantias',
+        'certidao-livro3-auxiliar', 'certidao-agronegocio', 'certidao-por-quesitos', 'certidao-negativa-penhor',
+        'certidao-usucapiao', 'certidao-situacao-juridica',
     ]);
 
     foreach ($specs as $slug => $spec) {
@@ -42,7 +45,8 @@ it('o card da vitrine nasce em breve, não selecionável e sem número de preço
 });
 
 it('a tabela pública nunca publica zero como valor', function () {
-    foreach (['pesquisa_qualificada', 'monitor_registral', 'certidao_onus', 'certidao_vintenaria', 'certidao_transcricao', 'certidao_documento_arquivado'] as $servico) {
+    $certidoes = array_column(\App\Services\Api\EspecificacaoOnrCertidaoEmBreve::TIPOS, 'servico');
+    foreach (['pesquisa_qualificada', 'monitor_registral', 'certidao_onus', 'certidao_vintenaria', 'certidao_transcricao', 'certidao_documento_arquivado', ...$certidoes] as $servico) {
         $texto = implode(' ', TabelaPublicaOnr::frases($servico));
         expect($texto)->toContain('R$ ')->not->toContain('R$ 0,00');
     }
