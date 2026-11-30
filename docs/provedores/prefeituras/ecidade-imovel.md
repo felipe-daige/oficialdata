@@ -32,6 +32,12 @@ mapa `consultas.cnd_imovel_municipal.municipios`), pelo roteador `prefeitura_imo
    com efeito de negativa); cada imóvel teve uma certidão só.
 4. GET `cai2_emitecnd001.php?titulo=MATRICULA&origem={n}&tipo={t}&indconj={i}` → PDF (~108 KB, uma página).
 
+## Número pedido
+
+🔴 O portal chama de "matrícula" o número do IPTU, que **não é a matrícula do cartório de registro de
+imóveis**: digitar a do cartório acha outro imóvel (a trava compara com o que foi digitado, então não pega). No
+mapa, `'identificador' => 'matricula'`: a lista e a API mostram "matrícula do IPTU, não a do cartório".
+
 ## Formato da matrícula
 
 Só dígitos. Com hífen ou ponto o portal diz que não confere (`126462-1`, `126.462-1`); `1264621` acha.

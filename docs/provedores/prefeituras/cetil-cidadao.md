@@ -39,12 +39,26 @@ Gratuito, sem login e sem captcha.
 **Nome do requerente:** vai vazio quando o portal não exige (Araruama) e `INTERESSADO` quando exige (Montes
 Claros). Nunca dado do usuário ou do cliente.
 
+## Número pedido
+
+No mapa, `'identificador' => 'cadastro'`: a lista da tela, do R2 e da API mostra "(número do cadastro do
+IPTU)" ao lado da cidade (`CndImovelMunicipalFonte::rotuloIdentificador`).
+
 ## Formato do cadastro
 
 Só dígitos, sem o dígito verificador: `106964-0` vira `106964` (`InscricaoImobiliaria`). Montes Claros diz
 "sem o último 0" e São Pedro "sem dígito". Letra e ponto da inscrição não rodam (recusa antes de cobrar).
 
-## PDF (Araruama)
+## PDF
+
+- **Araruama:** abaixo.
+- **Montes Claros:** `CERTIDÃO Nº 252214/2026`, "constatamos que NÃO HÁ DÉBITOS", `Número de Cadastro....: 14601880` (o
+  pedido `1460188` com o zero final que o portal manda omitir: só esse zero é aceito a mais, outro dígito é
+  outro imóvel), "Esta certidão é valida até.:30/12/2026", emissão "no dia 30/11/2026", Código Autenticidade.
+- **Paraíba do Sul:** o PDF é uma **imagem**, sem texto: o cadastro não dá para conferir e a trava não entrega
+  (`retry`). Fica fechada; não há OCR.
+
+### Araruama
 
 Texto legível pelo leitor nativo: `NUMERO: 2026 / 346155` (número `346155/2026`), `EMISSAO`, `VALIDADE`,
 `Nº CADASTRO : 106964-0`, CÓDIGO DE CONTROLE. Negativa: "constatamos NÃO EXISTIR débitos". Positiva:
@@ -59,5 +73,6 @@ Guariba (sem resposta) na sondagem, Teodoro Sampaio (portal só em HTTP).
 
 ## Estado
 
-**Fechadas** até a emissão pelo alvo do endpoint. Emissões reais por script em Araruama, 30/11/2026, R$ 0:
-negativas e positiva ([smokes](smokes.md)). Montes Claros ainda sem cadastro público para provar.
+**Araruama aberta** na tela, no R2 e na API desde 30/11/2026, emissão pelo alvo do endpoint: negativa nº
+346167/2026 e positiva nº 346169/2026 ([smokes](smokes.md)). **Montes Claros:** modelo lido e emissão real pelo
+driver (nº 252217/2026, fora do endpoint); abre depois do deploy deste código. As outras 5: fechadas.

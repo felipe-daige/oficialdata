@@ -479,7 +479,7 @@ it('a configuração real traz o Rio no sistema próprio, aberto desde a emissã
     ]);
 });
 
-it('a configuração real traz o Cetil com cadastro imobiliário, fechado até a emissão pelo endpoint', function () {
+it('a configuração real traz o Cetil com cadastro imobiliário, aberto só o que emitiu pelo endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $cetil = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'cetil_cidadao');
 
@@ -487,10 +487,12 @@ it('a configuração real traz o Cetil com cadastro imobiliário, fechado até a
         // Só emitem pelo CPF/CNPJ do dono, pedem sequência ou só têm HTTP: fora do mapa.
         ->and($cetil)->not->toHaveKeys(['sp:sao-roque', 'mg:arcos', 'sp:sao-pedro', 'sp:teodoro-sampaio']);
 
+    expect(array_keys(array_filter($cetil, fn (array $m) => $m['ativo'] !== false)))->toBe(['rj:araruama']);
+
     foreach ($cetil as $chave => $m) {
         expect($m['base_url'])->toStartWith('https://')
             ->and($m['base_url'])->toEndWith('/cidadao')
-            ->and($m['ativo'])->toBeFalse()
+            ->and($m['identificador'])->toBe('cadastro')
             ->and($chave)->toBe(strtolower($m['uf']).':'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
     }
 });
@@ -515,6 +517,7 @@ it('a configuração real traz Niterói no e-Cidade, aberta desde a emissão pel
         'uf' => 'RJ',
         'sistema' => 'ecidade_matricula',
         'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline',
+        'identificador' => 'matricula',
         'ativo' => true,
     ]);
 });
@@ -771,6 +774,26 @@ it('cidade que pede o código do imóvel: a lista diz e só aceita o código, se
         ->and($fonte->aplicavelPara(['documento' => '63112970000107', 'imovel_prefeitura' => 'sp:socorro', 'inscricao_imobiliaria' => '01.02.251.0070.001']))->toBeTrue();
 });
 
+it('cidade que pede matrícula ou cadastro do IPTU diz isso na lista e na recusa, sem mudar a validação do sistema', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios', [
+        'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline', 'identificador' => 'matricula'],
+        'rj:araruama' => ['nome' => 'Araruama', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-araruama.cidade360.cloud:8443/cidadao', 'identificador' => 'cadastro'],
+    ]);
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = fn (string $chave, string $numero) => ['documento' => '63112970000107', 'imovel_prefeitura' => $chave, 'inscricao_imobiliaria' => $numero];
+
+    expect(array_column(CndImovelMunicipalFonte::opcoesPrefeitura(), 'label'))->toBe([
+        'Araruama/RJ (número do cadastro do IPTU)',
+        'Niterói/RJ (matrícula do IPTU, não a do cartório)',
+    ])
+        // A normalização segue a do sistema.
+        ->and($fonte->params($alvo('rj:araruama', '106964-0'))['inscricao'])->toBe('106964')
+        ->and($fonte->params($alvo('rj:niteroi', '126.462-1'))['inscricao'])->toBe('1264621')
+        ->and($fonte->aplicavelPara($alvo('rj:niteroi', '12A4621')))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo('rj:niteroi', '12A4621')))->toContain('matrícula do IPTU, não a do cartório')
+        ->and($fonte->motivoIndisponivel($alvo('rj:araruama', '1.07.1R.002')))->toContain('número do cadastro do IPTU');
+});
+
 it('a configuração real marca o código só em cidades do Betha e do Conam que não aceitam a inscrição', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $marcadas = array_filter($mapa, fn (array $m) => ($m['identificador'] ?? null) === 'codigo');
@@ -785,6 +808,7 @@ it('a lista da tela tem só as cidades abertas', function () {
     expect(CndImovelMunicipalFonte::opcoesPrefeitura())->toBe([
         ['valor' => 'mg:alfenas', 'label' => 'Alfenas/MG'],
         ['valor' => 'sp:araras', 'label' => 'Araras/SP'],
+        ['valor' => 'rj:araruama', 'label' => 'Araruama/RJ (número do cadastro do IPTU)'],
         ['valor' => 'sp:atibaia', 'label' => 'Atibaia/SP'],
         ['valor' => 'mg:barbacena', 'label' => 'Barbacena/MG'],
         ['valor' => 'sp:barra-bonita', 'label' => 'Barra Bonita/SP'],
@@ -802,7 +826,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
         ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
         ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
-        ['valor' => 'rj:niteroi', 'label' => 'Niterói/RJ'],
+        ['valor' => 'rj:niteroi', 'label' => 'Niterói/RJ (matrícula do IPTU, não a do cartório)'],
         ['valor' => 'rj:pinheiral', 'label' => 'Pinheiral/RJ'],
         ['valor' => 'sp:porto-ferreira', 'label' => 'Porto Ferreira/SP'],
         ['valor' => 'sp:poa', 'label' => 'Poá/SP'],

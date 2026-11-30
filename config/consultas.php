@@ -4421,18 +4421,19 @@ return [
             'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', true)],
             // e-Cidade (DBSeller), certidão conjunta do imóvel pela matrícula municipal, HTTP puro sem captcha.
             // Aberta em 30/11/2026 (emissão pelo alvo do endpoint). docs/provedores/prefeituras/ecidade-imovel.md.
-            'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline', 'ativo' => true],
+            'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline', 'identificador' => 'matricula', 'ativo' => true],
             // Cetil, Portal do Cidadão (30/11/2026): certidão pelo número do cadastro imobiliário, uma instalação por
-            // prefeitura, mesmo formulário, sem captcha. Fechadas até a emissão pelo alvo do endpoint. Fora: São Roque e
+            // prefeitura, mesmo formulário, sem captcha. Araruama aberta (emissão pelo alvo do endpoint, 30/11/2026); as
+            // outras, fechadas até a sua. Fora: São Roque e
             // Arcos (só CPF/CNPJ do dono), São Pedro (sequência), Itaperuna e Guariba (sem resposta), Teodoro
             // Sampaio (só HTTP). docs/provedores/prefeituras/cetil-cidadao.md.
-            'mg:montes-claros' => ['nome' => 'Montes Claros', 'uf' => 'MG', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://servicos1.montesclaros.mg.gov.br/cidadao', 'ativo' => false],
-            'rj:araruama' => ['nome' => 'Araruama', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-araruama.cidade360.cloud:8443/cidadao', 'ativo' => false],
-            'sp:campo-limpo-paulista' => ['nome' => 'Campo Limpo Paulista', 'uf' => 'SP', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-campolimpopaulista.cidade360.cloud:8443/cidadao', 'ativo' => false],
-            'rj:paraiba-do-sul' => ['nome' => 'Paraíba do Sul', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-paraibadosul.cidade360.cloud:8443/cidadao', 'ativo' => false],
-            'rj:santo-antonio-de-padua' => ['nome' => 'Santo Antônio de Pádua', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-stapadua.cidade360.cloud:8443/cidadao', 'ativo' => false],
-            'sp:barrinha' => ['nome' => 'Barrinha', 'uf' => 'SP', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-barrinha.cidade360.cloud:8443/cidadao', 'ativo' => false],
-            'rj:quissama' => ['nome' => 'Quissamã', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-quissama.cidade360.cloud:8443/cidadao', 'ativo' => false],
+            'mg:montes-claros' => ['nome' => 'Montes Claros', 'uf' => 'MG', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://servicos1.montesclaros.mg.gov.br/cidadao', 'identificador' => 'cadastro', 'ativo' => false],
+            'rj:araruama' => ['nome' => 'Araruama', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-araruama.cidade360.cloud:8443/cidadao', 'identificador' => 'cadastro', 'ativo' => true],
+            'sp:campo-limpo-paulista' => ['nome' => 'Campo Limpo Paulista', 'uf' => 'SP', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-campolimpopaulista.cidade360.cloud:8443/cidadao', 'identificador' => 'cadastro', 'ativo' => false],
+            'rj:paraiba-do-sul' => ['nome' => 'Paraíba do Sul', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-paraibadosul.cidade360.cloud:8443/cidadao', 'identificador' => 'cadastro', 'ativo' => false],
+            'rj:santo-antonio-de-padua' => ['nome' => 'Santo Antônio de Pádua', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-stapadua.cidade360.cloud:8443/cidadao', 'identificador' => 'cadastro', 'ativo' => false],
+            'sp:barrinha' => ['nome' => 'Barrinha', 'uf' => 'SP', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-barrinha.cidade360.cloud:8443/cidadao', 'identificador' => 'cadastro', 'ativo' => false],
+            'rj:quissama' => ['nome' => 'Quissamã', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-quissama.cidade360.cloud:8443/cidadao', 'identificador' => 'cadastro', 'ativo' => false],
             // Conam (portal do cidadão, 30/11/2026): uma pasta por prefeitura no mesmo host, sem captcha.
             // Abertas Ferraz, Poá, Caieiras, Itapeva, Porto Ferreira, Santa Rita do Passa Quatro e Igaraçu do
             // Tietê e Barra Bonita (emissão pelo alvo do endpoint, 30/11/2026); as demais,
