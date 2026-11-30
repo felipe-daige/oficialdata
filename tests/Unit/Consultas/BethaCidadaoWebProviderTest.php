@@ -43,6 +43,15 @@ function bethaPdf(string $tipo = 'NEGATIVA', string $inscricao = '01.01.001.0001
     return "%PDF-1.4\n1 0 obj\n<< /Length ".strlen($stream)." /Filter /FlateDecode >>\nstream\n".$stream."\nendstream\nendobj\n%%EOF";
 }
 
+/** PDF com um texto qualquer (modelos de relatório de outras prefeituras, medidos em 30/11/2026). */
+function bethaPdfTexto(string $texto): string
+{
+    $literais = implode(' ', array_map(fn (string $t) => '('.$t.') Tj', explode(' | ', $texto)));
+    $stream = gzcompress(mb_convert_encoding($literais, 'Windows-1252', 'UTF-8'));
+
+    return "%PDF-1.4\n1 0 obj\n<< /Length ".strlen($stream)." /Filter /FlateDecode >>\nstream\n".$stream."\nendstream\nendobj\n%%EOF";
+}
+
 /** A resposta A4J da busca com a linha do imóvel, para a inscrição pedida. */
 function bethaEncontrado(string $inscricao): string
 {
@@ -369,6 +378,63 @@ it('documento que não é PDF nunca vira certidão', function () {
 
     expect($resposta->status)->toBe('retry')
         ->and($resposta->raw)->not->toHaveKey('certidao_pdf_base64');
+});
+
+it('aceita o PDF que imprime a inscrição sem o último grupo, se o código do imóvel bate', function () {
+    // Divinópolis (30/11/2026): busca e tabela com `01.036.00246.00136.00002.1`, PDF com
+    // "160521 - Inscrição: 01.036.00246.00136.00002".
+    $pdf = bethaPdfTexto('CERTIDÃO NEGATIVA DE DÉBITOS | Número | PREFEITURA MUNICIPAL DIVINOPOLIS | Validade | 28/02/2027'
+        .' | Data: 30/11/2026 04h05min | 46602 | Imóvel: | Endereço: | 12345 - Inscrição: 01.01.001.0001.0001 - Matrícula: 1000'
+        .' | Código de Controle | Página 1 de 1 | CW6NQVCYN77TNOU1');
+    bethaPortal(['documento' => $pdf]);
+
+    $resposta = (new BethaCidadaoWebProvider(bethaSolver(null)))->consultar('cnd_imovel_municipal', bethaParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['status'])->toBe('Negativa')
+        ->and($resposta->raw['numero_certidao'])->toBe('46602');
+});
+
+it('PDF com a inscrição curta mas outro código de imóvel nunca é entregue', function () {
+    $pdf = bethaPdfTexto('CERTIDÃO NEGATIVA DE DÉBITOS | Imóvel: | Endereço: | 99999 - Inscrição: 01.01.001.0001.0001 - Matrícula: 1000');
+    bethaPortal(['documento' => $pdf]);
+
+    $resposta = (new BethaCidadaoWebProvider(bethaSolver(null)))->consultar('cnd_imovel_municipal', bethaParams());
+
+    expect($resposta->status)->toBe('retry');
+});
+
+it('lê o modelo de Varginha: NÚMERO, VÁLIDO ATÉ, número de controle e data por extenso', function () {
+    $pdf = bethaPdfTexto('CERTIDÃO NEGATIVA DE TRIBUTOS IMOBILIÁRIOS | NÚMERO | VÁLIDO ATÉ | 29/01/2027 | 30109'
+        .' | PREFEITURA MUNICIPAL VARGINHA | INSCRIÇÃO | CADASTRO | MATRÍCULA | 01.01.001.0001.0001.1 | 12345'
+        .' | Varginha - MG, Segunda-feira, 30 de Novembro de 2026 | Número de controle: CWI9U3MTQY1CXNR1');
+    bethaPortal(['documento' => $pdf]);
+
+    $resposta = (new BethaCidadaoWebProvider(bethaSolver(null)))->consultar('cnd_imovel_municipal', bethaParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['status'])->toBe('Negativa')
+        ->and($resposta->raw['numero_certidao'])->toBe('30109')
+        ->and($resposta->raw['data_validade'])->toBe('29/01/2027')
+        ->and($resposta->raw['emissao_data'])->toBe('30/11/2026')
+        ->and($resposta->raw['codigo_autenticidade'])->toBe('CWI9U3MTQY1CXNR1');
+});
+
+it('lê o modelo de Atibaia: número depois do nome da prefeitura, sem validade impressa', function () {
+    $pdf = bethaPdfTexto('CERTIDÃO POSITIVA DE DÉBITOS RELATIVOS AOS TRIBUTOS IMOBILIARIOS | ESTADO DE SÃO PAULO | Número'
+        .' | PREFEITURA DA ESTANCIA DE ATIBAIA | 269735 | Com débitos pendentes até a presente data.'
+        .' | Imóvel: | Endereço: | 12345 - Inscrição: 01.01.001.0001.0001.1 - Lote: AREA 4'
+        .' | Código de Controle | Página 1 de 1 | CWWAMG6ZMWWKBNA3 | Data: 30/11/2026 04h04min');
+    bethaPortal(['documento' => $pdf]);
+
+    $resposta = (new BethaCidadaoWebProvider(bethaSolver(null)))->consultar('cnd_imovel_municipal', bethaParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['status'])->toBe('Positiva')
+        ->and($resposta->raw['numero_certidao'])->toBe('269735')
+        ->and($resposta->raw['data_validade'])->toBeNull()
+        ->and($resposta->raw['emissao_data'])->toBe('30/11/2026')
+        ->and($resposta->raw['codigo_autenticidade'])->toBe('CWWAMG6ZMWWKBNA3');
 });
 
 it('PDF de outra inscrição nunca é entregue', function () {

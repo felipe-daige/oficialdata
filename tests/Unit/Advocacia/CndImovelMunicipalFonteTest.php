@@ -333,6 +333,19 @@ it('abre só as cidades com emissão real provada: Vila Velha, Belo Horizonte e 
         ->and($ativa('sp:cubatao'))->toBeFalse();
 });
 
+it('do Betha abrem só as 9 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $abertas = array_keys(array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web' && ($m['ativo'] ?? true) !== false));
+    sort($abertas);
+
+    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais'])
+        // Divinópolis (PDF sem o último grupo da inscrição) e Varginha (recusa em 2 de 5 imóveis,
+        // modelo próprio de PDF) esperam nova prova com a leitura corrigida.
+        ->and($mapa['mg:divinopolis']['ativo'])->toBeFalse()
+        ->and($mapa['mg:varginha']['ativo'])->toBeFalse()
+        ->and($mapa['mg:ribeirao-das-neves']['ativo'])->toBeFalse();
+});
+
 it('a configuração real cobre Vila Velha e Cariacica, com Serra inativa', function () {
     $municipios = require base_path('config/consultas.php');
     $mapa = $municipios['cnd_imovel_municipal']['municipios'];
@@ -360,19 +373,19 @@ it('Betha manda a entidade da prefeitura e a inscrição como foi escrita', func
     ]);
 });
 
-it('a configuração real traz as prefeituras do Betha com entidade, todas fechadas até a emissão pelo endpoint', function () {
+it('a configuração real traz as prefeituras do Betha com entidade', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $betha = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web');
 
     expect(count($betha))->toBeGreaterThanOrEqual(60)
         ->and($mapa['mg:barbacena'] ?? null)->toMatchArray([
-            'nome' => 'Barbacena', 'uf' => 'MG', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '668', 'ativo' => false,
+            'nome' => 'Barbacena', 'uf' => 'MG', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '668', 'ativo' => true,
         ])
         ->and($mapa['mg:divinopolis']['entidade'] ?? null)->toBe('10065');
 
     foreach ($betha as $chave => $m) {
         expect($m['entidade'])->toMatch('/^\d+$/', $chave)
-            ->and($m['ativo'])->toBeFalse()
+            ->and($m['ativo'])->toBeBool()
             ->and(in_array($m['uf'], ['MG', 'SP', 'RJ', 'ES'], true))->toBeTrue()
             ->and($chave)->toBe(strtolower($m['uf']).':'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
     }
@@ -612,7 +625,16 @@ it('a lista da tela tem só as cidades abertas', function () {
     config()->set('consultas.cnd_imovel_municipal.municipios', (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios']);
 
     expect(CndImovelMunicipalFonte::opcoesPrefeitura())->toBe([
+        ['valor' => 'mg:alfenas', 'label' => 'Alfenas/MG'],
+        ['valor' => 'sp:araras', 'label' => 'Araras/SP'],
+        ['valor' => 'sp:atibaia', 'label' => 'Atibaia/SP'],
+        ['valor' => 'mg:barbacena', 'label' => 'Barbacena/MG'],
+        ['valor' => 'sp:batatais', 'label' => 'Batatais/SP'],
         ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
+        ['valor' => 'mg:formiga', 'label' => 'Formiga/MG'],
+        ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
+        ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
+        ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],
     ])->and(config('advocacia.requisitos_alvo.cnd_imovel_municipal'))->toBe(['imovel_prefeitura', 'inscricao_imobiliaria']);

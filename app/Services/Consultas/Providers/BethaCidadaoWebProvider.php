@@ -334,7 +334,7 @@ class BethaCidadaoWebProvider implements ConsultaProvider
         $texto = $this->pdf->texto($bytes);
 
         // 🔴 Certidão de outra inscrição nunca é entregue: o comprador levaria a do vizinho.
-        if (! $this->textoTemInscricao($texto, $achado['inscricao'])) {
+        if (! $this->textoTemInscricao($texto, $achado['inscricao'], $achado['codigo'])) {
             Log::warning('betha_cidadao_web: certidão sem a inscrição pedida', ['inscricao' => $achado['inscricao'], 'entidade' => $entidade]);
 
             return $this->falha('retry', 200, 'A certidão devolvida pela prefeitura não traz a inscrição pedida.');
@@ -347,11 +347,17 @@ class BethaCidadaoWebProvider implements ConsultaProvider
                 'emitida' => true,
                 'status' => $this->statusDoTexto($texto),
                 'codigo_imovel' => $achado['codigo'],
+                // Cada prefeitura tem o seu modelo do `cnd-imovel-padrao` (medido em 30/11/2026):
+                // o padrão põe o número depois de "Data: … min"; Varginha, depois de "VÁLIDO ATÉ";
+                // Atibaia, depois do nome da prefeitura (e não imprime validade).
                 'numero_certidao' => $this->capturar($texto, '/Data:\s*\d{2}\/\d{2}\/\d{4}\s+\d{1,2}h\d{2}min\s+(\d{1,12})\b/u')
-                    ?? $this->capturar($texto, '/N[úu]mero\s*:?\s*(\d{1,12})\b/u'),
-                'emissao_data' => $this->capturar($texto, '/Data:\s*(\d{2}\/\d{2}\/\d{4})/u'),
-                'data_validade' => $this->capturar($texto, '/Validade\s*:?\s*(\d{2}\/\d{2}\/\d{4})/u'),
-                'codigo_autenticidade' => $this->capturar($texto, '/C[óo]digo de Controle\s*:?\s*(?:P[áa]gina \d+ de \d+\s+)?([A-Z0-9]{8,40})\b/u'),
+                    ?? $this->capturar($texto, '/N[ÚU]MERO\s+V[ÁA]LID[OA]\s+AT[ÉE]\s*:?\s*\d{2}\/\d{2}\/\d{4}\s+(\d{1,12})\b/iu')
+                    ?? $this->capturar($texto, '/N[úu]mero(?!\s+de\s+controle)\b[^\d]{0,80}?(\d{3,12})(?![\d\/])/iu'),
+                'emissao_data' => $this->capturar($texto, '/Data:\s*(\d{2}\/\d{2}\/\d{4})/u') ?? $this->dataPorExtenso($texto),
+                'data_validade' => $this->capturar($texto, '/Validade\s*:?\s*(\d{2}\/\d{2}\/\d{4})/u')
+                    ?? $this->capturar($texto, '/V[ÁA]LID[OA]\s+AT[ÉE]\s*:?\s*(\d{2}\/\d{2}\/\d{4})/iu'),
+                'codigo_autenticidade' => $this->capturar($texto, '/C[óo]digo de Controle\s*:?\s*(?:P[áa]gina \d+ de \d+\s+)?([A-Z0-9]{8,40})\b/u')
+                    ?? $this->capturar($texto, '/N[úu]mero de controle\s*:?\s*([A-Z0-9]{8,40})\b/iu'),
                 'mensagem' => null,
                 // Sobe base64 e é ARQUIVADO pelo job, que apaga a chave em seguida.
                 'certidao_pdf_base64' => base64_encode($bytes),
@@ -637,10 +643,39 @@ class BethaCidadaoWebProvider implements ConsultaProvider
         };
     }
 
-    /** A inscrição aparece no texto como o portal a escreve. */
-    private function textoTemInscricao(string $texto, string $inscricao): bool
+    /**
+     * A inscrição aparece no texto como o portal a escreve; ou o PDF a imprime sem os últimos
+     * grupos (Divinópolis põe "160521 - Inscrição: 01.036.00246.00136.00002" para
+     * `…00002.1`, medido em 30/11/2026), e aí vale só com o código interno do imóvel colado.
+     */
+    private function textoTemInscricao(string $texto, string $inscricao, string $codigo): bool
     {
-        return $inscricao !== '' && preg_match('/(?<![\d.])'.preg_quote($inscricao, '/').'(?![\d])/u', $texto) === 1;
+        if ($inscricao === '') {
+            return false;
+        }
+
+        if (preg_match('/(?<![\d.])'.preg_quote($inscricao, '/').'(?![\d])/u', $texto) === 1) {
+            return true;
+        }
+
+        if ($codigo === '' || preg_match('/(?<!\d)'.preg_quote($codigo, '/').'\s*-\s*Inscri[çc][ãa]o:\s*(\d[\d.\-\/]*\d)/u', $texto, $m) !== 1) {
+            return false;
+        }
+
+        return str_starts_with($inscricao, $m[1]) && preg_match('/^\D/', substr($inscricao, strlen($m[1]))) === 1;
+    }
+
+    /** "Varginha (MG), Segunda-feira, 30 de Novembro de 2026" → 30/11/2026. */
+    private function dataPorExtenso(string $texto): ?string
+    {
+        $meses = ['janeiro' => 1, 'fevereiro' => 2, 'março' => 3, 'marco' => 3, 'abril' => 4, 'maio' => 5, 'junho' => 6,
+            'julho' => 7, 'agosto' => 8, 'setembro' => 9, 'outubro' => 10, 'novembro' => 11, 'dezembro' => 12];
+
+        if (preg_match('/\b(\d{1,2}) de ([A-Za-zçÇ]+) de (\d{4})\b/u', $texto, $m) !== 1 || ! isset($meses[mb_strtolower($m[2])])) {
+            return null;
+        }
+
+        return sprintf('%02d/%02d/%s', (int) $m[1], $meses[mb_strtolower($m[2])], $m[3]);
     }
 
     private function capturar(string $texto, string $regex): ?string

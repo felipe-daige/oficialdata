@@ -186,3 +186,25 @@ captcha (Barbacena não pede). Inscrições de editais de leilão da Caixa e de 
 - Fixtures em `tests/Fixtures/PrefeituraImovel/betha_*`, com endereço, inscrição, código do imóvel e
   IP trocados. PDFs e respostas brutas no scratchpad da sessão, fora do repositório.
 
+## 2026-11-30: Betha, prova pelo alvo do endpoint em 11 cidades (no ar `df85dc4b`)
+
+Script no tinker do `oficialdata-app-1` (`CamposDeAlvo` + spec `certidao-iptu-{cidade}`, CNPJ da
+casa), roteador `prefeitura_imovel`, sem persistir e sem saldo. Inscrições de editais de leilão
+(Caixa e judiciais), escritas como o edital publica. ~4 s por cidade, R$ 0 (sem captcha).
+
+| Cidade | Inscrição enviada | Achada como | Desfecho |
+|---|---|---|---|
+| Barbacena/MG | `02.02.009.0174.0006.001` | `…0006.1` | Negativa nº 11880, validade 28/02/2027 |
+| Ibirité/MG | `02.83.002.0109.001.000.1` | igual | Positiva nº 107666, validade 30/12/2026 |
+| Atibaia/SP | `070850010301217991` | `07.085.001.03.0121799.1` | Positiva (nº 269735 e sem validade impressa: modelo próprio, lido depois da correção) |
+| Resende/RJ | `236241924153` | `23.6.24.19.24.153` | Positiva nº 22927, validade 28/02/2027 |
+| Araras/SP | `2120557003487` | `21.2.05.57.003.487` | Positiva nº 114472, validade 28/02/2027 |
+| Itaúna/MG | `02.04.001.0015.010.0` | igual | Negativa nº 24980, validade 28/02/2027 |
+| Formiga/MG | `00.07.288.0096.0000.1` | igual | Negativa nº 6950, validade 30/12/2026 |
+| Batatais/SP | `010107703270011` | `01.01.077.0327.001.1` | Positiva nº 6000, validade 28/02/2027 |
+| Alfenas/MG | `01.05.397.0347.1` | igual | Positiva nº 7138, validade 30/12/2026 |
+| Divinópolis/MG | `01.036.00246.00136.00002.1` | igual | `retry`: o PDF imprime a inscrição sem o `.1` (nº 46602, Negativa, por script). Guarda corrigida: aceita com o código do imóvel colado |
+| Varginha/MG | `311990370000` | `31.199.0370.000` | `fatal`: "Certidão não disponível para emissão: Para mais informações entre em contato com a Prefeitura". Por script, 3 de 5 imóveis emitem Negativa (modelo próprio: "NÚMERO VÁLIDO ATÉ", validade de 60 dias); 2 recebem essa recusa, provavelmente por débito |
+
+As 9 primeiras abrem; Divinópolis e Varginha esperam nova prova com a leitura corrigida no ar.
+

@@ -89,11 +89,25 @@ de inscrição poderia casar com o código de outro imóvel.
 | `entidadeName` diferente | `retry` (abriu outra prefeitura) |
 | Tela sem o campo de inscrição (só CPF/CNPJ) | `fatal` (a prefeitura só emite pelo documento do dono) |
 | "O código de validação é inválido." | captcha novo (`?gen=true`) e nova leitura, até `tentativas_captcha` (3); depois `retry` |
-| `<message>` no relatório | `fatal` com a frase da origem |
+| `<message>` no relatório | `fatal` com a frase da origem. Varginha: "Certidão não disponível para emissão: Para mais informações entre em contato com a Prefeitura" em 2 de 5 imóveis (provável débito: a cidade não emite a positiva pela internet) |
 | Relatório sem `<url>` em `tentativas_relatorio` (10) voltas | `retry` |
 | Documento sem `%PDF` ou sem a inscrição | `retry` |
 
 Nada cobra da origem (`billable` falso); o preço é o da fonte.
+
+## Modelos do PDF (30/11/2026)
+
+O relatório é o mesmo (`cnd-imovel-padrao`), mas cada prefeitura edita o modelo:
+
+- **Padrão** (Barbacena, Ibirité, Resende, Araras, Itaúna, Formiga, Batatais, Alfenas, Divinópolis):
+  "Número / Validade" no topo, "Data: dd/mm/aaaa HHhMMmin" seguido do número, "Imóvel: {código} -
+  Inscrição: {inscrição}", "Código de Controle". Validade de 30 a 90 dias.
+- **Atibaia:** "CERTIDÃO POSITIVA DE DÉBITOS RELATIVOS AOS TRIBUTOS IMOBILIARIOS", número depois do
+  nome da prefeitura, **sem validade impressa** (`data_validade` nulo), data no rodapé.
+- **Varginha:** "CERTIDÃO NEGATIVA DE TRIBUTOS IMOBILIÁRIOS", "NÚMERO / VÁLIDO ATÉ", tabela
+  "INSCRIÇÃO / CADASTRO / MATRÍCULA", data por extenso, "Número de controle: …", validade de 60 dias.
+- **Divinópolis:** imprime a inscrição sem o último grupo (`…00002` para `…00002.1`): a guarda aceita
+  quando o código interno do imóvel vem colado ("160521 - Inscrição: …").
 
 ## Captcha (3 entidades)
 
@@ -122,11 +136,20 @@ entidade antiga responde no `cdweb`.
 
 ## Abrir uma cidade
 
-Emissão pelo alvo do endpoint em produção (como SP, BH e Rio), registro em [smokes](smokes.md),
+Emissão pelo alvo do endpoint em produção (como SP e BH), registro em [smokes](smokes.md),
 `'ativo' => true` na linha e a chave em `api.cnd_imovel_cidades_provadas`. Inscrição pública de
 prova: editais de leilão (Caixa) costumam publicar a inscrição municipal.
 
+## Estado (30/11/2026)
+
+**Abertas** (tela, R2 e API `certidao-iptu-{cidade}`), com emissão pelo alvo do endpoint: Ibirité,
+Atibaia, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga, Batatais (~1,07 mi hab). Divinópolis
+e Varginha: nova prova com a leitura corrigida. As outras 58: fechadas até a sua.
+
 ## Histórico
+
+- 2026-11-30: prova pelo alvo do endpoint em 11 cidades; 9 abertas. Leitura dos modelos de Atibaia,
+  Varginha e Divinópolis corrigida.
 
 - 2026-11-30: driver HTTP `betha_cidadao_web`; três certidões reais em Barbacena por script (duas
   negativas, uma positiva, R$ 0); varredura das entidades do Sudeste; 69 linhas no mapa, fechadas.
