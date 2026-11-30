@@ -86,6 +86,10 @@ beforeEach(function () {
     config()->set('rpa.ativo', true);
     config()->set('rpa.token', 'token-de-teste');
     config()->set('api.fila', 'api');
+    // TJSC e TRF4 só ficam prontos com flag que, fora daqui, vem do `.env` de produção (o
+    // app-test o herda, o CI não): sem estas duas, o cenário perdia metade das fontes no CI.
+    config()->set('consultas.providers.eproc.portais.tjsc.primeiro-grau.habilitado', true);
+    config()->set('consultas.providers.trf4_consulta.habilitado', true);
     Bus::fake();
 });
 

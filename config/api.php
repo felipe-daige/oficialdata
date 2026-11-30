@@ -218,6 +218,11 @@ return [
     */
     'provedores_pagos' => [
         'infosimples', 'sollos', 'appconsultaai', 'directdata', 'ridigital', 'rpa_onr', 'skynet', 'openai',
+        // RI Digital por robô nosso (visualização e certidão, inclusive a cadeia dominial): a
+        // execução é nossa, mas o emolumento é fatura do cartório, como no `rpa_onr`. Fonte de
+        // repasse não chega à faixa (o emolumento sai antes, em `CatalogoFontesAvulsas`); sem a
+        // classificação, `FaixaPrecoApi::de()` estourava para a cadeia dominial (30/11/2026).
+        'rpa_ridigital_certidao', 'rpa_ridigital_vm',
     ],
 
     /*

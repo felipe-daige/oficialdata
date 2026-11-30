@@ -6,6 +6,9 @@
 # se acumularam sem ninguém ver, quase todas teste desatualizado em relação ao código ou dado
 # deixado por outro teste no mesmo banco. Aceitas aqui como dívida, por decisão do Felipe
 # (30/11/2026), para o CI voltar a pegar regressão NOVA; o conserto vai por área.
+# 30/11/2026, área API: 68 das 69 consertadas (CI sem `API_URL`, testes que dependiam de flag
+# do `.env` de produção, provider do RI Digital sem classificação de preço). Fica a legenda do
+# CEAT no mapa, especificação de tela ainda não feita (commit 06e71a00, "testes que ainda falham").
 #
 # Regra: falha NOVA (fora desta lista) reprova o CI. Consertou um teste? Tire a linha daqui no
 # mesmo PR. Nunca acrescente linha para fazer o CI passar sem dizer no PR por quê.
@@ -150,74 +153,6 @@ Tests\Feature\Advocacia\TjgoCertidoesMotorTest::it motor arquiva PDF e registra 
 Tests\Feature\AlertaAutoResolveEscopoTest::it continua resolvendo o que ele mesmo detecta e nao achou mais
 Tests\Feature\Alertas\FranquiaAlertaTest::plano sem franquia nunca é avisado
 Tests\Feature\Api\BuscaNacionalCeatDigitalTest::it a página pública traz a legenda da Justiça do Trabalho sem pintar estado de TRT
-Tests\Feature\Api\BuscaNacionalCoberturaTest::it a página pública da busca mostra mapa, tabela e o item no índice
-Tests\Feature\Api\BuscaNacionalCoberturaTest::it outra API não ganha a seção de cobertura de tribunais
-Tests\Feature\Api\BuscaNacionalExecutorTest::it lote da busca leva api_slug e o plano da busca no resumo
-Tests\Feature\Api\BuscaNacionalExecutorTest::it monta UMA cadeia de jobs por sistema, na fila api-busca
-Tests\Feature\Api\BuscaNacionalExecutorTest::it o cenário de teste tem as quatro fontes aplicáveis
-Tests\Feature\Api\BuscaNacionalExecutorTest::it o plano da busca guarda a composição das fatias
-Tests\Feature\Api\CatalogoApisPropriasTest::it as cento e quarenta e três abertas são exatamente as provadas; gate fechado e sondagem reprovada, não
-Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('BA')"
-Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('GO')"
-Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('MS')"
-Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('MT')"
-Tests\Feature\Api\CndEstadualApiTest::it MS recupera download no mesmo protocolo arquiva original e preserva ledger sem reemitir
-Tests\Feature\Api\CndEstadualApiTest::it lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra with data set "@('BA')"
-Tests\Feature\Api\CndEstadualApiTest::it lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra with data set "@('GO')"
-Tests\Feature\Api\CndEstadualApiTest::it lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra with data set "@('MT')"
-Tests\Feature\Api\DocsCategoriasTest::it API fechada leva o selo de em desenvolvimento
-Tests\Feature\Api\DocsCategoriasTest::it a doc pública abre por registro de imóveis e lista uma seção por categoria
-Tests\Feature\Api\DocsCategoriasTest::it o portal logado mostra as mesmas seções
-Tests\Feature\Api\DocsOnrSecoesCanonicasTest::it as três APIs do registro de imóveis têm as mesmas seções e a lista de preço por UF
-Tests\Feature\Api\DocsOnrSecoesCanonicasTest::it o aviso "Antes de integrar" usa as linhas de Detalhes: título numa coluna, parágrafos na outra
-Tests\Feature\Api\DocsOnrSecoesCanonicasTest::it os exemplos de cada API orçam e pedem no próprio endpoint
-Tests\Feature\Api\DocsSecoesCanonicasTest::it cada página traz os três exemplos, o mapa de erros com um exemplo por código e nenhum travessão
-Tests\Feature\Api\DocsSecoesCanonicasTest::it o texto de limites é da spec: a fila por sessão do ONR não aparece em outra API
-Tests\Feature\Api\DocsSecoesCanonicasTest::it toda página pública de API tem as mesmas seções, na mesma ordem
-Tests\Feature\Api\DocsSemIdempotencyKeyTest::it o OpenAPI, o guia e as páginas de cada API não citam o cabeçalho
-Tests\Feature\Api\DocsTaxaNaCotaTest::it o guia da API explica a taxa reduzida dentro da cota
-Tests\Feature\Api\DocsTaxaNaCotaTest::it o guia da API publica a taxa avulsa igual à da tela
-Tests\Feature\Api\InteiroTeorProprioTest::it API e sistema entregam PDF pelo motor próprio para admin e usuário comum with data set "@dataset "API, admin""
-Tests\Feature\Api\InteiroTeorProprioTest::it API e sistema entregam PDF pelo motor próprio para admin e usuário comum with data set "@dataset "API, usuário comum""
-Tests\Feature\Api\InteiroTeorProprioTest::it API e sistema entregam PDF pelo motor próprio para admin e usuário comum with data set "@dataset "sistema, admin""
-Tests\Feature\Api\InteiroTeorProprioTest::it API e sistema entregam PDF pelo motor próprio para admin e usuário comum with data set "@dataset "sistema, usuário comum""
-Tests\Feature\Api\InteiroTeorProprioTest::it usuário comum emite dois pedidos distintos pela API após o fim do piloto
-Tests\Feature\Api\PortalApiTest::it a documentação do portal mantém referência guia e contratos dentro do login
-Tests\Feature\Api\PortalApiTest::it a entrada API apresenta login próprio e conserva o destino da passagem with data set "@(false)"
-Tests\Feature\Api\PortalApiTest::it a entrada API apresenta login próprio e conserva o destino da passagem with data set "@(true)"
-Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('api') / ('ambas')"
-Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('api') / ('senha')"
-Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('api') / ('termos')"
-Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('plataforma') / ('ambas')"
-Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('plataforma') / ('senha')"
-Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('plataforma') / ('termos')"
-Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('visitante') / ('ambas')"
-Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('visitante') / ('senha')"
-Tests\Feature\Api\PortalApiTest::it a entrada API retoma o portal depois das pendências obrigatórias with data set "@('visitante') / ('termos')"
-Tests\Feature\Api\PortalApiTest::it a escolha de um membro não altera o dono e não concede gestão financeira ou tokens
-Tests\Feature\Api\PortalApiTest::it a passagem dispensa CSRF apenas no callback e mantém proteção para criar token
-Tests\Feature\Api\PortalApiTest::it a passagem estilizada mantém o segredo no POST e conecta ao destino solicitado
-Tests\Feature\Api\PortalApiTest::it a passagem recusa estado ausente e credencial de usuário suspenso
-Tests\Feature\Api\PortalApiTest::it a raiz pública apresenta a documentação e reserva o login ao painel
-Tests\Feature\Api\PortalApiTest::it a retomada após pendências aceita somente a passagem canônica e filtra o destino
-Tests\Feature\Api\PortalApiTest::it as páginas do portal usam menu próprio e não autenticam a API com sessão de browser
-Tests\Feature\Api\PortalApiTest::it chamadas contam somente pedidos da conta e conciliam estornos no total e na linha
-Tests\Feature\Api\PortalApiTest::it conecta sem segunda senha, sem emitir token de API e sem aceitar replay
-Tests\Feature\Api\PortalApiTest::it emissão e revogação de token usam as mesmas regras e voltam para o portal
-Tests\Feature\Api\PortalApiTest::it filtros inválidos não provocam consulta externa e o portal não publica exemplo de porta fechada
-Tests\Feature\Api\PortalApiTest::it header do portal mostra saldo e cota do dono e avatar do membro
-Tests\Feature\Api\PortalApiTest::it liberação da API mantém a plataforma como entrada e a escolha de espaço disponível
-Tests\Feature\Api\PortalApiTest::it o acesso pendente não oferece emissão e o webhook continua desabilitado
-Tests\Feature\Api\PortalApiTest::it o login iniciado pela API chega ao portal com ou sem sessão na plataforma with data set "@(false) / (false)"
-Tests\Feature\Api\PortalApiTest::it o login iniciado pela API chega ao portal com ou sem sessão na plataforma with data set "@(false) / (true)"
-Tests\Feature\Api\PortalApiTest::it o login iniciado pela API chega ao portal com ou sem sessão na plataforma with data set "@(true) / (false)"
-Tests\Feature\Api\PortalApiTest::it o login iniciado pela API chega ao portal com ou sem sessão na plataforma with data set "@(true) / (true)"
-Tests\Feature\Api\PortalApiTest::it trocar de espaço mostra carregamento e oferece continuação para o destino correto with data set "@('api', 'https://oficialdata.com.br/app/espacos', 'https://api.oficialdata.com.br/entrar')"
-Tests\Feature\Api\PortalApiTest::it trocar de espaço mostra carregamento e oferece continuação para o destino correto with data set "@('plataforma', 'https://api.oficialdata.com.br/espacos', 'https://oficialdata.com.br/ap…hboard')"
-Tests\Feature\Api\PortalApiTest::it webhook só abre para ator admin e mantém o selo lateral canônico
-Tests\Feature\Api\PrecoPorFaixaTest::it classifica o provider de toda fonte publicada na api
-Tests\Feature\Api\PrecosComerciaisPublicadosTest::it o guia e os contratos públicos explicam todos os motivos e estados do orçamento
-Tests\Feature\Api\PrecosComerciaisPublicadosTest::it publica a faixa do TJGO na documentação pública
 Tests\Feature\Assistente\CatalogoApisTest::it panorama lista só APIs abertas com os dois degraus de preço
 Tests\Feature\Assistente\CorpusPedidosTest::it pedido de diligência de sócio resolve pela pauta, com patrimônio e crédito
 Tests\Feature\Assistente\CpfParcialTest::it com o CPF do alvo, fonte que parte de telefone ou e-mail só vem marcada se a pessoa os citou

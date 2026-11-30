@@ -10,6 +10,8 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => Http::preventStrayRequests());
 
 it('publica preço só para API com endpoint aberto', function () {
+    // Aberta em produção pela flag do `.env`; ligada aqui para o teste não depender dele.
+    config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
     $catalogo = app(CatalogoApisProprias::class);
     $comPreco = [];
     foreach ($catalogo->todas() as $slug => $spec) {
@@ -18,6 +20,9 @@ it('publica preço só para API com endpoint aberto', function () {
         }
     }
     $integraveis = array_keys(array_filter($catalogo->todas(), fn ($spec) => $spec->integravel()));
+    // Cadeia dominial: aberta e SEM preço publicado, de propósito. O emolumento não é tabelado; o
+    // cartório orça, o cliente aprova (`/aprovar`) e só então é cobrado.
+    $integraveis = array_values(array_diff($integraveis, ['certidao-cadeia-dominial']));
     sort($comPreco);
     sort($integraveis);
 
