@@ -98,8 +98,9 @@ Custo médio por emissão ~R$ 0,025 (2 a 3 leituras), teto R$ 0,05.
 
 ## Estado
 
-Configurado e **fechado** (`'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', false)`). Abre depois
-da emissão pelo alvo do endpoint, com a chave em `api.cnd_imovel_cidades_provadas`.
+**Aberto** na tela, no R2 e na API desde 30/11/2026 (`'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', true)`,
+chave em `api.cnd_imovel_cidades_provadas`), depois da emissão pelo alvo do endpoint: Negativa
+nº 00-9.237.760/2026-5 em 46 s ([smokes](smokes.md)). `CND_IMOVEL_RIO_ATIVO=false` fecha sem deploy.
 
 ## Não medido
 

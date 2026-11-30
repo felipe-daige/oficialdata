@@ -403,7 +403,7 @@ it('a configuração real traz as prefeituras do Conam sem captcha, fechadas at�
     }
 });
 
-it('a configuração real traz o Rio no sistema próprio, fechado até a emissão pelo endpoint', function () {
+it('a configuração real traz o Rio no sistema próprio, aberto desde a emissão pelo endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
 
     expect($mapa['rj:rio-de-janeiro'] ?? null)->toMatchArray([
@@ -411,7 +411,7 @@ it('a configuração real traz o Rio no sistema próprio, fechado até a emissã
         'uf' => 'RJ',
         'sistema' => 'rio_certidao_fiscal',
         'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal',
-        'ativo' => false,
+        'ativo' => true,
     ]);
 });
 
@@ -648,6 +648,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
         ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
+        ['valor' => 'rj:rio-de-janeiro', 'label' => 'Rio de Janeiro/RJ'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],

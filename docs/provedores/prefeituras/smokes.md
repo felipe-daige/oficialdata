@@ -244,3 +244,13 @@ Depois do deploy do driver (`b2c71f72`), alvo montado como `certidao-iptu-rio-de
 (`CamposDeAlvo`, CNPJ da casa), inscrição `1721285-3`, às 01:32: `retry` em 0,3 s. O portal servia
 "Serviço em manutenção!" com status 200 no lugar do formulário, e o driver lia isso como "captcha não
 abriu". Nenhum captcha gasto. Passa a ter desfecho próprio (`retry` "em manutenção").
+
+## 2026-11-30: Rio, emissão pelo alvo do endpoint (portal de volta)
+
+Portal fora da manutenção às 06:03. Mesmo alvo (`certidao-iptu-rio-de-janeiro`, CNPJ da casa),
+inscrição `1.721.285-3`, nada persistido, sem saldo; só o captcha (~R$ 0,03, autorizado pelo Felipe).
+
+- `sucesso` em 46,2 s: **Negativa** nº 00-9.237.760/2026-5, validade 28/02/2027, PDF de 52 KB com a
+  chancela ("Certidão de Situação Fiscal e Enfitêutica do Imóvel").
+
+Abre.
