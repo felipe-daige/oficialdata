@@ -52,7 +52,7 @@ final class OrigemExecucao
     public const PROVIDERS_BASE_PROPRIA = ['pgfn_dados_abertos', 'rfb_dump', 'derivado'];
 
     /** Faturam (emolumento, solver), mas o caminho é nosso direto na origem oficial. */
-    public const PAGOS_DIRETOS = ['rpa_onr'];
+    public const PAGOS_DIRETOS = ['rpa_onr', 'rpa_ridigital_certidao', 'rpa_ridigital_vm'];
 
     /**
      * Chaves cujo caminho direto depende do ALVO além do tipo de documento: UF (CND estadual),

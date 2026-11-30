@@ -58,6 +58,17 @@ jobs:
             done
             exit 1
           fi
+      # `->uses(Trait::class)` numa chamada de teste NÃO liga o trait no Pest 3: o teste roda sem
+      # transação e o que ele grava fica no banco para os seguintes. Era o caso de dois arquivos de
+      # Monitoramento, e as falhas só apareciam na suíte inteira (30/11/2026). O trait vai no arquivo.
+      - name: Guarda — trait de banco declarado no arquivo, não por teste
+        if: ${{ !cancelled() }}
+        run: |
+          achados=$(grep -rnE '\)->uses\(' tests --include=*.php || true)
+          if [ -n "$achados" ]; then
+            echo "$achados" | while IFS= read -r l; do echo "::error::${l%%:*}: use uses(...) no topo do arquivo, não ->uses() no teste"; done
+            exit 1
+          fi
       - name: composer install
         if: ${{ !cancelled() }}
         run: composer install --no-interaction --no-progress --prefer-dist
