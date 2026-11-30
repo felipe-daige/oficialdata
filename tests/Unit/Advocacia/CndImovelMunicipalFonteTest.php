@@ -393,13 +393,13 @@ it('abre só as cidades com emissão real provada: Vila Velha, Belo Horizonte e 
         ->and($ativa('sp:cubatao'))->toBeFalse();
 });
 
-it('do Betha abrem só as 17 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
+it('do Betha abrem só as 20 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $abertas = array_keys(array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web' && ($m['ativo'] ?? true) !== false));
     sort($abertas);
 
     // Divinópolis e Varginha na 2ª prova (leitura dos modelos de PDF corrigida, nº 46603 e 30112).
-    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:lagoa-da-prata', 'mg:varginha', 'rj:cachoeiras-de-macacu', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais', 'sp:jardinopolis', 'sp:santa-fe-do-sul', 'sp:serrana', 'sp:socorro'])
+    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:claudio', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:lagoa-da-prata', 'mg:varginha', 'rj:cachoeiras-de-macacu', 'rj:pinheiral', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais', 'sp:jardinopolis', 'sp:santa-fe-do-sul', 'sp:santa-rosa-de-viterbo', 'sp:serrana', 'sp:socorro'])
         ->and($mapa['mg:ribeirao-das-neves']['ativo'])->toBeFalse();
 });
 
@@ -448,7 +448,7 @@ it('a configuração real traz as prefeituras do Betha com entidade', function (
     }
 });
 
-it('a configuração real traz as prefeituras do Conam sem captcha; abertas só as 7 com emissão pelo endpoint (30/11/2026)', function () {
+it('a configuração real traz as prefeituras do Conam sem captcha; abertas só as 8 com emissão pelo endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $conam = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'conam_cidadao');
 
@@ -458,7 +458,7 @@ it('a configuração real traz as prefeituras do Conam sem captcha; abertas só 
 
     $abertas = array_keys(array_filter($conam, fn (array $m) => $m['ativo'] !== false));
     sort($abertas);
-    expect($abertas)->toBe(['sp:caieiras', 'sp:ferraz-de-vasconcelos', 'sp:igaracu-do-tiete', 'sp:itapeva', 'sp:poa', 'sp:porto-ferreira', 'sp:santa-rita-do-passa-quatro']);
+    expect($abertas)->toBe(['sp:barra-bonita', 'sp:caieiras', 'sp:ferraz-de-vasconcelos', 'sp:igaracu-do-tiete', 'sp:itapeva', 'sp:poa', 'sp:porto-ferreira', 'sp:santa-rita-do-passa-quatro']);
 
     foreach ($conam as $chave => $m) {
         expect($m['base_url'])->toStartWith('https://portal.cidadao.conam.com.br/')
@@ -734,10 +734,12 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'sp:araras', 'label' => 'Araras/SP'],
         ['valor' => 'sp:atibaia', 'label' => 'Atibaia/SP'],
         ['valor' => 'mg:barbacena', 'label' => 'Barbacena/MG'],
+        ['valor' => 'sp:barra-bonita', 'label' => 'Barra Bonita/SP'],
         ['valor' => 'sp:batatais', 'label' => 'Batatais/SP'],
         ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
         ['valor' => 'rj:cachoeiras-de-macacu', 'label' => 'Cachoeiras de Macacu/RJ (código do imóvel)'],
         ['valor' => 'sp:caieiras', 'label' => 'Caieiras/SP'],
+        ['valor' => 'mg:claudio', 'label' => 'Cláudio/MG'],
         ['valor' => 'mg:divinopolis', 'label' => 'Divinópolis/MG'],
         ['valor' => 'sp:ferraz-de-vasconcelos', 'label' => 'Ferraz de Vasconcelos/SP'],
         ['valor' => 'mg:formiga', 'label' => 'Formiga/MG'],
@@ -747,12 +749,14 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
         ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
         ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
+        ['valor' => 'rj:pinheiral', 'label' => 'Pinheiral/RJ'],
         ['valor' => 'sp:porto-ferreira', 'label' => 'Porto Ferreira/SP'],
         ['valor' => 'sp:poa', 'label' => 'Poá/SP'],
         ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
         ['valor' => 'rj:rio-de-janeiro', 'label' => 'Rio de Janeiro/RJ'],
         ['valor' => 'sp:santa-fe-do-sul', 'label' => 'Santa Fé do Sul/SP'],
         ['valor' => 'sp:santa-rita-do-passa-quatro', 'label' => 'Santa Rita do Passa Quatro/SP'],
+        ['valor' => 'sp:santa-rosa-de-viterbo', 'label' => 'Santa Rosa de Viterbo/SP'],
         ['valor' => 'sp:serrana', 'label' => 'Serrana/SP (código do imóvel)'],
         ['valor' => 'sp:socorro', 'label' => 'Socorro/SP'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],

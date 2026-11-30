@@ -167,11 +167,12 @@ prova: editais de leilão (Caixa) costumam publicar a inscrição municipal.
 
 **Abertas** (tela, R2 e API `certidao-iptu-{cidade}`), com emissão pelo alvo do endpoint:
 Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga,
-Batatais, Lagoa da Prata, Socorro, Santa Fé do Sul, Jardinópolis, Serrana e Cachoeiras de Macacu (~1,74 mi
-hab). As outras 52: fechadas até a sua.
+Batatais, Lagoa da Prata, Socorro, Santa Fé do Sul, Jardinópolis, Serrana, Cachoeiras de Macacu, Cláudio, Pinheiral e Santa Rosa de Viterbo
+(~1,82 mi hab). As outras 49: fechadas até a sua.
 
 ## Histórico
 
+- 2026-11-30: 5ª prova: Cláudio (8242, positiva), Pinheiral (7627, positiva) e Santa Rosa de Viterbo (1823) abertas, 20 no total. O anúncio da Caixa tira o zero à esquerda (Cláudio `20106300190` é `02.01.063.0019.0`): a inscrição com os pontos e zeros do carnê acha; o número cru do anúncio, não.
 - 2026-11-30: 4ª prova, pelo código do imóvel: Jardinópolis (44416, positiva), Serrana (5979) e Cachoeiras de Macacu (6142) abertas, 17 no total; a tela e a API avisam "código do imóvel".
 - 2026-11-30: 3ª prova: Lagoa da Prata (nº 7208, positiva), Socorro (3568) e Santa Fé do Sul (4315, positiva) abertas, 14 no total; modelo de PDF de Socorro lido; variante por código do imóvel no driver; Ribeirão das Neves fechada pelo PDF.
 - 2026-11-30: 2ª prova, Divinópolis e Varginha abertas (11 no total).
