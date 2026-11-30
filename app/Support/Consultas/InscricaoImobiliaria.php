@@ -26,6 +26,8 @@ final class InscricaoImobiliaria
      *   esquerda incluído, como o portal recebeu em 30/11/2026). O dígito é o Luhn (módulo 10),
      *   que bate nas quatro inscrições reais vistas; o portal só recusa o dígito errado DEPOIS do
      *   captcha ("Inscrição Imobiliária Inválida!", medido).
+     * - `ecidade_matricula` (Niterói): matrícula municipal, só dígitos (até 10): o portal diz que não
+     *   confere quando o número vai com hífen ou ponto (`126462-1`), e acha `1264621`.
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
      */
     public static function normalizar(string $sistema, string $bruta): ?string
@@ -40,6 +42,7 @@ final class InscricaoImobiliaria
             'sp_certidao_anonima' => self::sql($limpa),
             'pbh_cnd_online' => self::indicePbh($limpa),
             'rio_certidao_fiscal' => self::inscricaoRio($limpa),
+            'ecidade_matricula' => self::matricula($limpa),
             default => $limpa,
         };
     }
@@ -55,6 +58,18 @@ final class InscricaoImobiliaria
         $limpa = trim($bruta);
 
         return preg_match('/^\d{1,10}$/', $limpa) === 1 && (int) $limpa >= 1 && (int) $limpa <= 2147483647 ? $limpa : null;
+    }
+
+    /** Matrícula do e-Cidade: pontos, hífen, barra e espaço saem; o resto tem de ser dígito. */
+    private static function matricula(string $valor): ?string
+    {
+        if (preg_match('/^[\d.\-\/\s]+$/', $valor) !== 1) {
+            return null;
+        }
+
+        $digitos = preg_replace('/\D/', '', $valor) ?? '';
+
+        return preg_match('/^\d{1,10}$/', $digitos) === 1 && ltrim($digitos, '0') !== '' ? $digitos : null;
     }
 
     private static function sql(string $valor): ?string

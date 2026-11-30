@@ -351,3 +351,15 @@ Alvo `certidao-iptu-{cidade}`, nada persistido, sem saldo, sem captcha: R$ 0. N�
 
 As quatro abrem. Não achados: Dois Córregos (código `1042000`), Mantena, Cajuru, Santa Gertrudes e
 Embu-Guaçu (sem número público).
+
+## 2026-11-30: Niterói, e-Cidade (script, antes do driver)
+
+Por script no host que só fala HTTP com `portais.niteroi.rj.gov.br/e-cidadeonline`: nada persistido, sem
+saldo, sem captcha, R$ 0. Matrículas de anúncios de leilão.
+
+- `1264621`: **Negativa**, validade 30 dias, Código de Autenticidade de 35 dígitos, PDF de 108 KB.
+- `2324705`: **Positiva de débito**; `1482892`: **Positiva com efeito de negativa** (situação "regular").
+- Formatos: só dígitos (com hífen ou ponto a prefeitura diz "não conferem"); zeros à esquerda aceitos.
+- A busca mostra o CPF/CNPJ do dono sem máscara: a página não é guardada.
+
+O driver `ecidade_matricula` entra fechado; a emissão pelo alvo do endpoint é depois do deploy.

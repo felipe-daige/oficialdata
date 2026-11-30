@@ -479,6 +479,31 @@ it('a configuração real traz o Rio no sistema próprio, aberto desde a emissã
     ]);
 });
 
+it('a configuração real traz Niterói no e-Cidade, fechada até a emissão pelo endpoint', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+
+    expect($mapa['rj:niteroi'] ?? null)->toMatchArray([
+        'nome' => 'Niterói',
+        'uf' => 'RJ',
+        'sistema' => 'ecidade_matricula',
+        'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline',
+        'ativo' => false,
+    ]);
+});
+
+it('Niterói: a matrícula vai só com dígitos e o que não é número não roda nem cobra', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios', [
+        'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline'],
+    ]);
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = fn (string $numero) => ['documento' => '63112970000107', 'imovel_prefeitura' => 'rj:niteroi', 'inscricao_imobiliaria' => $numero];
+
+    expect($fonte->aplicavelPara($alvo('126.462-1')))->toBeTrue()
+        ->and($fonte->params($alvo('126.462-1'))['inscricao'])->toBe('1264621')
+        ->and($fonte->aplicavelPara($alvo('12A4621')))->toBeFalse()
+        ->and($fonte->aplicavelPara($alvo('12345678901')))->toBeFalse();
+});
+
 it('o card do resultado mostra a certidão do imóvel com o veredito e a frase', function () {
     $fonte = new CndImovelMunicipalFonte;
     $negativa = $fonte->normalizar([
