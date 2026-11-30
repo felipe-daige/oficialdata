@@ -44,6 +44,19 @@ final class InscricaoImobiliaria
         };
     }
 
+    /**
+     * Código do imóvel (o número do cadastro no carnê), nas cidades marcadas com
+     * `'identificador' => 'codigo'` no mapa: a tela da prefeitura não aceita a inscrição (21 do
+     * Betha, Itapeva e Embu-Guaçu no Conam, medido em 30/11/2026). Só dígitos, dentro do inteiro que
+     * o portal Betha aceita. Com pontos ou letra é a inscrição: juntar os grupos daria outro número.
+     */
+    public static function codigo(string $bruta): ?string
+    {
+        $limpa = trim($bruta);
+
+        return preg_match('/^\d{1,10}$/', $limpa) === 1 && (int) $limpa >= 1 && (int) $limpa <= 2147483647 ? $limpa : null;
+    }
+
     private static function sql(string $valor): ?string
     {
         $digitos = preg_replace('/\D/', '', $valor) ?? '';

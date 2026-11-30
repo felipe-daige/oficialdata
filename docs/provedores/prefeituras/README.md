@@ -44,7 +44,7 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 |---|---|
 | Vitrine (tela) | Card em Registro de imóveis. R$ 4,90 no Gratuito; **ordinária** (gasta cota do plano). Cidade numa lista fechada (`imovel_prefeitura` = chave do mapa `consultas.cnd_imovel_municipal.municipios`) e inscrição do carnê (`inscricao_imobiliaria`). |
 | R2 (compra de imóvel) | Campos opcionais de cidade e inscrição; certidão no bloco da prefeitura, PDF anexo, sem acréscimo no preço. Débito ou inscrição não encontrada: amarelo. O item de IPTU sai do checklist só com Negativa. |
-| API | `certidao-iptu` (geral, cidade em `imovel_prefeitura`) e `certidao-iptu-{cidade}` (cidade na rota) para cada cidade aberta. Faixa própria + R$ 0,10 do PDF. **Abertas BH, Vila Velha e São Paulo** (29/11/2026), **14 do Betha**, **Rio de Janeiro** e **4 do Conam** (30/11/2026) (`api.cnd_imovel_cidades_provadas`); cidade nova abre com a chave lá, depois da emissão pelo caminho do endpoint. |
+| API | `certidao-iptu` (geral, cidade em `imovel_prefeitura`) e `certidao-iptu-{cidade}` (cidade na rota) para cada cidade aberta. Faixa própria + R$ 0,10 do PDF. **Abertas BH, Vila Velha e São Paulo** (29/11/2026), **17 do Betha**, **Rio de Janeiro** e **4 do Conam** (30/11/2026) (`api.cnd_imovel_cidades_provadas`); cidade nova abre com a chave lá, depois da emissão pelo caminho do endpoint. |
 
 | Cidade | Sistema | Estado |
 |---|---|---|
@@ -55,8 +55,8 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 | São Paulo/SP | `sp_certidao_anonima` | aberta na tela, no R2 e na API desde 29/11/2026: robô no nó próprio `rpa-sp-iptu`, emissão pelo alvo do endpoint (nº 0002665489-2026); `CND_IMOVEL_SP_ATIVO` desliga |
 | Serra/ES | `tributos_web` | fechada: TLS com cadeia incompleta |
 | Rio de Janeiro/RJ | `rio_certidao_fiscal` | aberta na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint nº 00-9.237.760/2026-5, ~R$ 0,03 de captcha); `CND_IMOVEL_RIO_ATIVO` desliga |
-| Divinópolis/MG, Ibirité/MG, Atibaia/SP, Varginha/MG, Resende/RJ, Araras/SP, Barbacena/MG, Itaúna/MG, Alfenas/MG, Formiga/MG, Batatais/SP, Lagoa da Prata/MG, Socorro/SP, Santa Fé do Sul/SP | `betha_cidadao_web` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
-| Outras 55 do Betha (Ribeirão das Neves, Conselheiro Lafaiete, Pará de Minas…) | `betha_cidadao_web` | fechadas até a emissão pelo alvo do endpoint |
+| Divinópolis/MG, Ibirité/MG, Atibaia/SP, Varginha/MG, Resende/RJ, Araras/SP, Barbacena/MG, Itaúna/MG, Alfenas/MG, Formiga/MG, Batatais/SP, Lagoa da Prata/MG, Socorro/SP, Santa Fé do Sul/SP, Jardinópolis/SP, Serrana/SP, Cachoeiras de Macacu/RJ (as três últimas pelo código do imóvel) | `betha_cidadao_web` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
+| Outras 52 do Betha (Ribeirão das Neves, Conselheiro Lafaiete, Pará de Minas…) | `betha_cidadao_web` | fechadas até a emissão pelo alvo do endpoint |
 | Ferraz de Vasconcelos/SP, Poá/SP, Caieiras/SP, Itapeva/SP | `conam_cidadao` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
 | Outras 10 do Conam (Caçapava, Bebedouro, Embu-Guaçu…) | `conam_cidadao` | fechadas até a emissão pelo alvo do endpoint (falta inscrição pública de prova) |
 
@@ -78,9 +78,8 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 3. **Cariacica.** Uma emissão real com inscrição pública de lá (edital de leilão), depois
    `CND_IMOVEL_CARIACICA_ATIVO=true`.
 4. ~~Rio de Janeiro~~: aberto em 30/11/2026 ([rio-certidao-fiscal.md](rio-certidao-fiscal.md)).
-5. **Betha.** 14 abertas em 30/11/2026 ([betha-cidadao-web.md](betha-cidadao-web.md)). Próximas: as 21
-   que pedem o código do imóvel (Jardinópolis, Serrana e Cachoeiras têm código público para a prova) e as
-   demais com inscrição pública de edital; Timóteo e Rincão pedem captcha; Ribeirão das Neves fica fechada
+5. **Betha.** 17 abertas em 30/11/2026 ([betha-cidadao-web.md](betha-cidadao-web.md)). Próximas: as outras
+   18 que pedem o código do imóvel (código público em anúncio) e as demais com inscrição pública de edital; Timóteo e Rincão pedem captcha; Ribeirão das Neves fica fechada
    pelo PDF.
 5a. **Conam.** Ferraz, Poá, Caieiras e Itapeva abertas em 30/11/2026 ([conam-cidadao.md](conam-cidadao.md));
    as outras 10 esperam inscrição pública de prova. Praia Grande espera o caminho do reCAPTCHA
@@ -104,6 +103,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 - 2026-11-30: Conam abre Ferraz de Vasconcelos, Poá e Caieiras (emissão pelo alvo do endpoint, R$ 0).
 - 2026-11-30: Tributos Web: provado que Mogi, Cariacica e as outras 3 da variante acham o imóvel pelo par inscrição + CPF/CNPJ do dono; o driver passa a mandar o documento do alvo. Seguem fechadas até emissão real.
 - 2026-11-30: Conam abre Itapeva (pelo código do cadastro). Sondados sem abrir: Fiorilli, Guarulhos e E&L ([cobertura](cobertura-iptu.md)).
+- 2026-11-30: Jardinópolis, Serrana e Cachoeiras de Macacu abertas pelo código do imóvel (4ª prova do Betha), 17 no ar; lista e API avisam "código do imóvel".
 - 2026-11-30: Lagoa da Prata, Socorro e Santa Fé do Sul abertas (3ª prova do Betha), 14 no ar; driver aceita o código do imóvel.
 - 2026-11-30: Divinópolis e Varginha abertas (2ª prova do Betha); 11 cidades do Betha no ar.
 - 2026-11-30: 9 cidades do Betha abertas na tela, no R2 e na API (Ibirité, Atibaia, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga, Batatais), com emissão pelo alvo do endpoint, R$ 0.
