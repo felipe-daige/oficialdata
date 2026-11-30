@@ -3,6 +3,7 @@
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Providers\PbhCndOnlineProvider;
 use App\Services\Consultas\Providers\PrefeituraImovelProvider;
+use App\Services\Consultas\Providers\RioCertidaoFiscalProvider;
 use App\Services\Consultas\Providers\SpCertidaoImovelProvider;
 use App\Services\Consultas\Providers\TributosWebProvider;
 
@@ -66,7 +67,24 @@ function roteadorComFakes(?array &$chamadas = null): PrefeituraImovelProvider
         }
     };
 
-    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp);
+    $rio = new class($chamadas) extends RioCertidaoFiscalProvider
+    {
+        private mixed $chamadas;
+
+        public function __construct(array &$chamadas)
+        {
+            $this->chamadas = &$chamadas;
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            $this->chamadas[] = 'rio';
+
+            return new RespostaProvider('sucesso', 200, ['de' => 'rio']);
+        }
+    };
+
+    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp, $rio);
 }
 
 it('delega pelo sistema', function () {
@@ -76,7 +94,8 @@ it('delega pelo sistema', function () {
         ->and($roteador->consultar('x', ['sistema' => 'pbh_cnd_online'])->raw['de'])->toBe('pbh')
         ->and($roteador->consultar('x', ['sistema' => 'sp_certidao_anonima'])->raw['de'])->toBe('sp')
         ->and($roteador->consultar('x', ['sistema' => 'tributos_web'])->raw['de'])->toBe('tbw')
-        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw']);
+        ->and($roteador->consultar('x', ['sistema' => 'rio_certidao_fiscal'])->raw['de'])->toBe('rio')
+        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw', 'rio']);
 });
 
 it('sistema desconhecido é fatal e não chama ninguém', function () {

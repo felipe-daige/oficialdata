@@ -346,6 +346,18 @@ it('a configuração real cobre Vila Velha e Cariacica, com Serra inativa', func
     }
 });
 
+it('a configuração real traz o Rio no sistema próprio, fechado até a emissão pelo endpoint', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+
+    expect($mapa['rj:rio-de-janeiro'] ?? null)->toMatchArray([
+        'nome' => 'Rio de Janeiro',
+        'uf' => 'RJ',
+        'sistema' => 'rio_certidao_fiscal',
+        'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal',
+        'ativo' => false,
+    ]);
+});
+
 it('o card do resultado mostra a certidão do imóvel com o veredito e a frase', function () {
     $fonte = new CndImovelMunicipalFonte;
     $negativa = $fonte->normalizar([
@@ -376,7 +388,7 @@ it('o card do resultado mostra a certidão do imóvel com o veredito e a frase',
     expect(json_encode($card, $json))->toContain('Existem débitos para o imóvel');
 });
 
-/** Alvo de imóvel numa cidade do mapa; põe SP e BH (ativas) no mapa do teste. */
+/** Alvo de imóvel numa cidade do mapa; põe SP, BH e Rio (ativas) no mapa do teste. */
 function imovelAlvo(string $inscricao, string $cidade, string $uf): array
 {
     config()->set('consultas.cnd_imovel_municipal.municipios', array_merge(
@@ -384,6 +396,7 @@ function imovelAlvo(string $inscricao, string $cidade, string $uf): array
         [
             'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => true],
             'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => true],
+            'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => true],
         ],
     ));
 
@@ -452,6 +465,33 @@ it('SQL copiado de PDF com travessão também normaliza', function () {
 
     expect($fonte->params(imovelAlvo('001.071.0393–1', 'São Paulo', 'SP'))['inscricao'])->toBe('00107103931')
         ->and($fonte->params(imovelAlvo('001.071.0393—1', 'São Paulo', 'SP'))['inscricao'])->toBe('00107103931');
+});
+
+it('Rio manda a inscrição com 8 dígitos, zero à esquerda incluído', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $inscricao = fn (string $bruta) => $fonte->params(imovelAlvo($bruta, 'Rio de Janeiro', 'RJ'))['inscricao'];
+
+    // Inscrições reais de editais da JFRJ, emitidas em 30/11/2026.
+    expect($inscricao('1.721.285-3'))->toBe('17212853')
+        ->and($inscricao('0.764.018-8'))->toBe('07640188')
+        ->and($inscricao('764018-8'))->toBe('07640188')
+        ->and($inscricao('0680440 5'))->toBe('06804405')
+        ->and($fonte->params(imovelAlvo('1.721.285-3', 'Rio de Janeiro', 'RJ'))['sistema'])->toBe('rio_certidao_fiscal');
+});
+
+it('inscrição do Rio com dígito errado não roda nem gasta captcha', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $aplica = fn (string $bruta) => $fonte->aplicavelPara(imovelAlvo($bruta, 'Rio de Janeiro', 'RJ'));
+
+    // Dígito pelo Luhn (módulo 10), que bate nas quatro inscrições reais; medido em 30/11/2026:
+    // `1.721.285-4` só cai DEPOIS do captcha, com "Inscrição Imobiliária Inválida!".
+    expect($aplica('1.721.285-3'))->toBeTrue()
+        ->and($aplica('1.721.285-4'))->toBeFalse()
+        ->and($aplica('0.688.460-5'))->toBeTrue()
+        ->and($aplica('0.688.460-6'))->toBeFalse()
+        ->and($aplica('123456789'))->toBeFalse()
+        ->and($aplica('1721A85-3'))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(imovelAlvo('1.721.285-4', 'Rio de Janeiro', 'RJ')))->toContain('Rio de Janeiro');
 });
 
 it('índice de BH fora do formato não roda', function () {

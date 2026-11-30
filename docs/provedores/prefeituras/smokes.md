@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-11-30
 owner: OficialData
 tags: [provedor, evidencias, prefeituras]
 ---
@@ -145,3 +145,24 @@ e 2 captchas, formulário e F5; o `rpa-1` não recebeu nada).
 - A prefeitura devolveu a MESMA certidão da medição de 27/11: com uma certidão válida, o DUC não
   gera outra.
 - Custo: 2 captchas no 2Captcha, ~R$ 0,02.
+
+## 2026-11-30: Rio de Janeiro, medição do portal (script, antes do driver)
+
+Rodada pelo Felipe (`!`, só captcha), por script no `oficialdata-app-1` que só fala HTTP com o
+portal: nada persistido, sem saldo. Inscrições de editais de leilão da JFRJ (TRF2).
+
+- **Tempo mínimo:** antes de ~7 s da abertura o portal responde "Sessão expirada!" mesmo com o código
+  certo. Separado com código errado de propósito, sem solver (custo zero): 3 e 6 s "Sessão
+  expirada", 8 a 15 s "Código digitado não confere".
+- **Certidões emitidas** (HTML, 26 KB, 20 a 27 s com a espera): `1721285-3` Negativa (nº
+  00-9.237.754/2026-3); `0764018-8` Positiva, dívida ativa de 3 exercícios (nº 00-9.237.755/2026-2);
+  `0680440-5` Positiva, dívida ativa de 7 exercícios e 10 cotas vencidas de 2026 (nº
+  00-9.237.756/2026-1). Validade de 90 dias.
+- **Dígito errado** (`1721285-4`): "Inscrição Imobiliária Inválida!", só depois do captcha aceito.
+  Confirma o dígito pelo Luhn, que bate nas 4 inscrições reais.
+- **Inexistente com dígito certo** (`9999999-7`) e `0688460-5`: 6 captchas recusados em cada, sem
+  resposta da inscrição.
+- **Captcha:** 2Captcha aceito em ~6 de ~15 leituras; CapSolver 0 de 6 (devolve 4 a 6 caracteres).
+- Custo: ~R$ 0,15 (cerca de 25 leituras de captcha, das duas casas).
+- Fixtures em `tests/Fixtures/PrefeituraImovel/rio_*`, com nome e endereço do contribuinte trocados.
+  Respostas brutas no scratchpad da sessão, fora do repositório.

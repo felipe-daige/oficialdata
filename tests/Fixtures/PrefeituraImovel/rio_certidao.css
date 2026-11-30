@@ -1,0 +1,898 @@
+<style>
+
+div.break {page-break-before:always}
+P  {
+	font-size : 7pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : justify;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titcert {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 10pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.pref {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 8pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.logomaior {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	background-color : #FFFFFF;	
+	font-size : 8pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.continua {
+	font-size : 10pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.canto {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 9pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.logomenor {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	background-color : #EFEFEF;	
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.assinaturaBrasao {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	background-color : #EFEFEF;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.assinatura {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	background-color : #EFEFEF;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	vertical-align: middle;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titlogo {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color:Black;
+	background-color : #EFEFEF;
+	font-size : 4pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.cert {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 13pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo1 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo2 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo3 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo4 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo5 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo6 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo7 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo8 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo9 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo10 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo11 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titulo12 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.titquadros {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color:Black;
+	background-color : #D3D3D3;	
+	font-size : 8pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo1 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo2 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo3 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo3v {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo4 {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo4v {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo5 {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo5v {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo6 {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo6a {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo6v {
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo7 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo7v {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo8 {
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo8v {
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo9 {
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo9a {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : center;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo9v {
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo10 {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo10v {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : normal;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo11 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	font-size : 8pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo11v {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo12 {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	font-size : 8pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.campo12v {
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : right;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.info {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 8pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.obs1 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-top-width: 1px;
+	border-top-style: solid;
+	border-top-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	font-size : 8pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : left;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+.obs2 {
+	border-left-width: 1px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-right-width: 1px;
+	border-right-style: solid;
+	border-right-color:Black;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+	border-bottom-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : justify;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+.obs3 {
+	border-left-width: 0px;
+	border-left-style: solid;
+	border-left-color:Black;
+	border-right-width: 0px;
+	border-right-style: solid;
+	border-right-color:Black;
+	border-bottom-width: 0px;
+	border-bottom-style: solid;
+	border-bottom-color:Black;
+	font-size : 6pt;
+	font-family : Arial, Verdana, Tahoma, Helvetica, sans-serif;
+	font-weight : bold;
+	text-decoration : none;
+	text-align : justify;
+	text-indent : 0pt;
+	margin-left : 0pt;
+	margin-right : 0pt;
+	color : #000000;
+}
+
+</style>

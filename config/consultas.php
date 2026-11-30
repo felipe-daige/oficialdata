@@ -199,6 +199,18 @@ return [
             'tentativas_captcha' => (int) env('TRIBUTOS_WEB_TENTATIVAS_CAPTCHA', 2),
             'user_agent' => env('TRIBUTOS_WEB_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // Certidão de Situação Fiscal e Enfitêutica do IPTU do Rio (ASP clássico), medida em
+        // 30/11/2026 com emissão real. HTTP puro; captcha de imagem lido pelo 2Captcha (~40% de
+        // acerto: até 5 tentativas, uma sessão nova cada). Antes de ~7 s da abertura o portal
+        // responde "Sessão expirada!": `espera_minima`. Contrato:
+        // docs/provedores/prefeituras/rio-certidao-fiscal.md.
+        'rio_iptu' => [
+            'url' => env('RIO_IPTU_URL', 'https://www2.rio.rj.gov.br/smf/iptucertfiscal'),
+            'timeout' => (int) env('RIO_IPTU_TIMEOUT', 30),
+            'tentativas_captcha' => (int) env('RIO_IPTU_TENTATIVAS_CAPTCHA', 5),
+            'espera_minima' => (int) env('RIO_IPTU_ESPERA_MINIMA', 10),
+            'user_agent' => env('RIO_IPTU_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
         // CNDOnline da PBH (JSF/PrimeFaces), certidão de IPTU por índice cadastral, medido em
         // 27/11/2026 com emissão real. Gate: reCAPTCHA v3 ENTERPRISE, token do CapSolver sem proxy
         // (aceito do nosso IP). Período (mês/ano inicial e final) é obrigatório na origem.
@@ -4376,6 +4388,9 @@ return [
             // docs/provedores/prefeituras/sp-certidao-imovel.md e pbh-cnd-online.md.
             'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', true)],
             'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', true)],
+            // Rio: driver HTTP medido em 30/11/2026 (três certidões reais por script). Fechado até a
+            // emissão pelo alvo do endpoint. docs/provedores/prefeituras/rio-certidao-fiscal.md.
+            'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', false)],
         ],
     ],
 
