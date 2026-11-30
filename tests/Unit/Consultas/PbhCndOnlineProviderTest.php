@@ -238,13 +238,21 @@ it('GuiaCndPbh lê os campos', function () {
 
 it('falha ao gerar o PDF da guia é retry, sem erro interno', function () {
     bhPortal([bhFixture('bh_h3.xml')]);
-    Pdf::shouldReceive('loadHTML')->andThrow(new RuntimeException('dompdf caiu'));
+    // O Dompdf real desliga o `pcre.jit` no render e não o religa quando lança: o mock reproduz isso.
+    $jitAntes = ini_get('pcre.jit');
+    Pdf::shouldReceive('loadHTML')->andReturnUsing(function () {
+        ini_set('pcre.jit', '0');
+
+        throw new RuntimeException('dompdf caiu');
+    });
 
     $resposta = bhProvider()->consultar('pbh/cnd-imovel', bhParams());
 
     expect($resposta->status)->toBe('retry')
         ->and($resposta->billable)->toBeFalse()
-        ->and($resposta->mensagem)->toContain('PDF');
+        ->and($resposta->mensagem)->toContain('PDF')
+        // Sem a devolução, o worker seguia sem JIT e a leitura do PDF da CND estadual falhava depois.
+        ->and(ini_get('pcre.jit'))->toBe($jitAntes);
 });
 
 it('entrega a certidão autenticada pelo código de controle', function () {

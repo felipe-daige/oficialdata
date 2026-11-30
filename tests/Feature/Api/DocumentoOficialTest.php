@@ -4,6 +4,10 @@ use App\Services\Consultas\FonteRegistry;
 use App\Support\Api\FaixaPrecoApi;
 use App\Support\Consultas\MargemOnrResolver;
 
+// Este arquivo grava no banco (usuário, assinatura) e não tinha transação: a linha sobrevivia ao
+// teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * Documento oficial como PARÂMETRO (§3.4 e §3.5 da spec): o cliente pede, paga R$ 0,10 e recebe
  * `documento_url`. Sem o parâmetro não se arquiva nada — nem bytes, nem armazenamento da conta.

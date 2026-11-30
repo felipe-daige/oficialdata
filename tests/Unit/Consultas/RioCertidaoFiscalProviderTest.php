@@ -257,3 +257,17 @@ it('sem a chancela, a certidão não é entregue: a própria certidão diz não 
         ->and($resposta->mensagem)->toContain('chancela')
         ->and($resposta->raw)->not->toHaveKey('certidao_pdf_base64');
 });
+
+it('portal em manutenção volta retry com a frase própria, sem pedir captcha', function () {
+    // Medido em 30/11/2026 às 01:32 (e em 27 e 28/11 de madrugada): o formulário vem com status 200
+    // e "Desculpe o transtorno. Serviço em manutenção!".
+    Http::fake(fn () => Http::response(rioPagina('rio_manutencao.html'), 200, ['Content-Type' => 'text/html; Charset=ISO-8859-1']));
+
+    $resposta = (new RioCertidaoFiscalProvider(rioSolver(['ER8G63HG'], $pedidos)))->consultar('x', rioParams());
+
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->mensagem)->toContain('em manutenção')
+        ->and($pedidos)->toBe([]);
+
+    Http::assertSentCount(1);
+});

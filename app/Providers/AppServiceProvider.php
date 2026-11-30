@@ -912,6 +912,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Job anterior que estourou no meio de um PDF deixa o `pcre.jit` desligado no worker; cada
+        // job começa com a configuração do php.ini (ver App\Support\Pdf\ConfiguracaoDompdf).
+        \Illuminate\Support\Facades\Queue::before(fn () => \App\Support\Pdf\ConfiguracaoDompdf::restaurar());
+
         // Mede bytes por saída paga × origem (docs/plataforma/egresso-e-proxies.md §5.3).
         \Illuminate\Support\Facades\Http::globalMiddleware(\App\Support\Egresso\ContadorBytes::middleware());
 

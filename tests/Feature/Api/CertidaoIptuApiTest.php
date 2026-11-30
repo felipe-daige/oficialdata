@@ -6,6 +6,10 @@ use App\Support\Api\CamposDeAlvo;
 use App\Support\Api\FaixaPrecoApi;
 use Illuminate\Http\Request;
 
+// Este arquivo grava no banco (usuário, assinatura) e não tinha transação: a linha sobrevivia ao
+// teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * Certidão de IPTU do imóvel na API (28/11/2026): um endpoint por cidade do mapa, com a cidade
  * fixada na rota, e o geral (`certidao-iptu`) com a cidade por parâmetro. Cada cidade só abre

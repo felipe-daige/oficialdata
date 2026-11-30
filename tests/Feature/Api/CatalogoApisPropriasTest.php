@@ -111,7 +111,11 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As demais seguem card.
  */
-it('as cento e quarenta e quatro abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+it('as cento e cinquenta e seis abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+    // A cadeia dominial abre por flag (`CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO`), ligada
+    // no `.env` de produção. O app-test a herdava dele e o CI não: o teste só passava aqui.
+    config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
+
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -310,8 +314,20 @@ it('as cento e quarenta e quatro abertas são exatamente as provadas; gate fecha
         'certidao-trf6-civel',
         'certidao-trf6-criminal',
         'certidao-trf6-eleitoral',
+        'certidao-iptu-alfenas',
+        'certidao-iptu-araras',
+        'certidao-iptu-atibaia',
+        'certidao-iptu-barbacena',
+        'certidao-iptu-batatais',
         'certidao-iptu-belo-horizonte',
+        'certidao-iptu-divinopolis',
+        'certidao-iptu-formiga',
+        'certidao-iptu-ibirite',
+        'certidao-iptu-itauna',
+        'certidao-iptu-resende',
+        'certidao-iptu-rio-de-janeiro',
         'certidao-iptu-sao-paulo',
+        'certidao-iptu-varginha',
         'certidao-iptu-vila-velha',
     ]);
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).

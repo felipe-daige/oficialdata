@@ -454,6 +454,8 @@ class PbhCndOnlineProvider implements ConsultaProvider
                     ->setOption('defaultFont', 'DejaVu Sans')
                     ->output();
             } catch (\Throwable $e) {
+                // Render que lança deixa o `pcre.jit` desligado no worker (ver ConfiguracaoDompdf).
+                \App\Support\Pdf\ConfiguracaoDompdf::restaurar();
                 Log::warning('pbh_cnd_online: PDF da guia falhou', ['erro' => $e->getMessage()]);
             }
         }

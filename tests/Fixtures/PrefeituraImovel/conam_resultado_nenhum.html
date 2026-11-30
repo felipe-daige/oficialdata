@@ -1,0 +1,152 @@
+   <!doctype html>
+   <html lang="en" class="h-100">
+     <head>
+       <meta charset="utf-8">
+       <meta name="viewport" content="width=device-width, initial-scale=1">
+       <meta name="description" content="">
+       <meta name="author" content="Evandro">
+       <title>Serviços online - Certidão Imobiliário</title>
+       <link rel="canonical" href="https://portal.evandro.conam.com.br/web/">
+       <!-- Bootstrap core CSS -->
+      <link href="pacotes/bootstrap-5.0.0-beta2-dist/css/bootstrap.min.css" rel="stylesheet">
+      <script src="pacotes/bootstrap-5.0.0-beta2-dist/js/bootstrap.bundle.min.js"></script>
+      <script src="pacotes/jquery/jquery-3.6.0.min.js"></script>
+      <script src=js//util.js></script>
+
+       <!-- Custom styles for thisdahdashjsha template -->
+       <link href=css/dashboard.css rel="stylesheet">
+       <link href=css/offcanvas.css rel="stylesheet">
+       <link href=css/cidadao.css   rel="stylesheet">
+       <style>
+       :root {
+          --portal-cor-header: #6c757d;
+          --portal-cor-texto-header: #ffffff;
+          --portal-cor-navbar: #212529;
+          --portal-cor-sidebar: #f8f9fa;
+          --portal-cor-primaria: #0d6efd;
+          --portal-cor-portal-cidadao: #212529;
+       }
+       .header-logo { background-color: var(--portal-cor-header) !important; }
+       .header-logo a, .header-logo a:hover { color: var(--portal-cor-texto-header) !important; }
+       .navbar.bg-dark { background-color: var(--portal-cor-navbar) !important; }
+       .navbar-brand { background-color: var(--portal-cor-portal-cidadao) !important; box-shadow: none !important; }
+       #sidebarMenu.bg-light { background-color: var(--portal-cor-sidebar) !important; }
+       .btn-primary { background-color: var(--portal-cor-primaria) !important; border-color: var(--portal-cor-primaria) !important; }
+       a, .nav-link { color: var(--portal-cor-primaria); }
+       .alert-heading { color: var(--portal-cor-primaria) !important; }
+       </style>
+       <link href=css/menu.css rel="stylesheet">
+       <!-- acessibilidade.css fica por ultimo de proposito, pra sempre vencer as cores de personalizacao -->
+       <link href=css/acessibilidade.css rel="stylesheet">
+     </head>
+      <body class="d-flex flex-column h-100">
+        <div vw class="enabled">
+          <div vw-access-button class="active"></div>
+          <div vw-plugin-wrapper>
+            <div class="vw-plugin-top-wrapper"></div>
+          </div>
+        </div>
+        <div id="acessibilidade" class="acessibilidade">
+          <button id="btnAcessibilidade" type="button" aria-label="Abrir opções de acessibilidade" aria-haspopup="true" aria-expanded="false">
+            <span aria-hidden="true">&#9855;</span>
+          </button>
+          <div id="menuAcessibilidade" class="acessibilidade-menu" hidden>
+            <div class="acessibilidade-header">
+              <div class="acessibilidade-titulo">Acessibilidade</div>
+              <div class="acessibilidade-acoes">
+                <button id="btnFixarAcessibilidade" type="button" class="ac-icone" aria-label="Fixar ou desafixar o menu de acessibilidade" title="Fixar/Desafixar">
+                  Fixar
+                </button>
+                <button id="btnFecharAcessibilidade" type="button" class="ac-icone" aria-label="Ocultar menu de acessibilidade" title="Ocultar menu">
+                  &times;
+                </button>
+              </div>
+            </div>
+            <button type="button" class="ac-btn" onclick="aumentarTexto()" aria-label="Aumentar texto">A+ Aumentar texto</button>
+            <button type="button" class="ac-btn" onclick="diminuirTexto()" aria-label="Diminuir texto">A- Diminuir texto</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-cinza')" aria-label="Ativar ou desativar escala de cinza">Escala de Cinza</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-alto-contraste')" aria-label="Ativar ou desativar alto contraste">Alto Contraste</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-negativo')" aria-label="Ativar ou desativar contraste negativo">Contraste Negativo</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-fundo-claro')" aria-label="Ativar ou desativar fundo claro">Fundo Claro</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-links')" aria-label="Ativar ou desativar links sublinhados">Links Sublinhados</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-fonte')" aria-label="Ativar ou desativar fonte legível">Fonte Legível</button>
+            <button type="button" class="ac-btn" onclick="ativarLibras()" aria-label="Ativar interprete de Libras (VLibras)">Libras (VLibras)</button>
+            <button type="button" class="ac-btn ac-reset" onclick="resetarAcessibilidade()" aria-label="Resetar acessibilidade">Resetar</button>
+          </div>
+        </div>
+        <header class='header-logo' >
+            <div class=" col-md-12 col-lg-12 bg-secondary header-logo">
+               <img class="bd-placeholder-img bd-placeholder-img-lg img-fluid " src="images/brasao_cliente.png" >
+				</div>            
+         </header>
+                  <div class="navbar navbar-dark sticky-top bg-dark flex-md-nowrap p-0 shadow">
+            <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3" href="#">Portal do cidadão</a>
+            <button class="navbar-toggler position-absolute d-md-none collapsed" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+            </button>
+         </div>
+                  
+         <div class="container-fluid">
+            <div class="row">
+                              <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-light sidebar offcanvas-collapse">
+                  <div class="position-sticky pt-3">
+                                          <nav class="menu-m2" aria-label="Servi&ccedil;os"><label class="menu-busca"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2 14 14"/></svg><input type="search" id="menuBusca" placeholder="Buscar servi&ccedil;o..." autocomplete="off" aria-label="Buscar servi&ccedil;o"></label><div class="accordion" id="menuAcordeao"><div class="accordion-item menu-grupo" style="--g:#2563eb"><h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#mg_imoveis" aria-expanded="true" aria-controls="mg_imoveis"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.2 8 2.5l6 5.7"/><path d="M3.5 7v7h9V7"/><path d="M6.5 14v-4h3v4"/></svg><span>Im&oacute;veis</span><small class="menu-qtde">5</small></button></h2><div id="mg_imoveis" class="accordion-collapse collapse show" data-bs-parent="#menuAcordeao"><div class="accordion-body menu-lista"><a class="menu-link" href="ficha_espelho.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><circle cx="5.8" cy="7.2" r="1.3"/><path d="M4 11c.3-1.2 3.3-1.2 3.6 0M9 6.5h3M9 9h3"/></svg><span>Ficha Espelho do IPTU</span></span></a><a class="menu-link" href="2via_iptu_soap.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="M4.5 6v4M6.5 6v4M8 6v4M10 6v4M11.5 6v4"/></svg><span>2&ordf; Via de IPTU - Ano Vigente</span></span></a><a class="menu-link" href="certidao_venal.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M9.8 6c-.3-.8-1-1.2-1.8-1.2-1 0-1.8.5-1.8 1.4 0 2 3.8.9 3.8 2.9 0 .9-.8 1.5-1.9 1.5-.9 0-1.6-.4-1.9-1.2M8 3.8v1M8 11.2v1"/></svg><span>Certid&atilde;o de Valor Venal</span></span></a><a class="menu-link active" href="certidao_imobiliario.php" aria-current="page"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="6.2" r="3.7"/><path d="M5.8 9.4 4.8 14l3.2-1.6 3.2 1.6-1-4.6"/></svg><span>Certid&atilde;o Negativa Imobili&aacute;rio</span></span></a><a class="menu-link" href="extrato_imobiliario.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13.5V2.5h10v11l-1.7-1-1.6 1-1.7-1-1.7 1-1.6-1z"/><path d="M5.5 5.5h5M5.5 8h5"/></svg><span>Extrato D&eacute;bitos Imobili&aacute;rios</span></span></a></div></div></div><div class="accordion-item menu-grupo" style="--g:#059669"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mg_pessoa" aria-expanded="false" aria-controls="mg_pessoa"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5" r="2.8"/><path d="M2.5 14c0-3 2.4-5 5.5-5s5.5 2 5.5 5"/></svg><span>Pessoa F&iacute;sica</span><small class="menu-qtde">1</small></button></h2><div id="mg_pessoa" class="accordion-collapse collapse" data-bs-parent="#menuAcordeao"><div class="accordion-body menu-lista"><a class="menu-link" href="extrato_documento.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13.5V2.5h10v11l-1.7-1-1.6 1-1.7-1-1.7 1-1.6-1z"/><path d="M5.5 5.5h5M5.5 8h5"/></svg><span>Extrato D&eacute;bitos por Documento</span></span></a></div></div></div><div class="accordion-item menu-grupo" style="--g:#d97706"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mg_empresa" aria-expanded="false" aria-controls="mg_empresa"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="2" width="9.6" height="12"/><path d="M6 5h1M9 5h1M6 8h1M9 8h1M7 14v-3h2v3"/></svg><span>Empresa</span><small class="menu-qtde">4</small></button></h2><div id="mg_empresa" class="accordion-collapse collapse" data-bs-parent="#menuAcordeao"><div class="accordion-body menu-lista"><a class="menu-link" href="2via_iss_taxas.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="M4.5 6v4M6.5 6v4M8 6v4M10 6v4M11.5 6v4"/></svg><span>2&ordf; Via de ISS / Taxas - Ano Vigente</span></span></a><a class="menu-link" href="ficha_cadastral_mobiliario_soap.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><circle cx="5.8" cy="7.2" r="1.3"/><path d="M4 11c.3-1.2 3.3-1.2 3.6 0M9 6.5h3M9 9h3"/></svg><span>Ficha Cadastral Mobili&aacute;rio</span></span></a><a class="menu-link" href="certidao_mobiliario.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="6.2" r="3.7"/><path d="M5.8 9.4 4.8 14l3.2-1.6 3.2 1.6-1-4.6"/></svg><span>Certid&atilde;o Negativa Mobili&aacute;rio</span></span></a><a class="menu-link" href="extrato_mobiliario_soap.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13.5V2.5h10v11l-1.7-1-1.6 1-1.7-1-1.7 1-1.6-1z"/><path d="M5.5 5.5h5M5.5 8h5"/></svg><span>Extrato D&eacute;bitos Mobili&aacute;rios</span></span></a></div></div></div><div class="accordion-item menu-grupo" style="--g:#c026d3"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mg_divida" aria-expanded="false" aria-controls="mg_divida"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.8h5.5l3 3V14.2H4z"/><path d="M9.5 1.8v3h3"/><path d="M6 8.5h4M6 11h4"/></svg><span>D&iacute;vida Ativa</span><small class="menu-qtde">4</small></button></h2><div id="mg_divida" class="accordion-collapse collapse" data-bs-parent="#menuAcordeao"><div class="accordion-body menu-lista"><a class="menu-link" href="boleto_avista_documento.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M9.8 6c-.3-.8-1-1.2-1.8-1.2-1 0-1.8.5-1.8 1.4 0 2 3.8.9 3.8 2.9 0 .9-.8 1.5-1.9 1.5-.9 0-1.6-.4-1.9-1.2M8 3.8v1M8 11.2v1"/></svg><span>D&iacute;vida - Boleto &agrave; Vista por Documento</span></span></a><a class="menu-link" href="boleto_avista_imobiliario.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M9.8 6c-.3-.8-1-1.2-1.8-1.2-1 0-1.8.5-1.8 1.4 0 2 3.8.9 3.8 2.9 0 .9-.8 1.5-1.9 1.5-.9 0-1.6-.4-1.9-1.2M8 3.8v1M8 11.2v1"/></svg><span>D&iacute;vida - Boleto &agrave; Vista Imobili&aacute;rio</span></span></a><a class="menu-link" href="boleto_avista_mobiliario.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M9.8 6c-.3-.8-1-1.2-1.8-1.2-1 0-1.8.5-1.8 1.4 0 2 3.8.9 3.8 2.9 0 .9-.8 1.5-1.9 1.5-.9 0-1.6-.4-1.9-1.2M8 3.8v1M8 11.2v1"/></svg><span>D&iacute;vida - Boleto &agrave; Vista Mobili&aacute;rio</span></span></a><a class="menu-link" href="2via_parcelamento.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6.5h12M5 10h2"/></svg><span>2&ordf; Via Parcelamento Por Documento D&iacute;vida Ativa</span></span></a></div></div></div><div class="accordion-item menu-grupo" style="--g:#64748b"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#mg_outros" aria-expanded="false" aria-controls="mg_outros"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.8" cy="4" r=".6"/><circle cx="2.8" cy="8" r=".6"/><circle cx="2.8" cy="12" r=".6"/></svg><span>Outros Servi&ccedil;os</span><small class="menu-qtde">2</small></button></h2><div id="mg_outros" class="accordion-collapse collapse" data-bs-parent="#menuAcordeao"><div class="accordion-body menu-lista"><a class="menu-link" href="processo.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4h8M5.5 8h8M5.5 12h8"/><circle cx="2.8" cy="4" r=".6"/><circle cx="2.8" cy="8" r=".6"/><circle cx="2.8" cy="12" r=".6"/></svg><span>Consulta de Processos</span></span></a><a class="menu-link" href="veracidade.php"><span class="menu-rotulo"><svg class="mi" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="6.2" r="3.7"/><path d="M5.8 9.4 4.8 14l3.2-1.6 3.2 1.6-1-4.6"/></svg><span>Autenticidade das Certid&otilde;es</span></span></a></div></div></div></div></nav>                                       </div>
+               </nav>
+                              <!-- Begin page content -->
+               <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                  <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <div class="col-md-12 col-lg-12 ">
+      <h4 class="mb-3">Certidão Negativa do Imobiliário</h4>
+      <form class="needs-validation" novalidate name="formulario" action="/poa/certidao_imobiliario.php" method="POST">
+         <INPUT type="hidden" name="comportamento" value="imprimir">
+         <INPUT type="hidden" name="frm_id_boleto">
+         <INPUT type="hidden" name="frm_pagina">
+         <div class="row gy-3">
+            <label> </label>
+                  <div class="col-md-4">
+               <label  class="form-label"> Registro (nº constante na 1ª linha da folha espelho do IPTU, com 7 digitos)</label>
+               <input type="text" class="form-control" id="codigo_imobiliario" name='frm_codigo_imobiliario' placeholder="" maxlength="7" value='' required >
+               <div class="invalid-feedback">
+                Registro (nº constante na 1ª linha da folha espelho do IPTU, com 7 digitos) deve ser preenchido.
+               </div>
+            </div>
+            <div class="col-md-4">
+            <label class="form-label"> Inscrição Cadastral (18 digitos somente numéricos iniciando com 43)</label>
+            <input type="text" class="form-control" id="inscricao_imobiliaria" name='frm_inscricao_imobiliaria' placeholder="" maxlength="25" frm_inscricao_imobiliaria value='' required>
+            <div class="invalid-feedback">
+             Inscrição Cadastral (18 digitos somente numéricos iniciando com 43) deve ser preenchido.
+            </div>
+         </div>
+            </div>
+         <br>
+         <button class="btn btn-primary btn-sm" type="submit" onclick="javascript:document.formulario.comportamento.value=''">Pesquisar</button>
+      </form>
+	<legend class="text-info">Resultado da Pesquisa</legend>
+	<p>Nenhum registro encontrado.</p>
+                  </div>
+               </main>
+            </div>
+         </div>
+         <nav class="navbar fixed-bottom navbar-expand-sm navbar-dark bg-dark">
+            <div class="container-fluid">
+               <div class="collapse navbar-collapse" id="navbarCollapse">
+                  <ul class="navbar-nav">
+                  <li class="nav-item">.
+                  </li>
+                  <li class="nav-item">
+                  </li>
+               </ul>
+               </div>
+            </div>
+            </nav>
+      </body>
+      <script src=js//form-validation.js></script>
+      <script src=js//offcanvas.js></script>
+      <script src=js/menu.js></script>
+      <script src=js/acessibilidade.js></script>
+      <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+      <script>
+         if ( window.VLibras ) { new window.VLibras.Widget('https://vlibras.gov.br/app'); }
+      </script>
+   </html>
+   

@@ -166,3 +166,91 @@ portal: nada persistido, sem saldo. Inscrições de editais de leilão da JFRJ (
 - Custo: ~R$ 0,15 (cerca de 25 leituras de captcha, das duas casas).
 - Fixtures em `tests/Fixtures/PrefeituraImovel/rio_*`, com nome e endereço do contribuinte trocados.
   Respostas brutas no scratchpad da sessão, fora do repositório.
+
+## 2026-11-30: Betha Cidadão Web, Barbacena/MG (script, antes do driver)
+
+Por script no host que só fala HTTP com `e-gov.betha.com.br/cdweb`: nada persistido, sem saldo, sem
+captcha (Barbacena não pede). Inscrições de editais de leilão da Caixa e de leilão judicial.
+
+- **Formato:** a busca é por string exata. `02.02.009.0174.0006.001` (como o edital publica), só
+  dígitos e sem o ponto: "Não foi encontrado o imóvel para a inscrição imobiliária informada."
+  `02.02.009.0174.0006.1` achou o imóvel (endereço e matrícula do edital). Idem para as outras duas.
+- **Certidões emitidas** (PDF de ~16,6 KB, 3 a 6 s): nº 11877 Negativa e nº 11878 Negativa, validade
+  28/02/2027; nº 11879 **Positiva** ("Com débitos pendentes até a presente data"). Código de controle
+  de 16 caracteres em cada.
+- **Relatório:** `<report reportId>` no 1º POST; a 1ª volta com o `reportId` responde vazio, a 2ª
+  tem a conexão fechada pelo servidor, a 3ª traz a `<url>` do PDF. Igual nas três.
+- **Varredura das entidades do Sudeste** (110, só GET e busca de código inexistente): 69 com a
+  certidão pela inscrição (3 com captcha), 17 só pelo CPF/CNPJ do dono, 19 sem área do contribuinte.
+- Custo: R$ 0.
+- Fixtures em `tests/Fixtures/PrefeituraImovel/betha_*`, com endereço, inscrição, código do imóvel e
+  IP trocados. PDFs e respostas brutas no scratchpad da sessão, fora do repositório.
+
+## 2026-11-30: Betha, prova pelo alvo do endpoint em 11 cidades (no ar `df85dc4b`)
+
+Script no tinker do `oficialdata-app-1` (`CamposDeAlvo` + spec `certidao-iptu-{cidade}`, CNPJ da
+casa), roteador `prefeitura_imovel`, sem persistir e sem saldo. Inscrições de editais de leilão
+(Caixa e judiciais), escritas como o edital publica. ~4 s por cidade, R$ 0 (sem captcha).
+
+| Cidade | Inscrição enviada | Achada como | Desfecho |
+|---|---|---|---|
+| Barbacena/MG | `02.02.009.0174.0006.001` | `…0006.1` | Negativa nº 11880, validade 28/02/2027 |
+| Ibirité/MG | `02.83.002.0109.001.000.1` | igual | Positiva nº 107666, validade 30/12/2026 |
+| Atibaia/SP | `070850010301217991` | `07.085.001.03.0121799.1` | Positiva (nº 269735 e sem validade impressa: modelo próprio, lido depois da correção) |
+| Resende/RJ | `236241924153` | `23.6.24.19.24.153` | Positiva nº 22927, validade 28/02/2027 |
+| Araras/SP | `2120557003487` | `21.2.05.57.003.487` | Positiva nº 114472, validade 28/02/2027 |
+| Itaúna/MG | `02.04.001.0015.010.0` | igual | Negativa nº 24980, validade 28/02/2027 |
+| Formiga/MG | `00.07.288.0096.0000.1` | igual | Negativa nº 6950, validade 30/12/2026 |
+| Batatais/SP | `010107703270011` | `01.01.077.0327.001.1` | Positiva nº 6000, validade 28/02/2027 |
+| Alfenas/MG | `01.05.397.0347.1` | igual | Positiva nº 7138, validade 30/12/2026 |
+| Divinópolis/MG | `01.036.00246.00136.00002.1` | igual | `retry`: o PDF imprime a inscrição sem o `.1` (nº 46602, Negativa, por script). Guarda corrigida: aceita com o código do imóvel colado |
+| Varginha/MG | `311990370000` | `31.199.0370.000` | `fatal`: "Certidão não disponível para emissão: Para mais informações entre em contato com a Prefeitura". Por script, 3 de 5 imóveis emitem Negativa (modelo próprio: "NÚMERO VÁLIDO ATÉ", validade de 60 dias); 2 recebem essa recusa, provavelmente por débito |
+
+As 9 primeiras abrem; Divinópolis e Varginha esperam nova prova com a leitura corrigida no ar.
+
+## 2026-11-30: Betha, 2ª prova pelo alvo do endpoint (no ar `d2a8ee54`)
+
+Mesmo script, com a leitura dos modelos de PDF do PR #55 no ar. R$ 0.
+
+- Divinópolis/MG `01.036.00246.00136.00002.1`: Negativa nº 46603, validade 28/02/2027, código
+  CWHD5BJW2ESIG6M1 (o PDF segue imprimindo a inscrição sem o `.1`; aceito pelo código do imóvel).
+- Varginha/MG `180640500127` → `18.064.0500.127`: Negativa nº 30112, validade 29/01/2027, código
+  CW2XXPACYMDK3WQ1.
+
+As duas abrem.
+
+## 2026-11-30: Conam, medição por script (antes do driver)
+
+Script no host que só fala HTTP com `portal.cidadao.conam.com.br`, sem captcha, sem saldo.
+Inscrições de editais de leilão (Caixa e judiciais). R$ 0.
+
+- **Formulários** (GET das 16 cidades do censo): 14 sem captcha; Praia Grande com reCAPTCHA
+  Enterprise invisível; Mairiporã pede código e inscrição juntos com captcha. Página
+  `certidao_imobiliario.php` ou `…_soap.php`, lida da home.
+- **Ferraz de Vasconcelos:** 5 inscrições achadas; 4 com "Existem débitos para este cadastro" (sem
+  botão de imprimir) e 1 emitida: Negativa nº 4160/2026, validade de 180 dias.
+- **Poá:** 4 de 5 achadas; 1 com débito; emitida Negativa nº 2984/2026 (inscrição impressa com
+  pontos).
+- **Caçapava:** 3 achadas, todas "Consta Débito para este cadastro"; a inscrição vale com ou sem
+  pontos e sem o zero à esquerda.
+- **Caieiras:** 1 achada e **impressa positiva** (nº 59693/2026, validade de 30 dias), PDF 1.7 com
+  fonte sem `ToUnicode`, lido pelo `pdftotext`.
+- Fixtures em `tests/Fixtures/PrefeituraImovel/conam_*`, com proprietário, inscrição, código e o
+  JSON `dados` trocados. PDFs no scratchpad da sessão, fora do repositório.
+
+## 2026-11-30: Rio, primeira prova pelo alvo do endpoint (portal em manutenção)
+
+Depois do deploy do driver (`b2c71f72`), alvo montado como `certidao-iptu-rio-de-janeiro`
+(`CamposDeAlvo`, CNPJ da casa), inscrição `1721285-3`, às 01:32: `retry` em 0,3 s. O portal servia
+"Serviço em manutenção!" com status 200 no lugar do formulário, e o driver lia isso como "captcha não
+abriu". Nenhum captcha gasto. Passa a ter desfecho próprio (`retry` "em manutenção").
+
+## 2026-11-30: Rio, emissão pelo alvo do endpoint (portal de volta)
+
+Portal fora da manutenção às 06:03. Mesmo alvo (`certidao-iptu-rio-de-janeiro`, CNPJ da casa),
+inscrição `1.721.285-3`, nada persistido, sem saldo; só o captcha (~R$ 0,03, autorizado pelo Felipe).
+
+- `sucesso` em 46,2 s: **Negativa** nº 00-9.237.760/2026-5, validade 28/02/2027, PDF de 52 KB com a
+  chancela ("Certidão de Situação Fiscal e Enfitêutica do Imóvel").
+
+Abre.

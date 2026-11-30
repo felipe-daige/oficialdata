@@ -1,0 +1,148 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="iso-8859-1" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+<meta name="viewport" content="width=device-width" />
+<title>Cidadão Web</title>
+<link rel="SHORTCUT ICON" href="favicon.ico" />
+<link rel="stylesheet" href="https://e-gov.betha.com.br/basefly03003/css/fonts.css" type="text/css" />
+<link rel="stylesheet" href="https://e-gov.betha.com.br/basefly03003/css/main_standard.css?v=145003" type="text/css" />
+<link rel="stylesheet" href="css/sys.css?v=145003" type="text/css" />
+<script type="text/javascript">contextPath='/cdweb/03114-578';baseScript='https://e-gov.betha.com.br/scripts/03003/js/';baseLayout='https://e-gov.betha.com.br/basefly03003/css/';scriptVersion='145001';baseHelp='https://e-gov.betha.com.br/help/help_do_sistema';</script>
+<script type="text/javascript" data-main="https://e-gov.betha.com.br/scripts/03003/js/app.loader" src="https://e-gov.betha.com.br/scripts/03003/js/script0.js?v=145001"></script>
+</head>
+<body bfc-typepage="panelExternal" class="panelExternal  login chrome">
+	<span id="mainForm:teste">
+									<div class="entidades">
+										<select id="mainForm:municipios" name="mainForm:municipios" class="iText" size="1" onchange="verifyCity(this);">	<option value="" selected="selected">Selecione</option>
+	<option value="10843">Adm Assessoria</option>
+	<option value="561">Asi Sistemas de Informacao</option>
+	<option value="1433">Betha Sistemas Ltda Filial Uberlandiamg</option>
+	<option value="292">Cmm Sistemas de Informacao e Servicos Ltda.</option>
+	<option value="374">Municipio de Alfenas</option>
+	<option value="12150">Municipio de Alvinopolis</option>
+	<option value="3333">Municipio de Claudio</option>
+	<option value="836">Municipio de Congonhas</option>
+	<option value="7949">Municipio de Conselheiro Lafaiete</option>
+	<option value="1173">Municipio de Formiga</option>
+	<option value="3361">Municipio de Igaratinga</option>
+	<option value="1128">Municipio de Itatiaiucu</option>
+	<option value="4825">Municipio de Itauna</option>
+	<option value="3202">Municipio de Lagoa da Prata</option>
+	<option value="3246">Municipio de Luz</option>
+	<option value="643">Municipio de Mariana</option>
+	<option value="12130">Municipio de Minas Novas</option>
+	<option value="2356">Municipio de Ouro Branco</option>
+	<option value="7267">Municipio de Para de Minas</option>
+	<option value="8400">Municipio de Ribeirao das Neves</option>
+	<option value="5205">Municipio de Rio Doce</option>
+	<option value="3321">Municipio de Sao Sebastiao do Oeste</option>
+	<option value="1949">Pirajuba Prefeitura</option>
+	<option value="4173">Prefeitura Municipal Boa Esperanca</option>
+	<option value="4554">Prefeitura Municipal Campos Gerais</option>
+	<option value="3787">Prefeitura Municipal Coqueiral</option>
+	<option value="1179">Prefeitura Municipal de Alterosa</option>
+	<option value="7982">Prefeitura Municipal de Alto Caparao</option>
+	<option value="11859">Prefeitura Municipal de Andradas</option>
+	<option value="1180">Prefeitura Municipal de Bandeira do Sul</option>
+	<option value="668">Prefeitura Municipal de Barbacena</option>
+	<option value="904">Prefeitura Municipal de Botelhos</option>
+	<option value="12141">Prefeitura Municipal de Bugre</option>
+	<option value="8811">Prefeitura Municipal de Capitao Andrade</option>
+	<option value="2463">Prefeitura Municipal de Carmo do Cajuru</option>
+	<option value="559">Prefeitura Municipal de Cataguases</option>
+	<option value="886">Prefeitura Municipal de Guaranésia</option>
+	<option value="12004">Prefeitura Municipal de Ibirite</option>
+	<option value="2990">Prefeitura Municipal de Itaguara</option>
+	<option value="4915">Prefeitura Municipal de Mantena</option>
+	<option value="1698">Prefeitura Municipal de Nepomuceno</option>
+	<option value="3098">Prefeitura Municipal de Pequi</option>
+	<option value="1950">Prefeitura Municipal de Planura</option>
+	<option value="4638">Prefeitura Municipal de Raposos</option>
+	<option value="2886">Prefeitura Municipal de Sacramento</option>
+	<option value="5390">Prefeitura Municipal de Santana da Vargem</option>
+	<option value="1191">Prefeitura Municipal de Santo Antonio do Grama</option>
+	<option value="9954">Prefeitura Municipal de Sao Joao Nepomuceno</option>
+	<option value="12133">Prefeitura Municipal de Sao Jose do Goiabal</option>
+	<option value="4343">Prefeitura Municipal de Sarzedo</option>
+	<option value="1947">Prefeitura Municipal de Serrania</option>
+	<option value="6896">Prefeitura Municipal de Timoteo</option>
+	<option value="10065">Prefeitura Municipal Divinopolis</option>
+	<option value="2840">Prefeitura Municipal Jacutinga</option>
+	<option value="834">Prefeitura Municipal Lagoa Santa</option>
+	<option value="2052">Prefeitura Municipal Poço Fundo</option>
+	<option value="3156">Prefeitura Municipal Santa Juliana</option>
+	<option value="11972">Prefeitura Municipal Santa Maria de Itabira</option>
+	<option value="3706">Prefeitura Municipal Santo Antonio do Amparo</option>
+	<option value="2825">Prefeitura Municipal São Joaquim de Bicas</option>
+	<option value="9916">Prefeitura Municipal Varginha</option>
+</select>
+										<div class="entidades__resultados">
+		                              	 	<input id="pesquisa" class="iText" type="text" placeholder="Digite para pesquisar" />
+		                               		<ul class="entidades__lista"></ul>
+		                               	</div>
+		                            </div>
+                               	</span><div id="mainForm:j_id_jsp_1586496979_18pc2" style="display:none"><input type="hidden" id="mainForm:j_id_jsp_1586496979_19pc2" name="BETHA_SERIALIZABLE_DATA" value="bthc0cdbef8-22de-4763-bc8a-a5c9093fcfeb" />
+</div><div id="j_id_jsp_491792800_1" style="display:none"><script id="scriptsContext" type="text/javascript">require(['bfc'],  function () {RequestController.before();RequestController.after();});</script></div><meta name="Ajax-Update-Ids" content="mainForm:teste,mainForm:j_id_jsp_1586496979_18pc2,j_id_jsp_491792800_1" /><span id="ajax-view-state"><input type="hidden" name="javax.faces.ViewState" id="javax.faces.ViewState" value="j_id1" /><input type="hidden" name="jsf_tree" value="j_id1" /><input type="hidden" name="jsf_viewid" value="/main.jsp" /></span><meta id="Ajax-Response" name="Ajax-Response" content="true" /><meta name="Ajax-Update-Ids" content="mainForm:teste,mainForm:j_id_jsp_1586496979_18pc2,j_id_jsp_491792800_1" /><span id="ajax-view-state"><input type="hidden" name="javax.faces.ViewState" id="javax.faces.ViewState" value="j_id1" /><input type="hidden" name="jsf_tree" value="j_id1" /><input type="hidden" name="jsf_viewid" value="/main.jsp" /></span><meta id="Ajax-Response" name="Ajax-Response" content="true" />
+	<script type="text/javascript">
+		codigoEntidade = "";
+		entidadeName = "";
+		userName = "";
+
+	
+		var _gaq = _gaq || [];
+		_gaq.push(['_setAccount', 'UA-534994-60']);
+		_gaq.push(['_trackPageview']);
+
+		(function() {
+			var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+			ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+			var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+		})();
+	
+
+	</script>
+</body></html>

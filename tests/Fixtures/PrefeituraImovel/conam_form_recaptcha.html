@@ -1,0 +1,207 @@
+   <!doctype html>
+   <html lang="en" class="h-100">
+     <head>
+       <title>Praia Grande: Serviços online - Certidão Negativa do Imobiliário</title>
+       <!-- Google tag (gtag.js) -->
+       <script async src="https://www.googletagmanager.com/gtag/js?id=G-TFQVQRWVZ3"></script>
+       <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-TFQVQRWVZ3');
+       </script>
+
+       <meta charset="utf-8">
+       <meta name="viewport" content="width=device-width, initial-scale=1">
+       <meta name="description" content="">
+       <meta name="author" content="Evandro">
+       <link rel="canonical" href="https://portal.evandro.conam.com.br/web/">
+       <!-- Bootstrap core CSS -->
+      <link href="pacotes/bootstrap-5.0.0-beta2-dist/css/bootstrap.min.css" rel="stylesheet">
+      <script src="pacotes/bootstrap-5.0.0-beta2-dist/js/bootstrap.bundle.min.js"></script>
+      <script src="pacotes/jquery/jquery-3.6.0.min.js"></script>
+
+       <!-- Custom styles for thisdahdashjsha template -->
+       <link href=css/dashboard.css rel="stylesheet">
+       <link href=css/offcanvas.css rel="stylesheet">
+       <link href=css/cidadao.css   rel="stylesheet">
+       <style>
+       :root {
+          --portal-cor-header: #6c757d;
+          --portal-cor-texto-header: #ffffff;
+          --portal-cor-navbar: #212529;
+          --portal-cor-sidebar: #f8f9fa;
+          --portal-cor-primaria: #0d6efd;
+          --portal-cor-portal-cidadao: #212529;
+       }
+       .header-logo { background-color: var(--portal-cor-header) !important; }
+       .header-logo a, .header-logo a:hover { color: var(--portal-cor-texto-header) !important; }
+       .navbar.bg-dark { background-color: var(--portal-cor-navbar) !important; }
+       .navbar-brand { background-color: var(--portal-cor-portal-cidadao) !important; box-shadow: none !important; }
+       #sidebarMenu.bg-light { background-color: var(--portal-cor-sidebar) !important; }
+       .btn-primary { background-color: var(--portal-cor-primaria) !important; border-color: var(--portal-cor-primaria) !important; }
+       a, .nav-link { color: var(--portal-cor-primaria); }
+       .alert-heading { color: var(--portal-cor-primaria) !important; }
+       </style>
+       <link href=css/menu.css rel="stylesheet">
+       <!-- acessibilidade.css fica por ultimo de proposito, pra sempre vencer as cores de personalizacao -->
+       <link href=css/acessibilidade.css rel="stylesheet">
+     </head>
+      <body class="d-flex flex-column h-100">
+        <div vw class="enabled">
+          <div vw-access-button class="active"></div>
+          <div vw-plugin-wrapper>
+            <div class="vw-plugin-top-wrapper"></div>
+          </div>
+        </div>
+        <div id="acessibilidade" class="acessibilidade">
+          <button id="btnAcessibilidade" type="button" aria-label="Abrir opções de acessibilidade" aria-haspopup="true" aria-expanded="false">
+            <span aria-hidden="true">&#9855;</span>
+          </button>
+          <div id="menuAcessibilidade" class="acessibilidade-menu" hidden>
+            <div class="acessibilidade-header">
+              <div class="acessibilidade-titulo">Acessibilidade</div>
+              <div class="acessibilidade-acoes">
+                <button id="btnFixarAcessibilidade" type="button" class="ac-icone" aria-label="Fixar ou desafixar o menu de acessibilidade" title="Fixar/Desafixar">
+                  Fixar
+                </button>
+                <button id="btnFecharAcessibilidade" type="button" class="ac-icone" aria-label="Ocultar menu de acessibilidade" title="Ocultar menu">
+                  &times;
+                </button>
+              </div>
+            </div>
+            <button type="button" class="ac-btn" onclick="aumentarTexto()" aria-label="Aumentar texto">A+ Aumentar texto</button>
+            <button type="button" class="ac-btn" onclick="diminuirTexto()" aria-label="Diminuir texto">A- Diminuir texto</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-cinza')" aria-label="Ativar ou desativar escala de cinza">Escala de Cinza</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-alto-contraste')" aria-label="Ativar ou desativar alto contraste">Alto Contraste</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-negativo')" aria-label="Ativar ou desativar contraste negativo">Contraste Negativo</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-fundo-claro')" aria-label="Ativar ou desativar fundo claro">Fundo Claro</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-links')" aria-label="Ativar ou desativar links sublinhados">Links Sublinhados</button>
+            <button type="button" class="ac-btn" onclick="toggleClasse('ac-fonte')" aria-label="Ativar ou desativar fonte legível">Fonte Legível</button>
+            <button type="button" class="ac-btn" onclick="ativarLibras()" aria-label="Ativar interprete de Libras (VLibras)">Libras (VLibras)</button>
+            <button type="button" class="ac-btn ac-reset" onclick="resetarAcessibilidade()" aria-label="Resetar acessibilidade">Resetar</button>
+          </div>
+        </div>
+        <header class='header-logo' >
+            <div class=" col-md-12 col-lg-12 bg-secondary header-logo">
+               <img class="bd-placeholder-img bd-placeholder-img-lg img-fluid " src="images/brasao_cliente.png" >
+				</div>            
+         </header>
+                  <div class="navbar navbar-dark sticky-top bg-dark flex-md-nowrap p-0 shadow">
+            <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3" href="#">Portal do cidadão</a>
+            <button class="navbar-toggler position-absolute d-md-none collapsed" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+            </button>
+         </div>
+                  
+         <div class="container-fluid">
+            <div class="row">
+                              <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block bg-light sidebar offcanvas-collapse">
+                  <div class="position-sticky pt-3">
+                                          <ul class="nav flex-column">
+                            <li class="nav-item"><a class="nav-link" href="2via_itbi_soap.php">&nbsp; ITBI - 2&ordf; Via / Pagamento</a></li>
+    <li class="nav-item"><a class="nav-link" href="certidao_imobiliario.php">&nbsp; Certid&atilde;o Negativa Imobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="certidao_positiva_imobiliario.php">&nbsp; Certid&atilde;o Positiva Imobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="certidao_positiva_negativa_imobiliario.php">&nbsp; Certid&atilde;o Positiva com Efeito Negativa Imobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="certidao_quitacao_itbi_soap.php">&nbsp; Certid&atilde;o de Quita&ccedil;&atilde;o de ITBI</a></li>
+    <li class="nav-item"><a class="nav-link" href="extrato_imobiliario.php">&nbsp; Extrato D&eacute;bitos Imobili&aacute;rios</a></li>
+    <li class="nav-item"><a class="nav-link" href="certidao_mobiliario.php">&nbsp; Certid&atilde;o Negativa Mobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="certidao_positiva_mobiliario.php">&nbsp; Certid&atilde;o Positiva Mobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="certidao_positiva_negativa_mobiliario.php">&nbsp; Certid&atilde;o Positiva com Efeito Negativa Mobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="extrato_mobiliario.php">&nbsp; Extrato D&eacute;bitos Mobili&aacute;rios</a></li>
+    <li class="nav-item"><a class="nav-link" href="boleto_avista_imobiliario_soap.php">&nbsp; D&iacute;vida - Boleto &agrave; Vista Imobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="boleto_avista_mobiliario_soap.php">&nbsp; D&iacute;vida - Boleto &agrave; Vista Mobili&aacute;rio</a></li>
+    <li class="nav-item"><a class="nav-link" href="boleto_avista_proaf_soap.php">&nbsp; D&iacute;vida - Boleto &agrave; Vista Mobili&aacute;rio ISS PROAF</a></li>
+    <li class="nav-item"><a class="nav-link" href="boleto_avista_proaf_simples_soap.php">&nbsp; D&iacute;vida - Boleto &agrave; Vista Mobili&aacute;rio SIMPLES PROAF</a></li>
+    <li class="nav-item"><a class="nav-link" href="2via_parcelamento.php">&nbsp; 2&ordf; Via Parcelamento Por Documento D&iacute;vida Ativa</a></li>
+    <li class="nav-item"><a class="nav-link" href="https://parcelamento.cidadao.conam.com.br/praiagrande/">&nbsp; Parcelamento Online de D&iacute;vida Ativa</a></li>
+    <li class="nav-item"><a class="nav-link" href="veracidade.php">&nbsp; Autenticidade das Certid&otilde;es</a></li>
+                     </ul>
+                                       </div><br><br><br>
+               </nav>
+                              <!-- Begin page content -->
+               <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                  <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <div class="col-md-12 col-lg-8 ">
+      <h4 class="mb-3">Certidão Negativa do Imobiliário</h4>
+      <form class="needs-validation" novalidate name="formulario" action="/praiagrande/certidao_imobiliario.php" method="POST">
+         <INPUT type="hidden" name="comportamento" value="imprimir">
+         <INPUT type="hidden" name="frm_id_boleto">
+         <INPUT type="hidden" name="frm_pagina">
+         <div class="row gy-3">
+            <div class="col-md-4">
+               <label class="form-label">Inscrição Municipal</label>
+               <input type="text" class="form-control" id="inscricao_imobiliaria" name='frm_inscricao_imobiliaria' placeholder="" maxlength="25" frm_inscricao_imobiliaria value='' required>
+               <div class="invalid-feedback">
+               Inscrição Municipal deve ser preenchido.
+               </div>
+            </div>
+         <script src="https://www.google.com/recaptcha/enterprise.js?hl=pt-BR" async defer></script>
+      <div class="g-recaptcha" data-sitekey="6LeaI8gsAAAAAJG-RyNBoSCYFIaRGrDsOyxkvbOE" data-size="invisible" data-callback="onSubmitCaptcha"></div>
+         </div>
+         <br>
+         <button class="btn btn-primary btn-sm" type="button" onclick="javascript:document.formulario.comportamento.value=''; if(typeof grecaptcha!=='undefined'&&typeof grecaptcha.enterprise!=='undefined'){grecaptcha.enterprise.execute();}else{document.formulario.submit();}">Pesquisar</button>
+<script>
+function onSubmitCaptcha(token) {
+    document.formulario.comportamento.value = '';
+    document.formulario.submit();
+}
+</script>
+                       <HR>
+               <div class="col-md-12">
+                  <div class="alert alert-warning" role="alert">
+                     <h4 class="alert-heading">Atenção Contribuinte!</h4>
+                     <p>
+         - O código de lançamento de IPTU deve ser preenchido sem o dígito<br>                     </p>
+                     <hr>
+                  </div>
+               </div>
+                        
+      </form>
+                  </div>
+               </main>
+            </div>
+         </div>
+         <nav class="navbar  navbar-expand-sm navbar-dark bg-dark">
+            <div class="container-fluid">
+                 <ul class="navbar-nav">
+                  <li class="nav-item">
+                     <style>
+                        .teste {
+                           padding: .25rem .75rem;
+                           color:#fefefe;
+                           font-size: 1.25rem;
+                           line-height: 1;
+                           background-color: transparent;
+                           border: 1px solid ;
+                           border-radius: .25rem;
+                           transition: box-shadow .15s ease-in-out;
+                        }
+                     </style>
+<script>
+function goBack() {
+   if (history.go(-1)) {
+     history.go(-1)
+   } else {
+      window.location.assign("https://www.praiagrande.sp.gov.br/Atendimento/Tributo.asp?cd_pagina=282")
+   }
+}
+</script>
+                    <INPUT  class='teste' TYPE="button" VALUE="Voltar" onClick="goBack();">Voltar
+                  </li>
+                  </ul>
+            </div>
+         </nav>
+   
+      </body>
+      <script src=js//form-validation.js></script>
+      <script src=js//offcanvas.js></script>
+      <script src=js//util.js></script>
+      <script src=js/menu.js></script>
+      <script src=js/acessibilidade.js></script>
+      <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+      <script>
+         if ( window.VLibras ) { new window.VLibras.Widget('https://vlibras.gov.br/app'); }
+      </script>
+   </html>
+   
