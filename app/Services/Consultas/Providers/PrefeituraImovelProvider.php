@@ -23,6 +23,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
         private ?SpCertidaoImovelProvider $sp = null,
         private ?RioCertidaoFiscalProvider $rio = null,
         private ?BethaCidadaoWebProvider $betha = null,
+        private ?ConamCidadaoProvider $conam = null,
     ) {}
 
     public function nome(): string
@@ -38,6 +39,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
             'sp_certidao_anonima' => $this->sp ??= app(SpCertidaoImovelProvider::class),
             'rio_certidao_fiscal' => $this->rio ??= app(RioCertidaoFiscalProvider::class),
             'betha_cidadao_web' => $this->betha ??= app(BethaCidadaoWebProvider::class),
+            'conam_cidadao' => $this->conam ??= app(ConamCidadaoProvider::class),
             default => null,
         };
 

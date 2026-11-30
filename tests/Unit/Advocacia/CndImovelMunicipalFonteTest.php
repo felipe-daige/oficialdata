@@ -388,6 +388,21 @@ it('a configuração real traz as prefeituras do Betha com entidade', function (
     }
 });
 
+it('a configuração real traz as prefeituras do Conam sem captcha, fechadas até a emissão pelo endpoint', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $conam = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'conam_cidadao');
+
+    expect(array_keys($conam))->toContain('sp:ferraz-de-vasconcelos', 'sp:poa', 'sp:caieiras')
+        ->and($conam)->not->toHaveKey('sp:praia-grande')
+        ->and($mapa['sp:poa']['base_url'])->toBe('https://portal.cidadao.conam.com.br/poa');
+
+    foreach ($conam as $chave => $m) {
+        expect($m['base_url'])->toStartWith('https://portal.cidadao.conam.com.br/')
+            ->and($m['ativo'])->toBeFalse()
+            ->and($chave)->toBe('sp:'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
+    }
+});
+
 it('a configuração real traz o Rio no sistema próprio, fechado até a emissão pelo endpoint', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
 
