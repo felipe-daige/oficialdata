@@ -14,6 +14,12 @@ beforeEach(function () {
 
 it('oferece o portal oficial sem vender acompanhamento ainda desabilitado', function () {
     config()->set('consultas.providers.tjpr_scmpp.habilitado', false);
+    // Desde a busca nacional o Projudi do TJPR também lê este número; o assunto aqui é o TJPR sem
+    // nenhuma porta aberta, então as outras fontes do tribunal saem da liberação.
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_filter(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        fn (string $chave) => ! str_starts_with($chave, 'tjpr_'),
+    )));
     $this->actingAs($this->user)->postJson('/app/processos/verificar-cobertura', [
         'numero' => '00000481320078160027',
     ])->assertOk()->assertJson([

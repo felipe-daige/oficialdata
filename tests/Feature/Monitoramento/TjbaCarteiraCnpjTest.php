@@ -21,7 +21,9 @@ it('vigilância inclui descoberta CNPJ adicional mesmo se o principal falha e n�
     config(['monitoramento_processos.vigilancia_parte.habilitada' => true,
         'consultas.providers.tjba_certidoes.carteira_cnpj_habilitada' => true,
         'consultas.providers.tjba_projudi.habilitado' => true, 'services.twocaptcha.key' => 'teste',
-        'advocacia.fontes_publicas_liberadas' => ['tjba_carteira_cnpj', 'tjba_projudi_primeiro_grau']]);
+        'advocacia.fontes_publicas_liberadas' => ['tjba_carteira_cnpj', 'tjba_projudi_primeiro_grau'],
+        // Saída residencial é do `.env` de produção; sem ela o Projudi do TJBA não fica pronto.
+        'egresso.sobrepor' => 'tjba_projudi_primeiro_grau=direto;tjba_carteira_cnpj=direto']);
     $principal = new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
     $lista = new TjbaCarteiraCnpjFonte;
     app()->instance(TribunalRouter::class, new TribunalRouter(new FonteRegistry([$principal, $lista])));
