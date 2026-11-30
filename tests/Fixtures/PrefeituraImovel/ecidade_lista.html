@@ -1,0 +1,105 @@
+<html>
+<head>
+<title>Prefeitura Municipal de Niterói Inform&aacute;tica Ltda - P&aacute;gina Inicial</title>
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<meta http-equiv="Expires" CONTENT="0">
+<script language="JavaScript" type="text/javascript" src="scripts/scripts.js?v=1548414012"></script>
+<script>
+function js_certidao(tipo, titulo, origem, indconjunta, sArquivoTemplate)
+{
+    var sQuery  = sArquivoTemplate;
+        sQuery += "?titulo="+titulo;
+        sQuery += "&origem="+origem;
+        sQuery += "&tipo="+tipo;
+        sQuery += "&indconj="+indconjunta;
+
+	jan = window.open(sQuery,'','weidth='+(screen.availWidth-5)+',height='+(screen.availHeight-40)+',scrollbars=1,location=0');
+	jan.moveTo(0,0);
+}
+
+</script>
+<style type="text/css">
+
+..tabcols {
+  font-size:11px;
+}
+..tabcols1 {
+  text-align: right;
+  font-size:11px;
+}
+..btcols {
+        height: 17px;
+        font-size:10px;
+}
+..links {
+        font-weight: bold;
+        color: #0033FF;
+        text-decoration: none;
+        font-size:10px;
+    cursor: hand;
+}
+a.links:hover {
+    color:black;
+        text-decoration: underline;
+}
+..links2 {
+        font-weight: bold;
+        color: #0587CD;
+        text-decoration: none;
+        font-size:10px;
+}
+a.links2:hover {
+    color:black;
+        text-decoration: underline;
+}
+..nome {
+  color:black;
+}
+a.nome:hover {
+  color:blue;
+}
+.botao {
+background-color:#006699;
+border:1px outset #000066;
+color:#FFFFFF;
+font-family:Arial,Helvetica,sans-serif;
+font-size:10px;
+font-style:normal;
+font-weight:normal;
+}
+digitaco...zdWFyaW89 (linha 143)
+
+</style>
+<link href="config/estilos.css?v=1548414012" rel="stylesheet" type="text/css">
+</head>
+<body bgcolor="#FFFFCC" leftmargin="0" topmargin="0" marginwidth="0" marginheight="0">
+<br><br>
+<div class="bold2" align="center">Clique na Certid�o abaixo para imprimir:</div>
+<br><br><br><br>
+<table  align="center" width="100%" border="0" cellspacing="0" cellpadding="0">
+<tr>
+<td align="center" valign="top">
+<center>
+
+		<table width="100%" border="0" cellspacing="0" cellpadding="0">
+		<tr>
+		<td align='center'>
+			<a href="javascript:js_certidao(2,'MATRICULA','1234567', '1', 'cai2_emitecnd001.php')">CERTID�O NEGATIVA  CONJUNTA</a>
+		</td>
+		</tr>
+		</table>
+<br/>
+<input type="submit" value="Voltar" class="botao" onclick="js_voltar();">
+
+</center>
+</td>
+</tr>
+</table>
+
+<script>
+		function js_voltar(){
+		  location.href = 'certidaoimovel003.php';
+		}
+</script>
+</body>
+</html>
