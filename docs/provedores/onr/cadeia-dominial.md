@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-11-30
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, certidao, cadeia-dominial, api, desenho]
 ---
@@ -261,3 +261,7 @@ declara), não as 4 h do inteiro teor.
   `registradores_cadeia_dominial` em `planos.onr.taxas`, `taxas_por_degrau`, `integradores.integrador.taxas`
   e `api.onr_taxas`. Vitrine da API passa a mostrar avulso/Integrador da cadeia; a Clara deixa de quebrar
   (`FaixaPrecoApi` lançava LogicException para o provider do RI Digital). Guia PDF da API lê a taxa nova.
+- 30/11/2026 — A chave não estava na `ResultadoDetalhePresenter::ORDEM`: a tela própria manda o cliente para
+  "Ver acompanhamento e documento" (detalhe do lote), e lá o pedido e o PDF não apareciam. Corrigido com a mesma
+  regra do inteiro teor (fonte de dado, sem veredito; "Ver certidão (PDF)"). Teste: `CadeiaDominialTelaTest`
+  (entregue e em emissão), conferido falhando com o código anterior. Nenhum pedido, robô ou débito no teste.

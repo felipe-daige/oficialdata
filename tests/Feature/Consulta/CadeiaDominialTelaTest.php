@@ -113,3 +113,41 @@ it('sem depósito o modal recebe 422 com o motivo, e nada é pedido', function (
     ])->assertStatus(422)->assertJsonPath('errors.pedido.0', \App\Support\Consultas\ExigeDeposito::MOTIVO);
     expect(CertidaoPedido::where('tipo', 'registradores_cadeia_dominial')->count())->toBe(0);
 });
+
+/**
+ * A tela própria manda o cliente para "Ver acompanhamento e documento", que é o detalhe do LOTE. O
+ * detalhe percorre só `ResultadoDetalhePresenter::ORDEM`: sem a chave lá, o pedido pago chegava ao
+ * fim e o documento não aparecia em lugar nenhum da tela (achado em 30/11/2026, antes do 1º pedido
+ * concluído conhecido).
+ */
+it('o detalhe do lote mostra a certidão entregue, e o pedido enquanto o cartório emite', function (string $status, string $esperado) {
+    $u = telaDono();
+    $participante = \App\Models\Participante::create(['cliente_id' => donoTeste($u->id), 'user_id' => $u->id,
+        'documento' => '19131243000197', 'razao_social' => 'IMOVEL TESTE LTDA', 'uf' => 'SP']);
+    $lote = \App\Models\ConsultaLote::create(['user_id' => $u->id, 'status' => \App\Models\ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'tab-cadeia',
+        'fontes_selecionadas' => ['registradores_cadeia_dominial']]);
+    $resultado = \App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'participante_id' => $participante->id,
+        'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(), 'resultado_dados' => [
+            'consultas_realizadas' => ['registradores_cadeia_dominial'],
+            'registradores_cadeia_dominial' => ['status_consulta' => $status,
+                'identificadores' => ['numero_pedido' => 'P26110644881D', 'matricula' => '1000'],
+                'comprovante' => $status === 'SUCESSO' ? 'https://exemplo.test/cadeia.pdf' : null],
+        ]]);
+
+    $bloco = collect(app(\App\Services\Consultas\ResultadoDetalhePresenter::class)
+        ->blocos($resultado, ['registradores_cadeia_dominial']))->firstWhere('chave', 'registradores_cadeia_dominial');
+
+    expect($bloco)->not->toBeNull()
+        ->and(json_encode($bloco, JSON_UNESCAPED_UNICODE))->toContain($esperado)
+        // Conteúdo de cartório não é veredito de regularidade: nem verde nem vermelho.
+        ->and(json_encode($bloco, JSON_UNESCAPED_UNICODE))->not->toContain('Irregular');
+    if ($status === 'SUCESSO') {
+        expect($bloco['comprovante_rotulo'])->toBe('Ver certidão (PDF)');
+    }
+
+    // A página que o cliente abre: protocolo nos dois estados, e o botão do PDF quando entregue.
+    $pagina = $this->actingAs($u)->get(route('app.consulta.lote.show', $lote->id))->assertOk()
+        ->assertSee('Protocolo do pedido')->assertSee('P26110644881D');
+    $status === 'SUCESSO' ? $pagina->assertSee('Ver certidão (PDF)') : $pagina->assertSee('aguardando emissão');
+})->with([['SUCESSO', 'Consulta concluída'], ['EM_EMISSAO', 'Aguardando emissão pelo cartório']]);
