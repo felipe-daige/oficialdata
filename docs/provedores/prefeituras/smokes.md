@@ -338,3 +338,16 @@ e `01.01.155.0190.001`: dois imóveis sem débito, botão "Imprimir" que o drive
 fica para depois do deploy. Sem débito não achados: Bebedouro (4 inscrições), Cordeirópolis (1, com débito).
 
 As três abrem.
+
+## 2026-11-30: Conam e Betha, provas pelo alvo do endpoint (no ar `fd7833b3`)
+
+Alvo `certidao-iptu-{cidade}`, nada persistido, sem saldo, sem captcha: R$ 0. Números de anúncios de leilão.
+
+- Barra Bonita/SP (Conam) `01.03.815.0300.001`: **Negativa** nº 2754/2026, validade 29/05/2027, 5,8 s; botão
+  "Imprimir" provado em produção.
+- Cláudio/MG (Betha) `02.01.063.0019.0`: **Positiva** nº 8242, validade 28/02/2027, 3,8 s.
+- Pinheiral/RJ (Betha) `01.008.023.0004.1`: **Positiva** nº 7627, validade 28/02/2027, 3,9 s.
+- Santa Rosa de Viterbo/SP (Betha) `00630.0056`: **Negativa** nº 1823, validade 29/01/2027, 4,6 s.
+
+As quatro abrem. Não achados: Dois Córregos (código `1042000`), Mantena, Cajuru, Santa Gertrudes e
+Embu-Guaçu (sem número público).
