@@ -37,8 +37,7 @@ elif [ "$(gh pr view "$BRANCH" --repo felipe-daige/oficialdata --json state --jq
 fi
 [ $ENTROU = 1 ] || [ $FORCAR = 1 ] || die "a branch $BRANCH ainda não entrou na main. Use --forcar para descartar o trabalho."
 
-SLUG=$(basename "$WT" | tr 'A-Z-' 'a-z_' | tr -cd 'a-z0-9_')
-DB="oficialdata_test_wt_${SLUG}"
+DB=$("$(dirname "$0")/banco-de-teste" "$WT")
 
 if [ $FORCAR = 1 ]; then
     git -C "$PROD" worktree remove --force "$WT"

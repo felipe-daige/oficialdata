@@ -6,7 +6,8 @@
 #
 # Usa o serviço app-test do docker-compose.yml da produção: mesma imagem (vendor com dev),
 # mesmas credenciais neutralizadas e os robôs apontados para 127.0.0.1. Só os volumes de código
-# passam a vir da worktree, e o banco vira oficialdata_test_wt_<pasta> (criado na 1ª vez).
+# passam a vir da worktree, e o banco vira oficialdata_test_wt_<pasta> (criado na 1ª vez; pasta
+# longa ganha hash, ver scripts/agente/banco-de-teste).
 # O container é descartável (run --rm) e não mexe no oficialdata-app-test-1.
 set -euo pipefail
 
@@ -17,10 +18,12 @@ WT=$(git rev-parse --show-toplevel 2>/dev/null) || die "rode de dentro de uma wo
 [ "$WT" != "$PROD" ] || die "isto é a produção; aqui o runner é: docker exec oficialdata-app-test-1 ..."
 [ $# -gt 0 ] || die "uso: $0 <comando...>"
 
-SLUG=$(basename "$WT" | tr 'A-Z-' 'a-z_' | tr -cd 'a-z0-9_')
-DB="oficialdata_test_wt_${SLUG}"
+DB=$("$(dirname "$0")/banco-de-teste" "$WT")
 DB_API="${DB}_api"
 [[ $DB =~ ^oficialdata_test_wt_[a-z0-9_]+$ ]] || die "nome de banco inválido: $DB"
+# Defesa contra o corte silencioso do Postgres (ver banco-de-teste): nome acima de 63 bytes vira
+# outro banco sem erro nenhum.
+[ ${#DB_API} -le 63 ] || die "nome de banco passa de 63 caracteres: $DB_API"
 
 G="$WT/.trabalho"
 mkdir -p "$G"
