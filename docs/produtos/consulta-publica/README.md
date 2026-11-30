@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-20
+atualizado: 2026-11-29
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -250,6 +250,8 @@ duas frentes, nenhuma delas nesta view:
   ≥1024px — ver [`docs/comercial/landing/header-desktop-menu-mobile.md`].
 
 ## Log de progresso
+
+- **2026-11-29**: Página e modal do catálogo passam a seguir o tema escuro. Antes os cartões ficavam brancos (cor inline) com o resto do site escuro, e o que não tinha cor própria herdava o texto claro do tema: a tabela "Forma de tributação por ano" ficava branco sobre branco (contraste 1,19). Agora a página vive em `.od-consulta`, e um `<style>` no fim da view troca, só sob `[data-theme="dark"]`, cada cor inline pelo token do tema (seletor pelo valor, `[style*="color:#111827;"]`). Cor nova em `style=` dentro da página precisa de linha nesse mapa. O modal (`partials/modal-catalogo`, também usado em `/precos`) ganhou as mesmas cores escuras da vitrine da home, no próprio parcial para não depender de build. Selo "principal" do CNAE foi de 4,25 para acima de 4,5 no claro. Varredura de contraste nos dois temas, desktop e celular: zero textos abaixo de 4,5.
 
 - **2026-11-20** — Matrícula no mesmo campo: "matrícula 12345", "mat. 12.345" ou CNM de 16 dígitos vira prévia `/consultar` (visualização e inteiro teor, preço a partir de, aviso de depósito) e, depois do cadastro/login, `/app/consultas?matricula=` abre o modal "Consultar matrícula" com o número. Ver seção 11.
 
