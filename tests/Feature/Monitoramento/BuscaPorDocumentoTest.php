@@ -344,7 +344,8 @@ test('o filtro por alvo recorta o acervo e nao alcanca outra conta', function ()
     processoNoAcervo($this->user, '00419136220068260224', ['cliente_id' => $cliente->id]);
     processoNoAcervo($this->user, '10036434720248260344');
 
-    $this->actingAs($this->user)->get('/app/processos/acervo?alvo=cliente:'.$cliente->id)
+    // `modo=lista` também aqui: o acervo passou a abrir por pastas, e o número só aparece na lista.
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&alvo=cliente:'.$cliente->id)
         ->assertOk()
         ->assertSee('0041913-62.2006.8.26.0224')
         ->assertDontSee('1003643-47.2024.8.26.0344')

@@ -17,6 +17,8 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(function () {
     config()->set('consultas.providers.eproc.portais.tjms.primeiro-grau.habilitado', true);
     config()->set('consultas.providers.eproc.portais.tjms.segundo-grau.habilitado', true);
+    // Os dois graus saem só pela saída residencial, também do `.env` de produção.
+    config()->set('rpa.proxy_residencial.ativo', true);
 });
 
 /**
