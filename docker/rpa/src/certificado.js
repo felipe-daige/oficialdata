@@ -55,33 +55,48 @@ const importarIntermediarias = async (nssdb, listados) => {
  * A senha do `.pfx` NUNCA vai em `argv` (argumento de processo é legível por qualquer um com
  * `ps`): vai em arquivo temporário de permissão 600, apagado no `finally`.
  */
+/**
+ * Banco NSS do Chrome com as intermediárias, com ou sem A1. Devolve o `certutil -L` de ANTES da
+ * importação (o chamador confere se o A1 já estava lá). Nó sem certificado também precisa disto:
+ * o `rpa-sp-iptu` (29/11/2026) não tem A1 e abre o DUC, que tem a cadeia incompleta.
+ */
+const prepararBancoNss = async (nssdb) => {
+  mkdirSync(nssdb, { recursive: true });
+
+  // `-N --empty-password` falha se o banco já existe — e existir é o caso normal do restart.
+  if (!existsSync(`${nssdb}/cert9.db`)) {
+    await exec('certutil', ['-d', `sql:${nssdb}`, '-N', '--empty-password']);
+  }
+
+  const { stdout: antes } = await exec('certutil', ['-d', `sql:${nssdb}`, '-L']).catch(() => ({ stdout: '' }));
+  await importarIntermediarias(nssdb, antes).catch((e) =>
+    log.aviso('falha ao importar intermediárias no banco NSS', { erro: e.message }),
+  );
+
+  return antes;
+};
+
 export const prepararCertificado = async () => {
   const { pfx, senha, nssdb } = config.certificado;
 
-  if (!pfx) {
-    log.info('certificado A1 não configurado; portal por mTLS fica indisponível');
-    return false;
-  }
+  if (!pfx || !existsSync(pfx)) {
+    await prepararBancoNss(nssdb).catch((e) =>
+      log.aviso('falha ao preparar o banco NSS sem certificado', { erro: e.message }),
+    );
 
-  if (!existsSync(pfx)) {
-    log.aviso('certificado A1 declarado mas ausente no disco', { pfx });
+    if (!pfx) {
+      log.info('certificado A1 não configurado; portal por mTLS fica indisponível');
+    } else {
+      log.aviso('certificado A1 declarado mas ausente no disco', { pfx });
+    }
+
     return false;
   }
 
   const arquivoSenha = `${nssdb}/.senha`;
 
   try {
-    mkdirSync(nssdb, { recursive: true });
-
-    // `-N --empty-password` falha se o banco já existe — e existir é o caso normal do restart.
-    if (!existsSync(`${nssdb}/cert9.db`)) {
-      await exec('certutil', ['-d', `sql:${nssdb}`, '-N', '--empty-password']);
-    }
-
-    const { stdout: antes } = await exec('certutil', ['-d', `sql:${nssdb}`, '-L']).catch(() => ({ stdout: '' }));
-    await importarIntermediarias(nssdb, antes).catch((e) =>
-      log.aviso('falha ao importar intermediárias no banco NSS', { erro: e.message }),
-    );
+    const antes = await prepararBancoNss(nssdb);
 
     if (antes.includes(config.certificado.titular)) {
       log.info('certificado A1 já presente no banco NSS', { titular: config.certificado.titular });

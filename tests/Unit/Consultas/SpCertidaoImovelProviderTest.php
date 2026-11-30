@@ -330,3 +330,34 @@ it('o pedido ao robô leva o prazo, e o encerrar vai à rota própria', function
         && $r['prazo'] === $agoraMs + 145000);
     Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/sp-iptu/certidao/encerrar') && $r['sessao'] === 's1');
 });
+
+/*
+ * Nó próprio (29/11/2026): o robô de SP não mora no `rpa-1` (recriar aquele contêiner derruba os
+ * Chromes gov.br), e a aba de cada emissão vive no nó que a abriu, então o captcha e o encerrar
+ * precisam ir ao MESMO lugar que a certidão.
+ */
+it('o robô de SP mora no nó próprio: certidão, captcha e encerrar vão ao rpa-sp-iptu', function () {
+    config()->set('rpa.base_url', 'http://rpa:3000');
+    config()->set('rpa.sp_iptu.base_url', 'http://rpa-sp-iptu:3000');
+    config()->set('rpa.token', 'token-de-teste');
+    Http::fake(['*' => Http::response(['estado' => 'VAZIO'])]);
+
+    $rpa = new RpaClient;
+    $rpa->spIptuCertidao('00107103931');
+    $rpa->spIptuResponder('s1', 'abcd');
+    $rpa->spIptuEncerrar('s1');
+
+    Http::assertSentCount(3);
+    Http::assertNotSent(fn (Request $r) => ! str_starts_with($r->url(), 'http://rpa-sp-iptu:3000/sp-iptu/'));
+});
+
+it('sem nó próprio configurado, SP segue no rpa base', function () {
+    config()->set('rpa.base_url', 'http://rpa:3000');
+    config()->set('rpa.sp_iptu.base_url', '');
+    config()->set('rpa.token', 'token-de-teste');
+    Http::fake(['*' => Http::response(['estado' => 'VAZIO'])]);
+
+    (new RpaClient)->spIptuCertidao('00107103931');
+
+    Http::assertSent(fn (Request $r) => $r->url() === 'http://rpa:3000/sp-iptu/certidao');
+});

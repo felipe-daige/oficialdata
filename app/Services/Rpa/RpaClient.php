@@ -1745,6 +1745,12 @@ class RpaClient
 
         // Consulta processual do TJPA: nó dedicado (`rpa-tjpa`), Chrome honesto + saída residencial
         // rotativa (o F5 Shape do PA clampa IP). Vazio = cai no `base_url` normal, que não tem a rota.
+        // Certidão de IPTU de SP: nó próprio (`rpa-sp-iptu`), porque o robô não pode entrar no `rpa-1`
+        // sem recriá-lo. A aba da emissão vive no nó que a abriu: certidão, captcha e encerrar juntos.
+        if (str_starts_with($rota, '/sp-iptu/') && (string) config('rpa.sp_iptu.base_url', '') !== '') {
+            return (string) config('rpa.sp_iptu.base_url');
+        }
+
         if (str_starts_with($rota, '/tjpa-processos/') && (string) config('rpa.tjpa_processos.base_url', '') !== '') {
             return (string) config('rpa.tjpa_processos.base_url');
         }
