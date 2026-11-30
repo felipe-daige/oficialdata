@@ -145,7 +145,10 @@ código, inscrição e endereço do imóvel. O driver usa o código quando a tel
 pedido tem de ser só dígitos (a inscrição com pontos, com letra ou longa demais volta `fatal` pedindo
 o código do carnê, sem buscar) e a linha achada tem de ter o mesmo código. Busca grátis medida:
 Jardinópolis `17389`, Serrana `1050425` e `900422`, Cachoeiras `76950` e `959079` (anúncios de
-leilão). **Nenhuma aberta ainda**: a emissão pelo alvo do endpoint é depois do deploy.
+leilão). **Jardinópolis, Serrana e Cachoeiras de
+Macacu abertas em 30/11/2026** (emissão pelo alvo do endpoint). As 21 têm `'identificador' => 'codigo'` no
+mapa (e Itapeva e Embu-Guaçu no Conam): a lista da tela, do R2 e da API mostra "(código do imóvel)" e o
+número fora do formato é recusado antes de cobrar (`InscricaoImobiliaria::codigo`).
 
 ## Ribeirão das Neves: fechada pelo PDF (30/11/2026)
 
@@ -164,10 +167,12 @@ prova: editais de leilão (Caixa) costumam publicar a inscrição municipal.
 
 **Abertas** (tela, R2 e API `certidao-iptu-{cidade}`), com emissão pelo alvo do endpoint:
 Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga,
-Batatais, Lagoa da Prata, Socorro e Santa Fé do Sul (~1,59 mi hab). As outras 55: fechadas até a sua.
+Batatais, Lagoa da Prata, Socorro, Santa Fé do Sul, Jardinópolis, Serrana e Cachoeiras de Macacu (~1,74 mi
+hab). As outras 52: fechadas até a sua.
 
 ## Histórico
 
+- 2026-11-30: 4ª prova, pelo código do imóvel: Jardinópolis (44416, positiva), Serrana (5979) e Cachoeiras de Macacu (6142) abertas, 17 no total; a tela e a API avisam "código do imóvel".
 - 2026-11-30: 3ª prova: Lagoa da Prata (nº 7208, positiva), Socorro (3568) e Santa Fé do Sul (4315, positiva) abertas, 14 no total; modelo de PDF de Socorro lido; variante por código do imóvel no driver; Ribeirão das Neves fechada pelo PDF.
 - 2026-11-30: 2ª prova, Divinópolis e Varginha abertas (11 no total).
 - 2026-11-30: prova pelo alvo do endpoint em 11 cidades; 9 abertas. Leitura dos modelos de Atibaia,

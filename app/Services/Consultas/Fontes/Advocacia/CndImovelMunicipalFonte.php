@@ -66,7 +66,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
         $sistema = $this->sistema($municipio);
 
         return [
-            'inscricao' => (string) InscricaoImobiliaria::normalizar($sistema, $this->inscricao($alvo)),
+            'inscricao' => (string) $this->identificador($municipio, $this->inscricao($alvo)),
             'inscricao_informada' => $this->inscricao($alvo),
             'sistema' => $sistema,
             'base_url' => (string) ($municipio['base_url'] ?? ''),
@@ -110,8 +110,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
     {
         $municipio = $this->municipioDoAlvo($alvo);
 
-        return $municipio !== null
-            && InscricaoImobiliaria::normalizar($this->sistema($municipio), $this->inscricao($alvo)) !== null;
+        return $municipio !== null && $this->identificador($municipio, $this->inscricao($alvo)) !== null;
     }
 
     public function motivoIndisponivel(array $alvo): string
@@ -123,10 +122,17 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
         $cidade = trim((string) ($alvo['municipio_imovel'] ?? ''));
         $uf = strtoupper(trim((string) ($alvo['uf_imovel'] ?? '')));
 
+        $municipioAlvo = $this->municipioDoAlvo($alvo);
+
+        if ($municipioAlvo !== null && $this->pedeCodigo($municipioAlvo)) {
+            return 'A Prefeitura de '.$municipioAlvo['nome'].' pede o código do imóvel, o número do cadastro no carnê do IPTU, '
+                .'só com números. A inscrição com pontos não serve nessa cidade.';
+        }
+
         if ($this->chavePrefeitura($alvo) !== '') {
-            return $this->municipioDoAlvo($alvo) !== null
+            return $municipioAlvo !== null
                 ? 'A inscrição informada não tem o formato usado pela Prefeitura de '
-                    .$this->municipioDoAlvo($alvo)['nome'].'. Confira o número no carnê do IPTU.'
+                    .$municipioAlvo['nome'].'. Confira o número no carnê do IPTU.'
                 : 'A certidão de débitos do imóvel ainda não é emitida para esta cidade. Os municípios atendidos estão na lista.';
         }
 
@@ -232,7 +238,8 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
 
     /**
      * Opções da lista "Cidade do imóvel" (tela, API e R2): só cidades abertas e com endereço, a
-     * mesma régua de `aplicavelPara()`. O valor é a chave do mapa; o rótulo, `Cidade/UF`.
+     * mesma régua de `aplicavelPara()`. O valor é a chave do mapa; o rótulo, `Cidade/UF`, com
+     * " (código do imóvel)" quando a prefeitura não aceita a inscrição.
      *
      * @return list<array{valor: string, label: string}>
      */
@@ -248,7 +255,11 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
                 continue;
             }
 
-            $opcoes[] = ['valor' => (string) $chave, 'label' => $municipio['nome'].'/'.strtoupper((string) ($municipio['uf'] ?? ''))];
+            $opcoes[] = [
+                'valor' => (string) $chave,
+                'label' => $municipio['nome'].'/'.strtoupper((string) ($municipio['uf'] ?? ''))
+                    .(($municipio['identificador'] ?? null) === 'codigo' ? ' (código do imóvel)' : ''),
+            ];
         }
 
         usort($opcoes, fn (array $a, array $b) => strcmp($a['label'], $b['label']));
@@ -286,6 +297,20 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
         ksort($porUf);
 
         return $porUf;
+    }
+
+    /** A prefeitura pede o código do imóvel, e não a inscrição (`'identificador' => 'codigo'` no mapa). */
+    private function pedeCodigo(array $municipio): bool
+    {
+        return ($municipio['identificador'] ?? null) === 'codigo';
+    }
+
+    /** O número do imóvel pronto para a prefeitura: código ou inscrição; `null` quando não serve. */
+    private function identificador(?array $municipio, string $numero): ?string
+    {
+        return $municipio !== null && $this->pedeCodigo($municipio)
+            ? InscricaoImobiliaria::codigo($numero)
+            : InscricaoImobiliaria::normalizar($this->sistema($municipio), $numero);
     }
 
     /** Sistema da prefeitura no mapa; o Tributos Web é o primeiro e o padrão das linhas antigas. */

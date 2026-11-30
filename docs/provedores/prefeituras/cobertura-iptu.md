@@ -17,9 +17,9 @@ robô inteiro. Cidade só abre com emissão real ([smokes](smokes.md)).
 ## Onde estamos (29/11/2026)
 
 Sudeste: 1.668 municípios, 89 mi hab. Abertas: São Paulo, Rio de Janeiro, Belo Horizonte, Vila Velha,
-14 cidades do Betha (30/11/2026: Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena,
-Itaúna, Alfenas, Formiga, Batatais, Lagoa da Prata, Socorro, Santa Fé do Sul) e 4 do Conam (Ferraz de
-Vasconcelos, Poá, Caieiras, Itapeva), 23,6 mi, 26,5%. As 4
+17 cidades do Betha (30/11/2026: Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena,
+Itaúna, Alfenas, Formiga, Batatais, Lagoa da Prata, Socorro, Santa Fé do Sul, Jardinópolis, Serrana,
+Cachoeiras de Macacu) e 4 do Conam (Ferraz de Vasconcelos, Poá, Caieiras, Itapeva), 23,8 mi, 26,7%. As 4
 maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%; as ~1.000 menores,
 3,5%.
 
@@ -29,7 +29,7 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 |---|---|---|---|---|
 | ~~1~~ | São Paulo capital | 11,91 mi | nó próprio `rpa-sp-iptu` | **aberta em 29/11/2026** ([sp-certidao-imovel.md](sp-certidao-imovel.md)) |
 | ~~2~~ | Rio de Janeiro | 6,73 mi | driver HTTP `rio_certidao_fiscal` | **aberta em 30/11/2026** ([rio-certidao-fiscal.md](rio-certidao-fiscal.md)) |
-| 3 | Betha | ~3,3 mi (69 entidades no mapa: 48 pela inscrição, 3 com captcha; 21 pelo código do imóvel) | driver HTTP `betha_cidadao_web` | **14 abertas em 30/11/2026** (1,59 mi), as outras 55 no mapa fechadas até a emissão pelo endpoint (Ribeirão das Neves emite mas o PDF não identifica o imóvel) ([betha-cidadao-web.md](betha-cidadao-web.md)) |
+| 3 | Betha | ~3,3 mi (69 entidades no mapa: 48 pela inscrição, 3 com captcha; 21 pelo código do imóvel) | driver HTTP `betha_cidadao_web` | **17 abertas em 30/11/2026** (1,74 mi), as outras 52 no mapa fechadas até a emissão pelo endpoint (Ribeirão das Neves emite mas o PDF não identifica o imóvel) ([betha-cidadao-web.md](betha-cidadao-web.md)) |
 | 4 | Tributos Web com o documento do dono | 1,92 mi (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho, Cubatão) | driver manda o CPF/CNPJ do alvo no campo `{p}cnpj` | hipótese provada em 30/11/2026 (o par inscrição + dono acha o imóvel); falta uma emissão real com imóvel sem débito para abrir ([variante](tributos-web.md#variante-com-o-documento-do-dono-sondada-em-29112026-provada-em-30112026)) |
 | 5 | Conam | 1,44 mi (16) | driver HTTP `conam_cidadao` | Ferraz, Poá, Caieiras e Itapeva **abertas em 30/11/2026** (~0,48 mi); 10 fechadas até a prova; Praia Grande (reCAPTCHA) e Mairiporã fora ([conam-cidadao.md](conam-cidadao.md)) |
 | 6 | Fiorilli | 1,39 mi (37) | novo driver (PrimeFaces, uma instalação por prefeitura, portas e TLS variadas) | sondado em 30/11/2026: o diálogo do imóvel pede o código do cadastro **e o CPF/CNPJ do dono** na maioria (Monte Alto, Garça, Bariri, Itapira, Pedreira…); só 7 pedem só o código (São Joaquim da Barra, Pontal, Serra Negra, Cândido Mota, Bady Bassitt, Brodowski, Guapiaçu, ~0,23 mi); ~10 não respondem do nosso IP ou têm TLS quebrada. Adiado: entra com a decisão do documento do dono (item 4) |

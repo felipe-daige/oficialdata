@@ -143,6 +143,8 @@ Tempo medido: página 0,3 s, captcha 0,9 s, envio 0,3 s.
 - [ ] Recusa por débito (positiva) e Cariacica com inscrição real.
 - [x] Variante com o documento do dono: provada em 30/11/2026 (Mogi e Cariacica), `{p}cnpj` com o documento do alvo.
 - [ ] Abrir as 5 da variante: emissão real com um imóvel sem débito e dono conhecido; ao abrir, a tela e a doc da API dizem que o CPF/CNPJ consultado tem de ser o do dono.
+  🔴 No mesmo commit, corrigir a doc da API: `EspecificacaoCertidaoIptu::parametros()` diz que o `cpf_cnpj`
+  "não é enviado à prefeitura", o que deixa de ser verdade para essas 5 (e vale conferir a nota de privacidade).
 - [x] Preço decidido em 26/11/2026: R$ 4,90 (ver Regras).
 - [x] Abrir a fonte, depois da emissão real (28/11/2026: Vila Velha; Cariacica fica inativa até a sua).
 - [ ] Ligar ao R2: inscrição + município do imóvel no pedido, certidão no bloco da prefeitura, sai do checklist.

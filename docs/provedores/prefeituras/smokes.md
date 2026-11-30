@@ -311,3 +311,15 @@ As três abrem. Captcha e busca: Ribeirão das Neves/MG `200511050024000` (captc
 pedidos, centavos, custo exato não medido) emitiu positiva nº 19435, mas o PDF não traz a inscrição: `retry`, fica fechada. Busca grátis por
 código do imóvel (tela sem inscrição): Jardinópolis `17389`, Serrana `1050425`/`900422`, Cachoeiras
 `76950`/`959079` acharam; falta a emissão.
+
+## 2026-11-30: Betha, 4ª prova pelo alvo do endpoint, pelo código do imóvel (no ar `f0407133`)
+
+Alvo `certidao-iptu-{cidade}` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem saldo, sem captcha:
+R$ 0. Códigos de anúncios de leilão (o campo `inscricao_imobiliaria` leva o código).
+
+- Jardinópolis/SP `17389` (inscrição `00197.MOD.A.000.1`): **Positiva** nº 44416, validade 28/02/2027, 4 s.
+- Serrana/SP `1050425` (inscrição `1.053.00624.00.1`): **Negativa** nº 5979, validade 30/12/2026, 3,9 s.
+- Cachoeiras de Macacu/RJ `76950` (inscrição `01.06.032.0096.002`): **Negativa** nº 6142, validade
+  29/05/2027, 4 s.
+
+As três abrem.

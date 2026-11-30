@@ -393,13 +393,13 @@ it('abre só as cidades com emissão real provada: Vila Velha, Belo Horizonte e 
         ->and($ativa('sp:cubatao'))->toBeFalse();
 });
 
-it('do Betha abrem só as 14 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
+it('do Betha abrem só as 17 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $abertas = array_keys(array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web' && ($m['ativo'] ?? true) !== false));
     sort($abertas);
 
     // Divinópolis e Varginha na 2ª prova (leitura dos modelos de PDF corrigida, nº 46603 e 30112).
-    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:lagoa-da-prata', 'mg:varginha', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais', 'sp:santa-fe-do-sul', 'sp:socorro'])
+    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:lagoa-da-prata', 'mg:varginha', 'rj:cachoeiras-de-macacu', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais', 'sp:jardinopolis', 'sp:santa-fe-do-sul', 'sp:serrana', 'sp:socorro'])
         ->and($mapa['mg:ribeirao-das-neves']['ativo'])->toBeFalse();
 });
 
@@ -697,6 +697,35 @@ it('chave de cidade fechada ou desconhecida não roda', function () {
         ->not->toContain('xx:nada');
 });
 
+it('cidade que pede o código do imóvel: a lista diz e só aceita o código, sem rodar nem cobrar a inscrição', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios', [
+        'sp:serrana' => ['nome' => 'Serrana', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1134', 'identificador' => 'codigo'],
+        'sp:socorro' => ['nome' => 'Socorro', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12008'],
+    ]);
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = fn (string $numero) => ['documento' => '63112970000107', 'imovel_prefeitura' => 'sp:serrana', 'inscricao_imobiliaria' => $numero];
+
+    expect(array_column(CndImovelMunicipalFonte::opcoesPrefeitura(), 'label'))->toBe(['Serrana/SP (código do imóvel)', 'Socorro/SP'])
+        ->and($fonte->aplicavelPara($alvo('1050425')))->toBeTrue()
+        ->and($fonte->params($alvo(' 1050425 '))['inscricao'])->toBe('1050425');
+
+    foreach (['1.053.00624.00.1', '10106013I001091', '02041030115001', '2147483648', '0', ''] as $numero) {
+        expect($fonte->aplicavelPara($alvo($numero)))->toBeFalse("aceitou {$numero}");
+    }
+
+    expect($fonte->motivoIndisponivel($alvo('1.053.00624.00.1')))->toContain('código do imóvel')->not->toContain('—')
+        // A cidade sem a marca segue aceitando a inscrição como está no carnê.
+        ->and($fonte->aplicavelPara(['documento' => '63112970000107', 'imovel_prefeitura' => 'sp:socorro', 'inscricao_imobiliaria' => '01.02.251.0070.001']))->toBeTrue();
+});
+
+it('a configuração real marca o código só em cidades do Betha e do Conam que não aceitam a inscrição', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $marcadas = array_filter($mapa, fn (array $m) => ($m['identificador'] ?? null) === 'codigo');
+
+    expect(array_keys($marcadas))->toContain('sp:jardinopolis', 'sp:serrana', 'rj:cachoeiras-de-macacu', 'mg:conselheiro-lafaiete', 'sp:itapeva', 'sp:embu-guacu')
+        ->and(array_unique(array_column($marcadas, 'sistema')))->each->toBeIn(['betha_cidadao_web', 'conam_cidadao']);
+});
+
 it('a lista da tela tem só as cidades abertas', function () {
     config()->set('consultas.cnd_imovel_municipal.municipios', (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios']);
 
@@ -707,18 +736,21 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:barbacena', 'label' => 'Barbacena/MG'],
         ['valor' => 'sp:batatais', 'label' => 'Batatais/SP'],
         ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
+        ['valor' => 'rj:cachoeiras-de-macacu', 'label' => 'Cachoeiras de Macacu/RJ (código do imóvel)'],
         ['valor' => 'sp:caieiras', 'label' => 'Caieiras/SP'],
         ['valor' => 'mg:divinopolis', 'label' => 'Divinópolis/MG'],
         ['valor' => 'sp:ferraz-de-vasconcelos', 'label' => 'Ferraz de Vasconcelos/SP'],
         ['valor' => 'mg:formiga', 'label' => 'Formiga/MG'],
         ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
-        ['valor' => 'sp:itapeva', 'label' => 'Itapeva/SP'],
+        ['valor' => 'sp:itapeva', 'label' => 'Itapeva/SP (código do imóvel)'],
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
+        ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
         ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
         ['valor' => 'sp:poa', 'label' => 'Poá/SP'],
         ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
         ['valor' => 'rj:rio-de-janeiro', 'label' => 'Rio de Janeiro/RJ'],
         ['valor' => 'sp:santa-fe-do-sul', 'label' => 'Santa Fé do Sul/SP'],
+        ['valor' => 'sp:serrana', 'label' => 'Serrana/SP (código do imóvel)'],
         ['valor' => 'sp:socorro', 'label' => 'Socorro/SP'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],

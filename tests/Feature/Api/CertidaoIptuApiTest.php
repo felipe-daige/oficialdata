@@ -69,6 +69,19 @@ it('a cidade da rota vence a do corpo', function () {
         ->and(array_column($spec->parametros(), 'nome'))->toBe(['cpf_cnpj', 'inscricao_imobiliaria']);
 });
 
+it('cidade que pede o código do imóvel diz isso no endpoint e na lista do geral', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios.sp:serrana', [
+        'nome' => 'Serrana', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.test/cdweb', 'entidade' => '1134', 'identificador' => 'codigo', 'ativo' => true,
+    ]);
+    $specs = iptuApiTodas();
+    $descricao = fn (EspecificacaoApi $s) => collect($s->parametros())->firstWhere('nome', 'inscricao_imobiliaria')['descricao'];
+
+    expect($descricao($specs['certidao-iptu-serrana']))->toContain('código do imóvel')
+        ->and($descricao($specs['certidao-iptu-belo-horizonte']))->not->toContain('código do imóvel')
+        ->and(collect($specs['certidao-iptu']->parametros())->firstWhere('nome', 'imovel_prefeitura')['descricao'])->toContain('Serrana/SP (código do imóvel)')
+        ->and($descricao($specs['certidao-iptu']))->toContain('código do imóvel');
+});
+
 it('o geral representa a fonte e pede a cidade', function () {
     iptuApiTodas();
     $geral = app(CatalogoApisProprias::class)->canonicas()['cnd_imovel_municipal'];
