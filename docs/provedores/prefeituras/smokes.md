@@ -254,3 +254,15 @@ inscrição `1.721.285-3`, nada persistido, sem saldo; só o captcha (~R$ 0,03, 
   chancela ("Certidão de Situação Fiscal e Enfitêutica do Imóvel").
 
 Abre.
+
+## 2026-11-30: Conam, emissão pelo alvo do endpoint (no ar `a1bc132e`)
+
+Alvo montado como `certidao-iptu-{cidade}` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem
+saldo, sem captcha: R$ 0. Inscrições de editais de leilão.
+
+- Ferraz de Vasconcelos `2000420025000`: **Negativa** nº 4161/2026, validade 29/05/2027, 6,2 s.
+- Poá `432316236071200000`: **Negativa** nº 2985/2026, validade condicional (nula), 4,1 s.
+- Caieiras `343234295000100000`: **Positiva** nº 59694/2026 (a prefeitura imprime), validade
+  30/12/2026, 2,8 s.
+
+As três abrem.

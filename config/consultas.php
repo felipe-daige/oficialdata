@@ -4412,12 +4412,13 @@ return [
             // emissão pelo alvo do endpoint. docs/provedores/prefeituras/rio-certidao-fiscal.md.
             'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', true)],
             // Conam (portal do cidadão, 30/11/2026): uma pasta por prefeitura no mesmo host, sem captcha.
-            // Fechadas até a emissão pelo alvo do endpoint. Fora: Praia Grande (reCAPTCHA Enterprise)
+            // Abertas Ferraz, Poá e Caieiras (emissão pelo alvo do endpoint, 30/11/2026); as demais,
+            // fechadas até a sua. Fora: Praia Grande (reCAPTCHA Enterprise)
             // e Mairiporã (código + inscrição juntos e captcha). docs/provedores/prefeituras/conam-cidadao.md.
-            'sp:ferraz-de-vasconcelos' => ['nome' => 'Ferraz de Vasconcelos', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/ferrazdevasconcelos', 'ativo' => false],
-            'sp:poa' => ['nome' => 'Poá', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/poa', 'ativo' => false],
+            'sp:ferraz-de-vasconcelos' => ['nome' => 'Ferraz de Vasconcelos', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/ferrazdevasconcelos', 'ativo' => true],
+            'sp:poa' => ['nome' => 'Poá', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/poa', 'ativo' => true],
             'sp:cacapava' => ['nome' => 'Caçapava', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/cacapava', 'ativo' => false],
-            'sp:caieiras' => ['nome' => 'Caieiras', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/caieiras', 'ativo' => false],
+            'sp:caieiras' => ['nome' => 'Caieiras', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/caieiras', 'ativo' => true],
             'sp:itapeva' => ['nome' => 'Itapeva', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/itapeva', 'ativo' => false],
             'sp:bebedouro' => ['nome' => 'Bebedouro', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/bebedouro', 'ativo' => false],
             'sp:embu-guacu' => ['nome' => 'Embu-Guaçu', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/embuguacu', 'ativo' => false],
