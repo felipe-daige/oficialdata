@@ -265,3 +265,6 @@ declara), não as 4 h do inteiro teor.
   "Ver acompanhamento e documento" (detalhe do lote), e lá o pedido e o PDF não apareciam. Corrigido com a mesma
   regra do inteiro teor (fonte de dado, sem veredito; "Ver certidão (PDF)"). Teste: `CadeiaDominialTelaTest`
   (entregue e em emissão), conferido falhando com o código anterior. Nenhum pedido, robô ou débito no teste.
+- 30/11/2026 — O PDF da cadeia passa pela cópia sem o requerente na tela e na API (`DocumentoSemRequerente`), como a
+  matrícula e o inteiro teor (decisão do Felipe: sempre tirar). Mesmos limites de lá: remove só a linha textual
+  `SOLICITADO POR:`; sem ela os bytes saem intactos e a assinatura vale. Não há PDF real de cadeia para medir.

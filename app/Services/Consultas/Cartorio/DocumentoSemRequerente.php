@@ -30,7 +30,9 @@ class DocumentoSemRequerente
     public static function aceitaFonte(string $fonte): bool
     {
         return in_array($fonte, ['registradores_matricula', 'registradores_matricula_direta',
-            'registradores_certidao', 'registradores_certidao_direta'], true);
+            'registradores_certidao', 'registradores_certidao_direta',
+            // Cadeia dominial: mesmo cartório e mesma regra (Felipe, 30/11/2026: sempre tirar).
+            'registradores_cadeia_dominial'], true);
     }
 
     public function gerar(string $original): ?string
