@@ -393,13 +393,13 @@ it('abre só as cidades com emissão real provada: Vila Velha, Belo Horizonte e 
         ->and($ativa('sp:cubatao'))->toBeFalse();
 });
 
-it('do Betha abrem só as 11 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
+it('do Betha abrem só as 14 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $abertas = array_keys(array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web' && ($m['ativo'] ?? true) !== false));
     sort($abertas);
 
     // Divinópolis e Varginha na 2ª prova (leitura dos modelos de PDF corrigida, nº 46603 e 30112).
-    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:varginha', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais'])
+    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:lagoa-da-prata', 'mg:varginha', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais', 'sp:santa-fe-do-sul', 'sp:socorro'])
         ->and($mapa['mg:ribeirao-das-neves']['ativo'])->toBeFalse();
 });
 
@@ -714,9 +714,12 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
         ['valor' => 'sp:itapeva', 'label' => 'Itapeva/SP'],
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
+        ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
         ['valor' => 'sp:poa', 'label' => 'Poá/SP'],
         ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
         ['valor' => 'rj:rio-de-janeiro', 'label' => 'Rio de Janeiro/RJ'],
+        ['valor' => 'sp:santa-fe-do-sul', 'label' => 'Santa Fé do Sul/SP'],
+        ['valor' => 'sp:socorro', 'label' => 'Socorro/SP'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],
