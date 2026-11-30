@@ -114,7 +114,9 @@ jobs:
     # cancelado.
     needs: [rapidos]
     if: ${{ !cancelled() }}
-    timeout-minutes: 120
+    # 120 deu 119 min em 30/11/2026 (16.605 testes num processo só). Folga até a suíte ganhar
+    # `--parallel`; passar do teto cancela o job e o JUnit sai vazio.
+    timeout-minutes: 180
     env:
       APP_ENV: testing
       DB_CONNECTION: pgsql
