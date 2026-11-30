@@ -690,6 +690,9 @@ return [
     // pune insistência (Ruling M do DUC): teto por tipo de captcha e teto por hora, sem laço.
     // Contrato: docs/provedores/prefeituras/sp-certidao-imovel.md.
     'sp_iptu' => [
+        // Nó PRÓPRIO (`rpa-sp-iptu` no compose, imagem delta `docker/rpa/Dockerfile.sp-iptu`). Vazio =
+        // cai no `base_url` normal, que NÃO tem a rota: indisponível sem cobrar.
+        'base_url' => env('RPA_SP_IPTU_BASE_URL', 'http://rpa-sp-iptu:3000'),
         // Pior caso de UMA chamada ao robô: 45 s de postback + 25 s esperando desfecho, mais a fila
         // serial do contêiner. O robô descarta o pedido que passar do prazo (timeout − 5 s).
         'timeout' => (int) env('RPA_SP_IPTU_TIMEOUT', 150),

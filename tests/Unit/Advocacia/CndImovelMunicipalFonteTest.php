@@ -312,7 +312,7 @@ it('nasce desligada: só abre com a chave liberada', function () {
     expect((new CndImovelMunicipalFonte)->pronta())->toBeTrue();
 });
 
-it('abre só as cidades com emissão real provada: Vila Velha e Belo Horizonte', function () {
+it('abre só as cidades com emissão real provada: Vila Velha, Belo Horizonte e São Paulo', function () {
     $consultas = require base_path('config/consultas.php');
     $advocacia = require base_path('config/advocacia.php');
     $mapa = $consultas['cnd_imovel_municipal']['municipios'];
@@ -322,7 +322,8 @@ it('abre só as cidades com emissão real provada: Vila Velha e Belo Horizonte',
         ->and($ativa('es:vila-velha'))->toBeTrue()
         ->and($ativa('mg:belo-horizonte'))->toBeTrue()
         ->and($ativa('es:cariacica'))->toBeFalse()
-        ->and($ativa('sp:sao-paulo'))->toBeFalse()
+        // São Paulo: emissão pelo nó próprio rpa-sp-iptu em 29/11/2026 (nº 0002665489-2026).
+        ->and($ativa('sp:sao-paulo'))->toBeTrue()
         ->and($ativa('es:serra'))->toBeFalse()
         // Sondadas em 29/11/2026: mesmo formulário de Vila Velha, mas com o CPF/CNPJ do dono, e
         // nenhuma inscrição de prova localizada sem ele. Fechadas até a emissão real.
@@ -330,6 +331,16 @@ it('abre só as cidades com emissão real provada: Vila Velha e Belo Horizonte',
         ->and($ativa('sp:itaquaquecetuba'))->toBeFalse()
         ->and($ativa('sp:sertaozinho'))->toBeFalse()
         ->and($ativa('sp:cubatao'))->toBeFalse();
+});
+
+it('do Betha abrem só as 11 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $abertas = array_keys(array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web' && ($m['ativo'] ?? true) !== false));
+    sort($abertas);
+
+    // Divinópolis e Varginha na 2ª prova (leitura dos modelos de PDF corrigida, nº 46603 e 30112).
+    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:varginha', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais'])
+        ->and($mapa['mg:ribeirao-das-neves']['ativo'])->toBeFalse();
 });
 
 it('a configuração real cobre Vila Velha e Cariacica, com Serra inativa', function () {
@@ -343,6 +354,65 @@ it('a configuração real cobre Vila Velha e Cariacica, com Serra inativa', func
         expect($mapa[$chave]['sistema'])->toBe('tributos_web')
             ->and($mapa[$chave]['base_url'])->toStartWith('https://');
     }
+});
+
+it('Betha manda a entidade da prefeitura e a inscrição como foi escrita', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $params = $fonte->params(imovelAlvo(' 02.02.009.0174.0006.001 ', 'Barbacena', 'MG'));
+
+    expect($params)->toMatchArray([
+        'sistema' => 'betha_cidadao_web',
+        'base_url' => 'https://e-gov.betha.com.br/cdweb',
+        'entidade' => '668',
+        'inscricao' => '02.02.009.0174.0006.001',
+        'municipio' => 'Barbacena',
+        'uf' => 'MG',
+    ]);
+});
+
+it('a configuração real traz as prefeituras do Betha com entidade', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $betha = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web');
+
+    expect(count($betha))->toBeGreaterThanOrEqual(60)
+        ->and($mapa['mg:barbacena'] ?? null)->toMatchArray([
+            'nome' => 'Barbacena', 'uf' => 'MG', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '668', 'ativo' => true,
+        ])
+        ->and($mapa['mg:divinopolis']['entidade'] ?? null)->toBe('10065');
+
+    foreach ($betha as $chave => $m) {
+        expect($m['entidade'])->toMatch('/^\d+$/', $chave)
+            ->and($m['ativo'])->toBeBool()
+            ->and(in_array($m['uf'], ['MG', 'SP', 'RJ', 'ES'], true))->toBeTrue()
+            ->and($chave)->toBe(strtolower($m['uf']).':'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
+    }
+});
+
+it('a configuração real traz as prefeituras do Conam sem captcha, fechadas até a emissão pelo endpoint', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $conam = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'conam_cidadao');
+
+    expect(array_keys($conam))->toContain('sp:ferraz-de-vasconcelos', 'sp:poa', 'sp:caieiras')
+        ->and($conam)->not->toHaveKey('sp:praia-grande')
+        ->and($mapa['sp:poa']['base_url'])->toBe('https://portal.cidadao.conam.com.br/poa');
+
+    foreach ($conam as $chave => $m) {
+        expect($m['base_url'])->toStartWith('https://portal.cidadao.conam.com.br/')
+            ->and($m['ativo'])->toBeFalse()
+            ->and($chave)->toBe('sp:'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
+    }
+});
+
+it('a configuração real traz o Rio no sistema próprio, aberto desde a emissão pelo endpoint (30/11/2026)', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+
+    expect($mapa['rj:rio-de-janeiro'] ?? null)->toMatchArray([
+        'nome' => 'Rio de Janeiro',
+        'uf' => 'RJ',
+        'sistema' => 'rio_certidao_fiscal',
+        'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal',
+        'ativo' => true,
+    ]);
 });
 
 it('o card do resultado mostra a certidão do imóvel com o veredito e a frase', function () {
@@ -375,7 +445,7 @@ it('o card do resultado mostra a certidão do imóvel com o veredito e a frase',
     expect(json_encode($card, $json))->toContain('Existem débitos para o imóvel');
 });
 
-/** Alvo de imóvel numa cidade do mapa; põe SP e BH (ativas) no mapa do teste. */
+/** Alvo de imóvel numa cidade do mapa; põe SP, BH, Rio e Barbacena (ativas) no mapa do teste. */
 function imovelAlvo(string $inscricao, string $cidade, string $uf): array
 {
     config()->set('consultas.cnd_imovel_municipal.municipios', array_merge(
@@ -383,6 +453,8 @@ function imovelAlvo(string $inscricao, string $cidade, string $uf): array
         [
             'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => true],
             'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => true],
+            'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => true],
+            'mg:barbacena' => ['nome' => 'Barbacena', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '668', 'ativo' => true],
         ],
     ));
 
@@ -451,6 +523,33 @@ it('SQL copiado de PDF com travessão também normaliza', function () {
 
     expect($fonte->params(imovelAlvo('001.071.0393–1', 'São Paulo', 'SP'))['inscricao'])->toBe('00107103931')
         ->and($fonte->params(imovelAlvo('001.071.0393—1', 'São Paulo', 'SP'))['inscricao'])->toBe('00107103931');
+});
+
+it('Rio manda a inscrição com 8 dígitos, zero à esquerda incluído', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $inscricao = fn (string $bruta) => $fonte->params(imovelAlvo($bruta, 'Rio de Janeiro', 'RJ'))['inscricao'];
+
+    // Inscrições reais de editais da JFRJ, emitidas em 30/11/2026.
+    expect($inscricao('1.721.285-3'))->toBe('17212853')
+        ->and($inscricao('0.764.018-8'))->toBe('07640188')
+        ->and($inscricao('764018-8'))->toBe('07640188')
+        ->and($inscricao('0680440 5'))->toBe('06804405')
+        ->and($fonte->params(imovelAlvo('1.721.285-3', 'Rio de Janeiro', 'RJ'))['sistema'])->toBe('rio_certidao_fiscal');
+});
+
+it('inscrição do Rio com dígito errado não roda nem gasta captcha', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $aplica = fn (string $bruta) => $fonte->aplicavelPara(imovelAlvo($bruta, 'Rio de Janeiro', 'RJ'));
+
+    // Dígito pelo Luhn (módulo 10), que bate nas quatro inscrições reais; medido em 30/11/2026:
+    // `1.721.285-4` só cai DEPOIS do captcha, com "Inscrição Imobiliária Inválida!".
+    expect($aplica('1.721.285-3'))->toBeTrue()
+        ->and($aplica('1.721.285-4'))->toBeFalse()
+        ->and($aplica('0.688.460-5'))->toBeTrue()
+        ->and($aplica('0.688.460-6'))->toBeFalse()
+        ->and($aplica('123456789'))->toBeFalse()
+        ->and($aplica('1721A85-3'))->toBeFalse()
+        ->and($fonte->motivoIndisponivel(imovelAlvo('1.721.285-4', 'Rio de Janeiro', 'RJ')))->toContain('Rio de Janeiro');
 });
 
 it('índice de BH fora do formato não roda', function () {
@@ -538,7 +637,20 @@ it('a lista da tela tem só as cidades abertas', function () {
     config()->set('consultas.cnd_imovel_municipal.municipios', (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios']);
 
     expect(CndImovelMunicipalFonte::opcoesPrefeitura())->toBe([
+        ['valor' => 'mg:alfenas', 'label' => 'Alfenas/MG'],
+        ['valor' => 'sp:araras', 'label' => 'Araras/SP'],
+        ['valor' => 'sp:atibaia', 'label' => 'Atibaia/SP'],
+        ['valor' => 'mg:barbacena', 'label' => 'Barbacena/MG'],
+        ['valor' => 'sp:batatais', 'label' => 'Batatais/SP'],
         ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
+        ['valor' => 'mg:divinopolis', 'label' => 'Divinópolis/MG'],
+        ['valor' => 'mg:formiga', 'label' => 'Formiga/MG'],
+        ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
+        ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
+        ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
+        ['valor' => 'rj:rio-de-janeiro', 'label' => 'Rio de Janeiro/RJ'],
+        ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
+        ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],
     ])->and(config('advocacia.requisitos_alvo.cnd_imovel_municipal'))->toBe(['imovel_prefeitura', 'inscricao_imobiliaria']);
 });

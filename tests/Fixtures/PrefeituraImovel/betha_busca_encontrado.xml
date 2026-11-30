@@ -1,0 +1,260 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+	<head>
+		<title>Betha Cidadão Web</title>
+
+
+
+
+
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+<base href="https://e-gov.betha.com.br:443/cdweb/03114-578/contribuinte/" />
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+	
+		<link type="text/css" href="https://e-gov.betha.com.br/basesimple01016/css/main-skin01.css?version=181339" rel="stylesheet" media="screen" />
+	
+
+
+	<link type="text/css" href="https://e-gov.betha.com.br/basesimple01016/css/print.css?version=181339" rel="stylesheet" media="print" />
+
+
+
+<script type="text/javascript">// &lt;![CDATA[
+	contextPath = "/cdweb/03114-578/contribuinte";
+	baseScript = "https://e-gov.betha.com.br/scripts/01026";
+	baseLayout = "https://e-gov.betha.com.br/basesimple01016";
+	baseApi = "";
+	baseHelp = "",
+	entidadeName = "668";
+	userName = "";
+	scriptVersion = "180904";
+	layoutVersion = "181339";
+	flyApp = "";
+// ]]&gt;</script>
+
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
+<script type="text/javascript" src="https://e-gov.betha.com.br/scripts/01026/js/all.js?version=180904"></script>
+<script type="text/javascript" src="js/sys.js?version=20261126041707"></script>
+
+	<script type="text/javascript" src="https://e-gov.betha.com.br/scripts/01026/js/jquery.fancybox.js?version=180904"></script>
+	
+	
+	
+	
+	<link type="text/css" href="css/sys.style?version=20261126041707&amp;skin=01" rel="stylesheet" />
+
+	</head>
+	<body><div id="mainForm:j_id_jsp_1314553729_5"><div id="mainForm:master:messageSection:info"></div><div id="mainForm:master:messageSection:warn"></div><div id="mainForm:master:messageSection:error"></div></div><div id="mainForm:g-inscImob" class="row">
+								
+
+
+
+
+
+
+
+
+
+<div class="fieldGroup smallRounder ">
+	<label>
+		
+			<strong>
+				Inscr. imobiliária: 
+			</strong>
+		
+		<span>
+			
+									<input id="mainForm:inscrImob" type="text" name="mainForm:inscrImob" value="01.01.001.0001.0001.1" class="iText required specialSize" maxlength="30" onchange="if (!mev(this)) return; if (!Validate.initialize(this, 'custom')) { ; return; }" onfocus="setElementBuffer(this); new Mask(this, 'custom', '')" size="0" />
+								
+			
+			
+		</span>
+	</label>
+</div>
+								
+        							<input id="mainForm:mensagemPadrao" type="hidden" name="mainForm:mensagemPadrao" value="*No campo &quot;Inscr. imobiliária&quot; deverá digitar (incluindo os &quot;caracteres&quot;) conforme o exemplo: 
+XX.XX.XXX.XXXX.XXXX.XXX" /></div><div id="mainForm:g-result1">
+	
+	<script type="text/javascript">
+		$j(function () {
+			btModos();
+			$j('input[name="password_fake"], input[name="prevent_autofill"]').remove();
+		});
+		function functionFocus() {
+			var mensagem = '&lt;strong&gt;' + document.getElementById('mainForm:mensagemPadrao').value + '&lt;/strong&gt;';
+			$j("#mensagem").html(mensagem);
+			fecharCpf();
+		}
+		function functionNoFocus() {
+			$j("#mensagem").html("");
+			fecharCpf();
+		}
+		function fecharCpf(){
+			$j("#gridCpf").removeClass("active");	
+		}
+	</script>
+</div><span id="mainForm:sub"><div id="mainForm:g-doisFatores" class="clearFixHide"></div><div id="mainForm:g-result2">
+											
+											<input type="hidden" id="iContribuintes" name="iContribuintes" value="100001" />
+											<input type="hidden" id="codigoInterno" name="codigoInterno" value="" />
+											<input type="hidden" id="recurso" name="recurso" value="EMISSAO_CND_IMOVEL" />
+											<input type="hidden" id="ipEmissao" name="ipEmissao" value="203.0.113.10" />
+											<input type="hidden" id="iAutenticacao" name="iAutenticacao" value="" />
+											
+											
+												
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="row">
+	
+
+
+
+
+
+
+
+
+
+<div class="fieldGroup smallRounder ">
+	<label>
+		
+			<strong>
+				Comprovação junto à: 
+			</strong>
+		
+		<span>
+			
+		<div class="fieldWrapper">
+			<input id="mainForm:comprovacao" type="text" name="mainForm:comprovacao" class="iText" maxlength="40" size="48" />
+		</div>
+	
+			
+			
+		</span>
+	</label>
+</div>
+</div>
+<div class="row">
+	
+
+
+
+
+
+
+
+
+
+<div class="fieldGroup smallRounder filter">
+	<label>
+		
+			<strong>
+				Finalidade: 
+			</strong>
+		
+		<span>
+			
+		<div class="fieldWrapper">
+			<input id="mainForm:finalidade" type="text" name="mainForm:finalidade" class="iText" maxlength="40" size="48" />
+		</div>
+	
+			
+			
+		</span>
+	</label>
+</div>
+</div>
+												<p>A certidão negativa de imóvel está pronta para ser emitida. Basta clicar sobre o ícone da coluna emitir.</p>
+											<span id="mainForm:g-cndimovel"><div class="listBox rounder">
+													<div class="caption">Imóveis</div>
+													<table id="mainForm:t-imoveis" class="list" border="1" cellpadding="4" cellspacing="0">
+<thead>
+<tr>
+<th class="rAlign" scope="col">Código</th>
+<th class="nowrap" scope="col">Inscrição imobiliária</th>
+<th class="void" scope="col">Endereço</th>
+<th class="center" scope="col">Complemento</th>
+<th class="center" scope="col">Emitir</th>
+</tr>
+</thead>
+<tbody>
+<tr class="void">
+<td class="rAlign">12345</td>
+<td class="nowrap">01.01.001.0001.0001.1</td>
+<td class="void">Rua EXEMPLO, 100 - Bairro: CENTRO - CEP: 36.200-000</td>
+<td class="center">APTO 101</td>
+<td class="center"><img src="https://e-gov.betha.com.br/basesimple01016/images/bt_print.png" alt="Emitir" onclick="setIRefer(12345);" style="cursor: pointer;" title="Emite a CND para este imóvel" /></td>
+</tr>
+</tbody>
+</table>
+</div></span></div></span><div id="mainForm:j_id_jsp_1314553729_32"><input type="hidden" id="mainForm:j_id_jsp_1314553729_33" name="BETHA_SERIALIZABLE_DATA" value="bth7c4fa0ae-3c14-4823-83e9-2df345d39ff4" />
+</div><div id="j_id_jsp_1314553729_35"><script type="text/javascript">// &lt;![CDATA[
+beforeRequest(true);
+consult();new DataTable('mainForm', 'mainForm:t-imoveis', [], null);
+var sm1 = new SystemMessages();
+sm1.show();
+afterRequest();
+// ]]&gt;</script></div><meta name="Ajax-Update-Ids" content="mainForm:j_id_jsp_1314553729_5,mainForm:g-inscImob,mainForm:g-result1,mainForm:sub,mainForm:j_id_jsp_1314553729_32,j_id_jsp_1314553729_35" /><span id="ajax-view-state"><input type="hidden" name="javax.faces.ViewState" id="javax.faces.ViewState" value="j_id2" /><input type="hidden" name="jsf_tree" value="j_id2" /><input type="hidden" name="jsf_viewid" value="/rel_cndimovel.jsp" /></span><meta id="Ajax-Response" name="Ajax-Response" content="true" /><meta name="Ajax-Update-Ids" content="mainForm:j_id_jsp_1314553729_5,mainForm:g-inscImob,mainForm:g-result1,mainForm:sub,mainForm:j_id_jsp_1314553729_32,j_id_jsp_1314553729_35" /><span id="ajax-view-state"><input type="hidden" name="javax.faces.ViewState" id="javax.faces.ViewState" value="j_id2" /><input type="hidden" name="jsf_tree" value="j_id2" /><input type="hidden" name="jsf_viewid" value="/rel_cndimovel.jsp" /></span><meta id="Ajax-Response" name="Ajax-Response" content="true" />
+</body></html>

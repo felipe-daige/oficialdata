@@ -199,6 +199,38 @@ return [
             'tentativas_captcha' => (int) env('TRIBUTOS_WEB_TENTATIVAS_CAPTCHA', 2),
             'user_agent' => env('TRIBUTOS_WEB_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // Certidão de Situação Fiscal e Enfitêutica do IPTU do Rio (ASP clássico), medida em
+        // 30/11/2026 com emissão real. HTTP puro; captcha de imagem lido pelo 2Captcha (~40% de
+        // acerto: até 5 tentativas, uma sessão nova cada). Antes de ~7 s da abertura o portal
+        // responde "Sessão expirada!": `espera_minima`. Contrato:
+        // docs/provedores/prefeituras/rio-certidao-fiscal.md.
+        // Betha Cidadão Web, servidor único do fornecedor para as prefeituras clientes (JSF/A4J),
+        // certidão negativa de imóvel pela inscrição, medido em 30/11/2026 com três emissões reais
+        // em Barbacena. Sem captcha em 66 das 69 entidades com a certidão; relatório assíncrono
+        // (`report` → `reportId` → `<url>`), com `tentativas_relatorio` voltas de
+        // `espera_relatorio` segundos. Contrato: docs/provedores/prefeituras/betha-cidadao-web.md.
+        // Portal do cidadão da Conam (PHP simples, sem captcha na maioria), certidão negativa de
+        // tributos imobiliários pela inscrição ou pelo código do cadastro, medida em 30/11/2026.
+        // Contrato: docs/provedores/prefeituras/conam-cidadao.md.
+        'conam_cidadao' => [
+            'timeout' => (int) env('CONAM_CIDADAO_TIMEOUT', 45),
+            'user_agent' => env('CONAM_CIDADAO_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
+        'betha_cidadao_web' => [
+            'url' => env('BETHA_CIDADAO_WEB_URL', 'https://e-gov.betha.com.br/cdweb'),
+            'timeout' => (int) env('BETHA_CIDADAO_WEB_TIMEOUT', 45),
+            'tentativas_captcha' => (int) env('BETHA_CIDADAO_WEB_TENTATIVAS_CAPTCHA', 3),
+            'tentativas_relatorio' => (int) env('BETHA_CIDADAO_WEB_TENTATIVAS_RELATORIO', 10),
+            'espera_relatorio' => (int) env('BETHA_CIDADAO_WEB_ESPERA_RELATORIO', 3),
+            'user_agent' => env('BETHA_CIDADAO_WEB_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
+        'rio_iptu' => [
+            'url' => env('RIO_IPTU_URL', 'https://www2.rio.rj.gov.br/smf/iptucertfiscal'),
+            'timeout' => (int) env('RIO_IPTU_TIMEOUT', 30),
+            'tentativas_captcha' => (int) env('RIO_IPTU_TENTATIVAS_CAPTCHA', 5),
+            'espera_minima' => (int) env('RIO_IPTU_ESPERA_MINIMA', 10),
+            'user_agent' => env('RIO_IPTU_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
         // CNDOnline da PBH (JSF/PrimeFaces), certidão de IPTU por índice cadastral, medido em
         // 27/11/2026 com emissão real. Gate: reCAPTCHA v3 ENTERPRISE, token do CapSolver sem proxy
         // (aceito do nosso IP). Período (mês/ano inicial e final) é obrigatório na origem.
@@ -4371,10 +4403,106 @@ return [
             'sp:sertaozinho' => ['nome' => 'Sertãozinho', 'uf' => 'SP', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_SERTAOZINHO', 'https://pmsertaozinho.smarapd.com.br/tb'), 'ativo' => false],
             'sp:cubatao' => ['nome' => 'Cubatão', 'uf' => 'SP', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_CUBATAO', 'https://smarweb.cubatao.sp.gov.br/tbw'), 'ativo' => false],
             // Capitais com sistema próprio (27/11/2026). BH aberta em 28/11/2026 depois das emissões
-            // reais; SP fechada até o robô ter serviço próprio (recriar o rpa-1 derruba os Chromes
-            // gov.br). docs/provedores/prefeituras/sp-certidao-imovel.md e pbh-cnd-online.md.
-            'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', false)],
+            // reais; SP aberta em 29/11/2026, com o robô no nó próprio `rpa-sp-iptu` (recriar o rpa-1
+            // derruba os Chromes gov.br) e emissão pelo alvo do endpoint.
+            // docs/provedores/prefeituras/sp-certidao-imovel.md e pbh-cnd-online.md.
+            'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', true)],
             'mg:belo-horizonte' => ['nome' => 'Belo Horizonte', 'uf' => 'MG', 'sistema' => 'pbh_cnd_online', 'base_url' => 'https://cnd.pbh.gov.br/CNDOnline', 'ativo' => (bool) env('CND_IMOVEL_BH_ATIVO', true)],
+            // Rio: driver HTTP medido em 30/11/2026 (três certidões reais por script). Fechado até a
+            // emissão pelo alvo do endpoint. docs/provedores/prefeituras/rio-certidao-fiscal.md.
+            'rj:rio-de-janeiro' => ['nome' => 'Rio de Janeiro', 'uf' => 'RJ', 'sistema' => 'rio_certidao_fiscal', 'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal', 'ativo' => (bool) env('CND_IMOVEL_RIO_ATIVO', true)],
+            // Conam (portal do cidadão, 30/11/2026): uma pasta por prefeitura no mesmo host, sem captcha.
+            // Fechadas até a emissão pelo alvo do endpoint. Fora: Praia Grande (reCAPTCHA Enterprise)
+            // e Mairiporã (código + inscrição juntos e captcha). docs/provedores/prefeituras/conam-cidadao.md.
+            'sp:ferraz-de-vasconcelos' => ['nome' => 'Ferraz de Vasconcelos', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/ferrazdevasconcelos', 'ativo' => false],
+            'sp:poa' => ['nome' => 'Poá', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/poa', 'ativo' => false],
+            'sp:cacapava' => ['nome' => 'Caçapava', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/cacapava', 'ativo' => false],
+            'sp:caieiras' => ['nome' => 'Caieiras', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/caieiras', 'ativo' => false],
+            'sp:itapeva' => ['nome' => 'Itapeva', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/itapeva', 'ativo' => false],
+            'sp:bebedouro' => ['nome' => 'Bebedouro', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/bebedouro', 'ativo' => false],
+            'sp:embu-guacu' => ['nome' => 'Embu-Guaçu', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/embuguacu', 'ativo' => false],
+            'sp:porto-ferreira' => ['nome' => 'Porto Ferreira', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/portoferreira', 'ativo' => false],
+            'sp:cabreuva' => ['nome' => 'Cabreúva', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/cabreuva', 'ativo' => false],
+            'sp:barra-bonita' => ['nome' => 'Barra Bonita', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/barrabonita', 'ativo' => false],
+            'sp:cordeiropolis' => ['nome' => 'Cordeirópolis', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/cordeiropolis', 'ativo' => false],
+            'sp:santa-rita-do-passa-quatro' => ['nome' => 'Santa Rita do Passa Quatro', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/santarita', 'ativo' => false],
+            'sp:cajuru' => ['nome' => 'Cajuru', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/cajuru', 'ativo' => false],
+            'sp:igaracu-do-tiete' => ['nome' => 'Igaraçu do Tietê', 'uf' => 'SP', 'sistema' => 'conam_cidadao', 'base_url' => 'https://portal.cidadao.conam.com.br/igaracutiete', 'ativo' => false],
+            // Betha Cidadão Web (30/11/2026): as entidades do Sudeste cuja tela "Certidão negativa de
+            // imóvel" aceita a inscrição, maiores primeiro. `entidade` é o código da prefeitura no
+            // portal. Ribeirão das Neves, Timóteo e Rincão pedem captcha. Abertas as 11 com emissão
+            // pelo alvo do endpoint em 30/11/2026 (inscrições de editais de leilão); as demais,
+            // fechadas até a sua. Ficaram de fora 17 que só emitem pelo CPF/CNPJ do dono e 19 que
+            // não abrem a área do contribuinte. docs/provedores/prefeituras/betha-cidadao-web.md.
+            'mg:ribeirao-das-neves' => ['nome' => 'Ribeirão das Neves', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '8400', 'ativo' => false],
+            'mg:divinopolis' => ['nome' => 'Divinópolis', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '10065', 'ativo' => true],
+            'mg:ibirite' => ['nome' => 'Ibirité', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12004', 'ativo' => true],
+            'sp:atibaia' => ['nome' => 'Atibaia', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '11229', 'ativo' => true],
+            'mg:varginha' => ['nome' => 'Varginha', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '9916', 'ativo' => true],
+            'mg:conselheiro-lafaiete' => ['nome' => 'Conselheiro Lafaiete', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '7949', 'ativo' => false],
+            'rj:resende' => ['nome' => 'Resende', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '195', 'ativo' => true],
+            'sp:araras' => ['nome' => 'Araras', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '955', 'ativo' => true],
+            'mg:barbacena' => ['nome' => 'Barbacena', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '668', 'ativo' => true],
+            'mg:itauna' => ['nome' => 'Itaúna', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '4825', 'ativo' => true],
+            'mg:para-de-minas' => ['nome' => 'Pará de Minas', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '7267', 'ativo' => false],
+            'mg:timoteo' => ['nome' => 'Timóteo', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '6896', 'ativo' => false],
+            'mg:alfenas' => ['nome' => 'Alfenas', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '374', 'ativo' => true],
+            'mg:formiga' => ['nome' => 'Formiga', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1173', 'ativo' => true],
+            'mg:mariana' => ['nome' => 'Mariana', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '643', 'ativo' => false],
+            'sp:batatais' => ['nome' => 'Batatais', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '9173', 'ativo' => true],
+            'rj:cachoeiras-de-macacu' => ['nome' => 'Cachoeiras de Macacu', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '89', 'ativo' => false],
+            'mg:congonhas' => ['nome' => 'Congonhas', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '836', 'ativo' => false],
+            'mg:lagoa-da-prata' => ['nome' => 'Lagoa da Prata', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3202', 'ativo' => false],
+            'sp:jardinopolis' => ['nome' => 'Jardinópolis', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '415', 'ativo' => false],
+            'sp:serrana' => ['nome' => 'Serrana', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1134', 'ativo' => false],
+            'sp:socorro' => ['nome' => 'Socorro', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12008', 'ativo' => false],
+            'mg:ouro-branco' => ['nome' => 'Ouro Branco', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '2356', 'ativo' => false],
+            'sp:santa-fe-do-sul' => ['nome' => 'Santa Fé do Sul', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '9325', 'ativo' => false],
+            'sp:aguai' => ['nome' => 'Aguaí', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '4568', 'ativo' => false],
+            'rj:itatiaia' => ['nome' => 'Itatiaia', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '98', 'ativo' => false],
+            'mg:claudio' => ['nome' => 'Cláudio', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3333', 'ativo' => false],
+            'mg:sacramento' => ['nome' => 'Sacramento', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '2886', 'ativo' => false],
+            'mg:mantena' => ['nome' => 'Mantena', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '4915', 'ativo' => false],
+            'rj:pinheiral' => ['nome' => 'Pinheiral', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '448', 'ativo' => false],
+            'sp:dois-corregos' => ['nome' => 'Dois Córregos', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1135', 'ativo' => false],
+            'mg:carmo-do-cajuru' => ['nome' => 'Carmo do Cajuru', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '2463', 'ativo' => false],
+            'sp:santa-rosa-de-viterbo' => ['nome' => 'Santa Rosa de Viterbo', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1617', 'ativo' => false],
+            'mg:minas-novas' => ['nome' => 'Minas Novas', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12130', 'ativo' => false],
+            'sp:santa-gertrudes' => ['nome' => 'Santa Gertrudes', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '820', 'ativo' => false],
+            'es:atilio-vivacqua' => ['nome' => 'Atílio Vivácqua', 'uf' => 'ES', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '270', 'ativo' => false],
+            'es:brejetuba' => ['nome' => 'Brejetuba', 'uf' => 'ES', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '272', 'ativo' => false],
+            'mg:alto-caparao' => ['nome' => 'Alto Caparaó', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '7982', 'ativo' => false],
+            'mg:alvinopolis' => ['nome' => 'Alvinópolis', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12150', 'ativo' => false],
+            'mg:botelhos' => ['nome' => 'Botelhos', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '904', 'ativo' => false],
+            'mg:bugre' => ['nome' => 'Bugre', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12141', 'ativo' => false],
+            'mg:guaranesia' => ['nome' => 'Guaranésia', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '886', 'ativo' => false],
+            'mg:igaratinga' => ['nome' => 'Igaratinga', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3361', 'ativo' => false],
+            'mg:itaguara' => ['nome' => 'Itaguara', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '2990', 'ativo' => false],
+            'mg:itatiaiucu' => ['nome' => 'Itatiaiuçu', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1128', 'ativo' => false],
+            'mg:luz' => ['nome' => 'Luz', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3246', 'ativo' => false],
+            'mg:santa-maria-de-itabira' => ['nome' => 'Santa Maria de Itabira', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '11972', 'ativo' => false],
+            'mg:santana-da-vargem' => ['nome' => 'Santana da Vargem', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '5390', 'ativo' => false],
+            'mg:santo-antonio-do-amparo' => ['nome' => 'Santo Antônio do Amparo', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3706', 'ativo' => false],
+            'mg:sao-jose-do-goiabal' => ['nome' => 'São José do Goiabal', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12133', 'ativo' => false],
+            'mg:sao-sebastiao-do-oeste' => ['nome' => 'São Sebastião do Oeste', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3321', 'ativo' => false],
+            'mg:serrania' => ['nome' => 'Serrania', 'uf' => 'MG', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1947', 'ativo' => false],
+            'rj:cambuci' => ['nome' => 'Cambuci', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '7491', 'ativo' => false],
+            'rj:porto-real' => ['nome' => 'Porto Real', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '2904', 'ativo' => false],
+            'rj:rio-das-flores' => ['nome' => 'Rio das Flores', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '134', 'ativo' => false],
+            'sp:areias' => ['nome' => 'Areias', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1710', 'ativo' => false],
+            'sp:cassia-dos-coqueiros' => ['nome' => 'Cássia dos Coqueiros', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3568', 'ativo' => false],
+            'sp:cunha' => ['nome' => 'Cunha', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '2077', 'ativo' => false],
+            'sp:gaviao-peixoto' => ['nome' => 'Gavião Peixoto', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '635', 'ativo' => false],
+            'sp:guatapara' => ['nome' => 'Guatapará', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '568', 'ativo' => false],
+            'sp:itaoca' => ['nome' => 'Itaoca', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '2671', 'ativo' => false],
+            'sp:jambeiro' => ['nome' => 'Jambeiro', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1090', 'ativo' => false],
+            'sp:mirante-do-paranapanema' => ['nome' => 'Mirante do Paranapanema', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '7487', 'ativo' => false],
+            'sp:natividade-da-serra' => ['nome' => 'Natividade da Serra', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1903', 'ativo' => false],
+            'sp:nhandeara' => ['nome' => 'Nhandeara', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12035', 'ativo' => false],
+            'sp:rincao' => ['nome' => 'Rincão', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '9209', 'ativo' => false],
+            'sp:santo-antonio-do-pinhal' => ['nome' => 'Santo Antônio do Pinhal', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3557', 'ativo' => false],
+            'sp:sao-jose-do-barreiro' => ['nome' => 'São José do Barreiro', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1902', 'ativo' => false],
+            'rj:engenheiro-paulo-de-frontin' => ['nome' => 'Engenheiro Paulo de Frontin', 'uf' => 'RJ', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '3060', 'ativo' => false],
         ],
     ],
 
