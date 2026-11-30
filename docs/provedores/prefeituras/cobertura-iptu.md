@@ -24,7 +24,7 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 
 | # | Item | Hab | Robô | Estado |
 |---|---|---|---|---|
-| 1 | São Paulo capital | 11,91 mi | pronto, falta serviço próprio fora do `rpa-1` | [sp-certidao-imovel.md](sp-certidao-imovel.md) |
+| 1 | São Paulo capital | 11,91 mi | pronto; serviço próprio `rpa-sp-iptu` desde 29/11 | falta a prova pelo alvo do endpoint ([sp-certidao-imovel.md](sp-certidao-imovel.md)) |
 | 2 | Rio de Janeiro | 6,73 mi | novo | portal em manutenção em 27 e 28/11 |
 | 3 | Betha | 2,60 mi (30 cidades) | novo driver | sondar a certidão do imóvel no cidadão web |
 | 4 | Tributos Web com o documento do dono | 1,92 mi (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho, Cubatão) | driver existe, falta o campo `{p}cnpj` | falta um par público inscrição + dono para provar ([variante](tributos-web.md#variante-com-o-documento-do-dono-sondada-em-29112026)) |

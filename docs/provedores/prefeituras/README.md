@@ -88,6 +88,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 ## Log
 
+- 2026-11-29: robô de SP ganha serviço próprio (`rpa-sp-iptu`, imagem delta) e rota no `RpaClient`; SP segue fechada até a prova pelo alvo do endpoint.
 - 2026-11-29: censo das 500 maiores cidades do Sudeste e fila de cobertura em [cobertura-iptu.md](cobertura-iptu.md).
 - 2026-11-29: API da certidão de IPTU aberta para BH e Vila Velha (prova pelo alvo do endpoint, negativas nº 40.226.052 e 274218/2026). Mogi das Cruzes, Itaquaquecetuba, Sertãozinho e Cubatão entram no mapa fechadas: o formulário pede o CPF/CNPJ do dono.
 

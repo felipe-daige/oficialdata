@@ -1,0 +1,21 @@
+# Nó dedicado da CERTIDÃO DE IPTU de São Paulo (`src/sp-iptu/certidao.js`, rotas `/sp-iptu/*`).
+# 29/11/2026.
+#
+# 🔴 Por que um nó próprio, e não uma rota no `rpa-1`: a imagem no ar do `rpa-1` diverge da árvore e
+# recriá-lo mata os três Chromes gov.br de dispositivo confiável. Mesma receita do `rpa-tjpa`
+# (Dockerfile.tjpa), roteada por `RpaClient::baseUrlDe()` para `/sp-iptu/`.
+#
+# Base = a imagem do `rpa-tjes` (Chrome honesto + Xvfb no ENTRYPOINT + `node_modules`). Sobre ela,
+# o `src/` INTEIRO da árvore (todo import do `servidor.js` resolve) e as `intermediarias/`: o DUC
+# (`duc.prefeitura.sp.gov.br`) não manda a Sectigo OV R36 e o Chrome do Linux não a busca. O
+# `prepararCertificado()` do boot importa as intermediárias no NSS mesmo sem certificado A1.
+#
+# 🔴 Sem estado persistente (sem login, sem certificado): recreate é indolor.
+#
+# Build (contexto = docker/rpa), sempre com tag nova:
+#   docker build -f docker/rpa/Dockerfile.sp-iptu \
+#     -t felipedaige/oficialdata:rpa-20261129-sp-iptu-a-amd64 docker/rpa
+FROM felipedaige/oficialdata:rpa-20261113-tjes-waf-a-amd64
+COPY --chown=www-data:www-data src /app/src
+COPY --chown=www-data:www-data intermediarias /app/intermediarias
+CMD ["node", "src/servidor.js"]

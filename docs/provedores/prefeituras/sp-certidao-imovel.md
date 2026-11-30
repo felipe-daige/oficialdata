@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-28
+atualizado: 2026-11-29
 owner: Claude
 tags: [provedor, contrato, prefeituras, iptu, sao-paulo, rpa]
 ---
@@ -119,7 +119,20 @@ terminal) ou pela própria aplicação.
 ## Estado
 
 Configurado e **desligado** (`'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', false)`). Abre depois
-das provas da fase 2 e de o robô ganhar serviço próprio. 🔴 Não reconstruir nem recriar o `rpa-1`
+da prova pelo alvo do endpoint, já com o robô no serviço próprio.
+
+### Serviço próprio `rpa-sp-iptu` (29/11/2026)
+
+- Imagem delta `docker/rpa/Dockerfile.sp-iptu`: base `rpa-20261113-tjes-waf-a-amd64` (Chrome
+  honesto + Xvfb), `src/` e `intermediarias/` da árvore, `CMD node src/servidor.js`. Sem estado.
+- Roteamento: `RpaClient::baseUrlDe` manda `/sp-iptu/*` (certidão, captcha e encerrar) a
+  `rpa.sp_iptu.base_url` (`RPA_SP_IPTU_BASE_URL`, padrão `http://rpa-sp-iptu:3000`).
+- 🔴 O nó não tem certificado A1, e antes disso o robô só importava as intermediárias quando havia
+  A1: o Chrome dele daria `ERR_CERT_AUTHORITY_INVALID` no DUC. `prepararCertificado()` agora monta
+  o banco NSS com as intermediárias também sem A1 (`testes/certificado-intermediarias.test.mjs`).
+- Subir (de `/var/www/html`, depois do merge):
+  `docker build -f docker/rpa/Dockerfile.sp-iptu -t felipedaige/oficialdata:rpa-20261129-sp-iptu-a-amd64 docker/rpa`
+  e `docker compose --profile rpa up -d --no-deps rpa-sp-iptu`. Tag nova a cada rebuild. 🔴 Não reconstruir nem recriar o `rpa-1`
 para isso: a imagem no ar diverge da árvore e recriar mata os três Chromes gov.br de dispositivo
 confiável. O caminho é imagem DELTA (`FROM` a imagem do ar + `src/sp-iptu/` + `servidor.js` dela
 com as rotas) num serviço próprio roteado por `RpaClient::baseUrlDe`, como o `rpa-cjf`.

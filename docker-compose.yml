@@ -1199,6 +1199,38 @@ services:
     profiles:
       - rpa
 
+  # Nó SÓ da certidão de IPTU de São Paulo (`POST /sp-iptu/*`), roteado por `RpaClient::baseUrlDe()`
+  # (`rpa.sp_iptu.base_url`). Mesmo motivo do `rpa-tjpa`: recriar o `rpa` mata os Chromes gov.br.
+  # Chrome honesto, saída direta (o DUC e a F5 da Prodam aceitam o nosso IP, medido em 27/11/2026),
+  # sem estado: recreate é indolor. Os dois captchas são resolvidos no Laravel (2Captcha).
+  #   docker build -f docker/rpa/Dockerfile.sp-iptu -t felipedaige/oficialdata:rpa-20261129-sp-iptu-a-amd64 docker/rpa
+  #   docker compose --profile rpa up -d --no-deps rpa-sp-iptu
+  rpa-sp-iptu:
+    image: felipedaige/oficialdata:rpa-20261129-sp-iptu-a-amd64
+    restart: unless-stopped
+    init: true
+    mem_limit: 1g
+    shm_size: 512m
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    environment:
+      TZ: America/Sao_Paulo
+      RPA_PORTA: 3000
+      RPA_TOKEN: ${RPA_TOKEN}
+      HOME: /tmp
+      RPA_PROXY_ATIVO: "false"
+      RPA_A1_PFX: ""
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - rpa
+
   # ---------------------------------------------------------------------------------------------
   # Sessões humanas adotadas no compose — Onda D de docs/plataforma/rpa/organizacao-da-frota.md
   # ---------------------------------------------------------------------------------------------
