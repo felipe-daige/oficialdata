@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Eproc;
 use App\Models\EprocDistribuicao;
 use App\Models\EprocDistribuicaoColeta;
 use App\Services\Captcha\CapSolver;
+use App\Services\Consultas\Providers\EsajProvider;
 use App\Support\Egresso\Egresso;
 use App\Support\NomeParte;
 use Carbon\CarbonInterface;
@@ -55,7 +56,7 @@ class ColetorDistribuicaoEproc
     ) {}
 
     /**
-     * @return array{status: string, grau: int, dia: string, linhas: int, partes: int, total_declarado: ?int, mensagem: ?string}
+     * @return array{status: string, grau: int, dia: string, linhas: int, partes: int, total_declarado: ?int, mensagem: ?string, fora_da_lista?: int}
      */
     public function coletar(CarbonInterface $dia, int $grau, string $base = ''): array
     {
@@ -148,7 +149,7 @@ class ColetorDistribuicaoEproc
                 ->timeout($timeout)
                 // 🔴 gzip: a banda residencial é cobrada por BYTE, e a lista de um dia cai de 9,8 MB para
                 // 0,96 MB comprimida (medido 2026-10-02). Sem pedir, o cliente baixava cru.
-                ->withHeaders(['User-Agent' => (string) config('consultas.providers.eproc.user_agent'), 'Accept-Encoding' => 'gzip, deflate']);
+                ->withHeaders(['User-Agent' => EsajProvider::AGENTE_EPROC, 'Accept-Encoding' => 'gzip, deflate']);
 
             return $saida === null ? $http : $saida->aplicar($http);
         };
@@ -212,17 +213,21 @@ class ColetorDistribuicaoEproc
         if (count(array_unique($numeros)) !== $total) {
             return ['mensagem' => 'Lista contém CNJs repetidos; não comprova o total do dia.', 'total_declarado' => $total] + $resumo;
         }
-        $partes = DB::transaction(function () use ($linhas, $dia, $grau, $base, $total, $doDia) {
+        // A prova é cada número PUBLICADO estar gravado. Processo que saiu da lista depois de coletado
+        // (redistribuído, sigiloso) continua no índice e é só contado: comparar o total do dia com o
+        // publicado revertia a lista inteira, e foi o que deixou o dia na coleta das 11h de 18/10 a
+        // 24/11/2026.
+        [$partes, $foraDaLista] = DB::transaction(function () use ($linhas, $numeros, $dia, $grau, $base, $doDia) {
             $partes = $this->gravar($linhas, $dia, $grau, $base);
-            $gravado = $doDia()->count();
-            if ($gravado !== $total) {
-                throw new \RuntimeException('Contagem persistida diverge do total publicado; gravação revertida.');
+            $gravados = $doDia()->pluck('numero_cnj')->all();
+            if (array_diff($numeros, $gravados) !== []) {
+                throw new \RuntimeException('Processo publicado não foi gravado; gravação revertida.');
             }
 
-            return $partes;
+            return [$partes, count($gravados) - count($numeros)];
         });
 
-        return ['status' => 'sucesso', 'linhas' => count($linhas), 'partes' => $partes, 'total_declarado' => $total, 'mensagem' => null, 'sha256' => hash('sha256', $html)] + $resumo;
+        return ['status' => 'sucesso', 'fora_da_lista' => $foraDaLista, 'linhas' => count($linhas), 'partes' => $partes, 'total_declarado' => $total, 'mensagem' => null, 'sha256' => hash('sha256', $html)] + $resumo;
     }
 
     /** @param  list<array<string, mixed>>  $linhas */

@@ -1176,8 +1176,9 @@ return [
          * sem proxy foi aceito do nosso IP; as fichas da mesma sessão abrem sem token novo.
          */
         /*
-         * Índice da Lista de Distribuição pública do eproc do TJSP (2026-10-02) — o eproc do TJSP não
-         * busca por parte; a lista do dia traz todo processo distribuído com as partes por nome.
+         * Índice da Lista de Distribuição pública do eproc do TJSP (2026-10-02): a lista do dia traz todo
+         * processo distribuído com as partes por nome. A busca por CPF/CNPJ existe na consulta avançada
+         * pública (medida em 01/12/2026, docs/provedores/tjsp/smokes.md); este índice segue para o nome.
          * Um Turnstile por grau por dia, pela saída residencial (~10 MB no 1º grau).
          * docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
          */

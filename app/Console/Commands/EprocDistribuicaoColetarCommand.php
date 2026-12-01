@@ -44,8 +44,16 @@ class EprocDistribuicaoColetarCommand extends Command
             $dia = $fim->copy()->subDays($i);
 
             foreach ($listas as [$grau, $base]) {
-                $r = $coletor->coletar($dia, $grau, $base);
-                $this->line(sprintf('%s · %dº grau%s · %s · %d linhas · %d partes%s', $r['dia'], $grau, $base !== '' ? " ({$base})" : '', $r['status'], $r['linhas'], $r['partes'], $r['mensagem'] ? ' · '.$r['mensagem'] : ''));
+                // Uma lista que estoura não pode levar junto as outras bases, graus e dias.
+                try {
+                    $r = $coletor->coletar($dia, $grau, $base);
+                } catch (\Throwable $e) {
+                    report($e);
+                    $r = ['status' => 'falha', 'grau' => $grau, 'base' => $base, 'dia' => $dia->toDateString(),
+                        'linhas' => 0, 'partes' => 0, 'total_declarado' => null, 'mensagem' => $e->getMessage()];
+                }
+                $saiu = (int) ($r['fora_da_lista'] ?? 0);
+                $this->line(sprintf('%s · %dº grau%s · %s · %d linhas · %d partes%s', $r['dia'], $grau, $base !== '' ? " ({$base})" : '', $r['status'], $r['linhas'], $r['partes'], ($saiu > 0 ? " · {$saiu} fora da lista" : '').($r['mensagem'] ? ' · '.$r['mensagem'] : '')));
 
                 if ($r['status'] !== 'sucesso') {
                     $falhas++;
