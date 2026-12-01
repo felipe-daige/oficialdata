@@ -59,14 +59,12 @@ test('🔴 o Corporativo parou de dar prejuízo: paga o CUSTO, não o piso abaix
         ->and($catalogo->precoDe('certidao_tjsp_civel_2grau', [], $user->fresh()->id))->toBe(0.0);
 
     // Esgota a franquia e o repasse volta.
-    foreach (range(1, 3000) as $i) {
-        \App\Models\ProvedorCusto::create([
-            'provedor' => 'infosimples', 'slug' => 'x', 'fonte_chave' => 'crf_fgts',
-            'custo_reais' => 0.26, 'preco_cliente_reais' => 0.0, 'billable' => true,
-            'code' => 200, 'status' => 'sucesso', 'origem' => 'consulta',
-            'account_id' => $user->fresh()->accountOwner()->ownedAccount->id, 'created_at' => now(),
-        ]);
-    }
+    // O medidor da franquia é o ledger `franquia_consumos` (não mais `provedor_custos`).
+    \App\Models\FranquiaConsumoRegistro::create([
+        'account_id' => $user->fresh()->accountOwner()->ownedAccount->id,
+        'eixo' => \App\Support\Consultas\EixoFranquia::CONSULTAS, 'unidades' => 3000,
+        'fonte_chave' => 'crf_fgts', 'alvo_chave' => 'PJ:esgota', 'created_at' => now(),
+    ]);
 
     $preco = app(CatalogoFontesAvulsas::class)->precoDe('certidao_tjsp_civel_2grau', [], $user->fresh()->id);
 
@@ -80,7 +78,9 @@ test('sem comprador conhecido a vitrine mostra o preço CHEIO, igual ao da irmã
     // MESMAS duas chamadas pagas.
     $catalogo = app(CatalogoFontesAvulsas::class);
 
-    expect($catalogo->precoDe('certidao_tjsp_civel_2grau'))->toBe(1.50)
+    // Sem comprador vale o preço do Gratuito: a categoria `certidoes` (R$ 4,90 desde 06/10/2026).
+    expect($catalogo->precoDe('certidao_tjsp_civel_2grau'))
+        ->toBe((float) config('advocacia.preco_gratuito_por_categoria.certidoes'))->toBe(4.90)
         ->and($catalogo->precoDe('certidao_tjsp_civel_2grau'))->toBe($catalogo->precoDe('certidao_tjsp'));
 });
 

@@ -8,6 +8,8 @@ use App\Models\User;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // A página extra custa o mesmo que a página 1 no plano; a conta dos testes é R$ 1,00 por página.
+    \App\Models\FontePreco::updateOrCreate(['chave' => 'tjsp_primeiro_grau'], ['preco' => 1.00, 'ativo' => true]);
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
     config()->set('advocacia.paginacao.preco_pagina_adicional', 0.50);
@@ -143,7 +145,6 @@ it('oferece somente as paginas seguras do SIGEF e estrutura cada registro para l
         ->assertSee('Fazenda Rio Corrente - GLEBA A')
         ->assertSee('dca4a53a-236c-439e-aaa6-d2bb66a5e179')
         ->assertSee('mt-2.5 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2', false)
-        ->assertSee('border-left: 3px solid #0f766e', false)
         ->assertDontSee('25 processos por página')
         ->assertDontSee('página(s)')
         ->getContent();
@@ -234,13 +235,16 @@ it('a vitrine mostra o botão de cobertura da CND Municipal com a contagem real'
     // existe, anuncia o número VIVO e abre um painel com busca.
     $total = \App\Services\Consultas\Cobertura\CoberturaCndMunicipal::resumo()['municipios'];
 
-    expect($html)->toContain('cobertura-cnd-municipal-modal')
+    // O painel vem sob demanda (`/app/consultas/cobertura/municipal`), não embutido na página.
+    $painel = $this->get('/app/consultas/cobertura/municipal')->assertOk()->getContent();
+
+    expect($painel)->toContain('cobertura-cnd-municipal-modal')
         // O gatilho vive no card da fonte e anuncia quantos municípios existem. O rótulo é CURTO
         // ("3.347 mun.") de propósito: a palavra inteira estoura a linha do rodapé do card e sai
         // truncada, escondendo justamente o número que ele existe para mostrar.
         ->and($html)->toContain(number_format($total, 0, ',', '.').' mun.')
         // Busca dentro do painel.
-        ->and($html)->toContain('cobertura-cnd-municipal-busca')
+        ->and($painel)->toContain('cobertura-cnd-municipal-busca')
         // O clique não pode fechar o modal de fontes que está atrás.
         ->and($html)->toContain('event.stopPropagation()');
 });

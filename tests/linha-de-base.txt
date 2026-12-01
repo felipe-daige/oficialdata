@@ -20,72 +20,17 @@ Tests\Feature\Admin\AdminFontesPropriasTest::it padrão mostra só o que precisa
 Tests\Feature\Admin\AdminFontesPropriasTest::it verificar enfileira e avisa; só admin
 Tests\Feature\Admin\AdminPendenciaHttpTest::it nav admin mostra aba pendencias e badge de vencidas
 Tests\Feature\Admin\AdminRedesignTest::it oferece nove grupos em ordem e mantém cada folha com gate próprio
-Tests\Feature\Advocacia\BecoSemSaidaRetryTest::it oferece o suporte mesmo sem nenhuma reconsulta anterior
-Tests\Feature\Advocacia\BuscaCatalogoTest::it 🔴 todo sinônimo aponta para uma fonte que existe no catálogo
-Tests\Feature\Advocacia\BuscaDeBensTest::it o checkout abre o painel de estados da prévia e avisa que município não é escolha
-Tests\Feature\Advocacia\BuscaDeBensTest::it o checkout avisa que visualizacao e inteiro teor têm coberturas diferentes
-Tests\Feature\Advocacia\BuscaDeBensTest::it o dossie oferece a Pesquisa Previa por ESTADO e nunca escolhe a UF pelo usuario
-Tests\Feature\Advocacia\BuscaDeBensTest::it o painel da prévia mostra o emolumento por UF, e UF sem preço na origem não vira grátis
-Tests\Feature\Advocacia\BuscaDeBensTest::it o painel de Consultas preserva as duas coberturas do ONR antes da compra
 Tests\Feature\Advocacia\CamposAlvoNoFormularioTest::it monta o payload dos alvos a partir de CAMPOS_ALVO, sem lista paralela
 Tests\Feature\Advocacia\CamposAlvoNoFormularioTest::it preview de preço e executar mandam o MESMO payload de alvo
 Tests\Feature\Advocacia\CanarioTribunalTest::it quando a fonte sai do catálogo: UMA pendência no kanban e UM aviso ao admin
-Tests\Feature\Advocacia\CeatDigitalTrtDiretaMotorTest::it liberada: o job troca para o TRT23, grava Negativa e arquiva o PDF
-Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it avisa a equipe uma vez por pedido, mesmo com várias conferências retidas
-Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it o recibo do pedido não é entregue como certidão — o pedido segue em emissão
-Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it o recibo retido sai da pasta do cliente e fica guardado para auditoria
-Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it pedido da API: o recibo não dispara o webhook de conclusão; a certidão verdadeira dispara
-Tests\Feature\Advocacia\CertidaoDocumentoProvisorioTest::it quando a certidão verdadeira chega, entrega normalmente e avisa uma vez
-Tests\Feature\Advocacia\CertidaoImovelNoAlertaTest::it cai para a regra de 30 dias quando a conferência não respondeu
-Tests\Feature\Advocacia\CertidaoImovelNoAlertaTest::it entra no alerta de vencimento, sem prometer re-emissão em 1 clique
-Tests\Feature\Advocacia\CertidaoImovelNoAlertaTest::it registra a certidão entregue com a validade publicada pelo ONR
-Tests\Feature\Advocacia\CertidaoMptDiretaMotorTest::it liberada: o job troca para o site da PRT, grava Negativa e arquiva o PDF
-Tests\Feature\Advocacia\CertidaoTjspCivel2GrauPrecoTest::sem comprador conhecido a vitrine mostra o preço CHEIO, igual ao da irmã idêntica
-Tests\Feature\Advocacia\CertidaoTjspCivel2GrauPrecoTest::🔴 o Corporativo parou de dar prejuízo: paga o CUSTO, não o piso abaixo dele
-Tests\Feature\Advocacia\CertidoesRegistroTest::it e2e: consulta avulsa grava registro em certidoes com validade da resposta e PDF arquivado
-Tests\Feature\Advocacia\CobrancaSemCotacaoTest::it aponta o município digitado errado e sugere o certo
-Tests\Feature\Advocacia\CodigoValidadorCertidaoTest::it PDF sem o código do validador NÃO é entregue — o pedido segue em emissão
-Tests\Feature\Advocacia\CodigoValidadorCertidaoTest::it persiste o código na entrega e mostra onde conferir
 Tests\Feature\Advocacia\ConsultaAvulsaFontesTest::it visão advogado recebe a seção FISCAL colapsada e contador expandida
-Tests\Feature\Advocacia\ContextoPedidoMatriculaTest::it a cotação da tela de consulta devolve o total sem abrir a margem
-Tests\Feature\Advocacia\ContextoPedidoMatriculaTest::it congela o imóvel pedido e a quebra do preço no pedido
-Tests\Feature\Advocacia\ContextoPedidoMatriculaTest::it devolve ao bloco o protocolo, o imóvel e o preço que a etapa 2 não traz
-Tests\Feature\Advocacia\CotaNoPreviewTest::o preview casa com o débito real: cota cobrindo também não debita nada no executar
-Tests\Feature\Advocacia\CotaNoPreviewTest::preview com cota sobrando mostra total R$ 0 e libera o Executar, mesmo com saldo R$ 0
-Tests\Feature\Advocacia\EntregaAposEstornoTest::it diz ao cliente, no card, que o documento veio sem nova cobrança
-Tests\Feature\Advocacia\EntregaAposEstornoTest::it entrega o documento e NÃO recobra quando o valor já tinha voltado
-Tests\Feature\Advocacia\EntregaAposEstornoTest::it 🔴 grita o protocolo quando o pedido morre com o documento pago do outro lado
 Tests\Feature\Advocacia\EscopoConsultaEscolhidoTest::it a UF escolhida destrava a fonte que só roda naquele estado
-Tests\Feature\Advocacia\EsferaFonteTest::it mapeia a esfera de toda fonte publicada no catálogo
-Tests\Feature\Advocacia\Etapa2LoginFalhouTest::it a conferência da etapa 2 grava o custo no ledger COM o lote do pedido
-Tests\Feature\Advocacia\Etapa2LoginFalhouTest::it parâmetro realmente recusado continua sendo falha terminal
-Tests\Feature\Advocacia\Etapa2LoginFalhouTest::it quando o pedido morre, a TELA para de prometer o documento
-Tests\Feature\Advocacia\ExpansaoPaginasBotaoTest::it a vitrine mostra o botão de cobertura da CND Municipal com a contagem real
-Tests\Feature\Advocacia\ExpansaoPaginasBotaoTest::it oferece somente as paginas seguras do SIGEF e estrutura cada registro para leitura
-Tests\Feature\Advocacia\ExpansaoPaginasBotaoTest::it orcamento nao cobra e expandir exige saldo
-Tests\Feature\Advocacia\ExpansaoPaginasBotaoTest::it respeita a quantidade escolhida pelo usuario e nunca cobra alem do que falta
-Tests\Feature\Advocacia\FontesSpPublicacaoTest::painel aceita somente as fontes SP publicadas e mantém CADE fora da cobrança
-Tests\Feature\Advocacia\FranquiaTopoPrecoTest::plano SEM franquia declarada nao ganha cortesia por omissao
-Tests\Feature\Advocacia\GruposImoveisTest::it mantém no grupo rural só o que exige identificador de imóvel rural
-Tests\Feature\Advocacia\GruposImoveisTest::it põe as fontes de registro num grupo que não promete propriedade rural
 Tests\Feature\Advocacia\LiberacaoFonteSensivelTest::it devolve a fonte sensível a chavesDisponiveis depois da liberação
-Tests\Feature\Advocacia\MarcaOrgaoCoberturaTest::it dá a marca do órgão a toda fonte oficial do catálogo
-Tests\Feature\Advocacia\MargemAvulsaTest::🔴 trial não compra a custo + %: a margem avulsa lê o plano CONTRATADO
 Tests\Feature\Advocacia\MascarasDeEntradaTest::it todo campo de parâmetro declara máscara, controle ou tipo — nenhum é texto livre
 Tests\Feature\Advocacia\MatriculaCopiaLeituraTest::it a API aceita true no download e preserva autenticação, isolamento, original e dinheiro
 Tests\Feature\Advocacia\MatriculaCopiaLeituraTest::it a API responde erro claro para tarja desconhecida e o original continua disponível
 Tests\Feature\Advocacia\MatriculaCopiaLeituraTest::it na interface o padrão entrega o original e a opção explícita entrega a cópia sem alterar o acervo
 Tests\Feature\Advocacia\ParametrosNoResultadoTest::it a tela renderiza o bloco "Consultado com"
-Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it NUNCA cobra o preço default de R$ 1 por um documento de cartório
-Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it cobra o preço do cartório do alvo, não um preço de tabela
-Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it fonte inclusa no plano custa zero, e a exclusividade é do tier que a inclui
-Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it fonte inclusa no plano é sempre robô próprio — inclusão de fonte PAGA é vender abaixo do custo
-Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it marca a fonte como "a partir de" na vitrine
-Tests\Feature\Advocacia\PrecoDinamicoNoCatalogoTest::it precificar leva o alvo até o preço dinâmico
-Tests\Feature\Advocacia\PrecoPreviewIgualCobradoTest::it o preview com imóvel devolve o preço real do cartório, não o piso
-Tests\Feature\Advocacia\PrecoPreviewIgualCobradoTest::it soma por alvo em vez de multiplicar o primeiro — emolumento varia por município
-Tests\Feature\Advocacia\PrecoSkynetEnterpriseTest::catálogo e views da Investigação mostram fontes próprias inclusas na assinatura Corporativo
-Tests\Feature\Advocacia\PrecoSkynetEnterpriseTest::fontes Skynet fora do Corporativo pagam o Gratuito com o desconto do plano, nunca menos de R$ 1
 Tests\Feature\Advocacia\PrimeiroCardAbertoTest::it abre o primeiro card de fonte e mantem os demais retraidos
 Tests\Feature\AlertaAutoResolveEscopoTest::it continua resolvendo o que ele mesmo detecta e nao achou mais
 Tests\Feature\Alertas\FranquiaAlertaTest::plano sem franquia nunca é avisado
@@ -239,13 +184,6 @@ Tests\Feature\Layout\PendenciasCadastroTest::it mostra o aviso nos dois headers 
 Tests\Feature\Layout\PendenciasCadastroTest::it preserva pendências após uma correção parcial e recusa telefone inválido
 Tests\Feature\Marketing\FunilMarketingTest::it a etapa do funil é acumulada: quem converteu continua contando como respondeu
 Tests\Feature\Marketing\FunilMarketingTest::it o funil conta cliente e ignora quem trabalha aqui
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::a diaria custa menos do plano Equipe para cima, e o degrau e cravado na compra
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::custo nao mapeado nao vira consulta de graca no Corporativo
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::fonte de duas etapas NAO entra no ao custo — o preco medido e de uma etapa so
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::nenhuma fonte do catalogo fica ACIMA do preco fixo no plano ao custo
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::no Corporativo a fonte avulsa custa o repasse medido, nao o preco fixo do plano
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::no Corporativo a vigilancia sai AO CUSTO da fonte, nao de graca
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::plano fora da lista ao custo continua no preco fixo
 Tests\Feature\Monitoramento\VarreduraJudicialTest::kit completo contrata todas as candidatas disponiveis sem perder fontes no lote ou job with data set "@dataset "CPF""
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não conclui a carteira quando o Projudi retorna retry
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não repete a consulta quando o provider já coletou todas as páginas da carteira
@@ -325,24 +263,11 @@ Tests\Feature\TrialBannerTest::it mostra banner de trial no dashboard e widget n
 Tests\Feature\TrialConfigTest::it trial R$20 de saldo e cap gratuito 5
 Tests\Unit\Advocacia\BuscaCpfPorNomeFonteTest::it o controller valida, injeta no alvo e devolve o campo no "consultar novamente"
 Tests\Unit\Advocacia\CoberturaChipsVitrineTest::it nenhuma fonte do catálogo fica com chip que não cabe no card
-Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it TJMS 1º: Turnstile pelo sitekey do tribunal e prazo declarado na ficha
-Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it TJSE 1º: Turnstile no host -down, ficha e trilha do número
-Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it TJSE: "Nenhum registro encontrado" real vira nada consta, com o captcha declarado
-Tests\Unit\Advocacia\EprocTjacTjmsTjseTest::it formulário devolvido no lugar da relação é retry, nunca nada consta (o host de entrada do TJSE)
 Tests\Unit\Advocacia\FontesSpPublicacaoTest::publica somente fontes com fluxo por pessoa e smoke confirmado
 Tests\Unit\Advocacia\PesquisaProcessualNaoECertidaoTest::toda fonte do grupo processual carrega o chip "Nao e certidao"
-Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it toda certidão de tribunal cobra exatamente R$ 1,00
-Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it 🔴 a vitrine anuncia o MESMO que a execução cobra
-Tests\Unit\Advocacia\PrecoUnicoCertidoesTest::it 🔴 fonte SEM linha de preço não cobra mais que o preço único, nem em silêncio
-Tests\Unit\Advocacia\TjalEprocFonteTest::eproc do TJAL esta registrado, declara o tribunal e nasce fechado
-Tests\Unit\Advocacia\TjgoServicosPublicosTest::it complementa ficha gratuita e preserva sucesso se responsável opcional não confirma with data set "@(false)"
-Tests\Unit\Advocacia\TjgoServicosPublicosTest::it complementa ficha gratuita e preserva sucesso se responsável opcional não confirma with data set "@(true)"
-Tests\Unit\Advocacia\TjrjDistribuicaoFonteTest::it fica fora da venda sem portal configurado ou sem a chave liberada
 Tests\Unit\Advocacia\TjspCriminalSegundoGrauFonteTest::tjsp.jus.br está na allowlist do inbox — sem isso a certidão cai em quarentena
 Tests\Unit\Advocacia\TodaFonteRenderizavelTest::toda fonte registrada tem sigla na fita da tabela
 Tests\Unit\Advocacia\TodaFonteRenderizavelTest::toda fonte registrada é renderizável no detalhe do resultado
-Tests\Unit\Advocacia\Trt23ForaDeVendaTest::it as duas fontes do TRT23 nao vendem, mas continuam prontas para varrer
-Tests\Unit\Advocacia\Trt23ForaDeVendaTest::it os outros 21 TRTs seguem vendendo — a queda e de UM tribunal, nao da familia
 Tests\Unit\Consultas\ArquiteturaEgressoTest::it a §1.1 é a saída de egresso:tabela --markdown
 Tests\Unit\Consultas\ArquiteturaEgressoTest::it ninguém em app/ monta proxy fora do App\Support\Egresso
 Tests\Unit\Consultas\Djen\DjenTextoTest::it oferece checagem de consulta para publicação sem resumo e com processo associado

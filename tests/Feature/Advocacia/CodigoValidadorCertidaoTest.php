@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\Http;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // A conferência de cartório só roda no expediente da origem (`ExpedienteCartorio`): fora dele
+    // o pedido é reagendado sem chamada. O CI roda de madrugada; o relógio fica num dia útil às 14h.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-03 14:00', 'America/Sao_Paulo'));
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.base_url', 'https://api.infosimples.com/api/v2/consultas');
     config()->set('consultas.providers.infosimples.token', 'tok');

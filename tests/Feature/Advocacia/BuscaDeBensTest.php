@@ -1300,12 +1300,16 @@ it('o painel de Consultas preserva as duas coberturas do ONR antes da compra', f
     $user = User::factory()->create(['is_admin' => true]);
     donoTeste($user->id);
 
-    $r = $this->actingAs($user)->get('/app/consultas?fluxo=alvos');
+    // Os painéis de cobertura vêm sob demanda (`/app/consultas/cobertura/{painel}`), não embutidos
+    // na página: a tela os busca quando o usuário abre o modal.
+    $this->actingAs($user)->get('/app/consultas')->assertOk();
+    $r = $this->get('/app/consultas/cobertura/previa');
 
     $r->assertOk()
         ->assertSee('cobertura-previa-modal', false)
-        ->assertSee('cobertura-onr-modal', false)
-        ->assertSee('A prévia é por estado, não por município', false)
+        ->assertSee('A prévia é por estado, não por município', false);
+    $this->get('/app/consultas/cobertura/onr')->assertOk()
+        ->assertSee('cobertura-registro-imoveis-modal', false)
         ->assertSee('O município é o do cartório, não o do imóvel', false);
 
     // As UFs medidas aparecem — inclusive as que a lista ANTIGA de 10 estados deixava de fora.
@@ -1318,7 +1322,7 @@ it('o checkout avisa que visualizacao e inteiro teor têm coberturas diferentes'
     $user = User::factory()->create(['is_admin' => true]);
     donoTeste($user->id);
 
-    $this->actingAs($user)->get('/app/consultas?fluxo=alvos')
+    $this->actingAs($user)->get('/app/consultas/cobertura/onr')
         ->assertOk()
         ->assertSee('<strong class="text-gray-800">Visualização</strong>', false)
         ->assertSee('<strong class="text-gray-800">certidão de inteiro teor</strong>', false)
@@ -1338,7 +1342,7 @@ it('o checkout abre o painel de estados da prévia e avisa que município não �
     $user = User::factory()->create(['is_admin' => true]);
     donoTeste($user->id);
 
-    $r = $this->actingAs($user)->get('/app/consultas?fluxo=alvos');
+    $r = $this->actingAs($user)->get('/app/consultas/cobertura/previa');
 
     $r->assertOk()
         ->assertSee('cobertura-previa-modal', false)
@@ -1356,7 +1360,7 @@ it('o painel da prévia mostra o emolumento por UF, e UF sem preço na origem n�
     // exibir "R$ 0,00" prometeria busca sem emolumento num estado que cobra.
     expect((float) config('rpa.onr.cobertura_por_uf.MA.valor'))->toBe(0.0);
 
-    $html = $this->actingAs($user)->get('/app/consultas?fluxo=alvos')
+    $html = $this->actingAs($user)->get('/app/consultas/cobertura/previa')
         ->assertOk()
         ->assertSee(\App\Support\Dinheiro::brl(config('rpa.onr.cobertura_por_uf.RJ.valor')), false)
         ->assertSee('preço a confirmar', false)
@@ -1484,6 +1488,9 @@ it('fonte que FALHOU volta para a recomendacao; NAO_ENCONTRADO nao volta', funct
 });
 
 it('o dossie oferece a Pesquisa Previa por ESTADO e nunca escolhe a UF pelo usuario', function () {
+    // A prévia só fica pronta com os robôs ligados (`rpa.ativo`, do `.env` de produção). A tela só é
+    // desenhada: o app-test não alcança robô nenhum.
+    config()->set('rpa.ativo', true);
     [$user, $participante] = alvoComResultado([
         'inpi_marcas_titular' => ['status' => 'Negativa', 'status_consulta' => 'SUCESSO', 'registros' => []],
     ]);
@@ -1495,7 +1502,8 @@ it('o dossie oferece a Pesquisa Previa por ESTADO e nunca escolhe a UF pelo usua
 
     $resposta->assertOk()
         ->assertSee('Ampliar a busca', false)
-        ->assertSee('Pesquisa de matrículas por CPF/CNPJ (ONR)', false)
+        // Na tela o nome é "serviço de registro de imóveis", sem ONR (12/11/2026).
+        ->assertSee('Pesquisa de matrículas por CPF/CNPJ (serviço de registro de imóveis)', false)
         ->assertSee('Nunca feita para este documento', false)
         ->assertSee('Escolha o estado', false);
 

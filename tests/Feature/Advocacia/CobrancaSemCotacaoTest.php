@@ -180,7 +180,8 @@ it('aponta o município digitado errado e sugere o certo', function () {
         'imovel_uf' => 'SP',
     ]);
 
-    expect($motivo)->toContain('não existe no cadastro de cartórios do ONR')
+    // Na tela o ONR virou "serviço de registro de imóveis" (12/11/2026).
+    expect($motivo)->toContain('não existe no cadastro de cartórios do serviço de registro de imóveis')
         ->and($motivo)->toContain('Você quis dizer "TAQUARITINGA"?');
 });
 

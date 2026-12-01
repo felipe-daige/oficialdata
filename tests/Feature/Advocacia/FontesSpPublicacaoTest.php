@@ -16,7 +16,7 @@ beforeEach(function () {
 test('painel aceita somente as fontes SP publicadas e mantém CADE fora da cobrança', function () {
     Bus::fake();
 
-    $user = User::factory()->create(['credits' => 10]);
+    $user = User::factory()->create(['credits' => 100]);
     $participanteId = DB::table('participantes')->insertGetId([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id,
@@ -36,15 +36,21 @@ test('painel aceita somente as fontes SP publicadas e mantém CADE fora da cobra
         'icij_offshore_leaks',
     ];
 
+    // O total vem do catálogo (era R$ 1,00 por fonte): o assunto é quais fontes entram e quais não.
+    $total = (float) app(App\Services\Advocacia\CatalogoFontesAvulsas::class)->precificar($liberadas, $user->id)['total'];
+    $saldoFinal = round(100 - $total, 2);
+    expect($total)->toBeGreaterThan(0.0);
+
     $resposta = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
         'participante_ids' => [$participanteId],
         'fontes' => $liberadas,
         'tab_id' => 'fontes-sp-publicadas',
-    ])->assertOk()->assertJsonPath('valor_cobrado_reais', 7);
+    ])->assertOk();
+    expect((float) $resposta->json('valor_cobrado_reais'))->toBe($total);
 
     $lote = ConsultaLote::findOrFail($resposta->json('consulta_lote_id'));
     expect($lote->fontes_selecionadas)->toBe($liberadas)
-        ->and((float) $user->fresh()->credits)->toBe(3.0);
+        ->and((float) $user->fresh()->credits)->toBe($saldoFinal);
 
     Bus::assertBatched(function ($batch) use ($liberadas) {
         $job = collect($batch->jobs)->first();
@@ -60,7 +66,7 @@ test('painel aceita somente as fontes SP publicadas e mantém CADE fora da cobra
     ])->assertUnprocessable()
         ->assertJsonPath('error', 'Fontes indisponíveis para consulta avulsa: cade_processos');
 
-    expect((float) $user->fresh()->credits)->toBe(3.0)
+    expect((float) $user->fresh()->credits)->toBe($saldoFinal)
         ->and(ConsultaLote::query()->count())->toBe(1);
 
     $participantePfId = DB::table('participantes')->insertGetId([
@@ -80,6 +86,6 @@ test('painel aceita somente as fontes SP publicadas e mantém CADE fora da cobra
         'tab_id' => 'ccm-pf-sem-smoke',
     ])->assertUnprocessable();
 
-    expect((float) $user->fresh()->credits)->toBe(3.0)
+    expect((float) $user->fresh()->credits)->toBe($saldoFinal)
         ->and(ConsultaLote::query()->count())->toBe(1);
 });

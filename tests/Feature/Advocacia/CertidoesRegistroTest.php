@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\Http;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // A conferência de cartório só roda no expediente da origem (`ExpedienteCartorio`): fora dele
+    // o pedido é reagendado sem chamada. O CI roda de madrugada; o relógio fica num dia útil às 14h,
+    // na véspera das certidões dos fixtures (emitidas em 20/07/2026, válidas até 18/10/2026).
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-07-21 14:00', 'America/Sao_Paulo'));
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
 });
@@ -27,6 +31,12 @@ function alvoParticipante(float $saldo = 10.0): array
 }
 
 it('e2e: consulta avulsa grava registro em certidoes com validade da resposta e PDF arquivado', function () {
+    // A STJ ganhou caminho próprio (`certidao_stj_direta`); este teste prova o registro a partir da
+    // resposta da InfoSimples, então o caminho direto sai da liberação.
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        ['certidao_stj_direta'],
+    )));
     Http::fake([
         'minhareceita.org/*' => Http::response([
             'razao_social' => 'EMPRESA REAL', 'descricao_situacao_cadastral' => 'ATIVA', 'situacao_cadastral' => 2,

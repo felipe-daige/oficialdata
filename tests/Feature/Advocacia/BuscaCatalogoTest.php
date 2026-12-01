@@ -71,9 +71,13 @@ it('🔴 todo sinônimo aponta para uma fonte que existe no catálogo', function
         }
     }
 
+    // Fonte construída e DESLIGADA (o eproc do TJRS, sem porta desde 11/2026) continua registrada e
+    // sai da vitrine só enquanto o gate estiver fechado: o verbete dela não é órfão, volta a valer
+    // quando ela abrir. Órfão é o que aponta para chave que não existe mais no registro.
+    $registradas = app(\App\Services\Consultas\FonteRegistry::class)->todas();
     $orfaos = array_values(array_filter(
         array_keys((array) config('advocacia.busca_sinonimos')),
-        fn (string $chave) => ! isset($existentes[$chave]),
+        fn (string $chave) => ! isset($existentes[$chave]) && ! isset($registradas[$chave]),
     ));
 
     expect($orfaos)->toBe([])
@@ -186,6 +190,12 @@ it('mantém todas as fontes do catálogo dentro de alguma categoria', function (
         // eram 44 linhas que ninguém conseguia manter e que escondiam as exceções de verdade.
         if ($fonte instanceof \App\Services\Consultas\Contracts\FonteProcessual
             && ! $fonte->aceitaBuscaPorDocumento()) {
+            continue;
+        }
+
+        // Fonte que só existe dentro de um produto composto (a CEAT por TRT da busca nacional da
+        // API) não se vende sozinha e não tem card: também derivado, pela interface.
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteForaDoCatalogo) {
             continue;
         }
 

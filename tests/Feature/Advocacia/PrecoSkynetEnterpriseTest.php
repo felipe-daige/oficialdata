@@ -65,13 +65,13 @@ test('todas as fontes registradas do provider Skynet são gratuitas na assinatur
 });
 
 test('fontes Skynet fora do Corporativo pagam o Gratuito com o desconto do plano, nunca menos de R$ 1', function () {
-    // 2026-10-06: investigação de pessoa custa R$ 9,90 no Gratuito; o Pro leva 40% de desconto.
+    // Investigação de pessoa custa R$ 9,90 no Gratuito; na escada de 14/10/2026 o Profissional leva 30%.
     $user = usuarioNoPlanoSkynet('profissional');
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     foreach (['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'] as $chave) {
         expect($catalogo->precoDe($chave, [], $user->id))
-            ->toBe(max(1.0, round($catalogo->precoGratuitoDe($chave) * 0.60, 2)));
+            ->toBe(max(1.0, round($catalogo->precoGratuitoDe($chave) * 0.70, 2)));
     }
 });
 
@@ -82,16 +82,19 @@ test('catálogo e views da Investigação mostram fontes próprias inclusas na a
         config()->set("telegram.skynet.comandos.{$comando}", true);
     }
 
-    $catalogoHtml = $this->actingAs($user)->get('/app/consultas?fluxo=alvos')->assertOk()->getContent();
-    expect($catalogoHtml)
-        ->toContain(\App\Support\Dinheiro::brl(1))
-        ->not->toContain('>Grátis<');
+    // O catálogo saiu da 1ª etapa da consulta (26/11/2026: ela é só o alvo); o card incluso no plano é
+    // provado no primeiro teste, pela mesma fonte que a etapa de fontes desenha.
+    $this->actingAs($user)->get('/app/consultas')->assertOk()->assertDontSee('>Grátis<', false);
+
+    // Preço cheio = o do Gratuito (R$ 9,90 desde 06/10/2026; era R$ 1,00).
+    $cheio = fn (string $chave): float => app(CatalogoFontesAvulsas::class)->precoGratuitoDe($chave);
+    expect($cheio('busca_cpf_por_nome'))->toBe(9.90);
 
     $investigacaoHtml = $this->actingAs($user)->get('/app/investigacao')->assertOk()->getContent();
+    // "Grátis" continua na página para as portas de CPF/CNPJ e CPF mascarado, que são grátis mesmo.
     expect($investigacaoHtml)
         ->toContain('data-alvo-nome-busca-preco="0.00"')
-        ->toContain('data-alvo-nome-busca-preco-cheio="1.00"')
-        ->not->toContain('>Grátis<');
+        ->toContain('data-alvo-nome-busca-preco-cheio="'.number_format($cheio('busca_cpf_por_nome'), 2, '.', '').'"');
 
     $investigacao = Investigacao::create([
         'user_id' => $user->id,
@@ -107,6 +110,6 @@ test('catálogo e views da Investigação mostram fontes próprias inclusas na a
         ->keyBy('chave');
 
     expect($fontes['investigativa_cpf']['preco'])->toEqual(0)
-        ->and($fontes['investigativa_cpf']['preco_cheio'])->toEqual(1)
+        ->and($fontes['investigativa_cpf']['preco_cheio'])->toEqual($cheio('investigativa_cpf'))
         ->and($fontes['investigativa_cpf']['incluso_no_plano'])->toBeTrue();
 });

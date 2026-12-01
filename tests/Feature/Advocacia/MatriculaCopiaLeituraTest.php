@@ -181,3 +181,16 @@ it('só oferece a opção na interface para o PDF local de visualização e a do
         ->toBe(['type' => 'boolean', 'default' => false])
         ->and($download['responses'])->toHaveKey('422');
 });
+
+// Separado do teste acima de propósito: aquele gera PDF de verdade e depende do PyMuPDF, que o runner
+// do CI não tem. Este prova só o contrato do erro, com o serviço recusando.
+it('recusa da cópia sai no envelope da API, nunca no erro padrão do framework', function () {
+    [, $token, $lote] = resultadoCopiaMatricula();
+    $this->mock(MatriculaCopiaLeitura::class)->shouldReceive('gerar')->once()->andReturnNull();
+
+    $r = $this->withHeader('Authorization', 'Bearer '.$token)
+        ->getJson("/v1/consultas/{$lote->id}/documento?remover_tarja_consulta=1")
+        ->assertStatus(422)->assertJsonPath('code_message', MatriculaCopiaLeitura::ERRO);
+
+    expect($r->json())->not->toHaveKey('exception')->not->toHaveKey('trace');
+});
