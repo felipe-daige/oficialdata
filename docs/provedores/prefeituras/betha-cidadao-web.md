@@ -122,7 +122,9 @@ ainda**: acerto e custo não medidos; as três seguem fechadas.
 consultorias que aparecem como entidade). Para cada uma: entrada, tela da certidão e busca de um
 código inexistente.
 
-- **69 com a certidão pela inscrição** (todas no mapa, fechadas): 66 sem captcha. Maiores:
+- **69 no mapa.** 🔴 Corrigido em 30/11/2026 (varredura dos campos da tela): **48 pela inscrição**
+  (`inscrImob`; 3 com captcha) e **21 pelo CÓDIGO do imóvel** (`iImoveis`, sem campo de inscrição), o
+  censo de 29/11 contava as 21 como inscrição. Maiores:
   Ribeirão das Neves (captcha), Divinópolis, Ibirité, Atibaia, Varginha, Conselheiro Lafaiete,
   Resende, Araras, Barbacena, Itaúna, Pará de Minas, Timóteo (captcha), Alfenas, Formiga, Mariana.
   ~3,3 mi hab.
@@ -134,6 +136,27 @@ código inexistente.
 Divinópolis também aparece com `divinopolis.mg.portal.betha.cloud` no site da prefeitura, mas a
 entidade antiga responde no `cdweb`.
 
+## Variante por código do imóvel (30/11/2026)
+
+21 das 69 (~0,5 mi hab): Conselheiro Lafaiete, Mariana, Cachoeiras de Macacu, Jardinópolis, Serrana,
+Aguaí, Itatiaia, Sacramento, Dois Córregos, Santa Gertrudes e menores. A tela não tem `inscrImob`;
+tem `mainForm:iImoveis` (inteiro, até 10 dígitos) e o botão `mainForm:btIImoveis`. A busca devolve
+código, inscrição e endereço do imóvel. O driver usa o código quando a tela não tem a inscrição; o
+pedido tem de ser só dígitos (a inscrição com pontos, com letra ou longa demais volta `fatal` pedindo
+o código do carnê, sem buscar) e a linha achada tem de ter o mesmo código. Busca grátis medida:
+Jardinópolis `17389`, Serrana `1050425` e `900422`, Cachoeiras `76950` e `959079` (anúncios de
+leilão). **Jardinópolis, Serrana e Cachoeiras de
+Macacu abertas em 30/11/2026** (emissão pelo alvo do endpoint). As 21 têm `'identificador' => 'codigo'` no
+mapa (e Itapeva e Embu-Guaçu no Conam): a lista da tela, do R2 e da API mostra "(código do imóvel)" e o
+número fora do formato é recusado antes de cobrar (`InscricaoImobiliaria::codigo`).
+
+## Ribeirão das Neves: fechada pelo PDF (30/11/2026)
+
+A tela busca pela inscrição (com captcha) e emite, mas o modelo do PDF traz só o dono, o número, a
+validade e "constam débitos"; não imprime inscrição, código nem endereço. Sem isso não dá para
+conferir que o papel é do imóvel pedido, e o documento também não serve ao comprador. A trava de
+inscrição segue valendo (`retry`).
+
 ## Abrir uma cidade
 
 Emissão pelo alvo do endpoint em produção (como SP e BH), registro em [smokes](smokes.md),
@@ -144,10 +167,14 @@ prova: editais de leilão (Caixa) costumam publicar a inscrição municipal.
 
 **Abertas** (tela, R2 e API `certidao-iptu-{cidade}`), com emissão pelo alvo do endpoint:
 Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena, Itaúna, Alfenas, Formiga,
-Batatais (~1,46 mi hab). As outras 58: fechadas até a sua.
+Batatais, Lagoa da Prata, Socorro, Santa Fé do Sul, Jardinópolis, Serrana, Cachoeiras de Macacu, Cláudio, Pinheiral e Santa Rosa de Viterbo
+(~1,82 mi hab). As outras 49: fechadas até a sua.
 
 ## Histórico
 
+- 2026-11-30: 5ª prova: Cláudio (8242, positiva), Pinheiral (7627, positiva) e Santa Rosa de Viterbo (1823) abertas, 20 no total. O anúncio da Caixa tira o zero à esquerda (Cláudio `20106300190` é `02.01.063.0019.0`): a inscrição com os pontos e zeros do carnê acha; o número cru do anúncio, não.
+- 2026-11-30: 4ª prova, pelo código do imóvel: Jardinópolis (44416, positiva), Serrana (5979) e Cachoeiras de Macacu (6142) abertas, 17 no total; a tela e a API avisam "código do imóvel".
+- 2026-11-30: 3ª prova: Lagoa da Prata (nº 7208, positiva), Socorro (3568) e Santa Fé do Sul (4315, positiva) abertas, 14 no total; modelo de PDF de Socorro lido; variante por código do imóvel no driver; Ribeirão das Neves fechada pelo PDF.
 - 2026-11-30: 2ª prova, Divinópolis e Varginha abertas (11 no total).
 - 2026-11-30: prova pelo alvo do endpoint em 11 cidades; 9 abertas. Leitura dos modelos de Atibaia,
   Varginha e Divinópolis corrigida.

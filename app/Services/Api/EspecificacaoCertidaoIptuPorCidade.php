@@ -85,6 +85,19 @@ class EspecificacaoCertidaoIptuPorCidade extends EspecificacaoCertidaoIptu
         return $exemplo;
     }
 
+    protected function parametroInscricao(): array
+    {
+        $parametro = parent::parametroInscricao();
+
+        $rotulo = \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::rotuloIdentificador($this->cidade());
+
+        $parametro['descricao'] = $rotulo !== null
+            ? 'Nesta cidade é o '.$rotulo.', no carnê do IPTU, só com dígitos. Número em outro formato é recusado sem cobrar.'
+            : 'Inscrição imobiliária como está no carnê do IPTU (com ou sem pontos). Em Belo Horizonte é o índice cadastral; em São Paulo, o SQL.';
+
+        return $parametro;
+    }
+
     private function chave(): string
     {
         return (string) $this->chaveCidade;

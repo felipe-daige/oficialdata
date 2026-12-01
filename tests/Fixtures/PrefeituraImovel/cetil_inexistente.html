@@ -1,0 +1,156 @@
+<html>
+<head>
+<meta name="Generator" content="GeneXus Java"/>
+<meta name="Version" content="8_0_7-041"/>
+<meta name="Description" content="Certidao"/>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+<title>Certidao</title>
+<link rel="stylesheet" type="text/css" href="/cidadao/jscript-notas/styles.css"/>
+<link rel="stylesheet" type="text/css" href="/cidadao/jscript-notas/Basico.css"/>
+<script language="JavaScript" src="/cidadao/jscript-notas/consulta-1.0.js"></script>
+<script language="JavaScript" src="/cidadao/jscript-notas/gxfwddcl.js"></script>
+<script language="JavaScript" src="/cidadao/jscript-notas/gxfrmutl.js"></script>
+</head>
+<body class="Form"  bgcolor="#ffffff" onload="window.document.forms[0].reset();" onkeydown="form_onkeypress(event,true);">
+<form id="MAINFORM" name="MAINFORM" method="POST" ACTION="br.com.cetil.ar.jvlle.hcertidao">
+
+<input type="hidden" id="_EventName" name="_EventName" value=""/><link href="../style/estilo.jsp" rel="stylesheet" type="text/css"><style> .pixel { height: 1px; width: 150px; } </style> <script>
+   var tiposcadastros = [];
+   var tipocadastro1  = [];
+   var tipocadastro2  = [];
+   var tipocadastro3  = [];
+   var tipocadastro4  = [];
+   var tipocadastro5  = [];
+   var tipocadastro6  = [];
+   var tipocadastro7  = [];
+   var tipocadastro8  = [];
+   var tipocadastro9  = [];
+</script>
+<script>
+   var finalidade0 = ["Certidão de Carater Geral","1","Certidão Negativa","2"];
+   var finalidade1 = ["Certidao Negativa de Débitos","1"];
+   var finalidade2 = ["Certidão de Baixa","3"];
+   var finalidade3 = [];
+   var finalidade4 = [];
+   var finalidade5 = ["Certidão Negativa","1","Certidão de Baixa","3"];
+   var finalidade6 = [];
+   var finalidade7 = [];
+   var finalidade8 = [];
+   var finalidade9 = [];
+   var nomeresponsavel0 = ["1","N","2","N"];
+   var nomeresponsavel1 = ["1","N"];
+   var nomeresponsavel2 = ["3","N"];
+   var nomeresponsavel3 = [];
+   var nomeresponsavel4 = [];
+   var nomeresponsavel5 = ["1","N","3","N"];
+   var nomeresponsavel6 = [];
+   var nomeresponsavel7 = [];
+   var nomeresponsavel8 = [];
+   var nomeresponsavel9 = [];
+function confirmar(objeto) {
+     GX_setevent('EENTER.');
+     document.MAINFORM.submit();
+     objeto.value = 'Aguarde...';
+     objeto.disabled = true;
+     return false;
+}
+</script>
+ <table id="TABLE2" class="Table" align="center" cellpadding="0" cellspacing="0" style="width: 90%"><TBODY>
+<TR>
+<TD align=center><table id="TBL_MENSAGEM" align="center" cellpadding="1" cellspacing="2"><TBODY>
+<TR>
+<TD style="WIDTH: 40px" width=40><img src="/cidadao/jscript-notas/../img/alerta.gif" id="IMAGE6" border="  0" class="" style=""/></TD>
+<TD>
+<P align=center><span id="TXT_MENSAGEM" class="">Cadastro inexistente na base de dados.</span> </P></TD></TR>
+<TR>
+<TD colSpan=2>
+<P align=center>&nbsp;</P></TD></TR></TBODY></table><BR><table id="TABLE1" class="Table" align="center" cellpadding="0" cellspacing="0" style="width: 100%"><TBODY>
+<TR>
+<TD><table id="TBL_TIPOCERTIDAO" class="Table" align="left" cellpadding="1" cellspacing="2" style="width: 100%"><TBODY>
+<TR>
+<TD><img src="/cidadao/jscript-notas/pixel.gif" id="IMAGE1" style="width: 150" style="height: 1" class="pixel" style=""/></TD>
+<TD>
+<P align=left> </P></TD></TR>
+<TR>
+<TD><span id="CERTIDAO_LADO" class="">Tipo de Certidão: </span></TD>
+<TD style="WIDTH: 100%" width="100%"><select size=1 name="_TIPOCERTIDAO" class="campoSelect" style="width:95%;" style=""  onchange="if( !(tipoCertidao(this))) return false;">
+<option value="0">Contribuinte
+<option value="1" selected >Cadastro
+</select>
+</TD></TR></TBODY></table></TD></TR>
+<TR>
+<TD><table id="TBL_TIPOCADASTRO" class="Table" align="left" cellpadding="1" cellspacing="2" style="width: 100%"><TBODY>
+<TR>
+<TD><img src="/cidadao/jscript-notas/pixel.gif" id="IMAGE2" style="width: 150" style="height: 1" class="pixel" style=""/></TD>
+<TD>
+<P align=left> </P></TD></TR>
+<TR>
+<TD><span id="TIPO_LADO" class="">Selecione o tipo de cadastro: </span></TD>
+<TD style="WIDTH: 100%" width="100%"><select size=1 name="_TIPOCADASTRO" class="campoSelect" style="width:95%;" id="_TIPOCADASTRO" style=""  onchange="if( !(carregarCadastro(this))) return false;">
+<option value="0">Selecione um tipo de cadastro
+<option value="1" selected >Imobiliário
+<option value="2">Econômico
+<option value="5">Contrib Eventuais
+</select>
+</TD></TR></TBODY></table></TD></TR>
+<TR>
+<TD>
+<input type="hidden" id="_CADASTRO" name="_CADASTRO" value="497090"/>
+<table id="TBL_CADASTROS" class="Table" align="left" cellpadding="1" cellspacing="2" style="width: 100%"><TBODY>
+<TR>
+<TD><img src="/cidadao/jscript-notas/pixel.gif" id="IMAGE4" style="width: 150" style="height: 1" class="pixel" style=""/></TD>
+<TD>
+<P align=left></P></TD></TR>
+<TR>
+<TD><span id="CADASTROS_LADO" class="">Número do Cadastro: </span></TD>
+<TD style="WIDTH: 100%" width="100%"><input type="text" id="_CADASTROS" name="_CADASTROS" value="497090" size="18" maxlength="18" class="Input" style="width:95%;" style=""  onFocus="this.select()" onBlur="valid_integer( this,'.')"></TD></TR></TBODY></table></TD></TR>
+<TR>
+<TD><table id="TBL_CONTRIBUINTE" class="invisivel" align="left" cellpadding="1" cellspacing="2" style="width: 100%"><TBODY>
+<TR>
+<TD><img src="/cidadao/jscript-notas/pixel.gif" id="IMAGE5" style="width: 150" style="height: 1" class="pixel" style=""/></TD>
+<TD>
+<P align=left> </P></TD></TR>
+<TR>
+<TD><span id="CONTRIBUINTE_LADO" class="">Informe o CPF/CNPJ do contribuinte: </span></TD>
+<TD style="WIDTH: 100%" width="100%"><input type="text" id="_CONTRIBUINTE" name="_CONTRIBUINTE" value="" size="18" maxlength="18" class="Input" style="width:95%;" style=""  onFocus="this.select()"></TD></TR></TBODY></table></TD></TR>
+<TR>
+<TD><table id="TABLE5" class="Table" align="left" cellpadding="1" cellspacing="2" style="width: 100%"><TBODY>
+<TR>
+<TD><img src="/cidadao/jscript-notas/pixel.gif" id="IMAGE7" style="width: 150" style="height: 1" class="pixel" style=""/></TD>
+<TD>
+<P align=left> </P></TD></TR>
+<TR>
+<TD><span id="FINALIDADE_LADO" class="">Selecione a finalidade: </span></TD>
+<TD style="WIDTH: 100%" width="100%"><select size=1 name="_FINALIDADE" class="campoSelect" style="width:95%;" onBlur="validaResponsavel(this.value);" style="" >
+<option value="0">Selecione uma finalidade
+<option value="1" selected >Certidao Negativa de Débitos
+</select>
+</TD></TR></TBODY></table></TD></TR>
+<TR>
+<TD><table id="TBL_REQUERENTE" class="invisivel" align="left" cellpadding="1" cellspacing="2" style="width: 100%"><TBODY>
+<TR>
+<TD><img src="/cidadao/jscript-notas/pixel.gif" id="IMAGE8" style="width: 150" style="height: 1" class="pixel" style=""/></TD>
+<TD>
+<P align=left></P></TD></TR>
+<TR>
+<TD><span id="REQUERENTE_LADO" class="">Nome do requerente: </span></TD>
+<TD style="WIDTH: 100%" width="100%"><input type="text" id="_NOMEREQUERENTE" name="_NOMEREQUERENTE" value="INTERESSADO" size="50" maxlength="50" class="Input" style="width:95%;" style=""  onFocus="this.select()"></TD></TR></TBODY></table></TD></TR>
+<TR>
+<TD>&nbsp;</TD></TR>
+<TR>
+<TD> </TD></TR>
+<TR>
+<TD>&nbsp;</TD></TR>
+<TR>
+<TD>
+<P align=center><input type=SUBMIT name="BTN_CONFIRMAR" value="Gerar certidão" class="InputBotao" style=""  onclick="if( confirmar(this)) {GX_setevent('EENTER.');} else return false;" ></P></TD></TR></TBODY></table></TD></TR></TBODY></table><P></P>
+<input type="hidden" id="sCallerURL" name="sCallerURL" value=""/></form>
+<script language="JavaScript" type="text/javascript">
+var GXBadNumMsg = "O valor não é un número correto.";
+var GXPARAMETERS = new Array();
+if (document.MAINFORM._TIPOCERTIDAO != null && document.MAINFORM._TIPOCERTIDAO.type != "hidden") document.MAINFORM._TIPOCERTIDAO.focus();
+</script>
+<script language="JavaScript" src="/cidadao/jscript-notas/setevent.js"></script>
+<script language="JavaScript" src="/cidadao/jscript-notas/gx_help.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-06
+atualizado: 2026-12-01
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -162,6 +162,29 @@ mesmo quando o host é o mesmo.
 **O que assinar (2026-09-28):** residencial ✅ (45 pontos) e ISP ✅ (CRF FGTS). Mobile ❌ — sem
 consumidor, só custo. Vencimento e consumo dos dois ficam em `/app/admin/provedores` (cartões de
 assinatura), com lembrete diário e aviso a 80% do GB do residencial.
+
+### Saldo real pela API da IPRoyal (2026-12-01)
+
+Com `IPROYAL_API_TOKEN` no `.env` (painel da IPRoyal, Settings, API), os dois cartões leem o
+saldo na fonte em vez de estimar pela data do último pagamento registrado. Peça:
+`App\Services\Provedores\IproyalApi`, só GET, cache de 10 min, falha volta ao cálculo antigo.
+
+| Leitura | Endpoint | Auth | Uso no cartão |
+|---|---|---|---|
+| Tráfego residencial restante (GB) | `GET https://resi-api.iproyal.com/v1/me` → `available_traffic` | `Authorization: Bearer` | decide o estado do residencial; aviso abaixo de 0,5 GB, vencida em 0 |
+| Carteira da conta (US$) | `GET https://apid.iproyal.com/v1/reseller/balance` (corpo é um número) | `X-Access-Token` | só informativo |
+| Pedido ISP | `GET https://apid.iproyal.com/v1/reseller/orders?product_id=9&page=1` (`product_id` e `page` obrigatórios, senão `422`) → `expire_date`, `auto_extend_settings.is_enabled` | `X-Access-Token` | validade do ISP; renovação automática ligada dispensa o "vence em breve" |
+
+- 🔴 **O tráfego residencial não expira** (pedidos do produto `6` vêm com `expire_date: "-"`): a data
+  do pagamento nunca foi o corte. De 29/10 a 01/12/2026 o lembrete mandou "vencida, fontes fora do
+  ar" todo dia com 1,47 GB de saldo e o ISP renovado até 06/12, porque as renovações não tinham
+  sido registradas no painel.
+- 🔴 O mesmo token **compra proxy** pela API de revenda. O código só lê; o `app-test` recebe valor
+  falso e o `TestCase` o zera.
+- Produtos da conta (`/v1/reseller/products`): `3` Datacenter, `6` Residential, `9` ISP Dedicated,
+  `11` Web Unblocker.
+- O e-mail separa quatro casos: bloqueio real pela origem, tráfego zerado, tráfego baixo e "data
+  registrada passou" (este diz que nada saiu da venda).
 
 **Qual usar numa fonte nova:** HTTP simples que só precisa de IP brasileiro → residencial.
 Origem `.gov` que barra datacenter → ISP. O mobile fica de reserva para o dia em que uma origem
@@ -481,6 +504,8 @@ próprio: `dependentesDe('residencial')` passa a incluir Projudi e a porta do ep
 conjunto por falta de saldo (furo 2 da §1.1) — o egresso deles não muda.
 
 ## 6. Log
+
+- **2026-12-01** — Cartões do IPRoyal passam a ler saldo e validade da API (seção "Saldo real pela API"). E-mail de vencimento pela data deixa de dizer "fontes fora do ar".
 
 - **2026-09-28** — CEAT pelo sistema legado "feitosTrabalhistas" (acervo físico): ponto por TRT (`trt{n}_ceat_legado`). TRT1 residencial com recusa (reCAPTCHA Enterprise reprova o score do datacenter; token e pedido na mesma sessão); TRT3 direto. TRT2 físico (`trt2_ceat_fisico`) direto; TRT15 (`trt15_ceat_fisico`) residencial com recusa. TRT21 (`trt21_ceat`) residencial com recusa: o `aws-waf-token` do CapSolver só vale no IP que o resolveu.
 

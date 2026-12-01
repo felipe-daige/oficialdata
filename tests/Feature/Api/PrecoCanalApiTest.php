@@ -32,6 +32,8 @@ function chavesProprias(): array
         // Spec multi-fonte (busca nacional) não tem UMA fonte, e o preço dela é por busca, não pela faixa.
         ->map(fn ($spec) => (string) $spec->chaveFonte())
         ->filter(fn (string $chave) => $chave !== '')
+        // "Em breve" sem fonte (30/11/2026): não há provider para decidir a faixa, e a porta está fechada.
+        ->reject(fn (string $chave) => $registry->get($chave) === null)
         ->filter(fn (string $chave) => ! ($registry->get($chave) instanceof FontePrecoDinamico))
         ->reject(fn (string $chave) => in_array($chave, $comPrecoProprio, true))
         ->values()

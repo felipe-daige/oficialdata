@@ -48,6 +48,11 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
             foreach ($fontes as $chaveMulti) {
                 expect($registry->get($chaveMulti))->not->toBeNull();
             }
+        } elseif ($spec instanceof \App\Services\Api\EspecificacaoOnrEmBreve) {
+            // "Em breve" sem integração (30/11/2026, pedido do Felipe): a fonte ainda não existe, e por
+            // isso a porta TEM de estar fechada, inclusive para admin. Nasceu a fonte, sai desta base.
+            expect($registry->get((string) $spec->chaveFonte()))->toBeNull();
+            expect(app(CatalogoApisProprias::class)->roteavel($spec))->toBeFalse();
         } else {
             expect($registry->get((string) $spec->chaveFonte()))->not->toBeNull();
         }
@@ -111,7 +116,7 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As demais seguem card.
  */
-it('as cento e cinquenta e seis abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+it('as cento e setenta e sete abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
     // A cadeia dominial abre por flag (`CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO`), ligada
     // no `.env` de produção. O app-test a herdava dele e o CI não: o teste só passava aqui.
     config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
@@ -316,16 +321,37 @@ it('as cento e cinquenta e seis abertas são exatamente as provadas; gate fechad
         'certidao-trf6-eleitoral',
         'certidao-iptu-alfenas',
         'certidao-iptu-araras',
+        'certidao-iptu-araruama',
         'certidao-iptu-atibaia',
         'certidao-iptu-barbacena',
+        'certidao-iptu-barra-bonita',
         'certidao-iptu-batatais',
         'certidao-iptu-belo-horizonte',
+        'certidao-iptu-cachoeiras-de-macacu',
+        'certidao-iptu-caieiras',
+        'certidao-iptu-campinas',
+        'certidao-iptu-claudio',
         'certidao-iptu-divinopolis',
+        'certidao-iptu-ferraz-de-vasconcelos',
         'certidao-iptu-formiga',
         'certidao-iptu-ibirite',
+        'certidao-iptu-igaracu-do-tiete',
+        'certidao-iptu-itapeva',
         'certidao-iptu-itauna',
+        'certidao-iptu-jardinopolis',
+        'certidao-iptu-lagoa-da-prata',
+        'certidao-iptu-montes-claros',
+        'certidao-iptu-niteroi',
+        'certidao-iptu-pinheiral',
+        'certidao-iptu-porto-ferreira',
+        'certidao-iptu-poa',
         'certidao-iptu-resende',
         'certidao-iptu-rio-de-janeiro',
+        'certidao-iptu-santa-fe-do-sul',
+        'certidao-iptu-santa-rita-do-passa-quatro',
+        'certidao-iptu-santa-rosa-de-viterbo',
+        'certidao-iptu-serrana',
+        'certidao-iptu-socorro',
         'certidao-iptu-sao-paulo',
         'certidao-iptu-varginha',
         'certidao-iptu-vila-velha',
