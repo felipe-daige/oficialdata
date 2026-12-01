@@ -236,6 +236,11 @@ Lido no HTML e no JavaScript públicos de `ridigital.org.br/CE/NewPesquisaPrevia
 
 ### Sistema (F2, 01/12/2026): tela própria, portão fechado
 
+NO AR desde 01/12/2026 13:55 (PR #90, `9e85cb65`), com `CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO`
+desligado. Prova R$ 0 depois do deploy, pelo `RpaClient` do worker: cotação SP 1+2 = R$ 15,24 (18,7 s),
+Sorocaba 1 = R$ 7,62, saldo do ONR intacto; `riCePedido` = `PROTOCOLO_DESLIGADO`; `riCeEstado` = `AUSENTE`.
+`onr:conferir-qualificadas` no `schedule:list` e rodando sem erro.
+
 Fluxo próprio no molde da cadeia dominial, não o motor genérico: a entrada é uma lista de cartórios com
 preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (estados e dinheiro),
 `PesquisaQualificadaRobo` (cotar, enviar, reconciliar), `AndarPesquisaQualificadaJob` (fila `rpa`,
