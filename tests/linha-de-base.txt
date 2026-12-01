@@ -184,7 +184,6 @@ Tests\Feature\Layout\PendenciasCadastroTest::it mostra o aviso nos dois headers 
 Tests\Feature\Layout\PendenciasCadastroTest::it preserva pendências após uma correção parcial e recusa telefone inválido
 Tests\Feature\Marketing\FunilMarketingTest::it a etapa do funil é acumulada: quem converteu continua contando como respondeu
 Tests\Feature\Marketing\FunilMarketingTest::it o funil conta cliente e ignora quem trabalha aqui
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::custo nao mapeado nao vira consulta de graca no Corporativo
 Tests\Feature\Monitoramento\VarreduraJudicialTest::kit completo contrata todas as candidatas disponiveis sem perder fontes no lote ou job with data set "@dataset "CPF""
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não conclui a carteira quando o Projudi retorna retry
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não repete a consulta quando o provider já coletou todas as páginas da carteira
