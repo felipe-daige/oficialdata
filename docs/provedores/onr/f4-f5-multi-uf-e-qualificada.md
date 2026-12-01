@@ -234,6 +234,38 @@ Lido no HTML e no JavaScript públicos de `ridigital.org.br/CE/NewPesquisaPrevia
 - Consequência para o robô: tudo até o passo 3 é R$ 0 e lê o total exato; o passo 4 só com
   autorização de ato pago (`AutorizacaoAtoPago`) e captcha resolvido.
 
+### Sistema (F2, 01/12/2026): tela própria, portão fechado
+
+Fluxo próprio no molde da cadeia dominial, não o motor genérico: a entrada é uma lista de cartórios com
+preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (estados e dinheiro),
+`PesquisaQualificadaRobo` (cotar, enviar, reconciliar), `AndarPesquisaQualificadaJob` (fila `rpa`,
+`$tries = 1`), `PesquisaQualificadaController` e a tela `/app/consultas/pesquisa-qualificada`.
+
+- **Portões** (`consultas.registradores.qualificada`): `CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO`
+  (padrão `false`: tela e rotas 404), `..._SOMENTE_ADMIN` (padrão `true`), `..._LIMITE` (padrão 1 pedido
+  pago em voo; −1 sem limite). O robô segue com `RPA_ONR_CE_PERMITIR`. Exige 1º depósito.
+- **Estados** em `certidao_pedidos` (tipo `registradores_pesquisa_qualificada`), todos fora do sweep:
+  `qualif_cotando` → `qualif_cotada` (preço com versão, vale 60 min) → `qualif_enviando` →
+  `qualif_aguarda` (protocolo; cartórios em até 5 dias úteis). Saídas sem cobrança: `qualif_cancelada` e
+  `falhou` (cotação sem resposta, ou recusa antes do ato com o valor devolvido).
+- **Preço:** total cotado ao vivo pelo `/onr/ce/preparar` (a `TabelaPublicaOnr` é amostra) mais a taxa da
+  pesquisa prévia por pedido (`PrecoOnr::detalhar('pesquisa_previa_bens', …)`): Gratuito, 1 cartório em SP,
+  7,62 + 29,90 = **37,52**. Débito único no confirmar, lote já `concluido` (o `consultas:expirar-travados`
+  não o alcança); o emolumento não sai de crédito de campanha.
+- **Envio:** novo preparo igual ao cotado em centavos, `pedido_permitido`, saldo do ONR, captcha (2Captcha e
+  CapSolver em corrida), `AutorizacaoAtoPago('ce-pedido', chave, lote, total)`; a fase `envio` é gravada sob
+  trava antes do único POST pago, e quem chega depois não pede. `PROTOCOLADO`/`JA_EXISTE` (ou `AMBIGUO` com o
+  `hdIDPesquisa` gravado cedo) grava o protocolo e o custo (`provedor_custos`, `estimado`).
+- **Estorno só com prova de que nada foi ao ONR:** recusa antes do ato (`PEDIDO_INVALIDO`,
+  `PROTOCOLO_DESLIGADO`, `NAO_AUTORIZADO`, `ABANDONADO`, `NAO_ENVIADO`, `COTACAO_DIVERGENTE`, `ACIMA_DO_TETO`,
+  `SALDO_INSUFICIENTE`), job morto antes da fase `envio`, ou `AUSENTE` no `/onr/ce/estado` 35 min depois do
+  envio (a autorização vence em 30). Qualquer outra dúvida: reconciliação a cada 2 min (5 vezes) e depois
+  30 min, sem nunca repetir o pedido; na 24ª leitura sem prova, conferência humana. A equipe recebe aviso
+  (e-mail e Telegram) de cada tentativa, protocolo, recusa e dúvida.
+- **Falta (F3 em diante):** o 1º pedido real com OK do Felipe (abrir `HABILITADO` com `SOMENTE_ADMIN`, e
+  `RPA_ONR_CE_PERMITIR=true` no nó só para ele); depois medir `ListagemPesquisasCE` e construir a leitura das
+  respostas por cartório; a API e o card da vitrine (hoje "Em breve") vêm na abertura (F4).
+
 ### O maquinário que já existe para copiar (não reinventar)
 
 | Peça | Onde | O que resolve |

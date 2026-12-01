@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-30
+atualizado: 2026-12-01
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
@@ -131,7 +131,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
 | `certidoes` | 30 | `Certidao` | A certidão mais recente por `(user_id, alvo_documento, tipo)` |
-| `certidao_pedidos` | 6 | `CertidaoPedido` | Máquina de estados das 2 trilhas assíncronas. `entrega` = `protocolo` \| `email`; TJGO usa também `orcamento`/`aguarda_aprovacao`/`cancelado` fora do sweep, orçamento versionado em `correlacao` e contexto/preço em `alvo_contexto`, sem coluna nova ([contrato](../provedores/tjgo/certidoes.md#atendimento-e-orcamento--15102026)). A cadeia dominial (`registradores_cadeia_dominial`) usa os mesmos três e mais `quitando` (aprovado, pagando o cartório), também fora do sweep ([desenho](../provedores/onr/cadeia-dominial.md)) |
+| `certidao_pedidos` | 6 | `CertidaoPedido` | Máquina de estados das 2 trilhas assíncronas. `entrega` = `protocolo` \| `email`; TJGO usa também `orcamento`/`aguarda_aprovacao`/`cancelado` fora do sweep, orçamento versionado em `correlacao` e contexto/preço em `alvo_contexto`, sem coluna nova ([contrato](../provedores/tjgo/certidoes.md#atendimento-e-orcamento--15102026)). A cadeia dominial (`registradores_cadeia_dominial`) usa os mesmos três e mais `quitando` (aprovado, pagando o cartório), também fora do sweep ([desenho](../provedores/onr/cadeia-dominial.md)). A pesquisa qualificada (`registradores_pesquisa_qualificada`) usa `qualif_cotando`/`qualif_cotada`/`qualif_enviando`/`qualif_aguarda`/`qualif_cancelada`, todos fora do sweep ([sistema](../provedores/onr/f4-f5-multi-uf-e-qualificada.md)) |
 | `certidao_emails_quarentena` | 19 | `CertidaoEmailQuarentena` | E-mail que não casou com pedido aberto. Nunca chuta |
 | `cartorio_documentos_pedidos` | 4 | `CartorioDocumentoPedido` | Matrícula/certidão de imóvel via RI Digital do ONR |
 | `cartorio_serventias` | 7.121 | `CartorioServentia` | Catálogo de serventias do RI Digital na forma consultável: uma linha por `(servico, uf, opcao_cidade, nome)`, espelhada pelo `onr:medir-cartorios` da MESMA passada pública que gera o snapshot. Criada à mão em 30/10/2026 (`CREATE TABLE` por `psql`; a migration é a de `cartorio_documentos_pedidos`, pela regra de não criar migration) e carregada nos **dois** serviços: 3.678 em `certidao` e 3.443 em `matricula` — as coberturas divergem medidamente, que é a razão da coluna `servico`. ⚠️ `enderecavel` falso **não** implica `ordinal` nulo: o rótulo medido que diz "EXTINTO" também zera o flag. `cns` só entra medido, nunca deduzido, e hoje está nulo em todas as linhas ([localizador](../provedores/onr/localizador-serventias.md)) |
