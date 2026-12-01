@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-08-30
+atualizado: 2026-12-01
 owner: OficialData
 tags: [rpa, onr, pesquisa-previa, busca-de-bens, multi-uf, pesquisa-qualificada]
 ---
@@ -164,10 +164,39 @@ diferença entre R$ 1.080 e um pedido só.
    ([[project-certidoes-2-etapas-email]]).
 2. **"Matrícula não informada" ou registro desatualizado na prévia OBRIGA a qualificada** — que
    cobra emolumento novo. **O funil tem 3 cobranças, não 1**, e a tela precisa dizer isso antes.
-3. **O container não fala `/CE/` ainda.** `docker/rpa/src/onr/pnb.js` implementa `pesquisa`
+3. **O container não fala `/CE/` ainda.** `docker/rpa-onr/src/onr/pnb.js` (era `docker/rpa/`; conferido em 01/12/2026) implementa `pesquisa`
    (`/PO/`), `listagem`, `cobertura`, `saldo`, `resultado`, `cobranca`, `pagar`. Não há rota de
-   qualificada — e `docker/rpa` é **imagem buildada**, então a F5 exige rebuild e deploy do
+   qualificada — e `docker/rpa-onr` é **imagem buildada**, então a F5 exige rebuild e deploy do
    container, ao contrário de tudo que se faz só no `app/`.
+
+### Como o formulário cobra (medido em 01/12/2026, R$ 0, sem login)
+
+Lido no HTML e no JavaScript públicos de `ridigital.org.br/CE/NewPesquisaPreviaCE.aspx?UF=SP`
+(responde `200` sem sessão; só os passos com dado pedem login). Nenhum formulário foi enviado.
+
+| Passo | Tela | Cobra? |
+|---|---|---|
+| 1 | Estado + "Li, e estou ciente" (postback `aceiteTermo`) | não |
+| 2 | Cidade(s) | não |
+| 3 | Cartório(s), cada um com valor + ISS; total na tela (`calculaValorTotal`: soma `intValorPesquisa + data-iss` de cada `chkCartorio` marcado) | não |
+| 4 | CPF/CNPJ + nome (`GetNomePessoa`, atrás de **reCAPTCHA v2**, sitekey `6Lf36p0l…`) e "Prosseguir" | **sim, sem tela de confirmação** |
+| 5 | Resultado por cartório, na hora | já cobrado |
+| 6 | Botão "Protocolo" (`gerarProtocoloCE`): só abre `impProtocoloPesquisaCE.aspx` para imprimir | não |
+
+- 🔴 **O ato pago é o "Prosseguir" do passo 4.** Ele busca cada cartório marcado
+  (`BuscarDadosWsCentralSAEC`) e, ao terminar, o próprio navegador chama
+  `WS_CadastraPesquisaCartorio.aspx` (`actionType: 0`, com `cartorios` e `ocorrencias`), que
+  **registra e debita** (`registrado = debitado = true`; a resposta `OK;<saldo>` atualiza os créditos).
+  Não existe "confirmar" depois. Falha de busca chama `actionType: -1`.
+- **Fechar a aba no meio é perigoso:** o `onbeforeunload` avisa "O sistema ainda não concluiu esta
+  pesquisa" enquanto não registrou. O robô tem de esperar o `OK;`.
+- **"Nada consta" vem na hora**, cartório a cartório. Só o cartório **com ocorrência** recebe pedido
+  de confirmação, com resposta em até 5 dias úteis, lida depois em `ListagemPesquisasCE.aspx`.
+- **Preço = por cartório marcado** (valor do estado + ISS do cartório). Não dá para saber pelo
+  código se o cartório sem ocorrência também é debitado: só o 1º ato pago (F3) responde.
+- Em SP, marcar 2 cartórios ou mais abre aviso sugerindo a Pesquisa Prévia (`hdnShowMessagePO`).
+- Consequência para o robô: tudo até o passo 3 é R$ 0 e lê o total exato; o passo 4 só com
+  autorização de ato pago (`AutorizacaoAtoPago`) e captcha resolvido.
 
 ### O maquinário que já existe para copiar (não reinventar)
 
