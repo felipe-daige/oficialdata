@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 
 import { matriculaCertidao } from './certidao-ato.js';
-import { layout, lerConfirmacaoCertidao, mesmaCidade, normal, reais } from './certidao-formulario.js';
+import { CODIGO, FalhaRpa } from '../../erros.js';
+import { URL_ASSISTENTE, UFS_CERTIDAO, layout, lerConfirmacaoCertidao, mesmaCidade, normal, reais } from './certidao-formulario.js';
 import { lerConfirmacaoCadeia } from './cadeia-pedido.js';
 
 /**
@@ -87,9 +88,11 @@ const tela = (prefixo, botao, portal, { obrigatorios, opcionais = [], medido = f
 
 const porMatricula = (medido) => tela('PorMatriculaComComplemento', 'btnGoNext', (c) => ({ hdnTags: c.matricula }),
   { obrigatorios: ['matricula'], medido });
-const porRegistroAto = (medido = false) => tela('PorRegistroAto', 'btnGerar4', (c) => ({
-  'PorRegistroAto:txtRegistro': c.registro, ...(c.ato ? { 'PorRegistroAto:txtRegistroAto': c.ato } : {}) }),
-  { obrigatorios: ['registro'], opcionais: ['ato'], medido });
+const porRegistroAto = (medido = true) => tela('PorRegistroAto', 'btnGerar4', (c) => ({
+  'PorRegistroAto:txtRegistro': c.registro, 'PorRegistroAto:txtRegistroAto': c.ato }),
+  { obrigatorios: ['registro', 'ato'], medido });
+const porRegistro = (medido = true) => tela('PorRegistro', 'btnGerar4', (c) => ({ 'PorRegistro:txtRegistro': c.registro }),
+  { obrigatorios: ['registro'], medido });
 const porTranscricao = (prefixo, medido) => tela(prefixo, 'btnGerar', (c) => ({
   [`${prefixo}:txtTranscricao`]: c.transcricao, ...(c.data ? { [`${prefixo}:txtData`]: c.data } : {}),
   ...(c.livro ? { [`${prefixo}:txtLivro`]: c.livro } : {}) }),
@@ -99,8 +102,8 @@ const porPessoaGarantia = (medido) => tela('PorTipoPessoaGarantia', 'btnGerar4',
   { obrigatorios: ['nome', 'documento'], medido, soCpf: true });
 
 /**
- * Catálogo FECHADO `tipo/pedido_por` → tela. `medido` = andou até a confirmação em 01/12/2026: só esses
- * vão ao ato pago. Os demais o preparo (R$ 0) aceita, para serem provados antes.
+ * Catálogo FECHADO `tipo/pedido_por` → tela. `medido` = chegou à confirmação ao vivo (R$ 0) em 01/12/2026,
+ * pela medição ou pelo próprio preparo: só esses vão ao ato pago. Os demais o preparo aceita, para provar.
  */
 export const PARES = Object.freeze({
   '6/4': porMatricula(true),
@@ -109,26 +112,27 @@ export const PARES = Object.freeze({
     { obrigatorios: ['matricula'], medido: true }),
   '7/4': tela('PorMatriculaAto', 'btnGerar', (c) => ({ 'PorMatriculaAto:txtMatricula': c.matricula, 'PorMatriculaAto:txtAto': c.ato }),
     { obrigatorios: ['matricula', 'ato'], medido: true }),
-  '7/10': tela('PorProtocolo', 'btnGerar4', (c) => ({ 'PorProtocolo:txtProtocolo': c.protocolo }), { obrigatorios: ['protocolo'] }),
-  '7/11': porRegistroAto(), '8/11': porRegistroAto(), '9/11': porRegistroAto(), '10/11': porRegistroAto(), '22/11': porRegistroAto(),
-  '6/5': porTranscricao('PorTranscricao', false),
-  '2/5': porTranscricao('PorTranscricao', false),
+  '7/10': tela('PorProtocolo', 'btnGerar4', (c) => ({ 'PorProtocolo:txtProtocolo': c.protocolo }), { obrigatorios: ['protocolo'], medido: true }),
+  '7/11': porRegistroAto(), '8/11': porRegistroAto(), '22/11': porRegistroAto(),
+  '9/11': porRegistro(), '10/11': porRegistro(),
+  '6/5': porTranscricao('PorTranscricao', true),
+  '2/5': porTranscricao('PorTranscricao', true),
   '4/5': porTranscricao('PorTranscricaoComComplemento', true),
   '1/6': tela('PorTipoPessoa', 'btnGerar4', (c) => (c.tipo_pessoa === 'PJ'
     ? { 'PorTipoPessoa:ddlTipoPessoa': '2', 'PorTipoPessoa:txtRazao': c.nome, 'PorTipoPessoa:txtCNPJ': mascaraCnpj(c.documento) }
     : { 'PorTipoPessoa:ddlTipoPessoa': '1', 'PorTipoPessoa:txtNome': c.nome, 'PorTipoPessoa:txtCpf': mascaraCpf(c.documento) }),
   { obrigatorios: ['tipo_pessoa', 'nome', 'documento'], medido: true,
     postback: { evento: 'PorTipoPessoa$ddlTipoPessoa', campo: 'PorTipoPessoa:ddlTipoPessoa', quando: { tipo_pessoa: 'PJ' } } }),
-  '9/6': porPessoaGarantia(false),
+  '9/6': porPessoaGarantia(true),
   '10/6': porPessoaGarantia(true),
   '5/7': tela('PorRegistroCasamento', 'btnGerar', (c) => ({ 'PorRegistroCasamento:txtRegistro': c.registro,
     ...(c.data_casamento ? { 'PorRegistroCasamento:txtDataCasamento': c.data_casamento } : {}) }),
   { obrigatorios: ['registro'], opcionais: ['data_casamento'], medido: true }),
   '5/8': tela('PorPactuantes', 'btnGerar', (c) => ({ 'PorPactuantes:txtConjuge1': c.conjuge1_nome, 'PorPactuantes:txtConjuge2': c.conjuge2_nome,
-    ...(c.conjuge1_cpf ? { 'PorPactuantes:txtCPF1': mascaraCpf(c.conjuge1_cpf) } : {}),
-    ...(c.conjuge2_cpf ? { 'PorPactuantes:txtCPF2': mascaraCpf(c.conjuge2_cpf) } : {}),
-    ...(c.data_casamento ? { 'PorPactuantes:txtDtCasamento': c.data_casamento } : {}) }),
-  { obrigatorios: ['conjuge1_nome', 'conjuge2_nome'], opcionais: ['conjuge1_cpf', 'conjuge2_cpf', 'data_casamento'] }),
+    'PorPactuantes:txtCPF1': mascaraCpf(c.conjuge1_cpf), 'PorPactuantes:txtCPF2': mascaraCpf(c.conjuge2_cpf),
+    'PorPactuantes:txtDtCasamento': c.data_casamento }),
+  // Sem os dois CPFs o portal recusa (medido ao vivo em 01/12/2026).
+  { obrigatorios: ['conjuge1_nome', 'conjuge2_nome', 'data_casamento', 'conjuge1_cpf', 'conjuge2_cpf'], medido: true }),
   '8/12': tela('PorCondominio', 'btnGoNext', (c) => ({ 'PorCondominio:txtCondominio': c.condominio }),
     { obrigatorios: ['condominio'], medido: true }),
   '22/15': tela('PorBuscaDeGarantias', 'btnGerar', (c) => ({ 'PorBuscaDeGarantias:txtCPFCNPJDevedor': mascaraDocumento(c.documento),
@@ -216,4 +220,157 @@ export function validarConfirmacaoTipo(tela, v, { cartorioEscolhido = null } = {
   if (!Number.isFinite(total) || Math.round(total * 100) !== Math.round(valor * 100)) throw layout('total divergente');
   if (!Number.isFinite(saldo)) throw layout('créditos ilegíveis');
   return { modo: 'tabelado', emolumento: valor, prazo: item.prazo, saldo, credito_disponivel: tela.credito_disponivel, finalidades: tela.finalidades };
+}
+
+/** Portão do robô para os pedidos por tipo (tabelado e orçamento), lido a cada chamada. Padrão: desligado. */
+export const certidaoTiposPermitida = () => (process.env.RPA_ONR_CERTIDAO_TIPOS_PERMITIR ?? 'false').toLowerCase() === 'true';
+
+/**
+ * Roda na página. Passos 1 a 5 do assistente até a confirmação, no molde do `andarAteConfirmacao` do inteiro
+ * teor (que fica intocado): estado, condições, cidade, cartório, tipo + "pedido por" e a tela do par. Nenhum
+ * POST aqui gasta; o nome de cada campo vem do catálogo.
+ */
+async function andarTipoAteConfirmacao({ url, uf, alvo }) {
+  const n = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+  const ler = async (u, corpo = null) => {
+    let r;
+    try {
+      r = await fetch(u, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(25000),
+        ...(corpo ? { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: corpo } : {}) });
+    } catch { throw new Error(`TIMEOUT no assistente ${corpo ? 'POST' : 'GET'}`); }
+    if (!r.ok || new URL(r.url).origin !== 'https://ridigital.org.br' || /\/(Acesso|LoginGeral)\.aspx/i.test(r.url)) {
+      throw new Error('SESSAO_EXPIRADA ou assistente recusado');
+    }
+    const html = await r.text();
+    return { url: r.url, html, doc: new DOMParser().parseFromString(html, 'text/html') };
+  };
+  const el = (t, nome) => [...t.doc.querySelectorAll('[name]')].find((e) => e.getAttribute('name') === nome) ?? null;
+  const exigir = (t, nome, passo) => {
+    const e = el(t, nome);
+    if (!e) throw new Error(`LAYOUT_DESCONHECIDO: ${passo} sem ${nome}`);
+    return e;
+  };
+  const campos = (form) => {
+    const p = new URLSearchParams();
+    for (const e of form.querySelectorAll('input[name], select[name], textarea[name]')) {
+      const tipo = (e.getAttribute('type') ?? '').toLowerCase();
+      if (['submit', 'image', 'button', 'reset', 'file'].includes(tipo)) continue;
+      if (['checkbox', 'radio'].includes(tipo) && !e.hasAttribute('checked')) continue;
+      if (e.tagName === 'SELECT') {
+        const o = e.querySelector('option[selected]') ?? e.querySelector('option');
+        if (o) p.set(e.getAttribute('name'), o.getAttribute('value') ?? '');
+        continue;
+      }
+      p.set(e.getAttribute('name'), e.getAttribute('value') ?? '');
+    }
+    return p;
+  };
+  const enviar = async (t, extra) => {
+    const form = t.doc.querySelector('form');
+    if (!form) throw new Error('LAYOUT_DESCONHECIDO: tela sem formulário');
+    const p = campos(form);
+    for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    const acao = new URL(form.getAttribute('action') || t.url, t.url).href;
+    if (!acao.startsWith('https://ridigital.org.br/CertidaoDigital/')) throw new Error('LAYOUT_DESCONHECIDO: ação fora do assistente');
+    return ler(acao, p);
+  };
+  const botao = (t, nome, passo) => ({ [nome]: exigir(t, nome, passo).getAttribute('value') ?? '' });
+  const opcao = (t, nome, passo, casa) => {
+    const opcoes = [...new Map([...(exigir(t, nome, passo).querySelectorAll('option'))]
+      .filter((o) => (o.getAttribute('value') ?? '-1') !== '-1' && casa(o)).map((o) => [o.getAttribute('value'), o])).values()];
+    if (opcoes.length !== 1) throw new Error(`LAYOUT_DESCONHECIDO: ${passo} com ${opcoes.length} opções para o alvo`);
+    return opcoes[0];
+  };
+
+  let t = await ler(url);
+  exigir(t, 'Estado:txtEstado', 'estado');
+  t = await enviar(t, { 'Estado:txtEstado': `${uf[0]}|${uf[1]}`, ...botao(t, 'Estado:btnClick', 'estado') });
+  exigir(t, 'Contrato:ckbConcordar', 'condições');
+  t = await enviar(t, { 'Contrato:ckbConcordar': 'on', ...botao(t, 'Contrato:btnGoNext', 'condições') });
+  const capital = (s) => n(s).replace(/\s*-\s*CAPITAL$/, '');
+  const listaCidades = [...exigir(t, 'Cartorio:ddlCidade', 'cidade').querySelectorAll('option')];
+  const exata = listaCidades.some((o) => (o.getAttribute('value') ?? '-1') !== '-1' && n(o.textContent) === n(alvo.municipio));
+  const cidade = opcao(t, 'Cartorio:ddlCidade', 'cidade',
+    (o) => (exata ? n(o.textContent) === n(alvo.municipio) : capital(o.textContent) === capital(alvo.municipio)));
+  t = await enviar(t, { 'Cartorio:ddlCidade': cidade.getAttribute('value'), __EVENTTARGET: 'Cartorio$ddlCidade', __EVENTARGUMENT: '' });
+  const cartorio = opcao(t, 'Cartorio:ddlCartorio', 'cartório',
+    (o) => Number(n(o.textContent).match(/^(\d+)\s*[º°O]?\s*-/)?.[1]) === Number(alvo.cartorio));
+  t = await enviar(t, { 'Cartorio:ddlCidade': cidade.getAttribute('value'), 'Cartorio:ddlCartorio': cartorio.getAttribute('value'),
+    ...botao(t, 'Cartorio:btnGoNext', 'cartório') });
+  // O tipo varia por cartório: ausente é resposta (TIPO_INDISPONIVEL), não layout quebrado.
+  const tipos = [...exigir(t, 'TipoCertidao:ddlTipoCertidao', 'tipo').querySelectorAll('option')];
+  if (!tipos.some((o) => o.getAttribute('value') === alvo.tipo)) throw new Error('TIPO_INDISPONIVEL');
+  opcao(t, 'TipoCertidao:ddlTipoCertidao', 'tipo', (o) => o.getAttribute('value') === alvo.tipo && n(o.textContent) === alvo.rotuloTipo);
+  t = await enviar(t, { 'TipoCertidao:ddlTipoCertidao': alvo.tipo, __EVENTTARGET: 'TipoCertidao$ddlTipoCertidao', __EVENTARGUMENT: '' });
+  const pedidos = [...exigir(t, 'TipoCertidao:ddlPedidoPor', 'pedido por').querySelectorAll('option')];
+  if (!pedidos.some((o) => o.getAttribute('value') === alvo.pedido_por)) throw new Error('TIPO_INDISPONIVEL');
+  opcao(t, 'TipoCertidao:ddlPedidoPor', 'pedido por', (o) => o.getAttribute('value') === alvo.pedido_por && n(o.textContent) === n(alvo.rotuloPedidoPor));
+  const escolha = { 'TipoCertidao:ddlTipoCertidao': alvo.tipo, 'TipoCertidao:ddlPedidoPor': alvo.pedido_por };
+  t = await enviar(t, { ...escolha, __EVENTTARGET: 'TipoCertidao$ddlPedidoPor', __EVENTARGUMENT: '' });
+  if (el(t, 'TipoCertidao:ddlPedidoPor')?.querySelector('option[selected]')?.getAttribute('value') !== alvo.pedido_por) {
+    throw new Error('LAYOUT_DESCONHECIDO: pedido por não ficou selecionado');
+  }
+  t = await enviar(t, { ...escolha, ...botao(t, 'TipoCertidao:btnGoNext', 'tipo') });
+
+  // Tela do par: confere o botão e cada campo ANTES de enviar; select só com opção existente.
+  exigir(t, alvo.botao, 'tela do pedido');
+  const cns = el(t, 'PorMatriculaComComplemento:hdnIDCartorio')?.getAttribute('value') ?? null;
+  if (alvo.postback) {
+    exigir(t, alvo.postback.campo, 'tela do pedido');
+    t = await enviar(t, { [alvo.postback.campo]: alvo.campos[alvo.postback.campo], __EVENTTARGET: alvo.postback.evento, __EVENTARGUMENT: '' });
+  }
+  for (const [nome, valor] of Object.entries(alvo.campos)) {
+    const e = exigir(t, nome, 'tela do pedido');
+    if (e.tagName === 'SELECT' && ![...e.querySelectorAll('option')].some((o) => o.getAttribute('value') === valor)) {
+      throw new Error(`DADOS_RECUSADOS: opção inexistente em ${nome.split(':').pop()}`);
+    }
+  }
+  t = await enviar(t, { ...alvo.campos, ...botao(t, alvo.botao, 'tela do pedido') });
+  const form = t.doc.querySelector('form');
+  if (!form || !el(t, 'Confirmacao:ddlTipoFinalidade')) {
+    // Ficou na mesma tela: o portal recusou o dado (validador visível); senão, tela desconhecida.
+    if (el(t, alvo.botao)) {
+      const avisos = [...t.doc.querySelectorAll('span[id]')]
+        .filter((s) => /_(rfv|rev|cv|val|lblMsg|lblMensagem|lblErro)/i.test(s.id) && !/hidden|none/i.test(s.getAttribute('style') ?? ''))
+        .map((s) => s.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      throw new Error(`DADOS_RECUSADOS: ${avisos.join(' · ').slice(0, 160) || 'o portal não aceitou os dados'}`);
+    }
+    throw new Error('LAYOUT_DESCONHECIDO: não chegou à confirmação');
+  }
+  return { url: t.url, html: t.html, campos: Object.fromEntries(campos(form)), cns, cartorio: cartorio.textContent.trim() };
+}
+
+/** R$ 0: anda até a confirmação deste par e confere a tela. `TIPO_INDISPONIVEL`/`DADOS_RECUSADOS` são respostas. */
+export async function prepararCertidaoTipo(page, alvo) {
+  const v = validarAlvoTipo(alvo);
+  if (!v) return { estado: 'PEDIDO_INVALIDO' };
+  const uf = UFS_CERTIDAO[v.uf];
+  if (!uf) throw layout('UF fora do mapa do assistente');
+  const par = PARES[`${v.tipo}/${v.pedido_por}`];
+  const portal = camposDoPortal(v);
+  const postback = par.postback && Object.entries(par.postback.quando).every(([k, x]) => v.campos[k] === x)
+    ? { evento: par.postback.evento, campo: par.postback.campo } : null;
+  await page.goto(URL_ASSISTENTE, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  let r;
+  try {
+    r = await page.evaluate(andarTipoAteConfirmacao, { url: URL_ASSISTENTE, uf, alvo: {
+      municipio: v.municipio, cartorio: v.cartorio, tipo: v.tipo, rotuloTipo: ROTULO_TIPO[v.tipo], pedido_por: v.pedido_por,
+      rotuloPedidoPor: ROTULO_PEDIDO_POR[v.pedido_por], tela: par.tela, botao: par.botao, campos: portal, postback } });
+  } catch (e) {
+    const m = String(e?.message ?? e);
+    if (/^TIPO_INDISPONIVEL/.test(m)) return { estado: 'TIPO_INDISPONIVEL' };
+    if (/^DADOS_RECUSADOS/.test(m)) return { estado: 'DADOS_RECUSADOS', mensagem: m.replace(/^DADOS_RECUSADOS:\s*/, '').slice(0, 160) };
+    if (/SESSAO_EXPIRADA/.test(m)) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'assistente de pedido mandou para o login');
+    throw new FalhaRpa(/TIMEOUT/.test(m) ? CODIGO.TIMEOUT : CODIGO.FORMA_INESPERADA, m.slice(0, 200));
+  }
+  const valores = validarConfirmacaoTipo(lerConfirmacaoTipo(r.html), v, { cartorioEscolhido: r.cartorio });
+  return { estado: 'SUCESSO', ...valores, cns: /^\d{6}$/.test(r.cns ?? '') ? r.cns : null, tipo: v.tipo, pedido_por: v.pedido_por,
+    medido: par.medido, tela: { url: r.url, campos: r.campos, cartorio: r.cartorio, emolumento: valores.emolumento } };
+}
+
+/** A rota de preparo, testável: alvo inválido nem entra na fila; a tela crua nunca sai do nó. */
+export async function rotaPreparoTipo(corpo, { preparar }) {
+  if (!validarAlvoTipo(corpo)) return { estado: 'PEDIDO_INVALIDO' };
+  const { tela, ...resto } = await preparar(corpo);
+  return resto;
 }

@@ -27,6 +27,8 @@ test('obrigatório vazio, documento inválido, UF, cartório ou finalidade ruins
   assert.equal(validarAlvoTipo(alvo('6', '4', { matricula: '19097' }, { finalidade: '9' })), null);
   assert.equal(validarAlvoTipo(alvo('6', '4', { matricula: 'abc' })), null);
   assert.equal(validarAlvoTipo(alvo('22', '15', { documento: '52998224725', nome: 'FULANO', produto: 'Arroz', safra: '2026' })), null);
+  assert.equal(validarAlvoTipo(alvo('5', '8', { conjuge1_nome: 'FULANO', conjuge2_nome: 'BELTRANA', data_casamento: '20/05/2015' })), null); // sem CPFs
+  assert.equal(validarAlvoTipo(alvo('7', '11', { registro: '1000' })), null); // ato obrigatório
   // Livro 3 auxiliar por nome: a tela medida só tem CPF (PJ não foi medida).
   assert.equal(validarAlvoTipo(alvo('10', '6', { nome: 'EMPRESA', documento: '63112970000107' })), null);
   assert.ok(validarAlvoTipo(alvo('10', '6', { nome: 'FULANO', documento: '52998224725' })));
@@ -57,9 +59,10 @@ test('PJ por nome exige o postback do tipo de pessoa antes dos campos', () => {
   assert.deepEqual(PARES['1/6'].postback, { evento: 'PorTipoPessoa$ddlTipoPessoa', campo: 'PorTipoPessoa:ddlTipoPessoa', quando: { tipo_pessoa: 'PJ' } });
 });
 
-test('só o que chegou à confirmação em 01/12 pode ser pedido pago', () => {
+test('só o que chegou à confirmação ao vivo em 01/12 pode ser pedido pago', () => {
   const medidos = Object.entries(PARES).filter(([, p]) => p.medido).map(([k]) => k).sort();
-  assert.deepEqual(medidos, ['1/6', '10/6', '2/4', '21/4', '22/15', '4/5', '5/7', '6/4', '7/4', '8/12'].sort());
+  assert.deepEqual(medidos, Object.keys(PARES).sort()); // as 21 chegaram ao preço ao vivo em 01/12
+  assert.equal(medidos.length, 21);
   assert.ok(Object.keys(PARES).every((k) => ROTULO_TIPO[k.split('/')[0]]));
 });
 
@@ -119,4 +122,53 @@ test('dois itens no carrinho, orçamento sem custas ou sem concluir: para', () =
   assert.throws(() => validarConfirmacaoTipo(lerConfirmacaoTipo(semCustas), v('2', '4', { matricula: '19097' })), /custas/);
   const semConcluir = fixture('2-4').replaceAll('Confirmacao:btnConcluirPedido', 'x');
   assert.throws(() => validarConfirmacaoTipo(lerConfirmacaoTipo(semConcluir), v('2', '4', { matricula: '19097' })), /concluir/);
+});
+
+// ---- Task 3: preparo (R$ 0) ----
+import { prepararCertidaoTipo, rotaPreparoTipo } from '../src/onr/ridigital/certidao-tipos.js';
+
+const pagina = (resposta) => {
+  const chamadas = { goto: 0, evaluate: [] };
+  return { chamadas, goto: async () => { chamadas.goto += 1; },
+    evaluate: async (_fn, arg) => { chamadas.evaluate.push(arg); if (resposta instanceof Error) throw resposta; return resposta; } };
+};
+const onusDourados = alvo('6', '4', { matricula: '19097' });
+
+test('rota de preparo recusa o alvo inválido sem abrir página', async () => {
+  let abriu = 0;
+  const r = await rotaPreparoTipo(alvo('6', '4', { matricula: '19097', hdnTags: '1' }), { preparar: async () => { abriu += 1; } });
+  assert.deepEqual(r, { estado: 'PEDIDO_INVALIDO' });
+  assert.equal(abriu, 0);
+});
+
+test('rota de preparo devolve o preço e nunca a tela crua', async () => {
+  const r = await rotaPreparoTipo(onusDourados, { preparar: async (v) => ({ estado: 'SUCESSO', modo: 'tabelado', emolumento: 57.57, tela: { html: 'x' }, cns: '062661', tipo: v.tipo }) });
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(r.tipo, '6');
+  assert.equal(r.tela, undefined);
+});
+
+test('preparo leva à página só o que o catálogo manda e confere a confirmação', async () => {
+  const p = pagina({ url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', html: fixture('6-4'), campos: {}, cns: '062661', cartorio: '01º - DOURADOS' });
+  const r = await prepararCertidaoTipo(p, onusDourados);
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(r.emolumento, 57.57);
+  assert.equal(r.cns, '062661');
+  const arg = p.chamadas.evaluate[0];
+  assert.deepEqual(arg.alvo.campos, { hdnTags: '19097' });
+  assert.equal(arg.alvo.tela, 'PorMatriculaComComplemento');
+  assert.equal(arg.alvo.botao, 'PorMatriculaComComplemento:btnGoNext');
+  assert.equal(arg.alvo.rotuloTipo, 'ONUS E ALIENACOES');
+  assert.deepEqual(arg.uf, [12, 'Mato Grosso do Sul']);
+});
+
+test('cartório sem o tipo e dado recusado pelo portal são respostas, não falhas', async () => {
+  assert.deepEqual(await prepararCertidaoTipo(pagina(new Error('TIPO_INDISPONIVEL')), onusDourados), { estado: 'TIPO_INDISPONIVEL' });
+  assert.deepEqual(await prepararCertidaoTipo(pagina(new Error('DADOS_RECUSADOS: CPF inválido')), onusDourados),
+    { estado: 'DADOS_RECUSADOS', mensagem: 'CPF inválido' });
+  await assert.rejects(prepararCertidaoTipo(pagina(new Error('SESSAO_EXPIRADA ou assistente recusado')), onusDourados), /login/);
+  await assert.rejects(prepararCertidaoTipo(pagina(new Error('LAYOUT_DESCONHECIDO: x')), onusDourados), /LAYOUT_DESCONHECIDO/);
+  // Tela de outro tipo: a confirmação confere e para.
+  await assert.rejects(prepararCertidaoTipo(pagina({ url: 'u', html: fixture('21-4'), campos: {}, cns: '062661', cartorio: '01º - DOURADOS' }), onusDourados),
+    /tipo de certidão divergente/);
 });

@@ -60,6 +60,7 @@ import { medirCE } from './onr/ridigital/ce-medir.js';
 import { cePermitido, prepararCE } from './onr/ridigital/ce-formulario.js';
 import { estadoCE, pedirCE, rotaPedidoCE } from './onr/ridigital/ce-pedido.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
+import { certidaoTiposPermitida, prepararCertidaoTipo, rotaPreparoTipo } from './onr/ridigital/certidao-tipos.js';
 import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
 import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
@@ -369,6 +370,18 @@ const rotas = {
       return pedirCertidao(page, corpo);
     }));
   },
+
+  // Certidões por TIPO (ônus, vintenária, transcrição, propriedade, pacto, condomínio, Livro 3, situação
+  // jurídica, agronegócio): docs/provedores/onr/produtos-novos.md. Preparo R$ 0, leitura: anda até a
+  // confirmação e diz modo (tabelado | orcamento), valor e prazo. Alvo fora do catálogo nem entra na fila.
+  'POST /onr/certidao-tipo/preparar': async (corpo, req) => rotaPreparoTipo(corpo, {
+    preparar: (alvo) => emFila(contaOnr(), 'ri-certidao-tipo-preparar', () =>
+      seNaoAbandonada(req, 'ri-certidao-tipo-preparar', () => comPagina(async (page) => {
+        await restaurarSessao(page);
+        const p = await prazoVm(() => prepararCertidaoTipo(page, alvo), 85000);
+        return { ...p, pedido_permitido: certidaoTiposPermitida() };
+      }))),
+  }),
 
   // Pesquisa Qualificada (`/CE/`), F1: MEDIÇÃO dos passos 1 a 4 sem enviar o CPF. Passo proibido derruba
   // a rota antes de navegar e a rede aborta toda requisição que leve ao débito (ver `ce-medir.js`).
