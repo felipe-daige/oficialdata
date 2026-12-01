@@ -55,6 +55,7 @@ class ConsultaReexecutadaNotification extends Notification implements ShouldQueu
             array_column($this->itens, 'arquivo'),
             KitDocumentos::nomeDoZip($this->loteId),
             $this->loteId,
+            array_column($this->itens, 'fonte', 'arquivo'),
         );
 
         $mail->subject($umaSo

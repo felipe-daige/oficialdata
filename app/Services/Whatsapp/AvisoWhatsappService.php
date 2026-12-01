@@ -55,9 +55,9 @@ class AvisoWhatsappService
         // chegava antes dele, embaralhando a conversa.
         // Texto ao cliente nunca leva travessão (18/11/2026), nem o que vem do nome da fonte.
         $aviso = new AvisoWhatsapp($aviso->chave, str_replace('—', '-', $aviso->texto), $aviso->arquivoPath,
-            $aviso->nomeArquivo !== null ? str_replace('—', '-', $aviso->nomeArquivo) : null, $aviso->imagem);
+            $aviso->nomeArquivo !== null ? str_replace('—', '-', $aviso->nomeArquivo) : null, $aviso->imagem, $aviso->fonteArquivo);
 
-        $pdf = $this->pdf($aviso->arquivoPath);
+        $pdf = $this->pdf($aviso->arquivoPath, $aviso->fonteArquivo);
         $imagem = ImagemAviso::bytes($aviso->imagem);
         $nomePdf = $aviso->nomeArquivo ?: basename((string) $aviso->arquivoPath);
 
@@ -97,6 +97,7 @@ class AvisoWhatsappService
 
         // O inbox guarda o que saiu de fato: a legenda cortada, não o texto inteiro.
         $registrado = $tipo === 'text' ? $aviso : new AvisoWhatsapp($aviso->chave, $this->legenda($aviso->texto));
+
         return $this->registrar($telefone, $remoteJid, $resposta, $registrado, $tipo, $user);
     }
 
@@ -196,7 +197,7 @@ class AvisoWhatsappService
     }
 
     /** Bytes do PDF quando cabe como anexo; `null` manda só o texto. */
-    private function pdf(?string $path): ?string
+    private function pdf(?string $path, ?string $fonte = null): ?string
     {
         if ($path === null || $path === ''
             || mb_strtolower((string) pathinfo($path, PATHINFO_EXTENSION)) !== 'pdf') {
@@ -211,7 +212,14 @@ class AvisoWhatsappService
 
             $tamanho = (int) $disk->size($path);
 
-            return $tamanho > 0 && $tamanho <= self::ANEXO_MAX_BYTES ? $disk->get($path) : null;
+            if ($tamanho <= 0 || $tamanho > self::ANEXO_MAX_BYTES) {
+                return null;
+            }
+
+            // Documento de cartório sai sem os dados do requerente; se a cópia falhar, vai a imagem.
+            return \App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte((string) $fonte)
+                ? app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)->bytesParaEntrega($disk->path($path), $fonte)
+                : $disk->get($path);
         } catch (\Throwable) {
             return null;
         }

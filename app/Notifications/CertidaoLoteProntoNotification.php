@@ -97,6 +97,7 @@ class CertidaoLoteProntoNotification extends Notification implements ShouldQueue
             array_column($this->itens, 'arquivo'),
             KitDocumentos::nomeDoZip($this->loteId),
             $this->loteId,
+            array_column($this->itens, 'tipo', 'arquivo'),
         );
 
         $mail->subject($umaSo

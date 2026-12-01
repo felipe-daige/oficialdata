@@ -583,6 +583,10 @@ class ResultadoDetalhePresenter
         // (negativa/positiva) — é conteúdo. E o alerta de vencimento fica fora enquanto a VALIDADE
         // do documento não for medida: ela está na camada de imagem do PDF.
         'registradores_certidao',
+        // Certidão de cadeia dominial (BETA, 24/11/2026): mesma família e mesma regra da irmã acima.
+        // Ficou fora daqui até 30/11/2026, e a tela própria manda o cliente ao detalhe do lote: o
+        // documento pago não aparecia.
+        'registradores_cadeia_dominial',
     ];
 
     /**
@@ -680,6 +684,7 @@ class ResultadoDetalhePresenter
         'registradores_matricula' => 'MATRÍCULA',
         // Precisa distinguir da irmã na fita: as duas são do mesmo imóvel e no mesmo lote.
         'registradores_certidao' => 'CERTIDÃO INT. TEOR',
+        'registradores_cadeia_dominial' => 'CADEIA DOMINIAL',
     ];
 
     /** Fontes de regularidade exibidas no strip agrupado da tabela (sigla compacta). */
@@ -1205,6 +1210,7 @@ class ResultadoDetalhePresenter
         // por onde ela é pedida. Sem esta linha, o registro canônico ficava sem órgão e o aviso de
         // "origem fora do ar" dizia "o órgão oficial responsável".
         'registradores_certidao' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_cadeia_dominial' => 'O Registro de Imóveis (Registro de Imóveis)',
         'improbidade' => 'O Conselho Nacional de Justiça (CNJ)',
         'cgu_cnc' => 'A Controladoria-Geral da União (CGU)',
         'cgu_cnc_agente_publico' => 'A Controladoria-Geral da União (CGU)',
@@ -2057,6 +2063,7 @@ class ResultadoDetalhePresenter
                 'spu_dados_imoveis',
                 'registradores_matricula',
                 'registradores_certidao',
+                'registradores_cadeia_dominial',
                 // 🔴 Fonte de DADO, nunca certidão. No `default` ela caía em `blocoCertidao`, e o
                 // vocabulário de certidão inverte o sinal deste produto: `CertidaoBadge` lê
                 // `status: "Positiva"` como dívida e carimbava **"Irregular" em vermelho** sobre o
@@ -3633,6 +3640,7 @@ class ResultadoDetalhePresenter
     private const ROTULO_COMPROVANTE = [
         'registradores_matricula' => 'Ver matrícula (PDF)',
         'registradores_certidao' => 'Ver certidão (PDF)',
+        'registradores_cadeia_dominial' => 'Ver certidão (PDF)',
         'pesquisa_previa_bens' => 'Ver relatório da pesquisa (PDF)',
     ];
 

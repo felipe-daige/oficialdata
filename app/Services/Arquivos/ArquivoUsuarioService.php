@@ -88,6 +88,8 @@ class ArquivoUsuarioService
                     // de deixar a coluna muda.
                     'origem_ref' => $origens[$path]['ref'] ?? null,
                     'origem_lote_id' => $origens[$path]['lote_id'] ?? null,
+                    // Chave da fonte: documento de cartório sai pela cópia sem o requerente.
+                    'fonte' => $origens[$path]['fonte'] ?? null,
                     'dono_documento' => $this->donoDocumento($origens[$path] ?? null, $origem, $path),
                     'dono_nome' => $origens[$path]['nome'] ?? null,
                     'origem' => $origem,
@@ -614,6 +616,8 @@ class ArquivoUsuarioService
                     if (is_string($anterior) && $anterior !== '') {
                         $mapa[$anterior] = $origem + [
                             'url' => $this->urlLoteFonte((int) $resultado->consulta_lote_id, (string) $chaveFonte),
+                            'fonte' => (string) $chaveFonte,
+                            'fonte' => (string) $chaveFonte,
                             'ref' => $this->refConsulta((int) $resultado->consulta_lote_id, (string) $chaveFonte)
                                 .' (versão anterior)',
                             'entrega' => false,
@@ -631,6 +635,8 @@ class ArquivoUsuarioService
                     if ($path !== '') {
                         $mapa[$path] = $origem + [
                             'url' => $this->urlLoteFonte((int) $resultado->consulta_lote_id, (string) $chaveFonte),
+                            'fonte' => (string) $chaveFonte,
+                            'fonte' => (string) $chaveFonte,
                             'ref' => $this->refConsulta((int) $resultado->consulta_lote_id, (string) $chaveFonte)
                                 .' (página da origem)',
                             'entrega' => false,
@@ -645,6 +651,7 @@ class ArquivoUsuarioService
                         // clicava caía num mosaico de cards fechados e tinha de procurar de qual
                         // deles o arquivo saiu. O `?fonte=` abre e rola até aquele card.
                         'url' => $this->urlLoteFonte((int) $resultado->consulta_lote_id, (string) $chaveFonte),
+                        'fonte' => (string) $chaveFonte,
                         'ref' => $this->refConsulta((int) $resultado->consulta_lote_id, (string) $chaveFonte),
                         // Matrícula, certidão de inteiro teor e pesquisa prévia: o arquivo é a
                         // compra, não o recibo dela. A tela de exclusão precisa saber.
@@ -734,6 +741,7 @@ class ArquivoUsuarioService
                 $loteId = $linha->consulta_lote_id !== null ? (int) $linha->consulta_lote_id : null;
                 $mapa[$path] = [
                     'url' => $loteId !== null ? $this->urlLoteFonte($loteId, (string) $linha->tipo) : null,
+                    'fonte' => (string) $linha->tipo,
                     'ref' => $loteId !== null
                         ? $this->refConsulta($loteId, (string) $linha->tipo)
                         : $fonte['rotulo'].' · '.$this->nomeFonte((string) $linha->tipo),
