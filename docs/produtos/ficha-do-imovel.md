@@ -49,7 +49,11 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   - LGPD: `ficha_pedidos.dados` guarda CPF, nome e nascimento do vendedor sem prazo, fora da
     exclusão e da retenção;
   - um pedido real com OK do Felipe. Nenhum pedido pago foi feito.
-- [ ] Área do cliente, produtos compostos novos, pacote e lançamento (DNS, TLS,
+- [x] Área logada, 1ª parte: entrar pelo link no e-mail, sem senha (Felipe, 01/12/2026), e "Meus
+  pedidos" (`AreaFichaController`, `LoginFicha`). Link assinado de 30 min e uso único (nonce no
+  cache); a tela responde igual para qualquer e-mail; só conta nascida na Ficha, ativa e não admin
+  recebe link; sessão só no host da Ficha. Liga com `FICHA_COMPRA`.
+- [ ] Área do cliente, resto (Clientes, Equipe e Plano com a assinatura; Vigias com o vigia), produtos compostos novos, pacote e lançamento (DNS, TLS,
   remetente de e-mail, robots e sitemap).
 
 ## Como ligar
@@ -94,6 +98,8 @@ regressão.
   `FICHA_COMPRA=true` e os passos 4 e 5 de "Como ligar".
 
 ## Log
+
+- 2026-12-01: área logada com entrada pelo link no e-mail e "Meus pedidos", desligada com a venda.
 
 - 2026-12-01: compra avulsa do "Posso comprar?" (Pix, sem login), desligada. Delta de banco pendente
   em produção.
