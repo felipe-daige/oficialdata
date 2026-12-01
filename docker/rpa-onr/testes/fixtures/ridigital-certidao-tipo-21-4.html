@@ -1,0 +1,791 @@
+
+
+<!DOCTYPE html>
+<html>
+
+<head><title>
+
+</title><meta name="robots" content="noindex, nofollow"><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" /><link href="https://fonts.googleapis.com/css2?family=Maven+Pro:wght@400;500;600;700&amp;family=Open+Sans:wght@300;400;600;700&amp;display=swap" rel="stylesheet" /><link href="Assets/lib/Bootstrap-4.5.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="../Content/bootstrap4_utilities.css" />
+    <link rel="stylesheet" href="../assets/css/swiper.min.css" />
+    <link rel="stylesheet" href="../assets/css/hamburgers.min.css" />
+    <link rel="stylesheet" href="../assets/css/estilo.css" />
+    <link href="Assets/css/Style.css" rel="stylesheet" />
+
+    <script src="Assets/lib/Jquery-3.5.1/dist/js/jquery-3.4.1.min.js" type="text/javascript"></script>
+    <script src="Assets/lib/jquery-mask-plugin-master/dist/jquery.mask.min.js"></script>
+    <script src="Assets/lib/Bootstrap-4.5.2/dist/js/bootstrap.min.js" type="text/javascript"></script>
+    <script src="Assets/js/CertidaoDigital.js" type="text/javascript"></script>
+    <script src="../assets/js/fontawesome/solid.min.js"></script>
+    <script src="../assets/js/fontawesome/regular.min.js"></script>
+    <script src="../assets/js/fontawesome/fontawesome.min.js"></script>
+
+    <script type="text/javascript">
+
+        $(document).ready(function () {
+
+            $('#form1').bind("keypress", function (e) {
+                if ((e.keyCode == 10) || (e.keyCode == 13)) {
+                    e.preventDefault();
+                }
+            });
+
+
+
+        });
+
+
+        (function (window) {
+            'use strict';
+
+            var noback = {
+
+                version: '0.0.1',
+                history_api: typeof history.pushState !== 'undefined',
+
+                init: function () {
+                    window.location.hash = '#no-back';
+                    noback.configure();
+                },
+
+                hasChanged: function () {
+                    if (window.location.hash == '#no-back') {
+                        window.location.hash = '#BLOQUEIO';
+                        if ($("#msgAviso").css('display') == 'none') {
+                            $("#msgAviso").slideToggle("slow");
+                        }
+                    }
+                },
+
+                checkCompat: function () {
+                    if (window.addEventListener) {
+                        window.addEventListener("hashchange", noback.hasChanged, false);
+                    } else if (window.attachEvent) {
+                        window.attachEvent("onhashchange", noback.hasChanged);
+                    } else {
+                        window.onhashchange = noback.hasChanged;
+                    }
+                },
+
+                configure: function () {
+                    if (window.location.hash == '#no-back') {
+                        if (this.history_api) {
+                            history.pushState(null, '', '#BLOQUEIO');
+                        } else {
+                            window.location.hash = '#BLOQUEIO';                            
+                            if ($("#msgAviso").css('display') == 'none') {
+                                $("#msgAviso").slideToggle("slow");
+                            }
+                        }
+                    }
+                    noback.checkCompat();
+                    noback.hasChanged();
+                }
+
+            };
+
+            
+            if (typeof define === 'function' && define.amd) {
+                define(function () { return noback; });
+            }
+            
+            else if (typeof module === 'object' && module.exports) {
+                module.exports = noback;
+            }
+            else {
+                window.noback = noback;
+            }
+            noback.init();
+        }(window));
+
+    </script>
+
+</head>
+<body id="bootstrap-overrides">
+
+    <a id="subirPaginaParaCima"></a>
+
+    <div class="loading2" style="display: none;">
+        <img src="Assets/images/loader.gif" />
+    </div>
+
+    <form name="form1" method="post" action="./Formulario.aspx" id="form1">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="" />
+
+<script type="text/javascript">
+<!--
+var theForm = document.forms['form1'];
+if (!theForm) {
+    theForm = document.form1;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+// -->
+</script>
+
+
+
+<script src="../Scripts/WebForms/MsAjax/MicrosoftAjax.js" type="text/javascript"></script>
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="" />
+<input type="hidden" name="__VIEWSTATEENCRYPTED" id="__VIEWSTATEENCRYPTED" value="" />
+
+        
+
+        <!-- Start Message Modal -->
+        <div class="modal fade sm emp modalCertidaoDigital" id="mdlMessage" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-body">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <i aria-hidden="true" class="fal fa-times"></i>
+                        </button>
+
+                        <div class="modal-content-text">
+                            <h1 class="modal-title">Ajuda</h1>
+
+                            <div id="divModalMessage"></div>
+
+                            <div class="d-flex justify-content-end mt-4">
+                                <button type="button" class="botao botao--normal" data-dismiss="modal">Fechar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!--End Message Modal -->
+        <section class="breadcrumbs mb-4  no-print">
+            <div class="breadcrumbs__pagina CertidaoDigital">
+                <div class="mainContainer">
+                    <div class="d-flex teste">
+                        <h2 id="txtTitle1" class="titleBreadcrumb mb-2 d-none">Certid&#227;o Digital</h2>
+                        <h1 id="txtTitle2" class="titleBreadcrumb">Confirmar Solicita&#231;&#227;o</h1>
+                    </div>
+                    <div class="wrapper">
+                        
+                            <a href="https://ridigital.org.br/downloads/SAEC_CertidaoDigital.pdf" class="linkComIcone" target="_blank">Manual<i class="fal fa-file-alt"></i></a>
+                        <input type="submit" name="btnPedidos" value="Visualizar Pedidos" onclick="window.top.location=&#39;lstPedidos.aspx&#39;;" language="javascript" id="btnPedidos" class="linkComIcone" />
+                        <input type="submit" name="btnRelFinanceiro" value="Relatório Financeiro" onclick="window.top.location=&#39;../Creditos/ExtratoCreditos.aspx&#39;;" language="javascript" id="btnRelFinanceiro" class="linkComIcone" />
+                        <input type="submit" name="btnEncerrarSessao" value="Sair" onclick="window.top.location=&#39;EncerrarSessao.aspx&#39;;" language="javascript" id="btnEncerrarSessao" class="linkComIcone" />
+                    </div>
+                </div>
+            </div>
+            <div class="breadcrumbs__infosUser">
+                <div class="mainContainer">
+                    <div id="welcomeuserinfo" name="welcomeuserinfo" class="welcome">
+                        
+                        <div class="wrapper">
+                            <p>
+                                <strong>e-CPF:</strong> F.
+                            </p>
+                            <p>
+                                <strong>Créditos:</strong> R$ 222,40
+                            </p>
+                            <p><strong>Último acesso:</strong> às 09:59 - 27/11/2026</p>
+                        </div>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+        </section>
+
+        <div class="mainContainer no-print">
+            <div id="pnlBreadcrumb">
+	
+
+                
+
+
+<div class="status-bar-wrap">
+    <ul>
+        <li id="Breadcrumb_liStep1" class="active">
+            <p>Escolher Estado</p>
+            <div class="bar">
+                <span>1</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep2" class="active">
+            <p>Condições do Serviço</p>
+            <div class="bar">
+                <span>2</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep3" class="active">
+            <p>Cartório</p>
+            <div class="bar">
+                <span>3</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep4" class="active">
+            <p>Solicitação</p>
+            <div class="bar">
+                <span>4</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep5" class="active">
+            <p>Confirmação</p>
+            <div class="bar">
+                <span>5</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep6">
+            <p>Protocolo</p>
+            <div class="bar">
+                <span>6</span>
+            </div>
+        </li>
+    </ul>
+</div>
+                
+
+            
+</div>
+        </div>
+
+        <div class="boxFuncaoPagina__boxFiltro text-center py-0">
+            <div class="mainContainer">
+                
+                <h2 id="txtHighlight" class="title3 my-5">Verifique e confirme a sua solicita&#231;&#227;o</h2>
+            </div>
+        </div>
+
+        <div class="mainContainer">
+
+            <div id="message">
+            </div>
+
+            <div id="pnlContent">
+	
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+
+<style>
+    .div-cartao {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        background-color: #e3e3e3;
+        padding: 10px 20px;
+    }
+
+    .card-form {
+        width: 310px;
+        margin: 10px 20px;
+    }
+
+    .lblCardInfo {
+        font-family: 'Cuprum', Arial, Helvetica, sans-serif, sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 2px !important;
+    }
+
+
+    #label-cardcvc {
+        margin-left: 150px;
+    }
+
+    .card {
+        width: 270px;
+        height: 160px;
+        background-color: #555;
+        margin-left: 15px;
+        margin: 20px 0px 10px;
+        overflow: hidden;
+        z-index: 1;
+        -webkit-border-radius: 6px;
+        -moz-border-radius: 6px;
+        border-radius: 6px;
+        -webkit-box-shadow: 0 15px 24px rgba(37, 44, 65, 0.32);
+        -moz-box-shadow: 0 15px 24px rgba(37, 44, 65, 0.32);
+        box-shadow: 0 15px 24px rgba(37, 44, 65, 0.32);
+    }
+
+    .card-content {
+        width: 100%;
+        height: 150px;
+        padding: 23px;
+        z-index: 1;
+    }
+
+    #logo-cartao {
+        position: relative;
+        margin-top: -30px;
+        left: 180px;
+    }
+
+    #chip-cartao {
+        position: relative;
+        right: 52px;
+        margin-top: 15px;
+    }
+
+    #Confirmacao_ddlCartaoVencimentoMes {
+        margin-right: 10px;
+    }
+
+
+    .formSpace {
+        margin-bottom: 5px;
+    }
+
+    .dvVencimento {
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .dvVencColumn {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .panelMt {
+        margin-top: 10px;
+    }
+
+    .grid-centralizar {
+        text-align: center;
+    }
+
+    .info-highlight {
+        margin-bottom: 0;
+    }
+
+    .table thead, .table .titulo {
+        background-color: #09235b !important;
+    }
+
+        .table thead th, .table .titulo th, .table thead td, .table .titulo td {
+            color: rgba(255, 255, 255, .8);
+            font-size: 1.5rem;
+            font-weight: 400;
+            line-height: 2rem;
+        }
+
+    .table tbody {
+        background-color: #fff;
+    }
+
+        .table tbody td {
+            color: #09235b;
+            font-weight: 600;
+        }
+
+    .table svg {
+        display: block;
+        font-size: 2.2rem;
+        margin: 0 auto;
+        text-align: center;
+    }
+
+    .table td, .table th {
+        padding: 1rem;
+        vertical-align: middle !important;
+    }
+
+    .table span.center-icon {
+        display: block;
+        text-align: center;
+    }
+
+    .table span.center-checkbox {
+        display: flex;
+        justify-content: center;
+    }
+
+    .table .deletar-usuario svg {
+        color: #ff006f;
+        font-size: 2.2rem;
+    }
+
+    .table--pesquisaBens svg {
+        color: #ff006f;
+    }
+
+    .table--pesquisaSeic svg {
+        color: #0cf;
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const concluirBtn = document.getElementById("Confirmacao_btnConcluirPedido"); 
+
+        if (concluirBtn) {
+            concluirBtn.addEventListener("click", function () {
+                const botoesPagamento = document.querySelectorAll("a.botao-forma-pagamento");
+
+                botoesPagamento.forEach(function (link) {
+                    link.style.pointerEvents = "none"; 
+                    link.style.opacity = "0.6"; 
+                    link.style.cursor = "default"; 
+                });
+            });
+        }
+    });
+</script>
+
+<script language="JavaScript" type="text/javascript">
+    
+</script>
+
+<div class="boxConfirmacaoPedido">
+    <h3>Confirmação do pedido</h3>
+    <p>
+        Antes de concluir o pedido, verifique se os dados preenchidos estão corretos, clicando em <strong>Detalhes</strong> e em seguida informe a finalidade do pedido de Certidão, clique em <strong>Concluir pedido</strong>.
+    </p>
+    <br/>
+    <p>
+        Para cancelar uma solicitação preenchida erroneamente, clique em <strong>Excluir</strong>.
+    </p>
+</div>
+
+
+<div class="form-group">
+    <div class="d-flex align-items-md-end justify-content-center justify-content-md-end">
+        <input type="submit" name="Confirmacao:btnAdicionarNovaCertidao" value="Adicionar Nova Certidão" id="Confirmacao_btnAdicionarNovaCertidao" class="botao botao--normal mb-0 mr-2" />
+    </div>
+</div>
+
+<div style="overflow-y: auto; max-height: 350px;">
+    <div id="table-responsive">
+        <div>
+		<table class="table table-bordered table-striped" cellspacing="0" rules="all" border="1" id="Confirmacao_gdvConfirmacao" style="width:100%;border-collapse:collapse;">
+			<tr class="titulo" style="font-weight:bold;">
+				<th class="grid-centralizar" scope="col">Detalhes</th><th class="grid-centralizar" scope="col">Nº</th><th class="grid-centralizar" scope="col">Nome do Cart&#243;rio - UF</th><th class="grid-centralizar" scope="col">Tipo de Certid&#227;o</th><th class="grid-centralizar" scope="col">Tipo do Pedido</th><th class="grid-centralizar" scope="col">Prazo</th><th class="grid-centralizar" scope="col">Valor</th><th class="grid-centralizar" scope="col">Excluir</th>
+			</tr><tr>
+				<td class="grid-centralizar">
+                        <a id="Confirmacao_gdvConfirmacao__ctl2_lkbDetalhes" href="javascript:__doPostBack(&#39;Confirmacao$gdvConfirmacao$_ctl2$lkbDetalhes&#39;,&#39;&#39;)">
+                        <img src="Assets/Images/pasta.gif" border="0" />
+                        </a>
+                    </td><td class="grid-centralizar">
+                        <span id="Confirmacao_gdvConfirmacao__ctl2_Label1">1</span>
+                    </td><td class="grid-centralizar">01&#186; - DOURADOS - MS</td><td class="grid-centralizar">Certid&#227;o da Situa&#231;&#227;o Jur&#237;dica Atualizada do Im&#243;vel</td><td class="grid-centralizar">N&#186; de Matr&#237;cula/CNM: 19097</td><td class="grid-centralizar">5 Dia(s) &#250;tel(eis)</td><td class="grid-centralizar" align="center" style="width:15%;">
+                        <span id="Confirmacao_gdvConfirmacao__ctl2_Label2">R$ 87,05</span>
+                    </td><td class="grid-centralizar" align="center" style="width:5%;">
+                        <a id="Confirmacao_gdvConfirmacao__ctl2_lkbExcluir" href="javascript:__doPostBack(&#39;Confirmacao$gdvConfirmacao$_ctl2$lkbExcluir&#39;,&#39;&#39;)">
+                        <img src="Assets/Images/excluir.gif" border="0" />
+                        </a>
+                    </td>
+			</tr><tr>
+				<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td class="grid-centralizar">Total</td><td class="grid-centralizar">R$ 87,05</td><td>&nbsp;</td>
+			</tr>
+		</table>
+	</div>
+    </div>
+</div>
+
+
+
+<p style="display: flex; flex-direction: row; justify-content: space-between">
+    <span id="Confirmacao_lblObrigatorios" class="formTitle">* Campos obrigatórios</span>
+</p>
+
+<div class="form-row">
+    <div class="form-group d-flex flex-column col-xs-12">
+        <span id="Confirmacao_lblTipoFinalidade" class="formTitle px-5">Informe a finalidade do pedido de certidão *</span>
+        <select name="Confirmacao:ddlTipoFinalidade" id="Confirmacao_ddlTipoFinalidade" class="input input--borda mr-7">
+		<option value="-1">(Selecione)</option>
+		<option value="1">Investiga&#231;&#227;o jur&#237;dico-econ&#244;mica para fins de avalia&#231;&#227;o de cr&#233;dito, solv&#234;ncia ou responsabilidade civil.</option>
+		<option value="2">Investiga&#231;&#227;o jur&#237;dica sobre o im&#243;vel, sua titularidade ou limita&#231;&#245;es ao direito de propriedade para fins de contrata&#231;&#227;o ou processamento de invent&#225;rio.</option>
+		<option value="3">Investiga&#231;&#227;o para instru&#231;&#227;o de processos judiciais ou administrativos.</option>
+		<option value="4">O solicitante da certid&#227;o digital &#233; titular de algum direito real registrado sobre o im&#243;vel.</option>
+		<option value="5">N&#227;o desejo declarar a finalidade, estando ciente de que esta poder&#225; ser exigida pelo Cart&#243;rio, nas situa&#231;&#245;es legalmente previstas.</option>
+
+	</select>
+        <a class="icon-link" >
+            <img id="Confirmacao_Image1" class="mt-2" title="Informe a finalidade do pedido para atender à Lei Geral de Proteção de Dados - LGPD (Provimento CNJ n. 134/2022, art. 45, §3º)." src="Assets/Images/question-mark.png" border="0" style="height:20px;width:20px;" />
+        </a>
+    </div>
+</div>
+
+<div id="Confirmacao_pnlPagamento" class="dvColum">
+		
+    <div class="boxConfirmacaoPedido">
+        <p>
+            O valor descrito acima é referente ao valor das custas e emolumentos cartorários, 
+        conforme estabelecido pela tabela de custas do Estado.
+        </p>
+    </div>
+
+    <div class="boxAlerta boxAlerta--full flex-column align-items-start my-5 msg-antifraude msg2">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-exclamation-triangle mr-3"></i>
+            <strong>IMPORTANTE</strong>
+        </div>
+        <p>
+            Antes de concluir qualquer pagamento, certifique-se de que o nome do beneficiário corresponde a <b class="ONR-highlight">Operador Nacional do Serviço Eletrônico de Imóveis - ONR.</b>
+            <br />
+            <br />
+            Para sua segurança:<br />
+            <br />
+
+            <b>Verifique o nome</b>: Sempre confirme o nome ou razão social que aparece na cobrança.<br />
+
+            <b>Cuidado com links suspeitos</b>: Evite clicar em links recebidos por mensagens não solicitadas.
+                    <br />
+            Se tiver dúvidas, <b>não efetue o pagamento</b>. Entre em contato diretamente com o Suporte <b>RI DIGITAL</b> pelos canais oficiais disponíveis em nosso site.
+                    <br /><br />
+            <b>Sua atenção é a melhor defesa contra fraudes</b>.
+        </p>
+    </div>
+
+    <div class="formasPagamento my-0">
+        <h2 class="title3">Formas de Pagamento</h2>
+        <p class="text2">Selecione uma forma de pagamento clicando nas opções abaixo:</p>
+
+    <div class="dvRow d-flex flex-column">
+        <div id="Confirmacao_pnlFormaPagamento" class="dvOptCheck" style="justify-content: center; margin: 0;">
+			
+                <div class="formasPagamento__botoes">
+                    <a id="Confirmacao_btnSaldoCreditos" class="botao-forma-pagamento saldo btn-pagamento" href="javascript:__doPostBack(&#39;Confirmacao$btnSaldoCreditos&#39;,&#39;&#39;)">
+                <i class="fas fa-badge-dollar"></i>
+                    Saldo em Créditos
+                    </a>
+                    <a id="Confirmacao_BtnPix" class="botao-forma-pagamento pix btn-pagamento" href="javascript:__doPostBack(&#39;Confirmacao$BtnPix&#39;,&#39;&#39;)"></a>
+                    <a id="Confirmacao_btnBoletoBancario" class="botao-forma-pagamento boleto btn-pagamento" href="javascript:__doPostBack(&#39;Confirmacao$btnBoletoBancario&#39;,&#39;&#39;)">
+                        <i class="fas fa-barcode-alt"></i>
+                          Boleto Bancário
+                    </a>
+
+                    <a id="Confirmacao_btnCartaoCreditoSipe" class="botao-forma-pagamento cartao btn-pagamento" href="javascript:__doPostBack(&#39;Confirmacao$btnCartaoCreditoSipe&#39;,&#39;&#39;)">
+                        <i class="fas fa-credit-card"></i>
+                          Cartão de Crédito
+                    </a>
+                </div>
+        
+		</div>
+        
+        
+
+         
+        
+        <div class="boxFuncaoPagina__tabela">
+            <p class="title5 mb-4">Informações de Pagamento</p>
+             <div class="table-responsive">
+                   <table cellpadding="0" cellspacing="0" class="table table-bordered table-hover table--pesquisaBens">
+                                
+                           <tr style="font-weight: bold" class="titulo">
+                                <td>Forma de Pagamento</td>
+                                    <td>Faixa de Valores</td>
+                                    <td>Prazo de Compensação</td>
+                                </tr>
+                                <tr>
+                                    <td>Saldo em Créditos</td>
+                                    <td>A partir de R$ 0,01</td>
+                                    <td>Imediato</td>
+                                </tr>
+                                <tr>
+                                    <td><span style="text-transform:uppercase;">Pix</span></td>
+                                    <td>A partir de R$ 0,01</td>
+                                    <td>A partir da confirmação de pagamento do banco emissor</td>
+                                </tr>
+                                <tr>
+                                    <td>Boleto Bancário</td>
+                                    <td>A partir de R$ 10,00 com acréscimo de R$ 0,45 por boleto emitido</td>
+                                    <td>Em até 48h úteis</td>
+                                </tr>
+                                <tr>
+                                    <td>Cartão de Crédito</td>
+                                    <td>A partir de R$ 0,01, com acréscimo dos respectivos juros</td>
+                                    <td>A partir da aprovação de pagamento com o cartão de crédito</td>
+                                </tr>
+                            </table>
+                        </div>
+        </div>
+    </div>
+
+    </div>
+
+
+
+	</div>
+
+
+
+
+
+
+
+<div id="Confirmacao_pnlInformacoesPagamento">
+		
+
+    <div class="boxConfirmacaoPedido dvInformations panelMt">
+        <p>
+           <!--As formas de pagamento serão disponíbilizadas conforme as informações na tabela.<br />-->
+            Não é necessário o envio do comprovante de pagamento para a RI Digital. Após a compensação 
+            do pagamento o pedido será encaminhado para o Cartório de Registro de Imóveis, quando 
+            se iniciará a contagem do prazo para envio das certidões.
+        </p>
+        </div>
+    <table cellpadding="0" cellspacing="0" class="table table-bordered table-striped mb-3 d-none" width="100%">
+        <tbody>
+            <tr class="titulo">
+                <td align="center">De</td>
+                <td align="center">Até</td>
+                <td>Formas de Pagamentos</td>
+            </tr>
+            <tr>
+                <td align="center">R$ 4,50</td>
+                <td align="center">R$ 10,00</td>
+                <td>Somente pagamento com pix.</td>
+            </tr>
+            <tr>
+                <td colspan="2" align="center">Acima de R$ 10,00</td>
+                <td>Pagamento com pix ou boleto bancário</td>
+            </tr>
+        </tbody>
+    </table>
+
+
+	</div>
+
+<div class="row"></div>
+
+<div class="form-group">
+
+    <div class="d-flex justify-content-center justify-content-md-end my-4 flex-column flex-md-row">
+
+        
+
+        <input type="submit" name="Confirmacao:btnCancelarPedido" value="Cancelar Pedido" id="Confirmacao_btnCancelarPedido" class="botaoOutlined mb-3 mb-md-0 mr-2" onBlur="blurActions(this);" />
+
+        <input type="button" name="Confirmacao:btnConcluirPedido" value="Concluir Pedido" id="Confirmacao_btnConcluirPedido" disabled="disabled" class="botao botao--normal mb-3 mb-md-0" onBlur="blurActions(this);" />
+
+    </div>
+</div>
+
+<div id="scripts">
+    <script type="text/javascript">
+
+        var validateForm = function () {
+            var finalidade = $('#Confirmacao_ddlTipoFinalidade').val();
+
+            if (finalidade == '-1') {
+                alert('Por favor informar a finalidade!');
+                return false;
+            }
+
+            return true;
+        }
+
+        this.fillCard = function (element, label) {
+            var $target = $('#' + label);
+
+            var mes = $('#Confirmacao_ddlCartaoVencimentoMes').val();
+            var ano = $('#Confirmacao_ddlCartaoVencimentoAno').val();
+
+            if (label == 'label-cardnumber') {
+                $target.empty().append($(element).val());
+            }
+
+            if (label == 'label-cardname') {
+                $target.empty().append($(element).val());
+            }
+
+            if (label == 'label-cardexpiration') {
+                $target.empty().append(mes + '/' + ano);
+            }
+
+            if (label == 'label-cardcvc') {
+                $target.empty().append($(element).val());
+            }
+        };
+
+        this.redirecionarSaldoInsuficiente = function () {
+            alert('Não foi possível continuar. Saldo insuficiente.');
+
+            window.top.location = '../Convenios/ListagemPedidos.aspx?sdc=1';
+        };
+
+        this.alterarMascaraCartao = function (numero) {
+
+            var $txtNumCartao = $('#Confirmacao_txtCartaoNumero');
+            var $txtCodCartao = $('#Confirmacao_txtCodigoVerificador');
+
+            if (numero.length > 0) {
+                if (numero.substr(0, 1) == 3) {
+                    $txtNumCartao.mask('0000 000000 00000');
+                    $txtCodCartao.mask('0000');
+                }
+                else {
+                    $txtNumCartao.mask('0000 0000 0000 0000');
+                    $txtCodCartao.mask('000');
+                }
+            }
+        }
+
+        $(document).ready(function () {
+
+            var $txtNumeroCartao = $('#Confirmacao_txtCartaoNumero');
+
+             $txtNumeroCartao.focus(function () {
+
+                 $txtNumeroCartao.unmask();
+
+            });
+
+            $txtNumeroCartao.keypress(function () {
+
+                var numero = $txtNumeroCartao.val();
+
+                alterarMascaraCartao(numero);
+
+            });
+
+            $txtNumeroCartao.blur(function () {
+
+                var numero = $txtNumeroCartao.val();
+
+                alterarMascaraCartao(numero);
+
+                fillCard($txtNumeroCartao, 'label-cardnumber');
+
+            });
+
+        })
+
+
+
+    </script>
+
+</div>
+
+                
+                
+            
+</div>
+
+        </div>
+
+    </form>
+
+</body>
+</html>

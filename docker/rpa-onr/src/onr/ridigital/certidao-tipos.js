@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 
 import { matriculaCertidao } from './certidao-ato.js';
-import { normal } from './certidao-formulario.js';
+import { layout, lerConfirmacaoCertidao, mesmaCidade, normal, reais } from './certidao-formulario.js';
+import { lerConfirmacaoCadeia } from './cadeia-pedido.js';
 
 /**
  * Certidões da Certidão Digital POR TIPO (ônus, vintenária, transcrição, documento arquivado, propriedade,
@@ -74,10 +75,10 @@ export const ROTULO_TIPO = Object.freeze({
   10: 'OUTROS REGISTROS LIVRO 3 - AUXILIAR', 21: 'CERTIDAO DA SITUACAO JURIDICA ATUALIZADA DO IMOVEL', 22: 'CERTIDAO AGRONEGOCIO',
 });
 
-/** Rótulo da opção do `ddlPedidoPor`, também normalizado. */
+/** Rótulo da opção do `ddlPedidoPor` como o portal escreve (medido); compara-se sempre por `normal()`. */
 export const ROTULO_PEDIDO_POR = Object.freeze({
-  4: 'NO DE MATRICULA/CNM', 5: 'NO DE TRANSCRICAO', 6: 'NOME DA PESSOA FISICA OU JURIDICA', 7: 'NO DE REGISTRO',
-  8: 'NOME DOS PACTUANTES', 10: 'NO DO PROTOCOLO', 11: 'NO DO REGISTRO DO LIVRO 3', 12: 'NOME DO CONDOMINIO', 15: 'BUSCA DE GARANTIAS',
+  4: 'Nº de Matrícula/CNM', 5: 'Nº de Transcrição', 6: 'Nome da Pessoa Física ou Jurídica', 7: 'Nº de Registro',
+  8: 'Nome dos Pactuantes', 10: 'Nº do Protocolo', 11: 'Nº do Registro do Livro 3', 12: 'Nome do Condomínio', 15: 'Busca de Garantias',
 });
 
 const tela = (prefixo, botao, portal, { obrigatorios, opcionais = [], medido = false, postback = null, soCpf = false }) => Object.freeze({
@@ -173,4 +174,46 @@ export function identidadeTipo(v) {
   const campos = Object.fromEntries(Object.entries(v.campos).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, normal(x)]));
   return createHash('sha256').update(JSON.stringify([v.uf, normal(v.municipio), Number(v.cartorio), v.tipo, v.pedido_por, campos, v.finalidade]))
     .digest('hex');
+}
+
+/**
+ * Tela 5 nos dois formatos medidos: a do tabelado traz "Tipo de Certidão" e a linha de Total; a do
+ * orçamento (R$ 0,00) não traz nenhum dos dois, igual à da cadeia dominial.
+ */
+export function lerConfirmacaoTipo(html) {
+  const h = String(html ?? '');
+  const comTipo = /<th[^>]*>\s*Tipo de Certid/i.test(h);
+  const tela = comTipo ? lerConfirmacaoCertidao(h) : lerConfirmacaoCadeia(h);
+  return { ...tela, comTipo };
+}
+
+/** Confere a tela 5 contra o pedido: UM item, deste cartório, deste tipo e deste pedido; diz o modo. */
+export function validarConfirmacaoTipo(tela, v, { cartorioEscolhido = null } = {}) {
+  if (tela.itens.length !== 1) throw layout(`carrinho com ${tela.itens.length} itens`);
+  const [item] = tela.itens;
+  const c = String(item.cartorio ?? '').match(/^\s*(\d+)\s*[º°]?\s*-\s*(.+?)\s*-\s*([A-Z]{2})\s*$/);
+  if (!c || Number(c[1]) !== Number(v.cartorio) || c[3] !== v.uf || !mesmaCidade(c[2], v.municipio)
+    || (cartorioEscolhido !== null && normal(item.cartorio) !== `${normal(cartorioEscolhido)} - ${v.uf}`)) {
+    throw layout('cartório divergente na confirmação');
+  }
+  if (tela.comTipo && normal(item.tipo) !== ROTULO_TIPO[v.tipo]) throw layout('tipo de certidão divergente');
+  const pedido = normal(item.pedido);
+  const rotulo = normal(ROTULO_PEDIDO_POR[v.pedido_por]);
+  if (!pedido.startsWith(rotulo)) throw layout('pedido divergente na confirmação');
+  if (v.pedido_por === '4') {
+    const numero = String(item.pedido).match(/Matr[ií]cula\s*\/\s*CNM\s*:\s*([\d.\-/]+)/i)?.[1];
+    if (!numero || matriculaCertidao(numero) !== v.campos.matricula) throw layout('pedido divergente na confirmação (matrícula)');
+  }
+  if (!tela.concluir) throw layout('confirmação sem o botão de concluir');
+  const valor = reais(item.valor);
+  if (!Number.isFinite(valor) || valor < 0) throw layout('valor ilegível');
+  if (valor === 0) {
+    if (!tela.custas) throw layout('orçamento sem o aviso de custas');
+    return { modo: 'orcamento', emolumento: 0, prazo: item.prazo, saldo: null, credito_disponivel: false, finalidades: tela.finalidades };
+  }
+  const total = reais(tela.total);
+  const saldo = reais(tela.creditos);
+  if (!Number.isFinite(total) || Math.round(total * 100) !== Math.round(valor * 100)) throw layout('total divergente');
+  if (!Number.isFinite(saldo)) throw layout('créditos ilegíveis');
+  return { modo: 'tabelado', emolumento: valor, prazo: item.prazo, saldo, credito_disponivel: tela.credito_disponivel, finalidades: tela.finalidades };
 }
