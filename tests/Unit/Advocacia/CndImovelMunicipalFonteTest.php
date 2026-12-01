@@ -832,9 +832,12 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'sp:igaracu-do-tiete', 'label' => 'Igaraçu do Tietê/SP'],
         ['valor' => 'sp:itapeva', 'label' => 'Itapeva/SP (código do imóvel)'],
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
+        ['valor' => 'sp:jacarei', 'label' => 'Jacareí/SP'],
+        ['valor' => 'rj:japeri', 'label' => 'Japeri/RJ'],
         ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
         ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
         ['valor' => 'mg:montes-claros', 'label' => 'Montes Claros/MG (número do cadastro do IPTU)'],
+        ['valor' => 'rj:nilopolis', 'label' => 'Nilópolis/RJ'],
         ['valor' => 'rj:niteroi', 'label' => 'Niterói/RJ (matrícula do IPTU, não a do cartório)'],
         ['valor' => 'rj:pinheiral', 'label' => 'Pinheiral/RJ'],
         ['valor' => 'sp:porto-ferreira', 'label' => 'Porto Ferreira/SP'],
@@ -846,8 +849,21 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'sp:santa-rosa-de-viterbo', 'label' => 'Santa Rosa de Viterbo/SP'],
         ['valor' => 'sp:serrana', 'label' => 'Serrana/SP (código do imóvel)'],
         ['valor' => 'sp:socorro', 'label' => 'Socorro/SP'],
+        ['valor' => 'sp:sorocaba', 'label' => 'Sorocaba/SP'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],
     ])->and(config('advocacia.requisitos_alvo.cnd_imovel_municipal'))->toBe(['imovel_prefeitura', 'inscricao_imobiliaria']);
+});
+
+it('Siap e-Gov: três cidades sem captcha abertas, São Gonçalo fechada até a primeira certidão emitida', function () {
+    $mapa = array_filter(
+        (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'],
+        fn (array $m) => ($m['sistema'] ?? null) === 'siap_egov',
+    );
+
+    expect(array_map(fn (array $m) => (bool) ($m['ativo'] ?? true), $mapa))->toBe([
+        'sp:jacarei' => true, 'rj:nilopolis' => true, 'rj:japeri' => true, 'rj:sao-goncalo' => false,
+    ])
+        ->and(array_column($mapa, 'base_url'))->each->toMatch('#^https://[a-z.]+/[a-z]+/websis$#');
 });

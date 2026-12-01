@@ -127,8 +127,14 @@ final class TextoPdf
         return mb_strlen(trim($poppler)) > mb_strlen(trim($nativo)) ? $poppler : $nativo;
     }
 
-    /** `pdftotext -layout` num arquivo temporário. Sem o binário, ou sem permissão, devolve vazio. */
-    private static function poppler(string $pdf): string
+    /**
+     * `pdftotext -layout` num arquivo temporário. Sem o binário, ou sem permissão, devolve vazio.
+     *
+     * Público para o PDF cujo texto nativo passa do mínimo e ainda assim é ilegível: fonte embutida sem
+     * mapa de caracteres sai como `?` (Sorocaba/DSF, iText 2.0.7, 01/12/2026: 1.265 caracteres, nenhum
+     * número). Quem chama decide pelo conteúdo que espera achar; o critério daqui não muda.
+     */
+    public static function poppler(string $pdf): string
     {
         if (! function_exists('shell_exec') || trim((string) @shell_exec('command -v pdftotext 2>/dev/null')) === '') {
             return '';

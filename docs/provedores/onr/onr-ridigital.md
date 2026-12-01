@@ -64,6 +64,10 @@ Não há cadastro self-service. É **convênio de parceiro** — contato: `servi
 segue como destino, mas saiu do caminho crítico. Próxima tentativa por escrito, pedindo o processo
 formal de credenciamento; resposta se registra aqui.
 
+**01/12/2026:** pedido por escrito enviado de `contato@oficialdata.com.br` para `servicedesk@onr.org.br`
+(processo de credenciamento, `IDParceiro` + chave de hash, requisitos e custos, homologação; serviços:
+pesquisa prévia, qualificada, matrícula online, certidões, monitor registral). Aguardando resposta.
+
 ### 1.3 `ConsultaPesquisaPrevia_v4` — o contrato que o RPA tem de imitar
 
 **Entrada:** `Hash` · `CPFCNPJ` · `NomePessoa` · `IDEstado` · `NomeRequerente` · `EmailRequerente` ·

@@ -95,6 +95,7 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
             nomeArquivo: $this->nomeAnexo(),
             // Sem PDF que caiba no WhatsApp, sai a imagem do tipo com esta legenda.
             imagem: \App\Support\Whatsapp\ImagemAviso::CERTIDAO_PRONTA,
+            fonteArquivo: $this->tipo,
         );
     }
 
@@ -216,6 +217,18 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
                 ]);
 
                 return false;
+            }
+
+            // Documento de cartório sai sem os dados do requerente; se a cópia falhar, fica só o link.
+            if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($this->tipo)) {
+                $bytesEntrega = app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
+                    ->bytesParaEntrega($disk->path($this->arquivoPath), $this->tipo);
+                if ($bytesEntrega === null) {
+                    return false;
+                }
+                $mail->attachData($bytesEntrega, $this->nomeAnexo(), ['mime' => 'application/pdf']);
+
+                return true;
             }
 
             $mail->attach(

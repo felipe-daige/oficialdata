@@ -37,11 +37,18 @@ class KitDocumentos
     /**
      * Anexa o ZIP dos `$paths` (caminhos no disco `local`) ao e-mail.
      *
+     * `$fontes` (path => chave da fonte) faz o documento de cartório sair pela cópia sem o requerente
+     * ({@see \App\Services\Consultas\Cartorio\DocumentoSemRequerente}). Se a cópia falhar, o documento
+     * fica fora do e-mail; o link para a consulta continua no corpo.
+     *
      * @param  list<string>  $paths
+     * @param  array<string, string>  $fontes
      * @return array{0:bool,1:int} [anexou, quantos documentos entraram]
      */
-    public static function anexar(MailMessage $mail, array $paths, string $nomeZip, ?int $loteId = null): array
+    public static function anexar(MailMessage $mail, array $paths, string $nomeZip, ?int $loteId = null, array $fontes = []): array
     {
+        $copias = [];
+
         try {
             $disk = Storage::disk('local');
             $arquivos = [];
@@ -51,6 +58,15 @@ class KitDocumentos
 
                 if ($path === '' || isset($arquivos[$path]) || ! $disk->exists($path)) {
                     continue;
+                }
+
+                $fonte = $fontes[$path] ?? null;
+                if ($fonte !== null && \App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($fonte)) {
+                    $copia = app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)->paraEntrega($disk->path($path), $fonte);
+                    if ($copia === null) {
+                        continue;
+                    }
+                    $copias[$path] = $copia;
                 }
 
                 $arquivos[$path] = basename($path);
@@ -68,7 +84,7 @@ class KitDocumentos
             // nome que o cliente vê.
             if (count($arquivos) === 1) {
                 $path = (string) array_key_first($arquivos);
-                $conteudo = (string) $disk->get($path);
+                $conteudo = isset($copias[$path]) ? (string) file_get_contents($copias[$path]) : (string) $disk->get($path);
 
                 if (strlen($conteudo) > self::ANEXO_MAX_BYTES) {
                     Log::info('Documento fora do teto de anexo', [
@@ -83,7 +99,7 @@ class KitDocumentos
                 return [true, 1];
             }
 
-            $zip = self::montarZip($arquivos, $disk);
+            $zip = self::montarZip($arquivos, $disk, $copias);
 
             if ($zip === null) {
                 return [false, 0];
@@ -106,6 +122,10 @@ class KitDocumentos
             ]);
 
             return [false, 0];
+        } finally {
+            foreach ($copias as $copia) {
+                @unlink($copia);
+            }
         }
     }
 
@@ -116,7 +136,7 @@ class KitDocumentos
      *
      * @param  array<string,string>  $arquivos  path no disco → nome dentro do ZIP
      */
-    private static function montarZip(array $arquivos, \Illuminate\Contracts\Filesystem\Filesystem $disk): ?string
+    private static function montarZip(array $arquivos, \Illuminate\Contracts\Filesystem\Filesystem $disk, array $copias = []): ?string
     {
         $temporario = tempnam(sys_get_temp_dir(), 'kit_').'.zip';
 
@@ -138,7 +158,7 @@ class KitDocumentos
                 }
                 $usados[$nomeFinal] = true;
 
-                $zip->addFromString($nomeFinal, (string) $disk->get($path));
+                $zip->addFromString($nomeFinal, isset($copias[$path]) ? (string) file_get_contents($copias[$path]) : (string) $disk->get($path));
             }
 
             $zip->close();

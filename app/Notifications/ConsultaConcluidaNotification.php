@@ -351,13 +351,16 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
     private function anexarKit(MailMessage $mail): array
     {
         $paths = [];
+        $fontes = [];
 
         foreach ($this->alvos as $alvo) {
             foreach ((array) ($alvo['fontes'] ?? []) as $fonte) {
-                $paths[] = trim((string) (((array) $fonte)['arquivo'] ?? ''));
+                $path = trim((string) (((array) $fonte)['arquivo'] ?? ''));
+                $paths[] = $path;
+                $fontes[$path] = (string) (((array) $fonte)['chave'] ?? '');
             }
         }
 
-        return KitDocumentos::anexar($mail, $paths, KitDocumentos::nomeDoZip($this->loteId), $this->loteId);
+        return KitDocumentos::anexar($mail, $paths, KitDocumentos::nomeDoZip($this->loteId), $this->loteId, $fontes);
     }
 }

@@ -138,7 +138,9 @@ dentro do produto de ônus.
 
 ## Antes de abrir qualquer um
 
-- [ ] Taxa da casa por produto (decisão do Felipe).
+- [x] Taxa da casa por produto (Felipe, 01/12/2026): pesquisas = taxa da pesquisa prévia, por pedido; certidão
+  com valor fixo na UF = taxa do inteiro teor; certidão com orçamento ("cálculo") = taxa da cadeia dominial.
+  Monitor, protocolo eletrônico e indisponibilidade ficam fora do padrão, para depois.
 - [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais (a tabela é amostra).
 - [ ] Ato pago em alvo próprio, com OK do Felipe, e PDF conferido.
 - [ ] Monitor: confirmar unidade do valor, forma do aviso e cidades atendidas.
@@ -153,4 +155,5 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-01: taxa por tipo aprovada (pesquisa / certidão fixa / certidão com orçamento); pesquisa qualificada R$ 29,90 por pedido.
 - 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve; no mesmo dia, mais 10 certidões e a indisponibilidade de bens.

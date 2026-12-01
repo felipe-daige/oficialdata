@@ -113,3 +113,84 @@ it('sem depósito o modal recebe 422 com o motivo, e nada é pedido', function (
     ])->assertStatus(422)->assertJsonPath('errors.pedido.0', \App\Support\Consultas\ExigeDeposito::MOTIVO);
     expect(CertidaoPedido::where('tipo', 'registradores_cadeia_dominial')->count())->toBe(0);
 });
+
+/**
+ * A tela própria manda o cliente para "Ver acompanhamento e documento", que é o detalhe do LOTE. O
+ * detalhe percorre só `ResultadoDetalhePresenter::ORDEM`: sem a chave lá, o pedido pago chegava ao
+ * fim e o documento não aparecia em lugar nenhum da tela (achado em 30/11/2026, antes do 1º pedido
+ * concluído conhecido).
+ */
+it('o detalhe do lote mostra a certidão entregue, e o pedido enquanto o cartório emite', function (string $status, string $esperado) {
+    $u = telaDono();
+    $participante = \App\Models\Participante::create(['cliente_id' => donoTeste($u->id), 'user_id' => $u->id,
+        'documento' => '19131243000197', 'razao_social' => 'IMOVEL TESTE LTDA', 'uf' => 'SP']);
+    $lote = \App\Models\ConsultaLote::create(['user_id' => $u->id, 'status' => \App\Models\ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'tab-cadeia',
+        'fontes_selecionadas' => ['registradores_cadeia_dominial']]);
+    $resultado = \App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'participante_id' => $participante->id,
+        'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(), 'resultado_dados' => [
+            'consultas_realizadas' => ['registradores_cadeia_dominial'],
+            'registradores_cadeia_dominial' => ['status_consulta' => $status,
+                'identificadores' => ['numero_pedido' => 'P26110644881D', 'matricula' => '1000'],
+                'comprovante' => $status === 'SUCESSO' ? 'https://exemplo.test/cadeia.pdf' : null],
+        ]]);
+
+    $bloco = collect(app(\App\Services\Consultas\ResultadoDetalhePresenter::class)
+        ->blocos($resultado, ['registradores_cadeia_dominial']))->firstWhere('chave', 'registradores_cadeia_dominial');
+
+    expect($bloco)->not->toBeNull()
+        ->and(json_encode($bloco, JSON_UNESCAPED_UNICODE))->toContain($esperado)
+        // Conteúdo de cartório não é veredito de regularidade: nem verde nem vermelho.
+        ->and(json_encode($bloco, JSON_UNESCAPED_UNICODE))->not->toContain('Irregular');
+    if ($status === 'SUCESSO') {
+        expect($bloco['comprovante_rotulo'])->toBe('Ver certidão (PDF)');
+    }
+
+    // A página que o cliente abre: protocolo nos dois estados, e o botão do PDF quando entregue.
+    $pagina = $this->actingAs($u)->get(route('app.consulta.lote.show', $lote->id))->assertOk()
+        ->assertSee('Protocolo do pedido')->assertSee('P26110644881D');
+    $status === 'SUCESSO' ? $pagina->assertSee('Ver certidão (PDF)') : $pagina->assertSee('aguardando emissão');
+})->with([['SUCESSO', 'Consulta concluída'], ['EM_EMISSAO', 'Aguardando emissão pelo cartório']]);
+
+/** Lote de cadeia já entregue; `$extra` completa o bloco (arquivo arquivado ou link da origem). */
+function cadeiaEntregue(array $extra): array
+{
+    $u = telaDono();
+    $participante = \App\Models\Participante::create(['cliente_id' => donoTeste($u->id), 'user_id' => $u->id,
+        'documento' => '19131243000197', 'razao_social' => 'IMOVEL TESTE LTDA', 'uf' => 'SP']);
+    $lote = \App\Models\ConsultaLote::create(['user_id' => $u->id, 'status' => \App\Models\ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'tab-cadeia-pdf',
+        'fontes_selecionadas' => ['registradores_cadeia_dominial']]);
+    $resultado = \App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'participante_id' => $participante->id,
+        'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+        'resultado_dados' => ['registradores_cadeia_dominial' => ['status_consulta' => 'SUCESSO'] + $extra]]);
+
+    return [$u, $resultado];
+}
+
+it('o PDF da cadeia sai sempre pela cópia sem o requerente', function () {
+    \Illuminate\Support\Facades\Storage::fake('local');
+    [$u, $resultado] = cadeiaEntregue([]);
+    $path = "comprovantes/{$u->id}/cadeia.pdf";
+    \Illuminate\Support\Facades\Storage::disk('local')->put($path, '%PDF-1.4 original com requerente');
+    $dados = $resultado->resultado_dados;
+    $dados['registradores_cadeia_dominial']['comprovante_arquivo'] = $path;
+    $resultado->update(['resultado_dados' => $dados]);
+    $copia = tempnam(sys_get_temp_dir(), 'cadeia-copia-');
+    file_put_contents($copia, '%PDF-1.4 copia');
+    // O serviço é falso (o runner do CI não tem PyMuPDF): o que se prova é que a entrega passa por ele.
+    $this->mock(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
+        ->shouldReceive('resposta')->once()->andReturn(response()->file($copia));
+
+    $r = $this->actingAs($u)->get(route('app.consulta.comprovante', [$resultado, 'registradores_cadeia_dominial']))->assertOk();
+
+    expect(file_get_contents($r->baseResponse->getFile()->getPathname()))->toBe('%PDF-1.4 copia');
+    unlink($copia);
+});
+
+it('sem arquivo nosso, a cadeia nunca redireciona para o PDF da origem, que traz o requerente', function () {
+    [$u, $resultado] = cadeiaEntregue(['comprovante' => 'https://origem.example/cadeia.pdf']);
+
+    $this->actingAs($u)->get(route('app.consulta.comprovante', [$resultado, 'registradores_cadeia_dominial']))
+        ->assertStatus(422);
+});

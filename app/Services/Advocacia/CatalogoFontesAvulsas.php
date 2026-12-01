@@ -1102,10 +1102,17 @@ class CatalogoFontesAvulsas
         if (config("consultas.fonte_etapa.{$chave}") === 'credito') {
             return 'simples';
         }
+        $etapa = (string) config("consultas.fonte_etapa.{$chave}", '');
+        // Certidão de TRIBUNAL sensível (hoje só a criminal do TJMG) paga o preço das certidões, não o
+        // da investigação: a finalidade declarada continua exigida, o que muda é o preço (Felipe,
+        // 01/12/2026; na API ela já tinha o preço da cível desde 09/11). Antecedentes da polícia
+        // seguem na investigação.
+        if (str_starts_with($chave, 'certidao_') && str_starts_with($etapa, 'certidoes')) {
+            return 'certidoes';
+        }
         if (array_key_exists($chave, (array) config('advocacia.fontes_sensiveis', []))) {
             return 'investigacao';
         }
-        $etapa = (string) config("consultas.fonte_etapa.{$chave}", '');
 
         return match (true) {
             str_starts_with($etapa, 'certidoes') => 'certidoes',
