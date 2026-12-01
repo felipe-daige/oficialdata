@@ -7,6 +7,19 @@ tags: [provedor, evidencias, tjsp]
 
 # TJSP — provas e smokes
 
+## 2026-12-01 (noite): eproc por CPF/CNPJ em produção, depois do deploy `b6ca25fa` (pago, autorizado)
+
+- `consulta:conferir-tribunal tjsp_eproc_processos`: USP `sucesso`, Positiva, 44; CNPJ da casa Negativa.
+- Lotes reais na conta 1, pela fila: 1192 (tela) Positiva 8, 1193 (`origem=api`, CNPJ da casa) Negativa,
+  1194 (`origem=api`) Positiva 8. R$ 0,02 de captcha cada em `provedor_custos`, cota do plano consumida
+  (`franquia_consumos`), `instancia` em cada registro, sem `total_movimentacoes`. Página pública
+  `api.oficialdata.com.br/docs/processos-tjsp-eproc` 200; `POST /v1/consultas/processos-tjsp-eproc` sem token 401.
+- **Teto mal detectado:** Banco do Brasil 822 no SP (índice: 48.777 desde jul/2025), Itaú 959, Nubank 987, os três
+  iguais em duas chamadas seguidas (mesmos números, autuação de 03-04/2025 a 11/2026). O corte de 1.000 vem antes
+  de um filtro; `limite_corte` 990 deixava os três como relação completa. Passou a 800.
+- Turma recursal vem DENTRO do órgão `SP` (vara "Gab 0N - Nª Turma Recursal Cível": 51 no Itaú, 27 no Banco do
+  Brasil, 38 no Nubank); o órgão `CR` voltou vazio em todos os alvos medidos.
+
 ## 2026-12-01: consulta avançada pública do eproc por CNPJ, sem login (R$ 0,03, autorizado)
 
 `acao=tjsp@consulta_publica_eproc/consultar`, botão "Consulta avançada: EPROC" da unificada. Residencial de

@@ -159,7 +159,8 @@ class TjspEprocProcessosFonte extends EsajProcessosFonteBase implements FonteRec
 
         $ressalvas = [];
         if (($bloco['relacao_limitada'] = ($data['relacao_limitada'] ?? false) === true)) {
-            $ressalvas[] = 'O eproc do TJSP devolve no máximo 1.000 processos por órgão, e esta relação chegou ao limite: há mais processos do que os listados.';
+            $ressalvas[] = 'O eproc do TJSP devolve no máximo 1.000 processos por órgão consultado, e esta relação '
+                .'chegou perto desse limite: pode haver mais processos do que os listados.';
         }
         foreach ((array) ($data['graus_nao_lidos'] ?? []) as $grau) {
             $ressalvas[] = "O {$grau}º grau não respondeu nesta consulta: a relação é parcial e não afirma ausência de processos nele.";

@@ -102,6 +102,68 @@ class EspecificacaoProcessosTjspEproc extends EspecificacaoEprocProcessos
         return $campos;
     }
 
+    /**
+     * Notas próprias inteiras, sem as da família e-SAJ: aquelas falam de relação paginada de 25 em 25,
+     * e esta origem entrega tudo numa resposta só, com teto por órgão.
+     */
+    public function notas(): array
+    {
+        return array_merge([
+            [
+                'titulo' => 'Não é certidão',
+                'nivel' => 'critico',
+                'paragrafos' => [
+                    'É PESQUISA processual: leitura do portal público, sem número de validade, sem assinatura e sem '
+                        .'fé pública. Não substitui a certidão de distribuição do tribunal.',
+                ],
+            ],
+            [
+                'titulo' => 'A relação é da parte',
+                'nivel' => 'atencao',
+                'paragrafos' => [
+                    'Vem todo processo em que o documento está cadastrado, em qualquer polo. Para saber se o alvo é '
+                        .'autor ou réu, leia `parte_consultada`, que vem com o polo quando o nome dele aparece na linha.',
+                ],
+            ],
+        ], $this->notasDoTribunal());
+    }
+
+    /** A forma medida em produção em 01/12/2026, sem dado de pessoa. */
+    public function exemploResposta(): array
+    {
+        return [
+            'status' => 'Positiva',
+            'nada_consta' => false,
+            'total_registros' => 2,
+            'registros' => [
+                [
+                    'processo' => '4001598-63.2025.8.26.0609',
+                    'instancia' => '1º grau',
+                    'classe' => 'PROCEDIMENTO DO JUIZADO ESPECIAL CÍVEL',
+                    'assunto' => 'Indenização por Dano Moral, Responsabilidade do Fornecedor, DIREITO DO CONSUMIDOR',
+                    'vara' => 'Juízo Titular I - Vara do Juizado Especial Cível e Criminal da Comarca de Taboão da Serra',
+                    'distribuicao' => '24/08/2025',
+                    'partes' => 'Autor: Fulano de Tal; Reu: Empresa Exemplo S.A.',
+                    'parte_consultada' => 'Reu: Empresa Exemplo S.A.',
+                    'ultima_movimentacao' => '2025-10-15 - Baixa Definitiva',
+                ],
+                [
+                    'processo' => '4146928-41.2026.8.26.0000',
+                    'instancia' => '2º grau',
+                    'classe' => 'AGRAVO DE INSTRUMENTO',
+                    'vara' => '3ª Câmara de Direito Público',
+                    'distribuicao' => '12/11/2026',
+                    'partes' => 'Autor: Empresa Exemplo S.A.; Reu: Fulano de Tal',
+                    'parte_consultada' => 'Autor: Empresa Exemplo S.A.',
+                    'ultima_movimentacao' => '2026-11-28 - Conclusos para decisão',
+                ],
+            ],
+            'relacao_limitada' => false,
+            'relacao_parcial' => false,
+            'mensagem' => '2 processo(s) localizado(s).',
+        ];
+    }
+
     protected function notasDoTribunal(): array
     {
         return [
@@ -109,9 +171,10 @@ class EspecificacaoProcessosTjspEproc extends EspecificacaoEprocProcessos
                 'titulo' => 'Até 1.000 processos por órgão',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'O eproc do TJSP lista no máximo 1.000 processos por órgão consultado e não escreve esse limite '
-                        .'na página. Quando um órgão chega perto dele, `relacao_limitada` vem `true`: há mais processos '
-                        .'do que os listados, e não existe página a mais para pedir.',
+                    'O eproc do TJSP lista no máximo 1.000 processos por órgão consultado, não escreve esse limite '
+                        .'na página e ainda filtra parte deles depois do corte: uma empresa grande volta com 800 a 999. '
+                        .'Nesse caso `relacao_limitada` vem `true`: pode haver mais processos do que os listados, e '
+                        .'não existe página a mais para pedir.',
                 ],
             ],
             [
