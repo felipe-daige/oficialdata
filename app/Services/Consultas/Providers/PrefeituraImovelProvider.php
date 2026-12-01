@@ -26,6 +26,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
         private ?ConamCidadaoProvider $conam = null,
         private ?EcidadeImovelProvider $ecidade = null,
         private ?CetilCidadaoProvider $cetil = null,
+        private ?CampinasCertidoesWebProvider $campinas = null,
     ) {}
 
     public function nome(): string
@@ -44,6 +45,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
             'conam_cidadao' => $this->conam ??= app(ConamCidadaoProvider::class),
             'ecidade_matricula' => $this->ecidade ??= app(EcidadeImovelProvider::class),
             'cetil_cidadao' => $this->cetil ??= app(CetilCidadaoProvider::class),
+            'campinas_certidoes_web' => $this->campinas ??= app(CampinasCertidoesWebProvider::class),
             default => null,
         };
 

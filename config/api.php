@@ -371,6 +371,8 @@ return [
     // Niterói (e-Cidade), 30/11/2026 (alvo do endpoint, R$ 0): negativa, positiva e positiva com efeito de
     // negativa, sem número impresso. Araruama (Cetil), 30/11/2026: negativa 346167/2026 e positiva 346169/2026.
     // Montes Claros (Cetil), 30/11/2026: negativa 252286/2026.
+    // Campinas (Certidões Web), 01/12/2026: positiva com efeito de negativa pelo driver em produção (R$ 0 de
+    // origem, Turnstile ~US$ 0,001), além de "não localizado" e "débito, sem emissão automática".
     'cnd_imovel_cidades_provadas' => [
         'mg:belo-horizonte', 'es:vila-velha', 'sp:sao-paulo',
         'mg:barbacena', 'mg:ibirite', 'sp:atibaia', 'rj:resende', 'sp:araras', 'mg:itauna', 'mg:formiga', 'sp:batatais', 'mg:alfenas',
@@ -381,6 +383,7 @@ return [
         'sp:porto-ferreira', 'sp:santa-rita-do-passa-quatro', 'sp:igaracu-do-tiete', 'sp:barra-bonita',
         'mg:claudio', 'rj:pinheiral', 'sp:santa-rosa-de-viterbo',
         'rj:niteroi', 'rj:araruama', 'mg:montes-claros',
+        'sp:campinas',
     ],
 
     'precos_por_fonte' => [

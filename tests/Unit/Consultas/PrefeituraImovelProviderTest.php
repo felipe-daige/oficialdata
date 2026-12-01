@@ -2,6 +2,7 @@
 
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Providers\BethaCidadaoWebProvider;
+use App\Services\Consultas\Providers\CampinasCertidoesWebProvider;
 use App\Services\Consultas\Providers\CetilCidadaoProvider;
 use App\Services\Consultas\Providers\ConamCidadaoProvider;
 use App\Services\Consultas\Providers\EcidadeImovelProvider;
@@ -156,7 +157,24 @@ function roteadorComFakes(?array &$chamadas = null): PrefeituraImovelProvider
         }
     };
 
-    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp, $rio, $betha, $conam, $ecidade, $cetil);
+    $campinas = new class($chamadas) extends CampinasCertidoesWebProvider
+    {
+        private mixed $chamadas;
+
+        public function __construct(array &$chamadas)
+        {
+            $this->chamadas = &$chamadas;
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            $this->chamadas[] = 'campinas';
+
+            return new RespostaProvider('sucesso', 200, ['de' => 'campinas']);
+        }
+    };
+
+    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp, $rio, $betha, $conam, $ecidade, $cetil, $campinas);
 }
 
 it('delega pelo sistema', function () {
@@ -171,7 +189,8 @@ it('delega pelo sistema', function () {
         ->and($roteador->consultar('x', ['sistema' => 'conam_cidadao'])->raw['de'])->toBe('conam')
         ->and($roteador->consultar('x', ['sistema' => 'ecidade_matricula'])->raw['de'])->toBe('ecidade')
         ->and($roteador->consultar('x', ['sistema' => 'cetil_cidadao'])->raw['de'])->toBe('cetil')
-        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw', 'rio', 'betha', 'conam', 'ecidade', 'cetil']);
+        ->and($roteador->consultar('x', ['sistema' => 'campinas_certidoes_web'])->raw['de'])->toBe('campinas')
+        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw', 'rio', 'betha', 'conam', 'ecidade', 'cetil', 'campinas']);
 });
 
 it('sistema desconhecido é fatal e não chama ninguém', function () {
