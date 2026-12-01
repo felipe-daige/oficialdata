@@ -1,11 +1,74 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-12-01
 owner: OficialData
 tags: [provedor, evidencias, tjsp]
 ---
 
 # TJSP — provas e smokes
+
+## 2026-12-01: consulta avançada pública do eproc por CNPJ, sem login (R$ 0,03, autorizado)
+
+`acao=tjsp@consulta_publica_eproc/consultar`, botão "Consulta avançada: EPROC" da unificada. Residencial de
+produção, agente `GuzzleHttp/7`, um Turnstile por host. Fluxo da tela: GET do formulário, POST
+`…/validar_captcha` (`{"Status":"Ok"}`) e POST da ação assinada `consultar_processos_por_documento_parte`
+(atributo `data-acaoConsultaAssinada` da opção `CP`), um por `orgao`. "Exibir Baixados" marcado.
+
+| Alvo | Host | Órgão: resultados | Tempo |
+|---|---|---|---|
+| USP `63025530000104` | `eproc-consulta/consulta_1g` | SP 24 · EF 18 · CR 0 | 13,1 s |
+| USP `63025530000104` | `eproc2g-consulta/eproc` | TJSP 1 | 15,3 s |
+| CNPJ da casa | `eproc-consulta/consulta_1g` | SP 0 · EF 0 · CR 0 | 13,2 s |
+
+Cada linha traz `nr_processo`, `autuacao`, `des_orgao_juizo`, `autor`, `reu`, `classe`, `des_assuntos`,
+`des_competencia`, `ultimo_evento` e `linkProcessoAssinado`. O vazio é `resultados: []` com 200, sem frase própria.
+Um só captcha vale para os três órgãos do 1º grau. Não medido: CPF, limite de linhas (parte grande), paginação,
+abertura da ficha pelo link assinado e CR com resultado (parte disso medida na rodada seguinte).
+
+### Segunda rodada, mesmo dia (autorizada, um Turnstile por linha, cerca de R$ 0,01 cada)
+
+Contagens apenas; nenhum CPF, nome de pessoa ou processo de pessoa registrado aqui.
+
+| Alvo | Resultado |
+|---|---|
+| CPF do dono, 1º grau | 0 |
+| CPF de cliente da conta 1 (registro 513), 1º e 2º grau | 0 e 0 |
+| 3 CPFs com nome no índice, 1º grau | 1 de 1, 2 de 2 e 1 de 1 (este na EF): mesmos números do índice |
+| 1 CPF com 4 homônimos no índice (1º) e 1 (2º) | 0 e 0: nomes iguais, sem prova de ser a pessoa |
+| INSS `29979036000140`, 1º grau | SP 995, EF 1.000, CR 0 em 26,5 s |
+| INSS, 2º grau | 107 (índice por nome: 93) |
+| USP, 1º grau, com ficha pelo link da lista | ficha 200, `FichaParser` reconhece, 10 eventos de 11, sem captcha novo |
+| 4 empresas de CNPJ único com nome no índice, 1º grau | 4 de 4 (+3 mais antigos que o índice), 3 de 3, 2 de 2 e 0 de 2 |
+| Filial da USP em Santos (único estabelecimento com DDD 13) | 0 |
+
+- **Teto de 1.000 por órgão, sem paginação e sem total declarado.** O índice tem 2.061 do INSS no 1º grau SP e
+  8.538 na EF. SP veio com 995 (o corte parece anterior a um filtro).
+- **USP: 22 dos 46 processos do índice SP vieram por CNPJ.** Dos que faltaram, 4 abertos por número: 1 cancelado no
+  e-SAJ e 3 no eproc, com a USP como parte e documento iniciado em 63.0. Hipótese: cadastro em CNPJ de filial
+  (a USP tem 119 na base da Receita); a tela casa o CNPJ exato. Não provada.
+- Empresa com 0 de 2: dos 2 processos do índice, 1 aberto por número tem parte de MESMO nome e documento com outro
+  prefixo (homônimo, a busca acertou) e o outro voltou `retry`.
+- A filial de Santos não trouxe o processo de Santos que faltou: a hipótese da filial fica sem prova.
+- A busca por nome da mesma tela escolhe UMA pessoa cadastrada (com e sem fonética, 945 e 954 linhas, quase todas
+  de outra instituição) e não serve de controle nem de produto como está.
+- Leitura: a busca por documento acerta em quem tem um CNPJ (9 de 9 verificáveis) e em CPF (4 de 4); ente com muitos
+  estabelecimentos pode vir incompleto. Cerca de 22 Turnstiles na rodada, mais 6 aberturas por número.
+
+## 2026-12-01: agente de navegador recusado no eproc do 1º grau (R$ 0,01, autorizado)
+
+GETs públicos (R$ 0), direto do servidor, mesma página e sem mudar mais nada:
+
+| Host e página | `curl` / `GuzzleHttp/7` | Chrome 128, 141, 150 / Firefox 128 |
+|---|---|---|
+| `eproc-consulta` lista 1º grau | 200, 50.890 bytes | conexão cortada (`cURL 52`), com repetição |
+| `eproc-consulta` consulta unificada | 200, ~40 mil bytes | conexão cortada, com repetição |
+| `eproc-consulta` lista EF | 200, 50.953 bytes | não medido |
+| `eproc2g-consulta` (lista e unificada), `eproc1g` chave, `esaj` cpopg | 200 | 200 (só Chrome) |
+
+Pela residencial de produção (`tjsp_esaj_porta_eproc`): Chrome 128 cortado, Guzzle 200 (40.843 bytes).
+Ponta a ponta com a classe da branch, sem alterar a produção: `4001147-48.2025.8.26.0347` pelo
+`EsajProvider`, `sucesso`, classe Procedimento Comum Cível, 14,8 s, um Turnstile (R$ 0,01). A quantidade
+de eventos não foi conferida. Esta chamada avulsa não entrou em `provedor_custos`.
 
 ## 2026-10-20 11h33 — Sessão Jus Postulandi expirada, relogin por certificado falha
 

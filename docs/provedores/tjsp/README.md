@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-24
+atualizado: 2026-12-01
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -8,6 +8,31 @@ tags: [judicial, tribunal, tjsp]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJSP — memória de cobertura
+
+## Busca pública por CPF/CNPJ no eproc: existe e foi provada em 01/12/2026
+
+- [x] A consulta avançada pública (`tjsp@consulta_publica_eproc/consultar`) busca por número, nome, CPF/CNPJ e
+  OAB, sem login, no 1º grau (órgãos SP, EF e CR numa consulta), na base EF e no 2º grau. Corrige as afirmações
+  desta ficha, de 02/10 a 20/10, de que só a base SP logada (Jus Postulandi) descobre por documento.
+- [x] Prova por CNPJ: [ledger](smokes.md#2026-12-01-consulta-avançada-pública-do-eproc-por-cnpj-sem-login-r-003-autorizado).
+- [x] CPF provado em laço fechado (4 de 4), ficha pelo link assinado lida pelo `FichaParser` sem captcha novo.
+- [x] Teto de 1.000 por órgão, sem paginação nem total declarado (INSS: 995 SP e 1.000 EF contra 2.061 e 8.538 no
+  índice): a resposta precisa marcar a relação como limitada.
+- [ ] Ente com muitos estabelecimentos vem incompleto (USP: 22 dos 46 do índice); causa não achada.
+- [ ] Fonte própria e API (`tjsp_eproc_*`), no padrão de TJAC/TJMS (dois sistemas no mesmo tribunal).
+
+## eproc do 1º grau corta agente de navegador, corrigido em 01/12/2026
+
+- [x] Sintoma: a lista de distribuição do 1º grau e da base EF falha desde 25/11 (`cURL 52: Empty
+  reply`); na porta por CNJ a mesma falha vira `retry` silencioso (último sucesso com captcha em
+  30/11 04:01, horário de São Paulo).
+- [x] Causa isolada por GET público, R$ 0: `eproc-consulta.tjsp.jus.br` completa o TLS e fecha a
+  conexão quando o User-Agent é de Chrome ou Firefox; responde 200 a `curl` e `GuzzleHttp/7`, direto
+  e pela residencial de produção. `eproc2g-consulta`, `eproc1g` e `esaj` aceitaram Guzzle e Chrome.
+- [x] Correção: `EsajProvider::AGENTE_EPROC` (o agente do próprio cliente HTTP) nas portas do eproc e
+  no `ColetorDistribuicaoEproc`. O e-SAJ mantém o agente dele.
+- [x] Prova paga autorizada (R$ 0,01): `4001147-48.2025.8.26.0347` `sucesso` em 14,8 s.
+- [ ] A regra é do tribunal e pode mudar: se voltar `cURL 52`, medir o agente antes de mexer em proxy.
 
 ## 2º grau por número: inexistente saía `retry`, corrigido em 24/11/2026
 

@@ -579,6 +579,39 @@ it('consulta o 2º grau do eproc no host próprio dele', function () {
 });
 
 /**
+ * 🔴 Medido em 01/12/2026: `eproc-consulta.tjsp.jus.br` corta a conexão (`cURL 52`) com User-Agent de
+ * Chrome ou Firefox e responde 200 ao do cliente HTTP. O e-SAJ continua com o dele.
+ */
+it('a porta do eproc não se declara navegador, e o e-SAJ mantém o agente dele', function () {
+    config()->set('consultas.providers.esaj.portais.tjsp', [
+        'url' => 'https://esaj.test',
+        'consulta_unificada' => [
+            'url' => 'https://eproc.test/consultar',
+            'sitekey' => '0xTESTE',
+            'instancias' => ['primeiro-grau' => 'SP'],
+        ],
+    ]);
+    config()->set('rpa.proxy', ['ativo' => true, 'host' => '10.0.0.1', 'porta' => 3128, 'tipo' => 'http']);
+
+    Http::fake([
+        'esaj.test/*' => Http::response(esajFicha('tjsp_cpopg_sem_resultado')),
+        'eproc.test/*' => Http::response(eprocFicha('tjsp_unificada_ficha')),
+    ]);
+
+    $capsolver = Mockery::mock(CapSolver::class);
+    $capsolver->shouldReceive('resolverTurnstile')->once()->andReturn('token-de-teste');
+
+    (new EsajProvider(capsolver: $capsolver))
+        ->consultar('esaj/tjsp/primeiro-grau', ['processo' => '40011474820258260347']);
+
+    $agentes = fn (string $host) => Http::recorded(fn ($r) => str_starts_with($r->url(), $host))
+        ->map(fn ($par) => $par[0]->method().' '.($par[0]->header('User-Agent')[0] ?? ''))->unique()->values()->all();
+
+    expect($agentes('https://eproc.test/'))->toBe(['GET GuzzleHttp/7', 'POST GuzzleHttp/7'])
+        ->and(implode('', $agentes('https://esaj.test/')))->toContain('Mozilla/5.0');
+});
+
+/**
  * 🔴 A unificada roteia de volta para o e-SAJ quando o processo é do SAJ. Só então "não existe" é
  * afirmável — e a frase precisa dizer que as DUAS portas foram consultadas.
  */

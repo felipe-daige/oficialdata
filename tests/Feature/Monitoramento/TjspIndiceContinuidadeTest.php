@@ -144,6 +144,63 @@ it('o comando coleta por padrão as listas SP e EF do 1º grau e a do 2º grau',
         ->assertExitCode(0);
 });
 
+it('a coleta não se declara navegador ao host da lista', function () {
+    Http::fake(fn ($req) => Http::response($req->method() === 'GET' ? '<div data-sitekey="controle"></div>' : 'Nenhum registro encontrado'));
+    $solver = Mockery::mock(CapSolver::class);
+    $solver->shouldReceive('resolverTurnstileSemProxy')->once()->andReturn('simulado');
+
+    (new ColetorDistribuicaoEproc(new ListaDistribuicaoParser, $solver))->coletar(\Carbon\Carbon::parse('2026-10-14'), 2);
+
+    expect(Http::recorded()->map(fn ($par) => $par[0]->header('User-Agent')[0] ?? '')->unique()->values()->all())
+        ->toBe(['GuzzleHttp/7']);
+});
+
+/**
+ * 🔴 De 18/10 a 24/11/2026 quase todo dia útil ficou com a coleta das 11h: um processo que SAIU da
+ * lista (redistribuído, sigiloso) deixava a contagem do dia maior que o total publicado, e a
+ * gravação inteira era revertida em todas as leituras seguintes.
+ */
+it('processo que saiu da lista não impede gravar os novos nem é apagado', function () {
+    EprocDistribuicao::create(['tribunal' => '8.26', 'grau' => 2, 'numero_cnj' => '40000010020268260000',
+        'dia_lista' => '2026-10-14', 'distribuido_em' => '2026-10-14 10:00:00']);
+    Http::fake(fn ($req) => Http::response($req->method() === 'GET' ? '<div data-sitekey="controle"></div>' : '<html>lista</html>'));
+    $parser = Mockery::mock(ListaDistribuicaoParser::class);
+    $parser->shouldReceive('totalDeclarado')->once()->andReturn(2);
+    $parser->shouldReceive('linhas')->once()->andReturn(array_map(fn ($n) => [
+        'numero_cnj' => $n, 'classe' => null, 'assunto' => null, 'localidade' => null, 'orgao' => null,
+        'distribuido_em' => '2026-10-14 12:00:00', 'partes' => [],
+    ], ['40000020020268260000', '40000030020268260000']));
+    $solver = Mockery::mock(CapSolver::class);
+    $solver->shouldReceive('resolverTurnstileSemProxy')->once()->andReturn('simulado');
+
+    $r = (new ColetorDistribuicaoEproc($parser, $solver))->coletar(\Carbon\Carbon::parse('2026-10-14'), 2);
+
+    expect($r['status'])->toBe('sucesso')->and($r['linhas'])->toBe(2)->and($r['fora_da_lista'])->toBe(1)
+        ->and(EprocDistribuicao::where('grau', 2)->whereDate('dia_lista', '2026-10-14')->orderBy('numero_cnj')->pluck('numero_cnj')->all())
+        ->toBe(['40000010020268260000', '40000020020268260000', '40000030020268260000']);
+});
+
+it('uma lista que estoura não impede o comando de coletar as outras', function () {
+    config()->set('consultas.providers.eproc_distribuicao.habilitado', true);
+    $coletor = Mockery::mock(ColetorDistribuicaoEproc::class);
+    $coletor->shouldReceive('coletar')->once()->withArgs(fn ($dia, $grau, $base = '') => $grau === 1 && $base === '')
+        ->andThrow(new RuntimeException('estouro simulado'));
+    foreach ([[1, 'EF'], [2, '']] as [$g, $b]) {
+        $coletor->shouldReceive('coletar')->once()
+            ->withArgs(fn ($dia, $grau, $base = '') => $grau === $g && $base === $b)
+            ->andReturn(['status' => 'sucesso', 'grau' => $g, 'base' => $b, 'dia' => '2026-10-19', 'linhas' => 0,
+                'partes' => 0, 'total_declarado' => 0, 'mensagem' => null]);
+    }
+    app()->instance(ColetorDistribuicaoEproc::class, $coletor);
+    $vigilancias = Mockery::mock(\App\Services\Monitoramento\VigilanciaPartes::class);
+    $vigilancias->shouldReceive('varrerIndiceDistribuicao')->once()->andReturn(0);
+    app()->instance(\App\Services\Monitoramento\VigilanciaPartes::class, $vigilancias);
+
+    $this->artisan('eproc:distribuicao-coletar', ['--dia' => '2026-10-19'])
+        ->expectsOutputToContain('estouro simulado')
+        ->assertExitCode(1);
+});
+
 it('recusa base EF fora do 1º grau', function () {
     expect(fn () => (new ColetorDistribuicaoEproc)->coletar(\Carbon\Carbon::parse('2026-10-19'), 2, 'EF'))
         ->toThrow(\InvalidArgumentException::class);

@@ -88,6 +88,16 @@ class EsajProvider implements ConsultaProvider
     private const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
 
     /**
+     * Agente das portas do EPROC do TJSP: o do próprio cliente HTTP.
+     *
+     * 🔴 Medido em 01/12/2026, direto e pela saída residencial: `eproc-consulta.tjsp.jus.br` (1º grau e
+     * base EF) aceita o GET e corta a conexão (`cURL 52`) quando o agente é de Chrome ou Firefox, e
+     * responde 200 a este. `eproc2g-consulta` e `eproc1g` aceitam os dois. A falha era silenciosa: todo
+     * nativo do eproc saía `retry`, e a coleta da lista de distribuição parou em 25/11.
+     */
+    public const AGENTE_EPROC = 'GuzzleHttp/7';
+
+    /**
      * O que ESTA consulta gastou de fato, em R$ — 0,00 no e-SAJ direto, ~R$ 0,01 por Turnstile
      * resolvido na consulta unificada.
      *
@@ -713,7 +723,7 @@ class EsajProvider implements ConsultaProvider
         $timeout = (int) config('consultas.providers.esaj.timeout', 30);
 
         try {
-            $cliente = Http::withHeaders(['User-Agent' => self::UA])
+            $cliente = Http::withHeaders(['User-Agent' => $this->saidaEproc !== null ? self::AGENTE_EPROC : self::UA])
                 ->timeout(max($timeout, 60))
                 ->asForm()
                 ->withOptions(['cookies' => $jar]);
@@ -1305,7 +1315,7 @@ class EsajProvider implements ConsultaProvider
         $timeout = $this->timeoutPortal ?? (int) config('consultas.providers.esaj.timeout', 30);
 
         try {
-            $cliente = Http::withHeaders(['User-Agent' => self::UA])
+            $cliente = Http::withHeaders(['User-Agent' => $this->saidaEproc !== null ? self::AGENTE_EPROC : self::UA])
                 ->timeout($timeout)
                 // 🔴 Pote de biscoitos NOVO a cada requisição, e é uma medição, não zelo.
                 //

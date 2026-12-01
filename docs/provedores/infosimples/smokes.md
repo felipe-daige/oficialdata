@@ -7,6 +7,15 @@ tags: [infosimples, provedor, smoke, pago, ledger]
 
 # InfoSimples — ledger de smokes pagos
 
+## 2026-12-01: `tribunal/tjsp/eproc-lista` não testado, conta sem saldo (R$ 0,00)
+
+Controle USP `63025530000104`, parâmetro `cnpj`, uma chamada autorizada (teto R$ 0,30). Voltou `603`,
+`billable: false`, `price: 0.0`: "A conta está sem saldo. Adicione saldo para conseguir usar a API.". O
+contrato do slug continua sem prova. Última chamada com sucesso da conta em 25/11/2026 08:30 (São Paulo);
+nenhuma outra entre 26/11 e 01/12, então nenhum cliente recebeu esta recusa. Página pública do slug
+(parâmetros `cpf`, `cnpj`, `nome_parte`, `oab`; 100 primeiros processos) ainda por conferir se a origem
+é o eproc ou o e-SAJ.
+
 > **Append-only.** Toda chamada paga de descoberta entra aqui com data, escopo, resultado e custo.
 > Contrato: [`README.md`](README.md). Catálogo de slugs: [`catalogo.md`](catalogo.md).
 >

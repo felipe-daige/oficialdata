@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-12-01
 owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, tjsp, distribuicao, indice]
 ---
 
 # eproc do TJSP pelo nome da parte — índice da Lista de Distribuição
+
+> **01/12/2026:** existe busca pública por CPF/CNPJ no eproc do TJSP (consulta avançada, sem login), provada no
+> [ledger do TJSP](../../provedores/tjsp/smokes.md). Este índice continua servindo à vigilância nominal e ao radar;
+> o "só aceita número" medido em 02/10 abaixo valia para a consulta unificada, não para a avançada.
 
 > Decisão do Felipe (2026-10-02): "não adianta de nada não ter o eproc". O TJSP publica mais da
 > metade do processo novo no eproc. O índice nominal foi a solução adotada para os caminhos
@@ -143,6 +147,9 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Pendente
 
+- [ ] Recoletar 18/10 a 01/12/2026 depois do deploy da correção de 01/12 (dias úteis com ~2 mil dos ~10 mil do 1º grau; 1º grau e EF vazios desde 25/11).
+- [ ] Decidir o que fazer com processo que saiu da lista publicada (pode ter virado sigiloso): hoje continua no índice.
+
 - [ ] Ficha do 2º grau do eproc do TJSP: a porta não abre (2026-10-07). Medir o caminho (eproc2g `consulta_unificada`?) para ter o CPF mascarado também no 2º grau.
 
 - [ ] Retroativo mais longo (o eproc do TJSP recebe distribuição desde 2025): ~R$ 0,40/dia.
@@ -157,6 +164,7 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Log
 
+- 2026-12-01: Coleta do 1º grau e da EF parada desde 25/11 (o host corta agente de navegador) e dias parciais desde 18/10 (processo que saía da lista revertia a gravação inteira e abortava o comando): corrigidos. A prova passou a ser cada número publicado estar gravado; quem saiu da lista fica e é contado em `fora_da_lista`. Recoleta de 18/10 em diante pendente do deploy.
 - 2026-10-20 — Base EF (Fazenda Pública/Jefaz/execução fiscal) entra no índice: lista própria `consulta_1gef`, coluna `base`, retroativo desde 01/07.
 - 2026-10-19 — O índice passou a alimentar também o [radar de distribuição](../radar-distribuicao/README.md) (tema + região, sem parte), lido no fim de cada coleta.
 - 2026-10-07 — QA no lote 856: conferência validada (11/13 homônimos descartados no nome comum); corrigidos grau do 2º grau, marca de origem perdida e ficha fechada sem decisão.
