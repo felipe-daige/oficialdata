@@ -2842,6 +2842,15 @@ return [
         'cadeia_dominial' => [
             'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO', false),
         ],
+        // Pesquisa qualificada (F2, docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md). Tudo fechado por
+        // padrão: a tela só abre com `habilitado`, só para admin enquanto `somente_admin`, e o modo vigiado
+        // limita os pedidos pagos em voo (-1 = sem limite). O robô tem portão próprio (`RPA_ONR_CE_PERMITIR`).
+        'qualificada' => [
+            'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO', false),
+            'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_SOMENTE_ADMIN', true),
+            'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_LIMITE', 1),
+            'validade_cotacao_minutos' => 60,
+        ],
         'direta' => [
             'protocolo' => [
                 'matricula' => (bool) env('CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO', false),
