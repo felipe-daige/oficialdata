@@ -424,3 +424,25 @@ cartográficos de anúncios de leilão; nenhum dado do dono na página nem no PD
   "Código Cartográfico?:", corrigido), depois **sucesso** com PDF, 5,6 s.
 
 Abre. Negativa pura de Campinas ainda não vista.
+
+## 2026-12-01: Campinas pelo alvo do endpoint (no ar `cf82a5b2`)
+
+Alvo `certidao-iptu-campinas`, nada persistido, sem saldo; 1 Turnstile (~US$ 0,001), coberto pelo OK do mesmo dia.
+
+- `34125333026601001` (só dígitos, a normalização põe os pontos): **Positiva com efeito de negativa**, validade
+  30/01/2027, 12,8 s.
+
+## 2026-12-01: Siap e-Gov (Jacareí, Nilópolis, Japeri, São Gonçalo)
+
+Por script e pelo driver do PR carregado no `oficialdata-app-1` (`require` de `/tmp`), nada persistido, sem saldo.
+Origem gratuita. Jacareí, Nilópolis e Japeri sem captcha, **R$ 0**. São Gonçalo: captcha de imagem no 2Captcha,
+teto de R$ 0,20 autorizado pelo Felipe; 8 resoluções nos scripts e mais 4 consultas do driver (até 3 resoluções cada, não contadas uma a uma). Inscrições de anúncios da Caixa.
+
+- Jacareí: `441125473123305030` **Negativa** nº 1147048/2026; `441143323011005011` **Negativa** nº 1147248/2026;
+  `441126445022800000` **Positiva** nº 1147049/2026; `441214116028500000` **Positiva** nº 1147050/2026; inexistente →
+  `nao_encontrado`. 2,4 a 4,2 s.
+- Nilópolis: `00148480` **Negativa** nº 170727/2026 (HTML), 1,0 s; `00430694`, `00434368`, `00432822`, `00140624` e
+  `00192520`: débito, sem emissão.
+- Japeri: `100920` **Positiva** nº 46105/2026 (HTML), 0,7 s.
+- São Gonçalo: 9 imóveis (`315390003`, `516970006`, `173489000`, `160679000`, `854245099`, `354796004`, `853582150`,
+  `853583188`, `846138367`), os 9 com débito. Os 4 pedidos pelo driver: positiva sem documento, 11,7 a 17,7 s. Fica fechada.

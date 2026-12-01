@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+    <html lang="pt-br">
+    <head>
+        <meta charset="iso-8859-1">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#438eb9">
+        <title>Siap e-GOV - Servicos On-line (2.2.241.20) - 25/11/2026</title>    <link rel='shortcut icon' href='//sistema.pmsg.rj.gov.br/pmsaogoncalo/websis/_images/siapegov/favicon/baw.ico'>
+    <link href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/font-awesome.min.css" />
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/chosen.css" />
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/jquery.gritter.css" />
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/ace.min.css" />
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/ace-fonts.css" />
+
+    <!--[if lte IE 9]>
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/ace-part2.min.css" />
+    <![endif]-->
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/ace-skins.min.css" />
+
+    <!--[if lte IE 9]>
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/ace-ie.min.css" />
+    <![endif]-->
+
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/css/datepicker.css" />
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/pmsaogoncalo/websis/_css/geosiap.css" />
+    <link rel="stylesheet" href="//sistema.pmsg.rj.gov.br/pmsaogoncalo/websis/_css/geosiap-barra.css" />
+
+    <link rel='stylesheet' href='//sistema.pmsg.rj.gov.br/pmsaogoncalo/websis/_css/egov/print.css' media='print'  />
+    <script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/ace-extra.min.js"></script>
+
+    <!--[if lte IE 8]>
+    <script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/html5shiv.min.js"></script>
+    <script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/respond.min.js"></script>
+    <![endif]-->
+
+
+    
+    <!--basic scripts-->
+
+    <!--[if !IE]>-->
+    <script type="text/javascript">
+        window.jQuery || document.write("<script src='//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/jquery.min.js'>" + "<" + "/script>");
+    </script>
+    <!--<![endif]-->
+
+    <!--[if IE]>
+    <script type="text/javascript">
+        window.jQuery || document.write("<script src='//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/jquery1x.js'>"+"<"+"/script>");
+    </script>
+    <![endif]-->
+
+    <!-- <script type="text/javascript">
+        if ('ontouchstart' in document.documentElement) {
+            // em telas com modal esta dando erro, por isso comentei
+            document.write("<script src='//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/jquery.mobile.custom.min.js'>" + "<" + "/script>");
+        }
+    </script> -->
+    <script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/bootstrap.min.js"></script>
+    <script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/ace-elements.min.js"></script>
+    <script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/ace.min.js"></script>
+    <script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/jquery.maskedinput.min.js"></script>
+    <script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/date-time/bootstrap-datepicker.min.js"></script>
+
+    <script type="text/javascript" src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/date-time/locales/bootstrap-datepicker.pt-BR.js"></script>
+    <script type="text/javascript">
+        //Load content via ajax
+        var settings = {
+            WEBSIS_LIB_URL: '//sistema.pmsg.rj.gov.br/websis/../siap-lib/',
+            WEBSIS_URL: '//sistema.pmsg.rj.gov.br/pmsaogoncalo/websis/'
+        };
+
+        function MM_openBrWindow(theURL, winName = "Prefeitura Municipal de São Gonçalo", larg) { //v3.0
+            if ($('#modal').length == 0) {
+                $('.page-content').append("<div id='modal' class='modal' tabindex='-1' aria-labelledby='myModalLabel' aria-hidden='false'><div class='modal-dialog'><div class='modal-content'><div class='modal-header'><button type='button' class='close' data-dismiss='modal' aria-hidden='true'>ï¿½</button><h4 class='modal-title text-center' id='myModalLabel'>" + winName + "</h4></div><div id='printSection' class='modal-body'></div><div class='modal-footer no-margin hidden-xs'><button type='button' class='btn btn-default' data-dismiss='modal'>Fechar</button><button class='btn btn-info' aria-hidden='true' id='imprimeModal'><i class='fa fa-print'></i> Imprimir</button></div></div></div></div>");
+            }
+
+            spin = "<div class='text-center'><i class='ace-icon fa fa-circle-o-notch fa-spin blue bigger-250'></i></div>";
+            $('#modal .modal-body').html(spin);
+            $('#modal').modal('show');
+            $.ajax({
+                type: 'get',
+                url: theURL,
+                beforeSend: function(xhr) {
+                    xhr.overrideMimeType("text/plain; charset=ISO-8859-1");
+                },
+                success: function(conteudo) {
+                    $('#modal .modal-body').html(conteudo);
+                    $('#modal .modal-dialog').css('width', '95%');
+                    $('#modal .modal-body').css('max-height', function() {
+                        return String(($(window).height()) - 200) + 'px';
+                    });
+                    $('#modal .modal-body').css('overflow', 'auto');
+                }
+            });
+
+            $("#imprimeModal").off();
+            $("#imprimeModal").on("click", function() {
+                PrintContent("printSection");
+            });
+        }
+
+        function PrintContent(div_to_print, css = null) {
+
+            if (css === null) {
+                var css1 = "<link rel='stylesheet' type='text/css' href='" + settings.WEBSIS_LIB_URL + "siap-lib/ace-template/assets/css/bootstrap.min.css' media='all'>\n";
+                var css2 = "<link rel='stylesheet' type='text/css' href='" + settings.WEBSIS_URL + "_css/egov/print.css' media='all'>\n";
+                var css = css1 + css2;
+            }
+
+            var DocumentContainer = document.getElementById(div_to_print);
+            var UniqueName = new Date();
+            var WindowObject = window.open("", "PrintWindow" + UniqueName.getTime(), "width=750,height=650,top=50,left=50,toolbars=no,scrollbars=yes,status=no,resizable=yes");
+
+            WindowObject.document.writeln("<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\n<html lang=\"en\">\n<head>\n" + css + "</head>\n<body>\n" + DocumentContainer.innerHTML.replace("", "") + "\n</body>\n</html>");
+            WindowObject.document.close();
+            WindowObject.focus();
+            setTimeout(function() {
+                WindowObject.print()
+                setTimeout(function() {
+                    WindowObject.close()
+                }, 1000);
+            }, 1000);
+        }
+
+        $.ajaxSetup({ // Força os scripts a serem carregados com o encoding ISO-8859-1 (padrão dos fontes do Siap e-Gov), evitando assim, problemas de acentuação.
+            beforeSend: function(jqXHR) {
+                jqXHR.overrideMimeType('application/x-www-form-urlencoded; charset=ISO-8859-1');
+            }
+        });
+    </script>
+    <script type="text/javascript" src="//sistema.pmsg.rj.gov.br/pmsaogoncalo/websis/siapegov/_js/eGov.js"></script>
+
+    </head>
+
+    <body>
+    <div class="navbar navbar-default navbar-static-top h-navbar" role="navigation">
+    <div class="navbar-container container">
+        <button type="button" class="navbar-toggle menu-toggler" data-toggle="collapse" data-target="#navbar-collapse">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+        </button>
+        <div class="navbar-header">
+            <img class="hidden-xs hidden-sm pull-left" style="height: 45px; padding: 0; margin-right: 5px;" src="//sistema.pmsg.rj.gov.br/pmsaogoncalo/websis/_images/siapegov//cabecalhos/brasao.pmsaogoncalo.jpg" id="brasaoBarra" border="0" />
+            <div class="navbar-brand"><small>Prefeitura <span class='hidden-xs'>Municipal</span> de São Gonçalo</small></div>
+        </div>
+        <div class="navbar-collapse collapse" id="navbar-collapse">
+            <ul class="nav navbar-nav navbar-right">
+                                                    <li class=" no-border ">
+                        <a href="javascript:window.print()"><i class="fa fa-print fa-lg"></i> Imprimir</a>
+                    </li>
+                                            </ul>
+        </div>
+
+    </div><!-- /.container-fluid -->
+</div>
+
+<div id="main-container" class="main-container container">
+	<div class="page-content">
+		<h3 class="center header">Emissão da Certidão de Débitos de Tributos</h3>
+
+		<div class="form-horizontal">
+			<div class="form-inline col-sm-offset-4">
+				<div class="radio">
+					<label id="label_imob">
+						<input class="ace" name="tipo_certidao" value="imob" type="radio" checked><span class="lbl">
+							Certidão Imobíliária</span>
+					</label>
+				</div>
+				<div class="radio">
+					<label id="label_mob">
+						<input class="ace" name="tipo_certidao" value="mob" type="radio"><span class="lbl">
+							Certidão Mobiliária</span>
+					</label>
+				</div>
+							</div>
+			<br>
+
+			<div class="form-group">
+													<br><br><br>
+					<div id="lbl_inscricao">
+						<label class="col-sm-3 control-label no-padding-right" for="inscricao">Inscrição:</label>
+						<div class="my-tooltip col-sm-9">
+							<input type="text" required name="inscricao" placeholder='Digite sua Inscrição' id="inscricao"
+								size="40" maxlength="40" value="">
+						</div>
+					</div>
+								</div>
+							<br>
+				<div class="form-group">
+					<label class="col-sm-3 control-label no-padding-right"
+						for="captcha-input">Verifica&ccedil;&atilde;o:</label>
+					<div class="my-tooltip col-sm-9">
+						<input type="hidden" name="captcha[id]" class="captcha-val"
+							value="aaaabbbbccccddddeeeeffff00001111">
+						<img src="//sistema.pmsg.rj.gov.br/pmsaogoncalo/websis/captcha/images/aaaabbbbccccddddeeeeffff00001111.png"
+							class="captcha-img" style="display: block; margin-bottom: 5px;">
+						<input type="text" id="captcha-input" name="captcha[input]" class="captchaInput" size="32" required
+							autocomplete="off" placeholder="Digite os caracteres da imagem">
+					</div>
+				</div>
+						<div class="clearfix">
+				<div class="col-md-offset-3 col-md-9">
+					<button class="fltrt btn btn-info" type="" name="Verificar">Verificar</button>
+					<div class="alert alert-danger alert-erro hide" style="margin-top: 10px"></div>
+				</div>
+			</div>
+
+			<input type="hidden" name="inscricao" value="">
+		</div>
+
+		<div class="row">
+			<div class="col-md-12">
+				<div id="lista_imoveis_empresas"></div>
+			</div>
+		</div>
+	</div>
+
+	<script type="text/javascript" language="javascript">
+		$(document).ready(function () {
+			//	$("span#processing1").hide();
+			//	$("input#cpf_cnpj").focus();
+			/*	$("body").delegate("button.print","click",function() {
+					window.print();
+				}); */
+
+			$("input[radio='dev']").change(function () {
+				$("input#inscricao").prop("disabled", true);
+			});
+
+							$("#label_dev").remove();
+				$("input:radio[value='imob']").prop("checked", true);
+				
+			if ($('input:radio').val() === 'imob') {
+									$("#lbl_documento").prop("hidden", true);
+					$("#cpf_cnpj").prop("hidden", true);
+								} else if ($(this).val() === 'mob') {
+									$("#lbl_documento").prop("hidden", true);
+					$("#cpf_cnpj").prop("hidden", true);
+								}
+
+			// Certidão Mobiliária com débitos nas filiais: o documento é o CNPJ e a busca é feita em todas as filiais.
+			var mobComDocumento = false;
+			var rotuloDocumento = $("#lbl_documento").text();
+			var placeholderDocumento = $("#cpf_cnpj").attr("placeholder");
+
+			function atualizaRotuloDocumento() {
+				if (mobComDocumento && $("input:radio:checked").val() === 'mob') {
+					$("#lbl_documento").text("CNPJ:");
+					$("#cpf_cnpj").attr("placeholder", "Digite seu CNPJ");
+					$("#aviso_filiais").show();
+				} else {
+					$("#lbl_documento").text(rotuloDocumento);
+					$("#cpf_cnpj").attr("placeholder", placeholderDocumento);
+					$("#aviso_filiais").hide();
+				}
+			}
+
+			atualizaRotuloDocumento();
+
+			$('input:radio').change(function () {
+				atualizaRotuloDocumento();
+
+				if ($(this).val() === 'dev') {
+					$("div#lbl_inscricao").prop("hidden", true);
+					$("#lbl_documento").prop("hidden", false);
+					$("#cpf_cnpj").prop("hidden", false);
+				}
+				else if (($(this).val() === 'mob') || ($(this).val() === 'imob')) {
+					$("div#lbl_inscricao").prop("hidden", false);
+				}
+
+				if ($(this).val() === 'imob') {
+											$("#lbl_documento").prop("hidden", true);
+						$("#cpf_cnpj").prop("hidden", true);
+										} else if ($(this).val() === 'mob') {
+											$("#lbl_documento").prop("hidden", true);
+						$("#cpf_cnpj").prop("hidden", true);
+										}
+
+			});
+
+			function buscarImoveisEmpresas() {
+				$("button[name='Verificar']").prop("disabled", true);
+				$("input#cpf_cnpj").prop("disabled", true);
+				$("input#inscricao").prop("disabled", true);
+				$("span#idle1").hide();
+				$("span#processing1").show();
+				$("#lista_imoveis_empresas").load("ajax_busca_imoveis_empresas.php", { inscricao: $("input#inscricao").val(), cpf_cnpj: $("input#cpf_cnpj").val(), tipo_certidao: $("input:radio:checked").val(), captcha: { id: $("input.captcha-val").val() } }, function () {
+					$("span#processing1").hide();
+					$("span#idle1").show();
+					$("button[name='Verificar']").prop("disabled", false);
+					$("input#cpf_cnpj").prop("disabled", false);
+					$("input#inscricao").prop("disabled", false);
+					$("input#inscricao").focus();
+				});
+			}
+
+			function setErroCaptcha(msg, recarregar) {
+				$(".alert-erro").text(msg).removeClass("hide");
+
+				if (recarregar) {
+					setTimeout(function () {
+						location.reload(true);
+					}, 3000);
+				}
+			}
+
+			var captchaValidado = false;
+
+			$("button[name='Verificar']").click(function () {
+				if (captchaValidado) {
+					buscarImoveisEmpresas();
+					return;
+				}
+
+				var input = $("input#captcha-input").val();
+
+				if (input.length < 4) {
+					setErroCaptcha("Preencha o captcha!", false);
+					return;
+				}
+
+				$.ajax({
+					type: "post",
+					url: "../../../_comum/valida_captcha.php",
+					data: { captcha: { input: input, id: $("input.captcha-val").val() } },
+					dataType: "json",
+					success: function (response) {
+						if (response.success && response.valido) {
+							captchaValidado = true;
+							$("input#captcha-input").prop("readonly", true);
+							$(".alert-erro").addClass("hide");
+							buscarImoveisEmpresas();
+						} else {
+							setErroCaptcha("Captcha inv\u00e1lido, a p\u00e1gina ser\u00e1 recarregada!", true);
+						}
+					}
+				});
+			});
+
+			function recarregarCaptcha() {
+				if (!captchaValidado || !$("input.captcha-val").length) {
+					return;
+				}
+
+				captchaValidado = false;
+				$("input#captcha-input").val("").prop("readonly", false);
+
+				$.post("ajax_novo_captcha.php", function (response) {
+					$("input.captcha-val").val(response.id);
+					$("img.captcha-img").attr("src", response.imagem);
+				}, "json");
+			}
+
+			$("input#inscricao").on("input", recarregarCaptcha);
+
+			$("input#captcha-input").bind("keypress", function (e) {
+				if (e.which == 13) {
+					e.preventDefault();
+					$("button[name='Verificar']").trigger("click");
+				}
+			});
+
+			$("input#inscricao").bind("keypress", function (e) {
+				$("#lista_imoveis_empresas").empty();
+				if (e.which == 13) {
+					e.preventDefault();
+					if ($.trim($("input#inscricao").val()) != "") {
+						$("button[name='Verificar']").trigger("click");
+					}
+				}
+			});
+			$("input:radio").click(function () {
+				$("#lista_imoveis_empresas").empty();
+				recarregarCaptcha();
+			});
+		});
+	</script>
+
+	<script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/jquery.dataTables.min.js"></script>
+	<script src="//sistema.pmsg.rj.gov.br/websis/../siap-lib/ace13/assets/js/jquery.dataTables.bootstrap.js"></script>
+
+	</body>
+
+	</html>
+
+	<style type="text/css">
+		.dataTables_wrapper .row:first-child,
+		.dataTables_wrapper .row:last-child {
+			background-color: #FFF;
+		}
+	</style>

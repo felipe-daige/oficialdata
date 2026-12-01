@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+    <html lang="pt-br">
+    <head>
+        <meta charset="iso-8859-1">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#438eb9">
+        <title>Siap e-GOV - Servicos On-line (2.2.241.22) - 27/11/2026</title>    <link rel='shortcut icon' href='//egov.jacarei.sp.gov.br/pmjacarei/websis/_images/siapegov/favicon/baw.ico'>
+    <link href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/font-awesome.min.css" />
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/chosen.css" />
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/jquery.gritter.css" />
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/ace.min.css" />
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/ace-fonts.css" />
+
+    <!--[if lte IE 9]>
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/ace-part2.min.css" />
+    <![endif]-->
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/ace-skins.min.css" />
+
+    <!--[if lte IE 9]>
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/ace-ie.min.css" />
+    <![endif]-->
+
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/css/datepicker.css" />
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/pmjacarei/websis/_css/geosiap.css" />
+    <link rel="stylesheet" href="//egov.jacarei.sp.gov.br/pmjacarei/websis/_css/geosiap-barra.css" />
+
+    <link rel='stylesheet' href='//egov.jacarei.sp.gov.br/pmjacarei/websis/_css/egov/print.css' media='print'  />
+    <script src="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/ace-extra.min.js"></script>
+
+    <!--[if lte IE 8]>
+    <script src="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/html5shiv.min.js"></script>
+    <script src="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/respond.min.js"></script>
+    <![endif]-->
+
+
+    
+    <!--basic scripts-->
+
+    <!--[if !IE]>-->
+    <script type="text/javascript">
+        window.jQuery || document.write("<script src='//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/jquery.min.js'>" + "<" + "/script>");
+    </script>
+    <!--<![endif]-->
+
+    <!--[if IE]>
+    <script type="text/javascript">
+        window.jQuery || document.write("<script src='//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/jquery1x.js'>"+"<"+"/script>");
+    </script>
+    <![endif]-->
+
+    <!-- <script type="text/javascript">
+        if ('ontouchstart' in document.documentElement) {
+            // em telas com modal esta dando erro, por isso comentei
+            document.write("<script src='//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/jquery.mobile.custom.min.js'>" + "<" + "/script>");
+        }
+    </script> -->
+    <script src="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/bootstrap.min.js"></script>
+    <script src="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/ace-elements.min.js"></script>
+    <script src="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/ace.min.js"></script>
+    <script src="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/jquery.maskedinput.min.js"></script>
+    <script src="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/date-time/bootstrap-datepicker.min.js"></script>
+
+    <script type="text/javascript" src="//egov.jacarei.sp.gov.br/websis/../siap-lib/ace13/assets/js/date-time/locales/bootstrap-datepicker.pt-BR.js"></script>
+    <script type="text/javascript">
+        //Load content via ajax
+        var settings = {
+            WEBSIS_LIB_URL: '//egov.jacarei.sp.gov.br/websis/../siap-lib/',
+            WEBSIS_URL: '//egov.jacarei.sp.gov.br/pmjacarei/websis/'
+        };
+
+        function MM_openBrWindow(theURL, winName = "Prefeitura Municipal de Jacarei", larg) { //v3.0
+            if ($('#modal').length == 0) {
+                $('.page-content').append("<div id='modal' class='modal' tabindex='-1' aria-labelledby='myModalLabel' aria-hidden='false'><div class='modal-dialog'><div class='modal-content'><div class='modal-header'><button type='button' class='close' data-dismiss='modal' aria-hidden='true'>ï¿½</button><h4 class='modal-title text-center' id='myModalLabel'>" + winName + "</h4></div><div id='printSection' class='modal-body'></div><div class='modal-footer no-margin hidden-xs'><button type='button' class='btn btn-default' data-dismiss='modal'>Fechar</button><button class='btn btn-info' aria-hidden='true' id='imprimeModal'><i class='fa fa-print'></i> Imprimir</button></div></div></div></div>");
+            }
+
+            spin = "<div class='text-center'><i class='ace-icon fa fa-circle-o-notch fa-spin blue bigger-250'></i></div>";
+            $('#modal .modal-body').html(spin);
+            $('#modal').modal('show');
+            $.ajax({
+                type: 'get',
+                url: theURL,
+                beforeSend: function(xhr) {
+                    xhr.overrideMimeType("text/plain; charset=ISO-8859-1");
+                },
+                success: function(conteudo) {
+                    $('#modal .modal-body').html(conteudo);
+                    $('#modal .modal-dialog').css('width', '95%');
+                    $('#modal .modal-body').css('max-height', function() {
+                        return String(($(window).height()) - 200) + 'px';
+                    });
+                    $('#modal .modal-body').css('overflow', 'auto');
+                }
+            });
+
+            $("#imprimeModal").off();
+            $("#imprimeModal").on("click", function() {
+                PrintContent("printSection");
+            });
+        }
+
+        function PrintContent(div_to_print, css = null) {
+
+            if (css === null) {
+                var css1 = "<link rel='stylesheet' type='text/css' href='" + settings.WEBSIS_LIB_URL + "siap-lib/ace-template/assets/css/bootstrap.min.css' media='all'>\n";
+                var css2 = "<link rel='stylesheet' type='text/css' href='" + settings.WEBSIS_URL + "_css/egov/print.css' media='all'>\n";
+                var css = css1 + css2;
+            }
+
+            var DocumentContainer = document.getElementById(div_to_print);
+            var UniqueName = new Date();
+            var WindowObject = window.open("", "PrintWindow" + UniqueName.getTime(), "width=750,height=650,top=50,left=50,toolbars=no,scrollbars=yes,status=no,resizable=yes");
+
+            WindowObject.document.writeln("<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\n<html lang=\"en\">\n<head>\n" + css + "</head>\n<body>\n" + DocumentContainer.innerHTML.replace("", "") + "\n</body>\n</html>");
+            WindowObject.document.close();
+            WindowObject.focus();
+            setTimeout(function() {
+                WindowObject.print()
+                setTimeout(function() {
+                    WindowObject.close()
+                }, 1000);
+            }, 1000);
+        }
+
+        $.ajaxSetup({ // Força os scripts a serem carregados com o encoding ISO-8859-1 (padrão dos fontes do Siap e-Gov), evitando assim, problemas de acentuação.
+            beforeSend: function(jqXHR) {
+                jqXHR.overrideMimeType('application/x-www-form-urlencoded; charset=ISO-8859-1');
+            }
+        });
+    </script>
+    <script type="text/javascript" src="//egov.jacarei.sp.gov.br/pmjacarei/websis/siapegov/_js/eGov.js"></script>
+
+    </head>
+
+    <body>
+    <div class="navbar navbar-default navbar-static-top h-navbar" role="navigation">
+    <div class="navbar-container container">
+        <button type="button" class="navbar-toggle menu-toggler" data-toggle="collapse" data-target="#navbar-collapse">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+        </button>
+        <div class="navbar-header">
+            <img class="hidden-xs hidden-sm pull-left" style="height: 45px; padding: 0; margin-right: 5px;" src="//egov.jacarei.sp.gov.br/pmjacarei/websis/_images/siapegov//cabecalhos/brasao.pmjacarei.jpg" id="brasaoBarra" border="0" />
+            <div class="navbar-brand"><small>Prefeitura <span class='hidden-xs'>Municipal</span> de Jacarei</small></div>
+        </div>
+        <div class="navbar-collapse collapse" id="navbar-collapse">
+            <ul class="nav navbar-nav navbar-right">
+                                                    <li class=" no-border ">
+                        <a href="javascript:window.print()"><i class="fa fa-print fa-lg"></i> Imprimir</a>
+                    </li>
+                                            </ul>
+        </div>
+
+    </div><!-- /.container-fluid -->
+</div>
+
+<!-- POSEFNEG = S-->
+<!-- TOLERAR  = 0-->
+<!-- DIASCERT = 30-->
+<!-- DBTOIMOB = S-->
+<!-- DBTOMOBI = S-->
+<!-- DBTOPRP  = 0-->
+<!-- CPPARVEN = S-->
+<!-- Array
+(
+    [TIPOCERT] => 0
+    [VALOR] => 0
+    [COD_PROP] => 0
+    [PROP] => FULANO DE TAL
+    [PREFIXO] => 0
+    [TITULO] => 0
+    [LOGRA] => RUA EXEMPLO
+    [N_IMOVEL] => 100
+    [COMPLEM] => 
+    [BAIRRO] => CENTRO
+    [CEP] => 00000000
+    [QUADRA] => 0
+    [LOTE] => 0
+    [COD_COMPR] => 0
+    [COMPR] => FULANO DE TAL
+    [COD_LOG] => 0
+    [ATIVIDADE] => 0
+    [DEB_IPTU] => 0
+    [DEB_CMW] => 0
+    [DEB_ISSW] => 0
+    [DEB_GEDA] => 0
+    [DEB_PRP] => 0
+    [DEB_PRP_GEDA] => 0
+    [DEB_GEDA_SUSPENSA] => 0
+    [DEB_GEDA_NAO_VENCIDO] => 0
+    [CPF_CNPJ_PROP_BANCO] => 00000000000
+    [CPF_CNPJ_COMPR_BANCO] => 00000000000
+)
+-->
+
+<script>window.location.href = 'https://egov.jacarei.sp.gov.br/relatorios//fast/pdf/TOKEN.FALSO.DE.TESTE'</script>
