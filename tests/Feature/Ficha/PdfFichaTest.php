@@ -1,0 +1,57 @@
+<?php
+
+use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Support\Reports\MarcaPdf;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/** HTML do R2 com os avisos que falam com o cliente acesos. */
+function pdfFichaHtml(?string $marca): string
+{
+    $pedido = RelatorioPedido::create(['user_id' => User::factory()->create()->id, 'tipo' => 'imovel', 'documento' => '52998224725', 'tipo_pessoa' => 'PF',
+        'finalidade' => 'x', 'status' => RelatorioPedido::STATUS_PROCESSANDO, 'composicao' => $marca === null ? [] : ['marca' => $marca]]);
+
+    return view('reports.relatorio.imovel', [
+        'comCapa' => false, 'pedido' => $pedido, 'nome' => 'MARIA', 'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'],
+        'documento' => [], 'leituraModel' => null, 'leituraDados' => null, 'leituraAlertas' => [], 'visualizacao' => true,
+        'conferencia' => ['vendedores' => [], 'nao_informados' => []], 'vendedores' => [], 'donos' => [],
+        'donosSemDocumento' => [['nome' => 'JOAO', 'ato' => 'R.1', 'data' => null]], 'prefeitura' => [], 'iptu_documento' => null, 'prefeituraSolicitada' => false,
+        'municipioImovel' => 'Campo Grande', 'checklist' => [], 'semaforo' => ['cor' => 'amarelo', 'hex' => '#d97706', 'rotulo' => 'Atenção', 'gatilhos' => []],
+        'semResposta' => [], 'preco' => [], 'estornoLeitura' => 14.90, 'hashDoc' => 'ABCDEF123456', 'emitidoEm' => '01/12/2026 18:00', 'marcaDagua' => false,
+        'leituraTexto' => ['texto' => null], 'coberturaEntrega' => ['parcial' => true, 'blocos' => [['rotulo' => 'CND', 'entregue' => false]]],
+        'marcaPdf' => MarcaPdf::de($pedido),
+    ])->render();
+}
+
+it('o PDF da Ficha sai com a marca dela, mesmo no worker sem FICHA_URL', function () {
+    config(['app.ficha_url' => '']);
+    $html = pdfFichaHtml('ficha');
+
+    expect($html)->toContain('Ficha do Imóvel')->toContain('Um produto OficialData')->toContain('contato@fichadoimovel.com.br')
+        ->toContain(MarcaPdf::ficha()->simbolo)->not->toContain(App\Support\PdfReport::simboloDataUri())->not->toContain('contato@ ');
+});
+
+it('o PDF da Ficha não fala de saldo, plataforma nem do suporte da OficialData', function () {
+    $html = pdfFichaHtml('ficha');
+
+    foreach (['saldo', 'plataforma', 'WhatsApp', '—'] as $termo) {
+        expect($html)->not->toContain($termo);
+    }
+    expect($html)->toContain('14,90')->toContain('Entrega parcial');
+});
+
+it('o PDF da OficialData não muda: nome, símbolo e textos de sempre', function () {
+    $html = pdfFichaHtml(null);
+
+    expect($html)->toContain('>OficialData</span>')->toContain(App\Support\PdfReport::simboloDataUri())
+        ->toContain('voltou para o seu saldo')->toContain('Consulte pela plataforma')->toContain('conciliada em saldo')
+        ->not->toContain('Ficha do Imóvel');
+});
+
+it('marca desconhecida cai na OficialData e o símbolo da Ficha existe', function () {
+    $p = new RelatorioPedido(['composicao' => ['marca' => 'outra']]);
+
+    expect(MarcaPdf::de($p)->nome)->toBe('OficialData')
+        ->and(strlen(MarcaPdf::ficha()->simbolo))->toBeGreaterThan(500);
+});

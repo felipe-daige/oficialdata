@@ -137,6 +137,12 @@ final class PdfReport
         return self::arquivoLogoDataUri('oficialdata-symbol-white.png');
     }
 
+    /** Símbolo branco da Ficha do Imóvel, para a caixa do cabeçalho (`MarcaPdf`). */
+    public static function simboloFichaDataUri(): string
+    {
+        return self::arquivoLogoDataUri('ficha-symbol-white.png');
+    }
+
     /**
      * `public/binary_files/` É bind-mount desde 2026-08-20 (app, worker e scheduler, `:ro`) —
      * antes vinha só da imagem, e os PNGs da OficialData, que existiam apenas no host, davam 404

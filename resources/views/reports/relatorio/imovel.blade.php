@@ -9,6 +9,12 @@
         'nao_respondeu' => 'Não respondeu', default => 'Não consultada',
     };
     $confRotulo = ['confere' => 'Confere', 'nao_confere' => 'Não confere', 'nao_verificavel' => 'Não verificável'];
+    // Ficha do Imóvel: quem comprou lá não tem saldo, plataforma nem o suporte da OficialData.
+    $daFicha = (bool) (($marcaPdf ?? null)?->ficha);
+    $pedirLeitura = $daFicha ? 'Se precisar da leitura, escreva para '.\App\Support\Ficha\MarcaFicha::emailContato().'.' : 'Se precisar da leitura, fale com o nosso suporte pelo WhatsApp.';
+    $conferirDono = $daFicha ? 'Peça ao vendedor o CPF ou CNPJ completo dessa pessoa para conferir.' : 'Consulte pela plataforma com o documento completo.';
+    $valorLeitura = 'O valor da leitura (R$ '.number_format((float) $estornoLeitura, 2, ',', '.').')';
+    $devolucaoLeitura = $daFicha ? $valorLeitura.' será devolvido: nossa equipe vai responder pelo e-mail do seu pedido.' : $valorLeitura.' voltou para o seu saldo.';
     $confHex = ['confere' => '#047857', 'nao_confere' => '#b91c1c', 'nao_verificavel' => '#d97706'];
 @endphp
 @extends('reports.relatorio.layout')
@@ -77,9 +83,9 @@
 @else
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Leitura da matrícula'])
     @if(($leituraModel?->status ?? null) === \App\Models\MatriculaLeitura::STATUS_FALHOU)
-    <p class="aviso">A leitura automática da matrícula não pôde ser feita por uma instabilidade na integração com o serviço de leitura; confira o PDF anexo. Se precisar da leitura, fale com o nosso suporte pelo WhatsApp.@if($estornoLeitura > 0) O valor da leitura (R$ {{ number_format($estornoLeitura, 2, ',', '.') }}) voltou para o seu saldo.@endif</p>
+    <p class="aviso">A leitura automática da matrícula não pôde ser feita por uma instabilidade na integração com o serviço de leitura; confira o PDF anexo. {{ $pedirLeitura }}@if($estornoLeitura > 0) {{ $devolucaoLeitura }}@endif</p>
     @else
-    <p class="aviso">Não conseguimos ler a matrícula com segurança; confira o PDF anexo.@if($estornoLeitura > 0) O valor da leitura (R$ {{ number_format($estornoLeitura, 2, ',', '.') }}) voltou para o seu saldo.@endif</p>
+    <p class="aviso">Não conseguimos ler a matrícula com segurança; confira o PDF anexo.@if($estornoLeitura > 0) {{ $devolucaoLeitura }}@endif</p>
     @endif
 @endif
 
@@ -118,7 +124,7 @@
     @endif
 @endforeach
 @foreach($donosSemDocumento as $d)
-    <p class="nota">{{ $d['nome'] }} ({{ $d['ato'] }}{{ $d['data'] ? ', '.$d['data'] : '' }}): não verificado, sem CPF/CNPJ legível na matrícula. Consulte pela plataforma com o documento completo.</p>
+    <p class="nota">{{ $d['nome'] }} ({{ $d['ato'] }}{{ $d['data'] ? ', '.$d['data'] : '' }}): não verificado, sem CPF/CNPJ legível na matrícula. {{ $conferirDono }}</p>
 @endforeach
 
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Prefeitura'])

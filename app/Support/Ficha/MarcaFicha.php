@@ -16,6 +16,8 @@ final class MarcaFicha
 {
     public const NOME = 'Ficha do Imóvel';
 
+    public const DOMINIO = 'fichadoimovel.com.br';
+
     public const FRASE = 'A ficha completa: dono, dívidas e documentos.';
 
     /** Assinatura do rodapé. A marca é associada à OficialData, não escondida (Felipe, 01/12/2026). */
@@ -68,8 +70,9 @@ final class MarcaFicha
         return self::ativo() && (bool) config('app.ficha_indexar');
     }
 
+    /** Também usado no worker, que pode não ter `FICHA_URL`: aí vale o domínio registrado. */
     public static function emailContato(): string
     {
-        return 'contato@'.self::dominio();
+        return 'contato@'.(self::dominio() ?: self::DOMINIO);
     }
 }

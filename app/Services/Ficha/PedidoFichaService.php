@@ -17,6 +17,7 @@ use App\Services\Relatorios\PedidoRelatorioImovel;
 use App\Services\SaldoService;
 use App\Support\Documento;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Reports\MarcaPdf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -138,6 +139,8 @@ class PedidoFichaService
                     throw new RuntimeException('O preço subiu depois do Pix: pago '.$pedido->valor.', agora '.$relatorio->preco_cobrado.'.');
                 }
 
+                // O worker monta o PDF: a marca viaja no relatório, não no host.
+                $relatorio->update(['composicao' => ['marca' => MarcaPdf::FICHA] + (array) $relatorio->composicao]);
                 $pedido->update(['status' => FichaPedido::EM_PRODUCAO, 'pago_em' => now(), 'relatorio_pedido_id' => $relatorio->id]);
             });
         } catch (\Throwable $e) {

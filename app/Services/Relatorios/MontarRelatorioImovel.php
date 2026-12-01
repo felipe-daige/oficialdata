@@ -190,6 +190,7 @@ class MontarRelatorioImovel
             'hashDoc' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
             'emitidoEm' => \App\Support\HoraBr::agora(),
             'marcaDagua' => false,
+            'marcaPdf' => \App\Support\Reports\MarcaPdf::de($pedido),
         ];
 
         $dados['leituraTexto'] = $this->leitura->escrever([
