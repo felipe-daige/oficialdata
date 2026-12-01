@@ -464,3 +464,19 @@ sem captcha, R$ 0. CPF/CNPJ de quem emite: o CNPJ da casa. Inscrições de anún
 - `546257052300000`, `46.24.44.0263.01.001`, `356327193500000`, `443233055600000`: "Certidão Negada … Não é possível
   emitir a certidão de forma automática" (`fatal`, sem afirmar débito).
 - `362110049901999`: "Cadastro Imobiliário não encontrado." (`nao_encontrado`).
+
+## 2026-12-01: Sorocaba pelo alvo do endpoint (no ar `e6a670a6`)
+
+Alvo `certidao-iptu-sorocaba`, nada persistido, sem saldo, sem captcha, R$ 0.
+
+- `36.21.10.0499.01.004` (a normalização tira os pontos): **Negativa** nº 0.639.759/26-04, validade 01/02/2027, 1,1 s.
+
+## 2026-12-01: Vitória, sistema tributário (inscrição fiscal)
+
+Por script e pelo driver do PR carregado no `oficialdata-app-1` (`require` de `/tmp`), nada persistido, sem saldo,
+sem captcha, R$ 0.
+
+- `17021474` (inscrição fiscal de anúncio de leilão): **Negativa**, validade 30/01/2027, 2,4 s.
+- `21356747` (número de anúncio da Caixa): "Inscrição Fiscal inválida! Favor conferí-la." (`nao_encontrado`).
+- Inscrições imobiliárias de editais da JFES (`07.01.058.0012.012`, só dígitos e com pontos): erro de conversão do
+  servidor; não é o número que a tela pede.

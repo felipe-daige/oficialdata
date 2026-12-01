@@ -216,6 +216,11 @@ return [
             'timeout' => (int) env('CETIL_CIDADAO_TIMEOUT', 45),
             'user_agent' => env('CETIL_CIDADAO_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // Vitória, sistema tributário próprio: sem captcha. Contrato: docs/provedores/prefeituras/vitoria-tributario.md.
+        'vitoria_tributario' => [
+            'timeout' => (int) env('VITORIA_TRIBUTARIO_TIMEOUT', 60),
+            'user_agent' => env('VITORIA_TRIBUTARIO_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
         // Portal SIAT da DSF (Sorocaba): sem captcha. O portal exige o CPF/CNPJ de quem emite: é o da casa,
         // nunca o do cliente. Contrato: docs/provedores/prefeituras/dsf-siat.md.
         'dsf_siat' => [
@@ -4489,6 +4494,9 @@ return [
             // Cloudflare Turnstile resolvido sem proxy. Aberta em 01/12/2026 (positiva com efeito de negativa emitida
             // pelo driver em produção). docs/provedores/prefeituras/campinas-certidoes-web.md.
             'sp:campinas' => ['nome' => 'Campinas', 'uf' => 'SP', 'sistema' => 'campinas_certidoes_web', 'base_url' => 'https://certidoes-web.campinas.sp.gov.br', 'identificador' => 'cartografico', 'ativo' => (bool) env('CND_IMOVEL_CAMPINAS_ATIVO', true)],
+            // Vitória, sistema tributário próprio (ASP.NET), certidão pela INSCRIÇÃO FISCAL do carnê, sem captcha.
+            // Aberta em 01/12/2026 (negativa emitida pelo driver em produção). docs/provedores/prefeituras/vitoria-tributario.md.
+            'es:vitoria' => ['nome' => 'Vitória', 'uf' => 'ES', 'sistema' => 'vitoria_tributario', 'base_url' => 'https://tributario.vitoria.es.gov.br/Servicos', 'identificador' => 'inscricao_fiscal', 'ativo' => (bool) env('CND_IMOVEL_VITORIA_ATIVO', true)],
             // Portal SIAT da DSF, certidão negativa imobiliária pela inscrição, sem captcha. Aberta em 01/12/2026
             // (negativa emitida pelo driver em produção). docs/provedores/prefeituras/dsf-siat.md.
             'sp:sorocaba' => ['nome' => 'Sorocaba', 'uf' => 'SP', 'sistema' => 'dsf_siat', 'base_url' => 'https://portalsiat.sorocaba.sp.gov.br', 'ativo' => (bool) env('CND_IMOVEL_SOROCABA_ATIVO', true)],

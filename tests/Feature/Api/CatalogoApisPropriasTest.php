@@ -357,6 +357,7 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-iptu-sao-paulo',
         'certidao-iptu-varginha',
         'certidao-iptu-vila-velha',
+        'certidao-iptu-vitoria',
     ]);
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
     // 🔴 O exemplo de `somenteAdmin()` era a `cndt`, que abriu em 10/11/2026. Agora é uma UF da

@@ -13,6 +13,7 @@ use App\Services\Consultas\Providers\RioCertidaoFiscalProvider;
 use App\Services\Consultas\Providers\SiapEgovImovelProvider;
 use App\Services\Consultas\Providers\SpCertidaoImovelProvider;
 use App\Services\Consultas\Providers\TributosWebProvider;
+use App\Services\Consultas\Providers\VitoriaTributarioProvider;
 
 /**
  * Roteador da certidão do imóvel: a fonte é uma só e o sistema da prefeitura (lido do mapa de
@@ -210,7 +211,24 @@ function roteadorComFakes(?array &$chamadas = null): PrefeituraImovelProvider
         }
     };
 
-    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp, $rio, $betha, $conam, $ecidade, $cetil, $campinas, $siap, $dsf);
+    $vitoria = new class($chamadas) extends VitoriaTributarioProvider
+    {
+        private mixed $chamadas;
+
+        public function __construct(array &$chamadas)
+        {
+            $this->chamadas = &$chamadas;
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            $this->chamadas[] = 'vitoria';
+
+            return new RespostaProvider('sucesso', 200, ['de' => 'vitoria']);
+        }
+    };
+
+    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp, $rio, $betha, $conam, $ecidade, $cetil, $campinas, $siap, $dsf, $vitoria);
 }
 
 it('delega pelo sistema', function () {
@@ -228,7 +246,8 @@ it('delega pelo sistema', function () {
         ->and($roteador->consultar('x', ['sistema' => 'campinas_certidoes_web'])->raw['de'])->toBe('campinas')
         ->and($roteador->consultar('x', ['sistema' => 'siap_egov'])->raw['de'])->toBe('siap')
         ->and($roteador->consultar('x', ['sistema' => 'dsf_siat'])->raw['de'])->toBe('dsf')
-        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw', 'rio', 'betha', 'conam', 'ecidade', 'cetil', 'campinas', 'siap', 'dsf']);
+        ->and($roteador->consultar('x', ['sistema' => 'vitoria_tributario'])->raw['de'])->toBe('vitoria')
+        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw', 'rio', 'betha', 'conam', 'ecidade', 'cetil', 'campinas', 'siap', 'dsf', 'vitoria']);
 });
 
 it('sistema desconhecido é fatal e não chama ninguém', function () {

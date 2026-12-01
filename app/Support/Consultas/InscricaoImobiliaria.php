@@ -34,6 +34,7 @@ final class InscricaoImobiliaria
      * - `siap_egov`: só dígitos (até 25), com os zeros à esquerda: Nilópolis acha `00430694` e não acha
      *   `430694` (medido em 01/12/2026).
      * - `dsf_siat` (Sorocaba): só dígitos (até 20); o portal acha com e sem a máscara.
+     * - `vitoria_tributario`: inscrição FISCAL, inteiro até 2147483647 (a imobiliária com pontos é recusada).
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
      */
     public static function normalizar(string $sistema, string $bruta): ?string
@@ -53,6 +54,7 @@ final class InscricaoImobiliaria
             'campinas_certidoes_web' => self::cartograficoCampinas($limpa),
             'siap_egov' => self::digitos($limpa, 25),
             'dsf_siat' => self::digitos($limpa, 20),
+            'vitoria_tributario' => self::inscricaoFiscalVitoria($limpa),
             default => $limpa,
         };
     }
@@ -97,6 +99,22 @@ final class InscricaoImobiliaria
         $digitos = preg_replace('/[.\s]/', '', $semDigito) ?? '';
 
         return preg_match('/^\d{1,12}$/', $digitos) === 1 && ltrim($digitos, '0') !== '' ? $digitos : null;
+    }
+
+    /**
+     * Inscrição FISCAL de Vitória: o servidor a lê como Int32 ("Value was either too large or too small for
+     * an Int32", medido em 01/12/2026). A inscrição imobiliária com pontos (`07.01.103.0159.004`) é outro
+     * número e não serve.
+     */
+    private static function inscricaoFiscalVitoria(string $valor): ?string
+    {
+        if (preg_match('/^\d{2}\.\d{2}\.\d{3}\.\d{4}\.\d{3}$/', $valor) === 1) {
+            return null;
+        }
+
+        $digitos = self::digitos($valor, 10);
+
+        return $digitos !== null && (int) $digitos <= 2147483647 ? ltrim($digitos, '0') : null;
     }
 
     /** Pontuação e espaço saem; o resto tem de ser dígito, com os zeros à esquerda preservados. */
