@@ -33,6 +33,7 @@ final class InscricaoImobiliaria
      *   confere quando o número vai com hífen ou ponto (`126462-1`), e acha `1264621`.
      * - `siap_egov`: só dígitos (até 25), com os zeros à esquerda: Nilópolis acha `00430694` e não acha
      *   `430694` (medido em 01/12/2026).
+     * - `dsf_siat` (Sorocaba): só dígitos (até 20); o portal acha com e sem a máscara.
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
      */
     public static function normalizar(string $sistema, string $bruta): ?string
@@ -51,6 +52,7 @@ final class InscricaoImobiliaria
             'cetil_cidadao' => self::cadastroCetil($limpa),
             'campinas_certidoes_web' => self::cartograficoCampinas($limpa),
             'siap_egov' => self::digitos($limpa, 25),
+            'dsf_siat' => self::digitos($limpa, 20),
             default => $limpa,
         };
     }

@@ -5,6 +5,7 @@ use App\Services\Consultas\Providers\BethaCidadaoWebProvider;
 use App\Services\Consultas\Providers\CampinasCertidoesWebProvider;
 use App\Services\Consultas\Providers\CetilCidadaoProvider;
 use App\Services\Consultas\Providers\ConamCidadaoProvider;
+use App\Services\Consultas\Providers\DsfSiatImovelProvider;
 use App\Services\Consultas\Providers\EcidadeImovelProvider;
 use App\Services\Consultas\Providers\PbhCndOnlineProvider;
 use App\Services\Consultas\Providers\PrefeituraImovelProvider;
@@ -192,7 +193,24 @@ function roteadorComFakes(?array &$chamadas = null): PrefeituraImovelProvider
         }
     };
 
-    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp, $rio, $betha, $conam, $ecidade, $cetil, $campinas, $siap);
+    $dsf = new class($chamadas) extends DsfSiatImovelProvider
+    {
+        private mixed $chamadas;
+
+        public function __construct(array &$chamadas)
+        {
+            $this->chamadas = &$chamadas;
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            $this->chamadas[] = 'dsf';
+
+            return new RespostaProvider('sucesso', 200, ['de' => 'dsf']);
+        }
+    };
+
+    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp, $rio, $betha, $conam, $ecidade, $cetil, $campinas, $siap, $dsf);
 }
 
 it('delega pelo sistema', function () {
@@ -209,7 +227,8 @@ it('delega pelo sistema', function () {
         ->and($roteador->consultar('x', ['sistema' => 'cetil_cidadao'])->raw['de'])->toBe('cetil')
         ->and($roteador->consultar('x', ['sistema' => 'campinas_certidoes_web'])->raw['de'])->toBe('campinas')
         ->and($roteador->consultar('x', ['sistema' => 'siap_egov'])->raw['de'])->toBe('siap')
-        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw', 'rio', 'betha', 'conam', 'ecidade', 'cetil', 'campinas', 'siap']);
+        ->and($roteador->consultar('x', ['sistema' => 'dsf_siat'])->raw['de'])->toBe('dsf')
+        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw', 'rio', 'betha', 'conam', 'ecidade', 'cetil', 'campinas', 'siap', 'dsf']);
 });
 
 it('sistema desconhecido é fatal e não chama ninguém', function () {

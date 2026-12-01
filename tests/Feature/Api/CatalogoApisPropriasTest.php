@@ -353,6 +353,7 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-iptu-santa-rosa-de-viterbo',
         'certidao-iptu-serrana',
         'certidao-iptu-socorro',
+        'certidao-iptu-sorocaba',
         'certidao-iptu-sao-paulo',
         'certidao-iptu-varginha',
         'certidao-iptu-vila-velha',
