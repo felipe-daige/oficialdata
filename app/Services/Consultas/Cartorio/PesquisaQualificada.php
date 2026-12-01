@@ -368,6 +368,23 @@ class PesquisaQualificada
         });
     }
 
+    /** Em que pé está o pedido, como o cliente lê. */
+    public static function rotulo(CertidaoPedido $p): string
+    {
+        $c = (array) $p->correlacao;
+
+        return match (true) {
+            $p->estado === self::COTANDO => 'Cotando no ONR',
+            $p->estado === self::COTADA => 'Aguardando sua confirmação',
+            $p->estado === self::ENVIANDO && ($c['qualif_conferencia_humana'] ?? false) => 'Envio em conferência pela equipe',
+            $p->estado === self::ENVIANDO => 'Enviando ao ONR',
+            $p->estado === self::AGUARDA => 'Aguardando os cartórios',
+            $p->estado === self::CANCELADA => 'Cancelado sem cobrança',
+            ($c['qualif_estornado'] ?? false) => 'Não enviado, valor devolvido',
+            default => 'Não foi possível cotar, nada cobrado',
+        };
+    }
+
     public function vencida(CertidaoPedido $p): bool
     {
         $em = ((array) $p->alvo_contexto)['cotada_em'] ?? null;
