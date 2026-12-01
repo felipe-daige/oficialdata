@@ -44,7 +44,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   - decidir o cliente no Asaas: `ClienteAsaas::garantir` reaproveita o cliente pelo CPF, então quem
     digitar o CPF de um cliente põe uma cobrança da Ficha no cadastro dele; testar no sandbox se o
     Asaas aceita cliente repetido com o mesmo CPF;
-  - `contato@fichadoimovel.com.br`, remetente do domínio com SPF e DKIM, PDF com a marca da Ficha;
+  - `contato@fichadoimovel.com.br` e remetente do domínio com SPF e DKIM;
   - IP real do visitante atrás do proxy (limite por IP);
   - LGPD: `ficha_pedidos.dados` guarda CPF, nome e nascimento do vendedor sem prazo, fora da
     exclusão e da retenção;
@@ -102,6 +102,9 @@ regressão.
 
 ## Log
 
+- 2026-12-01: PDF do R2 comprado na Ficha sai com a marca dela (`MarcaPdf`, pela `composicao.marca` do
+  pedido, porque quem monta é o worker), sem textos de saldo, plataforma e suporte da OficialData. A
+  conferência de autenticidade continua em `oficialdata.com.br/v/`.
 - 2026-12-01: área logada com entrada pelo link no e-mail e "Meus pedidos", desligada com a venda.
 
 - 2026-12-01: compra avulsa do "Posso comprar?" (Pix, sem login), desligada. Delta de banco pendente

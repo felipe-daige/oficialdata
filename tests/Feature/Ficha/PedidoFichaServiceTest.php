@@ -146,6 +146,14 @@ it('webhook repetido depois de pronto não abre outro nem gasta o saldo da conta
         ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(500.0);
 });
 
+it('o relatório aberto pela Ficha leva a marca dela e mantém o resto da composição', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $comp = $p->refresh()->relatorio->composicao;
+
+    expect($comp['marca'])->toBe('ficha')->and($comp['ficha_pedido'])->toBe($p->id)->and(data_get($comp, 'opcoes.imovel.matricula'))->toBe('555')->and(data_get($comp, 'preco.total'))->toEqual(173.1);
+});
+
 it('Pix pendente não abre nada', function () {
     $p = fichaCriar();
     fichaPagar($p, 'PENDING');
