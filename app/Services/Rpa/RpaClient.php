@@ -45,6 +45,9 @@ class RpaClient
         '/onr/vm/documento',
         '/onr/vm/preparar',
         '/onr/vm/pedido',
+        '/onr/ce/preparar',
+        '/onr/ce/pedido',
+        '/onr/ce/estado',
     ];
 
     /** Conta ONR do pedido em curso; `null` = a conta atual (`rpa.onr.conta`). Ver `paraContaOnr`. */
@@ -115,6 +118,10 @@ class RpaClient
         '/onr/cadeia/carrinho' => ['ORCADO', 'AGUARDANDO_CARTORIO', 'CANCELADO', 'DESCONHECIDO'],
         '/onr/cadeia/quitar' => ['QUITADO', 'RECUSADO_SEM_ATO', 'NAO_PRONTO', 'AMBIGUO', 'CHAVE_DIVERGENTE',
             'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'NAO_AUTORIZADO'],
+        // Pesquisa qualificada (F2): sem isto o `EstadoLeitura::de` apagaria o desfecho do ato pago.
+        '/onr/ce/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'ACIMA_DO_TETO',
+            'SALDO_INSUFICIENTE', 'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE', 'NAO_AUTORIZADO', 'ABANDONADO'],
+        '/onr/ce/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'JA_EXISTE', 'NAO_ENVIADO'],
     ];
 
     public function configurado(): bool
@@ -302,6 +309,34 @@ class RpaClient
         }
 
         return $this->chamar('post', '/onr/cadeia/quitar', $pedido, 360);
+    }
+
+    /**
+     * Pesquisa qualificada, parte GRATUITA: cota os cartórios (ordinais da cidade) e devolve `total`,
+     * `saldo`, `cartorios[]` e `pedido_permitido`. Nada que cobre é enviado (o nó aborta na rede).
+     *
+     * @param  array{uf: string, municipio: string, cartorios: list<string>}  $pedido
+     * @return array<string, mixed>
+     */
+    public function riCePreparar(array $pedido): array
+    {
+        return $this->chamar('post', '/onr/ce/preparar', $pedido, 120);
+    }
+
+    /** 🔴 O ato que DEBITA. Chave, intenção e `AutorizacaoAtoPago` (rota `ce-pedido`) ANTES desta chamada. */
+    public function riCePedido(array $pedido): array
+    {
+        if (! config('consultas.registradores.qualificada.habilitado', false)) {
+            return ['estado' => 'PROTOCOLO_DESLIGADO'];
+        }
+
+        return $this->chamar('post', '/onr/ce/pedido', $pedido, 300);
+    }
+
+    /** Intenção durável da qualificada, por chave: só lê, nunca pede. `AUSENTE` sozinho não prova ausência de ato. */
+    public function riCeEstado(string $chave): array
+    {
+        return $this->chamar('post', '/onr/ce/estado', ['chave_idempotencia' => $chave], 30);
     }
 
     /** Intenção durável do MESMO ato, por chave; não abre navegador nem faz pedido. */
