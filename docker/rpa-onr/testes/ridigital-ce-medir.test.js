@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { REQUISICOES_PAGAS, URL_CE, medirCE, passoProibido, requisicaoPaga } from '../src/onr/ridigital/ce-medir.js';
+
+test('URL da qualificada por UF', () => {
+  assert.equal(URL_CE('sp'), 'https://ridigital.org.br/CE/NewPesquisaPreviaCE.aspx?UF=SP');
+  assert.throws(() => URL_CE('S1'), /UF/);
+});
+
+test('as três chamadas que cobram ou levam ao débito são reconhecidas', () => {
+  for (const u of ['https://ridigital.org.br/CE/WS_CadastraPesquisaCartorio.aspx',
+    'https://x/api/BuscarDadosWsCentralSAEC', 'https://ridigital.org.br/ajax/sitearisp.NewPesquisaPreviaCE,sitearisp.ashx?GetNomePessoa']) {
+    assert.ok(REQUISICOES_PAGAS.test(u), u);
+  }
+  assert.ok(!REQUISICOES_PAGAS.test('https://ridigital.org.br/CE/NewPesquisaPreviaCE.aspx?UF=SP'));
+});
+
+test('o AjaxPro diz o método no cabeçalho, não na URL: a trava olha os dois', () => {
+  const ajax = 'https://ridigital.org.br/ajax/sitearisp.NewPesquisaPreviaCE,sitearisp.ashx';
+  assert.equal(requisicaoPaga({ url: ajax, headers: { 'x-ajaxpro-method': 'GetNomePessoa' }, postData: '{}' }), true);
+  assert.equal(requisicaoPaga({ url: ajax, headers: {}, postData: '{"metodo":"GetNomePessoa"}' }), true);
+  assert.equal(requisicaoPaga({ url: ajax, headers: { 'x-ajaxpro-method': 'GetCidades' }, postData: '' }), false);
+  assert.equal(requisicaoPaga({ url: URL_CE('SP'), headers: {}, postData: null }), false);
+});
+
+test('passo que mexe no CPF, no protocolo ou no WS é proibido', () => {
+  for (const p of [{ acao: 'clicar', seletor: '#btnProsseguirCPFCNPJ' }, { acao: 'postback', alvo: 'btnConcluirPesquisa' },
+    { acao: 'clicar', seletor: '#btnConcluirPesquisa' }, { acao: 'clicar', seletor: 'input[onclick*="GetNomePessoa"]' },
+    { acao: 'postback', alvo: 'WS_Cadastra' }]) {
+    assert.equal(passoProibido(p), true, JSON.stringify(p));
+  }
+  assert.equal(passoProibido({ acao: 'postback', alvo: 'aceiteTermo' }), false);
+  assert.equal(passoProibido({ acao: 'clicar', seletor: '#btnProsseguirCidades' }), false);
+});
+
+test('ação desconhecida também é proibida', () => {
+  assert.equal(passoProibido({ acao: 'avaliar', seletor: '#x' }), true);
+});
+
+test('passo proibido derruba a medição antes de qualquer navegação', async () => {
+  const visitas = [];
+  const page = { goto: async (u) => visitas.push(u) };
+  await assert.rejects(medirCE(page, { uf: 'SP', passos: [{ acao: 'clicar', seletor: '#btnProsseguirCPFCNPJ' }] }), /PASSO_PROIBIDO/);
+  assert.equal(visitas.length, 0);
+});

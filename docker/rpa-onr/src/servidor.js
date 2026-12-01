@@ -56,6 +56,7 @@ import { atoAutorizado } from './onr/ridigital/ato-autorizado.js';
 import { cadeiaPermitida, pedirCadeia, prepararCadeia } from './onr/ridigital/cadeia-pedido.js';
 import { orcamentoCadeia } from './onr/ridigital/cadeia-carrinho.js';
 import { quitarCadeia, quitarComGuardas } from './onr/ridigital/cadeia-quitar.js';
+import { medirCE } from './onr/ridigital/ce-medir.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
 import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
@@ -366,6 +367,14 @@ const rotas = {
       return pedirCertidao(page, corpo);
     }));
   },
+
+  // Pesquisa Qualificada (`/CE/`), F1: MEDIÇÃO dos passos 1 a 4 sem enviar o CPF. Passo proibido derruba
+  // a rota antes de navegar e a rede aborta toda requisição que leve ao débito (ver `ce-medir.js`).
+  'POST /onr/ce/medir': async (corpo, req) => emFila(contaOnr(), 'ri-ce-medir', () =>
+    seNaoAbandonada(req, 'ri-ce-medir', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return prazoVm(() => medirCE(page, { uf: corpo.uf, passos: Array.isArray(corpo.passos) ? corpo.passos : [] }), 85000);
+    }))),
 
   // Cadeia dominial (tipo 18): preparo e pedido a R$ 0, e o orçamento que o cartório informa depois.
   'POST /onr/cadeia/preparar': async (corpo, req) => emFila(contaOnr(), 'ri-cadeia-preparar', () =>
