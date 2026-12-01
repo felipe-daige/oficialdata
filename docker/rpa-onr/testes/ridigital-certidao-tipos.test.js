@@ -179,7 +179,8 @@ import { estadoGuardadoTipo, executarPedidoTipo, protocolarTipo } from '../src/o
 const CHAVE = '00000000-0000-4000-8000-0000000000a1';
 const pedidoOnus = { ...alvo('6', '4', { matricula: '19097' }), chave_idempotencia: CHAVE, emolumento: 57.57 };
 const preparoOk = (mais = {}) => ({ estado: 'SUCESSO', modo: 'tabelado', emolumento: 57.57, saldo: 222.4, credito_disponivel: true,
-  finalidades: ['1', '2', '3', '4', '5'], cns: '062661', tela: { url: 'u', campos: {}, cartorio: '01º - DOURADOS', emolumento: 57.57 }, ...mais });
+  finalidades: ['1', '2', '3', '4', '5'], cns: '062661',
+  tela: { url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', html: fixture('6-4'), campos: {}, cartorio: '01º - DOURADOS', emolumento: 57.57 }, ...mais });
 const deps = (mais = {}) => {
   const disco = new Map();
   const log = [];
@@ -279,7 +280,8 @@ test('estado guardado: só lê', async () => {
 import { executarOrcamentoTipo, protocolarOrcamentoTipo, rotaOrcamentoTipo } from '../src/onr/ridigital/certidao-tipos.js';
 
 const pedidoVintenaria = { ...alvo('2', '4', { matricula: '19097' }), chave_idempotencia: CHAVE };
-const preparoOrc = (mais = {}) => ({ ...preparoOk({ modo: 'orcamento', emolumento: 0, saldo: null, credito_disponivel: false }), ...mais });
+const preparoOrc = (mais = {}) => ({ ...preparoOk({ modo: 'orcamento', emolumento: 0, saldo: null, credito_disponivel: false,
+  tela: { url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', html: fixture('2-4'), campos: {}, cartorio: '01º - DOURADOS', emolumento: 0 } }), ...mais });
 
 test('orçamento feliz: reserva e um único "Concluir"', async () => {
   const d = deps({ preparar: async () => { d.log.push('preparar'); return preparoOrc(); } });
@@ -311,15 +313,95 @@ test('orçamento clica só "Concluir"', async () => {
   assert.deepEqual(etapas, ['concluir']);
 });
 
-test('rota do orçamento: guardado primeiro, depois portão e autorização', async () => {
-  let fila = 0;
-  const base = { permitido: () => true, guardado: async () => ({ estado: 'AUSENTE' }), autorizar: async () => ({ ok: true }),
-    fila: async (t) => { fila += 1; return t(); }, pedir: async () => ({ estado: 'PROTOCOLADO' }) };
-  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, { ...base, permitido: () => false,
-    guardado: async () => ({ estado: 'PROTOCOLADO', protocolo: 'P26120100002D' }) })).protocolo, 'P26120100002D');
-  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, { ...base, permitido: () => false })).estado, 'PROTOCOLO_DESLIGADO');
-  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, { ...base, autorizar: async () => ({ ok: false, motivo: 'x' }) })).estado, 'NAO_AUTORIZADO');
-  assert.equal(fila, 0);
-  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, base)).estado, 'PROTOCOLADO');
-  assert.equal(fila, 1);
+
+// ---- Correções da revisão de 01/12/2026 ----
+import { rotaPedidoTipo } from '../src/onr/ridigital/certidao-tipos.js';
+
+test('o preparo guarda a tela crua: sem ela o "Concluir" do orçamento não acha o botão', async () => {
+  const p = pagina({ url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', html: fixture('2-4'), campos: {}, cns: null, cartorio: '01º - DOURADOS' });
+  const r = await prepararCertidaoTipo(p, alvo('2', '4', { matricula: '19097' }));
+  assert.equal(r.tela.html, fixture('2-4'));
+});
+
+test('pré-condição do clique falha ANTES da reserva, nunca vira dúvida eterna', async () => {
+  const semHtml = deps({ preparar: async () => preparoOrc({ tela: { url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', campos: {} } }) });
+  assert.equal((await executarOrcamentoTipo(pedidoVintenaria, semHtml)).estado, 'NAO_ENVIADO');
+  const desabilitado = deps({ preparar: async () => preparoOrc({ tela: { url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', campos: {}, html: fixture('6-4') } }) });
+  assert.equal((await executarOrcamentoTipo(pedidoVintenaria, desabilitado)).estado, 'NAO_ENVIADO');
+  const outraUrl = deps({ preparar: async () => preparoOk({ tela: { url: 'https://x/', campos: {}, cartorio: '01º - DOURADOS', emolumento: 57.57 } }) });
+  assert.equal((await executarPedidoTipo(pedidoOnus, outraUrl)).estado, 'NAO_ENVIADO');
+  for (const d of [semHtml, desabilitado, outraUrl]) assert.ok(!d.log.includes('reservar'));
+  const ok = deps({ preparar: async () => { ok.log.push('preparar'); return preparoOrc({ tela: { url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', campos: {}, html: fixture('2-4') } }); } });
+  assert.equal((await executarOrcamentoTipo(pedidoVintenaria, ok)).estado, 'PROTOCOLADO');
+});
+
+const rotaBase = (guardados, mais = {}) => {
+  const n = { fila: 0, autorizar: 0, pedir: 0 };
+  return { n, ler: async (k) => guardados.get(k) ?? null, permitido: () => true,
+    autorizar: async () => { n.autorizar += 1; return { ok: true, autorizacao: { valor_maximo: 57.57 } }; },
+    fila: async (t) => { n.fila += 1; return t(); }, pedir: async () => { n.pedir += 1; return { estado: 'PROTOCOLADO' }; }, abandonada: () => false, ...mais };
+};
+
+test('rota: chave guardada com outro alvo ou outro modo é CHAVE_DIVERGENTE, nunca o protocolo alheio', async () => {
+  const v = validarAlvoTipo(pedidoOnus);
+  const guardado = { estado: 'PROTOCOLADO', protocolo: 'P26120100001D', identidade: identidadeTipo(v), modo: 'tabelado', chave_idempotencia: CHAVE };
+  const g = new Map([[CHAVE, guardado]]);
+  const r1 = await rotaPedidoTipo(pedidoOnus, rotaBase(g));
+  assert.equal(r1.estado, 'JA_EXISTE');
+  assert.equal(r1.protocolo, 'P26120100001D');
+  assert.equal(r1.identidade, undefined);
+  assert.equal((await rotaPedidoTipo({ ...pedidoOnus, campos: { matricula: '19098' } }, rotaBase(g))).estado, 'CHAVE_DIVERGENTE');
+  assert.equal((await rotaPedidoTipo({ ...pedidoOnus, campos: { hdnTags: '1' } }, rotaBase(g))).estado, 'CHAVE_DIVERGENTE');
+  assert.equal((await rotaOrcamentoTipo(pedidoOnus, rotaBase(g))).estado, 'CHAVE_DIVERGENTE'); // modo de outra rota
+});
+
+test('rota: alvo inválido sem guardado nem entra na fila', async () => {
+  const b = rotaBase(new Map());
+  assert.equal((await rotaPedidoTipo({ ...pedidoOnus, campos: { hdnTags: '1' } }, b)).estado, 'PEDIDO_INVALIDO');
+  assert.equal((await rotaOrcamentoTipo({ ...pedidoVintenaria, campos: {} }, b)).estado, 'PEDIDO_INVALIDO');
+  assert.equal(b.n.fila, 0);
+});
+
+test('rota do orçamento: portão, autorização fora e DENTRO da fila, e abandono', async () => {
+  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, rotaBase(new Map(), { permitido: () => false }))).estado, 'PROTOCOLO_DESLIGADO');
+  const negada = rotaBase(new Map(), { autorizar: async () => ({ ok: false, motivo: 'x' }) });
+  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, negada)).estado, 'NAO_AUTORIZADO');
+  assert.equal(negada.n.fila, 0);
+  let vez = 0;
+  const vence = rotaBase(new Map(), { autorizar: async () => ({ ok: (vez += 1) === 1 }) });
+  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, vence)).estado, 'NAO_AUTORIZADO');
+  assert.equal(vence.n.pedir, 0);
+  const desistiu = rotaBase(new Map(), { abandonada: () => true });
+  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, desistiu)).estado, 'ABANDONADO');
+  assert.equal(desistiu.n.pedir, 0);
+  const ok = rotaBase(new Map());
+  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, ok)).estado, 'PROTOCOLADO');
+  assert.equal(ok.n.autorizar, 2);
+});
+
+test('o pedido guardado diz o modo, e a mesma chave noutra rota diverge', async () => {
+  const d = deps();
+  await executarPedidoTipo(pedidoOnus, d);
+  assert.equal(d.disco.get(CHAVE).modo, 'tabelado');
+});
+
+test('CNM de 16 dígitos: só na tela que mostra o CNS, e com o CNS do cartório', async () => {
+  const cnm = '1234561234567890';
+  assert.equal(validarAlvoTipo(alvo('2', '4', { matricula: cnm })), null);
+  assert.equal(validarAlvoTipo(alvo('7', '4', { matricula: cnm, ato: '1' })), null);
+  assert.ok(validarAlvoTipo(alvo('6', '4', { matricula: cnm })));
+  const p = pagina({ url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', html: fixture('6-4'), campos: {}, cns: '062661', cartorio: '01º - DOURADOS' });
+  await assert.rejects(prepararCertidaoTipo(p, alvo('6', '4', { matricula: cnm })), /CNS divergente/);
+});
+
+test('número com letra ou barra não vira outro número; data impossível e safra torta recusadas', () => {
+  assert.equal(validarAlvoTipo(alvo('7', '4', { matricula: '19097', ato: 'R.3/19.097' })), null);
+  assert.equal(validarAlvoTipo(alvo('4', '5', { transcricao: '4.567 L3' })), null);
+  assert.equal(validarAlvoTipo(alvo('6', '4', { matricula: '19.097 A' })), null);
+  assert.equal(validarAlvoTipo(alvo('5', '7', { registro: '12/34' })), null);
+  assert.equal(validarAlvoTipo(alvo('4', '5', { transcricao: '4.567' })).campos.transcricao, '4567');
+  assert.equal(validarAlvoTipo(alvo('5', '7', { registro: '1 234' })).campos.registro, '1234');
+  assert.equal(validarAlvoTipo(alvo('5', '7', { registro: '1234', data_casamento: '31/02/2020' })), null);
+  assert.equal(validarAlvoTipo(alvo('5', '7', { registro: '1234', data_casamento: '2015-05-20' })).campos.data_casamento, '20/05/2015');
+  assert.equal(validarAlvoTipo(alvo('22', '15', { documento: '52998224725', nome: 'FULANO', produto: 'Arroz', safra: '2025/2027' })), null);
 });

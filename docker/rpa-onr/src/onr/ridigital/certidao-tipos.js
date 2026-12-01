@@ -12,6 +12,7 @@ import { lerConfirmacaoCadeia } from './cadeia-pedido.js';
 import { redigir } from './redigir.js';
 import { estadoPedidosVm } from './vm-estado.js';
 import { prazoVm } from './vm-prazo.js';
+import { rotaPedidoCE } from './ce-pedido.js';
 
 /**
  * Certidões da Certidão Digital POR TIPO (ônus, vintenária, transcrição, documento arquivado, propriedade,
@@ -52,19 +53,35 @@ const nome = (s) => String(s ?? '').toUpperCase().replace(/\s+/g, ' ').trim();
 const data = (s) => {
   const t = String(s ?? '').trim();
   const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : t;
+  const br = iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : t;
+  const m = br.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1])));
+  // 31/02 não existe: a data tem de voltar igual depois de virar data de verdade.
+  return d.getUTCFullYear() === Number(m[3]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[1]) ? br : null;
+};
+/** Número como a pessoa escreve (pontos, espaços, hífen); letra ou barra é outro dado, nunca "só os dígitos". */
+const numero = (v, max) => {
+  const t = String(v ?? '').trim();
+  if (!/^\d[\d.\s-]*$/.test(t)) return null;
+  const d = digitos(t);
+  return d.length >= 1 && d.length <= max && Number(d) > 0 ? String(Number(d)) : null;
 };
 
 /** Normalizador e validador de cada campo semântico: devolve o valor limpo ou `null` (inválido). */
 const CAMPOS = Object.freeze({
-  matricula: (v) => { const m = matriculaCertidao(v); return /^(?:\d{1,7}|\d{16})$/.test(m) && Number(m) > 0 ? m : null; },
-  transcricao: (v) => (/^\d{1,9}$/.test(digitos(v)) && Number(digitos(v)) > 0 ? String(Number(digitos(v))) : null),
-  ato: (v) => (/^\d{1,6}$/.test(digitos(v)) && Number(digitos(v)) > 0 ? String(Number(digitos(v))) : null),
-  protocolo: (v) => (/^\d{1,12}$/.test(digitos(v)) && Number(digitos(v)) > 0 ? String(Number(digitos(v))) : null),
-  registro: (v) => (/^\d{1,9}$/.test(digitos(v)) && Number(digitos(v)) > 0 ? String(Number(digitos(v))) : null),
+  matricula: (v) => {
+    if (!/^\s*\d[\d.\s-]*$/.test(String(v ?? ''))) return null;
+    const m = matriculaCertidao(v);
+    return /^(?:\d{1,7}|\d{16})$/.test(m) && Number(m) > 0 ? m : null;
+  },
+  transcricao: (v) => numero(v, 9),
+  ato: (v) => numero(v, 6),
+  protocolo: (v) => numero(v, 12),
+  registro: (v) => numero(v, 9),
   livro: (v) => (/^[0-9A-Z-]{1,10}$/.test(nome(v)) ? nome(v) : null),
-  data: (v) => (/^\d{2}\/\d{2}\/\d{4}$/.test(data(v)) ? data(v) : null),
-  data_casamento: (v) => (/^\d{2}\/\d{2}\/\d{4}$/.test(data(v)) ? data(v) : null),
+  data: (v) => data(v),
+  data_casamento: (v) => data(v),
   nome: (v) => (nome(v).length >= 3 && nome(v).length <= 150 ? nome(v) : null),
   documento: (v) => (documentoValido(documento(v)) ? documento(v) : null),
   tipo_pessoa: (v) => (['PF', 'PJ'].includes(nome(v)) ? nome(v) : null),
@@ -74,7 +91,7 @@ const CAMPOS = Object.freeze({
   conjuge2_cpf: (v) => (cpfValido(digitos(v)) ? digitos(v) : null),
   condominio: (v) => (nome(v).length >= 3 && nome(v).length <= 150 ? nome(v) : null),
   produto: (v) => { const p = String(v ?? '').trim(); return p.length >= 2 && p.length <= 60 && !/[<>"]/.test(p) ? p : null; },
-  safra: (v) => (/^\d{4}\/\d{4}$/.test(String(v ?? '').trim()) ? String(v).trim() : null),
+  safra: (v) => { const m = String(v ?? '').trim().match(/^(\d{4})\/(\d{4})$/); return m && Number(m[2]) === Number(m[1]) + 1 ? m[0] : null; },
 });
 
 /** Rótulo de cada tipo como `normal()` o deixa (é assim que a grade e o `ddlTipoCertidao` são conferidos). */
@@ -90,16 +107,17 @@ export const ROTULO_PEDIDO_POR = Object.freeze({
   8: 'Nome dos Pactuantes', 10: 'Nº do Protocolo', 11: 'Nº do Registro do Livro 3', 12: 'Nome do Condomínio', 15: 'Busca de Garantias',
 });
 
-const tela = (prefixo, botao, portal, { obrigatorios, opcionais = [], medido = false, postback = null, soCpf = false }) => Object.freeze({
-  tela: prefixo, botao: `${prefixo}:${botao}`, portal, obrigatorios, opcionais, medido, soCpf, ...(postback ? { postback } : {}),
+const tela = (prefixo, botao, portal, { obrigatorios, opcionais = [], medido = false, postback = null, soCpf = false, aceitaCnm = false }) => Object.freeze({
+  tela: prefixo, botao: `${prefixo}:${botao}`, portal, obrigatorios, opcionais, medido, soCpf, aceitaCnm, ...(postback ? { postback } : {}),
 });
 
+// Só esta tela mostra o CNS (`hdnIDCartorio`): é a única onde um CNM de 16 dígitos pode ser conferido.
 const porMatricula = (medido) => tela('PorMatriculaComComplemento', 'btnGoNext', (c) => ({ hdnTags: c.matricula }),
-  { obrigatorios: ['matricula'], medido });
-const porRegistroAto = (medido = true) => tela('PorRegistroAto', 'btnGerar4', (c) => ({
+  { obrigatorios: ['matricula'], medido, aceitaCnm: true });
+const porRegistroAto = (medido = false) => tela('PorRegistroAto', 'btnGerar4', (c) => ({
   'PorRegistroAto:txtRegistro': c.registro, 'PorRegistroAto:txtRegistroAto': c.ato }),
   { obrigatorios: ['registro', 'ato'], medido });
-const porRegistro = (medido = true) => tela('PorRegistro', 'btnGerar4', (c) => ({ 'PorRegistro:txtRegistro': c.registro }),
+const porRegistro = (medido = false) => tela('PorRegistro', 'btnGerar4', (c) => ({ 'PorRegistro:txtRegistro': c.registro }),
   { obrigatorios: ['registro'], medido });
 const porTranscricao = (prefixo, medido) => tela(prefixo, 'btnGerar', (c) => ({
   [`${prefixo}:txtTranscricao`]: c.transcricao, ...(c.data ? { [`${prefixo}:txtData`]: c.data } : {}),
@@ -111,7 +129,8 @@ const porPessoaGarantia = (medido) => tela('PorTipoPessoaGarantia', 'btnGerar4',
 
 /**
  * Catálogo FECHADO `tipo/pedido_por` → tela. `medido` = chegou à confirmação ao vivo (R$ 0) em 01/12/2026,
- * pela medição ou pelo próprio preparo: só esses vão ao ato pago. Os demais o preparo aceita, para provar.
+ * pela medição ou pelo próprio preparo: só esses vão ao ato pago (as 20 de hoje). Par novo nasce `false`
+ * (padrão das fábricas) e o preparo o aceita, para provar antes.
  */
 export const PARES = Object.freeze({
   '6/4': porMatricula(true),
@@ -121,8 +140,8 @@ export const PARES = Object.freeze({
   '7/4': tela('PorMatriculaAto', 'btnGerar', (c) => ({ 'PorMatriculaAto:txtMatricula': c.matricula, 'PorMatriculaAto:txtAto': c.ato }),
     { obrigatorios: ['matricula', 'ato'], medido: true }),
   '7/10': tela('PorProtocolo', 'btnGerar4', (c) => ({ 'PorProtocolo:txtProtocolo': c.protocolo }), { obrigatorios: ['protocolo'], medido: true }),
-  '7/11': porRegistroAto(), '8/11': porRegistroAto(), '22/11': porRegistroAto(),
-  '9/11': porRegistro(), '10/11': porRegistro(),
+  '7/11': porRegistroAto(true), '8/11': porRegistroAto(true), '22/11': porRegistroAto(true),
+  '9/11': porRegistro(true), '10/11': porRegistro(true),
   '6/5': porTranscricao('PorTranscricao', true),
   '2/5': porTranscricao('PorTranscricao', true),
   '4/5': porTranscricao('PorTranscricaoComComplemento', true),
@@ -171,6 +190,7 @@ export function validarAlvoTipo(alvo) {
   }
   if (par.obrigatorios.some((k) => campos[k] === undefined)) return null;
   if (par.soCpf && campos.documento?.length !== 11) return null;
+  if (campos.matricula?.length === 16 && !par.aceitaCnm) return null;
   if (campos.tipo_pessoa && (campos.tipo_pessoa === 'PF') !== (campos.documento?.length === 11)) return null;
   return { uf, municipio, cartorio, tipo, pedido_por: pedidoPor, campos, finalidade,
     chave: String(alvo?.chave_idempotencia ?? ''), emolumento: alvo?.emolumento };
@@ -318,6 +338,10 @@ async function andarTipoAteConfirmacao({ url, uf, alvo }) {
   if (el(t, 'TipoCertidao:ddlPedidoPor')?.querySelector('option[selected]')?.getAttribute('value') !== alvo.pedido_por) {
     throw new Error('LAYOUT_DESCONHECIDO: pedido por não ficou selecionado');
   }
+  // Na grade do orçamento não há coluna de tipo: é aqui que se garante que o tipo pedido é o escolhido.
+  if (el(t, 'TipoCertidao:ddlTipoCertidao')?.querySelector('option[selected]')?.getAttribute('value') !== alvo.tipo) {
+    throw new Error('LAYOUT_DESCONHECIDO: tipo não ficou selecionado');
+  }
   t = await enviar(t, { ...escolha, ...botao(t, 'TipoCertidao:btnGoNext', 'tipo') });
 
   // Tela do par: confere o botão e cada campo ANTES de enviar; select só com opção existente.
@@ -371,9 +395,12 @@ export async function prepararCertidaoTipo(page, alvo) {
     if (/SESSAO_EXPIRADA/.test(m)) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'assistente de pedido mandou para o login');
     throw new FalhaRpa(/TIMEOUT/.test(m) ? CODIGO.TIMEOUT : CODIGO.FORMA_INESPERADA, m.slice(0, 200));
   }
+  const cns = /^\d{6}$/.test(r.cns ?? '') ? r.cns : null;
+  if (v.campos.matricula?.length === 16 && !(cns && v.campos.matricula.startsWith(cns))) throw layout('CNS divergente do CNM');
   const valores = validarConfirmacaoTipo(lerConfirmacaoTipo(r.html), v, { cartorioEscolhido: r.cartorio });
-  return { estado: 'SUCESSO', ...valores, cns: /^\d{6}$/.test(r.cns ?? '') ? r.cns : null, tipo: v.tipo, pedido_por: v.pedido_por,
-    medido: par.medido, tela: { url: r.url, campos: r.campos, cartorio: r.cartorio, emolumento: valores.emolumento } };
+  // A tela crua vai junto: o "Concluir" acha o botão nela (o tabelado a recebe da etapa de créditos).
+  return { estado: 'SUCESSO', ...valores, cns, tipo: v.tipo, pedido_por: v.pedido_por,
+    medido: par.medido, tela: { url: r.url, html: r.html, campos: r.campos, cartorio: r.cartorio, emolumento: valores.emolumento } };
 }
 
 /** A rota de preparo, testável: alvo inválido nem entra na fila; a tela crua nunca sai do nó. */
@@ -450,9 +477,10 @@ export async function executarPedidoTipo(alvo, d, { valorMaximo = null } = {}) {
   if (!Number.isFinite(preparo.saldo) || centavos(preparo.saldo) < real) return { estado: 'SEM_SALDO', saldo: preparo.saldo };
   if (!preparo.credito_disponivel || !(preparo.finalidades ?? []).includes(v.finalidade)) return { estado: 'CREDITO_INDISPONIVEL' };
   if (d.diaAtual && d.diaAtual() !== d.dia) return { estado: 'NAO_ENVIADO', motivo: 'O dia mudou durante a preparação; nenhum ato enviado.' };
+  if (preparo.tela?.url !== URL_ASSISTENTE) return { estado: 'NAO_ENVIADO', motivo: 'tela da confirmação fora do assistente' };
   const intento = { estado: 'AMBIGUO', identidade, imovel: sha(['chave', chave]), chave_idempotencia: chave, cns: preparo.cns ?? null,
     alvo: { uf: v.uf, municipio: v.municipio, cartorio: v.cartorio, tipo: v.tipo, pedido_por: v.pedido_por }, finalidade: v.finalidade,
-    dia: d.dia, saldo_antes: preparo.saldo, emolumento_cotado: real / 100, criado_em: new Date().toISOString() };
+    modo: 'tabelado', dia: d.dia, saldo_antes: preparo.saldo, emolumento_cotado: real / 100, criado_em: new Date().toISOString() };
   // Reserva EXCLUSIVA e durável ANTES do 1º POST que pode debitar; quem impede dois pedidos iguais é o Laravel.
   if (!await d.reservar(chave, intento)) return { estado: 'AMBIGUO', chave_idempotencia: chave };
   const registrarProtocolo = async (protocolo) => {
@@ -537,6 +565,11 @@ export async function executarOrcamentoTipo(alvo, d) {
   // Valor na confirmação = este tipo é cobrado na hora neste cartório: não é o fluxo de orçamento.
   if (preparo.modo !== 'orcamento' || preparo.emolumento !== 0) return { estado: 'COTACAO_DIVERGENTE', emolumento: preparo.emolumento };
   if (!(preparo.finalidades ?? []).includes(v.finalidade)) return { estado: 'NAO_ENVIADO', motivo: 'finalidade fora da tela' };
+  // O "Concluir" é achado na tela crua: sem ela, ou com o botão desabilitado, nada pode ser enviado.
+  const concluir = String(preparo.tela?.html ?? '').match(/<input[^>]*name="Confirmacao:btnConcluirPedido"[^>]*>/i)?.[0];
+  if (preparo.tela?.url !== URL_ASSISTENTE || !concluir || /\bdisabled\b/i.test(concluir)) {
+    return { estado: 'NAO_ENVIADO', motivo: 'confirmação sem o "Concluir" habilitado' };
+  }
   const intento = { estado: 'AMBIGUO', identidade, imovel: sha(['chave', chave]), chave_idempotencia: chave, cns: preparo.cns ?? null,
     alvo: { uf: v.uf, municipio: v.municipio, cartorio: v.cartorio, tipo: v.tipo, pedido_por: v.pedido_por }, finalidade: v.finalidade,
     modo: 'orcamento', dia: d.dia, criado_em: new Date().toISOString() };
@@ -555,17 +588,46 @@ export async function executarOrcamentoTipo(alvo, d) {
 }
 
 /**
- * Rota do orçamento, testável: o guardado responde antes do portão (portão fechado nunca faz um pedido feito
- * parecer "nada feito"); autorização da produção (valor 0) antes da fila.
+ * O que já existe para a chave responde ANTES do portão, e só se for o MESMO pedido (alvo e rota): outra
+ * matrícula com a mesma chave nunca recebe o protocolo alheio. `null` = siga para o pedido.
  */
-export async function rotaOrcamentoTipo(corpo, { permitido, guardado, autorizar, fila, pedir }) {
-  const ja = await guardado(corpo?.chave_idempotencia);
-  if (ja && ja.estado !== 'AUSENTE') return ja;
+export async function conferirGuardadoTipo(corpo, ler, modo) {
+  const chave = String(corpo?.chave_idempotencia ?? '');
+  if (!UUID.test(chave)) return { estado: 'PEDIDO_INVALIDO' };
+  const v = validarAlvoTipo(corpo);
+  const r = await ler(chave);
+  if (r) {
+    if (!v || r.identidade !== identidadeTipo(v) || (r.modo ?? 'tabelado') !== modo) return { estado: 'CHAVE_DIVERGENTE' };
+    const guardado = await estadoGuardadoTipo(chave, async () => r);
+    return { ...guardado, estado: r.protocolo ? 'JA_EXISTE' : r.estado };
+  }
+  return v ? null : { estado: 'PEDIDO_INVALIDO' };
+}
+
+/** Rota do tabelado: o guardado confere identidade; depois a `rotaPedidoCE` (portão, autorização com valor, fila). */
+export async function rotaPedidoTipo(corpo, { ler, permitido, autorizar, fila, pedir, abandonada }) {
+  const pronto = await conferirGuardadoTipo(corpo, ler, 'tabelado');
+  if (pronto) return pronto;
+  return rotaPedidoCE(corpo, { permitido, guardado: async () => ({ estado: 'AUSENTE' }), autorizar, fila, pedir, abandonada });
+}
+
+/** Rota do orçamento: guardado, portão, autorização fora e DENTRO da fila, e quem desistiu antes não pede. */
+export async function rotaOrcamentoTipo(corpo, { ler, permitido, autorizar, fila, pedir, abandonada = () => false }) {
+  const pronto = await conferirGuardadoTipo(corpo, ler, 'orcamento');
+  if (pronto) return pronto;
   if (!permitido()) return { estado: 'PROTOCOLO_DESLIGADO' };
   const aut = await autorizar();
   if (!aut.ok) return { estado: 'NAO_AUTORIZADO', motivo: aut.motivo };
-  return fila(() => pedir(corpo));
+  return fila(async () => {
+    if (abandonada()) return { estado: 'ABANDONADO', motivo: 'quem chamou desistiu antes do pedido' };
+    const de = await autorizar();
+    if (!de.ok) return { estado: 'NAO_AUTORIZADO', motivo: de.motivo };
+    return pedir(corpo);
+  });
 }
+
+/** Intenção crua (com identidade): só para a conferência das rotas, nunca para a resposta. */
+export const lerIntencaoTipo = (chave) => estadoPedidosVm(RAIZ_TIPOS).ler(chave);
 
 export const pedirOrcamentoTipo = (page, alvo) => executarOrcamentoTipo(alvo, {
   ...estadoPedidosVm(RAIZ_TIPOS), permitir: certidaoTiposPermitida(), dia: diaDeHoje(),

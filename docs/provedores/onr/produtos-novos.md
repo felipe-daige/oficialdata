@@ -179,6 +179,13 @@ Módulo próprio; o código do inteiro teor e da cadeia não foi tocado. Catálo
   `certidao-tipo` (valor máximo = emolumento) ou `certidao-tipo-orcamento`; intenção em
   `/estado/onr/certidao-tipo/pedidos`, um clique por chave. Entre os dois cliques do tabelado a tela é
   conferida com a regra do tipo (a do inteiro teor exige matrícula de inteiro teor e pararia no meio).
+- Revisão independente de 01/12 (corrigida no mesmo dia, cada uma com teste): a rota confere a identidade
+  do pedido guardado (mesma chave com outro alvo ou outra rota = `CHAVE_DIVERGENTE`); o preparo devolve a
+  tela crua (sem ela o "Concluir" do orçamento não saía); pré-condições do clique antes da reserva; CNM de 16
+  dígitos só na tela que mostra o CNS, e com o CNS do cartório; número com letra ou barra recusado (não vira
+  outro número); data impossível e safra não consecutiva recusadas; orçamento confere a autorização de novo
+  dentro da fila e respeita quem desistiu; o tipo é reconferido depois do postback; combinação nova nasce
+  não medida. Prova ao vivo refeita nas 20 combinações; imagem com 344 testes.
 - **Pendente:** ler o orçamento e quitar nos tipos de orçamento (os da cadeia conferem matrícula; o
   carrinho de outro tipo só se mede com um pedido real ao cartório, sem custo, que depende de OK); pedido
   por endereço; quesitos, negativa de penhor e usucapião; o lado Laravel (F2).
@@ -220,7 +227,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
-- 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (337 testes). Lado Laravel a seguir.
+- 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (344 testes, depois da revisão). Lado Laravel a seguir.
 - 2026-12-01: formulário da Certidão Digital medido por tipo até a confirmação (R$ 0, 4 cartórios): 13 tipos, 15 formas de pedir, preço fixo ou "orça depois" por tipo.
 - 2026-12-01: taxa por tipo aprovada (pesquisa / certidão fixa / certidão com orçamento); pesquisa qualificada R$ 29,90 por pedido.
 - 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve; no mesmo dia, mais 10 certidões e a indisponibilidade de bens.
