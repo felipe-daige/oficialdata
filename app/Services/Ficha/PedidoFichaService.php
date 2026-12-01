@@ -42,6 +42,9 @@ class PedidoFichaService
 
     public const HORAS_PARADO = 12;
 
+    /** Meses que o pedido guarda CPF, nome e nascimento do vendedor (Felipe, 01/12/2026). */
+    public const MESES_DADOS = 6;
+
     private const RECUSA = 'Não conseguimos vender o relatório deste imóvel agora. Fale com a gente pelo e-mail do rodapé.';
 
     public function __construct(
@@ -166,6 +169,33 @@ class PedidoFichaService
 
         FichaPedido::with(['relatorio', 'user'])->whereIn('status', [FichaPedido::EM_PRODUCAO, FichaPedido::ATENCAO])
             ->whereNotNull('relatorio_pedido_id')->get()->each(fn (FichaPedido $p) => $this->acompanhar($p));
+    }
+
+    /**
+     * LGPD: tira do pedido encerrado os dados do vendedor, que não é cliente. Roda mesmo com a Ficha
+     * desligada. Imóvel, valor e pagamento ficam. Não alcança o relatório e as consultas, que seguem
+     * a retenção da OficialData (docs/produtos/ficha-do-imovel.md).
+     */
+    public function apagarDadosVencidos(): int
+    {
+        if (! Schema::hasTable('ficha_pedidos')) {
+            return 0;
+        }
+
+        $apagados = 0;
+        FichaPedido::whereIn('status', [FichaPedido::PRONTO, FichaPedido::ATENCAO, FichaPedido::EXPIRADO])
+            ->where('created_at', '<', now()->subMonthsNoOverflow(self::MESES_DADOS))
+            ->whereNotNull('dados->vendedores')
+            ->chunkById(200, function ($pedidos) use (&$apagados) {
+                foreach ($pedidos as $p) {
+                    $dados = (array) $p->dados;
+                    unset($dados['vendedores']);
+                    $p->update(['dados' => $dados]);
+                    $apagados++;
+                }
+            });
+
+        return $apagados;
     }
 
     private function acompanhar(FichaPedido $p): void

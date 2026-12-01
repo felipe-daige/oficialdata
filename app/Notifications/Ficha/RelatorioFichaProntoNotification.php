@@ -23,7 +23,7 @@ class RelatorioFichaProntoNotification extends Notification implements ShouldQue
     public function toMail(object $notifiable): MailMessage
     {
         return EmailFicha::montar('O relatório do imóvel ficou pronto', 'O relatório ficou pronto',
-            'Abra o link para ler e baixar o PDF. O link é só seu: quem tiver acesso a ele consegue abrir o relatório.',
+            'Abra o link para ler e baixar o PDF. Guarde uma cópia: ele fica disponível por 6 meses. O link é só seu: quem tiver acesso a ele consegue abrir o relatório.',
             'Abrir o relatório', MarcaFicha::url('/pedidos/'.$this->pedido->token));
     }
 }
