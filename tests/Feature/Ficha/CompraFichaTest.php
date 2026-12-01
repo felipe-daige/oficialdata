@@ -21,7 +21,7 @@ function compraPedido(array $s = []): FichaPedido
 
 function compraCorpo(array $s = []): array
 {
-    return array_replace_recursive(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'], 'vendedor' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA'],
+    return array_replace_recursive(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'], 'vendedor' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01'],
         'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '52998224725'], 'aceite_termos' => '1', 'aceite_interesse' => '1'], $s);
 }
 
@@ -49,6 +49,19 @@ it('cidade de IPTU fora da lista é recusada e o formulário oferece as abertas'
     $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
     $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['iptu_prefeitura' => 'inventada']))->assertStatus(422);
     $this->get($this->h.'/produtos/posso-comprar/pedir')->assertSee('name="iptu_prefeitura"', false)->assertSee('name="iptu_inscricao"', false);
+});
+
+it('vendedor pessoa física exige a data de nascimento; empresa não', function () {
+    $this->mock(PedidoFichaService::class)->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 1.0, 'total' => 130.0]);
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['nascimento' => '']]))->assertStatus(422)->assertJsonValidationErrors('vendedor.nascimento');
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['documento' => '11222333000181']]))->assertOk();
+});
+
+it('cotação tem teto geral, além do teto por IP', function () {
+    config(['app.ficha_teto_cotacoes_minuto' => 1]);
+    $this->mock(PedidoFichaService::class)->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 1.0, 'total' => 130.0]);
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['nascimento' => '1970-01-01']]))->assertOk();
+    $this->withServerVariables(['REMOTE_ADDR' => '10.9.9.9'])->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['nascimento' => '1970-01-01']]))->assertStatus(429);
 });
 
 it('cota e devolve o preço discriminado; recusa vira mensagem', function () {

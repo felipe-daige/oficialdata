@@ -84,6 +84,9 @@ return [
     'ficha_url' => env('FICHA_URL', ''),
     // Venda separada da vitrine: liga o site sem abrir a compra (docs/produtos/ficha-do-imovel.md).
     'ficha_compra' => (bool) env('FICHA_COMPRA', false),
+    // Freios contra robô no formulário público da Ficha (pedidos com Pix por dia, cotações por minuto).
+    'ficha_teto_pedidos_dia' => (int) env('FICHA_TETO_PEDIDOS_DIA', 50),
+    'ficha_teto_cotacoes_minuto' => (int) env('FICHA_TETO_COTACOES_MINUTO', 60),
     'ficha_indexar' => (bool) env('FICHA_INDEXAR', false),
 
     /*

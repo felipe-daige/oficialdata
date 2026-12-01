@@ -7,6 +7,7 @@
         FichaPedido::AGUARDANDO_PAGAMENTO => ['Pague no Pix', 'Assim que o pagamento cair, o relatório começa sozinho. Enviamos este link para o seu e-mail.'],
         FichaPedido::EM_PRODUCAO => ['Estamos montando o relatório', 'O pagamento caiu. Pode fechar esta página: avisamos por e-mail quando ficar pronto.'],
         FichaPedido::PRONTO => ['O relatório está pronto', 'Baixe o PDF e guarde uma cópia.'],
+        FichaPedido::EXPIRADO => ['Este pedido expirou', 'O Pix vale por 24 horas e não foi pago. Para seguir, faça um novo pedido.'],
         default => ['Seu pedido precisa de atenção', 'Recebemos o pagamento, mas o relatório parou. Nossa equipe já foi avisada e vai responder no seu e-mail.'],
     };
 @endphp
@@ -27,6 +28,8 @@
                 <button class="fi-botao" type="button" id="ficha-copiar">Copiar o código</button>
             @elseif ($pedido->status === FichaPedido::AGUARDANDO_PAGAMENTO)
                 <p>Não conseguimos mostrar o Pix agora. Escreva para {{ MarcaFicha::emailContato() }} e informe o pedido {{ $pedido->id }}.</p>
+            @elseif ($pedido->status === FichaPedido::EXPIRADO)
+                <a class="fi-botao" href="{{ MarcaFicha::url('/produtos/posso-comprar/pedir') }}">Fazer um novo pedido</a>
             @elseif ($pedido->status === FichaPedido::PRONTO)
                 <a class="fi-botao" href="{{ $base }}/documento">Baixar o PDF</a>
             @endif

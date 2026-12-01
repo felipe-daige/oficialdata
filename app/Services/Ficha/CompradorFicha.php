@@ -37,7 +37,7 @@ class CompradorFicha
         $existente = User::whereRaw('lower(email) = ?', [$email])->first();
         if ($existente !== null) {
             if ($existente->origem_cadastro !== self::ORIGEM || $existente->bloqueado_em !== null || $existente->is_admin) {
-                throw new RuntimeException('Não é possível usar este e-mail aqui. Informe outro e-mail para receber o relatório.');
+                throw new RuntimeException('Não conseguimos criar o pedido com estes dados. Use outro e-mail ou fale com a gente pelo e-mail do rodapé.');
             }
 
             return $existente;

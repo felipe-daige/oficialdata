@@ -202,7 +202,7 @@ return new class extends Migration
             $table->string('token', 40)->unique();
             $table->string('produto', 40);
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            // aguardando_pagamento · em_producao · pronto · atencao
+            // aguardando_pagamento · em_producao · pronto · atencao · expirado (Pix não pago em 24 h)
             $table->string('status', 24)->default('aguardando_pagamento');
             $table->jsonb('dados');
             $table->decimal('valor', 10, 2);
@@ -212,6 +212,8 @@ return new class extends Migration
             $table->text('motivo_atencao')->nullable();
             $table->timestamp('pago_em')->nullable();
             $table->timestamp('avisado_pronto_em')->nullable();
+            // Aviso único ao admin de pedido parado sem mudar o que o comprador vê.
+            $table->timestamp('alertado_em')->nullable();
             $table->timestamps();
 
             $table->index(['status', 'created_at']);

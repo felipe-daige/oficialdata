@@ -11,6 +11,7 @@ use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use RuntimeException;
@@ -40,6 +41,10 @@ class CompraFichaController extends Controller
     {
         $this->exigirCompra();
         $dados = $this->validar($request, false);
+        // Cada cotação nova consulta o RI Digital pelo mesmo IP de saída dos clientes pagantes.
+        if (! RateLimiter::attempt('ficha-cotar-global', (int) config('app.ficha_teto_cotacoes_minuto', 60), fn () => true, 60)) {
+            return response()->json(['erro' => 'Muitas consultas agora. Tente de novo em um minuto.'], 429);
+        }
 
         try {
             $preco = $this->pedidos->cotar($dados);
@@ -128,7 +133,10 @@ class CompraFichaController extends Controller
             'iptu_inscricao' => 'nullable|string|max:40|required_with:iptu_prefeitura',
             'vendedor.documento' => 'required|string|max:20',
             'vendedor.nome' => 'required|string|min:3|max:200',
-            'vendedor.nascimento' => 'nullable|date_format:Y-m-d|before:today',
+            // O R2 para e pede a data quando a Receita não a confirma, e o comprador sem login não tem
+            // onde responder: para pessoa física ela vem no pedido.
+            'vendedor.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today',
+                Rule::requiredIf(fn () => strlen((string) preg_replace('/\D/', '', (string) $request->input('vendedor.documento'))) === 11)],
         ] + ($comprador ? [
             'comprador.nome' => 'required|string|min:3|max:120',
             'comprador.email' => 'required|email:rfc|max:190',
@@ -140,6 +148,7 @@ class CompraFichaController extends Controller
             'required' => 'Preencha todos os campos obrigatórios.',
             'comprador.email.email' => 'Confira o seu e-mail.',
             'imovel.uf.in' => 'Escolha o estado do imóvel.',
+            'vendedor.nascimento.required' => 'Informe a data de nascimento do vendedor.',
             'required_with' => 'Para o IPTU, informe a cidade e a inscrição do carnê.',
             'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
             'aceite_interesse.accepted' => 'Confirme o interesse na compra deste imóvel.',

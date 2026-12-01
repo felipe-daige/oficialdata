@@ -14,15 +14,18 @@ class FichaPedido extends Model
 
     public const PRONTO = 'pronto';
 
+    /** Pix não pago em 24 h: a cobrança é cancelada no Asaas. */
+    public const EXPIRADO = 'expirado';
+
     /** Pago e parado: uma pessoa decide, inclusive a devolução do Pix. Nada volta sozinho. */
     public const ATENCAO = 'atencao';
 
     protected $fillable = ['token', 'produto', 'user_id', 'status', 'dados', 'valor', 'emolumento', 'pagamento_id',
-        'relatorio_pedido_id', 'motivo_atencao', 'pago_em', 'avisado_pronto_em'];
+        'relatorio_pedido_id', 'motivo_atencao', 'pago_em', 'avisado_pronto_em', 'alertado_em'];
 
     protected function casts(): array
     {
-        return ['dados' => 'array', 'valor' => 'float', 'emolumento' => 'float', 'pago_em' => 'datetime', 'avisado_pronto_em' => 'datetime'];
+        return ['dados' => 'array', 'valor' => 'float', 'emolumento' => 'float', 'pago_em' => 'datetime', 'avisado_pronto_em' => 'datetime', 'alertado_em' => 'datetime'];
     }
 
     public function user(): BelongsTo

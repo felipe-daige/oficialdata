@@ -38,10 +38,17 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   cotação, Pix e acompanhamento por token de 40 caracteres, sem login (`CompraFichaController`,
   `PedidoFichaService`, `CompradorFicha`, tabela `ficha_pedidos`, `ficha:conferir-pedidos` a cada
   minuto). Só Pix: contestação de cartão deixaria o emolumento no prejuízo.
-- [ ] Antes de ligar a venda: criar `contato@fichadoimovel.com.br` (as telas o citam), remetente do
-  domínio com SPF e DKIM (hoje sai do endereço da OficialData, com o nome da Ficha), PDF com a marca
-  da Ficha (hoje é o da OficialData), IP real do visitante atrás do proxy no limite por IP, e um
-  pedido real com OK do Felipe. Nenhum pedido pago foi feito.
+- [ ] Antes de ligar a venda (revisão independente de 01/12):
+  - captcha (Turnstile) em `/cotar` e `/pagar`: o sistema não tem captcha público; precisa das chaves
+    da Cloudflare;
+  - decidir o cliente no Asaas: `ClienteAsaas::garantir` reaproveita o cliente pelo CPF, então quem
+    digitar o CPF de um cliente põe uma cobrança da Ficha no cadastro dele; testar no sandbox se o
+    Asaas aceita cliente repetido com o mesmo CPF;
+  - `contato@fichadoimovel.com.br`, remetente do domínio com SPF e DKIM, PDF com a marca da Ficha;
+  - IP real do visitante atrás do proxy (limite por IP);
+  - LGPD: `ficha_pedidos.dados` guarda CPF, nome e nascimento do vendedor sem prazo, fora da
+    exclusão e da retenção;
+  - um pedido real com OK do Felipe. Nenhum pedido pago foi feito.
 - [ ] Área do cliente, produtos compostos novos, pacote e lançamento (DNS, TLS,
   remetente de e-mail, robots e sitemap).
 
@@ -77,7 +84,15 @@ regressão.
 
 - Preço e trava de venda conferidos no servidor ANTES do Pix; nunca debita mais do que o Pix pagou.
 - Um relatório por pagamento, mesmo com webhook repetido. Nada quebra o webhook.
-- Não abriu ou falhou: `atencao` + e-mail aos admins. **Nada é devolvido sozinho** (Felipe,
+- Pix não pago em 24 h expira e a cobrança é cancelada no Asaas; pago depois disso vira `atencao`.
+- Pagamento creditado e depois devolvido não abre relatório.
+- Relatório que pede dado (data de nascimento) ou está há mais de 12 h em produção: um e-mail aos
+  admins, sem mudar o que o comprador vê. A data é obrigatória para vendedor pessoa física.
+- Sobra no saldo quando o relatório fica pronto (devolução parcial, preço menor): e-mail aos admins.
+  O comprador não acessa saldo.
+- Freios: 50 pedidos com Pix por dia e 60 cotações por minuto no total (`FICHA_TETO_*`).
+- Não abriu ou falhou: `atencao` + e-mail aos admins, dizendo quanto já voltou ao saldo e se o
+  emolumento está em conferência. **Nada é devolvido sozinho** (Felipe,
   01/12/2026): estornar a cobrança no painel do Asaas, e o saldo da conta sai junto.
 - Conta da OficialData não compra por aqui (um desconhecido poria pagamento em conta alheia); conta
   da Ficha é reaproveitada sem mudar dado dela. A mensagem de recusa revela que o e-mail já existe.

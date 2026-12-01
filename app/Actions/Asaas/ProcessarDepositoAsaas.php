@@ -108,10 +108,18 @@ class ProcessarDepositoAsaas
         // Compra avulsa da Ficha do Imóvel: abre o relatório (nunca lança) e o recibo de saldo da
         // OficialData não vai para quem comprou lá.
         // Desligada, nem consulta: o depósito de todos não pode depender da tabela dela.
-        $daFicha = \App\Support\Ficha\MarcaFicha::ativo()
-            && \App\Models\FichaPedido::where('pagamento_id', $payment->id)->exists();
-        if ($daFicha) {
-            app(\App\Services\Ficha\PedidoFichaService::class)->confirmarPagamento($payment);
+        // Qualquer falha da Ficha nunca derruba o depósito de ninguém. A tabela é conferida antes: no
+        // PostgreSQL, consultar tabela inexistente aborta a transação de quem chamou, e o catch não desfaz.
+        $daFicha = false;
+        try {
+            $daFicha = \App\Support\Ficha\MarcaFicha::ativo()
+                && \Illuminate\Support\Facades\Schema::hasTable('ficha_pedidos')
+                && \App\Models\FichaPedido::where('pagamento_id', $payment->id)->exists();
+            if ($daFicha) {
+                app(\App\Services\Ficha\PedidoFichaService::class)->confirmarPagamento($payment);
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         if ($recibo && $avisar && ! $daFicha && $payment->user !== null) {

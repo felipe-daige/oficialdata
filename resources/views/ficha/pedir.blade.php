@@ -32,7 +32,7 @@
                     <div class="fi-form__grade">
                         <label>Nome completo<input name="vendedor[nome]" required></label>
                         <label>CPF ou CNPJ<input name="vendedor[documento]" required></label>
-                        <label>Nascimento (opcional)<input type="date" name="vendedor[nascimento]"></label>
+                        <label>Nascimento (obrigatório para pessoa física)<input type="date" name="vendedor[nascimento]"></label>
                     </div>
                 </fieldset>
                 <p class="fi-form__erro" id="ficha-erro" role="alert" hidden></p>

@@ -206,6 +206,97 @@ it('com a Ficha desligada, depósito e scheduler não dependem da tabela nova', 
     $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
 });
 
+it('com a Ficha ligada e a tabela ausente, o depósito segue com recibo e o conferir não quebra', function () {
+    Illuminate\Support\Facades\Schema::drop('ficha_pedidos');
+    $u = User::factory()->create(['cpf' => '24971563792']);
+    $pay = MercadoPagoPayment::create(['user_id' => $u->id, 'gateway' => 'asaas', 'tipo' => 'avulso', 'pacote' => 'custom', 'status' => 'pending',
+        'valor' => 100, 'creditos' => 100, 'idempotency_key' => 'k3']);
+    app(ProcessarDepositoAsaas::class)->execute(['id' => 'pay_t', 'status' => 'RECEIVED', 'billingType' => 'PIX', 'value' => 100, 'externalReference' => 'deposito:'.$pay->id]);
+
+    expect(app(SaldoService::class)->getBalance($u->fresh()))->toEqual(100.0);
+    Notification::assertSentTo($u, CompraConfirmadaNotification::class);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+});
+
+it('pagamento creditado e depois devolvido não abre relatório com o saldo de outra compra', function () {
+    $p = fichaCriar();
+    app(SaldoService::class)->add($p->user, 500, 'manual_add', 'saldo do próprio cliente');
+    $p->pagamento->update(['status' => MercadoPagoPayment::STATUS_REFUNDED, 'credited_at' => now()]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect(RelatorioPedido::count())->toBe(0)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(500.0);
+});
+
+it('relatório parado pedindo dado ou parado há horas avisa o admin uma vez, sem mudar o que o comprador vê', function (string $situacao) {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh();
+    if ($situacao === 'dados') {
+        $p->relatorio->update(['status' => RelatorioPedido::STATUS_AGUARDANDO_DADOS, 'erro' => 'Informe a data.']);
+    } else {
+        FichaPedido::whereKey($p->id)->update(['pago_em' => now()->subHours(13)]);
+    }
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO);
+    Notification::assertSentToTimes($this->admin, PedidoFichaAtencaoAdmin::class, 1);
+})->with(['dados', 'horas']);
+
+it('pedido em atenção que depois fica pronto avisa o comprador', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh();
+    FichaPedido::whereKey($p->id)->update(['status' => FichaPedido::ATENCAO]);
+    $p->relatorio->update(['status' => RelatorioPedido::STATUS_PRONTO]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::PRONTO);
+    Notification::assertSentToTimes($p->user, RelatorioFichaProntoNotification::class, 1);
+});
+
+it('sobra no saldo quando fica pronto avisa o admin para devolver', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh()->relatorio->update(['status' => RelatorioPedido::STATUS_PRONTO]);
+    app(SaldoService::class)->add($p->user, 14.90, 'relatorio_estorno', 'leitura não entregue');
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => str_contains((string) $n->motivo, '14,90'));
+});
+
+it('relatório que falha diz ao admin quanto já voltou ao saldo', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh();
+    app(SaldoService::class)->add($p->user, 129.00, 'relatorio_estorno', 'serviço não entregue');
+    $p->relatorio->update(['status' => RelatorioPedido::STATUS_FALHOU, 'erro' => 'x', 'composicao' => ['estorno_reconciliacao' => ['motivo' => 'x']]]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class,
+        fn ($n) => str_contains((string) $n->motivo, 'R$ 129,00') && str_contains((string) $n->motivo, 'conferência'));
+});
+
+it('Pix não pago em 24 h expira e cancela a cobrança; pago depois disso vira atenção', function () {
+    Http::fake(['*/v3/payments/pay_f' => Http::response(['deleted' => true])]);
+    $p = fichaCriar();
+    FichaPedido::whereKey($p->id)->update(['created_at' => now()->subHours(25)]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EXPIRADO);
+    Http::assertSent(fn ($r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/v3/payments/pay_f'));
+
+    fichaPagar($p);
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO)->and(RelatorioPedido::count())->toBe(0);
+});
+
+it('teto diário de pedidos novos protege contra robô', function () {
+    config(['app.ficha_teto_pedidos_dia' => 1]);
+    fichaCriar();
+
+    expect(fn () => fichaCriar(['comprador' => ['email' => 'outra@exemplo.com', 'documento' => '11222333000181']]))->toThrow(RuntimeException::class, 'Muitos pedidos');
+});
+
 it('relatório pronto avisa o comprador uma vez; falho para e avisa o admin da devolução', function () {
     $p = fichaCriar();
     fichaPagar($p);
