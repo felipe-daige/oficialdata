@@ -51,6 +51,9 @@ Contagens apenas; nenhum CPF, nome de pessoa ou processo de pessoa registrado aq
 - A filial de Santos não trouxe o processo de Santos que faltou: a hipótese da filial fica sem prova.
 - A busca por nome da mesma tela escolhe UMA pessoa cadastrada (com e sem fonética, 945 e 954 linhas, quase todas
   de outra instituição) e não serve de controle nem de produto como está.
+- Fonte completa (provider + normalização da fonte), com o código da branch `claude/eproc-sp-documento`
+  carregado só no processo do teste: USP 1º grau `sucesso`, Positiva, 42, 16,3 s; CNPJ da casa Negativa, 14,5 s;
+  INSS 2º grau Positiva, 107, 10,6 s. Três Turnstiles.
 - Leitura: a busca por documento acerta em quem tem um CNPJ (9 de 9 verificáveis) e em CPF (4 de 4); ente com muitos
   estabelecimentos pode vir incompleto. Cerca de 22 Turnstiles na rodada, mais 6 aberturas por número.
 

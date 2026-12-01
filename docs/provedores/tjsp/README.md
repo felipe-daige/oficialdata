@@ -19,7 +19,11 @@ tags: [judicial, tribunal, tjsp]
 - [x] Teto de 1.000 por órgão, sem paginação nem total declarado (INSS: 995 SP e 1.000 EF contra 2.061 e 8.538 no
   índice): a resposta precisa marcar a relação como limitada.
 - [ ] Ente com muitos estabelecimentos vem incompleto (USP: 22 dos 46 do índice); causa não achada.
-- [ ] Fonte própria e API (`tjsp_eproc_*`), no padrão de TJAC/TJMS (dois sistemas no mesmo tribunal).
+- [x] Fonte própria criada e FECHADA: provider `tjsp_eproc` (`TjspEprocPublicoProvider`), chaves
+  `tjsp_eproc_primeiro_grau` e `tjsp_eproc_segundo_grau`, só documento (nunca disputam número com o e-SAJ),
+  gate `TJSP_EPROC_PUBLICO_HABILITADO`. Prova ponta a ponta com o código da fonte: [ledger](smokes.md).
+- [ ] Abrir: gate, liberação da chave, decisão sobre varredura/vigilância (um Turnstile por busca), registrar
+  `EspecificacaoProcessosTjspEproc*` no `CatalogoApisProprias` e prova R$ 0 pela API com e sem processo.
 
 ## eproc do 1º grau corta agente de navegador, corrigido em 01/12/2026
 

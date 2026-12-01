@@ -36,6 +36,8 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [tjsp_esaj_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEsajPrimeiroGrauFonte.php) | `esaj` | Próprio | sim | sim / sim | Executa `tjsp_primeiro_grau` (condicional) |
 | [tjsp_esaj_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEsajSegundoGrauFonte.php) | `esaj` | Próprio | sim | sim / sim | Executa `tjsp_segundo_grau` (condicional) |
 | [tjsp_eproc_distribuicao](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoFonte.php) | `eproc_distribuicao` | Próprio | sim | sim / sim | — |
+| [tjsp_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocPrimeiroGrauFonte.php) | `tjsp_eproc` | Próprio | não (fechada, 01/12/2026) | fora da vitrine / fora da vitrine | — |
+| [tjsp_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocSegundoGrauFonte.php) | `tjsp_eproc` | Próprio | não (fechada, 01/12/2026) | fora da vitrine / fora da vitrine | — |
 | [tjsp_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspPrimeiroGrauFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / fora da vitrine | → `tjsp_esaj_primeiro_grau` (condicional ao alvo/config) |
 | [tjsp_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspSegundoGrauFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / fora da vitrine | → `tjsp_esaj_segundo_grau` (condicional ao alvo/config) |
 

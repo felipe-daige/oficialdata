@@ -441,6 +441,8 @@ class ResultadoDetalhePresenter
         'trf4_processos_primeiro_grau',
         'trf4_processos_segundo_grau',
         'tjsp_eproc_distribuicao',
+        'tjsp_eproc_primeiro_grau',
+        'tjsp_eproc_segundo_grau',
         // TJMG pelo eproc, os dois graus (2026-09-14) — mesma relação por parte das e-SAJ.
         'tjmg_eproc_primeiro_grau',
         // TJMG pelo PJe (2026-10-23), só por número: o `5…` que não migrou para o eproc.
@@ -951,6 +953,8 @@ class ResultadoDetalhePresenter
         'trf4_processos_primeiro_grau' => 'TRF4-1',
         'trf4_processos_segundo_grau' => 'TRF4-2',
         'tjsp_eproc_distribuicao' => 'TJSP-EPR',
+        'tjsp_eproc_primeiro_grau' => 'TJSP-E1',
+        'tjsp_eproc_segundo_grau' => 'TJSP-E2',
         'tjmg_eproc_primeiro_grau' => 'TJMG-1',
         'tjmg_pje_processos' => 'TJMG-P1',
         'tjrj_dcp_processos' => 'TJRJ-D1',
