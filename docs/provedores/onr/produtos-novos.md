@@ -155,6 +155,33 @@ nenhum dos quatro** (estão na tabela pública; falta achar um cartório que ofe
   custo, orçamento depois, quitação).
 - Endereço (9) tem tela própria com CEP e pesquisa (`PorEndereco`), não medida até a confirmação.
 - Telas redigidas em `storage/app/private/rpa/ridigital/medir-pedido/2026-12-01T19-4*` e `T19-5*`.
+- **Prova do preparo ao vivo (01/12/2026, R$ 0, contêiner temporário com a sessão só leitura):** as 20
+  combinações do catálogo chegaram ao preço. Correções que a prova trouxe: registro do Livro 3 nos tipos
+  9 e 10 usa a tela `PorRegistro` (só `txtRegistro`); nos tipos 7, 8 e 22 usa `PorRegistroAto` com o nº do
+  ato obrigatório; pacto por pactuantes exige data do casamento e os dois CPFs. São Paulo 1º RI: ônus e
+  Livro 3 garantias a R$ 76,54 (igual à tabela); 9/6 em Dourados = `TIPO_INDISPONIVEL`.
+
+### Robô (F1, 01/12/2026): `docker/rpa-onr/src/onr/ridigital/certidao-tipos.js`
+
+Módulo próprio; o código do inteiro teor e da cadeia não foi tocado. Catálogo fechado de 20 combinações
+(`PARES`); o corpo traz campos semânticos (`matricula`, `transcricao`, `ato`, `protocolo`, `registro`,
+`nome`, `documento`, `tipo_pessoa`, `conjuge1_nome`, `conjuge1_cpf`, `conjuge2_nome`, `conjuge2_cpf`,
+`data_casamento`, `condominio`, `produto`, `safra`, `data`, `livro`) e o nome no portal sai do catálogo.
+
+| Rota | Custo | Estados |
+|---|---|---|
+| `POST /onr/certidao-tipo/preparar` | R$ 0, leitura | `SUCESSO` (`modo` tabelado ou orcamento, `emolumento`, `prazo`, `saldo`, `cns`, `pedido_permitido`), `TIPO_INDISPONIVEL`, `DADOS_RECUSADOS`, `PEDIDO_INVALIDO` |
+| `POST /onr/certidao-tipo/pedido` | **pago** (tabelado) | os do inteiro teor (`PROTOCOLADO`, `JA_EXISTE`, `AMBIGUO`, `COTACAO_DIVERGENTE`, `TETO_EXCEDIDO`, `SEM_SALDO`, `CREDITO_INDISPONIVEL`, `NAO_ENVIADO`, `PROTOCOLO_DESLIGADO`, `NAO_AUTORIZADO`, `CHAVE_DIVERGENTE`, `PEDIDO_INVALIDO`) e `MODO_DIVERGENTE`, `TIPO_INDISPONIVEL`, `DADOS_RECUSADOS`, `PAR_NAO_MEDIDO` |
+| `POST /onr/certidao-tipo/orcamento` | R$ 0 no portal (cartório orça depois) | os da cadeia (`PROTOCOLADO`, `JA_EXISTE`, `AMBIGUO`, `COTACAO_DIVERGENTE` se a tela tiver valor, `NAO_ENVIADO`, `PROTOCOLO_DESLIGADO`, `NAO_AUTORIZADO`, `CHAVE_DIVERGENTE`, `PEDIDO_INVALIDO`) |
+| `POST /onr/certidao-tipo/estado` | R$ 0 | intenção guardada; `AUSENTE` não prova ausência de ato |
+
+- Portão `RPA_ONR_CERTIDAO_TIPOS_PERMITIR` (padrão `false`); autorização da produção com rota
+  `certidao-tipo` (valor máximo = emolumento) ou `certidao-tipo-orcamento`; intenção em
+  `/estado/onr/certidao-tipo/pedidos`, um clique por chave. Entre os dois cliques do tabelado a tela é
+  conferida com a regra do tipo (a do inteiro teor exige matrícula de inteiro teor e pararia no meio).
+- **Pendente:** ler o orçamento e quitar nos tipos de orçamento (os da cadeia conferem matrícula; o
+  carrinho de outro tipo só se mede com um pedido real ao cartório, sem custo, que depende de OK); pedido
+  por endereço; quesitos, negativa de penhor e usucapião; o lado Laravel (F2).
 
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
 
@@ -193,6 +220,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (337 testes). Lado Laravel a seguir.
 - 2026-12-01: formulário da Certidão Digital medido por tipo até a confirmação (R$ 0, 4 cartórios): 13 tipos, 15 formas de pedir, preço fixo ou "orça depois" por tipo.
 - 2026-12-01: taxa por tipo aprovada (pesquisa / certidão fixa / certidão com orçamento); pesquisa qualificada R$ 29,90 por pedido.
 - 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve; no mesmo dia, mais 10 certidões e a indisponibilidade de bens.
