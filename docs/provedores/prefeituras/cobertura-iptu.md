@@ -40,7 +40,8 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 | ~~10~~ | Niterói (e-Cidade) | 517 mil | driver HTTP `ecidade_matricula` | **aberta em 30/11/2026** ([ecidade-imovel.md](ecidade-imovel.md)) |
 | 10a | Cetil (13: Montes Claros, Araruama, Campo Limpo Paulista…) | 1,14 mi | driver HTTP `cetil_cidadao` | driver no ar, sem captcha; **Araruama e Montes Claros abertas em 30/11/2026** (579 mil); Paraíba do Sul devolve PDF em imagem; as outras 6 só por CPF/CNPJ, com sequência ou fora do ar ([cetil-cidadao.md](cetil-cidadao.md)) |
 | 10b | ~~Campinas~~ | 1,19 mi | próprio, driver HTTP `campinas_certidoes_web` com Turnstile sem proxy | **aberta em 01/12/2026** pelo código cartográfico ([campinas-certidoes-web.md](campinas-certidoes-web.md)) |
-| 10g | Mauá e Suzano (GRP da Thema) | 751 mil | driver HTTP `thema_grp`, captcha de imagem | **Mauá aberta em 01/12/2026** (429 mil); Suzano em outro endereço, por sondar ([thema-grp.md](thema-grp.md)) |
+| 10g | ~~Mauá~~ (GRP da Thema) | 429 mil | driver HTTP `thema_grp`, captcha de imagem | **aberta em 01/12/2026** ([thema-grp.md](thema-grp.md)) |
+| 10h | Suzano | 322 mil | app Angular próprio | fora: a certidão exige login e só lista imóvel vinculado ao usuário (sondado em 01/12/2026) |
 | 10f | ~~Vitória~~ | 344 mil | sistema tributário próprio (ASP.NET), driver HTTP `vitoria_tributario` | **aberta em 01/12/2026** pela inscrição fiscal, sem captcha ([vitoria-tributario.md](vitoria-tributario.md)) |
 | 10e | ~~Sorocaba~~ | 766 mil | portal SIAT da DSF, driver HTTP `dsf_siat` | **aberta em 01/12/2026**, sem captcha ([dsf-siat.md](dsf-siat.md)) |
 | 10d | Siap e-Gov (São Gonçalo 960 mil, Jacareí 252 mil, Nilópolis 155 mil, Japeri 102 mil) | 1,47 mi | driver HTTP `siap_egov` | **Jacareí, Nilópolis e Japeri abertas em 01/12/2026** (509 mil), sem captcha; São Gonçalo fechada: 9 imóveis testados, todos com débito ([siap-egov.md](siap-egov.md)) |
