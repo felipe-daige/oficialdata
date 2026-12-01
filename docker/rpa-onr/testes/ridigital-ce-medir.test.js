@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { REQUISICOES_PAGAS, URL_CE, executarPasso, medirCE, passoProibido, requisicaoPaga } from '../src/onr/ridigital/ce-medir.js';
+import { REQUISICOES_PAGAS, URL_CE, executarPasso, medirCE, passoProibido, requisicaoPaga, travarAtoPago } from '../src/onr/ridigital/ce-medir.js';
 
 test('URL da qualificada por UF', () => {
   assert.equal(URL_CE('sp'), 'https://ridigital.org.br/CE/NewPesquisaPreviaCE.aspx?UF=SP');
@@ -51,4 +51,19 @@ test('marcar não espera navegação (checkbox não recarrega a página)', async
   const page = { $eval: async () => false, click: async () => {}, waitForNavigation: async () => { navegacoes += 1; } };
   await executarPasso(page, { acao: 'marcar', seletor: '#x' });
   assert.equal(navegacoes, 0);
+});
+
+test('soltar a trava desliga a interceptação e tira o ouvinte', async () => {
+  const ouvintes = new Set(); const intercepta = [];
+  const page = { setRequestInterception: async (v) => intercepta.push(v), on: (_e, f) => ouvintes.add(f), off: (_e, f) => ouvintes.delete(f) };
+  const trava = await travarAtoPago(page);
+  assert.equal(ouvintes.size, 1);
+  const aborta = []; const segue = [];
+  for (const f of ouvintes) {
+    f({ url: () => 'https://x/WS_CadastraPesquisaCartorio.aspx', headers: () => ({}), abort: async () => aborta.push(1), continue: async () => segue.push(1) });
+    f({ url: () => 'https://x/CE/NewPesquisaPreviaCE.aspx', headers: () => ({}), abort: async () => aborta.push(1), continue: async () => segue.push(1) });
+  }
+  assert.deepEqual([aborta.length, segue.length, trava().length], [1, 1, 1]);
+  await trava.soltar();
+  assert.deepEqual([ouvintes.size, intercepta], [0, [true, false]]);
 });

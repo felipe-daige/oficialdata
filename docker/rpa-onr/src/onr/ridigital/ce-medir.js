@@ -42,11 +42,14 @@ const ALVO_PROIBIDO = /CPF|Finalizar|Concluir|Protocolo|GetNome|WS_/i;
 export const passoProibido = (passo) => !ACOES.has(passo?.acao)
   || ALVO_PROIBIDO.test(`${passo?.seletor ?? ''} ${passo?.alvo ?? ''}`);
 
-/** Liga a interceptação. Devolve quem lista o que foi abortado (vazio = nada pago sequer tentado). */
+/**
+ * Liga a interceptação. Devolve quem lista o que foi abortado (vazio = nada pago sequer tentado), com
+ * `.soltar()`: só o pedido autorizado a chama, depois do portão e da intenção em disco.
+ */
 export async function travarAtoPago(page) {
   const abortadas = [];
   await page.setRequestInterception(true);
-  page.on('request', (req) => {
+  const aoPedir = (req) => {
     if (req.isInterceptResolutionHandled?.()) return;
     if (requisicaoPaga({ url: req.url(), headers: req.headers(), postData: req.postData?.() })) {
       abortadas.push(req.url());
@@ -54,8 +57,11 @@ export async function travarAtoPago(page) {
     } else {
       req.continue().catch(() => {});
     }
+  };
+  page.on('request', aoPedir);
+  return Object.assign(() => [...abortadas], {
+    soltar: async () => { page.off('request', aoPedir); await page.setRequestInterception(false); },
   });
-  return () => [...abortadas];
 }
 
 const comNavegacao = async (page, acao) => {
