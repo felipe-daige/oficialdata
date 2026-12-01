@@ -151,3 +151,16 @@ it('recusa extensão que não seja PDF', function () {
         ->expectsOutput('O caminho de saída deve terminar em .pdf.')
         ->assertFailed();
 });
+
+/** O "desde" do registro de imóveis é a taxa de cartório: a certidão de IPTU tem a faixa dela. */
+it('o desde do registro de imóveis não usa o preço da certidão de IPTU', function () {
+    $apis = collect(app(GuiaApisPdf::class)->dados()['secoes']['imoveis_registro']['grupos'])->flatMap(fn ($g) => $g['apis']);
+    $cartorio = $apis->where('emolumento', true);
+    $reais = fn (float $v): string => 'R$ '.number_format($v, 2, ',', '.');
+
+    expect($apis->contains(fn ($a) => str_starts_with($a['slug'], 'certidao-iptu')))->toBeTrue()
+        ->and($cartorio)->not->toBeEmpty()
+        ->and(textoDoGuiaApis())
+        ->toContain('mais o emolumento do cartório desde '.$reais($cartorio->min('avulso')))
+        ->toContain('desde '.$reais($cartorio->pluck('assinante')->filter(fn ($v) => is_numeric($v))->min()).' '.$cartorio->count());
+});

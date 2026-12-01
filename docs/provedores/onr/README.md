@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-11-30
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Produtos novos "Em breve" — 30/11/2026
+
+- [x] Dezenove produtos do ONR com card e documentação da API, sem endpoint e sem preço; emolumento por estado e prazo publicados medidos na tabela pública (R$ 0). Autoridade: [produtos-novos.md](produtos-novos.md).
 
 ## Capital no formulário e Gratuito na API — 25/11/2026
 
