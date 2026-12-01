@@ -446,3 +446,21 @@ teto de R$ 0,20 autorizado pelo Felipe; 8 resoluções nos scripts e mais 4 cons
 - Japeri: `100920` **Positiva** nº 46105/2026 (HTML), 0,7 s.
 - São Gonçalo: 9 imóveis (`315390003`, `516970006`, `173489000`, `160679000`, `854245099`, `354796004`, `853582150`,
   `853583188`, `846138367`), os 9 com débito. Os 4 pedidos pelo driver: positiva sem documento, 11,7 a 17,7 s. Fica fechada.
+
+## 2026-12-01: Siap e-Gov pelo alvo do endpoint (no ar `4f7c67be`)
+
+Alvos `certidao-iptu-jacarei`, `-nilopolis` e `-japeri`, nada persistido, sem saldo, sem captcha, R$ 0.
+
+- Jacareí `441125473123305030`: **Negativa** nº 1147048/2026, 5,9 s. Nilópolis `00148480`: **Negativa** nº
+  170727/2026, 0,7 s. Japeri `100920`: **Positiva** nº 46105/2026, 0,8 s.
+
+## 2026-12-01: Sorocaba, portal SIAT da DSF
+
+Por script e pelo driver do PR carregado no `oficialdata-app-1` (`require` de `/tmp`), nada persistido, sem saldo,
+sem captcha, R$ 0. CPF/CNPJ de quem emite: o CNPJ da casa. Inscrições de anúncios da Caixa.
+
+- `362110049901004`: **Negativa** nº 0.639.468/26-07 (script) e nº 0.639.483/26-38 (driver), validade 01/02/2027,
+  0,8 s. A primeira passada do driver deu `retry`: o texto nativo do PDF sai em `?`; corrigido com o `pdftotext`.
+- `546257052300000`, `46.24.44.0263.01.001`, `356327193500000`, `443233055600000`: "Certidão Negada … Não é possível
+  emitir a certidão de forma automática" (`fatal`, sem afirmar débito).
+- `362110049901999`: "Cadastro Imobiliário não encontrado." (`nao_encontrado`).

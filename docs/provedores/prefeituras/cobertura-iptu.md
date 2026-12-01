@@ -16,11 +16,11 @@ robô inteiro. Cidade só abre com emissão real ([smokes](smokes.md)).
 
 ## Onde estamos (29/11/2026)
 
-Sudeste: 1.668 municípios, 89 mi hab. Abertas: São Paulo, Rio de Janeiro, Campinas, Niterói, Jacareí, Nilópolis, Japeri, Montes Claros, Araruama, Belo Horizonte, Vila Velha,
+Sudeste: 1.668 municípios, 89 mi hab. Abertas: São Paulo, Rio de Janeiro, Campinas, Sorocaba, Niterói, Jacareí, Nilópolis, Japeri, Montes Claros, Araruama, Belo Horizonte, Vila Velha,
 20 cidades do Betha (30/11/2026: Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena,
 Itaúna, Alfenas, Formiga, Batatais, Lagoa da Prata, Socorro, Santa Fé do Sul, Jardinópolis, Serrana,
 Cachoeiras de Macacu, Cláudio, Pinheiral, Santa Rosa de Viterbo) e 8 do Conam (Ferraz de Vasconcelos, Poá,
-Caieiras, Itapeva, Porto Ferreira, Santa Rita do Passa Quatro, Igaraçu do Tietê, Barra Bonita), 26,8 mi, 30,1%. As 4
+Caieiras, Itapeva, Porto Ferreira, Santa Rita do Passa Quatro, Igaraçu do Tietê, Barra Bonita), 27,6 mi, 31,0%. As 4
 maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%; as ~1.000 menores,
 3,5%.
 
@@ -40,6 +40,7 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 | ~~10~~ | Niterói (e-Cidade) | 517 mil | driver HTTP `ecidade_matricula` | **aberta em 30/11/2026** ([ecidade-imovel.md](ecidade-imovel.md)) |
 | 10a | Cetil (13: Montes Claros, Araruama, Campo Limpo Paulista…) | 1,14 mi | driver HTTP `cetil_cidadao` | driver no ar, sem captcha; **Araruama e Montes Claros abertas em 30/11/2026** (579 mil); Paraíba do Sul devolve PDF em imagem; as outras 6 só por CPF/CNPJ, com sequência ou fora do ar ([cetil-cidadao.md](cetil-cidadao.md)) |
 | 10b | ~~Campinas~~ | 1,19 mi | próprio, driver HTTP `campinas_certidoes_web` com Turnstile sem proxy | **aberta em 01/12/2026** pelo código cartográfico ([campinas-certidoes-web.md](campinas-certidoes-web.md)) |
+| 10e | ~~Sorocaba~~ | 766 mil | portal SIAT da DSF, driver HTTP `dsf_siat` | **aberta em 01/12/2026**, sem captcha ([dsf-siat.md](dsf-siat.md)) |
 | 10d | Siap e-Gov (São Gonçalo 960 mil, Jacareí 252 mil, Nilópolis 155 mil, Japeri 102 mil) | 1,47 mi | driver HTTP `siap_egov` | **Jacareí, Nilópolis e Japeri abertas em 01/12/2026** (509 mil), sem captcha; São Gonçalo fechada: 9 imóveis testados, todos com débito ([siap-egov.md](siap-egov.md)) |
 | 10c | Outras do e-Cidade (Volta Redonda 280 mil, Maricá 213 mil, Valença, Paty do Alferes) | 0,6 mi | próprio | Maricá, Valença e Paty do Alferes não mostram a certidão do imóvel; Volta Redonda usa outro portal, por sondar |
 | 11 | Demais cidades grandes com sistema próprio | 0,5 a 0,9 mi cada | um robô por cidade | lista abaixo |

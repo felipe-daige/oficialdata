@@ -1,0 +1,457 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"> <html xmlns="http://www.w3.org/1999/xhtml"> <head> <meta http-equiv="X-UA-Compatible" content="IE=EmulateIE8"/> <meta name="title" content="SIAT"/> <meta name="description" content="Sistema Integrado de Administração Tributária"/> <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/PlcGeral.css" type="text/css"> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/DsfGeral.css" type="text/css"> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/dsf_azul/PlcPele.css" type="text/css"> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/dsf_azul/dsfMenu.css" type="text/css"> <link rel="stylesheet" href="/dsf_sod_gtm/plc/recursos/aqua/theme.css" title="Aqua" type="text/css" media="all"/> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/dsfDatePicker.css" type="text/css"> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/easyTooltip.css" type="text/css"> <script type="text/javascript" charset="UTF-8">
+	//<![CDATA[
+		function setContextPath() {
+			plcGeral.contextPath = "/dsf_sod_gtm";
+		}
+	//]]>
+</script> <script src="/dsf_sod_gtm/plc/javascript/jquery-1.8.3.min.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/jquery_lockform.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/jquery_datepicker.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/jquery_easyTooltip.min.js" type="text/javascript"></script> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/AppGeral.css" type="text/css"> <script src="/dsf_sod_gtm/plc/javascript/PlcGeral.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/DsfGeral.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/javascriptTween/Tween.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/javascriptTween/OpacityTween.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/DsfMascaraValidacao.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/hoverIntent.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/jquery.bgiframe.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/superfish.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/recursos/AppGeral.js" type="text/javascript"></script> <script>
+	//Configura atalhos para seleção
+	
+	//Navegação com setas
+	setAtalho("CTRL#'", "navegaSetaParaDireita()")
+	setAtalho("CTRL#%", "navegaSetaParaEsquerda()")
+	setAtalho("#(", "navegaSetaParaBaixo()")
+	setAtalho("#&", "navegaSetaParaCima()")
+	//Executa atalho no pressionar da tecla ENTER
+	setAtalho("#ENTER", "executarEnter()");
+	
+	setAtalho("#'", "menuSistemaNavSetaParaDireita()")
+	setAtalho("#%", "menuSistemaNavSetaParaEsquerda()")
+	
+	//Chamada para bloquear todos que tenham a classe DsfTravaBloco
+	$(document).ready(function(){
+		dsfBloqueiaForm(".DsfTravaBloco *");//Bloqueando todo mundo
+	});
+	
+</script> <title> Emitir Certidão Portal </title> <script>
+jQuery(document).ready(function(){
+	var urli = window.location.href;
+	urli = urli.toString();
+	var portal = (urli.indexOf("/por/")==-1)?false:true;/*no portal não rediminensiona, fixedIE iframe*/
+	var dsfPopUpWidth= (!portal && NavYes ? screen.width - 80 : (jQuery.browser.chrome || DsfTamanhoJanela.w==undefined)? screen.availWidth : DsfTamanhoJanela.w);
+	var dsfPopUpHeight= (!portal && NavYes ? screen.height - 80 :(jQuery.browser.chrome || DsfTamanhoJanela.h==undefined)? screen.availHeight : DsfTamanhoJanela.h);
+	dsfPopUpWidth = (!portal && dsfPopUpWidth) < 980 ? 980 : dsfPopUpWidth;
+	dsfPopUpHeight = (!portal && dsfPopUpHeight) < 700 ? 700 : dsfPopUpHeight;
+
+	if(!portal){
+		window.resizeTo(dsfPopUpWidth,dsfPopUpHeight+16);
+		window.moveTo((screen.width/2)-(dsfPopUpWidth/2+10),(screen.height/2)-(dsfPopUpHeight/2+20));
+	}
+});
+</script> <script avaliar="S">
+
+function dsfAtualizaTela(action){
+	DsfExecutarAcao('/emitircertidaoportalcon','atualizaTela');
+}
+
+</script> </head> <body onload="iniciarPagina();" onkeydown="return executarAcaoFuncoes(event);"> <table width="100%" cellpadding="0" cellspacing="0"> <tr> <td> <div id="conteudo"><span id="AJAX"><AJAX> <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"> <html xmlns="http://www.w3.org/1999/xhtml"> <head> <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/PlcGeral.css" type="text/css"> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/DsfGeral.css" type="text/css"> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/dsf_azul/PlcPele.css" type="text/css"> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/dsf_azul/dsfMenu.css" type="text/css"> <link rel="stylesheet" href="/dsf_sod_gtm/plc/recursos/aqua/theme.css" title="Aqua" type="text/css" media="all"/> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/dsfDatePicker.css" type="text/css"> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/easyTooltip.css" type="text/css"> <script type="text/javascript" charset="UTF-8">
+	//<![CDATA[
+		function setContextPath() {
+			plcGeral.contextPath = "/dsf_sod_gtm";
+		}
+	//]]>
+</script> <script src="/dsf_sod_gtm/plc/javascript/jquery-1.8.3.min.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/jquery_lockform.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/jquery_datepicker.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/jquery_easyTooltip.min.js" type="text/javascript"></script> <link rel=stylesheet href="/dsf_sod_gtm/plc/css/AppGeral.css" type="text/css"> <script src="/dsf_sod_gtm/plc/javascript/PlcGeral.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/DsfGeral.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/javascriptTween/Tween.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/javascriptTween/OpacityTween.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/DsfMascaraValidacao.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/hoverIntent.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/jquery.bgiframe.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/javascript/superfish.js" type="text/javascript"></script> <script src="/dsf_sod_gtm/plc/recursos/AppGeral.js" type="text/javascript"></script> <script>
+	//Configura atalhos para seleção
+	
+	//Navegação com setas
+	setAtalho("CTRL#'", "navegaSetaParaDireita()")
+	setAtalho("CTRL#%", "navegaSetaParaEsquerda()")
+	setAtalho("#(", "navegaSetaParaBaixo()")
+	setAtalho("#&", "navegaSetaParaCima()")
+	//Executa atalho no pressionar da tecla ENTER
+	setAtalho("#ENTER", "executarEnter()");
+	
+	setAtalho("#'", "menuSistemaNavSetaParaDireita()")
+	setAtalho("#%", "menuSistemaNavSetaParaEsquerda()")
+	
+	//Chamada para bloquear todos que tenham a classe DsfTravaBloco
+	$(document).ready(function(){
+		dsfBloqueiaForm(".DsfTravaBloco *");//Bloqueando todo mundo
+	});
+	
+</script> <title> Emitir Certidão Portal </title> <script>
+jQuery(document).ready(function(){
+	var urli = window.location.href;
+	urli = urli.toString();
+	var portal = (urli.indexOf("/por/")==-1)?false:true;/*no portal não rediminensiona, fixedIE iframe*/
+	var dsfPopUpWidth= (!portal && NavYes ? screen.width - 80 : (jQuery.browser.chrome || DsfTamanhoJanela.w==undefined)? screen.availWidth : DsfTamanhoJanela.w);
+	var dsfPopUpHeight= (!portal && NavYes ? screen.height - 80 :(jQuery.browser.chrome || DsfTamanhoJanela.h==undefined)? screen.availHeight : DsfTamanhoJanela.h);
+	dsfPopUpWidth = (!portal && dsfPopUpWidth) < 980 ? 980 : dsfPopUpWidth;
+	dsfPopUpHeight = (!portal && dsfPopUpHeight) < 700 ? 700 : dsfPopUpHeight;
+
+	if(!portal){
+		window.resizeTo(dsfPopUpWidth,dsfPopUpHeight+16);
+		window.moveTo((screen.width/2)-(dsfPopUpWidth/2+10),(screen.height/2)-(dsfPopUpHeight/2+20));
+	}
+});
+</script> <script avaliar="S">
+
+function dsfAtualizaTela(action){
+	DsfExecutarAcao('/emitircertidaoportalcon','atualizaTela');
+}
+
+</script> </head> <body onload="iniciarPagina();" onkeydown="return executarAcaoFuncoes(event);" bgcolor="#ffffff" text="#000000" link="#023264" alink="#023264" vlink="#023264"> <script>
+if(typeof barraProgressoAjax == "undefined" && plcAjax.ajaxUsaBarraProgresso){
+	barraProgressoAjax = createBar(320,15,'lightyellow',1,'black','green',50,7,9999,'','');
+	barraProgressoAjax.hideBar();
+}
+</script> <span id="AJAX"> <AJAX> <form name="emitircertidaoportalForm" method="post" action="/dsf_sod_gtm/por/emitircertidaoportalcon.do;jsessionid=SESSAOFALSA" enctype="text/html" onsubmit="return executarAcaoFuncoes(event)"> <input type="hidden" name="lookupCorrentePlc" value=""> <script>
+function configuraDestaqueCampos(){
+	/*
+	alert("configuraDestaqueCampos");
+	$('.texto').each(function(){
+		if (this.addEventListener){
+			this.addEventListener('focus',function(){ 
+				destacaCampoFocado(evt);
+				DsfHabilitaBtnSubmit();
+			}, false); 
+			this.addEventListener('blur', function(){
+				reverteDestaqueCampoFocado(evt);
+				DsfHabilitaBtnSubmit();
+			}, false); 
+				//alert("addEventListener");
+		} else if (this.attachEvent){
+			this.attachEvent('onfocus', destacaCampoFocado);
+			this.attachEvent('onblur', reverteDestaqueCampoFocado);
+			this.attachEvent('onblur', DsfHabilitaBtnSubmit);
+				//alert("attachEvent");
+		}
+	});
+	//*/
+	//*
+	setUpOnEventoTag ('INPUT', 'onfocus', 'destacaCampoFocado');
+	setUpOnEventoTag ('INPUT', 'onblur', 'reverteDestaqueCampoFocado');
+	//*/
+}
+$(document).ready(function(){
+	configuraDestaqueCampos();
+});
+</script> <script avaliar="S">
+setFuncaoOnLoad("setFocoDetalhe()")	
+//CONFIGURAÇÕES GERAIS JCOMPANY
+plcGeral.contextPath = "/dsf_sod_gtm";
+</script> <input type="text" style="position:absolute; top:-100px;" id="navSetaFocoPlc" name="navSetaFocoPlc" inibeFoco="S" title="ATENCAO - Campo utilizado em logica de navegacao do menu de sistema via setas. Nao retirar."> <style>.skin0{position:absolute;width:220px;border:1px solid black;background-color:menu;font-family:Verdana;line-height:20px;cursor:default;font-size:12px;z-index:100;visibility:hidden;text-align:right}.menuitems{width:220px;//padding-left:10px;//padding-right:20px;padding:0;margin:0}</style> <script>
+var menuImp = false;
+var element = "";
+function gerarMenuImpressao(evt){
+	if(ExpYes){
+		evt = event;
+		element = evt.srcElement;
+	}else{
+		if(element == "")
+			element = evt.target;
+	}
+//	if(!menuImp && element.value && element.value.toLowerCase().indexOf("imprimir") > -1 && 
+//		(capturaMouseDown(evt) == '2' || capturaMouseDown(evt) == '3')){
+	if(!menuImp && element.value && element.value.toLowerCase().indexOf("imprimir") > -1){
+		showMenuImpressao(evt);
+	}
+	if(menuImp)
+		return false;
+}
+
+function imprimirDireto(){
+	window.print(document);
+}
+
+function imprimirDiretoIntel(){
+	gerarImpressaoInteligente(); 
+	window.print(document);
+}
+</script> <div id="menuImpressaoDiv" class="skin0" onMouseover="highlightMenuImpressao(event)" onMouseout="lowlightMenuImpressao(event)" onClick="jumptoMenuImpressao(event)" style="display:none"> <div class="menuitems" funcao="chamarImpressao('/dsf_sod_gtm/plc/impressaoPlc.do?evento=F12-Imprimir&impIntel=N',document.title,'impressao');">Visualizando Modo Formulário</div> <div class="menuitems" funcao="chamarImpressao('/dsf_sod_gtm/plc/impressaoPlc.do?evento=F12-Imprimir&impIntel=S',document.title,'impressao');">Visualizando Modo Texto</div> <div class="menuitems" funcao="imprimirDireto();">Diretamente Modo Formulário</div> <hr/> <div class="menuitems" funcao="hideMenuImpressao(event);">Cancelar</div> </div> <script src="/dsf_sod_gtm/plc/javascript/PlcTooltip.js" type="text/javascript"></script> <input type="hidden" name="modoJanelaPlc" value="popup"/> <input type="hidden" name="modoPlc" value=""> <input type="hidden" name="indExcDetPlc" value=""> <input type="hidden" name="ordenacaoPlc" value=""> <input type="hidden" name="indListaIndexada" value=""> <script>
+if(typeof barraProgressoAjax == "undefined" && plcAjax.ajaxUsaBarraProgresso){
+	barraProgressoAjax = createBar(320,15,'lightyellow',1,'black','green',50,7,9999,'','');
+	barraProgressoAjax.hideBar();
+}
+</script> <span id="AJAX"> <AJAX> <form name="emitircertidaoportalForm" method="post" action="/dsf_sod_gtm/por/emitircertidaoportalcon.do;jsessionid=SESSAOFALSA" enctype="text/html" onsubmit="return executarAcaoFuncoes(event)"> <input type="hidden" name="lookupCorrentePlc" value=""> <script>
+function configuraDestaqueCampos(){
+	/*
+	alert("configuraDestaqueCampos");
+	$('.texto').each(function(){
+		if (this.addEventListener){
+			this.addEventListener('focus',function(){ 
+				destacaCampoFocado(evt);
+				DsfHabilitaBtnSubmit();
+			}, false); 
+			this.addEventListener('blur', function(){
+				reverteDestaqueCampoFocado(evt);
+				DsfHabilitaBtnSubmit();
+			}, false); 
+				//alert("addEventListener");
+		} else if (this.attachEvent){
+			this.attachEvent('onfocus', destacaCampoFocado);
+			this.attachEvent('onblur', reverteDestaqueCampoFocado);
+			this.attachEvent('onblur', DsfHabilitaBtnSubmit);
+				//alert("attachEvent");
+		}
+	});
+	//*/
+	//*
+	setUpOnEventoTag ('INPUT', 'onfocus', 'destacaCampoFocado');
+	setUpOnEventoTag ('INPUT', 'onblur', 'reverteDestaqueCampoFocado');
+	//*/
+}
+$(document).ready(function(){
+	configuraDestaqueCampos();
+});
+</script> <script avaliar="S">
+setFuncaoOnLoad("setFocoDetalhe()")	
+//CONFIGURAÇÕES GERAIS JCOMPANY
+plcGeral.contextPath = "/dsf_sod_gtm";
+</script> <input type="text" style="position:absolute; top:-100px;" id="navSetaFocoPlc" name="navSetaFocoPlc" inibeFoco="S" title="ATENCAO - Campo utilizado em logica de navegacao do menu de sistema via setas. Nao retirar."> <style>.skin0{position:absolute;width:220px;border:1px solid black;background-color:menu;font-family:Verdana;line-height:20px;cursor:default;font-size:12px;z-index:100;visibility:hidden;text-align:right}.menuitems{width:220px;//padding-left:10px;//padding-right:20px;padding:0;margin:0}</style> <script>
+var menuImp = false;
+var element = "";
+function gerarMenuImpressao(evt){
+	if(ExpYes){
+		evt = event;
+		element = evt.srcElement;
+	}else{
+		if(element == "")
+			element = evt.target;
+	}
+//	if(!menuImp && element.value && element.value.toLowerCase().indexOf("imprimir") > -1 && 
+//		(capturaMouseDown(evt) == '2' || capturaMouseDown(evt) == '3')){
+	if(!menuImp && element.value && element.value.toLowerCase().indexOf("imprimir") > -1){
+		showMenuImpressao(evt);
+	}
+	if(menuImp)
+		return false;
+}
+
+function imprimirDireto(){
+	window.print(document);
+}
+
+function imprimirDiretoIntel(){
+	gerarImpressaoInteligente(); 
+	window.print(document);
+}
+</script> <div id="menuImpressaoDiv" class="skin0" onMouseover="highlightMenuImpressao(event)" onMouseout="lowlightMenuImpressao(event)" onClick="jumptoMenuImpressao(event)" style="display:none"> <div class="menuitems" funcao="chamarImpressao('/dsf_sod_gtm/plc/impressaoPlc.do?evento=F12-Imprimir&impIntel=N',document.title,'impressao');">Visualizando Modo Formulário</div> <div class="menuitems" funcao="chamarImpressao('/dsf_sod_gtm/plc/impressaoPlc.do?evento=F12-Imprimir&impIntel=S',document.title,'impressao');">Visualizando Modo Texto</div> <div class="menuitems" funcao="imprimirDireto();">Diretamente Modo Formulário</div> <hr/> <div class="menuitems" funcao="hideMenuImpressao(event);">Cancelar</div> </div> <script src="/dsf_sod_gtm/plc/javascript/PlcTooltip.js" type="text/javascript"></script> <input type="hidden" name="modoJanelaPlc" value="popup"/> <input type="hidden" name="indListaIndexada" value=""> <input type="hidden" name="modoPlc" value=""> <input type="hidden" name="detCorrPlc" value=""> <input type="hidden" name="indExcDetPlc" value=""> <input type="hidden" name="ordenacaoPlc" value=""> <script>
+			setVarGlobal('0','');
+		</script> <style>.mensagem{display:none}</style> <div id="VALIDACAO_TABELA_JAVASCRIPT" style="display:none;"> <div class="mensagem" id="msgVermelho"> <div id="mensagemDentro" style="background:url(/dsf_sod_gtm/plc/midia/msgVermelho/ico.jpg) top left no-repeat;"> <span id="VALIDACAO_ERROS_JAVASCRIPT" class="dsfMensagem"></span> </div> </div> <div class="mensagem" id="msgAmarelo"> <div id="mensagemDentro" style="background:url(/dsf_sod_gtm/plc/midia/msgAmarelo/ico.jpg) top left no-repeat;"> <span id="VALIDACAO_ERROS_JAVASCRIPT" class="dsfMensagem"></span> </div> </div> <div class="mensagem" id="msgVerde"> <div id="mensagemDentro" style="background:url(/dsf_sod_gtm/plc/midia/msgVerde/ico.jpg) top left no-repeat;"> <div id="VALIDACAO_ERROS_JAVASCRIPT" class="dsfMensagem"></div> </div> </div> <div class="mensagem" id="msgAzul"> <div id="mensagemDentro" style="background:url(/dsf_sod_gtm/plc/midia/msgAzul/ico.jpg) top left no-repeat;"> <div id="VALIDACAO_ERROS_JAVASCRIPT" class="dsfMensagem"></div> </div> </div> </div> <script avaliar="S">
+/*
+$(document).ready(function(){
+
+});
+
+//*/
+</script> <div id="barraBotoes" class="barraDefault"> <span> <input type="button" name="evento" value="Emitir Certidão" onclick="plcAjax.cacheFunctionAjax = null; regBotaoEvento('evento',this.value); $('form:first').attr('action',('/emitircertidaoportalcon.do?evento='+escape('Emitir Certidão')).substr(1)).submit();" id="dsf.evt.emitirCertidao" style=""> </span> &nbsp; <span> <input type="button" name="evento" value="Reemitir Certidão" onclick="plcAjax.cacheFunctionAjax = null; regBotaoEvento('evento',this.value); $('form:first').attr('action',('/emitircertidaoportalcon.do?evento='+escape('Reemitir Certidão')).substr(1)).submit();" id="dsf.evt.UCSIATSAC012.reemitirCertidao" style=""> </span> &nbsp; <script avaliar="S">
+$(document).ready(function(){
+	if (window.opener != null && !window.opener.closed)
+	{
+		try{
+			if(typeof(window.opener.dsfExpirationTime)!="undefined"){
+				window.opener.dsfResetaCountDown();
+			}
+		}catch(e){}
+	}
+});
+</script> <span> <input type="button" name="evento" value="Limpar" onclick="$('form:first').attr('action',('/emitircertidaoportalcon.do?evento='+escape(this.value)).substr(1)).submit();" id="botao_menu_limpar" style="text-align:center;background-image: 'url(/dsf_sod_gtm/plc/midia/icoArrojado/evt_limpar.gif)'; background-position: 'left center'; background-repeat: 'no-repeat'; padding-left: '7px';"> </span> <script avaliar="S">
+		regBotaoEvento('Limpar','LIMPAR_ARGS');
+	</script> <script avaliar="S">
+regBotaoEvento('Vis. Documento','VIS_DOCUMENTO');
+regBotaoEvento('Editar Documento','EDT_DOCUMENTO');
+</script> <div id="explorer" class="painel" style="visibility: hidden"> <h1 style="text-align:center;"> Exploração de Dados <span class="fechar"onclick="janelaPainel(explorer);">X</span> </h1> <h2>Ativação</h2> <p>Inicializa uma visão hierárquica (Treeview) a partir do registro corrente</p> <span> <input type="button" value='Ativar' onClick="submeteUrl('/dsf_sod_gtm/emitircertidaoportalcon.do?evento=y&chPlc=&amp;tree_acao=tree_ini');return false;"> </span> </div> <span> <input type="button" name="evento" value="F1-Ajuda" onclick="regBotaoEvento('F1','HELP'); openHelp('https://portalsiat.sorocaba.sp.gov.br:443/dsf_sod_help/helponline/gtm/index.html?emitircertidaoportalcon.htm'); return false;" id="botao_menu_help" style="background-image: url('/dsf_sod_gtm/plc/midia/icoArrojado/evt_help.gif'); background-position: left; background-repeat: no-repeat; padding-left: 8px; vertical-align: middle; width: 70px;"> </span> <script avaliar="S">
+		regBotaoEvento('F1-Ajuda','HELP');
+	</script> </div> <script>
+plcGeral.obrigatorioMsg = 'Existem campos obrigatórios não informados. Preencha os campos em destaque.';
+</script> <script avaliar="S">
+var MSGBD = "";
+jQuery(document).ready(function(){	
+	var menuBar = jQuery(document.getElementById('barraBotoes'));
+	var pos = menuBar.offset();
+	var logosiatp = '<a class="logosiatp">&nbsp;</a>';
+	jQuery(".logosiatp").each(function(){
+		this.remove();
+	});
+	
+	var blocoMensagem = jQuery(".mensagem");
+	for(a=0;a<blocoMensagem.size();a++){
+		if(jQuery(".mensagem").eq(a).parent()){
+			MSGBD += jQuery(".mensagem").eq(a).parent().html();
+		}
+	}
+	menuBar.html(logosiatp + menuBar.html() + '<div id="msgbarraBotoes"></div>');
+		jQuery(window).scroll(function(){
+			if(jQuery(this).scrollTop() > pos.top+menuBar.height() && menuBar.hasClass('barraDefault')){
+				menuBar.fadeOut('fast', function(){
+					jQuery(this).removeClass('barraDefault').addClass('barraFixed').fadeIn('fast');
+					jQuery(document.getElementById('msgbarraBotoes')).html(MSGBD);
+					for(a=0;a<blocoMensagem.size();a++){
+						if(jQuery(".mensagem").eq(a).parent()){
+							jQuery(".mensagem").eq(a).parent().fadeOut('fast');
+						}
+					}
+				});
+				jQuery("form").css("marginBottom",menuBar.height() + 40+"px");
+				if(document.getElementById('dsf-aviso-teste')){
+					jQuery(document.getElementById('dsf-aviso-teste')).slideUp('fast');
+				}			
+			} else if(jQuery(this).scrollTop() <= pos.top && menuBar.hasClass('barraFixed')){
+				menuBar.fadeOut('fast', function(){
+					jQuery(this).removeClass().addClass('barraDefault').fadeIn('fast');
+					jQuery(document.getElementById('msgbarraBotoes')).html("");
+					for(a=0;a<blocoMensagem.size();a++){
+						if(jQuery(".mensagem").eq(a).parent()){
+								jQuery(".mensagem").eq(a).parent().fadeIn('fast');
+						}
+					}
+				});
+				jQuery("form").css("marginBottom","40px");
+				if(document.getElementById('dsf-aviso-teste')){
+					jQuery(document.getElementById('dsf-aviso-teste')).slideDown('fast');
+				}
+			}
+		});
+});
+ </script> <input type="hidden" name="emiteRelatorio" value="" id="emiteRelatorio"> <script type="text/javascript" avaliar="S">
+
+
+	if ($(document.getElementById('emiteRelatorio')).val() != ''){
+	
+		url = $(document.getElementById('emiteRelatorio')).val();
+		
+		$(document.getElementById('emiteRelatorio')).val('');
+
+        
+            
+                janela(url, 800, 600);
+            
+            
+        
+
+		
+	
+	}
+
+</script> <div class="containerConteudo" style=" "> <table cellspacing="0" class=" " border="0" cellpadding="0" width="100%"> <tr style=""> <td> <table cellpadding="0" cellspacing="0"> <tr> <tr style=""> <td> <table cellpadding="0" cellspacing="0"> <tr> <div align="right"> <span>Itens Obrigatórios<img src="/dsf_sod_gtm/plc/midia/dsf_midia/campo-obrigatorio.png" alt="Este campo &eacute; obrigat&oacute;rio"/></span> </div> </tr> </table> </td> </tr> <tr style=""> <td> <table cellpadding="0" cellspacing="0"> <tr> <input type="hidden" name="cadastroTipoCadastro" value="I" id="cadastroTipoCadastro"> <td class="campo" style=""> <label class="campoObrigatorio" id="label-1cadastroCodigoPesquisa">Inscrição imobiliária<img src="/dsf_sod_gtm/plc/midia/dsf_midia/campo-obrigatorio.png" alt="Este campo &eacute; obrigat&oacute;rio"/></label><br/> <input type="text" name="cadastroCodigoPesquisa" maxlength="20" tabindex="5000" value="" onmouseout="" onmousedown="" onkeydown="if(event.keyCode==120)this.blur();" onkeyup="DsfMascara(this,'imovelSod',event);;" onchange="" onblur=";DsfExecutaValidacao(this,'imovelSod','S');;if($(this).val()!=''){DsfExecutarAcaoPesquisaCadastro('','pesquisaCadastro');};" onfocus="" id="cadastroCodigoPesquisa" style="width:140px;" class="texto_obrigatorio" title="Inscrição imobiliária"> <script avaliar="S">
+		jQuery(document).ready(function(){
+			if(jQuery.browser.msie){jQuery(document.getElementById("cadastroCodigoPesquisa")).DsfGeraOnChangeIE();}
+			
+		});
+		</script> </td> <script avaliar="S">
+			validacaoCriaCampo("cadastroCodigoPesquisa", "obrigatorio", 'cadastroCodigoPesquisa', 'PARAM_0', 'Inscrição imobiliária', 'PARAM_3', '')
+		</script> <td class="campo" style=""> <label class="campoOpcional" id="label-1cadastroDescricao">Imóvel</label><br/> <input type="text" name="cadastroDescricao" value="" readonly="readonly" id="cadastroDescricao" style="text-transform: uppercase;width:560px;" class="textoDesabilitado" title="Imovel"> <script avaliar="S">
+		jQuery(document).ready(function(){
+			if(jQuery.browser.msie){jQuery(document.getElementById("cadastroDescricao")).DsfGeraOnChangeIE();}
+			
+		});
+		</script> </td> </tr> </table> </td> </tr> </tr> </table> </td> </tr> <div id="certpes"> <tr style="" class="tipoCertPes"> <td> <table cellpadding="0" cellspacing="0"> <tr> <td class="campo"> <label class="campoOpcional"> Tipo Certidão </label> <br/> <select name="tipoCertidaoPes" tabindex="5000" onchange="" onfocus="" id="tipoCertidaoPes" style="" class=""><option value="" selected="selected"></option> <option value="1141">CERTIDÃO NEGATIVA DE TRIBUTOS MUNICIPAIS</option></select> </td> <script>
+	regBotaoEvento('A','REFRESH');
+	regBotaoEvento('AC','REFRESH_CACHE');
+	</script> <td class="campo"> <label class="campoOpcional">Data hora lavratura </label><br/> <input type="text" name="dataHoraLavraturaStr" maxlength="19" size="" tabindex="5000" value="01/12/2026 09:49:46" onfocus="this.blur()" readonly="readonly" id="dataHoraLavraturaStr" style="width:120px;" class="textoDesabilitado" title="Data e Hora de Lavratura"> </td> <script avaliar="S">
+				validacaoCriaCampo("dataHoraLavraturaStr", "data", '{0} não é uma data válida.', 'PARAM_0', 'Data hora lavratura', 'PARAM_3', '')
+				
+			</script> </tr> </table> </td> </tr> <script avaliar="S">
+jQuery(document.getElementById("botao_menu_help")).parent("span").remove();
+</script> </div> <div id="certmob"> <tr style="" class="tipoCertMob"> <td> <table cellpadding="0" cellspacing="0"> <tr> <td class="campo"> <label class="campoOpcional"> Tipo Certidão </label> <br/> <select name="tipoCertidaoMob" tabindex="5000" onchange="" onfocus="" id="tipoCertidaoMob" style="" class=""><option value="" selected="selected"></option> <option value="1075">CARTÃO DE INSCRIÇÃO MUNICIPAL</option> <option value="1088">CERTIDÃO INSCRITO CANCELADO</option> <option value="1087">CERTIDÃO INSCRITO ATIVO</option></select> </td> <script>
+	regBotaoEvento('A','REFRESH');
+	regBotaoEvento('AC','REFRESH_CACHE');
+	</script> <td class="campo"> <label class="campoOpcional">Data hora lavratura </label><br/> <input type="text" name="dataHoraLavraturaStr" maxlength="19" size="" tabindex="5000" value="01/12/2026 09:49:46" onfocus="this.blur()" readonly="readonly" id="dataHoraLavraturaStr" style="width:120px;" class="textoDesabilitado" title="Data e Hora de Lavratura"> </td> <script avaliar="S">
+				validacaoCriaCampo("dataHoraLavraturaStr", "data", '{0} não é uma data válida.', 'PARAM_0', 'Data hora lavratura', 'PARAM_3', '')
+				
+			</script> </tr> </table> </td> </tr> <script avaliar="S">
+jQuery(document.getElementById("botao_menu_help")).parent("span").remove();
+</script> </div> <div id="certimo"> <div id="cadTipoImobiliario" class="linhaTipos"> <tr style="" class="tipoCertImo"> <td> <table cellpadding="0" cellspacing="0"> <tr> <td class="campo"> <label class="campoObrigatorio"> Tipo Certidão <img src="/dsf_sod_gtm/plc/midia/dsf_midia/campo-obrigatorio.png" alt="Este campo &eacute; obrigat&oacute;rio"/> </label> <br/> <select name="tipoCertidaoImo" tabindex="5000" onchange="DsfExecutarAcao('/por/emitircertidaoportalcon','atualizaTela');" onfocus="" id="tipoCertidaoImo" style="" class=""><option value="" selected="selected"></option> <option value="1085">CERTIDÃO NEGATIVA IMOBILIÁRIO </option> <option value="1122">CERTIDÃO VALOR VENAL</option></select> </td> <script>
+	regBotaoEvento('A','REFRESH');
+	regBotaoEvento('AC','REFRESH_CACHE');
+	</script> <script avaliar="S">
+		validacaoCriaCampo("tipoCertidaoImo", "obrigatorio", 'tipoCertidaoImo', 'PARAM_0', '', 'PARAM_3', '')
+		</script> <td class="campo"> <label class="campoOpcional">Data hora lavratura </label><br/> <input type="text" name="dataHoraLavraturaStr" maxlength="19" size="" tabindex="5000" value="01/12/2026 09:49:46" onfocus="this.blur()" readonly="readonly" id="dataHoraLavraturaStr" style="width:120px;" class="textoDesabilitado" title="Data e Hora de Lavratura"> </td> <script avaliar="S">
+				validacaoCriaCampo("dataHoraLavraturaStr", "data", '{0} não é uma data válida.', 'PARAM_0', 'Data hora lavratura', 'PARAM_3', '')
+				
+			</script> </tr> </table> </td> </tr> <tr style="" class="tipoCertImo"> <td> <table cellpadding="0" cellspacing="0"> <tr> <td class="campo" style=""> <label class="campoObrigatorio" id="label-1responsavelEmissao_cpfCnpj">CPF/CNPJ responsável pela emissão<img src="/dsf_sod_gtm/plc/midia/dsf_midia/campo-obrigatorio.png" alt="Este campo &eacute; obrigat&oacute;rio"/></label><br/> <input type="text" name="responsavelEmissao_cpfCnpj" maxlength="18" tabindex="5000" value="" onmouseout="" onmousedown="" onkeydown="if(event.keyCode==120)this.blur();" onkeyup="DsfMascara(this,'cpfCnpj',event);;" onchange="" onblur=";DsfExecutaValidacao(this,'cpfCnpj','S');" onfocus="" id="responsavelEmissao_cpfCnpj" style="width:120px;;width:175px;" class="texto_obrigatorio" title="CPF/CNPJ responsável pela emissão"> <script avaliar="S">
+		jQuery(document).ready(function(){
+			if(jQuery.browser.msie){jQuery(document.getElementById("responsavelEmissao_cpfCnpj")).DsfGeraOnChangeIE();}
+			
+		});
+		</script> </td> <script avaliar="S">
+			validacaoCriaCampo("responsavelEmissao_cpfCnpj", "obrigatorio", 'responsavelEmissao_cpfCnpj', 'PARAM_0', 'CPF/CNPJ responsável pela emissão', 'PARAM_3', '')
+		</script> </tr> </table> </td> </tr> <tr style="" class="tipoCertImoITBI"> <td> <table cellpadding="0" cellspacing="0"> <tr> <td class="campo" style=""> <label class="campoOpcional" id="label-1codigoITBIStr">Código ITBI</label><br/> <input type="text" name="codigoITBIStr" maxlength="15" tabindex="5000" value="" onmouseout="" onmousedown="" onkeydown="if(event.keyCode==120)this.blur();" onkeyup="DsfMascara(this,'codigoItbi',event);;" onchange="DsfExecutarAcao('/por/emitircertidaoportalcon','recuperaITBI');" onblur=";DsfExecutaValidacao(this,'codigoItbi','S');" onfocus="" id="codigoITBIStr" style="width:95px;;" class="texto" title="Código ITBI"> <script avaliar="S">
+		jQuery(document).ready(function(){
+			if(jQuery.browser.msie){jQuery(document.getElementById("codigoITBIStr")).DsfGeraOnChangeIE();}
+			
+		});
+		</script> </td> </tr> </table> </td> </tr> <tr style="" class="tipoCertImoITBI"> <td> <table cellpadding="0" cellspacing="0"> <tr> <td class="campo" style=""> <label class="campoOpcional" id="label-1tipoAreaImovelStr">Tipo área imóvel</label><br/> <input type="text" name="tipoAreaImovelStr" value="" readonly="readonly" id="tipoAreaImovelStr" style="text-transform: uppercase;" class="textoDesabilitado" title="???ajuda.tipoAreaImovel???"> <script avaliar="S">
+		jQuery(document).ready(function(){
+			if(jQuery.browser.msie){jQuery(document.getElementById("tipoAreaImovelStr")).DsfGeraOnChangeIE();}
+			
+		});
+		</script> </td> </tr> </table> </td> </tr> </div> <script avaliar="S">
+	function aoMudarTipoCertidado(){
+		var tipoCert = document.getElementById("tipoCertidaoImo");
+
+		if(tipoCert.value == '1133'){
+			$('.tipoCertImoITBI').show();
+		}else{
+			$('.tipoCertImoITBI').hide();
+		}
+
+		if(tipoCert.value == '1122'){
+			$('.tipoCertImoEspecif').show();
+		}else{
+			$('.tipoCertImoEspecif').hide();
+		}
+	}
+</script> <script avaliar="S">
+jQuery(document.getElementById("botao_menu_help")).parent("span").remove();
+</script> </div> </table> </div> <style>#barraBotoes{text-align:left}</style> <script avaliar="S">
+function configuraDestaqueCampos(){
+	return true;
+}
+
+function aoMudarTipo(){
+	var tipcad = document.getElementById("cadastroTipoCadastro").value;
+    
+	if(tipcad == 'I'){
+		$('.tipoCertImo').show();
+		$('.tipoCertImoEspecif').show();
+		$('.tipoCertMob').hide();
+		$('.tipoCertPes').hide();		
+		if(document.getElementById("tipoCertidaoImo").value =='1133'){
+			$('.tipoCertImoITBI').show();
+		}else{
+			$('.tipoCertImoITBI').hide();
+		}
+			
+	}else if(tipcad == 'M'){
+		$('.tipoCertMob').show();
+		$('.tipoCertImo').hide();
+		$('.tipoCertImoEspecif').hide();
+		$('.tipoCertPes').hide();
+		$('.tipoCertImoITBI').hide();			
+	}else if(tipcad == 'P'){
+		$('.tipoCertPes').show();
+		$('.tipoCertMob').hide();		
+		$('.tipoCertImo').hide();		
+		$('.tipoCertImoEspecif').hide();	
+		$('.tipoCertImoITBI').hide();
+	}
+}
+</script> <script avaliar="S">
+jQuery(document.getElementById("botao_menu_help")).parent("span").remove();
+jQuery(document).ready(function(){
+	jQuery("button, input[type='button']").contextmenu(function(event){ return false;});	
+	aoMudarTipo();
+});
+</script> <input type="hidden" name="emiteRelatorio" value="" id="emiteRelatorio"> <script type="text/javascript" avaliar="S">
+
+
+	if ($(document.getElementById('emiteRelatorio')).val() != ''){
+	
+		url = $(document.getElementById('emiteRelatorio')).val();
+		
+		$(document.getElementById('emiteRelatorio')).val('');
+
+        
+            
+                janela(url, 800, 600);
+            
+            
+        
+
+		
+	
+	}
+
+</script> </form> </AJAX> </span> </body> </HTML> <input type="hidden" name="mantemPopup" value="S"/> </form> </AJAX> </span> </body> </html> </AJAX></span></div> </td> </tr> </table> </body> </html>

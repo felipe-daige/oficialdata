@@ -22,6 +22,7 @@ tags: [provedor, origem, prefeituras]
 - [Conam, portal do cidadão](conam-cidadao.md): certidão negativa de tributos imobiliários pela inscrição ou pelo código do cadastro (14 prefeituras de SP), HTTP puro, sem captcha na maioria.
 - [Cetil, Portal do Cidadão](cetil-cidadao.md): certidão de débitos do imóvel pelo número do cadastro (Araruama, Montes Claros e outras), HTTP puro sem captcha.
 - [Campinas, Certidões Web](campinas-certidoes-web.md): certidão de débitos do imóvel pelo código cartográfico, HTTP puro com Cloudflare Turnstile resolvido sem proxy.
+- [Portal SIAT (DSF)](dsf-siat.md): certidão negativa imobiliária pela inscrição em Sorocaba, HTTP puro sem captcha.
 - [Siap e-Gov (GeoSiap)](siap-egov.md): certidão de débitos do imóvel pela inscrição (Jacareí, Nilópolis, Japeri; São Gonçalo fechada), HTTP puro, captcha de imagem só em São Gonçalo.
 - [e-Cidade, certidão do imóvel por matrícula](ecidade-imovel.md): certidão conjunta do imóvel em Niterói, HTTP puro sem captcha.
 - [Betha Cidadão Web](betha-cidadao-web.md): certidão negativa de imóvel pela inscrição no servidor único da Betha (69 prefeituras do Sudeste), HTTP puro, relatório assíncrono, sem captcha na maioria.
@@ -34,7 +35,7 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `infosimples`, `webcidadao`, `tributos_web` e o roteador `prefeitura_imovel` (certidão do imóvel; delega a `tributos_web`, `pbh_cnd_online`, `sp_certidao_anonima`, `rio_certidao_fiscal`, `betha_cidadao_web`, `conam_cidadao`, `ecidade_matricula`, `cetil_cidadao`, `campinas_certidoes_web` e `siap_egov` pelo `sistema` do município).
+Providers declarados no registry: `infosimples`, `webcidadao`, `tributos_web` e o roteador `prefeitura_imovel` (certidão do imóvel; delega a `tributos_web`, `pbh_cnd_online`, `sp_certidao_anonima`, `rio_certidao_fiscal`, `betha_cidadao_web`, `conam_cidadao`, `ecidade_matricula`, `cetil_cidadao`, `campinas_certidoes_web`, `siap_egov` e `dsf_siat` pelo `sistema` do município).
 
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
@@ -64,6 +65,7 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 | Montes Claros/MG, Araruama/RJ | `cetil_cidadao` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
 | Campo Limpo Paulista/SP e mais 4 do Cetil | `cetil_cidadao` | fechadas; Paraíba do Sul devolve PDF em imagem |
 | Campinas/SP | `campinas_certidoes_web` | aberta na tela, no R2 e na API desde 01/12/2026 (emissão pelo driver em produção, Turnstile ~US$ 0,001); `CND_IMOVEL_CAMPINAS_ATIVO` desliga |
+| Sorocaba/SP | `dsf_siat` | aberta na tela, no R2 e na API desde 01/12/2026 (emissão pelo driver em produção, R$ 0); `CND_IMOVEL_SOROCABA_ATIVO` desliga |
 | Jacareí/SP, Nilópolis/RJ, Japeri/RJ | `siap_egov` | abertas na tela, no R2 e na API desde 01/12/2026 (emissão pelo driver em produção, R$ 0) |
 | São Gonçalo/RJ | `siap_egov` | fechada: 9 imóveis testados, todos com débito; falta ver uma certidão emitida |
 | Niterói/RJ | `ecidade_matricula` | aberta na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, as três situações, R$ 0) |
@@ -112,6 +114,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 ## Log
 
+- 2026-12-01: Sorocaba aberta (`dsf_siat`, portal SIAT da DSF, sem captcha); 40 cidades, 27,6 mi, 31,0% do Sudeste.
 - 2026-12-01: Siap e-Gov (`siap_egov`): Jacareí, Nilópolis e Japeri abertas; 39 cidades, 26,8 mi, 30,1% do Sudeste.
 - 2026-12-01: Campinas aberta (`campinas_certidoes_web`, código cartográfico, Turnstile sem proxy); 36 cidades, 26,3 mi, 29,5% do Sudeste.
 - 2026-11-30: Conam ganha driver (`conam_cidadao`, HTTP puro, sem captcha em 14 das 16 cidades); 14 cidades no mapa, fechadas até a emissão pelo alvo do endpoint.

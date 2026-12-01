@@ -373,6 +373,7 @@ return [
     // Montes Claros (Cetil), 30/11/2026: negativa 252286/2026.
     // Campinas (Certidões Web), 01/12/2026: positiva com efeito de negativa pelo driver em produção (R$ 0 de
     // origem, Turnstile ~US$ 0,001), além de "não localizado" e "débito, sem emissão automática".
+    // Sorocaba (DSF), 01/12/2026, pelo driver em produção (R$ 0): negativa 0.639.483/26-38.
     // Siap e-Gov, 01/12/2026, pelo driver em produção (R$ 0, sem captcha): Jacareí negativa 1147048/2026 e
     // positiva 1147049/2026; Nilópolis negativa 170727/2026; Japeri positiva 46105/2026.
     'cnd_imovel_cidades_provadas' => [
@@ -385,7 +386,7 @@ return [
         'sp:porto-ferreira', 'sp:santa-rita-do-passa-quatro', 'sp:igaracu-do-tiete', 'sp:barra-bonita',
         'mg:claudio', 'rj:pinheiral', 'sp:santa-rosa-de-viterbo',
         'rj:niteroi', 'rj:araruama', 'mg:montes-claros',
-        'sp:campinas', 'sp:jacarei', 'rj:nilopolis', 'rj:japeri',
+        'sp:campinas', 'sp:jacarei', 'rj:nilopolis', 'rj:japeri', 'sp:sorocaba',
     ],
 
     'precos_por_fonte' => [
