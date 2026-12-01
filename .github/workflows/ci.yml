@@ -22,9 +22,12 @@ on:
   workflow_dispatch:
 
 # Push novo na mesma branch cancela a execução anterior: o runner é um só e roda um job por vez.
+# A `main` é a exceção: com ~2 h de Pest e vários merges por dia, cada merge cancelava a rodada
+# anterior e nenhuma terminava (01/12/2026). Nela, a que começou vai até o fim e só a última fica
+# esperando (o GitHub guarda uma pendente por grupo e descarta as intermediárias).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
