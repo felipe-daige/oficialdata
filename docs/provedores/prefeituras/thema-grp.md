@@ -48,4 +48,8 @@ Trava: a inscrição do PDF tem de ser a pedida.
 ## Estado
 
 **Mauá aberta** em 01/12/2026, negativa pelo driver em produção ([smokes](smokes.md)). Custo próprio: captcha de
-imagem, ~R$ 0,01 por tentativa. Suzano também é GRP, em outro endereço (`grp.suzano.sp.gov.br/GRP`): por sondar.
+imagem, ~R$ 0,01 por tentativa.
+
+Suzano **não** é este sistema, apesar do nome GRP: é um app Angular próprio ("GRP - Portal do Cidadão") e a certidão
+pede um "fato gerador vinculado ao seu usuário" (login do dono do imóvel). Lido só no JavaScript público, sem chamar a
+API, em 01/12/2026.

@@ -498,3 +498,9 @@ mais uma palavra errada de propósito (grátis). Inscrições de anúncios da Ca
 - `12.132.224` (anúncio da Caixa) e `99.999.999` (número inventado): a mesma frase "Não foi possível gerar a certidão… só é gerada quando a
   Inscrição informada não possui débitos" (`fatal`, sem afirmar débito).
 - Palavra errada: "Palavra de Verificação não confere, tente novamente!".
+
+## 2026-12-01: Mauá pelo alvo do endpoint (no ar `b64e9e72`)
+
+Alvo `certidao-iptu-maua`, nada persistido, sem saldo; captcha dentro do teto de R$ 0,20 autorizado para Mauá.
+
+- `12.147.002`: **Negativa** nº 20489/2026, validade 01/03/2027, 9,1 s.
