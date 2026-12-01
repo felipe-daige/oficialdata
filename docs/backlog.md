@@ -2277,4 +2277,5 @@ tags: [backlog]
 - 26/11/2026 — Despesas do admin incluem VPS, domínio e conciliação diária Sollos.
 - [ ] 2026-11-26 — IPTU do imóvel no ar em 29/11 (BH e Vila Velha: vitrine, R2, cota do plano); faltam a prova que abre a API por cidade, SP por serviço próprio, Cariacica e Rio (provedores/prefeituras/README.md).
 - [ ] 2026-11-27: IPTU próprio fase 2: provas reais de SP (positiva, SQL inexistente; roda o Felipe) e BH (autenticação TIPO6, positiva, índice com letra), rebuild do rpa e abertura por cidade (provedores/prefeituras/README.md).
+- [ ] 2026-12-01: Certidões do RI por tipo (14 produtos do ONR): robô pronto com portão fechado (preparo provado a R$ 0); falta lado Laravel, leitura do orçamento/quitação dos tipos de orçamento e a decisão do Felipe sobre teste pago (provedores/onr/produtos-novos.md).
 - [ ] 2026-12-01: Pesquisa qualificada do ONR: robô NO AR (PR #81) e sistema pronto com portão fechado (F2); falta o 1º pedido real com OK do Felipe, depois a leitura das respostas, a API e o card (provedores/onr/f4-f5-multi-uf-e-qualificada.md).

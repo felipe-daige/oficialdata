@@ -958,7 +958,7 @@ services:
   # Subir/recriar só ele: `docker compose --profile rpa up -d --no-deps rpa-onr`.
   # docs/provedores/onr/pesquisa-previa-escala.md
   rpa-onr:
-    image: felipedaige/oficialdata:rpa-20261201-onr-a-amd64
+    image: felipedaige/oficialdata:rpa-20261201-onr-b-amd64
     restart: unless-stopped
     init: true
     mem_limit: 1g
@@ -991,6 +991,8 @@ services:
       RPA_ONR_CADEIA_PERMITIR: ${RPA_ONR_CADEIA_PERMITIR:-false}
       # Pesquisa qualificada (/CE/): cotar é R$ 0; pagar exige o portão E AutorizacaoAtoPago.
       RPA_ONR_CE_PERMITIR: ${RPA_ONR_CE_PERMITIR:-false}
+      # Certidões por tipo (ônus, vintenária etc.): pedido tabelado e de orçamento. Desligado; decisão do Felipe.
+      RPA_ONR_CERTIDAO_TIPOS_PERMITIR: ${RPA_ONR_CERTIDAO_TIPOS_PERMITIR:-false}
       # 🔴🔴 Ato pago (certidão, visualização, pesquisa prévia) só com o arquivo de autorização que a
       # PRODUÇÃO grava em /dados/app/private/rpa/atos-autorizados (20/10/2026: testes pagaram R$ 177,04
       # só com o token). Fixo aqui, fora do `.env`; desligar é decisão do Felipe, nunca de agente.

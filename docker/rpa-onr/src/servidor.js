@@ -60,6 +60,8 @@ import { medirCE } from './onr/ridigital/ce-medir.js';
 import { cePermitido, prepararCE } from './onr/ridigital/ce-formulario.js';
 import { estadoCE, pedirCE, rotaPedidoCE } from './onr/ridigital/ce-pedido.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
+import { certidaoTiposPermitida, estadoTipo, lerIntencaoTipo, pedirCertidaoTipo, pedirOrcamentoTipo, prepararCertidaoTipo, rotaOrcamentoTipo,
+  rotaPedidoTipo, rotaPreparoTipo } from './onr/ridigital/certidao-tipos.js';
 import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
 import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
@@ -369,6 +371,53 @@ const rotas = {
       return pedirCertidao(page, corpo);
     }));
   },
+
+  // Certidões por TIPO (ônus, vintenária, transcrição, propriedade, pacto, condomínio, Livro 3, situação
+  // jurídica, agronegócio): docs/provedores/onr/produtos-novos.md. Preparo R$ 0, leitura: anda até a
+  // confirmação e diz modo (tabelado | orcamento), valor e prazo. Alvo fora do catálogo nem entra na fila.
+  'POST /onr/certidao-tipo/preparar': async (corpo, req) => rotaPreparoTipo(corpo, {
+    preparar: (alvo) => emFila(contaOnr(), 'ri-certidao-tipo-preparar', () =>
+      seNaoAbandonada(req, 'ri-certidao-tipo-preparar', () => comPagina(async (page) => {
+        await restaurarSessao(page);
+        const p = await prazoVm(() => prepararCertidaoTipo(page, alvo), 85000);
+        return { ...p, pedido_permitido: certidaoTiposPermitida() };
+      }))),
+  }),
+
+  // ATO PAGO do tabelado por tipo: estado guardado responde antes de tudo; portão
+  // `RPA_ONR_CERTIDAO_TIPOS_PERMITIR`; autorização da produção COM valor máximo, conferida de novo na fila.
+  'POST /onr/certidao-tipo/pedido': async (corpo, req) => rotaPedidoTipo(corpo, {
+    ler: lerIntencaoTipo,
+    permitido: certidaoTiposPermitida,
+    autorizar: async () => {
+      const aut = await atoAutorizado({ rota: 'certidao-tipo', chave: corpo.chave_idempotencia, valor: corpo.emolumento ?? null });
+      if (!aut.ok) log.aviso('ato pago RECUSADO: sem autorização da produção', { rota: 'certidao-tipo', motivo: aut.motivo });
+      return aut;
+    },
+    fila: (tarefa) => emFila(contaOnr(), 'ri-certidao-tipo-pedido', tarefa),
+    abandonada: () => req?.abandonada?.() === true,
+    pedir: (c, extra) => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return pedirCertidaoTipo(page, c, extra);
+    }),
+  }),
+  // Pedido de ORÇAMENTO por tipo (R$ 0 no portal; o cartório orça depois), mesmo portão e autorização própria.
+  'POST /onr/certidao-tipo/orcamento': async (corpo, req) => rotaOrcamentoTipo(corpo, {
+    ler: lerIntencaoTipo,
+    permitido: certidaoTiposPermitida,
+    abandonada: () => req?.abandonada?.() === true,
+    autorizar: async () => {
+      const aut = await atoAutorizado({ rota: 'certidao-tipo-orcamento', chave: corpo.chave_idempotencia, valor: 0 });
+      if (!aut.ok) log.aviso('pedido RECUSADO: sem autorização da produção', { rota: 'certidao-tipo-orcamento', motivo: aut.motivo });
+      return aut;
+    },
+    fila: (tarefa) => emFila(contaOnr(), 'ri-certidao-tipo-orcamento', tarefa),
+    pedir: (c) => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return pedirOrcamentoTipo(page, c);
+    }),
+  }),
+  'POST /onr/certidao-tipo/estado': async (corpo) => (await estadoTipo(String(corpo.chave_idempotencia ?? ''))) ?? { estado: 'PEDIDO_INVALIDO' },
 
   // Pesquisa Qualificada (`/CE/`), F1: MEDIÇÃO dos passos 1 a 4 sem enviar o CPF. Passo proibido derruba
   // a rota antes de navegar e a rede aborta toda requisição que leve ao débito (ver `ce-medir.js`).

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-01
 owner: OficialData
 tags: [provedor, onr, catalogo, precos]
 ---
@@ -118,6 +118,78 @@ contrato público `certidoes.asmx`, lido sem chamar método.
 
 Agronegócio: só 4 de 17 cartórios publicam prazo, então a página não mostra prazo.
 
+## Formulário da Certidão Digital por tipo (medido em 01/12/2026, R$ 0, logado)
+
+Pela rota de medição do robô (`POST /onr/certidao/medir-pedido`, que recusa todo botão que paga), até a
+tela de confirmação. Mesmo assistente do inteiro teor (`CertidaoDigital/Formulario.aspx`): o passo 4 tem
+`TipoCertidao:ddlTipoCertidao` (postback) e `TipoCertidao:ddlPedidoPor` (postback) e depois uma tela de
+digitação que depende do **par** tipo + "pedido por". Amostra: 1º RI de Dourados/MS (cidade 1581,
+cartório 2392, CNS 062661), 1º e 4º RI de São Paulo (cidade 1, cartórios 1 e 4) e 1º de Taquaritinga/SP
+(cidade 272, cartório 336).
+
+**Tipos (valor do `ddlTipoCertidao`):** 1 Positiva/Negativa de Propriedade · 2 Vintenária · 3 Inteiro
+Teor · 4 Transcrição · 5 Pacto Antenupcial · 6 Ônus e Alienações · 7 Documento Arquivado · 8 Convenção de
+Condomínio · 9 Livro 3 Garantias · 10 Outros Registros Livro 3 Auxiliar · 18 Cadeia Dominial · 21 Situação
+Jurídica Atualizada · 22 Agronegócio. A lista é **por cartório**: Dourados não tem 9 nem 18; o 4º de SP não
+tem 6 nem 7; o 21 só apareceu em Dourados. **Quesitos, negativa de penhor e usucapião não apareceram em
+nenhum dos quatro** (estão na tabela pública; falta achar um cartório que ofereça).
+
+| Tipo | Pedido por (valor) | Tela de digitação (campos) | Dourados |
+|---|---|---|---|
+| 3 Inteiro teor | 4 matrícula, 9 endereço | `PorMatriculaComComplemento` (`hdnIDCartorio` = CNS, `hdnTags`) | R$ 57,57, 4 h úteis |
+| 6 Ônus | 4 matrícula, 5 transcrição, 9 endereço | matrícula: `PorMatriculaComComplemento`; transcrição: `PorTranscricao` | R$ 57,57, 5 d |
+| 2 Vintenária | 4, 5, 9 | matrícula: `PorMatriculaVintenaria:txtMatricula` | **R$ 0,00 (orça depois)**, 5 d |
+| 4 Transcrição | 5 transcrição, 9 | `PorTranscricaoComComplemento:txtTranscricao` (+ data, livro, inf.) | R$ 57,57, 5 d |
+| 7 Documento arquivado | 4 matrícula, 10 protocolo, 11 registro livro 3 | matrícula: `PorMatriculaAto` (`txtMatricula`, `txtAto` obrigatório); `PorProtocolo:txtProtocolo`; `PorRegistroAto` | R$ 57,57, 5 d |
+| 1 Propriedade | 6 nome, 9 | `PorTipoPessoa` (`ddlTipoPessoa` 1 PF / 2 PJ; PF `txtNome`+`txtCpf`, PJ `txtRazao`+`txtCNPJ` depois do postback) | **R$ 0,00**, 5 d |
+| 5 Pacto | 7 registro, 8 pactuantes | `PorRegistroCasamento:txtRegistro` (+ data); `PorPactuantes` (cônjuges e CPFs) | R$ 57,57, 4 h |
+| 8 Condomínio | 9, 11, 12 nome | `PorCondominio:txtCondominio` (botão `btnGoNext`) | R$ 57,57, 5 d |
+| 9 Livro 3 Garantias | 6 nome, 11 registro | não medido até a confirmação | - |
+| 10 Livro 3 Auxiliar | 6 nome, 11 registro | `PorTipoPessoaGarantia` (`txtNome`, `txtCpf`, `txtRG`) | R$ 57,57, 5 d |
+| 21 Situação jurídica | 4, 9 | `PorMatriculaComComplemento` | R$ 87,05, 5 d |
+| 22 Agronegócio | 11, 15 busca de garantias | `PorBuscaDeGarantias` (CPF/CNPJ e nome do devedor, safra `2025/2026`, produto) | **R$ 0,00**, 5 d |
+
+- O botão que leva à confirmação é `btnGerar`/`btnGerar4`/`btnGoNext` conforme a tela; a confirmação é a
+  mesma do inteiro teor (`Confirmacao_gdvConfirmacao`, finalidade, `btnSaldoCreditos` + "Concluir").
+- **R$ 0,00 na confirmação = valor por cálculo do cartório**, o mesmo fluxo da cadeia dominial (pedido sem
+  custo, orçamento depois, quitação).
+- Endereço (9) tem tela própria com CEP e pesquisa (`PorEndereco`), não medida até a confirmação.
+- Telas redigidas em `storage/app/private/rpa/ridigital/medir-pedido/2026-12-01T19-4*` e `T19-5*`.
+- **Prova do preparo ao vivo (01/12/2026, R$ 0, contêiner temporário com a sessão só leitura):** as 20
+  combinações do catálogo chegaram ao preço. Correções que a prova trouxe: registro do Livro 3 nos tipos
+  9 e 10 usa a tela `PorRegistro` (só `txtRegistro`); nos tipos 7, 8 e 22 usa `PorRegistroAto` com o nº do
+  ato obrigatório; pacto por pactuantes exige data do casamento e os dois CPFs. São Paulo 1º RI: ônus e
+  Livro 3 garantias a R$ 76,54 (igual à tabela); 9/6 em Dourados = `TIPO_INDISPONIVEL`.
+
+### Robô (F1, 01/12/2026): `docker/rpa-onr/src/onr/ridigital/certidao-tipos.js`
+
+Módulo próprio; o código do inteiro teor e da cadeia não foi tocado. Catálogo fechado de 20 combinações
+(`PARES`); o corpo traz campos semânticos (`matricula`, `transcricao`, `ato`, `protocolo`, `registro`,
+`nome`, `documento`, `tipo_pessoa`, `conjuge1_nome`, `conjuge1_cpf`, `conjuge2_nome`, `conjuge2_cpf`,
+`data_casamento`, `condominio`, `produto`, `safra`, `data`, `livro`) e o nome no portal sai do catálogo.
+
+| Rota | Custo | Estados |
+|---|---|---|
+| `POST /onr/certidao-tipo/preparar` | R$ 0, leitura | `SUCESSO` (`modo` tabelado ou orcamento, `emolumento`, `prazo`, `saldo`, `cns`, `pedido_permitido`), `TIPO_INDISPONIVEL`, `DADOS_RECUSADOS`, `PEDIDO_INVALIDO` |
+| `POST /onr/certidao-tipo/pedido` | **pago** (tabelado) | os do inteiro teor (`PROTOCOLADO`, `JA_EXISTE`, `AMBIGUO`, `COTACAO_DIVERGENTE`, `TETO_EXCEDIDO`, `SEM_SALDO`, `CREDITO_INDISPONIVEL`, `NAO_ENVIADO`, `PROTOCOLO_DESLIGADO`, `NAO_AUTORIZADO`, `CHAVE_DIVERGENTE`, `PEDIDO_INVALIDO`) e `MODO_DIVERGENTE`, `TIPO_INDISPONIVEL`, `DADOS_RECUSADOS`, `PAR_NAO_MEDIDO` |
+| `POST /onr/certidao-tipo/orcamento` | R$ 0 no portal (cartório orça depois) | os da cadeia (`PROTOCOLADO`, `JA_EXISTE`, `AMBIGUO`, `COTACAO_DIVERGENTE` se a tela tiver valor, `NAO_ENVIADO`, `PROTOCOLO_DESLIGADO`, `NAO_AUTORIZADO`, `CHAVE_DIVERGENTE`, `PEDIDO_INVALIDO`) |
+| `POST /onr/certidao-tipo/estado` | R$ 0 | intenção guardada; `AUSENTE` não prova ausência de ato |
+
+- Portão `RPA_ONR_CERTIDAO_TIPOS_PERMITIR` (padrão `false`); autorização da produção com rota
+  `certidao-tipo` (valor máximo = emolumento) ou `certidao-tipo-orcamento`; intenção em
+  `/estado/onr/certidao-tipo/pedidos`, um clique por chave. Entre os dois cliques do tabelado a tela é
+  conferida com a regra do tipo (a do inteiro teor exige matrícula de inteiro teor e pararia no meio).
+- Revisão independente de 01/12 (corrigida no mesmo dia, cada uma com teste): a rota confere a identidade
+  do pedido guardado (mesma chave com outro alvo ou outra rota = `CHAVE_DIVERGENTE`); o preparo devolve a
+  tela crua (sem ela o "Concluir" do orçamento não saía); pré-condições do clique antes da reserva; CNM de 16
+  dígitos só na tela que mostra o CNS, e com o CNS do cartório; número com letra ou barra recusado (não vira
+  outro número); data impossível e safra não consecutiva recusadas; orçamento confere a autorização de novo
+  dentro da fila e respeita quem desistiu; o tipo é reconferido depois do postback; combinação nova nasce
+  não medida. Prova ao vivo refeita nas 20 combinações; imagem com 344 testes.
+- **Pendente:** ler o orçamento e quitar nos tipos de orçamento (os da cadeia conferem matrícula; o
+  carrinho de outro tipo só se mede com um pedido real ao cartório, sem custo, que depende de OK); pedido
+  por endereço; quesitos, negativa de penhor e usucapião; o lado Laravel (F2).
+
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
 
 Conferido em 30/11/2026 no site oficial (`indisponibilidade.onr.org.br`, páginas públicas, R$ 0): o menu
@@ -141,7 +213,7 @@ dentro do produto de ônus.
 - [x] Taxa da casa por produto (Felipe, 01/12/2026): pesquisas = taxa da pesquisa prévia, por pedido; certidão
   com valor fixo na UF = taxa do inteiro teor; certidão com orçamento ("cálculo") = taxa da cadeia dominial.
   Monitor, protocolo eletrônico e indisponibilidade ficam fora do padrão, para depois.
-- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais (a tabela é amostra).
+- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12 (seção acima); faltam monitor, e-protocolo, endereço e os 3 tipos não achados.
 - [ ] Ato pago em alvo próprio, com OK do Felipe, e PDF conferido.
 - [ ] Monitor: confirmar unidade do valor, forma do aviso e cidades atendidas.
 - [ ] Os contratos `.asmx` são públicos, mas chamar exige convênio de parceiro, que não temos. O caminho
@@ -155,5 +227,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (344 testes, depois da revisão). Lado Laravel a seguir.
+- 2026-12-01: formulário da Certidão Digital medido por tipo até a confirmação (R$ 0, 4 cartórios): 13 tipos, 15 formas de pedir, preço fixo ou "orça depois" por tipo.
 - 2026-12-01: taxa por tipo aprovada (pesquisa / certidão fixa / certidão com orçamento); pesquisa qualificada R$ 29,90 por pedido.
 - 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve; no mesmo dia, mais 10 certidões e a indisponibilidade de bens.
