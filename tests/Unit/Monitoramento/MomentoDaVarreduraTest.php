@@ -3,6 +3,11 @@
 use App\Models\Processo;
 use Carbon\CarbonImmutable;
 
+// Em arquivo, não por teste: `->uses()` numa chamada de teste não liga o trait no Pest 3, e o
+// processo/usuário criados aqui ficavam GRAVADOS no banco de teste. Os testes seguintes da mesma
+// rodada achavam esse processo a mais (`Processo::first()`, contagens) e falhavam só no CI.
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
 /**
  * Vencimento ESPALHADO (fila de 2026-10-01): 03:00 SP + deslocamento estável por `id` numa janela
  * de 3 h. Antes todo processo vencia às 06:00 UTC e o dia inteiro caía num tick só.
@@ -44,4 +49,4 @@ test('agendarProxima usa o momento espalhado, em dia útil', function () {
     app(App\Services\Monitoramento\MonitorarProcessoService::class)->agendarProxima($p, true);
 
     expect($p->fresh()->proxima_varredura_em->equalTo($p->momentoDaVarredura(CarbonImmutable::parse('2026-10-02', 'America/Sao_Paulo'))))->toBeTrue();
-})->uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+});

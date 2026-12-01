@@ -119,6 +119,10 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
 // Sem a quantidade no nome: a linha de base do CI guarda a falha PELO NOME, e cada API aberta o
 // renomeava e virava "falha nova" (além de conflitar entre PRs). A contagem é a própria lista.
 it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+    // A cadeia dominial abre por flag (`CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO`), ligada
+    // no `.env` de produção. O app-test a herdava dele e o CI não: o teste só passava aqui.
+    config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
+
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),

@@ -64,10 +64,12 @@ final class ProcedenciaFonte
      *
      * `rpa_onr`: robô nosso no ONR, pagando emolumento da nossa conta PJ. `openai`: modelo que
      * lê documento nosso dentro do nosso motor — não é origem de dado consultada por terceiro.
+     * `rpa_ridigital_*`: robôs nossos no RI Digital, pagando emolumento da nossa conta PJ (o mesmo
+     * caso do ONR).
      *
      * @var list<string>
      */
-    public const PROPRIOS_PAGOS = ['rpa_onr', 'openai'];
+    public const PROPRIOS_PAGOS = ['rpa_onr', 'openai', 'rpa_ridigital_certidao', 'rpa_ridigital_vm'];
 
     /**
      * Procedência de um provider.

@@ -1,9 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-11-22
+atualizado: 2026-11-30
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
+
+## Dompdf que falha deixa o worker sem `pcre.jit` — 30/11/2026
+
+`Dompdf::render()` desliga o `pcre.jit` e só o religa se terminar sem exceção. No worker da fila
+o estado ficava até o restart, e a leitura do PDF da CND estadual (`TextoPdf::identityH`) falhava com
+"JIT stack limit exhausted": a emissão caía em `retry` e o valor era devolvido. Medido na suíte (guia
+malformada da PBH seguida da CND estadual de GO, BA, MS e MT). Correção: `App\Support\Pdf\ConfiguracaoDompdf::restaurar()`
+nos quatro `catch` de PDF dos providers e do arquivador, e no início de cada job (`Queue::before`).
+Regressão: `PbhCndOnlineProviderTest` ("falha ao gerar o PDF da guia").
 
 ## Explicação do preço no orçamento da API — 20/10/2026
 

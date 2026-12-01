@@ -2,6 +2,10 @@
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 
+// Este arquivo grava no banco (usuário, chamada de fonte, custo de provedor) e não tinha
+// transação: a linha sobrevivia ao teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * O selo "Receita" do cabeçalho do card: quais consultas o recebem e o que ele diz.
  *

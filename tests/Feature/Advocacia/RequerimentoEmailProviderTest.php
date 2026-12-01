@@ -7,6 +7,10 @@ use App\Services\Consultas\Requerimento\RequerimentoEmailProvider;
 use App\Services\Consultas\Requerimento\RequerimentoTjspCriminal2g;
 use Illuminate\Support\Facades\Mail;
 
+// Este arquivo grava no banco (usuário, processo, pedido de certidão) e não tinha transação: a
+// linha sobrevivia ao teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 beforeEach(function () {
     // Quem assina o requerimento. Em produção vem do `.env` — ver o 🔴 de `advocacia.requerimento`.
     config()->set('advocacia.requerimento.signatario_nome', 'FELIPE DEVECCHI DAIGE');

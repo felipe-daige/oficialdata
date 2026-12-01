@@ -2,6 +2,10 @@
 
 use Illuminate\Support\Facades\Http;
 
+// Este arquivo grava no banco (usuário, chamada de fonte, custo de provedor) e não tinha
+// transação: a linha sobrevivia ao teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * `consulta:conferir-tribunal` — o kit da conferência humana descrita em
  * `docs/verticais/advocacia/conferencia-tribunais.md`.

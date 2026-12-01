@@ -1224,6 +1224,7 @@ class ComprovanteArquivador
 
             return $pdf !== '' ? $pdf : null;
         } catch (\Throwable $e) {
+            \App\Support\Pdf\ConfiguracaoDompdf::restaurar();
             $this->avisar('falha ao converter comprovante HTML em PDF', $userId, ['erro' => $e->getMessage()]);
 
             return null;

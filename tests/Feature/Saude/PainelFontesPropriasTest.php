@@ -20,6 +20,17 @@ beforeEach(function () {
     config([
         'rpa.vigilancia.raiz_app' => Storage::disk('local')->path('raiz-app'),
         'consultas.certificado_a1.caminho' => '', 'consultas.certificado_a1.senha' => '',
+        // `ceis` e `improbidade` só são fontes PRÓPRIAS com estas chaves, que são do `.env` de produção.
+        // Sem elas o painel não as lista, e "contadores somam as linhas" só passava no CI porque a
+        // chamada gravada por outro teste contava como "funciona" (30/11/2026). Credencial falsa: o
+        // painel só lê o que já está gravado, não chama origem.
+        'consultas.ceis_provider' => 'portal_transparencia',
+        'consultas.providers.portal_transparencia.api_key' => 'chave-de-teste',
+        'consultas.improbidade_provider' => 'cnj_improbidade',
+        'services.twocaptcha.key' => 'chave-de-teste',
+        'consultas.cndt_provider' => 'rpa_cndt',
+        'rpa.ativo' => true,
+        'rpa.proxy_residencial.ativo' => true,
     ]);
     $this->travelTo('2026-10-20 12:00:00');
 });

@@ -216,6 +216,7 @@ class PjeCertidoesProvider implements ConsultaProvider
             return $pdf !== '' ? $pdf : null;
         } catch (\Throwable $e) {
             // Veredito sem anexo é melhor que consulta derrubada.
+            \App\Support\Pdf\ConfiguracaoDompdf::restaurar();
             Log::warning('pje-certidoes: falha ao gerar o PDF da certidão', ['erro' => $e->getMessage()]);
 
             return null;

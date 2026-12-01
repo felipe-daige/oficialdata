@@ -61,6 +61,17 @@ jobs:
             done
             exit 1
           fi
+      # `->uses(Trait::class)` numa chamada de teste NÃO liga o trait no Pest 3: o teste roda sem
+      # transação e o que ele grava fica no banco para os seguintes. Era o caso de dois arquivos de
+      # Monitoramento, e as falhas só apareciam na suíte inteira (30/11/2026). O trait vai no arquivo.
+      - name: Guarda — trait de banco declarado no arquivo, não por teste
+        if: ${{ !cancelled() }}
+        run: |
+          achados=$(grep -rnE '\)->uses\(' tests --include=*.php || true)
+          if [ -n "$achados" ]; then
+            echo "$achados" | while IFS= read -r l; do echo "::error::${l%%:*}: use uses(...) no topo do arquivo, não ->uses() no teste"; done
+            exit 1
+          fi
       - name: composer install
         if: ${{ !cancelled() }}
         run: composer install --no-interaction --no-progress --prefer-dist
@@ -135,6 +146,11 @@ jobs:
       QUEUE_CONNECTION: sync
       MAIL_MAILER: array
       # Os mesmos toggles que o serviço `app-test` do docker-compose.yml neutraliza.
+      # Domínios de produção: `Route::domain(Marca::dominioApi())` é resolvido no BOOT, então sem
+      # `API_URL` as rotas de api.oficialdata.com.br nem existem, e os testes que chamam esse host
+      # caíam em 404 (33 só no PortalApiTest, 30/11/2026). O app-test herda os dois do `.env`.
+      APP_URL: https://oficialdata.com.br
+      API_URL: https://api.oficialdata.com.br
       CONSULTAS_INFOSIMPLES_ATIVO: 'false'
       CONSULTAS_INFOSIMPLES_TESTE_CNPJS: ''
       CONSULTAS_INFOSIMPLES_TESTE_CPFS: ''
