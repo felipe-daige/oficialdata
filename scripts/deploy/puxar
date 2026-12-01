@@ -13,6 +13,10 @@
 # reset --hard ou stash: a pasta É o site. Registro de cada execução em storage/logs/deploy.log.
 # Workers esperam o queue:restart por ESPERA_WORKERS segundos (padrão 120) antes do docker restart.
 set -euo pipefail
+# Com pipefail, `cmd | head -N` mata o script quando `cmd` tem mais de N linhas: o `head` sai, o
+# `cmd` leva SIGPIPE (141) e o `set -e` encerra calado, sem `die` nem linha no deploy.log. Foi o
+# deploy de 31 commits de 01/12/2026, que parou depois da lista em metade das tentativas. Cortar a
+# saída com `git log -n` ou `sed -n '1,Np'` (lê tudo), nunca com `head`.
 
 PROD=/var/www/html
 REPO=felipe-daige/oficialdata
@@ -61,10 +65,10 @@ fi
 
 if [ $MODO = voltar ]; then
     echo "VOLTA: sai $(git rev-list --count "$ALVO..$ATUAL") commit(s)"
-    git log --oneline "$ALVO..$ATUAL" | head -30
+    git log --oneline -n 30 "$ALVO..$ATUAL"
 else
     echo "entra: $(git rev-list --count "$ATUAL..$ALVO") commit(s)"
-    git log --oneline "$ATUAL..$ALVO" | head -30
+    git log --oneline -n 30 "$ATUAL..$ALVO"
 fi
 ARQS=$(git diff --name-only "$ATUAL" "$ALVO")
 echo "arquivos: $(echo "$ARQS" | grep -c . || true)"
@@ -92,12 +96,12 @@ done < <(git diff -z --name-only HEAD; git ls-files -z --others --exclude-standa
 if [ ${#ADOTAR[@]} -gt 0 ]; then
     echo
     echo "↺ ${#ADOTAR[@]} arquivo(s) alterado(s) direto na produção já iguais ao alvo: o deploy os adota sem reescrever"
-    printf '   %s\n' "${ADOTAR[@]}" | head -30
+    printf '   %s\n' "${ADOTAR[@]}" | sed -n '1,30p'
 fi
 if [ ${#RESTO[@]} -gt 0 ]; then
     echo
     echo "⚠ arquivos alterados direto na produção (fora de qualquer commit):"
-    git status --porcelain -- "${RESTO[@]}" | head -30
+    git status --porcelain -- "${RESTO[@]}" | sed -n '1,30p'
     if [ $MESMO_SUJO = 0 ] && [ $VER = 0 ]; then
         die "pasta de produção suja. Leve essas mudanças para uma worktree e um PR (depois do merge o puxar as adota) ou o dono descarta; --mesmo-sujo para seguir assim."
     fi
