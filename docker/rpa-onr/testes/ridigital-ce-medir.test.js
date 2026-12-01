@@ -27,7 +27,8 @@ test('o AjaxPro diz o método no cabeçalho, não na URL: a trava olha os dois',
 test('passo que mexe no CPF, no protocolo ou no WS é proibido', () => {
   for (const p of [{ acao: 'clicar', seletor: '#btnProsseguirCPFCNPJ' }, { acao: 'postback', alvo: 'btnConcluirPesquisa' },
     { acao: 'clicar', seletor: '#btnConcluirPesquisa' }, { acao: 'clicar', seletor: 'input[onclick*="GetNomePessoa"]' },
-    { acao: 'postback', alvo: 'WS_Cadastra' }]) {
+    { acao: 'postback', alvo: 'WS_Cadastra' }, { acao: 'clicar', seletor: '#btnOkCPF' }, { acao: 'postback', alvo: 'btnOkCPF' },
+    { acao: 'clicar', seletor: 'input[value=" Finalizar "]' }]) {
     assert.equal(passoProibido(p), true, JSON.stringify(p));
   }
   assert.equal(passoProibido({ acao: 'postback', alvo: 'aceiteTermo' }), false);

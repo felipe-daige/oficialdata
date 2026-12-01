@@ -179,11 +179,11 @@ Lido no HTML e no JavaScript públicos de `ridigital.org.br/CE/NewPesquisaPrevia
 | 1 | Estado + "Li, e estou ciente" (postback `aceiteTermo`) | não |
 | 2 | Cidade(s) | não |
 | 3 | Cartório(s), cada um com valor + ISS; total na tela (`calculaValorTotal`: soma `intValorPesquisa + data-iss` de cada `chkCartorio` marcado) | não |
-| 4 | CPF/CNPJ + nome (`GetNomePessoa`, atrás de **reCAPTCHA v2**, sitekey `6Lf36p0l…`) e "Prosseguir" | **sim, sem tela de confirmação** |
+| 4 | CPF/CNPJ + nome (reCAPTCHA v2, sitekey `6Lf36p0l…`) e "Finalizar" (`btnProsseguirCPFCNPJ`) | **sim, sem tela de confirmação** |
 | 5 | Resultado por cartório, na hora | já cobrado |
 | 6 | Botão "Protocolo" (`gerarProtocoloCE`): só abre `impProtocoloPesquisaCE.aspx` para imprimir | não |
 
-- 🔴 **O ato pago é o "Prosseguir" do passo 4.** Ele busca cada cartório marcado
+- 🔴 **O ato pago é o botão do passo 4 (`btnProsseguirCPFCNPJ`, rótulo "Finalizar").** Ele busca cada cartório marcado
   (`BuscarDadosWsCentralSAEC`) e, ao terminar, o próprio navegador chama
   `WS_CadastraPesquisaCartorio.aspx` (`actionType: 0`, com `cartorios` e `ocorrencias`), que
   **registra e debita** (`registrado = debitado = true`; a resposta `OK;<saldo>` atualiza os créditos).
@@ -195,6 +195,23 @@ Lido no HTML e no JavaScript públicos de `ridigital.org.br/CE/NewPesquisaPrevia
 - **Preço = por cartório marcado** (valor do estado + ISS do cartório). Não dá para saber pelo
   código se o cartório sem ocorrência também é debitado: só o 1º ato pago (F3) responde.
 - Em SP, marcar 2 cartórios ou mais abre aviso sugerindo a Pesquisa Prévia (`hdnShowMessagePO`).
+- **Medido LOGADO em 01/12/2026 (R$ 0, saldo R$ 222,40 igual antes e depois, listagem de pesquisas com
+  0 itens), São Paulo e Campo Grande, até a tela do CPF sem enviar nada:**
+  - Cidades: checkbox `GridCidades__ctlN_chkCidade` com o nome na célula ao lado; a capital vem como
+    "SÃO PAULO - CAPITAL". Aceite: `#chkHabilitar` libera `#btnProsseguirCidades`. O aviso inicial
+    (`#chkModalAlerta`) não aparece para a conta já logada.
+  - Cartórios: `gridCartorios__ctlN_chkCartorio` dentro de `<span data-iss="0.0900">`, e as células
+    cidade, "01º Cartório", "R$ 7,53", "ISS: R$ 0,09". 🔴 **Não há CNS nem código**: a identidade é
+    cidade + ordinal. `intValorPesquisa` (script) é o valor unitário; `#btnProsseguirCartorios` segue.
+  - **Total por cartório = valor + ISS, e é o número da `TabelaPublicaOnr`:** SP 7,53 + 0,09 = **7,62**;
+    MS 16,90 + 0,57 = **17,47**; dois em SP = 15,24 (`hdValorTotalPesquisa`). Nada se soma depois.
+  - Tela do CPF: `txtCPFCNPJ`, `btnOkCPF` ("CARREGAR NOME", postback que ENVIA o CPF), `txtNome`,
+    `dpdFinalidade` (1 a 4; a 2 é a que declaramos), `rblImoveisDireitos` (1 = só onde é titular, 2 =
+    também os transferidos desde `txtDataTransf`), `g-recaptcha-response` e `btnProsseguirCPFCNPJ`, cujo
+    rótulo é **" Finalizar "**: é o botão que cobra. `GetNomePessoa` (AjaxPro) existe no JS mas, logado, o
+    nome vem do postback `btnOkCPF`.
+  - SP com 2 cartórios põe `hdnShowMessagePO` = `true`, mas não travou o avanço: chegou à tela do CPF.
+  - `hdID` é o código da conta (igual em toda tela), não um pedido.
 - Consequência para o robô: tudo até o passo 3 é R$ 0 e lê o total exato; o passo 4 só com
   autorização de ato pago (`AutorizacaoAtoPago`) e captcha resolvido.
 

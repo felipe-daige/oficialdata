@@ -36,7 +36,8 @@ export const requisicaoPaga = ({ url, headers = {}, postData = null }) => {
 };
 
 const ACOES = new Set(['clicar', 'marcar', 'selecionar', 'postback']);
-const ALVO_PROIBIDO = /CPFCNPJ|Concluir|Protocolo|GetNome|WS_/i;
+// `btnOkCPF` ("Carregar nome") envia o CPF por postback e o botão pago se chama "Finalizar" (medido 01/12/2026).
+const ALVO_PROIBIDO = /CPF|Finalizar|Concluir|Protocolo|GetNome|WS_/i;
 
 export const passoProibido = (passo) => !ACOES.has(passo?.acao)
   || ALVO_PROIBIDO.test(`${passo?.seletor ?? ''} ${passo?.alvo ?? ''}`);
