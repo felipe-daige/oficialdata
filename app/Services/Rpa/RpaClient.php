@@ -48,6 +48,9 @@ class RpaClient
         '/onr/ce/preparar',
         '/onr/ce/pedido',
         '/onr/ce/estado',
+        '/onr/certidao-tipo/preparar',
+        '/onr/certidao-tipo/pedido',
+        '/onr/certidao-tipo/estado',
     ];
 
     /** Conta ONR do pedido em curso; `null` = a conta atual (`rpa.onr.conta`). Ver `paraContaOnr`. */
@@ -122,6 +125,12 @@ class RpaClient
         '/onr/ce/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'ACIMA_DO_TETO',
             'SALDO_INSUFICIENTE', 'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE', 'NAO_AUTORIZADO', 'ABANDONADO'],
         '/onr/ce/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'JA_EXISTE', 'NAO_ENVIADO'],
+        // Certidões por tipo (robô de 01/12/2026): os desfechos que não são falha.
+        '/onr/certidao-tipo/preparar' => ['TIPO_INDISPONIVEL', 'DADOS_RECUSADOS', 'PEDIDO_INVALIDO'],
+        '/onr/certidao-tipo/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO',
+            'SEM_SALDO', 'CREDITO_INDISPONIVEL', 'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE', 'NAO_AUTORIZADO',
+            'ABANDONADO', 'MODO_DIVERGENTE', 'TIPO_INDISPONIVEL', 'DADOS_RECUSADOS', 'PAR_NAO_MEDIDO'],
+        '/onr/certidao-tipo/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'JA_EXISTE', 'CHAVE_DIVERGENTE', 'PEDIDO_INVALIDO'],
     ];
 
     public function configurado(): bool
@@ -331,6 +340,33 @@ class RpaClient
         }
 
         return $this->chamar('post', '/onr/ce/pedido', $pedido, 300);
+    }
+
+    /**
+     * Certidão do RI por tipo, parte GRATUITA: anda até a confirmação e diz `modo` (tabelado | orcamento),
+     * `emolumento`, `prazo`, `saldo`. `TIPO_INDISPONIVEL` e `DADOS_RECUSADOS` são respostas, não falhas.
+     *
+     * @return array<string, mixed>
+     */
+    public function riCertidaoTipoPreparar(array $pedido): array
+    {
+        return $this->chamar('post', '/onr/certidao-tipo/preparar', $pedido, 120);
+    }
+
+    /** 🔴 O ato que DEBITA (tabelado). Chave, intenção e `AutorizacaoAtoPago` (rota `certidao-tipo`) ANTES. */
+    public function riCertidaoTipoPedido(array $pedido): array
+    {
+        if (! config('consultas.registradores.certidoes_tipo.habilitado', false)) {
+            return ['estado' => 'PROTOCOLO_DESLIGADO'];
+        }
+
+        return $this->chamar('post', '/onr/certidao-tipo/pedido', $pedido, 300);
+    }
+
+    /** Intenção durável da certidão por tipo: só lê. `AUSENTE` sozinho não prova ausência de ato. */
+    public function riCertidaoTipoEstado(string $chave): array
+    {
+        return $this->chamar('post', '/onr/certidao-tipo/estado', ['chave_idempotencia' => $chave], 30);
     }
 
     /** Intenção durável da qualificada, por chave: só lê, nunca pede. `AUSENTE` sozinho não prova ausência de ato. */

@@ -2876,6 +2876,14 @@ return [
         // Pesquisa qualificada (F2, docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md). Tudo fechado por
         // padrão: a tela só abre com `habilitado`, só para admin enquanto `somente_admin`, e o modo vigiado
         // limita os pedidos pagos em voo (-1 = sem limite). O robô tem portão próprio (`RPA_ONR_CE_PERMITIR`).
+        // Certidões por tipo do RI Digital (ônus, vintenária, transcrição etc.), F2a: só o modo tabelado.
+        // docs/provedores/onr/produtos-novos.md. Fechado por padrão; o robô tem `RPA_ONR_CERTIDAO_TIPOS_PERMITIR`.
+        'certidoes_tipo' => [
+            'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_HABILITADO', false),
+            'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_SOMENTE_ADMIN', true),
+            'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_LIMITE', 1),
+            'validade_cotacao_minutos' => 60,
+        ],
         'qualificada' => [
             'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO', false),
             'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_SOMENTE_ADMIN', true),
