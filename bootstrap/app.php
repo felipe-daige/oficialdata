@@ -32,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // TrustProxies porque a decisão é por Host, e é o TrustProxies que faz o Laravel enxergar
         // o host real por trás do Traefik.
         $middleware->append(\App\Http\Middleware\RestringeHostApi::class);
+        // No host de `FICHA_URL` (Ficha do Imóvel) só responde a Ficha; `www.` vira 301. Mesmo motivo
+        // de ficar logo depois do TrustProxies: a decisão é por Host.
+        $middleware->append(\App\Http\Middleware\RestringeHostFicha::class);
         // Cabeçalhos de segurança (anti-clickjacking, nosniff, HSTS, referrer-policy)
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         // Fragmento do SPA e JSON saem `no-store`: a mesma URL devolve a página inteira OU o
@@ -126,5 +129,18 @@ return Application::configure(basePath: dirname(__DIR__))
             return redirect('/login')->withErrors([
                 'email' => 'Sua sessão de login expirou antes do envio. Recarregue a página e tente novamente. Se continuar acontecendo, fale com o suporte pelo WhatsApp.',
             ]);
+        });
+
+        // 404 no host da Ficha do Imóvel sai com a cara da Ficha, nunca com a da OficialData.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() !== 404 || $request->expectsJson() || ! \App\Support\Ficha\MarcaFicha::requisicaoNoHost()) {
+                return null;
+            }
+
+            return response()->view('ficha.erro-404', [
+                'titulo' => 'Página não encontrada | '.\App\Support\Ficha\MarcaFicha::NOME,
+                'descricao' => 'Esta página não existe na Ficha do Imóvel.',
+                'canonical' => \App\Support\Ficha\MarcaFicha::url('/'),
+            ], 404);
         });
     })->create();
