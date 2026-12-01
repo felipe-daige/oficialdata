@@ -26,6 +26,13 @@ class VerificarMensalidadesProvedoresCommand extends Command
             $s = $mensalidades->situacao($provedor);
             $ate = $s['valido_ate']?->format('d/m/Y') ?? '-';
 
+            if (($s['saldo_gb'] ?? null) !== null) {
+                $this->line(($s['estado'] === MensalidadeProvedorService::ESTADO_EM_DIA ? '✓' : '⚠')
+                    ." {$provedor}: ".number_format($s['saldo_gb'], 2, ',', '.').' GB restantes (IPRoyal).');
+
+                continue;
+            }
+
             $this->line(match ($s['estado']) {
                 MensalidadeProvedorService::ESTADO_SEM_REGISTRO => "· {$provedor}: sem pagamento registrado.",
                 MensalidadeProvedorService::ESTADO_EM_DIA => "✓ {$provedor}: em dia até {$ate} ({$s['dias_restantes']} dia(s)).",
