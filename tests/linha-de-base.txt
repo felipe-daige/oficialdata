@@ -156,7 +156,7 @@ Tests\Feature\Api\BuscaNacionalExecutorTest::it lote da busca leva api_slug e o 
 Tests\Feature\Api\BuscaNacionalExecutorTest::it monta UMA cadeia de jobs por sistema, na fila api-busca
 Tests\Feature\Api\BuscaNacionalExecutorTest::it o cenário de teste tem as quatro fontes aplicáveis
 Tests\Feature\Api\BuscaNacionalExecutorTest::it o plano da busca guarda a composição das fatias
-Tests\Feature\Api\CatalogoApisPropriasTest::it as cento e quarenta e três abertas são exatamente as provadas; gate fechado e sondagem reprovada, não
+Tests\Feature\Api\CatalogoApisPropriasTest::it as APIs abertas são exatamente as provadas; gate fechado e sondagem reprovada, não
 Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('BA')"
 Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('GO')"
 Tests\Feature\Api\CndEstadualApiTest::it GO BA MS MT MA atravessam API fila parser arquivo download isolamento e replay sem revenda with data set "@('MS')"

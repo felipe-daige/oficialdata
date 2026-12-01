@@ -116,7 +116,9 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As demais seguem card.
  */
-it('as cento e oitenta abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+// Sem a quantidade no nome: a linha de base do CI guarda a falha PELO NOME, e cada API aberta o
+// renomeava e virava "falha nova" (além de conflitar entre PRs). A contagem é a própria lista.
+it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
