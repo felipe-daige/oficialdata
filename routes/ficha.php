@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Ficha\AreaFichaController;
 use App\Http\Controllers\Ficha\CompraFichaController;
 use App\Http\Controllers\Ficha\SiteFichaController;
 use App\Support\Ficha\MarcaFicha;
@@ -29,4 +30,12 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
         Route::get('/pedidos/{token}/situacao', [CompraFichaController::class, 'situacao'])->name('pedido.situacao');
         Route::get('/pedidos/{token}/documento', [CompraFichaController::class, 'documento'])->name('pedido.documento');
     });
+
+    // Área logada (plano 3): link no e-mail, sem senha. Liga com a venda (FICHA_COMPRA).
+    Route::get('/entrar', [AreaFichaController::class, 'entrar'])->name('entrar');
+    Route::post('/entrar', [AreaFichaController::class, 'pedirLink'])->middleware('throttle:5,10,ficha-entrar')->name('entrar.pedir');
+    Route::get('/entrar/{nonce}', [AreaFichaController::class, 'link'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.link');
+    Route::post('/sair', [AreaFichaController::class, 'sair'])->name('sair');
+    Route::get('/conta/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
+    Route::redirect('/conta', '/conta/pedidos');
 });
