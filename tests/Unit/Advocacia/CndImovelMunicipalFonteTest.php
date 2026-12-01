@@ -853,6 +853,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],
+        ['valor' => 'es:vitoria', 'label' => 'Vitória/ES (inscrição fiscal do carnê, não a imobiliária)'],
     ])->and(config('advocacia.requisitos_alvo.cnd_imovel_municipal'))->toBe(['imovel_prefeitura', 'inscricao_imobiliaria']);
 });
 
