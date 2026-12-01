@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-01
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -532,6 +532,8 @@ têm a mesma proteção.
 
 ## Log
 
+- 2026-12-01 — [x] Robô da pesquisa qualificada (`/onr/ce/medir`, `/preparar`, `/pedido`, `/estado`, imagem `rpa-20261201-onr-a-amd64`, NO AR desde 01/12 12:43, PR #81; no nó trocado: cotação SP 1+2 R$ 15,24, pedido `PROTOCOLO_DESLIGADO`, saldo R$ 222,40, `/onr/pnb/saldo` ok): cotação R$ 0 provada ao vivo em SP e MS, pedido pago atrás de `RPA_ONR_CE_PERMITIR` e `AutorizacaoAtoPago`. Falta: lado Laravel (F2) e o 1º pedido real com OK. [Rotas](f4-f5-multi-uf-e-qualificada.md)
+- 2026-12-01 — [x] Pesquisa qualificada (`/CE/`): o "Prosseguir" do CPF/CNPJ é o ato pago, sem tela de confirmação; passos 1 a 3 são R$ 0, com total por cartório; reCAPTCHA v2 no passo 4; "nada consta" na hora. Lido no código público, R$ 0. [Detalhe](f4-f5-multi-uf-e-qualificada.md#como-o-formulário-cobra-medido-em-01122026-r-0-sem-login)
 - 2026-11-26 — [x] Certidão de inteiro teor verdadeira retida como "documento provisório": pedido #164 (1º RI de Valinhos/SP, 8,9 MB, 6 páginas "Microsoft: Print To PDF"). O cartório emitiu às 11h44 BRT, o robô achou a prova (`com_prova: true`), mas `App\Support\Pdf\TextoPdf::de()` usava `preg_match_all` lazy sobre o arquivo inteiro, que estourou o `pcre.backtrack_limit` e devolveu `false`: nenhum stream inflado, código "ausente". Ficou 15 min baixando a cada ~50 s, até `certidoes:entregar-manual --sem-codigo` às 12h03 (código `A3K6Q-…` confirmado no validador do ONR antes). Varredura trocada por `strpos`; teste `tests/Unit/Support/TextoPdfPdfGrandeTest.php`.
 - 2026-11-24 — [x] PDF da Pesquisa Prévia lista no máximo 300 matrículas (`ComprovanteArquivador::PESQUISA_PREVIA_LINHAS_PDF`) e avisa o total. Tela e PDF do lote também escrevem as primeiras 300 (`ResultadoDetalhePresenter::PREVIA_LINHAS_EXIBIDAS`) e a lista inteira sai na planilha (`?planilha=1` na rota de comprovante); bloco e API seguem completos. Lote #1174 (SABESP/SP, 1.810 matrículas): dompdf estourou 256 MB (fatal, fora do `catch`), a entrega tardia matou worker 9 vezes (3 em cada) e o card ficou em "Em andamento" com o ONR já respondido. Medido: 200 linhas 64 MB, 400 linhas 110 MB, 800 estoura.
 - 2026-11-24 — [x] Cadeia dominial (tipo 18, BETA) NO AR para todos: robô `rpa-20261124-onr-a-amd64`, portões ligados, provas R$ 0; quitação real ainda não homologada (1º cliente). [Desenho e log](cadeia-dominial.md).
@@ -539,6 +541,7 @@ têm a mesma proteção.
 - 2026-11-21 — [x] Robô `onr-zg` lê o motivo da recusa da origem (`alert` solto); #1151 = "CNM inválido!", explicado ao cliente.
 - 2026-11-21 — [x] Matrícula igual ao CPF/CNPJ recusada na entrada (602, sem cobrança) e imóvel divergente na confirmação com mensagem que diz o que conferir; origem: lote #1151. [Seção](#matrícula-igual-ao-cpfcnpj-e-imóvel-divergente--21112026).
 
+- 2026-12-01 — [x] PDF de cartório (matrícula, inteiro teor e cadeia dominial) sai SEM o requerente em toda entrega, não só na tela e na API (Felipe, 30/11: "sempre tira"): anexo de e-mail (`KitDocumentos`, certidão pronta), WhatsApp, Meus Arquivos (download e visualização) e anexo do relatório de compra de imóvel. Se a cópia falha, o documento fica de fora (o e-mail e o WhatsApp seguem com o link ou a imagem); nunca sai o original. Resumo diário de renovação não leva cartório. Teste: `EntregaSemRequerenteTest`, conferido falhando sem a mudança.
 - 2026-10-30 — [x] Download/preview dos endpoints de comprovante web e documento API de matrícula e inteiro teor removem automaticamente a linha textual `SOLICITADO POR:` da cópia entregue. Original privado preservado; sem a linha, bytes intactos. Remoção em PDF assinado gera cópia modificada, não original assinado. Dependência `python3-fitz` no Dockerfile e app atual. Não cobre identificação rasterizada ou outros rótulos; provas locais no ledger.
 
 - 2026-10-20 — [x] `pesquisa_previa_bens` `degradado` desde 09/10 02:37 UTC era voto falso: o `retry`/`202` do pedido enfileirado contava como queda e a entrega nunca reabria (pedido #29, 16/10, respondido). `202` agora é neutro no breaker ([saúde](../../plataforma/camada-consultas/saude-fontes.md)); a linha publicada ainda precisa voltar ao controle automático. Mapas `onr_mapa_*` em `manutencao` por `ONR_MAPA_ATIVO` ausente (default `false`): é o gate fechado do I1/I2 de 17/10 (`57d13f6c`), não queda; `onr_mapa_registro` não depende dele. Os 43 testes do RPA que chamavam o `rpa-onr` de produção pelo `.env` ganharam baseline `rpa.onr.base_url = ''` em `tests/Pest.php`.

@@ -369,6 +369,14 @@ class PrecoMonitoramento
                 if ($custo !== null) {
                     return $custo;
                 }
+
+                // Custo desconhecido cai no preço FIXO do plano, nunca em zero: a varredura do topo
+                // é R$ 0,00 (`preco_varredura_processo`), então a linha de baixo daria de graça a
+                // fonte paga que entrasse sem custo cadastrado (Felipe, 01/12/2026).
+                return max(
+                    $this->entitlements->precoAvulsaInfosimples($user),
+                    $this->entitlements->precoVarreduraProcesso($user),
+                );
             }
         }
 

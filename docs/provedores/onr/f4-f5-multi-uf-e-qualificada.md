@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-08-30
+atualizado: 2026-12-01
 owner: OficialData
 tags: [rpa, onr, pesquisa-previa, busca-de-bens, multi-uf, pesquisa-qualificada]
 ---
@@ -164,10 +164,75 @@ diferença entre R$ 1.080 e um pedido só.
    ([[project-certidoes-2-etapas-email]]).
 2. **"Matrícula não informada" ou registro desatualizado na prévia OBRIGA a qualificada** — que
    cobra emolumento novo. **O funil tem 3 cobranças, não 1**, e a tela precisa dizer isso antes.
-3. **O container não fala `/CE/` ainda.** `docker/rpa/src/onr/pnb.js` implementa `pesquisa`
+3. **O container não fala `/CE/` ainda.** `docker/rpa-onr/src/onr/pnb.js` (era `docker/rpa/`; conferido em 01/12/2026) implementa `pesquisa`
    (`/PO/`), `listagem`, `cobertura`, `saldo`, `resultado`, `cobranca`, `pagar`. Não há rota de
-   qualificada — e `docker/rpa` é **imagem buildada**, então a F5 exige rebuild e deploy do
+   qualificada — e `docker/rpa-onr` é **imagem buildada**, então a F5 exige rebuild e deploy do
    container, ao contrário de tudo que se faz só no `app/`.
+
+### Como o formulário cobra (medido em 01/12/2026, R$ 0, sem login)
+
+Lido no HTML e no JavaScript públicos de `ridigital.org.br/CE/NewPesquisaPreviaCE.aspx?UF=SP`
+(responde `200` sem sessão; só os passos com dado pedem login). Nenhum formulário foi enviado.
+
+| Passo | Tela | Cobra? |
+|---|---|---|
+| 1 | Estado + "Li, e estou ciente" (postback `aceiteTermo`) | não |
+| 2 | Cidade(s) | não |
+| 3 | Cartório(s), cada um com valor + ISS; total na tela (`calculaValorTotal`: soma `intValorPesquisa + data-iss` de cada `chkCartorio` marcado) | não |
+| 4 | CPF/CNPJ + nome (reCAPTCHA v2, sitekey `6Lf36p0l…`) e "Finalizar" (`btnProsseguirCPFCNPJ`) | **sim, sem tela de confirmação** |
+| 5 | Resultado por cartório, na hora | já cobrado |
+| 6 | Botão "Protocolo" (`gerarProtocoloCE`): só abre `impProtocoloPesquisaCE.aspx` para imprimir | não |
+
+- 🔴 **O ato pago é o botão do passo 4 (`btnProsseguirCPFCNPJ`, rótulo "Finalizar").** Ele busca cada cartório marcado
+  (`BuscarDadosWsCentralSAEC`) e, ao terminar, o próprio navegador chama
+  `WS_CadastraPesquisaCartorio.aspx` (`actionType: 0`, com `cartorios` e `ocorrencias`), que
+  **registra e debita** (`registrado = debitado = true`; a resposta `OK;<saldo>` atualiza os créditos).
+  Não existe "confirmar" depois. Falha de busca chama `actionType: -1`.
+- **Fechar a aba no meio é perigoso:** o `onbeforeunload` avisa "O sistema ainda não concluiu esta
+  pesquisa" enquanto não registrou. O robô tem de esperar o `OK;`.
+- **"Nada consta" vem na hora**, cartório a cartório. Só o cartório **com ocorrência** recebe pedido
+  de confirmação, com resposta em até 5 dias úteis, lida depois em `ListagemPesquisasCE.aspx`.
+- **Preço = por cartório marcado** (valor do estado + ISS do cartório). Não dá para saber pelo
+  código se o cartório sem ocorrência também é debitado: só o 1º ato pago (F3) responde.
+- Em SP, marcar 2 cartórios ou mais abre aviso sugerindo a Pesquisa Prévia (`hdnShowMessagePO`).
+- **Medido LOGADO em 01/12/2026 (R$ 0, saldo R$ 222,40 igual antes e depois, listagem de pesquisas com
+  0 itens), São Paulo e Campo Grande, até a tela do CPF sem enviar nada:**
+  - Cidades: checkbox `GridCidades__ctlN_chkCidade` com o nome na célula ao lado; a capital vem como
+    "SÃO PAULO - CAPITAL". Aceite: `#chkHabilitar` libera `#btnProsseguirCidades`. O aviso inicial
+    (`#chkModalAlerta`) não aparece para a conta já logada.
+  - Cartórios: `gridCartorios__ctlN_chkCartorio` dentro de `<span data-iss="0.0900">`, e as células
+    cidade, "01º Cartório", "R$ 7,53", "ISS: R$ 0,09". 🔴 **Não há CNS nem código**: a identidade é
+    cidade + ordinal. `intValorPesquisa` (script) é o valor unitário; `#btnProsseguirCartorios` segue.
+  - **Total por cartório = valor + ISS, e é o número da `TabelaPublicaOnr`:** SP 7,53 + 0,09 = **7,62**;
+    MS 16,90 + 0,57 = **17,47**; dois em SP = 15,24 (`hdValorTotalPesquisa`). Nada se soma depois.
+  - Tela do CPF: `txtCPFCNPJ`, `btnOkCPF` ("CARREGAR NOME", postback que ENVIA o CPF), `txtNome`,
+    `dpdFinalidade` (1 a 4; a 2 é a que declaramos), `rblImoveisDireitos` (1 = só onde é titular, 2 =
+    também os transferidos desde `txtDataTransf`), `g-recaptcha-response` e `btnProsseguirCPFCNPJ`, cujo
+    rótulo é **" Finalizar "**: é o botão que cobra. `GetNomePessoa` (AjaxPro) existe no JS mas, logado, o
+    nome vem do postback `btnOkCPF`.
+  - SP com 2 cartórios põe `hdnShowMessagePO` = `true`, mas não travou o avanço: chegou à tela do CPF.
+  - `hdID` é o código da conta (igual em toda tela), não um pedido.
+- **Rotas do robô (01/12/2026, `docker/rpa-onr/src/onr/ridigital/ce-*.js`, imagem `rpa-20261201-onr-a-amd64`):**
+  - `POST /onr/ce/medir` `{uf, passos}`: anda a tela com passos do corpo; nenhum passo envia CPF e a rede
+    aborta o que cobra.
+  - `POST /onr/ce/preparar` `{uf, municipio, cartorios: ["1", …]}`: cotação R$ 0 (`cartorios[].valor/iss/total`,
+    `total`, `saldo`, `pedido_permitido`). Cartório por ordinal da cidade; total conferido contra a tela.
+    Ao vivo em 01/12: SP 1+2 R$ 15,24 em 14,7 s; Campo Grande 1 R$ 17,47 em 12,5 s.
+  - `POST /onr/ce/pedido` `{chave_idempotencia, uf, municipio, cartorios, documento, finalidade, total_autorizado,
+    captcha_token}`: portão `RPA_ONR_CE_PERMITIR` e `atoAutorizado` (rota `ce-pedido`). Estados:
+    `PEDIDO_INVALIDO`, `PROTOCOLO_DESLIGADO`, `NAO_AUTORIZADO`, `CHAVE_DIVERGENTE`, `COTACAO_DIVERGENTE`,
+    `ACIMA_DO_TETO`, `SALDO_INSUFICIENTE`, `NAO_ENVIADO` (antes do clique, nada cobrado), `AMBIGUO` (depois do
+    clique, nunca reenvia), `PROTOCOLADO` / `JA_EXISTE`. Intenção em `/estado/onr/ce/pedidos`; evidência em
+    `rpa/ridigital/ce/pedido-<chave>.html`, salva também em falha depois do clique.
+  - Revisão de 01/12: o estado guardado responde ANTES do portão e da autorização (`POST /onr/ce/estado` é a
+    leitura; nunca re-postar o pedido para conferir); a autorização tem de trazer `valor_maximo` e o limite é o
+    menor entre ele e `total_autorizado`; autorização e abandono são conferidos de novo dentro da fila; o
+    documento que a tela devolve depois do "Carregar nome" tem de ser o pedido; o protocolo (`hdIDPesquisa`)
+    é gravado na intenção assim que a tela pós-Finalizar chega, antes de esperar o WS.
+  - 🔴 Falta medir com dinheiro: a tela depois do "Finalizar", a resposta do `WS_CadastraPesquisaCartorio` e a
+    leitura das respostas em `ListagemPesquisasCE.aspx` (vazia em 01/12: a conta nunca pediu).
+- Consequência para o robô: tudo até o passo 3 é R$ 0 e lê o total exato; o passo 4 só com
+  autorização de ato pago (`AutorizacaoAtoPago`) e captcha resolvido.
 
 ### O maquinário que já existe para copiar (não reinventar)
 
