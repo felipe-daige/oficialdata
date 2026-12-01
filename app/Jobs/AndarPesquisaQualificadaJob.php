@@ -47,4 +47,13 @@ class AndarPesquisaQualificadaJob implements ShouldQueue
             'reconciliar' => $robo->reconciliar($p),
         };
     }
+
+    /** Antes do envio, nada foi ao ONR e o valor volta; depois, só a reconciliação decide. */
+    public function failed(?\Throwable $e): void
+    {
+        $p = CertidaoPedido::find($this->pedidoId);
+        if ($p !== null) {
+            app(PesquisaQualificadaRobo::class)->falhou($p, $this->passo, (string) $e?->getMessage());
+        }
+    }
 }
