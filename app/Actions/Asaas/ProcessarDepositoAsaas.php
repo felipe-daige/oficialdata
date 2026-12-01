@@ -105,7 +105,14 @@ class ProcessarDepositoAsaas
         $this->recarga->depoisDoCommit($acoesRecarga);
         $this->carteira->depoisDoCommit();
 
-        if ($recibo && $avisar && $payment->user !== null) {
+        // Compra avulsa da Ficha do Imóvel: abre o relatório (nunca lança) e o recibo de saldo da
+        // OficialData não vai para quem comprou lá.
+        $daFicha = \App\Models\FichaPedido::where('pagamento_id', $payment->id)->exists();
+        if ($daFicha) {
+            app(\App\Services\Ficha\PedidoFichaService::class)->confirmarPagamento($payment);
+        }
+
+        if ($recibo && $avisar && ! $daFicha && $payment->user !== null) {
             $forma = ['pix' => 'Pix', 'boleto' => 'Boleto', 'credit_card' => 'Cartão', 'debit_card' => 'Cartão de débito'][$payment->payment_method] ?? 'Asaas';
             $payment->user->notify($payment->tipo === AplicarRecargaAsaas::TIPO_COBRANCA
                 ? new RecargaAutomaticaConfirmadaNotification((string) $payment->pacote, (float) $payment->valor, $cobrancaId)

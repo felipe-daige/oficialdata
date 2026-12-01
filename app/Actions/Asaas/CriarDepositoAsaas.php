@@ -52,7 +52,7 @@ class CriarDepositoAsaas
      * ver `PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA`). Só vale no Pix; o serviço confere se a
      * conta ainda não depositou — o front não decide isso.
      */
-    public function execute(User $user, ?float $amount, ?string $documento, ?string $forma = null, bool $primeiraConsulta = false): MercadoPagoPayment
+    public function execute(User $user, ?float $amount, ?string $documento, ?string $forma = null, bool $primeiraConsulta = false, ?string $descricao = null): MercadoPagoPayment
     {
         if ($forma === 'cartao_salvo') {
             return $this->noCartaoSalvo($user, $amount);
@@ -90,7 +90,7 @@ class CriarDepositoAsaas
                 'value' => $valor,
                 // Vencimento curto: Pix e cartão caem na hora; o boleto ganha o dia seguinte.
                 'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
-                'description' => 'OficialData: saldo '.Dinheiro::brl($valor),
+                'description' => $descricao ?? 'OficialData: saldo '.Dinheiro::brl($valor),
                 'externalReference' => 'deposito:'.$payment->id,
             ]);
         } catch (RequestException $e) {
