@@ -16,7 +16,28 @@ class ComposicaoImovel
     /** @var list<string>|null */
     private ?array $disponiveis = null;
 
+    /**
+     * `compra` = R2 "Posso comprar?"; `anunciar` = "Pronto para anunciar", a versão leve: o dono leva
+     * só processos e não há donos anteriores (Felipe, 01/12/2026).
+     */
+    public const MODOS = ['compra', 'anunciar'];
+
     public function __construct(private ComposicaoEssencial $essencial, private CatalogoFontesAvulsas $catalogo) {}
+
+    /**
+     * Fontes de uma pessoa do pedido conforme o modo. Fonte única para execução, orçamento e
+     * cobertura prometida: se divergirem, a cobertura cobra bloco que não foi consultado.
+     *
+     * @return array<string, list<string>> UF => fontes
+     */
+    public function pessoa(string $modo, string $tipoPessoa, string $ufImovel, ?string $ufDomicilio = null): array
+    {
+        if ($modo !== 'anunciar') {
+            return $this->vendedor($tipoPessoa, $ufImovel, $ufDomicilio);
+        }
+
+        return array_filter([strtoupper($ufImovel) => $this->donoAnterior($tipoPessoa, $ufImovel)]);
+    }
 
     /**
      * Vendedor = R1 Essencial com a UF do imóvel como UF judicial, mais a UF do domicílio quando
@@ -145,13 +166,13 @@ class ComposicaoImovel
      * @param  list<array{tipo_pessoa: string}>  $vendedores
      * @return list<string> uma entrada por fonte executada (repetida por pessoa)
      */
-    public function todasDoPedido(array $vendedores, string $ufImovel, bool $comPrefeitura): array
+    public function todasDoPedido(array $vendedores, string $ufImovel, bool $comPrefeitura, string $modo = 'compra'): array
     {
         $todas = [];
         foreach ($vendedores as $v) {
-            $todas = array_merge($todas, ...array_values($this->vendedor($v['tipo_pessoa'], $ufImovel, $v['uf'] ?? null) ?: [[]]));
+            $todas = array_merge($todas, ...array_values($this->pessoa($modo, $v['tipo_pessoa'], $ufImovel, $v['uf'] ?? null) ?: [[]]));
         }
-        $max = (int) config('relatorios.imovel.donos_anteriores_max', 2);
+        $max = $modo === 'anunciar' ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
         for ($i = 0; $i < $max; $i++) {
             $todas = array_merge($todas, $this->donoAnterior('PF', $ufImovel));
         }

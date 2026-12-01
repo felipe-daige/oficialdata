@@ -221,9 +221,12 @@ it('a relação é limitada quando UM órgão chega ao teto, nunca pela soma del
     $r = eprocAvancadaProvider()->consultar('tjsp-eproc/processos', ['documento' => '29979036000140']);
     $bloco = (new TjspEprocProcessosFonte)->normalizar($r->raw, $r->status)['tjsp_eproc_processos'];
 
-    expect($bloco['relacao_limitada'])->toBe($limitada)->and(str_contains($bloco['mensagem'], '1.000'))->toBe($limitada);
+    expect($bloco['relacao_limitada'])->toBe($limitada)->and(str_contains($bloco['mensagem'], 'pode haver mais processos'))->toBe($limitada);
 })->with([
     '995 num órgão' => [fn () => ['SP' => eprocAvancadaLinhas(995, 4), 'EF' => eprocAvancadaVazia()], true],
+    // Medido em produção em 01/12/2026: o Banco do Brasil volta com 822 no SP, e só o índice de
+    // distribuição tem 48.777 processos dele desde jul/2025. O corte de 1.000 vem antes de um filtro.
+    '822 num órgão (Banco do Brasil)' => [fn () => ['SP' => eprocAvancadaLinhas(822, 4), 'EF' => eprocAvancadaVazia()], true],
     '600 + 500, nenhum no teto' => [fn () => ['SP' => eprocAvancadaLinhas(600, 4), 'EF' => eprocAvancadaLinhas(500, 6)], false],
 ]);
 
@@ -314,4 +317,16 @@ it('a API é uma só para os dois graus, por CPF/CNPJ, e está aberta', function
         ->and(array_column($spec->parametros(), 'nome'))->toBe(['cpf_cnpj'])
         ->and(array_column($spec->camposResposta(), 'caminho'))->toContain('registros[].instancia', 'relacao_parcial')
         ->not->toContain('registros[].total_movimentacoes');
+});
+
+it('a documentação pública não promete paginação nem campo que esta origem não entrega', function () {
+    $spec = app(EspecificacaoProcessosTjspEproc::class);
+    $notas = json_encode($spec->notas(), JSON_UNESCAPED_UNICODE);
+    $exemplo = $spec->exemploResposta()['registros'][0];
+
+    expect($notas)->not->toContain('25 em 25')->not->toContain('pagine')
+        ->and($notas)->toContain('Não é certidão')
+        ->and($exemplo)->toHaveKeys(['processo', 'instancia', 'classe', 'vara', 'partes', 'parte_consultada', 'ultima_movimentacao'])
+        ->and($exemplo)->not->toHaveKeys(['valor_acao', 'total_movimentacoes', 'situacao', 'foro'])
+        ->and($spec->exemploResposta())->toHaveKey('relacao_parcial');
 });

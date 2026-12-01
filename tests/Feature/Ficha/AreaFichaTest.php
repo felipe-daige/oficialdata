@@ -145,7 +145,7 @@ it('Meus pedidos exige login e mostra só os pedidos da conta', function () {
     areaPedido($outro, '999');
 
     $this->get($this->h.'/conta/pedidos')->assertRedirect($this->h.'/entrar');
-    $r = $this->actingAs($u)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Matrícula 111')->assertDontSee('Matrícula 999')
+    $r = $this->actingAs($u)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Matrícula 111')->assertSee('Posso comprar?')->assertDontSee('Matrícula 999')
         ->assertSee('href="'.$this->h.'/pedidos/'.$meu->token.'"', false)->assertSee('noindex,nofollow', false);
     expect($r->headers->get('Cache-Control'))->toContain('no-store')->and($r->getContent())->not->toContain('—');
 });

@@ -34,7 +34,7 @@
             @elseif ($pedido->status === FichaPedido::AGUARDANDO_PAGAMENTO)
                 <p>Não conseguimos mostrar o Pix agora. Escreva para {{ MarcaFicha::emailContato() }} e informe o pedido {{ $pedido->id }}.</p>
             @elseif ($pedido->status === FichaPedido::EXPIRADO)
-                <a class="fi-botao" href="{{ MarcaFicha::url('/produtos/posso-comprar/pedir') }}">Fazer um novo pedido</a>
+                <a class="fi-botao" href="{{ MarcaFicha::url('/produtos/'.$pedido->produto.'/pedir') }}">Fazer um novo pedido</a>
             @elseif ($pedido->status === FichaPedido::PRONTO && $temPdf)
                 <a class="fi-botao" href="{{ $base }}/documento">Baixar o PDF</a>
             @endif

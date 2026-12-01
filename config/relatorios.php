@@ -83,6 +83,8 @@ return [
         'precos' => [
             'base' => (float) env('RELATORIOS_IMOVEL_PRECO', 129.00),
             'vendedor_extra' => (float) env('RELATORIOS_IMOVEL_VENDEDOR_EXTRA', 29.00),
+            // "Pronto para anunciar": versão leve, sem extra por dono (Felipe, 01/12/2026).
+            'anunciar' => (float) env('RELATORIOS_IMOVEL_ANUNCIAR_PRECO', 59.00),
         ],
         'vendedores_extra_max' => 3,
         'donos_anteriores_anos' => 5,

@@ -33,6 +33,13 @@ class MontarRelatorioImovel
         ['Vendedor casado: assinatura do cônjuge (outorga)', 'Exigida salvo regime de separação total de bens.'],
     ];
 
+    /** "Pronto para anunciar": o que o dono deve ter em mãos antes de anunciar. */
+    public const CHECKLIST_ANUNCIAR = [
+        ['Certidão negativa de débitos de IPTU', 'O comprador vai pedir: IPTU atrasado acompanha o imóvel.'],
+        ['Habite-se e averbação da construção', 'Necessários quando a área construída da matrícula diverge da anunciada.'],
+        ['Documentos do dono: RG, CPF e certidão de casamento ou nascimento', 'O comprador e o cartório vão pedir na escritura.'],
+    ];
+
     public function __construct(
         private LeitorResultados $leitor,
         private Semaforo $semaforoR1,
@@ -162,10 +169,12 @@ class MontarRelatorioImovel
         // O item do IPTU só sai do checklist com a certidão de IPTU negativa em mãos. O bloco de São
         // Paulo (GeoSampa e valor de referência) NÃO emite IPTU: até 28/11/2026 ele tirava o item.
         $iptuNegativa = collect($prefeitura)->contains(fn ($p) => $p['chave'] === 'cnd_imovel_municipal' && $p['situacao'] === LeitorResultados::NEGATIVA);
-        $checklist = array_values(array_filter(self::CHECKLIST, fn ($item) => ! ($iptuNegativa && str_contains($item[0], 'IPTU'))));
+        $modo = (string) ($opcoes['modo'] ?? 'compra');
+        $checklist = array_values(array_filter($modo === 'anunciar' ? self::CHECKLIST_ANUNCIAR : self::CHECKLIST, fn ($item) => ! ($iptuNegativa && str_contains($item[0], 'IPTU'))));
 
         $dados = [
             'comCapa' => false,
+            'modo' => $modo,
             'pedido' => $pedido,
             'nome' => (string) ($pedido->nome_informado ?? ''),
             'imovel' => $imovel,

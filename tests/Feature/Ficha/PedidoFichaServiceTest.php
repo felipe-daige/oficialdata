@@ -154,6 +154,23 @@ it('o relatório aberto pela Ficha leva a marca dela e mantém o resto da compos
     expect($comp['marca'])->toBe('ficha')->and($comp['ficha_pedido'])->toBe($p->id)->and(data_get($comp, 'opcoes.imovel.matricula'))->toBe('555')->and(data_get($comp, 'preco.total'))->toEqual(173.1);
 });
 
+it('Pronto para anunciar: cota R$ 59 mais o cartório, cobra com o nome dele e abre o relatório no modo leve', function () {
+    $svc = app(PedidoFichaService::class);
+    expect($svc->cotar(fichaDados(), 'pronto-para-anunciar')['total'])->toBe(103.1);
+
+    $p = $svc->criar(fichaDados(), '10.0.0.1', 'teste', 'pronto-para-anunciar');
+    expect($p->produto)->toBe('pronto-para-anunciar')->and($p->valor)->toBe(103.1)->and($p->dados['modo'])->toBe('anunciar');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v3/payments') && str_contains((string) $r['description'], 'Pronto para anunciar'));
+
+    fichaPagar($p);
+    $r = $p->refresh()->relatorio;
+    expect(data_get($r->composicao, 'opcoes.modo'))->toBe('anunciar')->and((float) $r->preco_cobrado)->toBe(103.1);
+});
+
+it('produto que não se vende pela Ficha é recusado no serviço', function () {
+    expect(fn () => app(PedidoFichaService::class)->cotar(fichaDados(), 'vigia-ate-a-escritura'))->toThrow(RuntimeException::class);
+});
+
 it('Pix pendente não abre nada', function () {
     $p = fichaCriar();
     fichaPagar($p, 'PENDING');

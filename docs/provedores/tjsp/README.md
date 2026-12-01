@@ -27,7 +27,8 @@ tags: [judicial, tribunal, tjsp]
   busca nacional (`varredura_judicial.fontes`, PF e PJ) e API `processos-tjsp-eproc` (faixa própria). Vigilância por
   parte do TJSP passa a ler este acervo, dois Turnstiles por ciclo (nenhuma ativa no dia). Gate
   `TJSP_EPROC_PUBLICO_HABILITADO` (padrão ligado) desliga sem deploy.
-- [ ] Depois do deploy: uma consulta pela tela e uma pela API em produção, com e sem processo.
+- [x] Prova em produção depois do deploy (01/12/2026): tela e API, com e sem processo ([ledger](smokes.md)).
+- [x] Teto: `limite_corte` 990 → 800, porque a parte grande volta com 822 a 995 (Banco do Brasil, Itaú, Nubank, INSS).
 
 ## eproc do 1º grau corta agente de navegador, corrigido em 01/12/2026
 

@@ -50,6 +50,10 @@ class PedidoRelatorioImovel
      */
     public function orcar(User $owner, array $dados): array
     {
+        $modo = (string) ($dados['modo'] ?? 'compra');
+        if (! in_array($modo, ComposicaoImovel::MODOS, true)) {
+            throw new \RuntimeException('Tipo de relatório desconhecido.');
+        }
         $vendedores = [];
         foreach ((array) ($dados['vendedores'] ?? []) as $v) {
             $doc = Documento::normalizar((string) ($v['documento'] ?? ''));
@@ -121,14 +125,15 @@ class PedidoRelatorioImovel
         }
 
         return [
+            'modo' => $modo,
             'vendedores' => $vendedores,
             'imovel' => $imovel,
             'sql' => $sql,
             'iptu' => $iptu,
             'acervo' => $acervo,
             'prefeitura' => $prefeitura,
-            'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar('imovel', $vendedores[0]['tipo_pessoa'], [$imovel['uf']], $imovel['uf'], $vendedores[0]['documento'], ['vendedores' => $vendedores, 'imovel' => $imovel]),
-            'preco' => $this->preco->precificar($owner, $vendedores, $imovel['uf'], $prefeitura, $emolumento),
+            'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar('imovel', $vendedores[0]['tipo_pessoa'], [$imovel['uf']], $imovel['uf'], $vendedores[0]['documento'], ['vendedores' => $vendedores, 'imovel' => $imovel, 'modo' => $modo]),
+            'preco' => $this->preco->precificar($owner, $vendedores, $imovel['uf'], $prefeitura, $emolumento, $modo),
         ];
     }
 
@@ -146,7 +151,8 @@ class PedidoRelatorioImovel
         // 🔴 Guarda de ESTADO: pedido aberto do mesmo vendedor e da mesma matrícula = o mesmo pedido.
         $aberto = RelatorioPedido::where('user_id', $owner->id)->where('tipo', 'imovel')
             ->where('documento', $primeiro['documento'])->whereIn('status', RelatorioPedido::ABERTOS)
-            ->get()->first(fn (RelatorioPedido $p) => data_get($p->composicao, 'opcoes.imovel') == $orc['imovel']);
+            ->get()->first(fn (RelatorioPedido $p) => data_get($p->composicao, 'opcoes.imovel') == $orc['imovel']
+                && data_get($p->composicao, 'opcoes.modo', 'compra') === $orc['modo']);
         if ($aberto !== null) {
             return $aberto;
         }
@@ -185,6 +191,7 @@ class PedidoRelatorioImovel
                 'dados_identificacao' => array_filter(['nome' => $primeiro['nome'] ?: null, 'uf' => $primeiro['uf'] ?? $orc['imovel']['uf'],
                     'nascimento_iso' => $primeiro['nascimento']]),
                 'composicao' => ['cobertura_prometida' => $orc['cobertura_prometida'], 'preco' => $preco, 'opcoes' => [
+                    'modo' => $orc['modo'],
                     'imovel' => $orc['imovel'],
                     'sql' => $orc['sql'],
                     'prefeitura' => $orc['prefeitura'],
@@ -199,7 +206,7 @@ class PedidoRelatorioImovel
             ]);
 
             $debito = $this->saldo->debitar($owner, $preco['total'], RelatorioPedidoService::TIPO_LANCAMENTO,
-                'Relatório Compra de imóvel · matrícula '.$orc['imovel']['matricula'].' · '.$pedido->documentoFormatado()
+                ($orc['modo'] === 'anunciar' ? 'Relatório Pronto para anunciar' : 'Relatório Compra de imóvel').' · matrícula '.$orc['imovel']['matricula'].' · '.$pedido->documentoFormatado()
                 .($preco['emolumento'] > 0 ? ' · inclui emolumento R$ '.number_format($preco['emolumento'], 2, ',', '.') : ''));
             if ($debito === false) {
                 throw new \RuntimeException('saldo_insuficiente');

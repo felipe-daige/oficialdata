@@ -17,6 +17,7 @@ use App\Services\Relatorios\PedidoRelatorioImovel;
 use App\Services\SaldoService;
 use App\Support\Documento;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\ProdutosFicha;
 use App\Support\Reports\MarcaPdf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -35,7 +36,8 @@ use RuntimeException;
  */
 class PedidoFichaService
 {
-    public const PRODUTO = 'posso-comprar';
+    /** Produtos vendidos pela Ficha => modo do relatório. */
+    public const PRODUTOS = ['posso-comprar' => 'compra', 'pronto-para-anunciar' => 'anunciar'];
 
     /** Horas até o Pix não pago expirar e até o pedido pago parado gerar aviso. */
     public const HORAS_EXPIRA = 24;
@@ -55,14 +57,15 @@ class PedidoFichaService
     ) {}
 
     /** @return array{nosso: float, emolumento: float, total: float} */
-    public function cotar(array $dados): array
+    public function cotar(array $dados, string $produto = 'posso-comprar'): array
     {
-        return $this->orcar(new User, $dados);
+        return $this->orcar(new User, $dados, $this->modo($produto));
     }
 
     /** @throws RuntimeException mensagem pronta para a tela */
-    public function criar(array $dados, ?string $ip, ?string $userAgent): FichaPedido
+    public function criar(array $dados, ?string $ip, ?string $userAgent, string $produto = 'posso-comprar'): FichaPedido
     {
+        $modo = $this->modo($produto);
         // Sem o R2 liberado para todos, todo pedido pago bateria no 403 do `abrir`.
         if (config('relatorios.imovel.liberado_para') !== 'todos') {
             throw new RuntimeException(self::RECUSA);
@@ -71,8 +74,8 @@ class PedidoFichaService
             throw new RuntimeException('Muitos pedidos hoje. Tente de novo amanhã ou fale com a gente pelo e-mail do rodapé.');
         }
 
-        $preco = $this->orcar(new User, $dados);
-        $pedidoR2 = $this->dadosR2($dados);
+        $preco = $this->orcar(new User, $dados, $modo);
+        $pedidoR2 = $this->dadosR2($dados, $modo);
 
         // Antes da conta e do Pix: depois de pago, o cartório não devolve. O texto da trava fala da
         // conta OficialData e não vai para o público.
@@ -84,7 +87,7 @@ class PedidoFichaService
 
         $user = $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
 
-        return DB::transaction(function () use ($user, $dados, $pedidoR2, $preco) {
+        return DB::transaction(function () use ($user, $dados, $pedidoR2, $preco, $produto) {
             // Duplo clique: serializa por comprador e devolve o Pix que já existe.
             User::whereKey($user->id)->lockForUpdate()->first();
             $aberto = FichaPedido::where('user_id', $user->id)->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
@@ -95,11 +98,11 @@ class PedidoFichaService
             }
 
             $pagamento = $this->deposito->execute($user, $preco['total'], $dados['comprador']['documento'], 'pix',
-                descricao: MarcaFicha::NOME.': Posso comprar?');
+                descricao: MarcaFicha::NOME.': '.(ProdutosFicha::buscar($produto)['nome'] ?? $produto));
 
             $pedido = FichaPedido::create([
                 'token' => Str::random(40),
-                'produto' => self::PRODUTO,
+                'produto' => $produto,
                 'user_id' => $user->id,
                 'dados' => $pedidoR2,
                 'valor' => $preco['total'],
@@ -287,19 +290,25 @@ class PedidoFichaService
     }
 
     /** @return array{nosso: float, emolumento: float, total: float} */
-    private function orcar(User $owner, array $dados): array
+    private function modo(string $produto): string
     {
-        $preco = $this->relatorios->orcar($owner, $this->dadosR2($dados))['preco'];
+        return self::PRODUTOS[$produto] ?? throw new RuntimeException('Este produto ainda não está à venda.');
+    }
+
+    private function orcar(User $owner, array $dados, string $modo): array
+    {
+        $preco = $this->relatorios->orcar($owner, $this->dadosR2($dados, $modo))['preco'];
 
         return ['nosso' => (float) $preco['nosso'], 'emolumento' => (float) $preco['emolumento'], 'total' => (float) $preco['total']];
     }
 
     /** Só os campos do R2: nada mais do pedido público chega ao motor. */
-    private function dadosR2(array $dados): array
+    private function dadosR2(array $dados, string $modo): array
     {
         $texto = fn (string $chave) => trim((string) data_get($dados, $chave, ''));
 
         return [
+            'modo' => $modo,
             'imovel' => ['matricula' => $texto('imovel.matricula'), 'cartorio' => $texto('imovel.cartorio'),
                 'municipio' => $texto('imovel.municipio'), 'uf' => strtoupper($texto('imovel.uf'))],
             'vendedores' => [['documento' => Documento::normalizar($texto('vendedor.documento')), 'nome' => $texto('vendedor.nome'),
