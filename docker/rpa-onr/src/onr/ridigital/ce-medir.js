@@ -63,7 +63,8 @@ const comNavegacao = async (page, acao) => {
   await new Promise((r) => setTimeout(r, 800));
 };
 
-async function executarPasso(page, passo) {
+/** Um passo da lista permitida. `marcar` é checkbox: não recarrega a página, então não espera navegação. */
+export async function executarPasso(page, passo) {
   if (passo.acao === 'postback') {
     return comNavegacao(page, () => page.evaluate((a) => window.__doPostBack(a, ''), String(passo.alvo)));
   }
@@ -79,6 +80,8 @@ async function executarPasso(page, passo) {
   if (passo.acao === 'marcar') {
     const marcado = await page.$eval(passo.seletor, (el) => el.checked === true);
     if (marcado) return undefined;
+    await page.click(passo.seletor);
+    return undefined;
   }
   return comNavegacao(page, () => page.click(passo.seletor));
 }

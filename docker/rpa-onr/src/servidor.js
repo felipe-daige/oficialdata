@@ -57,6 +57,7 @@ import { cadeiaPermitida, pedirCadeia, prepararCadeia } from './onr/ridigital/ca
 import { orcamentoCadeia } from './onr/ridigital/cadeia-carrinho.js';
 import { quitarCadeia, quitarComGuardas } from './onr/ridigital/cadeia-quitar.js';
 import { medirCE } from './onr/ridigital/ce-medir.js';
+import { cePermitido, prepararCE } from './onr/ridigital/ce-formulario.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
 import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
@@ -374,6 +375,14 @@ const rotas = {
     seNaoAbandonada(req, 'ri-ce-medir', () => comPagina(async (page) => {
       await restaurarSessao(page);
       return prazoVm(() => medirCE(page, { uf: corpo.uf, passos: Array.isArray(corpo.passos) ? corpo.passos : [] }), 85000);
+    }))),
+
+  // Cotação da pesquisa qualificada: cidade + cartórios (ordinais), total por cartório com ISS. R$ 0, leitura.
+  'POST /onr/ce/preparar': async (corpo, req) => emFila(contaOnr(), 'ri-ce-preparar', () =>
+    seNaoAbandonada(req, 'ri-ce-preparar', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      const p = await prazoVm(() => prepararCE(page, { uf: corpo.uf, municipio: corpo.municipio, cartorios: corpo.cartorios }), 85000);
+      return { ...p, pedido_permitido: cePermitido() };
     }))),
 
   // Cadeia dominial (tipo 18): preparo e pedido a R$ 0, e o orçamento que o cartório informa depois.

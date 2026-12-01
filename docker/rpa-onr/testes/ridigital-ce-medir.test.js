@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { REQUISICOES_PAGAS, URL_CE, medirCE, passoProibido, requisicaoPaga } from '../src/onr/ridigital/ce-medir.js';
+import { REQUISICOES_PAGAS, URL_CE, executarPasso, medirCE, passoProibido, requisicaoPaga } from '../src/onr/ridigital/ce-medir.js';
 
 test('URL da qualificada por UF', () => {
   assert.equal(URL_CE('sp'), 'https://ridigital.org.br/CE/NewPesquisaPreviaCE.aspx?UF=SP');
@@ -44,4 +44,11 @@ test('passo proibido derruba a medição antes de qualquer navegação', async (
   const page = { goto: async (u) => visitas.push(u) };
   await assert.rejects(medirCE(page, { uf: 'SP', passos: [{ acao: 'clicar', seletor: '#btnProsseguirCPFCNPJ' }] }), /PASSO_PROIBIDO/);
   assert.equal(visitas.length, 0);
+});
+
+test('marcar não espera navegação (checkbox não recarrega a página)', async () => {
+  let navegacoes = 0;
+  const page = { $eval: async () => false, click: async () => {}, waitForNavigation: async () => { navegacoes += 1; } };
+  await executarPasso(page, { acao: 'marcar', seletor: '#x' });
+  assert.equal(navegacoes, 0);
 });
