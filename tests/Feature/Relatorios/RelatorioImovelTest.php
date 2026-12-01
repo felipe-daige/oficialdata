@@ -722,3 +722,99 @@ it('pedido com IPTU abre o lote da prefeitura com a cidade e a inscrição', fun
         ->and($iptu['alvo'])->toMatchArray(['imovel_prefeitura' => 'mg:belo-horizonte', 'inscricao_imobiliaria' => '122085 005 0018'])
         ->and(data_get($pedido->fresh()->composicao, 'prefeitura_lotes.fontes'))->toContain('cnd_imovel_municipal');
 });
+
+// ── Pronto para anunciar: versão leve do R2 (Felipe, 01/12/2026: R$ 59 + cartório) ────────────
+
+it('anunciar: o dono leva só processos e não há consulta de donos anteriores', function () {
+    Bus::fake([GerarRelatorioJob::class]);
+    r2Catalogo(['cnd_federal', 'cndt', 'cnd_estadual', 'tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau', 'trf6_eproc_processos', 'trf6_eproc_segundo_grau']);
+    r2Leitor('concluida', ['imovel' => ['matricula' => '555'], 'proprietarios_atuais' => [['nome' => 'MARIA', 'documento' => R2_CPF, 'ato' => 'R.2']],
+        'cadeia' => [['ato' => 'R.2', 'data' => now()->subYear()->format('d/m/Y'), 'transmitentes' => [['nome' => 'ANTERIOR', 'documento' => R2_CPF2]]]],
+        'onus_vigentes' => [], 'onus_cancelados' => []]);
+    $abertos = [];
+    $lotes = Mockery::mock(LoteRelatorio::class);
+    $lotes->shouldReceive('abrir')->andReturnUsing(function (RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa) use (&$abertos) {
+        $abertos[] = ['documento' => $alvo['documento'] ?? null, 'fontes' => $fontes];
+        $lote = ConsultaLote::create(['user_id' => $pedido->user_id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'r2-a-'.uniqid(), 'fontes_selecionadas' => $fontes]);
+        $l = (array) $pedido->lotes;
+        $l[$etapa][] = $lote->id;
+        $pedido->update(['lotes' => $l]);
+
+        return $lote;
+    });
+    $lotes->shouldReceive('fechados')->andReturn(true);
+    app()->instance(LoteRelatorio::class, $lotes);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $acervo = r2Acervo($dono);
+    $pedido = RelatorioPedido::create(['user_id' => $dono->id, 'tipo' => 'imovel', 'documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'finalidade' => 'x',
+        'status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa' => RelatorioPedido::ETAPA_PRINCIPAL, 'etapa_iniciada_em' => now(), 'preco_cobrado' => 59,
+        'composicao' => ['documento' => ['path' => LeituraMatriculaServiceDoc($acervo), 'resultado_id' => $acervo->id],
+            'opcoes' => ['modo' => 'anunciar', 'imovel' => ['matricula' => '555', 'uf' => 'MG', 'municipio' => 'Belo Horizonte'], 'vendedores' => [['documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'nome' => 'MARIA']]]]]);
+
+    app(ExecutarRelatorioImovel::class)->executar($pedido);
+
+    $fontes = collect($abertos)->pluck('fontes')->flatten()->all();
+    expect($fontes)->toContain('tjmg_eproc_primeiro_grau')->not->toContain('cnd_federal')->not->toContain('cndt')->not->toContain('cnd_estadual')
+        ->and(collect(data_get($pedido->fresh()->composicao, 'pessoas'))->pluck('papel')->unique()->values()->all())->toBe(['vendedor']);
+});
+
+it('anunciar custa R$ 59 mais o cartório, sem extra por dono; compra segue R$ 129 mais R$ 29 por vendedor', function () {
+    $user = User::factory()->create();
+    $precos = app(App\Services\Relatorios\PrecoRelatorioImovel::class);
+
+    $anunciar = $precos->precificar($user, [['tipo_pessoa' => 'PF'], ['tipo_pessoa' => 'PF']], 'MS', false, 44.10, 'anunciar');
+    $compra = $precos->precificar($user, [['tipo_pessoa' => 'PF'], ['tipo_pessoa' => 'PF']], 'MS', false, 44.10);
+
+    expect($anunciar['nosso'])->toBe(59.0)->and($anunciar['total'])->toBe(103.1)
+        ->and($compra['bruto'])->toBe(158.0);
+});
+
+it('o custo estimado do anunciar não conta donos anteriores', function () {
+    r2Catalogo(['cnd_federal', 'tjmg_eproc_primeiro_grau', 'trf6_eproc_processos']);
+    $c = app(ComposicaoImovel::class);
+
+    expect($c->todasDoPedido([['tipo_pessoa' => 'PF']], 'MG', false, 'anunciar'))->toBe(array_merge(...array_values($c->pessoa('anunciar', 'PF', 'MG'))))
+        ->and(count($c->todasDoPedido([['tipo_pessoa' => 'PF']], 'MG', false)))->toBeGreaterThan(count($c->vendedor('PF', 'MG')));
+});
+
+it('anunciar só promete os blocos que consulta: nada de entrega parcial falsa', function () {
+    r2Catalogo(['cnd_federal', 'cndt', 'tjmg_eproc_primeiro_grau', 'trf6_eproc_processos']);
+    $opcoes = ['imovel' => ['uf' => 'MG'], 'vendedores' => [['documento' => R2_CPF, 'tipo_pessoa' => 'PF']]];
+    $cobertura = app(App\Services\Relatorios\CoberturaRelatorio::class);
+
+    $anunciar = collect($cobertura->planejar('imovel', 'PF', ['MG'], 'MG', R2_CPF, $opcoes + ['modo' => 'anunciar'])['blocos'])->pluck('fontes')->flatten()->all();
+    $compra = collect($cobertura->planejar('imovel', 'PF', ['MG'], 'MG', R2_CPF, $opcoes)['blocos'])->pluck('fontes')->flatten()->all();
+
+    expect($anunciar)->not->toContain('cnd_federal')->not->toContain('cndt')->toContain('tjmg_eproc_primeiro_grau')
+        ->and($compra)->toContain('cnd_federal');
+});
+
+it('compra e anunciar do mesmo imóvel e dono são pedidos diferentes, e o orçamento guarda o modo', function () {
+    config()->set('relatorios.imovel.liberado_para', 'admin');
+    Bus::fake([GerarRelatorioJob::class]);
+    $dono = User::factory()->create(['is_admin' => true]);
+    app(App\Services\SaldoService::class)->add($dono, 1000, 'purchase', 'teste');
+    $acervo = r2Acervo($dono);
+    $svc = app(PedidoRelatorioImovel::class);
+    $dados = ['vendedores' => [['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA']], 'acervo_resultado_id' => $acervo->id];
+
+    $compra = $svc->abrir($dono, $dono, $dados);
+    $anunciar = $svc->abrir($dono, $dono, $dados + ['modo' => 'anunciar']);
+    $deNovo = $svc->abrir($dono, $dono, $dados + ['modo' => 'anunciar']);
+
+    expect($anunciar->id)->not->toBe($compra->id)->and($deNovo->id)->toBe($anunciar->id)
+        ->and(data_get($anunciar->composicao, 'opcoes.modo'))->toBe('anunciar')->and(data_get($compra->composicao, 'opcoes.modo'))->toBe('compra')
+        ->and((float) $anunciar->preco_cobrado)->toBeLessThan((float) $compra->preco_cobrado);
+    expect(fn () => $svc->orcar($dono, $dados + ['modo' => 'qualquer']))->toThrow(RuntimeException::class);
+});
+
+it('o PDF do anunciar tem título, checklist próprios e não fala de donos anteriores', function () {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = r2PedidoComPrefeitura($dono, [], [], ['modo' => 'anunciar']);
+    $dados = app(MontarRelatorioImovel::class)->dados($pedido);
+    $html = view('reports.relatorio.imovel', $dados + ['coberturaEntrega' => []])->render();
+
+    expect($html)->toContain('PRONTO PARA ANUNCIAR')->toContain('Antes de anunciar')->not->toContain('Donos anteriores')->not->toContain('COMPRA DE IMÓVEL')
+        ->not->toContain('Vendedor')->not->toContain('vendedor')->not->toContain('antes de assinar')->toContain('Donos conferidos')
+        ->and(collect($dados['checklist'])->pluck(0)->implode(' '))->not->toContain('CNIB');
+});

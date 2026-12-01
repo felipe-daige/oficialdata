@@ -20,12 +20,14 @@ class PrecoRelatorioImovel
      * @param  list<array{tipo_pessoa: string, uf?: ?string}>  $vendedores
      * @return array{bruto: float, nosso: float, emolumento: float, total: float, desconto_pct: ?float, custo_estimado: float, regra: string, vendedores: int, ufs: int}
      */
-    public function precificar(User $owner, array $vendedores, string $ufImovel, bool $comPrefeitura, float $emolumento): array
+    public function precificar(User $owner, array $vendedores, string $ufImovel, bool $comPrefeitura, float $emolumento, string $modo = 'compra'): array
     {
         $qtd = max(1, count($vendedores));
-        $bruto = round((float) config('relatorios.imovel.precos.base', 129.00)
-            + (float) config('relatorios.imovel.precos.vendedor_extra', 29.00) * ($qtd - 1), 2);
-        $custo = CustoRelatorio::somar($this->composicao->todasDoPedido($vendedores ?: [['tipo_pessoa' => 'PF']], $ufImovel, $comPrefeitura));
+        $bruto = $modo === 'anunciar'
+            ? round((float) config('relatorios.imovel.precos.anunciar', 59.00), 2)
+            : round((float) config('relatorios.imovel.precos.base', 129.00)
+                + (float) config('relatorios.imovel.precos.vendedor_extra', 29.00) * ($qtd - 1), 2);
+        $custo = CustoRelatorio::somar($this->composicao->todasDoPedido($vendedores ?: [['tipo_pessoa' => 'PF']], $ufImovel, $comPrefeitura, $modo));
 
         $regra = 'tabela';
         $descontoPct = null;

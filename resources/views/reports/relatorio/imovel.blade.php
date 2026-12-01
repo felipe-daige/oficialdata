@@ -10,9 +10,11 @@
     };
     $confRotulo = ['confere' => 'Confere', 'nao_confere' => 'Não confere', 'nao_verificavel' => 'Não verificável'];
     // Ficha do Imóvel: quem comprou lá não tem saldo, plataforma nem o suporte da OficialData.
+    $anunciar = ($modo ?? 'compra') === 'anunciar';
+    $papel = $anunciar ? 'Dono' : 'Vendedor';
     $daFicha = (bool) (($marcaPdf ?? null)?->ficha);
     $pedirLeitura = $daFicha ? 'Se precisar da leitura, escreva para '.\App\Support\Ficha\MarcaFicha::emailContato().'.' : 'Se precisar da leitura, fale com o nosso suporte pelo WhatsApp.';
-    $conferirDono = $daFicha ? 'Peça ao vendedor o CPF ou CNPJ completo dessa pessoa para conferir.' : 'Consulte pela plataforma com o documento completo.';
+    $conferirDono = $daFicha ? 'Peça '.($anunciar ? 'ao dono' : 'ao vendedor').' o CPF ou CNPJ completo dessa pessoa para conferir.' : 'Consulte pela plataforma com o documento completo.';
     $valorLeitura = 'O valor da leitura (R$ '.number_format((float) $estornoLeitura, 2, ',', '.').')';
     $devolucaoLeitura = $daFicha ? $valorLeitura.' será devolvido: nossa equipe vai responder pelo e-mail do seu pedido.' : $valorLeitura.' voltou para o seu saldo.';
     $confHex = ['confere' => '#047857', 'nao_confere' => '#b91c1c', 'nao_verificavel' => '#d97706'];
@@ -24,7 +26,7 @@
 .ressalva-leitura p { margin: 0; }
 </style>
 @endpush
-@section('titulo', 'Compra de imóvel')
+@section('titulo', $anunciar ? 'Pronto para anunciar' : 'Compra de imóvel')
 @section('rodape_hash', $hashDoc)
 @section('rodape_doc_tipo', 'rel')
 
@@ -39,17 +41,17 @@
 @endsection
 @section('conteudo')
 @php $n = 0; @endphp
-@include('reports.relatorio._editorial-abertura', ['edicao' => 'COMPRA DE IMÓVEL', 'nomeAbertura' => 'Matrícula '.($imovel['matricula'] ?? '-'), 'documentoAbertura' => ($imovel['cartorio'] ?? '-').'º RI · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''), 'abrangenciaAbertura' => 'Vendedor: '.($nome ?: $pedido->documentoFormatado())])
+@include('reports.relatorio._editorial-abertura', ['edicao' => $anunciar ? 'PRONTO PARA ANUNCIAR' : 'COMPRA DE IMÓVEL', 'nomeAbertura' => 'Matrícula '.($imovel['matricula'] ?? '-'), 'documentoAbertura' => ($imovel['cartorio'] ?? '-').'º RI · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''), 'abrangenciaAbertura' => $papel.': '.($nome ?: $pedido->documentoFormatado())])
 
 
 @include('reports.relatorio._editorial-resultado', ['numero' => ++$n, 'titulo' => 'Pontos para conferir', 'resultadoCor' => $semaforo['cor'], 'resultadoRotulo' => $semaforo['rotulo']])
 <div class="sintese-editorial">
-    <p class="nota">Fonte: Matrícula arquivada, leitura armazenada e consultas dos vendedores. Emissão: {{ $emitidoEm }}. Cada resposta/ato mantém sua data nos detalhes.</p>
+    <p class="nota">Fonte: Matrícula arquivada, leitura armazenada e consultas {{ $anunciar ? 'do dono' : 'dos vendedores' }}. Emissão: {{ $emitidoEm }}. Cada resposta/ato mantém sua data nos detalhes.</p>
     @php
         $gruposGatilhos = \App\Support\Reports\SinteseFontesPdf::gatilhos($semaforo['gatilhos']);
     @endphp
     @if($semaforo['gatilhos'] === [])
-        <p>{{ \App\Services\Relatorios\SemaforoImovel::TEXTO_VERDE }}</p>
+        <p>{{ $anunciar ? 'Não encontramos impedimento nas bases consultadas e na leitura da matrícula. Confira a lista antes de anunciar.' : \App\Services\Relatorios\SemaforoImovel::TEXTO_VERDE }}</p>
     @else
         @foreach(['apontamentos' => 'Apontamentos no recorte', 'pendencias' => 'Pendências de confirmação'] as $grupo => $tituloGrupo)
             @if($gruposGatilhos[$grupo])
@@ -60,21 +62,21 @@
     @endif
 </div>
 @include('reports.relatorio._editorial-indicadores', ['indicadores' => [
-    ['valor' => count(array_filter((array) ($conferencia['vendedores'] ?? []), fn ($v) => ($v['resultado'] ?? '') === 'confere')).'/'.count((array) ($conferencia['vendedores'] ?? [])), 'rotulo' => 'Vendedores conferidos', 'nota' => 'Vendedor × matrícula'],
+    ['valor' => count(array_filter((array) ($conferencia['vendedores'] ?? []), fn ($v) => ($v['resultado'] ?? '') === 'confere')).'/'.count((array) ($conferencia['vendedores'] ?? [])), 'rotulo' => $anunciar ? 'Donos conferidos' : 'Vendedores conferidos', 'nota' => $papel.' × matrícula'],
     ['valor' => $leituraDados !== null ? count($leituraDados['onus_vigentes'] ?? []) : '-', 'rotulo' => 'Ônus vigentes', 'nota' => $leituraDados !== null ? 'Constam na leitura' : 'Leitura indisponível'],
     ['valor' => count($semResposta), 'rotulo' => 'Fontes sem resposta', 'nota' => 'Cobertura ao final'],
 ]])
 
-@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Vendedor × matrícula'])
-<table class="table"><thead><tr><th style="width:44%">Vendedor informado</th><th style="width:26%">Documento</th><th style="width:30%">Conferência</th></tr></thead><tbody>
+@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $papel.' × matrícula'])
+<table class="table"><thead><tr><th style="width:44%">{{ $papel }} informado</th><th style="width:26%">Documento</th><th style="width:30%">Conferência</th></tr></thead><tbody>
 @foreach((array) ($conferencia['vendedores'] ?? []) as $v)
     <tr><td>{{ $v['nome'] ?: '-' }}</td><td><x-documento-pdf :valor="$v['documento']" /></td>
         <td><span class="badge" style="background-color: {{ $confHex[$v['resultado']] ?? '#6b7280' }}">{{ $confRotulo[$v['resultado']] ?? $v['resultado'] }}</span>@if($v['por'])<div class="nota">Por {{ $v['por'] }}</div>@endif
-        @if($v['resultado'] === 'nao_confere')<div class="nota">Conferir documento do vendedor e titular na matrícula.</div>@endif</td></tr>
+        @if($v['resultado'] === 'nao_confere')<div class="nota">Conferir documento do {{ $anunciar ? 'dono informado' : 'vendedor' }} e titular na matrícula.</div>@endif</td></tr>
 @endforeach
 </tbody></table>
 @foreach((array) ($conferencia['nao_informados'] ?? []) as $d)
-    <p class="nota">{{ $d['nome'] }} (<x-documento-pdf :valor="$d['documento']" />) consta como dono na matrícula e não foi informado como vendedor. Inclua como vendedor: a venda exige a assinatura de todos os donos.</p>
+    <p class="nota">{{ $d['nome'] }} (<x-documento-pdf :valor="$d['documento']" />) consta como dono na matrícula e não foi informado{{ $anunciar ? '. Na venda, todos os donos precisam assinar.' : ' como vendedor. Inclua como vendedor: a venda exige a assinatura de todos os donos.' }}</p>
 @endforeach
 
 @if($leituraDados !== null)
@@ -90,7 +92,7 @@
 @endif
 
 @foreach($vendedores as $v)
-    @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Vendedor: '.($v['nome'] ?: $doc($v['documento']))])
+    @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $papel.': '.($v['nome'] ?: $doc($v['documento']))])
     <p class="linha-status"><span class="linha-status-texto"><x-documento-pdf :valor="$v['documento']" /></span><span class="badge" style="background-color: {{ \App\Services\Relatorios\Semaforo::hex($v['semaforo']['cor']) }}">{{ \App\Services\Relatorios\Semaforo::rotulo($v['semaforo']['cor']) }}</span></p>
     <table class="table"><thead><tr><th style="width:45%">Fonte</th><th style="width:8%">UF</th><th style="width:25%">Resultado</th><th style="width:22%">Data da consulta</th></tr></thead><tbody>
     @foreach($v['linhas'] as $l)
@@ -105,6 +107,7 @@
     @endif
 @endforeach
 
+@unless($anunciar)
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Donos anteriores'])
 @if($donos === [] && $donosSemDocumento === [])
     <p>Nenhuma transmissão nos últimos {{ (int) config('relatorios.imovel.donos_anteriores_anos', 5) }} anos com dono anterior identificável na leitura.</p>
@@ -126,6 +129,7 @@
 @foreach($donosSemDocumento as $d)
     <p class="nota">{{ $d['nome'] }} ({{ $d['ato'] }}{{ $d['data'] ? ', '.$d['data'] : '' }}): não verificado, sem CPF/CNPJ legível na matrícula. {{ $conferirDono }}</p>
 @endforeach
+@endunless
 
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Prefeitura'])
 @if($prefeitura !== [])
@@ -133,10 +137,10 @@
     @foreach($prefeitura as $p)<tr><td>{{ $p['rotulo'] }}</td><td>{{ $p['status_texto'] ?: $sit($p['situacao']) }}</td></tr>@endforeach
     </tbody></table>
 @else
-    <p>Não temos consulta automática à prefeitura de {{ $municipioImovel ?: 'deste município' }}{{ $prefeituraSolicitada ? ' para este imóvel' : '' }}; peça ao vendedor a certidão negativa de débitos do IPTU.</p>
+    <p>Não temos consulta automática à prefeitura de {{ $municipioImovel ?: 'deste município' }}{{ $prefeituraSolicitada ? ' para este imóvel' : '' }}; peça {{ $anunciar ? 'ao dono' : 'ao vendedor' }} a certidão negativa de débitos do IPTU.</p>
 @endif
 
-@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Checklist antes de assinar'])
+@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $anunciar ? 'Antes de anunciar' : 'Checklist antes de assinar'])
 <table class="table"><tbody>
 @foreach($checklist as [$item, $porque])<tr><td style="width:6%"><span style="display:inline-block;width:3mm;height:3mm;border:0.8pt solid #0f1a29"></span></td><td><strong>{{ $item }}</strong><br><span class="nota">{{ $porque }}</span></td></tr>@endforeach
 </tbody></table>

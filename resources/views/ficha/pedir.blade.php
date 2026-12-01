@@ -4,11 +4,11 @@
 @section('conteudo')
     <section class="fi-secao">
         <div class="fi-largura fi-largura--texto">
-            <p class="fi-trilha"><a href="{{ MarcaFicha::url('/produtos/posso-comprar') }}">Posso comprar?</a> / Pedir</p>
+            <p class="fi-trilha"><a href="{{ MarcaFicha::url('/produtos/'.$produto['slug']) }}">{{ $produto['nome'] }}</a> / Pedir</p>
             <h1>Pedir o relatório</h1>
             <p class="fi-produto__pergunta">O preço aparece antes de você pagar.</p>
 
-            <form class="fi-form" id="ficha-form" data-cotar="{{ MarcaFicha::url('/produtos/posso-comprar/cotar') }}" data-pagar="{{ MarcaFicha::url('/produtos/posso-comprar/pagar') }}" novalidate>
+            <form class="fi-form" id="ficha-form" data-cotar="{{ MarcaFicha::url('/produtos/'.$produto['slug'].'/cotar') }}" data-pagar="{{ MarcaFicha::url('/produtos/'.$produto['slug'].'/pagar') }}" novalidate>
                 <fieldset>
                     <legend>O imóvel</legend>
                     <p class="fi-form__ajuda">Esses números estão na matrícula do imóvel. O vendedor ou a imobiliária tem uma cópia.</p>
@@ -28,7 +28,7 @@
                     </div>
                 </fieldset>
                 <fieldset>
-                    <legend>Quem está vendendo</legend>
+                    <legend>{{ $rotuloPessoa }}</legend>
                     <div class="fi-form__grade">
                         <label>Nome completo<input name="vendedor[nome]" required></label>
                         <label>CPF ou CNPJ<input name="vendedor[documento]" required></label>

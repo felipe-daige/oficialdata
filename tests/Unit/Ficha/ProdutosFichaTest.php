@@ -11,7 +11,7 @@ it('tem os seis produtos na ordem da spec', function () {
 it('marca disponível só o que o motor entrega hoje', function () {
     $disponiveis = array_values(array_filter(ProdutosFicha::todos(), fn ($p) => $p['disponivel']));
 
-    expect(array_column($disponiveis, 'slug'))->toBe(['posso-comprar', 'imoveis-da-pessoa']);
+    expect(array_column($disponiveis, 'slug'))->toBe(['posso-comprar', 'pronto-para-anunciar', 'imoveis-da-pessoa']);
 });
 
 it('cada produto tem nome, pergunta, prazo e de 2 a 4 itens', function () {

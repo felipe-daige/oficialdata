@@ -68,7 +68,7 @@ final class ProdutosFicha
                     'Um resumo dos processos do dono',
                 ],
                 'prazo' => 'Depende do cartório e das fontes consultadas.',
-                'disponivel' => false,
+                'disponivel' => true,
             ],
             [
                 'slug' => 'imoveis-da-pessoa',

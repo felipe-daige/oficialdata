@@ -64,6 +64,17 @@ it('cotação tem teto geral, além do teto por IP', function () {
     $this->withServerVariables(['REMOTE_ADDR' => '10.9.9.9'])->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['nascimento' => '1970-01-01']]))->assertStatus(429);
 });
 
+it('Pronto para anunciar tem botão, formulário com o dono e cotação própria; produto em breve não', function () {
+    $this->get($this->h.'/produtos/pronto-para-anunciar')->assertOk()->assertSee('href="'.$this->h.'/produtos/pronto-para-anunciar/pedir"', false);
+    $this->get($this->h.'/produtos/pronto-para-anunciar/pedir')->assertOk()->assertSee('Quem é o dono')->assertDontSee('Quem está vendendo')
+        ->assertSee('data-cotar="'.$this->h.'/produtos/pronto-para-anunciar/cotar"', false);
+    $this->get($this->h.'/produtos/kit-da-escritura/pedir')->assertNotFound();
+    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', compraCorpo())->assertNotFound();
+    $this->mock(PedidoFichaService::class)->shouldReceive('cotar')->once()->withArgs(fn ($d, $produto) => $produto === 'pronto-para-anunciar')
+        ->andReturn(['nosso' => 59.0, 'emolumento' => 44.1, 'total' => 103.1]);
+    $this->postJson($this->h.'/produtos/pronto-para-anunciar/cotar', compraCorpo())->assertOk()->assertJson(['total' => 'R$ 103,10']);
+});
+
 it('cota e devolve o preço discriminado; recusa vira mensagem', function () {
     $this->mock(PedidoFichaService::class, function ($m) {
         $m->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 44.1, 'total' => 173.1]);

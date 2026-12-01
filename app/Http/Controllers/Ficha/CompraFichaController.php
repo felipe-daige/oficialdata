@@ -22,24 +22,27 @@ class CompraFichaController extends Controller
 {
     public function __construct(private PedidoFichaService $pedidos) {}
 
-    public function formulario(): Response
+    public function formulario(string $produto): Response
     {
         $this->exigirCompra();
+        $item = $this->produto($produto);
 
         return $this->semCache(response()->view('ficha.pedir', [
-            'titulo' => 'Pedir: Posso comprar? | '.MarcaFicha::NOME,
+            'titulo' => 'Pedir: '.$item['nome'].' | '.MarcaFicha::NOME,
             'descricao' => 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
-            'canonical' => MarcaFicha::url('/produtos/posso-comprar'),
+            'canonical' => MarcaFicha::url('/produtos/'.$produto),
             'privado' => true,
-            'produto' => ProdutosFicha::buscar('posso-comprar'),
+            'produto' => $item,
+            'rotuloPessoa' => PedidoFichaService::PRODUTOS[$produto] === 'anunciar' ? 'Quem é o dono' : 'Quem está vendendo',
             'ufs' => ComposicaoEssencial::UFS,
             'cidadesIptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
         ]));
     }
 
-    public function cotar(Request $request): JsonResponse
+    public function cotar(Request $request, string $produto): JsonResponse
     {
         $this->exigirCompra();
+        $this->produto($produto);
         $dados = $this->validar($request, false);
         // Cada cotação nova consulta o RI Digital pelo mesmo IP de saída dos clientes pagantes.
         if (! RateLimiter::attempt('ficha-cotar-global', (int) config('app.ficha_teto_cotacoes_minuto', 60), fn () => true, 60)) {
@@ -47,7 +50,7 @@ class CompraFichaController extends Controller
         }
 
         try {
-            $preco = $this->pedidos->cotar($dados);
+            $preco = $this->pedidos->cotar($dados, $produto);
         } catch (RuntimeException $e) {
             return response()->json(['erro' => $e->getMessage()], 422);
         }
@@ -55,13 +58,14 @@ class CompraFichaController extends Controller
         return response()->json(['nosso' => $this->brl($preco['nosso']), 'cartorio' => $this->brl($preco['emolumento']), 'total' => $this->brl($preco['total'])]);
     }
 
-    public function pagar(Request $request): JsonResponse
+    public function pagar(Request $request, string $produto): JsonResponse
     {
         $this->exigirCompra();
+        $this->produto($produto);
         $dados = $this->validar($request, true);
 
         try {
-            $pedido = $this->pedidos->criar($dados, $request->ip(), $request->userAgent());
+            $pedido = $this->pedidos->criar($dados, $request->ip(), $request->userAgent(), $produto);
         } catch (RuntimeException $e) {
             return response()->json(['erro' => $e->getMessage()], 422);
         }
@@ -95,6 +99,14 @@ class CompraFichaController extends Controller
         abort_unless($pedido->status === FichaPedido::PRONTO && $caminho !== '' && Storage::disk('local')->exists($caminho), 404);
 
         return $this->semCache(Storage::disk('local')->response($caminho, 'ficha-do-imovel-'.$pedido->id.'.pdf', ['Content-Type' => 'application/pdf'], 'attachment'));
+    }
+
+    /** @return array<string, mixed> o produto, se ele se vende pela Ficha; senão 404 */
+    private function produto(string $slug): array
+    {
+        abort_unless(array_key_exists($slug, PedidoFichaService::PRODUTOS), 404);
+
+        return ProdutosFicha::buscar($slug) ?? abort(404);
     }
 
     private function exigirCompra(): void
