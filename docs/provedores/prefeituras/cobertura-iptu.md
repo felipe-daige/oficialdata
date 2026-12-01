@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-01
 owner: Claude
 tags: [prefeituras, iptu, cobertura, sudeste, censo]
 ---
@@ -16,9 +16,11 @@ robô inteiro. Cidade só abre com emissão real ([smokes](smokes.md)).
 
 ## Onde estamos (29/11/2026)
 
-Sudeste: 1.668 municípios, 89 mi hab. Abertas: São Paulo, Rio de Janeiro, Belo Horizonte, Vila Velha e
-11 cidades do Betha (30/11/2026: Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena,
-Itaúna, Alfenas, Formiga, Batatais), 23,0 mi, 25,9%. As 4
+Sudeste: 1.668 municípios, 89 mi hab. Abertas: São Paulo, Rio de Janeiro, Campinas, Niterói, Montes Claros, Araruama, Belo Horizonte, Vila Velha,
+20 cidades do Betha (30/11/2026: Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena,
+Itaúna, Alfenas, Formiga, Batatais, Lagoa da Prata, Socorro, Santa Fé do Sul, Jardinópolis, Serrana,
+Cachoeiras de Macacu, Cláudio, Pinheiral, Santa Rosa de Viterbo) e 8 do Conam (Ferraz de Vasconcelos, Poá,
+Caieiras, Itapeva, Porto Ferreira, Santa Rita do Passa Quatro, Igaraçu do Tietê, Barra Bonita), 26,3 mi, 29,5%. As 4
 maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%; as ~1.000 menores,
 3,5%.
 
@@ -28,14 +30,17 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 |---|---|---|---|---|
 | ~~1~~ | São Paulo capital | 11,91 mi | nó próprio `rpa-sp-iptu` | **aberta em 29/11/2026** ([sp-certidao-imovel.md](sp-certidao-imovel.md)) |
 | ~~2~~ | Rio de Janeiro | 6,73 mi | driver HTTP `rio_certidao_fiscal` | **aberta em 30/11/2026** ([rio-certidao-fiscal.md](rio-certidao-fiscal.md)) |
-| 3 | Betha | ~3,3 mi (69 entidades com a certidão pela inscrição; 66 sem captcha) | driver HTTP `betha_cidadao_web` | **11 abertas em 30/11/2026** (1,46 mi), as outras 58 no mapa fechadas até a emissão pelo endpoint ([betha-cidadao-web.md](betha-cidadao-web.md)) |
-| 4 | Tributos Web com o documento do dono | 1,92 mi (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho, Cubatão) | driver existe, falta o campo `{p}cnpj` | falta um par público inscrição + dono para provar ([variante](tributos-web.md#variante-com-o-documento-do-dono-sondada-em-29112026)) |
-| 5 | Conam | 1,44 mi (16) | driver HTTP `conam_cidadao` | driver pronto em 30/11/2026 (3 certidões reais por script), 14 cidades no mapa fechadas (~0,97 mi); Praia Grande (reCAPTCHA) e Mairiporã fora ([conam-cidadao.md](conam-cidadao.md)) |
-| 6 | Fiorilli | 1,39 mi (37) | novo driver | sondar |
-| 7 | Guarulhos | 1,35 mi | próprio | sondar |
-| 8 | E&L | 1,31 mi (27) | novo driver | 16 cidades com link direto de certidão em `el.com.br` |
+| 3 | Betha | ~3,3 mi (69 entidades no mapa: 48 pela inscrição, 3 com captcha; 21 pelo código do imóvel) | driver HTTP `betha_cidadao_web` | **20 abertas em 30/11/2026** (1,82 mi), as outras 49 no mapa fechadas até a emissão pelo endpoint (Ribeirão das Neves emite mas o PDF não identifica o imóvel) ([betha-cidadao-web.md](betha-cidadao-web.md)) |
+| 4 | Tributos Web com o documento do dono | 1,92 mi (Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho, Cubatão) | driver manda o CPF/CNPJ do alvo no campo `{p}cnpj` | hipótese provada em 30/11/2026 (o par inscrição + dono acha o imóvel); falta uma emissão real com imóvel sem débito para abrir ([variante](tributos-web.md#variante-com-o-documento-do-dono-sondada-em-29112026-provada-em-30112026)) |
+| 5 | Conam | 1,44 mi (16) | driver HTTP `conam_cidadao` | Ferraz, Poá, Caieiras, Itapeva, Porto Ferreira, Santa Rita do Passa Quatro, Igaraçu do Tietê e Barra Bonita **abertas em 30/11/2026** (~0,61 mi); 6 fechadas até a prova; Praia Grande (reCAPTCHA) e Mairiporã fora ([conam-cidadao.md](conam-cidadao.md)) |
+| 6 | Fiorilli | 1,39 mi (37) | novo driver (PrimeFaces, uma instalação por prefeitura, portas e TLS variadas) | sondado em 30/11/2026: o diálogo do imóvel pede o código do cadastro **e o CPF/CNPJ do dono** na maioria (Monte Alto, Garça, Bariri, Itapira, Pedreira…); só 7 pedem só o código (São Joaquim da Barra, Pontal, Serra Negra, Cândido Mota, Bady Bassitt, Brodowski, Guapiaçu, ~0,23 mi); ~10 não respondem do nosso IP ou têm TLS quebrada. Adiado: entra com a decisão do documento do dono (item 4) |
+| 7 | Guarulhos | 1,35 mi | próprio (Oracle APEX, `fazenda.guarulhos.sp.gov.br/ords/sirfpmg`, app 2628) | sondado em 30/11/2026: o login pela inscrição (máscara `000.00.00.0000.00.000`) é aberto e lista as certidões, mas a **Certidão de Débito Imobiliário** sai de outro app (`guarulhos.sisvetor.com.br`, app 2843) que pede **CPF/CNPJ e senha** de cadastro no portal. Cadeia TLS incompleta (Thawte TLS RSA CA G1, resolve com `CadeiaIncompleta`). Depende de decidir abrir uma conta da casa |
+| 8 | E&L | 1,31 mi (27) | novo driver | sondado em 30/11/2026: o portal (`gpiNN.cloud.el.com.br/ServerExec/acessoBase`) é app GWT, só com navegador; robô com Chrome, esforço maior |
 | 9 | Tributos Web, outras variantes | 2,1 mi | ajustes no driver | TLS incompleta (Serra, São Caetano do Sul, Bertioga); identificação antes da aba (Bauru, Hortolândia); versão `/tb` (8 cidades); `portalcidadaotb` (Matão, Nova Odessa, Olímpia) |
-| 10 | Campinas, Cetil (13), e-Cidade (Niterói, Volta Redonda, Maricá…) | ~1,1 mi cada | próprio / novo driver | sondar |
+| ~~10~~ | Niterói (e-Cidade) | 517 mil | driver HTTP `ecidade_matricula` | **aberta em 30/11/2026** ([ecidade-imovel.md](ecidade-imovel.md)) |
+| 10a | Cetil (13: Montes Claros, Araruama, Campo Limpo Paulista…) | 1,14 mi | driver HTTP `cetil_cidadao` | driver no ar, sem captcha; **Araruama e Montes Claros abertas em 30/11/2026** (579 mil); Paraíba do Sul devolve PDF em imagem; as outras 6 só por CPF/CNPJ, com sequência ou fora do ar ([cetil-cidadao.md](cetil-cidadao.md)) |
+| 10b | ~~Campinas~~ | 1,19 mi | próprio, driver HTTP `campinas_certidoes_web` com Turnstile sem proxy | **aberta em 01/12/2026** pelo código cartográfico ([campinas-certidoes-web.md](campinas-certidoes-web.md)) |
+| 10c | Outras do e-Cidade (Volta Redonda 280 mil, Maricá 213 mil, Valença, Paty do Alferes) | 0,6 mi | próprio | Maricá, Valença e Paty do Alferes não mostram a certidão do imóvel; Volta Redonda usa outro portal, por sondar |
 | 11 | Demais cidades grandes com sistema próprio | 0,5 a 0,9 mi cada | um robô por cidade | lista abaixo |
 
 ## Método do censo (29/11/2026)
@@ -119,5 +124,7 @@ Fornecedor achado nos links de tributos/IPTU do site da prefeitura. Não prova q
 | 132 | Magé/RJ | 244 mil |
 | 136 | Itaboraí/RJ | 240 mil |
 | 137 | Sete Lagoas/MG | 240 mil |
+
+Sondadas: **Campinas** aberta em 01/12/2026 ([campinas-certidoes-web.md](campinas-certidoes-web.md)). **São José dos Campos** (30/11): sistema `iitributario`, pede cadastro e CPF/CNPJ, sem certidão só pela inscrição. **Jundiaí** (30/11): Cijun ASPX (`web21.cijun.sp.gov.br/PMJ/SW/`), pede número do contribuinte, CPF/CNPJ do dono e reCAPTCHA. As duas entram com a decisão do documento do dono (item 4).
 
 Sem site encontrado pelo censo: 65 cidades (7,86 mi), entre elas Uberlândia/MG, Contagem/MG, Juiz de Fora/MG, Belford Roxo/RJ, São José do Rio Preto/SP, São João de Meriti/RJ, Taboão da Serra/SP, Governador Valadares/MG, Embu das Artes/SP, Cachoeiro de Itapemirim/ES. Precisam de endereço à mão.

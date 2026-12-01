@@ -941,15 +941,21 @@ it('vitrine renderiza os ganchos do catalogo responsivo e da trilha', function (
         ->assertSee('id="consulta-filtro-grupo"', false);
 });
 
-it('catalogo nao tem mais promessa, entao nao ha roadmap a revelar', function () {
+it('a unica promessa do catalogo sao os dezenove do ONR, escondidos atras do link', function () {
     [$user] = criarUserComParticipante(7.50);
 
-    // As 36 entradas sem integração foram removidas em 2026-07-28. Com o catálogo inteiro
-    // renderizável, o link "ver o que vem por aí" não tem o que mostrar e não deve aparecer.
+    // As 36 entradas sem integração foram removidas em 2026-07-28. Em 30/11/2026 o Felipe pediu dezenove
+    // produtos do RI Digital "Em breve": ficam fora da grade e aparecem só com `?roadmap=1`.
     $this->actingAs($user)->get('/app/consultas')
         ->assertOk()
-        ->assertViewHas('totalRoadmap', 0)
-        ->assertDontSee('Ver o que vem por aí');
+        ->assertViewHas('totalRoadmap', 19)
+        ->assertSee('Ver o que vem por aí')
+        ->assertDontSee('Monitor registral da matrícula');
+
+    $this->actingAs($user)->get('/app/consultas?roadmap=1')
+        ->assertOk()
+        ->assertSee('Monitor registral da matrícula')
+        ->assertSee('Em breve');
 });
 
 it('prefill de re-emissao: ?fonte=&documento= pre-marca fonte e alvo do usuario', function () {

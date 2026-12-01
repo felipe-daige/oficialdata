@@ -1,0 +1,353 @@
+<head>
+<script type="text/javascript"> 
+<!-- // 
+function handleError() 
+{ 
+return true; 
+} 
+ 
+window.onerror = handleError; 
+//--> 
+</script>
+</head>
+
+ 	
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certidão Negativa de Débitos de Imóvel</title>
+ <link href="estilos/padrao.css?1796115952" rel="stylesheet" type="text/css">
+ <script type="text/javascript" src="js/form/aux_forms.js"></script>
+<!-- Matomo -->
+<script>
+  var _paq = window._paq = window._paq || [];
+  /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="https://analytics.ima.sp.gov.br/";
+    _paq.push(['setTrackerUrl', u+'matomo.php']);
+    _paq.push(['setSiteId', '40']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code -->  
+ <script type="text/javascript">
+ function Gerar(){
+   document.getElementById('ind_carga').value = 'S';
+   window.open("geracao/gravar_negativa_debito.php",target='frameDownload');
+   Limpa();
+ }
+ 
+ function Gerar_Nao_Emitida(){  
+   window.open("geracao/gravar_negativa_debito_nao_emitida.php",target='_self');
+ }
+
+function Cancela(){
+  window.open("cancela.php","aba_iframe");	 
+ }
+
+function Limpa(){
+ document.getElementById('cartografico').value = '';
+ ResetTurnstile();
+ document.getElementById('ind_carga').value = '';
+// window.open("index.php",target='_self'); 
+}
+function Voltar(){
+ window.open("index.php",target='_self'); 
+}
+
+function Valida(){
+  var carga = document.getElementById('ind_carga').value;
+   
+  if(carga){
+	 	  
+    if(carga == 'I'){
+	 redo('box1');
+    }
+    if(carga == 'C'){
+	 redo('box2');
+    }
+    if(carga == 'H'){	  
+	 redo('box3');
+    }
+    if(carga == 'T'){
+	 redo('box4');
+    }
+	if(carga == 'U'){
+	 redo('box4');
+    }
+	if(carga == 'D'){
+	 redo('box7');
+    }
+    if(carga == 'S'){
+	 Limpa();
+    }    	
+	}
+	
+  }
+ 
+   var ie=document.all;
+   var dom=document.getElementById;
+   var ns4=document.layers;
+ 
+   var bouncelimit=32; //(must be divisible by 8)
+   var direction="up";
+ 
+   function initbox(box){
+    if (!dom && !ie && !ns4)
+    return;
+    crossobj=(dom)?document.getElementById(box).style : ie? document.all.dropin : document.dropin;
+    scroll_top=(ie)? document.body.scrollTop : window.pageYOffset;
+    crossobj.top=scroll_top-250;
+    crossobj.visibility=(dom||ie)? "visible" : "show";
+    document.getElementById('overlayFundo').style.visibility = "visible";
+    dropstart=setInterval("dropin()",50);
+   }
+   function dropin(){
+    scroll_top=(ie)? document.body.scrollTop : window.pageYOffset;
+    if (parseInt(crossobj.top)<100+scroll_top)
+    crossobj.top=parseInt(crossobj.top)+40;
+    else{
+     clearInterval(dropstart);
+     bouncestart=setInterval("bouncein()",50);
+    }
+   }
+   function bouncein(){
+    crossobj.top=parseInt(crossobj.top)-bouncelimit;
+    if (bouncelimit<0)
+    bouncelimit+=8;
+    bouncelimit=bouncelimit*-1;
+    if (bouncelimit==0){
+     clearInterval(bouncestart);
+    }
+   }
+   function dismissbox(){
+    if (window.bouncestart) clearInterval(bouncestart);
+    crossobj.visibility="hidden";
+    document.getElementById('overlayFundo').style.visibility = "hidden";
+   }
+   function get_cookie(Name) {
+    var search = Name + "=";
+    var returnvalue = "";
+    if (document.cookie.length > 0) {
+     offset = document.cookie.indexOf(search);
+     if (offset != -1) {
+      offset += search.length;
+      end = document.cookie.indexOf(";", offset);
+      if (end == -1)
+      end = document.cookie.length;
+      returnvalue=unescape(document.cookie.substring(offset, end));
+     }
+    }
+    return returnvalue;
+   }
+   function dropornot(){
+    if (get_cookie("droppedin")==""){
+     window.onload=initbox;
+     document.cookie="droppedin=yes";
+    }
+   }
+   dropornot();
+   function redo(box){
+    bouncelimit=32;
+    direction="up";	
+	//if (box == 'box3') {return Gerar_Nao_Emitida();}
+    initbox(box);
+   }
+   
+ 
+ 
+ </script>
+ <script type="text/javascript" src="js/form/turnstile.js"></script>
+ <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onloadTurnstile" async defer></script>
+</head>
+<body class="tela-negativa-debito">
+
+<script>
+  (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+  (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+  m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+  })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+
+  ga('create', 'UA-61015215-4', 'auto');
+  ga('send', 'pageview');
+</script>
+
+<form action="validar_negativa_debito.php" method="post" name="formulario" onsubmit="return VerificaTurnstile();">
+<div id="div00">
+<div id="mastdiv">
+ <div id="topoimg">
+ <div id="masthead">
+  <img src="https://certidoes-web.campinas.sp.gov.br/imagens/logo.jpg" border="0"></div>
+  <div id="globalNav">
+	<p id="tipoCert">CERTIDÃO NEGATIVA DE DÉBITO DE IMÓVEL</p>             
+  <div id="menuhorz">
+  </div>
+  </div>
+  <div style="margin-left:10px;margin-top:10px;">    
+  <h1 >Por favor, identifique seu imóvel</h1>
+  <div style="border-top: solid 1px; width: 750px;margin-bottom:10px;"></div>
+  <h4>Este site é restrito aos contribuintes da Prefeitura Municipal de Campinas.<br>
+      Por favor, identifique seu imóvel fornecendo os dados solicitados:</h4>
+  <br />
+  <label>Código Cartográfico<b style="font-size:10px;font-weight:normal;margin-left:10px;">(Digite o Código sem pontos e sem espaços)</b></label><br/><br/>  
+  <input class="input" type="text" name="cartografico" id="cartografico" autocomplete="off" value="3423.13.14.0124.01027" size="21" maxlength="21" onKeyUp="formataCodCartografico(this, this.value);" class="txtfield"><br/><br/> 
+  <div style="margin-bottom:10px;max-width:100%;min-height:65px;">
+     <div id="cf-turnstile-certidoes" data-sitekey="0x4AAAAAAFOjrVJtVJU1PfSN" data-action="certidoes_web" data-language="pt-br"></div>
+    </div><br/>
+  <input type="submit" id="botao" name="enviar" class="botao_barra" value="Enviar" onclick="" >
+  <input type="button" id="voltar" name="voltar" class="botao_barra" value="Voltar" onclick="Voltar()" ><br/><br/> 
+  </div>  
+ </div>
+</div> 
+</div>
+
+ <div id="overlayFundo"></div>
+ <div id="box1" style="position:absolute;visibility:hidden;left:50;top:0;width:500;height:150;background-color:	#ECE9D8;;border: solid 2px;">
+  <div class="relacionado_box" style="float:left;width:476px;" >
+	    Atenção
+  </div>	  
+  <div align="right" style="width:20px;float: left;background-color:#8A0A0A; height:21px;"><a class="link" href="javascript:dismissbox()"><FONT FACE="Verdana" color="#FFFFFF"  SIZE="-2"><B>X</B></FONT></a>&nbsp;</div>	  
+  <div class="relacionado" style="width: 450px;text-align:center;margin-left:10px;margin-top:5px;">
+    <label style="width: 450px;text-align:center;height:30px;">
+	 <a style="text-align: center;font-size:12px;color:#000000;font-weight:normal">Verificação de segurança não confirmada! Aguarde a verificação e tente novamente.
+	 </a><br></label>
+  </div>
+  <div class="relacionado" style="width:470px;margin-top : 50px;margin-left:10px;">	   
+   <span class="" style="float:left;width:470px;text-align:center;margin-right:5px;" >	   
+     <input type="button" id="botao1" name="ok"  class="botao-barra"  style="width: 100px;" value="Ok"  onclick="dismissbox();"  >
+   </span>
+  </div>  
+ </div>
+
+ <div id="box2" style="position:absolute;visibility:hidden;left:50;top:0;width:500;height:150;background-color:	#ECE9D8;;border: solid 2px;">
+  <div class="relacionado_box" style="float:left;width:476px;" >
+	    Atenção
+  </div>	  
+  <div align="right" style="width:20px;float: left;background-color:#8A0A0A; height:21px;"><a class="link" href="javascript:dismissbox();"><FONT FACE="Verdana" color="#FFFFFF"  SIZE="-2"><B>X</B></FONT></a>&nbsp;</div>	  
+  <div class="relacionado" style="width: 450px;text-align:center;margin-left:10px;margin-top:5px;height:30px;">
+    <label style="width: 450px;text-align:center;height:50px;">
+	 <a style="text-align: text-align:Justify;font-size:12px;color:#000000;font-weight:normal">Código Cartográfico não localizado. Favor verificar se o Código digitado está correto.
+	 </a><br></label>
+  </div>
+  <div class="relacionado" style="width:470px;margin-top : 30px;margin-left:10px;">	   
+   <span class="" style="float:left;width:470px;text-align:center;margin-right:5px;" >	   
+     <input type="button" id="botao1" name="ok"  class="botao-barra"  style="width: 100px;" value="Ok"  onclick="dismissbox();"  >
+   </span>
+  </div>  
+ </div> 
+
+ <div id="box3" style="position:absolute;visibility:hidden;left:50;top:0;width:560;height:200;background-color:	#ECE9D8;;border: solid 2px;">  
+  <div class="relacionado_box" style="float:left;width:540px;" >
+	    Atenção
+  </div>	  
+  <div align="right" style="width:20px;float: left;background-color:#8A0A0A; height:21px;"><a class="link" href="javascript:Gerar_Nao_Emitida();dismissbox();"><FONT FACE="Verdana" color="#FFFFFF"  SIZE="-2"><B>X</B></FONT></a>&nbsp;</div>	  
+  <div class="relacionado" style="width:540px;text-align:Justify;margin-left:10px;margin-top:5px;height:90px;">
+    <label style="width: 550px;height:180px;text-align:Justify;font-size:12px;color:#000000;font-weight:normal;">
+      Não é possível emitir a Certidão de forma automática. </br>
+	  Clique <a href="https://aprova-facil.campinas.sp.gov.br/processos/processo.action?d=Zm9ybUlkPUFFSW1vdmVpcw%3D%3D%3D&h=true" target="_blank" class="link" style="color: BLUE;"> aqui </a> para acessar o serviço "Demonstrativo de Débitos de imóveis"<br>
+	  e emitir o Demonstrativo de Débitos do imóvel desejado, bem como emitir as<br>
+	  guias de pagamento do débito.<br>
+      Caso tenha efetuado pagamentos recentemente, tente novamente após 2 dias da <br>
+	  data de pagamento, devido ao prazo de comunicação entre o banco e a prefeitura.
+    </label>
+  </div>
+  <div class="relacionado" style="width:550px;margin-top :50px;margin-left:10px;">	   
+   <span class="" style="width:80px;text-align:center;margin-right:5px;" >	   
+     <input type="button" id="botao1" name="ok"  class="botao-barra"  style="width: 100px;" value="Ok"  onclick="Gerar_Nao_Emitida();dismissbox();"  >
+   </span>
+  </div> 
+ </div>
+
+ <div id="box4" style="position:absolute;visibility:hidden;left:50;top:0;width:500;height:150;background-color:	#ECE9D8;;border: solid 2px;">
+  <div class="relacionado_box" style="float:left;width:476px;" >
+	    Atenção
+  </div>	  
+  <div align="right" style="width:20px;float: left;background-color:#8A0A0A; height:21px;"><a class="link" href="javascript:dismissbox()"><FONT FACE="Verdana" color="#FFFFFF"  SIZE="-2"><B>X</B></FONT></a>&nbsp;</div>	  
+  <div class="relacionado" style="width: 450px;text-align:center;margin-left:10px;margin-top:5px;">
+    <label style="width:450px;text-align:center;height:50px;">
+    <a style="text-align: left;font-size:12px;color:#000000;font-weight:normal">Clicando no botão "Gerar Certidão", o documento será gerado.<br>
+                 Para desistir, clique em "Cancelar"
+    </a><br></label>
+  </div>
+  <div class="relacionado" style="width:470px;margin-top : 20px;margin-left:10px;">	   
+   <span class="" style="float:left;width:230px;text-align:center;margin-right:5px;" >
+    <input type="button" id="botao2" name="gerar" class="botao-barra"  style="width: 100px;" value="Gerar Certidão" onclick="Gerar();dismissbox();" >
+   </span>
+   <span class="" style="float:left;width:230px;text-align:center;margin-left:5px;" >
+     <input type="button" id="botao1" name="cancelar"  class="botao-barra"  style="width: 100px;" value="Cancelar"  onclick="dismissbox();Limpa();Cancela();"  >
+   </span>
+  </div> 
+ </div> 
+
+ <div id="box5" style="position:absolute;visibility:hidden;left:50;top:0;width:500;height:150;background-color:	#ECE9D8;;border: solid 2px;">
+  <div class="relacionado_box" style="float:left;width:476px;" >
+	    Atenção
+  </div>	  
+  <div align="right" style="width:20px;float: left;background-color:#8A0A0A; height:21px;"><a class="link" href="javascript:dismissbox()"><FONT FACE="Verdana" color="#FFFFFF"  SIZE="-2"><B>X</B></FONT></a>&nbsp;</div>	  
+  <div class="relacionado" style="width: 450px;text-align:center;margin-left:10px;margin-top:5px;">
+    <label style="width: 450px;text-align:center;">
+	 <a style="text-align: center;font-size:12px;color:#000000;font-weight:normal">Certidão Suspensiva.
+	 </a><br></label>
+  </div>
+  <div class="relacionado" style="width:470px;margin-top : 50px;margin-left:10px;">	   
+   <span class="" style="float:left;width:470px;text-align:center;margin-right:5px;" >	   
+     <input type="button" id="botao1" name="ok"  class="botao-barra"  style="width: 100px;" value="Ok"  onclick="dismissbox();"  >
+   </span>
+  </div>  
+ </div> 
+
+ <div id="box6" style="position:absolute;visibility:hidden;left:50;top:0;width:500;height:150;background-color:	#ECE9D8;;border: solid 2px;">
+  <div class="relacionado_box" style="float:left;width:476px;" >
+	    Atenção
+  </div>	  
+  <div align="right" style="width:20px;float: left;background-color:#8A0A0A; height:21px;"><a class="link" href="javascript:dismissbox()"><FONT FACE="Verdana" color="#FFFFFF"  SIZE="-2"><B>X</B></FONT></a>&nbsp;</div>	  
+  <div class="relacionado" style="width: 450px;text-align:center;margin-left:10px;margin-top:5px;">
+    <label style="width: 450px;text-align:center;">
+	 <a style="text-align: center;font-size:12px;color:#000000;font-weight:normal">Certidão Negativa.
+	 </a><br></label>
+  </div>
+  <div class="relacionado" style="width:470px;margin-top : 50px;margin-left:10px;">	   
+   <span class="" style="float:left;width:470px;text-align:center;margin-right:5px;" >	   
+     <input type="button" id="botao1" name="ok"  class="botao-barra"  style="width: 100px;" value="Ok"  onclick="dismissbox();"  >
+   </span>
+  </div>  
+ </div>
+ 
+ <div id="box7" style="position:absolute;visibility:hidden;left:50;top:0;width:500;height:220;background-color:	#ECE9D8;;border: solid 2px;">
+  <div class="relacionado_box" style="float:left; width:476px;">Atenção</div>	  
+  <div align="right" style="width:20px; float:left; background-color:#8A0A0A; height:21px;"><a class="link" href="javascript:dismissbox()" style="font-family:Verdana; color:#FFFFFF; font-size:11px;"><strong>X</strong></a>&nbsp;</div>	  
+  <div class="relacionado" style="width: 450px;text-align:center;margin-left:10px;margin-top:5px;">
+    <label style="width:450px;text-align:center;height:50px;">
+    <a style="text-align: left;font-size:12px;color:#000000;font-weight:normal;">Responsável pelo imóvel não possui documento cadastrado (CPF/CNPJ).<br/>
+	                                                                             Para atualizar o cadastro, siga as instruções no link </a><a href="http://campinas.sp.gov.br/governo/financas/iptu/atualizacao.php">Atualização Cadastral</a>
+	<a style="text-align: left;font-size:12px;color:#000000;font-weight:normal;">.<br/><br/>
+																				 Clicando no botão "Baixar Documento PDF", o documento será gerado, e disponibilizado para impressão.Para desistir, clique em "Cancelar".</a><br /></label>
+  </div>
+  <div class="relacionado" style="width:470px;margin-top : 100px;margin-left:10px;">	   
+   <span class="" style="float:left;width:100%;text-align:center;" >
+    <input type="button" id="botao2" name="gerar" class="botao-barra"  style="width: 210px;" value="Baixar Documento PDF" onclick="Gerar();dismissbox();" />
+   </span>
+   <span class="" style="float:left;width:100%;text-align:center;" >
+     <input type="button" id="botao1" name="cancelar"  class="botao-barra"  style="width: 100px;" value="Cancelar" onclick="dismissbox();Cancela();"  />
+   </span>
+  </div> 
+ </div> 
+
+ 
+<div style="clear:both"></div>
+<div style="display: none;">
+<iframe style="border:none;" name="aba_iframe" >
+</iframe>
+<iframe style="border:none;" name="frameDownload" >
+</iframe>
+</div>
+<input class='invisivel' readonly type='text' id='ind_carga' name='ind_carga' value="H">
+</form>
+</body>
+<script type="text/javascript">
+  Valida();
+</script> 
+</html>

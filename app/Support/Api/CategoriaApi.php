@@ -3,6 +3,8 @@
 namespace App\Support\Api;
 
 use App\Services\Api\Contracts\EspecificacaoApi;
+use App\Services\Api\EspecificacaoBuscaProcessualNacional;
+use App\Services\Api\EspecificacaoCertidaoIptuPorCidade;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Support\CorCategoria;
 use App\Support\IconeCategoria;
@@ -27,6 +29,15 @@ class CategoriaApi
      * A ordem sai de `api.onr_taxas`, que já é quem define as três.
      */
     public const DESTAQUE = 'imoveis_registro';
+
+    /** Título do destaque na página de documentação, que mistura cartório, IPTU e processos. */
+    public const DESTAQUE_ROTULO = 'Em destaque';
+
+    /**
+     * O que entra no destaque da página além do registro de imóveis (Felipe, 30/11/2026): um card só
+     * de IPTU, o endpoint geral, e a busca nacional de processos. Nesta ordem.
+     */
+    private const DESTAQUE_EXTRA = ['certidao-iptu', EspecificacaoBuscaProcessualNacional::SLUG];
 
     /**
      * Specs sem chave de fonte (orquestram várias fontes), pelo slug. Hoje só a busca nacional,
@@ -60,14 +71,23 @@ class CategoriaApi
     /**
      * Seções da página, já na ordem de exibição e só com grupos que têm API.
      *
+     * `$vitrine` monta o destaque da documentação ({@see DESTAQUE_EXTRA}); sem ele, é a classificação
+     * pura, que o guia de preços usa (nele o IPTU continua na área do imóvel, decisão de 29/11/2026).
+     *
      * @param  array<string, EspecificacaoApi>  $specs  slug => spec
      * @return array<string, array{label: string, icone: string, cor: string, destaque: bool, specs: array<string, EspecificacaoApi>}>
      */
-    public static function secoes(array $specs): array
+    public static function secoes(array $specs, bool $vitrine = false): array
     {
         $porGrupo = [];
         foreach ($specs as $slug => $spec) {
-            $porGrupo[self::chaveGrupoDe($spec)][$slug] = $spec;
+            $grupo = match (true) {
+                $vitrine && in_array($slug, self::DESTAQUE_EXTRA, true) => self::DESTAQUE,
+                // Um card de IPTU no destaque: os endpoints por cidade vão para as certidões fiscais.
+                $vitrine && $spec instanceof EspecificacaoCertidaoIptuPorCidade => 'fiscal',
+                default => self::chaveGrupoDe($spec),
+            };
+            $porGrupo[$grupo][$slug] = $spec;
         }
 
         $grupos = (array) config('advocacia.grupos', []);
@@ -79,7 +99,11 @@ class CategoriaApi
                 continue;
             }
             $secoes[$chave] = [
-                'label' => $chave === self::OUTRAS ? 'Outras' : (string) ($grupos[$chave]['label'] ?? $chave),
+                'label' => match (true) {
+                    $chave === self::OUTRAS => 'Outras',
+                    $vitrine && $chave === self::DESTAQUE => self::DESTAQUE_ROTULO,
+                    default => (string) ($grupos[$chave]['label'] ?? $chave),
+                },
                 'icone' => IconeCategoria::de($chave),
                 'cor' => CorCategoria::de($chave),
                 'destaque' => $chave === self::DESTAQUE,
@@ -104,8 +128,14 @@ class CategoriaApi
     /** @param array<string, EspecificacaoApi> $specs */
     private static function naOrdemDeUso(array $specs): array
     {
-        $posicao = array_flip(array_keys((array) config('api.onr_taxas', [])));
-        uasort($specs, fn (EspecificacaoApi $a, EspecificacaoApi $b) => ($posicao[$a->chaveFonte()] ?? PHP_INT_MAX) <=> ($posicao[$b->chaveFonte()] ?? PHP_INT_MAX)
+        $posicao = array_flip([
+            ...array_keys((array) config('api.onr_taxas', [])),
+            ...self::DESTAQUE_EXTRA,
+        ]);
+        $de = fn (EspecificacaoApi $s): int => $posicao[(string) $s->chaveFonte()] ?? $posicao[$s->slug()] ?? PHP_INT_MAX;
+        // A cadeia, os extras, as demais abertas e, por último, as em desenvolvimento.
+        uasort($specs, fn (EspecificacaoApi $a, EspecificacaoApi $b) => $de($a) <=> $de($b)
+            ?: $b->integravel() <=> $a->integravel()
             ?: strcasecmp($a->nome(), $b->nome()));
 
         return $specs;

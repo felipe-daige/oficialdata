@@ -254,3 +254,173 @@ inscrição `1.721.285-3`, nada persistido, sem saldo; só o captcha (~R$ 0,03, 
   chancela ("Certidão de Situação Fiscal e Enfitêutica do Imóvel").
 
 Abre.
+
+## 2026-11-30: Conam, emissão pelo alvo do endpoint (no ar `a1bc132e`)
+
+Alvo montado como `certidao-iptu-{cidade}` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem
+saldo, sem captcha: R$ 0. Inscrições de editais de leilão.
+
+- Ferraz de Vasconcelos `2000420025000`: **Negativa** nº 4161/2026, validade 29/05/2027, 6,2 s.
+- Poá `432316236071200000`: **Negativa** nº 2985/2026, validade condicional (nula), 4,1 s.
+- Caieiras `343234295000100000`: **Positiva** nº 59694/2026 (a prefeitura imprime), validade
+  30/12/2026, 2,8 s.
+
+As três abrem.
+
+## 2026-11-30: Conam, Itapeva pelo alvo do endpoint
+
+Busca grátis com inscrições de anúncios de leilão: Itapeva pelo código do cadastro (a página só tem
+esse campo), Caçapava pela inscrição. Caçapava achou os 3 imóveis, todos com "Consta Débito" (sem
+botão de imprimir): segue fechada até um imóvel sem débito.
+
+- Itapeva `0014193` pelo alvo `certidao-iptu-itapeva`, R$ 0: **Negativa** nº 4069/2026, 2,1 s. O PDF
+  traz "validade de 06 (seis) meses": o driver lia só dias e devolvia validade nula; corrigido
+  (30/11/2026 → 30/05/2027).
+
+Abre.
+
+## 2026-11-30: Tributos Web, variante com o documento do dono (hipótese)
+
+Script em tinker no app (passos do driver + `{p}cnpj`), nada persistido, sem saldo; 6 captchas do
+CapSolver (~US$ 0,005), com o OK do Felipe. Inscrições de anúncios de leilão; documento = CNPJ
+público do banco dono.
+
+- Mogi das Cruzes `27.029.053.006-3`: CNPJ do banco dono → "Foram detectadas restrições, favor
+  verificar as pendências na Emissão do boleto ou Compareça a Prefeitura."; CNPJ da casa →
+  "Cadastro de Imobiliário/Contribuinte não localizado!!"; vazio → idem.
+- Cariacica `3412112690145001`, CNPJ da Caixa → "Atenção! Foram encontradas restrições. Favor entrar
+  em contato com a prefeitura." (HTML com entidades); `3414314380001000`, CNPJ da Caixa → "Nenhum
+  cadastro foi encontrado." (o cadastro deve estar no nome do mutuário antigo).
+- Itaquaquecetuba `44452-12-96-0200-05-006`, CNPJ da Caixa → "não localizado".
+
+Conclusão: o servidor confere o par inscrição + dono. Nenhuma emissão (os dois que bateram têm
+débito); as 5 cidades seguem fechadas.
+
+## 2026-11-30: Betha, 3ª prova pelo alvo do endpoint (no ar `72b3b263`)
+
+Alvo montado como `certidao-iptu-{cidade}` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem saldo,
+sem captcha: R$ 0. Inscrições de anúncios de leilão da Caixa e de leiloeiro.
+
+- Lagoa da Prata/MG `01.06.149.0075.1` (a Caixa publica `10614900751`, sem o zero à esquerda): **Positiva**
+  nº 7208, validade 30/12/2026, 4 s.
+- Socorro/SP `01.02.251.0070.001`: **Negativa** nº 3568, validade 30/12/2026, 6,8 s. O modelo põe
+  "Número Validade 30/12/2026 3568": número lido depois da correção (vinha nulo).
+- Santa Fé do Sul/SP `1782500`: **Positiva** nº 4315, validade 30/12/2026, 4,3 s.
+
+As três abrem. Captcha e busca: Ribeirão das Neves/MG `200511050024000` (captcha via 2Captcha, dois
+pedidos, centavos, custo exato não medido) emitiu positiva nº 19435, mas o PDF não traz a inscrição: `retry`, fica fechada. Busca grátis por
+código do imóvel (tela sem inscrição): Jardinópolis `17389`, Serrana `1050425`/`900422`, Cachoeiras
+`76950`/`959079` acharam; falta a emissão.
+
+## 2026-11-30: Betha, 4ª prova pelo alvo do endpoint, pelo código do imóvel (no ar `f0407133`)
+
+Alvo `certidao-iptu-{cidade}` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem saldo, sem captcha:
+R$ 0. Códigos de anúncios de leilão (o campo `inscricao_imobiliaria` leva o código).
+
+- Jardinópolis/SP `17389` (inscrição `00197.MOD.A.000.1`): **Positiva** nº 44416, validade 28/02/2027, 4 s.
+- Serrana/SP `1050425` (inscrição `1.053.00624.00.1`): **Negativa** nº 5979, validade 30/12/2026, 3,9 s.
+- Cachoeiras de Macacu/RJ `76950` (inscrição `01.06.032.0096.002`): **Negativa** nº 6142, validade
+  29/05/2027, 4 s.
+
+As três abrem.
+
+## 2026-11-30: Conam, 3ª prova pelo alvo do endpoint (no ar `82daa553`)
+
+Alvo `certidao-iptu-{cidade}`, nada persistido, sem saldo, sem captcha: R$ 0. Números de anúncios de leilão.
+
+- Porto Ferreira `0068-0005-0018`: **Positiva** impressa nº 12745, validade 30 dias, 4,8 s (só os dígitos
+  `006800050018` não acha).
+- Santa Rita do Passa Quatro `02.1075.0079.000`: **Positiva** impressa sem número, "Valido até 90 dias", 2,1 s.
+- Igaraçu do Tietê `395` (código do cadastro): **Positiva** impressa nº 809/2026, válida até 31/12/2026, 2,5 s.
+
+Número e validade vinham nulos (o driver não lia os três modelos); corrigido. Barra Bonita `01.03.815.0300.001`
+e `01.01.155.0190.001`: dois imóveis sem débito, botão "Imprimir" que o driver não aceitava; corrigido, a emissão
+fica para depois do deploy. Sem débito não achados: Bebedouro (4 inscrições), Cordeirópolis (1, com débito).
+
+As três abrem.
+
+## 2026-11-30: Conam e Betha, provas pelo alvo do endpoint (no ar `fd7833b3`)
+
+Alvo `certidao-iptu-{cidade}`, nada persistido, sem saldo, sem captcha: R$ 0. Números de anúncios de leilão.
+
+- Barra Bonita/SP (Conam) `01.03.815.0300.001`: **Negativa** nº 2754/2026, validade 29/05/2027, 5,8 s; botão
+  "Imprimir" provado em produção.
+- Cláudio/MG (Betha) `02.01.063.0019.0`: **Positiva** nº 8242, validade 28/02/2027, 3,8 s.
+- Pinheiral/RJ (Betha) `01.008.023.0004.1`: **Positiva** nº 7627, validade 28/02/2027, 3,9 s.
+- Santa Rosa de Viterbo/SP (Betha) `00630.0056`: **Negativa** nº 1823, validade 29/01/2027, 4,6 s.
+
+As quatro abrem. Não achados: Dois Córregos (código `1042000`), Mantena, Cajuru, Santa Gertrudes e
+Embu-Guaçu (sem número público).
+
+## 2026-11-30: Niterói, e-Cidade (script, antes do driver)
+
+Por script no host que só fala HTTP com `portais.niteroi.rj.gov.br/e-cidadeonline`: nada persistido, sem
+saldo, sem captcha, R$ 0. Matrículas de anúncios de leilão.
+
+- `1264621`: **Negativa**, validade 30 dias, Código de Autenticidade de 35 dígitos, PDF de 108 KB.
+- `2324705`: **Positiva de débito**; `1482892`: **Positiva com efeito de negativa** (situação "regular").
+- Formatos: só dígitos (com hífen ou ponto a prefeitura diz "não conferem"); zeros à esquerda aceitos.
+- A busca mostra o CPF/CNPJ do dono sem máscara: a página não é guardada.
+
+O driver `ecidade_matricula` entra fechado; a emissão pelo alvo do endpoint é depois do deploy.
+
+## 2026-11-30: Niterói, emissão pelo alvo do endpoint (no ar `568561a9`)
+
+Alvo `certidao-iptu-niteroi` (`CamposDeAlvo`, CNPJ da casa), nada persistido, sem saldo, sem captcha, R$ 0.
+Matrículas de anúncios de leilão.
+
+- `1264621`: **Negativa**, validade 30/12/2026, 1,4 s.
+- `2324705`: **Positiva**, 2 s; `1482892`: **Positiva com efeito de negativa**, 1,5 s.
+
+Abre.
+
+## 2026-11-30: Cetil, Araruama (script, antes do driver)
+
+Por script no host que só fala HTTP com `webapp1-araruama.cidade360.cloud:8443/cidadao`: nada persistido,
+sem saldo, sem captcha, R$ 0. Cadastros de anúncios de leilão; nome do requerente genérico ("INTERESSADO").
+
+- `106964`, `10989`, `6382`, `7397`: **Negativa** (`NUMERO` 2026/346155 a 346160), validade 28/02/2027.
+- `116513`: **Positiva**, com a lista das parcelas em aberto.
+- `497090`: "Cadastro inexistente na base de dados.".
+- Montes Claros (`1325670240000` sem o último 0 e variações): "Cadastro inexistente"; sem cadastro público
+  para provar.
+
+O driver `cetil_cidadao` entra fechado; a emissão pelo alvo do endpoint é depois do deploy.
+
+## 2026-11-30: Cetil, provas (no ar `b9d1bb00`)
+
+Alvo `certidao-iptu-araruama` em produção, nada persistido, sem saldo, sem captcha, R$ 0.
+
+- Araruama `106964`: **Negativa** nº 346167/2026, validade 28/02/2027, 7,1 s; `116513`: **Positiva** nº
+  346169/2026. **Abre.**
+- Montes Claros `1460188` e Paraíba do Sul `30718`, com o driver de produção: `retry`, a trava não achou o
+  cadastro no PDF. Motivos: o de Montes Claros traz o cadastro com um zero a mais (`14601880`) e outros rótulos; o
+  de Paraíba do Sul é uma imagem. Montes Claros corrigido e provado com o código novo contra o portal real
+  (Negativa nº 252217/2026); emissão pelo endpoint depois do deploy. Paraíba do Sul fechada.
+- Sem cadastro achado: Pádua (`942671`) e Campo Limpo Paulista (`04101003004`): "Cadastro inexistente".
+
+## 2026-11-30: Cetil, Montes Claros pelo alvo do endpoint (no ar `87620fe4`)
+
+Alvo `certidao-iptu-montes-claros`, nada persistido, sem saldo, sem captcha, R$ 0.
+
+- `1460188`: **Negativa** nº 252286/2026, validade 30/12/2026, 10,7 s.
+
+Abre. Positiva de Montes Claros ainda não vista.
+
+## 2026-12-01: Campinas, Certidões Web (driver no ar só depois do merge; base `57379e52`)
+
+Autorizado pelo Felipe ("ok" ao custo do captcha). Origem gratuita; custo só do Turnstile pelo CapSolver sem
+proxy, ~US$ 0,001 por resolução, **14 resoluções no dia** (~US$ 0,014). Nada persistido, sem saldo. Códigos
+cartográficos de anúncios de leilão; nenhum dado do dono na página nem no PDF.
+
+- Script de sondagem: só dígitos (`34125333026601001`, `34231314012401027`) → `C`, não localizado; com os
+  pontos da máscara → `U` e `H`. Token sem proxy aceito em todas.
+- `3412.53.33.0266.01001` (`U`): **Positiva com efeito de negativa**, emissão 01/12/2026, validade 30/01/2027,
+  assinatura eletrônica, 5,6 s. Repetição imediata do mesmo código deu uma vez o corpo vazio; a seguinte
+  emitiu (o driver trata como `I`).
+- Driver `CampinasCertidoesWebProvider` (classe do PR carregada no `oficialdata-app-1` por `require` de
+  `/tmp`): `3423.13.14.0124.01027` → `H`, positiva sem documento com a frase da prefeitura;
+  `3412.53.33.0266.01009` → `nao_encontrado`; `3412.53.33.0266.01001` → primeiro `retry` (a trava não achou
+  "Código Cartográfico?:", corrigido), depois **sucesso** com PDF, 5,6 s.
+
+Abre. Negativa pura de Campinas ainda não vista.

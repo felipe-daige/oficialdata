@@ -26,6 +26,11 @@ final class InscricaoImobiliaria
      *   esquerda incluído, como o portal recebeu em 30/11/2026). O dígito é o Luhn (módulo 10),
      *   que bate nas quatro inscrições reais vistas; o portal só recusa o dígito errado DEPOIS do
      *   captcha ("Inscrição Imobiliária Inválida!", medido).
+     * - `cetil_cidadao`: número do cadastro, só dígitos e sem o dígito verificador (`106964-0` vira
+     *   `106964`, como o campo do portal pede); com letra não roda.
+     * - `campinas_certidoes_web`: código cartográfico, 17 dígitos, devolvido com os pontos da máscara.
+     * - `ecidade_matricula` (Niterói): matrícula municipal, só dígitos (até 10): o portal diz que não
+     *   confere quando o número vai com hífen ou ponto (`126462-1`), e acha `1264621`.
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
      */
     public static function normalizar(string $sistema, string $bruta): ?string
@@ -40,8 +45,65 @@ final class InscricaoImobiliaria
             'sp_certidao_anonima' => self::sql($limpa),
             'pbh_cnd_online' => self::indicePbh($limpa),
             'rio_certidao_fiscal' => self::inscricaoRio($limpa),
+            'ecidade_matricula' => self::matricula($limpa),
+            'cetil_cidadao' => self::cadastroCetil($limpa),
+            'campinas_certidoes_web' => self::cartograficoCampinas($limpa),
             default => $limpa,
         };
+    }
+
+    /**
+     * Código cartográfico de Campinas: 17 dígitos (folha 4, parâmetro 2, quadra 2, lote 4, bloco 5),
+     * enviado na máscara do campo (`3412.53.33.0266.01001`): só dígitos dá "não localizado" (medido em
+     * 01/12/2026).
+     */
+    private static function cartograficoCampinas(string $valor): ?string
+    {
+        if (preg_match('/^[\d.\-\s]+$/', $valor) !== 1) {
+            return null;
+        }
+
+        $d = preg_replace('/\D/', '', $valor) ?? '';
+
+        if (strlen($d) !== 17 || ltrim($d, '0') === '') {
+            return null;
+        }
+
+        return substr($d, 0, 4).'.'.substr($d, 4, 2).'.'.substr($d, 6, 2).'.'.substr($d, 8, 4).'.'.substr($d, 12, 5);
+    }
+
+    /**
+     * Código do imóvel (o número do cadastro no carnê), nas cidades marcadas com
+     * `'identificador' => 'codigo'` no mapa: a tela da prefeitura não aceita a inscrição (21 do
+     * Betha, Itapeva e Embu-Guaçu no Conam, medido em 30/11/2026). Só dígitos, dentro do inteiro que
+     * o portal Betha aceita. Com pontos ou letra é a inscrição: juntar os grupos daria outro número.
+     */
+    public static function codigo(string $bruta): ?string
+    {
+        $limpa = trim($bruta);
+
+        return preg_match('/^\d{1,10}$/', $limpa) === 1 && (int) $limpa >= 1 && (int) $limpa <= 2147483647 ? $limpa : null;
+    }
+
+    /** Cadastro do Cetil: o dígito verificador depois do hífen sai; o resto tem de ser dígito. */
+    private static function cadastroCetil(string $valor): ?string
+    {
+        $semDigito = preg_replace('/-\d$/', '', trim($valor)) ?? '';
+        $digitos = preg_replace('/[.\s]/', '', $semDigito) ?? '';
+
+        return preg_match('/^\d{1,12}$/', $digitos) === 1 && ltrim($digitos, '0') !== '' ? $digitos : null;
+    }
+
+    /** Matrícula do e-Cidade: pontos, hífen, barra e espaço saem; o resto tem de ser dígito. */
+    private static function matricula(string $valor): ?string
+    {
+        if (preg_match('/^[\d.\-\/\s]+$/', $valor) !== 1) {
+            return null;
+        }
+
+        $digitos = preg_replace('/\D/', '', $valor) ?? '';
+
+        return preg_match('/^\d{1,10}$/', $digitos) === 1 && ltrim($digitos, '0') !== '' ? $digitos : null;
     }
 
     private static function sql(string $valor): ?string

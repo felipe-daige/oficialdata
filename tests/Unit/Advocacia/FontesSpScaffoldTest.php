@@ -74,6 +74,24 @@ test('catalogo nao aceita fonte sem integracao escrita', function () {
     // As 36 entradas "só vitrine" (e-CAC, JUCESP, IPTU SP, cartórios) foram REMOVIDAS em
     // 2026-07-28: prometiam consulta que ninguém conseguia comprar. Este guard impede a
     // reintrodução — fonte entra no catálogo junto com a classe, nunca antes.
+    //
+    // Exceção pedida pelo Felipe em 30/11/2026: os dezenove produtos do ONR entram "Em breve".
+    // A lista é LITERAL: chave nova sem classe continua reprovando, e chave que ganhar a classe sai daqui.
+    $emBrevePedidas = [
+        'registradores_pesquisa_qualificada', 'registradores_certidao_onus', 'registradores_certidao_vintenaria',
+        'registradores_certidao_transcricao', 'registradores_documento_arquivado', 'registradores_monitor_registral',
+        'registradores_eprotocolo', 'pesquisa_previa_nacional', 'cnib_indisponibilidade',
+        'registradores_certidao_propriedade',
+        'registradores_certidao_pacto',
+        'registradores_certidao_condominio',
+        'registradores_certidao_livro3_garantias',
+        'registradores_certidao_livro3_auxiliar',
+        'registradores_certidao_agronegocio',
+        'registradores_certidao_quesitos',
+        'registradores_certidao_negativa_penhor',
+        'registradores_certidao_usucapiao',
+        'registradores_certidao_situacao_juridica',
+    ];
     $registry = app(FonteRegistry::class);
     $orfas = collect(app(CatalogoFontesAvulsas::class)->grupos())
         ->flatMap(fn (array $grupo) => $grupo['fontes'])
@@ -81,5 +99,5 @@ test('catalogo nao aceita fonte sem integracao escrita', function () {
         ->reject(fn (string $chave) => $registry->get($chave) !== null)
         ->values();
 
-    expect($orfas->all())->toBe([]);
+    expect($orfas->all())->toBe($emBrevePedidas);
 });

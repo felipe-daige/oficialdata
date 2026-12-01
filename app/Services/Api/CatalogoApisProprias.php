@@ -46,6 +46,16 @@ class CatalogoApisProprias
         EspecificacaoRegistradoresMatricula::class,
         EspecificacaoRegistradoresCertidao::class,
         EspecificacaoRegistradoresCadeiaDominial::class,
+        // RI Digital em breve (30/11/2026): card e documentação, sem endpoint. Ver `EspecificacaoOnrEmBreve`.
+        EspecificacaoPesquisaQualificada::class,
+        EspecificacaoCertidaoOnusReais::class,
+        EspecificacaoCertidaoVintenaria::class,
+        EspecificacaoCertidaoTranscricao::class,
+        EspecificacaoCertidaoDocumentoArquivado::class,
+        EspecificacaoMonitorRegistral::class,
+        EspecificacaoProtocoloEletronico::class,
+        EspecificacaoPesquisaPreviaNacional::class,
+        EspecificacaoIndisponibilidadeBens::class,
 
         // Certidões: origem gratuita, o preço paga a automação e o arquivamento.
         EspecificacaoCertidaoTjmgCivel::class,
@@ -204,6 +214,11 @@ class CatalogoApisProprias
     {
         foreach (self::ESPECIFICACOES as $classe) {
             yield [$classe, app($classe)];
+        }
+
+        // Certidões do RI Digital em breve, uma por linha da tabela da classe (30/11/2026).
+        foreach (array_keys(EspecificacaoOnrCertidaoEmBreve::TIPOS) as $slug) {
+            yield [EspecificacaoOnrCertidaoEmBreve::class." ({$slug})", app(EspecificacaoOnrCertidaoEmBreve::class)->comTipo($slug)];
         }
 
         $linhas = array_merge(

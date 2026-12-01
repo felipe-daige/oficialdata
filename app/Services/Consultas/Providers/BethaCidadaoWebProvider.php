@@ -158,7 +158,11 @@ class BethaCidadaoWebProvider implements ConsultaProvider
             return $this->falha('retry', $tela->status(), 'A tela da certidão do imóvel mudou de formato e não foi reconhecida.');
         }
 
-        if (! array_key_exists('mainForm:inscrImob', $form['campos'])) {
+        // 21 das 69 prefeituras do mapa não têm o campo da inscrição: a tela pede o CÓDIGO do imóvel
+        // (Conselheiro Lafaiete, Mariana, Jardinópolis, Serrana…, medido em 30/11/2026).
+        $porCodigo = ! array_key_exists('mainForm:inscrImob', $form['campos']) && array_key_exists('mainForm:iImoveis', $form['campos']);
+
+        if (! $porCodigo && ! array_key_exists('mainForm:inscrImob', $form['campos'])) {
             return $this->falha(
                 'fatal',
                 $tela->status(),
@@ -167,7 +171,19 @@ class BethaCidadaoWebProvider implements ConsultaProvider
             );
         }
 
-        $a4jBusca = $this->a4j($telaHtml, 'mainForm:btInscrImob');
+        // O campo é um inteiro do portal ("deve ser um número entre -2147483648 e 2147483647").
+        if ($porCodigo && (preg_match('/^\d{1,10}$/', $inscricao) !== 1 || (int) $inscricao < 1 || (int) $inscricao > 2147483647)) {
+            return $this->falha(
+                'fatal',
+                $tela->status(),
+                "A Prefeitura de {$cidade} pede o código do imóvel (o número do cadastro no carnê do IPTU), e não a inscrição imobiliária.",
+                origemRespondeu: true,
+            );
+        }
+
+        $campoBusca = $porCodigo ? 'mainForm:iImoveis' : 'mainForm:inscrImob';
+        $botaoBusca = $porCodigo ? 'mainForm:btIImoveis' : 'mainForm:btInscrImob';
+        $a4jBusca = $this->a4j($telaHtml, $botaoBusca);
 
         if ($a4jBusca === null) {
             return $this->falha('retry', $tela->status(), 'A tela da certidão do imóvel mudou de formato e não foi reconhecida.');
@@ -184,7 +200,7 @@ class BethaCidadaoWebProvider implements ConsultaProvider
         $busca = null;
         $acaoBusca = $host.$this->semSessao($form['action']);
 
-        foreach ($this->candidatos($inscricao, $this->mascara($form['campos'])) as $candidato) {
+        foreach ($porCodigo ? [$inscricao] : $this->candidatos($inscricao, $this->mascara($form['campos'])) as $candidato) {
             while (true) {
                 $resposta = null;
 
@@ -197,8 +213,8 @@ class BethaCidadaoWebProvider implements ConsultaProvider
                 }
 
                 $corpo = array_merge($form['campos'], array_filter([
-                    'mainForm:inscrImob' => $candidato,
-                    'mainForm:btInscrImob' => 'mainForm:btInscrImob',
+                    $campoBusca => $candidato,
+                    $botaoBusca => $botaoBusca,
                     'AJAXREQUEST' => $a4jBusca['container'],
                     'textCaptcha' => $comCaptcha ? $token : null,
                     'mainForm:validationCaptcha' => $resposta,
@@ -217,7 +233,7 @@ class BethaCidadaoWebProvider implements ConsultaProvider
 
                 if ($linhas !== []) {
                     foreach ($linhas as $linha) {
-                        if ($this->mesmaInscricao($linha['inscricao'], $candidato)) {
+                        if ($porCodigo ? ltrim($linha['codigo'], '0') === ltrim($candidato, '0') : $this->mesmaInscricao($linha['inscricao'], $candidato)) {
                             $achado = $linha + ['html' => $buscaHtml];
                             break 3;
                         }
@@ -352,6 +368,8 @@ class BethaCidadaoWebProvider implements ConsultaProvider
                 // Atibaia, depois do nome da prefeitura (e não imprime validade).
                 'numero_certidao' => $this->capturar($texto, '/Data:\s*\d{2}\/\d{2}\/\d{4}\s+\d{1,2}h\d{2}min\s+(\d{1,12})\b/u')
                     ?? $this->capturar($texto, '/N[ÚU]MERO\s+V[ÁA]LID[OA]\s+AT[ÉE]\s*:?\s*\d{2}\/\d{2}\/\d{4}\s+(\d{1,12})\b/iu')
+                    // Socorro: "Número Validade 30/12/2026 3568", cabeçalhos juntos e os valores depois.
+                    ?? $this->capturar($texto, '/N[úu]mero\s+Validade\s+\d{2}\/\d{2}\/\d{4}\s+(\d{1,12})\b/iu')
                     ?? $this->capturar($texto, '/N[úu]mero(?!\s+de\s+controle)\b[^\d]{0,80}?(\d{3,12})(?![\d\/])/iu'),
                 'emissao_data' => $this->capturar($texto, '/Data:\s*(\d{2}\/\d{2}\/\d{4})/u') ?? $this->dataPorExtenso($texto),
                 'data_validade' => $this->capturar($texto, '/Validade\s*:?\s*(\d{2}\/\d{2}\/\d{4})/u')

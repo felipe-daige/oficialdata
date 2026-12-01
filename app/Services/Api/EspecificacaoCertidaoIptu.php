@@ -199,7 +199,8 @@ class EspecificacaoCertidaoIptu extends EspecificacaoApiBase
             'tipo' => 'string',
             'obrigatorio' => true,
             'descricao' => 'Inscrição imobiliária como está no carnê do IPTU (com ou sem pontos). Em Belo '
-                .'Horizonte é o índice cadastral; em São Paulo, o SQL.',
+                .'Horizonte é o índice cadastral; em São Paulo, o SQL. Quando a lista traz outro '
+                .'nome ao lado da cidade (código do imóvel, número do cadastro do IPTU, matrícula do IPTU), vai esse número, só com dígitos.',
             'exemplo' => '122085 005 0018',
         ];
     }

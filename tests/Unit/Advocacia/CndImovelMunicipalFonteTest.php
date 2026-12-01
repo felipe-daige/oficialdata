@@ -24,14 +24,18 @@ beforeEach(function () {
 });
 
 /** A aba como a origem entrega: aspas simples, form `id='form'`, campos com o prefixo da aba. */
-function tbwTela(string $prefixo = 'i25'): string
+function tbwTela(string $prefixo = 'i25', bool $comDono = false): string
 {
+    // Mogi das Cruzes, Itaquaquecetuba, Cariacica, Sertãozinho e Cubatão: campo do documento do dono.
+    $dono = $comDono ? "<input tipo='_input' name='{$prefixo}cnpj' id='{$prefixo}cnpj' type='text' value=''/>" : '';
+
     return <<<HTML
     <html><body>
     <form action='/tbw/servlet/controle' id='form' name='form' tipo='form'>
       <input type='hidden' id="_{$prefixo}panel1status" name="_{$prefixo}panel1status" value=""/>
       <label tipo='_label' for='{$prefixo}inscricao'>Inscrição do Imóvel</label>
       <input tipo='_input' autocomplete='off' name='{$prefixo}inscricao' id='{$prefixo}inscricao' type='text' value=''/>
+      {$dono}
       <img id='{$prefixo}captchaimg' src='/tbw/getCaptcha.jpg'/>
       <input tipo='_input' name='{$prefixo}captchafield' id='{$prefixo}captchafield' type='text' value=''/>
       <button id='{$prefixo}btngerar' type='button' onclick='{$prefixo}btngerar_onclick(this)'>Gerar</button>
@@ -66,15 +70,15 @@ function tbwPdf(string $titulo = 'CERTIDÃO NEGATIVA DE DÉBITOS IMOBILIÁRIOS')
  *
  * @param  list<string>  $gerar
  */
-function tbwPortal(array $gerar, string $pronto = 'true', ?string $documento = null, ?array &$envios = null): void
+function tbwPortal(array $gerar, string $pronto = 'true', ?string $documento = null, ?array &$envios = null, bool $comDono = false): void
 {
     $envios = [];
 
-    Http::fake(function (Request $request) use (&$gerar, $pronto, $documento, &$envios) {
+    Http::fake(function (Request $request) use (&$gerar, $pronto, $documento, &$envios, $comDono) {
         $url = $request->url();
 
         if (str_contains($url, 'loginWeb.jsp')) {
-            return Http::response(tbwTela());
+            return Http::response(tbwTela(comDono: $comDono));
         }
 
         if (str_contains($url, 'getCaptcha.jpg')) {
@@ -232,6 +236,62 @@ it('recusa por débito é certidão positiva sem documento', function () {
         ->and($bloco['mensagem'])->toContain('Existem débitos para o imóvel');
 });
 
+it('manda o documento do alvo como o do dono; só vai ao portal se a tela tiver o campo', function () {
+    expect(tbwParams()['documento_proprietario'])->toBe('63112970000107');
+
+    $cpf = (new CndImovelMunicipalFonte)->params([
+        'documento' => '123.456.789-09', 'inscricao_imobiliaria' => '0123456', 'municipio_imovel' => 'Vila Velha', 'uf_imovel' => 'ES',
+    ]);
+    expect($cpf['documento_proprietario'])->toBe('12345678909');
+
+    // Vila Velha não tem o campo: o documento não sai daqui.
+    tbwPortal(['true¬987'], envios: $envios);
+    tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+    expect($envios[0]['corpo'])->not->toHaveKey('i25cnpj');
+});
+
+it('cidade que pede o documento do dono (Mogi, Cariacica…) recebe o CPF/CNPJ do alvo no campo dela', function () {
+    tbwPortal(['true¬987'], envios: $envios, comDono: true);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($envios[0]['corpo']['i25cnpj'])->toBe('63112970000107')
+        ->and($envios[0]['corpo']['i25inscricao'])->toBe('0123456');
+});
+
+it('cidade que pede o documento do dono, sem documento, não gasta captcha', function () {
+    tbwPortal([], envios: $envios, comDono: true);
+
+    $resposta = tbwProvider(chamadas: $chamadas)->consultar('tributos-web/certidao-negativa-imovel', ['documento_proprietario' => ''] + tbwParams());
+
+    expect($resposta->status)->toBe('fatal')
+        ->and($resposta->mensagem)->toContain('CPF/CNPJ do proprietário')
+        ->and($chamadas)->toBe(0)
+        ->and($envios)->toBe([]);
+});
+
+it('com o documento do dono, cadastro não localizado avisa que o par inscrição + dono não confere', function () {
+    tbwPortal(['false¬Cadastro de Imobiliário/Contribuinte não localizado!! '], comDono: true);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('nao_encontrado')
+        ->and($resposta->raw['mensagem'])->toStartWith('Cadastro de Imobiliário/Contribuinte não localizado!!')
+        ->and($resposta->raw['mensagem'])->toContain('CPF/CNPJ consultado é o do dono no cadastro da prefeitura');
+});
+
+it('"restrições" (Mogi, Cariacica, medido em 30/11/2026) é positiva sem documento, com a frase sem HTML', function () {
+    tbwPortal(['false¬<p>Aten&ccedil;&atilde;o! Foram encontradas restri&ccedil;&otilde;es. Favor entrar em contato com a prefeitura.</p>¬'], comDono: true);
+
+    $resposta = tbwProvider()->consultar('tributos-web/certidao-negativa-imovel', tbwParams());
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['emitida'])->toBeFalse()
+        ->and($resposta->raw['status'])->toBe('Positiva')
+        ->and($resposta->raw['mensagem'])->toBe('Atenção! Foram encontradas restrições. Favor entrar em contato com a prefeitura.');
+});
+
 it('frase desconhecida da origem é fatal sem cobrança e preserva o texto', function () {
     tbwPortal(['false¬Serviço temporariamente indisponível para este cadastro.']);
 
@@ -333,13 +393,13 @@ it('abre só as cidades com emissão real provada: Vila Velha, Belo Horizonte e 
         ->and($ativa('sp:cubatao'))->toBeFalse();
 });
 
-it('do Betha abrem só as 11 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
+it('do Betha abrem só as 20 prefeituras com emissão pelo alvo do endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $abertas = array_keys(array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'betha_cidadao_web' && ($m['ativo'] ?? true) !== false));
     sort($abertas);
 
     // Divinópolis e Varginha na 2ª prova (leitura dos modelos de PDF corrigida, nº 46603 e 30112).
-    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:varginha', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais'])
+    expect($abertas)->toBe(['mg:alfenas', 'mg:barbacena', 'mg:claudio', 'mg:divinopolis', 'mg:formiga', 'mg:ibirite', 'mg:itauna', 'mg:lagoa-da-prata', 'mg:varginha', 'rj:cachoeiras-de-macacu', 'rj:pinheiral', 'rj:resende', 'sp:araras', 'sp:atibaia', 'sp:batatais', 'sp:jardinopolis', 'sp:santa-fe-do-sul', 'sp:santa-rosa-de-viterbo', 'sp:serrana', 'sp:socorro'])
         ->and($mapa['mg:ribeirao-das-neves']['ativo'])->toBeFalse();
 });
 
@@ -388,7 +448,7 @@ it('a configuração real traz as prefeituras do Betha com entidade', function (
     }
 });
 
-it('a configuração real traz as prefeituras do Conam sem captcha, fechadas até a emissão pelo endpoint', function () {
+it('a configuração real traz as prefeituras do Conam sem captcha; abertas só as 8 com emissão pelo endpoint (30/11/2026)', function () {
     $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
     $conam = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'conam_cidadao');
 
@@ -396,9 +456,13 @@ it('a configuração real traz as prefeituras do Conam sem captcha, fechadas at�
         ->and($conam)->not->toHaveKey('sp:praia-grande')
         ->and($mapa['sp:poa']['base_url'])->toBe('https://portal.cidadao.conam.com.br/poa');
 
+    $abertas = array_keys(array_filter($conam, fn (array $m) => $m['ativo'] !== false));
+    sort($abertas);
+    expect($abertas)->toBe(['sp:barra-bonita', 'sp:caieiras', 'sp:ferraz-de-vasconcelos', 'sp:igaracu-do-tiete', 'sp:itapeva', 'sp:poa', 'sp:porto-ferreira', 'sp:santa-rita-do-passa-quatro']);
+
     foreach ($conam as $chave => $m) {
         expect($m['base_url'])->toStartWith('https://portal.cidadao.conam.com.br/')
-            ->and($m['ativo'])->toBeFalse()
+            ->and($m['ativo'])->toBeBool()
             ->and($chave)->toBe('sp:'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
     }
 });
@@ -413,6 +477,64 @@ it('a configuração real traz o Rio no sistema próprio, aberto desde a emissã
         'base_url' => 'https://www2.rio.rj.gov.br/smf/iptucertfiscal',
         'ativo' => true,
     ]);
+});
+
+it('a configuração real traz o Cetil com cadastro imobiliário, aberto só o que emitiu pelo endpoint (30/11/2026)', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $cetil = array_filter($mapa, fn (array $m) => ($m['sistema'] ?? null) === 'cetil_cidadao');
+
+    expect(array_keys($cetil))->toContain('mg:montes-claros', 'rj:araruama', 'sp:campo-limpo-paulista')
+        // Só emitem pelo CPF/CNPJ do dono, pedem sequência ou só têm HTTP: fora do mapa.
+        ->and($cetil)->not->toHaveKeys(['sp:sao-roque', 'mg:arcos', 'sp:sao-pedro', 'sp:teodoro-sampaio']);
+
+    $abertas = array_keys(array_filter($cetil, fn (array $m) => $m['ativo'] !== false));
+    sort($abertas);
+    expect($abertas)->toBe(['mg:montes-claros', 'rj:araruama']);
+
+    foreach ($cetil as $chave => $m) {
+        expect($m['base_url'])->toStartWith('https://')
+            ->and($m['base_url'])->toEndWith('/cidadao')
+            ->and($m['identificador'])->toBe('cadastro')
+            ->and($chave)->toBe(strtolower($m['uf']).':'.\App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte::normalizarCidade($m['nome']));
+    }
+});
+
+it('Cetil: o cadastro vai só com dígitos, sem o dígito verificador', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios', [
+        'rj:araruama' => ['nome' => 'Araruama', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-araruama.cidade360.cloud:8443/cidadao'],
+    ]);
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = fn (string $numero) => ['documento' => '63112970000107', 'imovel_prefeitura' => 'rj:araruama', 'inscricao_imobiliaria' => $numero];
+
+    expect($fonte->params($alvo('106964-0'))['inscricao'])->toBe('106964')
+        ->and($fonte->aplicavelPara($alvo('106964')))->toBeTrue()
+        ->and($fonte->aplicavelPara($alvo('1.07.1R.002.0002.00')))->toBeFalse();
+});
+
+it('a configuração real traz Niterói no e-Cidade, aberta desde a emissão pelo endpoint (30/11/2026)', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+
+    expect($mapa['rj:niteroi'] ?? null)->toMatchArray([
+        'nome' => 'Niterói',
+        'uf' => 'RJ',
+        'sistema' => 'ecidade_matricula',
+        'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline',
+        'identificador' => 'matricula',
+        'ativo' => true,
+    ]);
+});
+
+it('Niterói: a matrícula vai só com dígitos e o que não é número não roda nem cobra', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios', [
+        'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline'],
+    ]);
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = fn (string $numero) => ['documento' => '63112970000107', 'imovel_prefeitura' => 'rj:niteroi', 'inscricao_imobiliaria' => $numero];
+
+    expect($fonte->aplicavelPara($alvo('126.462-1')))->toBeTrue()
+        ->and($fonte->params($alvo('126.462-1'))['inscricao'])->toBe('1264621')
+        ->and($fonte->aplicavelPara($alvo('12A4621')))->toBeFalse()
+        ->and($fonte->aplicavelPara($alvo('12345678901')))->toBeFalse();
 });
 
 it('o card do resultado mostra a certidão do imóvel com o veredito e a frase', function () {
@@ -633,22 +755,97 @@ it('chave de cidade fechada ou desconhecida não roda', function () {
         ->not->toContain('xx:nada');
 });
 
+it('cidade que pede o código do imóvel: a lista diz e só aceita o código, sem rodar nem cobrar a inscrição', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios', [
+        'sp:serrana' => ['nome' => 'Serrana', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '1134', 'identificador' => 'codigo'],
+        'sp:socorro' => ['nome' => 'Socorro', 'uf' => 'SP', 'sistema' => 'betha_cidadao_web', 'base_url' => 'https://e-gov.betha.com.br/cdweb', 'entidade' => '12008'],
+    ]);
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = fn (string $numero) => ['documento' => '63112970000107', 'imovel_prefeitura' => 'sp:serrana', 'inscricao_imobiliaria' => $numero];
+
+    expect(array_column(CndImovelMunicipalFonte::opcoesPrefeitura(), 'label'))->toBe(['Serrana/SP (código do imóvel)', 'Socorro/SP'])
+        ->and($fonte->aplicavelPara($alvo('1050425')))->toBeTrue()
+        ->and($fonte->params($alvo(' 1050425 '))['inscricao'])->toBe('1050425');
+
+    foreach (['1.053.00624.00.1', '10106013I001091', '02041030115001', '2147483648', '0', ''] as $numero) {
+        expect($fonte->aplicavelPara($alvo($numero)))->toBeFalse("aceitou {$numero}");
+    }
+
+    expect($fonte->motivoIndisponivel($alvo('1.053.00624.00.1')))->toContain('código do imóvel')->not->toContain('—')
+        // A cidade sem a marca segue aceitando a inscrição como está no carnê.
+        ->and($fonte->aplicavelPara(['documento' => '63112970000107', 'imovel_prefeitura' => 'sp:socorro', 'inscricao_imobiliaria' => '01.02.251.0070.001']))->toBeTrue();
+});
+
+it('cidade que pede matrícula ou cadastro do IPTU diz isso na lista e na recusa, sem mudar a validação do sistema', function () {
+    config()->set('consultas.cnd_imovel_municipal.municipios', [
+        'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline', 'identificador' => 'matricula'],
+        'rj:araruama' => ['nome' => 'Araruama', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-araruama.cidade360.cloud:8443/cidadao', 'identificador' => 'cadastro'],
+        'sp:campinas' => ['nome' => 'Campinas', 'uf' => 'SP', 'sistema' => 'campinas_certidoes_web', 'base_url' => 'https://certidoes-web.campinas.sp.gov.br', 'identificador' => 'cartografico'],
+    ]);
+    $fonte = new CndImovelMunicipalFonte;
+    $alvo = fn (string $chave, string $numero) => ['documento' => '63112970000107', 'imovel_prefeitura' => $chave, 'inscricao_imobiliaria' => $numero];
+
+    expect(array_column(CndImovelMunicipalFonte::opcoesPrefeitura(), 'label'))->toBe([
+        'Araruama/RJ (número do cadastro do IPTU)',
+        'Campinas/SP (código cartográfico)',
+        'Niterói/RJ (matrícula do IPTU, não a do cartório)',
+    ])
+        ->and($fonte->params($alvo('sp:campinas', '34125333026601001'))['inscricao'])->toBe('3412.53.33.0266.01001')
+        ->and($fonte->aplicavelPara($alvo('sp:campinas', '3412.53.33.0266')))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo('sp:campinas', '3412.53.33.0266')))->toContain('código cartográfico')
+        // A normalização segue a do sistema.
+        ->and($fonte->params($alvo('rj:araruama', '106964-0'))['inscricao'])->toBe('106964')
+        ->and($fonte->params($alvo('rj:niteroi', '126.462-1'))['inscricao'])->toBe('1264621')
+        ->and($fonte->aplicavelPara($alvo('rj:niteroi', '12A4621')))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo('rj:niteroi', '12A4621')))->toContain('matrícula do IPTU, não a do cartório')
+        ->and($fonte->motivoIndisponivel($alvo('rj:araruama', '1.07.1R.002')))->toContain('número do cadastro do IPTU');
+});
+
+it('a configuração real marca o código só em cidades do Betha e do Conam que não aceitam a inscrição', function () {
+    $mapa = (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios'];
+    $marcadas = array_filter($mapa, fn (array $m) => ($m['identificador'] ?? null) === 'codigo');
+
+    expect(array_keys($marcadas))->toContain('sp:jardinopolis', 'sp:serrana', 'rj:cachoeiras-de-macacu', 'mg:conselheiro-lafaiete', 'sp:itapeva', 'sp:embu-guacu')
+        ->and(array_unique(array_column($marcadas, 'sistema')))->each->toBeIn(['betha_cidadao_web', 'conam_cidadao']);
+});
+
 it('a lista da tela tem só as cidades abertas', function () {
     config()->set('consultas.cnd_imovel_municipal.municipios', (require base_path('config/consultas.php'))['cnd_imovel_municipal']['municipios']);
 
     expect(CndImovelMunicipalFonte::opcoesPrefeitura())->toBe([
         ['valor' => 'mg:alfenas', 'label' => 'Alfenas/MG'],
         ['valor' => 'sp:araras', 'label' => 'Araras/SP'],
+        ['valor' => 'rj:araruama', 'label' => 'Araruama/RJ (número do cadastro do IPTU)'],
         ['valor' => 'sp:atibaia', 'label' => 'Atibaia/SP'],
         ['valor' => 'mg:barbacena', 'label' => 'Barbacena/MG'],
+        ['valor' => 'sp:barra-bonita', 'label' => 'Barra Bonita/SP'],
         ['valor' => 'sp:batatais', 'label' => 'Batatais/SP'],
         ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
+        ['valor' => 'rj:cachoeiras-de-macacu', 'label' => 'Cachoeiras de Macacu/RJ (código do imóvel)'],
+        ['valor' => 'sp:caieiras', 'label' => 'Caieiras/SP'],
+        ['valor' => 'sp:campinas', 'label' => 'Campinas/SP (código cartográfico)'],
+        ['valor' => 'mg:claudio', 'label' => 'Cláudio/MG'],
         ['valor' => 'mg:divinopolis', 'label' => 'Divinópolis/MG'],
+        ['valor' => 'sp:ferraz-de-vasconcelos', 'label' => 'Ferraz de Vasconcelos/SP'],
         ['valor' => 'mg:formiga', 'label' => 'Formiga/MG'],
         ['valor' => 'mg:ibirite', 'label' => 'Ibirité/MG'],
+        ['valor' => 'sp:igaracu-do-tiete', 'label' => 'Igaraçu do Tietê/SP'],
+        ['valor' => 'sp:itapeva', 'label' => 'Itapeva/SP (código do imóvel)'],
         ['valor' => 'mg:itauna', 'label' => 'Itaúna/MG'],
+        ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
+        ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
+        ['valor' => 'mg:montes-claros', 'label' => 'Montes Claros/MG (número do cadastro do IPTU)'],
+        ['valor' => 'rj:niteroi', 'label' => 'Niterói/RJ (matrícula do IPTU, não a do cartório)'],
+        ['valor' => 'rj:pinheiral', 'label' => 'Pinheiral/RJ'],
+        ['valor' => 'sp:porto-ferreira', 'label' => 'Porto Ferreira/SP'],
+        ['valor' => 'sp:poa', 'label' => 'Poá/SP'],
         ['valor' => 'rj:resende', 'label' => 'Resende/RJ'],
         ['valor' => 'rj:rio-de-janeiro', 'label' => 'Rio de Janeiro/RJ'],
+        ['valor' => 'sp:santa-fe-do-sul', 'label' => 'Santa Fé do Sul/SP'],
+        ['valor' => 'sp:santa-rita-do-passa-quatro', 'label' => 'Santa Rita do Passa Quatro/SP'],
+        ['valor' => 'sp:santa-rosa-de-viterbo', 'label' => 'Santa Rosa de Viterbo/SP'],
+        ['valor' => 'sp:serrana', 'label' => 'Serrana/SP (código do imóvel)'],
+        ['valor' => 'sp:socorro', 'label' => 'Socorro/SP'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],

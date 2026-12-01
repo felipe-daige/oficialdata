@@ -772,7 +772,7 @@
                         {{-- Sem data-link: o SPA injetaria o partial e perderia o query string do modo. --}}
                         <p class="mb-2 text-sm text-gray-500">
                             @if($mostrarRoadmap ?? false)
-                                Mostrando também {{ $totalRoadmap }} consulta{{ $totalRoadmap === 1 ? '' : 's' }} ainda não disponível{{ $totalRoadmap === 1 ? '' : 'eis' }}.
+                                Mostrando também {{ $totalRoadmap }} consulta{{ $totalRoadmap === 1 ? '' : 's' }} ainda não {{ $totalRoadmap === 1 ? 'disponível' : 'disponíveis' }}.
                                 <a href="/app/consultas" data-link class="font-semibold text-gray-600 underline hover:text-gray-900">Ver só as disponíveis</a>
                             @else
                                 <span class="catalogo-roadmap-longo">Outras {{ $totalRoadmap }} consulta{{ $totalRoadmap === 1 ? '' : 's' }} estão em desenvolvimento.</span>
@@ -967,7 +967,7 @@
                                                 'disponivel' => ['#ecfdf5', '#047857', '#a7f3d0'],
                                                 'indisponivel' => ['#f3f4f6', '#4b5563', '#e5e7eb'],
                                                 'manutencao' => ['#fffbeb', '#b45309', '#fde68a'],
-                                                'em_breve' => ['#eef2ff', '#4338ca', '#c7d2fe'],
+                                                'em_breve' => ['var(--ui-tint-action-bg)', 'var(--ui-tint-action-text)', 'var(--ui-tint-action-border)'],
                                                 'orcamento' => ['var(--ui-tint-action-bg)', 'var(--ui-tint-action-text)', 'var(--ui-tint-action-border)'],
                                             ][$estado] ?? ['#fffbeb', '#b45309', '#fde68a'];
                                             // Rótulo do canto superior direito: "Ativa"/"Pausada", como na vitrine de

@@ -1495,3 +1495,15 @@ volume do `rpa-onr`: `/dados/app/private/rpa/ridigital/medir-pedido/2026-11-13T2
   (pedido → orçamento do cartório → quitação), como a cadeia dominial acima. Custo **R$ 0**.
 - 24/11/2026 — Cadeia dominial publicada; provas SEM custo (preparar não pede): Taquaritinga 1º RI matrícula 1000
   oferece o tipo 18 (CNS 120055, 5 dias úteis); Dourados 1º RI = `TIPO_INDISPONIVEL`. Gasto: R$ 0.
+
+## 2026-11-30 — tabela pública de valores dos produtos novos, R$ 0
+
+`ConsultaTaxas`, sem login: Monitor Registral (21 estados na lista), Pesquisa Qualificada (27) e
+Certidão Digital (27), um cartório por estado, 75 consultas com 1,5 s entre requisições, zero erro.
+Nenhum pedido, nenhum ato. WSDLs públicos lidos (`monitorregistral`, `consultaeletronica`, `certidoes`,
+`eprotocolo`), sem chamar método. Valores e leitura: [produtos-novos.md](produtos-novos.md).
+
+### 2026-11-30 — CNIB, páginas públicas, R$ 0
+
+Lidas a inicial, `relatoriogratuito`, `acessoadvogado`, `sobre` e `validar`. Sem login, nenhum CPF consultado.
+Sem consulta pública de terceiro no menu. Rota de 1 nível inexistente responde 405 (controle), então 405 não prova nada.

@@ -562,6 +562,7 @@ services:
       RPA_PROXY_RESIDENCIAL_SENHA: teste-sem-acesso
       RPA_PROXY_MOBILE_SENHA: teste-sem-acesso
       RPA_PROXY_ISP_SENHA: teste-sem-acesso
+      IPROYAL_API_TOKEN: teste-sem-acesso
     # 🔴 Os robôs de produção estão na mesma rede (`postgres-internal`). Aqui os nomes deles
     # apontam para o próprio container, onde nada escuta: chamada que escapa do fake toma
     # "connection refused" em vez de chegar a um robô que paga emolumento.
