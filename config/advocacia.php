@@ -2644,7 +2644,7 @@ return [
      */
     // Bureau de crédito (2026-10-07): mesmo critério do protesto — dinheiro de terceiro sai da nossa
     // conta e o dado é sensível.
-    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial'],
+    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada'],
 
     // Dispensa operacional explícita por conta e fonte; não concede saldo nem muda preços.
     // Nelson (conta 88): autorizado em 16/10/2026 para iniciar a integração sem mensalidade.
