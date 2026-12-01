@@ -172,3 +172,105 @@ test('cartório sem o tipo e dado recusado pelo portal são respostas, não falh
   await assert.rejects(prepararCertidaoTipo(pagina({ url: 'u', html: fixture('21-4'), campos: {}, cns: '062661', cartorio: '01º - DOURADOS' }), onusDourados),
     /tipo de certidão divergente/);
 });
+
+// ---- Task 4: pedido tabelado (ato pago), só com dublês ----
+import { estadoGuardadoTipo, executarPedidoTipo, protocolarTipo } from '../src/onr/ridigital/certidao-tipos.js';
+
+const CHAVE = '00000000-0000-4000-8000-0000000000a1';
+const pedidoOnus = { ...alvo('6', '4', { matricula: '19097' }), chave_idempotencia: CHAVE, emolumento: 57.57 };
+const preparoOk = (mais = {}) => ({ estado: 'SUCESSO', modo: 'tabelado', emolumento: 57.57, saldo: 222.4, credito_disponivel: true,
+  finalidades: ['1', '2', '3', '4', '5'], cns: '062661', tela: { url: 'u', campos: {}, cartorio: '01º - DOURADOS', emolumento: 57.57 }, ...mais });
+const deps = (mais = {}) => {
+  const disco = new Map();
+  const log = [];
+  return { log, disco, permitir: true, teto: 150, dia: '20261201', diaAtual: () => '20261201',
+    ler: async (k) => disco.get(k) ?? null,
+    reservar: async (k, v) => { log.push('reservar'); if (disco.has(k)) return false; disco.set(k, v); return true; },
+    gravar: async (k, v) => { disco.set(k, v); },
+    preparar: async () => { log.push('preparar'); return preparoOk(); },
+    protocolar: async (_a, _p, _c, registrar) => { log.push('protocolar'); await registrar('P26120100001D'); return { protocolo: 'P26120100001D', saldo_depois: 164.83 }; },
+    ...mais };
+};
+
+test('pedido tabelado feliz: reserva antes do único clique e protocolo durável', async () => {
+  const d = deps();
+  const r = await executarPedidoTipo(pedidoOnus, d);
+  assert.equal(r.estado, 'PROTOCOLADO');
+  assert.equal(r.protocolo, 'P26120100001D');
+  assert.equal(r.emolumento_debitado, 57.57);
+  assert.deepEqual(d.log, ['preparar', 'reservar', 'protocolar']);
+  assert.equal(d.disco.get(CHAVE).protocolo, 'P26120100001D');
+});
+
+test('mesma chave: o guardado responde, sem novo preparo nem clique; outro alvo diverge', async () => {
+  const d = deps();
+  await executarPedidoTipo(pedidoOnus, d);
+  d.log.length = 0;
+  assert.equal((await executarPedidoTipo(pedidoOnus, d)).estado, 'JA_EXISTE');
+  assert.equal((await executarPedidoTipo({ ...pedidoOnus, campos: { matricula: '19098' } }, d)).estado, 'CHAVE_DIVERGENTE');
+  assert.deepEqual(d.log, []);
+});
+
+test('nada é preparado com alvo inválido ou portão fechado', async () => {
+  const d = deps({ permitir: false });
+  assert.equal((await executarPedidoTipo({ ...pedidoOnus, chave_idempotencia: 'x' }, deps())).estado, 'PEDIDO_INVALIDO');
+  assert.equal((await executarPedidoTipo(pedidoOnus, d)).estado, 'PROTOCOLO_DESLIGADO');
+  assert.deepEqual(d.log, []);
+});
+
+test('recusas antes da reserva: nada é reservado nem clicado', async (t) => {
+  const casos = [
+    [{ estado: 'TIPO_INDISPONIVEL' }, 'TIPO_INDISPONIVEL'],
+    [{ estado: 'DADOS_RECUSADOS', mensagem: 'x' }, 'DADOS_RECUSADOS'],
+    [preparoOk({ modo: 'orcamento', emolumento: 0 }), 'MODO_DIVERGENTE'],
+    [preparoOk({ emolumento: 57.58 }), 'COTACAO_DIVERGENTE'],
+    [preparoOk({ saldo: 10 }), 'SEM_SALDO'],
+    [preparoOk({ credito_disponivel: false }), 'CREDITO_INDISPONIVEL'],
+    [new Error('layout'), 'NAO_ENVIADO'],
+  ];
+  for (const [preparo, estado] of casos) {
+    const d = deps({ preparar: async () => { if (preparo instanceof Error) throw preparo; return preparo; } });
+    const r = await executarPedidoTipo(pedidoOnus, d);
+    assert.equal(r.estado, estado, estado);
+    assert.ok(!d.log.includes('reservar') && !d.log.includes('protocolar'), estado);
+  }
+  assert.equal((await executarPedidoTipo(pedidoOnus, deps({ teto: 50 }))).estado, 'TETO_EXCEDIDO');
+  assert.equal((await executarPedidoTipo(pedidoOnus, deps(), { valorMaximo: 57.5 })).estado, 'COTACAO_DIVERGENTE');
+});
+
+test('falha depois da reserva fica em dúvida e nunca repete o clique', async () => {
+  const d = deps({ protocolar: async () => { d.log.push('protocolar'); throw new Error('timeout'); } });
+  assert.equal((await executarPedidoTipo(pedidoOnus, d)).estado, 'AMBIGUO');
+  assert.equal((await executarPedidoTipo(pedidoOnus, d)).estado, 'AMBIGUO');
+  assert.equal(d.log.filter((x) => x === 'protocolar').length, 1);
+  const tomada = deps({ reservar: async () => false });
+  assert.equal((await executarPedidoTipo(pedidoOnus, tomada)).estado, 'AMBIGUO');
+});
+
+test('protocolar confere a tela entre os dois cliques com a regra DO TIPO', async () => {
+  const etapas = [];
+  const page = { evaluate: async (_fn, a) => { etapas.push(a.etapa);
+    return a.etapa === 'credito' ? { html: fixture('6-4'), protocolo: null, url: 'u', campos: {} } : { html: '<p>Protocolo P26120100001D</p>', protocolo: 'P26120100001D' }; } };
+  const salvos = [];
+  const r = await protocolarTipo(page, validarAlvoTipo(pedidoOnus), { url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', campos: {}, cartorio: '01º - DOURADOS', emolumento: 57.57 },
+    { chave: CHAVE, registrarProtocolo: async (p) => salvos.push(p), salvarEvidencia: async () => {} });
+  assert.equal(r.protocolo, 'P26120100001D');
+  assert.deepEqual(etapas, ['credito', 'concluir']);
+  assert.deepEqual(salvos, ['P26120100001D']);
+  // Total mudou depois de escolher créditos: para antes do "Concluir".
+  const etapas2 = [];
+  const mudou = { evaluate: async (_fn, a) => { etapas2.push(a.etapa); return { html: fixture('21-4'), protocolo: null }; } };
+  await assert.rejects(protocolarTipo(mudou, validarAlvoTipo({ ...pedidoOnus, tipo: '21' }), { url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', campos: {}, cartorio: '01º - DOURADOS', emolumento: 57.57 },
+    { chave: CHAVE, salvarEvidencia: async () => {} }), /total mudou/);
+  assert.deepEqual(etapas2, ['credito']);
+});
+
+test('estado guardado: só lê', async () => {
+  const disco = new Map([[CHAVE, { estado: 'PROTOCOLADO', protocolo: 'P26120100001D', identidade: 'x', alvo: {}, chave_idempotencia: CHAVE }]]);
+  const ler = async (k) => disco.get(k) ?? null;
+  assert.equal(await estadoGuardadoTipo('x', ler), null);
+  assert.deepEqual(await estadoGuardadoTipo('00000000-0000-4000-8000-0000000000b2', ler), { estado: 'AUSENTE', chave_idempotencia: '00000000-0000-4000-8000-0000000000b2' });
+  const r = await estadoGuardadoTipo(CHAVE, ler);
+  assert.equal(r.protocolo, 'P26120100001D');
+  assert.equal(r.identidade, undefined);
+});

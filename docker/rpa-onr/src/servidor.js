@@ -60,7 +60,7 @@ import { medirCE } from './onr/ridigital/ce-medir.js';
 import { cePermitido, prepararCE } from './onr/ridigital/ce-formulario.js';
 import { estadoCE, pedirCE, rotaPedidoCE } from './onr/ridigital/ce-pedido.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
-import { certidaoTiposPermitida, prepararCertidaoTipo, rotaPreparoTipo } from './onr/ridigital/certidao-tipos.js';
+import { certidaoTiposPermitida, estadoTipo, pedirCertidaoTipo, prepararCertidaoTipo, rotaPreparoTipo } from './onr/ridigital/certidao-tipos.js';
 import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
 import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
@@ -382,6 +382,25 @@ const rotas = {
         return { ...p, pedido_permitido: certidaoTiposPermitida() };
       }))),
   }),
+
+  // ATO PAGO do tabelado por tipo: estado guardado responde antes de tudo; portão
+  // `RPA_ONR_CERTIDAO_TIPOS_PERMITIR`; autorização da produção COM valor máximo, conferida de novo na fila.
+  'POST /onr/certidao-tipo/pedido': async (corpo, req) => rotaPedidoCE(corpo, {
+    permitido: certidaoTiposPermitida,
+    guardado: (chave) => estadoTipo(chave),
+    autorizar: async () => {
+      const aut = await atoAutorizado({ rota: 'certidao-tipo', chave: corpo.chave_idempotencia, valor: corpo.emolumento ?? null });
+      if (!aut.ok) log.aviso('ato pago RECUSADO: sem autorização da produção', { rota: 'certidao-tipo', motivo: aut.motivo });
+      return aut;
+    },
+    fila: (tarefa) => emFila(contaOnr(), 'ri-certidao-tipo-pedido', tarefa),
+    abandonada: () => req?.abandonada?.() === true,
+    pedir: (c, extra) => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return pedirCertidaoTipo(page, c, extra);
+    }),
+  }),
+  'POST /onr/certidao-tipo/estado': async (corpo) => (await estadoTipo(String(corpo.chave_idempotencia ?? ''))) ?? { estado: 'PEDIDO_INVALIDO' },
 
   // Pesquisa Qualificada (`/CE/`), F1: MEDIÇÃO dos passos 1 a 4 sem enviar o CPF. Passo proibido derruba
   // a rota antes de navegar e a rede aborta toda requisição que leve ao débito (ver `ce-medir.js`).

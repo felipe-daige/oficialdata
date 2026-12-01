@@ -1,9 +1,17 @@
 import { createHash } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+
+import { config } from '../../config.js';
 
 import { matriculaCertidao } from './certidao-ato.js';
 import { CODIGO, FalhaRpa } from '../../erros.js';
-import { URL_ASSISTENTE, UFS_CERTIDAO, layout, lerConfirmacaoCertidao, mesmaCidade, normal, reais } from './certidao-formulario.js';
+import { URL_ASSISTENTE, UFS_CERTIDAO, creditosDaTela, enviarPassoPagoCertidao, layout, lerConfirmacaoCertidao, mesmaCidade, normal, reais }
+  from './certidao-formulario.js';
+import { diaDeHoje } from './certidao-dia.js';
 import { lerConfirmacaoCadeia } from './cadeia-pedido.js';
+import { redigir } from './redigir.js';
+import { estadoPedidosVm } from './vm-estado.js';
+import { prazoVm } from './vm-prazo.js';
 
 /**
  * Certidões da Certidão Digital POR TIPO (ônus, vintenária, transcrição, documento arquivado, propriedade,
@@ -374,3 +382,118 @@ export async function rotaPreparoTipo(corpo, { preparar }) {
   const { tela, ...resto } = await preparar(corpo);
   return resto;
 }
+
+/** Intenção durável dos pedidos por tipo, no volume do nó. Nunca expira: dúvida se reconcilia, não se repete. */
+export const RAIZ_TIPOS = '/estado/onr/certidao-tipo/pedidos';
+const PASTA_EVIDENCIA = 'app/private/rpa/ridigital/pedido-certidao';
+const PROTOCOLO_CD = /^P\d{11}D$/;
+const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+const sha = (x) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const centavos = (x) => Math.round(Number(x) * 100);
+
+/**
+ * ATO PAGO do tabelado: "Saldo de Créditos" e "Concluir", só depois da intenção durável. Entre os dois cliques
+ * a tela é conferida com a regra DESTE tipo (a do inteiro teor exige matrícula de inteiro teor e travaria o
+ * ato no meio). Nunca repetir; resposta crua redigida para o disco.
+ */
+export async function protocolarTipo(page, v, tela, { chave, registrarProtocolo = async () => {},
+  salvarEvidencia = async (etapa, html) => {
+    await mkdir(`/dados/${PASTA_EVIDENCIA}`, { recursive: true });
+    await writeFile(`/dados/${PASTA_EVIDENCIA}/tipo-${chave}-${etapa}.html`, redigir(html), { mode: 0o600 });
+  } }) {
+  if (tela?.url !== URL_ASSISTENTE) throw layout('URL da confirmação divergente');
+  let atual = tela;
+  const etapas = [];
+  for (const etapa of ['credito', 'concluir']) {
+    const r = await page.evaluate(enviarPassoPagoCertidao, { tela: atual, finalidade: String(v.finalidade), etapa });
+    etapas.push(etapa);
+    if (r.protocolo) await registrarProtocolo(r.protocolo);
+    await salvarEvidencia(etapa, r.html);
+    if (r.protocolo) return { protocolo: r.protocolo, saldo_depois: creditosDaTela(r.html), etapas };
+    if (etapa === 'credito') {
+      const conf = validarConfirmacaoTipo(lerConfirmacaoTipo(r.html), v, { cartorioEscolhido: tela.cartorio });
+      if (conf.modo !== 'tabelado' || centavos(conf.emolumento) !== centavos(tela.emolumento)) throw layout('total mudou depois da escolha de créditos');
+      atual = r;
+    }
+  }
+  return { protocolo: null, etapas };
+}
+
+/**
+ * Fronteira do pedido TABELADO, testada com dublês. Ordem: guardado → portão → preparo grátis → modo, cotação,
+ * teto, saldo e crédito → reserva durável → o par pago → protocolo durável. Antes da reserva nada foi enviado.
+ */
+export async function executarPedidoTipo(alvo, d, { valorMaximo = null } = {}) {
+  const v = validarAlvoTipo(alvo);
+  const chave = String(alvo?.chave_idempotencia ?? '');
+  if (!v || !UUID.test(chave)) return { estado: 'PEDIDO_INVALIDO' };
+  if (!PARES[`${v.tipo}/${v.pedido_por}`].medido) return { estado: 'PAR_NAO_MEDIDO' };
+  const identidade = identidadeTipo(v);
+  const existente = await d.ler(chave);
+  if (existente) {
+    if (existente.identidade !== identidade) return { estado: 'CHAVE_DIVERGENTE' };
+    return { ...existente, estado: existente.protocolo ? 'JA_EXISTE' : 'AMBIGUO' };
+  }
+  if (!d.permitir) return { estado: 'PROTOCOLO_DESLIGADO' };
+  let preparo;
+  try { preparo = await d.preparar(alvo); } catch (e) { return { estado: 'NAO_ENVIADO', motivo: String(e?.message ?? e).slice(0, 200) }; }
+  if (['TIPO_INDISPONIVEL', 'DADOS_RECUSADOS'].includes(preparo?.estado)) {
+    return { estado: preparo.estado, ...(preparo.mensagem ? { mensagem: preparo.mensagem } : {}) };
+  }
+  if (preparo?.estado !== 'SUCESSO') return { estado: 'NAO_ENVIADO', motivo: 'preparo sem sucesso' };
+  if (preparo.modo !== 'tabelado') return { estado: 'MODO_DIVERGENTE' };
+  const real = centavos(preparo.emolumento);
+  if (!(real > 0) || real !== centavos(alvo.emolumento) || (Number.isFinite(valorMaximo) && real > centavos(valorMaximo))) {
+    return { estado: 'COTACAO_DIVERGENTE', emolumento: preparo.emolumento };
+  }
+  if (!Number.isFinite(d.teto) || real > centavos(d.teto)) return { estado: 'TETO_EXCEDIDO' };
+  if (!Number.isFinite(preparo.saldo) || centavos(preparo.saldo) < real) return { estado: 'SEM_SALDO', saldo: preparo.saldo };
+  if (!preparo.credito_disponivel || !(preparo.finalidades ?? []).includes(v.finalidade)) return { estado: 'CREDITO_INDISPONIVEL' };
+  if (d.diaAtual && d.diaAtual() !== d.dia) return { estado: 'NAO_ENVIADO', motivo: 'O dia mudou durante a preparação; nenhum ato enviado.' };
+  const intento = { estado: 'AMBIGUO', identidade, imovel: sha(['chave', chave]), chave_idempotencia: chave, cns: preparo.cns ?? null,
+    alvo: { uf: v.uf, municipio: v.municipio, cartorio: v.cartorio, tipo: v.tipo, pedido_por: v.pedido_por }, finalidade: v.finalidade,
+    dia: d.dia, saldo_antes: preparo.saldo, emolumento_cotado: real / 100, criado_em: new Date().toISOString() };
+  // Reserva EXCLUSIVA e durável ANTES do 1º POST que pode debitar; quem impede dois pedidos iguais é o Laravel.
+  if (!await d.reservar(chave, intento)) return { estado: 'AMBIGUO', chave_idempotencia: chave };
+  const registrarProtocolo = async (protocolo) => {
+    if (!PROTOCOLO_CD.test(protocolo ?? '')) throw new Error('protocolo inválido');
+    await d.gravar(chave, { ...intento, estado: 'PROTOCOLADO', protocolo });
+  };
+  let resultado = null;
+  try { resultado = await d.protocolar(alvo, preparo, chave, registrarProtocolo); } catch { /* a intenção conserva a dúvida */ }
+  let protocolo = resultado?.protocolo;
+  if (!PROTOCOLO_CD.test(protocolo ?? '')) protocolo = (await d.ler(chave))?.protocolo;
+  if (!PROTOCOLO_CD.test(protocolo ?? '')) return { ...intento, etapas: resultado?.etapas ?? [] };
+  const aceito = { ...intento, estado: 'PROTOCOLADO', protocolo, etapas: resultado?.etapas ?? [] };
+  await d.gravar(chave, aceito);
+  const depois = resultado?.saldo_depois;
+  if (Number.isFinite(depois)) {
+    const delta = centavos(preparo.saldo - depois);
+    aceito.saldo_depois = depois;
+    aceito.emolumento_debitado = delta === real ? delta / 100 : null;
+    aceito.debito_divergente = delta !== real;
+    try { await d.gravar(chave, aceito); } catch { /* protocolo já salvo */ }
+  }
+  return aceito;
+}
+
+const CAMPOS_ESTADO_TIPO = ['chave_idempotencia', 'alvo', 'finalidade', 'cns', 'dia', 'saldo_antes', 'saldo_depois', 'emolumento_cotado',
+  'emolumento_debitado', 'debito_divergente', 'protocolo', 'motivo', 'criado_em'];
+
+/** Leitura local da intenção, sem portão nem autorização. `AUSENTE` não prova que o portal não recebeu nada. */
+export async function estadoGuardadoTipo(chave, ler) {
+  if (!UUID.test(String(chave ?? ''))) return null;
+  const r = await ler(chave);
+  if (!r) return { estado: 'AUSENTE', chave_idempotencia: chave };
+  return { ...Object.fromEntries(CAMPOS_ESTADO_TIPO.filter((k) => Object.hasOwn(r, k)).map((k) => [k, r[k]])), estado: r.estado };
+}
+
+/** Deps reais do tabelado: preparo e o par pago na MESMA página, dentro da fila da conta. */
+export const pedirCertidaoTipo = (page, alvo, { valorMaximo = null } = {}) => executarPedidoTipo(alvo, {
+  ...estadoPedidosVm(RAIZ_TIPOS), permitir: certidaoTiposPermitida(), teto: config.onr.tetoEmolumento, dia: diaDeHoje(), diaAtual: diaDeHoje,
+  preparar: (a) => prazoVm(() => prepararCertidaoTipo(page, a), 85000),
+  protocolar: (a, preparo, chave, registrar) => prazoVm(() => protocolarTipo(page, validarAlvoTipo(a), preparo.tela,
+    { chave, registrarProtocolo: registrar }), 130000),
+}, { valorMaximo });
+
+export const estadoTipo = (chave) => estadoGuardadoTipo(chave, estadoPedidosVm(RAIZ_TIPOS).ler);
