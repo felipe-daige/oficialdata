@@ -300,5 +300,6 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
 
 - 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.
 
+- 2026-12-01 — Modo `anunciar` ("Pronto para anunciar", vendido pela Ficha do Imóvel): R$ 59 + cartório, dono só com processos, sem donos anteriores, PDF e checklist próprios. Padrão segue `compra`; a guarda de pedido aberto compara também o modo.
 - 2026-11-26 — Vendedor PF ganha CND estadual, Justiça Federal criminal e CEAT do TRT (pedido do Felipe ao responder lead imobiliário do ES). Sem preço novo; R2 segue sem nenhum pedido real em produção.
 - 2026-11-26 — Fonte `cnd_imovel_municipal` (certidão do imóvel no Tributos Web, Vila Velha e Cariacica) criada desligada; ligação ao R2 pendente da primeira emissão real.

@@ -103,6 +103,10 @@ regressão.
 
 ## Log
 
+- 2026-12-01: "Pronto para anunciar" à venda pela Ficha (desligada com a venda): modo `anunciar` do
+  R2, R$ 59 + cartório sem extra por dono (Felipe), o dono leva só processos (TJ e TRF da UF), sem donos
+  anteriores, PDF e checklist próprios. Composição única em `ComposicaoImovel::pessoa()` para execução,
+  orçamento e cobertura prometida. Na OficialData ainda não há tela para o modo.
 - 2026-12-01: dados do vendedor (CPF, nome, nascimento) saem do pedido 6 meses depois da compra
   (`ficha:apagar-dados-vencidos`, 03:40, mesmo com a Ficha desligada); a página e o e-mail avisam o
   prazo do PDF. Limite por IP medido em produção: cabeçalho de IP falso é ignorado (o Traefik não

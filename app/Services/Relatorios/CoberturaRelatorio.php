@@ -25,7 +25,7 @@ class CoberturaRelatorio
         $entradas = [];
         if ($tipo === 'imovel') {
             foreach ($opcoes['vendedores'] as $i => $vendedor) {
-                $mapa = app(ComposicaoImovel::class)->vendedor($vendedor['tipo_pessoa'], $opcoes['imovel']['uf'], $vendedor['uf'] ?? null);
+                $mapa = app(ComposicaoImovel::class)->pessoa((string) ($opcoes['modo'] ?? 'compra'), $vendedor['tipo_pessoa'], $opcoes['imovel']['uf'], $vendedor['uf'] ?? null);
                 $entradas[] = [$mapa, $vendedor['documento'], 'Vendedor '.($i + 1)];
             }
         } elseif ($tipo === 'bens') {

@@ -159,11 +159,14 @@ class ExecutarRelatorioImovel
         $uf = (string) $imovel['uf'];
 
         $conf = $this->conferencia->conferir($vendedores, (array) ($dadosLeitura['proprietarios_atuais'] ?? []));
-        $donos = $this->composicao->donosAnteriores($dadosLeitura, array_column($vendedores, 'documento'));
+        $modo = (string) ($opcoes['modo'] ?? 'compra');
+        // Pronto para anunciar não consulta donos anteriores.
+        $donos = $modo === 'anunciar' ? ['consultar' => [], 'sem_documento' => []]
+            : $this->composicao->donosAnteriores($dadosLeitura, array_column($vendedores, 'documento'));
 
         $pessoas = [];
         foreach ($vendedores as $i => $v) {
-            $mapa = $this->composicao->vendedor($v['tipo_pessoa'], $uf, $v['uf'] ?? null);
+            $mapa = $this->composicao->pessoa($modo, $v['tipo_pessoa'], $uf, $v['uf'] ?? null);
             $lotes = [];
             foreach ($mapa as $ufLote => $fontes) {
                 $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $v, (string) $ufLote), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;
