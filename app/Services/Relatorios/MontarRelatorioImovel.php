@@ -47,15 +47,28 @@ class MontarRelatorioImovel
         $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
 
         $anexos = [];
-        if (($caminho = AnexosPdf::caminho($dados['documento']['path'] ?? null, (int) $pedido->user_id)) !== null) {
-            $anexos[] = $caminho;
+        $copiaMatricula = null;
+        $caminhoMatricula = AnexosPdf::caminho($dados['documento']['path'] ?? null, (int) $pedido->user_id);
+        if (($caminho = $caminhoMatricula) !== null) {
+            // A matrícula entra sem os dados do requerente; se a cópia falhar, o relatório sai sem o anexo.
+            $copiaMatricula = app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
+                ->paraEntrega($caminho, (string) ($dados['documento']['fonte'] ?? 'registradores_matricula'));
+            if ($copiaMatricula !== null) {
+                $anexos[] = $copiaMatricula;
+            }
         }
         // Certidão de IPTU da prefeitura, depois da matrícula.
         if (($caminho = AnexosPdf::caminho($dados['iptu_documento']['path'] ?? null, (int) $pedido->user_id)) !== null) {
             $anexos[] = $caminho;
         }
         $paginasAnexas = array_sum(array_map(fn ($c) => (int) (AnexosPdf::paginas($c) ?? 0), $anexos));
-        $bytes = AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.imovel', $dados, $paginasAnexas), $anexos);
+        try {
+            $bytes = AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.imovel', $dados, $paginasAnexas), $anexos);
+        } finally {
+            if ($copiaMatricula !== null && $caminhoMatricula !== null) {
+                \App\Services\Consultas\Cartorio\DocumentoSemRequerente::descartar($copiaMatricula, $caminhoMatricula);
+            }
+        }
 
         $path = "arquivos/{$pedido->user_id}/relatorio-imovel-{$pedido->id}.pdf";
         if (! Storage::disk('local')->put($path, $bytes)) {

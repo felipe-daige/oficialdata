@@ -19,5 +19,7 @@ final class AvisoWhatsapp
         public readonly ?string $nomeArquivo = null,
         // Tipo de {@see ImagemAviso}: sai como imagem com legenda quando não há PDF que caiba.
         public readonly ?string $imagem = null,
+        // Chave da fonte do PDF: documento de cartório sai pela cópia sem o requerente.
+        public readonly ?string $fonteArquivo = null,
     ) {}
 }

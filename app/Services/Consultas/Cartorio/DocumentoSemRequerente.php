@@ -27,6 +27,41 @@ class DocumentoSemRequerente
         ])->deleteFileAfterSend(true);
     }
 
+    /**
+     * Caminho absoluto a ENTREGAR fora da tela e da API (e-mail, WhatsApp, Meus Arquivos, relatório).
+     *
+     * Fonte de cartório: cópia temporária sem o requerente (apague com {@see descartar}). Demais fontes:
+     * o próprio arquivo. `null` quando a cópia falha: quem chama deixa o documento de fora, nunca manda
+     * o original (Felipe, 30/11/2026: "sempre tira os dados do requerente").
+     */
+    public function paraEntrega(string $absoluto, ?string $fonte): ?string
+    {
+        return $fonte !== null && self::aceitaFonte($fonte) ? $this->gerar($absoluto) : $absoluto;
+    }
+
+    /** Bytes da entrega ({@see paraEntrega}); `null` quando não há o que entregar. */
+    public function bytesParaEntrega(string $absoluto, ?string $fonte): ?string
+    {
+        $entrega = $this->paraEntrega($absoluto, $fonte);
+        if ($entrega === null) {
+            return null;
+        }
+        try {
+            $bytes = @file_get_contents($entrega);
+
+            return $bytes === false ? null : $bytes;
+        } finally {
+            self::descartar($entrega, $absoluto);
+        }
+    }
+
+    public static function descartar(?string $entregue, string $absoluto): void
+    {
+        if ($entregue !== null && $entregue !== $absoluto) {
+            @unlink($entregue);
+        }
+    }
+
     public static function aceitaFonte(string $fonte): bool
     {
         return in_array($fonte, ['registradores_matricula', 'registradores_matricula_direta',
