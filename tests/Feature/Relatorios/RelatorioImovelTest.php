@@ -815,5 +815,6 @@ it('o PDF do anunciar tem título, checklist próprios e não fala de donos ante
     $html = view('reports.relatorio.imovel', $dados + ['coberturaEntrega' => []])->render();
 
     expect($html)->toContain('PRONTO PARA ANUNCIAR')->toContain('Antes de anunciar')->not->toContain('Donos anteriores')->not->toContain('COMPRA DE IMÓVEL')
+        ->not->toContain('Vendedor')->not->toContain('vendedor')->not->toContain('antes de assinar')->toContain('Donos conferidos')
         ->and(collect($dados['checklist'])->pluck(0)->implode(' '))->not->toContain('CNIB');
 });
