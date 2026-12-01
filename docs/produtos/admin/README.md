@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-26
+atualizado: 2026-12-01
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -834,6 +834,8 @@ Implementação e homologação pendentes; executar a [spec](redesign-implementa
 Conjunto visual definido, com verificação dos contratos reais antes de cada alteração.
 
 ## Log de progresso
+
+- 2026-12-01 — Provedores: cartões IPRoyal leem tráfego residencial, carteira e validade do ISP pela API (`IproyalApi`); aviso de "data registrada passou" separado do bloqueio real. Ver `docs/plataforma/egresso-e-proxies.md`.
 
 - 2026-11-18 — Ficha do usuário: profissão (rótulo da persona) e versão aceita de Termos/Privacidade no topo; bloco "Perfil de cadastro" ganhou nome completo, CPF formatado, telefone, e-mail com confirmação, data de cadastro, marketing e, por documento, versão + data + IP do último aceite (de `consent_logs`) contra a vigente. Novo controle "Clara (assistente IA)" libera/retira a conta da lista de piloto. Teste em `tests/Feature/Assistente/UsoRealAdminTest.php`; visual 1440/390 claro/escuro. ⚠️ As datas da ficha (`$fmtDataHora`) saem em UTC, sem converter para São Paulo — dívida anterior, não corrigida aqui.
 

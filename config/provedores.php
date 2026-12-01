@@ -126,6 +126,11 @@ return [
             // O plano soma GB por mês; quem corta é o GB acabar (a origem devolve 402), não a data.
             'franquia_mb' => (int) env('PROVEDOR_IPROYAL_RESIDENCIAL_MB', 1024),
             'avisar_consumo_pct' => 80,
+            // Com o token da API, o cartão lê o tráfego RESTANTE na IPRoyal (`/v1/me`) e ignora a
+            // data: o tráfego residencial não expira. Abaixo deste saldo (GB) o cartão avisa; a
+            // recarga automática da conta dispara em 1 GB, então 0,5 GB = a recarga falhou.
+            'api_iproyal' => 'trafego',
+            'avisar_trafego_gb' => (float) env('PROVEDOR_IPROYAL_RESIDENCIAL_AVISAR_GB', 0.5),
         ],
         'iproyal_isp' => [
             'rotulo' => 'IPRoyal ISP (IP fixo, sites .gov: CRF FGTS)',
@@ -134,7 +139,23 @@ return [
             'dias' => 30,
             'avisar_dias_antes' => 5,
             'egresso' => 'isp',
+            // Com o token, a validade sai do PEDIDO na IPRoyal (`expire_date`), não do pagamento
+            // registrado; renovação automática ligada dispensa o lembrete de "vence em breve".
+            'api_iproyal' => 'pedido_isp',
         ],
+    ],
+
+    /*
+    | API do painel da IPRoyal (01/12/2026): saldo REAL no lugar da data do último pagamento
+    | registrado, que deixou o lembrete gritando "vencida" por um mês com tudo no ar.
+    | Um token só serve as duas APIs: `resi-api` (Bearer) e `apid` (X-Access-Token).
+    | 🔴 Esse token também COMPRA proxy pela API de revenda: só leitura aqui, e o app-test o
+    | recebe falso (docker-compose.yml).
+    */
+    'iproyal' => [
+        'token' => env('IPROYAL_API_TOKEN', ''),
+        'cache_minutos' => (int) env('IPROYAL_API_CACHE_MINUTOS', 10),
+        'produto_isp_id' => (int) env('IPROYAL_PRODUTO_ISP_ID', 9),
     ],
 
     /*

@@ -179,7 +179,14 @@
                             'sem_registro' => '#d1d5db',
                             default => '#d1d5db',
                         };
+                        $saldoGb = $m['saldo_gb'] ?? null;
                         [$selo, $seloFundo, $seloCor] = match (true) {
+                            // Saldo lido da API da IPRoyal: o tráfego não expira, a data não conta.
+                            $saldoGb !== null => match ($m['estado']) {
+                                'vencida' => ['tráfego zerado', 'var(--ui-tint-red-bg)', 'var(--ui-tint-red-text)'],
+                                'vencendo' => ['tráfego no fim', 'var(--ui-tint-amber-bg)', 'var(--ui-tint-amber-text)'],
+                                default => ['em dia', 'var(--ui-tint-green-bg)', 'var(--ui-tint-green-text)'],
+                            },
                             $m['estado'] === 'vencendo' && ($m['consumo_alto'] ?? false) && (int) $m['dias_restantes'] > (int) config("provedores.mensalidades.{$m['provedor']}.avisar_dias_antes", 5)
                                 => ['GB quase no fim', 'var(--ui-tint-amber-bg)', 'var(--ui-tint-amber-text)'],
                             default => match ($m['estado']) {
@@ -202,13 +209,17 @@
 
                         <div class="p-3 sm:p-4">
                             <div class="flex items-baseline gap-2">
-                                <span class="text-2xl font-bold" style="color: {{ $m['bloqueado'] ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }};">
-                                    {{ $m['valido_ate'] ? $m['valido_ate']->format('d/m/Y') : '-' }}
+                                <span class="text-2xl font-bold" style="color: {{ $m['bloqueado'] || ($saldoGb !== null && $m['estado'] === 'vencida') ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }};">
+                                    @if ($saldoGb !== null)
+                                        {{ number_format($saldoGb, 2, ',', '.') }} GB
+                                    @else
+                                        {{ $m['valido_ate'] ? $m['valido_ate']->format('d/m/Y') : '-' }}
+                                    @endif
                                 </span>
                                 <span class="text-sm text-gray-500">{{ $m['moeda'] ? $m['moeda'].' '.number_format((float) $m['valor_reais'], 2, ',', '.') : $brl($m['valor_reais']) }}/mês</span>
                             </div>
 
-                            @if ($m['franquia_mb'])
+                            @if ($m['franquia_mb'] && $saldoGb === null)
                                 {{-- Plano por GB (IPRoyal residencial): quem corta é o GB acabar, não a data.
                                      Consumo medido pelo contador do egresso — aproximação para baixo. --}}
                                 <p class="text-sm mt-1" style="color: {{ $m['consumo_alto'] ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-soft)' }};">
@@ -224,6 +235,27 @@
                                 <p class="text-sm mt-1 font-semibold" style="color: var(--ui-tint-red-text);">
                                     🔴 A origem recusou a consulta dizendo que o plano expirou.
                                     {{ $m['fontes_fora'] }} fonte(s) fora da venda até o pagamento ser registrado aqui.
+                                </p>
+                            @elseif ($saldoGb !== null)
+                                {{-- Lido agora da API da IPRoyal (cache curto). Tráfego residencial não
+                                     expira: o corte é o saldo zerar, e a recarga automática da conta
+                                     dispara em 1 GB. --}}
+                                <p class="text-sm mt-1" style="color: {{ $m['estado'] === 'vencida' ? 'var(--ui-tint-red-text)' : ($m['estado'] === 'vencendo' ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-soft)') }};">
+                                    @if ($m['estado'] === 'vencida')
+                                        🔴 Saldo zero na IPRoyal: a saída devolve 402 até a recarga.
+                                    @elseif ($m['estado'] === 'vencendo')
+                                        ⚠️ Abaixo de {{ number_format((float) $m['avisar_trafego_gb'], 1, ',', '.') }} GB: a recarga automática deveria ter disparado. Confira o cartão na IPRoyal.
+                                    @else
+                                        Tráfego restante lido na IPRoyal. Não expira; aviso abaixo de {{ number_format((float) $m['avisar_trafego_gb'], 1, ',', '.') }} GB.
+                                    @endif
+                                    @if (($m['saldo_conta_usd'] ?? null) !== null)
+                                        Carteira da conta: US$ {{ number_format((float) $m['saldo_conta_usd'], 2, ',', '.') }}.
+                                    @endif
+                                </p>
+                            @elseif (($m['lido_da_api'] ?? false) && $m['estado'] !== 'vencida')
+                                <p class="text-sm text-gray-500 mt-1">
+                                    Validade lida do pedido na IPRoyal.
+                                    {{ ($m['renovacao_automatica'] ?? false) ? 'Renovação automática ligada.' : 'Renovação automática desligada: pagar antes da data.' }}
                                 </p>
                             @elseif ($m['estado'] === 'sem_registro')
                                 <p class="text-sm text-gray-500 mt-1">

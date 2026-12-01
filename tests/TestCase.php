@@ -24,5 +24,10 @@ abstract class TestCase extends BaseTestCase
         // pagou R$ 177,04 no ONR. Token falso, mas não vazio: a fonte segue "configurada" e o robô
         // de produção responde `401`. Quem testa o token o redefine no próprio corpo.
         config()->set('rpa.token', 'token-da-suite-de-testes');
+
+        // O token da IPRoyal também COMPRA proxy pela API de revenda, e o painel de provedores o lê
+        // a cada render: vazio, o cartão usa o cálculo pela data e nenhum teste sai para a rede.
+        // Quem testa a leitura da API o redefine junto com `Http::fake`.
+        config()->set('provedores.iproyal.token', '');
     }
 }

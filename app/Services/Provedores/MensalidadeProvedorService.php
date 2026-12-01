@@ -53,6 +53,7 @@ class MensalidadeProvedorService
     public function __construct(
         private FonteRegistry $registry,
         private FonteSaudeService $saude,
+        private IproyalApi $iproyal,
     ) {}
 
     /** Provedores cobrados por assinatura, na ordem do catálogo. @return list<string> */
@@ -187,6 +188,15 @@ class MensalidadeProvedorService
     {
         $ultima = ProvedorSaldo::ultimaMensalidadeDe($provedor);
         $validoAte = $ultima?->valido_ate;
+
+        // IPRoyal com token (01/12/2026): o saldo REAL vence a estimativa pela data do pagamento
+        // registrado, que mandou "vencida" por um mês com os dois proxies no ar.
+        $api = $this->lerApi($provedor);
+        $saldoGb = $api['saldo_gb'] ?? null;
+        $renovacaoAutomatica = $api['renovacao_automatica'] ?? null;
+        $validoAte = $api['expira'] ?? $validoAte;
+        $avisarTrafegoGb = (float) config("provedores.mensalidades.{$provedor}.avisar_trafego_gb", 0.5);
+
         $avisarAntes = (int) config("provedores.mensalidades.{$provedor}.avisar_dias_antes", 5);
 
         // Dias INTEIROS que faltam, contados do fim do dia do vencimento: quem paga não pensa em
@@ -198,12 +208,23 @@ class MensalidadeProvedorService
         // desde o último pagamento também põe o cartão em "vencendo".
         $franquiaMb = config("provedores.mensalidades.{$provedor}.franquia_mb");
         $consumoMb = $franquiaMb !== null ? $this->consumoMbDesde($provedor, $ultima?->referencia_em) : null;
-        $consumoAlto = $franquiaMb !== null && $consumoMb !== null
-            && $consumoMb >= $franquiaMb * (int) config("provedores.mensalidades.{$provedor}.avisar_consumo_pct", 80) / 100;
+        $consumoAlto = $saldoGb !== null
+            ? $saldoGb < $avisarTrafegoGb
+            : $franquiaMb !== null && $consumoMb !== null
+                && $consumoMb >= $franquiaMb * (int) config("provedores.mensalidades.{$provedor}.avisar_consumo_pct", 80) / 100;
 
         $estado = match (true) {
+            // Tráfego residencial não expira: com o saldo lido, a data não entra na conta.
+            $saldoGb !== null => match (true) {
+                $saldoGb <= 0 => self::ESTADO_VENCIDA,
+                $consumoAlto => self::ESTADO_VENCENDO,
+                default => self::ESTADO_EM_DIA,
+            },
             $validoAte === null => self::ESTADO_SEM_REGISTRO,
             $validoAte->isPast() => self::ESTADO_VENCIDA,
+            // Renovação automática ligada no pedido: o cartão de crédito paga sozinho, e "vence em
+            // breve" todo dia por 5 dias seria ruído. Se a renovação falhar, a data passa e avisa.
+            $renovacaoAutomatica === true => self::ESTADO_EM_DIA,
             ($dias !== null && $dias <= $avisarAntes) || $consumoAlto => self::ESTADO_VENCENDO,
             default => self::ESTADO_EM_DIA,
         };
@@ -214,8 +235,8 @@ class MensalidadeProvedorService
             'provedor' => $provedor,
             'rotulo' => (string) config("provedores.mensalidades.{$provedor}.rotulo", config("provedores.rotulos.{$provedor}", $provedor)),
             'estado' => $estado,
-            'valido_ate' => $validoAte,
-            'dias_restantes' => $dias,
+            'valido_ate' => $saldoGb !== null ? null : $validoAte,
+            'dias_restantes' => $saldoGb !== null ? null : $dias,
             'valor_reais' => (float) ($ultima?->saldo_reais ?? config("provedores.mensalidades.{$provedor}.valor_reais", 0)),
             'pago_em' => $ultima?->referencia_em,
             'bloqueado' => $this->bloqueado($provedor),
@@ -223,11 +244,49 @@ class MensalidadeProvedorService
             'franquia_mb' => $franquiaMb !== null ? (int) $franquiaMb : null,
             'consumo_mb' => $consumoMb,
             'consumo_alto' => $consumoAlto,
+            'lido_da_api' => $api !== [],
+            'saldo_gb' => $saldoGb,
+            'avisar_trafego_gb' => $avisarTrafegoGb,
+            'saldo_conta_usd' => $api['saldo_conta_usd'] ?? null,
+            'renovacao_automatica' => $renovacaoAutomatica,
             'fontes' => $fontes,
             'fontes_fora' => IntegracaoStatus::whereIn('chave', $fontes)
                 ->where('status', IntegracaoStatus::STATUS_FORA)
                 ->count(),
         ];
+    }
+
+    /**
+     * O que a API da IPRoyal diz deste cartão, quando ele declara `api_iproyal` e há token.
+     * Leitura que falhou some do array, e o cartão volta ao cálculo pela data.
+     *
+     * @return array{saldo_gb?: float, expira?: Carbon, renovacao_automatica?: bool, saldo_conta_usd?: float}
+     */
+    private function lerApi(string $provedor): array
+    {
+        $tipo = config("provedores.mensalidades.{$provedor}.api_iproyal");
+
+        if ($tipo === null || ! $this->iproyal->configurada()) {
+            return [];
+        }
+
+        $leitura = [];
+
+        if ($tipo === 'trafego' && ($gb = $this->iproyal->trafegoResidencialGb()) !== null) {
+            $leitura['saldo_gb'] = $gb;
+        }
+
+        if ($tipo === 'pedido_isp' && ($pedido = $this->iproyal->pedidoIsp()) !== null) {
+            $leitura['expira'] = $pedido['expira'];
+            $leitura['renovacao_automatica'] = $pedido['renovacao_automatica'];
+        }
+
+        // A carteira só acompanha uma leitura principal: sozinha ela não diz nada do cartão.
+        if ($leitura !== [] && ($usd = $this->iproyal->saldoContaUsd()) !== null) {
+            $leitura['saldo_conta_usd'] = $usd;
+        }
+
+        return $leitura;
     }
 
     /**
@@ -323,6 +382,10 @@ class MensalidadeProvedorService
                 diasRestantes: $situacao['dias_restantes'],
                 fontes: $fontes,
                 evidencia: $evidencia,
+                // Só a resposta da origem trava (registrarExpiracao grava o flag antes de chamar
+                // aqui). Vencida pela DATA é outro aviso, com outro texto.
+                bloqueado: (bool) $situacao['bloqueado'],
+                saldoGb: $situacao['saldo_gb'] ?? null,
             ));
         } catch (\Throwable $e) {
             Log::warning('Falha ao avisar admin sobre mensalidade de provedor', [
