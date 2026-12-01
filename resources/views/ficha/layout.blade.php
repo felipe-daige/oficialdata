@@ -1,0 +1,69 @@
+@php
+    /**
+     * Casca das páginas públicas da Ficha do Imóvel. Própria de propósito: nada do layout da
+     * OficialData (sidebar, tracking, catálogo) entra aqui. CSS puro em public/css/ficha.css
+     * (bind-mount, sem build do Vite). Claro e escuro pelo theme-head compartilhado.
+     */
+    use App\Support\Ficha\MarcaFicha;
+    use App\Support\Marca;
+@endphp
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    @include('partials.theme-head')
+    <title>{{ $titulo }}</title>
+    <meta name="description" content="{{ $descricao }}">
+    <link rel="canonical" href="{{ $canonical }}">
+    <meta name="robots" content="{{ MarcaFicha::indexar() ? 'index,follow' : 'noindex,nofollow' }}">
+    <meta property="og:site_name" content="{{ MarcaFicha::NOME }}">
+    <meta property="og:title" content="{{ $titulo }}">
+    <meta property="og:description" content="{{ $descricao }}">
+    <meta property="og:url" content="{{ $canonical }}">
+    <link rel="preload" href="{{ asset('css/fonts/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ asset('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
+</head>
+<body class="fi">
+    <a class="fi-pular" href="#conteudo">Pular para o conteúdo</a>
+    <header class="fi-topo">
+        <div class="fi-largura fi-topo__linha">
+            <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">
+                <svg class="fi-marca__icone" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect x="3" y="7" width="26" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <path d="M3 11.5h26" stroke="currentColor" stroke-width="2"/>
+                    <path d="M9 22v-4.5l4.5-3.5 4.5 3.5V22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M21 17.5h4M21 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span class="fi-marca__nome">{{ MarcaFicha::NOME }}</span>
+            </a>
+            <nav class="fi-nav" aria-label="Principal">
+                <a href="{{ MarcaFicha::url('/') }}#produtos">Produtos</a>
+                <a href="{{ MarcaFicha::url('/certidoes') }}">Certidões avulsas</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="conteudo">
+        @yield('conteudo')
+    </main>
+
+    <footer class="fi-rodape">
+        <div class="fi-largura fi-rodape__linha">
+            <div>
+                <p class="fi-rodape__marca">{{ MarcaFicha::NOME }}</p>
+                <p>{{ MarcaFicha::FRASE }}</p>
+            </div>
+            <div class="fi-rodape__legal">
+                <p>{{ MarcaFicha::ASSINATURA }}. CNPJ {{ Marca::cnpj() }}.</p>
+                <p>
+                    <a href="{{ Marca::url('/') }}" target="_blank" rel="noopener">Conheça a OficialData</a>
+                    <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">Termos de uso</a>
+                    <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">Privacidade</a>
+                </p>
+                <p>Contato: <a href="mailto:{{ MarcaFicha::emailContato() }}">{{ MarcaFicha::emailContato() }}</a></p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
