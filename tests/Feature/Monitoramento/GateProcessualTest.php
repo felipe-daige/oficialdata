@@ -48,11 +48,16 @@ it('tem rotulo', function () {
 });
 
 it('nao barra processual que a Vigilancia nao cobre por documento', function () {
-    $catalogo = app(CatalogoFontesAvulsas::class);
+    // No CI nenhuma processual fica disponível (todas abrem por flag ou saída do `.env` de
+    // produção); a disponibilidade é fixada como nos testes acima, e a candidata vem do REGISTRO.
     $vigilancia = app(VigilanciaPartes::class);
-    $semCobertura = collect($catalogo->chavesMonitoraveis())
-        ->first(fn ($c) => $catalogo->fonteDe($c) instanceof FonteProcessual && ! $vigilancia->cobreFonte($c));
+    $semCobertura = collect(app(App\Services\Consultas\FonteRegistry::class)->todas())
+        ->filter(fn ($f) => $f instanceof FonteProcessual)->keys()
+        ->first(fn ($c) => ! $vigilancia->cobreFonte($c));
 
-    expect($semCobertura)->not->toBeNull('nenhuma FonteProcessual monitoravel fica fora da cobertura da Vigilancia: a condicionalidade nao esta sendo exercitada');
-    expect(motivoFreq($semCobertura))->not->toBe('tem_vigilancia');
+    expect($semCobertura)->not->toBeNull('nenhuma FonteProcessual fica fora da cobertura da Vigilancia: a condicionalidade nao esta sendo exercitada');
+
+    $catalogo = catalogoComDisponiveis([$semCobertura]);
+    expect($catalogo->motivoNaoMonitoravel($semCobertura, null, false, MonitoramentoAssinatura::MODO_FREQUENCIA))
+        ->not->toBe('tem_vigilancia');
 });

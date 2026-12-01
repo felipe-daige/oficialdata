@@ -38,6 +38,9 @@ beforeEach(function () {
         'consultas.providers.eproc.pausa_ms' => 0,
         'advocacia.fontes_publicas_liberadas' => ['tjba_eproc_primeiro_grau', 'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau', 'tjba_projudi_primeiro_grau'],
         'advocacia.fontes_em_manutencao' => [],
+        // O Projudi do TJBA só fica pronto com a saída residencial, que é do `.env` de produção
+        // (sair direto ele recusa). Nenhuma chamada sai daqui: o provider é falso.
+        'rpa.proxy_residencial.ativo' => true,
     ]);
 });
 

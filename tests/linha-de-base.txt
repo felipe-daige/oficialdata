@@ -239,70 +239,13 @@ Tests\Feature\Layout\PendenciasCadastroTest::it mostra o aviso nos dois headers 
 Tests\Feature\Layout\PendenciasCadastroTest::it preserva pendências após uma correção parcial e recusa telefone inválido
 Tests\Feature\Marketing\FunilMarketingTest::it a etapa do funil é acumulada: quem converteu continua contando como respondeu
 Tests\Feature\Marketing\FunilMarketingTest::it o funil conta cliente e ignora quem trabalha aqui
-Tests\Feature\Monitoramento\AcervoHibridoTest::it exige novo aceite mesmo quando a vigilância é gratuita
-Tests\Feature\Monitoramento\AcervoPorClienteTest::o grupo oferece as paginas restantes quando a origem avisou que ha mais
-Tests\Feature\Monitoramento\AcervoPorClienteTest::o painel conta partes com a MESMA chave do acervo — participante 5 nao e cliente 5
-Tests\Feature\Monitoramento\AcervoPorClienteTest::o painel mostra a carteira MONITORADA, nao o acervo
-Tests\Feature\Monitoramento\AssinaturaAlaCarteTest::it custoCiclo à la carte lê o total precificado do catálogo, não o plano
-Tests\Feature\Monitoramento\AssinaturaAlaCarteTest::it disparo à la carte cria lote SEM plano e COM fontes_selecionadas, cobra o total do catálogo
-Tests\Feature\Monitoramento\BuscaPorDocumentoTest::o filtro por alvo recorta o acervo e nao alcanca outra conta
-Tests\Feature\Monitoramento\BuscaPorDocumentoTest::so a parte PROCESSUAL do lote e abatida
-Tests\Feature\Monitoramento\BuscaUnicaTest::o topo e uma caixa e um botao, a mesma no painel e no acervo with data set "@('/app/processos')"
-Tests\Feature\Monitoramento\BuscaUnicaTest::o topo e uma caixa e um botao, a mesma no painel e no acervo with data set "@('/app/processos/acervo')"
-Tests\Feature\Monitoramento\CalculoNoProcessoTest::a previa corrige o valor da causa sem juros, multa ou honorarios
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it congela a linha de CADA alvo: a mesma fonte pode sair da repetição de um e ficar na do outro
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it fonte sensível ENTRA na assinatura quando a finalidade é declarada, e a declaração vai junto
-Tests\Feature\Monitoramento\ContratarNaConsultaTest::it o preview marca como PARCIAL a fonte que sai da repetição de só um dos alvos
-Tests\Feature\Monitoramento\EsperaForaDoModalTest::a tela da busca nao mostra progresso depois que o lote fecha
-Tests\Feature\Monitoramento\EsperaForaDoModalTest::acervo sem ?lote= nao renderiza banner ativo
-Tests\Feature\Monitoramento\EsperaForaDoModalTest::lote nao numerico na URL e ignorado
-Tests\Feature\Monitoramento\EsperaForaDoModalTest::painel NAO acompanha a busca — ela tem tela propria
-Tests\Feature\Monitoramento\FreioAvisaAntesTest::it avisa tambem quando quem adia e a renovacao por vencimento
-Tests\Feature\Monitoramento\FreioConsumoV2Test::it notifica consumoProximoDoLimite ao cruzar 80% do cap, 1x por ciclo
-Tests\Feature\Monitoramento\GateDestinoTest::it a excecao NAO reabre sensivel nem requer_dados
-Tests\Feature\Monitoramento\GateProcessualTest::it nao barra processual que a Vigilancia nao cobre por documento
-Tests\Feature\Monitoramento\MigrarParaVigilanciaTest::it mista cuja unica sobra e sensivel sem finalidade encerra, nao deixa ciclo vazio
-Tests\Feature\Monitoramento\MonitorarDoCardTest::processo do TCU explica que o orgao nao e acompanhado e ainda oferece vigiar a parte
-Tests\Feature\Monitoramento\NumeroForaDoSistemaTest::quem não reconhece o número fica por último entre os outros sistemas
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::a cadencia escolhida define o preco da assinatura
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::a diaria custa menos do plano Equipe para cima, e o degrau e cravado na compra
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::a tela de lote declara a multiplicacao e o que ja e vigiado
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::a tela declara a cobertura ANTES do preco
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::custo nao mapeado nao vira consulta de graca no Corporativo
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::fonte de duas etapas NAO entra no ao custo — o preco medido e de uma etapa so
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::job imediato cobra o primeiro ciclo antes de formar a linha de base
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::nenhuma fonte do catalogo fica ACIMA do preco fixo no plano ao custo
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::no Corporativo a fonte avulsa custa o repasse medido, nao o preco fixo do plano
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::no Corporativo a vigilancia sai AO CUSTO da fonte, nao de graca
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::o ciclo mensal cobra o preco da assinatura e libera a varredura
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::o lote assina a matriz de partes por tribunal e grau de uma vez
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::o lote inteiro assina na cadencia escolhida
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::o preco vigente entra na assinatura nova, sem remarcar quem ja assinou
 Tests\Feature\Monitoramento\PartesEVigilanciaTest::plano fora da lista ao custo continua no preco fixo
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::repetir o lote nao duplica cobranca nem remarca quem ja assinou
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::sem plano pago a diaria e a de tabela
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::tribunal de robo proprio tem tabela propria e o pago segue na de sempre
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::trocar de cadencia remarca a linha sem cobrar ciclo novo
-Tests\Feature\Monitoramento\PartesEVigilanciaTest::zerar a tabela BASE nao vira vigilancia de graca — so o degrau do plano zera
-Tests\Feature\Monitoramento\ProcessosSulTelaTest::it oferece o portal oficial sem vender acompanhamento ainda desabilitado
-Tests\Feature\Monitoramento\RedesignProcessosTest::PDF conserva todas as fontes e limites de uma cobertura extensa
-Tests\Feature\Monitoramento\RedesignProcessosTest::PDF da busca oferece todos os volumes sem repetir os primeiros quarenta
-Tests\Feature\Monitoramento\RedesignProcessosTest::PDF da busca preserva cobertura e exclui processos de outras buscas e contas
-Tests\Feature\Monitoramento\RedesignProcessosTest::fonte unificada preserva as instancias do mesmo CNJ sem atribuir seus dois graus a cada processo
-Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o PDF do processo sai para plano SEM export — e o Free recebe com marca dagua
-Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o lote nao traz calculo de OUTRA conta com o mesmo numero
-Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o lote resolve os calculos salvos em UMA query, nao uma por processo
-Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o lote tambem funciona pela chave de cliente
-Tests\Feature\Monitoramento\RelatorioProcessoPdfTest::o relatorio em lote traz todos os processos da parte
-Tests\Feature\Monitoramento\RenovacaoDigestTest::it o resumo das 18h sai num dia só com previstas
-Tests\Feature\Monitoramento\SistemaProcessualTest::cobertura por tribunal agrupa os sistemas e seus graus
-Tests\Feature\Monitoramento\SistemaProcessualTest::ficha do processo monitorado diz o sistema consultado e o alternativo
-Tests\Feature\Monitoramento\SistemaProcessualTest::fontes do processo: principal, outro grau e o outro sistema do tribunal
-Tests\Feature\Monitoramento\SistemaProcessualTest::modal de cobertura agrupa por justiça e mostra o sistema de cada tribunal
-Tests\Feature\Monitoramento\SistemaProcessualTest::toda fonte processual com movimentações nasce com sistema conhecido
-Tests\Feature\Monitoramento\TjbaCarteiraCnpjTest::it vigilância inclui descoberta CNPJ adicional mesmo se o principal falha e não a consulta para CPF with data set "@('08403652178', 1, 'sucesso', …)"
-Tests\Feature\Monitoramento\TjbaCarteiraCnpjTest::it vigilância inclui descoberta CNPJ adicional mesmo se o principal falha e não a consulta para CPF with data set "@('29979036000140', 2, 'retry', …)"
-Tests\Feature\Monitoramento\TjbaCarteiraCnpjTest::it vigilância inclui descoberta CNPJ adicional mesmo se o principal falha e não a consulta para CPF with data set "@('29979036000140', 2, 'sucesso', …)"
 Tests\Feature\Monitoramento\VarreduraJudicialTest::kit completo contrata todas as candidatas disponiveis sem perder fontes no lote ou job with data set "@dataset "CPF""
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não conclui a carteira quando o Projudi retorna retry
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não repete a consulta quando o provider já coletou todas as páginas da carteira

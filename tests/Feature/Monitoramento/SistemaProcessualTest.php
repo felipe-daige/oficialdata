@@ -12,6 +12,15 @@ use App\Support\Monitoramento\SistemaProcessual;
 // rodada achavam esse processo a mais (`Processo::first()`, contagens) e falhavam só no CI.
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
+// O eproc do TJMS abre por flag (`EPROC_TJMS_1G/2G_HABILITADO`), ligada no `.env` de produção: o
+// app-test a herdava e o CI não. Os testes de cobertura abaixo contam com os dois graus abertos.
+beforeEach(function () {
+    config()->set('consultas.providers.eproc.portais.tjms.primeiro-grau.habilitado', true);
+    config()->set('consultas.providers.eproc.portais.tjms.segundo-grau.habilitado', true);
+    // Os dois graus saem só pela saída residencial, também do `.env` de produção.
+    config()->set('rpa.proxy_residencial.ativo', true);
+});
+
 /**
  * Sistema do tribunal (PJe, eproc, e-SAJ, Projudi...) por fonte e por processo: a "fonte" que o
  * cliente vê na ficha e no modal de cobertura. Nunca o fornecedor por trás — a gêmea paga do TJSP
@@ -67,7 +76,8 @@ test('toda fonte processual com movimentações nasce com sistema conhecido', fu
     foreach (app(FonteRegistry::class)->todas() as $fonte) {
         if (! $fonte instanceof FonteProcessual
             || $fonte instanceof \App\Services\Consultas\Contracts\FonteSemMovimentacoes
-            || in_array($fonte->chave(), ['tjrj_processos', 'tjpr_scmpp_primeiro_grau', 'tjpr_scmpp_segundo_grau'], true)) {
+            // A consulta unificada do TJPA não é um sistema processual: junta PJe e Libra numa API só.
+            || in_array($fonte->chave(), ['tjrj_processos', 'tjpr_scmpp_primeiro_grau', 'tjpr_scmpp_segundo_grau', 'tjpa_processos_primeiro_grau'], true)) {
             continue;
         }
         if (SistemaProcessual::daFonte($fonte) === null) {

@@ -162,8 +162,10 @@ it('notifica freioAtuou 1x por ciclo mesmo com 2 runs', function () {
 it('notifica consumoProximoDoLimite ao cruzar 80% do cap, 1x por ciclo', function () {
     Bus::fake();
     $user = User::factory()->create(['credits' => 100]);
-    freioAssinar($user, ['limite_consumo_automatico' => 5]); // custo 4 => 4/5 = 80%
+    // Plano R$ 4 com o desconto do Essencial (15%) = R$ 3,40 por ciclo: 85% de um teto de R$ 4.
+    freioAssinar($user, ['limite_consumo_automatico' => 4]);
     $a = freioAssinatura($user, freioParticipante($user));
+    expect($a->custoCiclo() / 4)->toBeGreaterThanOrEqual(0.8)->toBeLessThan(1.0);
 
     $spy = $this->spy(MonitoramentoNotifier::class);
 
