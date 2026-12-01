@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-01
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
+
+- [x] 01/12/2026 — As APIs de IPTU por cidade exibem o brasão municipal na documentação e no Guia das APIs. Consultas agregadas usam um ícone de administração pública.
 
 - [x] 30/11/2026: **Guia das APIs:** a linha "Registro de imóveis" da tabela de preços dizia "desde R$ 0,33", o preço da certidão de IPTU, que fica na mesma área do guia. Agora o "desde" e a contagem são só do que paga emolumento (R$ 29,90 avulso, R$ 2,90 Integrador, 4 APIs, em 30/11).
 - [x] 30/11/2026: **Destaque da documentação** (Felipe): só o registro de imóveis (as 4 abertas e as 19 em desenvolvimento), **um** card de IPTU (`certidao-iptu`) e a busca processual nacional (que segue em desenvolvimento). Vale só para `/docs` e `/documentacao` (`CategoriaApi::secoes(..., vitrine: true)`); os endpoints de IPTU por cidade foram para "Cadastro e certidões fiscais" nessas páginas e continuam na área do imóvel no guia em PDF.

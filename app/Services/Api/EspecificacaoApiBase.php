@@ -124,10 +124,15 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
         $marcaChave = config('orgaos.por_fonte.'.$chave);
         $marca = is_string($marcaChave) ? (array) config('orgaos.marcas.'.$marcaChave, []) : [];
 
+        // Nestas APIs a localidade da requisição determina o emissor.
+        $logoGenerico = in_array($chave, ['cnd_estadual', 'cnd_imovel_municipal', 'cnd_municipal_direta'], true)
+            ? 'images/orgaos/administracao-publica.png'
+            : null;
+
         return [
             'nome' => is_string($marca['nome'] ?? null) ? $marca['nome'] : $this->nomeOrgao(),
             'site' => is_string($marca['site'] ?? null) ? $marca['site'] : $this->siteOrgao(),
-            'logo' => is_string($marca['logo'] ?? null) ? $marca['logo'] : null,
+            'logo' => $marca['logo'] ?? $logoGenerico,
         ];
     }
 

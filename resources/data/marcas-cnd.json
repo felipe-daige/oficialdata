@@ -1153,6 +1153,356 @@
             ],
             "sha256": "1df4b9a97f5273ebaba53ec5950a5bbc1976962cf2cfaebb92154acb97f6fbc2",
             "codigo_ibge": "4108403"
+        },
+        "mg:alfenas": {
+            "nome": "Prefeitura de Alfenas (MG)",
+            "logo": "images/orgaos/territorios/municipio-3101607.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_Alfenas_MG.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Bras%C3%A3o_Alfenas_MG.png/120px-Bras%C3%A3o_Alfenas_MG.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "c81cdbd96a02a5cc48b70bea491b1a95ac9cbb47e51991e68fa596a08a9c2b8f",
+            "codigo_ibge": "3101607"
+        },
+        "sp:araras": {
+            "nome": "Prefeitura de Araras (SP)",
+            "logo": "images/orgaos/territorios/municipio-3503307.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Araras.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Bras%C3%A3o_de_Araras.svg/120px-Bras%C3%A3o_de_Araras.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "3a4ddcd1a82ce16414b54bedac644d7cd9964830089f53daed0bee156465a450",
+            "codigo_ibge": "3503307"
+        },
+        "rj:araruama": {
+            "nome": "Prefeitura de Araruama (RJ)",
+            "logo": "images/orgaos/territorios/municipio-3300209.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:BrasaoDeArmasDeAraruama.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/BrasaoDeArmasDeAraruama.png/120px-BrasaoDeArmasDeAraruama.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "09b29d39ac66a05788859ac750c36b3313be080f9a0f6dc521e3eabee07f6197",
+            "codigo_ibge": "3300209"
+        },
+        "sp:atibaia": {
+            "nome": "Prefeitura de Atibaia (SP)",
+            "logo": "images/orgaos/territorios/municipio-3504107.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Atibaia.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Bras%C3%A3o_de_Atibaia.png/120px-Bras%C3%A3o_de_Atibaia.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "3aa732949905a0c59ec3904ad86893b0f9564f9d4f2983c2a8677c6840ffd7f6",
+            "codigo_ibge": "3504107"
+        },
+        "mg:barbacena": {
+            "nome": "Prefeitura de Barbacena (MG)",
+            "logo": "images/orgaos/territorios/municipio-3105608.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasaobarbacena.gif",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Brasaobarbacena.gif/120px-Brasaobarbacena.gif",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "ae6cff996edd9b0d6e3f25895368e3d3adeee6f113d5459165074e8e2fa7e7da",
+            "codigo_ibge": "3105608"
+        },
+        "sp:barra-bonita": {
+            "nome": "Prefeitura de Barra Bonita (SP)",
+            "logo": "images/orgaos/territorios/municipio-3505302.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Barra_Bonita_-_SP.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Bras%C3%A3o_de_Barra_Bonita_-_SP.svg/120px-Bras%C3%A3o_de_Barra_Bonita_-_SP.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "1fe83140d068cbbe7bb1485b3ffd167c02e088e9da7d941916fa26d6395b5064",
+            "codigo_ibge": "3505302"
+        },
+        "sp:batatais": {
+            "nome": "Prefeitura de Batatais (SP)",
+            "logo": "images/orgaos/territorios/municipio-3505906.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:BrasaoBatatais.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/BrasaoBatatais.svg/120px-BrasaoBatatais.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "862a1f8326cc46704f146803ab8c7a02dd07b42b491954d834435f243a9672eb",
+            "codigo_ibge": "3505906"
+        },
+        "rj:cachoeiras-de-macacu": {
+            "nome": "Prefeitura de Cachoeiras de Macacu (RJ)",
+            "logo": "images/orgaos/territorios/municipio-3300803.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao-cachoeirasdemacacu.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Brasao-cachoeirasdemacacu.png/120px-Brasao-cachoeirasdemacacu.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "5325d09d7b8c13295a22107136f19218323b734fe47be26b01e0a1bb756b106a",
+            "codigo_ibge": "3300803"
+        },
+        "sp:caieiras": {
+            "nome": "Prefeitura de Caieiras (SP)",
+            "logo": "images/orgaos/territorios/municipio-3509007.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Caieiras.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Bras%C3%A3o_de_Caieiras.svg/120px-Bras%C3%A3o_de_Caieiras.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "c2475f9623a693bb4f98726afcc617d9b95f225e866780b5b1f5fb6c200df470",
+            "codigo_ibge": "3509007"
+        },
+        "mg:claudio": {
+            "nome": "Prefeitura de Cláudio (MG)",
+            "logo": "images/orgaos/territorios/municipio-3116605.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Cl%C3%A1udio_MG.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Coat_of_arms_of_Cl%C3%A1udio_MG.png/120px-Coat_of_arms_of_Cl%C3%A1udio_MG.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "989afaf226a5db0af6578b6726f9cae1121817ae6f3955b8559c51059952649d",
+            "codigo_ibge": "3116605"
+        },
+        "sp:ferraz-de-vasconcelos": {
+            "nome": "Prefeitura de Ferraz de Vasconcelos (SP)",
+            "logo": "images/orgaos/territorios/municipio-3515707.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao_ferraz.JPG",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Brasao_ferraz.JPG/120px-Brasao_ferraz.JPG",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "5a8ed7943872ae3fe218618f92b281eab8dd136e3af68f200f3d28420507eeb9",
+            "codigo_ibge": "3515707"
+        },
+        "mg:formiga": {
+            "nome": "Prefeitura de Formiga (MG)",
+            "logo": "images/orgaos/territorios/municipio-3126109.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasaomunicipiodeformiga.jpg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Brasaomunicipiodeformiga.jpg/120px-Brasaomunicipiodeformiga.jpg",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "f3ff16846eaa27d98d826edf3aaa93d3aa71fcc548f8f777f8b4bbe1a0339899",
+            "codigo_ibge": "3126109"
+        },
+        "mg:ibirite": {
+            "nome": "Prefeitura de Ibirité (MG)",
+            "logo": "images/orgaos/territorios/municipio-3129806.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Ibirit%C3%A9.jpg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Bras%C3%A3o_de_Ibirit%C3%A9.jpg/120px-Bras%C3%A3o_de_Ibirit%C3%A9.jpg",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "263831e560ace5def58847b1599c166734d75f7b0c1f68ddd1a6b156fb16c12a",
+            "codigo_ibge": "3129806"
+        },
+        "sp:igaracu-do-tiete": {
+            "nome": "Prefeitura de Igaraçu do Tietê (SP)",
+            "logo": "images/orgaos/territorios/municipio-3520004.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_Igara%C3%A7u_do_Tiet%C3%AA.jpg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Bras%C3%A3o_Igara%C3%A7u_do_Tiet%C3%AA.jpg/120px-Bras%C3%A3o_Igara%C3%A7u_do_Tiet%C3%AA.jpg",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "ad73677321fd322e4bfea55a257064d9ec749520c07daee7d4d31395a72f5af3",
+            "codigo_ibge": "3520004"
+        },
+        "sp:itapeva": {
+            "nome": "Prefeitura de Itapeva (SP)",
+            "logo": "images/orgaos/territorios/municipio-3522406.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:BrasaoIta.jpg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/BrasaoIta.jpg/120px-BrasaoIta.jpg",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "5a2fbff54f0132756581b4801ee5bea9172a154f2e1db8885f68c1f683092d32",
+            "codigo_ibge": "3522406"
+        },
+        "sp:jacarei": {
+            "nome": "Prefeitura de Jacareí (SP)",
+            "logo": "images/orgaos/territorios/municipio-3524402.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_do_Municipio_de_Jacare%C3%AD-SP.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Bras%C3%A3o_do_Municipio_de_Jacare%C3%AD-SP.png/120px-Bras%C3%A3o_do_Municipio_de_Jacare%C3%AD-SP.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "3eee8f831dae955e0f272112d3413304f4e7c6f64ffe3af442e2907ccd7d4e4d",
+            "codigo_ibge": "3524402"
+        },
+        "rj:japeri": {
+            "nome": "Prefeitura de Japeri (RJ)",
+            "logo": "images/orgaos/territorios/municipio-3302270.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Japeri.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Bras%C3%A3o_de_Japeri.svg/120px-Bras%C3%A3o_de_Japeri.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "f4f3f54927b01df597dce8be9757802d72e779438b30763c87b2dc1d1c7a10c6",
+            "codigo_ibge": "3302270"
+        },
+        "sp:jardinopolis": {
+            "nome": "Prefeitura de Jardinópolis (SP)",
+            "logo": "images/orgaos/territorios/municipio-3525102.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:BrasaoJardinopolisSP.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/BrasaoJardinopolisSP.svg/120px-BrasaoJardinopolisSP.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "e270ad57dd93c4678ce1e8ae1d1a2b8729065f8332c210a1d88b656a35bb9c82",
+            "codigo_ibge": "3525102"
+        },
+        "mg:lagoa-da-prata": {
+            "nome": "Prefeitura de Lagoa da Prata (MG)",
+            "logo": "images/orgaos/territorios/municipio-3137205.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao_de_Lagoa.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Brasao_de_Lagoa.png/120px-Brasao_de_Lagoa.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "28b54f1df539de01a05be3a5daebf89ecccded2668f3112443d610d6e5bc8545",
+            "codigo_ibge": "3137205"
+        },
+        "sp:maua": {
+            "nome": "Prefeitura de Mauá (SP)",
+            "logo": "images/orgaos/territorios/municipio-3529401.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao_Maua_SaoPaulo_Brasil.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Brasao_Maua_SaoPaulo_Brasil.svg/120px-Brasao_Maua_SaoPaulo_Brasil.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "f5c35bb68b489b334da77242e38af5558dc98bf7823f6721477c16651a55da94",
+            "codigo_ibge": "3529401"
+        },
+        "rj:nilopolis": {
+            "nome": "Prefeitura de Nilópolis (RJ)",
+            "logo": "images/orgaos/territorios/municipio-3303203.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Nil%C3%B3polis.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Nil%C3%B3polis.png/120px-Nil%C3%B3polis.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "e3336a14f7497de98c072ab8fbbdf612c31196de69d67db167d81773ba2c9e7a",
+            "codigo_ibge": "3303203"
+        },
+        "rj:niteroi": {
+            "nome": "Prefeitura de Niterói (RJ)",
+            "logo": "images/orgaos/territorios/municipio-3303302.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Niter%C3%B3i%2C_RJ.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Bras%C3%A3o_de_Niter%C3%B3i%2C_RJ.svg/120px-Bras%C3%A3o_de_Niter%C3%B3i%2C_RJ.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "2594a349e37da8c861386ab80014e5796a3166427bc64a788f927d822b87738f",
+            "codigo_ibge": "3303302"
+        },
+        "rj:pinheiral": {
+            "nome": "Prefeitura de Pinheiral (RJ)",
+            "logo": "images/orgaos/territorios/municipio-3303955.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao-pinheiral.PNG",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Brasao-pinheiral.PNG/120px-Brasao-pinheiral.PNG",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "e025ce5d55c36909d032ea9442572e4e70a1819c63b6204b5a0355e1edb409fa",
+            "codigo_ibge": "3303955"
+        },
+        "sp:poa": {
+            "nome": "Prefeitura de Poá (SP)",
+            "logo": "images/orgaos/territorios/municipio-3539806.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasaopoaense.gif",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Brasaopoaense.gif/120px-Brasaopoaense.gif",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "cf75a63e0fe53a2b26b0f424e3597d8fb1c087f361a8ad111e6d633af0037f9a",
+            "codigo_ibge": "3539806"
+        },
+        "sp:porto-ferreira": {
+            "nome": "Prefeitura de Porto Ferreira (SP)",
+            "logo": "images/orgaos/territorios/municipio-3540705.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao_pf.jpg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Brasao_pf.jpg/120px-Brasao_pf.jpg",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "f618fb38f36ebad9b6372ee823edcdc5be215d58c5ba599156e682ab65603e42",
+            "codigo_ibge": "3540705"
+        },
+        "rj:resende": {
+            "nome": "Prefeitura de Resende (RJ)",
+            "logo": "images/orgaos/territorios/municipio-3304201.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Resende_bras%C3%A3o.gif",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Resende_bras%C3%A3o.gif/120px-Resende_bras%C3%A3o.gif",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "361238b33ccb528b332f77ee1beef1df28ad60e5d4cc8a565d472d08bdadd63e",
+            "codigo_ibge": "3304201"
+        },
+        "sp:santa-fe-do-sul": {
+            "nome": "Prefeitura de Santa Fé do Sul (SP)",
+            "logo": "images/orgaos/territorios/municipio-3546603.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao_santafe.jpg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Brasao_santafe.jpg/120px-Brasao_santafe.jpg",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "45b3e4d27a65ecacd2d018e25910264f396b3261953f97e72e7fea4fea1c41ec",
+            "codigo_ibge": "3546603"
+        },
+        "sp:santa-rita-do-passa-quatro": {
+            "nome": "Prefeitura de Santa Rita do Passa Quatro (SP)",
+            "logo": "images/orgaos/territorios/municipio-3547502.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao_Santa_Rita_do_Passa_Quatro.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Brasao_Santa_Rita_do_Passa_Quatro.png/120px-Brasao_Santa_Rita_do_Passa_Quatro.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "a84c1940cba02e63fe96cee881fcb2549fc5b2b8744ba3609274c5814b092109",
+            "codigo_ibge": "3547502"
+        },
+        "sp:santa-rosa-de-viterbo": {
+            "nome": "Prefeitura de Santa Rosa de Viterbo (SP)",
+            "logo": "images/orgaos/territorios/municipio-3547601.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao_Santa_Rosa_de_Viterbo.jpg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Brasao_Santa_Rosa_de_Viterbo.jpg/120px-Brasao_Santa_Rosa_de_Viterbo.jpg",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "6e0c8015528faf4fd166942fd4afa7b2340966c36b259011f2a1fe1268e55d32",
+            "codigo_ibge": "3547601"
+        },
+        "sp:serrana": {
+            "nome": "Prefeitura de Serrana (SP)",
+            "logo": "images/orgaos/territorios/municipio-3551504.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Serrana.PNG",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Serrana.PNG/120px-Serrana.PNG",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "c37ffca5b0304820be25a060735a46b2ee19b27ee2b9adbbd8769e62a4379f16",
+            "codigo_ibge": "3551504"
+        },
+        "sp:socorro": {
+            "nome": "Prefeitura de Socorro (SP)",
+            "logo": "images/orgaos/territorios/municipio-3552106.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Brasao_socorro_sp.jpg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Brasao_socorro_sp.jpg/120px-Brasao_socorro_sp.jpg",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "43ece8d0ea69982322a41c570f01b500ccb833d31faf4ba2fbd27e6ad11aed8d",
+            "codigo_ibge": "3552106"
+        },
+        "sp:sorocaba": {
+            "nome": "Prefeitura de Sorocaba (SP)",
+            "logo": "images/orgaos/territorios/municipio-3552205.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:BrasaoSorocaba.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/BrasaoSorocaba.svg/120px-BrasaoSorocaba.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "fd80ea245dadff91a182f27eb49fbbc8476f4376c6ad493b785f891bcba04046",
+            "codigo_ibge": "3552205"
+        },
+        "mg:varginha": {
+            "nome": "Prefeitura de Varginha (MG)",
+            "logo": "images/orgaos/territorios/municipio-3170701.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Varginha.png",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Bras%C3%A3o_de_Varginha.png/120px-Bras%C3%A3o_de_Varginha.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "f8397c46773ce5789130e29d45e0507f281ba5039e39a241a6fecaf08bceaef0",
+            "codigo_ibge": "3170701"
+        },
+        "es:vila-velha": {
+            "nome": "Prefeitura de Vila Velha (ES)",
+            "logo": "images/orgaos/territorios/municipio-3205200.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Coat_of_Arms_Vila_Velha.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Coat_of_Arms_Vila_Velha.svg/120px-Coat_of_Arms_Vila_Velha.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "5fa7a8c43415edbd74058057b15aa86e104d402d8f0c5639351182b10c1fc4a1",
+            "codigo_ibge": "3205200"
+        },
+        "es:vitoria": {
+            "nome": "Prefeitura de Vitória (ES)",
+            "logo": "images/orgaos/territorios/municipio-3205309.png",
+            "logo_fundo": "#ffffff",
+            "referencia_url": "https://commons.wikimedia.org/wiki/File:Bras%C3%A3o_de_Vit%C3%B3ria%2C_Esp%C3%ADrito_Santo.svg",
+            "arquivo_original_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Bras%C3%A3o_de_Vit%C3%B3ria%2C_Esp%C3%ADrito_Santo.svg/120px-Bras%C3%A3o_de_Vit%C3%B3ria%2C_Esp%C3%ADrito_Santo.svg.png",
+            "resolucao_original": "Miniatura Wikimedia",
+            "sha256": "b11a872d8c3c0e52cf9a4e8240022327d1e5491d89480073884efb5fb822e5fc",
+            "codigo_ibge": "3205309"
         }
     }
 }
