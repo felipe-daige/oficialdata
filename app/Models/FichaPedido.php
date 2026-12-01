@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** Compra avulsa da Ficha do Imóvel (docs/produtos/ficha-do-imovel.md). */
+class FichaPedido extends Model
+{
+    public const AGUARDANDO_PAGAMENTO = 'aguardando_pagamento';
+
+    public const EM_PRODUCAO = 'em_producao';
+
+    public const PRONTO = 'pronto';
+
+    /** Pix não pago em 24 h: a cobrança é cancelada no Asaas. */
+    public const EXPIRADO = 'expirado';
+
+    /** Pago e parado: uma pessoa decide, inclusive a devolução do Pix. Nada volta sozinho. */
+    public const ATENCAO = 'atencao';
+
+    protected $fillable = ['token', 'produto', 'user_id', 'status', 'dados', 'valor', 'emolumento', 'pagamento_id',
+        'relatorio_pedido_id', 'motivo_atencao', 'pago_em', 'avisado_pronto_em', 'alertado_em'];
+
+    protected function casts(): array
+    {
+        return ['dados' => 'array', 'valor' => 'float', 'emolumento' => 'float', 'pago_em' => 'datetime', 'avisado_pronto_em' => 'datetime', 'alertado_em' => 'datetime'];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function relatorio(): BelongsTo
+    {
+        return $this->belongsTo(RelatorioPedido::class, 'relatorio_pedido_id');
+    }
+
+    public function pagamento(): BelongsTo
+    {
+        return $this->belongsTo(MercadoPagoPayment::class, 'pagamento_id');
+    }
+}

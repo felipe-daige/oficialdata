@@ -194,6 +194,31 @@ return new class extends Migration
             $table->index(['status', 'etapa']);
         });
 
+        // Compra avulsa da Ficha do Imóvel (docs/produtos/ficha-do-imovel.md). O dinheiro é o depósito
+        // Asaas de sempre (`mercado_pago_payments`); esta linha liga o Pix ao relatório e é o que o
+        // comprador, que não tem login, acompanha pelo token.
+        Schema::create('ficha_pedidos', function (Blueprint $table) {
+            $table->id();
+            $table->string('token', 40)->unique();
+            $table->string('produto', 40);
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // aguardando_pagamento · em_producao · pronto · atencao · expirado (Pix não pago em 24 h)
+            $table->string('status', 24)->default('aguardando_pagamento');
+            $table->jsonb('dados');
+            $table->decimal('valor', 10, 2);
+            $table->decimal('emolumento', 10, 2)->default(0);
+            $table->unsignedBigInteger('pagamento_id')->nullable()->unique();
+            $table->foreignId('relatorio_pedido_id')->nullable()->constrained('relatorio_pedidos')->nullOnDelete();
+            $table->text('motivo_atencao')->nullable();
+            $table->timestamp('pago_em')->nullable();
+            $table->timestamp('avisado_pronto_em')->nullable();
+            // Aviso único ao admin de pedido parado sem mudar o que o comprador vê.
+            $table->timestamp('alertado_em')->nullable();
+            $table->timestamps();
+
+            $table->index(['status', 'created_at']);
+        });
+
         // Leitura da matrícula por IA (docs/produtos/leitura-matricula.md). Uma linha por documento
         // lido na conta: `UNIQUE (account_id, arquivo_sha256)` é a trava de "a mesma matrícula
         // nunca é lida nem cobrada duas vezes na mesma conta". Entre contas não se reusa.
@@ -235,6 +260,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('matricula_leituras');
+        Schema::dropIfExists('ficha_pedidos');
         Schema::dropIfExists('relatorio_pedidos');
         Schema::dropIfExists('consulta_pauta_perguntas');
         Schema::dropIfExists('consulta_pautas');

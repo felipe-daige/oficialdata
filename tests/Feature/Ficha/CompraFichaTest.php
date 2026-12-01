@@ -1,0 +1,128 @@
+<?php
+
+use App\Models\FichaPedido;
+use App\Models\MercadoPagoPayment;
+use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Services\Ficha\PedidoFichaService;
+use Illuminate\Support\Facades\Storage;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+function compraPedido(array $s = []): FichaPedido
+{
+    $u = User::factory()->create(['origem_cadastro' => 'ficha']);
+    $pay = MercadoPagoPayment::create(['user_id' => $u->id, 'gateway' => 'asaas', 'tipo' => 'avulso', 'pacote' => 'custom', 'status' => 'pending', 'valor' => 173.10,
+        'creditos' => 173.10, 'idempotency_key' => uniqid(), 'payload' => ['pix' => ['encodedImage' => 'QkFT', 'payload' => '00020101PIX']]]);
+
+    return FichaPedido::create($s + ['token' => Illuminate\Support\Str::random(40), 'produto' => 'posso-comprar', 'user_id' => $u->id, 'dados' => ['imovel' => ['matricula' => '555', 'municipio' => 'Campo Grande', 'uf' => 'MS'], 'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']]],
+        'valor' => 173.10, 'emolumento' => 44.10, 'pagamento_id' => $pay->id]);
+}
+
+function compraCorpo(array $s = []): array
+{
+    return array_replace_recursive(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'], 'vendedor' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '52998224725'], 'aceite_termos' => '1', 'aceite_interesse' => '1'], $s);
+}
+
+beforeEach(function () {
+    config(['app.ficha_compra' => true]);
+    $this->h = 'https://fichadoimovel.com.br';
+});
+
+it('compra desligada não abre formulário, não cota e não vende, e a vitrine segue', function () {
+    config(['app.ficha_compra' => false]);
+    $this->get($this->h.'/produtos/posso-comprar/pedir')->assertNotFound();
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo())->assertNotFound();
+    $this->postJson($this->h.'/produtos/posso-comprar/pagar', compraCorpo())->assertNotFound();
+    $this->get($this->h.'/produtos/posso-comprar')->assertOk()->assertDontSee('Pedir este relatório');
+});
+
+it('mostra o botão e o formulário com os aceites, sem travessão', function () {
+    $this->get($this->h.'/produtos/posso-comprar')->assertOk()->assertSee('Pedir este relatório');
+    $this->get($this->h.'/produtos/vigia-ate-a-escritura')->assertDontSee('Pedir este relatório');
+    $r = $this->get($this->h.'/produtos/posso-comprar/pedir')->assertOk()->assertSee('name="aceite_interesse"', false)->assertSee('noindex,nofollow', false);
+    expect($r->getContent())->not->toContain('—')->not->toContain('oficialdata.com.br/js/')->not->toContain('checked');
+});
+
+it('cidade de IPTU fora da lista é recusada e o formulário oferece as abertas', function () {
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['iptu_prefeitura' => 'inventada']))->assertStatus(422);
+    $this->get($this->h.'/produtos/posso-comprar/pedir')->assertSee('name="iptu_prefeitura"', false)->assertSee('name="iptu_inscricao"', false);
+});
+
+it('vendedor pessoa física exige a data de nascimento; empresa não', function () {
+    $this->mock(PedidoFichaService::class)->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 1.0, 'total' => 130.0]);
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['nascimento' => '']]))->assertStatus(422)->assertJsonValidationErrors('vendedor.nascimento');
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['documento' => '11222333000181']]))->assertOk();
+});
+
+it('cotação tem teto geral, além do teto por IP', function () {
+    config(['app.ficha_teto_cotacoes_minuto' => 1]);
+    $this->mock(PedidoFichaService::class)->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 1.0, 'total' => 130.0]);
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['nascimento' => '1970-01-01']]))->assertOk();
+    $this->withServerVariables(['REMOTE_ADDR' => '10.9.9.9'])->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['nascimento' => '1970-01-01']]))->assertStatus(429);
+});
+
+it('cota e devolve o preço discriminado; recusa vira mensagem', function () {
+    $this->mock(PedidoFichaService::class, function ($m) {
+        $m->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 44.1, 'total' => 173.1]);
+        $m->shouldReceive('cotar')->once()->andThrow(new RuntimeException('Informe a UF do imóvel.'));
+    });
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo())->assertOk()->assertExactJson(['nosso' => 'R$ 129,00', 'cartorio' => 'R$ 44,10', 'total' => 'R$ 173,10']);
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo())->assertStatus(422)->assertJson(['erro' => 'Informe a UF do imóvel.']);
+});
+
+it('pagar exige os dois aceites e dados válidos antes de chamar o serviço', function (array $falta) {
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('criar');
+    $this->postJson($this->h.'/produtos/posso-comprar/pagar', compraCorpo($falta))->assertStatus(422);
+})->with([[['aceite_termos' => '0']], [['aceite_interesse' => '0']], [['comprador' => ['email' => 'x']]], [['imovel' => ['uf' => 'M']]], [['vendedor' => ['nome' => '']]]]);
+
+it('pagar devolve o link do pedido', function () {
+    $p = compraPedido();
+    $this->mock(PedidoFichaService::class)->shouldReceive('criar')->once()->andReturn($p);
+    $this->postJson($this->h.'/produtos/posso-comprar/pagar', compraCorpo())->assertOk()->assertJson(['url' => $this->h.'/pedidos/'.$p->token]);
+    expect(auth()->check())->toBeFalse();
+});
+
+it('o pedido mostra o Pix, não guarda cache e não vaza o link; token errado é 404', function () {
+    $p = compraPedido();
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('00020101PIX')->assertSee('R$ 173,10')->assertDontSee('111.444.777-35')
+        ->assertHeader('Referrer-Policy', 'no-referrer')->assertSee('noindex,nofollow', false);
+    expect($this->get($this->h.'/pedidos/'.$p->token)->headers->get('Cache-Control'))->toContain('no-store');
+    $this->get($this->h.'/pedidos/'.str_repeat('a', 40))->assertNotFound();
+    $this->get('https://oficialdata.com.br/pedidos/'.$p->token)->assertNotFound();
+});
+
+it('o acompanhamento diz a situação sem expor motivo interno', function () {
+    $p = compraPedido(['status' => FichaPedido::ATENCAO, 'motivo_atencao' => 'Segredo interno']);
+    $this->getJson($this->h.'/pedidos/'.$p->token.'/situacao')->assertOk()->assertExactJson(['status' => 'atencao']);
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertDontSee('Segredo interno')->assertDontSee('00020101PIX');
+});
+
+it('o PDF só sai pronto, do pedido certo', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('relatorios/a.pdf', '%PDF-1.4 a');
+    $p = compraPedido();
+    $r = RelatorioPedido::create(['user_id' => $p->user_id, 'tipo' => 'imovel', 'documento' => '11144477735', 'tipo_pessoa' => 'PF', 'finalidade' => 'x', 'status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'relatorios/a.pdf']);
+    $p->update(['relatorio_pedido_id' => $r->id, 'status' => FichaPedido::EM_PRODUCAO]);
+    $this->get($this->h.'/pedidos/'.$p->token.'/documento')->assertNotFound();
+
+    $p->update(['status' => FichaPedido::PRONTO]);
+    $this->get($this->h.'/pedidos/'.$p->token.'/documento')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->get($this->h.'/pedidos/'.compraPedido(['status' => FichaPedido::PRONTO])->token.'/documento')->assertNotFound();
+});
+
+it('o pedido pago continua acessível com a compra desligada', function () {
+    $p = compraPedido(['status' => FichaPedido::EM_PRODUCAO]);
+    config(['app.ficha_compra' => false]);
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk();
+});
+
+it('limita tentativas de pagar por IP', function () {
+    $this->mock(PedidoFichaService::class)->shouldReceive('criar')->andThrow(new RuntimeException('x'));
+    foreach (range(1, 5) as $i) {
+        $this->postJson($this->h.'/produtos/posso-comprar/pagar', compraCorpo())->assertStatus(422);
+    }
+    $this->postJson($this->h.'/produtos/posso-comprar/pagar', compraCorpo())->assertStatus(429);
+});

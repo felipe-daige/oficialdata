@@ -34,24 +34,45 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - [x] `noindex` até `FICHA_INDEXAR=true`.
 - [ ] Textos dos produtos para o Felipe aprovar. Prazo só com fonte: a duração do R2 e do R4 nunca
   foi medida.
-- [ ] Compra avulsa, área do cliente, produtos compostos novos, pacote e lançamento (DNS, TLS,
+- [x] Compra avulsa do "Posso comprar?", atrás de `FICHA_COMPRA` (separada da vitrine): formulário,
+  cotação, Pix e acompanhamento por token de 40 caracteres, sem login (`CompraFichaController`,
+  `PedidoFichaService`, `CompradorFicha`, tabela `ficha_pedidos`, `ficha:conferir-pedidos` a cada
+  minuto). Só Pix: contestação de cartão deixaria o emolumento no prejuízo.
+- [ ] Antes de ligar a venda (revisão independente de 01/12):
+  - captcha (Turnstile) em `/cotar` e `/pagar`: o sistema não tem captcha público; precisa das chaves
+    da Cloudflare;
+  - decidir o cliente no Asaas: `ClienteAsaas::garantir` reaproveita o cliente pelo CPF, então quem
+    digitar o CPF de um cliente põe uma cobrança da Ficha no cadastro dele; testar no sandbox se o
+    Asaas aceita cliente repetido com o mesmo CPF;
+  - `contato@fichadoimovel.com.br`, remetente do domínio com SPF e DKIM, PDF com a marca da Ficha;
+  - IP real do visitante atrás do proxy (limite por IP);
+  - LGPD: `ficha_pedidos.dados` guarda CPF, nome e nascimento do vendedor sem prazo, fora da
+    exclusão e da retenção;
+  - um pedido real com OK do Felipe. Nenhum pedido pago foi feito.
+- [ ] Área do cliente, produtos compostos novos, pacote e lançamento (DNS, TLS,
   remetente de e-mail, robots e sitemap).
 
 ## Como ligar
 
-🔴 **DNS por último.** Com `FICHA_URL` vazio o host não é reconhecido, e quem chegar por ele vê a
-OficialData inteira, indexável. A ordem abaixo existe para isso.
+🔴 **O roteador do Traefik é a porta, e vem por último.** Medido em 01/12/2026: sem roteador para o
+domínio, o Traefik responde 404 e nada chega ao app, então apontar o DNS antes não vaza nada. O que
+vazaria a OficialData é o roteador no ar com `FICHA_URL` vazio. O DNS precisa vir antes do roteador:
+sem ele o Let's Encrypt não emite o certificado.
 
-1. `.env`: `FICHA_URL=https://fichadoimovel.com.br`, com `https://` (sem esquema, fica desligada).
-2. `config:cache` (www-data) em app, worker e scheduler, e `route:cache`; `queue:restart` conferindo
-   o PID. `Route::domain()` é resolvido no registro. Config ligada com cache de rotas antigo responde
-   404 (`RestringeHostFicha`), não a OficialData.
-3. Smoke dentro do contêiner com o cabeçalho `Host: fichadoimovel.com.br`: `/` é a Ficha e `/login`
+1. DNS: registro A de `fichadoimovel.com.br` e do `www` para o IP da produção (o mesmo da OficialData).
+2. `.env`: `FICHA_URL=https://fichadoimovel.com.br`, com `https://` (sem esquema, fica desligada).
+3. Recriar **só o `app`** (`docker compose up -d --no-deps --force-recreate app`): o contêiner ainda
+   tem o `bootstrap/app.php` de antes do `RestringeHostFicha`. Conferir antes a imagem que o compose
+   pede. Nunca `up` com `worker` sem `--scale`: o compose não fixa as 3 réplicas.
+4. `config:cache` (www-data) em app, worker e scheduler, `route:cache` e `queue:restart` conferindo o
+   PID. Config ligada com cache de rotas antigo responde 404, não a OficialData.
+5. Smoke dentro do contêiner com o cabeçalho `Host: fichadoimovel.com.br`: `/` é a Ficha e `/login`
    é 404.
-4. Traefik: roteador e certificado para o domínio e para o `www`. O nginx não precisa de vhost
-   (`server_name _`). Mudar label recria o contêiner: repetir os passos 2 e 3.
-5. Só então o DNS apontando para a VPS.
-6. No lançamento: `FICHA_INDEXAR=true` e de novo os passos 2 e 3.
+6. Só então os roteadores do Traefik (domínio e `www`). Mudar label recria o contêiner: repetir 4 e 5.
+7. No lançamento: `FICHA_INDEXAR=true` e de novo os passos 4 e 5.
+
+Hospedagem: a mesma produção da OficialData. A Ficha é o mesmo app, com o mesmo banco, pagamentos e
+robôs; a Hetzner guarda o backup e o runner do CI.
 
 🔴 **Nada de `asset()` nas views da Ficha.** O `.env` de produção tem
 `ASSET_URL=https://oficialdata.com.br`: todo `asset()` aponta para o domínio da OficialData, e a
@@ -59,7 +80,29 @@ fonte pedida de outro domínio cai no bloqueio de CORS do navegador. As views us
 `MarcaFicha::url()`; o teste `SiteFichaTest` ("carrega CSS, fonte e tema do próprio host") pega a
 regressão.
 
+## Compra avulsa: regras de dinheiro
+
+- Preço e trava de venda conferidos no servidor ANTES do Pix; nunca debita mais do que o Pix pagou.
+- Um relatório por pagamento, mesmo com webhook repetido. Nada quebra o webhook.
+- Pix não pago em 24 h expira e a cobrança é cancelada no Asaas; pago depois disso vira `atencao`.
+- Pagamento creditado e depois devolvido não abre relatório.
+- Relatório que pede dado (data de nascimento) ou está há mais de 12 h em produção: um e-mail aos
+  admins, sem mudar o que o comprador vê. A data é obrigatória para vendedor pessoa física.
+- Sobra no saldo quando o relatório fica pronto (devolução parcial, preço menor): e-mail aos admins.
+  O comprador não acessa saldo.
+- Freios: 50 pedidos com Pix por dia e 60 cotações por minuto no total (`FICHA_TETO_*`).
+- Não abriu ou falhou: `atencao` + e-mail aos admins, dizendo quanto já voltou ao saldo e se o
+  emolumento está em conferência. **Nada é devolvido sozinho** (Felipe,
+  01/12/2026): estornar a cobrança no painel do Asaas, e o saldo da conta sai junto.
+- Conta da OficialData não compra por aqui (um desconhecido poria pagamento em conta alheia); conta
+  da Ficha é reaproveitada sem mudar dado dela. A mensagem de recusa revela que o e-mail já existe.
+- Ligar a venda: aplicar o delta de `ficha_pedidos` à mão (antes do `puxar`), depois
+  `FICHA_COMPRA=true` e os passos 4 e 5 de "Como ligar".
+
 ## Log
+
+- 2026-12-01: compra avulsa do "Posso comprar?" (Pix, sem login), desligada. Delta de banco pendente
+  em produção.
 
 - 2026-12-01: site da Ficha (marca por host, seis produtos, certidões, 404 próprio), desligado em
   produção. Testes: `tests/Unit/Ficha`, `tests/Feature/Ficha`.

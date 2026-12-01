@@ -1,0 +1,42 @@
+@extends('ficha.layout')
+@php
+    use App\Models\FichaPedido;
+    use App\Support\Ficha\MarcaFicha;
+    $base = MarcaFicha::url('/pedidos/'.$pedido->token);
+    [$tituloPedido, $texto] = match ($pedido->status) {
+        FichaPedido::AGUARDANDO_PAGAMENTO => ['Pague no Pix', 'Assim que o pagamento cair, o relatório começa sozinho. Enviamos este link para o seu e-mail.'],
+        FichaPedido::EM_PRODUCAO => ['Estamos montando o relatório', 'O pagamento caiu. Pode fechar esta página: avisamos por e-mail quando ficar pronto.'],
+        FichaPedido::PRONTO => ['O relatório está pronto', 'Baixe o PDF e guarde uma cópia.'],
+        FichaPedido::EXPIRADO => ['Este pedido expirou', 'O Pix vale por 24 horas e não foi pago. Para seguir, faça um novo pedido.'],
+        default => ['Seu pedido precisa de atenção', 'Recebemos o pagamento, mas o relatório parou. Nossa equipe já foi avisada e vai responder no seu e-mail.'],
+    };
+@endphp
+
+@section('conteudo')
+    <section class="fi-secao">
+        <div class="fi-largura fi-largura--texto" id="ficha-pedido" data-status="{{ $pedido->status }}" data-situacao="{{ $base }}/situacao">
+            <p class="fi-trilha">Pedido {{ $pedido->id }}</p>
+            <h1>{{ $tituloPedido }}</h1>
+            <p class="fi-produto__pergunta">{{ $texto }}</p>
+            <dl class="fi-preco">
+                <div><dt>Imóvel</dt><dd>Matrícula {{ data_get($pedido->dados, 'imovel.matricula') }}, {{ data_get($pedido->dados, 'imovel.municipio') }}, {{ data_get($pedido->dados, 'imovel.uf') }}</dd></div>
+                <div class="fi-preco__total"><dt>Total</dt><dd>R$ {{ number_format($pedido->valor, 2, ',', '.') }}</dd></div>
+            </dl>
+            @if ($pix !== [])
+                @if (! empty($pix['encodedImage']))<img class="fi-pix" src="data:image/png;base64,{{ $pix['encodedImage'] }}" alt="QR Code do Pix" width="240" height="240">@endif
+                <label class="fi-form__copia">Pix copia e cola<textarea id="ficha-pix" rows="3" readonly>{{ $pix['payload'] ?? '' }}</textarea></label>
+                <button class="fi-botao" type="button" id="ficha-copiar">Copiar o código</button>
+            @elseif ($pedido->status === FichaPedido::AGUARDANDO_PAGAMENTO)
+                <p>Não conseguimos mostrar o Pix agora. Escreva para {{ MarcaFicha::emailContato() }} e informe o pedido {{ $pedido->id }}.</p>
+            @elseif ($pedido->status === FichaPedido::EXPIRADO)
+                <a class="fi-botao" href="{{ MarcaFicha::url('/produtos/posso-comprar/pedir') }}">Fazer um novo pedido</a>
+            @elseif ($pedido->status === FichaPedido::PRONTO)
+                <a class="fi-botao" href="{{ $base }}/documento">Baixar o PDF</a>
+            @endif
+        </div>
+    </section>
+@endsection
+
+@push('scripts')
+    <script src="{{ MarcaFicha::url('js/ficha-compra.js') }}?v={{ filemtime(public_path('js/ficha-compra.js')) }}" defer></script>
+@endpush

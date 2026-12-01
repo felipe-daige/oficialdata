@@ -1,0 +1,278 @@
+<?php
+
+namespace App\Services\Ficha;
+
+use App\Actions\Asaas\CriarDepositoAsaas;
+use App\Models\FichaPedido;
+use App\Models\MercadoPagoPayment;
+use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Notifications\Ficha\PedidoFichaAtencaoAdmin;
+use App\Notifications\Ficha\PedidoFichaCriadoNotification;
+use App\Notifications\Ficha\RelatorioFichaProntoNotification;
+use App\Services\Asaas\AsaasClient;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
+use App\Services\Relatorios\PedidoRelatorioImovel;
+use App\Services\SaldoService;
+use App\Support\Documento;
+use App\Support\Ficha\MarcaFicha;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * Compra avulsa do "Posso comprar?" na Ficha: cota, cobra no Pix e, pago, abre o R2.
+ *
+ * O dinheiro anda pelo depósito Asaas que já existe e pelo débito do `PedidoRelatorioImovel`. Aqui
+ * só se garante: preço do servidor, trava de venda conferida ANTES do Pix, um relatório por
+ * pagamento, e nunca debitar mais do que o Pix pagou. O que não fecha vira `atencao` e espera uma
+ * pessoa, inclusive a devolução (decisão do Felipe, 01/12/2026).
+ */
+class PedidoFichaService
+{
+    public const PRODUTO = 'posso-comprar';
+
+    /** Horas até o Pix não pago expirar e até o pedido pago parado gerar aviso. */
+    public const HORAS_EXPIRA = 24;
+
+    public const HORAS_PARADO = 12;
+
+    private const RECUSA = 'Não conseguimos vender o relatório deste imóvel agora. Fale com a gente pelo e-mail do rodapé.';
+
+    public function __construct(
+        private PedidoRelatorioImovel $relatorios,
+        private CompradorFicha $compradores,
+        private CriarDepositoAsaas $deposito,
+        private FonteRegistry $fontes,
+    ) {}
+
+    /** @return array{nosso: float, emolumento: float, total: float} */
+    public function cotar(array $dados): array
+    {
+        return $this->orcar(new User, $dados);
+    }
+
+    /** @throws RuntimeException mensagem pronta para a tela */
+    public function criar(array $dados, ?string $ip, ?string $userAgent): FichaPedido
+    {
+        // Sem o R2 liberado para todos, todo pedido pago bateria no 403 do `abrir`.
+        if (config('relatorios.imovel.liberado_para') !== 'todos') {
+            throw new RuntimeException(self::RECUSA);
+        }
+        if (FichaPedido::where('created_at', '>', now()->subDay())->count() >= (int) config('app.ficha_teto_pedidos_dia', 50)) {
+            throw new RuntimeException('Muitos pedidos hoje. Tente de novo amanhã ou fale com a gente pelo e-mail do rodapé.');
+        }
+
+        $preco = $this->orcar(new User, $dados);
+        $pedidoR2 = $this->dadosR2($dados);
+
+        // Antes da conta e do Pix: depois de pago, o cartório não devolve. O texto da trava fala da
+        // conta OficialData e não vai para o público.
+        $fonte = $this->fontes->get('registradores_matricula');
+        if (! $fonte instanceof RegistradoresMatriculaFonte
+            || $fonte->motivoVendaBloqueada($this->relatorios->alvoImovel($pedidoR2['imovel'])) !== null) {
+            throw new RuntimeException(self::RECUSA);
+        }
+
+        $user = $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
+
+        return DB::transaction(function () use ($user, $dados, $pedidoR2, $preco) {
+            // Duplo clique: serializa por comprador e devolve o Pix que já existe.
+            User::whereKey($user->id)->lockForUpdate()->first();
+            $aberto = FichaPedido::where('user_id', $user->id)->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
+                ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
+                ->first(fn (FichaPedido $p) => $p->dados == $pedidoR2 && $p->valor === $preco['total']);
+            if ($aberto !== null) {
+                return $aberto;
+            }
+
+            $pagamento = $this->deposito->execute($user, $preco['total'], $dados['comprador']['documento'], 'pix',
+                descricao: MarcaFicha::NOME.': Posso comprar?');
+
+            $pedido = FichaPedido::create([
+                'token' => Str::random(40),
+                'produto' => self::PRODUTO,
+                'user_id' => $user->id,
+                'dados' => $pedidoR2,
+                'valor' => $preco['total'],
+                'emolumento' => $preco['emolumento'],
+                'pagamento_id' => $pagamento->id,
+            ]);
+            $user->notify(new PedidoFichaCriadoNotification($pedido));
+
+            return $pedido->refresh();
+        });
+    }
+
+    /** Pagamento confirmado: abre o relatório uma vez. Nunca lança (roda dentro do webhook). */
+    public function confirmarPagamento(MercadoPagoPayment $pagamento): void
+    {
+        $id = FichaPedido::where('pagamento_id', $pagamento->id)->value('id');
+        // Creditado e depois devolvido não abre: pagaria com o saldo de outra compra.
+        if ($id === null || ! $pagamento->jaCreditado() || $pagamento->status !== MercadoPagoPayment::STATUS_APPROVED) {
+            return;
+        }
+        if (FichaPedido::whereKey($id)->value('status') === FichaPedido::EXPIRADO) {
+            $this->atencao($id, 'Pago depois de expirar (Pix de mais de '.self::HORAS_EXPIRA.' h). O valor está no saldo da conta; devolva pelo Asaas ou abra o relatório.', FichaPedido::EXPIRADO);
+
+            return;
+        }
+
+        try {
+            DB::transaction(function () use ($id) {
+                $pedido = FichaPedido::whereKey($id)->lockForUpdate()->first();
+                if ($pedido->status !== FichaPedido::AGUARDANDO_PAGAMENTO) {
+                    return;
+                }
+
+                $relatorio = $this->relatorios->abrir($pedido->user, $pedido->user, $pedido->dados);
+                if (! $relatorio->wasRecentlyCreated) {
+                    throw new RuntimeException('Já havia um relatório aberto deste imóvel e vendedor; o segundo pagamento ficou no saldo.');
+                }
+                // Desfaz tudo (débito e job, na mesma conexão) se o preço subiu depois do Pix.
+                if (round((float) $relatorio->preco_cobrado, 2) > round($pedido->valor, 2)) {
+                    throw new RuntimeException('O preço subiu depois do Pix: pago '.$pedido->valor.', agora '.$relatorio->preco_cobrado.'.');
+                }
+
+                $pedido->update(['status' => FichaPedido::EM_PRODUCAO, 'pago_em' => now(), 'relatorio_pedido_id' => $relatorio->id]);
+            });
+        } catch (\Throwable $e) {
+            $this->atencao($id, $e->getMessage(), FichaPedido::AGUARDANDO_PAGAMENTO);
+        }
+    }
+
+    /** Scheduler: retoma o pago que não abriu, expira o Pix esquecido e acompanha o relatório. */
+    public function conferir(): void
+    {
+        if (! MarcaFicha::ativo() || ! Schema::hasTable('ficha_pedidos')) {
+            return;
+        }
+
+        FichaPedido::with('pagamento')->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
+            ->whereHas('pagamento', fn ($q) => $q->whereNotNull('credited_at'))->get()
+            ->each(fn (FichaPedido $p) => $this->confirmarPagamento($p->pagamento));
+
+        FichaPedido::with('pagamento')->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
+            ->where('created_at', '<', now()->subHours(self::HORAS_EXPIRA))
+            ->whereHas('pagamento', fn ($q) => $q->whereNull('credited_at'))->get()
+            ->each(fn (FichaPedido $p) => $this->expirar($p));
+
+        FichaPedido::with(['relatorio', 'user'])->whereIn('status', [FichaPedido::EM_PRODUCAO, FichaPedido::ATENCAO])
+            ->whereNotNull('relatorio_pedido_id')->get()->each(fn (FichaPedido $p) => $this->acompanhar($p));
+    }
+
+    private function acompanhar(FichaPedido $p): void
+    {
+        $status = $p->relatorio?->status;
+
+        if ($status === RelatorioPedido::STATUS_PRONTO) {
+            // A troca de status é a trava do e-mail único.
+            if (FichaPedido::whereKey($p->id)->where('status', $p->status)
+                ->update(['status' => FichaPedido::PRONTO, 'avisado_pronto_em' => now()]) === 1) {
+                $p->user->notify(new RelatorioFichaProntoNotification($p));
+                $sobra = $this->saldo($p);
+                if ($sobra > 0) {
+                    $this->avisar($p->id, 'O relatório ficou pronto e sobrou '.$this->brl($sobra).' no saldo da conta (devolução parcial do relatório ou preço menor). O comprador não acessa saldo: devolva esse valor por estorno parcial no Asaas.');
+                }
+            }
+
+            return;
+        }
+        if ($p->status !== FichaPedido::EM_PRODUCAO) {
+            return;
+        }
+
+        if ($status === null || $status === RelatorioPedido::STATUS_FALHOU) {
+            $cartorio = data_get($p->relatorio?->composicao, 'estorno_reconciliacao') !== null
+                ? 'O emolumento do cartório está em conferência e ainda não voltou.'
+                : 'O emolumento não está em conferência.';
+            $this->atencao($p->id, 'O relatório falhou: '.($p->relatorio?->erro ?? 'sem registro').' Já voltou ao saldo da conta: '.$this->brl($this->saldo($p)).'. '
+                .$cartorio.' Devolva pelo Asaas, por estorno parcial, só o que está no saldo; o resto depende do cartório.', FichaPedido::EM_PRODUCAO);
+
+            return;
+        }
+
+        $parado = $status === RelatorioPedido::STATUS_AGUARDANDO_DADOS
+            ? 'O relatório pede um dado: '.($p->relatorio->erro ?: 'sem detalhe').' O comprador não tem tela para responder; entre como a conta e complete.'
+            : ($p->pago_em?->lt(now()->subHours(self::HORAS_PARADO)) ? 'O relatório está em produção há mais de '.self::HORAS_PARADO.' horas.' : null);
+        if ($parado !== null && FichaPedido::whereKey($p->id)->whereNull('alertado_em')->update(['alertado_em' => now()]) === 1) {
+            $this->avisar($p->id, $parado);
+        }
+    }
+
+    private function expirar(FichaPedido $p): void
+    {
+        try {
+            if (($cobranca = (string) $p->pagamento?->mp_payment_id) !== '') {
+                AsaasClient::recebimento()->removerCobranca($cobranca);
+            }
+        } catch (\Throwable $e) {
+            // Sem o cancelamento, um Pix pago depois cai no caminho "pago depois de expirar".
+            report($e);
+        }
+        FichaPedido::whereKey($p->id)->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)->update(['status' => FichaPedido::EXPIRADO]);
+    }
+
+    private function saldo(FichaPedido $p): float
+    {
+        return round(app(SaldoService::class)->getBalance($p->user()->firstOrFail()), 2);
+    }
+
+    private function brl(float $valor): string
+    {
+        return 'R$ '.number_format($valor, 2, ',', '.');
+    }
+
+    private function avisar(int $id, string $motivo): void
+    {
+        try {
+            Notification::send(User::where('is_admin', true)->whereNotNull('email')->get(), new PedidoFichaAtencaoAdmin(FichaPedido::findOrFail($id), $motivo));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function atencao(int $id, string $motivo, string $de): void
+    {
+        try {
+            $mudou = FichaPedido::whereKey($id)->where('status', $de)->update([
+                'status' => FichaPedido::ATENCAO,
+                'motivo_atencao' => mb_substr($motivo, 0, 1000),
+                'pago_em' => DB::raw("coalesce(pago_em, '".now()->toDateTimeString()."')"),
+            ]);
+            Log::error('ficha: pedido pago exige atenção', ['ficha_pedido' => $id, 'motivo' => $motivo]);
+            if ($mudou === 1) {
+                $this->avisar($id, $motivo);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** @return array{nosso: float, emolumento: float, total: float} */
+    private function orcar(User $owner, array $dados): array
+    {
+        $preco = $this->relatorios->orcar($owner, $this->dadosR2($dados))['preco'];
+
+        return ['nosso' => (float) $preco['nosso'], 'emolumento' => (float) $preco['emolumento'], 'total' => (float) $preco['total']];
+    }
+
+    /** Só os campos do R2: nada mais do pedido público chega ao motor. */
+    private function dadosR2(array $dados): array
+    {
+        $texto = fn (string $chave) => trim((string) data_get($dados, $chave, ''));
+
+        return [
+            'imovel' => ['matricula' => $texto('imovel.matricula'), 'cartorio' => $texto('imovel.cartorio'),
+                'municipio' => $texto('imovel.municipio'), 'uf' => strtoupper($texto('imovel.uf'))],
+            'vendedores' => [['documento' => Documento::normalizar($texto('vendedor.documento')), 'nome' => $texto('vendedor.nome'),
+                'nascimento' => $texto('vendedor.nascimento') ?: null]],
+            'iptu_prefeitura' => $texto('iptu_prefeitura') ?: null,
+            'iptu_inscricao' => $texto('iptu_inscricao') ?: null,
+        ];
+    }
+}

@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Services\Ficha;
+
+use App\Models\ConsentLog;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Lgpd\ConsentLogService;
+use App\Support\Documento;
+use App\Support\DocumentoLegal;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * A conta de quem compra na Ficha sem cadastro. Ninguém é logado: o acesso é o token do pedido.
+ *
+ * O e-mail não é provado, então só uma conta nascida AQUI é reaproveitada, e sem mudar dado dela.
+ * Conta da OficialData recusa: um desconhecido não pode pôr pagamento, saldo ou CPF em conta alheia.
+ */
+class CompradorFicha
+{
+    public const ORIGEM = 'ficha';
+
+    public function __construct(private AccountService $contas, private ConsentLogService $consentimento) {}
+
+    /** @param  array{nome: string, email: string, documento: string, telefone?: ?string}  $dados */
+    public function garantir(array $dados, ?string $ip, ?string $userAgent): User
+    {
+        $email = mb_strtolower(trim($dados['email']));
+        $documento = Documento::normalizar($dados['documento']);
+        if (! Documento::valido($documento)) {
+            throw new RuntimeException('Confira o seu CPF ou CNPJ.');
+        }
+
+        $existente = User::whereRaw('lower(email) = ?', [$email])->first();
+        if ($existente !== null) {
+            if ($existente->origem_cadastro !== self::ORIGEM || $existente->bloqueado_em !== null || $existente->is_admin) {
+                throw new RuntimeException('Não conseguimos criar o pedido com estes dados. Use outro e-mail ou fale com a gente pelo e-mail do rodapé.');
+            }
+
+            return $existente;
+        }
+
+        return DB::transaction(function () use ($dados, $email, $documento, $ip, $userAgent) {
+            [$nome, $sobrenome] = array_pad(explode(' ', trim((string) preg_replace('/\s+/', ' ', $dados['nome'])), 2), 2, '');
+
+            $user = User::create([
+                'name' => $nome,
+                'sobrenome' => $sobrenome,
+                'email' => $email,
+                'telefone' => preg_replace('/\D/', '', (string) ($dados['telefone'] ?? '')),
+                'password' => Hash::make(Str::random(64)),
+                'empresa' => trim($dados['nome']),
+                'persona' => 'imobiliaria',
+                'cpf' => Documento::ehCnpj($documento) ? null : $documento,
+                'cnpj' => Documento::ehCnpj($documento) ? $documento : null,
+                'origem_cadastro' => self::ORIGEM,
+                'terms_accepted_at' => now(),
+                ...collect(DocumentoLegal::slugs())
+                    ->mapWithKeys(fn (string $slug) => [DocumentoLegal::colunaVersao($slug) => DocumentoLegal::versao($slug)])->all(),
+            ]);
+            // Comprou na Ficha: não recebe alerta, resumo nem WhatsApp da OficialData.
+            $user->forceFill(['alertas_operacionais' => false, 'alertas_monitoramento' => false,
+                'resumo_periodico' => false, 'whatsapp_avisos' => false])->save();
+
+            $this->contas->ensureForOwner($user);
+            foreach (DocumentoLegal::slugs() as $slug) {
+                $this->consentimento->registrar($user->id, DocumentoLegal::tipoConsent($slug), ConsentLog::ACAO_ACEITE,
+                    versao: DocumentoLegal::versao($slug), ip: $ip, userAgent: $userAgent);
+            }
+
+            return $user->fresh();
+        });
+    }
+}

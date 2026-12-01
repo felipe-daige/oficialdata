@@ -126,6 +126,12 @@ class AsaasClient
         return $this->http()->get('/v3/subscriptions/'.rawurlencode($id))->throw()->json();
     }
 
+    /** Cancela uma cobrança avulsa ainda não paga. */
+    public function removerCobranca(string $id): array
+    {
+        return $this->http()->delete('/v3/payments/'.rawurlencode($id))->throw()->json();
+    }
+
     /** Remove a assinatura; o Asaas apaga junto as cobranças pendentes e vencidas dela. */
     public function removerAssinatura(string $id): array
     {

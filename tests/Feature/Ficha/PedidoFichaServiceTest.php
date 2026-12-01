@@ -1,0 +1,325 @@
+<?php
+
+use App\Actions\Asaas\ProcessarDepositoAsaas;
+use App\Models\FichaPedido;
+use App\Models\MercadoPagoPayment;
+use App\Models\RelatorioPedido;
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use App\Notifications\CompraConfirmadaNotification;
+use App\Notifications\Ficha\PedidoFichaAtencaoAdmin;
+use App\Notifications\Ficha\RelatorioFichaProntoNotification;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
+use App\Services\Ficha\PedidoFichaService;
+use App\Services\SaldoService;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/** Emolumento e trava falsos; nenhuma chamada paga. @param list<?string> $bloqueios */
+function fichaFonte(float $emolumento = 44.10, array $bloqueios = [null]): void
+{
+    $fonte = Mockery::mock(RegistradoresMatriculaFonte::class);
+    $fonte->shouldReceive('contextoPedido')->andReturn(['preco' => ['emolumento' => $emolumento]]);
+    $fonte->shouldReceive('motivoVendaBloqueada')->andReturn(...$bloqueios);
+    $registry = Mockery::mock(FonteRegistry::class)->makePartial();
+    $registry->shouldReceive('get')->with('registradores_matricula')->andReturn($fonte);
+    app()->instance(FonteRegistry::class, $registry);
+}
+
+function fichaDados(array $s = []): array
+{
+    return array_replace_recursive([
+        'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'],
+        'vendedor' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => ''],
+    ], $s);
+}
+
+function fichaCriar(array $s = []): FichaPedido
+{
+    return app(PedidoFichaService::class)->criar(fichaDados($s), '10.0.0.1', 'teste');
+}
+
+function fichaPagar(FichaPedido $p, string $status = 'RECEIVED'): void
+{
+    app(ProcessarDepositoAsaas::class)->execute(['id' => 'pay_f', 'status' => $status, 'billingType' => 'PIX',
+        'value' => $p->valor, 'externalReference' => 'deposito:'.$p->pagamento_id]);
+}
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    Queue::fake();
+    Notification::fake();
+    config(['services.asaas.recebimento_ambiente' => 'producao', 'services.asaas.api_key' => 'x', 'relatorios.imovel.liberado_para' => 'todos']);
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => []]),
+        '*/v3/customers' => Http::response(['id' => 'cus_f']),
+        '*/v3/payments' => Http::response(['id' => 'pay_f', 'status' => 'PENDING', 'billingType' => 'PIX']),
+        '*/v3/payments/pay_f/pixQrCode' => Http::response(['success' => true, 'encodedImage' => 'QkFT', 'payload' => '00020101PIX']),
+    ]);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class);
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cnd_federal', 'cndt', 'protestos_resumo']);
+    $cat->shouldReceive('aceitaTipo')->andReturn(true);
+    $cat->shouldReceive('fonteDe')->andReturn(null);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+    fichaFonte();
+    $this->admin = User::factory()->create(['is_admin' => true]);
+});
+
+it('cota sem criar conta nem cobrança: R$ 129 mais o cartório', function () {
+    $c = app(PedidoFichaService::class)->cotar(fichaDados());
+
+    expect($c['nosso'])->toBe(129.0)->and($c['emolumento'])->toBe(44.1)->and($c['total'])->toBe(173.1)
+        ->and(User::where('origem_cadastro', 'ficha')->count())->toBe(0)->and(FichaPedido::count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+it('cria o Pix no valor do servidor, só Pix, e ignora preço vindo de fora', function () {
+    $p = fichaCriar(['valor' => 1, 'total' => 1]);
+
+    expect($p->valor)->toBe(173.1)->and($p->emolumento)->toBe(44.1)->and($p->status)->toBe(FichaPedido::AGUARDANDO_PAGAMENTO)
+        ->and(strlen($p->token))->toBe(40)->and($p->user->origem_cadastro)->toBe('ficha');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v3/payments') && $r['billingType'] === 'PIX'
+        && (float) $r['value'] === 173.1 && ! str_contains($r['description'], 'saldo'));
+});
+
+it('o IPTU informado chega ao relatório: a página promete essa parte', function () {
+    $vistos = null;
+    $r2 = Mockery::mock(App\Services\Relatorios\PedidoRelatorioImovel::class);
+    $r2->shouldReceive('orcar')->andReturnUsing(function ($u, $d) use (&$vistos) {
+        $vistos = $d;
+
+        return ['preco' => ['nosso' => 129, 'emolumento' => 1, 'total' => 130]];
+    });
+    app()->instance(App\Services\Relatorios\PedidoRelatorioImovel::class, $r2);
+    app(PedidoFichaService::class)->cotar(fichaDados(['iptu_prefeitura' => 'bh', 'iptu_inscricao' => '123']));
+
+    expect($vistos)->toMatchArray(['iptu_prefeitura' => 'bh', 'iptu_inscricao' => '123']);
+});
+
+it('venda travada recusa antes do Pix, sem conta e sem vazar o texto interno', function () {
+    fichaFonte(44.10, ['Este PDF está em Meus Arquivos.']);
+
+    expect(fn () => fichaCriar())->toThrow(RuntimeException::class, 'Não conseguimos vender');
+    expect(FichaPedido::count())->toBe(0)->and(User::where('origem_cadastro', 'ficha')->count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+it('clicar duas vezes devolve o mesmo pedido e um Pix só', function () {
+    expect(fichaCriar()->id)->toBe(fichaCriar()->id)->and(MercadoPagoPayment::count())->toBe(1);
+});
+
+it('recusa do Asaas não deixa pedido pendurado', function () {
+    Http::swap(new Illuminate\Http\Client\Factory);
+    Http::fake(['*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_f']]]), '*/v3/payments' => Http::response(['errors' => [['description' => 'Recusado']]], 400)]);
+
+    expect(fn () => fichaCriar())->toThrow(RuntimeException::class);
+    expect(FichaPedido::count())->toBe(0);
+});
+
+it('pago abre UM relatório, zera o saldo e não manda recibo da OficialData, mesmo com webhook repetido', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    fichaPagar($p);
+    $p->refresh();
+
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->pago_em)->not->toBeNull()
+        ->and(RelatorioPedido::count())->toBe(1)->and($p->relatorio->preco_cobrado + 0)->toEqual(173.1)
+        ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(0.0)
+        ->and(SaldoTransacao::where('type', 'purchase')->count())->toBe(1);
+    Notification::assertNotSentTo($p->user, CompraConfirmadaNotification::class);
+});
+
+it('webhook repetido depois de pronto não abre outro nem gasta o saldo da conta', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh()->relatorio->update(['status' => RelatorioPedido::STATUS_PRONTO]);
+    app(SaldoService::class)->add($p->user, 500, 'manual_add', 'saldo do próprio cliente');
+    fichaPagar($p);
+
+    expect(RelatorioPedido::count())->toBe(1)->and($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)
+        ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(500.0);
+});
+
+it('Pix pendente não abre nada', function () {
+    $p = fichaCriar();
+    fichaPagar($p, 'PENDING');
+
+    expect($p->fresh()->status)->toBe(FichaPedido::AGUARDANDO_PAGAMENTO)->and(RelatorioPedido::count())->toBe(0);
+});
+
+it('preço que subiu depois do Pix nunca debita a mais: para e avisa', function () {
+    $p = fichaCriar();
+    app(SaldoService::class)->add($p->user, 500, 'manual_add', 'saldo do próprio cliente');
+    fichaFonte(60.00);
+    fichaPagar($p);
+
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO)->and(RelatorioPedido::count())->toBe(0)
+        ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(673.1);
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class);
+});
+
+it('venda travada entre o Pix e a abertura para e avisa, sem quebrar o webhook', function () {
+    $p = fichaCriar();
+    fichaFonte(44.10, ['Este PDF está em Meus Arquivos.']);
+    fichaPagar($p);
+
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO)->and($p->fresh()->pago_em)->not->toBeNull()
+        ->and(MercadoPagoPayment::sole()->credited_at)->not->toBeNull()->and(RelatorioPedido::count())->toBe(0);
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class);
+});
+
+it('relatório igual já aberto não engole o segundo pagamento', function () {
+    $p = fichaCriar();
+    RelatorioPedido::create(['user_id' => $p->user_id, 'tipo' => 'imovel', 'documento' => '11144477735', 'tipo_pessoa' => 'PF', 'finalidade' => 'x',
+        'status' => RelatorioPedido::STATUS_FILA, 'composicao' => ['opcoes' => ['imovel' => fichaDados()['imovel']]]]);
+    fichaPagar($p);
+
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO)->and($p->fresh()->relatorio_pedido_id)->toBeNull();
+});
+
+it('pagamento que não é da Ficha segue como sempre, com recibo', function () {
+    $u = User::factory()->create(['cpf' => '24971563792']);
+    $pay = MercadoPagoPayment::create(['user_id' => $u->id, 'gateway' => 'asaas', 'tipo' => 'avulso', 'pacote' => 'custom', 'status' => 'pending',
+        'valor' => 100, 'creditos' => 100, 'idempotency_key' => 'k1']);
+    app(ProcessarDepositoAsaas::class)->execute(['id' => 'pay_o', 'status' => 'RECEIVED', 'billingType' => 'PIX', 'value' => 100, 'externalReference' => 'deposito:'.$pay->id]);
+
+    Notification::assertSentTo($u, CompraConfirmadaNotification::class);
+    expect(app(SaldoService::class)->getBalance($u->fresh()))->toEqual(100.0);
+});
+
+it('com a Ficha desligada, depósito e scheduler não dependem da tabela nova', function () {
+    config(['app.ficha_url' => '']);
+    Illuminate\Support\Facades\Schema::drop('ficha_pedidos');
+    $u = User::factory()->create(['cpf' => '24971563792']);
+    $pay = MercadoPagoPayment::create(['user_id' => $u->id, 'gateway' => 'asaas', 'tipo' => 'avulso', 'pacote' => 'custom', 'status' => 'pending',
+        'valor' => 100, 'creditos' => 100, 'idempotency_key' => 'k2']);
+    app(ProcessarDepositoAsaas::class)->execute(['id' => 'pay_d', 'status' => 'RECEIVED', 'billingType' => 'PIX', 'value' => 100, 'externalReference' => 'deposito:'.$pay->id]);
+
+    expect(app(SaldoService::class)->getBalance($u->fresh()))->toEqual(100.0);
+    Notification::assertSentTo($u, CompraConfirmadaNotification::class);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+});
+
+it('com a Ficha ligada e a tabela ausente, o depósito segue com recibo e o conferir não quebra', function () {
+    Illuminate\Support\Facades\Schema::drop('ficha_pedidos');
+    $u = User::factory()->create(['cpf' => '24971563792']);
+    $pay = MercadoPagoPayment::create(['user_id' => $u->id, 'gateway' => 'asaas', 'tipo' => 'avulso', 'pacote' => 'custom', 'status' => 'pending',
+        'valor' => 100, 'creditos' => 100, 'idempotency_key' => 'k3']);
+    app(ProcessarDepositoAsaas::class)->execute(['id' => 'pay_t', 'status' => 'RECEIVED', 'billingType' => 'PIX', 'value' => 100, 'externalReference' => 'deposito:'.$pay->id]);
+
+    expect(app(SaldoService::class)->getBalance($u->fresh()))->toEqual(100.0);
+    Notification::assertSentTo($u, CompraConfirmadaNotification::class);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+});
+
+it('pagamento creditado e depois devolvido não abre relatório com o saldo de outra compra', function () {
+    $p = fichaCriar();
+    app(SaldoService::class)->add($p->user, 500, 'manual_add', 'saldo do próprio cliente');
+    $p->pagamento->update(['status' => MercadoPagoPayment::STATUS_REFUNDED, 'credited_at' => now()]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect(RelatorioPedido::count())->toBe(0)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(500.0);
+});
+
+it('relatório parado pedindo dado ou parado há horas avisa o admin uma vez, sem mudar o que o comprador vê', function (string $situacao) {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh();
+    if ($situacao === 'dados') {
+        $p->relatorio->update(['status' => RelatorioPedido::STATUS_AGUARDANDO_DADOS, 'erro' => 'Informe a data.']);
+    } else {
+        FichaPedido::whereKey($p->id)->update(['pago_em' => now()->subHours(13)]);
+    }
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO);
+    Notification::assertSentToTimes($this->admin, PedidoFichaAtencaoAdmin::class, 1);
+})->with(['dados', 'horas']);
+
+it('pedido em atenção que depois fica pronto avisa o comprador', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh();
+    FichaPedido::whereKey($p->id)->update(['status' => FichaPedido::ATENCAO]);
+    $p->relatorio->update(['status' => RelatorioPedido::STATUS_PRONTO]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::PRONTO);
+    Notification::assertSentToTimes($p->user, RelatorioFichaProntoNotification::class, 1);
+});
+
+it('sobra no saldo quando fica pronto avisa o admin para devolver', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh()->relatorio->update(['status' => RelatorioPedido::STATUS_PRONTO]);
+    app(SaldoService::class)->add($p->user, 14.90, 'relatorio_estorno', 'leitura não entregue');
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => str_contains((string) $n->motivo, '14,90'));
+});
+
+it('relatório que falha diz ao admin quanto já voltou ao saldo', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh();
+    app(SaldoService::class)->add($p->user, 129.00, 'relatorio_estorno', 'serviço não entregue');
+    $p->relatorio->update(['status' => RelatorioPedido::STATUS_FALHOU, 'erro' => 'x', 'composicao' => ['estorno_reconciliacao' => ['motivo' => 'x']]]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class,
+        fn ($n) => str_contains((string) $n->motivo, 'R$ 129,00') && str_contains((string) $n->motivo, 'conferência'));
+});
+
+it('Pix não pago em 24 h expira e cancela a cobrança; pago depois disso vira atenção', function () {
+    Http::fake(['*/v3/payments/pay_f' => Http::response(['deleted' => true])]);
+    $p = fichaCriar();
+    FichaPedido::whereKey($p->id)->update(['created_at' => now()->subHours(25)]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EXPIRADO);
+    Http::assertSent(fn ($r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/v3/payments/pay_f'));
+
+    fichaPagar($p);
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO)->and(RelatorioPedido::count())->toBe(0);
+});
+
+it('teto diário de pedidos novos protege contra robô', function () {
+    config(['app.ficha_teto_pedidos_dia' => 1]);
+    fichaCriar();
+
+    expect(fn () => fichaCriar(['comprador' => ['email' => 'outra@exemplo.com', 'documento' => '11222333000181']]))->toThrow(RuntimeException::class, 'Muitos pedidos');
+});
+
+it('relatório pronto avisa o comprador uma vez; falho para e avisa o admin da devolução', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh()->relatorio->update(['status' => RelatorioPedido::STATUS_PRONTO]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::PRONTO);
+    Notification::assertSentToTimes($p->user, RelatorioFichaProntoNotification::class, 1);
+
+    FichaPedido::whereKey($p->id)->update(['status' => FichaPedido::EM_PRODUCAO]);
+    $p->relatorio->update(['status' => RelatorioPedido::STATUS_FALHOU, 'erro' => 'x']);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO);
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class);
+});
+
+it('conferência retoma o pago que o webhook não conseguiu abrir', function () {
+    $p = fichaCriar();
+    app(SaldoService::class)->add($p->user, $p->valor, 'purchase', 'x');
+    $p->pagamento->update(['status' => MercadoPagoPayment::STATUS_APPROVED, 'credited_at' => now()]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and(RelatorioPedido::count())->toBe(1);
+});

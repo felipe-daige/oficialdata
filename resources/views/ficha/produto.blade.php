@@ -19,6 +19,10 @@
 
             <h2>Prazo</h2>
             <p>{{ $produto['prazo'] }}</p>
+
+            @if ($produto['slug'] === 'posso-comprar' && config('app.ficha_compra'))
+                <a class="fi-botao" href="{{ \App\Support\Ficha\MarcaFicha::url('/produtos/posso-comprar/pedir') }}">Pedir este relatório</a>
+            @endif
         </div>
     </article>
 
