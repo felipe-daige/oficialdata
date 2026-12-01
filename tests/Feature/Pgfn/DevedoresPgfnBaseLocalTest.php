@@ -16,8 +16,10 @@ use Illuminate\Support\Facades\DB;
 beforeEach(function () {
     $banco = (string) config('database.connections.pgsql.database');
 
-    if (! str_ends_with($banco, '_test')) {
-        throw new RuntimeException("Recusado: o banco de teste é `{$banco}`, não termina em _test.");
+    // `_test` como palavra do nome: `oficialdata_test`, o da worktree e o de cada processo do
+    // `--parallel` (`oficialdata_test_test_2`). Recusa `oficialdata` e `rfb`.
+    if (! preg_match('/(^|_)test(_|$)/', $banco)) {
+        throw new RuntimeException("Recusado: o banco de teste é `{$banco}`, sem `_test` no nome.");
     }
 
     $this->schema = 'pgfn_t'.bin2hex(random_bytes(4));
@@ -32,7 +34,7 @@ beforeEach(function () {
     ]);
     DB::purge('rfb');
 
-    expect(DB::connection('rfb')->selectOne('select current_database() as b')->b)->toEndWith('_test');
+    expect(DB::connection('rfb')->selectOne('select current_database() as b')->b)->toMatch('/(^|_)test(_|$)/');
 
     (require base_path('database/migrations-rfb/2026_08_18_190000_criar_base_rfb.php'))->up();
 });
