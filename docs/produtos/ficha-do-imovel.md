@@ -54,25 +54,19 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 
 ## Como ligar
 
-🔴 **O roteador do Traefik é a porta, e vem por último.** Medido em 01/12/2026: sem roteador para o
-domínio, o Traefik responde 404 e nada chega ao app, então apontar o DNS antes não vaza nada. O que
-vazaria a OficialData é o roteador no ar com `FICHA_URL` vazio. O DNS precisa vir antes do roteador:
-sem ele o Let's Encrypt não emite o certificado.
+A Ficha roda no contêiner próprio `app-ficha` (mesmo código e banco, outro PHP-FPM e nginx). O
+`FICHA_URL` mora só no `environment` dele, então ligar a vitrine não mexe no `.env` nem recria o
+`app` da OficialData. O `puxar` refaz config e rotas também nele.
 
-1. DNS: registro A de `fichadoimovel.com.br` e do `www` para o IP da produção (o mesmo da OficialData).
-2. `.env`: `FICHA_URL=https://fichadoimovel.com.br`, com `https://` (sem esquema, fica desligada).
-3. Recriar **só o `app`** (`docker compose up -d --no-deps --force-recreate app`): o contêiner ainda
-   tem o `bootstrap/app.php` de antes do `RestringeHostFicha`. Conferir antes a imagem que o compose
-   pede. Nunca `up` com `worker` sem `--scale`: o compose não fixa as 3 réplicas.
-4. `config:cache` (www-data) em app, worker e scheduler, `route:cache` e `queue:restart` conferindo o
-   PID. Config ligada com cache de rotas antigo responde 404, não a OficialData.
-5. Smoke dentro do contêiner com o cabeçalho `Host: fichadoimovel.com.br`: `/` é a Ficha e `/login`
-   é 404.
-6. Só então os roteadores do Traefik (domínio e `www`). Mudar label recria o contêiner: repetir 4 e 5.
-7. No lançamento: `FICHA_INDEXAR=true` e de novo os passos 4 e 5.
-
-Hospedagem: a mesma produção da OficialData. A Ficha é o mesmo app, com o mesmo banco, pagamentos e
-robôs; a Hetzner guarda o backup e o runner do CI.
+1. DNS: registro A de `fichadoimovel.com.br` e do `www` para o IP da produção, na Cloudflare em
+   **DNS-only** (nuvem cinza): com o proxy, o Let's Encrypt não emite o certificado.
+2. Conferir `migrate:status` sem pendência: o entrypoint roda `migrate --force` em produção.
+3. `docker compose up -d --no-deps app-ficha` (cria só ele; o Traefik lê os rótulos e pede o cert).
+4. Smoke: `/` é a Ficha, `/login` e `/app/dashboard` dão 404 da Ficha, `www` dá 301.
+5. Venda: tabela `ficha_pedidos` à mão (DDL no PR #93), `FICHA_URL` e `FICHA_COMPRA=true` também no
+   `.env` (o webhook do Asaas, o scheduler e os e-mails rodam em app, worker e scheduler), depois
+   `config:cache` e `route:cache` nos contêineres PHP e `queue:restart` conferindo o PID.
+6. Lançamento: `FICHA_INDEXAR=true` no `app-ficha`.
 
 🔴 **Nada de `asset()` nas views da Ficha.** O `.env` de produção tem
 `ASSET_URL=https://oficialdata.com.br`: todo `asset()` aponta para o domínio da OficialData, e a

@@ -188,6 +188,67 @@ services:
       - "traefik.http.middlewares.to-oficialdata.redirectregex.replacement=https://oficialdata.com.br$$1"
       - "traefik.http.middlewares.to-oficialdata.redirectregex.permanent=true"
 
+  # Ficha do Imóvel (fichadoimovel.com.br), contêiner PRÓPRIO desde 01/12/2026, pedido do Felipe.
+  # Mesmo código e mesmo banco da OficialData (a Ficha é vitrine do mesmo motor), mas outro PHP-FPM,
+  # outro nginx e a config dela: `FICHA_URL` mora SÓ aqui, então ligar a Ficha não mexe no `.env`
+  # nem recria o `app`. O Traefik manda para cá só os hosts da Ficha; quem fecha o resto do host é o
+  # `RestringeHostFicha`. Doc: docs/produtos/ficha-do-imovel.md.
+  # 🔴 O entrypoint roda `migrate --force` em PRODUÇÃO ao subir: conferir `migrate:status` antes.
+  # 🔴 A venda precisa de `FICHA_URL` também em app/worker/scheduler (webhook do Asaas, scheduler e
+  # e-mails rodam lá): até isso, só a vitrine funciona.
+  app-ficha:
+    image: felipedaige/oficialdata:app-20261123-nginx-amd64
+    restart: unless-stopped
+    networks:
+      - traefik-public
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /var/www/html/resources:/var/www/html/resources
+      - /var/www/html/routes:/var/www/html/routes
+      - /var/www/html/app:/var/www/html/app
+      - /var/www/html/config:/var/www/html/config
+      - /var/www/html/database:/var/www/html/database
+      - /var/www/html/public/js:/var/www/html/public/js
+      - /var/www/html/public/css:/var/www/html/public/css
+      - /var/www/html/public/images:/var/www/html/public/images:ro
+      - /var/www/html/public/build:/var/www/html/public/build
+      - /var/www/html/public/robots.txt:/var/www/html/public/robots.txt:ro
+      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./docker/nginx/default.conf:/etc/nginx/sites-available/default:ro
+      - ./.env:/var/www/html/.env:ro
+      - app_storage:/var/www/html/storage
+      - ./storage/logs:/var/www/html/storage/logs
+      - ./opcache-dev.ini:/usr/local/etc/php/conf.d/zz-opcache-dev.ini:ro
+    environment:
+      TZ: America/Sao_Paulo
+      FICHA_URL: https://fichadoimovel.com.br
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-public"
+      - "traefik.http.services.ficha-service.loadbalancer.server.port=80"
+      # Cert por tlsChallenge: os dois hosts resolvem direto na VPS, Cloudflare em DNS-only (nuvem
+      # cinza). Com o proxy laranja o Let's Encrypt não alcança a 443 e o cert não sai.
+      - "traefik.http.routers.fi-main.rule=Host(`fichadoimovel.com.br`)"
+      - "traefik.http.routers.fi-main.entrypoints=websecure"
+      - "traefik.http.routers.fi-main.tls=true"
+      - "traefik.http.routers.fi-main.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.fi-main.service=ficha-service"
+      - "traefik.http.routers.fi-www.rule=Host(`www.fichadoimovel.com.br`)"
+      - "traefik.http.routers.fi-www.entrypoints=websecure"
+      - "traefik.http.routers.fi-www.tls=true"
+      - "traefik.http.routers.fi-www.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.fi-www.middlewares=fi-www-to-nonwww"
+      - "traefik.http.routers.fi-www.service=ficha-service"
+      - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.regex=^https://www\\.fichadoimovel\\.com\\.br(.*)"
+      - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.replacement=https://fichadoimovel.com.br$$1"
+      - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.permanent=true"
+
   scheduler:
     image: felipedaige/oficialdata:app-20261123-nginx-amd64  # app-20261023-php8336 (PHP 8.3.36, PHP2Shell) + nginx 1.26.3-3+deb13u11 (nginx2root, CVE-2026-123007); receita docker/app/Dockerfile.nginx20261123 (2026-11-23)
     restart: unless-stopped
