@@ -34,7 +34,15 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - [x] `noindex` até `FICHA_INDEXAR=true`.
 - [ ] Textos dos produtos para o Felipe aprovar. Prazo só com fonte: a duração do R2 e do R4 nunca
   foi medida.
-- [ ] Compra avulsa, área do cliente, produtos compostos novos, pacote e lançamento (DNS, TLS,
+- [x] Compra avulsa do "Posso comprar?", atrás de `FICHA_COMPRA` (separada da vitrine): formulário,
+  cotação, Pix e acompanhamento por token de 40 caracteres, sem login (`CompraFichaController`,
+  `PedidoFichaService`, `CompradorFicha`, tabela `ficha_pedidos`, `ficha:conferir-pedidos` a cada
+  minuto). Só Pix: contestação de cartão deixaria o emolumento no prejuízo.
+- [ ] Antes de ligar a venda: criar `contato@fichadoimovel.com.br` (as telas o citam), remetente do
+  domínio com SPF e DKIM (hoje sai do endereço da OficialData, com o nome da Ficha), PDF com a marca
+  da Ficha (hoje é o da OficialData), IP real do visitante atrás do proxy no limite por IP, e um
+  pedido real com OK do Felipe. Nenhum pedido pago foi feito.
+- [ ] Área do cliente, produtos compostos novos, pacote e lançamento (DNS, TLS,
   remetente de e-mail, robots e sitemap).
 
 ## Como ligar
@@ -65,7 +73,21 @@ fonte pedida de outro domínio cai no bloqueio de CORS do navegador. As views us
 `MarcaFicha::url()`; o teste `SiteFichaTest` ("carrega CSS, fonte e tema do próprio host") pega a
 regressão.
 
+## Compra avulsa: regras de dinheiro
+
+- Preço e trava de venda conferidos no servidor ANTES do Pix; nunca debita mais do que o Pix pagou.
+- Um relatório por pagamento, mesmo com webhook repetido. Nada quebra o webhook.
+- Não abriu ou falhou: `atencao` + e-mail aos admins. **Nada é devolvido sozinho** (Felipe,
+  01/12/2026): estornar a cobrança no painel do Asaas, e o saldo da conta sai junto.
+- Conta da OficialData não compra por aqui (um desconhecido poria pagamento em conta alheia); conta
+  da Ficha é reaproveitada sem mudar dado dela. A mensagem de recusa revela que o e-mail já existe.
+- Ligar a venda: aplicar o delta de `ficha_pedidos` à mão (antes do `puxar`), depois
+  `FICHA_COMPRA=true` e os passos 4 e 5 de "Como ligar".
+
 ## Log
+
+- 2026-12-01: compra avulsa do "Posso comprar?" (Pix, sem login), desligada. Delta de banco pendente
+  em produção.
 
 - 2026-12-01: site da Ficha (marca por host, seis produtos, certidões, 404 próprio), desligado em
   produção. Testes: `tests/Unit/Ficha`, `tests/Feature/Ficha`.

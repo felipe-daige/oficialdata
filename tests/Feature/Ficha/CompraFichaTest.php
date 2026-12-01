@@ -45,6 +45,12 @@ it('mostra o botão e o formulário com os aceites, sem travessão', function ()
     expect($r->getContent())->not->toContain('—')->not->toContain('oficialdata.com.br/js/')->not->toContain('checked');
 });
 
+it('cidade de IPTU fora da lista é recusada e o formulário oferece as abertas', function () {
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['iptu_prefeitura' => 'inventada']))->assertStatus(422);
+    $this->get($this->h.'/produtos/posso-comprar/pedir')->assertSee('name="iptu_prefeitura"', false)->assertSee('name="iptu_inscricao"', false);
+});
+
 it('cota e devolve o preço discriminado; recusa vira mensagem', function () {
     $this->mock(PedidoFichaService::class, function ($m) {
         $m->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 44.1, 'total' => 173.1]);

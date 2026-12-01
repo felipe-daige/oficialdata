@@ -27,7 +27,7 @@
             }).catch(function (e) { mostrarErro(e.message); });
         });
         // Mudou o imóvel ou o vendedor: o preço mostrado deixa de valer.
-        form.addEventListener('input', function (e) { if (/^(imovel|vendedor)\[/.test(e.target.name || '')) pagamento.hidden = true; });
+        form.addEventListener('input', function (e) { if (/^(imovel|vendedor|iptu_)/.test(e.target.name || '')) pagamento.hidden = true; });
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             if (pagamento.hidden) return;

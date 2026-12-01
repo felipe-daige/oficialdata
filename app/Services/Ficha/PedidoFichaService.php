@@ -126,6 +126,10 @@ class PedidoFichaService
     /** Scheduler: retoma o pago que não abriu e acompanha o que está em produção. */
     public function conferir(): void
     {
+        if (! MarcaFicha::ativo()) {
+            return;
+        }
+
         FichaPedido::with('pagamento')->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
             ->whereHas('pagamento', fn ($q) => $q->whereNotNull('credited_at'))->get()
             ->each(fn (FichaPedido $p) => $this->confirmarPagamento($p->pagamento));
@@ -178,6 +182,8 @@ class PedidoFichaService
                 'municipio' => $texto('imovel.municipio'), 'uf' => strtoupper($texto('imovel.uf'))],
             'vendedores' => [['documento' => Documento::normalizar($texto('vendedor.documento')), 'nome' => $texto('vendedor.nome'),
                 'nascimento' => $texto('vendedor.nascimento') ?: null]],
+            'iptu_prefeitura' => $texto('iptu_prefeitura') ?: null,
+            'iptu_inscricao' => $texto('iptu_inscricao') ?: null,
         ];
     }
 }

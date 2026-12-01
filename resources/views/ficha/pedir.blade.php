@@ -20,6 +20,14 @@
                     </div>
                 </fieldset>
                 <fieldset>
+                    <legend>IPTU (opcional)</legend>
+                    <p class="fi-form__ajuda">Sem esses dados, o relatório sai sem a parte do IPTU. O preço não muda.</p>
+                    <div class="fi-form__grade">
+                        <label>Cidade atendida<select name="iptu_prefeitura"><option value="">Não incluir</option>@foreach ($cidadesIptu as $c)<option value="{{ $c['valor'] }}">{{ $c['rotulo'] ?? $c['label'] ?? $c['valor'] }}</option>@endforeach</select></label>
+                        <label>Inscrição do imóvel, como no carnê<input name="iptu_inscricao"></label>
+                    </div>
+                </fieldset>
+                <fieldset>
                     <legend>Quem está vendendo</legend>
                     <div class="fi-form__grade">
                         <label>Nome completo<input name="vendedor[nome]" required></label>

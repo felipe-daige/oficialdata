@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
 use App\Models\FichaPedido;
+use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
 use App\Services\Ficha\PedidoFichaService;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Ficha\MarcaFicha;
@@ -31,6 +32,7 @@ class CompraFichaController extends Controller
             'privado' => true,
             'produto' => ProdutosFicha::buscar('posso-comprar'),
             'ufs' => ComposicaoEssencial::UFS,
+            'cidadesIptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
         ]));
     }
 
@@ -122,6 +124,8 @@ class CompraFichaController extends Controller
             'imovel.cartorio' => 'required|string|max:10',
             'imovel.municipio' => 'required|string|max:100',
             'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+            'iptu_prefeitura' => ['nullable', 'string', 'max:60', 'required_with:iptu_inscricao', Rule::in(array_column(CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
+            'iptu_inscricao' => 'nullable|string|max:40|required_with:iptu_prefeitura',
             'vendedor.documento' => 'required|string|max:20',
             'vendedor.nome' => 'required|string|min:3|max:200',
             'vendedor.nascimento' => 'nullable|date_format:Y-m-d|before:today',
@@ -136,6 +140,7 @@ class CompraFichaController extends Controller
             'required' => 'Preencha todos os campos obrigatórios.',
             'comprador.email.email' => 'Confira o seu e-mail.',
             'imovel.uf.in' => 'Escolha o estado do imóvel.',
+            'required_with' => 'Para o IPTU, informe a cidade e a inscrição do carnê.',
             'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
             'aceite_interesse.accepted' => 'Confirme o interesse na compra deste imóvel.',
         ]);

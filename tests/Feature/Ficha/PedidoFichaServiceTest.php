@@ -88,6 +88,20 @@ it('cria o Pix no valor do servidor, só Pix, e ignora preço vindo de fora', fu
         && (float) $r['value'] === 173.1 && ! str_contains($r['description'], 'saldo'));
 });
 
+it('o IPTU informado chega ao relatório: a página promete essa parte', function () {
+    $vistos = null;
+    $r2 = Mockery::mock(App\Services\Relatorios\PedidoRelatorioImovel::class);
+    $r2->shouldReceive('orcar')->andReturnUsing(function ($u, $d) use (&$vistos) {
+        $vistos = $d;
+
+        return ['preco' => ['nosso' => 129, 'emolumento' => 1, 'total' => 130]];
+    });
+    app()->instance(App\Services\Relatorios\PedidoRelatorioImovel::class, $r2);
+    app(PedidoFichaService::class)->cotar(fichaDados(['iptu_prefeitura' => 'bh', 'iptu_inscricao' => '123']));
+
+    expect($vistos)->toMatchArray(['iptu_prefeitura' => 'bh', 'iptu_inscricao' => '123']);
+});
+
 it('venda travada recusa antes do Pix, sem conta e sem vazar o texto interno', function () {
     fichaFonte(44.10, ['Este PDF está em Meus Arquivos.']);
 
@@ -177,6 +191,19 @@ it('pagamento que não é da Ficha segue como sempre, com recibo', function () {
 
     Notification::assertSentTo($u, CompraConfirmadaNotification::class);
     expect(app(SaldoService::class)->getBalance($u->fresh()))->toEqual(100.0);
+});
+
+it('com a Ficha desligada, depósito e scheduler não dependem da tabela nova', function () {
+    config(['app.ficha_url' => '']);
+    Illuminate\Support\Facades\Schema::drop('ficha_pedidos');
+    $u = User::factory()->create(['cpf' => '24971563792']);
+    $pay = MercadoPagoPayment::create(['user_id' => $u->id, 'gateway' => 'asaas', 'tipo' => 'avulso', 'pacote' => 'custom', 'status' => 'pending',
+        'valor' => 100, 'creditos' => 100, 'idempotency_key' => 'k2']);
+    app(ProcessarDepositoAsaas::class)->execute(['id' => 'pay_d', 'status' => 'RECEIVED', 'billingType' => 'PIX', 'value' => 100, 'externalReference' => 'deposito:'.$pay->id]);
+
+    expect(app(SaldoService::class)->getBalance($u->fresh()))->toEqual(100.0);
+    Notification::assertSentTo($u, CompraConfirmadaNotification::class);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
 });
 
 it('relatório pronto avisa o comprador uma vez; falho para e avisa o admin da devolução', function () {

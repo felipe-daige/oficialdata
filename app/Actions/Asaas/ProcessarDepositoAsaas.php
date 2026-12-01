@@ -107,7 +107,9 @@ class ProcessarDepositoAsaas
 
         // Compra avulsa da Ficha do Imóvel: abre o relatório (nunca lança) e o recibo de saldo da
         // OficialData não vai para quem comprou lá.
-        $daFicha = \App\Models\FichaPedido::where('pagamento_id', $payment->id)->exists();
+        // Desligada, nem consulta: o depósito de todos não pode depender da tabela dela.
+        $daFicha = \App\Support\Ficha\MarcaFicha::ativo()
+            && \App\Models\FichaPedido::where('pagamento_id', $payment->id)->exists();
         if ($daFicha) {
             app(\App\Services\Ficha\PedidoFichaService::class)->confirmarPagamento($payment);
         }
