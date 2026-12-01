@@ -344,6 +344,7 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-iptu-japeri',
         'certidao-iptu-jardinopolis',
         'certidao-iptu-lagoa-da-prata',
+        'certidao-iptu-maua',
         'certidao-iptu-montes-claros',
         'certidao-iptu-nilopolis',
         'certidao-iptu-niteroi',

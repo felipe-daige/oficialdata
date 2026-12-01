@@ -35,6 +35,7 @@ final class InscricaoImobiliaria
      *   `430694` (medido em 01/12/2026).
      * - `dsf_siat` (Sorocaba): só dígitos (até 20); o portal acha com e sem a máscara.
      * - `vitoria_tributario`: inscrição FISCAL, inteiro até 2147483647 (a imobiliária com pontos é recusada).
+     * - `thema_grp` (Mauá): só dígitos; o driver divide pelos campos da tela (setor, quadra, lote).
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
      */
     public static function normalizar(string $sistema, string $bruta): ?string
@@ -54,6 +55,7 @@ final class InscricaoImobiliaria
             'campinas_certidoes_web' => self::cartograficoCampinas($limpa),
             'siap_egov' => self::digitos($limpa, 25),
             'dsf_siat' => self::digitos($limpa, 20),
+            'thema_grp' => self::digitos($limpa, 20),
             'vitoria_tributario' => self::inscricaoFiscalVitoria($limpa),
             default => $limpa,
         };

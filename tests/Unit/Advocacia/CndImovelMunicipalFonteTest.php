@@ -836,6 +836,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'rj:japeri', 'label' => 'Japeri/RJ'],
         ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
         ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
+        ['valor' => 'sp:maua', 'label' => 'Mauá/SP'],
         ['valor' => 'mg:montes-claros', 'label' => 'Montes Claros/MG (número do cadastro do IPTU)'],
         ['valor' => 'rj:nilopolis', 'label' => 'Nilópolis/RJ'],
         ['valor' => 'rj:niteroi', 'label' => 'Niterói/RJ (matrícula do IPTU, não a do cartório)'],
