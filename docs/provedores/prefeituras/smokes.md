@@ -406,3 +406,21 @@ Alvo `certidao-iptu-montes-claros`, nada persistido, sem saldo, sem captcha, R$ 
 - `1460188`: **Negativa** nº 252286/2026, validade 30/12/2026, 10,7 s.
 
 Abre. Positiva de Montes Claros ainda não vista.
+
+## 2026-12-01: Campinas, Certidões Web (driver no ar só depois do merge; base `57379e52`)
+
+Autorizado pelo Felipe ("ok" ao custo do captcha). Origem gratuita; custo só do Turnstile pelo CapSolver sem
+proxy, ~US$ 0,001 por resolução, **14 resoluções no dia** (~US$ 0,014). Nada persistido, sem saldo. Códigos
+cartográficos de anúncios de leilão; nenhum dado do dono na página nem no PDF.
+
+- Script de sondagem: só dígitos (`34125333026601001`, `34231314012401027`) → `C`, não localizado; com os
+  pontos da máscara → `U` e `H`. Token sem proxy aceito em todas.
+- `3412.53.33.0266.01001` (`U`): **Positiva com efeito de negativa**, emissão 01/12/2026, validade 30/01/2027,
+  assinatura eletrônica, 5,6 s. Repetição imediata do mesmo código deu uma vez o corpo vazio; a seguinte
+  emitiu (o driver trata como `I`).
+- Driver `CampinasCertidoesWebProvider` (classe do PR carregada no `oficialdata-app-1` por `require` de
+  `/tmp`): `3423.13.14.0124.01027` → `H`, positiva sem documento com a frase da prefeitura;
+  `3412.53.33.0266.01009` → `nao_encontrado`; `3412.53.33.0266.01001` → primeiro `retry` (a trava não achou
+  "Código Cartográfico?:", corrigido), depois **sucesso** com PDF, 5,6 s.
+
+Abre. Negativa pura de Campinas ainda não vista.

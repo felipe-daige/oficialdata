@@ -216,6 +216,14 @@ return [
             'timeout' => (int) env('CETIL_CIDADAO_TIMEOUT', 45),
             'user_agent' => env('CETIL_CIDADAO_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // Certidões Web de Campinas: Turnstile pelo CapSolver sem proxy (~US$ 0,001), um por tentativa;
+        // token recusado ou resposta vazia pede outro, até `tentativas_captcha`. Contrato:
+        // docs/provedores/prefeituras/campinas-certidoes-web.md.
+        'campinas_certidoes_web' => [
+            'timeout' => (int) env('CAMPINAS_CERTIDOES_WEB_TIMEOUT', 45),
+            'tentativas_captcha' => (int) env('CAMPINAS_CERTIDOES_WEB_TENTATIVAS', 3),
+            'user_agent' => env('CAMPINAS_CERTIDOES_WEB_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
         'ecidade_matricula' => [
             'timeout' => (int) env('ECIDADE_MATRICULA_TIMEOUT', 45),
             'user_agent' => env('ECIDADE_MATRICULA_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
@@ -4460,6 +4468,10 @@ return [
             // e-Cidade (DBSeller), certidão conjunta do imóvel pela matrícula municipal, HTTP puro sem captcha.
             // Aberta em 30/11/2026 (emissão pelo alvo do endpoint). docs/provedores/prefeituras/ecidade-imovel.md.
             'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline', 'identificador' => 'matricula', 'ativo' => true],
+            // Campinas, Certidões Web (sistema próprio da prefeitura), certidão pelo código cartográfico, com
+            // Cloudflare Turnstile resolvido sem proxy. Aberta em 01/12/2026 (positiva com efeito de negativa emitida
+            // pelo driver em produção). docs/provedores/prefeituras/campinas-certidoes-web.md.
+            'sp:campinas' => ['nome' => 'Campinas', 'uf' => 'SP', 'sistema' => 'campinas_certidoes_web', 'base_url' => 'https://certidoes-web.campinas.sp.gov.br', 'identificador' => 'cartografico', 'ativo' => (bool) env('CND_IMOVEL_CAMPINAS_ATIVO', true)],
             // Cetil, Portal do Cidadão (30/11/2026): certidão pelo número do cadastro imobiliário, uma instalação por
             // prefeitura, mesmo formulário, sem captcha. Araruama e Montes Claros abertas (emissão pelo alvo do endpoint,
             // 30/11/2026); as outras, fechadas até a sua. Fora: São Roque e

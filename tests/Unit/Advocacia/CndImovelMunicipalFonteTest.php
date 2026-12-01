@@ -780,14 +780,19 @@ it('cidade que pede matrícula ou cadastro do IPTU diz isso na lista e na recusa
     config()->set('consultas.cnd_imovel_municipal.municipios', [
         'rj:niteroi' => ['nome' => 'Niterói', 'uf' => 'RJ', 'sistema' => 'ecidade_matricula', 'base_url' => 'https://portais.niteroi.rj.gov.br/e-cidadeonline', 'identificador' => 'matricula'],
         'rj:araruama' => ['nome' => 'Araruama', 'uf' => 'RJ', 'sistema' => 'cetil_cidadao', 'base_url' => 'https://webapp1-araruama.cidade360.cloud:8443/cidadao', 'identificador' => 'cadastro'],
+        'sp:campinas' => ['nome' => 'Campinas', 'uf' => 'SP', 'sistema' => 'campinas_certidoes_web', 'base_url' => 'https://certidoes-web.campinas.sp.gov.br', 'identificador' => 'cartografico'],
     ]);
     $fonte = new CndImovelMunicipalFonte;
     $alvo = fn (string $chave, string $numero) => ['documento' => '63112970000107', 'imovel_prefeitura' => $chave, 'inscricao_imobiliaria' => $numero];
 
     expect(array_column(CndImovelMunicipalFonte::opcoesPrefeitura(), 'label'))->toBe([
         'Araruama/RJ (número do cadastro do IPTU)',
+        'Campinas/SP (código cartográfico)',
         'Niterói/RJ (matrícula do IPTU, não a do cartório)',
     ])
+        ->and($fonte->params($alvo('sp:campinas', '34125333026601001'))['inscricao'])->toBe('3412.53.33.0266.01001')
+        ->and($fonte->aplicavelPara($alvo('sp:campinas', '3412.53.33.0266')))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo('sp:campinas', '3412.53.33.0266')))->toContain('código cartográfico')
         // A normalização segue a do sistema.
         ->and($fonte->params($alvo('rj:araruama', '106964-0'))['inscricao'])->toBe('106964')
         ->and($fonte->params($alvo('rj:niteroi', '126.462-1'))['inscricao'])->toBe('1264621')
@@ -818,6 +823,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'mg:belo-horizonte', 'label' => 'Belo Horizonte/MG'],
         ['valor' => 'rj:cachoeiras-de-macacu', 'label' => 'Cachoeiras de Macacu/RJ (código do imóvel)'],
         ['valor' => 'sp:caieiras', 'label' => 'Caieiras/SP'],
+        ['valor' => 'sp:campinas', 'label' => 'Campinas/SP (código cartográfico)'],
         ['valor' => 'mg:claudio', 'label' => 'Cláudio/MG'],
         ['valor' => 'mg:divinopolis', 'label' => 'Divinópolis/MG'],
         ['valor' => 'sp:ferraz-de-vasconcelos', 'label' => 'Ferraz de Vasconcelos/SP'],

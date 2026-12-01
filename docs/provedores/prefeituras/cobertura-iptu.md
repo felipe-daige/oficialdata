@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-01
 owner: Claude
 tags: [prefeituras, iptu, cobertura, sudeste, censo]
 ---
@@ -16,11 +16,11 @@ robô inteiro. Cidade só abre com emissão real ([smokes](smokes.md)).
 
 ## Onde estamos (29/11/2026)
 
-Sudeste: 1.668 municípios, 89 mi hab. Abertas: São Paulo, Rio de Janeiro, Niterói, Montes Claros, Araruama, Belo Horizonte, Vila Velha,
+Sudeste: 1.668 municípios, 89 mi hab. Abertas: São Paulo, Rio de Janeiro, Campinas, Niterói, Montes Claros, Araruama, Belo Horizonte, Vila Velha,
 20 cidades do Betha (30/11/2026: Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena,
 Itaúna, Alfenas, Formiga, Batatais, Lagoa da Prata, Socorro, Santa Fé do Sul, Jardinópolis, Serrana,
 Cachoeiras de Macacu, Cláudio, Pinheiral, Santa Rosa de Viterbo) e 8 do Conam (Ferraz de Vasconcelos, Poá,
-Caieiras, Itapeva, Porto Ferreira, Santa Rita do Passa Quatro, Igaraçu do Tietê, Barra Bonita), 25,1 mi, 28,2%. As 4
+Caieiras, Itapeva, Porto Ferreira, Santa Rita do Passa Quatro, Igaraçu do Tietê, Barra Bonita), 26,3 mi, 29,5%. As 4
 maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%; as ~1.000 menores,
 3,5%.
 
@@ -39,7 +39,7 @@ maiores cidades somam 25% da população, as 100 maiores 64%, as 300 maiores 82%
 | 9 | Tributos Web, outras variantes | 2,1 mi | ajustes no driver | TLS incompleta (Serra, São Caetano do Sul, Bertioga); identificação antes da aba (Bauru, Hortolândia); versão `/tb` (8 cidades); `portalcidadaotb` (Matão, Nova Odessa, Olímpia) |
 | ~~10~~ | Niterói (e-Cidade) | 517 mil | driver HTTP `ecidade_matricula` | **aberta em 30/11/2026** ([ecidade-imovel.md](ecidade-imovel.md)) |
 | 10a | Cetil (13: Montes Claros, Araruama, Campo Limpo Paulista…) | 1,14 mi | driver HTTP `cetil_cidadao` | driver no ar, sem captcha; **Araruama e Montes Claros abertas em 30/11/2026** (579 mil); Paraíba do Sul devolve PDF em imagem; as outras 6 só por CPF/CNPJ, com sequência ou fora do ar ([cetil-cidadao.md](cetil-cidadao.md)) |
-| 10b | Campinas | ~1,1 mi | próprio | por sondar |
+| 10b | ~~Campinas~~ | 1,19 mi | próprio, driver HTTP `campinas_certidoes_web` com Turnstile sem proxy | **aberta em 01/12/2026** pelo código cartográfico ([campinas-certidoes-web.md](campinas-certidoes-web.md)) |
 | 10c | Outras do e-Cidade (Volta Redonda 280 mil, Maricá 213 mil, Valença, Paty do Alferes) | 0,6 mi | próprio | Maricá, Valença e Paty do Alferes não mostram a certidão do imóvel; Volta Redonda usa outro portal, por sondar |
 | 11 | Demais cidades grandes com sistema próprio | 0,5 a 0,9 mi cada | um robô por cidade | lista abaixo |
 
@@ -124,5 +124,7 @@ Fornecedor achado nos links de tributos/IPTU do site da prefeitura. Não prova q
 | 132 | Magé/RJ | 244 mil |
 | 136 | Itaboraí/RJ | 240 mil |
 | 137 | Sete Lagoas/MG | 240 mil |
+
+Sondadas: **Campinas** aberta em 01/12/2026 ([campinas-certidoes-web.md](campinas-certidoes-web.md)). **São José dos Campos** (30/11): sistema `iitributario`, pede cadastro e CPF/CNPJ, sem certidão só pela inscrição. **Jundiaí** (30/11): Cijun ASPX (`web21.cijun.sp.gov.br/PMJ/SW/`), pede número do contribuinte, CPF/CNPJ do dono e reCAPTCHA. As duas entram com a decisão do documento do dono (item 4).
 
 Sem site encontrado pelo censo: 65 cidades (7,86 mi), entre elas Uberlândia/MG, Contagem/MG, Juiz de Fora/MG, Belford Roxo/RJ, São José do Rio Preto/SP, São João de Meriti/RJ, Taboão da Serra/SP, Governador Valadares/MG, Embu das Artes/SP, Cachoeiro de Itapemirim/ES. Precisam de endereço à mão.

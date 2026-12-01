@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-01
 owner: OficialData
 tags: [provedor, origem, prefeituras]
 ---
@@ -21,6 +21,7 @@ tags: [provedor, origem, prefeituras]
 - [Rio de Janeiro, certidão fiscal e enfitêutica](rio-certidao-fiscal.md): certidão de IPTU por inscrição, HTTP puro com captcha de imagem e espera mínima de envio.
 - [Conam, portal do cidadão](conam-cidadao.md): certidão negativa de tributos imobiliários pela inscrição ou pelo código do cadastro (14 prefeituras de SP), HTTP puro, sem captcha na maioria.
 - [Cetil, Portal do Cidadão](cetil-cidadao.md): certidão de débitos do imóvel pelo número do cadastro (Araruama, Montes Claros e outras), HTTP puro sem captcha.
+- [Campinas, Certidões Web](campinas-certidoes-web.md): certidão de débitos do imóvel pelo código cartográfico, HTTP puro com Cloudflare Turnstile resolvido sem proxy.
 - [e-Cidade, certidão do imóvel por matrícula](ecidade-imovel.md): certidão conjunta do imóvel em Niterói, HTTP puro sem captcha.
 - [Betha Cidadão Web](betha-cidadao-web.md): certidão negativa de imóvel pela inscrição no servidor único da Betha (69 prefeituras do Sudeste), HTTP puro, relatório assíncrono, sem captcha na maioria.
 - [Cobertura e fila do Sudeste](cobertura-iptu.md): censo das 500 maiores cidades (sistema de cada prefeitura) e a ordem de abertura por habitantes ganhos por robô.
@@ -32,7 +33,7 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `infosimples`, `webcidadao`, `tributos_web` e o roteador `prefeitura_imovel` (certidão do imóvel; delega a `tributos_web`, `pbh_cnd_online`, `sp_certidao_anonima`, `rio_certidao_fiscal`, `betha_cidadao_web`, `conam_cidadao`, `ecidade_matricula` e `cetil_cidadao` pelo `sistema` do município).
+Providers declarados no registry: `infosimples`, `webcidadao`, `tributos_web` e o roteador `prefeitura_imovel` (certidão do imóvel; delega a `tributos_web`, `pbh_cnd_online`, `sp_certidao_anonima`, `rio_certidao_fiscal`, `betha_cidadao_web`, `conam_cidadao`, `ecidade_matricula`, `cetil_cidadao` e `campinas_certidoes_web` pelo `sistema` do município).
 
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
@@ -61,6 +62,7 @@ fila única por habitantes cobertos ÷ esforço. Chave comercial `cnd_imovel_mun
 | Outras 49 do Betha (Ribeirão das Neves, Conselheiro Lafaiete, Pará de Minas…) | `betha_cidadao_web` | fechadas até a emissão pelo alvo do endpoint |
 | Montes Claros/MG, Araruama/RJ | `cetil_cidadao` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
 | Campo Limpo Paulista/SP e mais 4 do Cetil | `cetil_cidadao` | fechadas; Paraíba do Sul devolve PDF em imagem |
+| Campinas/SP | `campinas_certidoes_web` | aberta na tela, no R2 e na API desde 01/12/2026 (emissão pelo driver em produção, Turnstile ~US$ 0,001); `CND_IMOVEL_CAMPINAS_ATIVO` desliga |
 | Niterói/RJ | `ecidade_matricula` | aberta na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, as três situações, R$ 0) |
 | Ferraz de Vasconcelos/SP, Poá/SP, Caieiras/SP, Itapeva/SP, Porto Ferreira/SP, Santa Rita do Passa Quatro/SP, Igaraçu do Tietê/SP, Barra Bonita/SP | `conam_cidadao` | abertas na tela, no R2 e na API desde 30/11/2026 (emissão pelo alvo do endpoint, R$ 0) |
 | Outras 6 do Conam (Caçapava, Bebedouro, Embu-Guaçu…) | `conam_cidadao` | fechadas até a emissão pelo alvo do endpoint (falta inscrição pública de prova) |
@@ -89,6 +91,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 5a. **Conam.** Ferraz, Poá, Caieiras, Itapeva, Porto Ferreira, Santa Rita, Igaraçu e Barra Bonita abertas em
    30/11/2026 ([conam-cidadao.md](conam-cidadao.md)); as outras 6 esperam inscrição pública de prova. Praia Grande espera o caminho do reCAPTCHA
    Enterprise.
+5e. ~~Campinas~~: aberta em 01/12/2026 ([campinas-certidoes-web.md](campinas-certidoes-web.md)).
 5c. ~~Niterói (e-Cidade)~~: aberta em 30/11/2026 ([ecidade-imovel.md](ecidade-imovel.md)).
 5d. **Cetil.** Araruama e Montes Claros abertas em 30/11/2026 ([cetil-cidadao.md](cetil-cidadao.md)); as outras 5 esperam número público.
 5b. **Próximos sistemas compartilhados:** ordem em [cobertura-iptu.md](cobertura-iptu.md) (censo de 29/11/2026): Fiorilli, E&L, Cetil, e-Cidade.
@@ -106,6 +109,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 ## Log
 
+- 2026-12-01: Campinas aberta (`campinas_certidoes_web`, código cartográfico, Turnstile sem proxy); 36 cidades, 26,3 mi, 29,5% do Sudeste.
 - 2026-11-30: Conam ganha driver (`conam_cidadao`, HTTP puro, sem captcha em 14 das 16 cidades); 14 cidades no mapa, fechadas até a emissão pelo alvo do endpoint.
 - 2026-11-30: Conam abre Ferraz de Vasconcelos, Poá e Caieiras (emissão pelo alvo do endpoint, R$ 0).
 - 2026-11-30: Tributos Web: provado que Mogi, Cariacica e as outras 3 da variante acham o imóvel pelo par inscrição + CPF/CNPJ do dono; o driver passa a mandar o documento do alvo. Seguem fechadas até emissão real.

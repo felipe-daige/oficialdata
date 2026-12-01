@@ -28,6 +28,7 @@ final class InscricaoImobiliaria
      *   captcha ("Inscrição Imobiliária Inválida!", medido).
      * - `cetil_cidadao`: número do cadastro, só dígitos e sem o dígito verificador (`106964-0` vira
      *   `106964`, como o campo do portal pede); com letra não roda.
+     * - `campinas_certidoes_web`: código cartográfico, 17 dígitos, devolvido com os pontos da máscara.
      * - `ecidade_matricula` (Niterói): matrícula municipal, só dígitos (até 10): o portal diz que não
      *   confere quando o número vai com hífen ou ponto (`126462-1`), e acha `1264621`.
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
@@ -46,8 +47,29 @@ final class InscricaoImobiliaria
             'rio_certidao_fiscal' => self::inscricaoRio($limpa),
             'ecidade_matricula' => self::matricula($limpa),
             'cetil_cidadao' => self::cadastroCetil($limpa),
+            'campinas_certidoes_web' => self::cartograficoCampinas($limpa),
             default => $limpa,
         };
+    }
+
+    /**
+     * Código cartográfico de Campinas: 17 dígitos (folha 4, parâmetro 2, quadra 2, lote 4, bloco 5),
+     * enviado na máscara do campo (`3412.53.33.0266.01001`): só dígitos dá "não localizado" (medido em
+     * 01/12/2026).
+     */
+    private static function cartograficoCampinas(string $valor): ?string
+    {
+        if (preg_match('/^[\d.\-\s]+$/', $valor) !== 1) {
+            return null;
+        }
+
+        $d = preg_replace('/\D/', '', $valor) ?? '';
+
+        if (strlen($d) !== 17 || ltrim($d, '0') === '') {
+            return null;
+        }
+
+        return substr($d, 0, 4).'.'.substr($d, 4, 2).'.'.substr($d, 6, 2).'.'.substr($d, 8, 4).'.'.substr($d, 12, 5);
     }
 
     /**
