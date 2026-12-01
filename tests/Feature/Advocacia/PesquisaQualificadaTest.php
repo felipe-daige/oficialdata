@@ -75,7 +75,7 @@ it('recusa sem criar pedido', function (Closure $ajuste, array $dados) {
     $u = pqDono();
     $ajuste($u);
     expect(fn () => app(Q::class)->pedirCotacao($u, pqDados($dados)))->toThrow(ValidationException::class)
-        ->and(CertidaoPedido::count())->toBe(0);
+        ->and(CertidaoPedido::where('tipo', Q::TIPO)->count())->toBe(0);
 })->with([
     'portão fechado' => [fn () => config(['consultas.registradores.qualificada.habilitado' => false]), []],
     'só admin' => [fn () => config(['consultas.registradores.qualificada.somente_admin' => true]), []],
@@ -105,7 +105,7 @@ it('pedir cotação não cobra, não abre lote e despacha a cotação', function
         ->and($p->alvo_documento)->toBe('52998224725')->and($p->alvo_tipo)->toBe('participante')->and($p->participante_id)->not->toBeNull()
         ->and($p->alvo_contexto)->toMatchArray(['uf' => 'SP', 'municipio' => 'SÃO PAULO', 'cartorios' => [1, 2], 'finalidade' => '2'])
         ->and($p->correlacao['chave_idempotencia'])->toMatch('/^[0-9a-f-]{36}$/')
-        ->and(ConsultaLote::count())->toBe(0)->and(pqDebitos($u))->toBe(0.0);
+        ->and(ConsultaLote::where('user_id', $u->id)->count())->toBe(0)->and(pqDebitos($u))->toBe(0.0);
     Queue::assertPushed(AndarPesquisaQualificadaJob::class, fn ($j) => $j->pedidoId === $p->id && $j->passo === 'cotar');
 });
 
@@ -113,7 +113,7 @@ it('o mesmo pedido aberto volta, em qualquer ordem de cartórios', function () {
     $u = pqDono();
     $a = app(Q::class)->pedirCotacao($u, pqDados(['cartorios' => [1, 2]]));
     $b = app(Q::class)->pedirCotacao($u, pqDados(['cartorios' => [2, 1], 'documento' => '52998224725']));
-    expect($b->id)->toBe($a->id)->and(CertidaoPedido::count())->toBe(1);
+    expect($b->id)->toBe($a->id)->and(CertidaoPedido::where('tipo', Q::TIPO)->count())->toBe(1);
 });
 
 it('cotação sem resposta há mais de 10 min falha e nasce outra', function () {
@@ -201,8 +201,8 @@ it('estorno sem ato devolve uma vez só e não toca pedido protocolado', functio
     $p = pqCotada($u, ['cartorios' => [1]], [1]);
     app(Q::class)->confirmar($p, $u, $p->correlacao['versao']);
 
-    app(Q::class)->estornarSemAto($p->fresh(), 'captcha não resolvido');
-    app(Q::class)->estornarSemAto($p->fresh(), 'captcha não resolvido');
+    expect(app(Q::class)->estornarSemAto($p->fresh(), 'captcha não resolvido'))->toBeTrue()
+        ->and(app(Q::class)->estornarSemAto($p->fresh(), 'captcha não resolvido'))->toBeFalse();
 
     $refund = SaldoTransacao::where('user_id', $u->id)->where('type', 'consulta_refund');
     expect($p->fresh()->estado)->toBe(CertidaoPedido::FALHOU)->and($refund->count())->toBe(1)
@@ -275,4 +275,16 @@ it('conferência humana trava o estorno automático', function () {
 
     expect($p->fresh()->correlacao['qualif_conferencia_humana'])->toBeTrue()->and($p->fresh()->estado)->toBe(Q::ENVIANDO)
         ->and(SaldoTransacao::where('user_id', $u->id)->where('type', 'consulta_refund')->count())->toBe(0);
+});
+
+it('depois da fase de envio, só com prova do robô o valor volta', function () {
+    $u = pqDono();
+    $p = pqCotada($u);
+    app(Q::class)->confirmar($p, $u, $p->correlacao['versao']);
+    $p = $p->fresh();
+    $p->update(['correlacao' => array_replace($p->correlacao, ['qualif_fase' => 'envio'])]);
+
+    expect(app(Q::class)->estornarSemAto($p->fresh(), 'captcha'))->toBeFalse()->and($p->fresh()->estado)->toBe(Q::ENVIANDO)
+        ->and(app(Q::class)->estornarSemAto($p->fresh(), 'NAO_ENVIADO', comProva: true))->toBeTrue()
+        ->and($p->fresh()->estado)->toBe(CertidaoPedido::FALHOU);
 });

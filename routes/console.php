@@ -95,6 +95,8 @@ Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlap
 Schedule::command('certidoes:verificar-pedidos')->everyThirtySeconds()->withoutOverlapping(10);
 // Cadeia dominial (BETA): pedido R$ 0, orçamento do cartório, prazo e quitação reagendada. Inerte com o portão fechado.
 Schedule::command('onr:conferir-orcamentos')->everyFifteenMinutes()->withoutOverlapping(10);
+// Pesquisa qualificada: retoma envio em dúvida, devolve envio que não começou. Roda com o portão fechado também.
+Schedule::command('onr:conferir-qualificadas')->everyTwoMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:reconciliar-cartorio')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:compensar-cobertura')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:retencao --registrar --excluir-vencidos')->dailyAt('03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(30);

@@ -48,7 +48,7 @@ it('portão fechado: a tela e as rotas somem', function () {
     $this->actingAs($u)->get(route('app.consulta.pesquisa-qualificada'))->assertNotFound();
     $this->actingAs($u)->getJson(route('app.consulta.pesquisa-qualificada.cartorios', 'SP'))->assertNotFound();
     $this->actingAs($u)->postJson(route('app.consulta.pesquisa-qualificada.cotar'), pqtCorpo())->assertNotFound();
-    expect(CertidaoPedido::count())->toBe(0);
+    expect(CertidaoPedido::where('tipo', Q::TIPO)->count())->toBe(0);
 });
 
 it('só admin enquanto somente_admin', function () {
@@ -77,7 +77,7 @@ it('a rota de cartórios traz a cidade com os ordinais', function () {
 it('pedir o preço cria a cotação sem cobrar e devolve onde acompanhar', function () {
     $u = pqtDono();
     $r = $this->actingAs($u)->postJson(route('app.consulta.pesquisa-qualificada.cotar'), pqtCorpo())->assertOk()->json();
-    $p = CertidaoPedido::firstOrFail();
+    $p = CertidaoPedido::where('tipo', Q::TIPO)->firstOrFail();
 
     expect($r['pedido_id'])->toBe($p->id)->and($r['estado_url'])->toBe(route('app.consulta.pesquisa-qualificada.estado', $p))
         ->and($p->estado)->toBe(Q::COTANDO)
@@ -105,7 +105,7 @@ it('pedido de outra conta responde 404', function () {
     $this->actingAs($outro)->getJson(route('app.consulta.pesquisa-qualificada.estado', $p))->assertNotFound();
     $this->actingAs($outro)->postJson(route('app.consulta.pesquisa-qualificada.confirmar', $p), ['versao' => $p->correlacao['versao'], 'aceite' => '1'])
         ->assertNotFound();
-    expect(SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(0);
+    expect(SaldoTransacao::whereIn('user_id', [$p->user_id, $outro->id])->where('type', 'consulta_lote')->count())->toBe(0);
 });
 
 it('confirmar exige o aceite e debita uma vez', function () {
@@ -138,7 +138,7 @@ it('membro só leitura vê a tela e não pede', function () {
 
     $this->actingAs($colaborador)->get(route('app.consulta.pesquisa-qualificada'))->assertOk()->assertDontSee('Ver preço');
     $this->actingAs($colaborador)->postJson(route('app.consulta.pesquisa-qualificada.cotar'), pqtCorpo())->assertForbidden();
-    expect(CertidaoPedido::count())->toBe(0);
+    expect(CertidaoPedido::where('tipo', Q::TIPO)->count())->toBe(0);
 });
 
 it('a lista diz em que pé está cada pedido', function () {

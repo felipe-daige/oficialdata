@@ -44,3 +44,16 @@ it('o preparo vai à rota de cotação com os ordinais', function () {
     expect($r['estado'])->toBe('SUCESSO')->and($r['total'])->toBe(7.62);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/onr/ce/preparar') && $r['cartorios'] === ['1']);
 });
+
+it('falha na qualificada não derruba a pesquisa prévia de todos', function (string $codigo) {
+    config(['consultas.registradores.qualificada.habilitado' => true]);
+    Http::fake(['*/onr/ce/*' => Http::response(['estado' => 'FALHA', 'codigo' => $codigo, 'mensagem' => 'x'])]);
+    $d = new App\Services\Rpa\RpaDisponibilidade;
+    $c = new RpaClient($d);
+    foreach (range(1, 3) as $_) {
+        $c->riCePreparar(['uf' => 'SP']);
+        $c->riCePedido(['chave_idempotencia' => 'x']);
+        $c->riCeEstado('5b0f0a5e-0000-4000-8000-000000000000');
+    }
+    expect($d->disponivel())->toBeTrue();
+})->with(['FONTE_EM_MANUTENCAO', 'TIMEOUT']);

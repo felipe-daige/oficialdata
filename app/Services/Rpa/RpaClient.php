@@ -45,6 +45,9 @@ class RpaClient
         '/onr/vm/documento',
         '/onr/vm/preparar',
         '/onr/vm/pedido',
+        '/onr/ce/preparar',
+        '/onr/ce/pedido',
+        '/onr/ce/estado',
     ];
 
     /** Conta ONR do pedido em curso; `null` = a conta atual (`rpa.onr.conta`). Ver `paraContaOnr`. */

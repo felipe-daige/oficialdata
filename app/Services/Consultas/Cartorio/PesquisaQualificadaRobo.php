@@ -2,7 +2,6 @@
 
 namespace App\Services\Consultas\Cartorio;
 
-use App\Jobs\AndarPesquisaQualificadaJob;
 use App\Models\CertidaoPedido;
 use App\Models\User;
 use App\Notifications\PesquisaQualificadaAdmin;
@@ -10,6 +9,7 @@ use App\Services\Captcha\RecaptchaV2Cascata;
 use App\Services\Rpa\AutorizacaoAtoPago;
 use App\Services\Rpa\RpaClient;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -52,16 +52,39 @@ class PesquisaQualificadaRobo
         try {
             $r = $this->rpa->riCePreparar($this->imovel($p));
             if (($r['estado'] ?? '') === 'SUCESSO') {
+                $teto = (float) config('rpa.onr.teto_emolumento', 150);
+                $total = (float) ($r['total'] ?? 0);
+                if ($total > $teto) {
+                    // O nó recusa acima do teto, mas só DEPOIS do débito: aqui o cliente ainda escolhe menos.
+                    $this->pedidos->falharCotacao($p, 'Os cartórios escolhidos somam R$ '.number_format($total, 2, ',', '.')
+                        .' no ONR, acima do limite de R$ '.number_format($teto, 2, ',', '.').' por pedido. Escolha menos cartórios. Nada foi cobrado.');
+
+                    return;
+                }
                 $this->pedidos->registrarCotacao($p, $r);
 
                 return;
             }
-            $motivo = (string) ($r['mensagem'] ?? $r['codigo'] ?? $r['estado'] ?? 'sem resposta');
+            $motivo = trim(($r['codigo'] ?? '').' '.($r['mensagem'] ?? $r['estado'] ?? 'sem resposta'));
         } catch (\Throwable $e) {
             report($e);
             $motivo = $e->getMessage();
         }
-        $this->pedidos->falharCotacao($p, 'O ONR não cotou estes cartórios agora ('.Str::limit($motivo, 160).'). Nada foi cobrado; tente de novo.');
+        Log::warning('Pesquisa qualificada não cotada', ['pedido_id' => $p->id, 'motivo' => $motivo]);
+        $this->pedidos->falharCotacao($p, self::motivoAoCliente($motivo));
+    }
+
+    /** O texto do robô traz URL interna, código e comando: o cliente lê só o que sabe resolver. */
+    private static function motivoAoCliente(string $motivo): string
+    {
+        if (preg_match('/cartório (\d{1,2}) (?:ausente|duplicado)/u', $motivo, $m) === 1) {
+            return 'O '.$m[1].'º cartório não atende a pesquisa qualificada nesta cidade. Desmarque e peça de novo. Nada foi cobrado.';
+        }
+        if (preg_match('/cidade (?:ausente|ambígua)/u', $motivo) === 1) {
+            return 'Esta cidade não atende a pesquisa qualificada no ONR. Nada foi cobrado.';
+        }
+
+        return 'O ONR não respondeu agora. Nada foi cobrado; tente de novo em alguns minutos.';
     }
 
     public function enviar(CertidaoPedido $pedido): void
@@ -96,27 +119,29 @@ class PesquisaQualificadaRobo
 
             return;
         }
-        // Sem autorização da produção o robô recusa o ato (AutorizacaoAtoPago, 20/10/2026).
-        if (! app(AutorizacaoAtoPago::class)->autorizar('ce-pedido', $chave, $p->consulta_lote_id, $total)) {
-            $this->recusar($p, 'sem autorização de ato pago');
-
-            return;
-        }
         // Durável ANTES do único HTTP que pode debitar; quem chegar depois desta linha não pede.
         $seguir = DB::transaction(function () use ($p) {
             $t = CertidaoPedido::whereKey($p->id)->lockForUpdate()->first();
             if ($t === null || $t->estado !== PesquisaQualificada::ENVIANDO || ($t->correlacao['qualif_fase'] ?? '') !== 'preparacao') {
                 return false;
             }
-            $t->update(['correlacao' => array_replace($t->correlacao, ['qualif_fase' => 'envio', 'envio_em' => now()->toIso8601String()])]);
+            // `reconciliar_em` nasce junto: se este processo morrer daqui em diante, a varredura continua.
+            $t->update(['correlacao' => array_replace($t->correlacao, ['qualif_fase' => 'envio', 'envio_em' => now()->toIso8601String(),
+                'reconciliar_em' => now()->addMinutes(6)->toIso8601String()])]);
 
             return true;
         });
         if (! $seguir) {
             return;
         }
+        // Só quem venceu a fase autoriza: outra execução renovaria o prazo e encurtaria a prova do AUSENTE.
+        // Sem autorização da produção o robô recusa o ato (AutorizacaoAtoPago, 20/10/2026).
+        if (! app(AutorizacaoAtoPago::class)->autorizar('ce-pedido', $chave, $p->consulta_lote_id, $total)) {
+            $this->recusar($p, 'sem autorização de ato pago', comProva: true);
+
+            return;
+        }
         $this->avisar($p, 'tentativa');
-        AndarPesquisaQualificadaJob::dispatch($p->id, 'reconciliar')->delay(now()->addMinutes(5));
 
         try {
             $r = $this->rpa->riCePedido($this->imovel($p) + [
@@ -130,15 +155,16 @@ class PesquisaQualificadaRobo
         $this->desfecho($p, $r, 'ambiguo');
     }
 
-    /** Só LÊ a intenção durável do nó: nunca pede de novo. */
+    /** Só LÊ a intenção durável do nó: nunca pede de novo. Quem chama é a varredura `onr:conferir-qualificadas`. */
     public function reconciliar(CertidaoPedido $pedido): void
     {
-        $p = $pedido->fresh();
-        $c = (array) ($p?->correlacao ?? []);
-        if ($p === null || $p->estado !== PesquisaQualificada::ENVIANDO || ($c['qualif_fase'] ?? '') !== 'envio'
-            || isset($c['numero_pedido']) || ($c['qualif_conferencia_humana'] ?? false)) {
+        Cache::forget(self::chaveVarredura($pedido->id));
+        $p = $this->seEmDuvida($pedido, fn (array $c) => isset($c['reconciliar_em']) && now()->gte(Carbon::parse($c['reconciliar_em'])),
+            fn (array $c) => ['reconciliar_em' => now()->addMinutes(5)->toIso8601String()]);
+        if ($p === null) {
             return;
         }
+        $c = (array) $p->correlacao;
         try {
             $r = $this->rpa->riCeEstado((string) $c['chave_idempotencia']);
         } catch (\Throwable $e) {
@@ -146,8 +172,7 @@ class PesquisaQualificadaRobo
             $r = ['estado' => 'FALHA'];
         }
         $estado = (string) ($r['estado'] ?? '');
-        $envio = isset($c['envio_em']) ? Carbon::parse($c['envio_em']) : $p->updated_at;
-        if ($estado === 'AUSENTE' && $envio->lte(now()->subMinutes(self::AUSENTE_PROVA_SEM_ATO_MIN))) {
+        if ($estado === 'AUSENTE' && Carbon::parse($c['envio_em'])->lte(now()->subMinutes(self::AUSENTE_PROVA_SEM_ATO_MIN))) {
             $r = ['estado' => 'NAO_ENVIADO', 'motivo' => 'o nó não guardou intenção e a autorização venceu'];
         }
         if ($this->desfecho($p, $r, null)) {
@@ -155,14 +180,48 @@ class PesquisaQualificadaRobo
         }
         $tentativa = (int) ($c['reconciliacoes'] ?? 0) + 1;
         if ($tentativa >= self::MAX_RECONCILIACOES) {
-            $this->pedidos->marcarConferenciaHumana($p, 'sem prova depois de '.$tentativa.' leituras: '.$estado);
-            Log::error('Pesquisa qualificada exige conferência humana; ato nunca repetido', ['pedido_id' => $p->id]);
-            $this->avisar($p, 'conferencia_humana', $estado);
+            if ($this->pedidos->marcarConferenciaHumana($p, 'sem prova depois de '.$tentativa.' leituras: '.$estado)) {
+                Log::error('Pesquisa qualificada exige conferência humana; ato nunca repetido', ['pedido_id' => $p->id]);
+                $this->avisar($p, 'conferencia_humana', $estado);
+            }
 
             return;
         }
-        $p->update(['correlacao' => array_replace($p->correlacao, ['reconciliacoes' => $tentativa])]);
-        AndarPesquisaQualificadaJob::dispatch($p->id, 'reconciliar')->delay(now()->addMinutes($tentativa <= 5 ? 2 : 30));
+        $this->seEmDuvida($p, fn () => true, fn () => ['reconciliacoes' => $tentativa,
+            'reconciliar_em' => now()->addMinutes($tentativa <= 5 ? 2 : 30)->toIso8601String()]);
+    }
+
+    public static function chaveVarredura(int $pedidoId): string
+    {
+        return 'qualificada:'.$pedidoId.':reconciliar';
+    }
+
+    /** Pedido pago que não chegou a começar (job perdido): nada foi ao ONR, o valor volta. */
+    public function envioPerdido(CertidaoPedido $p): void
+    {
+        $this->recusar($p, 'o envio não começou a tempo');
+    }
+
+    /**
+     * Relê sob trava e grava só se o pedido continua em envio sem protocolo e sem conferência humana:
+     * a leitura do nó leva segundos, e um protocolo gravado nesse meio tempo não pode ser apagado.
+     *
+     * @param  \Closure(array<string, mixed>): bool  $quando
+     * @param  \Closure(array<string, mixed>): array<string, mixed>  $mudar
+     */
+    private function seEmDuvida(CertidaoPedido $pedido, \Closure $quando, \Closure $mudar): ?CertidaoPedido
+    {
+        return DB::transaction(function () use ($pedido, $quando, $mudar) {
+            $p = CertidaoPedido::whereKey($pedido->id)->where('tipo', PesquisaQualificada::TIPO)->lockForUpdate()->first();
+            $c = (array) ($p?->correlacao ?? []);
+            if ($p === null || $p->estado !== PesquisaQualificada::ENVIANDO || ($c['qualif_fase'] ?? '') !== 'envio'
+                || isset($c['numero_pedido']) || ($c['qualif_conferencia_humana'] ?? false) || ! $quando($c)) {
+                return null;
+            }
+            $p->update(['correlacao' => array_replace($c, $mudar($c))]);
+
+            return $p;
+        });
     }
 
     /** O job morreu: antes do envio nada foi ao ONR (estorna); depois, só a reconciliação decide. */
@@ -173,8 +232,8 @@ class PesquisaQualificadaRobo
 
             return;
         }
-        $p = $p->fresh();
-        if ($passo === 'enviar' && $p?->estado === PesquisaQualificada::ENVIANDO && ($p->correlacao['qualif_fase'] ?? '') === 'preparacao') {
+        if ($passo === 'enviar') {
+            // Só devolve se ainda está em `preparacao` (conferido sob trava); em `envio` a varredura decide.
             $this->recusar($p, 'job do envio falhou antes do ato: '.Str::limit($erro, 160));
         }
     }
@@ -190,13 +249,19 @@ class PesquisaQualificadaRobo
         $protocolo = (string) ($r['protocolo'] ?? '');
         if ($protocolo !== '' && preg_match(PesquisaQualificada::PROTOCOLO, $protocolo) === 1
             && in_array($estado, ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO'], true)) {
-            $this->pedidos->registrarProtocolo($p, $protocolo, is_numeric($r['saldo_depois'] ?? null) ? (float) $r['saldo_depois'] : null);
-            $this->avisar($p->fresh(), 'protocolado');
+            try {
+                $this->pedidos->registrarProtocolo($p, $protocolo, is_numeric($r['saldo_depois'] ?? null) ? (float) $r['saldo_depois'] : null);
+                $this->avisar($p->fresh(), 'protocolado');
+            } catch (\LogicException $e) {
+                report($e);
+                $this->pedidos->registrarProtocoloObservado($p, $protocolo, $e->getMessage());
+                $this->avisar($p->fresh(), 'conferencia_humana', 'protocolo '.$protocolo.' não gravado: '.$e->getMessage());
+            }
 
             return true;
         }
         if (in_array($estado, self::ANTES_DO_ATO, true)) {
-            $this->recusar($p, 'robô: '.$estado.(isset($r['motivo']) ? ' · '.Str::limit((string) $r['motivo'], 160) : ''));
+            $this->recusar($p, 'robô: '.$estado.(isset($r['motivo']) ? ' · '.Str::limit((string) $r['motivo'], 160) : ''), comProva: true);
 
             return true;
         }
@@ -207,10 +272,11 @@ class PesquisaQualificadaRobo
         return false;
     }
 
-    private function recusar(CertidaoPedido $p, string $detalhe): void
+    private function recusar(CertidaoPedido $p, string $detalhe, bool $comProva = false): void
     {
-        $this->pedidos->estornarSemAto($p, $detalhe);
-        $this->avisar($p, 'recusado', $detalhe);
+        if ($this->pedidos->estornarSemAto($p, $detalhe, $comProva)) {
+            $this->avisar($p, 'recusado', $detalhe);
+        }
     }
 
     /** @return array{uf: string, municipio: string, cartorios: list<string>} */

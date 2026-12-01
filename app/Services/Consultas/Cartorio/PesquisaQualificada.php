@@ -62,7 +62,7 @@ class PesquisaQualificada
     private const MAX_CARTORIOS = 30;
 
     /** Cotação sem resposta além disto é dada como falha (o job morreu). */
-    private const COTACAO_SEM_RESPOSTA_MIN = 10;
+    public const COTACAO_SEM_RESPOSTA_MIN = 10;
 
     /** Mesma pesquisa ainda aguardando os cartórios: não se paga duas vezes. */
     private const REPETIDA_DIAS = 10;
@@ -286,15 +286,20 @@ class PesquisaQualificada
         });
     }
 
-    /** O robô PROVOU que não houve ato: devolve o valor uma vez e encerra. */
-    public function estornarSemAto(CertidaoPedido $pedido, string $motivo): void
+    /**
+     * Devolve o valor uma vez e encerra. Antes da fase `envio` nada foi ao ONR; depois dela, só com
+     * prova (`comProva`): o robô disse que não houve ato, ou nós não chegamos a chamá-lo.
+     *
+     * @return bool `false` = nada mudou (outra execução já decidiu, protocolo gravado ou conferência humana)
+     */
+    public function estornarSemAto(CertidaoPedido $pedido, string $motivo, bool $comProva = false): bool
     {
-        DB::transaction(function () use ($pedido, $motivo) {
+        return DB::transaction(function () use ($pedido, $motivo, $comProva) {
             $p = $this->travar($pedido);
             $c = (array) $p->correlacao;
             if ($p->estado !== self::ENVIANDO || isset($c['numero_pedido']) || ($c['qualif_conferencia_humana'] ?? false)
-                || ($c['qualif_estornado'] ?? false)) {
-                return;
+                || ($c['qualif_estornado'] ?? false) || (! $comProva && ($c['qualif_fase'] ?? '') !== 'preparacao')) {
+                return false;
             }
             $total = (float) (((array) $p->alvo_contexto)['preco']['total'] ?? 0);
             $ja = SaldoTransacao::where('source_type', CertidaoPedido::class)->where('source_id', $p->id)
@@ -304,9 +309,12 @@ class PesquisaQualificada
             }
             $c['qualif_estornado'] = true;
             $c['qualif_motivo'] = Str::limit($motivo, 300);
+            $c['reconciliar_em'] = null;
             $mensagem = 'Não foi possível enviar o pedido ao ONR e nada foi cobrado pelo cartório. O valor voltou ao seu saldo.';
             $p->update(['estado' => CertidaoPedido::FALHOU, 'erro' => $mensagem, 'concluido_em' => now(), 'correlacao' => $c]);
             $this->atualizarCard($p, 'CANCELADO', $mensagem);
+
+            return true;
         });
     }
 
@@ -346,25 +354,72 @@ class PesquisaQualificada
                     'status' => 'estimado', 'consulta_lote_id' => $p->consulta_lote_id, 'origem' => 'consulta', 'created_at' => now()]);
                 $c['qualif_custo_registrado'] = true;
             }
+            $c['reconciliar_em'] = null;
             $p->update(['estado' => self::AGUARDA, 'correlacao' => $c, 'erro' => null]);
             $this->atualizarCard($p, 'EM_EMISSAO', 'Pedido feito no ONR, protocolo '.$protocolo.'. Os cartórios respondem em até '
                 .self::PRAZO_DIAS_UTEIS.' dias úteis.');
         });
     }
 
-    /** Envio sem prova esgotou a reconciliação: nada se repete nem se devolve sozinho. */
-    public function marcarConferenciaHumana(CertidaoPedido $pedido, string $detalhe): void
+    /**
+     * Protocolo que o portal mostrou e que não pôde ser gravado (já é de outro pedido, ou este já foi
+     * estornado): fica registrado em qualquer estado e a equipe decide. Nunca se perde em silêncio.
+     */
+    public function registrarProtocoloObservado(CertidaoPedido $pedido, string $protocolo, string $motivo): void
     {
-        DB::transaction(function () use ($pedido, $detalhe) {
+        DB::transaction(function () use ($pedido, $protocolo, $motivo) {
+            $p = $this->travar($pedido);
+            $p->update(['correlacao' => array_replace((array) $p->correlacao, [
+                'qualif_protocolo_observado' => $protocolo, 'qualif_conferencia_humana' => true,
+                'qualif_motivo' => Str::limit($motivo, 300), 'reconciliar_em' => null,
+            ])]);
+            if ($p->estado === self::ENVIANDO) {
+                $this->atualizarCard($p, 'ENVIANDO', 'O envio ao ONR está em conferência pela nossa equipe. Não peça de novo.');
+            }
+        });
+    }
+
+    /**
+     * Envio sem prova esgotou a reconciliação: nada se repete nem se devolve sozinho.
+     *
+     * @return bool `false` = o pedido já tinha desfecho
+     */
+    public function marcarConferenciaHumana(CertidaoPedido $pedido, string $detalhe): bool
+    {
+        return DB::transaction(function () use ($pedido, $detalhe) {
             $p = $this->travar($pedido);
             $c = (array) $p->correlacao;
-            if ($c['qualif_conferencia_humana'] ?? false) {
-                return;
+            if ($p->estado !== self::ENVIANDO || isset($c['numero_pedido']) || ($c['qualif_conferencia_humana'] ?? false)) {
+                return false;
             }
             $c['qualif_conferencia_humana'] = true;
             $c['qualif_motivo'] = Str::limit($detalhe, 300);
+            $c['reconciliar_em'] = null;
             $p->update(['correlacao' => $c]);
             $this->atualizarCard($p, 'ENVIANDO', 'O envio ao ONR está em conferência pela nossa equipe. Não peça de novo.');
+
+            return true;
+        });
+    }
+
+    /** A equipe conferiu no RI Digital: protocolo achado, ou nada foi enviado (`null`, devolve o valor). */
+    public function resolverConferencia(CertidaoPedido $pedido, ?string $protocolo): bool
+    {
+        return DB::transaction(function () use ($pedido, $protocolo) {
+            $p = $this->travar($pedido);
+            $c = (array) $p->correlacao;
+            if ($p->estado !== self::ENVIANDO || ! ($c['qualif_conferencia_humana'] ?? false)) {
+                return false;
+            }
+            unset($c['qualif_conferencia_humana']);
+            $c['qualif_conferido_em'] = now()->toIso8601String();
+            $p->update(['correlacao' => $c]);
+            if ($protocolo === null) {
+                return $this->estornarSemAto($p, 'conferência da equipe: nada enviado ao ONR', comProva: true);
+            }
+            $this->registrarProtocolo($p, $protocolo);
+
+            return true;
         });
     }
 
