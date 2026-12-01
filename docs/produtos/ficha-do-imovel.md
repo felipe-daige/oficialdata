@@ -52,7 +52,10 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - [x] Área logada, 1ª parte: entrar pelo link no e-mail, sem senha (Felipe, 01/12/2026), e "Meus
   pedidos" (`AreaFichaController`, `LoginFicha`). Link assinado de 30 min e uso único (nonce no
   cache); a tela responde igual para qualquer e-mail; só conta nascida na Ficha, ativa e não admin
-  recebe link; sessão só no host da Ficha. Liga com `FICHA_COMPRA`.
+  recebe link; sessão só no host da Ficha. Abrir o link só mostra "Entrar como": o login é no clique
+  (POST com CSRF), porque antivírus de e-mail abre links sozinho. Comprador da Ficha não ganha cadastro
+  de empresa própria (o documento da compra não é conferido). Liga com `FICHA_COMPRA`.
+  Pendente, menor: teto diário de links por e-mail, tempo de resposta igual para e-mail com e sem conta.
 - [ ] Área do cliente, resto (Clientes, Equipe e Plano com a assinatura; Vigias com o vigia), produtos compostos novos, pacote e lançamento (DNS, TLS,
   remetente de e-mail, robots e sitemap).
 

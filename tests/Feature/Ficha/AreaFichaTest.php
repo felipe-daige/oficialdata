@@ -62,15 +62,58 @@ it('responde igual para qualquer e-mail e só manda link para conta da Ficha ati
     Notification::assertSentTimes(LinkEntrarFichaNotification::class, 1);
 });
 
-it('o link entra uma vez só e leva a Meus pedidos', function () {
+it('abrir o link não entra nem gasta: antivírus de e-mail abre links sozinho', function () {
+    areaConta();
+    $url = areaLink($this);
+
+    foreach ([1, 2] as $vez) {
+        $r = $this->get($url)->assertOk()->assertSee('Entrar como')->assertSee('ana@exemplo.com')->assertSee('method="POST"', false);
+        expect($r->headers->get('Referrer-Policy'))->toBe('no-referrer');
+    }
+    $this->assertGuest();
+});
+
+it('o botão do link entra uma vez só e leva a Meus pedidos', function () {
     $u = areaConta();
     $url = areaLink($this);
 
-    $this->get($url)->assertRedirect($this->h.'/conta/pedidos');
+    $this->post($url)->assertRedirect($this->h.'/conta/pedidos');
     $this->assertAuthenticatedAs($u);
     auth()->logout();
-    $this->get($url)->assertOk()->assertSee('Este link já foi usado ou venceu');
+    $this->post($url)->assertOk()->assertSee('Este link já foi usado ou venceu');
     $this->assertGuest();
+});
+
+it('quem já entrou e abre o link de novo vai direto para Meus pedidos', function () {
+    $u = areaConta();
+    $url = areaLink($this);
+    $this->post($url);
+    $this->get($url)->assertRedirect($this->h.'/conta/pedidos');
+});
+
+it('entrar na área não cria cadastro de empresa própria com o documento digitado na compra', function () {
+    $u = areaConta(['cpf' => '52998224725']);
+    $this->actingAs($u)->get($this->h.'/conta/pedidos')->assertOk();
+
+    expect(App\Models\Cliente::where('user_id', $u->id)->count())->toBe(0);
+});
+
+it('dois cliques ao mesmo tempo: quem chega depois não entra', function () {
+    areaConta();
+    $url = areaLink($this);
+    $nonce = basename(parse_url($url, PHP_URL_PATH));
+    // O outro clique marcou o uso entre a leitura e a marcação deste.
+    Illuminate\Support\Facades\Cache::add('ficha-entrar-nonce:usado:'.$nonce, 1, 60);
+
+    expect(app(App\Services\Ficha\LoginFicha::class)->consumir($nonce))->toBeNull();
+});
+
+it('a chave do link não se confunde com o freio por e-mail', function () {
+    areaConta();
+    $url = areaLink($this);
+    $nonce = basename(parse_url($url, PHP_URL_PATH));
+
+    expect(Illuminate\Support\Facades\Cache::has('ficha-entrar:'.$nonce))->toBeFalse();
 });
 
 it('link vencido ou adulterado não entra', function () {
@@ -79,6 +122,7 @@ it('link vencido ou adulterado não entra', function () {
 
     $this->travel(31)->minutes();
     $this->get($url)->assertSee('Este link já foi usado ou venceu');
+    $this->post($url)->assertSee('Este link já foi usado ou venceu');
     $this->travelBack();
     $this->get(preg_replace('/signature=[^&]+/', 'signature=0', $url))->assertSee('Este link já foi usado ou venceu');
     $this->assertGuest();
@@ -88,9 +132,9 @@ it('link com a assinatura adulterada é recusado e não gasta o link verdadeiro'
     $u = areaConta();
     $url = areaLink($this);
 
-    $this->get(preg_replace('/signature=[^&]+/', 'signature=0', $url))->assertSee('Este link já foi usado ou venceu');
+    $this->post(preg_replace('/signature=[^&]+/', 'signature=0', $url))->assertSee('Este link já foi usado ou venceu');
     $this->assertGuest();
-    $this->get($url)->assertRedirect($this->h.'/conta/pedidos');
+    $this->post($url)->assertRedirect($this->h.'/conta/pedidos');
     $this->assertAuthenticatedAs($u);
 });
 

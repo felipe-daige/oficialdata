@@ -35,6 +35,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::get('/entrar', [AreaFichaController::class, 'entrar'])->name('entrar');
     Route::post('/entrar', [AreaFichaController::class, 'pedirLink'])->middleware('throttle:5,10,ficha-entrar')->name('entrar.pedir');
     Route::get('/entrar/{nonce}', [AreaFichaController::class, 'link'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.link');
+    Route::post('/entrar/{nonce}', [AreaFichaController::class, 'confirmar'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.confirmar');
     Route::post('/sair', [AreaFichaController::class, 'sair'])->name('sair');
     Route::get('/conta/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
     Route::redirect('/conta', '/conta/pedidos');

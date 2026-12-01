@@ -34,19 +34,41 @@ class AreaFichaController extends Controller
         return redirect()->to(MarcaFicha::url('/entrar'))->with('status', self::RESPOSTA);
     }
 
+    /** Abrir o link só mostra o botão: quem abre sozinho (antivírus de e-mail) não gasta nem entra. */
     public function link(Request $request, string $nonce): Response
+    {
+        $this->exigir();
+        if ($this->login->podeEntrar(Auth::user())) {
+            return redirect()->to(MarcaFicha::url('/conta/pedidos'));
+        }
+        $user = $request->hasValidSignature() ? $this->login->quem($nonce) : null;
+        if ($user === null) {
+            return $this->linkInvalido();
+        }
+
+        return $this->tela('ficha.entrar-confirmar', ['titulo' => 'Entrar | '.MarcaFicha::NOME,
+            'email' => $user->email, 'acao' => $request->fullUrl()]);
+    }
+
+    /** O clique no botão (POST com CSRF) gasta o link e entra. */
+    public function confirmar(Request $request, string $nonce): Response
     {
         $this->exigir();
         $user = $request->hasValidSignature() ? $this->login->consumir($nonce) : null;
         if ($user === null) {
-            return $this->tela('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME,
-                'erroLink' => 'Este link já foi usado ou venceu. Peça um novo abaixo.']);
+            return $this->linkInvalido();
         }
 
         Auth::login($user);
         $request->session()->regenerate();
 
         return redirect()->to(MarcaFicha::url('/conta/pedidos'));
+    }
+
+    private function linkInvalido(): Response
+    {
+        return $this->tela('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME,
+            'erroLink' => 'Este link já foi usado ou venceu. Peça um novo abaixo.']);
     }
 
     public function sair(Request $request): RedirectResponse
