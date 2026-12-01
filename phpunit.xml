@@ -26,6 +26,8 @@
           feedback_phpunit_server_vars. O banco de teste é oficialdata_test (pgsql).
         -->
         <server name="APP_ENV" value="testing" force="true"/>
+        <!-- Ficha do Imóvel: o host próprio existe nos testes; em produção nasce desligado. -->
+        <server name="FICHA_URL" value="https://fichadoimovel.com.br" force="true"/>
         <!-- Toggle operacional do .env (CEAT na busca nacional, 13/11/2026): o teste liga quando quer. -->
         <server name="API_BUSCA_NACIONAL_CEAT_DIGITAL" value="false" force="true"/>
         <server name="API_BUSCA_NACIONAL_CEAT_FISICA" value="false" force="true"/>
