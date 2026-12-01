@@ -212,6 +212,20 @@ Lido no HTML e no JavaScript públicos de `ridigital.org.br/CE/NewPesquisaPrevia
     nome vem do postback `btnOkCPF`.
   - SP com 2 cartórios põe `hdnShowMessagePO` = `true`, mas não travou o avanço: chegou à tela do CPF.
   - `hdID` é o código da conta (igual em toda tela), não um pedido.
+- **Rotas do robô (01/12/2026, `docker/rpa-onr/src/onr/ridigital/ce-*.js`, imagem `rpa-20261201-onr-a-amd64`):**
+  - `POST /onr/ce/medir` `{uf, passos}`: anda a tela com passos do corpo; nenhum passo envia CPF e a rede
+    aborta o que cobra.
+  - `POST /onr/ce/preparar` `{uf, municipio, cartorios: ["1", …]}`: cotação R$ 0 (`cartorios[].valor/iss/total`,
+    `total`, `saldo`, `pedido_permitido`). Cartório por ordinal da cidade; total conferido contra a tela.
+    Ao vivo em 01/12: SP 1+2 R$ 15,24 em 14,7 s; Campo Grande 1 R$ 17,47 em 12,5 s.
+  - `POST /onr/ce/pedido` `{chave_idempotencia, uf, municipio, cartorios, documento, finalidade, total_autorizado,
+    captcha_token}`: portão `RPA_ONR_CE_PERMITIR` e `atoAutorizado` (rota `ce-pedido`). Estados:
+    `PEDIDO_INVALIDO`, `PROTOCOLO_DESLIGADO`, `NAO_AUTORIZADO`, `CHAVE_DIVERGENTE`, `COTACAO_DIVERGENTE`,
+    `ACIMA_DO_TETO`, `SALDO_INSUFICIENTE`, `NAO_ENVIADO` (antes do clique, nada cobrado), `AMBIGUO` (depois do
+    clique, nunca reenvia), `PROTOCOLADO` / `JA_EXISTE`. Intenção em `/estado/onr/ce/pedidos`; evidência em
+    `rpa/ridigital/ce/pedido-<chave>.html`.
+  - 🔴 Falta medir com dinheiro: a tela depois do "Finalizar", a resposta do `WS_CadastraPesquisaCartorio` e a
+    leitura das respostas em `ListagemPesquisasCE.aspx` (vazia em 01/12: a conta nunca pediu).
 - Consequência para o robô: tudo até o passo 3 é R$ 0 e lê o total exato; o passo 4 só com
   autorização de ato pago (`AutorizacaoAtoPago`) e captcha resolvido.
 
