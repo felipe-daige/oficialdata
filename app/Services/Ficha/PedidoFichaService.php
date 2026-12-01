@@ -140,7 +140,7 @@ class PedidoFichaService
                 }
 
                 // O worker monta o PDF: a marca viaja no relatório, não no host.
-                $relatorio->update(['composicao' => ['marca' => MarcaPdf::FICHA] + (array) $relatorio->composicao]);
+                $relatorio->update(['composicao' => ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => $pedido->id] + (array) $relatorio->composicao]);
                 $pedido->update(['status' => FichaPedido::EM_PRODUCAO, 'pago_em' => now(), 'relatorio_pedido_id' => $relatorio->id]);
             });
         } catch (\Throwable $e) {

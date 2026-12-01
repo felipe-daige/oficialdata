@@ -10,7 +10,7 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 function pdfFichaHtml(?string $marca): string
 {
     $pedido = RelatorioPedido::create(['user_id' => User::factory()->create()->id, 'tipo' => 'imovel', 'documento' => '52998224725', 'tipo_pessoa' => 'PF',
-        'finalidade' => 'x', 'status' => RelatorioPedido::STATUS_PROCESSANDO, 'composicao' => $marca === null ? [] : ['marca' => $marca]]);
+        'finalidade' => 'x', 'status' => RelatorioPedido::STATUS_PROCESSANDO, 'composicao' => $marca === null ? [] : ['marca' => $marca, 'ficha_pedido' => 4321]]);
 
     return view('reports.relatorio.imovel', [
         'comCapa' => false, 'pedido' => $pedido, 'nome' => 'MARIA', 'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'],
@@ -47,6 +47,12 @@ it('o PDF da OficialData não muda: nome, símbolo e textos de sempre', function
     expect($html)->toContain('>OficialData</span>')->toContain(App\Support\PdfReport::simboloDataUri())
         ->toContain('voltou para o seu saldo')->toContain('Consulte pela plataforma')->toContain('conciliada em saldo')
         ->not->toContain('Ficha do Imóvel');
+});
+
+it('o número do pedido no PDF da Ficha é o que o comprador vê na página dele', function () {
+    expect(pdfFichaHtml('ficha'))->toContain('Pedido #4321')->not->toContain('Pedido #'.RelatorioPedido::max('id').' ');
+    $html = pdfFichaHtml(null);
+    expect($html)->toContain('Pedido #'.RelatorioPedido::max('id'))->not->toContain('Pedido #4321');
 });
 
 it('marca desconhecida cai na OficialData e o símbolo da Ficha existe', function () {

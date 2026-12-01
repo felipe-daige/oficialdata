@@ -23,11 +23,13 @@ final class MarcaPdf
         public readonly string $simbolo,
         public readonly string $caixa,
         public readonly bool $ficha,
+        /** Número do pedido que o comprador da Ficha vê; null = o do próprio relatório. */
+        public readonly ?int $pedido = null,
     ) {}
 
     public static function de(RelatorioPedido $pedido): self
     {
-        return data_get($pedido->composicao, 'marca') === self::FICHA ? self::ficha() : self::oficialData();
+        return data_get($pedido->composicao, 'marca') === self::FICHA ? self::ficha((int) data_get($pedido->composicao, 'ficha_pedido') ?: null) : self::oficialData();
     }
 
     public static function oficialData(): self
@@ -35,8 +37,8 @@ final class MarcaPdf
         return new self(Marca::nome(), PdfReport::simboloDataUri(), '#061122', false);
     }
 
-    public static function ficha(): self
+    public static function ficha(?int $pedido = null): self
     {
-        return new self(MarcaFicha::NOME, PdfReport::simboloFichaDataUri(), '#1F7A5A', true);
+        return new self(MarcaFicha::NOME, PdfReport::simboloFichaDataUri(), '#1F7A5A', true, $pedido);
     }
 }

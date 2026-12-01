@@ -151,7 +151,7 @@ it('o relatório aberto pela Ficha leva a marca dela e mantém o resto da compos
     fichaPagar($p);
     $comp = $p->refresh()->relatorio->composicao;
 
-    expect($comp['marca'])->toBe('ficha')->and(data_get($comp, 'opcoes.imovel.matricula'))->toBe('555')->and(data_get($comp, 'preco.total'))->toEqual(173.1);
+    expect($comp['marca'])->toBe('ficha')->and($comp['ficha_pedido'])->toBe($p->id)->and(data_get($comp, 'opcoes.imovel.matricula'))->toBe('555')->and(data_get($comp, 'preco.total'))->toEqual(173.1);
 });
 
 it('Pix pendente não abre nada', function () {
