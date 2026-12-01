@@ -1007,6 +1007,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 01/12/2026 — Identidade municipal das APIs de IPTU no guia e na documentação. Ver [API](plataforma/api/README.md).
+
 - [ ] 2026-10-27 — [Cadastro: Cloudflare Turnstile](plataforma/cadastro-turnstile.md): CAPTCHA anti-abuse no `POST /cadastro`, fail-closed com gate de config; spec pronta para implementação por outro agente. Origem: incidente user 636 ([operacao/incidente-2026-10-20](operacao/incidente-2026-10-20-conta-maliciosa-636.md)).
 
 - [x] 2026-10-17 — [Portal API: Webhook e KPIs](plataforma/api/area-isolada.md#webhook-restrito-e-kpis-compactos--17102026): selo lateral Em breve, abertura só por ator admin e KPIs compactos; 25 testes/227 asserções e revisão claro/escuro desktop/mobile.

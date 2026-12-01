@@ -2,6 +2,7 @@
 
 namespace App\Services\Api;
 
+use App\Support\Consultas\MarcaCnd;
 use Illuminate\Support\Str;
 
 /**
@@ -67,6 +68,16 @@ class EspecificacaoCertidaoIptuPorCidade extends EspecificacaoCertidaoIptu
     protected function nomeOrgao(): string
     {
         return 'Prefeitura de '.($this->cidade()['nome'] ?? $this->chave());
+    }
+
+    public function orgao(): array
+    {
+        $orgao = parent::orgao();
+        $cidade = $this->cidade();
+        $marca = MarcaCnd::para('cnd_municipal', ['municipio' => $cidade['nome'] ?? '', 'uf' => $cidade['uf'] ?? '']);
+        $orgao['logo'] = $marca['logo'] ?? $orgao['logo'];
+
+        return $orgao;
     }
 
     public function parametros(): array
