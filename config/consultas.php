@@ -1199,8 +1199,10 @@ return [
                 2 => env('TJSP_EPROC_PUBLICO_2G_URL', 'https://eproc2g-consulta.tjsp.jus.br/eproc'),
             ],
             'custo_captcha' => (float) env('TJSP_EPROC_PUBLICO_CUSTO', 0.01),
-            // O INSS voltou 995 no SP (corte de 1.000 menos algum filtro): perto do teto já é corte.
-            'limite_corte' => 990,
+            // O corte de 1.000 vem ANTES de um filtro da origem, então a parte grande volta com menos:
+            // medido em 01/12/2026, Banco do Brasil 822 no SP (o nosso índice tem 48.777 dele desde
+            // jul/2025), Itaú 959, Nubank 987, INSS 995. A partir de 800 a relação é dada como cortada.
+            'limite_corte' => 800,
             'timeout' => (int) env('TJSP_EPROC_PUBLICO_TIMEOUT', 90),
             'pausa_ms' => 300,
         ],
