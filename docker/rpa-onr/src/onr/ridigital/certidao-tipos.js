@@ -497,3 +497,79 @@ export const pedirCertidaoTipo = (page, alvo, { valorMaximo = null } = {}) => ex
 }, { valorMaximo });
 
 export const estadoTipo = (chave) => estadoGuardadoTipo(chave, estadoPedidosVm(RAIZ_TIPOS).ler);
+
+/** Pedido de ORÇAMENTO: só o "Concluir" (R$ 0 no portal, medido na cadeia em 18/11/2026). Nunca repetir. */
+export async function protocolarOrcamentoTipo(page, v, tela, { chave, registrarProtocolo = async () => {},
+  salvarEvidencia = async (html) => {
+    await mkdir(`/dados/${PASTA_EVIDENCIA}`, { recursive: true });
+    await writeFile(`/dados/${PASTA_EVIDENCIA}/tipo-${chave}-orcamento.html`, redigir(html), { mode: 0o600 });
+  } }) {
+  if (tela?.url !== URL_ASSISTENTE) throw layout('URL da confirmação divergente');
+  const r = await page.evaluate(enviarPassoPagoCertidao, { tela, finalidade: String(v.finalidade), etapa: 'concluir' });
+  if (r.protocolo) await registrarProtocolo(r.protocolo);
+  await salvarEvidencia(r.html);
+  return { protocolo: r.protocolo ?? null };
+}
+
+/**
+ * Fronteira do pedido de ORÇAMENTO (vintenária, propriedade, agronegócio e o que a tela der a R$ 0,00), no
+ * molde da cadeia dominial: a tela tem de estar em modo orçamento; um "Concluir" por chave; intenção antes.
+ * A leitura do orçamento e a quitação da cadeia conferem matrícula e ainda não servem a estes tipos.
+ */
+export async function executarOrcamentoTipo(alvo, d) {
+  const v = validarAlvoTipo(alvo);
+  const chave = String(alvo?.chave_idempotencia ?? '');
+  if (!v || !UUID.test(chave)) return { estado: 'PEDIDO_INVALIDO' };
+  if (!PARES[`${v.tipo}/${v.pedido_por}`].medido) return { estado: 'PAR_NAO_MEDIDO' };
+  const identidade = identidadeTipo(v);
+  const existente = await d.ler(chave);
+  if (existente) {
+    if (existente.identidade !== identidade) return { estado: 'CHAVE_DIVERGENTE' };
+    return { ...existente, estado: existente.protocolo ? 'JA_EXISTE' : 'AMBIGUO' };
+  }
+  if (!d.permitir) return { estado: 'PROTOCOLO_DESLIGADO' };
+  let preparo;
+  try { preparo = await d.preparar(alvo); } catch (e) { return { estado: 'NAO_ENVIADO', motivo: String(e?.message ?? e).slice(0, 200) }; }
+  if (['TIPO_INDISPONIVEL', 'DADOS_RECUSADOS'].includes(preparo?.estado)) {
+    return { estado: preparo.estado, ...(preparo.mensagem ? { mensagem: preparo.mensagem } : {}) };
+  }
+  if (preparo?.estado !== 'SUCESSO') return { estado: 'NAO_ENVIADO', motivo: 'preparo sem sucesso' };
+  // Valor na confirmação = este tipo é cobrado na hora neste cartório: não é o fluxo de orçamento.
+  if (preparo.modo !== 'orcamento' || preparo.emolumento !== 0) return { estado: 'COTACAO_DIVERGENTE', emolumento: preparo.emolumento };
+  if (!(preparo.finalidades ?? []).includes(v.finalidade)) return { estado: 'NAO_ENVIADO', motivo: 'finalidade fora da tela' };
+  const intento = { estado: 'AMBIGUO', identidade, imovel: sha(['chave', chave]), chave_idempotencia: chave, cns: preparo.cns ?? null,
+    alvo: { uf: v.uf, municipio: v.municipio, cartorio: v.cartorio, tipo: v.tipo, pedido_por: v.pedido_por }, finalidade: v.finalidade,
+    modo: 'orcamento', dia: d.dia, criado_em: new Date().toISOString() };
+  if (!await d.reservar(chave, intento)) return { estado: 'AMBIGUO', chave_idempotencia: chave };
+  const registrar = async (protocolo) => {
+    if (!PROTOCOLO_CD.test(protocolo ?? '')) throw new Error('protocolo inválido');
+    await d.gravar(chave, { ...intento, estado: 'PROTOCOLADO', protocolo });
+  };
+  let protocolo;
+  try { protocolo = (await d.protocolar(alvo, preparo, chave, registrar))?.protocolo; } catch { /* a intenção conserva a dúvida */ }
+  if (!PROTOCOLO_CD.test(protocolo ?? '')) protocolo = (await d.ler(chave))?.protocolo;
+  if (!PROTOCOLO_CD.test(protocolo ?? '')) return intento;
+  const aceito = { ...intento, estado: 'PROTOCOLADO', protocolo };
+  await d.gravar(chave, aceito);
+  return aceito;
+}
+
+/**
+ * Rota do orçamento, testável: o guardado responde antes do portão (portão fechado nunca faz um pedido feito
+ * parecer "nada feito"); autorização da produção (valor 0) antes da fila.
+ */
+export async function rotaOrcamentoTipo(corpo, { permitido, guardado, autorizar, fila, pedir }) {
+  const ja = await guardado(corpo?.chave_idempotencia);
+  if (ja && ja.estado !== 'AUSENTE') return ja;
+  if (!permitido()) return { estado: 'PROTOCOLO_DESLIGADO' };
+  const aut = await autorizar();
+  if (!aut.ok) return { estado: 'NAO_AUTORIZADO', motivo: aut.motivo };
+  return fila(() => pedir(corpo));
+}
+
+export const pedirOrcamentoTipo = (page, alvo) => executarOrcamentoTipo(alvo, {
+  ...estadoPedidosVm(RAIZ_TIPOS), permitir: certidaoTiposPermitida(), dia: diaDeHoje(),
+  preparar: (a) => prazoVm(() => prepararCertidaoTipo(page, a), 85000),
+  protocolar: (a, preparo, chave, registrar) => prazoVm(() => protocolarOrcamentoTipo(page, validarAlvoTipo(a), preparo.tela,
+    { chave, registrarProtocolo: registrar }), 90000),
+});

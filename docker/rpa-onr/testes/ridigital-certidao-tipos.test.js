@@ -274,3 +274,52 @@ test('estado guardado: só lê', async () => {
   assert.equal(r.protocolo, 'P26120100001D');
   assert.equal(r.identidade, undefined);
 });
+
+// ---- Task 5: pedido de orçamento (R$ 0 no portal; o cartório orça depois) ----
+import { executarOrcamentoTipo, protocolarOrcamentoTipo, rotaOrcamentoTipo } from '../src/onr/ridigital/certidao-tipos.js';
+
+const pedidoVintenaria = { ...alvo('2', '4', { matricula: '19097' }), chave_idempotencia: CHAVE };
+const preparoOrc = (mais = {}) => ({ ...preparoOk({ modo: 'orcamento', emolumento: 0, saldo: null, credito_disponivel: false }), ...mais });
+
+test('orçamento feliz: reserva e um único "Concluir"', async () => {
+  const d = deps({ preparar: async () => { d.log.push('preparar'); return preparoOrc(); } });
+  const r = await executarOrcamentoTipo(pedidoVintenaria, d);
+  assert.equal(r.estado, 'PROTOCOLADO');
+  assert.deepEqual(d.log, ['preparar', 'reservar', 'protocolar']);
+  assert.equal((await executarOrcamentoTipo(pedidoVintenaria, d)).estado, 'JA_EXISTE');
+  assert.equal(d.log.filter((x) => x === 'protocolar').length, 1);
+});
+
+test('orçamento: tela com valor, portão, finalidade e chave divergente param antes', async () => {
+  const comValor = deps({ preparar: async () => preparoOk() });
+  assert.equal((await executarOrcamentoTipo(pedidoVintenaria, comValor)).estado, 'COTACAO_DIVERGENTE');
+  assert.ok(!comValor.log.includes('reservar'));
+  assert.equal((await executarOrcamentoTipo(pedidoVintenaria, deps({ permitir: false }))).estado, 'PROTOCOLO_DESLIGADO');
+  const semFinalidade = deps({ preparar: async () => preparoOrc({ finalidades: ['1'] }) });
+  assert.equal((await executarOrcamentoTipo(pedidoVintenaria, semFinalidade)).estado, 'NAO_ENVIADO');
+  const d = deps({ preparar: async () => preparoOrc() });
+  await executarOrcamentoTipo(pedidoVintenaria, d);
+  assert.equal((await executarOrcamentoTipo({ ...pedidoVintenaria, campos: { matricula: '1' } }, d)).estado, 'CHAVE_DIVERGENTE');
+});
+
+test('orçamento clica só "Concluir"', async () => {
+  const etapas = [];
+  const page = { evaluate: async (_fn, a) => { etapas.push(a.etapa); return { html: '<p>P26120100002D</p>', protocolo: 'P26120100002D' }; } };
+  const r = await protocolarOrcamentoTipo(page, validarAlvoTipo(pedidoVintenaria), { url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', campos: {} },
+    { chave: CHAVE, salvarEvidencia: async () => {} });
+  assert.equal(r.protocolo, 'P26120100002D');
+  assert.deepEqual(etapas, ['concluir']);
+});
+
+test('rota do orçamento: guardado primeiro, depois portão e autorização', async () => {
+  let fila = 0;
+  const base = { permitido: () => true, guardado: async () => ({ estado: 'AUSENTE' }), autorizar: async () => ({ ok: true }),
+    fila: async (t) => { fila += 1; return t(); }, pedir: async () => ({ estado: 'PROTOCOLADO' }) };
+  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, { ...base, permitido: () => false,
+    guardado: async () => ({ estado: 'PROTOCOLADO', protocolo: 'P26120100002D' }) })).protocolo, 'P26120100002D');
+  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, { ...base, permitido: () => false })).estado, 'PROTOCOLO_DESLIGADO');
+  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, { ...base, autorizar: async () => ({ ok: false, motivo: 'x' }) })).estado, 'NAO_AUTORIZADO');
+  assert.equal(fila, 0);
+  assert.equal((await rotaOrcamentoTipo(pedidoVintenaria, base)).estado, 'PROTOCOLADO');
+  assert.equal(fila, 1);
+});
