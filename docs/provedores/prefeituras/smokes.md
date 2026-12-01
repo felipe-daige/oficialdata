@@ -495,6 +495,6 @@ Origem gratuita; captcha de imagem no 2Captcha, teto de R$ 0,20 autorizado pelo 
 mais uma palavra errada de propósito (grátis). Inscrições de anúncios da Caixa.
 
 - `12.147.002`: **Negativa** nº 20478/2026 (script) e nº 20482/2026 (driver, 7 s), validade 90 dias.
-- `12.132.224` e `99.999.999` (inexistente): a mesma frase "Não foi possível gerar a certidão… só é gerada quando a
+- `12.132.224` (anúncio da Caixa) e `99.999.999` (número inventado): a mesma frase "Não foi possível gerar a certidão… só é gerada quando a
   Inscrição informada não possui débitos" (`fatal`, sem afirmar débito).
 - Palavra errada: "Palavra de Verificação não confere, tente novamente!".

@@ -123,7 +123,7 @@ it('captcha que não confere abre outra imagem; sempre errado é retry', functio
     expect($r->status)->toBe('retry')->and($registro['envios'])->toHaveCount(3);
 });
 
-it('"não foi possível gerar" é fatal com a frase: a prefeitura diz o mesmo para débito e para inscrição inexistente', function () {
+it('"não foi possível gerar" é fatal com a frase: a prefeitura disse o mesmo para um imóvel real e para um número inventado', function () {
     grpPortal(['respostas' => [grpPagina('nao_gerada.html')]], $registro);
 
     $r = grpConsultar();

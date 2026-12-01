@@ -30,8 +30,9 @@ MyFaces (`javax.faces.resource/captcha.faces?ln=oam.custom.captcha`, 4 a 8 letra
    - `span.mensagemTitulo` "Palavra de Verificação não confere, tente novamente!" → outra imagem, que já vem na
      resposta (até `tentativas_captcha`);
    - "Atenção! Não foi possível gerar a certidão para o Imobiliário digitado… só é gerada quando a Inscrição
-     informada não possui débitos". 🔴 A mesma frase saiu para inscrição com débito (`12.132.224`) e para
-     inscrição INEXISTENTE (`99.999.999`): vira `fatal` com ela, sem afirmar débito e sem cobrar.
+     informada não possui débitos". 🔴 A mesma frase saiu para um imóvel de anúncio da Caixa
+     (`12.132.224`, situação não confirmada por outra fonte) e para um número inventado (`99.999.999`): ela não
+     prova débito e vira `fatal`, sem veredito e sem cobrar.
 
 ## Número pedido
 

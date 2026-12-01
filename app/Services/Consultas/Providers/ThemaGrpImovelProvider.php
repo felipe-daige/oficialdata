@@ -27,8 +27,8 @@ use Illuminate\Support\Facades\Log;
  *  3. POST do form com a palavra lida. Resposta: o `<object id="form:pdfOut_AcessoExterno">` com o endereço
  *     do PDF, ou `span.mensagemTitulo`: "Palavra de Verificação não confere" (outra imagem, na mesma página)
  *     ou "Não foi possível gerar a certidão… só é gerada quando a Inscrição informada não possui débitos".
- *     🔴 Essa frase vem igual para inscrição com débito e para inscrição INEXISTENTE (medido): sai `fatal`
- *     com ela, sem afirmar débito e sem cobrar.
+ *     🔴 Essa frase veio igual para um imóvel de anúncio e para um número inventado (`99.999.999`), então não
+ *     prova débito: sai `fatal` com ela, sem veredito e sem cobrar.
  */
 class ThemaGrpImovelProvider implements ConsultaProvider
 {
