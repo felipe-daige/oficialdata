@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers\Ficha;
+
+use App\Http\Controllers\Controller;
+use App\Models\FichaPedido;
+use App\Services\Ficha\PedidoFichaService;
+use App\Services\Relatorios\ComposicaoEssencial;
+use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\ProdutosFicha;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+
+/** Compra avulsa sem login. Quem tem o token do pedido vê o pedido: não há sessão nem conta na tela. */
+class CompraFichaController extends Controller
+{
+    public function __construct(private PedidoFichaService $pedidos) {}
+
+    public function formulario(): Response
+    {
+        $this->exigirCompra();
+
+        return $this->semCache(response()->view('ficha.pedir', [
+            'titulo' => 'Pedir: Posso comprar? | '.MarcaFicha::NOME,
+            'descricao' => 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
+            'canonical' => MarcaFicha::url('/produtos/posso-comprar'),
+            'privado' => true,
+            'produto' => ProdutosFicha::buscar('posso-comprar'),
+            'ufs' => ComposicaoEssencial::UFS,
+        ]));
+    }
+
+    public function cotar(Request $request): JsonResponse
+    {
+        $this->exigirCompra();
+        $dados = $this->validar($request, false);
+
+        try {
+            $preco = $this->pedidos->cotar($dados);
+        } catch (RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['nosso' => $this->brl($preco['nosso']), 'cartorio' => $this->brl($preco['emolumento']), 'total' => $this->brl($preco['total'])]);
+    }
+
+    public function pagar(Request $request): JsonResponse
+    {
+        $this->exigirCompra();
+        $dados = $this->validar($request, true);
+
+        try {
+            $pedido = $this->pedidos->criar($dados, $request->ip(), $request->userAgent());
+        } catch (RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['url' => MarcaFicha::url('/pedidos/'.$pedido->token)]);
+    }
+
+    public function pedido(string $token): Response
+    {
+        $pedido = $this->achar($token);
+
+        return $this->semCache(response()->view('ficha.pedido', [
+            'titulo' => 'Seu pedido | '.MarcaFicha::NOME,
+            'descricao' => 'Acompanhe o seu pedido.',
+            'canonical' => MarcaFicha::url('/'),
+            'privado' => true,
+            'pedido' => $pedido,
+            'pix' => $pedido->status === FichaPedido::AGUARDANDO_PAGAMENTO ? (array) data_get($pedido->pagamento?->payload, 'pix', []) : [],
+        ]));
+    }
+
+    public function situacao(string $token): Response
+    {
+        return $this->semCache(response()->json(['status' => $this->achar($token)->status]));
+    }
+
+    public function documento(string $token): Response
+    {
+        $pedido = $this->achar($token);
+        $caminho = (string) $pedido->relatorio?->arquivo_path;
+        abort_unless($pedido->status === FichaPedido::PRONTO && $caminho !== '' && Storage::disk('local')->exists($caminho), 404);
+
+        return $this->semCache(Storage::disk('local')->response($caminho, 'ficha-do-imovel-'.$pedido->id.'.pdf', ['Content-Type' => 'application/pdf'], 'attachment'));
+    }
+
+    private function exigirCompra(): void
+    {
+        abort_unless((bool) config('app.ficha_compra'), 404);
+    }
+
+    private function achar(string $token): FichaPedido
+    {
+        return FichaPedido::with(['pagamento', 'relatorio'])->where('token', $token)->firstOrFail();
+    }
+
+    /** O token é a chave do pedido: não fica em cache nem segue no Referer dos links do rodapé. */
+    private function semCache(Response $resposta): Response
+    {
+        $resposta->headers->set('Cache-Control', 'no-store, private');
+        $resposta->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $resposta;
+    }
+
+    private function brl(float $valor): string
+    {
+        return 'R$ '.number_format($valor, 2, ',', '.');
+    }
+
+    /** @return array<string, mixed> */
+    private function validar(Request $request, bool $comprador): array
+    {
+        return $request->validate([
+            'imovel.matricula' => 'required|string|max:30',
+            'imovel.cartorio' => 'required|string|max:10',
+            'imovel.municipio' => 'required|string|max:100',
+            'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+            'vendedor.documento' => 'required|string|max:20',
+            'vendedor.nome' => 'required|string|min:3|max:200',
+            'vendedor.nascimento' => 'nullable|date_format:Y-m-d|before:today',
+        ] + ($comprador ? [
+            'comprador.nome' => 'required|string|min:3|max:120',
+            'comprador.email' => 'required|email:rfc|max:190',
+            'comprador.documento' => 'required|string|max:20',
+            'comprador.telefone' => 'nullable|string|max:20',
+            'aceite_termos' => 'accepted',
+            'aceite_interesse' => 'accepted',
+        ] : []), [
+            'required' => 'Preencha todos os campos obrigatórios.',
+            'comprador.email.email' => 'Confira o seu e-mail.',
+            'imovel.uf.in' => 'Escolha o estado do imóvel.',
+            'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
+            'aceite_interesse.accepted' => 'Confirme o interesse na compra deste imóvel.',
+        ]);
+    }
+}

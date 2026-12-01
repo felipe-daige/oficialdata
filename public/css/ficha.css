@@ -153,6 +153,33 @@ html[data-theme="dark"] {
 .fi-outros a { display: inline-block; padding: .55rem 1rem; border: 1px solid var(--fi-pauta); border-radius: 6px; background: var(--fi-folha); text-decoration: none; }
 .fi-outros a:hover { border-color: var(--fi-tinta-suave); }
 
+/* Compra avulsa */
+.fi-form { margin-top: 2rem; }
+.fi-form fieldset { border: 0; border-top: 1px solid var(--fi-pauta); margin: 0 0 1.5rem; padding: 1.25rem 0 0; min-width: 0; }
+.fi-form legend { font-weight: 650; font-size: 1.15rem; padding: 0 .75rem 0 0; }
+.fi-form__ajuda { color: var(--fi-tinta-suave); margin-bottom: 1rem; }
+.fi-form__grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.fi-form label { display: grid; gap: .35rem; font-weight: 550; font-size: .95rem; }
+.fi-form input:not([type="checkbox"]), .fi-form select, .fi-form__copia textarea {
+    width: 100%; min-height: 48px; padding: .6rem .75rem; font: inherit; font-size: 1rem; color: var(--fi-tinta);
+    background: var(--fi-folha); border: 1px solid var(--fi-tinta-suave); border-radius: 6px;
+}
+.fi-form input:focus-visible, .fi-form select:focus-visible, .fi-form__copia textarea:focus-visible { outline: 3px solid var(--fi-foco); outline-offset: 1px; }
+.fi-form .fi-form__aceite { grid-template-columns: 22px 1fr; gap: .75rem; align-items: start; font-weight: 400; margin-top: 1rem; }
+.fi-form__aceite input { width: 20px; height: 20px; margin: .15rem 0 0; accent-color: var(--fi-carimbo); }
+.fi-form__erro { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--fi-alerta); border-radius: 6px; color: var(--fi-alerta); }
+button.fi-botao { border: 0; font: inherit; font-weight: 600; cursor: pointer; min-height: 48px; }
+button.fi-botao:disabled { opacity: .6; cursor: progress; }
+.fi-preco { margin: 2rem 0; }
+.fi-preco div { display: flex; justify-content: space-between; gap: 1.5rem; padding: .7rem 0; border-top: 1px solid var(--fi-pauta); }
+.fi-preco dt { color: var(--fi-tinta-suave); }
+.fi-preco dd { margin: 0; text-align: right; font-weight: 600; }
+.fi-preco__total { border-bottom: 1px solid var(--fi-pauta); font-size: 1.2rem; }
+.fi-pix { display: block; background: #FFFFFF; padding: 12px; border-radius: 6px; margin-bottom: 1.25rem; max-width: 100%; height: auto; }
+.fi-form__copia { display: grid; gap: .35rem; font-weight: 550; }
+.fi-form__copia textarea { resize: vertical; font-size: .9rem; word-break: break-all; }
+@media (max-width: 600px) { .fi-form__grade { grid-template-columns: 1fr; } }
+
 /* Rodapé */
 .fi-rodape { border-top: 1px solid var(--fi-pauta); background: var(--fi-folha); padding: 2rem 0; font-size: .9rem; color: var(--fi-tinta-suave); }
 .fi-rodape__linha { display: flex; justify-content: space-between; gap: 2rem; flex-wrap: wrap; }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Ficha\CompraFichaController;
 use App\Http\Controllers\Ficha\SiteFichaController;
 use App\Support\Ficha\MarcaFicha;
 use Illuminate\Support\Facades\Route;
@@ -18,4 +19,14 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::get('/', [SiteFichaController::class, 'inicio'])->name('inicio');
     Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->name('produto');
     Route::get('/certidoes', [SiteFichaController::class, 'certidoes'])->name('certidoes');
+
+    // Compra avulsa do "Posso comprar?", atrás de FICHA_COMPRA. O pedido já pago segue acessível.
+    Route::get('/produtos/posso-comprar/pedir', [CompraFichaController::class, 'formulario'])->name('pedir');
+    Route::post('/produtos/posso-comprar/cotar', [CompraFichaController::class, 'cotar'])->middleware('throttle:20,1,ficha-cotar')->name('cotar');
+    Route::post('/produtos/posso-comprar/pagar', [CompraFichaController::class, 'pagar'])->middleware('throttle:5,10,ficha-pagar')->name('pagar');
+    Route::middleware('throttle:60,1,ficha-pedido')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
+        Route::get('/pedidos/{token}', [CompraFichaController::class, 'pedido'])->name('pedido');
+        Route::get('/pedidos/{token}/situacao', [CompraFichaController::class, 'situacao'])->name('pedido.situacao');
+        Route::get('/pedidos/{token}/documento', [CompraFichaController::class, 'documento'])->name('pedido.documento');
+    });
 });

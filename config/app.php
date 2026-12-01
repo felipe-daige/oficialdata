@@ -82,6 +82,8 @@ return [
     | FICHA_INDEXAR liga o index dos buscadores só no lançamento.
     */
     'ficha_url' => env('FICHA_URL', ''),
+    // Venda separada da vitrine: liga o site sem abrir a compra (docs/produtos/ficha-do-imovel.md).
+    'ficha_compra' => (bool) env('FICHA_COMPRA', false),
     'ficha_indexar' => (bool) env('FICHA_INDEXAR', false),
 
     /*
