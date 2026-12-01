@@ -61,8 +61,8 @@ test('PJ por nome exige o postback do tipo de pessoa antes dos campos', () => {
 
 test('só o que chegou à confirmação ao vivo em 01/12 pode ser pedido pago', () => {
   const medidos = Object.entries(PARES).filter(([, p]) => p.medido).map(([k]) => k).sort();
-  assert.deepEqual(medidos, Object.keys(PARES).sort()); // as 21 chegaram ao preço ao vivo em 01/12
-  assert.equal(medidos.length, 21);
+  assert.deepEqual(medidos, Object.keys(PARES).sort()); // as 20 chegaram ao preço ao vivo em 01/12
+  assert.equal(medidos.length, 20);
   assert.ok(Object.keys(PARES).every((k) => ROTULO_TIPO[k.split('/')[0]]));
 });
 
