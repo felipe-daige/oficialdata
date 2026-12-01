@@ -45,9 +45,10 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
     digitar o CPF de um cliente põe uma cobrança da Ficha no cadastro dele; testar no sandbox se o
     Asaas aceita cliente repetido com o mesmo CPF;
   - `contato@fichadoimovel.com.br` e remetente do domínio com SPF e DKIM;
-  - IP real do visitante atrás do proxy (limite por IP);
-  - LGPD: `ficha_pedidos.dados` guarda CPF, nome e nascimento do vendedor sem prazo, fora da
-    exclusão e da retenção;
+  - LGPD, resto: o pedido da Ficha apaga os dados do vendedor em 6 meses e o PDF sai pela retenção da
+    OficialData, mas o CPF e o nome dele continuam em `relatorio_pedidos`, nos lotes e resultados das
+    consultas, no cadastro de participante, na leitura e no PDF da matrícula e na descrição do débito.
+    A política aprovada lá é "originais e trilha financeira permanecem"; mudar é decisão do Felipe;
   - um pedido real com OK do Felipe. Nenhum pedido pago foi feito.
 - [x] Área logada, 1ª parte: entrar pelo link no e-mail, sem senha (Felipe, 01/12/2026), e "Meus
   pedidos" (`AreaFichaController`, `LoginFicha`). Link assinado de 30 min e uso único (nonce no
@@ -102,6 +103,10 @@ regressão.
 
 ## Log
 
+- 2026-12-01: dados do vendedor (CPF, nome, nascimento) saem do pedido 6 meses depois da compra
+  (`ficha:apagar-dados-vencidos`, 03:40, mesmo com a Ficha desligada); a página e o e-mail avisam o
+  prazo do PDF. Limite por IP medido em produção: cabeçalho de IP falso é ignorado (o Traefik não
+  repassa o do visitante). Se a Cloudflare virar proxy (nuvem laranja), medir de novo.
 - 2026-12-01: PDF do R2 comprado na Ficha sai com a marca dela (`MarcaPdf`, pela `composicao.marca` do
   pedido, porque quem monta é o worker), sem textos de saldo, plataforma e suporte da OficialData. A
   conferência de autenticidade continua em `oficialdata.com.br/v/`.

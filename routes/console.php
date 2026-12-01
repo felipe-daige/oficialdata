@@ -37,6 +37,7 @@ Schedule::command('alertas:recalcular')->dailyAt('06:00');
 // Ledger opt-in: somente intenções individuais já vencidas; não consulta origem.
 Schedule::command('processos:despachar-avisos')->everyMinute()->withoutOverlapping(2);
 Schedule::command('ficha:conferir-pedidos')->everyMinute()->withoutOverlapping(5);
+Schedule::command('ficha:apagar-dados-vencidos')->dailyAt('03:40')->timezone('America/Sao_Paulo')->withoutOverlapping(30);
 // Cruzamento entre o que as consultas JÁ PAGAS nomearam e o cadastro do usuário. Não consulta
 // origem e não cobra: relê `consulta_resultados`. Roda logo depois do recálculo diário porque o
 // achado nasce pelos DOIS lados — consulta nova sobre cadastro velho E cadastro novo sobre

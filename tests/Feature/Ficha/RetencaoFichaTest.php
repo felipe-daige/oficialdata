@@ -1,0 +1,88 @@
+<?php
+
+use App\Models\FichaPedido;
+use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Notifications\Ficha\RelatorioFichaProntoNotification;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+function retencaoPedido(string $status, $criado, array $s = []): FichaPedido
+{
+    $p = FichaPedido::create($s + ['token' => Str::random(40), 'produto' => 'posso-comprar', 'user_id' => User::factory()->create(['origem_cadastro' => 'ficha'])->id, 'status' => $status, 'valor' => 173.10,
+        'dados' => ['imovel' => ['matricula' => '555', 'municipio' => 'Campinas', 'uf' => 'SP'], 'iptu_inscricao' => '123',
+            'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01']]]]);
+    FichaPedido::whereKey($p->id)->update(['created_at' => $criado]);
+
+    return $p;
+}
+
+function retencaoRelatorio(FichaPedido $p, ?string $arquivo, ?string $expira): void
+{
+    $r = RelatorioPedido::create(['user_id' => $p->user_id, 'tipo' => 'imovel', 'documento' => '11144477735', 'tipo_pessoa' => 'PF', 'finalidade' => 'x', 'status' => RelatorioPedido::STATUS_PRONTO,
+        'arquivo_path' => $arquivo, 'composicao' => $expira === null ? [] : ['retencao' => ['expira_em' => $expira]]]);
+    $p->update(['relatorio_pedido_id' => $r->id]);
+}
+
+it('apaga os dados do vendedor depois de 6 meses, guarda o resto e roda de novo sem efeito', function (string $status) {
+    $p = retencaoPedido($status, now()->subMonthsNoOverflow(6)->subMinute());
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful()->expectsOutputToContain('1 pedido');
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful()->expectsOutputToContain('0 pedido');
+    $p->refresh();
+
+    $cru = (string) json_encode($p->getAttributes());
+    expect($cru)->not->toContain('11144477735')->not->toContain('MARIA')->not->toContain('1970')
+        ->and($p->dados['imovel']['matricula'])->toBe('555')->and($p->valor)->toBe(173.1)->and($p->status)->toBe($status);
+})->with([FichaPedido::PRONTO, FichaPedido::EXPIRADO, FichaPedido::ATENCAO]);
+
+it('não apaga antes do prazo nem pedido que ainda está em andamento', function (string $status, int $dias) {
+    $p = retencaoPedido($status, now()->subMonthsNoOverflow(6)->addDays($dias));
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+
+    expect(data_get($p->fresh()->dados, 'vendedores.0.documento'))->toBe('11144477735');
+})->with([[FichaPedido::PRONTO, 1], [FichaPedido::EM_PRODUCAO, -30], [FichaPedido::AGUARDANDO_PAGAMENTO, -30]]);
+
+it('apaga mesmo com a Ficha desligada, e sem a tabela não quebra', function () {
+    config(['app.ficha_url' => '', 'app.ficha_compra' => false]);
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonths(7));
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+    expect($p->fresh()->dados)->not->toHaveKey('vendedores');
+
+    Schema::drop('ficha_pedidos');
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+});
+
+it('roda todo dia', function () {
+    $eventos = collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())->filter(fn ($e) => str_contains((string) $e->command, 'ficha:apagar-dados-vencidos'));
+
+    expect($eventos)->toHaveCount(1)->and($eventos->first()->expression)->toBe('40 3 * * *');
+});
+
+it('a página do pedido diz até quando o PDF fica e, depois, que foi apagado', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('arquivos/1/a.pdf', '%PDF');
+    $p = retencaoPedido(FichaPedido::PRONTO, now());
+    retencaoRelatorio($p, 'arquivos/1/a.pdf', '2027-06-01T12:00:00+00:00');
+    $url = 'https://fichadoimovel.com.br/pedidos/'.$p->token;
+    $this->get($url)->assertOk()->assertSee('Baixar o PDF')->assertSee('01/06/2027');
+
+    $p->relatorio->update(['arquivo_path' => null]);
+    $this->get($url)->assertOk()->assertDontSee('Baixar o PDF')->assertSee('foi apagado');
+});
+
+it('PDF sem prazo registrado não inventa data', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('arquivos/1/a.pdf', '%PDF');
+    $p = retencaoPedido(FichaPedido::PRONTO, now());
+    retencaoRelatorio($p, 'arquivos/1/a.pdf', null);
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Baixar o PDF')->assertDontSee('até');
+});
+
+it('o e-mail de pronto avisa o prazo', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now());
+
+    expect((new RelatorioFichaProntoNotification($p))->toMail($p->user)->viewData['texto'])->toContain('6 meses')->not->toContain('—');
+});
