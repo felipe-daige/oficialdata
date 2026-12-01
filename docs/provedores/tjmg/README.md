@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-11
+atualizado: 2026-12-01
 owner: OficialData
 tags: [judicial, tribunal, tjmg]
 ---
@@ -79,6 +79,8 @@ Eproc 1º/2º e certidões RUPE têm caminhos distintos. Documentos antigos que 
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
 ## Log
+
+- 2026-12-01 — `certidao_tjmg_criminal` passa do preço de investigação (R$ 9,90) ao das certidões (R$ 4,90 no Gratuito, com o desconto do plano), decisão do Felipe. Segue sensível: a finalidade declarada continua exigida. Na API já tinha o preço da cível desde 09/11. Teste: `AjustesPreco20261201Test`.
 
 - [x] 2026-11-11 — Certidão TJMG na API: doc pública e recusa na porta diziam que `municipio` só resolvia as 298 sedes, falso desde 2026-08-28 (mapa de 853 municípios). `municipio` virou o caminho recomendado e `comarca_id` o atalho opcional; decidido NÃO publicar lista nem endpoint de comarcas (id interno do RUPE não vira contrato). No lugar, o `/v1/orcamento` das duas certidões devolve `alvo.comarca` e `alvo.comarca_id` deduzidos, para conferir de graça antes de protocolar. Motivo: dúvida do integrador da LM Corretora. Sem consulta externa.
 
