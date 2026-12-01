@@ -63,9 +63,8 @@ it('o preview com imóvel devolve o preço real do cartório, não o piso', func
         'dados_pf' => [array_merge(['tipo' => 'participante', 'id' => $this->participanteId], imovelCompleto())],
     ])->assertOk();
 
-    // (23,08 emolumento + 0,48 API) × 1,25 (margem "demais", sem plano) = 29,45, AO CENTAVO.
-    // O arredondamento pra cima saiu em 2026-08-21 junto com a margem fixa em reais.
-    expect((float) $resposta->json('custo_total_reais'))->toBe(29.45)
+    // Sem plano, AO CENTAVO. Tela do Gratuito desde 25/11/2026: 23,08 + 0,48 de execução + 29,90 de taxa = 53,46.
+    expect((float) $resposta->json('custo_total_reais'))->toBe(53.46)
         ->and($resposta->json('preco_estimado'))->toBeFalse();
 });
 
@@ -140,8 +139,8 @@ it('soma por alvo em vez de multiplicar o primeiro — emolumento varia por muni
         ],
     ])->assertOk();
 
-    // Dois imóveis a R$ 29,45 cada (margem "demais", sem plano) — soma por alvo, não multiplica.
-    expect((float) $resposta->json('custo_total_reais'))->toBe(58.9)
+    // Dois imóveis a R$ 53,46 cada (sem plano): soma por alvo, não multiplica.
+    expect((float) $resposta->json('custo_total_reais'))->toBe(106.92)
         ->and($resposta->json('preco_estimado'))->toBeFalse();
 });
 

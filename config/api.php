@@ -218,6 +218,11 @@ return [
     */
     'provedores_pagos' => [
         'infosimples', 'sollos', 'appconsultaai', 'directdata', 'ridigital', 'rpa_onr', 'skynet', 'openai',
+        // RI Digital por robô nosso (visualização e certidão, inclusive a cadeia dominial): a
+        // execução é nossa, mas o emolumento é fatura do cartório, como no `rpa_onr`. Fonte de
+        // repasse não chega à faixa (o emolumento sai antes, em `CatalogoFontesAvulsas`); sem a
+        // classificação, `FaixaPrecoApi::de()` estourava para a cadeia dominial (30/11/2026).
+        'rpa_ridigital_certidao', 'rpa_ridigital_vm',
     ],
 
     /*
@@ -374,6 +379,8 @@ return [
     // Campinas (Certidões Web), 01/12/2026: positiva com efeito de negativa pelo driver em produção (R$ 0 de
     // origem, Turnstile ~US$ 0,001), além de "não localizado" e "débito, sem emissão automática".
     // Sorocaba (DSF), 01/12/2026, pelo driver em produção (R$ 0): negativa 0.639.483/26-38.
+    // Mauá (GRP Thema), 01/12/2026, pelo driver em produção (captcha ~R$ 0,01): negativa 20482/2026.
+    // Vitória, 01/12/2026, pelo driver em produção (R$ 0): negativa, chave bb8e83dc-3895-44f0-a8de-fb57076f3112.
     // Siap e-Gov, 01/12/2026, pelo driver em produção (R$ 0, sem captcha): Jacareí negativa 1147048/2026 e
     // positiva 1147049/2026; Nilópolis negativa 170727/2026; Japeri positiva 46105/2026.
     'cnd_imovel_cidades_provadas' => [
@@ -386,7 +393,7 @@ return [
         'sp:porto-ferreira', 'sp:santa-rita-do-passa-quatro', 'sp:igaracu-do-tiete', 'sp:barra-bonita',
         'mg:claudio', 'rj:pinheiral', 'sp:santa-rosa-de-viterbo',
         'rj:niteroi', 'rj:araruama', 'mg:montes-claros',
-        'sp:campinas', 'sp:jacarei', 'rj:nilopolis', 'rj:japeri', 'sp:sorocaba',
+        'sp:campinas', 'sp:jacarei', 'rj:nilopolis', 'rj:japeri', 'sp:sorocaba', 'es:vitoria', 'sp:maua',
     ],
 
     'precos_por_fonte' => [

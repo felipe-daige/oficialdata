@@ -20,6 +20,10 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(function () {
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'token-de-teste');
+    // A cota cobre fonte ORDINÁRIA: na lista e com custo nosso até `planos.reserva_ordinaria`. O
+    // exemplo era a `cnd_federal`, que é paga à InfoSimples e por isso é extraordinária (fora da cota).
+    expect(App\Support\Planos\EscadaPlanos::ordinaria('certidao_stj'))->toBeTrue()
+        ->and(App\Support\Planos\EscadaPlanos::ordinaria('cnd_federal'))->toBeFalse();
 });
 
 function assinanteComCotaSemSaldo(int $consultasInclusas): array
@@ -48,7 +52,7 @@ test('preview com cota sobrando mostra total R$ 0 e libera o Executar, mesmo com
     [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 10);
 
     $preview = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
-        'fontes' => ['cnd_federal'],
+        'fontes' => ['certidao_stj'],
         'quantidade' => 1,
         'tipos_pessoa' => ['PJ'],
         'dados_pf' => [['tipo' => 'participante', 'id' => $pid]],
@@ -64,7 +68,7 @@ test('o preview casa com o débito real: cota cobrindo também não debita nada 
     [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 10);
 
     $preview = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
-        'fontes' => ['cnd_federal'],
+        'fontes' => ['certidao_stj'],
         'quantidade' => 1,
         'tipos_pessoa' => ['PJ'],
         'dados_pf' => [['tipo' => 'participante', 'id' => $pid]],
@@ -72,7 +76,7 @@ test('o preview casa com o débito real: cota cobrindo também não debita nada 
 
     $resp = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
         'participante_ids' => [$pid],
-        'fontes' => ['cnd_federal'],
+        'fontes' => ['certidao_stj'],
         'tab_id' => 'tab-cota-preview',
     ])->assertOk();
 
@@ -85,6 +89,21 @@ test('o preview casa com o débito real: cota cobrindo também não debita nada 
 
 test('sem cota (plano sem a capability) o preview continua cobrando o preço cheio e bloqueia', function () {
     [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 0);
+
+    $preview = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
+        'fontes' => ['certidao_stj'],
+        'quantidade' => 1,
+        'tipos_pessoa' => ['PJ'],
+        'dados_pf' => [['tipo' => 'participante', 'id' => $pid]],
+    ])->assertOk();
+
+    expect((float) $preview->json('custo_total_reais'))->toBeGreaterThan(0.0)
+        ->and($preview->json('saldo_suficiente'))->toBeFalse()
+        ->and($preview->json('franquia_celulas_cobertas'))->toBe(0);
+});
+
+test('fonte extraordinária (paga à revenda) não gasta a cota: o preview cobra e bloqueia sem saldo', function () {
+    [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 10);
 
     $preview = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
         'fontes' => ['cnd_federal'],

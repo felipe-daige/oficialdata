@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-01
 owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); faltam compra avulsa, área do cliente, produtos novos, pacote e lançamento.
 - [ ] 2026-11-30: [ONR](provedores/onr/produtos-novos.md): 19 produtos do ONR em breve (card e doc da API, sem endpoint). Falta: taxa, preparo no robô e ato provado de cada um.
 - [x] 2026-11-27: Guia das APIs (todas as APIs abertas, com preço) e Proposta da API atualizada ([registro](plataforma/api/README.md)).
 - [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.

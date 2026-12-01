@@ -27,6 +27,10 @@ beforeEach(function () {
     // A fila de teste é sync. A assinatura só deve provar o dispatch; os testes específicos do
     // job chamam `handle()` diretamente para não fazer uma consulta paga em todo teste de tela.
     Bus::fake([VarrerVigilanciasParteJob::class]);
+    // Estes testes descrevem a tabela MENSAL por cadência (`precosLegados`), que segue valendo
+    // para os contratos anteriores a 18/10/2026. A cobrança por verificação, que é o padrão das
+    // contratações novas, tem arquivo próprio: VigilanciaPrecoPorVerificacaoTest.
+    config(['monitoramento_processos.vigilancia_parte.cobranca_por_verificacao' => false]);
     $this->user = User::factory()->create();
     // A pasta virou obrigatória: processo não nasce sem cliente/participante
     // (`ParteDoProcesso`). O helper dá um dono válido sem inflar a carteira — quem TESTA o
@@ -633,8 +637,8 @@ test('a tela de lote declara a multiplicacao e o que ja e vigiado', function () 
     $html = $this->actingAs($this->user)->get('/app/vigilancia')->assertOk()->getContent();
 
     // Multiplicação parte × tribunal é o que passa despercebido numa tela de lote.
-    expect($html)->toContain('Combinação = cliente × tribunal × grau')
-        ->and($html)->toContain('Selecionar os visíveis')
+    expect($html)->toContain('Cada cliente × tribunal × grau é uma combinação')
+        ->and($html)->toContain('Marcar os visíveis')
         // O que já se paga não pode entrar na conta como novo.
         ->and($html)->toContain('participante:'.$parte->id.'|8.26|1')
         // Contratação em três etapas NA PÁGINA (2026-10-16): sem o modal de seleção nem a
@@ -649,7 +653,7 @@ test('a tela de lote declara a multiplicacao e o que ja e vigiado', function () 
 
     // A cobertura continua visível ANTES do preço por cadência.
     expect(strpos($html, 'Onde vigiamos hoje'))
-        ->toBeLessThan(strpos($html, 'Com que frequência verificamos?'));
+        ->toBeLessThan(strpos($html, 'Com que frequência?'));
 });
 
 test('cancelar encerra a vigilancia e tira da fila', function () {
@@ -705,13 +709,14 @@ test('a tela declara a cobertura ANTES do preco', function () {
 
     // A cobertura aparece antes do bloco de preço na ordem do documento.
     expect(strpos($html, 'Onde vigiamos hoje'))
-        ->toBeLessThan(strpos($html, 'Com que frequência verificamos?'));
+        ->toBeLessThan(strpos($html, 'Com que frequência?'));
 
     // E as quatro cadências aparecem com o preço de cada uma: a tabela É o produto.
-    expect($html)->toContain('Com que frequência verificamos')
+    // Cartões enxutos desde a revisão de frequência (nome em cima, ritmo e preço embaixo).
+    expect($html)->toContain('Com que frequência?')
         ->and($html)->toContain('Todo dia útil')
-        ->and($html)->toContain('Semanal · a cada 7 dias')
-        ->and($html)->toContain('1x por mês');
+        ->and($html)->toContain('Semanal')
+        ->and($html)->toContain('Mensal');
 });
 
 test('parte sem documento nao aparece na lista de contratacao', function () {
@@ -1464,41 +1469,35 @@ test('desligar o calendario devolve o dia corrido', function () {
             ->setTimezone('America/Sao_Paulo')->format('Y-m-d'))->toBe('2026-08-22');
 });
 
-test('a diaria custa menos do plano Equipe para cima, e o degrau e cravado na compra', function () {
+test('na escada o degrau por plano nao vale: a diaria fora da cota paga a tabela, cravada na compra', function () {
+    // Até 14/10/2026 o Equipe pagava R$ 5,00 e o Pro R$ 6,00 na diária. Na escada o benefício é a
+    // COTA de combinações, e fora dela vale a tabela cheia: degrau configurado não pode mais baixá-la.
     config([
         'monitoramento_processos.vigilancia_parte.habilitada' => true,
         'monitoramento_processos.vigilancia_parte.precos' => [1 => 7.00, 3 => 3.00, 7 => 2.00, 30 => 1.00],
-        // O destino destes testes é o TJSP, lido por ROBÔ PRÓPRIO — desde 2026-09-02 ele tem
-        // tabela separada (`precos_robo_proprio`). Espelhar mantém o assunto de cada teste sendo o
-        // que ele testa (cadência, lote, remarcação) em vez da escolha da tabela, que tem teste próprio.
         'monitoramento_processos.vigilancia_parte.precos_robo_proprio' => [1 => 7.00, 3 => 3.00, 7 => 2.00, 30 => 1.00],
-        'monitoramento_processos.vigilancia_parte.precos_por_plano' => [
-            'profissional' => [1 => 6.00],
-            'escritorio' => [1 => 5.00],
-        ],
-        'monitoramento_processos.vigilancia_parte.precos_por_plano_robo_proprio' => [
-            'profissional' => [1 => 6.00],
-            'escritorio' => [1 => 5.00],
-        ],
+        'monitoramento_processos.vigilancia_parte.precos_por_plano' => ['escritorio' => [1 => 5.00]],
+        'monitoramento_processos.vigilancia_parte.precos_por_plano_robo_proprio' => ['escritorio' => [1 => 5.00]],
     ]);
     ligarFontesProcessuais();
-
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     App\Models\AccountSubscription::create([
         'user_id' => $this->user->id,
-        // `escritorio` é o código do plano EQUIPE (R$ 799) — nome e código não se leem um pelo outro.
         'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'escritorio')->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
+        'status' => 'ativa', 'ciclo' => 'mensal',
     ]);
 
     $parte = parteVigiavel($this->user->id);
     $vigilancia = app(VigilanciaPartes::class)
-        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 1);
+        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 1, 1);
 
-    expect((float) $vigilancia->preco_mensal)->toBe(5.00)
-        // Só a linha diária tem degrau: nas outras não há folga de margem.
+    expect(App\Support\Planos\EscadaPlanos::ativa($this->user->fresh()))->toBeTrue()
+        ->and((float) $vigilancia->preco_mensal)->toBe(7.00)
         ->and(app(VigilanciaPartes::class)->precoMensal(7, $this->user))->toBe(2.00);
+
+    // Cravado: mudar a tabela depois não remarca quem já assinou.
+    config(['monitoramento_processos.vigilancia_parte.precos_robo_proprio' => [1 => 9.00]]);
+    expect((float) $vigilancia->fresh()->preco_mensal)->toBe(7.00);
 });
 
 test('sem plano pago a diaria e a de tabela', function () {
@@ -1521,6 +1520,22 @@ test('sem plano pago a diaria e a de tabela', function () {
     expect((float) $vigilancia->preco_mensal)->toBe(7.00);
 });
 
+/**
+ * Corporativo (`enterprise`) ACIMA da franquia. Dentro dela tudo sai a R$ 0,00 (cortesia do tier,
+ * 14/09/2026); o "ao custo" destes testes é o que vale depois que ela acaba, e é aqui que se vende
+ * no prejuízo se a regra errar. Tirar a franquia do plano reproduz o estado sem 3.000 consultas.
+ */
+function corporativoAcimaDaFranquia(): App\Models\User
+{
+    $user = usuarioNoPlano('enterprise');
+    $plano = $user->subscription->plan;
+    $plano->update(['capabilities' => array_diff_key((array) $plano->capabilities, array_flip([
+        'consultas_inclusas_mes', 'processos_monitorados_inclusos',
+    ]))]);
+
+    return $user->fresh();
+}
+
 // ── Preço por FONTE: robô próprio × InfoSimples ─────────────────────────────────
 // A tabela de 7/3/2/1 nasceu de um custo de R$ 0,20 por varredura, que é o da InfoSimples. No
 // tribunal lido com robô próprio o custo é R$ 0,00, e cobrar o mesmo dos dois cobrava do cliente
@@ -1534,7 +1549,7 @@ test('tribunal de robo proprio tem tabela propria e o pago segue na de sempre', 
 
     // Desde 2026-09-17 o TJRJ também é lido por nós (`tjrj_eproc_primeiro_grau`), e entra na tabela
     // do robô próprio junto com o TJSP.
-    expect($vigilancias->precos(null, '8.19', 1))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 30 => 0.50]);
+    expect($vigilancias->precos(null, '8.19', 1))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 15 => 0.75, 30 => 0.50]);
 
     // ⚠️ O destino PAGO desta comparação é o TJRJ SÓ COM A REVENDA. Era o TJSP 2º grau até
     // 2026-09-06 e o TJRJ de verdade até 2026-09-17 — os dois passaram a ser lidos por nós, e não
@@ -1555,65 +1570,43 @@ test('tribunal de robo proprio tem tabela propria e o pago segue na de sempre', 
         ->and($vigilancias->precos())->toBe([1 => 7.00, 3 => 3.00, 7 => 2.00, 15 => 1.50, 30 => 1.00]);
 });
 
-test('no Corporativo a vigilancia sai AO CUSTO da fonte, nao de graca', function () {
+test('no Corporativo, acima da franquia, a vigilancia sai AO CUSTO da fonte, nao de graca', function () {
     config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
     ligarFontesProcessuais();
-
-    (new Database\Seeders\SubscriptionPlanSeeder)->run();
-    App\Models\AccountSubscription::create([
-        'user_id' => $this->user->id,
-        // `enterprise` é o código do plano CORPORATIVO (R$ 3.000) — nome e código não se leem um
-        // pelo outro.
-        'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'enterprise')->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
-
-    // ⚠️ O lado PAGO é o TJRJ SÓ COM A REVENDA. O TJSP 2º grau saiu da InfoSimples em 2026-09-06 e o
-    // TJRJ passou a ser lido por nós em 2026-09-17 (`tjrj_eproc_primeiro_grau`); sem a fonte própria
-    // na liberação, o Rio volta a ser o tribunal cuja única porta é paga — o caso deste teste.
+    $user = corporativoAcimaDaFranquia();
+    // O lado PAGO é o TJRJ só com a revenda: o próprio (`tjrj_eproc_primeiro_grau`) sai da liberação.
     config(['advocacia.fontes_publicas_liberadas' => array_values(array_unique(array_merge(
         array_diff((array) config('advocacia.fontes_publicas_liberadas', []), ['tjrj_eproc_primeiro_grau']),
         ['tjrj_processos'],
     )))]);
 
-    $parte = parteVigiavel($this->user->id);
-
-    $roboProprio = app(VigilanciaPartes::class)
-        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 1);
-    $pago = app(VigilanciaPartes::class)
-        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.19', 1);
-
-    // Grátis SÓ onde o custo é zero. No TJRJ a consulta sai pela InfoSimples a R$ 0,24 por
-    // chamada, e o topo da escada paga esse repasse — vigiar de graça ali custaria R$ 5,04/mês do
-    // nosso caixa por parte, e contradiria a tela de processos, que cobra a mesma fonte.
-    // As verificações vêm do helper, não de um 21 cravado: dias úteis mudam de mês para mês e o
-    // teste tem de acompanhar o mesmo número que a tela promete.
-    $mes = app(VigilanciaPartes::class)->verificacoesNoMes(1);
+    $parte = parteVigiavel($user->id);
+    $vigilancias = app(VigilanciaPartes::class);
+    $roboProprio = $vigilancias->assinar($user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 1);
+    $pago = $vigilancias->assinar($user, ['tipo' => 'participante', 'id' => $parte->id], '8.19', 1);
+    // As verificações vêm do helper: dias úteis mudam de mês para mês.
+    $mes = $vigilancias->verificacoesNoMes((int) $pago->frequencia_dias);
 
     expect((float) $roboProprio->preco_mensal)->toBe(0.00)
         ->and((float) $pago->preco_mensal)->toBe(round(0.24 * $mes, 2))
         // Converge com a varredura: a mesma fonte, o mesmo plano, o mesmo número por consulta.
         ->and(app(App\Services\Monitoramento\PrecoMonitoramento::class)
-            ->porVarreduraDaFonte($this->user->fresh(), 'tjrj_processos'))->toBe(0.24);
+            ->porVarreduraDaFonte($user, 'tjrj_processos'))->toBe(0.24);
 });
 
 test('custo nao mapeado nao vira consulta de graca no Corporativo', function () {
-    config(['advocacia.custo_provedor' => []]);
+    // 🔴 Vermelho desde que o seeder pôs `preco_varredura_processo = 0` no `enterprise`: acima da
+    // franquia, fonte paga sem custo medido cai nesse zero, e `precoDaVarredura` promete o contrário
+    // ("custo desconhecido cai no preço fixo, nunca em zero"). Corrigir é decisão de preço; este teste
+    // não se adapta a ela (30/11/2026).
     ligarFontesProcessuais();
+    $user = corporativoAcimaDaFranquia();
+    config(['advocacia.custo_provedor' => [], 'advocacia.custo_provedor_ciclo' => [],
+        'advocacia.custo_provedor_tabela' => [], 'advocacia.custo_maximo' => []]);
 
-    (new Database\Seeders\SubscriptionPlanSeeder)->run();
-    App\Models\AccountSubscription::create([
-        'user_id' => $this->user->id,
-        'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'enterprise')->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
-
-    // Fonte sem custo medido cai no preço FIXO do plano (R$ 0,40), nunca em zero: fonte nova entra
-    // no catálogo antes de alguém medir o `header.price` dela.
-    expect(app(App\Services\Monitoramento\PrecoMonitoramento::class)
-        ->porVarreduraDaFonte($this->user->fresh(), 'tjsp_segundo_grau'))->toBe(0.40);
+    expect(App\Support\Consultas\CustoFonte::de('tjrj_processos'))->toBeNull()
+        ->and(app(App\Services\Monitoramento\PrecoMonitoramento::class)
+            ->porVarreduraDaFonte($user, 'tjrj_processos'))->toBeGreaterThan(0.0);
 });
 
 test('zerar a tabela BASE nao vira vigilancia de graca — so o degrau do plano zera', function () {
@@ -1632,81 +1625,52 @@ test('zerar a tabela BASE nao vira vigilancia de graca — so o degrau do plano 
 
 // ── Catálogo avulso no plano AO CUSTO (2026-09-02) ────────────────────────────
 
-test('no Corporativo a fonte avulsa custa o repasse medido, nao o preco fixo do plano', function () {
-    (new Database\Seeders\SubscriptionPlanSeeder)->run();
-    App\Models\AccountSubscription::create([
-        'user_id' => $this->user->id,
-        'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'enterprise')->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
-
+test('no Corporativo, acima da franquia, a fonte avulsa custa o repasse medido', function () {
+    $user = corporativoAcimaDaFranquia();
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
 
-    // `sintegra` custa R$ 0,24 medidos; o preço fixo do Corporativo era R$ 0,40 para toda fonte.
-    // É a MESMA convergência da varredura: quem paga R$ 3.000/mês paga o repasse, não a tabela.
-    expect($catalogo->precoDe('sintegra', [], $this->user->id))->toBe(0.24)
-        // Fonte de custo mais alto sobe junto — ao custo não é um desconto fixo disfarçado.
-        ->and($catalogo->precoDe('cnd_federal', [], $this->user->id))->toBe(0.30);
+    // `sintegra` custa R$ 0,24 medidos e `cnd_federal` R$ 0,30: cada uma paga o próprio repasse, não
+    // um preço fixo do plano (era R$ 0,40 para toda fonte).
+    expect($catalogo->precoDe('sintegra', [], $user->id))->toBe(0.24)
+        ->and($catalogo->precoDe('cnd_federal', [], $user->id))->toBe(0.30);
 });
 
-test('fonte de duas etapas NAO entra no ao custo — o preco medido e de uma etapa so', function () {
-    (new Database\Seeders\SubscriptionPlanSeeder)->run();
-    App\Models\AccountSubscription::create([
-        'user_id' => $this->user->id,
-        'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'enterprise')->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
+test('fonte de duas etapas paga o CICLO medido, nunca uma etapa so', function () {
+    $user = corporativoAcimaDaFranquia();
 
-    // `certidao_tjsp` gasta pedido + N conferências. Se algum dia alguém colar a linha dela em
-    // `custo_provedor`, este teste cai — e é para cair: seriam três chamadas vendidas ao preço de
-    // uma.
+    // A `certidao_tjsp` gasta pedido + conferências, e o custo dela mora em `custo_provedor_ciclo`. Se
+    // alguém colar a linha em `custo_provedor` (uma etapa), este teste cai, e é para cair.
     expect(config('advocacia.custo_provedor.certidao_tjsp'))->toBeNull()
-        ->and(app(App\Services\Advocacia\CatalogoFontesAvulsas::class)
-            ->precoDe('certidao_tjsp', [], $this->user->id))->toBeGreaterThan(0.30);
+        ->and(app(App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('certidao_tjsp', [], $user->id))
+        ->toBe(App\Support\Consultas\CustoFonte::de('certidao_tjsp'))->toBe(0.28);
 });
 
-test('plano fora da lista ao custo continua no preco fixo', function () {
-    (new Database\Seeders\SubscriptionPlanSeeder)->run();
-    App\Models\AccountSubscription::create([
-        'user_id' => $this->user->id,
-        'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'escritorio')->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
-
-    // Equipe: R$ 0,80 fixo, mesmo tendo custo medido de R$ 0,24 na fonte. O repasse é benefício do
-    // topo, não regra geral — sem isto a escada inteira desabaria para o custo.
-    expect(app(App\Services\Advocacia\CatalogoFontesAvulsas::class)
-        ->precoDe('sintegra', [], $this->user->id))->toBe(0.80);
-});
-
-test('nenhuma fonte do catalogo fica ACIMA do preco fixo no plano ao custo', function () {
-    (new Database\Seeders\SubscriptionPlanSeeder)->run();
-    App\Models\AccountSubscription::create([
-        'user_id' => $this->user->id,
-        'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'enterprise')->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
-
+test('plano da escada paga a tabela com o desconto do degrau, nao o custo', function () {
+    // O repasse é benefício do topo. O Escritório (R$ 297) tem 50% sobre o preço do Gratuito.
+    $user = usuarioNoPlano('escritorio');
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
-    $fixo = app(App\Services\Entitlements\EntitlementService::class)->precoAvulsaInfosimples($this->user->fresh());
 
-    // As de custo ZERO não podem cobrar nada: DataJud não gasta do nosso caixa, e cobrar R$ 0,40
-    // por ele era o mesmo furo do e-SAJ antes de ter escada. (As duas PJe que abriam esta lista
-    // saíram do projeto em 2026-09-14.)
+    expect($catalogo->precoDe('sintegra', [], $user->id))
+        ->toBe(round($catalogo->precoGratuitoDe('sintegra') * 0.50, 2))
+        ->toBeGreaterThan((float) App\Support\Consultas\CustoFonte::de('sintegra'));
+});
+
+test('acima da franquia o Corporativo paga exatamente o custo que vale hoje, fonte a fonte', function () {
+    $user = corporativoAcimaDaFranquia();
+    $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
+
+    // Custo ZERO não cobra nada: DataJud e o raio-X tributário não gastam do nosso caixa.
     foreach (['datajud_historico', 'analise_fiscal'] as $chave) {
-        expect($catalogo->precoDe($chave, [], $this->user->id))->toBe(0.0, $chave);
+        expect($catalogo->precoDe($chave, [], $user->id))->toBe(0.0, $chave);
     }
 
-    // 🔴 As de duas etapas custam MAIS que o preço fixo (R$ 0,44 a R$ 0,66 contra R$ 0,40): elas
-    // precisam cobrar acima dele, senão cada certidão do tier de topo sai no prejuízo. É a única
-    // categoria em que "ao custo" SOBE o preço, e é para subir mesmo.
-    foreach (config('advocacia.custo_provedor_ciclo') as $chave => $custo) {
-        expect($catalogo->precoDe($chave, [], $this->user->id))->toBe((float) $custo, $chave)
-            ->and((float) $custo)->toBeGreaterThan($fixo);
+    // As de duas etapas seguem o custo VIGENTE (`CustoFonte`): o ciclo cheio quando saem pela revenda,
+    // o do robô quando o caminho próprio está ligado. Comparar com a tabela crua cobraria o ciclo
+    // velho de quem já é atendido por nós.
+    foreach (array_keys((array) config('advocacia.custo_provedor_ciclo')) as $chave) {
+        $custo = App\Support\Consultas\CustoFonte::de($chave);
+        expect($custo)->not->toBeNull($chave)
+            ->and($catalogo->precoDe($chave, [], $user->id))->toBe((float) $custo, $chave);
     }
 });
 

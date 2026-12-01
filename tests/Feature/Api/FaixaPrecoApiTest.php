@@ -2,6 +2,10 @@
 
 use App\Support\Api\FaixaPrecoApi;
 
+// Este arquivo grava no banco (usuário, assinatura) e não tinha transação: a linha sobrevivia ao
+// teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * Faixa de preço do canal API (docs/plataforma/api/precos-por-faixa-e-protestos.md §3.3).
  *

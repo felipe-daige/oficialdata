@@ -164,7 +164,7 @@ class ConsultaDocumentoController extends Controller
                 return RespostaApi::resultado6xx(602, 'Original ainda não disponível.', [], $request);
             }
 
-            return Storage::disk('local')->download($original, "cnd-".strtolower($bloco['uf'])."-{$lote->id}-original.html", [
+            return Storage::disk('local')->download($original, 'cnd-'.strtolower($bloco['uf'])."-{$lote->id}-original.html", [
                 'Content-Type' => ($bloco['uf'] ?? '') === 'CE' ? 'text/html; charset=UTF-8' : 'text/html; charset=ISO-8859-1', 'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "sandbox; default-src 'none'",
                 'X-Documento-Versao' => 'original-html',
@@ -178,8 +178,14 @@ class ConsultaDocumentoController extends Controller
             $nome = ComprovanteArquivador::rotuloDePath($path) ?? "documento-{$slug}-{$lote->id}";
 
             if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($chaveFonte)) {
-                return app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
-                    ->resposta(Storage::disk('local')->path($path), $copiaLeitura, $request->boolean('preview'));
+                try {
+                    return app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
+                        ->resposta(Storage::disk('local')->path($path), $copiaLeitura, $request->boolean('preview'));
+                } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                    // O serviço é o mesmo da tela e recusa com `abort()`: sem isto o integrador recebia
+                    // o erro padrão do framework (`message`), fora do envelope da API (`code_message`).
+                    return RespostaApi::erroTransporte($e->getStatusCode(), $e->getMessage(), [], $request);
+                }
             }
 
             if ($copiaLeitura) {

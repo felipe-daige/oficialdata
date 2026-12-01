@@ -1,6 +1,5 @@
 <?php
 
-use App\Jobs\EnviarWebhookApiJob;
 use App\Models\CertidaoPedido;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
@@ -11,7 +10,6 @@ use App\Services\Consultas\CertidaoPedidoService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -29,6 +27,9 @@ use Illuminate\Support\Facades\Storage;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // A conferência de cartório só roda no expediente da origem (`ExpedienteCartorio`): fora dele
+    // o pedido é reagendado sem chamada. O CI roda de madrugada; o relógio fica num dia útil às 14h.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-03 14:00', 'America/Sao_Paulo'));
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.base_url', 'https://api.infosimples.com/api/v2/consultas');
     config()->set('consultas.providers.infosimples.token', 'tok');
@@ -189,18 +190,19 @@ it('avisa a equipe uma vez por pedido, mesmo com várias conferências retidas',
 
 it('pedido da API: o recibo não dispara o webhook de conclusão; a certidão verdadeira dispara', function () {
     Notification::fake();
-    Queue::fake([EnviarWebhookApiJob::class]);
+    // O envio do webhook é desligado na suíte (`WebhookApiService::ativo()`, ver WebhookApiTest):
+    // o que este teste prova é QUANDO a conclusão é avisada, então ele observa o serviço.
+    $webhook = Mockery::spy(\App\Services\Api\WebhookApiService::class);
+    app()->instance(\App\Services\Api\WebhookApiService::class, $webhook);
     [$pedido, $loteId, $userId] = pedidoDeInteiroTeor();
     ConsultaLote::whereKey($loteId)->update(['origem' => ConsultaLote::ORIGEM_API]);
-    $conta = app(\App\Services\Accounts\AccountService::class)->ensureForOwner(User::find($userId))->account;
-    $conta->forceFill(['webhook_url' => 'https://erp.exemplo.test/hook', 'webhook_segredo' => 'segredo'])->save();
     origemDevolvePdf(pdfReciboDoCartorio(), pdfComValidador('GP4MD-3MDPV-HEDY6-L6XHN'));
 
     app(CertidaoPedidoService::class)->verificar($pedido);
-    Queue::assertNotPushed(EnviarWebhookApiJob::class);
+    $webhook->shouldNotHaveReceived('notificarConclusao');
 
     conferirDeNovo($pedido);
-    Queue::assertPushed(EnviarWebhookApiJob::class, 1);
+    $webhook->shouldHaveReceived('notificarConclusao')->once();
 });
 
 // ---------------------------------------------------------------------------------------------

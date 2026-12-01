@@ -6,6 +6,10 @@ use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
+// Este arquivo grava no banco (usuário, processo, pedido de certidão) e não tinha transação: a
+// linha sobrevivia ao teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * A prévia de preço do cartório é por ALVO, mas o emolumento é por DOCUMENTO: visualização e
  * certidão de inteiro teor saem do mesmo cartório por valores bem diferentes (R$ 23,08 × R$ 76,98

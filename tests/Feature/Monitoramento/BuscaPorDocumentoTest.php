@@ -217,6 +217,8 @@ test('so a parte PROCESSUAL do lote e abatida', function () {
     // Lote misto: uma certidão + uma relação de processos, R$ 10,00 no total. Devolver os R$ 10
     // abateria também o que não tem nada a ver com descobrir processo.
     buscaPagaDe($this->user, $cliente, cobrado: 10.0, fontes: ['cndt', 'tjsp_primeiro_grau']);
+    // Preço da relação fixado no catálogo: o assunto é QUAL parte do lote se abate, não a tabela.
+    \App\Models\FontePreco::updateOrCreate(['chave' => 'tjsp_primeiro_grau'], ['preco' => 1.00, 'ativo' => true]);
 
     $r = $this->service->ativarVarios($this->user, ['0041913-62.2006.8.26.0224'], clienteId: $cliente->id);
 
@@ -342,7 +344,8 @@ test('o filtro por alvo recorta o acervo e nao alcanca outra conta', function ()
     processoNoAcervo($this->user, '00419136220068260224', ['cliente_id' => $cliente->id]);
     processoNoAcervo($this->user, '10036434720248260344');
 
-    $this->actingAs($this->user)->get('/app/processos/acervo?alvo=cliente:'.$cliente->id)
+    // `modo=lista` também aqui: o acervo passou a abrir por pastas, e o número só aparece na lista.
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&alvo=cliente:'.$cliente->id)
         ->assertOk()
         ->assertSee('0041913-62.2006.8.26.0224')
         ->assertDontSee('1003643-47.2024.8.26.0344')

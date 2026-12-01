@@ -464,3 +464,37 @@ sem captcha, R$ 0. CPF/CNPJ de quem emite: o CNPJ da casa. Inscrições de anún
 - `546257052300000`, `46.24.44.0263.01.001`, `356327193500000`, `443233055600000`: "Certidão Negada … Não é possível
   emitir a certidão de forma automática" (`fatal`, sem afirmar débito).
 - `362110049901999`: "Cadastro Imobiliário não encontrado." (`nao_encontrado`).
+
+## 2026-12-01: Sorocaba pelo alvo do endpoint (no ar `e6a670a6`)
+
+Alvo `certidao-iptu-sorocaba`, nada persistido, sem saldo, sem captcha, R$ 0.
+
+- `36.21.10.0499.01.004` (a normalização tira os pontos): **Negativa** nº 0.639.759/26-04, validade 01/02/2027, 1,1 s.
+
+## 2026-12-01: Vitória, sistema tributário (inscrição fiscal)
+
+Por script e pelo driver do PR carregado no `oficialdata-app-1` (`require` de `/tmp`), nada persistido, sem saldo,
+sem captcha, R$ 0.
+
+- `17021474` (inscrição fiscal de anúncio de leilão): **Negativa**, validade 30/01/2027, 2,4 s.
+- `21356747` (número de anúncio da Caixa): "Inscrição Fiscal inválida! Favor conferí-la." (`nao_encontrado`).
+- Inscrições imobiliárias de editais da JFES (`07.01.058.0012.012`, só dígitos e com pontos): erro de conversão do
+  servidor; não é o número que a tela pede.
+
+## 2026-12-01: Vitória pelo alvo do endpoint (no ar `6935f632`)
+
+Alvo `certidao-iptu-vitoria`, nada persistido, sem saldo, sem captcha, R$ 0.
+
+- `17021474`: **Negativa**, validade 30/01/2027, 2,1 s. A inscrição imobiliária `07.01.103.0159.004` é recusada
+  antes de consultar, com o aviso de qual número a prefeitura pede.
+
+## 2026-12-01: Mauá, GRP da Thema
+
+Por script e pelo driver do PR carregado no `oficialdata-app-1` (`require` de `/tmp`), nada persistido, sem saldo.
+Origem gratuita; captcha de imagem no 2Captcha, teto de R$ 0,20 autorizado pelo Felipe: 5 resoluções (~R$ 0,05),
+mais uma palavra errada de propósito (grátis). Inscrições de anúncios da Caixa.
+
+- `12.147.002`: **Negativa** nº 20478/2026 (script) e nº 20482/2026 (driver, 7 s), validade 90 dias.
+- `12.132.224` (anúncio da Caixa) e `99.999.999` (número inventado): a mesma frase "Não foi possível gerar a certidão… só é gerada quando a
+  Inscrição informada não possui débitos" (`fatal`, sem afirmar débito).
+- Palavra errada: "Palavra de Verificação não confere, tente novamente!".

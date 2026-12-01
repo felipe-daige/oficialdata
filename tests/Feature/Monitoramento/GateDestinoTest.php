@@ -68,6 +68,9 @@ it('a lista de excecao em config reabre uma fonte barrada, MENOS repasse', funct
 });
 
 it('a excecao NAO reabre sensivel nem requer_dados', function () {
+    // As sensíveis de verdade (crédito, antecedentes, mandado) abrem por credencial ou flag do
+    // `.env` de produção, ausentes no CI. A `cndt` marcada como sensível exercita a mesma trava.
+    config()->set('advocacia.fontes_sensiveis.cndt', true);
     $c = app(CatalogoFontesAvulsas::class);
     $sensivel = collect($c->chavesDisponiveis())->first(fn ($k) => $c->motivoNaoMonitoravel($k, null, false, 'frequencia') === 'sensivel');
     $requer = collect($c->chavesDisponiveis())->first(fn ($k) => $c->motivoNaoMonitoravel($k, null, false, 'frequencia') === 'requer_dados');

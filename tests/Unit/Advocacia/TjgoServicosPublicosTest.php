@@ -5,6 +5,9 @@ use App\Services\Consultas\Tjgo\ResponsaveisPublicosTjgo;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
+    // A saída residencial é do `.env` de produção; no CI ela não existe e a fonte recusa sair
+    // direto. O host é sintético e o HTTP é falso: nada sai daqui.
+    config()->set('rpa.proxy_residencial', ['ativo' => true, 'host' => 'proxy-sintetico.example', 'porta' => 8080, 'usuario' => '', 'senha' => '']);
     config(['egresso.sobrepor' => '', 'consultas.providers.projudi_tjgo.url' => 'https://projudi.tjgo.jus.br']);
     Http::preventStrayRequests();
 });

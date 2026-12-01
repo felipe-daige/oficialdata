@@ -155,6 +155,9 @@ it('recusa assinatura pausada e nao cria Vigilancia', function () {
 });
 
 it('mista cuja unica sobra e sensivel sem finalidade encerra, nao deixa ciclo vazio', function () {
+    // Sensível de PJ disponível no CI: a `cndt` marcada como sensível, com a InfoSimples ligada.
+    config(['advocacia.fontes_sensiveis.cndt' => true, 'consultas.infosimples_ativo' => true,
+        'consultas.providers.infosimples.token' => 'token-de-teste']);
     $catalogo = app(CatalogoFontesAvulsas::class);
     $sensivel = collect($catalogo->chavesSensiveis())
         ->first(fn ($c) => $catalogo->motivoNaoMonitoravel($c, 'PJ') === 'sensivel');

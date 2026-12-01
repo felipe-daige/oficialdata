@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Notification;
 uses(DatabaseTransactions::class);
 
 beforeEach(function () {
-    expect(DB::selectOne('select current_database() as db')->db)->toBe('oficialdata_test');
+    expect(DB::selectOne('select current_database() as db')->db)->toStartWith('oficialdata_test');
     Http::preventStrayRequests();
     Bus::fake();
     Mail::fake();

@@ -156,7 +156,8 @@ it('fonte sensível ENTRA na assinatura quando a finalidade é declarada, e a de
     Http::fake();
     config()->set('advocacia.fontes_sensiveis.cndt', true);
 
-    $user = User::factory()->create(['credits' => 10.0]);
+    // Saldo folgado: o assunto é a declaração de finalidade, não o preço do dia das duas fontes.
+    $user = User::factory()->create(['credits' => 50.0]);
     $pid = alvoPjParaRecorrencia($user);
 
     $resp = actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
@@ -379,15 +380,18 @@ it('a consulta usa o partial de trilha, com a etapa 3 nomeando a frequência', f
 });
 
 /**
- * 🔴 Lote MISTO PF+PJ. `bcb_valores_receber` é aplicável aos DOIS tipos, mas pede `birthdate` do
- * CPF: sai da repetição da pessoa física e FICA na da jurídica. O gate julga por par (fonte,
+ * 🔴 Lote MISTO PF+PJ. `certidao_tjms_criminal` é aplicável aos DOIS tipos, mas pede dados do CPF
+ * (`requer_dados`): sai da repetição da pessoa física e FICA na da jurídica. O gate julga por par (fonte,
  * alvo) — antes da F2 ele julgava a fonte solta, e por causa disso a CND Federal (que também tem
  * requisito de PF) caía do monitoramento de TODA pessoa jurídica.
+ *
+ * Era a `bcb_valores_receber` até ela ganhar o motivo `muda` (sem veredito para comparar): saiu da
+ * repetição dos dois tipos e deixou de exercitar o corte por alvo.
  */
 it('congela a linha de CADA alvo: a mesma fonte pode sair da repetição de um e ficar na do outro', function () {
     Bus::fake();
     Http::fake();
-    config()->set('advocacia.fontes_publicas_liberadas', ['bcb_valores_receber']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjms_criminal']);
 
     $user = User::factory()->create(['credits' => 30.0]);
     $pj = alvoPjParaRecorrencia($user, '19131243000197');
@@ -399,7 +403,7 @@ it('congela a linha de CADA alvo: a mesma fonte pode sair da repetição de um e
 
     actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
         'participante_ids' => [$pj, $pf],
-        'fontes' => ['bcb_valores_receber'],
+        'fontes' => ['certidao_tjms_criminal'],
         'tab_id' => 'tab-misto',
         'frequencia' => 'mensal',
         'dados_pf' => [[
@@ -411,23 +415,23 @@ it('congela a linha de CADA alvo: a mesma fonte pode sair da repetição de um e
     // O CNPJ assina; o CPF não tem nada monitorável e não vira assinatura nenhuma (em vez de virar
     // uma assinatura vazia, que cobraria ciclo sem consultar nada).
     expect(MonitoramentoAssinatura::where('participante_id', $pj)->sole()->fontesSelecionadas())
-        ->toBe(['bcb_valores_receber'])
+        ->toBe(['certidao_tjms_criminal'])
         ->and(MonitoramentoAssinatura::where('participante_id', $pf)->count())->toBe(0);
 });
 
 it('o preview marca como PARCIAL a fonte que sai da repetição de só um dos alvos', function () {
-    config()->set('advocacia.fontes_publicas_liberadas', ['bcb_valores_receber']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjms_criminal']);
     $user = User::factory()->create(['credits' => 30.0]);
 
     // Um alvo de cada tipo. Sem o `parcial`, a etapa 3 diria "não entra na repetição" — falso para
     // metade da seleção, e é dinheiro recorrente que o usuário está decidindo ali.
     $resp = actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
-        'fontes' => ['bcb_valores_receber'],
+        'fontes' => ['certidao_tjms_criminal'],
         'quantidade' => 2,
         'tipos_pessoa' => ['PJ', 'PF'],
     ])->assertOk();
 
-    $barrada = collect($resp->json('monitoravel.barradas'))->firstWhere('chave', 'bcb_valores_receber');
+    $barrada = collect($resp->json('monitoravel.barradas'))->firstWhere('chave', 'certidao_tjms_criminal');
 
     expect($barrada)->not->toBeNull()
         ->and($barrada['parcial'])->toBeTrue()

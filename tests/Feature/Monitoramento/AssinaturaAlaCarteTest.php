@@ -22,6 +22,8 @@ beforeEach(function () {
     // o raio-X tributário voltou para o cadastro grátis e a chave saiu da vitrine.
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'token-de-teste');
+    // Preço da `cndt` fixado no catálogo: o assunto é "o ciclo lê o catálogo", não a tabela do dia.
+    \App\Models\FontePreco::updateOrCreate(['chave' => 'cndt'], ['preco' => 1.00, 'ativo' => true]);
 });
 
 /**

@@ -282,6 +282,9 @@ it('resultado e prevista no mesmo dia: blocos separados, resultados primeiro', f
 });
 
 it('o resumo das 18h sai num dia só com previstas', function () {
+    // A prevista é de 28/10: depois dessa data o próprio digest a resolve como obsoleta
+    // (`resolverPrevistasObsoletas`) e não haveria o que enviar. O relógio fica na véspera, às 18h.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-27 18:00', 'America/Sao_Paulo'));
     Notification::fake();
     $user = User::factory()->create(['alertas_monitoramento' => true]);
     rdPrevista($user, 1, 'Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.');

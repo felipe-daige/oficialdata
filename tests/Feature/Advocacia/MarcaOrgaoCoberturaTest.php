@@ -25,6 +25,9 @@ function semMarcaPermitidas(): array
         // daria a mesma arte a CND Estadual, CND Municipal e Análise Fiscal.
         'cnd_estadual',
         'cnd_municipal',
+        // Certidão de IPTU do imóvel: sai de cada prefeitura (BH, Vila Velha, São Paulo...), o mesmo
+        // caso da CND municipal: nenhum brasão serve para todas.
+        'cnd_imovel_municipal',
         // Agregador privado (Direct Data), não órgão. A marca de um DETRAN atribuiria ao órgão uma
         // consulta que não passa por ele.
         'historico_veicular',

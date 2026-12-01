@@ -45,7 +45,7 @@ test('o topo e uma caixa e um botao, a mesma no painel e no acervo', function (s
     expect($topo)->toContain('id="input-buscar-processos"')
         ->toContain('data-rotulo="Buscar"')
         ->toContain('PROAD')
-        ->toContain('Cobertura')
+        ->toContain('ver a cobertura')
         // Monitorar parte, Colar vários números, Buscar processos e os links do painel saíram.
         ->not->toContain('data-monitorar-parte')
         ->not->toContain('id="link-lote-cnj"')

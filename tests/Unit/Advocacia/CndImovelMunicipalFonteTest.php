@@ -836,6 +836,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'rj:japeri', 'label' => 'Japeri/RJ'],
         ['valor' => 'sp:jardinopolis', 'label' => 'Jardinópolis/SP (código do imóvel)'],
         ['valor' => 'mg:lagoa-da-prata', 'label' => 'Lagoa da Prata/MG'],
+        ['valor' => 'sp:maua', 'label' => 'Mauá/SP'],
         ['valor' => 'mg:montes-claros', 'label' => 'Montes Claros/MG (número do cadastro do IPTU)'],
         ['valor' => 'rj:nilopolis', 'label' => 'Nilópolis/RJ'],
         ['valor' => 'rj:niteroi', 'label' => 'Niterói/RJ (matrícula do IPTU, não a do cartório)'],
@@ -853,6 +854,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],
+        ['valor' => 'es:vitoria', 'label' => 'Vitória/ES (inscrição fiscal do carnê, não a imobiliária)'],
     ])->and(config('advocacia.requisitos_alvo.cnd_imovel_municipal'))->toBe(['imovel_prefeitura', 'inscricao_imobiliaria']);
 });
 

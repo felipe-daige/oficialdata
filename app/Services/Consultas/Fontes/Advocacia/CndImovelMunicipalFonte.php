@@ -315,6 +315,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
             'cadastro' => 'número do cadastro do IPTU',
             'matricula' => 'matrícula do IPTU, não a do cartório',
             'cartografico' => 'código cartográfico',
+            'inscricao_fiscal' => 'inscrição fiscal do carnê, não a imobiliária',
             default => null,
         };
     }

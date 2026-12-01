@@ -3,6 +3,10 @@
 use App\Models\Processo;
 use App\Models\User;
 
+// Este arquivo grava no banco (usuário, processo, pedido de certidão) e não tinha transação: a
+// linha sobrevivia ao teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * A ressalva de leitura da fonte na TELA DO PROCESSO (`/app/processos/{id}`).
  *

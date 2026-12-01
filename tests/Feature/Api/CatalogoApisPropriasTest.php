@@ -119,6 +119,10 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
 // Sem a quantidade no nome: a linha de base do CI guarda a falha PELO NOME, e cada API aberta o
 // renomeava e virava "falha nova" (além de conflitar entre PRs). A contagem é a própria lista.
 it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+    // A cadeia dominial abre por flag (`CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO`), ligada
+    // no `.env` de produção. O app-test a herdava dele e o CI não: o teste só passava aqui.
+    config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
+
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -340,6 +344,7 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-iptu-japeri',
         'certidao-iptu-jardinopolis',
         'certidao-iptu-lagoa-da-prata',
+        'certidao-iptu-maua',
         'certidao-iptu-montes-claros',
         'certidao-iptu-nilopolis',
         'certidao-iptu-niteroi',
@@ -357,6 +362,7 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-iptu-sao-paulo',
         'certidao-iptu-varginha',
         'certidao-iptu-vila-velha',
+        'certidao-iptu-vitoria',
     ]);
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
     // 🔴 O exemplo de `somenteAdmin()` era a `cndt`, que abriu em 10/11/2026. Agora é uma UF da

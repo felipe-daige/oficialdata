@@ -2312,6 +2312,8 @@ return [
         'tjba_saj_primeiro_grau' => 'estadual',
         'tjba_saj_segundo_grau' => 'estadual',
         'tjba_pje_primeiro_grau' => 'estadual',
+        'tjba_carteira_cnpj' => 'estadual',
+        'tjba_carteira_falencias_cnpj' => 'estadual',
         'tjba_projudi_primeiro_grau' => 'estadual',
         'tjba_pje_segundo_grau' => 'estadual',
         'tjpr_projudi_primeiro_grau' => 'estadual',
@@ -2400,6 +2402,7 @@ return [
         'certidao_mpsp_civel' => 'estadual',
         'certidao_mpsp_criminal' => 'estadual',
         'certidao_tjsp' => 'estadual',
+        'certidao_tjsc' => 'estadual',
         'certidao_tjsp_civel_2grau' => 'estadual',
         'certidao_tjsp_criminal_2grau' => 'estadual',
         'certidao_tjsp_criminal_eproc' => 'estadual',
@@ -2450,6 +2453,7 @@ return [
         // Imóveis. INCRA, RFB (CAFIR/NIRF) e SPU são federais; o registro de imóveis é serventia
         // extrajudicial (cartório), e a prefeitura responde pelo imóvel urbano.
         'sigef_parcelas' => 'federal',
+        'sigef_detalhes_parcela' => 'federal',
         'car_imovel' => 'federal',
         'cafir_imovel' => 'federal',
         'nirf_imovel' => 'federal',

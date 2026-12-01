@@ -2,6 +2,10 @@
 
 use App\Models\User;
 
+// Este arquivo grava no banco (usuário, chamada de fonte, custo de provedor) e não tinha
+// transação: a linha sobrevivia ao teste e aparecia nos testes seguintes da mesma rodada.
+uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+
 /**
  * Observações da vitrine (`/app/consultas`): a que muda a decisão de compra vem PRIMEIRO.
  *
