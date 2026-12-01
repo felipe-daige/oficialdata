@@ -191,6 +191,10 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'processos-tjsp-primeiro-grau',
         // 24/11/2026, depois da correção do número inexistente na porta do eproc (saía `retry`).
         'processos-tjsp-segundo-grau',
+        // 01/12/2026: eproc do TJSP por CPF/CNPJ, consulta avançada pública. USP 42 (1º) e 1 (2º),
+        // CNPJ da casa vazio, CPF em laço fechado (docs/provedores/tjsp/smokes.md).
+        'processos-tjsp-eproc-primeiro-grau',
+        'processos-tjsp-eproc-segundo-grau',
         // 21/11/2026: e-SAJ 1º grau TJAL/TJCE/TJAC, cada um provado COM processo (Petrobras/Vale)
         // e SEM (CNPJ da casa).
         'processos-tjal-primeiro-grau',

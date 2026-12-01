@@ -1307,6 +1307,8 @@ class ResultadoDetalhePresenter
         'tjsp_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjsp_esaj_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjsp_esaj_segundo_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'tjsp_eproc_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'tjsp_eproc_segundo_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjal_esaj_primeiro_grau' => 'O Tribunal de Justiça de Alagoas (TJAL)',
         'tjce_esaj_primeiro_grau' => 'O Tribunal de Justiça do Ceará (TJCE)',
         'tjac_esaj_primeiro_grau' => 'O Tribunal de Justiça do Acre (TJAC)',

@@ -433,6 +433,10 @@ $fontesPublicasValidadas = [
     // (parte PF da relação do controle → CPF pela busca por nome → mesmos autos). docs/provedores/tjpr/eproc-smokes.md.
     'tjpr_eproc_primeiro_grau',
     'tjpr_eproc_segundo_grau',
+    // ✅ TJSP eproc por CPF/CNPJ (01/12/2026), consulta avançada pública: USP 42 no 1º grau e 1 no 2º,
+    // CNPJ da casa vazio, CPF em laço fechado 4 de 4. docs/provedores/tjsp/smokes.md.
+    'tjsp_eproc_primeiro_grau',
+    'tjsp_eproc_segundo_grau',
     'tjms_eproc_primeiro_grau',
     'tjms_eproc_segundo_grau',
     'tjse_eproc_primeiro_grau',
@@ -1133,6 +1137,9 @@ $fontesPesquisaProcessual = [
     // TJPR eproc (21/11/2026): só busca por documento. docs/provedores/tjpr/eproc-smokes.md.
     'tjpr_eproc_primeiro_grau',
     'tjpr_eproc_segundo_grau',
+    // TJSP eproc por CPF/CNPJ (01/12/2026): só documento; o número segue no card do e-SAJ.
+    'tjsp_eproc_primeiro_grau',
+    'tjsp_eproc_segundo_grau',
     'tjms_eproc_primeiro_grau',
     'tjms_eproc_segundo_grau',
     'tjse_eproc_primeiro_grau',
@@ -2305,6 +2312,8 @@ return [
         'tjac_eproc_segundo_grau' => 'estadual',
         'tjpr_eproc_primeiro_grau' => 'estadual',
         'tjpr_eproc_segundo_grau' => 'estadual',
+        'tjsp_eproc_primeiro_grau' => 'estadual',
+        'tjsp_eproc_segundo_grau' => 'estadual',
         'tjms_eproc_primeiro_grau' => 'estadual',
         'tjms_eproc_segundo_grau' => 'estadual',
         'tjse_eproc_primeiro_grau' => 'estadual',
@@ -7697,6 +7706,9 @@ return [
         'tjac_eproc_segundo_grau' => 0.06,
         'tjpr_eproc_primeiro_grau' => 0.06,
         'tjpr_eproc_segundo_grau' => 0.06,
+        // Um Turnstile (R$ 0,01) mais a banda residencial: ~25 KB numa parte comum, ~1,8 MB no INSS.
+        'tjsp_eproc_primeiro_grau' => 0.03,
+        'tjsp_eproc_segundo_grau' => 0.03,
         'tjms_eproc_primeiro_grau' => 0.06,
         'tjms_eproc_segundo_grau' => 0.06,
         'tjse_eproc_primeiro_grau' => 0.06,
@@ -8246,6 +8258,20 @@ return [
             'essencial' => 0.60,
         ],
         'tjpr_eproc_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjsp_eproc_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjsp_eproc_segundo_grau' => [
             'enterprise' => 0.00,
             'corporativo' => 0.20,
             'escritorio' => 0.30,
@@ -9459,6 +9485,8 @@ return [
         'tjac_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica acre primeira instancia',
         'tjac_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica acre segunda instancia',
         'tjpr_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica parana primeira instancia',
+        'tjsp_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica sao paulo primeira instancia cpf cnpj fazenda publica',
+        'tjsp_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica sao paulo segunda instancia cpf cnpj',
         'tjpr_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica parana segunda instancia',
         'tjms_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica mato grosso do sul primeira instancia',
         'tjms_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica mato grosso do sul segunda instancia',
@@ -9535,6 +9563,8 @@ return [
         'tjac_eproc_primeiro_grau' => 'ac acre rio branco processo judicial eproc acao',
         'tjac_eproc_segundo_grau' => 'ac acre processo judicial recurso apelacao agravo eproc segunda instancia',
         'tjpr_eproc_primeiro_grau' => 'pr parana curitiba processo judicial eproc acao',
+        'tjsp_eproc_primeiro_grau' => 'sp sao paulo processo judicial eproc acao',
+        'tjsp_eproc_segundo_grau' => 'sp sao paulo processo judicial recurso apelacao agravo eproc segunda instancia',
         'tjpr_eproc_segundo_grau' => 'pr parana processo judicial recurso apelacao agravo eproc segunda instancia',
         'tjms_eproc_primeiro_grau' => 'ms mato grosso do sul campo grande processo judicial eproc acao',
         'tjms_eproc_segundo_grau' => 'ms mato grosso do sul processo judicial recurso apelacao agravo eproc segunda instancia',

@@ -6,8 +6,9 @@ namespace App\Services\Api;
  * API do eproc do TJSP por CPF/CNPJ, sobre a consulta avançada pública
  * ({@see \App\Services\Consultas\Fontes\Advocacia\TjspEprocDocumentoFonteBase}).
  *
- * 🔴 **Não está no `CatalogoApisProprias` ainda, de propósito:** registrar publica o card. Entra lá
- * quando a fonte abrir (gate, liberação e prova R$ 0 com e sem processo pela API) e o Felipe decidir.
+ * Aberta em 01/12/2026 por decisão do Felipe, sobre a prova da fonte com o código desta classe:
+ * USP 42 no 1º grau e 1 no 2º, CNPJ da casa vazio, CPF em laço fechado 4 de 4
+ * (docs/provedores/tjsp/smokes.md). Cada chamada gasta um Turnstile (R$ 0,01) da nossa conta.
  *
  * Difere das outras APIs eproc em três pontos, e as notas do eproc padrão não servem aqui:
  * só documento (o número continua em `processos-tjsp-*-grau`), só o último evento de cada processo,
@@ -28,6 +29,11 @@ abstract class EspecificacaoProcessosTjspEprocBase extends EspecificacaoEprocPro
     protected function estadoPorExtenso(): string
     {
         return 'de São Paulo';
+    }
+
+    public function integravel(): bool
+    {
+        return true;
     }
 
     public function slug(): string

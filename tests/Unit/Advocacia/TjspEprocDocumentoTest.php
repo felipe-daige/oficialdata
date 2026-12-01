@@ -216,7 +216,7 @@ it('sem saída residencial nada sai e não se gasta captcha', function () {
     Http::assertNothingSent();
 });
 
-it('as fontes só buscam por documento, nunca disputam número, e nascem fechadas', function () {
+it('as fontes só buscam por documento e nunca disputam número', function () {
     foreach ([[new TjspEprocPrimeiroGrauFonte, 'tjsp_eproc_primeiro_grau', 'tjsp-eproc/primeiro-grau', [1]],
         [new TjspEprocSegundoGrauFonte, 'tjsp_eproc_segundo_grau', 'tjsp-eproc/segundo-grau', [2]]] as [$f, $chave, $slug, $graus]) {
         expect($f->chave())->toBe($chave)
@@ -253,12 +253,27 @@ it('fontes e provider estão registrados, e o roteador por número continua no e
         ->toBe('tjsp_esaj_primeiro_grau');
 });
 
-it('a API nasce fechada, só por CPF/CNPJ, com slug próprio', function () {
+it('está publicada na tela, na busca nacional e na API, na faixa de caminho próprio', function () {
+    $chaves = ['tjsp_eproc_primeiro_grau', 'tjsp_eproc_segundo_grau'];
+    $catalogo = app(\App\Services\Api\CatalogoApisProprias::class)->todas();
+
+    foreach ($chaves as $chave) {
+        expect(config('advocacia.fontes_publicas_liberadas'))->toContain($chave)
+            ->and(config('advocacia.grupos.processual.fontes'))->toContain($chave)
+            ->and(config("varredura_judicial.fontes.{$chave}.pessoas"))->toBe(['PF', 'PJ'])
+            ->and(config('varredura_judicial.pendencias'))->not->toHaveKey($chave)
+            ->and(config('planos.ordinarias'))->toContain($chave);
+    }
+    expect(config('api.provedores_proprios'))->toContain('tjsp_eproc')
+        ->and($catalogo)->toHaveKeys(['processos-tjsp-eproc-primeiro-grau', 'processos-tjsp-eproc-segundo-grau']);
+});
+
+it('a API é só por CPF/CNPJ, com slug próprio, e está aberta', function () {
     foreach ([[app(EspecificacaoProcessosTjspEprocPrimeiroGrau::class), 'processos-tjsp-eproc-primeiro-grau', 'tjsp_eproc_primeiro_grau'],
         [app(EspecificacaoProcessosTjspEprocSegundoGrau::class), 'processos-tjsp-eproc-segundo-grau', 'tjsp_eproc_segundo_grau']] as [$spec, $slug, $chave]) {
         expect($spec->slug())->toBe($slug)
             ->and($spec->chaveFonte())->toBe($chave)
-            ->and($spec->integravel())->toBeFalse()
+            ->and($spec->integravel())->toBeTrue()
             ->and(array_column($spec->parametros(), 'nome'))->toBe(['cpf_cnpj']);
     }
 });

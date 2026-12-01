@@ -19,11 +19,14 @@ tags: [judicial, tribunal, tjsp]
 - [x] Teto de 1.000 por órgão, sem paginação nem total declarado (INSS: 995 SP e 1.000 EF contra 2.061 e 8.538 no
   índice): a resposta precisa marcar a relação como limitada.
 - [ ] Ente com muitos estabelecimentos vem incompleto (USP: 22 dos 46 do índice); causa não achada.
-- [x] Fonte própria criada e FECHADA: provider `tjsp_eproc` (`TjspEprocPublicoProvider`), chaves
-  `tjsp_eproc_primeiro_grau` e `tjsp_eproc_segundo_grau`, só documento (nunca disputam número com o e-SAJ),
-  gate `TJSP_EPROC_PUBLICO_HABILITADO`. Prova ponta a ponta com o código da fonte: [ledger](smokes.md).
-- [ ] Abrir: gate, liberação da chave, decisão sobre varredura/vigilância (um Turnstile por busca), registrar
-  `EspecificacaoProcessosTjspEproc*` no `CatalogoApisProprias` e prova R$ 0 pela API com e sem processo.
+- [x] Fonte própria: provider `tjsp_eproc` (`TjspEprocPublicoProvider`), chaves `tjsp_eproc_primeiro_grau` e
+  `tjsp_eproc_segundo_grau`, só documento (nunca disputam número com o e-SAJ). Prova ponta a ponta com o
+  código da fonte: [ledger](smokes.md).
+- [x] Aberta em 01/12/2026 (Felipe): consulta avulsa (card processual, escada de preço do TJPR eproc, cota
+  ordinária), busca nacional (`varredura_judicial.fontes`, PF e PJ) e API `processos-tjsp-eproc-primeiro-grau`
+  e `processos-tjsp-eproc-segundo-grau` (faixa própria). Vigilância por parte do TJSP passa a ler este acervo
+  também (nenhuma ativa no dia). Gate `TJSP_EPROC_PUBLICO_HABILITADO` (padrão ligado) desliga sem deploy.
+- [ ] Depois do deploy: uma consulta pela tela e uma pela API em produção, com e sem processo.
 
 ## eproc do 1º grau corta agente de navegador, corrigido em 01/12/2026
 

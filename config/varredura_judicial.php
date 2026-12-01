@@ -15,8 +15,6 @@ return [
         'tjam_esaj_primeiro_grau' => 'Homologada por documento (PF e PJ, nos dois graus), mas RETIRADA da varredura em 06/11/2026 por decisão do Felipe, até o Projudi do AM abrir. Motivo REMEDIDO em 07/11/2026, R$ 0,00: o limite NÃO é a origem/base, é o acervo MIGRADO. A relação por documento do `cpopg` devolve três origens no mesmo CNPJ (4600 Iranduba, 0001 Manaus, 0022), e `cdForo=-1` não muda nada, o texto anterior ("responde pela origem 0001, só 9,3% da base") estava errado nas duas pontas, e a 0001 é 14,4% das publicações recentes, não 9,3%. Não existe terceira base: dos 15 cadernos varridos em `consultasaj.tjam.jus.br`, só `cpopg` e `cposgcr` respondem (`cposg` 503, os outros 302/400). O que mede a fineza da cobertura é o permalink do DJEN: em 250 publicações do TJAM, 103 trazem link e 103/103 apontam para `projudi.tjam.jus.br`, ZERO para o e-SAJ, o acervo vivo está no Projudi (`projudi-consulta.tjam.jus.br`), travado no F5 Shape (ISP 0/3, mobile 0/6, direto 0/2, residencial 1/19). Oferecer varredura do AM com essa fatia faria o vazio parecer ausência. A fonte segue VENDÁVEL na consulta avulsa e o monitoramento por número segue cobrindo os dois graus: o que saiu foi só a descoberta automática. Reabrir = devolver as duas entradas a `fontes` quando o Projudi entrar.',
         'tjam_esaj_segundo_grau' => 'Mesmo caso do 1º grau: homologada e retirada da varredura em 06/11/2026 até o Projudi do AM abrir. Grau não herda cobertura do outro, e a restrição de ACERVO MIGRADO medida no 1º grau (ver a entrada dele, remedida em 07/11/2026) recomenda cautela igual aqui.',
         'tjal_eproc_primeiro_grau' => 'Fonte recém-criada e FECHADA: o balanceador do TJAL devolve 403 em todo caminho para o nosso egresso (medido em 02/11/2026, enquanto o TJAC responde 200 do mesmo egresso). Abrir exige prova pela saída residencial, gate `EPROC_TJAL_1G_HABILITADO` e liberação da chave. Enquanto isso, o acervo eproc de Alagoas não entra na varredura.',
-        'tjsp_eproc_primeiro_grau' => 'Fonte nova e FECHADA (01/12/2026): busca pública por CPF/CNPJ no eproc do TJSP provada por smoke pago, sem rito de abertura. Abrir exige gate `TJSP_EPROC_PUBLICO_HABILITADO`, liberação da chave e decisão sobre o custo por varredura (um Turnstile por busca).',
-        'tjsp_eproc_segundo_grau' => 'Mesmo caso do 1º grau: fonte fechada, provada por smoke pago em 01/12/2026, sem rito de abertura.',
         'tjal_eproc_segundo_grau' => 'Mesmo caso do 1º grau: fonte fechada por 403 do balanceador contra o nosso egresso, sem prova própria do grau. Grau não herda prova do outro.',
         // 🟢 `tjba_saj_primeiro_grau` SAIU daqui em 07/11/2026, por decisão do Felipe, e está em
         // `fontes` abaixo com PF+PJ. Não recolocar sem prova nova: a descoberta por documento foi
@@ -83,12 +81,12 @@ return [
         'tjsp_esaj_primeiro_grau' => [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjsp/smokes.md',
-            'limite' => 'Acervo e-SAJ 1º grau; limites e paginação próprios do portal. Descoberta no eproc e processos restritos não estão incluídos nesta fonte.',
+            'limite' => 'Acervo e-SAJ 1º grau; limites e paginação próprios do portal. O eproc está em tjsp_eproc_primeiro_grau; processos restritos não estão incluídos.',
         ],
         'tjsp_esaj_segundo_grau' => [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjsp/smokes.md',
-            'limite' => 'Acervo e-SAJ 2º grau; páginas adicionais sob demanda. Descoberta no eproc e processos restritos não estão incluídos nesta fonte.',
+            'limite' => 'Acervo e-SAJ 2º grau; páginas adicionais sob demanda. O eproc está em tjsp_eproc_segundo_grau; processos restritos não estão incluídos.',
         ],
         'tjdft_pje_primeiro_grau' => [
             'pessoas' => ['PF', 'PJ'],
@@ -527,6 +525,18 @@ return [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/trf1/smokes.md',
             'limite' => 'PJe (consulta pública 2.x); acervo físico excluído. Teto de 300 por busca, contornado por partição de data; litigante com mais de 300 autuações num só dia e tempo de resposta deixam períodos pendentes, sempre declarados. Positivo por CPF medido em 13/11/2026 nos dois graus.',
+        ],
+        'tjsp_eproc_primeiro_grau' => [
+            // CPF em laço fechado em 01/12/2026: 3 CPFs com nome no índice de distribuição devolveram
+            // os mesmos autos pela busca por CPF (4 de 4); empresas de CNPJ único 9 de 9.
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/tjsp/smokes.md',
+            'limite' => 'eproc 1º grau pela consulta avançada pública (órgãos SP, EF e CR); teto de 1.000 por órgão, sem paginação. Casa o documento exato do cadastro: ente com muitos estabelecimentos pode vir incompleto. Só o último evento por processo. O acervo do e-SAJ está em tjsp_esaj_primeiro_grau.',
+        ],
+        'tjsp_eproc_segundo_grau' => [
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/tjsp/smokes.md',
+            'limite' => 'eproc 2º grau pela consulta avançada pública; teto de 1.000, sem paginação. Casa o documento exato do cadastro. Só o último evento por processo. O acervo do e-SAJ está em tjsp_esaj_segundo_grau.',
         ],
         'tjpr_eproc_primeiro_grau' => [
             // CPF em laço fechado em 21/11/2026: parte PF de processo do eproc (relação do controle),

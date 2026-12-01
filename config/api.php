@@ -182,6 +182,8 @@ return [
         'tjrj_certidoes', 'tjmt_sec', 'tjmg_pje', 'rpa_tjmg', 'rpa_trf6', 'rpa_cndt',
         // Portal eproc de certidões (TJSP e, desde 23/11/2026, TJMS): HTTP direto com a sessão gov.br da casa.
         'eproc_certidoes',
+        // eproc do TJSP por CPF/CNPJ (01/12/2026): consulta avançada pública, um Turnstile por busca.
+        'tjsp_eproc',
         'sicar_wfs', 'sicar_demonstrativo',
         // 🔴 **Os dezenove portais de SEFAZ são caminho NOSSO**, um por UF. Quatro já estavam aqui;
         // os outros quinze entraram em 10/11/2026, quando a `cnd_estadual` saiu de

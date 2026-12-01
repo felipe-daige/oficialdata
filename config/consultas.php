@@ -1186,7 +1186,7 @@ return [
          * para os órgãos do grau; teto de 1.000 linhas por órgão, sem paginação.
          */
         'tjsp_eproc' => [
-            'habilitado' => (bool) env('TJSP_EPROC_PUBLICO_HABILITADO', false),
+            'habilitado' => (bool) env('TJSP_EPROC_PUBLICO_HABILITADO', true),
             'hosts' => [
                 'primeiro-grau' => env('TJSP_EPROC_PUBLICO_1G_URL', 'https://eproc-consulta.tjsp.jus.br/consulta_1g'),
                 'segundo-grau' => env('TJSP_EPROC_PUBLICO_2G_URL', 'https://eproc2g-consulta.tjsp.jus.br/eproc'),
@@ -3323,6 +3323,8 @@ return [
         'tjac_eproc_primeiro_grau' => 'a consulta do TJAC abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjac_eproc_segundo_grau' => 'a consulta do TJAC abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjpr_eproc_primeiro_grau' => 'a consulta do TJPR abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjsp_eproc_primeiro_grau' => 'a busca no eproc do TJSP consulta três bases do 1º grau e leva de 15 a 30 segundos',
+        'tjsp_eproc_segundo_grau' => 'a busca no eproc do TJSP pode levar de 10 a 20 segundos',
         'tjpr_eproc_segundo_grau' => 'a consulta do TJPR abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjms_eproc_primeiro_grau' => 'a consulta do TJMS abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjms_eproc_segundo_grau' => 'a consulta do TJMS abre a ficha de cada processo e pode levar cerca de 1 minuto',
