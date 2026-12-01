@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { executarPedidoCE, lerProtocoloCE, lerRespostaWs, protocolarCE } from '../src/onr/ridigital/ce-pedido.js';
+import { estadoGuardadoCE, executarPedidoCE, lerProtocoloCE, lerRespostaWs, protocolarCE, rotaPedidoCE } from '../src/onr/ridigital/ce-pedido.js';
 
 const alvo = { chave_idempotencia: '00000000-0000-4000-8000-0000000000ce', uf: 'SP', municipio: 'São Paulo', cartorios: ['1', '2'],
   documento: '63.112.970/0001-07', finalidade: '2', total_autorizado: 15.24, captcha_token: 'tok-1234567890' };
@@ -138,26 +138,27 @@ test('protocolo da tela', () => {
 });
 
 /** Página de mentira do passo pago: registra a ordem dos eventos. */
-const paginaPaga = ({ nome = 'FULANO DE TAL', finalizarDesabilitado = false, resposta = 'OK;207,16', postData = 'actionType=0', clicar } = {}) => {
+const paginaPaga = ({ nome = 'FULANO DE TAL', finalizarDesabilitado = false, resposta = 'OK;207,16', postData = 'actionType=0', clicar,
+  documentoNaTela = '63112970000107', navegou = true, cliqueFalha = false, semPostData = false, html = '<input id="hdIDPesquisa" value="7654321">' } = {}) => {
   const ordem = [];
   return { ordem, page: {
     type: async (s) => ordem.push(`digita ${s}`),
-    click: async (s) => { ordem.push(`clica ${s}`); if (clicar) clicar(s); },
+    click: async (s) => { ordem.push(`clica ${s}`); if (clicar) clicar(s); if (cliqueFalha && s === '#btnProsseguirCPFCNPJ') throw new Error('Node is detached'); },
     select: async (s, v) => ordem.push(`seleciona ${s}=${v}`),
     evaluate: async () => { ordem.push('token'); return true; },
-    waitForNavigation: async () => null,
+    waitForNavigation: async () => (navegou ? {} : null),
     on: () => {}, off: () => {},
-    $eval: async (s) => (s === '#txtNome' ? nome : finalizarDesabilitado),
-    content: async () => '<input id="hdIDPesquisa" value="7654321">',
+    $eval: async (s) => (s === '#txtNome' ? nome : s === '#txtCPFCNPJ' ? documentoNaTela : finalizarDesabilitado),
+    content: async () => html,
     waitForResponse: async (pred) => {
       ordem.push('espera o WS');
       const r = { url: () => 'https://ridigital.org.br/CE/WS_CadastraPesquisaCartorio.aspx', text: async () => resposta,
-        request: () => ({ method: () => 'POST', postData: () => postData }) };
-      if (!pred(r)) throw new Error('timeout');
+        request: () => ({ method: () => 'POST', postData: () => (semPostData ? undefined : postData), fetchPostData: async () => postData }) };
+      if (!(await pred(r))) throw new Error('timeout');
       return r;
     } } };
 };
-const opcoes = { pausa: 0, guardar: async () => {} };
+const opcoes = { pausa: 0, guardar: async () => {}, registrar: async () => {} };
 
 test('passo pago: token antes do nome, e a espera do WS já está armada quando o Finalizar é clicado', async () => {
   const p = paginaPaga();
@@ -181,4 +182,111 @@ test('resposta com erro, sem OK ou de cancelamento (actionType -1) não é "ante
     const p = paginaPaga(opts);
     await assert.rejects(protocolarCE(p.page, alvo, opcoes), (e) => e.antesDoClique !== true);
   }
+});
+
+test('documento que a tela devolveu diferente do pedido, ou Carregar nome sem navegar, para ANTES do clique', async () => {
+  for (const opts of [{ documentoNaTela: '52998224725' }, { documentoNaTela: '6311297000010763112970000107' }, { navegou: false }]) {
+    const p = paginaPaga(opts);
+    await assert.rejects(protocolarCE(p.page, alvo, opcoes), (e) => e.antesDoClique === true, JSON.stringify(opts));
+    assert.ok(!p.ordem.includes('clica #btnProsseguirCPFCNPJ'), JSON.stringify(opts));
+  }
+  assert.equal((await protocolarCE(paginaPaga({ documentoNaTela: '63.112.970/0001-07' }).page, alvo, opcoes)).protocolo, '7654321');
+});
+
+test('erro do próprio clique no Finalizar nunca vira "antes do clique"', async () => {
+  const p = paginaPaga({ cliqueFalha: true });
+  await assert.rejects(protocolarCE(p.page, alvo, opcoes), (e) => e.antesDoClique !== true);
+});
+
+test('Chrome sem o corpo no evento: o filtro do WS busca o corpo e não vira AMBIGUO à toa', async () => {
+  assert.equal((await protocolarCE(paginaPaga({ semPostData: true }).page, alvo, opcoes)).protocolo, '7654321');
+  await assert.rejects(protocolarCE(paginaPaga({ semPostData: true, postData: 'actionType=-1' }).page, alvo, opcoes));
+});
+
+test('protocolo gravado ASSIM que a tela pós-Finalizar chega, antes de esperar o WS', async () => {
+  // O WS só responde depois do registro: quem esperasse o WS primeiro ficaria travado aqui.
+  let soltarWs;
+  const wsLiberado = new Promise((r) => { soltarWs = r; });
+  const p = paginaPaga();
+  const espera = p.page.waitForResponse;
+  p.page.waitForResponse = (pred, o) => wsLiberado.then(() => espera(pred, o));
+  const registrados = [];
+  const corrida = await Promise.race([
+    protocolarCE(p.page, alvo, { ...opcoes, registrar: async (dados) => { registrados.push(dados.protocolo); soltarWs(); } }),
+    new Promise((r) => setTimeout(() => r('travou'), 1500)),
+  ]);
+  assert.notEqual(corrida, 'travou');
+  assert.deepEqual(registrados, ['7654321']);
+});
+
+test('depois do clique, falha deixa evidência e a intenção guarda o protocolo já lido', async () => {
+  const salvos = [];
+  const { d, disco } = deps({ protocolar: async (_a, _c, _k, registrar) => { await registrar({ protocolo: '7654321' }); throw new Error('timeout do WS'); } });
+  const r = await executarPedidoCE(alvo, d);
+  assert.deepEqual([r.estado, r.protocolo, disco.get(alvo.chave_idempotencia).protocolo], ['AMBIGUO', '7654321', '7654321']);
+  const p = paginaPaga({ resposta: 'ERRO;x' });
+  await assert.rejects(protocolarCE(p.page, alvo, { ...opcoes, guardar: async (k, h) => salvos.push(h) }));
+  assert.equal(salvos.length, 1);
+});
+
+test('WS disse OK mas sem protocolo: AMBIGUO guarda ws_ok e o saldo depois', async () => {
+  const { d, disco } = deps({ protocolar: async () => ({ protocolo: null, saldo_depois: 207.16, ws_ok: true }) });
+  const r = await executarPedidoCE(alvo, d);
+  assert.deepEqual([r.estado, r.ws_ok, r.saldo_depois, disco.get(alvo.chave_idempotencia).ws_ok], ['AMBIGUO', true, 207.16, true]);
+});
+
+test('limite é o menor entre o pedido e a autorização; total infinito é inválido', async () => {
+  const { d, atos } = deps({ valorMaximo: 10 });
+  assert.equal((await executarPedidoCE(alvo, d)).estado, 'COTACAO_DIVERGENTE');
+  assert.equal(atos.length, 0);
+  assert.equal((await executarPedidoCE({ ...alvo, total_autorizado: 'Infinity' }, deps().d)).estado, 'PEDIDO_INVALIDO');
+});
+
+const rota = (mais = {}) => {
+  const chamadas = []; const autorizacoes = [];
+  const r = { chamadas, autorizacoes, deps: {
+    permitido: () => true,
+    guardado: async () => null,
+    autorizar: async () => { autorizacoes.push(1); return { ok: true, autorizacao: { valor_maximo: 15.24 } }; },
+    fila: async (f) => f(),
+    pedir: async (corpo, extra) => { chamadas.push(extra); return { estado: 'PROTOCOLADO', protocolo: '7654321' }; },
+    abandonada: () => false,
+    ...mais } };
+  return r;
+};
+
+test('rota: estado guardado responde antes do portão e da autorização (nunca parece "nada feito")', async () => {
+  const r = rota({ permitido: () => false, guardado: async () => ({ estado: 'AMBIGUO', protocolo: '7654321' }),
+    autorizar: async () => ({ ok: false, motivo: 'autorização vencida' }) });
+  assert.deepEqual(await rotaPedidoCE(alvo, r.deps), { estado: 'AMBIGUO', protocolo: '7654321' });
+  assert.equal(r.chamadas.length, 0);
+});
+
+test('rota: portão, autorização sem valor máximo, autorização vencida ou abandono dentro da fila não pedem', async () => {
+  assert.equal((await rotaPedidoCE(alvo, rota({ permitido: () => false }).deps)).estado, 'PROTOCOLO_DESLIGADO');
+  const semValor = rota({ autorizar: async () => ({ ok: true, autorizacao: { valor_maximo: null } }) });
+  assert.equal((await rotaPedidoCE(alvo, semValor.deps)).estado, 'NAO_AUTORIZADO');
+  let n = 0;
+  const vence = rota({ autorizar: async () => (++n === 1 ? { ok: true, autorizacao: { valor_maximo: 15.24 } } : { ok: false, motivo: 'autorização vencida' }) });
+  assert.equal((await rotaPedidoCE(alvo, vence.deps)).estado, 'NAO_AUTORIZADO');
+  assert.equal(vence.chamadas.length, 0);
+  let abandonou = false;
+  const desistiu = rota({ fila: async (f) => { abandonou = true; return f(); }, abandonada: () => abandonou });
+  assert.equal((await rotaPedidoCE(alvo, desistiu.deps)).estado, 'ABANDONADO');
+  assert.equal(desistiu.chamadas.length, 0);
+});
+
+test('rota: o valor máximo da autorização chega ao pedido', async () => {
+  const r = rota();
+  await rotaPedidoCE(alvo, r.deps);
+  assert.deepEqual(r.chamadas, [{ valorMaximo: 15.24 }]);
+});
+
+test('estado guardado: só leitura, AUSENTE quando não há intenção, e sem token nem documento', async () => {
+  const disco = new Map([[alvo.chave_idempotencia, { chave_idempotencia: alvo.chave_idempotencia, estado: 'PROTOCOLADO', protocolo: '7654321', identidade: 'x', total: 15.24 }]]);
+  const ler = async (k) => disco.get(k) ?? null;
+  assert.deepEqual(await estadoGuardadoCE('00000000-0000-4000-8000-00000000ffff', ler), { estado: 'AUSENTE', chave_idempotencia: '00000000-0000-4000-8000-00000000ffff' });
+  const r = await estadoGuardadoCE(alvo.chave_idempotencia, ler);
+  assert.deepEqual([r.estado, r.protocolo, r.total], ['PROTOCOLADO', '7654321', 15.24]);
+  assert.equal(await estadoGuardadoCE('x', ler), null);
 });

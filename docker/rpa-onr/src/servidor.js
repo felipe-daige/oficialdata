@@ -58,7 +58,7 @@ import { orcamentoCadeia } from './onr/ridigital/cadeia-carrinho.js';
 import { quitarCadeia, quitarComGuardas } from './onr/ridigital/cadeia-quitar.js';
 import { medirCE } from './onr/ridigital/ce-medir.js';
 import { cePermitido, prepararCE } from './onr/ridigital/ce-formulario.js';
-import { pedirCE } from './onr/ridigital/ce-pedido.js';
+import { estadoCE, pedirCE, rotaPedidoCE } from './onr/ridigital/ce-pedido.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
 import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
@@ -389,18 +389,23 @@ const rotas = {
   // 🔴 O ATO PAGO da pesquisa qualificada: o "Finalizar" do CPF debita sem tela de confirmação. Portão
   // RPA_ONR_CE_PERMITIR + autorização da produção (valor até o total aprovado). Não abandonável: depois do
   // clique, só a intenção em disco sabe se o dinheiro saiu.
-  'POST /onr/ce/pedido': async (corpo) => {
-    if (!cePermitido()) return { estado: 'PROTOCOLO_DESLIGADO' };
-    const aut = await atoAutorizado({ rota: 'ce-pedido', chave: corpo.chave_idempotencia, valor: corpo.total_autorizado ?? null });
-    if (!aut.ok) {
-      log.aviso('ato pago RECUSADO: sem autorização da produção', { rota: 'ce-pedido', motivo: aut.motivo });
-      return { estado: 'NAO_AUTORIZADO', motivo: aut.motivo };
-    }
-    return emFila(contaOnr(), 'ri-ce-pedido', () => comPagina(async (page) => {
+  'POST /onr/ce/pedido': async (corpo, req) => rotaPedidoCE(corpo, {
+    permitido: cePermitido,
+    guardado: (chave) => estadoCE(chave),
+    autorizar: async () => {
+      const aut = await atoAutorizado({ rota: 'ce-pedido', chave: corpo.chave_idempotencia, valor: corpo.total_autorizado ?? null });
+      if (!aut.ok) log.aviso('ato pago RECUSADO: sem autorização da produção', { rota: 'ce-pedido', motivo: aut.motivo });
+      return aut;
+    },
+    fila: (tarefa) => emFila(contaOnr(), 'ri-ce-pedido', tarefa),
+    abandonada: () => req?.abandonada?.() === true,
+    pedir: (c, extra) => comPagina(async (page) => {
       await restaurarSessao(page);
-      return pedirCE(page, corpo);
-    }));
-  },
+      return pedirCE(page, c, extra);
+    }),
+  }),
+  // Leitura local da intenção da pesquisa qualificada: é ASSIM que se confere um pedido, nunca re-postando.
+  'POST /onr/ce/estado': async (corpo) => (await estadoCE(String(corpo.chave_idempotencia ?? ''))) ?? { estado: 'PEDIDO_INVALIDO' },
 
   // Cadeia dominial (tipo 18): preparo e pedido a R$ 0, e o orçamento que o cartório informa depois.
   'POST /onr/cadeia/preparar': async (corpo, req) => emFila(contaOnr(), 'ri-cadeia-preparar', () =>

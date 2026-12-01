@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { cidadeCE, escolherCartoriosCE, lerCartoriosCE, lerCidadesCE, prepararCE, saldoCE, totalNaTelaCE } from '../src/onr/ridigital/ce-formulario.js';
+import { cePermitido, cidadeCE, escolherCartoriosCE, lerCartoriosCE, lerCidadesCE, prepararCE, saldoCE, totalNaTelaCE } from '../src/onr/ridigital/ce-formulario.js';
 
 const fixture = (n) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8');
 const SP2 = fixture('ridigital-ce-sp-passo2.html');
@@ -100,4 +100,20 @@ test('requisição paga abortada durante a cotação vira falha, nunca sucesso c
   c.deps.travar = async () => () => ['https://ridigital.org.br/CE/WS_CadastraPesquisaCartorio.aspx'];
   c.page.goto = async () => {};
   await assert.rejects(prepararCE(c.page, { uf: 'SP', municipio: 'São Paulo', cartorios: ['1', '2'] }, c.deps), /ato pago/);
+});
+
+test('identidade é o ordinal escrito, não a posição: grade com buraco (01, 02, 04)', () => {
+  const comBuraco = MS3.replace('03º Cartório', '04º Cartório');
+  const l = lerCartoriosCE(comBuraco);
+  assert.throws(() => escolherCartoriosCE(l, 'Campo Grande', ['3']), /cartório 3 ausente/);
+  assert.equal(escolherCartoriosCE(l, 'Campo Grande', ['4']).escolhidos[0].id, l[2].id);
+});
+
+test('portão do ato pago nasce desligado', () => {
+  const antes = process.env.RPA_ONR_CE_PERMITIR;
+  try {
+    delete process.env.RPA_ONR_CE_PERMITIR; assert.equal(cePermitido(), false);
+    process.env.RPA_ONR_CE_PERMITIR = 'qualquer'; assert.equal(cePermitido(), false);
+    process.env.RPA_ONR_CE_PERMITIR = 'TRUE'; assert.equal(cePermitido(), true);
+  } finally { if (antes === undefined) delete process.env.RPA_ONR_CE_PERMITIR; else process.env.RPA_ONR_CE_PERMITIR = antes; }
 });

@@ -223,7 +223,12 @@ Lido no HTML e no JavaScript públicos de `ridigital.org.br/CE/NewPesquisaPrevia
     `PEDIDO_INVALIDO`, `PROTOCOLO_DESLIGADO`, `NAO_AUTORIZADO`, `CHAVE_DIVERGENTE`, `COTACAO_DIVERGENTE`,
     `ACIMA_DO_TETO`, `SALDO_INSUFICIENTE`, `NAO_ENVIADO` (antes do clique, nada cobrado), `AMBIGUO` (depois do
     clique, nunca reenvia), `PROTOCOLADO` / `JA_EXISTE`. Intenção em `/estado/onr/ce/pedidos`; evidência em
-    `rpa/ridigital/ce/pedido-<chave>.html`.
+    `rpa/ridigital/ce/pedido-<chave>.html`, salva também em falha depois do clique.
+  - Revisão de 01/12: o estado guardado responde ANTES do portão e da autorização (`POST /onr/ce/estado` é a
+    leitura; nunca re-postar o pedido para conferir); a autorização tem de trazer `valor_maximo` e o limite é o
+    menor entre ele e `total_autorizado`; autorização e abandono são conferidos de novo dentro da fila; o
+    documento que a tela devolve depois do "Carregar nome" tem de ser o pedido; o protocolo (`hdIDPesquisa`)
+    é gravado na intenção assim que a tela pós-Finalizar chega, antes de esperar o WS.
   - 🔴 Falta medir com dinheiro: a tela depois do "Finalizar", a resposta do `WS_CadastraPesquisaCartorio` e a
     leitura das respostas em `ListagemPesquisasCE.aspx` (vazia em 01/12: a conta nunca pediu).
 - Consequência para o robô: tudo até o passo 3 é R$ 0 e lê o total exato; o passo 4 só com
