@@ -122,7 +122,7 @@ fi
 
 BLOQ=(); AVISO=()
 tem '^composer\.(json|lock)$' && BLOQ+=("composer mudou: o vendor/ vem da IMAGEM. Sem rebuild, a produção quebra em 500 ao usar o pacote novo")
-tem '^bootstrap/app\.php$' && BLOQ+=("bootstrap/app.php é bind de ARQUIVO: depois do deploy, recriar: docker compose up -d --force-recreate app worker scheduler")
+tem '^bootstrap/app\.php$' && BLOQ+=("bootstrap/app.php é bind de ARQUIVO: depois do deploy, recriar: docker compose up -d --force-recreate app app-ficha worker scheduler (worker sem --scale cai para 1 réplica: conferir)")
 tem '^database/migrations/' && AVISO+=("migration alterada: aplicar o delta no banco de produção à mão (ALTER ... IF NOT EXISTS) ANTES de o código depender dele")
 tem '^(package(-lock)?\.json|vite\.config|resources/(js|css)/)' && AVISO+=("assets do Vite mudaram: rodar npm run build (public/build não está no git)")
 tem '^docker-compose\.yml$' && AVISO+=("docker-compose.yml mudou: nenhum container foi recriado; aplicar à mão o serviço afetado")
@@ -157,7 +157,7 @@ else
 fi
 echo "pasta de produção em $(git log -1 --format='%h %s')"
 
-PHP_CONTAINERS=$(docker ps --format '{{.Names}}' | grep -E '^oficialdata-(app|scheduler|worker[a-z-]*)-[0-9]+$' | sort)
+PHP_CONTAINERS=$(docker ps --format '{{.Names}}' | grep -E '^oficialdata-(app|app-ficha|scheduler|worker[a-z-]*)-[0-9]+$' | sort)
 WORKERS=$(grep worker <<<"$PHP_CONTAINERS" || true)
 artisan() { local c=$1; shift; docker exec -u www-data -e HOME=/tmp "$c" php artisan "$@" >/dev/null; }
 
