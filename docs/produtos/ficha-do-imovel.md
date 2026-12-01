@@ -15,8 +15,9 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 
 - Seis produtos e uma loja de certidões no lançamento; leilão ficou fora. Lista e textos:
   `App\Support\Ficha\ProdutosFicha`.
-- Compra avulsa fácil (Pix ou cartão, conta criada pelo e-mail) e assinatura em pacote de pedidos.
-  A taxa do cartório nunca entra no pacote.
+- Compra avulsa fácil (Pix ou cartão) e assinatura em pacote de pedidos. A taxa do cartório nunca
+  entra no pacote. Conta criada pelo e-mail, sem senha na compra: proposta nossa no desenho que ele
+  aprovou, não pedido dele.
 - Área do cliente própria e simples, nunca o `/app` cheio da OficialData.
 - Vigia até a escritura lança em modo reserva (processos e protestos do vendedor + matrícula no
   início e na véspera) se o monitor registral do ONR não puder ser contratado.
@@ -27,20 +28,30 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - [x] Marca por host: `App\Support\Ficha\MarcaFicha` (lê `FICHA_URL`; vazio = desligada).
 - [x] Páginas: início, `/produtos/{slug}` e `/certidoes` (`routes/ficha.php`,
   `SiteFichaController`, `resources/views/ficha/`, `public/css/ficha.css`).
-- [x] `RestringeHostFicha`: no host da Ficha só responde a Ficha; `www.` vira 301; 404 com a cara
-  da Ficha (renderizador em `bootstrap/app.php`).
+- [x] `RestringeHostFicha`: no host da Ficha só responde a Ficha; `www.` vira 301. Todo erro
+  (404, 405, 419, 429, 500, 503) sai com a cara da Ficha (`ErroFicha`, no `respond()` do
+  `bootstrap/app.php`). Ícone próprio embutido na página.
 - [x] `noindex` até `FICHA_INDEXAR=true`.
+- [ ] Textos dos produtos para o Felipe aprovar. Prazo só com fonte: a duração do R2 e do R4 nunca
+  foi medida.
 - [ ] Compra avulsa, área do cliente, produtos compostos novos, pacote e lançamento (DNS, TLS,
   remetente de e-mail, robots e sitemap).
 
 ## Como ligar
 
-1. DNS do domínio apontando para a VPS, TLS e vhost (o Felipe configura depois de tudo pronto).
-2. `.env`: `FICHA_URL=https://fichadoimovel.com.br` (sem Edit tool no `.env`, ver memória).
-3. `config:cache` (www-data) em app, worker e scheduler, `route:cache`, e `queue:restart` com
-   conferência de PID. `Route::domain()` é resolvido no registro: sem `route:cache` a Ficha não
-   existe.
-4. No lançamento: `FICHA_INDEXAR=true` e de novo o passo 3.
+🔴 **DNS por último.** Com `FICHA_URL` vazio o host não é reconhecido, e quem chegar por ele vê a
+OficialData inteira, indexável. A ordem abaixo existe para isso.
+
+1. `.env`: `FICHA_URL=https://fichadoimovel.com.br`, com `https://` (sem esquema, fica desligada).
+2. `config:cache` (www-data) em app, worker e scheduler, e `route:cache`; `queue:restart` conferindo
+   o PID. `Route::domain()` é resolvido no registro. Config ligada com cache de rotas antigo responde
+   404 (`RestringeHostFicha`), não a OficialData.
+3. Smoke dentro do contêiner com o cabeçalho `Host: fichadoimovel.com.br`: `/` é a Ficha e `/login`
+   é 404.
+4. Traefik: roteador e certificado para o domínio e para o `www`. O nginx não precisa de vhost
+   (`server_name _`). Mudar label recria o contêiner: repetir os passos 2 e 3.
+5. Só então o DNS apontando para a VPS.
+6. No lançamento: `FICHA_INDEXAR=true` e de novo os passos 2 e 3.
 
 🔴 **Nada de `asset()` nas views da Ficha.** O `.env` de produção tem
 `ASSET_URL=https://oficialdata.com.br`: todo `asset()` aponta para o domínio da OficialData, e a

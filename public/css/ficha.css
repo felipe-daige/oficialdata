@@ -1,7 +1,7 @@
 /*
  * Ficha do Imóvel: visual próprio das páginas públicas (resources/views/ficha).
  * Tinta de cartório + papel pautado + carimbo verde. Inter é a única família (regra da casa).
- * Claro e escuro por html[data-theme] (partials/theme-head). Sem Tailwind, sem build.
+ * Claro e escuro por html[data-theme] (script no layout). Sem Tailwind, sem build.
  */
 @font-face {
     font-family: "Inter";

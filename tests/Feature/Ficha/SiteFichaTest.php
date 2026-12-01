@@ -63,3 +63,7 @@ it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialDa
         ->not->toContain('oficialdata.com.br/css/')
         ->not->toContain('oficialdata.com.br/js/');
 });
+
+it('usa ícone próprio, e não o favicon da OficialData', function () {
+    $this->get(FICHA_HOST.'/')->assertSee('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,', false);
+});

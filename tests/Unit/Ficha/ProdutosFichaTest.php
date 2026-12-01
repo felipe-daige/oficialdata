@@ -39,3 +39,16 @@ it('nenhum texto tem travessão nem cita leilão', function () {
 
     expect($texto)->not->toContain('—')->not->toContain('eilão');
 });
+
+it('não promete prazo que ninguém mediu nem aceitação sem fonte', function () {
+    $texto = json_encode([ProdutosFicha::todos(), ProdutosFicha::certidoes()], JSON_UNESCAPED_UNICODE);
+
+    expect($texto)->not->toContain('mesmo dia')->not->toContain('aceita em');
+});
+
+it('a pesquisa de imóveis é indício e nunca afirma propriedade', function () {
+    $p = ProdutosFicha::buscar('imoveis-da-pessoa');
+    $texto = json_encode($p, JSON_UNESCAPED_UNICODE);
+
+    expect($texto)->toContain('indício')->not->toContain('em nome da pessoa')->not->toContain('tem imóvel');
+});

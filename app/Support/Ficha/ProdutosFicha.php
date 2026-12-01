@@ -8,7 +8,9 @@ namespace App\Support\Ficha;
  * Fonte única do que a Ficha oferece; a lista saiu do brainstorming com o Felipe em 01/12/2026
  * (leilão ficou fora do lançamento). `disponivel` diz se o motor da OficialData já entrega o
  * produto hoje, não se ele já pode ser comprado pela Ficha (a compra entra no plano 2).
- * Texto lido pelo cliente: português simples, sem travessão e sem prometer o que falta.
+ * Texto lido pelo cliente: português simples, sem travessão e sem prometer o que falta. Prazo só
+ * entra com fonte (tabela do ONR ou medição nossa): a duração do R2 e do R4 nunca foi medida. A
+ * pesquisa prévia é INDÍCIO, jamais propriedade (docs/produtos/busca-de-bens/README.md).
  */
 final class ProdutosFicha
 {
@@ -28,7 +30,7 @@ final class ProdutosFicha
                     'A situação do IPTU, nas cidades atendidas',
                     'Um semáforo verde, amarelo ou vermelho, com o motivo',
                 ],
-                'prazo' => 'Em geral, no mesmo dia.',
+                'prazo' => 'Depende do cartório e das fontes consultadas.',
                 'disponivel' => true,
             ],
             [
@@ -41,7 +43,7 @@ final class ProdutosFicha
                     'Certidões do vendedor pedidas na escritura',
                     'Certidão de IPTU, nas cidades atendidas',
                 ],
-                'prazo' => 'Até 5 dias úteis, conforme o cartório.',
+                'prazo' => 'As certidões do cartório têm prazo publicado de até 5 dias úteis.',
                 'disponivel' => false,
             ],
             [
@@ -53,7 +55,7 @@ final class ProdutosFicha
                     'Confirmação, no cartório, de imóvel em nome do fiador',
                     'Uma sugestão de garantia para o contrato',
                 ],
-                'prazo' => 'Em geral, no mesmo dia. A parte do fiador pode levar até 5 dias úteis.',
+                'prazo' => 'Depende das fontes consultadas. A confirmação do imóvel do fiador pode levar até 5 dias úteis.',
                 'disponivel' => false,
             ],
             [
@@ -65,18 +67,18 @@ final class ProdutosFicha
                     'A situação do IPTU, nas cidades atendidas',
                     'Um resumo dos processos do dono',
                 ],
-                'prazo' => 'Em geral, no mesmo dia.',
+                'prazo' => 'Depende do cartório e das fontes consultadas.',
                 'disponivel' => false,
             ],
             [
                 'slug' => 'imoveis-da-pessoa',
                 'nome' => 'Quais imóveis essa pessoa tem?',
-                'pergunta' => 'Em quais cartórios de um estado a pessoa tem imóvel registrado?',
+                'pergunta' => 'Em quais matrículas de um estado o CPF ou CNPJ dela aparece?',
                 'recebe' => [
-                    'Os cartórios do estado com imóvel em nome da pessoa',
-                    'O caminho para pedir a matrícula de cada um',
+                    'Os cartórios e as matrículas em que o CPF ou CNPJ aparece',
+                    'Um aviso claro: é indício, e só a matrícula confirma quem é o dono',
                 ],
-                'prazo' => 'Em geral, em poucos minutos.',
+                'prazo' => 'Costuma sair em minutos. Quem aparece em muitas matrículas pode demorar mais.',
                 'disponivel' => true,
             ],
             [
@@ -111,7 +113,7 @@ final class ProdutosFicha
     {
         return [
             ['nome' => 'Matrícula do imóvel', 'descricao' => 'O conteúdo da matrícula, com a opção de explicação em português simples.'],
-            ['nome' => 'Certidão de inteiro teor', 'descricao' => 'A matrícula com fé pública, aceita em cartório e banco.'],
+            ['nome' => 'Certidão de inteiro teor', 'descricao' => 'O conteúdo completo da matrícula, com fé pública.'],
             ['nome' => 'Quem foi dono antes', 'descricao' => 'A lista de donos do imóvel ao longo dos anos, com orçamento do cartório antes de pagar.'],
             ['nome' => 'Certidão de IPTU', 'descricao' => 'Os débitos de IPTU do imóvel, nas cidades atendidas.'],
         ];

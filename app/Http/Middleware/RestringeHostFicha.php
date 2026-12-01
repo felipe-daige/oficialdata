@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Support\Ficha\MarcaFicha;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -46,6 +47,12 @@ class RestringeHostFicha
 
         if (strcasecmp($request->getHost(), MarcaFicha::dominio()) !== 0) {
             return redirect()->away('https://'.MarcaFicha::dominio().$request->getRequestUri(), 301);
+        }
+
+        // Config ligada e cache de rotas antigo: sem a rota da Ficha, `/` cairia na home da
+        // OficialData. Fecha em vez de vazar.
+        if (! Route::has('ficha.inicio')) {
+            abort(404);
         }
 
         $caminho = $request->path() === '/' ? '' : ltrim($request->path(), '/');

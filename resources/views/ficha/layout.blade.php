@@ -29,8 +29,10 @@
     </script>
     <title>{{ $titulo }}</title>
     <meta name="description" content="{{ $descricao }}">
+    {{-- Ícone embutido: /favicon.ico é arquivo estático da OficialData, servido em qualquer host. --}}
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%231F7A5A' stroke-width='2.5'%3E%3Crect x='3' y='6' width='26' height='21' rx='3'/%3E%3Cpath d='M3 11.5h26M10 23v-5l6-4 6 4v5' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="canonical" href="{{ $canonical }}">
-    <meta name="robots" content="{{ MarcaFicha::indexar() ? 'index,follow' : 'noindex,nofollow' }}">
+    <meta name="robots" content="{{ MarcaFicha::indexar() && ! ($erro ?? false) ? 'index,follow' : 'noindex,nofollow' }}">
     <meta property="og:site_name" content="{{ MarcaFicha::NOME }}">
     <meta property="og:title" content="{{ $titulo }}">
     <meta property="og:description" content="{{ $descricao }}">

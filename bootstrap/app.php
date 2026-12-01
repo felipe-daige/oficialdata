@@ -125,22 +125,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], 419);
             }
 
+            // A Ficha do Imóvel não tem /login: lá o 419 vira a página de erro dela (ErroFicha).
+            if (\App\Support\Ficha\MarcaFicha::requisicaoNoHost()) {
+                return null;
+            }
+
             // Requisições web normais (form submit): redireciona para o login.
             return redirect('/login')->withErrors([
                 'email' => 'Sua sessão de login expirou antes do envio. Recarregue a página e tente novamente. Se continuar acontecendo, fale com o suporte pelo WhatsApp.',
             ]);
         });
 
-        // 404 no host da Ficha do Imóvel sai com a cara da Ficha, nunca com a da OficialData.
-        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
-            if ($e->getStatusCode() !== 404 || $request->expectsJson() || ! \App\Support\Ficha\MarcaFicha::requisicaoNoHost()) {
-                return null;
-            }
-
-            return response()->view('ficha.erro-404', [
-                'titulo' => 'Página não encontrada | '.\App\Support\Ficha\MarcaFicha::NOME,
-                'descricao' => 'Esta página não existe na Ficha do Imóvel.',
-                'canonical' => \App\Support\Ficha\MarcaFicha::url('/'),
-            ], 404);
-        });
+        // Qualquer erro no host da Ficha do Imóvel sai com a cara da Ficha, nunca com a da OficialData.
+        $exceptions->respond(fn (\Symfony\Component\HttpFoundation\Response $resposta, \Throwable $e, \Illuminate\Http\Request $request) => \App\Support\Ficha\ErroFicha::vestir($resposta, $request));
     })->create();
