@@ -30,6 +30,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
         private ?SiapEgovImovelProvider $siap = null,
         private ?DsfSiatImovelProvider $dsf = null,
         private ?VitoriaTributarioProvider $vitoria = null,
+        private ?ThemaGrpImovelProvider $grp = null,
     ) {}
 
     public function nome(): string
@@ -52,6 +53,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
             'siap_egov' => $this->siap ??= app(SiapEgovImovelProvider::class),
             'dsf_siat' => $this->dsf ??= app(DsfSiatImovelProvider::class),
             'vitoria_tributario' => $this->vitoria ??= app(VitoriaTributarioProvider::class),
+            'thema_grp' => $this->grp ??= app(ThemaGrpImovelProvider::class),
             default => null,
         };
 

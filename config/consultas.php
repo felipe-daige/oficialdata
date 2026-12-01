@@ -216,6 +216,13 @@ return [
             'timeout' => (int) env('CETIL_CIDADAO_TIMEOUT', 45),
             'user_agent' => env('CETIL_CIDADAO_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // GRP da Thema (Mauá): captcha de imagem no 2Captcha, até `tentativas_captcha` imagens por consulta.
+        // Contrato: docs/provedores/prefeituras/thema-grp.md.
+        'thema_grp' => [
+            'timeout' => (int) env('THEMA_GRP_TIMEOUT', 60),
+            'tentativas_captcha' => (int) env('THEMA_GRP_TENTATIVAS_CAPTCHA', 3),
+            'user_agent' => env('THEMA_GRP_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
         // Vitória, sistema tributário próprio: sem captcha. Contrato: docs/provedores/prefeituras/vitoria-tributario.md.
         'vitoria_tributario' => [
             'timeout' => (int) env('VITORIA_TRIBUTARIO_TIMEOUT', 60),
@@ -4494,6 +4501,10 @@ return [
             // Cloudflare Turnstile resolvido sem proxy. Aberta em 01/12/2026 (positiva com efeito de negativa emitida
             // pelo driver em produção). docs/provedores/prefeituras/campinas-certidoes-web.md.
             'sp:campinas' => ['nome' => 'Campinas', 'uf' => 'SP', 'sistema' => 'campinas_certidoes_web', 'base_url' => 'https://certidoes-web.campinas.sp.gov.br', 'identificador' => 'cartografico', 'ativo' => (bool) env('CND_IMOVEL_CAMPINAS_ATIVO', true)],
+            // GRP da Thema (JSF), acesso externo da certidão negativa do imóvel; `entidade` = número do programa.
+            // Captcha de imagem. Aberta em 01/12/2026 (negativa emitida pelo driver em produção).
+            // docs/provedores/prefeituras/thema-grp.md.
+            'sp:maua' => ['nome' => 'Mauá', 'uf' => 'SP', 'sistema' => 'thema_grp', 'base_url' => 'https://e-gov.maua.sp.gov.br', 'entidade' => '684841', 'ativo' => (bool) env('CND_IMOVEL_MAUA_ATIVO', true)],
             // Vitória, sistema tributário próprio (ASP.NET), certidão pela INSCRIÇÃO FISCAL do carnê, sem captcha.
             // Aberta em 01/12/2026 (negativa emitida pelo driver em produção). docs/provedores/prefeituras/vitoria-tributario.md.
             'es:vitoria' => ['nome' => 'Vitória', 'uf' => 'ES', 'sistema' => 'vitoria_tributario', 'base_url' => 'https://tributario.vitoria.es.gov.br/Servicos', 'identificador' => 'inscricao_fiscal', 'ativo' => (bool) env('CND_IMOVEL_VITORIA_ATIVO', true)],
