@@ -2,7 +2,12 @@
     /**
      * Casca das páginas públicas da Ficha do Imóvel. Própria de propósito: nada do layout da
      * OficialData (sidebar, tracking, catálogo) entra aqui. CSS puro em public/css/ficha.css
-     * (bind-mount, sem build do Vite). Claro e escuro pelo theme-head compartilhado.
+     * (bind-mount, sem build do Vite).
+     *
+     * 🔴 Nada de `asset()` aqui: o `.env` de produção tem ASSET_URL=https://oficialdata.com.br, e
+     * todo `asset()` apontaria para o domínio da OficialData. A fonte, pedida de outro domínio, cai
+     * no bloqueio de CORS do navegador. Por isso CSS e fonte saem de `MarcaFicha::url()`, e o tema
+     * é um script próprio em vez do `partials.theme-head` (que carrega `asset('js/theme.js')`).
      */
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Marca;
@@ -12,7 +17,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    @include('partials.theme-head')
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            var root = document.documentElement, tema = null;
+            try { tema = window.localStorage.getItem('oficialdata-theme'); } catch (_) {}
+            if (tema !== 'light' && tema !== 'dark') tema = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            root.dataset.theme = tema;
+            root.style.colorScheme = tema;
+        })();
+    </script>
     <title>{{ $titulo }}</title>
     <meta name="description" content="{{ $descricao }}">
     <link rel="canonical" href="{{ $canonical }}">
@@ -21,8 +35,8 @@
     <meta property="og:title" content="{{ $titulo }}">
     <meta property="og:description" content="{{ $descricao }}">
     <meta property="og:url" content="{{ $canonical }}">
-    <link rel="preload" href="{{ asset('css/fonts/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
+    <link rel="preload" href="{{ MarcaFicha::url('css/fonts/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
 </head>
 <body class="fi">
     <a class="fi-pular" href="#conteudo">Pular para o conteúdo</a>

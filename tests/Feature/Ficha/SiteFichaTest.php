@@ -51,3 +51,15 @@ it('indexa quando o lançamento liga', function () {
 it('a home da OficialData segue igual', function () {
     $this->get('https://oficialdata.com.br/')->assertOk()->assertDontSee('Ficha do Imóvel');
 });
+
+it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialData', function () {
+    config(['app.asset_url' => 'https://oficialdata.com.br']);
+    app()->forgetInstance('url');
+
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+
+    expect($html)->toContain('href="https://fichadoimovel.com.br/css/ficha.css?v=')
+        ->toContain('href="https://fichadoimovel.com.br/css/fonts/InterVariable.woff2"')
+        ->not->toContain('oficialdata.com.br/css/')
+        ->not->toContain('oficialdata.com.br/js/');
+});

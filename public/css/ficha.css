@@ -46,12 +46,13 @@ html[data-theme="dark"] {
     -webkit-font-smoothing: antialiased;
 }
 
-.fi a { color: inherit; }
+:where(.fi) a { color: inherit; }
 .fi a:focus-visible, .fi-botao:focus-visible { outline: 3px solid var(--fi-foco); outline-offset: 3px; border-radius: 4px; }
-.fi h1, .fi h2, .fi h3 { margin: 0; line-height: 1.15; letter-spacing: -0.02em; }
+/* Zeros com especificidade nula (:where): margem de componente sempre vence. */
+:where(.fi) h1, :where(.fi) h2, :where(.fi) h3, :where(.fi) p { margin: 0; }
+.fi h1, .fi h2, .fi h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .fi h1 { font-size: clamp(2.1rem, 1.4rem + 3vw, 3.4rem); font-weight: 650; }
 .fi h2 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); font-weight: 620; }
-.fi p { margin: 0; }
 
 .fi-largura { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
 .fi-largura--texto { width: min(720px, 100% - 2.5rem); }
@@ -76,25 +77,24 @@ html[data-theme="dark"] {
 .fi-abertura__apoio { margin-top: 1.25rem; font-size: 1.125rem; color: var(--fi-tinta-suave); max-width: 46ch; }
 .fi-botao {
     display: inline-block; margin-top: 2rem; padding: .85rem 1.4rem; border-radius: 6px;
-    background: var(--fi-tinta); color: var(--fi-papel) !important; text-decoration: none; font-weight: 600;
+    background: var(--fi-tinta); color: var(--fi-papel); text-decoration: none; font-weight: 600;
 }
 .fi-botao:hover { background: var(--fi-carimbo); }
 
 /* A ficha: papel pautado, com o carimbo como único gesto forte da página */
 .fi-exemplo {
     position: relative; margin: 0; padding: 1.5rem 1.5rem 1.75rem;
-    background:
-        repeating-linear-gradient(to bottom, transparent 0 39px, var(--fi-pauta) 39px 40px) 0 92px / 100% calc(100% - 92px) no-repeat,
-        var(--fi-folha);
+    background: var(--fi-folha);
     border: 1px solid var(--fi-pauta); border-top: 6px solid var(--fi-tinta); border-radius: 6px;
     box-shadow: 0 18px 40px -24px rgba(27, 42, 65, .45);
 }
-.fi-exemplo__cabeca { display: grid; gap: .15rem; padding-bottom: 1rem; }
+.fi-exemplo__cabeca { display: grid; gap: .15rem; padding: 0 7.5rem 1rem 0; }
 .fi-exemplo__rotulo { font-size: .875rem; color: var(--fi-tinta-suave); }
 .fi-exemplo__imovel { font-size: 1.2rem; font-weight: 650; }
 .fi-exemplo__matricula { font-size: .9rem; color: var(--fi-tinta-suave); }
 .fi-exemplo__linhas { margin: 0; }
-.fi-exemplo__linhas div { display: flex; justify-content: space-between; gap: 1rem; min-height: 40px; align-items: center; }
+.fi-exemplo__linhas div { display: flex; justify-content: space-between; gap: 1rem; min-height: 40px; align-items: center; padding: .4rem 0; border-top: 1px solid var(--fi-pauta); }
+.fi-exemplo__linhas div:last-child { border-bottom: 1px solid var(--fi-pauta); }
 .fi-exemplo__linhas dt { color: var(--fi-tinta-suave); font-size: .95rem; }
 .fi-exemplo__linhas dd { margin: 0; font-weight: 600; text-align: right; font-size: .95rem; }
 .fi-ok { color: var(--fi-carimbo); }
@@ -125,7 +125,7 @@ html[data-theme="dark"] {
     background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-bottom: 0; border-radius: 6px 6px 0 0;
 }
 .fi-ficha__momento { font-size: .875rem; color: var(--fi-tinta-suave); }
-.fi-ficha__nome { margin-top: .35rem !important; font-size: 1.25rem; font-weight: 650; padding-bottom: .6rem; border-bottom: 1px solid var(--fi-pauta); }
+.fi-ficha__nome { margin-top: .35rem; font-size: 1.25rem; font-weight: 650; padding-bottom: .6rem; border-bottom: 1px solid var(--fi-pauta); }
 .fi-ficha__nome a { text-decoration: none; }
 .fi-ficha__nome a::after { content: ""; position: absolute; inset: 0; }
 .fi-ficha:hover { border-color: var(--fi-tinta-suave); }
@@ -140,9 +140,9 @@ html[data-theme="dark"] {
 .fi-link { font-weight: 600; text-underline-offset: 4px; }
 
 /* Página de produto */
-.fi-trilha { font-size: .9rem; color: var(--fi-tinta-suave); margin-bottom: 1.25rem !important; }
+.fi-trilha { font-size: .9rem; color: var(--fi-tinta-suave); margin-bottom: 1.25rem; }
 .fi-produto h2 { margin-top: 2.25rem; margin-bottom: .75rem; font-size: 1.25rem; }
-.fi-produto__pergunta { margin-top: 1rem !important; font-size: 1.2rem; color: var(--fi-tinta-suave); }
+.fi-produto__pergunta { margin-top: 1rem; font-size: 1.2rem; color: var(--fi-tinta-suave); }
 .fi-recebe { list-style: none; margin: 0; padding: 0; }
 .fi-recebe li { position: relative; padding: .7rem 0 .7rem 2rem; border-bottom: 1px solid var(--fi-pauta); }
 .fi-recebe li::before {
@@ -171,7 +171,8 @@ html[data-theme="dark"] {
 @media (max-width: 480px) {
     .fi-nav a:first-child { display: none; }
     .fi-exemplo { padding: 1.25rem 1rem 1.5rem; }
-    .fi-carimbo { top: auto; bottom: 1rem; right: 1rem; font-size: .95rem; }
+    .fi-exemplo__cabeca { padding-right: 0; }
+    .fi-carimbo { position: static; display: block; width: max-content; margin: 1.1rem .25rem 0 auto; font-size: .95rem; }
     .fi-rodape__legal a { display: inline-block; margin: 0 1rem 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
