@@ -82,7 +82,9 @@
                         <td class="qt">{{ $faixa['total'] }}</td>
                     </tr>
                 @endforeach
-                @php $cart = $secoes['imoveis_registro']['apis'] ?? []; @endphp
+                {{-- Só o que paga emolumento: a área do imóvel também tem a certidão de IPTU (preço fixo,
+                     já contada na faixa acima), e com ela o "desde" saía R$ 0,33 para o cartório (30/11/2026). --}}
+                @php $cart = array_filter($secoes['imoveis_registro']['apis'] ?? [], fn ($a) => $a['emolumento']); @endphp
                 @if($cart !== [])
                     <tr>
                         <td><span class="semi">Registro de imóveis</span><div class="d">taxa do serviço, mais o emolumento do cartório</div></td>
