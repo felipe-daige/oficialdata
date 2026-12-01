@@ -121,6 +121,17 @@ it('pago abre UM relatório, zera o saldo e não manda recibo da OficialData, me
     Notification::assertNotSentTo($p->user, CompraConfirmadaNotification::class);
 });
 
+it('webhook repetido depois de pronto não abre outro nem gasta o saldo da conta', function () {
+    $p = fichaCriar();
+    fichaPagar($p);
+    $p->refresh()->relatorio->update(['status' => RelatorioPedido::STATUS_PRONTO]);
+    app(SaldoService::class)->add($p->user, 500, 'manual_add', 'saldo do próprio cliente');
+    fichaPagar($p);
+
+    expect(RelatorioPedido::count())->toBe(1)->and($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)
+        ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(500.0);
+});
+
 it('Pix pendente não abre nada', function () {
     $p = fichaCriar();
     fichaPagar($p, 'PENDING');
