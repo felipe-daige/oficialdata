@@ -54,6 +54,10 @@ Contagens apenas; nenhum CPF, nome de pessoa ou processo de pessoa registrado aq
 - Fonte completa (provider + normalização da fonte), com o código da branch `claude/eproc-sp-documento`
   carregado só no processo do teste: USP 1º grau `sucesso`, Positiva, 42, 16,3 s; CNPJ da casa Negativa, 14,5 s;
   INSS 2º grau Positiva, 107, 10,6 s. Três Turnstiles.
+- Fonte única dos dois graus (`tjsp_eproc_processos`), mesmo dia, código da branch, dois Turnstiles por linha:
+  USP 44 (SP 24, EF 19, TJSP 1) em 27,3 s, com o polo do alvo em 41; CNPJ da casa vazio em 23,4 s; INSS 2.102
+  (SP 995, EF 1.000, TJSP 107), `relacao_limitada`, 38,3 s; CPF com 2 no índice: 2, com o 2º grau fora depois do
+  captcha pago, entregue como `relacao_parcial`. Daí a segunda tentativa por grau.
 - Leitura: a busca por documento acerta em quem tem um CNPJ (9 de 9 verificáveis) e em CPF (4 de 4); ente com muitos
   estabelecimentos pode vir incompleto. Cerca de 22 Turnstiles na rodada, mais 6 aberturas por número.
 

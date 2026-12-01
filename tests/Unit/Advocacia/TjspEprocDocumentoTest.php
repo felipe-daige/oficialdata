@@ -1,23 +1,23 @@
 <?php
 
-use App\Services\Api\EspecificacaoProcessosTjspEprocPrimeiroGrau;
-use App\Services\Api\EspecificacaoProcessosTjspEprocSegundoGrau;
+use App\Services\Api\CatalogoApisProprias;
+use App\Services\Api\EspecificacaoProcessosTjspEproc;
 use App\Services\Captcha\CapSolver;
 use App\Services\Consultas\FonteRegistry;
-use App\Services\Consultas\Fontes\Advocacia\TjspEprocPrimeiroGrauFonte;
-use App\Services\Consultas\Fontes\Advocacia\TjspEprocSegundoGrauFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjspEprocProcessosFonte;
 use App\Services\Consultas\ProviderResolver;
 use App\Services\Consultas\Providers\TjspEprocPublicoProvider;
+use App\Services\Monitoramento\TribunalRouter;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 /**
  * eproc do TJSP por CPF/CNPJ pela consulta avançada PÚBLICA (`tjsp@consulta_publica_eproc`), sem login.
  *
- * Medido em 01/12/2026 (docs/provedores/tjsp/smokes.md): um Turnstile valida a sessão
- * (`validar_captcha`) e a ação assinada `consultar_processos_por_documento_parte` responde JSON uma vez
- * por órgão (`SP`, `EF`, `CR` no 1º grau; `TJSP` no 2º), com teto de 1.000 linhas por órgão. As
- * fixtures são o formulário real e respostas reais com os nomes de pessoa trocados.
+ * Medido em 01/12/2026 (docs/provedores/tjsp/smokes.md): um Turnstile por host (1º e 2º grau), e a ação
+ * assinada `consultar_processos_por_documento_parte` responde JSON uma vez por órgão (`SP`, `EF`, `CR`
+ * no 1º grau; `TJSP` no 2º), com teto de 1.000 linhas por órgão. As fixtures são o formulário real e
+ * respostas reais com os nomes de pessoa trocados.
  */
 beforeEach(function () {
     config()->set('rpa.proxy', ['ativo' => true, 'host' => '10.0.0.1', 'porta' => 3128, 'tipo' => 'http']);
@@ -30,48 +30,62 @@ function eprocAvancada(string $nome): string
     return file_get_contents(base_path("tests/Fixtures/Eproc/{$nome}"));
 }
 
-/** Resposta da ação de consulta para o órgão pedido no corpo. */
-function eprocAvancadaPorOrgao(array $porOrgao): Closure
+/** Corpo JSON com `$n` linhas de número distinto, a partir da linha real da fixture. */
+function eprocAvancadaLinhas(int $n, int $serie): string
 {
-    return function (Request $r) use ($porOrgao) {
-        if ($r->method() === 'GET') {
-            return Http::response(eprocAvancada(str_contains($r->url(), 'eproc2g') ? 'tjsp_consulta_avancada_2g.html' : 'tjsp_consulta_avancada_1g.html'));
-        }
-        if (str_contains($r->url(), 'validar_captcha')) {
-            return Http::response('{"Status":"Ok"}');
-        }
+    $j = json_decode(eprocAvancada('tjsp_consulta_avancada_sp.json'), true);
+    $linha = $j['resultados'][0];
+    $j['resultados'] = array_map(fn (int $i) => ['nr_processo' => sprintf('%d%06d6320258260609', $serie, $i)] + $linha, range(1, $n));
 
-        return $porOrgao[$r->data()['orgao'] ?? ''] ?? Http::response('', 500);
-    };
+    return json_encode($j);
 }
 
-function eprocAvancadaCaptcha(int $vezes = 1): CapSolver
+/** Responde as telas dos dois graus; `$porOrgao` traz o corpo da relação e `$captcha2g` a validação do 2º. */
+function eprocAvancadaFake(array $porOrgao, ?string $captcha2g = null): void
+{
+    Http::fake(function (Request $r) use ($porOrgao, $captcha2g) {
+        $segundo = str_contains($r->url(), 'eproc2g');
+
+        return match (true) {
+            $r->method() === 'GET' => Http::response(eprocAvancada($segundo ? 'tjsp_consulta_avancada_2g.html' : 'tjsp_consulta_avancada_1g.html')),
+            str_contains($r->url(), 'validar_captcha') => Http::response($segundo && $captcha2g !== null ? $captcha2g : '{"Status":"Ok"}', $segundo && $captcha2g !== null ? 500 : 200),
+            default => Http::response($porOrgao[$r->data()['orgao'] ?? ''] ?? 'sem resposta', isset($porOrgao[$r->data()['orgao'] ?? '']) ? 200 : 500),
+        };
+    });
+}
+
+function eprocAvancadaProvider(int $captchas = 2): TjspEprocPublicoProvider
 {
     $capsolver = Mockery::mock(CapSolver::class);
-    $capsolver->shouldReceive('resolverTurnstile')->times($vezes)->andReturn('token-de-teste');
+    $capsolver->shouldReceive('resolverTurnstile')->times($captchas)->andReturn('token-de-teste');
 
-    return $capsolver;
+    return new TjspEprocPublicoProvider($capsolver);
 }
 
-it('busca o CNPJ nos três órgãos do 1º grau com um captcha e entrega no formato da família', function () {
-    Http::fake(eprocAvancadaPorOrgao([
-        'SP' => Http::response(eprocAvancada('tjsp_consulta_avancada_sp.json')),
-        'EF' => Http::response(eprocAvancada('tjsp_consulta_avancada_ef.json')),
-        'CR' => Http::response(eprocAvancada('tjsp_consulta_avancada_cr.json')),
-    ]));
+const EPROC_CAPTCHA_RECUSADO = '<?xml version="1.0" encoding="iso-8859-1"?><erros><erro descricao="Captcha Inválido"/></erros>';
 
-    $r = (new TjspEprocPublicoProvider(eprocAvancadaCaptcha()))
-        ->consultar('tjsp-eproc/primeiro-grau', ['documento' => '63025530000104']);
+function eprocAvancadaVazia(): string
+{
+    return eprocAvancada('tjsp_consulta_avancada_vazio.json');
+}
 
+it('busca o CNPJ nos dois graus e entrega no formato da família, com o grau em cada processo', function () {
+    eprocAvancadaFake([
+        'SP' => eprocAvancada('tjsp_consulta_avancada_sp.json'), 'EF' => eprocAvancada('tjsp_consulta_avancada_ef.json'),
+        'CR' => eprocAvancada('tjsp_consulta_avancada_cr.json'), 'TJSP' => eprocAvancadaLinhas(2, 9),
+    ]);
+
+    $r = eprocAvancadaProvider()->consultar('tjsp-eproc/processos', ['documento' => '63025530000104']);
     $data = $r->raw['data'][0];
     $primeiro = $data['processos'][0];
 
     expect($r->status)->toBe('sucesso')
-        ->and($r->price)->toBe(0.01)
+        ->and($r->price)->toBe(0.02)
         ->and($r->origemRespondeu)->toBeTrue()
-        ->and($data['processos'])->toHaveCount(6)
-        ->and($data['total_encontrado'])->toBe(6)
-        ->and($data['acervos'])->toBe(['SP' => 3, 'EF' => 3, 'CR' => 0])
+        ->and(array_column($data['processos'], 'grau'))->toBe([1, 1, 1, 1, 1, 1, 2, 2])
+        ->and($data['total_encontrado'])->toBe(8)
+        ->and(array_map(fn ($a) => $a['total_encontrado'], $data['acervos']))->toBe(['SP' => 3, 'EF' => 3, 'CR' => 0, 'TJSP' => 2])
+        ->and($data['parcial'])->toBeFalse()
         ->and($data['relacao_limitada'])->toBeFalse()
         ->and($primeiro['processo'])->toBe('4001598-63.2025.8.26.0609')
         ->and($primeiro['distribuicao'])->toBe('24/08/2025')
@@ -79,7 +93,6 @@ it('busca o CNPJ nos três órgãos do 1º grau com um captcha e entrega no form
         ->and($primeiro['vara'])->toContain('Taboão da Serra')
         ->and($primeiro['reu'])->toBe('UNIVERSIDADE DE SAO PAULO')
         ->and($primeiro['ultimas_movimentacoes'])->toBe([['data' => '15/10/2025', 'movimento' => 'Baixa Definitiva']])
-        ->and($primeiro['acervo'])->toBe('SP')
         ->and($primeiro['leitura_rasa'])->toBeTrue()
         ->and($primeiro['ficha_url'])->toStartWith('https://eproc-consulta.tjsp.jus.br/consulta_1g/externo_controlador.php?acao=tjsp@consulta_publica_eproc/exibir_processo');
 
@@ -93,115 +106,150 @@ it('busca o CNPJ nos três órgãos do 1º grau com um captcha e entrega no form
         ->toBe(['GuzzleHttp/7']);
 });
 
-it('junta duas partes do mesmo polo e lê o CPF com a máscara de CPF', function () {
-    Http::fake(eprocAvancadaPorOrgao([
-        'SP' => Http::response(eprocAvancada('tjsp_consulta_avancada_vazio.json')),
-        'EF' => Http::response(eprocAvancada('tjsp_consulta_avancada_ef.json')),
-        'CR' => Http::response(eprocAvancada('tjsp_consulta_avancada_vazio.json')),
-    ]));
+it('o recurso com o número da ação não some: o mesmo número conta uma vez em cada grau', function () {
+    eprocAvancadaFake(['SP' => eprocAvancada('tjsp_consulta_avancada_sp.json'), 'EF' => eprocAvancadaVazia(),
+        'CR' => eprocAvancadaVazia(), 'TJSP' => eprocAvancada('tjsp_consulta_avancada_sp.json')]);
 
-    $r = (new TjspEprocPublicoProvider(eprocAvancadaCaptcha()))
-        ->consultar('tjsp-eproc/primeiro-grau', ['documento' => '52998224725']);
+    $processos = eprocAvancadaProvider()->consultar('tjsp-eproc/processos', ['documento' => '63025530000104'])->raw['data'][0]['processos'];
+
+    expect($processos)->toHaveCount(6)->and(array_unique(array_column($processos, 'processo')))->toHaveCount(3);
+});
+
+it('com o grau pedido só aquele grau é consultado, com um captcha', function () {
+    eprocAvancadaFake(['TJSP' => eprocAvancada('tjsp_consulta_avancada_ef.json')]);
+
+    $r = eprocAvancadaProvider(1)->consultar('tjsp-eproc/processos', ['documento' => '63025530000104', 'grau' => 2]);
+
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.01)->and(array_column($r->raw['data'][0]['processos'], 'grau'))->toBe([2, 2, 2]);
+    Http::assertNotSent(fn (Request $q) => str_starts_with($q->url(), 'https://eproc-consulta.tjsp.jus.br/'));
+});
+
+it('junta duas partes do mesmo polo e lê o CPF com a máscara de CPF', function () {
+    eprocAvancadaFake(['SP' => eprocAvancadaVazia(), 'EF' => eprocAvancada('tjsp_consulta_avancada_ef.json'), 'CR' => eprocAvancadaVazia(), 'TJSP' => eprocAvancadaVazia()]);
+
+    $r = eprocAvancadaProvider()->consultar('tjsp-eproc/processos', ['documento' => '52998224725']);
 
     expect($r->raw['data'][0]['processos'][2]['autor'])->toBe('PESSOA FICTICIA 1 | PESSOA FICTICIA 2');
     Http::assertSent(fn (Request $q) => ($q->data()['strDocParte'] ?? null) === '529.982.247-25');
 });
 
 it('aponta em que polo está o alvo, pelo nome que a fonte manda junto do documento', function () {
-    Http::fake(eprocAvancadaPorOrgao([
-        'SP' => Http::response(eprocAvancada('tjsp_consulta_avancada_sp.json')),
-        'EF' => Http::response(eprocAvancada('tjsp_consulta_avancada_vazio.json')),
-        'CR' => Http::response(eprocAvancada('tjsp_consulta_avancada_vazio.json')),
-    ]));
-    $fonte = new TjspEprocPrimeiroGrauFonte;
+    eprocAvancadaFake(['SP' => eprocAvancada('tjsp_consulta_avancada_sp.json'), 'EF' => eprocAvancadaVazia(), 'CR' => eprocAvancadaVazia(), 'TJSP' => eprocAvancadaVazia()]);
+    $fonte = new TjspEprocProcessosFonte;
     $params = $fonte->params(['cnpj' => '63025530000104', 'razao_social' => 'Universidade de São Paulo']);
 
-    $r = (new TjspEprocPublicoProvider(eprocAvancadaCaptcha()))->consultar($fonte->slug(), $params);
+    $processo = eprocAvancadaProvider()->consultar($fonte->slug(), $params)->raw['data'][0]['processos'][0];
 
     expect($params['alvo_nome'])->toBe('Universidade de São Paulo')
-        ->and($r->raw['data'][0]['processos'][0]['parte_consultada'])->toBe('UNIVERSIDADE DE SAO PAULO')
-        ->and($r->raw['data'][0]['processos'][0]['parte_consultada_polo'])->toBe('Reu');
+        ->and($processo['parte_consultada'])->toBe('UNIVERSIDADE DE SAO PAULO')
+        ->and($processo['parte_consultada_polo'])->toBe('Reu');
 });
 
-it('vazio nos três órgãos é nada consta e declara o captcha gasto', function () {
-    $vazio = Http::response(eprocAvancada('tjsp_consulta_avancada_vazio.json'));
-    Http::fake(eprocAvancadaPorOrgao(['SP' => $vazio, 'EF' => $vazio, 'CR' => $vazio]));
+it('vazio nos dois graus é nada consta e declara os dois captchas', function () {
+    eprocAvancadaFake(array_fill_keys(['SP', 'EF', 'CR', 'TJSP'], eprocAvancadaVazia()));
 
-    $r = (new TjspEprocPublicoProvider(eprocAvancadaCaptcha()))
-        ->consultar('tjsp-eproc/primeiro-grau', ['documento' => '63112970000107']);
+    $r = eprocAvancadaProvider()->consultar('tjsp-eproc/processos', ['documento' => '63112970000107']);
 
-    expect($r->status)->toBe('nao_encontrado')
-        ->and($r->price)->toBe(0.01)
-        ->and($r->raw['data'][0]['acervos'])->toBe(['SP' => 0, 'EF' => 0, 'CR' => 0]);
+    expect($r->status)->toBe('nao_encontrado')->and($r->price)->toBe(0.02);
 });
 
-it('captcha recusado é retry com o custo declarado, nunca ausência', function () {
-    Http::fake(function (Request $r) {
-        if ($r->method() === 'GET') {
-            return Http::response(eprocAvancada('tjsp_consulta_avancada_1g.html'));
+it('grau que falha na primeira tentativa é lido na segunda, com sessão e captcha novos', function () {
+    $validacoes = 0;
+    Http::fake(function (Request $r) use (&$validacoes) {
+        $segundo = str_contains($r->url(), 'eproc2g');
+        if (str_contains($r->url(), 'validar_captcha') && $segundo && ++$validacoes === 1) {
+            return Http::response(EPROC_CAPTCHA_RECUSADO, 500);
         }
 
-        return Http::response('<?xml version="1.0" encoding="iso-8859-1"?><erros><erro descricao="Captcha Inválido"/></erros>', 500);
+        return match (true) {
+            $r->method() === 'GET' => Http::response(eprocAvancada($segundo ? 'tjsp_consulta_avancada_2g.html' : 'tjsp_consulta_avancada_1g.html')),
+            str_contains($r->url(), 'validar_captcha') => Http::response('{"Status":"Ok"}'),
+            $segundo => Http::response(eprocAvancadaLinhas(1, 9)),
+            default => Http::response(eprocAvancadaVazia()),
+        };
     });
 
-    $r = (new TjspEprocPublicoProvider(eprocAvancadaCaptcha()))
-        ->consultar('tjsp-eproc/primeiro-grau', ['documento' => '63025530000104']);
+    $r = eprocAvancadaProvider(3)->consultar('tjsp-eproc/processos', ['documento' => '63025530000104']);
+
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.03)
+        ->and($r->raw['data'][0]['parcial'])->toBeFalse()
+        ->and(array_column($r->raw['data'][0]['processos'], 'grau'))->toBe([2]);
+});
+
+it('um grau fora com processos no outro entrega o que achou e diz que é parcial', function () {
+    \Illuminate\Support\Facades\Log::spy();
+    eprocAvancadaFake(['SP' => eprocAvancada('tjsp_consulta_avancada_sp.json'), 'EF' => eprocAvancadaVazia(), 'CR' => eprocAvancadaVazia()], EPROC_CAPTCHA_RECUSADO);
+
+    $r = eprocAvancadaProvider(3)->consultar('tjsp-eproc/processos', ['documento' => '63025530000104']);
+    $bloco = (new TjspEprocProcessosFonte)->normalizar($r->raw, $r->status)['tjsp_eproc_processos'];
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->price)->toBe(0.03)
+        ->and($bloco['status'])->toBe('Positiva')
+        ->and($bloco['relacao_parcial'])->toBeTrue()
+        ->and($bloco['mensagem'])->toContain('2º grau')
+        ->and($bloco['total_registros'])->toBe(3);
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')
+        ->withArgs(fn (string $m, array $c) => $c['grau'] === 2 && str_contains($c['motivo'], 'Captcha Inválido'))->atLeast()->once();
+});
+
+// `retry` e não `indeterminado`: indeterminado é cobrado, e aqui não há nada entregue.
+it('um grau fora e o outro vazio é retry, nunca nada consta nem cobrança', function (array $porOrgao, ?string $captcha2g) {
+    eprocAvancadaFake($porOrgao, $captcha2g);
+
+    $r = eprocAvancadaProvider(3)->consultar('tjsp-eproc/processos', ['documento' => '63025530000104']);
 
     expect($r->status)->toBe('retry')
-        ->and($r->price)->toBe(0.01)
-        ->and($r->mensagem)->toContain('Captcha Inválido');
-    Http::assertNotSent(fn (Request $q) => str_contains($q->url(), 'por_documento_parte'));
+        ->and($r->price)->toBe(0.03)
+        ->and((new TjspEprocProcessosFonte)->normalizar($r->raw, $r->status))->toBe([]);
+})->with([
+    'captcha do 2º grau recusado' => [fn () => array_fill_keys(['SP', 'EF', 'CR'], eprocAvancadaVazia()), EPROC_CAPTCHA_RECUSADO],
+    'um órgão do 1º grau sem JSON' => [fn () => ['SP' => eprocAvancadaVazia(), 'EF' => '<html>Falha</html>', 'CR' => eprocAvancadaVazia(), 'TJSP' => eprocAvancadaVazia()], null],
+]);
+
+it('os dois graus fora é retry com o custo gasto e o motivo', function () {
+    eprocAvancadaFake([], EPROC_CAPTCHA_RECUSADO);
+
+    $r = eprocAvancadaProvider(4)->consultar('tjsp-eproc/processos', ['documento' => '63025530000104']);
+
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.04)->and($r->mensagem)->toContain('SP')->toContain('Captcha Inválido');
 });
 
-it('um órgão que não responde JSON derruba a consulta para retry, sem afirmar o que veio dos outros', function () {
-    Http::fake(eprocAvancadaPorOrgao([
-        'SP' => Http::response(eprocAvancada('tjsp_consulta_avancada_sp.json')),
-        'EF' => Http::response('<html>Falha no processamento</html>', 200),
-        'CR' => Http::response(eprocAvancada('tjsp_consulta_avancada_vazio.json')),
-    ]));
+it('a relação é limitada quando UM órgão chega ao teto, nunca pela soma deles', function (array $porOrgao, bool $limitada) {
+    eprocAvancadaFake($porOrgao + ['CR' => eprocAvancadaVazia(), 'TJSP' => eprocAvancadaVazia()]);
 
-    $r = (new TjspEprocPublicoProvider(eprocAvancadaCaptcha()))
-        ->consultar('tjsp-eproc/primeiro-grau', ['documento' => '63025530000104']);
+    $r = eprocAvancadaProvider()->consultar('tjsp-eproc/processos', ['documento' => '29979036000140']);
+    $bloco = (new TjspEprocProcessosFonte)->normalizar($r->raw, $r->status)['tjsp_eproc_processos'];
 
-    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.01)->and($r->mensagem)->toContain('EF');
+    expect($bloco['relacao_limitada'])->toBe($limitada)->and(str_contains($bloco['mensagem'], '1.000'))->toBe($limitada);
+})->with([
+    '995 num órgão' => [fn () => ['SP' => eprocAvancadaLinhas(995, 4), 'EF' => eprocAvancadaVazia()], true],
+    '600 + 500, nenhum no teto' => [fn () => ['SP' => eprocAvancadaLinhas(600, 4), 'EF' => eprocAvancadaLinhas(500, 6)], false],
+]);
+
+it('o resultado diz o grau de cada processo e não afirma total de movimentações que não leu', function () {
+    eprocAvancadaFake(['SP' => eprocAvancada('tjsp_consulta_avancada_sp.json'), 'EF' => eprocAvancadaVazia(), 'CR' => eprocAvancadaVazia(), 'TJSP' => eprocAvancadaLinhas(1, 9)]);
+
+    $r = eprocAvancadaProvider()->consultar('tjsp-eproc/processos', ['documento' => '63025530000104']);
+    $fonte = new TjspEprocProcessosFonte;
+    $registros = $fonte->normalizar($r->raw, $r->status)['tjsp_eproc_processos']['registros'];
+
+    expect(array_column($registros, 'instancia'))->toBe(['1º grau', '1º grau', '1º grau', '2º grau'])
+        ->and($registros[0])->not->toHaveKey('total_movimentacoes')
+        ->and($registros[0]['ultima_movimentacao'])->toContain('Baixa Definitiva')
+        ->and($fonte->dadosProcessoDe($r->raw['data'][0]['processos'][3])['grau'])->toBe(2)
+        ->and($fonte->dadosProcessoDe($r->raw['data'][0]['processos'][0])['grau'])->toBe(1);
 });
 
-it('órgão que chega perto das 1.000 linhas marca a relação como limitada', function () {
-    $sp = json_decode(eprocAvancada('tjsp_consulta_avancada_sp.json'), true);
-    $linha = $sp['resultados'][0];
-    $sp['resultados'] = array_map(fn (int $i) => ['nr_processo' => sprintf('4%06d6320258260609', $i)] + $linha, range(1, 995));
-    $vazio = Http::response(eprocAvancada('tjsp_consulta_avancada_vazio.json'));
-    Http::fake(eprocAvancadaPorOrgao(['SP' => Http::response(json_encode($sp)), 'EF' => $vazio, 'CR' => $vazio]));
-
-    $r = (new TjspEprocPublicoProvider(eprocAvancadaCaptcha()))
-        ->consultar('tjsp-eproc/primeiro-grau', ['documento' => '29979036000140']);
-    $bloco = (new TjspEprocPrimeiroGrauFonte)->normalizar($r->raw, $r->status)['tjsp_eproc_primeiro_grau'];
-
-    expect($r->raw['data'][0]['relacao_limitada'])->toBeTrue()
-        ->and($bloco['relacao_limitada'])->toBeTrue()
-        ->and($bloco['total_registros'])->toBe(995)
-        ->and($bloco['mensagem'])->toContain('1.000');
-});
-
-it('documento inválido ou número de processo não saem para a origem', function () {
+it('documento inválido, número de processo ou slug desconhecido não saem para a origem', function () {
     Http::fake();
     $p = new TjspEprocPublicoProvider(Mockery::mock(CapSolver::class));
 
-    expect($p->consultar('tjsp-eproc/primeiro-grau', ['documento' => '123'])->status)->toBe('erro_participante')
-        ->and($p->consultar('tjsp-eproc/primeiro-grau', ['processo' => '40015986320258260609'])->status)->toBe('erro_participante')
-        ->and($p->consultar('tjsp-eproc/terceiro-grau', ['documento' => '63025530000104'])->status)->toBe('erro_participante');
+    expect($p->consultar('tjsp-eproc/processos', ['documento' => '123'])->status)->toBe('erro_participante')
+        ->and($p->consultar('tjsp-eproc/processos', ['processo' => '40015986320258260609'])->status)->toBe('erro_participante')
+        ->and($p->consultar('tjsp-eproc/processos', ['documento' => '63025530000104', 'grau' => 3])->status)->toBe('erro_participante')
+        ->and($p->consultar('tjsp-eproc/outra', ['documento' => '63025530000104'])->status)->toBe('erro_participante');
     Http::assertNothingSent();
-});
-
-it('o 2º grau pergunta no host próprio, só ao órgão TJSP', function () {
-    Http::fake(eprocAvancadaPorOrgao(['TJSP' => Http::response(eprocAvancada('tjsp_consulta_avancada_ef.json'))]));
-
-    $r = (new TjspEprocPublicoProvider(eprocAvancadaCaptcha()))
-        ->consultar('tjsp-eproc/segundo-grau', ['documento' => '63025530000104']);
-
-    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['acervos'])->toBe(['TJSP' => 3]);
-    Http::assertSent(fn (Request $q) => str_starts_with($q->url(), 'https://eproc2g-consulta.tjsp.jus.br/eproc/'));
-    Http::assertNotSent(fn (Request $q) => str_starts_with($q->url(), 'https://eproc-consulta.tjsp.jus.br/'));
 });
 
 it('sem saída residencial nada sai e não se gasta captcha', function () {
@@ -209,71 +257,61 @@ it('sem saída residencial nada sai e não se gasta captcha', function () {
     config()->set('rpa.proxy_residencial', ['ativo' => false]);
     Http::fake();
 
-    $r = (new TjspEprocPublicoProvider(Mockery::mock(CapSolver::class)))
-        ->consultar('tjsp-eproc/primeiro-grau', ['documento' => '63025530000104']);
+    $r = (new TjspEprocPublicoProvider(Mockery::mock(CapSolver::class)))->consultar('tjsp-eproc/processos', ['documento' => '63025530000104']);
 
     expect($r->status)->toBe('retry')->and($r->price)->toBe(0.0);
     Http::assertNothingSent();
 });
 
-it('as fontes só buscam por documento e nunca disputam número', function () {
-    foreach ([[new TjspEprocPrimeiroGrauFonte, 'tjsp_eproc_primeiro_grau', 'tjsp-eproc/primeiro-grau', [1]],
-        [new TjspEprocSegundoGrauFonte, 'tjsp_eproc_segundo_grau', 'tjsp-eproc/segundo-grau', [2]]] as [$f, $chave, $slug, $graus]) {
-        expect($f->chave())->toBe($chave)
-            ->and($f->slug())->toBe($slug)
-            ->and($f->provider())->toBe('tjsp_eproc')
-            ->and($f->grausAtendidos())->toBe($graus)
-            ->and($f->tribunaisAtendidos())->toBe(['8.26'])
-            ->and($f->sistema())->toBe('eproc')
-            ->and($f->aceitaNumeroProcesso())->toBeFalse()
-            ->and($f->reconheceNumero('40015986320258260609'))->toBeFalse()
-            ->and($f->aceitaPessoa())->toBe(['PF', 'PJ'])
-            ->and($f->custoCreditos())->toBe(0.01)
-            ->and($f->tetoDaRelacao())->toBe(1000);
-    }
+it('a fonte cobre os dois graus, só por documento, e nunca disputa número', function () {
+    $f = new TjspEprocProcessosFonte;
+
+    expect($f->chave())->toBe('tjsp_eproc_processos')
+        ->and($f->slug())->toBe('tjsp-eproc/processos')
+        ->and($f->provider())->toBe('tjsp_eproc')
+        ->and($f->grausAtendidos())->toBe([1, 2])
+        ->and($f->tribunaisAtendidos())->toBe(['8.26'])
+        ->and($f->sistema())->toBe('eproc')
+        ->and($f->aceitaNumeroProcesso())->toBeFalse()
+        ->and($f->reconheceNumero('40015986320258260609'))->toBeFalse()
+        ->and($f->aceitaPessoa())->toBe(['PF', 'PJ'])
+        ->and($f->custoCreditos())->toBe(0.02);
 
     config()->set('advocacia.fontes_publicas_liberadas', []);
-    expect((new TjspEprocPrimeiroGrauFonte)->pronta())->toBeFalse();
+    expect($f->pronta())->toBeFalse();
 
-    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_eproc_primeiro_grau']);
-    expect((new TjspEprocPrimeiroGrauFonte)->pronta())->toBeTrue();
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_eproc_processos']);
+    expect($f->pronta())->toBeTrue();
 
     config()->set('consultas.providers.tjsp_eproc.habilitado', false);
-    expect((new TjspEprocPrimeiroGrauFonte)->pronta())->toBeFalse();
+    expect($f->pronta())->toBeFalse();
 });
 
-it('fontes e provider estão registrados, e o roteador por número continua no e-SAJ', function () {
-    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_eproc_primeiro_grau']);
+it('fonte e provider estão registrados, e o roteador por número continua no e-SAJ', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_eproc_processos']);
 
-    $chaves = collect(app(FonteRegistry::class)->todas())->map->chave()->all();
-
-    expect($chaves)->toContain('tjsp_eproc_primeiro_grau', 'tjsp_eproc_segundo_grau')
+    expect(app(FonteRegistry::class)->get('tjsp_eproc_processos'))->toBeInstanceOf(TjspEprocProcessosFonte::class)
         ->and(app(ProviderResolver::class)->resolver('tjsp_eproc')->nome())->toBe('tjsp_eproc')
-        ->and(app(\App\Services\Monitoramento\TribunalRouter::class)->resolver('40015986320258260609', 1)?->chave())
-        ->toBe('tjsp_esaj_primeiro_grau');
+        ->and(app(TribunalRouter::class)->resolver('40015986320258260609', 1)?->chave())->toBe('tjsp_esaj_primeiro_grau');
 });
 
 it('está publicada na tela, na busca nacional e na API, na faixa de caminho próprio', function () {
-    $chaves = ['tjsp_eproc_primeiro_grau', 'tjsp_eproc_segundo_grau'];
-    $catalogo = app(\App\Services\Api\CatalogoApisProprias::class)->todas();
-
-    foreach ($chaves as $chave) {
-        expect(config('advocacia.fontes_publicas_liberadas'))->toContain($chave)
-            ->and(config('advocacia.grupos.processual.fontes'))->toContain($chave)
-            ->and(config("varredura_judicial.fontes.{$chave}.pessoas"))->toBe(['PF', 'PJ'])
-            ->and(config('varredura_judicial.pendencias'))->not->toHaveKey($chave)
-            ->and(config('planos.ordinarias'))->toContain($chave);
-    }
-    expect(config('api.provedores_proprios'))->toContain('tjsp_eproc')
-        ->and($catalogo)->toHaveKeys(['processos-tjsp-eproc-primeiro-grau', 'processos-tjsp-eproc-segundo-grau']);
+    expect(config('advocacia.fontes_publicas_liberadas'))->toContain('tjsp_eproc_processos')
+        ->and(config('advocacia.grupos.processual.fontes'))->toContain('tjsp_eproc_processos')
+        ->and(config('varredura_judicial.fontes.tjsp_eproc_processos.pessoas'))->toBe(['PF', 'PJ'])
+        ->and(config('varredura_judicial.pendencias'))->not->toHaveKey('tjsp_eproc_processos')
+        ->and(config('planos.ordinarias'))->toContain('tjsp_eproc_processos')
+        ->and(config('api.provedores_proprios'))->toContain('tjsp_eproc')
+        ->and(app(CatalogoApisProprias::class)->todas())->toHaveKey('processos-tjsp-eproc');
 });
 
-it('a API é só por CPF/CNPJ, com slug próprio, e está aberta', function () {
-    foreach ([[app(EspecificacaoProcessosTjspEprocPrimeiroGrau::class), 'processos-tjsp-eproc-primeiro-grau', 'tjsp_eproc_primeiro_grau'],
-        [app(EspecificacaoProcessosTjspEprocSegundoGrau::class), 'processos-tjsp-eproc-segundo-grau', 'tjsp_eproc_segundo_grau']] as [$spec, $slug, $chave]) {
-        expect($spec->slug())->toBe($slug)
-            ->and($spec->chaveFonte())->toBe($chave)
-            ->and($spec->integravel())->toBeTrue()
-            ->and(array_column($spec->parametros(), 'nome'))->toBe(['cpf_cnpj']);
-    }
+it('a API é uma só para os dois graus, por CPF/CNPJ, e está aberta', function () {
+    $spec = app(EspecificacaoProcessosTjspEproc::class);
+
+    expect($spec->slug())->toBe('processos-tjsp-eproc')
+        ->and($spec->chaveFonte())->toBe('tjsp_eproc_processos')
+        ->and($spec->integravel())->toBeTrue()
+        ->and(array_column($spec->parametros(), 'nome'))->toBe(['cpf_cnpj'])
+        ->and(array_column($spec->camposResposta(), 'caminho'))->toContain('registros[].instancia', 'relacao_parcial')
+        ->not->toContain('registros[].total_movimentacoes');
 });

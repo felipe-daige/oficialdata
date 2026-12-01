@@ -10,7 +10,7 @@ use App\Services\Monitoramento\ComposicaoVarreduraJudicial;
  *
  * "Nenhum processo" num tribunal só vale para o que foi pesquisado. No lote 1170 o TJRJ entrou pelo
  * eproc, mas o acervo antigo (DCP) só abre pelo número; o TJSP entrou pelo e-SAJ, sem o eproc (o eproc
- * do TJSP por documento entrou em 01/12/2026, `tjsp_eproc_*`). O relatório dizia "em 44 tribunais não há processo" sem essa ressalva (25/11/2026).
+ * do TJSP por documento entrou em 01/12/2026, `tjsp_eproc_processos`). O relatório dizia "em 44 tribunais não há processo" sem essa ressalva (25/11/2026).
  *
  * A lista nasce das pendências da composição ({@see ComposicaoVarreduraJudicial}), por tribunal e
  * sistema. Ficam de fora: TRT (a certidão trabalhista pesquisa o acervo inteiro pelo documento), a base
