@@ -65,9 +65,10 @@ html[data-theme="dark"] {
 .fi-topo__linha { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 68px; }
 .fi-marca { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; }
 .fi-marca__icone { width: 30px; height: 30px; color: var(--fi-carimbo); flex: none; }
-.fi-marca__nome { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; }
+.fi-marca__nome { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; white-space: nowrap; }
+.fi-nowrap { white-space: nowrap; }
 .fi-nav { display: flex; gap: 1.25rem; font-size: .95rem; }
-.fi-nav a { text-decoration: none; color: var(--fi-tinta-suave); padding: .5rem 0; }
+.fi-nav a { text-decoration: none; color: var(--fi-tinta-suave); padding: .5rem 0; white-space: nowrap; }
 .fi-nav a:hover { color: var(--fi-tinta); text-decoration: underline; text-underline-offset: 4px; }
 
 /* Abertura: o texto de um lado, a ficha de exemplo do outro */
@@ -180,6 +181,10 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-form__copia textarea { resize: vertical; font-size: .9rem; word-break: break-all; }
 @media (max-width: 600px) { .fi-form__grade { grid-template-columns: 1fr; } }
 
+.fi-form__aviso { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--fi-carimbo); border-radius: 6px; color: var(--fi-carimbo); }
+.fi-conta__topo { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.fi-conta__sair { background: none; border: 0; padding: .5rem 0; font: inherit; color: var(--fi-tinta-suave); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+
 /* Rodapé */
 .fi-rodape { border-top: 1px solid var(--fi-pauta); background: var(--fi-folha); padding: 2rem 0; font-size: .9rem; color: var(--fi-tinta-suave); }
 .fi-rodape__linha { display: flex; justify-content: space-between; gap: 2rem; flex-wrap: wrap; }
@@ -196,7 +201,8 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
     .fi-rodape__legal { text-align: left; }
 }
 @media (max-width: 480px) {
-    .fi-nav a:first-child { display: none; }
+    /* No celular fica só o último link: a conta, ou as certidões com a venda desligada. */
+    .fi-nav a:not(:last-child) { display: none; }
     .fi-exemplo { padding: 1.25rem 1rem 1.5rem; }
     .fi-exemplo__cabeca { padding-right: 0; }
     .fi-carimbo { position: static; display: block; width: max-content; margin: 1.1rem .25rem 0 auto; font-size: .95rem; }

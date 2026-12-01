@@ -29,6 +29,11 @@ class RestringeHostFicha
         'produtos/*',
         'certidoes',
         'pedidos/*',
+        'entrar',
+        'entrar/*',
+        'sair',
+        'conta',
+        'conta/*',
         // Saúde e arquivos estáticos (na prática o servidor web entrega antes do PHP).
         'up',
         'robots.txt',

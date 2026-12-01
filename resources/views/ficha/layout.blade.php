@@ -57,6 +57,13 @@
             <nav class="fi-nav" aria-label="Principal">
                 <a href="{{ MarcaFicha::url('/') }}#produtos">Produtos</a>
                 <a href="{{ MarcaFicha::url('/certidoes') }}">Certidões avulsas</a>
+                @if (config('app.ficha_compra'))
+                    @if (app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()))
+                        <a href="{{ MarcaFicha::url('/conta/pedidos') }}">Minha conta</a>
+                    @else
+                        <a href="{{ MarcaFicha::url('/entrar') }}">Entrar</a>
+                    @endif
+                @endif
             </nav>
         </div>
     </header>

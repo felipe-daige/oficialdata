@@ -1,0 +1,31 @@
+@extends('ficha.layout')
+@php
+    use App\Models\FichaPedido;
+    use App\Support\Ficha\MarcaFicha;
+    $rotulo = [FichaPedido::AGUARDANDO_PAGAMENTO => 'Aguardando o Pix', FichaPedido::EM_PRODUCAO => 'Em produção', FichaPedido::PRONTO => 'Pronto',
+        FichaPedido::ATENCAO => 'Em análise pela equipe', FichaPedido::EXPIRADO => 'Expirado'];
+@endphp
+
+@section('conteudo')
+    <section class="fi-secao">
+        <div class="fi-largura fi-largura--texto">
+            <div class="fi-conta__topo">
+                <h1>Meus pedidos</h1>
+                <form method="POST" action="{{ MarcaFicha::url('/sair') }}">@csrf<button class="fi-link fi-conta__sair" type="submit">Sair</button></form>
+            </div>
+            <p class="fi-produto__pergunta">{{ auth()->user()->email }}</p>
+            @if ($pedidos->isEmpty())
+                <p>Você ainda não tem pedidos. <a class="fi-link" href="{{ MarcaFicha::url('/produtos/posso-comprar') }}">Ver o relatório Posso comprar?</a></p>
+            @else
+                <ul class="fi-avulsas fi-avulsas--lista">
+                    @foreach ($pedidos as $p)
+                        <li>
+                            <a class="fi-link" href="{{ MarcaFicha::url('/pedidos/'.$p->token) }}"><strong>Matrícula {{ data_get($p->dados, 'imovel.matricula') }}, {{ data_get($p->dados, 'imovel.municipio') }}, {{ data_get($p->dados, 'imovel.uf') }}</strong></a>
+                            <span>{{ $rotulo[$p->status] ?? $p->status }} · Pedido {{ $p->id }} · {{ $p->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y') }} · <span class="fi-nowrap">R$ {{ number_format($p->valor, 2, ',', '.') }}</span></span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </section>
+@endsection
