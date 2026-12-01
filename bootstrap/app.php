@@ -32,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // TrustProxies porque a decisão é por Host, e é o TrustProxies que faz o Laravel enxergar
         // o host real por trás do Traefik.
         $middleware->append(\App\Http\Middleware\RestringeHostApi::class);
+        // No host de `FICHA_URL` (Ficha do Imóvel) só responde a Ficha; `www.` vira 301. Mesmo motivo
+        // de ficar logo depois do TrustProxies: a decisão é por Host.
+        $middleware->append(\App\Http\Middleware\RestringeHostFicha::class);
         // Cabeçalhos de segurança (anti-clickjacking, nosniff, HSTS, referrer-policy)
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         // Fragmento do SPA e JSON saem `no-store`: a mesma URL devolve a página inteira OU o
@@ -122,9 +125,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], 419);
             }
 
+            // A Ficha do Imóvel não tem /login: lá o 419 vira a página de erro dela (ErroFicha).
+            if (\App\Support\Ficha\MarcaFicha::requisicaoNoHost()) {
+                return null;
+            }
+
             // Requisições web normais (form submit): redireciona para o login.
             return redirect('/login')->withErrors([
                 'email' => 'Sua sessão de login expirou antes do envio. Recarregue a página e tente novamente. Se continuar acontecendo, fale com o suporte pelo WhatsApp.',
             ]);
         });
+
+        // Qualquer erro no host da Ficha do Imóvel sai com a cara da Ficha, nunca com a da OficialData.
+        $exceptions->respond(fn (\Symfony\Component\HttpFoundation\Response $resposta, \Throwable $e, \Illuminate\Http\Request $request) => \App\Support\Ficha\ErroFicha::vestir($resposta, $request));
     })->create();
