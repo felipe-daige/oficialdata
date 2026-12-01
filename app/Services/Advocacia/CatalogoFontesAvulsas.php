@@ -547,6 +547,10 @@ class CatalogoFontesAvulsas
                 if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && ! $fonte->pronta()) {
                     continue;
                 }
+                // Certidões por tipo (01/12/2026): com o portão fechado seguem "Em breve", como antes de ter classe.
+                if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte && ! $fonte->pronta()) {
+                    $fonte = null;
+                }
                 if ($this->desativadaNoAdmin($chave)) {
                     continue;
                 }
@@ -834,7 +838,8 @@ class CatalogoFontesAvulsas
         $total = 0;
         foreach ($this->grupos($tipoPessoa) as $grupo) {
             foreach ($grupo['fontes'] as $fonte) {
-                if ($this->registry->get((string) $fonte['chave']) === null) {
+                $classe = $this->registry->get((string) $fonte['chave']);
+                if ($classe === null || ($classe instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte && ! $classe->pronta())) {
                     $total++;
                 }
             }
