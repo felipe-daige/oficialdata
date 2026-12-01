@@ -41,6 +41,9 @@ use Illuminate\Support\Facades\Route;
 // Portal autenticado no subdomínio: domínio específico antes das rotas genéricas.
 require __DIR__.'/api_portal.php';
 
+// Ficha do Imóvel: host próprio, também antes das rotas genéricas (inerte sem FICHA_URL).
+require __DIR__.'/ficha.php';
+
 Route::get('/', [LandingPageController::class, 'inicio'])->name('home');
 
 Route::get('/inicio', [LandingPageController::class, 'inicio'])->name('inicio');

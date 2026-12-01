@@ -77,6 +77,14 @@ return [
     'api_url' => env('API_URL', ''),
 
     /*
+    | Ficha do Imóvel: marca própria de imóveis no mesmo app (docs/produtos/ficha-do-imovel.md).
+    | Vazio = desligada: nenhuma rota da Ficha existe e o RestringeHostFicha fica inerte.
+    | FICHA_INDEXAR liga o index dos buscadores só no lançamento.
+    */
+    'ficha_url' => env('FICHA_URL', ''),
+    'ficha_indexar' => (bool) env('FICHA_INDEXAR', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
