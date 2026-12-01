@@ -5,10 +5,12 @@ use App\Services\Consultas\Providers\BethaCidadaoWebProvider;
 use App\Services\Consultas\Providers\CampinasCertidoesWebProvider;
 use App\Services\Consultas\Providers\CetilCidadaoProvider;
 use App\Services\Consultas\Providers\ConamCidadaoProvider;
+use App\Services\Consultas\Providers\DsfSiatImovelProvider;
 use App\Services\Consultas\Providers\EcidadeImovelProvider;
 use App\Services\Consultas\Providers\PbhCndOnlineProvider;
 use App\Services\Consultas\Providers\PrefeituraImovelProvider;
 use App\Services\Consultas\Providers\RioCertidaoFiscalProvider;
+use App\Services\Consultas\Providers\SiapEgovImovelProvider;
 use App\Services\Consultas\Providers\SpCertidaoImovelProvider;
 use App\Services\Consultas\Providers\TributosWebProvider;
 
@@ -174,7 +176,41 @@ function roteadorComFakes(?array &$chamadas = null): PrefeituraImovelProvider
         }
     };
 
-    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp, $rio, $betha, $conam, $ecidade, $cetil, $campinas);
+    $siap = new class($chamadas) extends SiapEgovImovelProvider
+    {
+        private mixed $chamadas;
+
+        public function __construct(array &$chamadas)
+        {
+            $this->chamadas = &$chamadas;
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            $this->chamadas[] = 'siap';
+
+            return new RespostaProvider('sucesso', 200, ['de' => 'siap']);
+        }
+    };
+
+    $dsf = new class($chamadas) extends DsfSiatImovelProvider
+    {
+        private mixed $chamadas;
+
+        public function __construct(array &$chamadas)
+        {
+            $this->chamadas = &$chamadas;
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            $this->chamadas[] = 'dsf';
+
+            return new RespostaProvider('sucesso', 200, ['de' => 'dsf']);
+        }
+    };
+
+    return new PrefeituraImovelProvider($fake('tbw'), $pbh, $sp, $rio, $betha, $conam, $ecidade, $cetil, $campinas, $siap, $dsf);
 }
 
 it('delega pelo sistema', function () {
@@ -190,7 +226,9 @@ it('delega pelo sistema', function () {
         ->and($roteador->consultar('x', ['sistema' => 'ecidade_matricula'])->raw['de'])->toBe('ecidade')
         ->and($roteador->consultar('x', ['sistema' => 'cetil_cidadao'])->raw['de'])->toBe('cetil')
         ->and($roteador->consultar('x', ['sistema' => 'campinas_certidoes_web'])->raw['de'])->toBe('campinas')
-        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw', 'rio', 'betha', 'conam', 'ecidade', 'cetil', 'campinas']);
+        ->and($roteador->consultar('x', ['sistema' => 'siap_egov'])->raw['de'])->toBe('siap')
+        ->and($roteador->consultar('x', ['sistema' => 'dsf_siat'])->raw['de'])->toBe('dsf')
+        ->and($chamadas)->toBe(['pbh', 'sp', 'tbw', 'rio', 'betha', 'conam', 'ecidade', 'cetil', 'campinas', 'siap', 'dsf']);
 });
 
 it('sistema desconhecido é fatal e não chama ninguém', function () {

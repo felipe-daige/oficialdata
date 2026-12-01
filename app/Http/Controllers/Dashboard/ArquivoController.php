@@ -174,7 +174,17 @@ class ArquivoController extends Controller
         );
     }
 
-    public function download(Request $request, string $arquivo): StreamedResponse
+    /**
+     * Documento de cartório: a cópia sem os dados do requerente, como na tela da consulta e na API
+     * (Felipe, 30/11/2026). O original segue guardado e nunca sai.
+     */
+    private function semRequerente(array $item, bool $preview): BinaryFileResponse
+    {
+        return app(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class)
+            ->resposta(\Illuminate\Support\Facades\Storage::disk('local')->path($item['path']), false, $preview);
+    }
+
+    public function download(Request $request, string $arquivo): StreamedResponse|BinaryFileResponse
     {
         $item = $this->arquivos->localizar($request->user(), $arquivo);
         abort_if($item === null, 404, 'Arquivo não encontrado.');
@@ -182,6 +192,9 @@ class ArquivoController extends Controller
 
         if ($item['origem'] === 'importacao') {
             return $this->arquivos->downloadImportacaoEfd($request->user(), $item);
+        }
+        if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte((string) ($item['fonte'] ?? ''))) {
+            return $this->semRequerente($item, false);
         }
 
         return \Illuminate\Support\Facades\Storage::disk('local')->download(
@@ -195,6 +208,9 @@ class ArquivoController extends Controller
         $item = $this->arquivos->localizar($request->user(), $arquivo);
         abort_if($item === null, 404, 'Arquivo não encontrado.');
         abort_unless($item['previewavel'], 404, 'Este arquivo não possui visualização.');
+        if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte((string) ($item['fonte'] ?? ''))) {
+            return $this->semRequerente($item, true);
+        }
 
         // Fonte única com o preview do comprovante de consulta — inclusive o `Range` que o
         // visualizador de PDF do iOS exige (sem ele o preview abre em branco no iPhone).

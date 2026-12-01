@@ -116,7 +116,9 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As demais seguem card.
  */
-it('as cento e setenta e sete abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
+// Sem a quantidade no nome: a linha de base do CI guarda a falha PELO NOME, e cada API aberta o
+// renomeava e virava "falha nova" (além de conflitar entre PRs). A contagem é a própria lista.
+it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprovada, não', function () {
     // A cadeia dominial abre por flag (`CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO`), ligada
     // no `.env` de produção. O app-test a herdava dele e o CI não: o teste só passava aqui.
     config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
@@ -338,9 +340,12 @@ it('as cento e setenta e sete abertas são exatamente as provadas; gate fechado 
         'certidao-iptu-igaracu-do-tiete',
         'certidao-iptu-itapeva',
         'certidao-iptu-itauna',
+        'certidao-iptu-jacarei',
+        'certidao-iptu-japeri',
         'certidao-iptu-jardinopolis',
         'certidao-iptu-lagoa-da-prata',
         'certidao-iptu-montes-claros',
+        'certidao-iptu-nilopolis',
         'certidao-iptu-niteroi',
         'certidao-iptu-pinheiral',
         'certidao-iptu-porto-ferreira',
@@ -352,6 +357,7 @@ it('as cento e setenta e sete abertas são exatamente as provadas; gate fechado 
         'certidao-iptu-santa-rosa-de-viterbo',
         'certidao-iptu-serrana',
         'certidao-iptu-socorro',
+        'certidao-iptu-sorocaba',
         'certidao-iptu-sao-paulo',
         'certidao-iptu-varginha',
         'certidao-iptu-vila-velha',

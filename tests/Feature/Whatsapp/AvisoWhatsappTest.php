@@ -38,6 +38,18 @@ it('falha definitiva libera deduplicação do WhatsApp', function () {
 });
 
 beforeEach(function () {
+    // A certidão dos avisos é de cartório, e o PDF dela sai pela cópia sem o requerente (30/11/2026).
+    // O assunto aqui é a mensagem; a cópia é provada em EntregaSemRequerenteTest. Esta devolve o mesmo PDF.
+    app()->instance(\App\Services\Consultas\Cartorio\DocumentoSemRequerente::class, new class extends \App\Services\Consultas\Cartorio\DocumentoSemRequerente
+    {
+        public function gerar(string $original): ?string
+        {
+            $tmp = tempnam(sys_get_temp_dir(), 'copia-aviso-');
+            copy($original, $tmp);
+
+            return $tmp;
+        }
+    });
     config([
         'services.evolution.base_url' => 'http://evolution-api:8080',
         'services.evolution.instance' => 'Instancia Teste',

@@ -27,6 +27,8 @@ class PrefeituraImovelProvider implements ConsultaProvider
         private ?EcidadeImovelProvider $ecidade = null,
         private ?CetilCidadaoProvider $cetil = null,
         private ?CampinasCertidoesWebProvider $campinas = null,
+        private ?SiapEgovImovelProvider $siap = null,
+        private ?DsfSiatImovelProvider $dsf = null,
     ) {}
 
     public function nome(): string
@@ -46,6 +48,8 @@ class PrefeituraImovelProvider implements ConsultaProvider
             'ecidade_matricula' => $this->ecidade ??= app(EcidadeImovelProvider::class),
             'cetil_cidadao' => $this->cetil ??= app(CetilCidadaoProvider::class),
             'campinas_certidoes_web' => $this->campinas ??= app(CampinasCertidoesWebProvider::class),
+            'siap_egov' => $this->siap ??= app(SiapEgovImovelProvider::class),
+            'dsf_siat' => $this->dsf ??= app(DsfSiatImovelProvider::class),
             default => null,
         };
 

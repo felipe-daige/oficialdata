@@ -18,9 +18,10 @@ use Illuminate\Support\Facades\DB;
 beforeEach(function () {
     $banco = (string) config('database.connections.pgsql.database');
 
-    // `_test` ou o banco próprio de uma worktree (`oficialdata_test_wt_<pasta>`).
-    if (! preg_match('/_test(_wt_[a-z0-9_]+)?$/', $banco)) {
-        throw new RuntimeException("Recusado: o banco de teste é `{$banco}`, não termina em _test.");
+    // `_test` como palavra do nome: `oficialdata_test`, o da worktree (`oficialdata_test_wt_x`) e o de
+    // cada processo do `--parallel` (`oficialdata_test_test_2`). Recusa `oficialdata` e `rfb`.
+    if (! preg_match('/(^|_)test(_|$)/', $banco)) {
+        throw new RuntimeException("Recusado: o banco de teste é `{$banco}`, sem `_test` no nome.");
     }
 
     $this->schema = 'bases_t'.bin2hex(random_bytes(4));
@@ -40,19 +41,12 @@ beforeEach(function () {
         Cache::forget("bases-locais:pedido:{$b}");
     }
 
-    // Marca d'água para a limpeza do afterEach: tudo que um teste criar acima dela é dele.
-    $this->ultimoUsuarioAntes = (int) User::max('id');
     $this->admin = User::factory()->create(['is_admin' => true]);
 });
 
 afterEach(function () {
     DB::purge('rfb');
     DB::connection('pgsql')->statement("drop schema if exists {$this->schema} cascade");
-    // Sem transação (a conexão `rfb` é outra sessão e não enxergaria o schema criado dentro dela),
-    // os usuários criados aqui ficavam gravados e apareciam nos testes seguintes da mesma rodada.
-    if (isset($this->ultimoUsuarioAntes)) {
-        User::where('id', '>', $this->ultimoUsuarioAntes)->delete();
-    }
 });
 
 /** Uma base publicada: tabela + view + linha no ledger, como a carga real deixa. */

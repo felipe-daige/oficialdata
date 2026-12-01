@@ -216,6 +216,23 @@ return [
             'timeout' => (int) env('CETIL_CIDADAO_TIMEOUT', 45),
             'user_agent' => env('CETIL_CIDADAO_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // Portal SIAT da DSF (Sorocaba): sem captcha. O portal exige o CPF/CNPJ de quem emite: é o da casa,
+        // nunca o do cliente. Contrato: docs/provedores/prefeituras/dsf-siat.md.
+        'dsf_siat' => [
+            'timeout' => (int) env('DSF_SIAT_TIMEOUT', 60),
+            'responsavel_emissao' => env('DSF_SIAT_RESPONSAVEL_EMISSAO', '63112970000107'),
+            'user_agent' => env('DSF_SIAT_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
+        // Siap e-Gov (GeoSiap): captcha de imagem só em São Gonçalo (2Captcha). O relatório já devolveu um
+        // `500` passageiro: `tentativas_relatorio` voltas, com `espera_relatorio` segundos entre elas.
+        // Contrato: docs/provedores/prefeituras/siap-egov.md.
+        'siap_egov' => [
+            'timeout' => (int) env('SIAP_EGOV_TIMEOUT', 60),
+            'tentativas_captcha' => (int) env('SIAP_EGOV_TENTATIVAS_CAPTCHA', 3),
+            'tentativas_relatorio' => (int) env('SIAP_EGOV_TENTATIVAS_RELATORIO', 3),
+            'espera_relatorio' => (int) env('SIAP_EGOV_ESPERA_RELATORIO', 3),
+            'user_agent' => env('SIAP_EGOV_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
         // Certidões Web de Campinas: Turnstile pelo CapSolver sem proxy (~US$ 0,001), um por tentativa;
         // token recusado ou resposta vazia pede outro, até `tentativas_captcha`. Contrato:
         // docs/provedores/prefeituras/campinas-certidoes-web.md.
@@ -4472,6 +4489,17 @@ return [
             // Cloudflare Turnstile resolvido sem proxy. Aberta em 01/12/2026 (positiva com efeito de negativa emitida
             // pelo driver em produção). docs/provedores/prefeituras/campinas-certidoes-web.md.
             'sp:campinas' => ['nome' => 'Campinas', 'uf' => 'SP', 'sistema' => 'campinas_certidoes_web', 'base_url' => 'https://certidoes-web.campinas.sp.gov.br', 'identificador' => 'cartografico', 'ativo' => (bool) env('CND_IMOVEL_CAMPINAS_ATIVO', true)],
+            // Portal SIAT da DSF, certidão negativa imobiliária pela inscrição, sem captcha. Aberta em 01/12/2026
+            // (negativa emitida pelo driver em produção). docs/provedores/prefeituras/dsf-siat.md.
+            'sp:sorocaba' => ['nome' => 'Sorocaba', 'uf' => 'SP', 'sistema' => 'dsf_siat', 'base_url' => 'https://portalsiat.sorocaba.sp.gov.br', 'ativo' => (bool) env('CND_IMOVEL_SOROCABA_ATIVO', true)],
+            // Siap e-Gov (GeoSiap), certidão pela inscrição só com dígitos e os zeros à esquerda, uma instalação por
+            // prefeitura. Jacareí, Nilópolis e Japeri sem captcha, abertas em 01/12/2026 (certidões emitidas pelo driver
+            // em produção). São Gonçalo tem captcha de imagem e os 9 imóveis testados tinham débito: fechada até a
+            // primeira certidão emitida. docs/provedores/prefeituras/siap-egov.md.
+            'sp:jacarei' => ['nome' => 'Jacareí', 'uf' => 'SP', 'sistema' => 'siap_egov', 'base_url' => 'https://egov.jacarei.sp.gov.br/pmjacarei/websis', 'ativo' => true],
+            'rj:nilopolis' => ['nome' => 'Nilópolis', 'uf' => 'RJ', 'sistema' => 'siap_egov', 'base_url' => 'https://pmnilopolis.geosiap.net.br/pmnilopolis/websis', 'ativo' => true],
+            'rj:japeri' => ['nome' => 'Japeri', 'uf' => 'RJ', 'sistema' => 'siap_egov', 'base_url' => 'https://japeri.geosiap.net.br/pmjaperi/websis', 'ativo' => true],
+            'rj:sao-goncalo' => ['nome' => 'São Gonçalo', 'uf' => 'RJ', 'sistema' => 'siap_egov', 'base_url' => 'https://sistema.pmsg.rj.gov.br/pmsaogoncalo/websis', 'ativo' => false],
             // Cetil, Portal do Cidadão (30/11/2026): certidão pelo número do cadastro imobiliário, uma instalação por
             // prefeitura, mesmo formulário, sem captcha. Araruama e Montes Claros abertas (emissão pelo alvo do endpoint,
             // 30/11/2026); as outras, fechadas até a sua. Fora: São Roque e

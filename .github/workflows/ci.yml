@@ -22,9 +22,12 @@ on:
   workflow_dispatch:
 
 # Push novo na mesma branch cancela a execução anterior: o runner é um só e roda um job por vez.
+# A `main` é a exceção: com ~2 h de Pest e vários merges por dia, cada merge cancelava a rodada
+# anterior e nenhuma terminava (01/12/2026). Nela, a que começou vai até o fim e só a última fica
+# esperando (o GitHub guarda uma pendente por grupo e descarta as intermediárias).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -125,8 +128,9 @@ jobs:
     # cancelado.
     needs: [rapidos]
     if: ${{ !cancelled() }}
-    # 120 deu 119 min em 30/11/2026 (16.605 testes num processo só). Folga até a suíte ganhar
-    # `--parallel`; passar do teto cancela o job e o JUnit sai vazio.
+    # Num processo só a suíte levava ~117 min (30/11/2026) e a fila do runner único passava de 20 h.
+    # Com `--parallel` o teto fica folgado de propósito até a 1ª rodada medida; passar dele cancela o
+    # job e o JUnit sai vazio.
     timeout-minutes: 180
     env:
       APP_ENV: testing
@@ -172,16 +176,30 @@ jobs:
       - name: bancos de teste (Postgres do runner)
         run: |
           for db in oficialdata_test rfb; do dropdb --if-exists "$db"; createdb "$db"; done
+          # Em paralelo, só teste com trait de banco (RefreshDatabase etc.) troca para o banco do
+          # processo; os outros (32 arquivos em 01/12/2026) ficam no `oficialdata_test`. Em série eles
+          # achavam o schema porque o RefreshDatabase do 1º teste migrava esse banco; aqui ninguém
+          # migraria, e cada um viraria "relation does not exist".
+          DB_DATABASE=oficialdata_test php artisan migrate --force --no-interaction
       - name: pest
         run: |
           mkdir -p storage/logs
           set +e
-          # 3 GB: a suíte inteira num processo só acumula memória e estourou 1 GB no teste ~11.366
-          # de 11.644 (ensaio de 13/10) — o JUnit só é gravado no fim, e saiu vazio.
-          php -d memory_limit=3G ./vendor/bin/pest --log-junit storage/logs/junit.xml --colors=never > storage/logs/pest.txt 2>&1
+          # 3 processos (o runner tem `cpus: 3.0`), cada um com banco próprio criado pelo Laravel
+          # (`oficialdata_test_test_N`). Cada processo roda ~1/3 da suíte; num processo só ela passou
+          # de 1 GB (ensaio de 13/10), daí 1,5 GB por processo: 3 x 1,5 cabe nos 5 GB do contêiner
+          # com o Postgres. Ensaio local de 01/12/2026: nomes no JUnit idênticos aos da série, então
+          # a linha de base vale para os dois modos.
+          php ./vendor/bin/pest --parallel --processes=3 --passthru-php="'-d' 'memory_limit=1536M'" \
+            --log-junit storage/logs/junit.xml --colors=never > storage/logs/pest.txt 2>&1
           echo "pest saiu com $?"
           tail -40 storage/logs/pest.txt
       - name: compara com a linha de base
+        env:
+          # Processo que morre leva os testes dele junto, e as falhas conhecidas que estavam lá
+          # sairiam como "saíram da linha de base" (aviso, não erro): o job ficaria verde sem ter
+          # rodado tudo. A suíte tinha 16.723 testes em 01/12/2026; menos de 16.000 é suíte cortada.
+          PEST_MINIMO_TESTES: '16000'
         run: php .github/scripts/compara-linha-de-base.php storage/logs/junit.xml tests/linha-de-base.txt
       - name: relatório
         if: always()

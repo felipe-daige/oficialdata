@@ -31,6 +31,9 @@ final class InscricaoImobiliaria
      * - `campinas_certidoes_web`: código cartográfico, 17 dígitos, devolvido com os pontos da máscara.
      * - `ecidade_matricula` (Niterói): matrícula municipal, só dígitos (até 10): o portal diz que não
      *   confere quando o número vai com hífen ou ponto (`126462-1`), e acha `1264621`.
+     * - `siap_egov`: só dígitos (até 25), com os zeros à esquerda: Nilópolis acha `00430694` e não acha
+     *   `430694` (medido em 01/12/2026).
+     * - `dsf_siat` (Sorocaba): só dígitos (até 20); o portal acha com e sem a máscara.
      * - Demais (Tributos Web): espaços colapsados e aparados, como o portal recebe.
      */
     public static function normalizar(string $sistema, string $bruta): ?string
@@ -48,6 +51,8 @@ final class InscricaoImobiliaria
             'ecidade_matricula' => self::matricula($limpa),
             'cetil_cidadao' => self::cadastroCetil($limpa),
             'campinas_certidoes_web' => self::cartograficoCampinas($limpa),
+            'siap_egov' => self::digitos($limpa, 25),
+            'dsf_siat' => self::digitos($limpa, 20),
             default => $limpa,
         };
     }
@@ -92,6 +97,18 @@ final class InscricaoImobiliaria
         $digitos = preg_replace('/[.\s]/', '', $semDigito) ?? '';
 
         return preg_match('/^\d{1,12}$/', $digitos) === 1 && ltrim($digitos, '0') !== '' ? $digitos : null;
+    }
+
+    /** Pontuação e espaço saem; o resto tem de ser dígito, com os zeros à esquerda preservados. */
+    private static function digitos(string $valor, int $max): ?string
+    {
+        if (preg_match('/^[\d.\-\/\s]+$/', $valor) !== 1) {
+            return null;
+        }
+
+        $digitos = preg_replace('/\D/', '', $valor) ?? '';
+
+        return strlen($digitos) <= $max && ltrim($digitos, '0') !== '' ? $digitos : null;
     }
 
     /** Matrícula do e-Cidade: pontos, hífen, barra e espaço saem; o resto tem de ser dígito. */
