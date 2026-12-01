@@ -441,6 +441,7 @@ class ResultadoDetalhePresenter
         'trf4_processos_primeiro_grau',
         'trf4_processos_segundo_grau',
         'tjsp_eproc_distribuicao',
+        'tjsp_eproc_processos',
         // TJMG pelo eproc, os dois graus (2026-09-14) — mesma relação por parte das e-SAJ.
         'tjmg_eproc_primeiro_grau',
         // TJMG pelo PJe (2026-10-23), só por número: o `5…` que não migrou para o eproc.
@@ -951,6 +952,7 @@ class ResultadoDetalhePresenter
         'trf4_processos_primeiro_grau' => 'TRF4-1',
         'trf4_processos_segundo_grau' => 'TRF4-2',
         'tjsp_eproc_distribuicao' => 'TJSP-EPR',
+        'tjsp_eproc_processos' => 'TJSP-E',
         'tjmg_eproc_primeiro_grau' => 'TJMG-1',
         'tjmg_pje_processos' => 'TJMG-P1',
         'tjrj_dcp_processos' => 'TJRJ-D1',
@@ -1303,6 +1305,7 @@ class ResultadoDetalhePresenter
         'tjsp_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjsp_esaj_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjsp_esaj_segundo_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'tjsp_eproc_processos' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjal_esaj_primeiro_grau' => 'O Tribunal de Justiça de Alagoas (TJAL)',
         'tjce_esaj_primeiro_grau' => 'O Tribunal de Justiça do Ceará (TJCE)',
         'tjac_esaj_primeiro_grau' => 'O Tribunal de Justiça do Acre (TJAC)',

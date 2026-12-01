@@ -120,6 +120,8 @@ class CatalogoApisProprias
         EspecificacaoProcessosTjgo::class,
         EspecificacaoProcessosTjspPrimeiroGrau::class,
         EspecificacaoProcessosTjspSegundoGrau::class,
+        // eproc do TJSP por CPF/CNPJ, os dois graus (01/12/2026): o número continua nas duas de cima.
+        EspecificacaoProcessosTjspEproc::class,
         EspecificacaoProcessosTjalPrimeiroGrau::class,
         EspecificacaoProcessosTjcePrimeiroGrau::class,
         EspecificacaoProcessosTjacPrimeiroGrau::class,

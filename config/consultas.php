@@ -1187,6 +1187,24 @@ return [
             'timeout' => (int) env('EPROC_DISTRIBUICAO_TIMEOUT', 240),
         ],
 
+        /*
+         * eproc do TJSP por CPF/CNPJ pela consulta avançada PÚBLICA (`tjsp@consulta_publica_eproc`),
+         * medida em 01/12/2026 (docs/provedores/tjsp/smokes.md). Um host por grau, cada um com o seu
+         * Turnstile, que vale para os órgãos dele; teto de 1.000 linhas por órgão, sem paginação.
+         */
+        'tjsp_eproc' => [
+            'habilitado' => (bool) env('TJSP_EPROC_PUBLICO_HABILITADO', true),
+            'hosts' => [
+                1 => env('TJSP_EPROC_PUBLICO_1G_URL', 'https://eproc-consulta.tjsp.jus.br/consulta_1g'),
+                2 => env('TJSP_EPROC_PUBLICO_2G_URL', 'https://eproc2g-consulta.tjsp.jus.br/eproc'),
+            ],
+            'custo_captcha' => (float) env('TJSP_EPROC_PUBLICO_CUSTO', 0.01),
+            // O INSS voltou 995 no SP (corte de 1.000 menos algum filtro): perto do teto já é corte.
+            'limite_corte' => 990,
+            'timeout' => (int) env('TJSP_EPROC_PUBLICO_TIMEOUT', 90),
+            'pausa_ms' => 300,
+        ],
+
         'trf4_consulta' => [
             'habilitado' => (bool) env('TRF4_CONSULTA_HABILITADO', false),
             'url' => env('TRF4_CONSULTA_URL', 'https://consulta.trf4.jus.br/trf4'),
@@ -3320,6 +3338,7 @@ return [
         'tjac_eproc_primeiro_grau' => 'a consulta do TJAC abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjac_eproc_segundo_grau' => 'a consulta do TJAC abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjpr_eproc_primeiro_grau' => 'a consulta do TJPR abre a ficha de cada processo e pode levar cerca de 1 minuto',
+        'tjsp_eproc_processos' => 'a busca no eproc do TJSP lê os dois graus e leva cerca de 30 segundos',
         'tjpr_eproc_segundo_grau' => 'a consulta do TJPR abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjms_eproc_primeiro_grau' => 'a consulta do TJMS abre a ficha de cada processo e pode levar cerca de 1 minuto',
         'tjms_eproc_segundo_grau' => 'a consulta do TJMS abre a ficha de cada processo e pode levar cerca de 1 minuto',
@@ -4060,6 +4079,7 @@ return [
         'trf4_processos_primeiro_grau' => 'TRF4: Processos do 1º grau na Justiça Federal (PR, RS e SC)',
         'trf4_processos_segundo_grau' => 'TRF4: Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',
         'tjsp_eproc_distribuicao' => 'TJSP / eproc: Processos do 1º e 2º grau (desde jul/2025)',
+        'tjsp_eproc_processos' => 'TJSP / eproc: Processos por CPF/CNPJ, 1º e 2º grau (São Paulo)',
         // O sistema identifica o acervo mesmo quando há uma única fonte do tribunal.
         'tjmg_eproc_primeiro_grau' => 'TJMG / eproc: Processos do 1º grau (Minas Gerais)',
         'tjpr_scmpp_primeiro_grau' => 'TJPR: Processo por número CNJ (1º grau)',
