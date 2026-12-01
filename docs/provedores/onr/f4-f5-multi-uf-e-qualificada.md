@@ -234,6 +234,55 @@ Lido no HTML e no JavaScript públicos de `ridigital.org.br/CE/NewPesquisaPrevia
 - Consequência para o robô: tudo até o passo 3 é R$ 0 e lê o total exato; o passo 4 só com
   autorização de ato pago (`AutorizacaoAtoPago`) e captcha resolvido.
 
+### Sistema (F2, 01/12/2026): tela própria, portão fechado
+
+Fluxo próprio no molde da cadeia dominial, não o motor genérico: a entrada é uma lista de cartórios com
+preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (estados e dinheiro),
+`PesquisaQualificadaRobo` (cotar, enviar, reconciliar), `AndarPesquisaQualificadaJob` (fila `rpa`,
+`$tries = 1`), os comandos `onr:conferir-qualificadas` e `onr:resolver-qualificada`, `PesquisaQualificadaController` e a tela `/app/consultas/pesquisa-qualificada`.
+
+- **Portões** (`consultas.registradores.qualificada`): `CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO`
+  (padrão `false`: tela e rotas 404), `..._SOMENTE_ADMIN` (padrão `true`), `..._LIMITE` (padrão 1 pedido
+  pago em voo; −1 sem limite). O robô segue com `RPA_ONR_CE_PERMITIR`. Exige 1º depósito.
+- **Estados** em `certidao_pedidos` (tipo `registradores_pesquisa_qualificada`), todos fora do sweep:
+  `qualif_cotando` → `qualif_cotada` (preço com versão, vale 60 min) → `qualif_enviando` →
+  `qualif_aguarda` (protocolo; cartórios em até 5 dias úteis). Saídas sem cobrança: `qualif_cancelada` e
+  `falhou` (cotação sem resposta, ou recusa antes do ato com o valor devolvido).
+- **Preço:** total cotado ao vivo pelo `/onr/ce/preparar` (a `TabelaPublicaOnr` é amostra) mais a taxa da
+  pesquisa prévia por pedido (`PrecoOnr::detalhar('pesquisa_previa_bens', …)`): Gratuito, 1 cartório em SP,
+  7,62 + 29,90 = **37,52**. Débito único no confirmar, lote já `concluido` (o `consultas:expirar-travados`
+  não o alcança); o emolumento não sai de crédito de campanha.
+- **Teto:** acima de `rpa.onr.teto_emolumento` (R$ 150, o mesmo do nó) a cotação recusa com "escolha menos
+  cartórios"; sem isso o cliente só saberia depois do débito (no Rio, 3 cartórios já passam).
+- **Envio:** novo preparo igual ao cotado em centavos, `pedido_permitido`, saldo do ONR e captcha (2Captcha e
+  CapSolver em corrida); a fase `envio` é gravada sob trava junto com `reconciliar_em`, só então sai a
+  `AutorizacaoAtoPago('ce-pedido', chave, lote, total)` e o único POST pago. `PROTOCOLADO`/`JA_EXISTE` (ou
+  `AMBIGUO` com o `hdIDPesquisa` gravado cedo) grava o protocolo e o custo (`provedor_custos`, `estimado`).
+  Protocolo que não dá para gravar (repetido, ou depois do estorno) fica em `qualif_protocolo_observado` e vai
+  para a equipe.
+- **Estorno:** em `preparacao`, qualquer recusa; em `envio`, só com prova (`PEDIDO_INVALIDO`,
+  `PROTOCOLO_DESLIGADO`, `NAO_AUTORIZADO`, `ABANDONADO`, `NAO_ENVIADO`, `COTACAO_DIVERGENTE`, `ACIMA_DO_TETO`,
+  `SALDO_INSUFICIENTE`, ou `AUSENTE` no `/onr/ce/estado` 35 min depois do envio: a autorização vence em 30). A
+  fase é conferida dentro da trava do estorno.
+- **Varredura `onr:conferir-qualificadas`** (a cada 2 min, também com o portão fechado): retoma o envio em
+  dúvida (2 min nas 5 primeiras leituras, depois 30), devolve o envio que não começou em 30 min e encerra a
+  cotação sem resposta em 10. Nunca pede. Na 24ª leitura sem prova, conferência humana. O job não usa
+  `WithoutOverlapping`: com `$tries = 1`, o job liberado pela trava morre sem rodar.
+- **Conferência humana:** olhar o RI Digital e rodar `php artisan onr:resolver-qualificada <pedido>
+  --protocolo=N` (achou) ou `--sem-ato` (nada foi enviado, devolve o valor). A equipe recebe e-mail e Telegram
+  de cada tentativa, protocolo, recusa e dúvida.
+- **Rotas `/onr/ce/*` fora do disjuntor da pesquisa prévia** (`ROTAS_ONR_FORA_DO_DISJUNTOR`).
+- **Runbook da F3:** `..._LIMITE` conta o pedido em `qualif_aguarda`, que ainda não tem saída: com limite 1, o
+  2º pedido só passa aumentando o limite. Não trocar `rpa.onr.base_url` com pedido em `qualif_enviando`
+  (o `AUSENTE` viria do nó errado).
+- **Menores anotados na revisão:** ordem de trava `pedirCotacao` (usuário, pedido) x `confirmar` (pedido,
+  usuário); conta ONR não congelada no pedido; `SESSAO_EXPIRADA` e `RPA_NAO_CONFIGURADO` no pedido vão pela
+  dúvida em vez de estorno na hora; na tela, uma falha de leitura encerra o acompanhamento, e uma cotação
+  antiga pode pintar por cima da nova (o painel não diz de qual pedido é).
+- **Falta (F3 em diante):** o 1º pedido real com OK do Felipe (abrir `HABILITADO` com `SOMENTE_ADMIN`, e
+  `RPA_ONR_CE_PERMITIR=true` no nó só para ele); depois medir `ListagemPesquisasCE` e construir a leitura das
+  respostas por cartório; a API e o card da vitrine (hoje "Em breve") vêm na abertura (F4).
+
 ### O maquinário que já existe para copiar (não reinventar)
 
 | Peça | Onde | O que resolve |

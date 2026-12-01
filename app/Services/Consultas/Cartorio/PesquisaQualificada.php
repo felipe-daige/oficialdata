@@ -1,0 +1,493 @@
+<?php
+
+namespace App\Services\Consultas\Cartorio;
+
+use App\Actions\Clientes\GarantirEmpresaPropria;
+use App\Models\Account;
+use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\Participante;
+use App\Models\ProvedorCusto;
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use App\Services\SaldoService;
+use App\Support\AccountContext;
+use App\Support\Consultas\ExigeDeposito;
+use App\Support\Consultas\PrecoOnr;
+use App\Support\Documento;
+use App\Support\PapelParticipante;
+use App\Support\Uf;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Pesquisa qualificada do RI Digital (F2): o cliente escolhe CPF/CNPJ, cidade e cartórios, vê o preço
+ * cotado ao vivo no ONR (R$ 0) e confirma. Contrato e fases: docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md.
+ *
+ *   qualif_cotando ──(robô cota)──▶ qualif_cotada ──(confirmar: débito único)──▶ qualif_enviando ──▶ qualif_aguarda
+ *        │                              │                                          │   (protocolo; cartórios em até 5 dias úteis)
+ *        └─ falhou (R$ 0)               └─ qualif_cancelada (R$ 0)                 └─ falhou (recusa ANTES do ato: valor devolvido)
+ *
+ * 🔴 Depois do envio sem prova, nada se repete nem se devolve sozinho: a reconciliação lê a intenção
+ * durável do robô (`PesquisaQualificadaRobo::reconciliar`). Todos os estados ficam fora do sweep
+ * `certidoes:verificar-pedidos` (não estão em `CertidaoPedido::ABERTOS`).
+ *
+ * Taxa nossa = a da pesquisa prévia, POR PEDIDO (Felipe, 01/12/2026), sobre o total que o ONR cota.
+ */
+class PesquisaQualificada
+{
+    public const TIPO = 'registradores_pesquisa_qualificada';
+
+    /** Decisão de 01/12/2026: a mesma taxa da pesquisa prévia, uma vez por pedido. */
+    private const TAXA_DE = 'pesquisa_previa_bens';
+
+    public const COTANDO = 'qualif_cotando';
+
+    public const COTADA = 'qualif_cotada';
+
+    public const ENVIANDO = 'qualif_enviando';
+
+    public const AGUARDA = 'qualif_aguarda';
+
+    public const CANCELADA = 'qualif_cancelada';
+
+    public const PROTOCOLO = '/^\d{4,15}$/D';
+
+    /** Prazo que o portal declara para o cartório com ocorrência responder. */
+    public const PRAZO_DIAS_UTEIS = 5;
+
+    private const MAX_CARTORIOS = 30;
+
+    /** Cotação sem resposta além disto é dada como falha (o job morreu). */
+    public const COTACAO_SEM_RESPOSTA_MIN = 10;
+
+    /** Mesma pesquisa ainda aguardando os cartórios: não se paga duas vezes. */
+    private const REPETIDA_DIAS = 10;
+
+    public static function habilitadaPara(?User $ator): bool
+    {
+        if (! config('consultas.registradores.qualificada.habilitado', false) || $ator === null) {
+            return false;
+        }
+
+        return ! config('consultas.registradores.qualificada.somente_admin', true) || (bool) $ator->is_admin;
+    }
+
+    /**
+     * Ordinal → rótulo, como o ONR escreve ("01º RI - SÃO PAULO - SP"). Rótulo sem ordinal fica de fora:
+     * o robô escolhe o cartório pelo ordinal da cidade e não haveria como pedi-lo.
+     *
+     * @param  list<string>  $rotulos
+     * @return array<int, string>
+     */
+    public static function ordinaisDe(array $rotulos): array
+    {
+        $saida = [];
+        foreach ($rotulos as $rotulo) {
+            if (preg_match('/^(\d{1,2})º/u', trim((string) $rotulo), $m) === 1 && (int) $m[1] > 0) {
+                $saida[(int) $m[1]] ??= (string) $rotulo;
+            }
+        }
+        ksort($saida);
+
+        return $saida;
+    }
+
+    /** @return array<int, string> */
+    public static function cartoriosDaCidade(string $uf, string $municipio): array
+    {
+        $nome = self::municipioDoRol($uf, $municipio);
+
+        return $nome === null ? [] : self::ordinaisDe(CoberturaOnr::cartoriosDaUf(Uf::normalizar($uf))[$nome] ?? []);
+    }
+
+    /** O nome do município como o rol do ONR o grava, ou `null` fora do rol. */
+    public static function municipioDoRol(string $uf, string $municipio): ?string
+    {
+        $alvo = self::canonico($municipio);
+        foreach (array_keys(CoberturaOnr::cartoriosDaUf(Uf::normalizar($uf))) as $nome) {
+            if ($alvo !== '' && self::canonico((string) $nome) === $alvo) {
+                return (string) $nome;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param  array{documento?: mixed, uf?: mixed, municipio?: mixed, cartorios?: mixed}  $dados */
+    public function pedirCotacao(User $ator, array $dados): CertidaoPedido
+    {
+        $this->exigir(self::habilitadaPara($ator), 'A pesquisa qualificada ainda não está disponível.');
+        $dono = $ator->accountOwner();
+        $this->exigir(! ExigeDeposito::bloqueada(self::TIPO, $dono->id), ExigeDeposito::MOTIVO);
+
+        $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
+        $this->exigir($documento !== '' && Documento::valido($documento), 'Informe um CPF ou CNPJ válido.');
+        $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
+        $this->exigir(Uf::valida($uf), 'Escolha a UF.');
+        $municipio = self::municipioDoRol($uf, (string) ($dados['municipio'] ?? ''));
+        $this->exigir($municipio !== null, 'Escolha uma cidade da lista.');
+        $rol = self::cartoriosDaCidade($uf, $municipio);
+        $pedidos = array_map(fn ($n) => (int) $n, array_values((array) ($dados['cartorios'] ?? [])));
+        $this->exigir($pedidos !== [] && count($pedidos) <= self::MAX_CARTORIOS
+            && count(array_unique($pedidos)) === count($pedidos)
+            && array_diff($pedidos, array_keys($rol)) === [], 'Escolha os cartórios da lista desta cidade.');
+        sort($pedidos);
+
+        $escopo = hash('sha256', json_encode([$dono->id, $documento, $uf, Str::slug($municipio), $pedidos]));
+        // Participante nunca nasce órfão: o dono padrão é a empresa própria (docs/plataforma/identidade).
+        $empresa = app(GarantirEmpresaPropria::class)->execute($dono);
+        $this->exigir($empresa !== null, 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir a pesquisa.');
+
+        return DB::transaction(function () use ($ator, $dono, $documento, $uf, $municipio, $pedidos, $escopo, $empresa) {
+            User::whereKey($dono->id)->lockForUpdate()->firstOrFail();
+            $mesmos = CertidaoPedido::where('user_id', $dono->id)->where('tipo', self::TIPO)
+                ->where('correlacao->qualif_escopo', $escopo)->lockForUpdate()->get();
+            foreach ($mesmos as $p) {
+                if ($p->estado === self::ENVIANDO) {
+                    return $p;
+                }
+                if ($p->estado === self::COTANDO) {
+                    if ($p->created_at->gt(now()->subMinutes(self::COTACAO_SEM_RESPOSTA_MIN))) {
+                        return $p;
+                    }
+                    $p->update(['estado' => CertidaoPedido::FALHOU, 'erro' => 'A cotação não respondeu. Nada foi cobrado.', 'concluido_em' => now()]);
+                }
+                if ($p->estado === self::COTADA) {
+                    if (! $this->vencida($p)) {
+                        return $p;
+                    }
+                    $p->update(['estado' => self::CANCELADA, 'concluido_em' => now()]);
+                }
+                $protocoladoEm = $p->correlacao['protocolado_em'] ?? null;
+                if ($p->estado === self::AGUARDA && $protocoladoEm && Carbon::parse($protocoladoEm)->gt(now()->subDays(self::REPETIDA_DIAS))) {
+                    $this->exigir(false, 'Você já pediu esta pesquisa em '.Carbon::parse($protocoladoEm)->timezone('America/Sao_Paulo')->format('d/m/Y')
+                        .'. Os cartórios respondem em até '.self::PRAZO_DIAS_UTEIS.' dias úteis.');
+                }
+            }
+
+            $participante = Participante::firstOrCreate(['user_id' => $dono->id, 'documento' => $documento], [
+                'origem_tipo' => 'MANUAL', 'tipo_documento' => strlen($documento) === 11 ? 'PF' : 'PJ',
+                'cliente_id' => $empresa->id, 'papel' => PapelParticipante::INVESTIGADO,
+            ]);
+            $novo = CertidaoPedido::create([
+                'user_id' => $dono->id, 'participante_id' => $participante->id, 'cliente_id' => $participante->cliente_id,
+                'alvo_tipo' => 'participante', 'alvo_documento' => $documento, 'tipo' => self::TIPO,
+                'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
+                'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorios' => $pedidos, 'finalidade' => '2'],
+                'correlacao' => ['qualif_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(),
+                    'solicitado_por' => $ator->id],
+                'solicitado_em' => now(),
+            ]);
+            DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($novo->id, 'cotar'));
+
+            return $novo;
+        });
+    }
+
+    /** O robô cotou: preço congelado com versão, é ele que o cliente confirma. */
+    public function registrarCotacao(CertidaoPedido $pedido, array $preparo): void
+    {
+        DB::transaction(function () use ($pedido, $preparo) {
+            $p = $this->travar($pedido);
+            if ($p->estado !== self::COTANDO) {
+                return;
+            }
+            $ctx = (array) $p->alvo_contexto;
+            $total = round((float) ($preparo['total'] ?? 0), 2);
+            $porOrdinal = collect((array) ($preparo['cartorios'] ?? []))->keyBy(fn ($c) => (int) ($c['numero'] ?? 0));
+            if (($preparo['estado'] ?? '') !== 'SUCESSO' || $total <= 0
+                || $porOrdinal->keys()->sort()->values()->all() !== $ctx['cartorios']) {
+                throw new \RuntimeException('Cotação da pesquisa qualificada incompleta ou fora do pedido.');
+            }
+            $ctx['cotacao'] = ['total' => $total, 'cartorios' => $porOrdinal->map(fn ($c) => [
+                'numero' => (int) $c['numero'], 'nome' => (string) ($c['nome'] ?? ''), 'total' => round((float) ($c['total'] ?? 0), 2),
+            ])->values()->all()];
+            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $total, 0.0, ['user_id' => $p->user_id]);
+            $ctx['cotada_em'] = now()->toIso8601String();
+            $c = (array) $p->correlacao;
+            $c['versao'] = (string) Str::uuid();
+            $p->update(['estado' => self::COTADA, 'alvo_contexto' => $ctx, 'correlacao' => $c]);
+        });
+    }
+
+    public function falharCotacao(CertidaoPedido $pedido, string $motivo): void
+    {
+        DB::transaction(function () use ($pedido, $motivo) {
+            $p = $this->travar($pedido);
+            if ($p->estado === self::COTANDO) {
+                $p->update(['estado' => CertidaoPedido::FALHOU, 'erro' => Str::limit($motivo, 400), 'concluido_em' => now()]);
+            }
+        });
+    }
+
+    public function confirmar(CertidaoPedido $pedido, User $ator, string $versao): CertidaoPedido
+    {
+        $dono = $ator->accountOwner();
+
+        return DB::transaction(function () use ($pedido, $ator, $dono, $versao) {
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ['qualificada:limite']);
+            $p = CertidaoPedido::whereKey($pedido->id)->where('user_id', $dono->id)->where('tipo', self::TIPO)
+                ->lockForUpdate()->firstOrFail();
+            $c = (array) $p->correlacao;
+            if (isset($c['confirmado_em'])) {
+                return $p; // reenvio (duplo clique, outra aba): não debita outra vez
+            }
+            $this->exigir(self::habilitadaPara($ator), 'A pesquisa qualificada ainda não está disponível.');
+            $this->exigir($p->estado === self::COTADA, 'Não há preço para confirmar.');
+            $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
+            $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
+            $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 1);
+            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->whereIn('estado', [self::ENVIANDO, self::AGUARDA])->count();
+            $this->exigir($limite < 0 || $emVoo < $limite, 'A pesquisa qualificada está temporariamente indisponível. Nada foi cobrado.');
+
+            $ctx = (array) $p->alvo_contexto;
+            $total = (float) $ctx['preco']['total'];
+            $emolumento = (float) $ctx['preco']['emolumento'];
+            $saldo = app(SaldoService::class);
+            $this->exigir($saldo->hasEnough($dono, $total), $saldo->motivoIndisponibilidade($dono, $total) ?? 'Saldo insuficiente.');
+            // Emolumento é dinheiro de terceiro: crédito de campanha não paga.
+            $this->exigir($saldo->saldoProprioSuficiente($dono, $total, $emolumento), $saldo->motivoSaldoProprio());
+
+            $lote = ConsultaLote::create([
+                'user_id' => $dono->id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
+                // Já concluído: o `consultas:expirar-travados` fecharia (e estornaria) lote em processamento.
+                'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
+                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [self::TIPO], 'origem' => 'web',
+            ]);
+            $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Pesquisa qualificada #'.$p->id, $lote,
+                parcelaSemCortesia: $emolumento), 'Não foi possível debitar o saldo.');
+            ConsultaResultado::create([
+                'consulta_lote_id' => $lote->id, 'participante_id' => $p->participante_id, 'cliente_id' => $p->cliente_id,
+                'alvo_tipo' => 'participante', 'alvo_documento' => $p->alvo_documento,
+                'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+                'resultado_dados' => [self::TIPO => $this->bloco('ENVIANDO', 'Enviando o pedido ao ONR.')],
+            ]);
+            $c['confirmado_em'] = now()->toIso8601String();
+            $c['confirmado_por'] = $this->ator($ator);
+            $c['qualif_fase'] = 'preparacao';
+            $p->update(['estado' => self::ENVIANDO, 'consulta_lote_id' => $lote->id, 'correlacao' => $c]);
+            DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($p->id, 'enviar'));
+
+            return $p;
+        });
+    }
+
+    public function cancelar(CertidaoPedido $pedido): void
+    {
+        DB::transaction(function () use ($pedido) {
+            $p = $this->travar($pedido);
+            $this->exigir(in_array($p->estado, [self::COTANDO, self::COTADA], true),
+                'Pedido já confirmado: fale com a equipe se precisar de ajuda.');
+            $p->update(['estado' => self::CANCELADA, 'concluido_em' => now()]);
+        });
+    }
+
+    /**
+     * Devolve o valor uma vez e encerra. Antes da fase `envio` nada foi ao ONR; depois dela, só com
+     * prova (`comProva`): o robô disse que não houve ato, ou nós não chegamos a chamá-lo.
+     *
+     * @return bool `false` = nada mudou (outra execução já decidiu, protocolo gravado ou conferência humana)
+     */
+    public function estornarSemAto(CertidaoPedido $pedido, string $motivo, bool $comProva = false): bool
+    {
+        return DB::transaction(function () use ($pedido, $motivo, $comProva) {
+            $p = $this->travar($pedido);
+            $c = (array) $p->correlacao;
+            if ($p->estado !== self::ENVIANDO || isset($c['numero_pedido']) || ($c['qualif_conferencia_humana'] ?? false)
+                || ($c['qualif_estornado'] ?? false) || (! $comProva && ($c['qualif_fase'] ?? '') !== 'preparacao')) {
+                return false;
+            }
+            $total = (float) (((array) $p->alvo_contexto)['preco']['total'] ?? 0);
+            $ja = SaldoTransacao::where('source_type', CertidaoPedido::class)->where('source_id', $p->id)
+                ->where('type', 'consulta_refund')->exists();
+            if ($total > 0 && ! $ja && $p->user) {
+                app(SaldoService::class)->add($p->user, $total, 'consulta_refund', 'Pesquisa qualificada #'.$p->id.' não enviada ao ONR', $p);
+            }
+            $c['qualif_estornado'] = true;
+            $c['qualif_motivo'] = Str::limit($motivo, 300);
+            $c['reconciliar_em'] = null;
+            $mensagem = 'Não foi possível enviar o pedido ao ONR e nada foi cobrado pelo cartório. O valor voltou ao seu saldo.';
+            $p->update(['estado' => CertidaoPedido::FALHOU, 'erro' => $mensagem, 'concluido_em' => now(), 'correlacao' => $c]);
+            $this->atualizarCard($p, 'CANCELADO', $mensagem);
+
+            return true;
+        });
+    }
+
+    /** O protocolo prova o ato: grava uma vez, nunca troca, e registra o emolumento cotado. */
+    public function registrarProtocolo(CertidaoPedido $pedido, string $protocolo, ?float $saldoDepois = null): void
+    {
+        if (preg_match(self::PROTOCOLO, $protocolo) !== 1) {
+            throw new \LogicException('Protocolo da pesquisa qualificada fora do formato.');
+        }
+        DB::transaction(function () use ($pedido, $protocolo, $saldoDepois) {
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ['qualificada:protocolo:'.$protocolo]);
+            $p = $this->travar($pedido);
+            $c = (array) $p->correlacao;
+            $atual = $c['numero_pedido'] ?? null;
+            if ($atual !== null && $atual !== $protocolo) {
+                throw new \LogicException('Protocolo gravado não pode ser substituído.');
+            }
+            if (CertidaoPedido::whereKeyNot($p->id)->where('tipo', self::TIPO)->where('correlacao->numero_pedido', $protocolo)->exists()) {
+                throw new \LogicException('Protocolo da pesquisa qualificada já pertence a outro pedido.');
+            }
+            if ($atual === null && $p->estado !== self::ENVIANDO) {
+                throw new \LogicException('Pedido fora do envio não recebe protocolo.');
+            }
+            $c['numero_pedido'] = $protocolo;
+            $c['qualif_fase'] = 'confirmado';
+            $c['protocolado_em'] ??= now()->toIso8601String();
+            if ($saldoDepois !== null) {
+                $c['qualif_saldo_depois'] ??= $saldoDepois;
+            }
+            if (! ($c['qualif_custo_registrado'] ?? false)) {
+                $ctx = (array) $p->alvo_contexto;
+                ProvedorCusto::create(['provedor' => 'ridigital', 'slug' => 'emolumento/'.self::TIPO.'/'.$c['chave_idempotencia'],
+                    'fonte_chave' => self::TIPO, 'custo_reais' => (float) ($ctx['preco']['emolumento'] ?? 0),
+                    'account_id' => Account::where('owner_user_id', $p->user_id)->value('id'),
+                    'preco_cliente_reais' => $ctx['preco']['total'] ?? null, 'billable' => true, 'code' => 200,
+                    // Protocolo prova o ato, não o valor debitado: a cotação fica como estimativa.
+                    'status' => 'estimado', 'consulta_lote_id' => $p->consulta_lote_id, 'origem' => 'consulta', 'created_at' => now()]);
+                $c['qualif_custo_registrado'] = true;
+            }
+            $c['reconciliar_em'] = null;
+            $p->update(['estado' => self::AGUARDA, 'correlacao' => $c, 'erro' => null]);
+            $this->atualizarCard($p, 'EM_EMISSAO', 'Pedido feito no ONR, protocolo '.$protocolo.'. Os cartórios respondem em até '
+                .self::PRAZO_DIAS_UTEIS.' dias úteis.');
+        });
+    }
+
+    /**
+     * Protocolo que o portal mostrou e que não pôde ser gravado (já é de outro pedido, ou este já foi
+     * estornado): fica registrado em qualquer estado e a equipe decide. Nunca se perde em silêncio.
+     */
+    public function registrarProtocoloObservado(CertidaoPedido $pedido, string $protocolo, string $motivo): void
+    {
+        DB::transaction(function () use ($pedido, $protocolo, $motivo) {
+            $p = $this->travar($pedido);
+            $p->update(['correlacao' => array_replace((array) $p->correlacao, [
+                'qualif_protocolo_observado' => $protocolo, 'qualif_conferencia_humana' => true,
+                'qualif_motivo' => Str::limit($motivo, 300), 'reconciliar_em' => null,
+            ])]);
+            if ($p->estado === self::ENVIANDO) {
+                $this->atualizarCard($p, 'ENVIANDO', 'O envio ao ONR está em conferência pela nossa equipe. Não peça de novo.');
+            }
+        });
+    }
+
+    /**
+     * Envio sem prova esgotou a reconciliação: nada se repete nem se devolve sozinho.
+     *
+     * @return bool `false` = o pedido já tinha desfecho
+     */
+    public function marcarConferenciaHumana(CertidaoPedido $pedido, string $detalhe): bool
+    {
+        return DB::transaction(function () use ($pedido, $detalhe) {
+            $p = $this->travar($pedido);
+            $c = (array) $p->correlacao;
+            if ($p->estado !== self::ENVIANDO || isset($c['numero_pedido']) || ($c['qualif_conferencia_humana'] ?? false)) {
+                return false;
+            }
+            $c['qualif_conferencia_humana'] = true;
+            $c['qualif_motivo'] = Str::limit($detalhe, 300);
+            $c['reconciliar_em'] = null;
+            $p->update(['correlacao' => $c]);
+            $this->atualizarCard($p, 'ENVIANDO', 'O envio ao ONR está em conferência pela nossa equipe. Não peça de novo.');
+
+            return true;
+        });
+    }
+
+    /** A equipe conferiu no RI Digital: protocolo achado, ou nada foi enviado (`null`, devolve o valor). */
+    public function resolverConferencia(CertidaoPedido $pedido, ?string $protocolo): bool
+    {
+        return DB::transaction(function () use ($pedido, $protocolo) {
+            $p = $this->travar($pedido);
+            $c = (array) $p->correlacao;
+            if ($p->estado !== self::ENVIANDO || ! ($c['qualif_conferencia_humana'] ?? false)) {
+                return false;
+            }
+            unset($c['qualif_conferencia_humana']);
+            $c['qualif_conferido_em'] = now()->toIso8601String();
+            $p->update(['correlacao' => $c]);
+            if ($protocolo === null) {
+                return $this->estornarSemAto($p, 'conferência da equipe: nada enviado ao ONR', comProva: true);
+            }
+            $this->registrarProtocolo($p, $protocolo);
+
+            return true;
+        });
+    }
+
+    /** Em que pé está o pedido, como o cliente lê. */
+    public static function rotulo(CertidaoPedido $p): string
+    {
+        $c = (array) $p->correlacao;
+
+        return match (true) {
+            $p->estado === self::COTANDO => 'Cotando no ONR',
+            $p->estado === self::COTADA => 'Aguardando sua confirmação',
+            $p->estado === self::ENVIANDO && ($c['qualif_conferencia_humana'] ?? false) => 'Envio em conferência pela equipe',
+            $p->estado === self::ENVIANDO => 'Enviando ao ONR',
+            $p->estado === self::AGUARDA => 'Aguardando os cartórios',
+            $p->estado === self::CANCELADA => 'Cancelado sem cobrança',
+            ($c['qualif_estornado'] ?? false) => 'Não enviado, valor devolvido',
+            default => 'Não foi possível cotar, nada cobrado',
+        };
+    }
+
+    public function vencida(CertidaoPedido $p): bool
+    {
+        $em = ((array) $p->alvo_contexto)['cotada_em'] ?? null;
+
+        return $em === null || Carbon::parse($em)
+            ->addMinutes((int) config('consultas.registradores.qualificada.validade_cotacao_minutos', 60))->isPast();
+    }
+
+    private function atualizarCard(CertidaoPedido $p, string $status, string $mensagem): void
+    {
+        if ($p->consulta_lote_id === null) {
+            return;
+        }
+        $r = ConsultaResultado::where('consulta_lote_id', $p->consulta_lote_id)->first();
+        if ($r === null) {
+            return;
+        }
+        $dados = (array) $r->resultado_dados;
+        $dados[self::TIPO] = $this->bloco($status, $mensagem) + array_filter([
+            'identificadores' => isset($p->correlacao['numero_pedido']) ? ['numero_pedido' => $p->correlacao['numero_pedido']] : null,
+        ]);
+        $r->update(['resultado_dados' => $dados]);
+    }
+
+    private function bloco(string $status, string $mensagem): array
+    {
+        return ['status' => $status === 'CANCELADO' ? 'Cancelado' : 'Em andamento', 'status_consulta' => $status, 'mensagem' => $mensagem];
+    }
+
+    private function travar(CertidaoPedido $pedido): CertidaoPedido
+    {
+        return CertidaoPedido::whereKey($pedido->id)->where('tipo', self::TIPO)->lockForUpdate()->firstOrFail();
+    }
+
+    private static function canonico(string $s): string
+    {
+        return Str::upper(Str::ascii(trim(preg_replace('/\s+/u', ' ', $s))));
+    }
+
+    private function ator(User $ator): int
+    {
+        return app()->bound(AccountContext::class) ? app(AccountContext::class)->actor()->id : $ator->id;
+    }
+
+    private function exigir(bool $condicao, string $mensagem): void
+    {
+        if (! $condicao) {
+            throw ValidationException::withMessages(['pedido' => $mensagem]);
+        }
+    }
+}

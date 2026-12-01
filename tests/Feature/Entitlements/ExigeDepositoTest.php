@@ -192,5 +192,5 @@ it('a lista de produção mora no nível raiz de config/advocacia.php', function
     $config = require config_path('advocacia.php');
 
     expect($config['fontes_exigem_deposito'] ?? null)
-        ->toBe(['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial']);
+        ->toBe(['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada']);
 });
