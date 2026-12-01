@@ -7,7 +7,7 @@ namespace App\Support\Ficha;
  *
  * Molde: o host da API em `App\Support\Marca` (`dominioApi`, `temHostApi`). Tudo deriva de
  * `config('app.ficha_url')` (`FICHA_URL`); vazio = Ficha desligada, sem rota e sem efeito em
- * nenhum host. Desenho: docs/superpowers/specs/2026-12-01-ficha-do-imovel-design.md (local).
+ * nenhum host. Estado e decisões: docs/produtos/ficha-do-imovel.md.
  *
  * Classe em `app/` e não `config/marca_ficha.php` pelo mesmo motivo da `Marca`: config é
  * cacheado em produção, classe é bind-mount e reflete na hora.
