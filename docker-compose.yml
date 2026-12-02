@@ -387,20 +387,20 @@ services:
 
   # Worker SÓ da API pública (§9.3 de docs/plataforma/api/padrao-de-implementacao.md, 2026-10-14).
   #
-  # 🔴 Os 3 `worker` acima NÃO leem a fila `api`, e é esse o ponto: integrador com lote grande
-  # nunca entra na frente — nem ocupa o lugar — de quem clicou na tela. O preço do isolamento é que
-  # a API anda 1 consulta por vez; quem precisar de mais vazão sobe `--scale worker-api=N`, e o teto
-  # de consultas em andamento (`api.em_voo`) continua segurando o robô compartilhado.
+  # Duas réplicas consomem a fila api para atender outra consulta enquanto uma demora.
+  # Os workers da interface continuam em fila própria.
   #
   # `extends` herda imagem, usuário, mounts e ambiente do `worker` — mount novo lá vale aqui sem
   # copiar. Subir/recriar SEM tocar no `app` (restart do app derruba a sessão gov.br do eproc):
   #   docker compose --profile worker up -d --no-deps worker-api
-  # Código/config novo: `docker restart oficialdata-worker-api-1` (o `queue:restart` também pega).
+  # Código/config novo: `docker compose --profile worker restart worker-api` (o `queue:restart` também pega).
   # Fila sem worker não dá erro: o `api:sonda-fila` avisa quando um job passa de 10 min parado.
   worker-api:
     extends:
       service: worker
     command: php artisan queue:work --queue=api --verbose --tries=3 --timeout=600
+    deploy:
+      replicas: 2
     profiles:
       - worker
 
