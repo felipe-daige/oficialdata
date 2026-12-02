@@ -171,6 +171,96 @@ it('produto que não se vende pela Ficha é recusado no serviço', function () {
     expect(fn () => app(PedidoFichaService::class)->cotar(fichaDados(), 'vigia-ate-a-escritura'))->toThrow(RuntimeException::class);
 });
 
+function fichaDadosBens(array $s = []): array
+{
+    return array_replace_recursive([
+        'pessoa' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA', 'finalidade' => 'Inventário do meu pai, para achar os imóveis dele.'],
+        'ufs' => ['SP'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => ''],
+    ], $s);
+}
+
+function fichaBensPronto(): void
+{
+    // Como em produção: R1 e Busca de bens liberados para todos (o phpunit.xml força admin).
+    config(['rpa.onr.cobertura_por_uf.SP.valor' => 7.62, 'rpa.onr.cobertura_por_uf.MG.valor' => 14.16,
+        'relatorios.bens.liberado_para' => 'todos', 'relatorios.liberado_para' => 'todos']);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class);
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['pesquisa_previa_bens', 'spu_dados_imoveis', 'sigef_parcelas', 'cnd_federal', 'cndt', 'protestos_resumo']);
+    $cat->shouldReceive('aceitaTipo')->andReturn(true);
+    $cat->shouldReceive('fonteDe')->andReturn(null);
+    $cat->shouldReceive('precificar')->andReturnUsing(fn () => ['precos' => [], 'total' => 0.0, 'bruto' => 0.0, 'desconto_reais' => 0.0, 'kit' => null]);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+    $onr = Mockery::mock(App\Services\Rpa\SaldoOnr::class);
+    $onr->shouldReceive('comporta')->andReturn(true);
+    app()->instance(App\Services\Rpa\SaldoOnr::class, $onr);
+}
+
+it('Busca de bens: cota o mesmo preço da OficialData, por estado, com o cartório discriminado', function () {
+    fichaBensPronto();
+    $svc = app(PedidoFichaService::class);
+    $um = $svc->cotar(fichaDadosBens(), 'imoveis-da-pessoa');
+    $dois = $svc->cotar(fichaDadosBens(['ufs' => ['SP', 'MG']]), 'imoveis-da-pessoa');
+    $oficial = app(App\Services\Relatorios\RelatorioPedidoService::class)->precificar(new User, 'PF', ['SP'], null, 'bens');
+
+    expect($um['total'])->toBe((float) $oficial['total'])->and($um['emolumento'])->toBe(7.62)
+        ->and($dois['emolumento'])->toBe(21.78)->and($dois['total'])->toBeGreaterThan($um['total']);
+});
+
+it('Busca de bens: cria o Pix, e pago abre o relatório de bens com a marca da Ficha', function () {
+    fichaBensPronto();
+    $p = app(PedidoFichaService::class)->criar(fichaDadosBens(), '10.0.0.1', 'teste', 'imoveis-da-pessoa');
+    expect($p->produto)->toBe('imoveis-da-pessoa')->and($p->dados['tipo'])->toBe('bens')->and($p->emolumento)->toBe(7.62);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v3/payments') && str_contains((string) $r['description'], 'Quais imóveis'));
+
+    fichaPagar($p);
+    $r = $p->refresh()->relatorio;
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($r->tipo)->toBe('bens')->and($r->ufs)->toBe(['SP'])
+        ->and($r->documento)->toBe('11144477735')->and((float) $r->preco_cobrado)->toBe($p->valor)
+        ->and(data_get($r->composicao, 'marca'))->toBe('ficha')->and(data_get($r->composicao, 'ficha_pedido'))->toBe($p->id);
+});
+
+it('Busca de bens fechada para o público não vende pela Ficha', function () {
+    fichaBensPronto();
+    config(['relatorios.bens.liberado_para' => 'admin']);
+
+    expect(fn () => app(PedidoFichaService::class)->criar(fichaDadosBens(), '10.0.0.1', 'teste', 'imoveis-da-pessoa'))->toThrow(RuntimeException::class);
+    Http::assertNothingSent();
+});
+
+it('Busca de bens: sem caixa no cartório recusa antes do Pix', function () {
+    fichaBensPronto();
+    $onr = Mockery::mock(App\Services\Rpa\SaldoOnr::class);
+    $onr->shouldReceive('comporta')->andReturn(false);
+    app()->instance(App\Services\Rpa\SaldoOnr::class, $onr);
+
+    expect(fn () => app(PedidoFichaService::class)->criar(fichaDadosBens(), '10.0.0.1', 'teste', 'imoveis-da-pessoa'))->toThrow(RuntimeException::class);
+    expect(FichaPedido::count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+it('o Pix da Ficha sai no valor exato do pedido, mesmo abaixo do depósito mínimo da OficialData', function () {
+    app(App\Services\Admin\ComercialParametroService::class)->definir('minimum_deposit', 500, null);
+    $p = fichaCriar();
+
+    expect($p->pagamento->valor + 0)->toEqual(173.1);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v3/payments') && (float) $r['value'] === 173.1);
+});
+
+it('o depósito comum da OficialData continua exigindo o mínimo', function () {
+    app(App\Services\Admin\ComercialParametroService::class)->definir('minimum_deposit', 500, null);
+    $u = User::factory()->create(['cpf' => '24971563792']);
+
+    expect(fn () => app(App\Actions\Asaas\CriarDepositoAsaas::class)->execute($u, 173.1, null, 'pix'))->toThrow(RuntimeException::class, 'mínimo');
+});
+
+it('o valor exato vale só para Pix: no cartão volta o mínimo de recarga', function () {
+    app(App\Services\Admin\ComercialParametroService::class)->definir('minimum_deposit', 500, null);
+    $u = User::factory()->create(['cpf' => '24971563792']);
+
+    expect(fn () => app(App\Actions\Asaas\CriarDepositoAsaas::class)->execute($u, 173.1, null, 'cartao', pedidoExato: true))->toThrow(RuntimeException::class, 'mínimo');
+});
+
 it('Pix pendente não abre nada', function () {
     $p = fichaCriar();
     fichaPagar($p, 'PENDING');

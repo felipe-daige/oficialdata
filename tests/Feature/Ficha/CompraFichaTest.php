@@ -75,6 +75,32 @@ it('Pronto para anunciar tem botão, formulário com o dono e cotação própria
     $this->postJson($this->h.'/produtos/pronto-para-anunciar/cotar', compraCorpo())->assertOk()->assertJson(['total' => 'R$ 103,10']);
 });
 
+function compraCorpoBens(array $s = []): array
+{
+    return array_replace_recursive(['pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'finalidade' => 'Inventário do meu pai, para achar os imóveis.'],
+        'ufs' => ['SP'], 'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '52998224725'], 'aceite_termos' => '1'], $s);
+}
+
+it('Quais imóveis: botão, formulário com estados e finalidade, e cotação própria', function () {
+    $this->get($this->h.'/produtos/imoveis-da-pessoa')->assertOk()->assertSee('href="'.$this->h.'/produtos/imoveis-da-pessoa/pedir"', false);
+    $r = $this->get($this->h.'/produtos/imoveis-da-pessoa/pedir')->assertOk()->assertSee('name="ufs[]"', false)->assertSee('name="pessoa[finalidade]"', false)
+        ->assertDontSee('Número da matrícula');
+    expect($r->getContent())->not->toContain('—');
+    $this->mock(PedidoFichaService::class)->shouldReceive('cotar')->once()->withArgs(fn ($d, $produto) => $produto === 'imoveis-da-pessoa' && $d['ufs'] === ['SP'])
+        ->andReturn(['nosso' => 78.9, 'emolumento' => 7.62, 'total' => 86.52]);
+    $this->postJson($this->h.'/produtos/imoveis-da-pessoa/cotar', compraCorpoBens())->assertOk()->assertJson(['total' => 'R$ 86,52']);
+});
+
+it('Quais imóveis exige estado, finalidade e documento válido antes de chamar o serviço', function (array $falta) {
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('criar');
+    $this->postJson($this->h.'/produtos/imoveis-da-pessoa/pagar', array_replace(compraCorpoBens(), $falta))->assertStatus(422);
+})->with([[['ufs' => []]], [['ufs' => ['XX']]], [['pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA', 'finalidade' => 'curta']]], [['aceite_termos' => '0']]]);
+
+it('a página do pedido da busca diz os estados, não uma matrícula', function () {
+    $p = compraPedido(['produto' => 'imoveis-da-pessoa', 'dados' => ['tipo' => 'bens', 'ufs' => ['SP', 'MG'], 'pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA']]]);
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Busca em SP, MG')->assertDontSee('Matrícula')->assertDontSee('111.444.777-35');
+});
+
 it('cota e devolve o preço discriminado; recusa vira mensagem', function () {
     $this->mock(PedidoFichaService::class, function ($m) {
         $m->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 44.1, 'total' => 173.1]);

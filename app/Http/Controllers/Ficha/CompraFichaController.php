@@ -27,7 +27,12 @@ class CompraFichaController extends Controller
         $this->exigirCompra();
         $item = $this->produto($produto);
 
-        return $this->semCache(response()->view('ficha.pedir', [
+        $bens = PedidoFichaService::PRODUTOS[$produto] === 'bens';
+        $precosUf = $bens ? app(\App\Services\Relatorios\ComposicaoBens::class)->precosPorUf(new \App\Models\User) : [];
+
+        return $this->semCache(response()->view($bens ? 'ficha.pedir-bens' : 'ficha.pedir', [
+            'precosUf' => $precosUf,
+            'finalidadeMin' => (int) config('advocacia.sensivel.finalidade_min', 10),
             'titulo' => 'Pedir: '.$item['nome'].' | '.MarcaFicha::NOME,
             'descricao' => 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
             'canonical' => MarcaFicha::url('/produtos/'.$produto),
@@ -43,7 +48,7 @@ class CompraFichaController extends Controller
     {
         $this->exigirCompra();
         $this->produto($produto);
-        $dados = $this->validar($request, false);
+        $dados = $this->validar($request, false, $produto);
         // Cada cotação nova consulta o RI Digital pelo mesmo IP de saída dos clientes pagantes.
         if (! RateLimiter::attempt('ficha-cotar-global', (int) config('app.ficha_teto_cotacoes_minuto', 60), fn () => true, 60)) {
             return response()->json(['erro' => 'Muitas consultas agora. Tente de novo em um minuto.'], 429);
@@ -62,7 +67,7 @@ class CompraFichaController extends Controller
     {
         $this->exigirCompra();
         $this->produto($produto);
-        $dados = $this->validar($request, true);
+        $dados = $this->validar($request, true, $produto);
 
         try {
             $pedido = $this->pedidos->criar($dados, $request->ip(), $request->userAgent(), $produto);
@@ -134,8 +139,33 @@ class CompraFichaController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validar(Request $request, bool $comprador): array
+    private function validar(Request $request, bool $comprador, string $produto): array
     {
+        $comum = $comprador ? [
+            'comprador.nome' => 'required|string|min:3|max:120',
+            'comprador.email' => 'required|email:rfc|max:190',
+            'comprador.documento' => 'required|string|max:20',
+            'comprador.telefone' => 'nullable|string|max:20',
+            'aceite_termos' => 'accepted',
+        ] : [];
+        if (PedidoFichaService::PRODUTOS[$produto] === 'bens') {
+            $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+
+            return $request->validate([
+                'pessoa.documento' => 'required|string|max:20',
+                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.finalidade' => "required|string|min:{$min}|max:500",
+                'ufs' => 'required|array|min:1|max:27',
+                'ufs.*' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+            ] + $comum, [
+                'required' => 'Preencha todos os campos obrigatórios.',
+                'ufs.required' => 'Escolha pelo menos um estado.',
+                'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras para que você vai usar a busca.",
+                'comprador.email.email' => 'Confira o seu e-mail.',
+                'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
+            ]);
+        }
+
         return $request->validate([
             'imovel.matricula' => 'required|string|max:30',
             'imovel.cartorio' => 'required|string|max:10',

@@ -13,7 +13,7 @@
 @endsection
 @section('cobertura_no_conteudo', '1')
 @section('rodape_identidade')
-{{ $pedido->tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$pedido->documento" /> · Pedido #{{ $pedido->id }}
+{{ $pedido->tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$pedido->documento" /> · Pedido #{{ ($marcaPdf ?? null)?->pedido ?? $pedido->id }}
 @endsection
 @push('estilos')
 @include('reports.relatorio._bens-estilos')
@@ -50,7 +50,7 @@
     <h1>{{ $nome ?: 'Nome não identificado' }}</h1>
     <p class="documento">{{ $pedido->tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$pedido->documento" /></p>
     @if($identidadeCurta !== [])<p class="nota">@foreach($identidadeCurta as $rotulo => $valor){{ $rotulo }}: {{ $valor }}@if(!$loop->last) · @endif @endforeach</p>@endif
-    <p class="metadados">{{ $emitidoEm }} · Pedido #{{ $pedido->id }}</p>
+    <p class="metadados">{{ $emitidoEm }} · Pedido #{{ ($marcaPdf ?? null)?->pedido ?? $pedido->id }}</p>
 </div>
 @if($anexoSocio)
 <p class="nota"><strong>Anexo de {{ $anexoSocio['empresa_nome'] ?: 'empresa não identificada' }}</strong> · CNPJ <x-documento-pdf :valor="$anexoSocio['empresa_documento']" /> · pedido #{{ $anexoSocio['pedido_origem_id'] }}.<br>
