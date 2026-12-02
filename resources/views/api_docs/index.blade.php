@@ -86,6 +86,48 @@
                 mesmo com dados iguais, com protocolo e cobrança próprios.
                 Recebeu o protocolo? Acompanhe por GET.
             </p>
+            <details class="mt-3 text-sm">
+                <summary class="cursor-pointer font-semibold">Exemplo em Python · buscar processos no eproc TJSP</summary>
+                <p class="mt-2">Use Python 3 com a biblioteca <code>requests</code>. Defina as variáveis de ambiente
+                    <code>OFICIALDATA_TOKEN</code> e <code>CPF_CNPJ</code>. Executar o exemplo inicia uma consulta paga
+                    de 1º grau. Enquanto receber 202, mostre “Consulta em andamento”. Exiba a contagem e os processos
+                    quando o resultado estiver pronto. O GET é gratuito, inclusive com saldo zero.</p>
+                <pre class="mt-2 max-w-full overflow-x-auto"><code>import os
+import time
+import requests
+
+base = "{{ $base }}"
+sessao = requests.Session()
+sessao.headers["Authorization"] = "Bearer " + os.environ["OFICIALDATA_TOKEN"]
+
+resposta = sessao.post(
+    base + "/{{ $versao }}/consultas/processos-tjsp-eproc-primeiro-grau",
+    json={"cpf_cnpj": os.environ["CPF_CNPJ"]},
+    timeout=30,
+)
+resposta.raise_for_status()
+pedido = resposta.json()
+if pedido["code"] != 202:
+    raise RuntimeError(pedido["code_message"])
+
+consulta = pedido["data"][0]
+url = base + consulta["consultar_em"]
+print("Consulta em andamento. Para retomar, faça GET em", url)
+while True:
+    time.sleep(consulta["intervalo_consulta_segundos"])
+    resposta = sessao.get(url, timeout=30)
+    resposta.raise_for_status()
+    retorno = resposta.json()
+    if retorno["code"] == 200:
+        resultado = retorno["data"][0]
+        print("Total de processos:", resultado["total_registros"])
+        for registro in resultado["registros"]:
+            print(registro["processo"])
+        break
+    if retorno["code"] != 202:
+        raise RuntimeError(retorno["code_message"])
+    consulta = retorno["data"][0]</code></pre>
+            </details>
         </section>
 
         <section class="border border-gray-300 rounded bg-white p-4 sm:p-5">
