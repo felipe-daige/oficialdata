@@ -214,6 +214,13 @@ do robô) e uma `RegistradoresCertidaoTipoFonte` por produto, para a conferênci
   breve". O modo depende do CARTÓRIO, não só do tipo (vintenária é fixa em AC, AM, MT, PB, PI e TO).
 - Alvo do pedido = empresa própria (como a cadeia). Sem registro em `cartorio_documentos_pedidos`: a mesma
   certidão (mesmo escopo) não é pedida de novo por 10 dias.
+- **Conferência da entrega:** a cada 15 min (`intervaloVerificacaoSegundos`). Prazo = o que o cartório cotou
+  (`prazo_minutos`, mesmo com a instância compartilhada do registro); sem cotação, 5 dias úteis do expediente.
+  Limite antes de devolver o valor: o MAIOR entre 10 dias úteis e 3× o prazo cotado, para não estornar ato já
+  pago por um cartório que demora mais que o padrão.
+- **Vitrine:** com o portão fechado (ou sem piloto para a conta) o card fica "Em breve" e só aparece no "o que
+  vem por aí" (`?roadmap=1`, contado e escondido pelo estado do card, não pelo registro). Com o portão aberto
+  para a conta, o card vira "Solicitar orçamento" e leva à tela, nunca ao carrinho genérico.
 - **Falta:** fluxo de orçamento (F2b, depende de medir o carrinho com um pedido real: OK do Felipe); conferir se
   o PDF desses tipos traz o código do validador (`FonteExigeCodigoNoPdf`); sem ele a entrega cai no caminho de
   entrega manual que já existe; API e card com chamada para a tela na abertura.
