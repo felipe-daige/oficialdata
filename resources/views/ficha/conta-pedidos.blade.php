@@ -20,7 +20,7 @@
                 <ul class="fi-avulsas fi-avulsas--lista">
                     @foreach ($pedidos as $p)
                         <li>
-                            <a class="fi-link" href="{{ MarcaFicha::url('/pedidos/'.$p->token) }}"><strong>Matrícula {{ data_get($p->dados, 'imovel.matricula') }}, {{ data_get($p->dados, 'imovel.municipio') }}, {{ data_get($p->dados, 'imovel.uf') }}</strong></a>
+                            <a class="fi-link" href="{{ MarcaFicha::url('/pedidos/'.$p->token) }}"><strong>{{ $p->descricao() }}</strong></a>
                             <span>{{ \App\Support\Ficha\ProdutosFicha::buscar($p->produto)['nome'] ?? '' }} · {{ $rotulo[$p->status] ?? $p->status }} · Pedido {{ $p->id }} · {{ $p->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y') }} · <span class="fi-nowrap">R$ {{ number_format($p->valor, 2, ',', '.') }}</span></span>
                         </li>
                     @endforeach

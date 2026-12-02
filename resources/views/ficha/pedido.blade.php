@@ -24,7 +24,7 @@
             <h1>{{ $tituloPedido }}</h1>
             <p class="fi-produto__pergunta">{{ $texto }}</p>
             <dl class="fi-preco">
-                <div><dt>Imóvel</dt><dd>Matrícula {{ data_get($pedido->dados, 'imovel.matricula') }}, {{ data_get($pedido->dados, 'imovel.municipio') }}, {{ data_get($pedido->dados, 'imovel.uf') }}</dd></div>
+                <div><dt>{{ \App\Support\Ficha\ProdutosFicha::buscar($pedido->produto)['nome'] ?? 'Pedido' }}</dt><dd>{{ $pedido->descricao() }}</dd></div>
                 <div class="fi-preco__total"><dt>Total</dt><dd>R$ {{ number_format($pedido->valor, 2, ',', '.') }}</dd></div>
             </dl>
             @if ($pix !== [])

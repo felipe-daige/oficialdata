@@ -52,7 +52,12 @@ class CriarDepositoAsaas
      * ver `PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA`). Só vale no Pix; o serviço confere se a
      * conta ainda não depositou — o front não decide isso.
      */
-    public function execute(User $user, ?float $amount, ?string $documento, ?string $forma = null, bool $primeiraConsulta = false, ?string $descricao = null): MercadoPagoPayment
+    /**
+     * `$pedidoExato`: Pix de um pedido avulso da Ficha do Imóvel. O valor é o do pedido, cotado no
+     * servidor, e vale mesmo abaixo do depósito mínimo da OficialData (que é regra de recarga de
+     * saldo, não de compra). Só Pix, com o piso do Asaas.
+     */
+    public function execute(User $user, ?float $amount, ?string $documento, ?string $forma = null, bool $primeiraConsulta = false, ?string $descricao = null, bool $pedidoExato = false): MercadoPagoPayment
     {
         if ($forma === 'cartao_salvo') {
             return $this->noCartaoSalvo($user, $amount);
@@ -64,9 +69,12 @@ class CriarDepositoAsaas
         $billingType = self::BILLING_TYPE[$forma] ?? 'UNDEFINED';
         $primeiraConsulta = $primeiraConsulta && $forma === 'pix';
 
-        $pacote = $this->catalog->resolveCheckoutSelection('custom', $amount, $user, $primeiraConsulta);
+        $pedidoExato = $pedidoExato && $forma === 'pix';
+        $pacote = $pedidoExato
+            ? (round((float) $amount, 2) >= PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA ? ['slug' => 'custom', 'preco' => round((float) $amount, 2), 'creditos' => round((float) $amount, 2)] : null)
+            : $this->catalog->resolveCheckoutSelection('custom', $amount, $user, $primeiraConsulta);
         if ($pacote === null) {
-            throw new RuntimeException('Valor mínimo de recarga: '.Dinheiro::brl($this->catalog->minimoPara($user, $primeiraConsulta)).'.');
+            throw new RuntimeException('Valor mínimo de recarga: '.Dinheiro::brl($pedidoExato ? PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA : $this->catalog->minimoPara($user, $primeiraConsulta)).'.');
         }
 
         $cliente = $this->clientes->garantir($user, $documento);

@@ -160,7 +160,7 @@ class MontarRelatorioBens
             'anexosIncorporados' => AnexosPdf::disponivel(),
             'leitura' => $this->leitura->escrever($fatos),
             'hashDoc' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
-            'emitidoEm' => \App\Support\HoraBr::agora(), 'marcaDagua' => false,
+            'emitidoEm' => \App\Support\HoraBr::agora(), 'marcaDagua' => false, 'marcaPdf' => \App\Support\Reports\MarcaPdf::de($pedido),
             'avisoBasePropria' => BaseProprioBens::AVISO];
     }
 

@@ -55,6 +55,16 @@ it('o número do pedido no PDF da Ficha é o que o comprador vê na página dele
     expect($html)->toContain('Pedido #'.RelatorioPedido::max('id'))->not->toContain('Pedido #4321');
 });
 
+it('o PDF da Busca de bens comprada na Ficha sai com a marca e o número dela', function () {
+    $dono = User::factory()->create();
+    $pedido = RelatorioPedido::create(['user_id' => $dono->id, 'tipo' => 'bens', 'documento' => '52998224725', 'tipo_pessoa' => 'PF', 'finalidade' => 'x',
+        'status' => RelatorioPedido::STATUS_PROCESSANDO, 'ufs' => ['SP'], 'composicao' => ['marca' => 'ficha', 'ficha_pedido' => 4321]]);
+    $dados = app(App\Services\Relatorios\MontarRelatorioBens::class)->dados($pedido);
+    $html = view('reports.relatorio.bens', $dados + ['coberturaEntrega' => []])->render();
+
+    expect($html)->toContain('Ficha do Imóvel')->toContain('Pedido #4321')->not->toContain('Pedido #'.$pedido->id.'<')->not->toContain('>OficialData</span>');
+});
+
 it('marca desconhecida cai na OficialData e o símbolo da Ficha existe', function () {
     $p = new RelatorioPedido(['composicao' => ['marca' => 'outra']]);
 
