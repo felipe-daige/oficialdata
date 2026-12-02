@@ -656,7 +656,9 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosFonte,
             // TRF1 — API JSON da consulta pública do PJe 2.x (1º e 2º grau), sem captcha, partição por
             // data de autuação contra o teto de 300 (13/11/2026). Ver docs/provedores/trf1/README.md.
-            new \App\Services\Consultas\Fontes\Advocacia\Trf1PjeProcessosFonte,
+            // TRF1 por grau (01/12/2026); `Trf1PjeProcessosFonte` (os dois juntos) saiu do registro.
+            new \App\Services\Consultas\Fontes\Advocacia\Trf1PjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf1PjeSegundoGrauFonte,
             // TJMG — PJe 1.x só por número, 1º grau (2026-10-23): o `5…` que ainda não migrou para o
             // eproc. DEPOIS do eproc do TJMG, que segue dono do destino sem número (preço e cobertura).
             // Ver docs/provedores/tjmg/pje.md.
@@ -782,8 +784,7 @@ class AppServiceProvider extends ServiceProvider
             // R$ 0. DEPOIS das e-SAJ do TJSP: sem número, o destino segue com elas.
             new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte,
             // TJSP eproc por CPF/CNPJ pela consulta avançada pública (01/12/2026): uma fonte por grau, só
-            // documento, nunca disputa número com o e-SAJ. `TjspEprocProcessosFonte` (os dois graus juntos)
-            // saiu do registro e é apagada no deploy seguinte.
+            // documento, nunca disputa número com o e-SAJ.
             new \App\Services\Consultas\Fontes\Advocacia\TjspEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspEprocSegundoGrauFonte,
 

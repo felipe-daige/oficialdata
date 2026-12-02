@@ -73,7 +73,17 @@ class Trf1PjeProvider implements ConsultaProvider
         $this->buscas = 0;
         $this->inicio = $this->agora();
 
-        if ($slug !== 'trf1-pje/processos' || ! config('consultas.providers.trf1_pje.habilitado')) {
+        // Uma consulta por grau (Felipe, 01/12/2026), por documento e por número. O recurso que mantém o
+        // número é lido no monitoramento pela fonte irmã do outro grau (`acompanharOutroGrau`). `processos`
+        // é a forma combinada anterior, fora do registro e mantida até o deploy que a apaga.
+        $graus = match ($slug) {
+            'trf1-pje/primeiro-grau' => [1],
+            'trf1-pje/segundo-grau' => [2],
+            'trf1-pje/processos' => [1, 2],
+            default => [],
+        };
+
+        if ($graus === [] || ! config('consultas.providers.trf1_pje.habilitado')) {
             return $this->resposta('fatal', 'Consulta PJe TRF1 desabilitada ou slug inválido.');
         }
         if (Egresso::para(self::PONTO)->recusa()) {
@@ -83,7 +93,7 @@ class Trf1PjeProvider implements ConsultaProvider
         $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? '')) ?? '';
         if ($numero !== '') {
             return strlen($numero) === 20 && substr($numero, 13, 3) === '401'
-                ? $this->porNumero($numero)
+                ? $this->porNumero($numero, $graus)
                 : $this->resposta('fatal', 'Informe um número CNJ do TRF1.');
         }
 
@@ -96,7 +106,7 @@ class Trf1PjeProvider implements ConsultaProvider
             return $this->resposta('fatal', 'Data inicial de autuação inválida.');
         }
 
-        return $this->porDocumento($documento, new \DateTimeImmutable($desde), (bool) ($params['somente_relacao'] ?? false));
+        return $this->porDocumento($documento, new \DateTimeImmutable($desde), (bool) ($params['somente_relacao'] ?? false), $graus);
     }
 
     /**
@@ -108,11 +118,13 @@ class Trf1PjeProvider implements ConsultaProvider
      * "Não encontrado" só quando os dois graus responderam de verdade; grau que não responde depois
      * de outro ter achado o processo não derruba o que já veio.
      */
-    private function porNumero(string $numero): RespostaProvider
+    /** @param  list<int>  $graus */
+    private function porNumero(string $numero, array $graus = [1, 2]): RespostaProvider
     {
         $mascara = substr($numero, 0, 7).'-'.substr($numero, 7, 2).'.'.substr($numero, 9, 4).'.4.01.'.substr($numero, 16, 4);
         $achados = [];
-        foreach (substr($numero, 16, 4) === '0000' ? [2, 1] : [1, 2] as $grau) {
+        $ordem = substr($numero, 16, 4) === '0000' ? [2, 1] : [1, 2];
+        foreach (array_values(array_intersect($ordem, $graus)) as $grau) {
             $r = $this->tentar(fn () => $this->buscar($grau, ['numeroProcesso' => $mascara]));
             if ($r === null) {
                 if ($achados === []) {
@@ -135,11 +147,12 @@ class Trf1PjeProvider implements ConsultaProvider
         }
 
         return $achados === []
-            ? $this->vazio('Processo não localizado no PJe do TRF1 (1º e 2º grau).')
+            ? $this->vazio('Processo não localizado no PJe do TRF1 ('.(count($graus) === 1 ? $graus[0].'º grau' : '1º e 2º grau').').')
             : $this->sucesso($this->ordenarInstancias($achados), [], 0);
     }
 
-    private function porDocumento(string $documento, \DateTimeImmutable $desde, bool $somenteRelacao): RespostaProvider
+    /** @param  list<int>  $graus */
+    private function porDocumento(string $documento, \DateTimeImmutable $desde, bool $somenteRelacao, array $graus = [1, 2]): RespostaProvider
     {
         $filtro = ['documento' => $documento];
         $hoje = new \DateTimeImmutable(now('America/Sao_Paulo')->toDateString());
@@ -149,12 +162,18 @@ class Trf1PjeProvider implements ConsultaProvider
         $pendentes = [];
         $respondidas = 0;
 
-        [$primeiro, $usadas] = $this->particionar(1, $filtro, $desde, $hoje, $orcamento - $reserva,
-            $prazo - (int) config('consultas.providers.trf1_pje.tempo_reservado_2g_s', 60), $pendentes, $respondidas);
-        // O que o 1º grau não gastou passa ao 2º.
-        [$segundo] = $this->particionar(2, $filtro, $desde, $hoje, $orcamento - $usadas, $prazo, $pendentes, $respondidas);
+        if (count($graus) === 1) {
+            // Um grau só: o orçamento e o prazo inteiros são dele.
+            [$lista] = $this->particionar($graus[0], $filtro, $desde, $hoje, $orcamento, $prazo, $pendentes, $respondidas);
+        } else {
+            [$primeiro, $usadas] = $this->particionar(1, $filtro, $desde, $hoje, $orcamento - $reserva,
+                $prazo - (int) config('consultas.providers.trf1_pje.tempo_reservado_2g_s', 60), $pendentes, $respondidas);
+            // O que o 1º grau não gastou passa ao 2º.
+            [$segundo] = $this->particionar(2, $filtro, $desde, $hoje, $orcamento - $usadas, $prazo, $pendentes, $respondidas);
+            $lista = array_merge($primeiro, $segundo);
+        }
+        $escopo = count($graus) === 1 ? $graus[0].'º grau' : '1º e 2º grau';
 
-        $lista = array_merge($primeiro, $segundo);
         if ($respondidas === 0) {
             return $this->resposta('retry', 'O PJe do TRF1 não respondeu a nenhuma janela da pesquisa. Tente novamente.');
         }
@@ -163,7 +182,7 @@ class Trf1PjeProvider implements ConsultaProvider
             return $this->resposta('retry', 'O PJe do TRF1 não confirmou uma pesquisa completa. Tente novamente.');
         }
         if ($lista === []) {
-            return $this->vazio('Nenhum processo consta no PJe do TRF1 (1º e 2º grau) para o documento consultado.');
+            return $this->vazio("Nenhum processo consta no PJe do TRF1 ({$escopo}) para o documento consultado.");
         }
 
         $teto = $somenteRelacao ? 0 : max(0, (int) config('consultas.providers.trf1_pje.max_fichas', 0));

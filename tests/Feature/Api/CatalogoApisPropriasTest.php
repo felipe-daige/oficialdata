@@ -257,7 +257,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'processos-trf3-primeiro-grau',
         'processos-trf3-segundo-grau',
         'processos-trf5-segundo-grau',
-        'processos-trf1',
+        'processos-trf1-primeiro-grau',
+        'processos-trf1-segundo-grau',
         'processos-trf4-primeiro-grau',
         'processos-trf4-segundo-grau',
         'processos-tjmt',
@@ -619,7 +620,7 @@ it('tjsp 1o grau, tjam 1o grau e areas contaminadas abriram em 23/11; tjsp 2o gr
 
 it('linhas da tabela abertas em 22/11 respondem 401 e as reprovadas na prova seguem 404', function () {
     foreach ([
-        'processos-tjrj-primeiro-grau', 'processos-tjdft-primeiro-grau', 'processos-trf1',
+        'processos-tjrj-primeiro-grau', 'processos-tjdft-primeiro-grau', 'processos-trf1-primeiro-grau', 'processos-trf1-segundo-grau',
         'processos-trf2-rj-primeiro-grau', 'processos-tjrr-primeiro-grau',
         'processos-tjam-segundo-grau', 'processos-tjpr-segundo-grau', 'processos-tjap-segundo-grau',
     ] as $slug) {

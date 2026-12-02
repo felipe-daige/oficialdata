@@ -485,7 +485,8 @@ $fontesPublicasValidadas = [
      * monitoramento. Sem captcha. Prova técnica e validação pela plataforma em
      * docs/provedores/trf1/smokes.md. Vende só a admin enquanto estiver em `fontes_janela_admin`.
      */
-    'trf1_pje_processos',
+    'trf1_pje_primeiro_grau',
+    'trf1_pje_segundo_grau',
     /*
      * TJMT — certidões online do SEC, 2026-10-15: cível e criminal de 1º e 2º grau e as duas para
      * fins eleitorais, PF, grátis na origem. Prova técnica com as seis emitidas e conferidas em
@@ -1239,7 +1240,8 @@ $fontesPesquisaProcessual = [
     // ✅ TRF1 (2026-10-16) — consulta pública do PJe 1.x, 1º e 2º grau, sem captcha. Teto de 30 por
     // busca contornado por partição da data de autuação (`Trf1PjeProvider`). Card único. Liberação
     // em `fontes_publicas_liberadas` + `fontes_janela_admin`.
-    'trf1_pje_processos',
+    'trf1_pje_primeiro_grau',
+    'trf1_pje_segundo_grau',
 ];
 
 // Fontes cujo ramo PF foi EXERCIDO contra a origem, com pedido real e documento na mão. Vive em
@@ -2231,7 +2233,8 @@ return [
         'certidao_tjmt_eleitoral_1g' => 'estadual',
         'certidao_tjmt_eleitoral_2g' => 'estadual',
         'tjmt_processos' => 'estadual',
-        'trf1_pje_processos' => 'federal',
+        'trf1_pje_primeiro_grau' => 'federal',
+        'trf1_pje_segundo_grau' => 'federal',
         // Assumiu o card do TJMG em 2026-09-03; mesma esfera, mesmo tribunal.
         'tjmg_pje_processos' => 'estadual',
         // As leituras diretas do e-SAJ. Mesma esfera das gêmeas pagas (`tjsp_primeiro_grau` já
@@ -5145,8 +5148,25 @@ return [
                     .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
             ]],
         ],
-        'trf1_pje_processos' => [
-            'descricao' => 'Processos em que o consultado é parte na Justiça Federal da 1ª Região (TRF1), PJe, 1º e 2º grau.',
+        'trf1_pje_primeiro_grau' => [
+            'descricao' => 'Processos em que o consultado é parte na Justiça Federal da 1ª Região (TRF1), PJe, 1º grau.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
+            'especificidades' => [[
+                'rotulo' => 'Só o PJe',
+                'peso' => 3,
+                'texto' => 'Cobre os processos eletrônicos do PJe do TRF1, nos dois graus. Autos físicos antigos, '
+                    .'que só existem no sistema processual legado, ficam de fora.',
+            ], [
+                'rotulo' => 'Partes muito grandes',
+                'peso' => 3,
+                'texto' => 'O tribunal mostra no máximo 30 processos por busca. A consulta divide o período de '
+                    .'autuação para passar desse limite; quando ainda assim algum período não cabe, o resultado '
+                    .'diz quais períodos ficaram sem verificar.',
+            ]],
+        ],
+        'trf1_pje_segundo_grau' => [
+            'descricao' => 'Processos em que o consultado é parte na Justiça Federal da 1ª Região (TRF1), PJe, 2º grau.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'uf_escopo' => ['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
             'especificidades' => [[
@@ -8102,7 +8122,15 @@ return [
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TRF1/PJe
-        'trf1_pje_processos' => [
+        'trf1_pje_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 49)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trf1_pje_segundo_grau' => [
             'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
@@ -9492,7 +9520,8 @@ return [
         'tjms_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica mato grosso do sul segunda instancia',
         'tjse_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica sergipe primeira instancia',
         'trf4_processos_primeiro_grau' => 'processo judicial justica federal acao trf4 parana rio grande do sul santa catarina primeira instancia',
-        'trf1_pje_processos' => 'processo judicial justica federal acao trf1 mato grosso goias bahia distrito federal brasilia para maranhao piaui tocantins amazonas acre amapa rondonia roraima cuiaba goiania salvador belem sao luis teresina manaus',
+        'trf1_pje_primeiro_grau' => 'processo judicial justica federal acao trf1 mato grosso goias bahia distrito federal brasilia para maranhao piaui tocantins amazonas acre amapa rondonia roraima cuiaba goiania salvador belem sao luis teresina manaus primeira instancia',
+        'trf1_pje_segundo_grau' => 'processo judicial justica federal acao trf1 mato grosso goias bahia distrito federal brasilia para maranhao piaui tocantins amazonas acre amapa rondonia roraima cuiaba goiania salvador belem sao luis teresina manaus segunda instancia recurso apelacao agravo',
         'trf4_processos_segundo_grau' => 'processo judicial justica federal recurso apelacao agravo trf4 segunda instancia',
         'tjsp_eproc_distribuicao' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao',
         'tjpr_projudi_primeiro_grau' => 'processo judicial projudi acao tribunal de justica parana primeira instancia',

@@ -1,11 +1,24 @@
 ---
 status: em-andamento
-atualizado: 2026-11-13
+atualizado: 2026-12-02
 owner: OficialData
 tags: [judicial, tribunal, trf1, pje]
 ---
 
 # TRF1 — memória de cobertura
+
+## Separado por grau — 02/12/2026
+
+- [x] Decisão do Felipe (01/12/2026): consultas sempre separadas em 1º e 2º grau, cada uma cobrada. Fontes
+  `trf1_pje_primeiro_grau` e `trf1_pje_segundo_grau`, APIs `processos-trf1-primeiro-grau` e `-segundo-grau`, na
+  tela, na busca nacional e na API. `trf1_pje_processos` / `processos-trf1` saíram do registro; a classe é apagada
+  no deploy seguinte.
+- [x] Cada fonte lê só o seu grau, por documento (com o orçamento de buscas inteiro) e por número. O recurso que
+  mantém o número é lido no monitoramento pela fonte irmã do outro grau (`acompanharOutroGrau`).
+- [x] Medido com o código da branch, CNPJ de controle: 1º grau 157 processos em 0,4 s. O 2º grau não respondeu, e o
+  código em produção também não (período pendente; GET direto ao `pje2g-consultapublica` devolveu 403). Separado, o
+  2º grau sai `retry`, sem cobrar.
+- [ ] Remedir o 2º grau quando o host voltar a responder.
 
 ## A SPA consome uma API JSON pública, sem captcha — 13/11/2026
 
