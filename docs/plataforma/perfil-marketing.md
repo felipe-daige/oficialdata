@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-28
+atualizado: 2026-12-01
 owner: Felipe / Claude
 tags: [plataforma, marketing, whatsapp]
 ---
@@ -28,10 +28,10 @@ tags: [plataforma, marketing, whatsapp]
   `propostas-api`, `portfolio-comercial` e `catalogo` (mais novo primeiro), com Abrir (inline) e
   Baixar fora do SPA. Excluir só para admin, com confirmação na própria linha.
 - [x] **Gerar proposta da API** pela tela (até 28/11/2026). Desde então o cartão é **Gerar de novo**,
-  com três botões: Proposta comercial, Proposta: Brasil Salomão (`comercial:proposta-pdf
-  [--brasil-salomao]`) e Guia das APIs, sem preço (`api:guia-pdf --sem-precos`); mesmo nome de arquivo
+  com quatro botões: Proposta comercial, Proposta: Brasil Salomão (`comercial:proposta-pdf
+  [--brasil-salomao]`) e Guia das APIs com e sem preço (`api:guia-pdf [--sem-precos]`); mesmo nome de arquivo
   do comando, grava por `.tmp` + troca (`POST /app/marketing/materiais/gerar`). A proposta comercial é o
-  PDF canônico de venda; portfólio, propostas por cliente, guia de cartório e guia com preço sozinho
+  PDF canônico de venda; portfólio, propostas por cliente e guia de cartório
   descem para "Versões anteriores". Não libera API nem envia nada.
 - [x] Caminho vindo do navegador resolvido por `realpath` dentro da pasta (`MateriaisComerciais::resolver`):
   `../`, caminho absoluto, outra pasta e não-PDF dão 404. Raiz configurável (`marketing.materiais.raiz`)

@@ -59,6 +59,12 @@ final class MateriaisComerciais
             'padrao' => '#^propostas-api/Proposta-Comercial-OficialData-Brasil-Salomao-\d{4}-\d{2}-\d{2}\.pdf$#',
             'arquivo' => 'Proposta comercial OficialData - Brasil Salomao',
         ],
+        'guia_apis_com_preco' => [
+            'rotulo' => 'Guia das APIs, com preço',
+            'descricao' => 'Endpoints e preços de referência para contratar a integração.',
+            'padrao' => '#^propostas-api/Guia-APIs-\d{4}-\d{2}-\d{2}\.pdf$#',
+            'arquivo' => 'Guia das APIs OficialData (com precos)',
+        ],
         // Guia das APIs sem preço: a cópia para o parceiro que revende a API. `api:guia-pdf --sem-precos`.
         'guia_apis_sem_preco' => [
             'rotulo' => 'Guia das APIs, sem preço',
@@ -89,7 +95,7 @@ final class MateriaisComerciais
     ];
 
     /** O que a tela gera: chave do botão => material. */
-    public const GERAVEIS = ['proposta' => 'proposta_comercial', 'proposta_bs' => 'proposta_comercial_bs', 'guia_sem_preco' => 'guia_apis_sem_preco'];
+    public const GERAVEIS = ['proposta' => 'proposta_comercial', 'proposta_bs' => 'proposta_comercial_bs', 'guia_com_preco' => 'guia_apis_com_preco', 'guia_sem_preco' => 'guia_apis_sem_preco'];
 
     public function __construct(
         private readonly PropostaComercialPdf $proposta,
@@ -241,6 +247,7 @@ final class MateriaisComerciais
         [$pdf, $arquivo] = match ($versao) {
             'proposta' => [$this->proposta->render(false), PropostaComercialPdf::arquivo(false)],
             'proposta_bs' => [$this->proposta->render(true), PropostaComercialPdf::arquivo(true)],
+            'guia_com_preco' => [$this->guia->render(true), GuiaApisPdf::arquivo(true)],
             'guia_sem_preco' => [$this->guia->render(false), GuiaApisPdf::arquivo(false)],
         };
         $relativo = 'propostas-api/'.$arquivo;
