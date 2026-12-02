@@ -4068,7 +4068,8 @@ return [
         'tjpe_pje_processos' => 'TJPE/PJe: Processos por parte (Pernambuco)',
         // As federais dizem a REGIÃO e o alcance: "TRF1" sozinho não diz a um advogado de Goiás
         // que o tribunal dele está incluído.
-        'trf1_pje_processos' => 'TRF1/PJe: Processos na Justiça Federal (13 estados e DF)',
+        'trf1_pje_primeiro_grau' => 'TRF1/PJe: Processos do 1º grau na Justiça Federal (13 estados e DF)',
+        'trf1_pje_segundo_grau' => 'TRF1/PJe: Processos do 2º grau na Justiça Federal (13 estados e DF)',
         'trf6_pje_processos' => 'TRF6/PJe: Processos na Justiça Federal (Minas Gerais)',
         // O rótulo diz o SISTEMA porque as duas fontes leem o mesmo tribunal: a do eproc é a que
         // responde pelo acervo de verdade (1º grau, medido), e a do PJe é a que ela substituiu.
@@ -5239,7 +5240,8 @@ return [
         'tjmg_pje_processos' => (float) env('CONSULTA_CREDITOS_TJMG_PJE_PROCESSOS', 1.00),
         'tjma_pje_processos' => (float) env('CONSULTA_CREDITOS_TJMA_PJE_PROCESSOS', 1.00),
         'tjpe_pje_processos' => (float) env('CONSULTA_CREDITOS_TJPE_PJE_PROCESSOS', 1.00),
-        'trf1_pje_processos' => (float) env('CONSULTA_CREDITOS_TRF1_PJE_PROCESSOS', 1.00),
+        'trf1_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TRF1_PJE_PROCESSOS', 1.00),
+        'trf1_pje_segundo_grau' => (float) env('CONSULTA_CREDITOS_TRF1_PJE_PROCESSOS', 1.00),
         'trf6_pje_processos' => (float) env('CONSULTA_CREDITOS_TRF6_PJE_PROCESSOS', 1.00),
         'datajud_historico' => (float) env('CONSULTA_CREDITOS_DATAJUD_HISTORICO', 1.00),
         // Verticais São Paulo F7–F10: stub R$ 1,00, salvo `header.price` confirmado em smoke.

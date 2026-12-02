@@ -4,7 +4,7 @@ namespace App\Services\Api;
 
 /**
  * API do eproc do TJSP por CPF/CNPJ, sobre a consulta avançada pública
- * ({@see \App\Services\Consultas\Fontes\Advocacia\TjspEprocProcessosFonte}).
+ * ({@see \App\Services\Consultas\Fontes\Advocacia\TjspEprocDocumentoFonteBase}).
  *
  * Aberta em 01/12/2026 por decisão do Felipe, sobre a prova da fonte com o código desta classe:
  * USP 42 no 1º grau e 1 no 2º, CNPJ da casa vazio, CPF em laço fechado 4 de 4
