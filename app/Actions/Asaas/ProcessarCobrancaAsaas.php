@@ -65,7 +65,8 @@ class ProcessarCobrancaAsaas
             $primeira = false;
 
             if ($sub === null) {
-                $pedido = ReferenciaAssinatura::ler($this->client->assinatura($assinaturaId)['externalReference'] ?? null);
+                $assinatura = $this->client->assinatura($assinaturaId);
+                $pedido = ReferenciaAssinatura::ler($assinatura['externalReference'] ?? null);
 
                 if ($status === MercadoPagoPayment::STATUS_OVERDUE && $pedido !== null) {
                     $remover[] = $assinaturaId; // checkout abandonado
@@ -75,7 +76,7 @@ class ProcessarCobrancaAsaas
                     return null;
                 }
 
-                [$sub, $asaasAntiga] = $this->vincular($assinaturaId, $pedido, $cobranca) ?? [null, null];
+                [$sub, $asaasAntiga] = $this->vincular($assinaturaId, $pedido, $cobranca, $assinatura) ?? [null, null];
                 if ($sub === null) {
                     return null;
                 }
@@ -157,7 +158,7 @@ class ProcessarCobrancaAsaas
      * @param  array<string, mixed>  $cobranca
      * @return array{0: AccountSubscription, 1: ?string}|null
      */
-    private function vincular(string $assinaturaId, array $pedido, array $cobranca): ?array
+    private function vincular(string $assinaturaId, array $pedido, array $cobranca, array $assinatura): ?array
     {
         $user = User::find($pedido['user_id']);
         $plan = SubscriptionPlan::where('codigo', $pedido['plano'])->first();
@@ -166,6 +167,17 @@ class ProcessarCobrancaAsaas
         $centavos = ($pedido['oferta'] ?? null) !== null
             ? (is_array($perfil) ? (int) round(((float) $perfil['mensalidade']) * 100) : null)
             : $plan?->precoCentavos($pedido['ciclo']);
+
+        // Fatura aberta antes do reajuste e paga depois. O contrato consultado no Asaas
+        // precisa confirmar o valor antigo para o mesmo ciclo.
+        if ($plan?->codigo === 'integrador' && $perfil === null) {
+            $anual = $pedido['ciclo'] === 'anual';
+            $anterior = $anual ? 116400 : 9700;
+            if (($assinatura['cycle'] ?? null) === ($anual ? 'YEARLY' : 'MONTHLY')
+                && (int) round(((float) ($assinatura['value'] ?? 0)) * 100) === $anterior) {
+                $centavos = $anterior;
+            }
+        }
 
         if ($user === null || $plan === null || (int) round(((float) ($cobranca['value'] ?? 0)) * 100) !== $centavos) {
             Log::error('Cobrança paga de assinatura Asaas NÃO vinculada: conta, plano ou valor não confere', [

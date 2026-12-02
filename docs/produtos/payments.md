@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-20
+atualizado: 2026-12-01
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -17,6 +17,12 @@ O Asaas processa compras avulsas, assinaturas e a recarga automática. O produto
 **saldo em reais**; nenhum fluxo apresenta unidade comercial alternativa. Até 2026-10-15 tudo isso
 passava pelo Mercado Pago; a troca foi gradual (assinatura e depósito em 15/10, recarga em 20/10) e
 o código do MP saiu em 2026-10-20.
+
+## Preço do Integrador
+
+- [x] 01/12/2026 — Novas vendas a R$ 197 por mês ou R$ 2.364 por ano. As recorrências existentes continuam pelo valor contratado no Asaas. Faturas abertas antes do reajuste podem ser pagas pelo preço de emissão.
+
+Na publicação, sincronizar os preços mensal e anual do registro `integrador` em `subscription_plans` com a configuração. A vitrine e o checkout usam esse registro.
 
 ## Fluxos
 

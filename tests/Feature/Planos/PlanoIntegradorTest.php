@@ -34,12 +34,12 @@ function usuarioIntegrador(): User
     return assinarPlanoTeste($user, 'integrador');
 }
 
-test('o plano integrador cobra R$ 97 e não devolve crédito', function () {
+test('o plano integrador cobra R$ 197 e não devolve crédito', function () {
     (new SubscriptionPlanSeeder)->run();
     $plano = SubscriptionPlan::where('codigo', 'integrador')->firstOrFail();
 
-    expect($plano->preco_mensal_centavos)->toBe(9700)
-        ->and($plano->preco_anual_centavos)->toBe(116400)
+    expect($plano->preco_mensal_centavos)->toBe(19700)
+        ->and($plano->preco_anual_centavos)->toBe(236400)
         // 🔴 Zero: sem crédito de volta, a mensalidade é receita.
         ->and($plano->creditos_inclusos)->toBe(0.0)
                 // Sem crédito não há acúmulo para limitar: o teto some junto.
@@ -198,7 +198,7 @@ test('o card diz para quem é e resume o plano sem texto de Gratuito', function 
 
     expect($coluna['publico'])->toBe('Para quem revende por API')
         ->and($coluna['resumo'])->toBe([
-            'R$ 97,00/mês, sem cota e sem crédito',
+            'R$ 197,00/mês, sem cota e sem crédito',
             'Cartório a R$ 2,90 / 3,90 / 4,90 + emolumento',
             'Consultas pela API, sem cota',
         ]);
