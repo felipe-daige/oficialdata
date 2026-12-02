@@ -83,7 +83,7 @@ Teste: `tests/Feature/Asaas/PixPrimeiraConsultaTest.php`.
 
 ## Regras
 
-- Depósito mínimo vigente: **R$ 50,00**, configurado em `comercial_parametros.minimum_deposit` em 2026-10-09. O fallback de código permanece R$ 100,00; resetar o parâmetro restaura esse fallback.
+- Depósito mínimo vigente: **R$ 100,00** (`comercial_parametros.minimum_deposit`, alterado em 2026-10-28; era R$ 50,00 desde 2026-10-09; conferido em produção em 2026-12-01). O fallback de código também é R$ 100,00. A compra avulsa da Ficha do Imóvel não passa por esse mínimo: o Pix sai no valor exato do pedido (`CriarDepositoAsaas`, `pedidoExato`, só Pix).
 - Valores de catálogo, cobrança, liberação e estorno são expressos em R$.
 - **Depósito é livre, com piso** (2026-08-19): não existe pacote fixo. O único slug de checkout é
   `custom`; o valor vem do usuário e só vira cobrança depois de passar por
