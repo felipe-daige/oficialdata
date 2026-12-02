@@ -136,13 +136,13 @@ it('panorama lista só APIs abertas com os dois degraus de preço', function () 
     expect($r['total'])->toBe($apis->count())->and($apis->count())->toBeGreaterThan(5);
     $ppb = $apis->firstWhere('slug', 'pesquisa-previa-bens');
     expect($ppb)->not->toBeNull()
-        ->and($ppb['preco_avulso'])->toBe(9.90)->and($ppb['preco_integrador'])->toBe(2.90)->and($ppb['cartorio'])->toBeTrue();
+        ->and($ppb['preco_avulso'])->toBe(29.90)->and($ppb['preco_integrador'])->toBe(2.90)->and($ppb['cartorio'])->toBeTrue();
     $catalogo = app(CatalogoApisProprias::class);
     foreach ($apis as $a) {
         expect($catalogo->porSlug($a['slug'])?->integravel())->toBeTrue("{$a['slug']} não é integrável");
     }
     expect($r['conta'])->toHaveKeys(['acesso', 'token_ativo', 'plano_integrador', 'integrador'])
-        ->and($r['conta']['integrador']['mensal'])->toBe(97.0);
+        ->and($r['conta']['integrador']['mensal'])->toBe(197.0);
 });
 
 it('detalhe de visualizacao-matricula traz parâmetros, caminho e taxas de cartório', function () {

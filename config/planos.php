@@ -30,7 +30,7 @@ return [
             'profissional' => ['pesquisa_previa_bens' => 4.0, 'registradores_matricula' => 5.0, 'registradores_certidao' => 7.0, 'registradores_cadeia_dominial' => 9.90],
             // 31/10/2026 (Felipe): o Escritório em diante passa a ter a MESMA taxa do Integrador —
             // 2/2/3 → 2,90/3,90/4,90. Os dois são o piso da escada e empatam de propósito; o que
-            // diferencia o Integrador é a mensalidade de R$ 97, a API aberta pelo plano e a
+            // diferencia o Integrador é a mensalidade de R$ 197, a API aberta pelo plano e a
             // ausência de cota. Não há crédito de volta.
             'escritorio' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90, 'registradores_cadeia_dominial' => 7.90],
         ],
@@ -286,7 +286,7 @@ return [
     // Gratuito, sem cota ordinária — o que o plano vende é a TAXA de atacado do cartório, válida na
     // tela e na API, somada ao emolumento, com a execução por nossa conta.
     //
-    // Desde 31/10/2026: R$ 97/mês, sem crédito de volta. Taxas iguais às do Escritório e
+    // Novas assinaturas: R$ 197/mês, sem crédito de volta. Taxas iguais às do Escritório e
     // inferiores às do Profissional (4/5/7). Cartório não consome cota em nenhum dos planos.
     // O avulso da API é a âncora: desde 25/11/2026 (Felipe) é a taxa da tela do Gratuito,
     // 29,90/29,90/39,90 (`PrecoOnr::taxaAvulsaApi`; era `api.onr_taxas`, 9,90/14,90/19,90). Descontos de
@@ -294,9 +294,8 @@ return [
     // anuncia o menor, 86% (Felipe aceitou em 25/11/2026 em vez de baixar a matrícula para 3,80).
     'integradores' => [
         'integrador' => [
-            // 31/10/2026 (Felipe): R$ 129 → R$ 97 para apresentar dois dígitos frente ao Escritório
-            // de R$ 297. Sem crédito de volta; `rollover` = 0 porque não há saldo incluso.
-            'nome' => 'Integrador', 'mensal' => 9700, 'rollover' => 0, 'assentos' => 1, 'ordem' => 20,
+            // As recorrências existentes conservam o preço contratado no Asaas.
+            'nome' => 'Integrador', 'mensal' => 19700, 'rollover' => 0, 'assentos' => 1, 'ordem' => 20,
             'taxas' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90, 'registradores_cadeia_dominial' => 7.90],
         ],
     ],

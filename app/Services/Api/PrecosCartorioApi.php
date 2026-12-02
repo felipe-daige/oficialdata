@@ -25,7 +25,7 @@ final class PrecosCartorioApi
      * taxa — e o número ASSUSTAVA, porque o leitor não sabia que a maior parte dele é repasse ao
      * cartório fixado por lei. A ênfase passa para o que NÓS cobramos, e o emolumento fica dito à
      * parte. Esta seção existe para responder "por que assinar": a mesma taxa do Escritório (R$ 297)
-     * por R$ 97, e o ponto em que a mensalidade se paga sozinha.
+     * pela mensalidade vigente, e o ponto em que a mensalidade se paga sozinha.
      *
      * O equilíbrio é `mensalidade / (taxa avulsa − taxa do plano)`, arredondado para cima: abaixo
      * dele o avulso é mais barato, e dizer o contrário seria vender mal. Derivado da config.
