@@ -134,6 +134,7 @@
                     <p class="mat-ajuda">Com os planos, as consultas e os preços de hoje. A versão nova entra no lugar da atual. Não envia nada ao cliente.</p>
                     <button type="submit" name="versao" value="proposta" class="mat-btn mat-btn--primario">Proposta comercial</button>
                     <button type="submit" name="versao" value="proposta_bs" class="mat-btn">Proposta: Brasil Salomão</button>
+                    <button type="submit" name="versao" value="guia_com_preco" class="mat-btn">Guia das APIs, com preço</button>
                     <button type="submit" name="versao" value="guia_sem_preco" class="mat-btn">Guia das APIs, sem preço</button>
                 </form>
             </section>
