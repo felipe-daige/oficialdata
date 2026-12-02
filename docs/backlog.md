@@ -1007,6 +1007,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 01/12/2026 — Encerramento do Guia das APIs revisado nas versões com e sem preço.
+
 - [x] 01/12/2026 — Guia das APIs com preço disponível para gerar e baixar em Materiais comerciais.
 
 - [ ] 2026-10-27 — [Cadastro: Cloudflare Turnstile](plataforma/cadastro-turnstile.md): CAPTCHA anti-abuse no `POST /cadastro`, fail-closed com gate de config; spec pronta para implementação por outro agente. Origem: incidente user 636 ([operacao/incidente-2026-10-20](operacao/incidente-2026-10-20-conta-maliciosa-636.md)).
