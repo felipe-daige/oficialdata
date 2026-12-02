@@ -843,7 +843,8 @@ return [
         'tjpb_pje_primeiro_grau' => 'tjpb',
         'trf4_processos_primeiro_grau' => 'trf4',
         'tjsp_eproc_distribuicao' => 'tjsp',
-        'tjsp_eproc_processos' => 'tjsp',
+        'tjsp_eproc_primeiro_grau' => 'tjsp',
+        'tjsp_eproc_segundo_grau' => 'tjsp',
         'trf4_processos_segundo_grau' => 'trf4',
         'tjmg_processos' => 'tjmg',
         // As duas certidões judiciais estaduais de MG (portal RUPE) usam a mesma marca do tribunal.

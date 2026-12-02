@@ -81,12 +81,12 @@ return [
         'tjsp_esaj_primeiro_grau' => [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjsp/smokes.md',
-            'limite' => 'Acervo e-SAJ 1º grau; limites e paginação próprios do portal. O eproc está em tjsp_eproc_processos; processos restritos não estão incluídos.',
+            'limite' => 'Acervo e-SAJ 1º grau; limites e paginação próprios do portal. O eproc está em tjsp_eproc_primeiro_grau; processos restritos não estão incluídos.',
         ],
         'tjsp_esaj_segundo_grau' => [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjsp/smokes.md',
-            'limite' => 'Acervo e-SAJ 2º grau; páginas adicionais sob demanda. O eproc está em tjsp_eproc_processos; processos restritos não estão incluídos.',
+            'limite' => 'Acervo e-SAJ 2º grau; páginas adicionais sob demanda. O eproc está em tjsp_eproc_segundo_grau; processos restritos não estão incluídos.',
         ],
         'tjdft_pje_primeiro_grau' => [
             'pessoas' => ['PF', 'PJ'],
@@ -526,12 +526,17 @@ return [
             'evidencia' => 'docs/provedores/trf1/smokes.md',
             'limite' => 'PJe (consulta pública 2.x); acervo físico excluído. Teto de 300 por busca, contornado por partição de data; litigante com mais de 300 autuações num só dia e tempo de resposta deixam períodos pendentes, sempre declarados. Positivo por CPF medido em 13/11/2026 nos dois graus.',
         ],
-        'tjsp_eproc_processos' => [
+        'tjsp_eproc_primeiro_grau' => [
             // CPF em laço fechado em 01/12/2026: 3 CPFs com nome no índice de distribuição devolveram
             // os mesmos autos pela busca por CPF (4 de 4); empresas de CNPJ único 9 de 9.
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjsp/smokes.md',
-            'limite' => 'eproc do TJSP, 1º grau (órgãos SP, EF e CR) e 2º grau, pela consulta avançada pública; teto de 1.000 por órgão, sem paginação. Casa o documento exato do cadastro: ente com muitos estabelecimentos pode vir incompleto. Só o último evento por processo. Grau que não responde sai como relação parcial. O acervo do e-SAJ está em tjsp_esaj_primeiro_grau e tjsp_esaj_segundo_grau.',
+            'limite' => 'eproc 1º grau pela consulta avançada pública (órgãos SP, com as turmas recursais, EF e CR); teto de 1.000 por órgão, sem paginação, e corte dado a partir de 800. Casa o documento exato do cadastro: ente com muitos estabelecimentos pode vir incompleto. Só o último evento por processo. O acervo do e-SAJ está em tjsp_esaj_primeiro_grau.',
+        ],
+        'tjsp_eproc_segundo_grau' => [
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/tjsp/smokes.md',
+            'limite' => 'eproc 2º grau pela consulta avançada pública; teto de 1.000, sem paginação. Casa o documento exato do cadastro. Só o último evento por processo. O acervo do e-SAJ está em tjsp_esaj_segundo_grau.',
         ],
         'tjpr_eproc_primeiro_grau' => [
             // CPF em laço fechado em 21/11/2026: parte PF de processo do eproc (relação do controle),

@@ -61,13 +61,17 @@ class TjspEprocPublicoProvider implements ConsultaProvider
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $documento = Documento::normalizar((string) ($params['documento'] ?? ''));
-        $hosts = array_filter((array) config('consultas.providers.tjsp_eproc.hosts', []));
-        // Grau pedido restringe a busca (e o captcha) àquele grau; sem ele, os dois.
-        if (($params['grau'] ?? '') !== '') {
-            $hosts = array_intersect_key($hosts, [(int) $params['grau'] => true]);
-        }
+        // Uma consulta por grau (Felipe, 01/12/2026); `processos` é a forma combinada anterior, fora do
+        // registro, mantida até o deploy que a apaga. `grau` só restringe a combinada.
+        $graus = match (trim($slug, '/')) {
+            'tjsp-eproc/primeiro-grau' => [1],
+            'tjsp-eproc/segundo-grau' => [2],
+            'tjsp-eproc/processos' => ($params['grau'] ?? '') !== '' ? [(int) $params['grau']] : [1, 2],
+            default => [],
+        };
+        $hosts = array_intersect_key(array_filter((array) config('consultas.providers.tjsp_eproc.hosts', [])), array_flip($graus));
 
-        if (trim($slug, '/') !== 'tjsp-eproc/processos' || $hosts === []) {
+        if ($hosts === []) {
             return $this->recusa('Consulta desconhecida no eproc do TJSP.');
         }
         if (($params['processo'] ?? '') !== '' && $documento === '') {
