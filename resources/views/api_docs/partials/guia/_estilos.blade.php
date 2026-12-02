@@ -81,8 +81,6 @@
     .g-regra { width:100%; border-collapse:collapse; }
     .g-regra td { padding:5px 0; border-bottom:0.5pt solid #e2e8f0; vertical-align:top; font-size:10pt; line-height:1.4; color:#334155; }
     .g-regra td.q { width:36%; font-family:'InterSemi','Inter',sans-serif; color:#0f1a29; padding-right:12px; }
-    .g-faq .q { font-family:'InterSemi','Inter',sans-serif; font-size:10.5pt; color:#0f1a29; margin:9px 0 2px; }
-    .g-faq .a { font-size:10pt; color:#334155; line-height:1.45; }
 
     /* Fecho: as duas formas de contratar e a faixa de contato. */
     .g-opcoes { width:100%; border-collapse:collapse; margin:4px 0 12px; page-break-inside:avoid; }
@@ -92,9 +90,18 @@
     .g-opcoes .v { font-family:'InterXB','Inter',sans-serif; font-size:15pt; color:#0f1a29; margin:2px 0 3px; }
     .g-opcoes td.dest .v { color:#165b3a; }
     .g-opcoes .x { font-size:9.5pt; color:#334155; line-height:1.45; }
-    .g-contato { width:100%; border-collapse:collapse; background-color:#12304f; page-break-inside:avoid; }
-    .g-contato td { padding:14px 16px; vertical-align:middle; color:#ffffff; }
-    .g-contato .t { font-family:'InterXB','Inter',sans-serif; font-size:14pt; }
-    .g-contato .x { font-size:9.5pt; color:#dce7f4; margin-top:3px; }
-    .g-contato .c { text-align:right; font-family:'InterSemi','Inter',sans-serif; font-size:10.5pt; line-height:1.6; }
+
+    .g-final { page-break-before:always; color:#172e46; }
+    .g-final .g-h2 { font-size:21pt; }
+    .g-final-intro { font-size:11pt; line-height:1.5; margin:10pt 0 14pt; }
+    .g-final-doc { background-color:#eef4fa; border-left:3pt solid #28678e; padding:12pt 15pt; font-size:11pt; }
+    .g-final-doc p, .g-contato p { margin:4pt 0; line-height:1.45; font-size:11pt; }
+    .g-final a { color:#174e73; text-decoration:underline; font-family:'InterSemi','Inter',sans-serif; }
+    .g-final h3 { font-size:14pt; margin:16pt 0 5pt; font-family:'InterXB','Inter',sans-serif; }
+    .g-final dl { margin:0 0 15pt; }
+    .g-final dt { border-top:0.6pt solid #d2dce5; padding-top:7pt; font:11pt 'InterSemi','Inter',sans-serif; }
+    .g-final dd { font-size:11pt; line-height:1.45; margin:3pt 0 7pt; color:#34485c; }
+    .g-contato { background-color:#12304f; color:#fff; padding:13pt 15pt; }
+    .g-contato h3 { color:#fff; margin:0; }
+    .g-contato a { color:#fff; font-size:11pt; }
 </style>

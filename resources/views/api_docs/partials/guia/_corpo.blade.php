@@ -225,20 +225,27 @@
         <p class="g-nota">Toda resposta traz se foi cobrada e o valor cobrado. Concilie por esses dois campos.</p>
     </div>
 
-    <div class="g-secao g-faq" style="page-break-inside:avoid;">
-        <h2 class="g-h2" id="guia-faq">Perguntas frequentes</h2>
+    <div class="g-final" id="guia-faq">
+        <h2 class="g-h2">Antes da primeira consulta</h2>
         <div class="g-regua"></div>
-        <div class="q">Preciso de um token para cada consulta?</div>
-        <div class="a">Não. Um token pode acessar todas as consultas abertas, ou só as que você escolher.</div>
-        <div class="q">Quanto tempo leva uma consulta?</div>
-        <div class="a">A maioria responde em segundos ou minutos. Algumas certidões saem em duas etapas ou dependem do prazo do órgão; a resposta avisa e o protocolo acompanha até o fim.</div>
-        <div class="q">"Nada consta" é cobrado?</div>
-        <div class="a">Sim. A origem foi consultada e respondeu; para certidões, o documento negativo é justamente o que se precisa.</div>
-        <div class="q">Posso testar antes de contratar?</div>
-        <div class="a">Sim. Peça o período de teste pelo contato abaixo; o orçamento da API funciona desde o primeiro token, sem cobrar.</div>
-    </div>
+        <p class="g-final-intro">Escolha a certidão ou consulta que pretende integrar e confira se o órgão atende a localidade do seu cliente.</p>
 
-    <div class="g-secao" style="page-break-inside:avoid;">
+        <div class="g-final-doc">
+            <div class="semi">Documentação dos endpoints</div>
+            <p>Veja a cobertura, os campos obrigatórios e exemplos de requisição e resposta.</p>
+            <a href="https://{{ $base }}/docs">{{ $base }}/docs</a>
+        </div>
+
+        <h3>Perguntas frequentes</h3>
+        <dl>
+            <dt>Posso testar antes de contratar?</dt>
+            <dd>Consulte a equipe sobre o período de teste. Com o acesso liberado, você já pode verificar o token e pedir um orçamento sem custo.</dd>
+            <dt>Preciso de um token para cada consulta?</dt>
+            <dd>Um mesmo token pode autorizar várias consultas. Na criação, selecione as que sua aplicação precisa usar.</dd>
+            <dt>Quando o resultado fica pronto?</dt>
+            <dd>Muitas consultas retornam em segundos ou minutos. Quando a emissão depende do órgão, use o protocolo para acompanhar o pedido.</dd>
+            <dt>Uma resposta “nada consta” é cobrada?</dt>
+            <dd>Sim. A cobrança ocorre quando a origem responde, inclusive quando confirma a ausência de registros.</dd>
+        </dl>
         @include('api_docs.partials.guia._contato')
     </div>
-
