@@ -31,13 +31,13 @@ it('soma ao emolumento a taxa da API, que é a da tela', function () {
 it('compara API avulsa, Escritório e Integrador em uma única tabela com os preços vigentes', function () {
     $dados = ['comparativo' => app(PrecosCartorioApi::class)->comparativo()];
 
-    expect($dados['comparativo']['mensal'])->toBe(97.0)
-        ->and($dados['comparativo']['economia_mensal_escritorio'])->toBe(200.0)
-        ->and($dados['comparativo']['desconto_mensal_escritorio'])->toBe(67)
+    expect($dados['comparativo']['mensal'])->toBe(197.0)
+        ->and($dados['comparativo']['economia_mensal_escritorio'])->toBe(100.0)
+        ->and($dados['comparativo']['desconto_mensal_escritorio'])->toBe(33)
         ->and(array_column($dados['comparativo']['linhas'], 'avulso'))->toBe([29.90, 29.90, 39.90])
         ->and(array_column($dados['comparativo']['linhas'], 'plano'))->toBe([2.90, 3.90, 4.90])
         ->and(array_column($dados['comparativo']['linhas'], 'desconto_percentual'))->toBe([90, 86, 87])
-        ->and(array_column($dados['comparativo']['linhas'], 'equilibrio'))->toBe([4, 4, 3]);
+        ->and(array_column($dados['comparativo']['linhas'], 'equilibrio'))->toBe([8, 8, 6]);
 
     Http::assertNothingSent();
 });

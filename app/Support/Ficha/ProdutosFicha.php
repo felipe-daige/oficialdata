@@ -73,9 +73,10 @@ final class ProdutosFicha
             [
                 'slug' => 'imoveis-da-pessoa',
                 'nome' => 'Quais imóveis essa pessoa tem?',
-                'pergunta' => 'Em quais matrículas de um estado o CPF ou CNPJ dela aparece?',
+                'pergunta' => 'Onde o CPF ou CNPJ dessa pessoa aparece em cartórios e cadastros de bens?',
                 'recebe' => [
-                    'Os cartórios e as matrículas em que o CPF ou CNPJ aparece',
+                    'Cartórios e matrículas dos estados escolhidos em que o CPF ou CNPJ aparece',
+                    'Imóveis da União, terras rurais, valores a receber e marcas',
                     'Um aviso claro: é indício, e só a matrícula confirma quem é o dono',
                 ],
                 'prazo' => 'Costuma sair em minutos. Quem aparece em muitas matrículas pode demorar mais.',

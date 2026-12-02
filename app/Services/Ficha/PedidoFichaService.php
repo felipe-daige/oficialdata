@@ -14,6 +14,7 @@ use App\Services\Asaas\AsaasClient;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\Relatorios\PedidoRelatorioImovel;
+use App\Services\Relatorios\RelatorioPedidoService;
 use App\Services\SaldoService;
 use App\Support\Documento;
 use App\Support\Ficha\MarcaFicha;
@@ -37,7 +38,7 @@ use RuntimeException;
 class PedidoFichaService
 {
     /** Produtos vendidos pela Ficha => modo do relatório. */
-    public const PRODUTOS = ['posso-comprar' => 'compra', 'pronto-para-anunciar' => 'anunciar'];
+    public const PRODUTOS = ['posso-comprar' => 'compra', 'pronto-para-anunciar' => 'anunciar', 'imoveis-da-pessoa' => 'bens'];
 
     /** Horas até o Pix não pago expirar e até o pedido pago parado gerar aviso. */
     public const HORAS_EXPIRA = 24;
@@ -54,6 +55,7 @@ class PedidoFichaService
         private CompradorFicha $compradores,
         private CriarDepositoAsaas $deposito,
         private FonteRegistry $fontes,
+        private RelatorioPedidoService $relatoriosR1,
     ) {}
 
     /** @return array{nosso: float, emolumento: float, total: float} */
@@ -75,14 +77,22 @@ class PedidoFichaService
         }
 
         $preco = $this->orcar(new User, $dados, $modo);
-        $pedidoR2 = $this->dadosR2($dados, $modo);
+        $pedidoR2 = $modo === 'bens' ? $this->dadosBens($dados) : $this->dadosR2($dados, $modo);
 
         // Antes da conta e do Pix: depois de pago, o cartório não devolve. O texto da trava fala da
         // conta OficialData e não vai para o público.
-        $fonte = $this->fontes->get('registradores_matricula');
-        if (! $fonte instanceof RegistradoresMatriculaFonte
-            || $fonte->motivoVendaBloqueada($this->relatorios->alvoImovel($pedidoR2['imovel'])) !== null) {
-            throw new RuntimeException(self::RECUSA);
+        if ($modo === 'bens') {
+            if (config('relatorios.bens.liberado_para') !== 'todos' || config('relatorios.liberado_para') !== 'todos'
+                || ! in_array('pesquisa_previa_bens', app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis(), true)
+                || ! app(\App\Services\Rpa\SaldoOnr::class)->comporta($preco['emolumento'])) {
+                throw new RuntimeException(self::RECUSA);
+            }
+        } else {
+            $fonte = $this->fontes->get('registradores_matricula');
+            if (! $fonte instanceof RegistradoresMatriculaFonte
+                || $fonte->motivoVendaBloqueada($this->relatorios->alvoImovel($pedidoR2['imovel'])) !== null) {
+                throw new RuntimeException(self::RECUSA);
+            }
         }
 
         $user = $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
@@ -98,7 +108,7 @@ class PedidoFichaService
             }
 
             $pagamento = $this->deposito->execute($user, $preco['total'], $dados['comprador']['documento'], 'pix',
-                descricao: MarcaFicha::NOME.': '.(ProdutosFicha::buscar($produto)['nome'] ?? $produto));
+                descricao: MarcaFicha::NOME.': '.(ProdutosFicha::buscar($produto)['nome'] ?? $produto), pedidoExato: true);
 
             $pedido = FichaPedido::create([
                 'token' => Str::random(40),
@@ -136,7 +146,9 @@ class PedidoFichaService
                     return;
                 }
 
-                $relatorio = $this->relatorios->abrir($pedido->user, $pedido->user, $pedido->dados);
+                $relatorio = ($pedido->dados['tipo'] ?? null) === 'bens'
+                    ? $this->relatoriosR1->abrir($pedido->user, $pedido->user, $this->paraRelatorioBens($pedido->dados))
+                    : $this->relatorios->abrir($pedido->user, $pedido->user, $pedido->dados);
                 if (! $relatorio->wasRecentlyCreated) {
                     throw new RuntimeException('Já havia um relatório aberto deste imóvel e vendedor; o segundo pagamento ficou no saldo.');
                 }
@@ -188,11 +200,11 @@ class PedidoFichaService
         $apagados = 0;
         FichaPedido::whereIn('status', [FichaPedido::PRONTO, FichaPedido::ATENCAO, FichaPedido::EXPIRADO])
             ->where('created_at', '<', now()->subMonthsNoOverflow(self::MESES_DADOS))
-            ->whereNotNull('dados->vendedores')
+            ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
                     $dados = (array) $p->dados;
-                    unset($dados['vendedores']);
+                    unset($dados['vendedores'], $dados['pessoa']);
                     $p->update(['dados' => $dados]);
                     $apagados++;
                 }
@@ -297,9 +309,46 @@ class PedidoFichaService
 
     private function orcar(User $owner, array $dados, string $modo): array
     {
+        if ($modo === 'bens') {
+            $bens = $this->paraRelatorioBens($this->dadosBens($dados));
+            $preco = $this->relatoriosR1->precificar($owner, $bens['tipo_pessoa'], $bens['ufs'], null, 'bens');
+            $emolumento = round((float) ($preco['emolumentos'] ?? 0), 2);
+
+            return ['nosso' => round((float) $preco['total'] - $emolumento, 2), 'emolumento' => $emolumento, 'total' => (float) $preco['total']];
+        }
+
         $preco = $this->relatorios->orcar($owner, $this->dadosR2($dados, $modo))['preco'];
 
         return ['nosso' => (float) $preco['nosso'], 'emolumento' => (float) $preco['emolumento'], 'total' => (float) $preco['total']];
+    }
+
+    /** Busca de bens (R3): pessoa pesquisada, finalidade e estados. Os dados pessoais ficam em `pessoa`. */
+    private function dadosBens(array $dados): array
+    {
+        $texto = fn (string $chave) => trim((string) data_get($dados, $chave, ''));
+        $ufs = array_values(array_unique(array_map(fn ($uf) => strtoupper(trim((string) $uf)), (array) ($dados['ufs'] ?? []))));
+        if ($ufs === []) {
+            throw new RuntimeException('Escolha pelo menos um estado.');
+        }
+
+        return [
+            'tipo' => 'bens',
+            'ufs' => $ufs,
+            'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),
+                'finalidade' => $texto('pessoa.finalidade')],
+        ];
+    }
+
+    /** @return array<string, mixed> o formato do `RelatorioPedidoService::abrir` */
+    private function paraRelatorioBens(array $dados): array
+    {
+        $documento = (string) data_get($dados, 'pessoa.documento');
+        if (! Documento::valido($documento)) {
+            throw new RuntimeException('Confira o CPF ou CNPJ da pessoa pesquisada.');
+        }
+
+        return ['tipo' => 'bens', 'documento' => $documento, 'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ',
+            'nome' => (string) data_get($dados, 'pessoa.nome'), 'ufs' => (array) $dados['ufs'], 'finalidade' => (string) data_get($dados, 'pessoa.finalidade')];
     }
 
     /** Só os campos do R2: nada mais do pedido público chega ao motor. */

@@ -38,6 +38,15 @@ it('apaga os dados do vendedor depois de 6 meses, guarda o resto e roda de novo 
         ->and($p->dados['imovel']['matricula'])->toBe('555')->and($p->valor)->toBe(173.1)->and($p->status)->toBe($status);
 })->with([FichaPedido::PRONTO, FichaPedido::EXPIRADO, FichaPedido::ATENCAO]);
 
+it('na Busca de bens apaga a pessoa pesquisada e a finalidade', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonths(7));
+    $p->update(['produto' => 'imoveis-da-pessoa', 'dados' => ['tipo' => 'bens', 'ufs' => ['SP'], 'pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA', 'finalidade' => 'inventário']]]);
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+
+    expect((string) json_encode($p->fresh()->getAttributes()))->not->toContain('11144477735')->not->toContain('MARIA')->not->toContain('inventário')
+        ->and($p->fresh()->dados['ufs'])->toBe(['SP']);
+});
+
 it('não apaga antes do prazo nem pedido que ainda está em andamento', function (string $status, int $dias) {
     $p = retencaoPedido($status, now()->subMonthsNoOverflow(6)->addDays($dias));
     $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();

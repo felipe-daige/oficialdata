@@ -103,6 +103,11 @@ regressão.
 
 ## Log
 
+- 2026-12-01: "Quais imóveis essa pessoa tem?" à venda pela Ficha (desligada com a venda): é o R3
+  Busca de bens da OficialData, mesmo preço (R$ 49 + por estado a pesquisa no cartório; SP PF
+  R$ 86,52), PDF com a marca da Ficha. Finalidade obrigatória; dados da pessoa pesquisada saem em
+  6 meses. O Pix da Ficha sai no valor exato do pedido (`pedidoExato`), fora do depósito mínimo, que
+  é regra de recarga: antes, produto abaixo do mínimo falharia com "Valor mínimo de recarga".
 - 2026-12-01: "Pronto para anunciar" à venda pela Ficha (desligada com a venda): modo `anunciar` do
   R2, R$ 59 + cartório sem extra por dono (Felipe), o dono leva só processos (TJ e TRF da UF), sem donos
   anteriores, PDF e checklist próprios. Composição única em `ComposicaoImovel::pessoa()` para execução,

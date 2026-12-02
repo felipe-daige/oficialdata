@@ -1,10 +1,12 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-02
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 02/12/2026 — Duas réplicas por padrão na [fila da API](plataforma/api/README.md).
+- [x] 2026-12-01 — Integrador a R$ 197/mês para novas assinaturas, com preservação das recorrências ([pagamentos](produtos/payments.md)).
 - [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); compra avulsa do "Posso comprar?" pronta e desligada; faltam área do cliente, produtos novos, pacote e lançamento.
 - [ ] 2026-11-30: [ONR](provedores/onr/produtos-novos.md): 19 produtos do ONR em breve (card e doc da API, sem endpoint). Falta: taxa, preparo no robô e ato provado de cada um.
 - [x] 2026-11-27: Guia das APIs (todas as APIs abertas, com preço) e Proposta da API atualizada ([registro](plataforma/api/README.md)).
@@ -32,7 +34,7 @@ tags: [backlog]
 - [x] 2026-11-23: CND estadual SP própria desligada (nó `rpa-sp-autonomia` sem `--init` travado por 242 zumbis desde 19/11; timers `sp-monitor-dedicado` e `sefaz-sp-manter` desabilitados); revenda segue vendendo; retomada no [registro](provedores/sefaz-sp/README.md#para-retomar).
 - [x] 2026-11-23: TJSP 1º grau saía INDETERMINADO para todo vazio desde 11/11 (Colégio Recursal consultado com campos do 1º grau); corrigido, e abertas as APIs `processos-tjsp-primeiro-grau`, `processos-tjam-primeiro-grau` e `areas-contaminadas-sp` ([registro](provedores/tjsp/README.md)).
 - [x] 2026-11-24: TJSP 2º grau por número: inexistente saía `retry` (ausência escrita no mesmo campo das recusas); corrigido e API `processos-tjsp-segundo-grau` aberta ([registro](provedores/tjsp/README.md)).
-- [ ] 2026-12-01: eproc TJSP por CPF/CNPJ (consulta avançada pública): fonte `tjsp_eproc_processos` (os dois graus) aberta e provada em produção; aviso de teto corrigido (corte a partir de 800) ([registro](provedores/tjsp/README.md)).
+- [ ] 2026-12-01: eproc TJSP por CPF/CNPJ (consulta avançada pública): fonte e API separadas por grau (`tjsp_eproc_primeiro_grau`/`_segundo_grau`), abertas; falta apagar a combinada no deploy seguinte ([registro](provedores/tjsp/README.md)).
 - [ ] 2026-12-01: eproc TJSP 1º grau recusava agente de navegador (CNJ e lista de distribuição) e a coleta revertia o dia; corrigido, falta recoletar 18/10 a 01/12 ([registro](produtos/monitoramento-processos/eproc-distribuicao-tjsp.md)).
 - [x] 2026-11-24: TJSP por número com a porta do eproc fechada virava "não localizado" falso; agora é `retry` sem cobrar ([registro](provedores/tjsp/README.md)).
 - [ ] 2026-11-24: bateria ampla: 92 falhas em 6.564; 69 já falham no commit `21248805` (só as de dinheiro foram lidas: `LoteReservaFranquia` e `FranquiaConsumo` testam a cota separada extinta em 14/10; `TelefoneDireto` e `FonteDesconhecida` testam guarda antiga), 20 corrigidas (`EgressoSemSaldoTest` gravava no banco de teste; sobras da troca de travessões), 2 são da cadeia dominial em BETA (provider `rpa_ridigital_certidao` sem faixa de preço e `DocsCategoriasTest`) e `CustoProvedorAmarradoAoLoteTest` falhou uma vez e não repetiu. Falta triar as demais.
@@ -1006,6 +1008,8 @@ tags: [backlog]
 - [x] 2026-10-10 — [ONR inteiro teor](provedores/onr/README.md): conferência própria F1 ativa, #85 com recibo recusado e certidão/hash confirmados; 179 testes build e 83 Laravel, R$ 0; emissão própria fora deste corte.
 
 # OficialData — Backlog
+
+- [x] 01/12/2026 — Encerramento do Guia das APIs revisado nas versões com e sem preço.
 
 - [x] 01/12/2026 — Guia das APIs com preço disponível para gerar e baixar em Materiais comerciais.
 

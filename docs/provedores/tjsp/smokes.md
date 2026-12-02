@@ -7,6 +7,16 @@ tags: [provedor, evidencias, tjsp]
 
 # TJSP — provas e smokes
 
+## 2026-12-01 (noite): um captcha por grau, e a fonte separada por grau (pago, autorizado)
+
+- Um Turnstile resolvido para o host do 1º grau: `validar_captcha` no 1º grau `{"Status":"Ok"}`; o MESMO token no
+  host do 2º grau (mesmo sitekey `0x4AAAAAABC6galUOytMs1K-`) devolveu `<erro descricao="Captcha Inválido">`. Cada grau
+  custa um captcha (R$ 0,01).
+- Fonte por grau com o código da branch `claude/eproc-sp-por-grau`: USP 1º grau 43 (SP 24, EF 19, CR 0) em 20,8 s;
+  USP 2º grau 1 em 9,4 s. R$ 0,01 cada.
+- InfoSimples no TJSP: e-SAJ em dois endpoints (`tribunal/tjsp/primeiro-grau` e `segundo-grau`); eproc só
+  `tribunal/tjsp/eproc-lista` (cpf, cnpj, nome_parte, oab; 100 primeiros; origem `consulta_1g`, sem parâmetro de grau).
+
 ## 2026-12-01 (noite): eproc por CPF/CNPJ em produção, depois do deploy `b6ca25fa` (pago, autorizado)
 
 - `consulta:conferir-tribunal tjsp_eproc_processos`: USP `sucesso`, Positiva, 44; CNPJ da casa Negativa.

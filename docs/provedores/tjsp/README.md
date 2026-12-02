@@ -19,14 +19,16 @@ tags: [judicial, tribunal, tjsp]
 - [x] Teto de 1.000 por órgão, sem paginação nem total declarado (INSS: 995 SP e 1.000 EF contra 2.061 e 8.538 no
   índice): a resposta precisa marcar a relação como limitada.
 - [ ] Ente com muitos estabelecimentos vem incompleto (USP: 22 dos 46 do índice); causa não achada.
-- [x] Fonte própria única para os dois graus (Felipe, 01/12/2026): provider `tjsp_eproc`
-  (`TjspEprocPublicoProvider`), chave `tjsp_eproc_processos`, só documento (nunca disputa número com o e-SAJ).
-  Um Turnstile por grau (R$ 0,02), cerca de 30 s, duas tentativas por grau. Grau fora com processos no outro sai
-  `relacao_parcial`; sem nenhum processo sai `retry`, sem cobrar. O mesmo número nos dois graus conta uma vez em cada.
-- [x] Aberta em 01/12/2026: consulta avulsa (card processual, escada de preço do TJPR eproc, cota ordinária),
-  busca nacional (`varredura_judicial.fontes`, PF e PJ) e API `processos-tjsp-eproc` (faixa própria). Vigilância por
-  parte do TJSP passa a ler este acervo, dois Turnstiles por ciclo (nenhuma ativa no dia). Gate
-  `TJSP_EPROC_PUBLICO_HABILITADO` (padrão ligado) desliga sem deploy.
+- [x] Uma fonte e uma API POR GRAU (Felipe, 01/12/2026: "separar sempre em primeiro e segundo grau"), cada uma
+  cobrada como uma consulta: `tjsp_eproc_primeiro_grau` / `processos-tjsp-eproc-primeiro-grau` (órgãos SP, com as
+  turmas recursais, EF e CR) e `tjsp_eproc_segundo_grau` / `processos-tjsp-eproc-segundo-grau`. Provider `tjsp_eproc`
+  (`TjspEprocPublicoProvider`), só documento, nunca disputa número com o e-SAJ. Um Turnstile por grau (R$ 0,01):
+  medido, o token que valeu no 1º grau foi recusado no 2º. Duas tentativas por grau; falha sem processo é `retry`.
+- [x] Aberta na consulta avulsa (card por grau, escada de preço do TJPR eproc, cota ordinária), na busca nacional
+  (`varredura_judicial.fontes`, PF e PJ) e na API (faixa própria). Gate `TJSP_EPROC_PUBLICO_HABILITADO` (padrão
+  ligado) desliga sem deploy.
+- [ ] Apagar `TjspEprocProcessosFonte` e `EspecificacaoProcessosTjspEproc` (os dois graus juntos, no ar algumas horas
+  em 01/12/2026), já fora do registro: só no deploy seguinte, depois do reinício dos workers.
 - [x] Prova em produção depois do deploy (01/12/2026): tela e API, com e sem processo ([ledger](smokes.md)).
 - [x] Teto: `limite_corte` 990 → 800, porque a parte grande volta com 822 a 995 (Banco do Brasil, Itaú, Nubank, INSS).
 

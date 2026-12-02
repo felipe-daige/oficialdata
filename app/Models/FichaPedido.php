@@ -28,6 +28,17 @@ class FichaPedido extends Model
         return ['dados' => 'array', 'valor' => 'float', 'emolumento' => 'float', 'pago_em' => 'datetime', 'avisado_pronto_em' => 'datetime', 'alertado_em' => 'datetime'];
     }
 
+    /** Como o pedido aparece para o comprador, sem dado pessoal de terceiro. */
+    public function descricao(): string
+    {
+        $d = (array) $this->dados;
+        if (($d['tipo'] ?? null) === 'bens') {
+            return 'Busca em '.implode(', ', (array) ($d['ufs'] ?? []));
+        }
+
+        return 'Matrícula '.data_get($d, 'imovel.matricula').', '.data_get($d, 'imovel.municipio').', '.data_get($d, 'imovel.uf');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
