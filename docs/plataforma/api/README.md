@@ -1,12 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-02
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
 
+- [x] 02/12/2026 — O Compose sobe duas réplicas de `worker-api`. Uma consulta longa pode ocupar uma enquanto a outra atende o próximo pedido.
 - [x] 01/12/2026 — Guia das APIs com documentação e contato clicáveis e perguntas sobre a primeira consulta na última página.
 
 - [x] 30/11/2026: **Guia das APIs:** a linha "Registro de imóveis" da tabela de preços dizia "desde R$ 0,33", o preço da certidão de IPTU, que fica na mesma área do guia. Agora o "desde" e a contagem são só do que paga emolumento (R$ 29,90 avulso, R$ 2,90 Integrador, 4 APIs, em 30/11).
