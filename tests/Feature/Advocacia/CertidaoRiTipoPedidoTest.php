@@ -206,9 +206,12 @@ it('estorno: uma vez, nunca com protocolo, e em envio só com prova', function (
 
 it('a mesma certidão com protocolo há menos de 10 dias não é pedida de novo', function () {
     $u = ctDono();
-    app(T::class)->registrarProtocolo(ctConfirmado($u), 'P26120100001D');
+    $p = ctConfirmado($u);
+    app(T::class)->registrarProtocolo($p, 'P26120100001D');
     $this->travel(3)->days();
     expect(fn () => app(T::class)->pedirCotacao($u, ctDados()))->toThrow(ValidationException::class, 'já pediu esta certidão');
+    // Entregue: depois de 10 dias pode pedir de novo (ainda em emissão, nunca; ver CertidaoRiTipoRevisaoTest).
+    $p->fresh()->update(['estado' => CertidaoPedido::BAIXADA]);
     $this->travel(8)->days();
     expect(app(T::class)->pedirCotacao($u, ctDados())->estado)->toBe(T::COTANDO);
 });

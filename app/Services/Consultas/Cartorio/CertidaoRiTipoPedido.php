@@ -120,8 +120,10 @@ class CertidaoRiTipoPedido
                     $p->update(['estado' => self::CANCELADA, 'concluido_em' => now()]);
                 }
                 $protocoladoEm = $p->correlacao['protocolado_em'] ?? null;
-                if (isset($p->correlacao['numero_pedido']) && $protocoladoEm
-                    && Carbon::parse($protocoladoEm)->gt(now()->subDays(self::REPETIDA_DIAS))) {
+                // Ainda em emissão (qualquer idade), ou entregue há pouco: pedir de novo seria outro ato pago.
+                // A que encerrou sem entrega (valor devolvido) pode ser pedida de novo.
+                if (isset($p->correlacao['numero_pedido']) && $protocoladoEm && $p->estado !== CertidaoPedido::FALHOU
+                    && (in_array($p->estado, CertidaoPedido::ABERTOS, true) || Carbon::parse($protocoladoEm)->gt(now()->subDays(self::REPETIDA_DIAS)))) {
                     $this->exigir(false, 'Você já pediu esta certidão em '.Carbon::parse($protocoladoEm)->timezone('America/Sao_Paulo')->format('d/m/Y')
                         .'. Ela chega em até '.Fonte::PRAZO_DIAS_UTEIS.' dias úteis.');
                 }
@@ -392,6 +394,7 @@ class CertidaoRiTipoPedido
             in_array($p->estado, CertidaoPedido::ABERTOS, true) => 'Em emissão no cartório',
             $p->estado === CertidaoPedido::BAIXADA => 'Certidão entregue',
             ($c['ctipo_estornado'] ?? false) => 'Não enviado, valor devolvido',
+            $p->estado === CertidaoPedido::FALHOU && isset($c['numero_pedido']) => 'Encerrado sem entrega, valor devolvido',
             isset($c['numero_pedido']) => 'Em conferência pela equipe',
             default => 'Não foi possível consultar o preço, nada cobrado',
         };
@@ -423,8 +426,9 @@ class CertidaoRiTipoPedido
     /** "4 Hora(s) útel(eis)" → 240; "5 Dia(s) útel(eis)" → dias úteis do expediente; sem leitura, 5 dias úteis. */
     private static function prazoEmMinutos(string $prazo, string $tipo): int
     {
+        // O dia útil vem do expediente, nunca do prazo guardado na instância compartilhada (é de outro pedido).
         $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($tipo);
-        $porDia = $fonte instanceof Fonte ? (int) round($fonte->prazoEntregaMinutos() / Fonte::PRAZO_DIAS_UTEIS) : 540;
+        $porDia = $fonte instanceof Fonte ? ExpedienteCartorio::de($fonte->expediente())->minutosPorDiaUtil() : 540;
         if (preg_match('/(\d+)\s*Hora/i', $prazo, $m) === 1) {
             return (int) $m[1] * 60;
         }

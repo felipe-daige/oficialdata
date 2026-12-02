@@ -94,7 +94,7 @@ function ctrDono(): User
 function ctrPreparo(float $emolumento = 57.57, array $mais = []): array
 {
     return $mais + ['estado' => 'SUCESSO', 'modo' => 'tabelado', 'emolumento' => $emolumento, 'prazo' => '5 Dia(s) útel(eis)',
-        'saldo' => 200.0, 'credito_disponivel' => true, 'cns' => '111450', 'pedido_permitido' => true];
+        'saldo' => 200.0, 'credito_disponivel' => true, 'cns' => '111450', 'pedido_permitido' => true, 'finalidades' => ['1', '2', '3', '4', '5']];
 }
 
 function ctrRobo(array $respostas): CtRoboFalso

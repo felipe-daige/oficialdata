@@ -46,6 +46,18 @@ class CertidaoRiTipoRobo
         try {
             $r = $this->rpa->riCertidaoTipoPreparar($this->alvo($p));
             $estado = (string) ($r['estado'] ?? '');
+            if ($estado === 'SUCESSO' && ($r['modo'] ?? '') === 'tabelado' && ($r['pedido_permitido'] ?? false) !== true) {
+                // Portão do robô fechado: cotar e debitar só para estornar depois seria ruído para o cliente.
+                $this->pedidos->falharCotacao($p, 'As certidões do imóvel estão temporariamente indisponíveis.'.$nada);
+
+                return;
+            }
+            if ($estado === 'SUCESSO' && ($r['modo'] ?? '') === 'tabelado'
+                && ! in_array((string) (((array) $p->alvo_contexto)['finalidade'] ?? '2'), array_map('strval', (array) ($r['finalidades'] ?? [])), true)) {
+                $this->pedidos->falharCotacao($p, 'Este cartório não aceita a finalidade escolhida para esta certidão. Escolha outra e peça de novo.'.$nada);
+
+                return;
+            }
             if ($estado === 'SUCESSO' && ($r['modo'] ?? '') === 'tabelado') {
                 $teto = (float) config('rpa.onr.teto_emolumento', 150);
                 $emolumento = (float) ($r['emolumento'] ?? 0);
@@ -63,10 +75,12 @@ class CertidaoRiTipoRobo
             $texto = match (true) {
                 $estado === 'SUCESSO' => 'Neste cartório o valor desta certidão é calculado pelo cartório depois do pedido. '
                     .'Esse tipo de pedido estará disponível em breve.'.$nada,
-                $estado === 'TIPO_INDISPONIVEL' => 'Este cartório não oferece esta certidão pela internet.'.$nada,
+                $estado === 'TIPO_INDISPONIVEL' => 'Este cartório não oferece esta certidão por esta forma de pedir pela internet.'.$nada,
+                $estado === 'DADOS_RECUSADOS' && str_contains((string) ($r['mensagem'] ?? ''), 'opção inexistente') => 'Um dos dados escolhidos não existe na lista do cartório. Confira e peça de novo.'.$nada,
                 $estado === 'DADOS_RECUSADOS' => 'O cartório recusou os dados ('
                     .Str::limit(str_replace(['—', 'http'], [',', ''], (string) ($r['mensagem'] ?? 'sem detalhe')), 120)
                     .'). Confira e peça de novo.'.$nada,
+                $estado === 'PEDIDO_INVALIDO' => 'Confira os dados do pedido e peça de novo.'.$nada,
                 default => null,
             };
             if ($texto !== null) {

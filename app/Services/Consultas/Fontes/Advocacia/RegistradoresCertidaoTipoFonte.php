@@ -83,14 +83,37 @@ class RegistradoresCertidaoTipoFonte extends RegistradoresCertidaoDiretaFonte
         return 0.0;
     }
 
-    public function prazoEntregaMinutos(): int
+    /** Prazo que o cartório cotou PARA ESTE pedido (`alvo_contexto.prazo_minutos`), posto pelo sweep antes de conferir. */
+    private ?int $prazoDoPedido = null;
+
+    public function usarPrazoEntregaMinutos(?int $minutos): void
     {
-        return self::PRAZO_DIAS_UTEIS * ExpedienteCartorio::de($this->expediente())->minutosPorDiaUtil();
+        parent::usarPrazoEntregaMinutos($minutos);
+        $this->prazoDoPedido = $minutos !== null && $minutos > 0 ? $minutos : null;
     }
 
+    public function prazoEntregaMinutos(): int
+    {
+        return $this->prazoDoPedido ?? self::PRAZO_DIAS_UTEIS * ExpedienteCartorio::de($this->expediente())->minutosPorDiaUtil();
+    }
+
+    /**
+     * Pelo menos 10 dias úteis, ou três vezes o prazo cotado (revisão de 01/12/2026): com o prazo fixo, um cartório
+     * que cota 15 dias teria o pedido encerrado e estornado no 10º, com o emolumento já pago e o PDF nunca buscado.
+     */
     public function limiteConferenciaEm(CarbonInterface $protocolado): CarbonInterface
     {
-        return ExpedienteCartorio::de($this->expediente())->somarMinutosUteis($protocolado, 2 * $this->prazoEntregaMinutos());
+        $expediente = ExpedienteCartorio::de($this->expediente());
+
+        $padrao = 2 * self::PRAZO_DIAS_UTEIS * $expediente->minutosPorDiaUtil();
+
+        return $expediente->somarMinutosUteis($protocolado, $this->prazoDoPedido === null ? $padrao : max($padrao, 3 * $this->prazoDoPedido));
+    }
+
+    /** Certidão de dias: ler o portal a cada 15 min basta (a do inteiro teor, de 4 h, lê a cada 30 s). */
+    public function intervaloVerificacaoSegundos(): int
+    {
+        return 900;
     }
 
     protected function mapearSucesso(array $data): array

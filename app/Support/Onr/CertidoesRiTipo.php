@@ -123,8 +123,7 @@ final class CertidoesRiTipo
             return null;
         }
 
-        return array_merge(array_intersect_key(array_flip([...$obrigatorios, ...$opcionais]), $limpos), $limpos) === $limpos
-            ? self::ordenar($limpos, [...$obrigatorios, ...$opcionais]) : null;
+        return self::ordenar($limpos, [...$obrigatorios, ...$opcionais]);
     }
 
     private static function par(string $chave, string $pedidoPor): ?array
