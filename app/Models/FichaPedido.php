@@ -20,7 +20,7 @@ class FichaPedido extends Model
     /** Pago e parado: uma pessoa decide, inclusive a devolução do Pix. Nada volta sozinho. */
     public const ATENCAO = 'atencao';
 
-    protected $fillable = ['token', 'produto', 'user_id', 'status', 'dados', 'valor', 'emolumento', 'pagamento_id',
+    protected $fillable = ['token', 'produto', 'user_id', 'autor_user_id', 'status', 'dados', 'valor', 'emolumento', 'pagamento_id',
         'relatorio_pedido_id', 'motivo_atencao', 'pago_em', 'avisado_pronto_em', 'alertado_em'];
 
     protected function casts(): array
@@ -39,9 +39,16 @@ class FichaPedido extends Model
         return 'Matrícula '.data_get($d, 'imovel.matricula').', '.data_get($d, 'imovel.municipio').', '.data_get($d, 'imovel.uf');
     }
 
+    /** A conta que paga e vê o pedido (o dono, quando há equipe). */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Quem pediu: o próprio dono, um colega da equipe ou o comprador avulso. Nulo em pedido antigo. */
+    public function autor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'autor_user_id');
     }
 
     public function relatorio(): BelongsTo

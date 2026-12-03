@@ -24,14 +24,20 @@
                         <p class="fi-plano__preco"><strong>{{ $brl($mensal) }}</strong> por mês</p>
                         <p class="fi-plano__credito">Recebe <strong>{{ $brl($credito) }}</strong> em crédito</p>
                         <p class="fi-ficha__pergunta">{{ $desconto }}% de desconto em todo pedido</p>
+                        <p class="fi-ficha__pergunta">{{ (int) $plano->assentos_inclusos }} {{ (int) $plano->assentos_inclusos === 1 ? 'usuário' : 'usuários' }}</p>
                         @if ($atual === $plano->codigo)
                             <p class="fi-selo" style="background-color: #E3F2EB; color: #1F5C45;">Seu plano</p>
+                        @elseif ($dono)
                         @else
                             <button class="fi-botao fi-plano__botao" type="button" data-plano="{{ $plano->codigo }}" data-nome="{{ $plano->nome }}">{{ $atual ? 'Trocar para este' : 'Assinar' }}</button>
                         @endif
                     </li>
                 @endforeach
             </ul>
+
+            @if ($dono)
+                <p class="fi-form__ajuda">O plano é do dono da conta, {{ $dono->email }}. Só o dono assina ou troca de plano.</p>
+            @endif
 
             <form class="fi-form fi-plano__form" id="ficha-assinar" data-base="{{ MarcaFicha::url('/planos') }}" hidden novalidate>
                 <h2 id="ficha-assinar-titulo">Assinar</h2>
