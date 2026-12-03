@@ -105,9 +105,12 @@ class AsaasClient
 
     public function clientePorDocumento(string $cpfCnpj): ?array
     {
-        $r = $this->http()->get('/v3/customers', ['cpfCnpj' => $cpfCnpj, 'limit' => 1])->throw()->json();
+        $r = $this->http()->get('/v3/customers', ['cpfCnpj' => $cpfCnpj, 'limit' => 100])->throw()->json();
 
-        return $r['data'][0] ?? null;
+        // 🔴 O da Ficha fica de fora: lá qualquer visitante digita o CPF de outra pessoa com o próprio
+        // e-mail, e o Asaas lista o mais novo primeiro. Sem o filtro, a fatura da conta da OficialData
+        // iria para o e-mail do visitante.
+        return collect($r['data'] ?? [])->first(fn (array $c) => ! str_starts_with((string) ($c['externalReference'] ?? ''), ClienteAsaas::REFERENCIA_FICHA));
     }
 
     /**
