@@ -101,6 +101,43 @@ Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão 
   (`ficha-symbol-white.png`) e cor da caixa (`MarcaPdf`) trocados; o miolo do PDF é o modelo comum.
 - Desenho de referência (canvas privado): https://claude.ai/artifact/7cu1nEVQh4tzDegEu8uquS
 
+### Área logada (refeita em 03/12/2026)
+
+Felipe achou a área "ruim" e aprovou o protótipo navegável (canvas privado
+https://claude.ai/artifact/Fk9neeMPg3VPpYFV74z7yt). Casca própria: menu lateral escuro no computador,
+topo e barra embaixo no celular (`ficha/partials/area-menu.blade.php`, ligada por `$area` no layout).
+CSS em `public/css/ficha-area.css`, JS em `public/js/ficha-area.js`. O que cada tela mostra vem de
+`App\Support\Ficha\AreaFicha`, que só LÊ o que o pedido e o relatório já guardam.
+
+- **Pedidos** (`/conta/pedidos`): fichário, lista à esquerda e ficha aberta à direita. Pix pendente é a
+  faixa limão do topo (a única coisa limão da lista); depois Em produção, Prontas e Encerradas. Busca e
+  "Só os meus" (só aparece com pedido de colega) filtram no navegador.
+- **Ficha aberta = `/pedidos/{token}`**, o mesmo link do e-mail. Quem é da conta do pedido vê dentro da
+  área, com a lista; os outros veem a mesma ficha sem o menu (`ficha/pedido.blade.php`), com o convite
+  para criar a senha. Clicar na lista troca só a ficha (busca a página e troca `#a-detalhe`).
+- **Ficha pronta:** carimbo pela cor do `semaforo` do relatório (busca de bens: faixa do
+  `TermometroBens`), motivos = `achados.semaforo.gatilhos`, e a lista de antes de assinar =
+  `MontarRelatorioImovel::CHECKLIST` (ou `CHECKLIST_ANUNCIAR`; no vermelho, "leve a um advogado" antes).
+  O que a pessoa marca fica em `ficha_pedidos.dados.feitos` (`POST /pedidos/{token}/feito`, só ficha
+  pronta), para a equipe toda ver. Sem migration.
+- **Em produção:** as quatro etapas do relatório (`rotulosEtapas()`), a atual pelo `etapa`.
+- **Nova ficha** (`/produtos/{x}/pedir`, uma view para as três): logado, dentro da área; sem conta, no
+  site. A matrícula de exemplo acende o campo que a pessoa preenche. O recibo começa como
+  **estimativa** (preço de vitrine, desconto do plano, crédito e saldo) e vira **valor exato** com a
+  cotação; mudar um campo volta à estimativa.
+- **Plano e crédito:** frase com quantas fichas o crédito ainda paga, régua com um pedaço por ficha paga
+  com o crédito desde o último crédito do plano, e o extrato (`credit_transactions`: `valor_campanha` é a
+  parte do crédito). O extrato mostra o pedido pela matrícula, nunca a descrição do lançamento, que
+  traz o CPF do vendedor.
+- **Equipe:** quanto cada pessoa pediu no mês (pedidos da conta por `autor_user_id`, sem o Pix vencido).
+- **Papel ficha** (relatório em outro banco): `GET /v1/relatorios/{protocolo}` traz `etapa` e, pronto,
+  `resultado`; `PedidoFichaService::guardarAndamento` grava em `dados.motor`, e `AreaFicha::relatorio()` lê
+  do relatório local ou dali. `motor` e `feitos` ficam fora da comparação do duplo clique. A retenção de 6
+  meses apaga também os motivos, que podem citar o vendedor pelo nome.
+- **Na tela, CPF e CNPJ de terceiro não aparecem** (`semDocumento`). O nome do vendedor pode aparecer num
+  motivo, como no PDF que o mesmo link baixa.
+- **Admin** (`/conta/admin/pedidos`): mesma casca, item "Todos os pedidos" só para admin no papel ficha.
+
 ## Como ligar
 
 A Ficha roda no contêiner próprio `app-ficha` (mesmo código e banco, outro PHP-FPM e nginx). O
@@ -267,6 +304,9 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 - 2026-12-03: **virada feita**: a Ficha roda no banco `ficha`, com contêineres e configuração próprios, e
   orça pela API. Provado sem custo: páginas, login do admin, orçamento do imóvel. Nenhum pedido pago ainda.
+- 2026-12-03: área logada refeita pelo protótipo aprovado (fichário de pedidos, ficha com carimbo e lista
+  marcável, nova ficha com matrícula ao vivo e recibo, régua do crédito, uso da equipe, pedido sem conta
+  com a mesma ficha). Ver "Área logada" em Visual.
 - 2026-12-03: Ficha independente, 2ª parte: motor dos relatórios trocável (`MotorRelatorios`); no papel ficha
   tudo pela API. Colunas novas em `ficha_pedidos` (delta no PR).
 - 2026-12-03: **a Ficha vai ser independente** (Felipe): banco, contêineres e configuração próprios, e os

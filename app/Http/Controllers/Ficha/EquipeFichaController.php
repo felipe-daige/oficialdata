@@ -30,9 +30,10 @@ class EquipeFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/entrar'));
         }
 
-        return $this->tela('ficha.conta-equipe', [
+        return $this->tela('ficha.area.equipe', [
             'titulo' => 'Equipe | '.MarcaFicha::NOME,
             'equipe' => $this->equipe->resumo($conta),
+            'uso' => app(\App\Support\Ficha\AreaFicha::class)->usoDoMes($conta),
             'planosComEquipe' => collect((array) config('planos.ficha', []))->filter(fn ($p) => (int) $p['assentos'] > 1),
         ]);
     }

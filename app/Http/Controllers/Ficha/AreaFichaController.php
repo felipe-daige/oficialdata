@@ -7,6 +7,7 @@ use App\Models\FichaPedido;
 use App\Models\User;
 use App\Services\Ficha\CompradorFicha;
 use App\Services\Ficha\LoginFicha;
+use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\MarcaFicha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -204,11 +205,8 @@ class AreaFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/entrar'));
         }
 
-        return $this->tela('ficha.conta-pedidos', [
-            'titulo' => 'Meus pedidos | '.MarcaFicha::NOME,
-            // Os pedidos da conta: com equipe, o dono e os colegas veem todos, com quem pediu.
-            'pedidos' => FichaPedido::with('autor')->where('user_id', $user->accountOwner()->id)->latest('id')->limit(100)->get(),
-        ]);
+        // Os pedidos da conta: com equipe, o dono e os colegas veem todos, com quem pediu.
+        return $this->tela('ficha.area.pedidos', ['titulo' => 'Pedidos | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
     }
 
     /** Admin da Ficha (só na instalação independente): os pedidos de todos, com quem pediu e o que pede atenção. */

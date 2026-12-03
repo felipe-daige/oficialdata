@@ -101,7 +101,8 @@ class PedidoFichaService
                 ->where(fn ($q) => $q->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
                     ->orWhere(fn ($q) => $q->where('status', FichaPedido::EM_PRODUCAO)->whereNull('pagamento_id')))
                 ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
-                ->first(fn (FichaPedido $p) => $p->dados == $pedidoR2 && $p->valor === $preco['total']);
+                // `motor` (andamento pela API) e `feitos` (lista marcada) não são do pedido feito.
+                ->first(fn (FichaPedido $p) => array_diff_key((array) $p->dados, ['motor' => 1, 'feitos' => 1]) == $pedidoR2 && $p->valor === $preco['total']);
             if ($aberto !== null) {
                 return $aberto;
             }
@@ -288,6 +289,24 @@ class PedidoFichaService
     }
 
     /**
+     * Relatório em outro banco (papel ficha): a etapa e o resultado ficam no pedido, para a área logada
+     * mostrar o andamento, o carimbo e os motivos sem perguntar à API a cada tela.
+     *
+     * @param  array<string, mixed>  $s
+     */
+    private function guardarAndamento(FichaPedido $p, array $s): void
+    {
+        if ($p->relatorio_pedido_id !== null) {
+            return;
+        }
+        $motor = array_filter(['etapa' => $s['etapa'] ?? null, 'resultado' => $s['resultado'] ?? null], fn ($v) => $v !== null);
+        $dados = (array) $p->dados;
+        if ($motor !== [] && ($dados['motor'] ?? null) != $motor) {
+            $p->update(['dados' => array_merge($dados, ['motor' => $motor])]);
+        }
+    }
+
+    /**
      * LGPD: tira do pedido encerrado os dados do vendedor, que não é cliente. Roda mesmo com a Ficha
      * desligada. Imóvel, valor e pagamento ficam. Não alcança o relatório e as consultas, que seguem
      * a retenção da OficialData (docs/produtos/ficha-do-imovel.md).
@@ -306,11 +325,12 @@ class PedidoFichaService
         $apagados = 0;
         FichaPedido::whereIn('status', [FichaPedido::PRONTO, FichaPedido::ATENCAO, FichaPedido::EXPIRADO])
             ->where('created_at', '<', now()->subMonthsNoOverflow(self::MESES_DADOS))
-            ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa'))
+            ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->motor->resultado->gatilhos'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
                     $dados = (array) $p->dados;
-                    unset($dados['vendedores'], $dados['pessoa']);
+                    // Os motivos do semáforo podem citar o vendedor pelo nome.
+                    unset($dados['vendedores'], $dados['pessoa'], $dados['motor']['resultado']['gatilhos']);
                     $p->update(['dados' => $dados]);
                     $apagados++;
                 }
@@ -322,6 +342,7 @@ class PedidoFichaService
     private function acompanhar(FichaPedido $p): void
     {
         $s = $this->motor->situacao($p);
+        $this->guardarAndamento($p, $s);
         $status = $s['status'];
         if ($s['devolvido'] !== null && $s['devolvido'] > 0) {
             $this->devolver($p, $this->naProporcao($p, $s['devolvido'], $s['preco']), 'Devolução do relatório');

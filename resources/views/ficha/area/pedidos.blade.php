@@ -1,0 +1,88 @@
+@extends('ficha.layout', ['area' => 'pedidos'])
+@php
+    use App\Support\Ficha\MarcaFicha;
+    use App\Support\Ficha\PrecosVitrine;
+    $grupos = ['producao' => 'Em produção', 'prontas' => 'Prontas', 'encerradas' => 'Encerradas'];
+    $porGrupo = collect($cartoes)->groupBy('grupo');
+    $busca = fn (array $c) => mb_strtolower($c['titulo'].' '.$c['cidade'].' '.$c['ficha'].' '.$c['quem'].' '.$c['id']);
+@endphp
+
+@section('conteudo')
+    @if (session('status'))<p class="a-aviso" role="status">{{ session('status') }}</p>@endif
+
+    @if ($cartoes === [])
+        @php $precos = PrecosVitrine::todos(); @endphp
+        <div class="a-vazio">
+            <h1>Comece pela pergunta que você tem.</h1>
+            <p>Seus pedidos vão ficar aqui, com o andamento e o PDF.</p>
+            <ul>
+                @foreach ([['posso-comprar', 'casa', 'Posso comprar?', 'Confere o imóvel e quem vende, antes do sinal.', ' + cartório'], ['pronto-para-anunciar', 'chave', 'Pronto para anunciar', 'Mostra o que pode travar a venda do seu imóvel.', ' + cartório'], ['imoveis-da-pessoa', 'lupa', 'Quais imóveis essa pessoa tem?', 'Procura o CPF ou CNPJ nos cartórios.', ' + por estado']] as [$slug, $icone, $nome, $texto, $mais])
+                    <li><a class="a-vazio__item" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">@include('ficha.partials.icone', ['nome' => $icone])<span><strong>{{ $nome }}</strong><span>{{ $texto }}</span></span><em>{{ PrecosVitrine::brl($precos[$slug]['base']) }}{{ $mais }}</em></a></li>
+                @endforeach
+            </ul>
+            <p class="a-fina">Pediu com outro e-mail? Entre com ele, ou abra o link que chegou na mensagem do pedido.</p>
+        </div>
+    @else
+        <div class="a-fichario" id="a-fichario" data-aberto="{{ $aberto ? 'true' : 'false' }}">
+            <div class="a-lista">
+                <div class="a-cab">
+                    <h1>Pedidos</h1>
+                    @if ($equipe)
+                        <div class="a-seg" role="group" aria-label="De quem" data-js hidden>
+                            <button type="button" aria-pressed="true" data-meus="0">Da equipe</button>
+                            <button type="button" aria-pressed="false" data-meus="1">Só os meus</button>
+                        </div>
+                    @endif
+                </div>
+                <label class="a-busca" data-js hidden><span class="a-sr">Buscar pedido</span>@include('ficha.partials.icone', ['nome' => 'lupa'])<input id="a-busca" type="search" placeholder="{{ $equipe ? 'Matrícula, cidade ou quem pediu' : 'Matrícula ou cidade' }}" autocomplete="off"></label>
+
+                @foreach ($porGrupo->get('espera', []) as $c)
+                    <a class="a-urgente" href="{{ $c['url'] }}" data-item data-busca="{{ $busca($c) }}" data-meu="{{ $c['meu'] ? '1' : '0' }}" @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
+                        <span><strong>{{ $c['nota'] }}</strong><span>{{ $c['titulo'] }}{{ $c['cidade'] ? ', '.$c['cidade'] : '' }}. {{ $c['prazo'] }}</span></span>
+                        <span class="a-urgente__acao">Pagar</span>
+                    </a>
+                @endforeach
+
+                @foreach ($grupos as $chave => $nome)
+                    @if ($porGrupo->has($chave))
+                        <section data-grupo>
+                            <h2>{{ $nome }} <span data-conta>{{ $porGrupo[$chave]->count() }}</span></h2>
+                            <ul>
+                                @foreach ($porGrupo[$chave] as $c)
+                                    <li data-busca="{{ $busca($c) }}" data-meu="{{ $c['meu'] ? '1' : '0' }}">
+                                        <a class="a-item" href="{{ $c['url'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
+                                            <span class="a-item__marca"><span class="a-selo a-tom-{{ $c['tom'] }} @if ($c['estado'] === 'pronto') a-selo--pronto @endif">{{ $c['selo'] }}</span></span>
+                                            <span class="a-item__texto">
+                                                <span class="a-item__linha"><strong>{{ $c['titulo'] }}</strong>@if ($c['cidade'])<span class="a-item__cidade">{{ $c['cidade'] }}</span>@endif</span>
+                                                <span class="a-item__nota">@include('ficha.partials.icone', ['nome' => $c['icone']])<span><span class="a-sr">{{ $c['ficha'] }}. </span>{{ $c['nota'] }}</span></span>
+                                            </span>
+                                            <span class="a-item__lado">
+                                                <span>{{ $c['data'] }}</span>
+                                                @if ($equipe && ! $c['meu'] && $c['quem'])
+                                                    <span class="a-ini" title="{{ $c['quem'] }}"><span class="a-sr">Pedido por {{ $c['quem'] }}</span><span aria-hidden="true">{{ $c['iniciais'] }}</span></span>
+                                                @endif
+                                            </span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
+                @endforeach
+                <p class="a-nada" hidden>Nenhum pedido com esse texto. <button type="button" class="a-link" data-limpar>Ver todos</button></p>
+            </div>
+
+            <div class="a-detalhe" id="a-detalhe">
+                <a class="a-voltar" href="{{ MarcaFicha::url('/conta/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Pedidos</a>
+                @if ($sel)
+                    @include('ficha.area.ficha', ['c' => $sel])
+                @endif
+            </div>
+        </div>
+    @endif
+@endsection
+
+@push('scripts')
+    <script src="{{ MarcaFicha::url('js/ficha-compra.js') }}?v={{ filemtime(public_path('js/ficha-compra.js')) }}" defer></script>
+    <script src="{{ MarcaFicha::url('js/ficha-area.js') }}?v={{ filemtime(public_path('js/ficha-area.js')) }}" defer></script>
+@endpush

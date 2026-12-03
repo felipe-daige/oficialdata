@@ -39,9 +39,11 @@ interface MotorRelatorios
     public function enviar(FichaPedido $pedido): void;
 
     /**
-     * `devolvido` nulo = a devolução já caiu direto no saldo do cliente.
+     * `devolvido` nulo = a devolução já caiu direto no saldo do cliente. `etapa` e `resultado` (cor do
+     * semáforo, motivos, termômetro da busca, páginas) só vêm de fora: com o relatório no mesmo banco a
+     * área lê dele.
      *
-     * @return array{status: ?string, motivo: ?string, em_conferencia: bool, devolvido: ?float, preco: float}
+     * @return array{status: ?string, motivo: ?string, em_conferencia: bool, devolvido: ?float, preco: float, etapa?: ?string, resultado?: ?array<string, mixed>}
      */
     public function situacao(FichaPedido $pedido): array;
 
