@@ -671,6 +671,20 @@ it('certidão de IPTU negativa sai do checklist e entra como anexo', function ()
         ->and($dados['iptu_documento']['path'] ?? null)->toBe($pdf);
 });
 
+it('o relatório pronto guarda se a certidão de IPTU veio negativa, para a tela da Ficha usar a mesma lista do PDF', function (array $bloco, bool $negativa) {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = r2PedidoComPrefeitura($dono, ['cnd_imovel_municipal'], [
+        'cnd_imovel_municipal' => $bloco + ['municipio' => 'Belo Horizonte', 'uf' => 'MG'],
+        '_fontes_meta' => ['cnd_imovel_municipal' => ['status' => 'sucesso']],
+    ], ['iptu' => ['prefeitura' => 'mg:belo-horizonte', 'inscricao' => '122085 005 0018']]);
+    app(MontarRelatorioImovel::class)->gerar($pedido);
+
+    expect($pedido->fresh()->status)->toBe('pronto')->and($pedido->fresh()->achados['iptu_negativa'])->toBe($negativa);
+})->with([
+    'negativa' => [['status' => 'Negativa', 'emitida' => true], true],
+    'positiva' => [['status' => 'Positiva', 'emitida' => true], false],
+]);
+
 it('certidão de IPTU positiva ou inscrição não encontrada mantêm o item e pintam amarelo', function (array $bloco, string $situacao) {
     $dono = User::factory()->create(['is_admin' => true]);
     $pedido = r2PedidoComPrefeitura($dono, ['cnd_imovel_municipal'], [

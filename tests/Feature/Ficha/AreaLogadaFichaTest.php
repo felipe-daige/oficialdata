@@ -178,3 +178,17 @@ it('vermelho em Pronto para anunciar fala com quem vende, e busca sem matrícula
     alfRelatorio($b, ['tipo' => 'bens', 'achados' => ['termometro' => ['faixa' => 'localizados', 'contagens' => ['marca' => 1]]]]);
     $this->get($this->h.'/pedidos/'.$b->token)->assertSee('1 marca registrada')->assertSee('nas bases consultadas')->assertDontSee('aparece em cartórios')->assertDontSee('Para confirmar');
 });
+
+it('com a certidão de IPTU negativa, o item do IPTU sai da lista da tela, como no PDF', function (string $produto, array $achados, bool $aparece) {
+    $u = alfConta();
+    $p = alfPedido($u, FichaPedido::PRONTO, ['produto' => $produto]);
+    alfRelatorio($p, ['semaforo' => 'verde', 'achados' => $achados + ['semaforo' => ['cor' => 'verde', 'gatilhos' => []]]]);
+
+    $r = $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Habite-se e averbação da construção');
+    $aparece ? $r->assertSee('Certidão negativa de débitos de IPTU') : $r->assertDontSee('Certidão negativa de débitos de IPTU');
+})->with([
+    'compra, negativa' => ['posso-comprar', ['iptu_negativa' => true], false],
+    'anunciar, negativa' => ['pronto-para-anunciar', ['iptu_negativa' => true], false],
+    'compra, não negativa' => ['posso-comprar', ['iptu_negativa' => false], true],
+    'relatório antigo, sem a marca' => ['posso-comprar', [], true],
+]);

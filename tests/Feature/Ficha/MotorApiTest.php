@@ -251,10 +251,10 @@ it('a etapa e o resultado da API ficam no pedido: a área mostra o andamento, o 
     $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Lendo e traduzindo os registros');
 
     motorApi(['status' => ['status' => 'pronto', 'etapa' => 'montagem', 'documento_url' => '/v1/relatorios/900/documento', 'documento_expira_em' => now()->addMonths(6)->toIso8601String(),
-        'resultado' => ['semaforo' => 'vermelho', 'gatilhos' => [['cor' => 'vermelho', 'texto' => 'Penhora em vigor (Av.12).'], ['cor' => 'amarelo', 'texto' => 'Vendedor MARIA DA SILVA: pontos de atenção nas certidões e processos.']], 'paginas' => 44]] + $GLOBALS['motor']['status']]);
+        'resultado' => ['semaforo' => 'vermelho', 'gatilhos' => [['cor' => 'vermelho', 'texto' => 'Penhora em vigor (Av.12).'], ['cor' => 'amarelo', 'texto' => 'Vendedor MARIA DA SILVA: pontos de atenção nas certidões e processos.']], 'iptu_negativa' => true, 'paginas' => 44]] + $GLOBALS['motor']['status']]);
     $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
     $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Vermelho')->assertSee('Penhora em vigor (Av.12).')
-        ->assertSee('PDF de 44 páginas')->assertSee('Leve o PDF a um advogado');
+        ->assertSee('PDF de 44 páginas')->assertSee('Leve o PDF a um advogado')->assertDontSee('Certidão negativa de débitos de IPTU');
 
     // No prazo, os motivos (que citam o vendedor) saem junto com os dados dele.
     $this->travel(7)->months();
