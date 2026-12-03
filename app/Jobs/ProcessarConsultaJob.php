@@ -2195,6 +2195,16 @@ class ProcessarConsultaJob implements ShouldQueue
             }
         }
 
+        // Nada protocolado: o dinheiro volta, então o pedido sai da fila junto. Se ele chegou à origem
+        // neste último instante, vale o estado real, e não a devolução.
+        if ($resp->status === 'retry' && ($resp->raw['tocou_origem'] ?? false) !== true) {
+            $resp = $provider->desistir($resp->raw) ?? $resp;
+
+            if ($resp->status !== 'retry') {
+                return $resp;
+            }
+        }
+
         return $this->degradarParaAcompanhamento($fonte, $resp);
     }
 

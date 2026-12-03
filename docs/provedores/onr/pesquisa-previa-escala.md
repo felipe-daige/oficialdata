@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-12-03
 owner: OficialData
 tags: [provedor, onr, pesquisa-previa, api, escala]
 ---
@@ -152,3 +152,10 @@ adaptativa) · `91fa500c` (download não abre disjuntor).
 - 2026-10-08 — Robô: nó `rpa-onr` no ar SEM tráfego (R1, R3–R5; 15 testes node no build);
   `pagar_timeout` 240 s; roteamento `/onr/*` por `RPA_ONR_BASE_URL`. Smoke grátis do login PJ por
   certificado falhou e revelou o Web PKI (R6 bloqueado por login humano).
+- 2026-12-03: pedido devolvido sai da fila. A espera de tela acabava, o cliente era estornado e a linha seguia
+  `enfileirado`: reservava caixa e podia ser paga no retorno do job. Agora o motor chama
+  `ProviderReconferivel::desistir` (UPDATE condicional; pedido que já tocou o portal não sai, e criação que
+  termina depois da desistência não é paga). Pedido de relatório (`consulta_lote`) não é cancelado: o relatório
+  espera por ele. A conta do saldo desconta só quem vem antes (`SaldoOnr::disponivel($conta, $pedido)`), não a
+  fila inteira. Limite: pedido de relatório que esgota as 8 tentativas segue `enfileirado` até alguém resolver.
+  Teste: `PesquisaPreviaDesistenciaTest`.

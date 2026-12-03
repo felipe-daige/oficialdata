@@ -71,12 +71,36 @@ class SaldoOnr
             ->sum('valor_orcado');
     }
 
-    /** O que sobra de verdade para um pedido novo. `null` = saldo desconhecido (não decidir no escuro). */
-    public function disponivel(?string $conta = null): ?float
+    /**
+     * O que sobra de verdade. `null` = saldo desconhecido (não decidir no escuro). Com `$para`, o que
+     * sobra para um pedido que JÁ está na fila: desconta só quem vem antes dele.
+     */
+    public function disponivel(?string $conta = null, ?PesquisaPreviaPedido $para = null): ?float
     {
         $portal = $this->noPortal();
 
-        return $portal === null ? null : round($portal - $this->reservado($conta), 2);
+        return $portal === null ? null : round($portal - ($para === null ? $this->reservado($conta) : $this->naFrenteDe($para)), 2);
+    }
+
+    /**
+     * Quem tem o caixa antes deste pedido: o que já está no portal sem pagar e os mais antigos da fila.
+     *
+     * 🔴 Nunca a fila inteira. Em 03/12/2026, com R$ 116,54 no portal, SE (24,43), SP (7,62) e RJ
+     * (122,39) se bloquearam entre si e nenhum saiu. O antigo que a falta de saldo já recusou também não
+     * conta: ele não vai debitar agora. Não estoura o caixa porque a conta paga um pedido por vez.
+     */
+    private function naFrenteDe(PesquisaPreviaPedido $pedido): float
+    {
+        return (float) PesquisaPreviaPedido::query()
+            ->where('conta', $pedido->conta)
+            ->whereKeyNot($pedido->id)
+            ->where(fn ($q) => $q
+                ->where('estado', PesquisaPreviaPedido::CRIADO)
+                ->orWhere(fn ($q) => $q
+                    ->where('estado', PesquisaPreviaPedido::ENFILEIRADO)
+                    ->where('id', '<', $pedido->id)
+                    ->whereRaw("coalesce(erro->>'codigo', '') <> 'SEM_SALDO'")))
+            ->sum('valor_orcado');
     }
 
     /**
