@@ -184,7 +184,12 @@ return [
         // Prova 21/11/2026: Petrobras 532 (5007186-22.2010.4.04.7200, 4.04); CNPJ da casa vazio.
         ['familia' => 'avulsa', 'tribunal' => 'trf4', 'grau' => 2, 'uf' => 'RS', 'estado' => 'da 4ª Região', 'site' => 'https://www.trf4.jus.br/', 'chave_fonte' => 'trf4_processos_segundo_grau', 'slug' => 'processos-trf4-segundo-grau', 'aberta' => true],
         // Prova 21/11/2026: Petrobras 170 (1006167-12.2020.8.11.0041, 8.11); CNPJ da casa vazio.
-        ['familia' => 'avulsa', 'tribunal' => 'tjmt', 'grau' => 1, 'uf' => 'MT', 'estado' => 'de Mato Grosso', 'site' => 'https://www.tjmt.jus.br/', 'chave_fonte' => 'tjmt_processos', 'slug' => 'processos-tjmt', 'aberta' => true],
+        // TJMT por grau (01/12/2026): a combinada `processos-tjmt` saiu; a origem não filtra grau e cada
+        // página lê uma janela de 600 itens da relação (`TjmtConsultaProcessualProvider`).
+        ['familia' => 'avulsa', 'tribunal' => 'tjmt', 'grau' => 1, 'uf' => 'MT', 'estado' => 'de Mato Grosso', 'site' => 'https://www.tjmt.jus.br/', 'chave_fonte' => 'tjmt_processos_primeiro_grau', 'slug' => 'processos-tjmt-primeiro-grau', 'aberta' => true,
+            'notas' => [['titulo' => 'Um grau por chamada', 'nivel' => 'atencao', 'paragrafos' => ['O TJMT lista os dois graus juntos. Cada página lê os 600 processos mais recentes da relação do tribunal e devolve os do grau desta API: `total_encontrado` conta os do grau nessa página e `total_origem` é o que o tribunal declara somando os dois graus. Com `paginas` maior que `pagina_atual`, há mais a ler.']]]],
+        ['familia' => 'avulsa', 'tribunal' => 'tjmt', 'grau' => 2, 'uf' => 'MT', 'estado' => 'de Mato Grosso', 'site' => 'https://www.tjmt.jus.br/', 'chave_fonte' => 'tjmt_processos_segundo_grau', 'slug' => 'processos-tjmt-segundo-grau', 'aberta' => true,
+            'notas' => [['titulo' => 'Um grau por chamada', 'nivel' => 'atencao', 'paragrafos' => ['O TJMT lista os dois graus juntos. Cada página lê os 600 processos mais recentes da relação do tribunal e devolve os do grau desta API: `total_encontrado` conta os do grau nessa página e `total_origem` é o que o tribunal declara somando os dois graus. Com `paginas` maior que `pagina_atual`, há mais a ler.']]]],
         // Prova 21/11/2026: Petrobras 3 (0902569-88.2009.8.23.0010, 8.23); CNPJ da casa vazio.
         ['familia' => 'avulsa', 'tribunal' => 'tjrr', 'grau' => 1, 'uf' => 'RR', 'estado' => 'de Roraima', 'site' => 'https://www.tjrr.jus.br/', 'chave_fonte' => 'tjrr_projudi_primeiro_grau', 'slug' => 'processos-tjrr-primeiro-grau', 'aberta' => true],
     ],

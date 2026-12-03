@@ -654,9 +654,13 @@ class AppServiceProvider extends ServiceProvider
             // TJMT — Consulta Processual unificada (PJe 1º/2º, Apolo, Projudi), busca única, JSON
             // público sem captcha (2026-10-15). Ver docs/provedores/tjmt/consulta-processual.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosFonte,
+            // TJMT por grau (01/12/2026): fontes de VENDA, registradas depois da combinada, que segue
+            // sendo a do roteador (monitoramento, vigilância, carteira OAB).
+            new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosSegundoGrauFonte,
             // TRF1 — API JSON da consulta pública do PJe 2.x (1º e 2º grau), sem captcha, partição por
             // data de autuação contra o teto de 300 (13/11/2026). Ver docs/provedores/trf1/README.md.
-            // TRF1 por grau (01/12/2026); `Trf1PjeProcessosFonte` (os dois juntos) saiu do registro.
+            // TRF1 por grau (01/12/2026); a combinada (os dois juntos) saiu do registro e a classe foi apagada em 02/12.
             new \App\Services\Consultas\Fontes\Advocacia\Trf1PjePrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\Trf1PjeSegundoGrauFonte,
             // TJMG — PJe 1.x só por número, 1º grau (2026-10-23): o `5…` que ainda não migrou para o

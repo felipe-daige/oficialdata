@@ -209,6 +209,6 @@ it('fontes registradas sem linha de saúde aparecem sem medição', function () 
     $fontes = collect($resp->viewData('grupos'))->flatMap(fn ($g) => $g['fontes'])->keyBy('chave');
 
     expect(app(\App\Services\Consultas\FonteRegistry::class)->get('tjmt_processos'))->not->toBeNull();
-    expect($fontes['tjmt_processos']['sem_saude'])->toBeTrue()
+    expect($fontes['tjmt_processos_primeiro_grau']['sem_saude'])->toBeTrue()
         ->and($fontes['tjgo_projudi_processos']['sem_saude'])->toBeTrue();
 });

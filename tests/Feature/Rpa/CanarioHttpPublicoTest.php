@@ -709,7 +709,7 @@ it('leva 3: cada alvo conhece as fontes do seu portal', function () {
         ->and($mapa['http_tjba_pje_1g'])->toBe(['tjba_pje_primeiro_grau'])
         // O 2º grau sai pela residencial (Egresso), e o canário mede do datacenter: ver o teste abaixo.
         ->and($mapa['http_tjba_pje_2g'])->toBe([])
-        ->and($mapa['http_tjmt_processos'])->toBe(['tjmt_processos'])
+        ->and($mapa['http_tjmt_processos'])->toBe(['tjmt_processos', 'tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau'])
         ->and($mapa['http_pge_sp'])->toBe(['pge_sp_divida_ativa']);
 });
 

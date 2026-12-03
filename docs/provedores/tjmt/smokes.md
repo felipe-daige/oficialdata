@@ -255,3 +255,16 @@ Referências: [contrato processual](consulta-processual.md) e [provas](smokes.md
 Cível, criminal, cível 2º, criminal 2º e eleitoral 2º: negativas ("NADA CONSTA"), PDF com o CPF; APIs abertas. Eleitoral 1º: `retry`, "O TJMT não concluiu a verificação de homônimos."
 
 Atualização 23/11/2026: eleitoral 1º grau segue `retry`. A resposta crua de `/parte-homonima/verificar-partes-homonimas-eleitoral` é erro do servidor do TJMT: "Execution of user code in the .NET Framework is disabled. Enable 'clr enabled' configuration option." (SQL Server deles). Não depende de nós; repetir quando o TJMT corrigir.
+
+## 2026-12-02: consulta por grau, R$ 0 (origem pública, sem captcha)
+
+Código da branch `claude/grau-tjmt`, provider direto contra a origem, `max_fichas` 5 só no smoke.
+
+| Fonte | Alvo | Status | Processos | Origem (dois graus) | Lidos | Páginas | Tempo |
+|---|---|---|---|---|---|---|---|
+| `tjmt_processos_primeiro_grau` | CNPJ do BB | sucesso | 64 (todos grau 1) | 114.877 | 600 | 1/17 | 6,1 s |
+| `tjmt_processos_segundo_grau` | CNPJ do BB | sucesso | 536 (todos grau 2) | 114.877 | 600 | 1/17 | 6,2 s |
+| `tjmt_processos_primeiro_grau` | CNPJ da casa | nao_encontrado ("no 1º grau") | 0 | 0 | - | 1/1 | 0,2 s |
+| `tjmt_processos_segundo_grau` | CNPJ da casa | nao_encontrado ("no 2º grau") | 0 | 0 | - | 1/1 | 0,2 s |
+
+Com janela de 5 a página 1 do 1º grau do BB saiu vazia (300 itens, todos do 2º grau): motivo do padrão 10.

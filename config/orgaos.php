@@ -858,6 +858,8 @@ return [
         'certidao_tjmt_eleitoral_1g' => 'tjmt',
         'certidao_tjmt_eleitoral_2g' => 'tjmt',
         'tjmt_processos' => 'tjmt',
+        'tjmt_processos_primeiro_grau' => 'tjmt',
+        'tjmt_processos_segundo_grau' => 'tjmt',
         'trf1_pje_primeiro_grau' => 'trf1',
         'trf1_pje_segundo_grau' => 'trf1',
         'sefaz_mg_protesto' => 'sefaz_mg',

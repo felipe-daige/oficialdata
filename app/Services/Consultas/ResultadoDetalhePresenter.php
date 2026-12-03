@@ -517,8 +517,10 @@ class ResultadoDetalhePresenter
         // 🔴 MESMO BUG, TJGO desta vez (2026-09-22, achado ao investigar "não tem nada" numa
         // consulta real): Projudi público do TJGO foi ao ar sem entrar nesta lista.
         'tjgo_projudi_processos',
-        // TJMT pela Consulta Processual unificada (2026-10-15), card único 1º/2º grau.
+        // TJMT pela Consulta Processual unificada (2026-10-15); por grau desde 01/12/2026.
         'tjmt_processos',
+        'tjmt_processos_primeiro_grau',
+        'tjmt_processos_segundo_grau',
         // TRF1 pelo PJe 1.x (2026-10-16), card único 1º/2º grau.
         'trf1_pje_primeiro_grau',
         'trf1_pje_segundo_grau',
@@ -1022,6 +1024,8 @@ class ResultadoDetalhePresenter
         'tjpr_projudi_segundo_grau' => 'TJPR-PJ-2',
         'tjgo_projudi_processos' => 'TJGO-PJ',
         'tjmt_processos' => 'TJMT',
+        'tjmt_processos_primeiro_grau' => 'TJMT-1',
+        'tjmt_processos_segundo_grau' => 'TJMT-2',
         'trf1_pje_primeiro_grau' => 'TRF1-1',
         'trf1_pje_segundo_grau' => 'TRF1-2',
         'tjrs_eproc_primeiro_grau' => 'TJRS-1',
