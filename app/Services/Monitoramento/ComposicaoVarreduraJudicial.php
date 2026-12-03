@@ -76,7 +76,7 @@ class ComposicaoVarreduraJudicial
                 'limite' => $prova['limite'],
                 'evidencia' => $prova['evidencia'],
                 'reserva' => $fonte instanceof PdpjProcessosFonte && $fonte->reserva(),
-                'grau_reserva' => $fonte instanceof PdpjProcessosFonte ? $fonte->grauReserva() : null,
+                'fonte_reserva' => $fonte instanceof PdpjProcessosFonte ? $fonte : null,
             ];
         }
 
@@ -84,7 +84,8 @@ class ComposicaoVarreduraJudicial
         // já pronta, liberada, com prova para este tipo de pessoa e fora de `$fora` — cobre o
         // tribunal. Fonte própria caída sai do catálogo antes daqui, e a reserva assume sozinha.
         // Tribunal sem fonte própria: a reserva inteira. Com fonte própria num grau só: a variante
-        // `_gN` do grau que falta (TRF5 só 2º grau → `pdpj_processos_trf5_g1`).
+        // `_gN` do grau que falta (TRF5 só 2º grau → `pdpj_processos_trf5_g1`). No TJMG a combinada entra
+        // junto com a própria (`advocacia.pdpj_ao_lado_da_propria`, 03/12/2026).
         $graus = [];
         foreach ($incluidas as $linha) {
             if (! $linha['reserva'] && ! in_array($linha['chave'], $fora, true)) {
@@ -95,7 +96,7 @@ class ComposicaoVarreduraJudicial
         }
         $incluidas = array_values(array_map(
             function (array $linha) {
-                unset($linha['reserva'], $linha['grau_reserva']);
+                unset($linha['reserva'], $linha['fonte_reserva']);
 
                 return $linha;
             },
@@ -104,11 +105,7 @@ class ComposicaoVarreduraJudicial
                     return true;
                 }
                 foreach ($l['tribunais'] as $segmento) {
-                    $proprios = $graus[$segmento] ?? null;
-                    $cabe = $l['grau_reserva'] === null
-                        ? $proprios === null
-                        : $proprios !== null && ! in_array($l['grau_reserva'], $proprios, true);
-                    if ($cabe) {
+                    if ($l['fonte_reserva']->cabeComoReserva($graus[$segmento] ?? null)) {
                         return true;
                     }
                 }

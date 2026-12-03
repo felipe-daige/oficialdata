@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-24
+atualizado: 2026-12-03
 owner: Felipe
 tags: [api, processos, busca-por-documento, preco, cota, fase-b]
 ---
@@ -709,6 +709,7 @@ Rodar com `./vendor/bin/pest -c phpunit-api.xml`, flag de preço único ligada p
 
 ## Log
 
+- 2026-12-03 — TJMG passa a ter também a PDPJ combinada (`advocacia.pdpj_ao_lado_da_propria`): o eproc não tem o PJe não migrado. O total do tribunal não soma o que a base nacional repete ([TJMG](../../provedores/tjmg/README.md#log)).
 - 2026-11-25 — **Filiais** ([spec](../../produtos/consulta-cnpj/filiais.md)): pela tela, várias buscas da mesma conta rodam em sequência (`ProcessarConsultaJob::$aguardaLote`, janela e prazo multiplicados pela posição na fila); cotação de N documentos pela mesma regra do débito (`PrecoBuscaNacional::totalPara`); conta só com cortesia recusa pedido acima do que sobra; tela do resultado mostra as buscas da mesma empresa e o total sem repetir CNJ (`EmpresaBuscaNacional`). A API não muda (um documento por chamada, teto `em_voo` próprio).
 - 2026-11-24: **Tela de resultado, PDF e planilha no ar** (§13), com contagem sem repetição e BNDT fora do total do TRT; blocos do #1170 acertados sem consulta nova. Cliente ainda não avisado.
 - 2026-11-24: 🔴 **Mensagem errada ao cliente do #1170** (18:05, rascunho meu): "100 de 103 tribunais" eram pesquisas, "1.828 processos" eram linhas repetidas, TRT15 era configuração nossa, e o link era o do polling (`/lote/{id}/busca-nacional`, corpo sem layout). Link corrigido: navegação (`Sec-Fetch-Mode: navigate`) redireciona para a tela (`BuscaNacionalPainelTest`). Correção do texto vai com o relatório novo, por decisão do Felipe.

@@ -45,6 +45,10 @@ it('nenhum tribunal recebe reserva no grau que uma fonte própria cobre, nem res
 
     expect($reservas)->not->toBeEmpty();
     foreach ($reservas as $r) {
+        // TJMG: a própria por documento não lê todo o acervo, e a combinada entra ao lado dela.
+        if ($r->chave() === 'pdpj_processos_tjmg') {
+            continue;
+        }
         $cobertos = $proprios[$r->segmento()] ?? [];
         $grau = $r->grauReserva();
         expect($grau === null ? $cobertos : array_intersect([$grau], $cobertos))->toBe([], $r->chave());
@@ -60,4 +64,17 @@ it('com a própria em um grau só, a reserva entra só no grau que falta', funct
 
     expect(chavesDoModal())->toContain('tjsp_esaj_primeiro_grau', 'pdpj_processos_tjsp_g2')
         ->not->toContain('pdpj_processos_tjsp', 'pdpj_processos_tjsp_g1');
+});
+
+it('no TJMG a reserva combinada entra ao lado do eproc, sem as variantes por grau', function () {
+    // Lote 1175 (25/11/2026): a PDPJ achou 2 processos do PJe ainda não migrado; o eproc, nos dois graus, nenhum.
+    expect(chavesDoModal())->toContain('tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau', 'pdpj_processos_tjmg')
+        ->not->toContain('pdpj_processos_tjmg_g1', 'pdpj_processos_tjmg_g2');
+});
+
+it('no TJMG com um grau próprio fora, a combinada segue sozinha e a do grau não entra junto', function () {
+    config(['advocacia.fontes_publicas_liberadas' => array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['tjmg_eproc_segundo_grau']))]);
+
+    expect(chavesDoModal())->toContain('tjmg_eproc_primeiro_grau', 'pdpj_processos_tjmg')
+        ->not->toContain('tjmg_eproc_segundo_grau', 'pdpj_processos_tjmg_g1', 'pdpj_processos_tjmg_g2');
 });

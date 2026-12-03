@@ -256,3 +256,21 @@ it('resultado de outra conta, ou de busca em andamento, não abre', function () 
         actingAs($owner)->get(route($rota, ['id' => $aberto->id, 'tribunal' => 'TJBA']))->assertNotFound();
     }
 });
+
+it('a PDPJ ao lado da própria não soma de novo o que a própria já contou', function () {
+    $fontes = ['tjmg_eproc_primeiro_grau', 'pdpj_processos_tjmg'];
+    $linha = fn (int $i) => ['processo' => sprintf('50000%02d-00.2021.8.13.0525', $i)];
+    $lote = loteResultadoBusca(User::factory()->create(), [
+        // 200 no eproc (2 listados) e 250 na base nacional (2 listados, 1 deles o mesmo do eproc).
+        'tjmg_eproc_primeiro_grau' => ['status' => 'Positiva', 'total_registros' => 200, 'registros' => [$linha(1), $linha(2)]],
+        'pdpj_processos_tjmg' => ['status' => 'Positiva', 'total_registros' => 250, 'registros' => [$linha(2), $linha(3)]],
+    ]);
+    $resumo = $lote->resultado_resumo;
+    $resumo['busca_nacional']['fontes'] = $fontes;
+    $lote->update(['fontes_selecionadas' => $fontes, 'resultado_resumo' => $resumo]);
+
+    $r = app(ResultadoBuscaNacional::class)->montar($lote->refresh());
+
+    // 3 listados + 198 que só o eproc contou = 201; a base nacional conta 250, então faltam mais 49.
+    expect($r['listados'])->toBe(3)->and($r['nao_listados'])->toBe(247)->and($r['total'])->toBe(250);
+});
