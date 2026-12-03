@@ -115,6 +115,19 @@ it('pagar exige os dois aceites e dados válidos antes de chamar o serviço', fu
     $this->postJson($this->h.'/produtos/posso-comprar/pagar', compraCorpo($falta))->assertStatus(422);
 })->with([[['aceite_termos' => '0']], [['aceite_interesse' => '0']], [['comprador' => ['email' => 'x']]], [['imovel' => ['uf' => 'M']]], [['vendedor' => ['nome' => '']]]]);
 
+it('quem anuncia declara que é dono ou autorizado; quem compra declara interesse na compra', function () {
+    $compra = 'Tenho interesse real na compra deste imóvel';
+    $anuncio = 'Sou o dono ou tenho autorização para anunciar este imóvel, e vou usar o relatório só para isso.';
+    $this->get($this->h.'/produtos/posso-comprar/pedir')->assertOk()->assertSee($compra)->assertDontSee($anuncio);
+    $this->get($this->h.'/produtos/pronto-para-anunciar/pedir')->assertOk()->assertSee($anuncio)->assertDontSee($compra);
+
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('criar');
+    $this->postJson($this->h.'/produtos/posso-comprar/pagar', compraCorpo(['aceite_interesse' => '0']))
+        ->assertStatus(422)->assertJsonPath('errors.aceite_interesse.0', 'Confirme o interesse na compra deste imóvel.');
+    $this->postJson($this->h.'/produtos/pronto-para-anunciar/pagar', compraCorpo(['aceite_interesse' => '0']))
+        ->assertStatus(422)->assertJsonPath('errors.aceite_interesse.0', 'Confirme que você é o dono ou tem autorização para anunciar este imóvel.');
+});
+
 it('pagar devolve o link do pedido', function () {
     $p = compraPedido();
     $this->mock(PedidoFichaService::class)->shouldReceive('criar')->once()->andReturn($p);

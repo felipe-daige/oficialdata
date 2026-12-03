@@ -32,9 +32,12 @@ it('cada produto tem página e slug desconhecido dá 404', function () {
     $this->get(FICHA_HOST.'/produtos/leilao')->assertNotFound();
 });
 
-it('certidões avulsas abrem', function () {
-    $this->get(FICHA_HOST.'/certidoes')->assertOk()
-        ->assertSee('Certidão de inteiro teor')->assertSee('Quem foi dono antes');
+it('documentos avulsos abrem, com um nome só no menu, no caminho, no título e na aba', function () {
+    $r = $this->get(FICHA_HOST.'/certidoes')->assertOk()
+        ->assertSee('Certidão de inteiro teor')->assertSee('Quem foi dono antes')
+        ->assertSee('<h1>Documentos avulsos</h1>', false)->assertSee('<title>Documentos avulsos | Ficha do Imóvel</title>', false)
+        ->assertSee('/ Documentos avulsos</p>', false);
+    expect($r->getContent())->not->toContain('Certidões avulsas')->not->toContain('Certidões do imóvel');
 });
 
 it('produto que o motor ainda não entrega aparece como em breve', function () {

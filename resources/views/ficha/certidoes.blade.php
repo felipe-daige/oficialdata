@@ -3,8 +3,8 @@
 @section('conteudo')
     <header class="fi-faixa">
         <div class="fi-largura">
-            <p class="fi-trilha"><a href="{{ \App\Support\Ficha\MarcaFicha::url('/') }}">Início</a> / Certidões avulsas</p>
-            <h1>Certidões do imóvel</h1>
+            <p class="fi-trilha"><a href="{{ \App\Support\Ficha\MarcaFicha::url('/') }}">Início</a> / Documentos avulsos</p>
+            <h1>Documentos avulsos</h1>
             <p class="fi-produto__pergunta">Quando você já sabe qual documento precisa. A taxa do cartório aparece antes de pagar.</p>
         </div>
     </header>

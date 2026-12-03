@@ -188,6 +188,10 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: `/certidoes` tem um nome só para quem lê, "Documentos avulsos" (menu, caminho, título e
+  aba; a URL não mudou). No "Pronto para anunciar", o aceite obrigatório virou "Sou o dono ou tenho
+  autorização para anunciar este imóvel, e vou usar o relatório só para isso." (Felipe); antes pedia
+  interesse na compra a quem vende.
 - 2026-12-03: visual da LP v1 em todo o site, na área do cliente, no e-mail e no símbolo do PDF.
 
 - 2026-12-02: equipe do plano: o dono convida pelo e-mail, o colega entra pelo link sem senha e pede
