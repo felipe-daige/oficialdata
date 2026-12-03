@@ -18,7 +18,8 @@ use Illuminate\Support\Collection;
 /**
  * O que a área logada da Ficha mostra de cada pedido, do plano e da equipe. Só leitura: lê o que o
  * pedido e o relatório já guardam (`semaforo`, `achados`, `etapa`, `paginas`, retenção) e o extrato
- * da conta. Nenhum dado pessoal de terceiro (CPF, nome do vendedor) sai daqui.
+ * da conta. CPF e CNPJ de terceiro não saem daqui; os motivos do semáforo podem citar o vendedor pelo
+ * nome, como o PDF que o mesmo link baixa.
  */
 class AreaFicha
 {
@@ -90,8 +91,8 @@ class AreaFicha
         $modo = PedidoFichaService::PRODUTOS[$produto] ?? 'compra';
         $bens = $modo === 'bens';
         $d = (array) $p->dados;
-        $r = $p->relatorio;
-        $temPdf = filled($r?->arquivo_path);
+        $r = $this->relatorio($p, $bens);
+        $temPdf = filled($p->pdf());
         $estado = match (true) {
             $p->status === FichaPedido::AGUARDANDO_PAGAMENTO => 'pix',
             $p->status === FichaPedido::EM_PRODUCAO => 'producao',
@@ -186,19 +187,29 @@ class AreaFicha
         $precos = PrecosVitrine::todos();
         $cabe = fn (string $slug) => (int) floor($resumo['credito'] / max(0.01, round($precos[$slug]['base'] * (1 - $desconto / 100), 2)));
 
-        $transacoes = SaldoTransacao::where('user_id', $owner->id)->latest('id')->limit(30)->get();
-        $pedidos = FichaPedido::where('user_id', $owner->id)->whereNotNull('relatorio_pedido_id')
+        // A régua precisa de tudo desde o último crédito do plano; a tabela mostra isso ou os 20 últimos.
+        $inicio = SaldoTransacao::where('user_id', $owner->id)->where('type', 'credito_campanha')->max('id');
+        $transacoes = SaldoTransacao::where('user_id', $owner->id)->latest('id')
+            ->limit(max(20, $inicio ? SaldoTransacao::where('user_id', $owner->id)->where('id', '>=', $inicio)->count() : 0))->get();
+        // O débito aponta para o relatório (mesmo banco) ou direto para o pedido da Ficha (papel ficha).
+        $porRelatorio = FichaPedido::where('user_id', $owner->id)
             ->whereIn('relatorio_pedido_id', $transacoes->where('source_type', RelatorioPedido::class)->pluck('source_id')->filter()->all())
             ->get()->keyBy('relatorio_pedido_id');
+        $diretos = FichaPedido::where('user_id', $owner->id)
+            ->whereIn('id', $transacoes->where('source_type', FichaPedido::class)->pluck('source_id')->filter()->all())->get()->keyBy('id');
 
-        $movimentos = $transacoes->take(20)->map(function (SaldoTransacao $t) use ($pedidos) {
+        $movimentos = $transacoes->map(function (SaldoTransacao $t) use ($porRelatorio, $diretos) {
             [$credito, $saldo] = $this->partes($t);
-            $pedido = $t->source_type === RelatorioPedido::class ? $pedidos->get($t->source_id) : null;
+            $pedido = match ($t->source_type) {
+                RelatorioPedido::class => $porRelatorio->get($t->source_id),
+                FichaPedido::class => $diretos->get($t->source_id),
+                default => null,
+            };
 
             return [
                 'id' => $t->id,
                 'data' => $t->created_at?->timezone(self::FUSO)->format('d/m'),
-                'oque' => $pedido?->descricao() ?? $this->rotuloMovimento($t),
+                'oque' => $pedido ? ((float) $t->amount > 0 ? 'Devolução: ' : '').$pedido->descricao() : $this->rotuloMovimento($t),
                 'curto' => $pedido ? $this->curto($pedido) : null,
                 'credito' => $credito,
                 'saldo' => $saldo,
@@ -206,8 +217,8 @@ class AreaFicha
         })->values();
 
         // A régua começa no último crédito do plano: cada ficha paga com ele é um pedaço.
-        $inicio = $transacoes->firstWhere('type', 'credito_campanha');
-        $pedacos = $inicio ? $movimentos->filter(fn ($m) => $m['id'] > $inicio->id && $m['credito'] < 0)->reverse()->values() : collect();
+        $doCiclo = $inicio ? $movimentos->where('id', '>', $inicio) : collect();
+        $pedacos = $doCiclo->filter(fn ($m) => $m['credito'] < 0)->reverse()->values();
 
         return [
             'resumo' => $resumo,
@@ -216,7 +227,8 @@ class AreaFicha
             'comprar' => $cabe('posso-comprar'),
             'anunciar' => $cabe('pronto-para-anunciar'),
             'pedacos' => $pedacos,
-            'inicioRegua' => $inicio ? round($pedacos->sum(fn ($m) => -$m['credito']) + $resumo['credito'], 2) : null,
+            // O que há hoje menos tudo que entrou e saiu do crédito depois dele (a devolução conta).
+            'inicioRegua' => $inicio ? round($resumo['credito'] - $doCiclo->sum('credito'), 2) : null,
             'movimentos' => $movimentos,
         ];
     }
@@ -239,6 +251,12 @@ class AreaFicha
     public static function brl(float $v): string
     {
         return 'R$ '.number_format($v, 2, ',', '.');
+    }
+
+    /** Troca CPF e CNPJ, com ou sem pontuação, por um texto neutro. */
+    private static function semDocumento(string $texto): string
+    {
+        return (string) preg_replace('#\b(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|[A-Z\d]{2}\.?[A-Z\d]{3}\.?[A-Z\d]{3}/?[A-Z\d]{4}-?\d{2})\b#', '(documento no PDF)', $texto);
     }
 
     /** Valor com sinal, para o extrato: "- R$ 50,15", "+ R$ 499,00". Zero fica vazio. */
@@ -279,15 +297,41 @@ class AreaFicha
         ]);
     }
 
-    /** @param  array<string, mixed>  $c */
-    private function emProducao(array $c, ?RelatorioPedido $r): array
+    /**
+     * O relatório como a área precisa dele: do mesmo banco, ou do que a API contou e ficou no pedido
+     * (`dados.motor`, papel ficha).
+     *
+     * @return array{etapa: ?string, pronto: bool, semaforo: ?string, gatilhos: list<array<string, mixed>>, termometro: array<string, mixed>, paginas: ?int, concluido: ?CarbonInterface, rotulos: array<string, string>}
+     */
+    private function relatorio(FichaPedido $p, bool $bens): array
     {
-        $nomes = $r ? array_values($r->rotulosEtapas()) : array_values(RelatorioPedido::ETAPAS);
+        $r = $p->relatorio;
+        $m = (array) data_get($p->dados, 'motor', []);
+        $rotulos = ($r ?? new RelatorioPedido(['tipo' => $bens ? 'bens' : 'imovel']))->rotulosEtapas();
+
+        return $r !== null ? [
+            'etapa' => $r->etapa, 'pronto' => $r->pronto(), 'semaforo' => $r->semaforo,
+            'gatilhos' => array_values((array) data_get($r->achados, 'semaforo.gatilhos', [])), 'termometro' => (array) data_get($r->achados, 'termometro', []),
+            'paginas' => $r->paginas ? (int) $r->paginas : null, 'concluido' => $r->concluido_em, 'rotulos' => $rotulos,
+        ] : [
+            'etapa' => $m['etapa'] ?? null, 'pronto' => $p->status === FichaPedido::PRONTO, 'semaforo' => data_get($m, 'resultado.semaforo'),
+            'gatilhos' => array_values((array) data_get($m, 'resultado.gatilhos', [])), 'termometro' => (array) data_get($m, 'resultado.termometro', []),
+            'paginas' => data_get($m, 'resultado.paginas') ? (int) data_get($m, 'resultado.paginas') : null, 'concluido' => $p->avisado_pronto_em, 'rotulos' => $rotulos,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $c
+     * @param  array<string, mixed>  $r  AreaFicha::relatorio()
+     */
+    private function emProducao(array $c, array $r): array
+    {
+        $nomes = array_values($r['rotulos']);
         if ($c['modo'] === 'anunciar') {
             $nomes = array_map(fn ($n) => $n === 'Vendedores e prefeitura' ? 'Dono e prefeitura' : $n, $nomes);
         }
-        $chaves = $r ? array_keys($r->rotulosEtapas()) : array_keys(RelatorioPedido::ETAPAS);
-        $agora = $r === null ? 0 : ($r->pronto() ? count($nomes) - 1 : max(0, (int) array_search($r->etapa, $chaves, true)));
+        $achou = array_search($r['etapa'], array_keys($r['rotulos']), true);
+        $agora = $r['pronto'] ? count($nomes) - 1 : ($achou === false ? 0 : (int) $achou);
         $etapas = [];
         foreach ($nomes as $i => $nome) {
             $etapas[] = [
@@ -301,14 +345,17 @@ class AreaFicha
         return array_merge($c, ['tom' => 'info', 'selo' => ($agora + 1).' de '.count($nomes), 'nota' => self::AGORA[$nomes[$agora]] ?? 'Em andamento', 'etapas' => $etapas]);
     }
 
-    /** @param  array<string, mixed>  $c */
-    private function pronto(array $c, FichaPedido $p, RelatorioPedido $r, string $modo): array
+    /**
+     * @param  array<string, mixed>  $c
+     * @param  array<string, mixed>  $r  AreaFicha::relatorio()
+     */
+    private function pronto(array $c, FichaPedido $p, array $r, string $modo): array
     {
-        $expira = data_get($r->composicao, 'retencao.expira_em');
+        $expira = $p->pdfExpiraEm();
         $c = array_merge($c, [
-            'pronta' => 'pronta em '.(($r->concluido_em ?? $p->updated_at)?->timezone(self::FUSO)->format('d/m/Y')),
-            'ate' => $expira ? CarbonImmutable::parse($expira)->timezone(self::FUSO)->format('d/m/Y') : null,
-            'paginas' => $r->paginas ? 'PDF de '.$r->paginas.' páginas' : 'PDF pronto',
+            'pronta' => 'pronta em '.(($r['concluido'] ?? $p->updated_at)?->timezone(self::FUSO)->format('d/m/Y')),
+            'ate' => $expira?->timezone(self::FUSO)->format('d/m/Y'),
+            'paginas' => $r['paginas'] ? 'PDF de '.$r['paginas'].' páginas' : 'PDF pronto',
             'pdf' => MarcaFicha::url('/pedidos/'.$p->token.'/documento'),
             'feitos' => array_map('intval', (array) data_get($p->dados, 'feitos', [])),
             'motivos' => [],
@@ -316,8 +363,8 @@ class AreaFicha
         ]);
 
         if ($modo === 'bens') {
-            $faixa = (string) data_get($r->achados, 'termometro.faixa');
-            $contagens = (array) data_get($r->achados, 'termometro.contagens', []);
+            $faixa = (string) ($r['termometro']['faixa'] ?? '');
+            $contagens = (array) ($r['termometro']['contagens'] ?? []);
             $motivos = [];
             foreach (self::ROTULO_BENS as $tipo => [$um, $varios]) {
                 if (($n = (int) ($contagens[$tipo] ?? 0)) > 0) {
@@ -325,27 +372,30 @@ class AreaFicha
                 }
             }
             $rotulo = TermometroBens::rotulo($faixa ?: null);
+            $temMatricula = (int) ($contagens['imovel_matriculado'] ?? 0) > 0;
 
             return array_merge($c, [
                 'tom' => $faixa === 'localizados' ? 'verde' : ($faixa === 'indicios' ? 'amarelo' : 'info'),
                 // Na lista o selo é curto; o carimbo da ficha aberta diz por extenso.
                 'selo' => ['localizados' => 'Localizados', 'indicios' => 'Indícios', 'nada' => 'Nada'][$faixa] ?? 'Inconclusivo',
                 'carimbo' => $rotulo,
-                'nota' => $motivos !== [] ? 'Aparece em '.$motivos[0]['texto'] : $rotulo,
+                'nota' => $motivos !== [] ? 'Achamos '.$motivos[0]['texto'] : $rotulo,
                 'resumo' => match ($faixa) {
-                    'localizados' => 'A pessoa aparece em cartórios dos estados pesquisados. É indício: só a matrícula confirma quem é o dono.',
+                    'localizados' => $temMatricula ? 'A pessoa aparece em cartórios dos estados pesquisados. É indício: só a matrícula confirma quem é o dono.'
+                        : 'Achamos bens em nome da pessoa nas bases consultadas. Os detalhes estão no PDF.',
                     'indicios' => 'Não achamos bem registrado em nome da pessoa, mas há sinais de patrimônio, como empresas. Veja o PDF.',
                     'nada' => 'Nada localizado em nome da pessoa nos estados pesquisados.',
                     default => 'Nem todas as fontes responderam. O PDF mostra o que foi consultado.',
                 },
                 'motivos' => $motivos,
                 'tituloFazer' => 'Para confirmar',
-                'fazer' => $faixa === 'localizados' ? self::FAZER_BENS : [],
+                'fazer' => $temMatricula ? self::FAZER_BENS : [],
             ]);
         }
 
-        $cor = (string) $r->semaforo;
-        $gatilhos = array_values((array) data_get($r->achados, 'semaforo.gatilhos', []));
+        $cor = (string) $r['semaforo'];
+        // Sem nome conferido, o motivo traz o documento no lugar: na tela ele não aparece.
+        $gatilhos = array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => self::semDocumento((string) ($g['texto'] ?? ''))], $r['gatilhos']);
         $anuncia = $modo === 'anunciar';
         $lista = $anuncia ? MontarRelatorioImovel::CHECKLIST_ANUNCIAR : MontarRelatorioImovel::CHECKLIST;
         $tom = in_array($cor, [RelatorioPedido::SEMAFORO_VERDE, RelatorioPedido::SEMAFORO_AMARELO, RelatorioPedido::SEMAFORO_VERMELHO], true) ? $cor : 'info';
@@ -359,7 +409,7 @@ class AreaFicha
             'nota' => match (true) {
                 $cor === RelatorioPedido::SEMAFORO_VERDE => 'Nenhum impedimento encontrado',
                 $n > 1 && $cor !== RelatorioPedido::SEMAFORO_VERMELHO => $n.' pontos de atenção',
-                $n > 0 => (string) ($gatilhos[0]['texto'] ?? ''),
+                $n > 0 => $gatilhos[0]['texto'],
                 default => 'Pronta para baixar',
             },
             'resumo' => match ($cor) {
@@ -368,9 +418,9 @@ class AreaFicha
                 RelatorioPedido::SEMAFORO_VERMELHO => $anuncia ? 'Há impedimento grave para vender. Fale com um advogado antes de anunciar.' : 'Há impedimento grave. Não pague nada antes de falar com um advogado.',
                 default => 'O relatório está pronto. Os detalhes estão no PDF.',
             },
-            'motivos' => array_map(fn ($g) => ['tom' => in_array($g['cor'] ?? null, ['verde', 'amarelo', 'vermelho'], true) ? $g['cor'] : 'amarelo', 'texto' => (string) ($g['texto'] ?? '')], array_slice($gatilhos, 0, 5)),
+            'motivos' => array_map(fn ($g) => ['tom' => in_array($g['cor'] ?? null, ['verde', 'amarelo', 'vermelho'], true) ? $g['cor'] : 'amarelo', 'texto' => $g['texto']], array_slice($gatilhos, 0, 5)),
             'mais' => max(0, $n - 5),
-            'tituloFazer' => $cor === RelatorioPedido::SEMAFORO_VERMELHO ? 'Antes de qualquer pagamento' : ($anuncia ? 'Antes de anunciar, tenha em mãos' : 'Antes de assinar, peça'),
+            'tituloFazer' => $anuncia ? 'Antes de anunciar, tenha em mãos' : ($cor === RelatorioPedido::SEMAFORO_VERMELHO ? 'Antes de qualquer pagamento' : 'Antes de assinar, peça'),
             'fazer' => $cor === RelatorioPedido::SEMAFORO_VERMELHO && ! $anuncia ? array_merge([self::ADVOGADO], $lista) : $lista,
         ]);
     }
@@ -412,7 +462,8 @@ class AreaFicha
             $t->type === 'credito_campanha_expiracao' => 'Crédito do plano que venceu',
             $t->type === 'relatorio' => 'Ficha',
             str_contains((string) $t->type, 'estorno') || str_contains((string) $t->type, 'refund') => 'Devolução',
-            (float) $t->amount > 0 => 'Pix recebido',
+            $t->type === 'purchase' => 'Pix recebido',
+            (float) $t->amount > 0 => 'Entrada no saldo',
             default => 'Débito',
         };
     }

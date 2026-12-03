@@ -139,3 +139,42 @@ it('a nova ficha logada usa a área e o recibo com crédito e saldo; sem conta, 
     $this->get($this->h.'/produtos/posso-comprar/pedir')->assertOk()->assertDontSee('a-rail', false)
         ->assertSee('name="comprador[email]"', false)->assertSee('a a--site', false);
 });
+
+it('motivo com CPF ou CNPJ no lugar do nome aparece sem o número', function () {
+    $u = alfConta();
+    $p = alfPedido($u);
+    alfRelatorio($p, ['semaforo' => 'vermelho', 'achados' => ['semaforo' => ['cor' => 'vermelho', 'gatilhos' => [
+        ['cor' => 'vermelho', 'texto' => 'Vendedor 11144477735: alto risco nas certidões e processos.'],
+        ['cor' => 'amarelo', 'texto' => 'Ação contra 12.345.678/0001-95 já existia quando o imóvel foi transmitido.'],
+    ]]]]);
+
+    $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('alto risco nas certidões')
+        ->assertDontSee('11144477735')->assertDontSee('12.345.678/0001-95');
+});
+
+it('a régua soma todas as fichas desde o crédito do mês, mesmo além de 20, e a devolução não infla o começo', function () {
+    $u = alfConta(['credits' => 100, 'credito_campanha_restante' => 100, 'credito_campanha_expira_em' => now()->addDays(50)]);
+    $p = alfPedido($u);
+    $r = alfRelatorio($p);
+    SaldoTransacao::create(['user_id' => $u->id, 'amount' => 1199, 'balance_after' => 0, 'type' => 'credito_campanha']);
+    foreach (range(1, 25) as $i) {
+        SaldoTransacao::create(['user_id' => $u->id, 'amount' => -50, 'balance_after' => 0, 'type' => 'relatorio', 'valor_campanha' => 50, 'source_type' => RelatorioPedido::class, 'source_id' => $r->id]);
+    }
+    SaldoTransacao::create(['user_id' => $u->id, 'amount' => 151, 'balance_after' => 0, 'type' => 'relatorio_estorno', 'valor_campanha' => 151, 'source_type' => RelatorioPedido::class, 'source_id' => $r->id]);
+
+    $tela = app(App\Support\Ficha\AreaFicha::class)->plano($u->fresh());
+    expect($tela['pedacos'])->toHaveCount(25)->and($tela['inicioRegua'])->toBe(1199.0)
+        ->and($tela['movimentos'][0]['oque'])->toBe('Devolução: Matrícula 48213, Campinas, SP');
+});
+
+it('vermelho em Pronto para anunciar fala com quem vende, e busca sem matrícula não promete cartório', function () {
+    $u = alfConta();
+    $p = alfPedido($u, FichaPedido::PRONTO, ['produto' => 'pronto-para-anunciar']);
+    alfRelatorio($p, ['semaforo' => 'vermelho', 'achados' => ['semaforo' => ['cor' => 'vermelho', 'gatilhos' => [['cor' => 'vermelho', 'texto' => 'Penhora em vigor (Av.12).']]]]]);
+    $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertSee('Antes de anunciar, tenha em mãos')->assertDontSee('Antes de qualquer pagamento');
+
+    $b = alfPedido($u, FichaPedido::PRONTO, ['produto' => 'imoveis-da-pessoa']);
+    $b->update(['dados' => ['tipo' => 'bens', 'ufs' => ['SP']]]);
+    alfRelatorio($b, ['tipo' => 'bens', 'achados' => ['termometro' => ['faixa' => 'localizados', 'contagens' => ['marca' => 1]]]]);
+    $this->get($this->h.'/pedidos/'.$b->token)->assertSee('1 marca registrada')->assertSee('nas bases consultadas')->assertDontSee('aparece em cartórios')->assertDontSee('Para confirmar');
+});

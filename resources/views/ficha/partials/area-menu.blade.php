@@ -8,6 +8,8 @@
         ['plano', '/conta/plano', 'cartao', 'Plano e crédito', 'Plano'],
         ['equipe', '/conta/equipe', 'equipe', 'Equipe', 'Equipe'],
     ];
+    // Admin só existe na instalação própria da Ficha (papel ficha): os pedidos de todas as contas.
+    $admin = app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user());
     $nova = MarcaFicha::url('/produtos/posso-comprar/pedir');
     $esperando = $m['esperando'] > 0 ? ($m['esperando'] === 1 ? '1 pedido esperando o Pix' : $m['esperando'].' pedidos esperando o Pix') : null;
 @endphp
@@ -24,6 +26,9 @@
                 @if ($chave === 'pedidos' && $esperando)<span class="a-conta" title="{{ $esperando }}"><span aria-hidden="true">{{ $m['esperando'] }}</span><span class="a-sr">, {{ $esperando }}</span></span>@endif
             </a>
         @endforeach
+        @if ($admin)
+            <a href="{{ MarcaFicha::url('/conta/admin/pedidos') }}" @if ($aba === 'admin') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'escudo'])Todos os pedidos</a>
+        @endif
     </nav>
     <div class="a-rail__pe">
         @if ($m['plano'])
@@ -45,6 +50,7 @@
 </aside>
 <header class="a-topo-cel">
     <a class="a-marca" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.icone', ['nome' => 'marca', 'traco' => '1.5', 'classe' => 'a-marca__icone'])<strong>{{ MarcaFicha::NOME }}</strong></a>
+    @if ($admin)<a class="a-icone" href="{{ MarcaFicha::url('/conta/admin/pedidos') }}" aria-label="Todos os pedidos" title="Todos os pedidos">@include('ficha.partials.icone', ['nome' => 'escudo'])</a>@endif
     @include('ficha.partials.tema')
     <form class="a-sair" method="POST" action="{{ MarcaFicha::url('/sair') }}">@csrf<button class="a-icone" type="submit" aria-label="Sair" title="Sair">@include('ficha.partials.icone', ['nome' => 'sair'])</button></form>
 </header>

@@ -83,25 +83,19 @@
                     </div>
                 </section>
             @endif
-
-            @unless ($conta)
-                <section class="a-bloco" data-pos-cotacao hidden>
-                    <h2>Seus dados</h2>
-                    <p>Para mandar o Pix e avisar quando a ficha ficar pronta.</p>
-                    <div class="a-grade">
-                        <label class="a-campo">Seu nome<input name="comprador[nome]" autocomplete="name" required></label>
-                        <label class="a-campo">Seu e-mail<input type="email" name="comprador[email]" autocomplete="email" required></label>
-                        <label class="a-campo">Seu CPF ou CNPJ<input name="comprador[documento]" required></label>
-                    </div>
-                </section>
-            @endunless
         </div>
 
-        <aside class="a-recibo" aria-live="polite">
+        <aside class="a-recibo">
             <p class="a-recibo__topo"><strong>Resumo</strong><span id="recibo-situacao">Estimativa</span></p>
-            <dl id="recibo-linhas"></dl>
+            <dl id="recibo-linhas" aria-live="polite"></dl>
             <p class="a-erro" id="ficha-erro" role="alert" hidden></p>
-            <div id="ficha-pagamento" data-pos-cotacao hidden>
+            <div class="a-recibo__pagar" id="ficha-pagamento" data-pos-cotacao hidden>
+                @unless ($conta)
+                    <p class="a-fina">Seus dados, para mandar o Pix e avisar quando a ficha ficar pronta.</p>
+                    <label class="a-campo">Seu nome<input name="comprador[nome]" autocomplete="name" required></label>
+                    <label class="a-campo">Seu e-mail<input type="email" name="comprador[email]" autocomplete="email" required></label>
+                    <label class="a-campo">Seu CPF ou CNPJ<input name="comprador[documento]" required></label>
+                @endunless
                 @unless ($bens)
                     <label class="a-aceite"><input type="checkbox" name="aceite_interesse" value="1"><span>{{ $textoInteresse }}</span></label>
                 @endunless

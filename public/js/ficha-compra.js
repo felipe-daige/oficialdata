@@ -72,7 +72,7 @@
                 pagar.textContent = p.pix ? 'Gerar o Pix de ' + p.pix : 'Pedir a ficha';
                 nota.textContent = !p.pix ? 'Sem Pix: a ficha começa agora.'
                     : p.minimo ? 'O Pix mínimo é ' + p.pix + '. O que sobrar fica no saldo da conta.' : 'A ficha começa quando o Pix cair.';
-                (form.querySelector('[data-pos-cotacao] input') || pagar).focus({ preventScroll: true });
+                form.querySelector('[data-pos-cotacao] input').focus({ preventScroll: true });
             }).catch(function (e) { mostrarErro(e.message); });
         });
         // Mudou o imóvel, a pessoa ou os estados: o valor exato deixa de valer e volta a estimativa.

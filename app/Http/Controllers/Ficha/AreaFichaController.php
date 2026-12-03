@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
+use App\Models\FichaPedido;
 use App\Models\User;
 use App\Services\Ficha\CompradorFicha;
 use App\Services\Ficha\LoginFicha;

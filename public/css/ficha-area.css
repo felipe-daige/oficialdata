@@ -136,3 +136,8 @@ color:var(--tinta);font-family:'Manrope',system-ui,sans-serif;font-size:16px;lin
 .a a.a-btn--limao{color:#092518}
 .a-item__texto{grid-template-columns:minmax(0,1fr)}.a-item__linha strong{overflow:hidden;text-overflow:ellipsis}
 .a-bloco>p{margin-top:4px}
+.a-tabela--admin td{vertical-align:top;font-size:15px}.a-tabela--admin :is(th,td):nth-child(n+3){text-align:left;white-space:normal}.a-tabela--admin :is(th,td):last-child{text-align:right;white-space:nowrap}
+.a-recibo__pagar{display:grid;gap:14px}
+@media (min-width:861px){.a-recibo{max-height:calc(100vh - 48px);overflow-y:auto}.a-regua__barra{overflow-x:auto}}
+.a .a-tabela tr[data-sel="true"] a{color:#092518}
+@media (max-width:1240px){.a-app .a-pix{grid-template-columns:minmax(0,1fr)}}

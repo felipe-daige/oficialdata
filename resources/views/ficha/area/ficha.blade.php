@@ -1,6 +1,6 @@
 {{--
     Um pedido aberto, como ficha de papel com a aba do produto. Serve à área logada e a quem abre o
-    link do e-mail sem conta. `$c` vem de AreaFicha::cartao(). Nada de dado pessoal de terceiro aqui.
+    link do e-mail sem conta. `$c` vem de AreaFicha::cartao(). CPF e CNPJ de terceiro nunca aparecem aqui.
 --}}
 @php use App\Support\Ficha\MarcaFicha; @endphp
 <article class="a-ficha" data-tom="{{ $c['tom'] }}" id="ficha-pedido" data-status="{{ $c['status'] }}" data-situacao="{{ $c['url'] }}/situacao" data-feito="{{ $c['url'] }}/feito">

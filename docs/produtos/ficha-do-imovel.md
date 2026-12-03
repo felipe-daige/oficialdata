@@ -130,6 +130,13 @@ CSS em `public/css/ficha-area.css`, JS em `public/js/ficha-area.js`. O que cada 
   parte do crédito). O extrato mostra o pedido pela matrícula, nunca a descrição do lançamento, que
   traz o CPF do vendedor.
 - **Equipe:** quanto cada pessoa pediu no mês (pedidos da conta por `autor_user_id`, sem o Pix vencido).
+- **Papel ficha** (relatório em outro banco): `GET /v1/relatorios/{protocolo}` traz `etapa` e, pronto,
+  `resultado`; `PedidoFichaService::guardarAndamento` grava em `dados.motor`, e `AreaFicha::relatorio()` lê
+  do relatório local ou dali. `motor` e `feitos` ficam fora da comparação do duplo clique. A retenção de 6
+  meses apaga também os motivos, que podem citar o vendedor pelo nome.
+- **Na tela, CPF e CNPJ de terceiro não aparecem** (`semDocumento`). O nome do vendedor pode aparecer num
+  motivo, como no PDF que o mesmo link baixa.
+- **Admin** (`/conta/admin/pedidos`): mesma casca, item "Todos os pedidos" só para admin no papel ficha.
 
 ## Como ligar
 
