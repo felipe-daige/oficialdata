@@ -480,6 +480,8 @@ Validação principal: 83 testes/497 asserções, cobrindo nova request/POST, is
 
 Log 15/10/2026 — Corrigida abertura lenta por milhares de leituras repetidas e trabalho desnecessário na paginação; medições reais e regressões registradas.
 
+Log 03/12/2026: o reaproveitamento passa a valer também no `GET /app/consultas` (só essa URL; subrotas e POST seguem relendo). No teste com plano Essencial a tela foi de 870 para 173 consultas ao banco; `LeituraProcessosTest` limita a 250 e compara o catálogo da tela com o cálculo sem reaproveitamento em três planos.
+
 
 ## Cobertura da busca e cota ordinária — 15/10/2026
 
