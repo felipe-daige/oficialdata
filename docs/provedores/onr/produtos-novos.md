@@ -9,11 +9,11 @@ tags: [provedor, onr, catalogo, precos]
 
 Dezenove produtos entraram como **"Em breve"** em 30/11/2026 (pedido do Felipe; os oito primeiros e, no mesmo dia, as dez certidões e a indisponibilidade de bens): card na vitrine
 (`?roadmap=1`) e página na documentação da API, **sem endpoint e sem robô**. Nenhum tem
-classe no `FonteRegistry`. Desde 02/12/2026 (Felipe) o card mostra **preço previsto** quando as duas metades
-são conhecidas (`App\Support\Onr\PrecoPrevistoOnr`): a taxa aprovada da família (abaixo) para o plano de quem
-vê, mais o menor emolumento medido na tabela pública; na API, a taxa avulso × Integrador "a partir de", mais
-o emolumento. Sem taxa decidida (monitor registral, e-protocolo, pesquisa prévia nacional, CNIB), segue "Sob
-consulta". `localizar por endereço` segue fora, por decisão do Felipe.
+classe no `FonteRegistry`. Desde 02/12/2026 (Felipe) todo card mostra **o nosso preço**
+(`App\Support\Onr\PrecoPrevistoOnr`): a taxa da família (abaixo) no plano de quem vê, "+ cartório", e a linha
+"valor do cartório informado após o pedido"; o tooltip traz a faixa medida na tabela pública, quando há. Em breve
+leva "previsto"; a certidão por tipo aberta leva o botão "Ver preço e pedir" para a tela própria. Na API, a taxa
+avulso × Integrador "a partir de", mais o emolumento; o CNIB, sem cartório, na faixa de caminho próprio. `localizar por endereço` segue fora, por decisão do Felipe.
 
 Classe base: `App\Services\Api\EspecificacaoOnrEmBreve` (a porta fechada é testada em
 `OnrEmBreveTest` e no `CatalogoApisPropriasTest`). Abrir um produto: criar a fonte, trocar a base da
@@ -208,7 +208,8 @@ do robô) e uma `RegistradoresCertidaoTipoFonte` por produto, para a conferênci
 
 - **Portões** (`consultas.registradores.certidoes_tipo`): `CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_HABILITADO`
   (padrão `false`: tela e rotas 404, card segue "Em breve"), `..._SOMENTE_ADMIN` (padrão `true`), `..._LIMITE`
-  (padrão 1 pedido pago em curso, contando a emissão). Exige 1º depósito.
+  (padrão 10 envios pagos ainda sem protocolo; a emissão no cartório não conta, Felipe 03/12/2026; -1 = sem
+  limite). Exige 1º depósito.
 - **Preço:** valor do cartório cotado ao vivo + taxa do inteiro teor (`PrecoOnr::detalhar('registradores_certidao', …)`):
   Gratuito, ônus em SP 1º, 57,57 + 39,90 = **97,47**.
 - **Estados:** `ctipo_cotando` → `ctipo_cotada` (versão, 60 min) → `ctipo_enviando` → protocolo `P…D` →
@@ -224,7 +225,7 @@ do robô) e uma `RegistradoresCertidaoTipoFonte` por produto, para a conferênci
   pago por um cartório que demora mais que o padrão.
 - **Vitrine:** com o portão fechado (ou sem piloto para a conta) o card fica "Em breve" e só aparece no "o que
   vem por aí" (`?roadmap=1`, contado e escondido pelo estado do card, não pelo registro). Com o portão aberto
-  para a conta, o card vira "Solicitar orçamento" e leva à tela, nunca ao carrinho genérico.
+  para a conta, o card mostra a taxa, selo "Ativa" e o botão "Ver preço e pedir" para a tela, nunca o carrinho.
 - **Falta:** fluxo de orçamento (F2b, depende de medir o carrinho com um pedido real: OK do Felipe); conferir se
   o PDF desses tipos traz o código do validador (`FonteExigeCodigoNoPdf`); sem ele a entrega cai no caminho de
   entrega manual que já existe; API e card com chamada para a tela na abertura.
@@ -251,7 +252,9 @@ dentro do produto de ônus.
 
 - [x] Taxa da casa por produto (Felipe, 01/12/2026): pesquisas = taxa da pesquisa prévia, por pedido; certidão
   com valor fixo na UF = taxa do inteiro teor; certidão com orçamento ("cálculo") = taxa da cadeia dominial.
-  Monitor, protocolo eletrônico e indisponibilidade ficam fora do padrão, para depois.
+  Os quatro restantes (Felipe, 02/12/2026, "por família"): pesquisa prévia nacional = taxa da prévia, por
+  pedido; monitor registral = taxa do inteiro teor; protocolo eletrônico (o cartório calcula) = taxa da cadeia;
+  indisponibilidade (CNIB, sem cartório) = consulta comum, R$ 2,99 na tela e faixa própria na API.
 - [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12 (seção acima); faltam monitor, e-protocolo, endereço e os 3 tipos não achados.
 - [ ] Ato pago em alvo próprio, com OK do Felipe, e PDF conferido.
 - [ ] Monitor: confirmar unidade do valor, forma do aviso e cidades atendidas.
@@ -268,6 +271,9 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 - 2026-12-01: sistema das certidões por tipo (F2a): tela, cotação ao vivo, débito único, envio pago uma vez e entrega pela conferência do inteiro teor; só o modo tabelado; portão fechado.
 - 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (344 testes, depois da revisão). Lado Laravel a seguir.
+- 2026-12-02: taxa dos quatro restantes decidida por família; card mostra a taxa + "valor do cartório informado após o pedido" (em breve e aberto); abertura vigiada das 11 certidões por tipo autorizada pelo Felipe.
+- 2026-12-03: o limite das certidões por tipo vira freio de envio sem protocolo (10) e não conta mais a emissão: com 1, um pedido pararia a venda por dias.
+- 2026-12-03: card aberto não promete o fluxo orçado (F2b) nem chama de "previsto" o que já vende; `CatalogoApisPropriasTest`, vermelho na `main` desde o #112, passa a provar que abrir a tela não abre a API.
 - 2026-12-02: preço previsto nos cards em breve (vitrine e API) para a pesquisa qualificada e as 14 certidões; os outros quatro seguem sem preço.
 - 2026-12-01: formulário da Certidão Digital medido por tipo até a confirmação (R$ 0, 4 cartórios): 13 tipos, 15 formas de pedir, preço fixo ou "orça depois" por tipo.
 - 2026-12-01: taxa por tipo aprovada (pesquisa / certidão fixa / certidão com orçamento); pesquisa qualificada R$ 29,90 por pedido.

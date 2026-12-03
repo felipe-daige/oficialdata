@@ -153,14 +153,19 @@ it('confirmar recusa sem debitar', function (Closure $ajuste) {
     }],
 ]);
 
-it('o modo vigiado conta envio e emissão em curso', function () {
+// Felipe, 03/12/2026: "o sistema não pode travar por 1 pedido". A vaga é do envio ainda sem protocolo,
+// que leva minutos; a emissão no cartório, que leva dias, não segura ninguém.
+it('o modo vigiado conta só o envio sem protocolo: emissão não trava o próximo cliente', function () {
     config(['consultas.registradores.certidoes_tipo.limite_pedidos' => 1]);
     $u = ctDono();
     $a = ctConfirmado($u);
-    app(T::class)->registrarProtocolo($a, 'P26120100001D');
     $b = ctCotada($u, ['cartorio' => 2]);
     expect(fn () => app(T::class)->confirmar($b, $u, $b->correlacao['versao']))->toThrow(ValidationException::class)
         ->and(ctDebitos($u))->toBe(-97.47);
+
+    app(T::class)->registrarProtocolo($a, 'P26120100001D');
+    app(T::class)->confirmar($b->fresh(), $u, $b->correlacao['versao']);
+    expect($b->fresh()->estado)->toBe(T::ENVIANDO)->and(ctDebitos($u))->toBe(-194.94);
 });
 
 it('protocolo entrega o pedido à conferência do inteiro teor, uma vez, com o custo', function () {

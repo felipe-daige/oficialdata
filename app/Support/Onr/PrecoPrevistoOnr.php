@@ -14,15 +14,24 @@ use App\Support\Dinheiro;
  *    para o plano de quem vê, exatamente como o pedido real a calcula na cotação;
  *  - o emolumento MEDIDO na tabela pública do ONR ({@see TabelaPublicaOnr}, um cartório por estado,
  *    com a data da medição). "A partir de" usa o menor valor medido.
- * Produto sem taxa decidida (monitor registral, e-protocolo, pesquisa prévia nacional, CNIB) fica
- * fora: o card segue "Sob consulta" até o Felipe decidir o preço. Ver feedback "preço na tela:
- * medir antes".
+ * Sem medição do cartório (pesquisa prévia nacional, protocolo eletrônico) o card mostra só a taxa e diz
+ * que o valor do cartório vem depois do pedido. Ver feedback "preço na tela: medir antes".
  */
 final class PrecoPrevistoOnr
 {
-    /** chave da fonte em breve => [chave da taxa em {@see PrecoOnr}, serviço em {@see TabelaPublicaOnr}] */
+    /**
+     * chave => [chave da taxa em {@see PrecoOnr} (null = consulta comum, sem cartório), serviço em
+     * {@see TabelaPublicaOnr} (null = valor do cartório não medido: só se informa depois do pedido)].
+     * Família aprovada pelo Felipe em 01/12 e 02/12/2026: pesquisas = taxa da prévia, por pedido; certidão
+     * e monitor = taxa do inteiro teor; protocolo eletrônico (o cartório calcula) = taxa da cadeia; CNIB =
+     * consulta comum.
+     */
     private const TAXA_DE = [
         'registradores_pesquisa_qualificada' => ['pesquisa_previa_bens', 'pesquisa_qualificada'],
+        'pesquisa_previa_nacional' => ['pesquisa_previa_bens', null],
+        'registradores_monitor_registral' => ['registradores_certidao', 'monitor_registral'],
+        'registradores_eprotocolo' => [PrecoOnr::CADEIA, null],
+        'cnib_indisponibilidade' => [null, null],
         'registradores_certidao_onus' => ['registradores_certidao', 'certidao_onus'],
         'registradores_certidao_vintenaria' => ['registradores_certidao', 'certidao_vintenaria'],
         'registradores_certidao_transcricao' => ['registradores_certidao', 'certidao_transcricao'],
@@ -40,54 +49,89 @@ final class PrecoPrevistoOnr
     ];
 
     /**
-     * @return array{taxa: float, emolumento_min: float, uf_min: string, emolumento_max: float, uf_max: string, a_partir_de: float, texto: string}|null
+     * `taxa` é o NOSSO preço (o que o card mostra); `cartorio` diz se há valor de cartório por cima, que
+     * só se conhece depois do pedido. `a_partir_de` soma o menor valor medido, quando há medição.
+     * `$aberta` = já à venda pela tela própria: o texto não promete o que ainda não existe.
+     *
+     * @return array{taxa: float, cartorio: bool, emolumento_min: ?float, uf_min: ?string, emolumento_max: ?float, uf_max: ?string, a_partir_de: float, texto: string}|null
      */
-    public static function paraVitrine(string $chave, ?int $userId): ?array
+    public static function paraVitrine(string $chave, ?int $userId, bool $aberta = false): ?array
     {
-        [$taxaDe, $servico] = self::TAXA_DE[$chave] ?? [null, null];
-        $valores = $servico === null ? [] : TabelaPublicaOnr::valores($servico);
-        if ($valores === []) {
+        if (! array_key_exists($chave, self::TAXA_DE)) {
             return null;
         }
+        [$taxaDe, $servico] = self::TAXA_DE[$chave];
 
-        $min = min($valores);
-        $max = max($valores);
-        $ufMin = (string) array_search($min, $valores, true);
-        $ufMax = (string) array_search($max, $valores, true);
+        if ($taxaDe === null) {
+            $preco = (float) config('advocacia.preco_gratuito_por_categoria.simples', 2.99);
+
+            return ['taxa' => $preco, 'cartorio' => false, 'emolumento_min' => null, 'uf_min' => null,
+                'emolumento_max' => null, 'uf_max' => null, 'a_partir_de' => $preco,
+                'texto' => 'Consulta comum, sem valor de cartório: gasta 1 da cota do plano ou custa '.Dinheiro::brl($preco).' avulsa.'];
+        }
+
+        $valores = $servico === null ? [] : TabelaPublicaOnr::valores($servico);
+        $min = $valores === [] ? null : min($valores);
+        $max = $valores === [] ? null : max($valores);
+        $ufMin = $min === null ? null : (string) array_search($min, $valores, true);
+        $ufMax = $max === null ? null : (string) array_search($max, $valores, true);
         $alvo = $userId !== null ? ['user_id' => $userId] : [];
-        $preco = PrecoOnr::detalhar($taxaDe, $min, 0.0, $alvo);
+        $preco = PrecoOnr::detalhar($taxaDe, $min ?? 0.0, 0.0, $alvo);
         $taxa = (float) $preco['taxa_servico'];
+
+        $texto = 'Taxa de '.Dinheiro::brl($taxa).($taxaDe === 'pesquisa_previa_bens' ? ' por pedido' : '').' mais '
+            .match (true) {
+                $chave === 'pesquisa_previa_nacional' => 'o valor dos cartórios de cada estado, informado após o pedido.',
+                $taxaDe === PrecoOnr::CADEIA => 'o emolumento do registro, calculado pelo cartório e informado após o pedido.',
+                default => 'o valor do cartório, informado após o pedido.',
+            };
+        if ($min !== null) {
+            $texto .= ' Na tabela pública do registro de imóveis, medida em '.TabelaPublicaOnr::MEDIDO_EM.', o cartório vai de '
+                .Dinheiro::brl($min).' ('.$ufMin.') a '.Dinheiro::brl($max).' ('.$ufMax.').';
+        }
         // Certidão orçada pelo cartório leva a taxa da cadeia (regra aprovada em 01/12/2026).
-        $orcados = $taxaDe === 'registradores_certidao' ? TabelaPublicaOnr::orcadosDepois($servico) : [];
-        $avisoOrcado = $orcados === [] ? '' : ' Onde o cartório calcula o valor depois do pedido ('.implode(', ', $orcados)
-            .'), a taxa é de '.Dinheiro::brl((float) PrecoOnr::detalhar(PrecoOnr::CADEIA, 0.0, 0.0, $alvo)['taxa_servico']).'.';
+        $orcados = $taxaDe === 'registradores_certidao' && $servico !== null && str_starts_with($servico, 'certidao_')
+            ? TabelaPublicaOnr::orcadosDepois($servico) : [];
+        if ($orcados !== [] && $aberta) {
+            // À venda só no valor fixo: o fluxo orçado pelo cartório (F2b) ainda não existe.
+            $texto .= ' Onde o cartório calcula o valor depois do pedido ('.implode(', ', $orcados).'), ainda não atendemos: a tela avisa e nada é cobrado.';
+        } elseif ($orcados !== []) {
+            $texto .= ' Onde o cartório calcula o valor depois do pedido ('.implode(', ', $orcados).'), a taxa é de '
+                .Dinheiro::brl((float) PrecoOnr::detalhar(PrecoOnr::CADEIA, 0.0, 0.0, $alvo)['taxa_servico']).'.';
+        }
 
         return [
             'taxa' => $taxa,
+            'cartorio' => true,
             'emolumento_min' => $min,
             'uf_min' => $ufMin,
             'emolumento_max' => $max,
             'uf_max' => $ufMax,
             'a_partir_de' => (float) $preco['total'],
-            'texto' => 'Taxa de '.Dinheiro::brl($taxa).' mais o valor do cartório, de '.Dinheiro::brl($min)
-                .' ('.$ufMin.') a '.Dinheiro::brl($max).' ('.$ufMax.') na tabela pública do registro de imóveis, '
-                .'medida em '.TabelaPublicaOnr::MEDIDO_EM.'.'.$avisoOrcado.' O valor final sai na cotação, antes de cobrar.',
+            'texto' => $texto.' Você vê o total antes de pagar.',
         ];
     }
 
     /**
-     * Taxa da requisição na API (o emolumento é à parte): avulso e assinante Integrador.
+     * Taxa da requisição na API: avulso e assinante Integrador. Cartório com o emolumento à parte; a
+     * consulta comum (CNIB) na faixa de caminho próprio.
      *
-     * @return array{avulso: float, assinante: float}|null
+     * @return array{avulso: float, assinante: float, emolumento: bool}|null
      */
     public static function paraApi(string $chave): ?array
     {
-        $taxaDe = self::TAXA_DE[$chave][0] ?? null;
-        $assinante = $taxaDe === null ? null : config("planos.integradores.integrador.taxas.{$taxaDe}");
-        if ($taxaDe === null || ! is_numeric($assinante) || PrecoOnr::taxaAvulsaApi($taxaDe) <= 0) {
+        if (! array_key_exists($chave, self::TAXA_DE)) {
+            return null;
+        }
+        $taxaDe = self::TAXA_DE[$chave][0];
+        if ($taxaDe === null) {
+            return ['avulso' => (float) config('api.faixa_propria_avulsa', 0.33), 'assinante' => (float) config('api.faixa_propria', 0.19), 'emolumento' => false];
+        }
+        $assinante = config("planos.integradores.integrador.taxas.{$taxaDe}");
+        if (! is_numeric($assinante) || PrecoOnr::taxaAvulsaApi($taxaDe) <= 0) {
             return null;
         }
 
-        return ['avulso' => PrecoOnr::taxaAvulsaApi($taxaDe), 'assinante' => (float) $assinante];
+        return ['avulso' => PrecoOnr::taxaAvulsaApi($taxaDe), 'assinante' => (float) $assinante, 'emolumento' => true];
     }
 }

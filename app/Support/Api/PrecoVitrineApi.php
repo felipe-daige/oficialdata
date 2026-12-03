@@ -59,12 +59,22 @@ final class PrecoVitrineApi
     {
         $chave = (string) $spec->chaveFonte();
 
-        if ($chave === '' || $spec->integravel()) {
+        if ($spec->integravel()) {
+            return null;
+        }
+
+        // Busca nacional: sem chave de fonte, com preço próprio já definido em `api.busca_nacional`.
+        if ($spec instanceof \App\Services\Api\EspecificacaoBuscaProcessualNacional) {
+            return ['avulso' => (float) config('api.busca_nacional.preco_avulso'), 'assinante' => (float) config('api.busca_nacional.preco_assinante'),
+                'emolumento' => false, 'previsto' => true];
+        }
+
+        if ($chave === '') {
             return null;
         }
 
         if (($onr = PrecoPrevistoOnr::paraApi($chave)) !== null) {
-            return [...$onr, 'emolumento' => true, 'previsto' => true];
+            return [...$onr, 'previsto' => true];
         }
 
         try {
