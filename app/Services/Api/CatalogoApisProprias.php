@@ -117,7 +117,8 @@ class CatalogoApisProprias
 
         // Processual: leitura direta do e-SAJ público, sem provedor. Uma por tribunal E por grau —
         // acervos distintos, com smoke próprio (ver `EspecificacaoEsajProcessos`).
-        EspecificacaoProcessosTjgo::class,
+        EspecificacaoProcessosTjgoPrimeiroGrau::class,
+        EspecificacaoProcessosTjgoSegundoGrau::class,
         EspecificacaoProcessosTjspPrimeiroGrau::class,
         EspecificacaoProcessosTjspSegundoGrau::class,
         // eproc do TJSP por CPF/CNPJ, uma por grau (01/12/2026): o número continua nas duas de cima.

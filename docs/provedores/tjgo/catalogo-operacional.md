@@ -18,7 +18,9 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [tjgo_projudi_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjgoProjudiProcessosFonte.php) | `projudi_tjgo` | Próprio | sim | sim / sim | — |
+| [tjgo_projudi_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjgoProjudiProcessosFonte.php) | `projudi_tjgo` | Próprio; motor interno desde 03/12/2026, fora da vitrine | sim | não / não | — |
+| [tjgo_projudi_processos_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjgoProjudiPrimeiroGrauFonte.php) | `projudi_tjgo` | Próprio, 1º grau | sim | sim / sim | — |
+| [tjgo_projudi_processos_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjgoProjudiSegundoGrauFonte.php) | `projudi_tjgo` | Próprio, 2º grau | sim | sim / sim | — |
 
 ## Evidência e regras compartilhadas
 

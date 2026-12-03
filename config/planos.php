@@ -229,6 +229,8 @@ return [
         'tjpr_projudi_primeiro_grau',
         'tjpr_projudi_segundo_grau',
         'tjgo_projudi_processos',
+        'tjgo_projudi_processos_primeiro_grau',
+        'tjgo_projudi_processos_segundo_grau',
         'tjmt_processos',
         'tjmt_processos_primeiro_grau',
         'tjmt_processos_segundo_grau',

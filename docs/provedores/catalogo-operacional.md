@@ -195,7 +195,9 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_tjdft_falencia` | [tjdft](tjdft/catalogo-operacional.md) | `tjdft_certidoes` | PJ |
 | `tjdft_pje_primeiro_grau` | [tjdft](tjdft/catalogo-operacional.md) | `pje_consulta_publica` | PF, PJ |
 | `tjdft_pje_segundo_grau` | [tjdft](tjdft/catalogo-operacional.md) | `pje_consulta_publica` | PF, PJ |
-| `tjgo_projudi_processos` | [tjgo](tjgo/catalogo-operacional.md) | `projudi_tjgo` | PF, PJ |
+| `tjgo_projudi_processos` | [tjgo](tjgo/catalogo-operacional.md) | `projudi_tjgo` | PF, PJ (motor interno, fora da vitrine) |
+| `tjgo_projudi_processos_primeiro_grau` | [tjgo](tjgo/catalogo-operacional.md) | `projudi_tjgo` | PF, PJ |
+| `tjgo_projudi_processos_segundo_grau` | [tjgo](tjgo/catalogo-operacional.md) | `projudi_tjgo` | PF, PJ |
 | `certidao_tjmg_civel` | [tjmg](tjmg/catalogo-operacional.md) | `rpa_tjmg` | PF, PJ |
 | `certidao_tjmg_criminal` | [tjmg](tjmg/catalogo-operacional.md) | `rpa_tjmg` | PF, PJ |
 | `tjmg_eproc_primeiro_grau` | [tjmg](tjmg/catalogo-operacional.md) | `eproc` | PF, PJ |

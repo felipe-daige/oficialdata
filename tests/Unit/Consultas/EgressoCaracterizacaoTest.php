@@ -133,7 +133,9 @@ function egcMatrizLegada(): array
             $m[$t.'_projudi_'.str_replace('-', '_', (string) $g)] = $res ? 'residencial' : 'recusa';
         }
     }
-    $m['tjgo_projudi_processos'] = $res ? 'residencial' : 'recusa';
+    foreach (['', '_primeiro_grau', '_segundo_grau'] as $grau) {
+        $m['tjgo_projudi_processos'.$grau] = $res ? 'residencial' : 'recusa';
+    }
 
     $m['tjrj_certidoes'] = config('consultas.providers.tjrj_certidoes.via_proxy') ? ($oraBruto ? 'oracle(ignora-ativo)' : 'direto') : 'direto';
     $m['portal_transparencia_waf_captcha'] = config('consultas.providers.portal_transparencia.comprovante_oficial')
@@ -168,6 +170,8 @@ it('a matriz de egresso do config versionado bate com a medida em produção em 
         'cndt' => 'residencial',
         'portal_transparencia_waf_captcha' => 'oracle(ignora-ativo)',
         'tjgo_projudi_processos' => 'residencial',
+        'tjgo_projudi_processos_primeiro_grau' => 'residencial',
+        'tjgo_projudi_processos_segundo_grau' => 'residencial',
         // eproc de TJMS e TJSE (2026-10-01): o datacenter leva `403` do ELB / `405` do AWS WAF.
         'tjms_eproc_primeiro_grau' => 'residencial',
         'tjms_eproc_segundo_grau' => 'residencial',

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-12-03
 owner: OficialData
 tags: [provedor, tjgo, projudi, processos]
 ---
@@ -764,7 +764,7 @@ Botão todas usa o mesmo POSTpor página e critérios congelados durante execuç
 
 `CarteiraTribunalOab` usa `monitoramento_oab.tjgo_incluir_arquivados` (padrão true; env `TJGO_CARTEIRA_INCLUIR_ARQUIVADOS`). Checkpoint `carteira_tjgo` versão2 inicia em arquivados, muda para padrão página1 após concluir o primeiro recorte e conclui apenas após ambos. Estado por recorte guarda total/página/restritos. Quatro páginas por execução e teto conjunto40; total alterado, ficha truncada, número inválido/outro tribunal ou falha preservam vínculos recebidos e não carimbam conclusão. Deduplicação por conta/CNJ sem substituir metadados existentes. Checkpoint anterior reinicia recortes sem apagar vínculos. Não homologa carteiras acima do teto nem acesso a linhas restritas.
 
-`EspecificacaoProcessosTjgo` registra `processos-tjgo` no catálogo integrável, beta, mesma chave `tjgo_projudi_processos`. `POST /v1/orcamento/processos-tjgo` estima; `POST /v1/consultas/processos-tjgo` devolve202/protocolo, exige Bearer/escopo, conta liberada e Idempotency-Key; acompanhamento pelo GET genérico. `cpf_cnpj` válido obrigatório, `pagina` opcional1–40/padrão1 e `status_processo` opcional `arquivado`. Uma página por chamada, cobrança comum da fonte/conta; sem varredura automática, OAB ou CNJ neste contrato de API. Controllers validam recorte/página antes dos efeitos; fila recebe os mesmos campos. Documentação em `/app/apis/processos-tjgo`.
+(Superado em 03/12/2026 pelas APIs por grau, `EspecificacaoProcessosTjgoBase`.) `EspecificacaoProcessosTjgo` registrava `processos-tjgo` no catálogo integrável, beta, mesma chave `tjgo_projudi_processos`. `POST /v1/orcamento/processos-tjgo` estima; `POST /v1/consultas/processos-tjgo` devolve202/protocolo, exige Bearer/escopo, conta liberada e Idempotency-Key; acompanhamento pelo GET genérico. `cpf_cnpj` válido obrigatório, `pagina` opcional1–40/padrão1 e `status_processo` opcional `arquivado`. Uma página por chamada, cobrança comum da fonte/conta; sem varredura automática, OAB ou CNJ neste contrato de API. Controllers validam recorte/página antes dos efeitos; fila recebe os mesmos campos. Documentação em `/app/apis/processos-tjgo`.
 
 SEEU é origem nacional separada: [contrato público observado](../cnj/README.md#consulta-publica-seeu--13102026). PJ1 em PJD exigiu Número do Requerimento (Guia) após POST real/reCAPTCHA; resposta não é certidão nem prova pagamento. Seis negativas automáticas permanecem a entrega comprovada; guia/atendimento/PDF PJ1 ainda precisam de homologação.
 
@@ -800,6 +800,33 @@ A ficha conserva a situação atual publicada, inclusive Ativo quando a busca us
 
 CPF informado pelo usuário: recorte arquivado vazio; busca padrão retornou uma ficha pública Ativo, sem positivo arquivado. Execução final do provider corrigido confirmou CNJ, polos, grau e movimentos. Provas mascaradas e ledger nesta pasta do tribunal; 83 testes/407 asserções e Pint aprovados. Sem alteração de UI, oferta, cadastro de cliente ou importação em produção.
 
+
+## Consulta por grau — 03/12/2026
+
+Felipe, 01/12/2026: consultas sempre separadas em 1º e 2º grau, cada uma cobrada; no TJGO, abrindo
+todas as fichas. Venda na tela e na API por `tjgo_projudi_processos_primeiro_grau` e `tjgo_projudi_processos_segundo_grau` (`processos-tjgo-primeiro-grau`,
+`processos-tjgo-segundo-grau`; a `processos-tjgo` saiu, só a conta admin a chamava). A combinada
+`tjgo_projudi_processos` segue como motor interno: monitoramento, vigilância, carteira OAB, relatórios
+e busca nacional, numa chamada.
+
+- Slugs `projudi_tjgo/tjgo/primeiro-grau` e `/segundo-grau`; sem sufixo é a combinada.
+- A relação não marca instância. A página N do grau é a N-ésima **janela fixa** de `janela_por_grau`
+  páginas da relação (padrão 10, 150 processos; `PROJUDI_TJGO_JANELA_POR_GRAU`).
+- **Ficha de todas as linhas pela rota pública por número** (`GET BuscaProcesso?PaginaAtual=2&ProcessoNumero=`),
+  em rodadas de 5, sem captcha e sem proxy: 15 de 17 em 3,1 s, contra ~25 s por 15 no residencial. A ficha
+  que ela não abre vai pelo residencial até `fichas_residenciais_por_janela` (8); acima disso a linha sai
+  sem grau, contada em `processos_sem_grau` e dita no card. Motivo do teto: 127 a 287 KB por ficha, com
+  proxy a ~R$ 38/GB; 60 fichas custariam ~R$ 0,50, mais que o preço da API.
+- Juiz e relator pelo `ResponsaveisPublicosTjgo` (R$ 0), só de quem é entregue.
+- **Pertencimento:** no TJGO o recurso corre nos autos de origem, com o mesmo número. 2º grau = está no
+  tribunal, já foi julgado lá ou tem recurso distribuído a órgão dele. 1º grau = tudo que nasceu em comarca
+  ou juizado, inclusive o que está na Turma Recursal; só a originária do tribunal fica de fora. O processo
+  que subiu aparece nos dois: deixá-lo em um só daria falso "nada consta" no outro.
+- A leitura fica guardada por `sessao_ttl_min` (15 min) para o **outro** grau: as duas consultas pagam um
+  captcha. O mesmo grau pedido de novo lê a origem de novo.
+- Nenhum do grau e ficha sem abrir = `retry`, sem cobrar; nenhum do grau com mais páginas = `Indeterminado`.
+
+- [ ] Prova em produção das duas consultas (1 Turnstile, ~R$ 0,03), com e sem processo: depende do OK do Felipe.
 
 ## Complemento autenticado PDPJ — 15/10/2026
 

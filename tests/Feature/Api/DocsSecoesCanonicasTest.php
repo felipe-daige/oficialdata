@@ -27,7 +27,7 @@ it('toda página pública de API tem as mesmas seções, na mesma ordem', functi
 });
 
 it('cada página traz os três exemplos, o mapa de erros com um exemplo por código e nenhum travessão', function () {
-    foreach (['cndt', 'pesquisa-previa-bens', 'processos-tjgo'] as $slug) {
+    foreach (['cndt', 'pesquisa-previa-bens', 'processos-tjgo-primeiro-grau'] as $slug) {
         $html = $this->get('https://api.oficialdata.com.br/docs/'.$slug)->assertOk()->getContent();
 
         expect($html)

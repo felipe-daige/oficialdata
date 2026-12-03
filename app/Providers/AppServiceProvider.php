@@ -654,6 +654,9 @@ class AppServiceProvider extends ServiceProvider
             // TJGO — Projudi "de fábrica", busca ÚNICA (1º e 2º grau juntos). Turnstile via
             // residencial. Ver docs/provedores/tjgo/projudi.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjgoProjudiProcessosFonte,
+            // TJGO por grau (03/12/2026): fontes de VENDA, depois da combinada, que segue a do roteador.
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoProjudiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoProjudiSegundoGrauFonte,
             // TJMT — Consulta Processual unificada (PJe 1º/2º, Apolo, Projudi), busca única, JSON
             // público sem captcha (2026-10-15). Ver docs/provedores/tjmt/consulta-processual.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosFonte,

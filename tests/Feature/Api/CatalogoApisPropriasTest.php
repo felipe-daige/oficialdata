@@ -185,7 +185,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'siam-processos-mg',
         'car-imovel',
         'car-demonstrativo',
-        'processos-tjgo',
+        'processos-tjgo-primeiro-grau',
+        'processos-tjgo-segundo-grau',
         // 23/11/2026, depois da correção do Colégio Recursal no 1º grau (as "indeterminadas" eram
         // isso): Petrobras com processo, CNPJ da casa vazio.
         'processos-tjsp-primeiro-grau',

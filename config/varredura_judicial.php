@@ -49,6 +49,8 @@ return [
         'tjto_sproc_historico' => 'Histórico cível com busca nominal e conferência de CNPJ; requer nome e tratamento de numeração antiga, como complemento.',
         // Consultas por grau da tela e da API (02/12/2026): a busca nacional lê a combinada, que responde
         // os dois graus numa chamada; o preço da busca é fixo e separar dobraria a carga na origem.
+        'tjgo_projudi_processos_primeiro_grau' => 'Na busca nacional o TJGO entra pela consulta dos dois graus, em uma chamada só (`tjgo_projudi_processos`). Esta consulta por grau é da tela e da API.',
+        'tjgo_projudi_processos_segundo_grau' => 'Na busca nacional o TJGO entra pela consulta dos dois graus, em uma chamada só (`tjgo_projudi_processos`). Esta consulta por grau é da tela e da API.',
         'tjmt_processos_primeiro_grau' => 'Na busca nacional o TJMT entra pela consulta dos dois graus, em uma chamada só (`tjmt_processos`). Esta consulta por grau é da tela e da API.',
         'tjmt_processos_segundo_grau' => 'Na busca nacional o TJMT entra pela consulta dos dois graus, em uma chamada só (`tjmt_processos`). Esta consulta por grau é da tela e da API.',
         ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(vitrine: true, valor: fn (string $s) => 'Na busca nacional o '.strtoupper($s)
