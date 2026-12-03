@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-02
+atualizado: 2026-12-03
 owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, tjsp, distribuicao, indice]
 ---
@@ -164,6 +164,7 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Log
 
+- 2026-12-03: 22/10 do 1º grau falhava com `out of shared memory`. Causa reproduzida em teste: `updateOrCreate` abre um savepoint por linha nova e cada um segura um lock até o commit do dia (60 linhas, 63 locks; o banco comporta ~6.400). Trocado por `firstOrNew` + `save`, sem mexer na configuração do Postgres. Recoleta de 22/10 pendente do deploy.
 - 2026-12-02: Venda por grau (Felipe: consultas sempre separadas): `tjsp_eproc_distribuicao_primeiro_grau` e `_segundo_grau` fixam o grau nos parâmetros e o provider filtra a coluna `grau`. A combinada saiu da vitrine e da liberação (registrada só para resultados antigos); a vigilância de cada grau passa a ler o índice do grau dela, e não mais os dois graus.
 - 2026-12-01: Coleta do 1º grau e da EF parada desde 25/11 (o host corta agente de navegador) e dias parciais desde 18/10 (processo que saía da lista revertia a gravação inteira e abortava o comando): corrigidos. A prova passou a ser cada número publicado estar gravado; quem saiu da lista fica e é contado em `fora_da_lista`. Recoleta de 18/10 em diante pendente do deploy.
 - 2026-10-20 — Base EF (Fazenda Pública/Jefaz/execução fiscal) entra no índice: lista própria `consulta_1gef`, coluna `base`, retroativo desde 01/07.

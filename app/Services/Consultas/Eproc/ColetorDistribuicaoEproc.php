@@ -239,15 +239,21 @@ class ColetorDistribuicaoEproc
         foreach (array_chunk($linhas, 500) as $lote) {
             DB::transaction(function () use ($lote, $dia, $grau, $base, $comBase, &$partes) {
                 foreach ($lote as $l) {
-                    $dist = EprocDistribuicao::updateOrCreate(
+                    // 🔴 `firstOrNew`, não `updateOrCreate`: este abre um SAVEPOINT por linha nova, e cada
+                    // subtransação segura um lock até o commit do dia inteiro. Com ~9 mil linhas novas
+                    // (22/10/2026) a tabela de locks do Postgres estourava ("out of shared memory"). A
+                    // corrida que o savepoint cobre não existe aqui: a coleta do dia roda sob `Cache::lock`.
+                    $dist = EprocDistribuicao::firstOrNew(
                         ['tribunal' => '8.26', 'grau' => $grau, 'numero_cnj' => $l['numero_cnj']],
+                    );
+                    $dist->fill(
                         [
                             'classe' => $l['classe'], 'assunto' => $l['assunto'], 'localidade' => $l['localidade'],
                             'orgao' => $l['orgao'], 'distribuido_em' => $l['distribuido_em'] !== null
                                 ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d H:i:s', $l['distribuido_em'], 'America/Sao_Paulo')->utc()
                                 : null, 'dia_lista' => $dia->toDateString(),
                         ] + ($comBase ? ['base' => $base] : []),
-                    );
+                    )->save();
 
                     // Recoleta do mesmo dia substitui as partes — a lista é a fonte da verdade do dia.
                     $dist->partes()->delete();
