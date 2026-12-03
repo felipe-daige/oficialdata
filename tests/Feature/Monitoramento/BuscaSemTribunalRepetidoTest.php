@@ -19,6 +19,6 @@ it('o modal de busca oferece a combinada do tribunal, nunca ela e as por grau ju
     $metodo = new ReflectionMethod(ProcessosController::class, 'fontesDeBusca');
     $chaves = array_column($metodo->invoke(app(ProcessosController::class)), 'chave');
 
-    expect($chaves)->toContain('tjmt_processos', 'pdpj_processos_tjes', 'trf1_pje_primeiro_grau', 'trf1_pje_segundo_grau')
+    expect($chaves)->toContain('tjmt_processos', 'pdpj_processos_tjes', 'trf1_pje_primeiro_grau', 'tjsp_eproc_primeiro_grau', 'tjsp_eproc_segundo_grau')
         ->not->toContain('tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau', 'pdpj_processos_tjes_g1', 'pdpj_processos_tjes_g2');
 });

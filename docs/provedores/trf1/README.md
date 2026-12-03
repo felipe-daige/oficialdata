@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-02
+atualizado: 2026-12-03
 owner: OficialData
 tags: [judicial, tribunal, trf1, pje]
 ---
@@ -18,7 +18,10 @@ tags: [judicial, tribunal, trf1, pje]
 - [x] Medido com o código da branch, CNPJ de controle: 1º grau 157 processos em 0,4 s. O 2º grau não respondeu, e o
   código em produção também não (período pendente; GET direto ao `pje2g-consultapublica` devolveu 403). Separado, o
   2º grau sai `retry`, sem cobrar.
-- [ ] Remedir o 2º grau quando o host voltar a responder.
+- [x] 03/12/2026: 2º grau **fora da venda** (decisão do Felipe), em `advocacia.fontes_em_manutencao`. O host segue `403` ao
+  nosso servidor (GET direto) e a consulta do provider voltou `retry`, R$ 0. Sai da vitrine, do modal de busca e da busca
+  nacional, onde o PDPJ de reserva (`pdpj_processos_trf1_g2`) cobre o grau; a API responde `602`, sem cobrar. O 1º grau segue.
+- [ ] Remedir o 2º grau pelo nosso servidor; com `200`, tirar a linha da manutenção. A saída residencial não foi testada.
 
 ## A SPA consome uma API JSON pública, sem captcha — 13/11/2026
 
