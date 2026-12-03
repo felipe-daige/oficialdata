@@ -7,6 +7,7 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Mpt\CertidaoMptDocumento;
 use App\Support\Documento;
+use App\Support\LimiteMemoria;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -158,7 +159,7 @@ class MptCertidoesProvider implements ConsultaProvider
         }
 
         $memoriaAntes = ini_get('memory_limit');
-        ini_set('memory_limit', self::MEMORIA_PDF);
+        LimiteMemoria::garantir(self::MEMORIA_PDF);
 
         try {
             $documento = '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:"DejaVu Sans",sans-serif;font-size:11pt}</style></head><body>'

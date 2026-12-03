@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Services\BiService;
 use App\Support\CsvExport;
+use App\Support\LimiteMemoria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -342,7 +343,7 @@ class BiController extends Controller
 
         // Baseline: o relatório sempre traz TODOS os participantes (1 linha/CNPJ) — carteiras
         // grandes rendem muitas páginas no dompdf. Os dossiês individuais (abaixo) sobem mais.
-        ini_set('memory_limit', '512M');
+        LimiteMemoria::garantir('512M');
         set_time_limit(120);
 
         [$ini, $fim] = $this->resolverPeriodo($request);
@@ -361,7 +362,7 @@ class BiController extends Controller
             // Anexar dossiês multiplica páginas/tabelas no dompdf (~6MB/dossiê de pico) e o
             // render é síncrono. O export SEM dossiê segue leve; levanta os tetos só aqui.
             // Cap 50 dossiês/tipo mantém o pior caso ~37s/~300MB (medido).
-            ini_set('memory_limit', '1024M');
+            LimiteMemoria::garantir('1024M');
             set_time_limit(240);
         }
 

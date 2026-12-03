@@ -16,6 +16,7 @@ use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Services\SaldoService;
+use App\Support\LimiteMemoria;
 use App\Support\Monitoramento\RecenciaMovimentacao;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Http\Request;
@@ -1653,7 +1654,7 @@ class ProcessosController extends Controller
         $recorte = $this->recorteDoRelatorio($request);
 
         // Um lote de 40 processos com trilha cheia é o pior caso medido do dompdf neste repo.
-        ini_set('memory_limit', '1024M');
+        LimiteMemoria::garantir('1024M');
         set_time_limit(240);
 
         // Uma query para os 40, fora do `map`: por processo seriam 40 varreduras sequenciais de

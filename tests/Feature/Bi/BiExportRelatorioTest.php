@@ -205,3 +205,19 @@ it('payload do relatório expõe cobertura_consulta e a_recolher para os avisos'
     expect($rel['cobertura_consulta'])->toHaveKeys(['total', 'sem_consulta', 'sem_uf'])
         ->and($rel)->toHaveKey('a_recolher_brl');
 });
+
+it('o PDF do BI não abaixa o memory_limit do processo', function () {
+    // Pest em paralelo (01/12/2026): o BI deixava o processo em 512 MB e um teste seguinte
+    // estourava, derrubando a suíte inteira. Só confere o limite, não o PDF.
+    [$uid] = semearBiExport();
+    $antes = ini_get('memory_limit');
+    ini_set('memory_limit', '4G');
+
+    try {
+        $this->actingAs(User::find($uid))->get('/app/bi/exportar-pdf');
+
+        expect(ini_get('memory_limit'))->toBe('4G');
+    } finally {
+        ini_set('memory_limit', $antes);
+    }
+});
