@@ -43,11 +43,13 @@
 </head>
 <body class="fi">
     <a class="fi-pular" href="#conteudo">Pular para o conteúdo</a>
+    {{-- Telas de conta (entrar, criar conta, senha) ocupam a janela toda, sem topo nem rodapé. --}}
+    @unless ($telaCheia ?? false)
     <header class="fi-topo">
         <div class="fi-largura fi-topo__linha">
             <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">
                 @include('ficha.partials.icone', ['nome' => 'marca', 'classe' => 'fi-marca__icone', 'traco' => '1.5'])
-                <span class="fi-marca__nome">{{ MarcaFicha::NOME }}<small>{{ MarcaFicha::LEMA }}</small></span>
+                <span class="fi-marca__nome">{{ MarcaFicha::NOME }}<small>{{ MarcaFicha::ASSINATURA }}</small></span>
             </a>
             <nav class="fi-nav" aria-label="Principal">@include('ficha.partials.menu')</nav>
             <div class="fi-topo__acoes">
@@ -66,11 +68,13 @@
             </div>
         </div>
     </header>
+    @endunless
 
     <main id="conteudo">
         @yield('conteudo')
     </main>
 
+    @unless ($telaCheia ?? false)
     <footer class="fi-rodape">
         <div class="fi-largura">
             <div class="fi-rodape__linha">
@@ -98,6 +102,7 @@
         // Item que aponta para a própria página não recarrega: fecha o menu para mostrar o destino.
         document.querySelector('.fi-menu').addEventListener('click', function (e) { if (e.target.closest('a')) this.open = false; });
     </script>
+    @endunless
     @stack('scripts')
 </body>
 </html>

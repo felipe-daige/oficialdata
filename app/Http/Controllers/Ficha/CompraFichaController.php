@@ -25,7 +25,7 @@ class CompraFichaController extends Controller
 {
     public function __construct(private PedidoFichaService $pedidos) {}
 
-    public function formulario(string $produto): Response
+    public function formulario(Request $request, string $produto): Response
     {
         $this->exigirCompra();
         $item = $this->produto($produto);
@@ -48,6 +48,8 @@ class CompraFichaController extends Controller
                 ? 'Sou o dono ou tenho autorização para anunciar este imóvel, e vou usar o relatório só para isso.'
                 : 'Tenho interesse real na compra deste imóvel e vou usar o relatório só para isso.',
             'ufs' => ComposicaoEssencial::UFS,
+            // Estado(s) que a vitrine já trouxe (`?uf=SP` ou `?ufs[]=SP`); fora da lista, nada vem marcado.
+            'ufsEscolhidas' => array_values(array_intersect(ComposicaoEssencial::UFS, \Illuminate\Support\Arr::flatten([$request->query('uf'), $request->query('ufs')]))),
             'cidadesIptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
         ]));
     }

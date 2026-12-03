@@ -25,7 +25,7 @@
                     <p class="fi-form__ajuda">A pesquisa olha os cartórios de cada estado marcado. O valor ao lado é o da pesquisa naquele estado, já com a taxa do cartório.</p>
                     <div class="fi-ufs">
                         @foreach (($precosUf !== [] ? array_keys($precosUf) : $ufs) as $uf)
-                            <label class="fi-uf"><input type="checkbox" name="ufs[]" value="{{ $uf }}"><span>{{ $uf }}</span>@isset($precosUf[$uf])<small>R$ {{ number_format((float) (is_array($precosUf[$uf]) ? ($precosUf[$uf]['total'] ?? 0) : $precosUf[$uf]), 2, ',', '.') }}</small>@endisset</label>
+                            <label class="fi-uf"><input type="checkbox" name="ufs[]" value="{{ $uf }}" @checked(in_array($uf, $ufsEscolhidas, true))><span>{{ $uf }}</span>@isset($precosUf[$uf])<small>R$ {{ number_format((float) (is_array($precosUf[$uf]) ? ($precosUf[$uf]['total'] ?? 0) : $precosUf[$uf]), 2, ',', '.') }}</small>@endisset</label>
                         @endforeach
                     </div>
                 </fieldset>

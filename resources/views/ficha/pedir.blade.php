@@ -19,7 +19,7 @@
                         <label>Número da matrícula<input name="imovel[matricula]" inputmode="numeric" required></label>
                         <label>Número do cartório<input name="imovel[cartorio]" inputmode="numeric" placeholder="Ex.: 2" required></label>
                         <label>Cidade do cartório<input name="imovel[municipio]" required></label>
-                        <label>Estado<select name="imovel[uf]" required><option value="">Escolha</option>@foreach ($ufs as $uf)<option>{{ $uf }}</option>@endforeach</select></label>
+                        <label>Estado<select name="imovel[uf]" required><option value="">Escolha</option>@foreach ($ufs as $uf)<option @selected($ufsEscolhidas === [$uf])>{{ $uf }}</option>@endforeach</select></label>
                     </div>
                 </fieldset>
                 <fieldset>
