@@ -83,7 +83,7 @@ class RpaCanarioPublicoCommand extends Command
             $vigia->registrar([$id => ['estado' => $resultado['estado']]], false);
             if ($spec['derruba_venda'] ?? false) {
                 $porta->registrar($id, $spec['rotulo'], $fontes, $resultado['estado'],
-                    jaPassou: ! empty(Cache::get("rpa:juntas:estado:{$id}")['vivo_em'] ?? null));
+                    jaPassou: ! empty(Cache::get("rpa:juntas:estado:{$id}")['vivo_em'] ?? null), cobertura: $fontesPorAlvo);
             }
             $medidos++;
             $linha = ['alvo' => $id, 'fontes' => $fontes, 'estado' => $resultado['estado'], 'http' => $resultado['http'],

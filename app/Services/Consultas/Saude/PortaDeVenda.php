@@ -40,8 +40,11 @@ class PortaDeVenda
      *                          contrário, configuração NOSSA (alvo novo, campo errado): fica em confirmação
      *                          e não derruba nada — foi o caso do e-SAJ e do STJ em 20/10, com o form
      *                          identificado por `name` e o canário comparando `id`.
+     * @param  array<string, list<string>>|null  $cobertura  alvo → fontes de TODOS os alvos da rodada. Com ela,
+     *                                                       fonte derrubada por um alvo que deixou de cobri-la
+     *                                                       volta com o VIVO de quem a cobre.
      */
-    public function registrar(string $alvo, string $rotulo, array $fontes, string $estado, bool $jaPassou = true): void
+    public function registrar(string $alvo, string $rotulo, array $fontes, string $estado, bool $jaPassou = true, ?array $cobertura = null): void
     {
         if ($estado === 'VIVO') {
             Cache::forget(self::PREFIXO.$alvo);
@@ -52,7 +55,7 @@ class PortaDeVenda
                 // da camada falha a cada 10 min): o VIVO de um não desmente a falha do outro. Sem
                 // o corte a fonte oscilou fora↔operacional 16×/dia de 29/10 a 11/11/2026, e cada
                 // volta avisou o operador. Fonte derrubada por outro alvo fica como está.
-                if ($derrubada && ! $this->derrubadaPorEsteAlvo($fonte, $alvo)) {
+                if ($derrubada && ! $this->derrubadaPorEsteAlvo($fonte, $alvo, $cobertura)) {
                     continue;
                 }
                 $this->saude->reabrirSeDerrubadaPeloCanario($fonte);
@@ -109,11 +112,17 @@ class PortaDeVenda
      * ("sessão MTE …" na queda, "sessão sessão" no VIVO) e o id `sessao:{fonte}` é o que se repete.
      * Queda anterior a esta marca (sem alvo gravado) reabre como antes.
      */
-    private function derrubadaPorEsteAlvo(string $fonte, string $alvo): bool
+    /** @param  array<string, list<string>>|null  $cobertura */
+    private function derrubadaPorEsteAlvo(string $fonte, string $alvo, ?array $cobertura = null): bool
     {
         $gravado = Cache::get(self::PREFIXO_ALVO.$fonte);
 
-        return ! is_string($gravado) || $gravado === $alvo;
+        // O alvo que derrubou não responde mais por esta fonte (o mapa mudou): ninguém mais a devolveria.
+        // Só vale para alvo que está na cobertura: o de outra família (sessões) segue intocado.
+        $orfa = is_string($gravado) && $cobertura !== null && array_key_exists($gravado, $cobertura)
+            && ! in_array($fonte, (array) $cobertura[$gravado], true);
+
+        return ! is_string($gravado) || $gravado === $alvo || $orfa;
     }
 
     private function derrubadaPeloCanario(string $fonte): bool
