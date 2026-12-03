@@ -17,6 +17,7 @@ use App\Services\PricingCatalogService;
 use App\Services\Relatorios\RelatorioPedidoService;
 use App\Services\SaldoService;
 use App\Support\Documento;
+use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Support\Facades\Cache;
@@ -69,7 +70,7 @@ class PedidoFichaService
      */
     public function cotar(array $dados, string $produto = 'posso-comprar', ?User $conta = null): array
     {
-        $preco = $this->motor->orcar($conta?->accountOwner() ?? new User, $this->pedido($dados, $this->modo($produto)));
+        $preco = $this->motor->orcar($conta?->accountOwner() ?? new User, $this->pedido($dados, $produto));
 
         return $preco + ['pix' => $conta === null ? $preco['total'] : $this->pix($conta, $preco)];
     }
@@ -81,7 +82,7 @@ class PedidoFichaService
             throw new RuntimeException('Muitos pedidos hoje. Tente de novo amanhã ou fale com a gente pelo e-mail do rodapé.');
         }
 
-        $pedidoR2 = $this->pedido($dados, $this->modo($produto));
+        $pedidoR2 = $this->pedido($dados, $produto, $conta, true);
         $preco = $this->motor->orcar($conta?->accountOwner() ?? new User, $pedidoR2);
         // Antes da conta e do Pix: depois de pago, o cartório não devolve. O texto da trava fala da
         // conta OficialData e não vai para o público.
@@ -119,8 +120,9 @@ class PedidoFichaService
 
             // O Asaas não cobra Pix abaixo do mínimo; a diferença fica no saldo do assinante.
             $pagamento = $this->deposito->execute($user, max($pix, PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA),
-                $conta === null ? $dados['comprador']['documento'] : ($user->cnpj ?: $user->cpf), 'pix',
-                descricao: MarcaFicha::NOME.': '.(ProdutosFicha::buscar($produto)['nome'] ?? $produto), pedidoExato: true);
+                // Conta sem documento: o de quem pede o documento avulso (o relatório segue pedindo o da conta).
+                $conta === null ? $dados['comprador']['documento'] : ($user->cnpj ?: $user->cpf ?: data_get($pedidoR2, 'solicitante.documento')), 'pix',
+                descricao: MarcaFicha::NOME.': '.(ProdutosFicha::nomeDe($produto) ?? $produto), pedidoExato: true);
 
             $pedido = FichaPedido::create([
                 'token' => Str::random(40),
@@ -472,15 +474,64 @@ class PedidoFichaService
         }
     }
 
-    private function modo(string $produto): string
+    /** Modo do produto: o do relatório (`PRODUTOS`) ou `documento`, para o documento avulso à venda. */
+    public static function modoDe(string $produto): ?string
     {
-        return self::PRODUTOS[$produto] ?? throw new RuntimeException('Este produto ainda não está à venda.');
+        return self::PRODUTOS[$produto] ?? (DocumentosFicha::doProduto($produto) !== null ? 'documento' : null);
     }
 
-    /** Só os campos que o relatório usa: é o que fica em `FichaPedido::dados` e o que chega ao motor. */
-    private function pedido(array $dados, string $modo): array
+    private function modo(string $produto): string
     {
-        return $modo === 'bens' ? $this->dadosBens($dados) : $this->dadosR2($dados, $modo);
+        return self::modoDe($produto) ?? throw new RuntimeException('Este produto ainda não está à venda.');
+    }
+
+    /**
+     * Só os campos que o relatório usa: é o que fica em `FichaPedido::dados` e o que chega ao motor.
+     * `$comSolicitante`: o pedido (não a cotação) leva quem pede a matrícula ou a certidão.
+     */
+    private function pedido(array $dados, string $produto, ?User $conta = null, bool $comSolicitante = false): array
+    {
+        return match ($modo = $this->modo($produto)) {
+            'bens' => $this->dadosBens($dados),
+            'documento' => $this->dadosDocumento($dados, $produto, $conta, $comSolicitante),
+            default => $this->dadosR2($dados, $modo),
+        };
+    }
+
+    /**
+     * Documento avulso. Pesquisa prévia: a pessoa e o estado (os dados pessoais ficam em `pessoa`, que a
+     * retenção apaga). Matrícula e inteiro teor: o imóvel e quem pede, que é o cliente da Ficha.
+     */
+    private function dadosDocumento(array $dados, string $produto, ?User $conta, bool $comSolicitante): array
+    {
+        $doc = DocumentosFicha::doProduto($produto);
+        $texto = fn (string $chave) => trim((string) data_get($dados, $chave, ''));
+        if ($doc['campos'] === 'pessoa') {
+            return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => strtoupper($texto('uf')),
+                'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),
+                    'finalidade' => $texto('pessoa.finalidade')]];
+        }
+        $pedido = ['tipo' => 'documento', 'documento' => $doc['slug'],
+            'imovel' => ['matricula' => $texto('imovel.matricula'), 'cartorio' => $texto('imovel.cartorio'),
+                'municipio' => $texto('imovel.municipio'), 'uf' => strtoupper($texto('imovel.uf'))]];
+
+        return $comSolicitante ? $pedido + ['solicitante' => $this->solicitante($dados, $conta)] : $pedido;
+    }
+
+    /** Quem pede: o dono da conta, se ela tem documento; senão o que veio no formulário (logado ou comprador). */
+    private function solicitante(array $dados, ?User $conta): array
+    {
+        $dono = $conta?->accountOwner();
+        $daConta = Documento::normalizar((string) ($dono?->cnpj ?: $dono?->cpf));
+        [$documento, $nome] = $daConta !== ''
+            ? [$daConta, trim($dono->name.' '.$dono->sobrenome)]
+            : [Documento::normalizar((string) (data_get($dados, 'solicitante.documento') ?? data_get($dados, 'comprador.documento') ?? '')),
+                trim((string) (data_get($dados, 'solicitante.nome') ?? data_get($dados, 'comprador.nome') ?? ''))];
+        if (! Documento::valido($documento)) {
+            throw new RuntimeException('Informe o seu CPF ou CNPJ para pedir o documento.');
+        }
+
+        return ['documento' => $documento, 'nome' => $nome !== '' ? $nome : (string) $dono?->email];
     }
 
     /** Busca de bens (R3): pessoa pesquisada, finalidade e estados. Os dados pessoais ficam em `pessoa`. */

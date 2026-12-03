@@ -22,6 +22,14 @@ class RelatorioFichaProntoNotification extends Notification implements ShouldQue
 
     public function toMail(object $notifiable): MailMessage
     {
+        // Documento avulso do cartório não é relatório: o e-mail diz o que ficou pronto.
+        $documento = \App\Support\Ficha\DocumentosFicha::doProduto((string) $this->pedido->produto);
+        if ($documento !== null) {
+            return EmailFicha::montar($documento['nome'].' ficou pronta', 'O seu documento ficou pronto',
+                'Abra o link para baixar o PDF. Guarde uma cópia: ele fica disponível por 6 meses. O link é só seu: quem tiver acesso a ele consegue abrir o documento.',
+                'Abrir o documento', MarcaFicha::url('/pedidos/'.$this->pedido->token));
+        }
+
         return EmailFicha::montar('O relatório do imóvel ficou pronto', 'O relatório ficou pronto',
             'Abra o link para ler e baixar o PDF. Guarde uma cópia: ele fica disponível por 6 meses. O link é só seu: quem tiver acesso a ele consegue abrir o relatório.',
             'Abrir o relatório', MarcaFicha::url('/pedidos/'.$this->pedido->token));

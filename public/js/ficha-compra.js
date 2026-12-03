@@ -30,11 +30,12 @@
         // Estimativa: o que a vitrine diz, com o desconto do plano, o crédito e o saldo de quem entrou.
         var estimar = function () {
             var ufs = r.bens ? Array.prototype.map.call(form.querySelectorAll('input[name="ufs[]"]:checked'), function (i) { return i.value; })
-                : [(form.querySelector('[name="imovel[uf]"]') || {}).value].filter(Boolean);
-            var base = r.base, desc = Math.round(base * r.desconto) / 100, busca = 0, taxa = 0, falta = false;
+                : [(form.querySelector('[name="' + (r.campoUf || 'imovel[uf]') + '"]') || {}).value].filter(Boolean);
+            // Documento avulso: a execução entra na nossa parte, mas o desconto do plano é só sobre a taxa.
+            var base = r.base, exec = r.execucao || 0, desc = Math.round(base * r.desconto) / 100, busca = 0, taxa = 0, falta = false;
             ufs.forEach(function (u) { var p = r.ufs[u]; if (p) { busca += p.busca; taxa += p.taxa; } else falta = true; });
-            var nosso = base - desc + busca, total = nosso + taxa;
-            var l = [['Ficha', brl(base)]];
+            var nosso = base + exec - desc + busca, total = nosso + taxa;
+            var l = [[r.rotulo || 'Ficha', brl(base + exec)]];
             if (r.bens) l.push([ufs.length > 1 ? 'Busca em ' + ufs.length + ' estados' : 'Busca em ' + (ufs[0] || 'um estado'), brl(busca)]);
             if (desc > 0) l.push(['Desconto do plano, ' + r.desconto + '%', brl(-desc)]);
             l.push([ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório', ufs.length && !falta ? brl(taxa) : 'Escolha o estado']);
@@ -62,22 +63,24 @@
         };
         cotar.addEventListener('click', function () {
             enviar(form.dataset.cotar, this, 'Consultando o cartório...').then(function (p) {
-                var l = [[r.desconto > 0 ? 'Ficha, com o desconto do plano' : 'Ficha', p.nosso], ['Taxa do cartório', p.cartorio], ['Total', p.total, true]];
+                var nome = r.rotulo || 'Ficha';
+                var l = [[r.desconto > 0 ? nome + ', com o desconto do plano' : nome, p.nosso], ['Taxa do cartório', p.cartorio], ['Total', p.total, true]];
                 if (r.conta) {
                     if (p.da_conta) l.push(['Sai do crédito e do saldo', '- ' + p.da_conta]);
                     l.push(['Falta no Pix', p.pix || 'R$ 0,00', true]);
                 }
                 pintar(l);
                 posCotacao(true);
-                pagar.textContent = p.pix ? 'Gerar o Pix de ' + p.pix : 'Pedir a ficha';
-                nota.textContent = !p.pix ? 'Sem Pix: a ficha começa agora.'
-                    : p.minimo ? 'O Pix mínimo é ' + p.pix + '. O que sobrar fica no saldo da conta.' : 'A ficha começa quando o Pix cair.';
+                pagar.textContent = p.pix ? 'Gerar o Pix de ' + p.pix : (r.pedir || 'Pedir a ficha');
+                var oPedido = r.rotulo ? 'o pedido vai ao cartório' : 'a ficha começa';
+                nota.textContent = !p.pix ? 'Sem Pix: ' + oPedido + ' agora.'
+                    : p.minimo ? 'O Pix mínimo é ' + p.pix + '. O que sobrar fica no saldo da conta.' : (r.rotulo ? 'O pedido vai ao cartório' : 'A ficha começa') + ' quando o Pix cair.';
                 form.querySelector('[data-pos-cotacao] input').focus({ preventScroll: true });
             }).catch(function (e) { mostrarErro(e.message); });
         });
         // Mudou o imóvel, a pessoa ou os estados: o valor exato deixa de valer e volta a estimativa.
         form.addEventListener('input', function (e) {
-            if (/^(imovel|vendedor|iptu_|pessoa|ufs)/.test(e.target.name || '')) { if (cotado) posCotacao(false); estimar(); }
+            if (/^(imovel|vendedor|iptu_|pessoa|ufs?)/.test(e.target.name || '')) { if (cotado) posCotacao(false); estimar(); }
         });
         form.addEventListener('submit', function (e) {
             e.preventDefault();

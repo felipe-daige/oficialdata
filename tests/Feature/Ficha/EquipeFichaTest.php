@@ -141,7 +141,7 @@ it('o colega pede com o crédito e o saldo do dono; o pedido é da conta e guard
     $colega = equipeAceitar($this, equipeConvidar($this, $dono));
 
     $c = app(PedidoFichaService::class)->cotar(equipePedido(), 'posso-comprar', $colega);
-    expect($c['nosso'])->toBe(109.65)->and($c['pix'])->toBe(44.1);
+    expect($c['nosso'])->toBe(103.2)->and($c['pix'])->toBe(44.1);
 
     $p = app(PedidoFichaService::class)->criar(equipePedido(), '10.0.0.1', 'teste', 'posso-comprar', $colega);
     expect($p->user_id)->toBe($dono->id)->and($p->autor_user_id)->toBe($colega->id)
@@ -153,7 +153,7 @@ it('o colega pede com o crédito e o saldo do dono; o pedido é da conta e guard
         'value' => 44.1, 'externalReference' => 'deposito:'.$p->pagamento_id]);
     $r = RelatorioPedido::firstOrFail();
     expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and($r->user_id)->toBe($dono->id)->and($r->ator_user_id)->toBe($colega->id)
-        ->and((float) $dono->fresh()->credito_campanha_restante)->toBe(389.35);
+        ->and((float) $dono->fresh()->credito_campanha_restante)->toBe(395.8);
 
     // Os dois veem o pedido; o dono vê quem pediu.
     $this->actingAs($dono)->get($this->h.'/conta/pedidos')->assertSee('Matrícula 555')->assertSee('Pedido por Bruno Corretor');

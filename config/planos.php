@@ -313,8 +313,8 @@ return [
     // seguinte e a de antes disso vence (rollover 1x). Valores em centavos e reais, como os outros.
     'ficha' => [
         'ficha_entrada' => ['nome' => 'Entrada', 'ordem' => 201, 'mensal' => 9900, 'credito' => 129, 'assentos' => 1, 'desconto' => 10],
-        'ficha_corretor' => ['nome' => 'Corretor', 'ordem' => 202, 'mensal' => 14900, 'credito' => 199, 'assentos' => 1, 'desconto' => 10],
-        'ficha_imobiliaria' => ['nome' => 'Imobiliária', 'ordem' => 203, 'mensal' => 34900, 'credito' => 499, 'assentos' => 3, 'desconto' => 15],
-        'ficha_rede' => ['nome' => 'Rede', 'ordem' => 204, 'mensal' => 79900, 'credito' => 1199, 'assentos' => 10, 'desconto' => 20],
+        'ficha_corretor' => ['nome' => 'Corretor', 'ordem' => 202, 'mensal' => 14900, 'credito' => 199, 'assentos' => 1, 'desconto' => 15],
+        'ficha_imobiliaria' => ['nome' => 'Imobiliária', 'ordem' => 203, 'mensal' => 34900, 'credito' => 499, 'assentos' => 3, 'desconto' => 20],
+        'ficha_rede' => ['nome' => 'Rede', 'ordem' => 204, 'mensal' => 79900, 'credito' => 1199, 'assentos' => 10, 'desconto' => 25],
     ],
 ];

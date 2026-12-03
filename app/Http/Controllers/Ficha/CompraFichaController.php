@@ -8,6 +8,7 @@ use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\PedidoFichaService;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Ficha\AreaFicha;
+use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Http\JsonResponse;
@@ -61,6 +62,46 @@ class CompraFichaController extends Controller
             'ufsEscolhidas' => array_values(array_intersect(ComposicaoEssencial::UFS, \Illuminate\Support\Arr::flatten([$request->query('uf'), $request->query('ufs')]))),
             'cidadesIptu' => $opcoes['cidades_iptu'],
         ]));
+    }
+
+    /** Documento avulso: mesma casca da nova ficha, com o imóvel ou a pessoa. O recibo começa na taxa + cartório estimado. */
+    public function formularioDocumento(Request $request, string $documento): Response
+    {
+        $this->exigirCompra();
+        $doc = DocumentosFicha::doProduto(DocumentosFicha::PREFIXO.$documento) ?? abort(404);
+        $conta = $this->conta();
+        $resumo = $conta ? app(\App\Services\Ficha\AssinaturaFicha::class)->resumo($conta) : null;
+        $plano = $resumo && $resumo['ativa'] ? $resumo['plano'] : null;
+        $dono = $conta?->accountOwner();
+        $ufInicial = in_array($request->query('uf'), ComposicaoEssencial::UFS, true) ? $request->query('uf') : '';
+
+        return $this->semCache(response()->view('ficha.documento-pedir', [
+            'doc' => $doc,
+            'estimativa' => \App\Support\Ficha\PrecosVitrine::documento($doc),
+            'desconto' => $plano ? (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) : 0,
+            'credito' => (float) ($resumo['credito'] ?? 0),
+            'saldo' => (float) ($resumo['saldo'] ?? 0),
+            'finalidadeMin' => (int) config('advocacia.sensivel.finalidade_min', 10),
+            'titulo' => 'Pedir: '.$doc['nome'].' | '.MarcaFicha::NOME,
+            'descricao' => 'Informe os dados, veja o preço e pague no Pix.',
+            'canonical' => MarcaFicha::url('/certidoes'),
+            'privado' => true,
+            'conta' => $conta,
+            // Conta sem CPF ou CNPJ: pede quem é o solicitante do documento.
+            'pedeSolicitante' => $conta !== null && $doc['campos'] === 'imovel' && ! ($dono?->cnpj ?: $dono?->cpf),
+            'ufs' => ComposicaoEssencial::UFS,
+            'ufInicial' => $ufInicial,
+        ]));
+    }
+
+    public function cotarDocumento(Request $request, string $documento): JsonResponse
+    {
+        return $this->cotar($request, DocumentosFicha::PREFIXO.$documento);
+    }
+
+    public function pagarDocumento(Request $request, string $documento): JsonResponse
+    {
+        return $this->pagar($request, DocumentosFicha::PREFIXO.$documento);
     }
 
     public function cotar(Request $request, string $produto): JsonResponse
@@ -155,17 +196,17 @@ class CompraFichaController extends Controller
         return $this->semCache(Storage::disk('local')->response($caminho, 'ficha-do-imovel-'.$pedido->id.'.pdf', ['Content-Type' => 'application/pdf'], 'attachment'));
     }
 
-    /** @return array<string, mixed> o produto, se ele se vende pela Ficha; senão 404 */
+    /** @return array<string, mixed> o produto ou documento, se ele se vende pela Ficha; senão 404 */
     private function produto(string $slug): array
     {
-        abort_unless(array_key_exists($slug, PedidoFichaService::PRODUTOS), 404);
+        abort_unless(PedidoFichaService::modoDe($slug) !== null, 404);
 
-        return ProdutosFicha::buscar($slug) ?? abort(404);
+        return ProdutosFicha::buscar($slug) ?? DocumentosFicha::doProduto($slug) ?? abort(404);
     }
 
     private function anuncia(string $produto): bool
     {
-        return PedidoFichaService::PRODUTOS[$produto] === 'anunciar';
+        return PedidoFichaService::modoDe($produto) === 'anunciar';
     }
 
     /** Quem entrou pela área da Ficha; conta da OficialData logada no mesmo navegador não conta. */
@@ -210,6 +251,29 @@ class CompraFichaController extends Controller
             'comprador.telefone' => 'nullable|string|max:20',
         ] : [];
         $comum = $comprador + ($pagar ? ['aceite_termos' => 'accepted'] : []);
+        $mensagens = ['required' => 'Preencha todos os campos obrigatórios.', 'comprador.email.email' => 'Confira o seu e-mail.',
+            'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.'];
+        if (($doc = DocumentosFicha::doProduto($produto)) !== null) {
+            $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+
+            return $request->validate(($doc['campos'] === 'pessoa' ? [
+                'pessoa.documento' => 'required|string|max:20',
+                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.finalidade' => "required|string|min:{$min}|max:500",
+                'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+            ] : [
+                'imovel.matricula' => 'required|string|max:30',
+                'imovel.cartorio' => 'required|string|max:10',
+                'imovel.municipio' => 'required|string|max:100',
+                'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'solicitante.documento' => 'nullable|string|max:20',
+                'solicitante.nome' => 'nullable|string|max:200',
+            ]) + $comum, $mensagens + [
+                'uf.required' => 'Escolha o estado.',
+                'imovel.uf.in' => 'Escolha o estado do imóvel.',
+                'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras para que você vai usar a pesquisa.",
+            ]);
+        }
         if (PedidoFichaService::PRODUTOS[$produto] === 'bens') {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);
 

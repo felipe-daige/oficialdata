@@ -109,14 +109,20 @@ final class ProdutosFicha
         return null;
     }
 
-    /** @return list<array{nome: string, descricao: string}> */
+    /** Nome de um `ficha_pedidos.produto`: relatório ou documento avulso. */
+    public static function nomeDe(string $produto): ?string
+    {
+        return self::buscar($produto)['nome'] ?? DocumentosFicha::doProduto($produto)['nome'] ?? null;
+    }
+
+    /**
+     * O resumo dos documentos avulsos no início: os mesmos textos da página `/certidoes` (DocumentosFicha).
+     *
+     * @return list<array{nome: string, descricao: string}>
+     */
     public static function certidoes(): array
     {
-        return [
-            ['nome' => 'Matrícula do imóvel', 'descricao' => 'O conteúdo da matrícula, com a opção de explicação em português simples.'],
-            ['nome' => 'Certidão de inteiro teor', 'descricao' => 'O conteúdo completo da matrícula, com fé pública.'],
-            ['nome' => 'Quem foi dono antes', 'descricao' => 'A lista de donos do imóvel ao longo dos anos, com orçamento do cartório antes de pagar.'],
-            ['nome' => 'Certidão de IPTU', 'descricao' => 'Os débitos de IPTU do imóvel, nas cidades atendidas.'],
-        ];
+        return array_map(fn (string $slug) => array_intersect_key(DocumentosFicha::buscar($slug), ['nome' => 1, 'descricao' => 1]),
+            ['matricula', 'inteiro-teor', 'pesquisa-previa', 'quem-foi-dono']);
     }
 }

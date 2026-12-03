@@ -184,4 +184,11 @@ Route::prefix('v1')
             Route::get('/relatorios/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
             Route::get('/relatorios/{protocolo}/documento', 'documento')->where('protocolo', '[0-9]+')->name('documento');
         });
+        // Documentos do ONR avulsos, só para parceiro isento (mesmo doc, seção "Documentos").
+        Route::controller(\App\Http\Controllers\Api\V1\DocumentosApiController::class)->name('documentos.')->group(function () {
+            Route::post('/orcamento/documento/{doc}', 'orcar')->where('doc', 'pesquisa-previa|matricula|inteiro-teor')->name('orcar');
+            Route::post('/documentos/{doc}', 'pedir')->where('doc', 'pesquisa-previa|matricula|inteiro-teor')->name('pedir');
+            Route::get('/documentos/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
+            Route::get('/documentos/{protocolo}/arquivo', 'arquivo')->where('protocolo', '[0-9]+')->name('arquivo');
+        });
     });

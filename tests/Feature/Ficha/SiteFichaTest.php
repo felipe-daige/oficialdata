@@ -43,8 +43,8 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
     $this->get(FICHA_HOST.'/')->assertOk()
         ->assertSee('id="planos"', false)
         ->assertSeeInOrder(['>Entrada<', 'R$ 99', 'R$ 129', '10% de desconto', '1 usuário',
-            '>Corretor<', 'R$ 149', 'R$ 199', '>Imobiliária<', 'R$ 349', 'R$ 499', '3 usuários',
-            '>Rede<', 'R$ 799', 'R$ 1.199', '20% de desconto', '10 usuários'], false)
+            '>Corretor<', 'R$ 149', 'R$ 199', '15% de desconto', '>Imobiliária<', 'R$ 349', 'R$ 499', '20% de desconto', '3 usuários',
+            '>Rede<', 'R$ 799', 'R$ 1.199', '25% de desconto', '10 usuários'], false)
         ->assertSee('href="'.FICHA_HOST.'/planos?plano=ficha_corretor"', false)
         ->assertSee('A taxa do cartório é sempre à parte');
 
@@ -195,4 +195,34 @@ it('toda página tem o botão de tema, inclusive as telas de conta', function ()
         $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
         expect(substr_count($html, '<button class="fi-tema"'))->toBe($botoes)->and($html)->toContain("localStorage.setItem('oficialdata-theme'");
     }
+});
+
+it('documentos avulsos: três com Pedir e os outros em breve, sem botão e sem travessão', function () {
+    config(['app.ficha_compra' => true]);
+    $r = $this->get(FICHA_HOST.'/certidoes')->assertOk()
+        ->assertSee('href="'.FICHA_HOST.'/documentos/matricula/pedir"', false)
+        ->assertSee('href="'.FICHA_HOST.'/documentos/inteiro-teor/pedir"', false)
+        ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-previa/pedir"', false)
+        ->assertSeeInOrder(['Matrícula do imóvel', 'R$ 29,90 + cartório', 'Certidão de inteiro teor', 'R$ 39,90 + cartório'], false)
+        ->assertSee('Certidão de ônus e alienações')->assertSee('Em breve')
+        ->assertDontSee('/documentos/certidao-onus/pedir', false);
+    expect($r->getContent())->not->toContain('—');
+
+    config(['app.ficha_compra' => false]);
+    $this->get(FICHA_HOST.'/certidoes')->assertOk()->assertSee('Matrícula do imóvel')->assertDontSee('/documentos/matricula/pedir', false);
+});
+
+it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve não existe', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/documentos/matricula/pedir')->assertOk()
+        ->assertSee('name="imovel[matricula]"', false)->assertSee('Matrícula do imóvel')->assertDontSee('name="vendedor[nome]"', false)
+        ->assertSee('data-cotar="'.FICHA_HOST.'/documentos/matricula/cotar"', false);
+    $this->get(FICHA_HOST.'/documentos/pesquisa-previa/pedir')->assertOk()
+        ->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[finalidade]"', false)->assertSee('name="uf"', false)
+        ->assertDontSee('name="imovel[matricula]"', false);
+    $this->get(FICHA_HOST.'/documentos/certidao-onus/pedir')->assertNotFound();
+    $this->get(FICHA_HOST.'/documentos/qualquer/pedir')->assertNotFound();
+
+    config(['app.ficha_compra' => false]);
+    $this->get(FICHA_HOST.'/documentos/matricula/pedir')->assertNotFound();
 });

@@ -56,7 +56,7 @@
                     @endforeach
                 </ol>
             </section>
-            <footer><p>Pode fechar esta página. Avisamos por e-mail quando a ficha ficar pronta.</p></footer>
+            <footer><p>Pode fechar esta página. Avisamos por e-mail quando {{ $c['modo'] === 'documento' ? 'o documento ficar pronto' : 'a ficha ficar pronta' }}.</p></footer>
             @break
 
         @case('pix')

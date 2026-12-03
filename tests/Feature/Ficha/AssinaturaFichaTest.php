@@ -90,7 +90,7 @@ it('os quatro planos da Ficha: preço, crédito, usuários e desconto, fora da v
 
     expect($planos->pluck('codigo')->all())->toBe(['ficha_entrada', 'ficha_corretor', 'ficha_imobiliaria', 'ficha_rede'])
         ->and($planos->map(fn ($p) => [$p->preco_mensal_centavos, (float) $p->creditos_inclusos, $p->assentos_inclusos, (float) $p->capability('margem_avulsa')['valor']])->all())
-        ->toEqual([[9900, 129.0, 1, 10.0], [14900, 199.0, 1, 10.0], [34900, 499.0, 3, 15.0], [79900, 1199.0, 10, 20.0]])
+        ->toEqual([[9900, 129.0, 1, 10.0], [14900, 199.0, 1, 15.0], [34900, 499.0, 3, 20.0], [79900, 1199.0, 10, 25.0]])
         ->and(SubscriptionPlan::allActive()->pluck('codigo')->intersect(AssinaturaFicha::PLANOS)->all())->toBe([]);
 });
 
@@ -126,10 +126,10 @@ it('assinante cota com o desconto do plano, e o crédito nunca paga a taxa do ca
     planoFichaConceder(planoFichaAtivo($u), primeira: true);
 
     $c = app(PedidoFichaService::class)->cotar(planoFichaPedido(), 'posso-comprar', $u);
-    expect($c['nosso'])->toBe(116.1)->and($c['emolumento'])->toBe(44.1)->and($c['total'])->toBe(160.2)->and($c['pix'])->toBe(44.1);
+    expect($c['nosso'])->toBe(109.65)->and($c['emolumento'])->toBe(44.1)->and($c['total'])->toBe(153.75)->and($c['pix'])->toBe(44.1);
 
     $p = app(PedidoFichaService::class)->criar(planoFichaPedido(), '10.0.0.1', 'teste', 'posso-comprar', $u);
-    expect($p->status)->toBe(FichaPedido::AGUARDANDO_PAGAMENTO)->and($p->valor)->toBe(160.2)->and((float) $p->pagamento->valor)->toBe(44.1);
+    expect($p->status)->toBe(FichaPedido::AGUARDANDO_PAGAMENTO)->and($p->valor)->toBe(153.75)->and((float) $p->pagamento->valor)->toBe(44.1);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v3/payments') && (float) $r['value'] === 44.1);
 
     app(ProcessarDepositoAsaas::class)->execute(['id' => 'pay_f', 'status' => 'RECEIVED', 'billingType' => 'PIX',
@@ -137,7 +137,7 @@ it('assinante cota com o desconto do plano, e o crédito nunca paga a taxa do ca
     $u->refresh();
 
     expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and(RelatorioPedido::count())->toBe(1)
-        ->and((float) $u->credito_campanha_restante)->toBe(82.9)->and((float) $u->credits)->toBe(82.9);
+        ->and((float) $u->credito_campanha_restante)->toBe(89.35)->and((float) $u->credits)->toBe(89.35);
 });
 
 it('assinante com crédito e saldo que cobrem tudo pede sem Pix, o relatório abre na hora e a sobra não vira alerta', function () {
@@ -150,7 +150,7 @@ it('assinante com crédito e saldo que cobrem tudo pede sem Pix, o relatório ab
     $u->refresh();
 
     expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->pagamento_id)->toBeNull()->and($p->relatorio_pedido_id)->not->toBeNull()
-        ->and((float) $u->credits)->toBe(88.8)->and((float) $u->credito_campanha_restante)->toBe(82.9);
+        ->and((float) $u->credits)->toBe(95.25)->and((float) $u->credito_campanha_restante)->toBe(89.35);
     Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/v3/payments'));
 
     $admin = User::factory()->create(['is_admin' => true]);
@@ -225,7 +225,7 @@ it('assinante logado pede sem preencher os dados de comprador', function () {
     planoFichaConceder(planoFichaAtivo($u), primeira: true);
 
     $this->actingAs($u)->postJson($this->h.'/produtos/posso-comprar/cotar', planoFichaPedido())
-        ->assertOk()->assertJson(['total' => 'R$ 160,20', 'pix' => 'R$ 44,10']);
+        ->assertOk()->assertJson(['total' => 'R$ 153,75', 'pix' => 'R$ 44,10']);
     $this->actingAs($u)->postJson($this->h.'/produtos/posso-comprar/pagar', planoFichaPedido() + ['aceite_termos' => '1', 'aceite_interesse' => '1'])
         ->assertOk()->assertJsonStructure(['url']);
 

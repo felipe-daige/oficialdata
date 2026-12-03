@@ -8,7 +8,8 @@ namespace App\Support\Ficha;
  * Nome, pergunta e prazo seguem em `ProdutosFicha`; aqui fica o que só a página mostra. Regras:
  * - só promete o que o pedido da Ficha entrega HOJE. Ele leva UM vendedor e não manda o SQL de São
  *   Paulo, então nada de "até 4 vendedores" nem de tombamento e desapropriação;
- * - as certidões avulsas ainda não se pedem por aqui: nenhum texto manda comprar em "Documentos avulsos";
+ * - a página da ficha não manda comprar em "Documentos avulsos" (que vende matrícula, inteiro teor e pesquisa
+ *   prévia desde 03/12/2026): a ficha é o pacote, e o documento solto não leva a tradução nem o semáforo;
  * - o carimbo do exemplo segue a regra real (`SemaforoImovel`): financiamento aberto é AMARELO;
  * - trecho de documento é inventado e a página diz isso. `[[...]]` vira marca-texto.
  * Texto lido pelo cliente, sem travessão. Tons: verde, amarelo, info (azul), livro.

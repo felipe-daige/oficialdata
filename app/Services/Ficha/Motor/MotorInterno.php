@@ -27,6 +27,10 @@ class MotorInterno implements MotorRelatorios
 
     public function orcar(User $dono, array $pedido): array
     {
+        // Documento avulso só sai pela API de documentos (papel ficha).
+        if (($pedido['tipo'] ?? null) === 'documento') {
+            throw new RuntimeException('Este documento ainda não está à venda.');
+        }
         if (($pedido['tipo'] ?? null) === 'bens') {
             $bens = FormatoBens::de($pedido);
             $preco = $this->bens->precificar($dono, $bens['tipo_pessoa'], $bens['ufs'], null, 'bens');
@@ -41,6 +45,9 @@ class MotorInterno implements MotorRelatorios
 
     public function vende(array $pedido, array $preco): bool
     {
+        if (($pedido['tipo'] ?? null) === 'documento') {
+            return false;
+        }
         // Sem o R2 liberado para todos, todo pedido pago bateria no 403 do `abrir`.
         if (config('relatorios.imovel.liberado_para') !== 'todos') {
             return false;

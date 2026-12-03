@@ -77,9 +77,11 @@ class SiteFichaController extends Controller
     {
         return view('ficha.certidoes', [
             'titulo' => 'Documentos avulsos | '.MarcaFicha::NOME,
-            'descricao' => 'Matrícula, inteiro teor, lista de donos anteriores e IPTU, pedidos pela internet.',
+            'descricao' => 'Matrícula, certidão de inteiro teor e pesquisa prévia de imóveis, pedidas pela internet.',
             'canonical' => MarcaFicha::url('/certidoes'),
-            'certidoes' => ProdutosFicha::certidoes(),
+            'documentos' => \App\Support\Ficha\DocumentosFicha::todos(),
+            // Com a venda desligada nenhum link leva a pedir (como nas fichas).
+            'venda' => (bool) config('app.ficha_compra'),
         ]);
     }
 }

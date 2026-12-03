@@ -32,9 +32,9 @@ class MotorApi implements MotorRelatorios
 
     public function orcar(User $dono, array $pedido): array
     {
-        [$tipo, $corpo] = $this->corpo($pedido);
+        [$rota, $corpo] = $this->corpo($pedido);
         try {
-            $r = $this->http()->post("/v1/orcamento/relatorio-{$tipo}", $corpo);
+            $r = $this->http()->post("/v1/orcamento/{$rota}", $corpo);
         } catch (\Throwable $e) {
             report($e);
             throw new RuntimeException(self::SEM_PRECO);
@@ -69,7 +69,7 @@ class MotorApi implements MotorRelatorios
     public function abrir(FichaPedido $pedido): void
     {
         $debito = $this->saldo->debitar($pedido->user, $pedido->valor, RelatorioPedidoService::TIPO_LANCAMENTO,
-            (ProdutosFicha::buscar($pedido->produto)['nome'] ?? 'Relatório').' · pedido '.$pedido->id.' · '.$pedido->descricao(),
+            (ProdutosFicha::nomeDe($pedido->produto) ?? 'Relatório').' · pedido '.$pedido->id.' · '.$pedido->descricao(),
             $pedido, parcelaSemCortesia: $pedido->emolumento);
         if ($debito === false) {
             throw new RuntimeException('saldo_insuficiente');
@@ -82,11 +82,13 @@ class MotorApi implements MotorRelatorios
         if ($pedido->protocolo_oficialdata !== null) {
             return;
         }
-        [$tipo, $corpo] = $this->corpo((array) $pedido->dados);
+        [$rota, $corpo] = $this->corpo((array) $pedido->dados);
+        $documento = $this->documento((array) $pedido->dados);
         // A referência é a idempotência do lado de lá: timeout nosso e reenvio dão no mesmo relatório.
         // Prazo curto: isto roda dentro do aviso de pagamento do Asaas, que não pode ficar pendurado. Se
-        // estourar, o `conferir` reenvia com a mesma referência.
-        $r = $this->http()->timeout(20)->post("/v1/relatorios/relatorio-{$tipo}", $corpo + ['referencia' => 'ficha-'.$pedido->id, 'marca' => 'ficha', 'emolumento_max' => $pedido->emolumento]);
+        // estourar, o `conferir` reenvia com a mesma referência. O documento é o do cartório: sem marca.
+        $r = $this->http()->timeout(20)->post($documento ? "/v1/documentos/{$documento}" : "/v1/relatorios/{$rota}",
+            $corpo + ['referencia' => 'ficha-'.$pedido->id, 'emolumento_max' => $pedido->emolumento] + ($documento ? [] : ['marca' => 'ficha']));
         if ($r->status() === 422) {
             throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou o pedido.');
         }
@@ -99,7 +101,7 @@ class MotorApi implements MotorRelatorios
 
     public function situacao(FichaPedido $pedido): array
     {
-        $d = (array) $this->http()->get('/v1/relatorios/'.$pedido->protocolo_oficialdata)->throw()->json('data.0');
+        $d = (array) $this->http()->get($this->base($pedido).$pedido->protocolo_oficialdata)->throw()->json('data.0');
 
         return ['status' => $d['status'] ?? null, 'motivo' => $d['motivo'] ?? null, 'em_conferencia' => (bool) ($d['em_conferencia'] ?? false),
             'devolvido' => (float) ($d['devolvido'] ?? 0), 'preco' => (float) ($d['preco'] ?? 0),
@@ -111,11 +113,13 @@ class MotorApi implements MotorRelatorios
         if ($pedido->arquivo_path !== null) {
             return;
         }
-        $pdf = $this->http()->timeout(120)->get('/v1/relatorios/'.$pedido->protocolo_oficialdata.'/documento')->throw()->body();
+        $documento = $this->documento((array) $pedido->dados) !== null;
+        $pdf = $this->http()->timeout(120)->get($this->base($pedido).$pedido->protocolo_oficialdata.($documento ? '/arquivo' : '/documento'))->throw()->body();
         if (! str_starts_with($pdf, '%PDF-')) {
             throw new RuntimeException('ficha: o documento do pedido '.$pedido->id.' não é PDF.');
         }
-        $expira = $this->http()->get('/v1/relatorios/'.$pedido->protocolo_oficialdata)->throw()->json('data.0.documento_expira_em');
+        // O documento do cartório não traz prazo de retenção na API: vale o da Ficha.
+        $expira = $documento ? null : $this->http()->get($this->base($pedido).$pedido->protocolo_oficialdata)->throw()->json('data.0.documento_expira_em');
         $caminho = 'ficha/pdfs/'.$pedido->id.'-'.Str::random(20).'.pdf';
         Storage::disk('local')->put($caminho, $pdf);
         $pedido->update(['arquivo_path' => $caminho,
@@ -142,12 +146,33 @@ class MotorApi implements MotorRelatorios
         return $opcoes + $vazio;
     }
 
-    /** @return array{0: string, 1: array<string, mixed>} */
+    /**
+     * A rota (depois de `/v1/orcamento/`) e o corpo, no formato da API.
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
     private function corpo(array $pedido): array
     {
+        if (($doc = $this->documento($pedido)) !== null) {
+            return ["documento/{$doc}", isset($pedido['pessoa'])
+                ? ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'finalidade' => $pedido['pessoa']['finalidade'], 'uf' => $pedido['uf']]
+                : array_filter(['imovel' => $pedido['imovel'], 'solicitante' => $pedido['solicitante'] ?? null])];
+        }
+
         return ($pedido['tipo'] ?? null) === 'bens'
-            ? ['bens', array_diff_key(FormatoBens::de($pedido), ['tipo' => 1, 'tipo_pessoa' => 1])]
-            : ['imovel', $pedido];
+            ? ['relatorio-bens', array_diff_key(FormatoBens::de($pedido), ['tipo' => 1, 'tipo_pessoa' => 1])]
+            : ['relatorio-imovel', $pedido];
+    }
+
+    /** O documento da API (`matricula`, `inteiro-teor`, `pesquisa-previa`), ou `null` para relatório. */
+    private function documento(array $pedido): ?string
+    {
+        return ($pedido['tipo'] ?? null) === 'documento' ? \App\Support\Ficha\DocumentosFicha::buscar((string) $pedido['documento'])['doc'] ?? null : null;
+    }
+
+    private function base(FichaPedido $pedido): string
+    {
+        return $this->documento((array) $pedido->dados) !== null ? '/v1/documentos/' : '/v1/relatorios/';
     }
 
     private function motivo(Response $r): ?string

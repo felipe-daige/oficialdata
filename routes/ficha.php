@@ -28,6 +28,11 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::get('/produtos/{produto}/pedir', [CompraFichaController::class, 'formulario'])->where('produto', $vendaveis)->name('pedir');
     Route::post('/produtos/{produto}/cotar', [CompraFichaController::class, 'cotar'])->where('produto', $vendaveis)->middleware('throttle:20,1,ficha-cotar')->name('cotar');
     Route::post('/produtos/{produto}/pagar', [CompraFichaController::class, 'pagar'])->where('produto', $vendaveis)->middleware('throttle:5,10,ficha-pagar')->name('pagar');
+    // Documentos avulsos do ONR (pesquisa prévia, matrícula, inteiro teor), também atrás de FICHA_COMPRA.
+    $documentos = implode('|', array_map(fn ($p) => substr($p, strlen(\App\Support\Ficha\DocumentosFicha::PREFIXO)), \App\Support\Ficha\DocumentosFicha::produtos()));
+    Route::get('/documentos/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('documento.pedir');
+    Route::post('/documentos/{documento}/cotar', [CompraFichaController::class, 'cotarDocumento'])->where('documento', $documentos)->middleware('throttle:20,1,ficha-cotar')->name('documento.cotar');
+    Route::post('/documentos/{documento}/pagar', [CompraFichaController::class, 'pagarDocumento'])->where('documento', $documentos)->middleware('throttle:5,10,ficha-pagar')->name('documento.pagar');
     Route::middleware('throttle:60,1,ficha-pedido')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
         Route::get('/pedidos/{token}', [CompraFichaController::class, 'pedido'])->name('pedido');
         Route::get('/pedidos/{token}/situacao', [CompraFichaController::class, 'situacao'])->name('pedido.situacao');

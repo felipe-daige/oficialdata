@@ -1,0 +1,296 @@
+<?php
+
+namespace App\Services\Api;
+
+use App\Models\Account;
+use App\Models\CartorioDocumentoPedido;
+use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\ProvedorCusto;
+use App\Services\Admin\ComercialParametroService;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Relatorios\AlvoRelatorio;
+use App\Services\Relatorios\LoteRelatorio;
+use App\Support\Api\ChavesDaFonte;
+use App\Support\Consultas\PrecoOnr;
+use App\Support\Documento;
+use App\Support\EscopoConsulta;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+/**
+ * Documentos do ONR vendidos avulsos por parceiro isento (Ficha do Imóvel): pesquisa prévia, matrícula e
+ * inteiro teor. Contrato em docs/plataforma/api/relatorios.md ("Documentos").
+ *
+ * 🔴 O preço é o do GRATUITO da OficialData (Felipe, 03/12/2026), calculado como se fosse ele
+ * (`user_id` 0), nunca pelo plano da conta parceira: se ela ganhar plano ou acordo, o preço que o
+ * parceiro cobra do cliente dele não muda sozinho. O cartório vem separado, porque o desconto do plano
+ * do parceiro só vale sobre a taxa e o crédito do plano dele não paga cartório.
+ */
+class DocumentosApi
+{
+    /** Documento da rota => chave da fonte. */
+    public const DOCS = ['pesquisa-previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula', 'inteiro-teor' => 'registradores_certidao'];
+
+    private const SEM_COTACAO = 'Não conseguimos cotar o cartório agora. Tente de novo em instantes.';
+
+    /** Finalidade LGPD do cadastro de quem pede matrícula ou inteiro teor: é o titular pedindo para si. */
+    private const FINALIDADE_SOLICITANTE = 'Solicitante do documento do imóvel';
+
+    public function __construct(
+        private FonteRegistry $fontes,
+        private CatalogoFontesAvulsas $catalogo,
+        private ComercialParametroService $comercial,
+        private RelatoriosApi $relatorios,
+        private CartorioIsentoHoje $hoje,
+        private AlvoRelatorio $alvos,
+        private LoteRelatorio $lotes,
+    ) {}
+
+    /** A porta: conta listada, isenta e com token de todas as APIs. Conta que paga não tem caminho de dinheiro aqui. */
+    public function podeUsar(Account $conta): bool
+    {
+        $token = $conta->currentAccessToken();
+
+        return $conta->owner !== null && in_array((int) $conta->id, (array) config('api.relatorios.contas', []), true)
+            && $this->relatorios->isenta($conta) && $token !== null && $token->can(app(\App\Support\Api\EscoposApi::class)->todas());
+    }
+
+    /**
+     * @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float, liberado: bool, motivo: ?string}
+     */
+    public function orcar(Account $conta, string $doc, array $dados): array
+    {
+        $chave = $this->chave($doc);
+        $alvo = $this->alvo($conta, $doc, $dados);
+        $emolumento = $this->emolumento($chave, $alvo);
+        if ($emolumento === null) {
+            return ['taxa' => 0.0, 'execucao' => 0.0, 'nosso' => 0.0, 'emolumento' => 0.0, 'total' => 0.0, 'desconto_sobre' => 0.0, 'piso' => 0.0,
+                'liberado' => false, 'motivo' => self::SEM_COTACAO];
+        }
+        $preco = $this->preco($chave, $emolumento);
+        $motivo = $this->bloqueio($conta, $chave, $alvo, $emolumento);
+
+        return $preco + ['liberado' => $motivo === null, 'motivo' => $motivo];
+    }
+
+    /**
+     * Abre (ou devolve o que a mesma referência já abriu) o lote a R$ 0. Quem cobra é o parceiro, do cliente
+     * dele, antes: por isso `emolumento_max` recusa o cartório que subiu depois do Pix.
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function pedir(Account $conta, string $doc, array $dados, string $referencia, float $emolumentoMax): ConsultaLote
+    {
+        // O mesmo lock dos relatórios: o teto do dia é um só para os dois.
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $doc, $dados, $referencia, $emolumentoMax) {
+            if (($existente = $this->daReferencia($conta, $referencia)) !== null) {
+                return $existente;
+            }
+            $chave = $this->chave($doc);
+            $alvo = $this->alvo($conta, $doc, $dados);
+            $emolumento = $this->emolumento($chave, $alvo) ?? throw new RuntimeException(self::SEM_COTACAO);
+            $motivo = $emolumento > round($emolumentoMax, 2)
+                ? 'O valor do cartório subiu: era '.round($emolumentoMax, 2).', agora é '.$emolumento.'.'
+                : $this->bloqueio($conta, $chave, $alvo, $emolumento);
+            if ($motivo !== null) {
+                throw new RuntimeException($motivo);
+            }
+            $preco = $this->preco($chave, $emolumento);
+
+            $previa = $chave === 'pesquisa_previa_bens';
+            $pessoa = $previa ? ['documento' => $alvo['documento'], 'nome' => $alvo['nome']] : (array) ($dados['solicitante'] ?? []);
+            $documento = Documento::normalizar((string) ($pessoa['documento'] ?? ''));
+            if (! Documento::valido($documento)) {
+                throw new RuntimeException('Confira o CPF ou CNPJ de quem pede o documento.');
+            }
+            $tipoPessoa = strlen($documento) === 11 ? 'PF' : 'PJ';
+            $finalidade = $previa ? (string) $dados['finalidade'] : self::FINALIDADE_SOLICITANTE;
+            $nome = trim((string) ($pessoa['nome'] ?? ''));
+            $ref = $this->alvos->resolver($conta->owner, $documento, $tipoPessoa, $nome !== '' ? $nome : null, $finalidade);
+            $uf = $previa ? $alvo['uf'] : $alvo['imovel_uf'];
+
+            return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipoPessoa, $finalidade,
+                array_merge($this->alvoPessoa($ref, $documento, $tipoPessoa, $nome, $uf), $alvo), [$chave], 'doc-'.$referencia,
+                ConsultaLote::ORIGEM_PARCEIRO,
+                ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'chave' => $chave,
+                    'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total']))]],
+                referenciaNoAlvo: $previa, log: ['documento' => $doc, 'referencia' => $referencia]);
+        });
+    }
+
+    /** Só lote aberto por esta API e da própria conta. */
+    public function doProtocolo(Account $conta, string $protocolo): ?ConsultaLote
+    {
+        return ConsultaLote::whereKey((int) $protocolo)->where('user_id', (int) $conta->owner_user_id)
+            ->where('origem', ConsultaLote::ORIGEM_PARCEIRO)->first();
+    }
+
+    /**
+     * Onde o lote está, na língua do parceiro. Sem débito do lado de cá, `devolvido` é quanto o parceiro
+     * devolve ao cliente dele: tudo quando o documento não sai e o cartório não cobrou; nada quando o
+     * cartório pode ter cobrado (`em_conferencia`), que aí é caso para uma pessoa olhar.
+     *
+     * @return array{status: string, motivo: ?string, em_conferencia: bool, devolvido: float, preco: float, prazo: ?string, arquivo: ?string, fonte: ?string}
+     */
+    public function situacao(ConsultaLote $lote): array
+    {
+        $chave = (string) (data_get($lote->resultado_resumo, 'documento_parceiro.chave') ?? ((array) $lote->fontes_selecionadas)[0] ?? '');
+        $preco = round((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total', 0), 2);
+        $chaves = $chave === '' ? [] : ChavesDaFonte::de($chave);
+        $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
+        [$fonte, $bloco] = [null, []];
+        foreach ($chaves as $c) {
+            if (is_array($dados[$c] ?? null) && $dados[$c] !== []) {
+                [$fonte, $bloco] = [$c, $dados[$c]];
+                break;
+            }
+        }
+        $meta = (array) data_get($dados, '_fontes_meta.'.($fonte ?? $chave), []);
+        $saida = ['status' => 'processando', 'motivo' => null, 'em_conferencia' => false, 'devolvido' => 0.0, 'preco' => $preco,
+            'prazo' => $chave === 'registradores_certidao' ? 'Até 4 horas úteis, conforme o cartório.' : null, 'arquivo' => null, 'fonte' => $fonte];
+
+        $arquivo = $bloco['comprovante_arquivo'] ?? null;
+        if (is_string($arquivo) && str_starts_with($arquivo, "comprovantes/{$lote->user_id}/") && ! str_contains($arquivo, '..')
+            && Storage::disk('local')->exists($arquivo)) {
+            return array_merge($saida, ['status' => 'pronto', 'prazo' => null, 'arquivo' => $arquivo]);
+        }
+
+        $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)
+            && $this->lotes->fechados([$lote->id]);
+        // O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é caminho.
+        $aCaminho = ! $fechado || ($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente'])
+            || ($bloco !== [] && ($meta['status'] ?? null) === 'sucesso');
+        if ($aCaminho) {
+            return $saida;
+        }
+
+        $conferir = $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
+        $motivo = trim((string) ($bloco['mensagem'] ?? ''));
+
+        return array_merge($saida, ['status' => 'falhou', 'prazo' => null, 'em_conferencia' => $conferir, 'devolvido' => $conferir ? 0.0 : $preco,
+            'motivo' => $motivo !== '' ? $motivo : 'O cartório não entregou o documento.']);
+    }
+
+    /**
+     * Na dúvida, sim: devolver ao cliente o emolumento que o cartório cobrou é prejuízo nosso, mas
+     * decidir isso é de uma pessoa, não do fechamento. Só diz "não cobrou" com prova de recusa sem ato.
+     *
+     * @param  list<string>  $chaves
+     */
+    private function cartorioPodeTerCobrado(ConsultaLote $lote, array $chaves, array $bloco, array $meta): bool
+    {
+        if (ProvedorCusto::where('consulta_lote_id', $lote->id)->whereIn('fonte_chave', $chaves)->where('billable', true)->where('custo_reais', '>', 0)->exists()
+            || CertidaoPedido::where('consulta_lote_id', $lote->id)->get()->contains(fn (CertidaoPedido $c) => filled(data_get($c->correlacao, 'numero_pedido')))
+            || CartorioDocumentoPedido::where('consulta_lote_id', $lote->id)->where('origem', CartorioDocumentoPedido::ORIGEM_PROTOCOLO)->exists()
+            || filled(data_get($bloco, 'identificadores.numero_pedido')) || filled($bloco['numero_pedido'] ?? null)) {
+            return true;
+        }
+
+        return ! (($meta['billable'] ?? null) === false && ($meta['status'] ?? null) === 'fatal');
+    }
+
+    private function daReferencia(Account $conta, string $referencia): ?ConsultaLote
+    {
+        return ConsultaLote::where('user_id', (int) $conta->owner_user_id)->where('origem', ConsultaLote::ORIGEM_PARCEIRO)
+            ->where('tab_id', 'doc-'.$referencia)->first();
+    }
+
+    /**
+     * A pessoa do lote, no formato do `ProcessarConsultaJob` (o mesmo de `PedidoRelatorioImovel::alvoPessoa`).
+     *
+     * @param  array{tipo: string, id: int}  $ref
+     * @return array<string, mixed>
+     */
+    private function alvoPessoa(array $ref, string $documento, string $tipoPessoa, string $nome, string $uf): array
+    {
+        $pf = $tipoPessoa === 'PF';
+
+        return [
+            'tipo' => $ref['tipo'], 'id' => $ref['id'], 'tipo_pessoa' => $tipoPessoa, 'documento' => $documento,
+            'cpf' => $pf ? $documento : null, 'cnpj' => $pf ? null : $documento, 'uf' => strtoupper($uf), 'municipio' => null,
+            EscopoConsulta::CHAVE_ESCOLHIDOS => EscopoConsulta::escolhidos(['uf' => strtoupper($uf)]),
+            'razao_social' => $pf ? null : ($nome !== '' ? $nome : null), 'nome' => $nome,
+            'birthdate' => '', 'nome_mae' => '', 'data_inicio_atividade' => '',
+        ];
+    }
+
+    /**
+     * O alvo que a fonte lê. Sem cadastro: o orçamento não cria participante nem cliente (o pedido cria).
+     *
+     * @return array<string, mixed>
+     */
+    public function alvo(Account $conta, string $doc, array $dados): array
+    {
+        $base = ['user_id' => (int) $conta->owner_user_id];
+        if ($this->chave($doc) === 'pesquisa_previa_bens') {
+            $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
+            if (! Documento::valido($documento)) {
+                throw new RuntimeException('Confira o CPF ou CNPJ da pessoa pesquisada.');
+            }
+
+            return $base + ['documento' => $documento, 'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ',
+                'nome' => (string) ($dados['nome'] ?? ''), 'uf' => strtoupper((string) ($dados['uf'] ?? ''))];
+        }
+        $imovel = (array) ($dados['imovel'] ?? []);
+
+        return $base + [
+            'imovel_matricula' => (string) ($imovel['matricula'] ?? ''),
+            'imovel_cartorio' => (string) ($imovel['cartorio'] ?? ''),
+            'imovel_municipio' => (string) ($imovel['municipio'] ?? ''),
+            'imovel_uf' => strtoupper((string) ($imovel['uf'] ?? '')),
+        ];
+    }
+
+    /** @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float} */
+    public function preco(string $chave, float $emolumento): array
+    {
+        $execucao = $chave === 'pesquisa_previa_bens' ? 0.0 : (float) $this->comercial->valor('custo_api_repasse_cartorio', 0.48);
+        $d = PrecoOnr::detalhar($chave, $emolumento, $execucao, ['user_id' => 0]);
+        $taxa = round((float) $d['taxa_servico'], 2);
+        $execucao = round((float) $d['custo_api'], 2);
+
+        return [
+            'taxa' => $taxa,
+            'execucao' => $execucao,
+            'nosso' => round($taxa + $execucao, 2),
+            'emolumento' => round((float) $d['emolumento'], 2),
+            'total' => round((float) $d['total'], 2),
+            'desconto_sobre' => $taxa,
+            'piso' => round(min($taxa, (float) config('api.onr_taxas.'.$chave, $taxa)), 2),
+        ];
+    }
+
+    public function chave(string $doc): string
+    {
+        return self::DOCS[$doc] ?? throw new RuntimeException('Documento desconhecido.');
+    }
+
+    /** Cartório deste alvo; `null` quando não deu para cotar (desconhecido nunca é grátis). */
+    private function emolumento(string $chave, array $alvo): ?float
+    {
+        $valor = $chave === 'pesquisa_previa_bens'
+            ? config('rpa.onr.cobertura_por_uf.'.$alvo['uf'].'.valor')
+            : (($fonte = $this->fontes->get($chave)) instanceof \App\Services\Consultas\Contracts\FonteContextoPedido
+                ? data_get($fonte->contextoPedido($alvo), 'preco.emolumento') : null);
+
+        return is_numeric($valor) && (float) $valor > 0 ? round((float) $valor, 2) : null;
+    }
+
+    /** Por que não vende agora. Antes do Pix do cliente do parceiro: depois, o cartório não devolve. */
+    private function bloqueio(Account $conta, string $chave, array $alvo, float $emolumento): ?string
+    {
+        if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
+            return 'O limite diário de cartório desta conta foi atingido.';
+        }
+        $fonte = $this->fontes->get($chave);
+        if (! in_array($chave, $this->catalogo->chavesDisponiveis(), true) || ! $fonte instanceof \App\Services\Consultas\Contracts\FonteVendaBloqueada) {
+            return 'Este documento não está à venda agora.';
+        }
+
+        return $fonte->motivoVendaBloqueada($alvo);
+    }
+}

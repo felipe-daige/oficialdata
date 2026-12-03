@@ -70,6 +70,9 @@ beforeEach(function () {
         }
 
         return match (true) {
+            str_contains($u, '/v1/documentos/900/arquivo') => Http::response('%PDF-1.4 documento', 200, ['Content-Type' => 'application/pdf']),
+            str_contains($u, '/v1/documentos/900') => Http::response(motorResposta($m['status'])),
+            str_contains($u, '/v1/documentos/') => Http::response($m['pedir'][1], $m['pedir'][0]),
             str_contains($u, '/v1/orcamento/') => Http::response(motorResposta($m['orcamento'])),
             str_ends_with($u, '/v1/relatorios/opcoes') => Http::response(motorResposta(['cidades_iptu' => [['valor' => 'bh', 'rotulo' => 'Belo Horizonte']], 'precos_por_uf' => ['SP' => 37.52]])),
             str_contains($u, '/v1/relatorios/relatorio-') => Http::response($m['pedir'][1], $m['pedir'][0]),
@@ -103,8 +106,8 @@ it('o desconto do plano da Ficha vale só sobre a parte certa, nunca abaixo do p
     AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => $plano->id, 'status' => AccountSubscription::STATUS_ATIVA, 'ciclo' => 'mensal',
         'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 1199, 'asaas_subscription_id' => 'sub_f', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
 
-    // 20% de 129.
-    expect($this->svc->cotar(motorDados(), 'posso-comprar', $u)['nosso'])->toBe(103.2);
+    // 25% de 129.
+    expect($this->svc->cotar(motorDados(), 'posso-comprar', $u)['nosso'])->toBe(96.75);
     // Bens: 49 leva desconto, a taxa do estado (29,90) não.
     motorApi(['orcamento' => ['nosso' => 78.9, 'emolumento' => 7.62, 'total' => 86.52, 'desconto_sobre' => 49.0, 'piso' => 45.0, 'liberado' => true, 'motivo' => null]]);
     $bens = ['pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA', 'finalidade' => 'Inventário do meu pai'], 'ufs' => ['SP']];
@@ -271,4 +274,114 @@ it('pedir de novo com o relatório já em andamento devolve o mesmo pedido, sem 
 
     $b = $this->svc->criar(motorDados(), null, null, 'posso-comprar', $u->fresh());
     expect($b->id)->toBe($a->id)->and(FichaPedido::count())->toBe(1);
+});
+
+function motorDocDados(array $s = []): array
+{
+    return array_replace_recursive(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+function motorDocOrcamento(): void
+{
+    motorApi(['orcamento' => ['taxa' => 29.9, 'execucao' => 0.48, 'nosso' => 30.38, 'emolumento' => 44.1, 'total' => 74.48, 'desconto_sobre' => 29.9,
+        'piso' => 14.9, 'liberado' => true, 'motivo' => null],
+        'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 74.48, 'em_conferencia' => false, 'prazo' => null, 'documento_url' => null]]);
+}
+
+function motorDocPedido(): FichaPedido
+{
+    motorDocOrcamento();
+    $p = app(PedidoFichaService::class)->criar(motorDocDados(), '10.0.0.1', 'teste', 'documento-matricula');
+    motorPagar($p);
+
+    return $p->refresh();
+}
+
+it('orça o documento com o desconto do plano só na taxa', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'credits' => 0, 'cpf' => '52998224725']);
+    app(App\Services\Accounts\AccountService::class)->ensureForOwner($u);
+    AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'ficha_imobiliaria')->value('id'),
+        'status' => AccountSubscription::STATUS_ATIVA, 'ciclo' => 'mensal', 'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 499,
+        'asaas_subscription_id' => 'sub_d', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+    motorDocOrcamento();
+
+    expect($this->svc->cotar(motorDocDados(), 'documento-matricula', $u))->toMatchArray(['nosso' => 24.4, 'emolumento' => 44.1, 'total' => 68.5]);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/documento/matricula' && $r['imovel']['matricula'] === '555');
+});
+
+it('envia o documento com a referência, o teto do cartório e quem pede', function () {
+    $p = motorDocPedido();
+
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->protocolo_oficialdata)->toBe(900)->and($p->valor)->toBe(74.48)
+        ->and($p->dados['tipo'])->toBe('documento')->and($p->dados['documento'])->toBe('matricula')
+        ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(0.0);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/matricula') && $r['referencia'] === 'ficha-'.$p->id
+        && (float) $r['emolumento_max'] === 44.1 && $r['solicitante']['documento'] === '52998224725' && $r['solicitante']['nome'] === 'Ana Souza');
+});
+
+it('documento que falhou devolve o valor inteiro e pede atenção', function () {
+    $p = motorDocPedido();
+    motorApi(['status' => ['status' => 'falhou', 'motivo' => 'O cartório não entregou o documento.', 'devolvido' => 74.48, 'em_conferencia' => false] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(74.48);
+    Notification::assertSentToTimes($this->admin, PedidoFichaAtencaoAdmin::class, 1);
+});
+
+it('documento pronto baixa o arquivo para o disco da Ficha e avisa o cliente', function () {
+    $p = motorDocPedido();
+    motorApi(['status' => ['status' => 'pronto', 'documento_url' => '/v1/documentos/900/arquivo'] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::PRONTO)->and(Storage::disk('local')->get($p->arquivo_path))->toBe('%PDF-1.4 documento');
+    Notification::assertSentToTimes($p->user, RelatorioFichaProntoNotification::class, 1);
+    Notification::assertSentTo($p->user, RelatorioFichaProntoNotification::class,
+        fn ($n) => $n->toMail($p->user)->subject === 'Matrícula do imóvel ficou pronta' && ! str_contains($n->toMail($p->user)->actionText, 'relatório'));
+});
+
+it('conta sem CPF ou CNPJ pede o documento informando quem pede; sem isso, recusa', function () {
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'credits' => 0, 'cpf' => null, 'cnpj' => null, 'name' => 'Bruno']);
+    app(App\Services\Accounts\AccountService::class)->ensureForOwner($u);
+    motorDocOrcamento();
+    $semComprador = array_diff_key(motorDocDados(), ['comprador' => 1]);
+
+    expect(fn () => $this->svc->criar($semComprador, '10.0.0.1', 'teste', 'documento-matricula', $u))
+        ->toThrow(RuntimeException::class, 'Informe o seu CPF ou CNPJ para pedir o documento.');
+    expect(FichaPedido::count())->toBe(0);
+
+    $p = $this->svc->criar($semComprador + ['solicitante' => ['documento' => '111.444.777-35', 'nome' => 'Bruno Corretor']], '10.0.0.1', 'teste', 'documento-matricula', $u);
+    expect($p->dados['solicitante'])->toEqual(['documento' => '11144477735', 'nome' => 'Bruno Corretor'])->and($p->pagamento_id)->not->toBeNull();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v3/customers') && preg_replace('/\D/', '', (string) $r['cpfCnpj']) === '11144477735');
+});
+
+it('cota e paga a matrícula avulsa pela tela, no Pix', function () {
+    motorDocOrcamento();
+    $h = 'https://fichadoimovel.com.br';
+    $dados = ['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']];
+
+    $this->postJson($h.'/documentos/matricula/cotar', $dados)->assertOk()
+        ->assertJson(['nosso' => 'R$ 30,38', 'cartorio' => 'R$ 44,10', 'total' => 'R$ 74,48', 'pix' => 'R$ 74,48']);
+    $this->postJson($h.'/documentos/matricula/pagar', $dados)->assertStatus(422);
+    $url = $this->postJson($h.'/documentos/matricula/pagar', $dados + ['aceite_termos' => '1',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk()->json('url');
+
+    $p = FichaPedido::firstOrFail();
+    expect($url)->toBe($h.'/pedidos/'.$p->token)->and($p->produto)->toBe('documento-matricula')->and($p->valor)->toBe(74.48)
+        ->and($p->dados['solicitante']['documento'])->toBe('52998224725');
+    $this->get($url)->assertOk()->assertSee('Matrícula do imóvel')->assertSee('Pague R$ 74,48 no Pix');
+});
+
+it('pesquisa prévia avulsa pede pessoa, estado e finalidade', function () {
+    motorApi(['orcamento' => ['taxa' => 29.9, 'execucao' => 0.0, 'nosso' => 29.9, 'emolumento' => 7.62, 'total' => 37.52, 'desconto_sobre' => 29.9,
+        'piso' => 9.9, 'liberado' => true, 'motivo' => null]]);
+    $h = 'https://fichadoimovel.com.br';
+
+    $this->postJson($h.'/documentos/pesquisa-previa/cotar', ['uf' => 'SP'])->assertStatus(422);
+    $this->postJson($h.'/documentos/pesquisa-previa/cotar', ['uf' => 'SP', 'pessoa' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA',
+        'finalidade' => 'Inventário do meu pai']])->assertOk()->assertJson(['total' => 'R$ 37,52']);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/pesquisa-previa') && $r['uf'] === 'SP'
+        && $r['documento'] === '11144477735' && $r['finalidade'] === 'Inventário do meu pai');
 });
