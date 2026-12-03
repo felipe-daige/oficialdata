@@ -652,4 +652,16 @@ return [
         'header_timestamp' => 'X-OficialData-Timestamp',
     ],
 
+    /*
+    | Relatórios pela API (docs/plataforma/api/relatorios.md). Listas de `account_id`, vazias = fechado.
+    | `isentas`: não pagam nada, nem o cartório (Felipe, 03/12/2026, só para a Ficha do Imóvel). O
+    | cartório sai do nosso caixa, então `isentas_teto_dia` limita o emolumento por dia de São Paulo.
+    */
+    'relatorios' => [
+        'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_CONTAS', ''))))),
+        'isentas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_ISENTAS', ''))))),
+        'marca_ficha' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_MARCA_FICHA', ''))))),
+        'isentas_teto_dia' => (float) env('API_RELATORIOS_ISENTAS_TETO_DIA', 500),
+    ],
+
 ];
