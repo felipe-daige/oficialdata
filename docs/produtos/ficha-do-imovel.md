@@ -127,7 +127,7 @@ fonte pedida de outro domínio cai no bloqueio de CORS do navegador. As views us
 `MarcaFicha::url()`; o teste `SiteFichaTest` ("carrega CSS, fonte e tema do próprio host") pega a
 regressão.
 
-## Instalação independente (`APP_PAPEL=ficha`, em construção)
+## Instalação independente (`APP_PAPEL=ficha`, no ar desde 03/12/2026)
 
 Decisão do Felipe (03/12/2026): a Ficha terá banco, contêineres e configuração próprios, pronta para ir
 para outra VPS, com o mesmo código e os relatórios só pela API da OficialData
@@ -146,7 +146,14 @@ para outra VPS, com o mesmo código e os relatórios só pela API da OficialData
 
 Com o padrão (`oficialdata`), o `MotorInterno` faz tudo como antes.
 
-### Virada para a instalação própria (com o Felipe; nada disto roda no merge)
+### Virada para a instalação própria (feita em 03/12/2026, passos 1 a 8)
+
+Estado: conta parceira 161 (usuário 703) na OficialData; banco e papel Postgres `ficha`; `.env.ficha` na
+raiz da produção; `app-ficha`, `worker-ficha` e `scheduler-ficha` nela; webhook próprio no Asaas.
+`OFICIALDATA_API_URL=http://oficialdata-app-1`: dentro do contêiner `oficialdata.com.br` resolve para
+127.0.0.1, então o endereço público não serve na mesma máquina. Em VPS própria, usar o público.
+Sem `ASAAS_WEBHOOK_TOKEN`: o token deriva da `APP_KEY` da Ficha. O plano `free` também foi semeado.
+Pendente: a cópia de segurança diária só inclui o banco `oficialdata`, não o `ficha` nem o `ficha_storage`.
 
 Pré-requisito: os PRs da base (API de relatórios, prefixo do Asaas, papel ficha) e do motor no ar, e
 nenhum pedido da Ficha em andamento no banco `oficialdata`.
@@ -174,7 +181,8 @@ nenhum pedido da Ficha em andamento no banco `oficialdata`.
 9. Restos no banco `oficialdata` (planos `ficha_*`, conta 700, `ficha_pedidos` vazia): só com OK.
 
 Voltar atrás: tirar as três linhas do passo 4 do `.env`, `docker compose up -d --no-deps app-ficha` e
-parar `worker-ficha` e `scheduler-ficha`; a Ficha volta a rodar no banco `oficialdata`.
+parar `worker-ficha` e `scheduler-ficha`; a Ficha volta a rodar no banco `oficialdata`. Depois do passo 8,
+devolver também `FICHA_URL` e `FICHA_COMPRA` ao `.env`. O que foi comprado no banco `ficha` não volta junto.
 
 ## Compra avulsa: regras de dinheiro
 
@@ -257,6 +265,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: **virada feita**: a Ficha roda no banco `ficha`, com contêineres e configuração próprios, e
+  orça pela API. Provado sem custo: páginas, login do admin, orçamento do imóvel. Nenhum pedido pago ainda.
 - 2026-12-03: Ficha independente, 2ª parte: motor dos relatórios trocável (`MotorRelatorios`); no papel ficha
   tudo pela API. Colunas novas em `ficha_pedidos` (delta no PR).
 - 2026-12-03: **a Ficha vai ser independente** (Felipe): banco, contêineres e configuração próprios, e os

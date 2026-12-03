@@ -5,6 +5,8 @@
 .env.production
 .env.development
 .env.local
+# Configuração da instalação própria da Ficha (docs/produtos/ficha-do-imovel.md): tem senha e chave.
+.env.ficha
 # Backup datado do .env feito à mão antes de mexer em config (o padrão da casa é
 # `.env.bak-<assunto>-<data>`). A lista acima cobria só os nomes fixos, então um
 # arquivo com credencial do portal, token do provedor e APP_KEY ficava RASTREÁVEL —

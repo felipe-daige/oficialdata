@@ -56,4 +56,6 @@ dado inválido, venda travada ou teto do dia.
 
 ## Log
 
+- 2026-12-03: aberta só para a conta 161 (Ficha do Imóvel, isenta). Orçamento e `opcoes` provados em
+  produção, R$ 0. Nenhum pedido real pela API ainda.
 - 2026-12-03: API criada, fechada (listas vazias). Nenhum pedido real pela API ainda.
