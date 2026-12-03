@@ -823,10 +823,12 @@ e busca nacional, numa chamada.
   ou juizado, inclusive o que está na Turma Recursal; só a originária do tribunal fica de fora. O processo
   que subiu aparece nos dois: deixá-lo em um só daria falso "nada consta" no outro.
 - A leitura fica guardada por `sessao_ttl_min` (15 min) para o **outro** grau: as duas consultas pagam um
-  captcha. O mesmo grau pedido de novo lê a origem de novo.
+  captcha, inclusive no nada consta, e as duas levam a evidência da origem (o job arquiva a página como prova).
+  O mesmo grau pedido de novo lê a origem de novo.
 - Nenhum do grau e ficha sem abrir = `retry`, sem cobrar; nenhum do grau com mais páginas = `Indeterminado`.
 
-- [ ] Prova em produção das duas consultas (1 Turnstile, ~R$ 0,03), com e sem processo: depende do OK do Felipe.
+- [x] Prova em produção das duas consultas, com e sem processo, com OK do Felipe (03/12/2026, 2 Turnstiles,
+  R$ 0,06): [ledger](projudi-smokes.md).
 
 ## Complemento autenticado PDPJ — 15/10/2026
 

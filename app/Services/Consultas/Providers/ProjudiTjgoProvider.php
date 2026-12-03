@@ -147,8 +147,9 @@ class ProjudiTjgoProvider implements ConsultaProvider
                 return $janela;
             }
             if (! $porNumero) {
-                // As evidências (HTML cru) ficam com o grau que leu a origem; guardá-las dobraria o cache.
-                Cache::put($chave, ['grau' => $grau, 'janela' => ['evidencias' => []] + $janela],
+                // As evidências vão junto: o job arquiva a página da origem como prova, e o outro grau também
+                // é uma consulta vendida (10 páginas de lista = 361 KB no BB, medido em 03/12/2026).
+                Cache::put($chave, ['grau' => $grau, 'janela' => $janela],
                     now()->addMinutes(max(1, (int) config('consultas.providers.projudi_tjgo.sessao_ttl_min', 15))));
             }
         }

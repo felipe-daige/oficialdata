@@ -1227,3 +1227,18 @@ Referências: [contrato Projudi](projudi.md) e [provas](projudi-smokes.md). Boot
 captcha, sem proxy, rodadas de 5: 15 de 17 fichas em 3,1 s, 4,9 MB; graus 1 (13) e 2 (2). As duas que não
 conferiram (processos de 2009 e 2015) voltaram `200`, "Dados Processo", 63 KB, sem o número pedido: causa
 não apurada. `ResponsaveisPublicosTjgo`: 6 de 6 em 2,2 s. Nenhuma busca por documento nova foi feita.
+
+## 2026-12-03: consulta por grau em produção, com OK do Felipe (2 Turnstiles, R$ 0,06)
+
+Provider de produção (`fe46f4f2`), sem lote e sem cobrar cliente.
+
+| Consulta | Alvo | Status | Entregues | Lidos | Sem ficha | Captcha | Tempo |
+|---|---|---|---|---|---|---|---|
+| 1º grau | CNPJ do BB | sucesso | 146 (137 no 1º, 9 hoje na Câmara) | 150 | 4 | R$ 0,03 | 140 s |
+| 2º grau | CNPJ do BB | sucesso | 37 (9 na Câmara, 28 com recurso ou já julgados) | 150 | 4 | R$ 0 | 12 s |
+| 1º grau | CNPJ da casa | nao_encontrado | 0 | 0 | 0 | R$ 0,03 | 15 s |
+| 2º grau | CNPJ da casa | nao_encontrado | 0 | 0 | 0 | R$ 0 | não medido |
+
+BB: página 1 de 209 (2.085 páginas na relação); números únicos; juiz ou relator em 145 de 146 e em 37 de 37.
+Banda do proxy com fichas residenciais não medida: a lista somou 361 KB. Achado: o grau que reaproveita a
+leitura saía sem a evidência da origem; corrigido no PR seguinte.

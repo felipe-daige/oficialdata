@@ -151,6 +151,30 @@ it('o outro grau reaproveita a mesma leitura: um captcha para as duas consultas'
         ->and(array_column($dois->raw['data'][0]['processos'], 'processo'))->toBe([tjgoGrauNumero(2)]);
 });
 
+it('o outro grau leva a mesma evidência da origem: o job arquiva a página como prova nos dois', function () {
+    $p = tjgoGrauProvider([1 => [1, 2]], [1 => 1, 2 => 3], captchas: 1);
+
+    $um = $p->consultar('projudi_tjgo/tjgo/primeiro-grau', ['documento' => '00000000000191']);
+    $dois = $p->consultar('projudi_tjgo/tjgo/segundo-grau', ['documento' => '00000000000191']);
+
+    expect($um->paginas)->not->toBe([])->and($dois->paginas)->toBe($um->paginas);
+});
+
+it('parte sem processo: os dois graus saem de um captcha só, cada um dizendo o seu grau', function () {
+    Http::fake(fn (Request $req) => Http::response(match (true) {
+        $req->method() === 'POST' => "<script>mensagemErro = 'Nenhum Processo foi localizado.';</script>",
+        str_contains($req->url(), 'TipoConsultaProcesso') => '<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>',
+        default => '<html>landing</html>',
+    }));
+    $p = new ProjudiTjgoProvider(capsolver: tjgoGrauSolver(1));
+
+    $um = $p->consultar('projudi_tjgo/tjgo/primeiro-grau', ['documento' => '63112970000107']);
+    $dois = $p->consultar('projudi_tjgo/tjgo/segundo-grau', ['documento' => '63112970000107']);
+
+    expect($um->status)->toBe('nao_encontrado')->and($um->price)->toBe(0.03)->and($um->mensagem)->toContain('1º grau')
+        ->and($dois->status)->toBe('nao_encontrado')->and($dois->price)->toBe(0.0)->and($dois->mensagem)->toContain('2º grau');
+});
+
 it('o mesmo grau de novo lê a origem de novo, nunca a leitura guardada', function () {
     $p = tjgoGrauProvider([1 => [1]], [1 => 1], captchas: 2);
 
