@@ -186,6 +186,8 @@
                             // (a pesquisa prévia, 27 UFs, levava ~2,6 s) — calculá-lo sempre
                             // deixava a página em ~5 s para descartar o número (16/11/2026).
                             $teto = $par === null ? $tetoDe($spec) : null;
+                            // Fechada: o preço que valeria se abrisse hoje, rotulado como previsto (02/12/2026).
+                            $previsto = $par === null && ! $aberta ? \App\Support\Api\PrecoVitrineApi::previsto($spec) : null;
                             /*
                              * Procedência pela chave de fonte da spec — peça compartilhada com
                              * `/apis`, para um provider novo entrar classificado nos dois
@@ -264,6 +266,15 @@
                                             <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Avulso</span> {{ $moeda($par['avulso']) }}</span>
                                             <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Assinante</span> <strong>{{ $moeda($par['assinante']) }}</strong></span>
                                             @if ($par['emolumento'])
+                                                <span class="api-ref-preco__nota">+ emolumento do cartório</span>
+                                            @endif
+                                        </span>
+                                    @elseif ($previsto !== null)
+                                        <span class="api-ref-preco">
+                                            <span class="api-ref-preco__nota">{{ $previsto['emolumento'] ? 'Preço previsto, a partir de' : 'Preço previsto' }}</span>
+                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Avulso</span> {{ $moeda($previsto['avulso']) }}</span>
+                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Assinante</span> <strong>{{ $moeda($previsto['assinante']) }}</strong></span>
+                                            @if ($previsto['emolumento'])
                                                 <span class="api-ref-preco__nota">+ emolumento do cartório</span>
                                             @endif
                                         </span>

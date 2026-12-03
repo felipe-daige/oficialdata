@@ -8,8 +8,12 @@ tags: [provedor, onr, catalogo, precos]
 # ONR: produtos do RI Digital que ainda não vendemos
 
 Dezenove produtos entraram como **"Em breve"** em 30/11/2026 (pedido do Felipe; os oito primeiros e, no mesmo dia, as dez certidões e a indisponibilidade de bens): card na vitrine
-(`?roadmap=1`) e página na documentação da API, **sem endpoint, sem preço e sem robô**. Nenhum tem
-classe no `FonteRegistry`. `localizar por endereço` segue fora, por decisão do Felipe.
+(`?roadmap=1`) e página na documentação da API, **sem endpoint e sem robô**. Nenhum tem
+classe no `FonteRegistry`. Desde 02/12/2026 (Felipe) o card mostra **preço previsto** quando as duas metades
+são conhecidas (`App\Support\Onr\PrecoPrevistoOnr`): a taxa aprovada da família (abaixo) para o plano de quem
+vê, mais o menor emolumento medido na tabela pública; na API, a taxa avulso × Integrador "a partir de", mais
+o emolumento. Sem taxa decidida (monitor registral, e-protocolo, pesquisa prévia nacional, CNIB), segue "Sob
+consulta". `localizar por endereço` segue fora, por decisão do Felipe.
 
 Classe base: `App\Services\Api\EspecificacaoOnrEmBreve` (a porta fechada é testada em
 `OnrEmBreveTest` e no `CatalogoApisPropriasTest`). Abrir um produto: criar a fonte, trocar a base da
@@ -264,6 +268,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 - 2026-12-01: sistema das certidões por tipo (F2a): tela, cotação ao vivo, débito único, envio pago uma vez e entrega pela conferência do inteiro teor; só o modo tabelado; portão fechado.
 - 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (344 testes, depois da revisão). Lado Laravel a seguir.
+- 2026-12-02: preço previsto nos cards em breve (vitrine e API) para a pesquisa qualificada e as 14 certidões; os outros quatro seguem sem preço.
 - 2026-12-01: formulário da Certidão Digital medido por tipo até a confirmação (R$ 0, 4 cartórios): 13 tipos, 15 formas de pedir, preço fixo ou "orça depois" por tipo.
 - 2026-12-01: taxa por tipo aprovada (pesquisa / certidão fixa / certidão com orçamento); pesquisa qualificada R$ 29,90 por pedido.
 - 2026-11-30: levantamento público (75 consultas à tabela, R$ 0), 8 cards e 8 páginas da API em breve; no mesmo dia, mais 10 certidões e a indisponibilidade de bens.

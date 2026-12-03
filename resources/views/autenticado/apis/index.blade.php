@@ -68,6 +68,8 @@
             'precos' => $precos,
             'variaPorUf' => $variaPorUf,
             'precoDesde' => $precoDesde,
+            // Fechada: preço que valeria se abrisse hoje (02/12/2026). Nunca junto de um preço real.
+            'previsto' => $precos === [] ? \App\Support\Api\PrecoVitrineApi::previsto($spec) : null,
             'p50' => $limites['latencia_p50_s'],
             // Jurisdição única responde a pergunta que traz o integrador ("atende onde eu preciso?").
             // Um traço faria a linha parecer incompleta.
@@ -93,6 +95,7 @@
 #apis-marketplace .api-limits { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--ui-border-soft); color: var(--ui-text-muted); font-size: 14px; }
 #apis-marketplace .api-limits strong { color: var(--ui-text); }
 #apis-marketplace .api-list-title { color: var(--ui-text); font-size: 16px; overflow-wrap: anywhere; }
+#apis-marketplace .api-preco-col { max-width: 50%; }
 @media (max-width: 639px) { #apis-marketplace .api-start { padding: 16px; } #apis-marketplace .api-actions { width: 100%; } #apis-marketplace .api-actions .api-action { flex: 1 1 auto; } }
 </style>
 
@@ -250,16 +253,22 @@
                                 {{-- Bloco de números à direita, `tabular-nums` para os preços alinharem
                                      na vertical — é a comparação que a grade de cartões não permitia.
                                      `shrink-0` + `text-right` seguram a coluna a 390px. --}}
-                                <div class="shrink-0 text-right">
+                                <div class="shrink-0 text-right api-preco-col">
                                     <p class="text-sm text-gray-900 tabular-nums leading-tight">
                                         @if ($d['precos'] !== [])
                                             R$ {{ number_format(min($d['precos']), 2, ',', '.') }}
+                                        @elseif ($d['previsto'] !== null)
+                                            R$ {{ number_format($d['previsto']['avulso'], 2, ',', '.') }}
                                         @else
                                             <span class="text-gray-500">Preço a definir</span>
                                         @endif
                                     </p>
                                     <p class="text-sm text-gray-500 leading-tight mt-0.5">
-                                            @if ($d['precoDesde'])a partir de · @endif
+                                            @if ($d['previsto'] !== null)
+                                                {{ "previsto · assinante R$\u{00A0}".number_format($d['previsto']['assinante'], 2, ',', '.').($d['previsto']['emolumento'] ? ' + emolumento' : '').' · ' }}
+                                            @elseif ($d['precoDesde'])
+                                                a partir de ·
+                                            @endif
                                         {{ $d['jurisdicao'] ?? '-' }}
                                         @if ($d['p50']) · {{ $d['p50'] }}s @endif
                                     </p>

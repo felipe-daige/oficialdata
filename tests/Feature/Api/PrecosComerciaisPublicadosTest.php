@@ -33,7 +33,7 @@ it('publica preço só para API com endpoint aberto', function () {
         ->toBe(['GO' => \App\Support\Api\FaixaPrecoApi::precoDe('tjgo_projudi_processos')]);
 });
 
-it('retira números de todas as linhas em preparação no marketplace', function () {
+it('linha em preparação no marketplace: preço previsto ou "Preço a definir", nunca preço firme', function () {
     $owner = User::factory()->create();
     $html = $this->actingAs($owner)->get('/app/apis')->assertOk()->getContent();
     $dom = new DOMDocument;
@@ -45,7 +45,13 @@ it('retira números de todas as linhas em preparação no marketplace', function
         }
         $linha = $xpath->query('//a[@data-api-linha and @href="/app/apis/'.$slug.'"]')->item(0);
         expect($linha)->not->toBeNull();
-        expect($linha->textContent)->toContain('Preço a definir')->not->toContain('R$');
+        // Preço previsto desde 02/12/2026 (Felipe); sem ele, segue "Preço a definir".
+        $previsto = \App\Support\Api\PrecoVitrineApi::previsto($spec);
+        if ($previsto === null) {
+            expect($linha->textContent)->toContain('Preço a definir')->not->toContain('R$');
+        } else {
+            expect($linha->textContent)->toContain('previsto · assinante')->not->toContain('Preço a definir');
+        }
     }
 });
 

@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 02/12/2026 — Duas réplicas por padrão na [fila da API](plataforma/api/README.md).
+- [x] 2026-12-02 — Preço previsto nos cards em breve e nas APIs fechadas ([API](plataforma/api/README.md), [ONR](provedores/onr/produtos-novos.md)); monitor registral, e-protocolo, prévia nacional e CNIB aguardam preço do Felipe.
 - [x] 2026-12-01 — Integrador a R$ 197/mês para novas assinaturas, com preservação das recorrências ([pagamentos](produtos/payments.md)).
 - [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); compra avulsa e assinatura (4 planos, 02/12) prontas e desligadas; faltam equipe do plano, produtos novos e lançamento.
 - [ ] 2026-11-30: [ONR](provedores/onr/produtos-novos.md): 19 produtos do ONR em breve (card e doc da API, sem endpoint). Falta: taxa, preparo no robô e ato provado de cada um.
