@@ -13,27 +13,35 @@
     @if ($cartoes === [])
         @php $precos = PrecosVitrine::todos(); @endphp
         <div class="a-vazio">
-            <h1>Comece pela pergunta que você tem.</h1>
-            <p>Seus pedidos vão ficar aqui, com o andamento e o PDF.</p>
+            <header>
+                <h1>Comece pela pergunta que você tem.</h1>
+                <p>Seus pedidos vão ficar aqui, com o andamento e o PDF.</p>
+            </header>
             <ul>
                 @foreach ([['posso-comprar', 'casa', 'Posso comprar?', 'Confere o imóvel e quem vende, antes do sinal.', ' + cartório'], ['pronto-para-anunciar', 'chave', 'Pronto para anunciar', 'Mostra o que pode travar a venda do seu imóvel.', ' + cartório'], ['imoveis-da-pessoa', 'lupa', 'Quais imóveis essa pessoa tem?', 'Procura o CPF ou CNPJ nos cartórios.', ' + por estado']] as [$slug, $icone, $nome, $texto, $mais])
-                    <li><a class="a-vazio__item" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">@include('ficha.partials.icone', ['nome' => $icone])<span><strong>{{ $nome }}</strong><span>{{ $texto }}</span></span><em>{{ PrecosVitrine::brl($precos[$slug]['base']) }}{{ $mais }}</em></a></li>
+                    <li>
+                        <a class="a-vazio__item" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">
+                            @include('ficha.partials.icone', ['nome' => $icone])
+                            <span><strong>{{ $nome }}</strong><span>{{ $texto }}</span></span>
+                            <em>{{ PrecosVitrine::brl($precos[$slug]['base']) }}{{ $mais }}</em>
+                        </a>
+                    </li>
                 @endforeach
             </ul>
             <p class="a-fina">Pediu com outro e-mail? Entre com ele, ou abra o link que chegou na mensagem do pedido.</p>
         </div>
     @else
         <div class="a-fichario" id="a-fichario" data-aberto="{{ $aberto ? 'true' : 'false' }}">
+            <header class="a-cab">
+                <h1>Pedidos</h1>
+                @if ($equipe)
+                    <div class="a-seg" role="group" aria-label="De quem" data-js hidden>
+                        <button type="button" aria-pressed="true" data-meus="0">Da equipe</button>
+                        <button type="button" aria-pressed="false" data-meus="1">Só os meus</button>
+                    </div>
+                @endif
+            </header>
             <div class="a-lista">
-                <div class="a-cab">
-                    <h1>Pedidos</h1>
-                    @if ($equipe)
-                        <div class="a-seg" role="group" aria-label="De quem" data-js hidden>
-                            <button type="button" aria-pressed="true" data-meus="0">Da equipe</button>
-                            <button type="button" aria-pressed="false" data-meus="1">Só os meus</button>
-                        </div>
-                    @endif
-                </div>
                 <label class="a-busca" data-js hidden><span class="a-sr">Buscar pedido</span>@include('ficha.partials.icone', ['nome' => 'lupa'])<input id="a-busca" type="search" placeholder="{{ $equipe ? 'Matrícula, cidade ou quem pediu' : 'Matrícula ou cidade' }}" autocomplete="off"></label>
 
                 @foreach ($porGrupo->get('espera', []) as $c)
