@@ -142,14 +142,20 @@ class PedidoRelatorioImovel
      *
      * @throws \RuntimeException('saldo_insuficiente'|mensagem pronta)
      */
-    public function abrir(User $owner, User $ator, array $dados): RelatorioPedido
+    /**
+     * `$isento`: conta parceira isenta (`api.relatorios.isentas`), abre sem saldo e sem débito.
+     * `$referencia`: o pedido do parceiro. Todos os clientes dele usam a MESMA conta, então a guarda
+     * de pedido aberto passa a ser a referência, não o imóvel: senão um cliente receberia o relatório
+     * que outro abriu.
+     */
+    public function abrir(User $owner, User $ator, array $dados, bool $isento = false, ?string $referencia = null): RelatorioPedido
     {
         abort_unless(self::liberadoPara($ator), 403);
         $orc = $this->orcar($owner, $dados);
         $primeiro = $orc['vendedores'][0];
 
         // 🔴 Guarda de ESTADO: pedido aberto do mesmo vendedor e da mesma matrícula = o mesmo pedido.
-        $aberto = RelatorioPedido::where('user_id', $owner->id)->where('tipo', 'imovel')
+        $aberto = $referencia !== null ? RelatorioPedidoService::daReferencia($owner, $referencia) : RelatorioPedido::where('user_id', $owner->id)->where('tipo', 'imovel')
             ->where('documento', $primeiro['documento'])->whereIn('status', RelatorioPedido::ABERTOS)
             ->get()->first(fn (RelatorioPedido $p) => data_get($p->composicao, 'opcoes.imovel') == $orc['imovel']
                 && data_get($p->composicao, 'opcoes.modo', 'compra') === $orc['modo']);
@@ -158,7 +164,7 @@ class PedidoRelatorioImovel
         }
 
         if ($orc['acervo'] === null) {
-            if (ExigeDeposito::bloqueada('registradores_matricula', (int) $owner->id)) {
+            if (! $isento && ExigeDeposito::bloqueada('registradores_matricula', (int) $owner->id)) {
                 throw new \RuntimeException(ExigeDeposito::MOTIVO);
             }
             // Duplicata na nossa conta PJ (pode ser de OUTRO cliente) e caixa do ONR: antes do débito.
@@ -169,12 +175,12 @@ class PedidoRelatorioImovel
         }
 
         $preco = $orc['preco'];
-        if (! $this->saldo->hasEnough($owner, $preco['total'])) {
+        if (! $isento && ! $this->saldo->hasEnough($owner, $preco['total'])) {
             throw new \RuntimeException('saldo_insuficiente');
         }
 
         $finalidade = (string) config($orc['modo'] === 'anunciar' ? 'relatorios.imovel.finalidade_anunciar' : 'relatorios.imovel.finalidade_padrao');
-        $pedido = DB::transaction(function () use ($owner, $ator, $orc, $primeiro, $preco, $finalidade) {
+        $pedido = DB::transaction(function () use ($owner, $ator, $orc, $primeiro, $preco, $finalidade, $isento, $referencia) {
             $pedido = RelatorioPedido::create([
                 'user_id' => $owner->id,
                 'account_id' => $owner->ownedAccount()->value('id'),
@@ -190,7 +196,7 @@ class PedidoRelatorioImovel
                 'preco_cobrado' => $preco['total'],
                 'dados_identificacao' => array_filter(['nome' => $primeiro['nome'] ?: null, 'uf' => $primeiro['uf'] ?? $orc['imovel']['uf'],
                     'nascimento_iso' => $primeiro['nascimento']]),
-                'composicao' => ['cobertura_prometida' => $orc['cobertura_prometida'], 'preco' => $preco, 'opcoes' => [
+                'composicao' => RelatorioPedidoService::marcasParceiro($isento, $referencia) + ['cobertura_prometida' => $orc['cobertura_prometida'], 'preco' => $preco, 'opcoes' => [
                     'modo' => $orc['modo'],
                     'imovel' => $orc['imovel'],
                     'sql' => $orc['sql'],
@@ -205,7 +211,7 @@ class PedidoRelatorioImovel
                 ]],
             ]);
 
-            $debito = $this->saldo->debitar($owner, $preco['total'], RelatorioPedidoService::TIPO_LANCAMENTO,
+            $debito = $isento ? null : $this->saldo->debitar($owner, $preco['total'], RelatorioPedidoService::TIPO_LANCAMENTO,
                 ($orc['modo'] === 'anunciar' ? 'Relatório Pronto para anunciar' : 'Relatório Compra de imóvel').' · matrícula '.$orc['imovel']['matricula'].' · '.$pedido->documentoFormatado()
                 .($preco['emolumento'] > 0 ? ' · inclui emolumento R$ '.number_format($preco['emolumento'], 2, ',', '.') : ''),
                 // 🔴 Crédito de campanha (o do plano da Ficha) nunca paga o cartório.
@@ -213,7 +219,9 @@ class PedidoRelatorioImovel
             if ($debito === false) {
                 throw new \RuntimeException('saldo_insuficiente');
             }
-            $this->saldo->vincularOrigem($debito, $pedido);
+            if ($debito !== null) {
+                $this->saldo->vincularOrigem($debito, $pedido);
+            }
 
             $alvo = $this->alvos->resolver($owner, $primeiro['documento'], $primeiro['tipo_pessoa'], $primeiro['nome'] ?: null, $finalidade);
             $pedido->update([
@@ -355,8 +363,7 @@ class PedidoRelatorioImovel
             if ($linha === null || $linha->estornado_em !== null || isset($comp['estornos_ufs'][$motivo]) || $valor <= 0) {
                 return;
             }
-            $this->saldo->add(User::findOrFail($linha->user_id), $valor, type: RelatorioPedidoService::TIPO_ESTORNO,
-                description: 'Estorno de R$ '.number_format($valor, 2, ',', '.').', relatório #'.$linha->id.': '.$descricao, source: $linha);
+            RelatorioPedidoService::devolver($linha, $valor, 'Estorno de R$ '.number_format($valor, 2, ',', '.').', relatório #'.$linha->id.': '.$descricao);
             // `estornos_ufs` é o que o `estornarTotal()` desconta: o total nunca devolve duas vezes.
             $comp['estornos_ufs'][$motivo] = $valor;
             $linha->update(['composicao' => $comp]);

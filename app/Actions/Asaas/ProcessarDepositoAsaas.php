@@ -140,7 +140,8 @@ class ProcessarDepositoAsaas
 
         // Pela referência também acha a recarga: a cobrança pelo token que deu timeout do nosso lado
         // não tem o id do Asaas gravado, e ainda assim pode ter passado.
-        if ($payment === null && is_string($referencia) && preg_match('/^deposito:(\d+)$/', $referencia, $m)) {
+        // Só a nossa: a conta do Asaas é a mesma da Ficha do Imóvel, e os ids dos dois bancos repetem.
+        if ($payment === null && preg_match('/^deposito:(\d+)$/', (string) \App\Services\Asaas\PrefixoReferencia::minha($referencia), $m)) {
             $payment = (clone $query)->whereKey((int) $m[1])->whereIn('tipo', ['avulso', ...AplicarRecargaAsaas::TIPOS])->first();
         }
 

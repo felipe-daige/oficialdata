@@ -15,18 +15,19 @@ final class ReferenciaAssinatura
 {
     public static function montar(int $userId, string $codigoPlano, string $ciclo): string
     {
-        return "user:{$userId}|plano:{$codigoPlano}|ciclo:{$ciclo}";
+        return PrefixoReferencia::com("user:{$userId}|plano:{$codigoPlano}|ciclo:{$ciclo}");
     }
 
     public static function montarOferta(int $userId, string $oferta): string
     {
-        return "user:{$userId}|oferta:{$oferta}|ciclo:mensal";
+        return PrefixoReferencia::com("user:{$userId}|oferta:{$oferta}|ciclo:mensal");
     }
 
     /** @return array{user_id: int, plano: string, ciclo: string, oferta: ?string}|null */
     public static function ler(?string $referencia): ?array
     {
-        if (! is_string($referencia)
+        $referencia = PrefixoReferencia::minha($referencia);
+        if ($referencia === null
             || ! preg_match('/^user:(\d+)\|(plano|oferta):([a-z0-9_]+)\|ciclo:(mensal|anual)$/', $referencia, $m)) {
             return null;
         }

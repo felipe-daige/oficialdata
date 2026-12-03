@@ -76,10 +76,10 @@ class DossieUsuario
             ],
             'fontes_escolhidas' => $fontes,
             'pedidos' => RelatorioPedido::where('user_id', $user->id)->orderBy('created_at')
-                ->get(['tipo', 'status', 'preco_cobrado', 'created_at'])
+                ->get(['tipo', 'status', 'preco_cobrado', 'composicao', 'created_at'])
                 ->map(fn ($p) => [
                     'tipo' => self::limpo($p->tipo), 'status' => self::limpo($p->status),
-                    'valor' => round((float) $p->preco_cobrado, 2), 'em' => $p->created_at?->toDateString(),
+                    'valor' => $p->isento() ? 0.0 : round((float) $p->preco_cobrado, 2), 'em' => $p->created_at?->toDateString(),
                 ])->all(),
             'eventos' => [
                 'por_tipo' => EventoUso::where('user_id', $user->id)->selectRaw('tipo, count(*) as n')->groupBy('tipo')->pluck('n', 'tipo')

@@ -2,8 +2,7 @@
 @php
     use App\Models\FichaPedido;
     use App\Support\Ficha\MarcaFicha;
-    $rotulo = [FichaPedido::AGUARDANDO_PAGAMENTO => 'Aguardando o Pix', FichaPedido::EM_PRODUCAO => 'Em produção', FichaPedido::PRONTO => 'Pronto',
-        FichaPedido::ATENCAO => 'Em análise pela equipe', FichaPedido::EXPIRADO => 'Expirado'];
+    $rotulo = FichaPedido::ROTULOS;
 @endphp
 
 @section('conteudo')

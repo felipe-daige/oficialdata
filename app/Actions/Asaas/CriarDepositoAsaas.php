@@ -6,6 +6,7 @@ use App\Models\MercadoPagoPayment;
 use App\Models\User;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Asaas\ClienteAsaas;
+use App\Services\Asaas\PrefixoReferencia;
 use App\Services\Pagamentos\CarteiraCartoes;
 use App\Services\PricingCatalogService;
 use App\Support\Dinheiro;
@@ -99,7 +100,7 @@ class CriarDepositoAsaas
                 // Vencimento curto: Pix e cartão caem na hora; o boleto ganha o dia seguinte.
                 'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
                 'description' => $descricao ?? 'OficialData: saldo '.Dinheiro::brl($valor),
-                'externalReference' => 'deposito:'.$payment->id,
+                'externalReference' => PrefixoReferencia::com('deposito:'.$payment->id),
             ]);
         } catch (RequestException $e) {
             // Recusa do Asaas (ex.: cartão abaixo de R$ 5) vira a mensagem dele na tela, não 500.
@@ -173,7 +174,7 @@ class CriarDepositoAsaas
                 'value' => $valor,
                 'dueDate' => Carbon::now('America/Sao_Paulo')->toDateString(),
                 'description' => 'OficialData: saldo '.Dinheiro::brl($valor),
-                'externalReference' => 'deposito:'.$payment->id,
+                'externalReference' => PrefixoReferencia::com('deposito:'.$payment->id),
                 'creditCardToken' => $cartao->asaas_card_token,
             ]);
         } catch (RequestException $e) {

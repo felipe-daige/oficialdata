@@ -77,6 +77,12 @@ return [
     'api_url' => env('API_URL', ''),
 
     /*
+    | O que esta instalação é: `oficialdata` (padrão) ou `ficha` (a Ficha do Imóvel com banco, fila e
+    | agenda próprios, que só fala com a OficialData pela API). docs/produtos/ficha-do-imovel.md.
+    */
+    'papel' => env('APP_PAPEL', 'oficialdata'),
+
+    /*
     | Ficha do Imóvel: marca própria de imóveis no mesmo app (docs/produtos/ficha-do-imovel.md).
     | Vazio = desligada: nenhuma rota da Ficha existe e o RestringeHostFicha fica inerte.
     | FICHA_INDEXAR liga o index dos buscadores só no lançamento.
