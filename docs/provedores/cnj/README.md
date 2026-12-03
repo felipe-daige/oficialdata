@@ -268,6 +268,9 @@ variantes que já existiam para a reserva. STJ e TSE ficam como estão (grau 3).
   `advocacia.fontes_internas_busca_nacional`, que `CatalogoFontesAvulsas` conta como disponível (como
   as reservas). As por grau ficam em `varredura_judicial.pendencias` com o motivo.
 - Marca: TJMs por grau usam `cnj`, como as combinadas deles.
+- 03/12/2026: o modal "Buscar processos" (tudo marcado por padrão) passou a listar a combinada **e** as por grau do mesmo
+  tribunal (PDPJ e TJMT) desde o #117. `ProcessosController::fontesDeBusca()` tira as por grau quando a combinada está na lista.
+  Nenhum lote saiu com as chaves por grau entre o deploy e a correção.
 
 Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [ledger](smokes.md#2026-12-02--pdpj-por-grau-no-tjes).
 

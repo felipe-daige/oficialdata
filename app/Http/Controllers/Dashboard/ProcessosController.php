@@ -2329,11 +2329,19 @@ class ProcessosController extends Controller
 
         $out = [];
         $ordem = [];
+        $disponiveis = $this->catalogo->chavesDisponiveis(userId: Auth::id());
 
-        foreach ($this->catalogo->chavesDisponiveis(userId: Auth::id()) as $chave) {
+        // Tribunal cuja combinada (os dois graus numa chamada) está na lista não entra de novo pelas
+        // consultas por grau: o modal nasce com tudo marcado e a busca rodaria as três (02/12/2026).
+        $combinadas = array_filter(
+            (array) config('advocacia.fontes_internas_busca_nacional', []),
+            fn (string $c) => isset($vendaveis[$c]) && in_array($c, $disponiveis, true),
+        );
+
+        foreach ($disponiveis as $chave) {
             $fonte = $vendaveis[$chave] ?? null;
 
-            if ($fonte === null) {
+            if ($fonte === null || \Illuminate\Support\Str::startsWith($chave, array_map(fn (string $c) => $c.'_', $combinadas))) {
                 continue;
             }
 

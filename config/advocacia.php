@@ -472,9 +472,12 @@ $fontesPublicasValidadas = [
      * via residencial — mesma trava do TJPR, sem canário/breaker próprio ainda: `pronta()` some
      * sozinha se a residencial cair, mas não há disjuntor automático por taxa de recusa. Medido em
      * produção: Banco do Brasil, 15 processos reais na página 1 de 1.945. Ver
-     * docs/provedores/tjgo/projudi.md.
+     * docs/provedores/tjgo/projudi.md. Desde 03/12/2026 a combinada é só o motor interno
+     * (monitoramento, vigilância, OAB, relatórios, busca nacional); a venda é por grau.
      */
     'tjgo_projudi_processos',
+    'tjgo_projudi_processos_primeiro_grau',
+    'tjgo_projudi_processos_segundo_grau',
     /*
      * TJMT pela Consulta Processual unificada — 2026-10-15. Descobre por CPF/CNPJ nos dois graus
      * (PJe, Apolo, Projudi), lê por número para o monitoramento. JSON público, sem captcha.
@@ -1216,7 +1219,9 @@ $fontesPesquisaProcessual = [
     // ✅ TJGO Projudi (2026-09-22) — descoberta por CPF/CNPJ, busca única pros dois graus (a
     // origem não distingue instância por linha, por isso não há card separado de 2º grau aqui).
     // Turnstile via residencial, sem canário próprio ainda. Ver TjgoProjudiProcessosFonte.
-    'tjgo_projudi_processos',
+    // Por grau desde 03/12/2026: o grau sai da ficha, aberta em todas as linhas da janela.
+    'tjgo_projudi_processos_primeiro_grau',
+    'tjgo_projudi_processos_segundo_grau',
     // ✅ TJDFT pelo PJe 2.x (2026-09-19) — o primeiro card processual do Distrito Federal, e a
     // quarta das cinco praças do Brasil Salomão a ganhar pesquisa processual (falta a BA, barrada
     // por Tencent TCaptcha no PJe 1.x). Entra pelo critério de sempre: acervo que não existe no
@@ -1445,6 +1450,9 @@ return [
          */
         'paginas_por_execucao_por_fonte' => [
             'tjgo_projudi_processos' => (int) env('TJGO_PAGINAS_POR_EXECUCAO', 5),
+            // Cada página de um grau lê 10 páginas da relação: até ~2,5 min.
+            'tjgo_projudi_processos_primeiro_grau' => 2,
+            'tjgo_projudi_processos_segundo_grau' => 2,
         ],
     ],
 
@@ -1531,6 +1539,7 @@ return [
      */
     'fontes_internas_busca_nacional' => [
         'tjmt_processos',
+        'tjgo_projudi_processos',
         ...array_map(fn (string $s) => \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::PREFIXO.$s, \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::VITRINE_POR_GRAU),
     ],
 
@@ -2351,6 +2360,8 @@ return [
         'tjpr_projudi_primeiro_grau' => 'estadual',
         'tjpr_projudi_segundo_grau' => 'estadual',
         'tjgo_projudi_processos' => 'estadual',
+        'tjgo_projudi_processos_primeiro_grau' => 'estadual',
+        'tjgo_projudi_processos_segundo_grau' => 'estadual',
         'tjrj_eproc_primeiro_grau' => 'estadual',
         'tjrj_eproc_segundo_grau' => 'estadual',
         // O TJDFT é Justiça ESTADUAL (segmento `8` do CNJ), apesar do nome e do orçamento federal
@@ -7810,6 +7821,8 @@ return [
         'tjpr_projudi_primeiro_grau' => 0.06,
         'tjpr_projudi_segundo_grau' => 0.06,
         'tjgo_projudi_processos' => 0.06,
+        'tjgo_projudi_processos_primeiro_grau' => 0.06,
+        'tjgo_projudi_processos_segundo_grau' => 0.06,
         'pge_sp_divida_ativa' => 0.06,
         'pref_sp_cadin' => 0.06,
         'pm_sp_licenca_bombeiros' => 0.06,
@@ -8435,6 +8448,20 @@ return [
         // TJGO Projudi (2026-09-22) — mesma escada da família Projudi/captcha-por-consulta
         // (TJPR, TJRJ eproc): decisão do Felipe, "o mesmo preço dos demais".
         'tjgo_projudi_processos' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjgo_projudi_processos_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjgo_projudi_processos_segundo_grau' => [
             'enterprise' => 0.00,
             'corporativo' => 0.20,
             'escritorio' => 0.30,

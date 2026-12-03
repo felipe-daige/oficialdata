@@ -474,7 +474,7 @@ it('integrador comum atravessa orçamento débito fila arquivo download e isolam
     $this->withToken($outro)->getJson('/v1/consultas/'.$id.'/documento')->assertNotFound();
     // Tokens novos recebem consultas:todas; simular token legado com escopo restrito.
     $legado = app(TokenApiService::class)->emitir($owner->ownedAccount()->first(), $owner, 'Escopo legado');
-    $legado['token']->forceFill(['abilities' => ['consultas:processos-tjgo']])->save();
+    $legado['token']->forceFill(['abilities' => ['consultas:processos-tjgo-primeiro-grau']])->save();
     Auth::forgetGuards();
     $this->withToken($legado['texto'])->getJson('/v1/consultas/'.$id.'/documento')->assertForbidden();
     Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples'));

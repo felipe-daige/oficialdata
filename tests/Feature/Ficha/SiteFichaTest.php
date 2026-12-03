@@ -59,11 +59,30 @@ it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialDa
     $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
 
     expect($html)->toContain('href="https://fichadoimovel.com.br/css/ficha.css?v=')
-        ->toContain('href="https://fichadoimovel.com.br/css/fonts/InterVariable.woff2"')
+        ->toContain('href="https://fichadoimovel.com.br/css/fonts/Manrope-latin.woff2"')
         ->not->toContain('oficialdata.com.br/css/')
         ->not->toContain('oficialdata.com.br/js/');
 });
 
 it('usa ícone próprio, e não o favicon da OficialData', function () {
     $this->get(FICHA_HOST.'/')->assertSee('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,', false);
+});
+
+it('o campo do topo leva à ficha escolhida, sem JavaScript, e ignora o que não existe', function () {
+    $this->get(FICHA_HOST.'/')->assertSee('name="ficha"', false)->assertSee('value="pronto-para-anunciar"', false)
+        ->assertDontSee('value="vigia-ate-a-escritura"', false);
+
+    $this->get(FICHA_HOST.'/?ficha=pronto-para-anunciar')->assertRedirect(FICHA_HOST.'/produtos/pronto-para-anunciar');
+    $this->get(FICHA_HOST.'/?ficha=https://exemplo.com')->assertOk();
+    $this->get(FICHA_HOST.'/?ficha[]=x')->assertOk();
+});
+
+it('com a venda desligada, nenhum link leva a página que não abre, e o texto avisa', function () {
+    config(['app.ficha_compra' => false]);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->assertSee('Os pedidos ainda não estão abertos')->getContent();
+    expect($html)->not->toContain('/planos"')->not->toContain('/entrar"')->not->toContain('/conta/');
+
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->assertDontSee('Os pedidos ainda não estão abertos')->getContent();
+    expect($html)->toContain(FICHA_HOST.'/planos"')->toContain(FICHA_HOST.'/entrar"');
 });

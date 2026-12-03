@@ -50,7 +50,7 @@ test('a tarifa da API tem duas faixas: R$ 0,19 no caminho nosso, R$ 0,39 na reve
     $catalogo = app(CatalogoApisProprias::class);
 
     // Só a API com endpoint publica preço; a em preparação segue "a definir" (2026-10-14).
-    foreach (['processos-tjgo'] as $slug) { // CNDT: só admin desde 2026-10-16, sem preço publicado
+    foreach (['processos-tjgo-primeiro-grau'] as $slug) { // CNDT: só admin desde 2026-10-16, sem preço publicado
         $chave = (string) $catalogo->porSlug($slug)->chaveFonte();
 
         foreach ($catalogo->porSlug($slug)->precos() as $preco) {

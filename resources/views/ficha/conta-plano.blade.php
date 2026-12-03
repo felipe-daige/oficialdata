@@ -7,14 +7,18 @@
 @endphp
 
 @section('conteudo')
-    <section class="fi-secao">
-        <div class="fi-largura fi-largura--texto">
+    <header class="fi-faixa">
+        <div class="fi-largura">
             <div class="fi-conta__topo">
                 <h1>Meu plano</h1>
                 <form method="POST" action="{{ MarcaFicha::url('/sair') }}">@csrf<button class="fi-link fi-conta__sair" type="submit">Sair</button></form>
             </div>
             <p class="fi-produto__pergunta">{{ auth()->user()->email }}</p>
             @include('ficha.partials.abas-conta', ['aba' => 'plano'])
+        </div>
+    </header>
+    <section class="fi-secao">
+        <div class="fi-largura fi-largura--texto">
             @if (session('status'))<p class="fi-form__aviso" role="status">{{ session('status') }}</p>@endif
             @if ($dono)
                 <p>O plano é do dono da conta, {{ $dono->email }}. Os seus pedidos usam o crédito e o saldo da conta. Assinar, trocar e cancelar o plano fica com o dono.</p>

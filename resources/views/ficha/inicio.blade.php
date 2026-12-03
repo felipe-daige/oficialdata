@@ -1,72 +1,149 @@
 @extends('ficha.layout')
 
 @php
-    $momento = [
-        'posso-comprar' => 'Para quem vai comprar',
-        'kit-da-escritura' => 'Para quem vai comprar',
-        'posso-alugar' => 'Para quem vai alugar',
-        'pronto-para-anunciar' => 'Para quem vai vender',
-        'imoveis-da-pessoa' => 'Para inventário, divórcio ou cobrança',
-        'vigia-ate-a-escritura' => 'Para quem vai comprar',
+    use App\Support\Ficha\MarcaFicha;
+    $venda = (bool) config('app.ficha_compra');
+    // Textos da LP v1 (Felipe, 02/12/2026). Cor e ícone por ficha à venda; as outras entram na lista "em breve".
+    $cartoes = [
+        'posso-comprar' => ['menta', 'casa', 'Para quem vai comprar', 'Antes de dar o sinal, entenda o imóvel e o que merece atenção na negociação.'],
+        'pronto-para-anunciar' => ['ceu', 'chave', 'Para quem vai vender', 'Descubra pendências que podem dificultar a venda, antes de colocar o imóvel no mercado.'],
+        'imoveis-da-pessoa' => ['pessego', 'lupa', 'Para quem precisa localizar', 'Encontre vínculos de um CPF ou CNPJ com imóveis nos estados que você escolher.'],
+        'kit-da-escritura' => ['menta', 'casa', 'Para quem vai comprar', 'Documentos reunidos para a etapa de formalização da venda.'],
+        'posso-alugar' => ['ceu', 'chave', 'Para quem vai alugar', 'Informações para avaliar inquilino e fiador antes de uma locação.'],
+        'vigia-ate-a-escritura' => ['pessego', 'olho', 'Para quem vai comprar', 'Acompanhamento do período entre a negociação e a assinatura.'],
     ];
+    [$abertas, $emBreve] = collect($produtos)->partition('disponivel');
 @endphp
 
 @section('conteudo')
-    <section class="fi-abertura">
-        <div class="fi-largura fi-abertura__grade">
-            <div class="fi-abertura__texto">
-                <h1>Antes de fechar negócio, puxe a ficha do imóvel.</h1>
-                <p class="fi-abertura__apoio">{{ \App\Support\Ficha\MarcaFicha::FRASE }} Tudo explicado em português simples, para quem compra, vende ou aluga.</p>
-                <a class="fi-botao" href="#produtos">Ver o que dá para conferir</a>
+    <section class="fi-hero">
+        <div class="fi-largura fi-hero__grade">
+            <div>
+                <p class="fi-sobre fi-hero__sobre">Consulta imobiliária online</p>
+                <h1>Confira um imóvel antes de fechar negócio.</h1>
+                <p class="fi-hero__apoio">Matrícula, processos, protestos e dívidas do vendedor, e IPTU onde atendido, reunidos em um relatório claro.</p>
+                <form class="fi-busca" method="GET" action="{{ MarcaFicha::url('/') }}">
+                    <label for="ficha-escolha">O que você quer conferir?</label>
+                    <div class="fi-busca__caixa">
+                        @include('ficha.partials.icone', ['nome' => 'lupa', 'classe' => 'fi-busca__lupa'])
+                        <select id="ficha-escolha" name="ficha">
+                            @foreach ($abertas as $p)
+                                <option value="{{ $p['slug'] }}">{{ $p['nome'] }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit">Consultar<span class="fi-busca__seta">@include('ficha.partials.icone', ['nome' => 'seta', 'traco' => '2'])</span></button>
+                    </div>
+                </form>
+                <p class="fi-hero__links">
+                    <a href="#fichas">Ver tipos de ficha</a>
+                    <a href="{{ MarcaFicha::url('/certidoes') }}">Ver documentos avulsos</a>
+                </p>
             </div>
 
-            <figure class="fi-exemplo" aria-label="Exemplo de ficha de um imóvel">
-                <figcaption class="fi-exemplo__cabeca">
-                    <span class="fi-exemplo__rotulo">Ficha de exemplo</span>
-                    <span class="fi-exemplo__imovel">Apartamento em Campinas, SP</span>
-                    <span class="fi-exemplo__matricula">Matrícula 12.345, 2º Registro de Imóveis</span>
-                </figcaption>
-                <dl class="fi-exemplo__linhas">
-                    <div><dt>Quem é o dono</dt><dd class="fi-ok">Confere com o vendedor</dd></div>
-                    <div><dt>Penhora ou hipoteca</dt><dd class="fi-ok">Nenhuma</dd></div>
-                    <div><dt>IPTU</dt><dd class="fi-ok">Em dia</dd></div>
-                    <div><dt>Processos do vendedor</dt><dd class="fi-atencao">1 para olhar com calma</dd></div>
-                </dl>
-                <span class="fi-carimbo" aria-hidden="true">Conferido</span>
+            <figure class="fi-exemplo" aria-label="Exemplo ilustrativo de uma ficha">
+                <figcaption class="fi-exemplo__topo"><span>{{ MarcaFicha::NOME }}</span><span>Exemplo ilustrativo</span></figcaption>
+                <div class="fi-exemplo__corpo">
+                    <p class="fi-exemplo__titulo">Posso comprar?</p>
+                    <p class="fi-exemplo__apoio">Imóvel e vendedor, na mesma ficha.</p>
+                    <div class="fi-exemplo__barra" aria-hidden="true"><span class="ok"></span><span class="atencao"></span><span class="analise"></span></div>
+                    <ul class="fi-exemplo__itens">
+                        <li><span class="fi-exemplo__icone ok">@include('ficha.partials.icone', ['nome' => 'certo-circulo'])</span><span><strong>Matrícula do imóvel</strong>Leitura e explicação da matrícula</span><em class="ok">Conferido</em></li>
+                        <li><span class="fi-exemplo__icone atencao">@include('ficha.partials.icone', ['nome' => 'alerta'])</span><span><strong>Situação do vendedor</strong>Processos, protestos e dívidas</span><em class="atencao">Atenção</em></li>
+                        <li><span class="fi-exemplo__icone analise">@include('ficha.partials.icone', ['nome' => 'relogio'])</span><span><strong>IPTU</strong>Nas cidades atendidas</span><em class="analise">Em análise</em></li>
+                    </ul>
+                </div>
+                <p class="fi-exemplo__pe">@include('ficha.partials.icone', ['nome' => 'documento', 'traco' => '1.5'])<span><strong>Informação que vira decisão.</strong>Relatório em PDF, com os pontos de atenção explicados</span></p>
             </figure>
         </div>
     </section>
 
-    <section class="fi-secao" id="produtos" aria-labelledby="titulo-produtos">
+    <ul class="fi-largura fi-garantias">
+        <li>@include('ficha.partials.icone', ['nome' => 'documento'])Relatório em PDF</li>
+        <li>@include('ficha.partials.icone', ['nome' => 'dinheiro'])Valor exibido antes do Pix</li>
+        <li>@include('ficha.partials.icone', ['nome' => 'lista'])Acompanhe em Meus pedidos</li>
+    </ul>
+
+    <section class="fi-secao" id="fichas" aria-labelledby="titulo-fichas">
         <div class="fi-largura">
-            <h2 id="titulo-produtos">O que você quer saber?</h2>
-            <ul class="fi-fichas">
-                @foreach ($produtos as $produto)
-                    <li class="fi-ficha">
-                        <p class="fi-ficha__momento">{{ $momento[$produto['slug']] ?? '' }}</p>
-                        <h3 class="fi-ficha__nome">
-                            <a href="{{ \App\Support\Ficha\MarcaFicha::url('/produtos/'.$produto['slug']) }}">{{ $produto['nome'] }}</a>
-                        </h3>
-                        <p class="fi-ficha__pergunta">{{ $produto['pergunta'] }}</p>
-                        @unless ($produto['disponivel'])
-                            <span class="fi-selo" style="background-color: #FCEFD6; color: #7A4B0A;">Em breve</span>
-                        @endunless
+            <p class="fi-sobre">Cada situação, uma ficha</p>
+            <h2 id="titulo-fichas">Em que momento você está?</h2>
+            <p class="fi-secao__apoio">Escolha pelo que você precisa resolver. A gente organiza as informações.</p>
+            <ul class="fi-cartoes">
+                @foreach ($abertas as $p)
+                    @php([$cor, $icone, $momento, $texto] = $cartoes[$p['slug']])
+                    <li class="fi-cartao fi-cartao--{{ $cor }}">
+                        <span class="fi-cartao__icone">@include('ficha.partials.icone', ['nome' => $icone, 'traco' => '1.5'])</span>
+                        <p class="fi-sobre">{{ $momento }}</p>
+                        <h3><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}">{{ $p['nome'] }}</a></h3>
+                        <p>{{ $texto }}</p>
+                        <p class="fi-cartao__pe" aria-hidden="true">Conhecer esta ficha @include('ficha.partials.icone', ['nome' => 'seta', 'traco' => '2'])</p>
                     </li>
                 @endforeach
             </ul>
+            @unless ($venda)
+                <p class="fi-secao__nota">Conheça as fichas. Os pedidos ainda não estão abertos.</p>
+            @endunless
         </div>
     </section>
 
-    <section class="fi-secao fi-secao--avulsas" aria-labelledby="titulo-avulsas">
+    <section class="fi-secao fi-secao--menta" aria-labelledby="titulo-avulsas">
+        <div class="fi-largura fi-dupla">
+            <div>
+                <p class="fi-sobre">Documentos avulsos</p>
+                <h2 id="titulo-avulsas">Já sabe qual documento precisa?</h2>
+                <p class="fi-secao__apoio">Vá direto ao documento, sem contratar uma ficha. Para entregar ao banco, ao cartório ou a quem pediu.</p>
+                <a class="fi-botao" href="{{ MarcaFicha::url('/certidoes') }}">Encontrar meu documento</a>
+            </div>
+            <div>
+                <ul class="fi-linhas">
+                    @foreach ($certidoes as $certidao)
+                        <li><a href="{{ MarcaFicha::url('/certidoes') }}">@include('ficha.partials.icone', ['nome' => 'documento'])<strong>{{ $certidao['nome'] }}</strong>@include('ficha.partials.icone', ['nome' => 'seta', 'classe' => 'fi-linhas__seta'])</a></li>
+                    @endforeach
+                </ul>
+                <p class="fi-secao__nota">Disponibilidade conforme o cartório e a cobertura da cidade.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="fi-secao" id="como-funciona" aria-labelledby="titulo-como">
         <div class="fi-largura">
-            <h2 id="titulo-avulsas">Só precisa de um documento?</h2>
-            <p class="fi-secao__apoio">Peça a certidão avulsa, sem relatório.</p>
-            <ul class="fi-avulsas">
-                @foreach ($certidoes as $certidao)
-                    <li><strong>{{ $certidao['nome'] }}</strong><span>{{ $certidao['descricao'] }}</span></li>
-                @endforeach
-            </ul>
-            <a class="fi-link" href="{{ \App\Support\Ficha\MarcaFicha::url('/certidoes') }}">Ver as certidões avulsas</a>
+            <p class="fi-sobre">Do pedido ao resultado</p>
+            <h2 id="titulo-como">Um caminho simples, sem surpresas.</h2>
+            <ol class="fi-passos">
+                <li><h3>Escolha o que precisa</h3><p>Confira o que está incluído e informe os dados do imóvel ou da pessoa pesquisada.</p></li>
+                <li><h3>Confira o valor e pague por Pix</h3><p>Você conhece o valor antes do pagamento, com a taxa do cartório separada.</p></li>
+                <li><h3>Acompanhe e receba</h3><p>Acesse seus pedidos pelo link enviado ao e-mail e receba sua ficha em PDF.</p></li>
+            </ol>
+        </div>
+    </section>
+
+    @if ($emBreve->isNotEmpty())
+        <section class="fi-secao" aria-labelledby="titulo-breve">
+            <div class="fi-largura fi-dupla">
+                <div>
+                    <p class="fi-sobre">Estamos preparando</p>
+                    <h2 id="titulo-breve">Outros passos também merecem uma ficha.</h2>
+                    <p class="fi-secao__apoio">Novas soluções para a locação, a escritura e tudo o que acontece no caminho.</p>
+                </div>
+                <ul class="fi-linhas">
+                    @foreach ($emBreve as $p)
+                        <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}">@include('ficha.partials.icone', ['nome' => $cartoes[$p['slug']][1]])<span><strong>{{ $p['nome'] }}</strong>{{ $cartoes[$p['slug']][3] }}</span><span class="fi-selo fi-selo--neutro">Em breve</span></a></li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
+
+    <section class="fi-chamada" aria-labelledby="titulo-pro">
+        <div class="fi-largura fi-chamada__linha">
+            @include('ficha.partials.icone', ['nome' => 'predio', 'traco' => '1.5'])
+            <div>
+                <h2 id="titulo-pro">{{ $venda ? 'Planos para imobiliárias e corretores' : 'Conta profissional, em breve' }}</h2>
+                <p>{{ $venda ? 'Crédito todo mês para os relatórios e desconto em cada pedido.' : 'Uma proposta para imobiliárias e profissionais que fazem consultas com frequência.' }}</p>
+            </div>
+            @if ($venda)
+                <a class="fi-botao fi-botao--claro" href="{{ MarcaFicha::url('/planos') }}">Ver os planos</a>
+            @endif
         </div>
     </section>
 @endsection

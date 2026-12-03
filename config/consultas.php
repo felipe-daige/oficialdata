@@ -1505,6 +1505,15 @@ return [
             'abrir_fichas' => filter_var(env('PROJUDI_TJGO_ABRIR_FICHAS', true), FILTER_VALIDATE_BOOL),
             'max_fichas' => (int) env('PROJUDI_TJGO_MAX_FICHAS', 15),
             /*
+             * Consulta de UM grau (03/12/2026): páginas da relação (15 cada) lidas por página do grau, com a
+             * ficha de todas as linhas pela rota pública por número (R$ 0: 17 fichas em 3,1 s). A lista sai pelo
+             * residencial, 35 KB por página. 10 = 150 processos por consulta.
+             */
+            'janela_por_grau' => (int) env('PROJUDI_TJGO_JANELA_POR_GRAU', 10),
+            // Teto de fichas que a rota pública não abriu e vão pelo residencial (127 a 287 KB cada, proxy a
+            // ~R$ 38/GB): 8 ≈ R$ 0,06. Acima disso a linha sai sem grau, contada no resultado.
+            'fichas_residenciais_por_janela' => (int) env('PROJUDI_TJGO_FICHAS_RESIDENCIAIS', 8),
+            /*
              * Fichas abertas AO MESMO TEMPO, cada uma numa sessão própria (faixa). O TJGO leva
              * ~2,6 s para começar a responder cada pedido: em fila, 15 fichas + 15 "Responsáveis"
              * davam ~100 s por página; em 5 faixas, 25 s (medido 2026-09-23, 15/15 corretas).
@@ -2888,7 +2897,8 @@ return [
         'certidoes_tipo' => [
             'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_HABILITADO', false),
             'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_SOMENTE_ADMIN', true),
-            'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_LIMITE', 1),
+            // Envios pagos ainda sem protocolo ao mesmo tempo; a emissão no cartório não conta. -1 = sem limite.
+            'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_LIMITE', 10),
             'validade_cotacao_minutos' => 60,
         ],
         'qualificada' => [
@@ -3339,6 +3349,8 @@ return [
     // Mapa chave => motivo curto (compõe "⏳ {Fonte}: {motivo}"). Só afeta UX; não muda execução.
     'fontes_lentas' => [
         'ibama_autuacoes' => 'o site do IBAMA está lento/instável e pode levar até ~1 minuto',
+        'tjgo_projudi_processos_primeiro_grau' => 'a consulta do TJGO abre a ficha de cada processo e pode levar alguns minutos em partes com muitos processos',
+        'tjgo_projudi_processos_segundo_grau' => 'a consulta do TJGO abre a ficha de cada processo e pode levar alguns minutos em partes com muitos processos',
         'ibama_debitos' => 'o site do IBAMA responde devagar (~25s)',
         'ibama_embargos' => 'o site do IBAMA responde devagar (~30s)',
         // eproc: a busca por parte abre até 25 FICHAS, uma a uma e com fôlego entre elas — é o
@@ -4109,6 +4121,8 @@ return [
         // Busca ÚNICA pros dois graus — a origem não marca instância por linha, então o rótulo
         // não diz "1º grau" como os irmãos acima.
         'tjgo_projudi_processos' => 'TJGO: Processos (Goiás)',
+        'tjgo_projudi_processos_primeiro_grau' => 'TJGO: Processos do 1º grau (Goiás)',
+        'tjgo_projudi_processos_segundo_grau' => 'TJGO: Processos do 2º grau (Goiás)',
         'tjmt_processos' => 'TJMT: Processos (Mato Grosso)',
         'tjmt_processos_primeiro_grau' => 'TJMT: Processos do 1º grau (Mato Grosso)',
         'tjmt_processos_segundo_grau' => 'TJMT: Processos do 2º grau (Mato Grosso)',

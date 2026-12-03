@@ -30,7 +30,7 @@
     <title>{{ $titulo }}</title>
     <meta name="description" content="{{ $descricao }}">
     {{-- Ícone embutido: /favicon.ico é arquivo estático da OficialData, servido em qualquer host. --}}
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%231F7A5A' stroke-width='2.5'%3E%3Crect x='3' y='6' width='26' height='21' rx='3'/%3E%3Cpath d='M3 11.5h26M10 23v-5l6-4 6 4v5' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B7A50' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v6'/%3E%3Cpath d='M14 2v5a1 1 0 0 0 1 1h5'/%3E%3Cpath d='m14 20 2 2 4-4'/%3E%3C/svg%3E">
     <link rel="canonical" href="{{ $canonical }}">
     <meta name="robots" content="{{ MarcaFicha::indexar() && ! ($erro ?? false) && ! ($privado ?? false) ? 'index,follow' : 'noindex,nofollow' }}">
     <meta property="og:site_name" content="{{ MarcaFicha::NOME }}">
@@ -38,7 +38,7 @@
     <meta property="og:description" content="{{ $descricao }}">
     <meta property="og:url" content="{{ $canonical }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="preload" href="{{ MarcaFicha::url('css/fonts/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
 </head>
 <body class="fi">
@@ -46,26 +46,24 @@
     <header class="fi-topo">
         <div class="fi-largura fi-topo__linha">
             <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">
-                <svg class="fi-marca__icone" viewBox="0 0 32 32" aria-hidden="true">
-                    <rect x="3" y="7" width="26" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/>
-                    <path d="M3 11.5h26" stroke="currentColor" stroke-width="2"/>
-                    <path d="M9 22v-4.5l4.5-3.5 4.5 3.5V22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                    <path d="M21 17.5h4M21 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-                <span class="fi-marca__nome">{{ MarcaFicha::NOME }}</span>
+                @include('ficha.partials.icone', ['nome' => 'marca', 'classe' => 'fi-marca__icone', 'traco' => '1.5'])
+                <span class="fi-marca__nome">{{ MarcaFicha::NOME }}<small>{{ MarcaFicha::LEMA }}</small></span>
             </a>
-            <nav class="fi-nav{{ config('app.ficha_compra') ? ' fi-nav--compra' : '' }}" aria-label="Principal">
-                <a href="{{ MarcaFicha::url('/') }}#produtos">Produtos</a>
-                <a href="{{ MarcaFicha::url('/certidoes') }}">Certidões avulsas</a>
+            <nav class="fi-nav" aria-label="Principal">@include('ficha.partials.menu')</nav>
+            <div class="fi-topo__acoes">
                 @if (config('app.ficha_compra'))
-                    <a href="{{ MarcaFicha::url('/planos') }}">Planos</a>
                     @if (app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()))
-                        <a href="{{ MarcaFicha::url('/conta/pedidos') }}">Minha conta</a>
+                        <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/conta/pedidos') }}">Minha conta</a>
                     @else
-                        <a href="{{ MarcaFicha::url('/entrar') }}">Entrar</a>
+                        <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/entrar') }}">Entrar</a>
                     @endif
                 @endif
-            </nav>
+                {{-- Menu do celular sem JavaScript. --}}
+                <details class="fi-menu">
+                    <summary aria-label="Menu">@include('ficha.partials.icone', ['nome' => 'menu'])</summary>
+                    <nav aria-label="Menu">@include('ficha.partials.menu')</nav>
+                </details>
+            </div>
         </div>
     </header>
 
@@ -74,22 +72,32 @@
     </main>
 
     <footer class="fi-rodape">
-        <div class="fi-largura fi-rodape__linha">
-            <div>
-                <p class="fi-rodape__marca">{{ MarcaFicha::NOME }}</p>
-                <p>{{ MarcaFicha::FRASE }}</p>
-            </div>
-            <div class="fi-rodape__legal">
-                <p>{{ MarcaFicha::ASSINATURA }}. CNPJ {{ Marca::cnpj() }}.</p>
-                <p>
+        <div class="fi-largura">
+            <div class="fi-rodape__linha">
+                <div>
+                    <p class="fi-marca fi-rodape__marca">
+                        @include('ficha.partials.icone', ['nome' => 'marca', 'classe' => 'fi-marca__icone', 'traco' => '1.5'])
+                        <span class="fi-marca__nome">{{ MarcaFicha::NOME }}<small>{{ MarcaFicha::LEMA }}</small></span>
+                    </p>
+                    <p class="fi-rodape__frase">Informações e documentos para cada etapa do seu negócio imobiliário.</p>
+                </div>
+                <nav class="fi-rodape__links" aria-label="Rodapé">
+                    @include('ficha.partials.menu')
                     <a href="{{ Marca::url('/') }}" target="_blank" rel="noopener">Conheça a OficialData</a>
                     <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">Termos de uso</a>
                     <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">Privacidade</a>
-                </p>
+                </nav>
+            </div>
+            <div class="fi-rodape__base">
                 <p>Contato: <a href="mailto:{{ MarcaFicha::emailContato() }}">{{ MarcaFicha::emailContato() }}</a></p>
+                <p>{{ MarcaFicha::ASSINATURA }}. CNPJ {{ Marca::cnpj() }}.</p>
             </div>
         </div>
     </footer>
+    <script>
+        // Item que aponta para a própria página não recarrega: fecha o menu para mostrar o destino.
+        document.querySelector('.fi-menu').addEventListener('click', function (e) { if (e.target.closest('a')) this.open = false; });
+    </script>
     @stack('scripts')
 </body>
 </html>

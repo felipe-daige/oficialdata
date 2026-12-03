@@ -29,8 +29,8 @@ it('publica preço só para API com endpoint aberto', function () {
     // Faixas de 2026-11-08: toda API aberta publica o preço da SUA faixa (R$ 0,19 em caminho
     // nosso, R$ 0,39 na revenda); a em preparação segue "Preço a definir".
     expect($comPreco)->toBe($integraveis)
-        ->and($catalogo->porSlug('processos-tjgo')->precos())
-        ->toBe(['GO' => \App\Support\Api\FaixaPrecoApi::precoDe('tjgo_projudi_processos')]);
+        ->and($catalogo->porSlug('processos-tjgo-primeiro-grau')->precos())
+        ->toBe(['GO' => \App\Support\Api\FaixaPrecoApi::precoDe('tjgo_projudi_processos_primeiro_grau')]);
 });
 
 it('linha em preparação no marketplace: preço previsto ou "Preço a definir", nunca preço firme', function () {
@@ -56,7 +56,7 @@ it('linha em preparação no marketplace: preço previsto ou "Preço a definir",
 });
 
 it('publica a faixa do TJGO na documentação pública', function () {
-    foreach (['processos-tjgo'] as $slug) { // CNDT: só admin desde 2026-10-16
+    foreach (['processos-tjgo-primeiro-grau'] as $slug) { // CNDT: só admin desde 2026-10-16
         $response = $this->get('https://api.oficialdata.com.br/docs/'.$slug)->assertOk();
         // A doc pública mostra o preço de quem AINDA NÃO assina, que é quem está lendo.
         expect($response->getContent())

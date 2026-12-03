@@ -117,9 +117,10 @@ it('o destaque da documentação tem só RI Digital, um card de IPTU e a busca n
     $slugs = array_keys($destaque['specs']);
 
     expect($destaque['label'])->toBe('Em destaque')
+        // IPTU e busca nacional abrem o destaque (Felipe, 02/12/2026), antes da cadeia do registro de imóveis.
         ->and(array_slice($slugs, 0, 6))->toBe([
-            'pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'certidao-cadeia-dominial',
             'certidao-iptu', 'busca-processual-nacional',
+            'pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'certidao-cadeia-dominial',
         ])
         ->and(array_values(array_filter($slugs, fn ($s) => str_starts_with($s, 'certidao-iptu'))))->toBe(['certidao-iptu']);
 
@@ -141,4 +142,18 @@ it('fora da página de documentação a classificação não muda', function () 
     expect($secoes['imoveis_registro']['label'])->toBe('Registro de imóveis')
         ->and(array_keys($secoes['imoveis_registro']['specs']))->toContain('certidao-iptu')->toContain('certidao-iptu-belo-horizonte')
         ->and(array_keys($secoes['processual']['specs']))->toContain('busca-processual-nacional');
+});
+
+it('busca processual nacional leva o selo Beta no card, sem abrir a porta (Felipe, 02/12/2026)', function () {
+    $spec = app(CatalogoApisProprias::class)->porSlug('busca-processual-nacional');
+    $html = $this->get('https://api.oficialdata.com.br/docs')->assertOk()->getContent();
+    preg_match('~<a href="[^"]*/busca-processual-nacional"[^>]*data-api-card.*?</a>~s', $html, $card);
+
+    expect($card)->not->toBeEmpty()
+        ->and($card[0])->toContain('api-ref-beta')->not->toContain('api-ref-selo-dev')
+        // Só o desenho: a spec segue fechada e o filtro segue contando como em desenvolvimento.
+        ->and($card[0])->toContain('data-api-estado="'.($spec->integravel() ? 'disponivel' : 'prevista').'"')
+        // Com o preço dela, sem o rótulo "previsto" (o card se apresenta como Beta).
+        ->and(str_replace("\u{00A0}", ' ', $card[0]))->toContain('R$ 3,90')->toContain('R$ 2,90')
+        ->not->toContain('Preço a definir')->not->toContain('Preço previsto');
 });

@@ -46,6 +46,19 @@ class ProjudiTjgoProvider implements ConsultaProvider
     /** Ponto de egresso (chave da fonte) em `App\Support\Egresso`. */
     private const PONTO = 'tjgo_projudi_processos';
 
+    /** Slug → grau pedido (`null` = os dois: monitoramento, vigilância, OAB e busca nacional). */
+    private const GRAUS = [
+        'projudi_tjgo/tjgo' => null,
+        'projudi_tjgo/tjgo/primeiro-grau' => 1,
+        'projudi_tjgo/tjgo/segundo-grau' => 2,
+    ];
+
+    /**
+     * Fichas que ainda podem sair pelo residencial nesta consulta por grau; `null` fora dela (sem teto
+     * próprio). Cada ficha tem 127 a 287 KB e o proxy é pago por GB.
+     */
+    private ?int $fichasResidenciais = null;
+
     public function __construct(
         private readonly ProjudiTjgoResultadoParser $parser = new ProjudiTjgoResultadoParser,
         private ?ParteConsultada $parteConsultada = null,
@@ -69,7 +82,12 @@ class ProjudiTjgoProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
-        $resposta = $this->executar($params);
+        if (! array_key_exists($slug, self::GRAUS)) {
+            return new RespostaProvider('fatal', 0, [], "Consulta do TJGO desconhecida: {$slug}.", billable: false, price: 0.0);
+        }
+
+        $grau = self::GRAUS[$slug];
+        $resposta = $grau === null ? $this->executar($params) : $this->porGrau($params, $grau);
         $alvoNome = trim((string) ($params['alvo_nome'] ?? ''));
 
         if ($alvoNome === '' || ! isset($resposta->raw['data'][0]['processos'])) {
@@ -92,6 +110,231 @@ class ProjudiTjgoProvider implements ConsultaProvider
             billable: $resposta->billable, price: $resposta->price,
             paginas: $resposta->paginas, origemRespondeu: $resposta->origemRespondeu,
         );
+    }
+
+    /** Páginas da relação (15 cada) lidas por página de um grau. */
+    public static function janelaPorGrau(): int
+    {
+        return max(1, (int) config('consultas.providers.projudi_tjgo.janela_por_grau', 10));
+    }
+
+    /**
+     * Um grau só (02/12/2026). A relação não traz instância, então a página N do grau é a N-ésima JANELA
+     * fixa da relação, com a ficha de TODAS as linhas aberta pela rota pública por número (sem captcha e
+     * sem proxy: 17 fichas em 3,1 s, medido em 02/12/2026).
+     *
+     * A leitura da janela fica guardada por `sessao_ttl_min` para o OUTRO grau: as duas consultas leem a
+     * mesma relação e pagam um captcha. O mesmo grau pedido de novo lê a origem de novo.
+     */
+    private function porGrau(array $params, int $grau): RespostaProvider
+    {
+        $porNumero = trim((string) ($params['processo'] ?? '')) !== '';
+        $pagina = max(1, (int) ($params['pagina'] ?? 1));
+        $chave = 'tjgo_projudi:janela:'.sha1(json_encode([array_diff_key($params, ['alvo_nome' => 1]), $pagina, self::janelaPorGrau()]));
+        $guardada = $porNumero ? null : Cache::get($chave);
+
+        if (is_array($guardada) && ($guardada['grau'] ?? null) !== $grau) {
+            Cache::forget($chave);
+            $janela = ['custo' => 0.0] + $guardada['janela'];
+        } else {
+            $this->fichasResidenciais = max(0, (int) config('consultas.providers.projudi_tjgo.fichas_residenciais_por_janela', 8));
+            try {
+                $janela = $porNumero ? $this->comoJanela($this->executar($params), 1, 1) : $this->lerJanela($params, $pagina);
+            } finally {
+                $this->fichasResidenciais = null;
+            }
+            if ($janela instanceof RespostaProvider) {
+                return $janela;
+            }
+            if (! $porNumero) {
+                // As evidências (HTML cru) ficam com o grau que leu a origem; guardá-las dobraria o cache.
+                Cache::put($chave, ['grau' => $grau, 'janela' => ['evidencias' => []] + $janela],
+                    now()->addMinutes(max(1, (int) config('consultas.providers.projudi_tjgo.sessao_ttl_min', 15))));
+            }
+        }
+
+        $doGrau = [];
+        $semGrau = 0;
+        foreach ($janela['processos'] as $processo) {
+            if ($processo['leitura_rasa'] ?? false) {
+                $semGrau++;
+            } elseif ($this->pertenceAoGrau($processo, $grau)) {
+                $doGrau[] = $processo;
+            }
+        }
+
+        $temMais = $janela['paginas'] > $pagina;
+
+        if ($doGrau === [] && $semGrau > 0 && ! $temMais) {
+            return $this->retry("O TJGO não abriu a ficha de {$semGrau} processo(s), e sem ela não há como dizer o grau.", $janela['custo']);
+        }
+        if ($doGrau === [] && ! $temMais && $janela['restritos'] === 0 && $pagina === 1) {
+            return new RespostaProvider('nao_encontrado', $janela['http'],
+                ['data' => [['processos' => [], 'pagina_atual' => 1, 'paginas' => 1, 'total_encontrado' => 0]]],
+                "Nenhum processo consta no {$grau}º grau do TJGO para o que foi consultado.",
+                billable: false, price: $janela['custo'], paginas: $janela['evidencias'], origemRespondeu: true);
+        }
+
+        if (! $porNumero && (bool) config('consultas.providers.projudi_tjgo.abrir_responsaveis', false)) {
+            $doGrau = $this->comResponsaveisPublicos($doGrau);
+        }
+
+        return new RespostaProvider('sucesso', $janela['http'], ['data' => [[
+            'processos' => $doGrau,
+            'pagina_atual' => $pagina,
+            'paginas' => $janela['paginas'],
+            'fichas_truncadas' => 0,
+            'resultados_restritos' => $janela['restritos'],
+            'grau' => $grau,
+            'itens_lidos' => count($janela['processos']) + $janela['restritos'],
+            'paginas_origem' => $janela['paginas_origem'],
+            'processos_sem_grau' => $semGrau,
+        ]]], billable: false, price: $janela['custo'], paginas: $janela['evidencias'], origemRespondeu: true);
+    }
+
+    /**
+     * As páginas `(N-1)·J+1 … N·J` da relação, com as fichas. Página que falha é pedida mais uma vez e,
+     * falhando de novo, derruba a janela: página pulada nunca mais seria lida.
+     *
+     * @return array<string, mixed>|RespostaProvider
+     */
+    private function lerJanela(array $params, int $pagina): array|RespostaProvider
+    {
+        $tamanho = self::janelaPorGrau();
+        $primeira = ($pagina - 1) * $tamanho + 1;
+        $janela = null;
+
+        for ($origem = $primeira; $origem < $primeira + $tamanho; $origem++) {
+            $custo = $janela['custo'] ?? 0.0;
+            $resposta = $this->executar(['pagina' => $origem] + $params);
+
+            if ($resposta->status === 'retry' && $origem > $primeira) {
+                $custo += $resposta->price;
+                $resposta = $this->executar(['pagina' => $origem] + $params);
+            }
+
+            $lida = $this->comoJanela($resposta, $tamanho, $pagina);
+            if ($lida instanceof RespostaProvider) {
+                return $origem === $primeira ? $lida
+                    : $this->retry("O TJGO não devolveu a página {$origem} da relação.", $custo + $lida->price);
+            }
+
+            if ($janela !== null) {
+                $vistos = array_column($janela['processos'], 'processo');
+                $lida['processos'] = [...$janela['processos'], ...array_filter($lida['processos'],
+                    fn (array $p) => ! in_array($p['processo'] ?? null, $vistos, true))];
+                $lida['restritos'] += $janela['restritos'];
+                $lida['evidencias'] = [...$janela['evidencias'], ...$lida['evidencias']];
+            }
+            $lida['custo'] += $custo;
+            $janela = $lida;
+
+            if ($origem >= $janela['paginas_origem']) {
+                break;
+            }
+        }
+
+        return $janela;
+    }
+
+    /** @return array<string, mixed>|RespostaProvider */
+    private function comoJanela(RespostaProvider $resposta, int $tamanho, int $pagina): array|RespostaProvider
+    {
+        if ($resposta->status !== 'sucesso') {
+            return $resposta;
+        }
+
+        $dados = $resposta->raw['data'][0] ?? [];
+        $origem = max(1, (int) ($dados['paginas'] ?? 1));
+
+        return [
+            'processos' => array_values((array) ($dados['processos'] ?? [])),
+            'restritos' => (int) ($dados['resultados_restritos'] ?? 0),
+            'paginas_origem' => $origem,
+            'paginas' => max($pagina, (int) ceil($origem / $tamanho)),
+            'custo' => (float) $resposta->price,
+            'http' => $resposta->httpCode,
+            'evidencias' => (array) $resposta->paginas,
+        ];
+    }
+
+    /**
+     * No TJGO o recurso corre nos autos de origem, com o mesmo número: o processo que subiu pertence aos
+     * DOIS graus, e deixá-lo em um só daria falso "nada consta" no outro. 2º grau = está no tribunal, já
+     * foi julgado lá ou tem recurso distribuído a órgão dele. 1º grau = tudo que nasceu em comarca ou
+     * juizado (a Turma Recursal é dos juizados); só a originária do tribunal fica de fora.
+     */
+    private function pertenceAoGrau(array $processo, int $grau): bool
+    {
+        $atual = $processo['grau'] ?? null;
+
+        if ($grau === 1) {
+            return $atual !== 2 || trim((string) ($processo['serventia_origem'] ?? '')) !== '';
+        }
+        if ($atual === 2 || ($processo['julgado_segundo_grau'] ?? false) === true) {
+            return true;
+        }
+
+        $juizado = preg_match('/Juizado|Turma\s+Recursal/iu', (string) ($processo['vara'] ?? '')) === 1;
+        foreach ((array) ($processo['recursos'] ?? []) as $recurso) {
+            $orgao = trim((string) ($recurso['orgao'] ?? ''));
+            // Recurso autuado sem órgão na trilha: de vara comum vai ao tribunal; de juizado, à Turma.
+            if ($orgao === '' ? ! $juizado : $this->parser->grauDaServentia($orgao) === 2) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Juiz e relator pelo serviço público do TJGO (R$ 0), só de quem será entregue. */
+    private function comResponsaveisPublicos(array $processos): array
+    {
+        $servico = app(\App\Services\Consultas\Tjgo\ResponsaveisPublicosTjgo::class);
+
+        return array_map(fn (array $p) => isset($p['juiz']) || isset($p['relator'])
+            ? $p : $p + $servico->consultar((string) ($p['processo'] ?? ''))['magistrados'], $processos);
+    }
+
+    /**
+     * Fichas pela rota pública por número, em rodadas paralelas: sem captcha, sem proxy, sem sessão.
+     * Diferente de {@see fichaPublicaPorNumero()}, aceita serventia sem grau (Turma Recursal): o número
+     * confere e a ficha é pública, e é ela que diz onde os autos estão.
+     *
+     * @param  list<array<string, mixed>>  $linhas
+     * @return array<int, array<string, mixed>> índice da linha → ficha
+     */
+    private function fichasPublicas(array $linhas, string $base): array
+    {
+        $saida = Egresso::para('tjgo_ficha_publica_numero');
+        if (! (bool) config('consultas.providers.projudi_tjgo.numero_direto', false) || $saida->recusa() || $saida->url() !== null) {
+            return [];
+        }
+
+        $fichas = [];
+        foreach (array_chunk($linhas, max(1, (int) config('consultas.providers.projudi_tjgo.fichas_paralelas', 5)), true) as $rodada) {
+            $respostas = Http::pool(fn (Pool $pool) => array_map(
+                fn (int $i) => $saida->aplicar($pool->as((string) $i)->withOptions(['allow_redirects' => false]))
+                    ->timeout((int) config('consultas.providers.projudi_tjgo.timeout', 60))
+                    ->withHeaders(['User-Agent' => $this->userAgent()])
+                    ->get($base.'/BuscaProcesso', ['PaginaAtual' => '2', 'ProcessoNumero' => (string) $linhas[$i]['processo']]),
+                array_keys($rodada),
+            ));
+
+            foreach ($respostas as $i => $r) {
+                if (! $r instanceof Response || ! $r->successful()) {
+                    continue;
+                }
+                $ficha = $this->parser->ficha(mb_convert_encoding((string) $r->body(), 'UTF-8', 'ISO-8859-1'));
+                if ($this->fichaConfere($linhas[(int) $i], $ficha) && ($ficha['segredo_justica'] ?? '') === 'Não') {
+                    $fichas[(int) $i] = $ficha;
+                }
+            }
+
+            usleep(max(0, (int) config('consultas.providers.projudi_tjgo.pausa_ms', 350)) * 1000);
+        }
+
+        return $fichas;
     }
 
     private function executar(array $params): RespostaProvider
@@ -559,8 +802,15 @@ class ProjudiTjgoProvider implements ConsultaProvider
 
         $processos = $linhas;
         $abrir = [];
+        // Consulta de um grau: todas as fichas pela rota grátis; o que ela não abrir vai pelo residencial
+        // até `fichas_residenciais_por_janela`, e o resto sai raso (contado, nunca classificado).
+        $publicas = $this->fichasResidenciais === null ? [] : $this->fichasPublicas($linhas, $base);
         foreach ($linhas as $i => $linha) {
-            if ($i < $teto && (string) ($linha['id_processo'] ?? '') !== '') {
+            if (isset($publicas[$i])) {
+                $processos[$i] = ['processo' => $publicas[$i]['processo']] + $linha + $publicas[$i];
+            } elseif ($this->fichasResidenciais !== null && ($this->fichasResidenciais-- <= 0)) {
+                $processos[$i] = $linha + ['leitura_rasa' => true];
+            } elseif ($i < $teto && (string) ($linha['id_processo'] ?? '') !== '') {
                 if (! $comMagistrado && (bool) ($config['numero_direto'] ?? false)
                     && ($direta = $this->fichaPublicaPorNumero((string) ($linha['processo'] ?? ''), $base)) !== null) {
                     $ficha = $direta->raw['data'][0]['processos'][0];

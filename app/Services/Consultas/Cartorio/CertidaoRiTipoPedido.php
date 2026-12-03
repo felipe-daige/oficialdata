@@ -193,9 +193,11 @@ class CertidaoRiTipoPedido
             $this->exigir($p->estado === self::COTADA, 'Não há preço para confirmar.');
             $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
             $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
-            $limite = (int) config('consultas.registradores.certidoes_tipo.limite_pedidos', 1);
-            $emVoo = CertidaoPedido::whereIn('tipo', self::tipos())
-                ->whereIn('estado', [self::ENVIANDO, ...CertidaoPedido::ABERTOS])->count();
+            // Freio, não fila: conta só o envio pago ainda SEM protocolo (inclui o que está em conferência
+            // humana). Com muitos em dúvida ao mesmo tempo o defeito é nosso ou do portal, e a venda para.
+            // A emissão no cartório leva dias e não segura vaga (Felipe, 03/12/2026).
+            $limite = (int) config('consultas.registradores.certidoes_tipo.limite_pedidos', 10);
+            $emVoo = CertidaoPedido::whereIn('tipo', self::tipos())->where('estado', self::ENVIANDO)->count();
             $this->exigir($limite < 0 || $emVoo < $limite, 'As certidões do imóvel estão temporariamente indisponíveis. Nada foi cobrado.');
 
             $ctx = (array) $p->alvo_contexto;
