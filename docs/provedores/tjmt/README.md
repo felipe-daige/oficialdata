@@ -53,7 +53,9 @@ Venda na tela, na busca nacional e na API por `tjmt_processos_primeiro_grau` e `
 chamava). A origem não filtra grau: cada página de um grau lê uma janela de 10 páginas da origem (600
 itens) e fica com as do grau ([contrato](consulta-processual.md#consulta-por-grau)). A combinada
 `tjmt_processos` segue registrada e liberada como motor interno: monitoramento por número, vigilância
-da parte e carteira OAB continuam numa chamada só; saiu da vitrine e da busca nacional.
+da parte e carteira OAB continuam numa chamada só; saiu da vitrine. **Busca nacional:** desde o PR
+do PDPJ (02/12/2026) volta a ler a combinada, uma chamada (`advocacia.fontes_internas_busca_nacional`);
+o #114 tinha posto as duas por grau ali, o que dobrava a leitura sem receita (preço da busca é fixo).
 
 **Certidões online — S2a (2026-10-15):** seis certidões PF pelo [SEC](certidoes-sec.md) —
 cível e criminal de 1º e 2º grau e as duas para fins eleitorais —, grátis na origem, emitidas por nós

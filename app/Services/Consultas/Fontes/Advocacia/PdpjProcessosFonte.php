@@ -83,6 +83,14 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
     public const VITRINE = ['tjes', 'tjpi', 'tjrs', 'tjam', 'tjpr', 'stj', 'tse', 'tjmsp', 'tjmmg', 'tjmrs'];
 
     /**
+     * Tribunais de card vendidos POR GRAU (02/12/2026, Felipe: consultas sempre separadas em 1º e 2º
+     * grau, cada uma cobrada): as variantes `_g1`/`_g2` viram card. A combinada sai da vitrine e fica
+     * só para a busca nacional (`advocacia.fontes_internas_busca_nacional`), que responde os dois graus
+     * numa chamada. STJ e TSE ficam fora: respondem pelo grau 3.
+     */
+    public const VITRINE_POR_GRAU = ['tjes', 'tjpi', 'tjrs', 'tjam', 'tjpr', 'tjmsp', 'tjmmg', 'tjmrs'];
+
+    /**
      * `$grau` (1 ou 2): variante da RESERVA por grau (18/11/2026) — entra só no grau que a fonte própria
      * do tribunal não cobre. O PDPJ não filtra por grau (o portal só tem tribunal, documento, OAB e
      * número), então o provider varre as páginas e guarda os processos com tramitação naquele grau.
@@ -114,19 +122,30 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
     }
 
     /**
-     * Toda fonte do PDPJ: uma por tribunal e, nas reservas de TJ/TRF, uma por grau.
+     * Toda fonte do PDPJ: uma por tribunal e, nas reservas de TJ/TRF e nos cards vendidos por grau,
+     * uma por grau.
      *
      * @return list<self>
      */
     public static function instancias(): array
     {
         $out = array_map(fn (string $s) => new self($s), array_keys(self::TRIBUNAIS));
-        foreach (self::siglasReservaPorGrau() as $s) {
+        foreach ([...self::siglasReservaPorGrau(), ...self::VITRINE_POR_GRAU] as $s) {
             $out[] = new self($s, 1);
             $out[] = new self($s, 2);
         }
 
         return $out;
+    }
+
+    /**
+     * Chaves por grau dos cards (`pdpj_processos_tjes_g1`…).
+     *
+     * @return list<string>
+     */
+    public static function vitrinePorGrau(): array
+    {
+        return array_keys(self::porGrau(fn () => true, vitrine: true));
     }
 
     /** @return list<string> */
@@ -152,14 +171,20 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
 
     /**
      * Mapa chave-por-grau → valor, para os cadastros em config (preço, nome, prova…) não repetirem
-     * 56 linhas à mão. `$valor(sigla, grau)`.
+     * 72 linhas à mão. `$valor(sigla, grau)`. `$vitrine`: `null` = todas; `false` = só as reservas
+     * (a prova da busca nacional, que não usa as de card); `true` = só as de card.
      *
      * @return array<string, mixed>
      */
-    public static function porGrau(callable $valor): array
+    public static function porGrau(callable $valor, ?bool $vitrine = null): array
     {
+        $siglas = match ($vitrine) {
+            null => [...self::siglasReservaPorGrau(), ...self::VITRINE_POR_GRAU],
+            false => self::siglasReservaPorGrau(),
+            true => self::VITRINE_POR_GRAU,
+        };
         $out = [];
-        foreach (self::siglasReservaPorGrau() as $s) {
+        foreach ($siglas as $s) {
             foreach ([1, 2] as $g) {
                 $out[self::PREFIXO.$s.'_g'.$g] = $valor($s, $g);
             }
@@ -168,9 +193,10 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
         return $out;
     }
 
+    /** Justiça Estadual comum (`8.`) ou militar estadual (`9.`). */
     public static function estadual(string $sigla): bool
     {
-        return str_starts_with(self::TRIBUNAIS[$sigla][0], '8.');
+        return str_starts_with(self::TRIBUNAIS[$sigla][0], '8.') || str_starts_with(self::TRIBUNAIS[$sigla][0], '9.');
     }
 
     public function grauReserva(): ?int
@@ -193,9 +219,10 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
         ));
     }
 
+    /** Reserva = tribunal sem card. A variante por grau de um tribunal de card é card (02/12/2026). */
     public function reserva(): bool
     {
-        return $this->grau !== null || ! in_array($this->sigla, self::VITRINE, true);
+        return ! in_array($this->sigla, self::VITRINE, true);
     }
 
     public function chave(): string
@@ -348,7 +375,10 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
                 .' Fonte: base nacional do CNJ (PDPJ), filtrada por este tribunal; cada processo mostra a situação e o último ato, não a trilha completa.'
                 .' Processos em segredo de justiça não aparecem.');
             if ($this->grau !== null) {
-                $out[$this->chave()]['mensagem'] .= " Só os processos com tramitação no {$this->grau}º grau: o outro grau é pesquisado pela fonte própria do tribunal.";
+                $outro = $this->grau === 1 ? 2 : 1;
+                $out[$this->chave()]['mensagem'] .= $this->reserva()
+                    ? " Só os processos com tramitação no {$this->grau}º grau: o outro grau é pesquisado pela fonte própria do tribunal."
+                    : " Só os processos com tramitação no {$this->grau}º grau; o {$outro}º grau é outra consulta.";
                 if (! empty($raw['data'][0]['relacao_parcial'])) {
                     $out[$this->chave()]['mensagem'] .= ' A relação do tribunal passa do limite pesquisado nesta chamada; processos além dele podem faltar.';
                 }

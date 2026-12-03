@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-21
+atualizado: 2026-12-02
 owner: OficialData
 tags: [judicial, tribunal, tjrs]
 ---
@@ -69,5 +69,6 @@ Processos eproc: gates não prontos nesta leitura; prova de 403 também com Chro
 
 ## Log
 
+- 2026-12-02 — PDPJ vendido por grau na tela: `pdpj_processos_tjrs_g1` e `_g2` (a origem não filtra grau; a relação é varrida até 2.000 e ficam os do grau). A combinada `pdpj_processos_tjrs` saiu da vitrine e segue na busca nacional, numa chamada. [CNJ](../cnj/README.md#2026-12-02--pdpj-vendido-por-grau-na-vitrine).
 - 2026-11-21 — Pedido de acesso finalizado: canais conferidos no portal (suporte do eproc e SIC/LAI); a API de Dados Abertos do TJRS só tem orçamento. Enviados no mesmo dia, 17:52, de contato@oficialdata.com.br.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

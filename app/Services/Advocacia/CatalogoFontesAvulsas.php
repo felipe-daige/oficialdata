@@ -535,6 +535,8 @@ class CatalogoFontesAvulsas
                     ...$chavesGrupo,
                     ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservas(),
                     ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau(),
+                    // Combinadas fora da vitrine que a busca nacional usa (TJMT, PDPJ de card), 02/12/2026.
+                    ...(array) config('advocacia.fontes_internas_busca_nacional', []),
                 ];
             }
             foreach ($chavesGrupo as $chave) {

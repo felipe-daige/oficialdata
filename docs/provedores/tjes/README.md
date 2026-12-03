@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-18
+atualizado: 2026-12-02
 owner: OficialData
 tags: [judicial, tribunal, tjes]
 ---
@@ -154,6 +154,7 @@ dono depende dele.
 
 ## Log
 
+- 2026-12-02 — PDPJ vendido por grau na tela: `pdpj_processos_tjes_g1` e `_g2` (a origem não filtra grau; a relação é varrida até 2.000 e ficam os do grau). A combinada `pdpj_processos_tjes` saiu da vitrine e segue na busca nacional, numa chamada. [CNJ](../cnj/README.md#2026-12-02--pdpj-vendido-por-grau-na-vitrine).
 - 2026-11-05 — **4ª combinação medida: Chrome honesto + residencial = `200`.** Certidão negativa aberta e sem captcha; **3 emissões reais** com o nosso CNPJ (1ª instância todas-exceto-família, 2ª cível, 2ª criminal), todas `NADA CONSTA`, R$ 0,00. Consulta pública própria **não existe**: `300` para o PDPJ/JUSBR com login gov.br. Ferramenta corrigida por imagem delta com `proxy-local.js`, sem recriar o `rpa-1`.
 - 2026-11-03 — Tentativa pelo residencial com Chrome honesto FALHOU por defeito da ponte local escrita à mão (`ERR_SSL_PROTOCOL_ERROR` inclusive no alvo de controle). Nada se conclui; a 4ª combinação segue não medida.
 - 2026-11-02 — 403 em TRÊS transportes: curl do datacenter, curl do residencial e **Chrome honesto do datacenter** (título `403 Forbidden`). Falta só navegador honesto pelo residencial. Custo R$ 0,00.

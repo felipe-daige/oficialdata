@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-21
+atualizado: 2026-12-02
 owner: OficialData
 tags: [judicial, tribunal, tjpr]
 ---
@@ -69,6 +69,7 @@ indisponibilizar a fonte. Sem nova validação externa nesta revisão; CPF fica 
 
 ## Log
 
+- 2026-12-02 — PDPJ vendido por grau na tela: `pdpj_processos_tjpr_g1` e `_g2` (a origem não filtra grau; a relação é varrida até 2.000 e ficam os do grau). A combinada `pdpj_processos_tjpr` saiu da vitrine e segue na busca nacional, numa chamada. [CNJ](../cnj/README.md#2026-12-02--pdpj-vendido-por-grau-na-vitrine).
 - 2026-11-21 — **eproc do TJPR por CPF também**: laço fechado nos dois graus (2º: 1 auto, o mesmo; 1º: 2 autos, os mesmos); prefixo do sequencial eproc = `60`. Busca nacional por CPF 91 → 93. [Ledger](eproc-smokes.md).
 - 2026-11-21 — **eproc do TJPR NO AR por CNPJ** (`tjpr_eproc_{primeiro,segundo}_grau`): consulta pública aberta, captcha de imagem do Infra; Estado do PR 1.000 (1º, teto) e 85 (2º), nosso CNPJ negativo, fichas com trilha. CPF pendente de laço. [Contrato](eproc.md) · [ledger](eproc-smokes.md).
 - 2026-11-16 — Projudi: Chrome honesto + residencial e 2Captcha v3 (score 0,9) também recusados, a R$ 0; frente por captcha encerrada, revenda descartada pelo Felipe; saída própria = SCMPP (credencial) + DJEN ([smokes](scmpp-smokes.md#2026-11-16-tarde--navegador-honesto-e-2captcha-v3-também-não-passam-revenda-descartada)).
