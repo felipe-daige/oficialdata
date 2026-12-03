@@ -7,6 +7,7 @@ use App\Models\FichaPedido;
 use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\PedidoFichaService;
 use App\Services\Relatorios\ComposicaoEssencial;
+use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Http\JsonResponse;
@@ -32,16 +33,24 @@ class CompraFichaController extends Controller
 
         $bens = PedidoFichaService::PRODUTOS[$produto] === 'bens';
         $opcoes = $this->motor->opcoes();
+        $conta = $this->conta();
+        // Estimativa do recibo antes da cotação: preço de vitrine, desconto do plano, crédito e saldo.
+        $resumo = $conta ? app(\App\Services\Ficha\AssinaturaFicha::class)->resumo($conta) : null;
+        $plano = $resumo && $resumo['ativa'] ? $resumo['plano'] : null;
 
-        return $this->semCache(response()->view($bens ? 'ficha.pedir-bens' : 'ficha.pedir', [
-            'precosUf' => $bens ? $opcoes['precos_por_uf'] : [],
+        return $this->semCache(response()->view('ficha.pedir', [
+            'bens' => $bens,
+            'preco' => \App\Support\Ficha\PrecosVitrine::todos()[$produto],
+            'desconto' => $plano ? (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) : 0,
+            'credito' => (float) ($resumo['credito'] ?? 0),
+            'saldo' => (float) ($resumo['saldo'] ?? 0),
             'finalidadeMin' => (int) config('advocacia.sensivel.finalidade_min', 10),
             'titulo' => 'Pedir: '.$item['nome'].' | '.MarcaFicha::NOME,
             'descricao' => 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
             'canonical' => MarcaFicha::url('/produtos/'.$produto),
             'privado' => true,
             'produto' => $item,
-            'conta' => $this->conta(),
+            'conta' => $conta,
             'rotuloPessoa' => $this->anuncia($produto) ? 'Quem é o dono' : 'Quem está vendendo',
             // Quem anuncia não compra: a declaração é de dono ou autorizado.
             'textoInteresse' => $this->anuncia($produto)
@@ -71,10 +80,14 @@ class CompraFichaController extends Controller
             return response()->json(['erro' => $e->getMessage()], 422);
         }
         $pix = (float) ($preco['pix'] ?? $preco['total']);
+        $minimo = (float) \App\Services\PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA;
 
         return response()->json(['nosso' => $this->brl($preco['nosso']), 'cartorio' => $this->brl($preco['emolumento']), 'total' => $this->brl($preco['total']),
             // Pix abaixo do mínimo do Asaas sai no mínimo; a diferença fica no saldo da conta.
-            'pix' => $pix > 0 ? $this->brl(max($pix, \App\Services\PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA)) : null]);
+            'pix' => $pix > 0 ? $this->brl(max($pix, $minimo)) : null,
+            'minimo' => $pix > 0 && $pix < $minimo,
+            // Logado: o que o crédito do plano e o saldo pagam.
+            'da_conta' => $conta !== null && $preco['total'] - $pix > 0.004 ? $this->brl($preco['total'] - $pix) : null]);
     }
 
     public function pagar(Request $request, string $produto): JsonResponse
@@ -96,15 +109,36 @@ class CompraFichaController extends Controller
     public function pedido(string $token): Response
     {
         $pedido = $this->achar($token);
+        $comum = ['titulo' => 'Pedido '.$pedido->id.' | '.MarcaFicha::NOME, 'descricao' => 'Acompanhe o seu pedido.', 'canonical' => MarcaFicha::url('/'), 'privado' => true];
+        $area = app(AreaFicha::class);
 
-        return $this->semCache(response()->view('ficha.pedido', [
-            'titulo' => 'Seu pedido | '.MarcaFicha::NOME,
-            'descricao' => 'Acompanhe o seu pedido.',
-            'canonical' => MarcaFicha::url('/'),
-            'privado' => true,
-            'pedido' => $pedido,
-            'pix' => $pedido->status === FichaPedido::AGUARDANDO_PAGAMENTO ? (array) data_get($pedido->pagamento?->payload, 'pix', []) : [],
+        // Quem é da conta do pedido vê a ficha dentro da área, com a lista ao lado.
+        $conta = $this->conta();
+        if ($conta !== null && $pedido->user_id === $conta->accountOwner()->id) {
+            return $this->semCache(response()->view('ficha.area.pedidos', $comum + $area->telaPedidos($conta, $pedido->id)));
+        }
+
+        return $this->semCache(response()->view('ficha.pedido', $comum + [
+            'c' => $area->cartao($pedido),
+            'logado' => $conta !== null,
         ]));
+    }
+
+    /** Marca ou desmarca um item do "antes de assinar". Fica no pedido, para toda a equipe ver. */
+    public function feito(Request $request, string $token): JsonResponse
+    {
+        $dados = $request->validate(['item' => 'required|integer|min:0|max:20', 'feito' => 'required|boolean']);
+        $pedido = $this->achar($token);
+        abort_unless($pedido->status === FichaPedido::PRONTO, 404);
+
+        $feitos = array_values(array_diff(array_map('intval', (array) data_get($pedido->dados, 'feitos', [])), [(int) $dados['item']]));
+        if ($dados['feito']) {
+            $feitos[] = (int) $dados['item'];
+            sort($feitos);
+        }
+        $pedido->update(['dados' => array_merge((array) $pedido->dados, ['feitos' => $feitos])]);
+
+        return $this->semCache(response()->json(['feitos' => $feitos]));
     }
 
     public function situacao(string $token): Response
