@@ -4,6 +4,7 @@ namespace App\Support\Api;
 
 use App\Services\Api\Contracts\EspecificacaoApi;
 use App\Support\Consultas\MargemOnrResolver;
+use App\Support\Onr\PrecoPrevistoOnr;
 
 /**
  * O par de preços que a documentação da API publica: avulso e assinante Integrador, lado a lado.
@@ -44,6 +45,47 @@ final class PrecoVitrineApi
             return ['avulso' => (float) $avulsoOnr, 'assinante' => (float) $assinanteOnr, 'emolumento' => true];
         }
 
+        return self::parDaFaixa($spec, $chave, fn () => $spec->precos());
+    }
+
+    /**
+     * O par que a API FECHADA teria se abrisse hoje (Felipe, 02/12/2026: card em breve ou em
+     * preparação já mostra o preço). Mesma regra da aberta, mais duas travas: a faixa tem de cobrir
+     * o custo declarado do provedor, e cartório só com taxa já decidida ({@see PrecoPrevistoOnr}).
+     *
+     * @return array{avulso: float, assinante: float, emolumento: bool, previsto: true}|null
+     */
+    public static function previsto(EspecificacaoApi $spec): ?array
+    {
+        $chave = (string) $spec->chaveFonte();
+
+        if ($chave === '' || $spec->integravel()) {
+            return null;
+        }
+
+        if (($onr = PrecoPrevistoOnr::paraApi($chave)) !== null) {
+            return [...$onr, 'emolumento' => true, 'previsto' => true];
+        }
+
+        try {
+            if (! FaixaPrecoApi::precoCobreCusto($chave)) {
+                return null;
+            }
+        } catch (\LogicException) {
+            return null;
+        }
+
+        $par = self::parDaFaixa($spec, $chave, fn () => $spec->precos(['previsto' => true]));
+
+        return $par === null ? null : [...$par, 'previsto' => true];
+    }
+
+    /**
+     * @param  callable(): array<string, float|null>  $tabela
+     * @return array{avulso: float, assinante: float, emolumento: false}|null
+     */
+    private static function parDaFaixa(EspecificacaoApi $spec, string $chave, callable $tabela): ?array
+    {
         $alvo = (array) (method_exists($spec, 'alvoFixo') ? ($spec->alvoFixo() ?: []) : []);
         $alvo['canal'] = MargemOnrResolver::CANAL_API;
 
@@ -58,7 +100,7 @@ final class PrecoVitrineApi
         // 🔴 Só publica o par quando o avulso calculado aqui É o que a spec já anuncia. Fonte com
         // regra de preço própria (por página, por UF) não cabe em dois números, e um par que
         // discorda do preço de tabela seria a documentação contradizendo a fatura.
-        $tabela = array_filter($spec->precos(), fn ($p) => $p !== null);
+        $tabela = array_filter($tabela(), fn ($p) => $p !== null);
 
         if ($tabela === [] || abs(min($tabela) - $avulso) > 0.004 || abs(max($tabela) - $avulso) > 0.004) {
             return null;

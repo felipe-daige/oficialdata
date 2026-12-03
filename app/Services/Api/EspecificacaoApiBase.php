@@ -147,7 +147,9 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
         // Só API com endpoint aberto publica preço; a em preparação segue "Preço a definir"
         // (2026-10-14). Desde o preço padrão de R$ 0,30 (Felipe, 2026-10-16) o número de tabela
         // do canal É oferta comercial. Pesquisa Prévia implementa sua tabela por UF na própria spec.
-        if (! $this->integravel()) {
+        // `previsto` (02/12/2026): o card da API fechada mostra o preço que valeria se abrisse hoje.
+        // Só {@see \App\Support\Api\PrecoVitrineApi::previsto()} pede, e ela confere o custo antes.
+        if (! $this->integravel() && empty($contexto['previsto'])) {
             return array_fill_keys($this->jurisdicao(), null);
         }
 

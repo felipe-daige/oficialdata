@@ -7,6 +7,7 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+- [x] 02/12/2026 — **Preço previsto** nos cards das APIs fechadas (Felipe): o índice da documentação e `/app/apis` mostram o par que valeria se a API abrisse hoje, rotulado "Preço previsto", em vez de "Preço a definir". Ver [Preço previsto](#preço-previsto-nas-apis-fechadas--02122026).
 - [x] 02/12/2026 — O Compose sobe duas réplicas de `worker-api`. Uma consulta longa pode ocupar uma enquanto a outra atende o próximo pedido.
 - [x] 01/12/2026 — Guia das APIs com documentação e contato clicáveis e perguntas sobre a primeira consulta na última página.
 
@@ -807,6 +808,7 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-12-02 — [x] Preço previsto nos cards das APIs fechadas (índice da doc e `/app/apis`): mesma faixa da aberta, só se cobrir o custo do provedor; cartório só com taxa decidida. [Seção](#preço-previsto-nas-apis-fechadas--02122026).
 - 2026-11-26 — [x] Parágrafos da doc de cada API fora da grade (pedido do Felipe, `/docs/certidao-cadeia-dominial` e `/docs/pesquisa-previa-bens`): "Antes de integrar" era título em `<strong>` + texto corrido com `max-width: 96ch` e recuo, e terminava no meio de uma coluna; virou as mesmas `.epd-linha` de Detalhes (título | parágrafos, um `<p>` por parágrafo da spec, fio do topo na cor de dinheiro). Resumo, lead e nota deixaram de medir em `ch`: o resumo termina na 2ª das 4 colunas de `.epd-fatos`, lead e nota na 2ª das 3 de `.epd-fluxo`, e no celular ocupam tudo. Vale para os três hosts (view compartilhada). Teste no `DocsOnrSecoesCanonicasTest`; Chrome headless 1440/900/390 × claro/escuro sem rolagem lateral.
 - 2026-11-24 — [x] `certidao-cadeia-dominial` (BETA, no ar 24/11 19:30): rotas próprias fora do laço genérico (`EspecificacaoRotaPropria`): `POST /v1/orcamento/…` (sem custo, `preco_sob_orcamento`), `POST /v1/consultas/…` (202, R$ 0), `POST /v1/consultas/{protocolo}/aprovar` (`{versao}`, débito único, 402 sem saldo) e `/cancelar`; o GET mostra `orcamento`. Existe só com `CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO` + `route:cache`. [Desenho](../../provedores/onr/cadeia-dominial.md).
 - 2026-11-23 — [x] Conta 123 (Jaime/Prognum, trial Integrador até 26/11) recebia `422` "Disponível depois do primeiro depósito" no orçamento da pesquisa prévia: o saldo de teste de R$ 40 é `manual_add`, que não conta como depósito. Felipe autorizou a liberação; `advocacia.fontes_dispensa_deposito_por_conta[123]` dispensa só `pesquisa_previa_bens` e `registradores_certidao`. Saldo, preço e demais fontes seguem iguais (visualização de matrícula continua bloqueada).
@@ -1108,4 +1110,15 @@ o total por UF segue na grade da pesquisa prévia, rotulado como total no avulso
   Base URL/Autenticação/Envelope/Formato saíram do índice.
 - Não alterados: `/apis` (catálogo do site), guia e PDF de preços.
 - Validado em claro e escuro, 1440 e 390 px. Teste: `tests/Feature/Api/PrecoVitrineApiTest.php`.
+
+## Preço previsto nas APIs fechadas — 02/12/2026
+
+Pedido do Felipe: card "em breve" ou "em preparação" já mostra preço. `PrecoVitrineApi::previsto($spec)`
+devolve o par da API fechada pela MESMA regra da aberta (`precos(['previsto' => true])` libera o cálculo
+só para isso), com duas travas: a faixa tem de cobrir o custo declarado do provedor
+(`FaixaPrecoApi::precoCobreCusto`; as cinco investigativas não cobrem e seguem "Preço a definir") e, no
+cartório, só com taxa já decidida (`App\Support\Onr\PrecoPrevistoOnr`: pesquisa qualificada com a taxa da
+pesquisa prévia; certidões com a do inteiro teor, rotulada "a partir de", mais o emolumento). Monitor
+registral, e-protocolo, pesquisa prévia nacional e CNIB ficam sem preço até o Felipe decidir. Nada aqui
+cobra nem abre porta. Teste: `tests/Feature/Advocacia/PrecoPrevistoOnrTest.php`.
 

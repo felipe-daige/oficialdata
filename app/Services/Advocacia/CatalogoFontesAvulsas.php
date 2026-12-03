@@ -755,6 +755,18 @@ class CatalogoFontesAvulsas
                     // UFs em que o município deixa de ser escopo e vira obrigatório (`[]` = todas).
                     'municipio_obrigatorio' => \App\Support\EscopoConsulta::municipioObrigatorioEm($chave),
                 ];
+                // Em breve com preço previsto (Felipe, 02/12/2026): taxa decidida + menor emolumento
+                // medido na tabela pública do ONR. Sem as duas metades, segue "Sob consulta".
+                if ($fonte === null && ($previsto = \App\Support\Onr\PrecoPrevistoOnr::paraVitrine($chave, $userId)) !== null) {
+                    $fontes[array_key_last($fontes)] = [
+                        ...$fontes[array_key_last($fontes)],
+                        'preco' => $previsto['a_partir_de'],
+                        'preco_cheio' => $previsto['a_partir_de'],
+                        'preco_a_partir_de' => true,
+                        'preco_sob_consulta' => false,
+                        'preco_previsto' => $previsto['texto'],
+                    ];
+                }
             }
             if ($fontes !== []) {
                 $out[$chaveGrupo] = ['label' => (string) ($grupo['label'] ?? $chaveGrupo), 'fontes' => $fontes];

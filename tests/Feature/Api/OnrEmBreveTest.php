@@ -32,15 +32,18 @@ it('os dezenove produtos do ONR são documentação, sem endpoint e sem preço',
     }
 });
 
-it('o card da vitrine nasce em breve, não selecionável e sem número de preço', function () {
+it('o card da vitrine nasce em breve, não selecionável, com preço previsto só quando a taxa está decidida', function () {
     $porChave = collect(app(CatalogoFontesAvulsas::class)->grupos())->flatMap(fn ($g) => $g['fontes'])->keyBy('chave');
 
     foreach (specsOnrEmBreve() as $spec) {
         $card = $porChave[$spec->chaveFonte()] ?? null;
+        // Preço previsto desde 02/12/2026 (Felipe): taxa decidida + menor emolumento medido.
+        $previsto = \App\Support\Onr\PrecoPrevistoOnr::paraVitrine($spec->chaveFonte(), null);
         expect($card)->not->toBeNull($spec->chaveFonte())
             ->and($card['estado'])->toBe('em_breve')
             ->and($card['selecionavel'])->toBeFalse()
-            ->and($card['preco_sob_consulta'])->toBeTrue();
+            ->and($card['preco_sob_consulta'])->toBe($previsto === null)
+            ->and($card['preco_previsto'] ?? null)->toBe($previsto['texto'] ?? null);
     }
 });
 
