@@ -159,4 +159,14 @@ class RelatorioPedido extends Model
     {
         return (string) (\App\Support\Documento::formatar((string) $this->documento) ?? $this->documento);
     }
+
+    /**
+     * Aberto por conta isenta (a parceira da Ficha do Imóvel, decisão do Felipe em 03/12/2026): não
+     * debitou nada, então nenhum estorno credita a conta. O preço que seria cobrado fica em
+     * `composicao.custo_isento`, só para enxergar o volume.
+     */
+    public function isento(): bool
+    {
+        return (bool) data_get($this->composicao, 'isento', false);
+    }
 }

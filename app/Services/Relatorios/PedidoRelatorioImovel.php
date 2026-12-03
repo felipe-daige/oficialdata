@@ -142,7 +142,8 @@ class PedidoRelatorioImovel
      *
      * @throws \RuntimeException('saldo_insuficiente'|mensagem pronta)
      */
-    public function abrir(User $owner, User $ator, array $dados): RelatorioPedido
+    /** `$isento`: conta parceira isenta (`api.relatorios.isentas`): abre sem saldo e sem débito. */
+    public function abrir(User $owner, User $ator, array $dados, bool $isento = false): RelatorioPedido
     {
         abort_unless(self::liberadoPara($ator), 403);
         $orc = $this->orcar($owner, $dados);
@@ -158,7 +159,7 @@ class PedidoRelatorioImovel
         }
 
         if ($orc['acervo'] === null) {
-            if (ExigeDeposito::bloqueada('registradores_matricula', (int) $owner->id)) {
+            if (! $isento && ExigeDeposito::bloqueada('registradores_matricula', (int) $owner->id)) {
                 throw new \RuntimeException(ExigeDeposito::MOTIVO);
             }
             // Duplicata na nossa conta PJ (pode ser de OUTRO cliente) e caixa do ONR: antes do débito.
@@ -169,12 +170,12 @@ class PedidoRelatorioImovel
         }
 
         $preco = $orc['preco'];
-        if (! $this->saldo->hasEnough($owner, $preco['total'])) {
+        if (! $isento && ! $this->saldo->hasEnough($owner, $preco['total'])) {
             throw new \RuntimeException('saldo_insuficiente');
         }
 
         $finalidade = (string) config($orc['modo'] === 'anunciar' ? 'relatorios.imovel.finalidade_anunciar' : 'relatorios.imovel.finalidade_padrao');
-        $pedido = DB::transaction(function () use ($owner, $ator, $orc, $primeiro, $preco, $finalidade) {
+        $pedido = DB::transaction(function () use ($owner, $ator, $orc, $primeiro, $preco, $finalidade, $isento) {
             $pedido = RelatorioPedido::create([
                 'user_id' => $owner->id,
                 'account_id' => $owner->ownedAccount()->value('id'),
@@ -187,10 +188,10 @@ class PedidoRelatorioImovel
                 'finalidade' => $finalidade,
                 'status' => RelatorioPedido::STATUS_FILA,
                 'etapa' => RelatorioPedido::ETAPA_IDENTIFICACAO,
-                'preco_cobrado' => $preco['total'],
+                'preco_cobrado' => $isento ? 0 : $preco['total'],
                 'dados_identificacao' => array_filter(['nome' => $primeiro['nome'] ?: null, 'uf' => $primeiro['uf'] ?? $orc['imovel']['uf'],
                     'nascimento_iso' => $primeiro['nascimento']]),
-                'composicao' => ['cobertura_prometida' => $orc['cobertura_prometida'], 'preco' => $preco, 'opcoes' => [
+                'composicao' => ($isento ? ['isento' => true, 'custo_isento' => $preco] : []) + ['cobertura_prometida' => $orc['cobertura_prometida'], 'preco' => $preco, 'opcoes' => [
                     'modo' => $orc['modo'],
                     'imovel' => $orc['imovel'],
                     'sql' => $orc['sql'],
@@ -205,7 +206,7 @@ class PedidoRelatorioImovel
                 ]],
             ]);
 
-            $debito = $this->saldo->debitar($owner, $preco['total'], RelatorioPedidoService::TIPO_LANCAMENTO,
+            $debito = $isento ? null : $this->saldo->debitar($owner, $preco['total'], RelatorioPedidoService::TIPO_LANCAMENTO,
                 ($orc['modo'] === 'anunciar' ? 'Relatório Pronto para anunciar' : 'Relatório Compra de imóvel').' · matrícula '.$orc['imovel']['matricula'].' · '.$pedido->documentoFormatado()
                 .($preco['emolumento'] > 0 ? ' · inclui emolumento R$ '.number_format($preco['emolumento'], 2, ',', '.') : ''),
                 // 🔴 Crédito de campanha (o do plano da Ficha) nunca paga o cartório.
@@ -213,7 +214,9 @@ class PedidoRelatorioImovel
             if ($debito === false) {
                 throw new \RuntimeException('saldo_insuficiente');
             }
-            $this->saldo->vincularOrigem($debito, $pedido);
+            if ($debito !== null) {
+                $this->saldo->vincularOrigem($debito, $pedido);
+            }
 
             $alvo = $this->alvos->resolver($owner, $primeiro['documento'], $primeiro['tipo_pessoa'], $primeiro['nome'] ?: null, $finalidade);
             $pedido->update([
@@ -352,7 +355,8 @@ class PedidoRelatorioImovel
         DB::transaction(function () use ($pedido, $motivo, $valor, $descricao) {
             $linha = RelatorioPedido::whereKey($pedido->id)->lockForUpdate()->first();
             $comp = (array) ($linha?->composicao ?? []);
-            if ($linha === null || $linha->estornado_em !== null || isset($comp['estornos_ufs'][$motivo]) || $valor <= 0) {
+            // Conta isenta não pagou: nada a devolver.
+            if ($linha === null || $linha->estornado_em !== null || isset($comp['estornos_ufs'][$motivo]) || $valor <= 0 || $linha->isento()) {
                 return;
             }
             $this->saldo->add(User::findOrFail($linha->user_id), $valor, type: RelatorioPedidoService::TIPO_ESTORNO,
