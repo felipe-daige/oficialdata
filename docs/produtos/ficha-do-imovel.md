@@ -42,9 +42,8 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - [ ] Antes de ligar a venda (revisão independente de 01/12):
   - captcha (Turnstile) em `/cotar` e `/pagar`: o sistema não tem captcha público; precisa das chaves
     da Cloudflare;
-  - decidir o cliente no Asaas: `ClienteAsaas::garantir` reaproveita o cliente pelo CPF, então quem
-    digitar o CPF de um cliente põe uma cobrança da Ficha no cadastro dele; testar no sandbox se o
-    Asaas aceita cliente repetido com o mesmo CPF;
+  - ~~cliente no Asaas~~ feito em 03/12/2026: conta da Ficha tem cliente próprio, achado pela
+    referência `user:{id}`, nunca pelo CPF digitado (o Asaas aceita CPF repetido, medido no sandbox);
   - `contato@fichadoimovel.com.br` e remetente do domínio com SPF e DKIM;
   - LGPD, resto: o pedido da Ficha apaga os dados do vendedor em 6 meses e o PDF sai pela retenção da
     OficialData, mas o CPF e o nome dele continuam em `relatorio_pedidos`, nos lotes e resultados das
@@ -188,6 +187,9 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: antes de ligar a venda: cliente do Asaas próprio da conta da Ficha (antes, quem
+  digitasse o CPF de um cliente punha a cobrança no cadastro dele); pedido do "Pronto para anunciar"
+  grava a finalidade "Análise para anunciar imóvel à venda" e pede a data de nascimento "do dono".
 - 2026-12-03: `/certidoes` tem um nome só para quem lê, "Documentos avulsos" (menu, caminho, título e
   aba; a URL não mudou). No "Pronto para anunciar", o aceite obrigatório virou "Sou o dono ou tenho
   autorização para anunciar este imóvel, e vou usar o relatório só para isso." (Felipe); antes pedia

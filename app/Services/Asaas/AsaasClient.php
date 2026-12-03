@@ -95,6 +95,14 @@ class AsaasClient
     // ── Recebimento ──────────────────────────────────────────────────────────────────────────
 
     /** @return array<string, mixed>|null */
+    /** @return array<string, mixed>|null o cliente criado com este `externalReference` */
+    public function clientePorReferencia(string $referencia): ?array
+    {
+        $r = $this->http()->get('/v3/customers', ['externalReference' => $referencia, 'limit' => 1])->throw()->json();
+
+        return $r['data'][0] ?? null;
+    }
+
     public function clientePorDocumento(string $cpfCnpj): ?array
     {
         $r = $this->http()->get('/v3/customers', ['cpfCnpj' => $cpfCnpj, 'limit' => 1])->throw()->json();

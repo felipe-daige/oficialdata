@@ -92,6 +92,8 @@ return [
         // Teto da espera pelo PDF da visualização (sai em minutos; o portal às vezes demora).
         'timeout_documento_min' => (int) env('RELATORIOS_IMOVEL_TIMEOUT_DOCUMENTO_MIN', 60),
         'finalidade_padrao' => 'Análise para compra de imóvel (due diligence imobiliária)',
+        // Modo `anunciar`: quem pede é o dono (ou autorizado), não um comprador.
+        'finalidade_anunciar' => 'Análise para anunciar imóvel à venda',
         // Certidões que a escritura e o banco pedem do vendedor e que a composição do R1 Essencial
         // só traz para PJ: estadual (dívida ativa do estado alcança a venda, CTN art. 185),
         // criminal federal e CEAT do TRT da UF do imóvel. Rodam no lote da UF do imóvel.

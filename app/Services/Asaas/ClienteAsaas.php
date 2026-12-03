@@ -3,6 +3,7 @@
 namespace App\Services\Asaas;
 
 use App\Models\User;
+use App\Services\Ficha\CompradorFicha;
 use App\Support\Documento;
 use RuntimeException;
 
@@ -21,8 +22,14 @@ class ClienteAsaas
     public function garantir(User $user, ?string $documentoInformado): string
     {
         $doc = $this->documento($user, $documentoInformado);
+        // Conta da Ficha nasce sem login nem conferência do documento: achar pelo CPF poria a cobrança
+        // no cadastro de quem já é cliente com aquele CPF. Ela tem cliente próprio, achado pela
+        // referência (o Asaas aceita CPF repetido; medido no sandbox em 03/12/2026).
+        $existente = $user->origem_cadastro === CompradorFicha::ORIGEM
+            ? $this->client->clientePorReferencia('user:'.$user->id)
+            : $this->client->clientePorDocumento($doc);
 
-        $cliente = $this->client->clientePorDocumento($doc)
+        $cliente = $existente
             ?? $this->client->criarCliente([
                 // Pagador PJ aparece no boleto pelo nome da empresa, não pelo de quem clicou.
                 'name' => Documento::ehCnpj($doc) && $user->empresa ? $user->empresa : $user->name,

@@ -128,6 +128,14 @@ it('quem anuncia declara que é dono ou autorizado; quem compra declara interess
         ->assertStatus(422)->assertJsonPath('errors.aceite_interesse.0', 'Confirme que você é o dono ou tem autorização para anunciar este imóvel.');
 });
 
+it('a data de nascimento que falta é a do dono no anúncio e a do vendedor na compra', function () {
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+    $this->postJson($this->h.'/produtos/pronto-para-anunciar/cotar', compraCorpo(['vendedor' => ['nascimento' => '']]))
+        ->assertStatus(422)->assertJsonValidationErrors(['vendedor.nascimento' => 'Informe a data de nascimento do dono.']);
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo(['vendedor' => ['nascimento' => '']]))
+        ->assertStatus(422)->assertJsonValidationErrors(['vendedor.nascimento' => 'Informe a data de nascimento do vendedor.']);
+});
+
 it('pagar devolve o link do pedido', function () {
     $p = compraPedido();
     $this->mock(PedidoFichaService::class)->shouldReceive('criar')->once()->andReturn($p);
