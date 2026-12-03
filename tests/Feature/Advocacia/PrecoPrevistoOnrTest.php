@@ -167,3 +167,17 @@ it('sem depósito, a certidão já à venda não aparece como prevista', functio
     preg_match('~<label class="fonte-opt(?:(?!</label>).)*?Certidão de ônus do imóvel.*?</label>~s', $html, $card);
     expect($card)->not->toBeEmpty()->and($card[0])->toContain('+ cartório')->not->toContain('>previsto <')->not->toContain('Ver preço e pedir');
 });
+
+it('dividir a condição entre os cards de um catálogo não muda preço nem texto', function (?string $plano) {
+    $id = $plano === null ? null : usuarioNoPlano($plano)->id;
+    $condicoes = [];
+    $chaves = array_filter((array) config('advocacia.grupos.imoveis_registro.fontes'), fn ($c) => P::paraVitrine($c, null) !== null);
+    expect(count($chaves))->toBeGreaterThan(15);
+
+    foreach ($chaves as $chave) {
+        foreach ([false, true] as $aberta) {
+            expect(P::paraVitrine($chave, $id, $aberta, $condicoes))->toBe(P::paraVitrine($chave, $id, $aberta));
+        }
+    }
+    expect(count($condicoes))->toBeLessThanOrEqual(3);
+})->with(['sem usuário' => null, 'gratuito' => 'free', 'essencial' => 'essencial', 'escritório' => 'escritorio']);

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-03
 owner: OficialData
 tags: [provedor, onr, catalogo, precos]
 ---
@@ -13,7 +13,9 @@ classe no `FonteRegistry`. Desde 02/12/2026 (Felipe) todo card mostra **o nosso 
 (`App\Support\Onr\PrecoPrevistoOnr`): a taxa da família (abaixo) no plano de quem vê, "+ cartório", e a linha
 "valor do cartório informado após o pedido"; o tooltip traz a faixa medida na tabela pública, quando há. Em breve
 leva "previsto"; a certidão por tipo aberta leva o botão "Ver preço e pedir" para a tela própria. Na API, a taxa
-avulso × Integrador "a partir de", mais o emolumento; o CNIB, sem cartório, na faixa de caminho próprio. `localizar por endereço` segue fora, por decisão do Felipe.
+avulso × Integrador "a partir de", mais o emolumento; o CNIB, sem cartório, na faixa de caminho próprio. A condição de preço
+é calculada uma vez por taxa a cada catálogo (`$condicoes`, 03/12/2026): por card eram 126 leituras de conta e
+plano em `/app/processos`. `localizar por endereço` segue fora, por decisão do Felipe.
 
 Classe base: `App\Services\Api\EspecificacaoOnrEmBreve` (a porta fechada é testada em
 `OnrEmBreveTest` e no `CatalogoApisPropriasTest`). Abrir um produto: criar a fonte, trocar a base da

@@ -53,9 +53,14 @@ final class PrecoPrevistoOnr
      * só se conhece depois do pedido. `a_partir_de` soma o menor valor medido, quando há medição.
      * `$aberta` = já à venda pela tela própria: o texto não promete o que ainda não existe.
      *
+     * `$condicoes` guarda a condição de cada taxa enquanto UM catálogo é montado: ela só depende da taxa e
+     * do usuário, e relê conta e plano no banco. Sem isso os 18 cards faziam 126 leituras por abertura de
+     * `/app/processos` (03/12/2026). É do chamador, nunca estática: o próximo render relê o plano.
+     *
+     * @param  array<string, array<string, mixed>>  $condicoes
      * @return array{taxa: float, cartorio: bool, emolumento_min: ?float, uf_min: ?string, emolumento_max: ?float, uf_max: ?string, a_partir_de: float, texto: string}|null
      */
-    public static function paraVitrine(string $chave, ?int $userId, bool $aberta = false): ?array
+    public static function paraVitrine(string $chave, ?int $userId, bool $aberta = false, array &$condicoes = []): ?array
     {
         if (! array_key_exists($chave, self::TAXA_DE)) {
             return null;
@@ -76,7 +81,8 @@ final class PrecoPrevistoOnr
         $ufMin = $min === null ? null : (string) array_search($min, $valores, true);
         $ufMax = $max === null ? null : (string) array_search($max, $valores, true);
         $alvo = $userId !== null ? ['user_id' => $userId] : [];
-        $preco = PrecoOnr::detalhar($taxaDe, $min ?? 0.0, 0.0, $alvo);
+        $condicoes[$taxaDe] ??= PrecoOnr::condicao($taxaDe, $alvo);
+        $preco = PrecoOnr::detalhar($taxaDe, $min ?? 0.0, 0.0, $alvo, $condicoes[$taxaDe]);
         $taxa = (float) $preco['taxa_servico'];
 
         $texto = 'Taxa de '.Dinheiro::brl($taxa).($taxaDe === 'pesquisa_previa_bens' ? ' por pedido' : '').' mais '
@@ -96,8 +102,9 @@ final class PrecoPrevistoOnr
             // À venda só no valor fixo: o fluxo orçado pelo cartório (F2b) ainda não existe.
             $texto .= ' Onde o cartório calcula o valor depois do pedido ('.implode(', ', $orcados).'), ainda não atendemos: a tela avisa e nada é cobrado.';
         } elseif ($orcados !== []) {
+            $condicoes[PrecoOnr::CADEIA] ??= PrecoOnr::condicao(PrecoOnr::CADEIA, $alvo);
             $texto .= ' Onde o cartório calcula o valor depois do pedido ('.implode(', ', $orcados).'), a taxa é de '
-                .Dinheiro::brl((float) PrecoOnr::detalhar(PrecoOnr::CADEIA, 0.0, 0.0, $alvo)['taxa_servico']).'.';
+                .Dinheiro::brl((float) PrecoOnr::detalhar(PrecoOnr::CADEIA, 0.0, 0.0, $alvo, $condicoes[PrecoOnr::CADEIA])['taxa_servico']).'.';
         }
 
         return [
