@@ -45,7 +45,12 @@ class RpaCanarioPublicoCommand extends Command
                 continue;
             }
             $ultimo = Cache::get("rpa:juntas:estado:{$id}");
-            $intervalo = ($ultimo['estado'] ?? null) === 'VIVO' ? CanariosHttpPublicos::INTERVALO_MINUTOS : 10;
+            $intervalo = match (true) {
+                ($ultimo['estado'] ?? null) === 'VIVO' => CanariosHttpPublicos::INTERVALO_MINUTOS,
+                // Inscrito e ainda não medido não é reteste: entra na próxima rodada.
+                CanariosHttpPublicos::ehDataJud($id) && ($ultimo['estado'] ?? null) !== 'INICIANDO' => CanariosHttpPublicos::RETESTE_DATAJUD_MINUTOS,
+                default => CanariosHttpPublicos::RETESTE_MINUTOS,
+            };
             if (! $this->option('forcar') && is_array($ultimo)
                 && now()->timestamp - (strtotime($ultimo['em'] ?? '') ?: 0) < $intervalo * 60) {
                 continue;

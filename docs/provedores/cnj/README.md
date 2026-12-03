@@ -181,6 +181,19 @@ Validação16/10/2026: oito casos falharam antes da correção (resultado ausent
 Log16/10/2026: testes reproduziram falso negativo em resposta parcial/objeto; guardas corrigidas. Renovação PDPJ e integração comercial permanecem pendentes.
 
 
+## Canário DataJud: ritmo e aviso — 03/12/2026 (substitui os prazos abaixo)
+
+Medido no log de 13/11 a 03/12/2026: 2 a 3 mil chamadas por dia, a maioria `429` ou sem resposta, e 140 a 180
+avisos por dia só do DataJud, porque cada índice cai e volta numa hora diferente.
+
+- [x] Reteste de falha de 10 min para **60 min** (`RETESTE_DATAJUD_MINUTOS`); saudável segue a cada 6 h.
+- [x] Falha confirmada com **2 h** sem resposta boa (três leituras), não 20 min.
+- [x] **Um aviso por queda** do DataJud inteiro, lembrete diário, e a volta só quando nenhum índice tem
+  incidente aberto. Motivo novo (chave recusada, contrato mudado) avisa na hora. Cada índice guarda o próprio
+  incidente para o painel (`JuntasSessaoVigia::avisarDataJud`).
+- O comando continua saindo com código 1 enquanto houver alvo fora: é o sinal dele, não defeito.
+- Não testado em 03/12 se o `429` ainda é fila cheia no CNJ (leitura de 06/11, acima).
+
 ## Canário DataJud por índice — 16/10/2026
 
 - [x] 58 alvos independentes derivados de `TribunalCnj::siglas()`, o mesmo mapa utilizado pelo provider para transformar segmento CNJ em índice. Não é nova promessa de cobertura: o canário detecta falha de cada índice esperado, inclusive endpoint não acessível. POST `_search` com `size=0/query.match_none={}`, sem CNJ, pessoa ou resultado processual. Exige lista real vazia, total0/eq, `timed_out=false`, shards falhos0 e nenhum `error`. Timeout segue a configuração do provider, limitado a5–45s, com leitura de stream limitada; não busca chave nova automaticamente. Sucesso de TJAP/TJMT não encerra incidente TJSP ou outro índice.
