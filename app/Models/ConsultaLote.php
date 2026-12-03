@@ -62,6 +62,12 @@ class ConsultaLote extends Model
      */
     public const ORIGEM_RELATORIO = 'relatorio';
 
+    /**
+     * Documento do ONR pedido por parceiro isento pela API de documentos (`/v1/documentos`). Nasce a R$ 0:
+     * quem cobra é o parceiro, do cliente dele. Sem e-mail de "consulta concluída" para a conta parceira.
+     */
+    public const ORIGEM_PARCEIRO = 'parceiro';
+
     protected $fillable = [
         'user_id',
         'cliente_id',

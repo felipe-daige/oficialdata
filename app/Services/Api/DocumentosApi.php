@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Services\Api;
+
+use App\Models\Account;
+use App\Services\Admin\ComercialParametroService;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\FonteRegistry;
+use App\Support\Consultas\PrecoOnr;
+use App\Support\Documento;
+use RuntimeException;
+
+/**
+ * Documentos do ONR vendidos avulsos por parceiro isento (Ficha do Imóvel): pesquisa prévia, matrícula e
+ * inteiro teor. Contrato em docs/plataforma/api/relatorios.md ("Documentos").
+ *
+ * 🔴 O preço é o do GRATUITO da OficialData (Felipe, 03/12/2026), calculado como se fosse ele
+ * (`user_id` 0), nunca pelo plano da conta parceira: se ela ganhar plano ou acordo, o preço que o
+ * parceiro cobra do cliente dele não muda sozinho. O cartório vem separado, porque o desconto do plano
+ * do parceiro só vale sobre a taxa e o crédito do plano dele não paga cartório.
+ */
+class DocumentosApi
+{
+    /** Documento da rota => chave da fonte. */
+    public const DOCS = ['pesquisa-previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula', 'inteiro-teor' => 'registradores_certidao'];
+
+    private const SEM_COTACAO = 'Não conseguimos cotar o cartório agora. Tente de novo em instantes.';
+
+    public function __construct(
+        private FonteRegistry $fontes,
+        private CatalogoFontesAvulsas $catalogo,
+        private ComercialParametroService $comercial,
+        private RelatoriosApi $relatorios,
+        private CartorioIsentoHoje $hoje,
+    ) {}
+
+    /** A porta: conta listada, isenta e com token de todas as APIs. Conta que paga não tem caminho de dinheiro aqui. */
+    public function podeUsar(Account $conta): bool
+    {
+        $token = $conta->currentAccessToken();
+
+        return $conta->owner !== null && in_array((int) $conta->id, (array) config('api.relatorios.contas', []), true)
+            && $this->relatorios->isenta($conta) && $token !== null && $token->can(app(\App\Support\Api\EscoposApi::class)->todas());
+    }
+
+    /**
+     * @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float, liberado: bool, motivo: ?string}
+     */
+    public function orcar(Account $conta, string $doc, array $dados): array
+    {
+        $chave = $this->chave($doc);
+        $alvo = $this->alvo($conta, $doc, $dados);
+        $emolumento = $this->emolumento($chave, $alvo);
+        if ($emolumento === null) {
+            return ['taxa' => 0.0, 'execucao' => 0.0, 'nosso' => 0.0, 'emolumento' => 0.0, 'total' => 0.0, 'desconto_sobre' => 0.0, 'piso' => 0.0,
+                'liberado' => false, 'motivo' => self::SEM_COTACAO];
+        }
+        $preco = $this->preco($chave, $emolumento);
+        $motivo = $this->bloqueio($conta, $chave, $alvo, $emolumento);
+
+        return $preco + ['liberado' => $motivo === null, 'motivo' => $motivo];
+    }
+
+    /**
+     * O alvo que a fonte lê. Sem cadastro: o orçamento não cria participante nem cliente (o pedido cria).
+     *
+     * @return array<string, mixed>
+     */
+    public function alvo(Account $conta, string $doc, array $dados): array
+    {
+        $base = ['user_id' => (int) $conta->owner_user_id];
+        if ($this->chave($doc) === 'pesquisa_previa_bens') {
+            $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
+            if (! Documento::valido($documento)) {
+                throw new RuntimeException('Confira o CPF ou CNPJ da pessoa pesquisada.');
+            }
+
+            return $base + ['documento' => $documento, 'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ',
+                'nome' => (string) ($dados['nome'] ?? ''), 'uf' => strtoupper((string) ($dados['uf'] ?? ''))];
+        }
+        $imovel = (array) ($dados['imovel'] ?? []);
+
+        return $base + [
+            'imovel_matricula' => (string) ($imovel['matricula'] ?? ''),
+            'imovel_cartorio' => (string) ($imovel['cartorio'] ?? ''),
+            'imovel_municipio' => (string) ($imovel['municipio'] ?? ''),
+            'imovel_uf' => strtoupper((string) ($imovel['uf'] ?? '')),
+        ];
+    }
+
+    /** @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float} */
+    public function preco(string $chave, float $emolumento): array
+    {
+        $execucao = $chave === 'pesquisa_previa_bens' ? 0.0 : (float) $this->comercial->valor('custo_api_repasse_cartorio', 0.48);
+        $d = PrecoOnr::detalhar($chave, $emolumento, $execucao, ['user_id' => 0]);
+        $taxa = round((float) $d['taxa_servico'], 2);
+        $execucao = round((float) $d['custo_api'], 2);
+
+        return [
+            'taxa' => $taxa,
+            'execucao' => $execucao,
+            'nosso' => round($taxa + $execucao, 2),
+            'emolumento' => round((float) $d['emolumento'], 2),
+            'total' => round((float) $d['total'], 2),
+            'desconto_sobre' => $taxa,
+            'piso' => round(min($taxa, (float) config('api.onr_taxas.'.$chave, $taxa)), 2),
+        ];
+    }
+
+    public function chave(string $doc): string
+    {
+        return self::DOCS[$doc] ?? throw new RuntimeException('Documento desconhecido.');
+    }
+
+    /** Cartório deste alvo; `null` quando não deu para cotar (desconhecido nunca é grátis). */
+    private function emolumento(string $chave, array $alvo): ?float
+    {
+        $valor = $chave === 'pesquisa_previa_bens'
+            ? config('rpa.onr.cobertura_por_uf.'.$alvo['uf'].'.valor')
+            : (($fonte = $this->fontes->get($chave)) instanceof \App\Services\Consultas\Contracts\FonteContextoPedido
+                ? data_get($fonte->contextoPedido($alvo), 'preco.emolumento') : null);
+
+        return is_numeric($valor) && (float) $valor > 0 ? round((float) $valor, 2) : null;
+    }
+
+    /** Por que não vende agora. Antes do Pix do cliente do parceiro: depois, o cartório não devolve. */
+    private function bloqueio(Account $conta, string $chave, array $alvo, float $emolumento): ?string
+    {
+        if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
+            return 'O limite diário de cartório desta conta foi atingido.';
+        }
+        $fonte = $this->fontes->get($chave);
+        if (! in_array($chave, $this->catalogo->chavesDisponiveis(), true) || ! $fonte instanceof \App\Services\Consultas\Contracts\FonteVendaBloqueada) {
+            return 'Este documento não está à venda agora.';
+        }
+
+        return $fonte->motivoVendaBloqueada($alvo);
+    }
+}
