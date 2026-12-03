@@ -210,6 +210,10 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 - 2026-12-03: **a Ficha vai ser independente** (Felipe): banco, contêineres e configuração próprios, e os
   relatórios só pela API da OficialData, sem pagar nada a ela. 1ª parte: API de relatórios, fechada
   ([relatorios.md](../plataforma/api/relatorios.md)). A Ficha no ar ainda usa o banco `oficialdata`.
+- 2026-12-03: 🔴 corrigido no mesmo dia, antes de qualquer pagamento: com o cliente próprio da Ficha (#131),
+  o Asaas passou a ter CPF repetido, e a OficialData, que acha o cliente pelo CPF, poderia pegar o
+  criado por um visitante da Ficha (fatura no e-mail errado). O da Ficha leva `ficha:user:{id}` e a
+  busca por CPF o ignora.
 - 2026-12-03: login com senha (Felipe): `/entrar` com e-mail e senha, `/criar-conta`, `/senha` e
   `/senha/{nonce}`; o link de `/entrar/{nonce}` virou confirmação do e-mail. Compra sem conta continua
   (decisão dele).

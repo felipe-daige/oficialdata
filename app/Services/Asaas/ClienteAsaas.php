@@ -13,6 +13,9 @@ use RuntimeException;
  */
 class ClienteAsaas
 {
+    /** Marca, no Asaas, o cliente criado pela Ficha do Imóvel (documento não conferido). */
+    public const REFERENCIA_FICHA = 'ficha:';
+
     public function __construct(private ?AsaasClient $client = null)
     {
         $this->client ??= AsaasClient::recebimento();
@@ -25,8 +28,10 @@ class ClienteAsaas
         // Conta da Ficha nasce sem login nem conferência do documento: achar pelo CPF poria a cobrança
         // no cadastro de quem já é cliente com aquele CPF. Ela tem cliente próprio, achado pela
         // referência (o Asaas aceita CPF repetido; medido no sandbox em 03/12/2026).
-        $existente = $user->origem_cadastro === CompradorFicha::ORIGEM
-            ? $this->client->clientePorReferencia('user:'.$user->id)
+        $ficha = $user->origem_cadastro === CompradorFicha::ORIGEM;
+        $referencia = ($ficha ? self::REFERENCIA_FICHA : '').'user:'.$user->id;
+        $existente = $ficha
+            ? $this->client->clientePorReferencia($referencia)
             : $this->client->clientePorDocumento($doc);
 
         $cliente = $existente
@@ -35,7 +40,7 @@ class ClienteAsaas
                 'name' => Documento::ehCnpj($doc) && $user->empresa ? $user->empresa : $user->name,
                 'cpfCnpj' => $doc,
                 'email' => $user->email,
-                'externalReference' => 'user:'.$user->id,
+                'externalReference' => $referencia,
             ]);
 
         return (string) $cliente['id'];
