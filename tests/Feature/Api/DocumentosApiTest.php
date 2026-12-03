@@ -287,3 +287,13 @@ it('protocolo de outra conta ou lote que não é documento dá 404', function ()
     $this->getJson('/v1/documentos/'.$alheio->id, hDocumentos($t))->assertNotFound();
     $this->getJson('/v1/documentos/'.$daTela->id, hDocumentos($t))->assertNotFound();
 });
+
+it('quem pede só é exigido no pedido, não no orçamento', function () {
+    Bus::fake();
+    [, , $t] = contaDocumentos();
+    $semSolicitante = array_diff_key(corpoMatriculaDoc(), ['solicitante' => 1]);
+
+    $this->postJson('/v1/orcamento/documento/matricula', $semSolicitante, hDocumentos($t))->assertOk()->assertJsonPath('data.0.total', 74.48);
+    $this->postJson('/v1/documentos/matricula', $semSolicitante + ['referencia' => 'ficha-1', 'emolumento_max' => 44.10], hDocumentos($t))->assertStatus(422);
+    expect(ConsultaLote::count())->toBe(0);
+});

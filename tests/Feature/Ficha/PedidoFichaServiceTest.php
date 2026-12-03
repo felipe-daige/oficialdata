@@ -475,3 +475,8 @@ it('conferência retoma o pago que o webhook não conseguiu abrir', function () 
 
     expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and(RelatorioPedido::count())->toBe(1);
 });
+
+it('no papel oficialdata o documento avulso recusa antes do Pix', function () {
+    expect(fn () => app(PedidoFichaService::class)->cotar(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']], 'documento-matricula'))
+        ->toThrow(RuntimeException::class, 'Este documento ainda não está à venda.');
+});

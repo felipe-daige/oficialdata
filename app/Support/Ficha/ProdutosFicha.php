@@ -109,6 +109,12 @@ final class ProdutosFicha
         return null;
     }
 
+    /** Nome de um `ficha_pedidos.produto`: relatório ou documento avulso. */
+    public static function nomeDe(string $produto): ?string
+    {
+        return self::buscar($produto)['nome'] ?? DocumentosFicha::doProduto($produto)['nome'] ?? null;
+    }
+
     /** @return list<array{nome: string, descricao: string}> */
     public static function certidoes(): array
     {

@@ -39,6 +39,9 @@ class FichaPedido extends Model
         if (($d['tipo'] ?? null) === 'bens') {
             return 'Busca em '.implode(', ', (array) ($d['ufs'] ?? []));
         }
+        if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa'])) {
+            return 'Pesquisa em '.($d['uf'] ?? '');
+        }
 
         return 'Matrícula '.data_get($d, 'imovel.matricula').', '.data_get($d, 'imovel.municipio').', '.data_get($d, 'imovel.uf');
     }

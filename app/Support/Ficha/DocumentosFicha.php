@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Support\Ficha;
+
+/**
+ * Os documentos avulsos da Ficha: os do ONR que já se compram (pesquisa prévia, matrícula, inteiro teor)
+ * e os que ainda vêm (sem botão). Preço = o do Gratuito da OficialData (Felipe, 03/12/2026): a taxa de
+ * `planos.onr.taxas` mais o cartório, que só se sabe na cotação. Contrato:
+ * docs/superpowers/specs/2026-12-03-ficha-documentos-onr-design.md (local) e docs/produtos/ficha-do-imovel.md.
+ *
+ * Texto lido pelo cliente: português simples, sem travessão. Prazo só com fonte (tabela do ONR).
+ */
+final class DocumentosFicha
+{
+    /** Prefixo do `ficha_pedidos.produto` de documento: separa do relatório. */
+    public const PREFIXO = 'documento-';
+
+    /**
+     * @return list<array{slug: string, produto: string, nome: string, descricao: string, doc: ?string, campos: string, taxa: ?float, disponivel: bool, prazo: string}>
+     */
+    public static function todos(): array
+    {
+        $linhas = [
+            ['matricula', 'Matrícula do imóvel', 'O conteúdo da matrícula, para ler. Não tem fé pública.', 'matricula', 'imovel', 'registradores_matricula', 'Costuma sair em minutos.'],
+            ['inteiro-teor', 'Certidão de inteiro teor', 'A matrícula completa, com fé pública. É a que o cartório de notas pede na escritura.', 'inteiro-teor', 'imovel', 'registradores_certidao', 'Até 4 horas úteis, conforme o cartório.'],
+            ['pesquisa-previa', 'Pesquisa prévia de imóveis', 'Em quais cartórios de um estado o CPF ou CNPJ aparece. É indício: só a matrícula confirma quem é o dono.', 'pesquisa-previa', 'pessoa', 'pesquisa_previa_bens', 'Costuma sair em minutos.'],
+            ['certidao-onus', 'Certidão de ônus e alienações', 'Se o imóvel tem penhora, hipoteca ou outra garantia registrada.', null, 'imovel', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
+            ['certidao-propriedade', 'Certidão de propriedade', 'Se uma pessoa tem ou não imóvel registrado no cartório.', null, 'pessoa', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
+            ['quem-foi-dono', 'Quem foi dono antes', 'A lista de donos do imóvel ao longo dos anos, com orçamento do cartório antes de pagar.', null, 'imovel', 'registradores_cadeia_dominial', 'O cartório informa o valor antes.'],
+            ['pesquisa-qualificada', 'Pesquisa qualificada', 'Confirma, no cartório, os imóveis registrados em nome da pessoa.', null, 'pessoa', null, 'Até 5 dias úteis, conforme o cartório.'],
+            ['outras-certidoes', 'Outras certidões do imóvel', 'Vintenária, pacto antenupcial, convenção de condomínio e as demais do registro de imóveis.', null, 'imovel', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
+            ['certidao-iptu', 'Certidão de IPTU', 'Os débitos de IPTU do imóvel, nas cidades atendidas.', null, 'imovel', null, 'Depende da prefeitura.'],
+        ];
+
+        return array_map(fn (array $l) => [
+            'slug' => $l[0],
+            'produto' => self::PREFIXO.$l[0],
+            'nome' => $l[1],
+            'descricao' => $l[2],
+            'doc' => $l[3],
+            'campos' => $l[4],
+            // A qualificada tem taxa decidida (29,90 por pedido, 01/12/2026) fora de `planos.onr.taxas`.
+            'taxa' => $l[0] === 'pesquisa-qualificada' ? 29.90 : ($l[5] !== null ? (float) config('planos.onr.taxas.'.$l[5]) : null),
+            'disponivel' => $l[3] !== null,
+            'prazo' => $l[6],
+        ], $linhas);
+    }
+
+    /** @return array{slug: string, produto: string, nome: string, descricao: string, doc: ?string, campos: string, taxa: ?float, disponivel: bool, prazo: string}|null */
+    public static function buscar(string $slug): ?array
+    {
+        foreach (self::todos() as $d) {
+            if ($d['slug'] === $slug) {
+                return $d;
+            }
+        }
+
+        return null;
+    }
+
+    /** O documento À VENDA de um `ficha_pedidos.produto`; o em breve não se pede. */
+    public static function doProduto(string $produto): ?array
+    {
+        $d = str_starts_with($produto, self::PREFIXO) ? self::buscar(substr($produto, strlen(self::PREFIXO))) : null;
+
+        return $d !== null && $d['disponivel'] ? $d : null;
+    }
+
+    /** @return list<string> os produtos à venda */
+    public static function produtos(): array
+    {
+        return array_values(array_map(fn ($d) => $d['produto'], array_filter(self::todos(), fn ($d) => $d['disponivel'])));
+    }
+}

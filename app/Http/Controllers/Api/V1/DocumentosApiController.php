@@ -135,8 +135,9 @@ class DocumentosApiController extends Controller
             'imovel.cartorio' => ['required', 'string', 'max:10'],
             'imovel.municipio' => ['required', 'string', 'max:100'],
             'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
-            'solicitante.documento' => ['required', 'string', 'max:20'],
-            'solicitante.nome' => ['required', 'string', 'min:3', 'max:200'],
+            // Quem pede só entra no pedido: o orçamento é do imóvel, e o parceiro cota antes de saber quem paga.
+            'solicitante.documento' => [$pedido ? 'required' : 'nullable', 'string', 'max:20'],
+            'solicitante.nome' => [$pedido ? 'required' : 'nullable', 'string', 'min:3', 'max:200'],
         ]));
     }
 }
