@@ -1,0 +1,231 @@
+<?php
+
+use App\Jobs\AndarCertidaoRiTipoJob;
+use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\ProvedorCusto;
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use App\Services\Consultas\Cartorio\CertidaoRiTipoPedido as T;
+use App\Services\Consultas\Providers\RpaRiDigitalCertidaoProvider;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    Queue::fake();
+    config([
+        'consultas.registradores.certidoes_tipo.habilitado' => true,
+        'consultas.registradores.certidoes_tipo.somente_admin' => false,
+        'consultas.registradores.certidoes_tipo.limite_pedidos' => -1,
+    ]);
+});
+
+function ctDono(float $saldo = 500.0, bool $admin = false): User
+{
+    $u = User::factory()->create(['credits' => $saldo, 'cnpj' => '19131243000197', 'cpf' => null, 'is_admin' => $admin]);
+    SaldoTransacao::create(['user_id' => $u->id, 'type' => 'purchase', 'amount' => $saldo, 'balance_after' => $saldo]);
+
+    return $u;
+}
+
+function ctDados(array $mais = []): array
+{
+    return $mais + ['produto' => 'registradores_certidao_onus', 'uf' => 'sp', 'municipio' => 'São Paulo', 'cartorio' => 1,
+        'pedido_por' => '4', 'campos' => ['matricula' => '019.097']];
+}
+
+function ctPreparo(float $emolumento = 57.57, array $mais = []): array
+{
+    return $mais + ['estado' => 'SUCESSO', 'modo' => 'tabelado', 'emolumento' => $emolumento, 'prazo' => '5 Dia(s) útel(eis)',
+        'saldo' => 200.0, 'credito_disponivel' => true, 'cns' => '111450'];
+}
+
+function ctCotada(User $u, array $dados = []): CertidaoPedido
+{
+    $p = app(T::class)->pedirCotacao($u, ctDados($dados));
+    app(T::class)->registrarCotacao($p, ctPreparo());
+
+    return $p->fresh();
+}
+
+function ctDebitos(User $u): float
+{
+    return (float) SaldoTransacao::where('user_id', $u->id)->where('type', 'consulta_lote')->sum('amount');
+}
+
+function ctConfirmado(User $u, array $dados = []): CertidaoPedido
+{
+    $p = ctCotada($u, $dados);
+
+    return app(T::class)->confirmar($p, $u, $p->correlacao['versao'])->fresh();
+}
+
+it('recusa sem criar pedido', function (Closure $ajuste, array $dados) {
+    $u = ctDono();
+    $ajuste($u);
+    expect(fn () => app(T::class)->pedirCotacao($u, ctDados($dados)))->toThrow(ValidationException::class)
+        ->and(CertidaoPedido::whereIn('tipo', T::tipos())->count())->toBe(0);
+})->with([
+    'portão fechado' => [function () {
+        config(['consultas.registradores.certidoes_tipo.habilitado' => false]);
+    }, []],
+    'só admin' => [function () {
+        config(['consultas.registradores.certidoes_tipo.somente_admin' => true]);
+    }, []],
+    'sem depósito' => [function (User $u) {
+        config(['advocacia.fontes_exigem_deposito' => ['registradores_certidao_onus']]);
+        SaldoTransacao::where('user_id', $u->id)->delete();
+    }, []],
+    'produto inexistente' => [fn () => null, ['produto' => 'registradores_certidao']],
+    'forma de pedir que o produto não tem' => [fn () => null, ['pedido_por' => '6', 'campos' => ['nome' => 'X', 'documento' => '52998224725']]],
+    'campo estranho' => [fn () => null, ['campos' => ['matricula' => '19097', 'hdnTags' => '1']]],
+    'cidade fora do rol' => [fn () => null, ['municipio' => 'Cidade Que Não Existe']],
+    'cartório fora do rol' => [fn () => null, ['cartorio' => 19]],
+    'finalidade inválida' => [fn () => null, ['finalidade' => '9']],
+]);
+
+it('pedir cotação não cobra, alvo é a empresa própria e despacha a cotação', function () {
+    $u = ctDono();
+    $p = app(T::class)->pedirCotacao($u, ctDados());
+
+    expect($p->estado)->toBe(T::COTANDO)->and($p->tipo)->toBe('registradores_certidao_onus')->and($p->alvo_tipo)->toBe('cliente')
+        ->and($p->cliente_id)->not->toBeNull()->and($p->alvo_documento)->toBe('19131243000197')
+        ->and($p->alvo_contexto)->toMatchArray(['uf' => 'SP', 'municipio' => 'SÃO PAULO', 'cartorio' => 1, 'pedido_por' => '4',
+            'campos' => ['matricula' => '19097'], 'finalidade' => '2', 'matricula' => '19097'])
+        ->and(ConsultaLote::where('user_id', $u->id)->count())->toBe(0)->and(ctDebitos($u))->toBe(0.0);
+    Queue::assertPushed(AndarCertidaoRiTipoJob::class, fn ($j) => $j->pedidoId === $p->id && $j->passo === 'cotar');
+    expect(app(T::class)->pedirCotacao($u, ctDados(['campos' => ['matricula' => '19097']]))->id)->toBe($p->id);
+});
+
+it('cotação tabelada fixa o preço com a taxa do inteiro teor e o prazo', function () {
+    $p = ctCotada(ctDono());
+    expect($p->estado)->toBe(T::COTADA)
+        ->and($p->alvo_contexto['preco']['emolumento'])->toBe(57.57)
+        ->and($p->alvo_contexto['preco']['taxa_servico'])->toBe(39.9)
+        ->and($p->alvo_contexto['preco']['total'])->toBe(97.47)
+        ->and($p->alvo_contexto['prazo_minutos'])->toBeGreaterThan(0)
+        ->and(T::prazoTexto('4 Hora(s) útel(eis)'))->toBe('em até 4 horas úteis')
+        ->and(T::prazoTexto('5 Dia(s) útel(eis)'))->toBe('em até 5 dias úteis');
+});
+
+it('cotação fora do modo tabelado não vale', function () {
+    $p = app(T::class)->pedirCotacao(ctDono(), ctDados());
+    expect(fn () => app(T::class)->registrarCotacao($p, ctPreparo(0, ['modo' => 'orcamento'])))->toThrow(RuntimeException::class)
+        ->and($p->fresh()->estado)->toBe(T::COTANDO);
+});
+
+it('confirmar debita uma vez, abre lote concluído e despacha o envio', function () {
+    $u = ctDono();
+    $p = ctCotada($u);
+    $a = app(T::class)->confirmar($p, $u, $p->correlacao['versao']);
+    $b = app(T::class)->confirmar($p->fresh(), $u, $p->correlacao['versao']);
+
+    $lote = ConsultaLote::find($a->consulta_lote_id);
+    expect($a->estado)->toBe(T::ENVIANDO)->and($a->correlacao['ctipo_fase'])->toBe('preparacao')->and($b->id)->toBe($a->id)
+        ->and(ctDebitos($u))->toBe(-97.47)
+        ->and($lote->status)->toBe(ConsultaLote::STATUS_CONCLUIDO)->and($lote->fontes_selecionadas)->toBe(['registradores_certidao_onus'])
+        ->and(ConsultaResultado::where('consulta_lote_id', $lote->id)->first()->resultado_dados['registradores_certidao_onus']['status_consulta'])->toBe('ENVIANDO');
+    Queue::assertPushed(AndarCertidaoRiTipoJob::class, fn ($j) => $j->pedidoId === $p->id && $j->passo === 'enviar');
+});
+
+it('confirmar recusa sem debitar', function (Closure $ajuste) {
+    $u = ctDono();
+    $p = ctCotada($u);
+    $versao = $ajuste($this, $u) ?? $p->correlacao['versao'];
+    expect(fn () => app(T::class)->confirmar($p->fresh(), $u, $versao))->toThrow(ValidationException::class)
+        ->and(ctDebitos($u))->toBe(0.0)->and($p->fresh()->estado)->toBe(T::COTADA);
+})->with([
+    'versão velha' => [fn () => '00000000-0000-4000-8000-000000000000'],
+    'cotação vencida' => [function ($t) {
+        $t->travel(61)->minutes();
+    }],
+    'saldo insuficiente' => [function ($t, User $u) {
+        $u->update(['credits' => 10]);
+    }],
+    'portão fechado depois' => [function () {
+        config(['consultas.registradores.certidoes_tipo.habilitado' => false]);
+    }],
+]);
+
+it('o modo vigiado conta envio e emissão em curso', function () {
+    config(['consultas.registradores.certidoes_tipo.limite_pedidos' => 1]);
+    $u = ctDono();
+    $a = ctConfirmado($u);
+    app(T::class)->registrarProtocolo($a, 'P26120100001D');
+    $b = ctCotada($u, ['cartorio' => 2]);
+    expect(fn () => app(T::class)->confirmar($b, $u, $b->correlacao['versao']))->toThrow(ValidationException::class)
+        ->and(ctDebitos($u))->toBe(-97.47);
+});
+
+it('protocolo entrega o pedido à conferência do inteiro teor, uma vez, com o custo', function () {
+    $p = ctConfirmado(ctDono());
+    app(T::class)->registrarProtocolo($p, 'P26120100001D', 140.0);
+    app(T::class)->registrarProtocolo($p->fresh(), 'P26120100001D');
+
+    $p = $p->fresh();
+    expect($p->estado)->toBe(CertidaoPedido::SOLICITADA)->and($p->slug_obter)->toBe(RpaRiDigitalCertidaoProvider::SLUG_CONFERIR)
+        ->and($p->correlacao['numero_pedido'])->toBe('P26120100001D')->and($p->proxima_verificacao_em)->not->toBeNull()
+        ->and(ProvedorCusto::where('fonte_chave', 'registradores_certidao_onus')->count())->toBe(1)
+        ->and(ConsultaResultado::where('consulta_lote_id', $p->consulta_lote_id)->first()->resultado_dados['registradores_certidao_onus']['mensagem'])
+        ->toContain('P26120100001D')->toContain('em até 5 dias úteis')
+        ->and(fn () => app(T::class)->registrarProtocolo($p, 'P26120100009D'))->toThrow(LogicException::class)
+        ->and(fn () => app(T::class)->registrarProtocolo($p, '123456'))->toThrow(LogicException::class)
+        ->and(CertidaoPedido::vencidos()->count())->toBe(0); // 30 s depois entra no sweep genérico
+});
+
+it('o mesmo protocolo não serve a dois pedidos', function () {
+    $u = ctDono();
+    $a = ctConfirmado($u);
+    $b = ctConfirmado($u, ['cartorio' => 2]);
+    app(T::class)->registrarProtocolo($a, 'P26120100001D');
+    expect(fn () => app(T::class)->registrarProtocolo($b->fresh(), 'P26120100001D'))->toThrow(LogicException::class);
+});
+
+it('estorno: uma vez, nunca com protocolo, e em envio só com prova', function () {
+    $u = ctDono();
+    $p = ctConfirmado($u);
+    expect(app(T::class)->estornarSemAto($p, 'x'))->toBeTrue()->and(app(T::class)->estornarSemAto($p->fresh(), 'x'))->toBeFalse()
+        ->and($p->fresh()->estado)->toBe(CertidaoPedido::FALHOU)
+        ->and(SaldoTransacao::where('user_id', $u->id)->where('type', 'consulta_refund')->sum('amount'))->toEqual(97.47);
+
+    $q = ctConfirmado($u, ['cartorio' => 2]);
+    $q->update(['correlacao' => array_replace($q->correlacao, ['ctipo_fase' => 'envio'])]);
+    expect(app(T::class)->estornarSemAto($q->fresh(), 'captcha'))->toBeFalse()
+        ->and(app(T::class)->estornarSemAto($q->fresh(), 'NAO_ENVIADO', comProva: true))->toBeTrue();
+
+    $r = ctConfirmado($u, ['cartorio' => 3]);
+    app(T::class)->registrarProtocolo($r, 'P26120100002D');
+    expect(app(T::class)->estornarSemAto($r->fresh(), 'tarde', comProva: true))->toBeFalse();
+});
+
+it('a mesma certidão com protocolo há menos de 10 dias não é pedida de novo', function () {
+    $u = ctDono();
+    $p = ctConfirmado($u);
+    app(T::class)->registrarProtocolo($p, 'P26120100001D');
+    $this->travel(3)->days();
+    expect(fn () => app(T::class)->pedirCotacao($u, ctDados()))->toThrow(ValidationException::class, 'já pediu esta certidão');
+    // Entregue: depois de 10 dias pode pedir de novo (ainda em emissão, nunca; ver CertidaoRiTipoRevisaoTest).
+    $p->fresh()->update(['estado' => CertidaoPedido::BAIXADA]);
+    $this->travel(8)->days();
+    expect(app(T::class)->pedirCotacao($u, ctDados())->estado)->toBe(T::COTANDO);
+});
+
+it('cancelar só antes do débito; conferência humana trava o estorno e tem saída', function () {
+    $u = ctDono();
+    $p = ctCotada($u);
+    app(T::class)->cancelar($p);
+    expect($p->fresh()->estado)->toBe(T::CANCELADA);
+
+    $q = ctConfirmado($u, ['cartorio' => 2]);
+    expect(fn () => app(T::class)->cancelar($q))->toThrow(ValidationException::class);
+    expect(app(T::class)->marcarConferenciaHumana($q, 'AMBIGUO'))->toBeTrue()
+        ->and(app(T::class)->estornarSemAto($q->fresh(), 'x', comProva: true))->toBeFalse()
+        ->and(app(T::class)->resolverConferencia($q->fresh(), 'P26120100003D'))->toBeTrue()
+        ->and($q->fresh()->estado)->toBe(CertidaoPedido::SOLICITADA);
+});

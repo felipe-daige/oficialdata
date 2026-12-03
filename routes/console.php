@@ -99,6 +99,8 @@ Schedule::command('certidoes:verificar-pedidos')->everyThirtySeconds()->withoutO
 Schedule::command('onr:conferir-orcamentos')->everyFifteenMinutes()->withoutOverlapping(10);
 // Pesquisa qualificada: retoma envio em dúvida, devolve envio que não começou. Roda com o portão fechado também.
 Schedule::command('onr:conferir-qualificadas')->everyTwoMinutes()->withoutOverlapping(10);
+// Certidões por tipo: mesma rede de segurança (envio em dúvida, envio que não começou, cotação sem resposta).
+Schedule::command('onr:conferir-certidoes-tipo')->everyTwoMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:reconciliar-cartorio')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:compensar-cobertura')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:retencao --registrar --excluir-vencidos')->dailyAt('03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(30);

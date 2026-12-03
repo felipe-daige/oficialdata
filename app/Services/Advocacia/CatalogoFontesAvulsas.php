@@ -547,6 +547,12 @@ class CatalogoFontesAvulsas
                 if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && ! $fonte->pronta()) {
                     continue;
                 }
+                // Certidões por tipo (01/12/2026): "Em breve" para quem ainda não pode pedir (portão fechado, piloto só
+                // de admin, vitrine sem usuário); para quem pode, o card leva à tela própria e nunca ao carrinho genérico.
+                if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte
+                    && (! $fonte->pronta() || ! \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::habilitadaPara($usuario))) {
+                    $fonte = null;
+                }
                 if ($this->desativadaNoAdmin($chave)) {
                     continue;
                 }
@@ -588,15 +594,18 @@ class CatalogoFontesAvulsas
                 // diferentes. Ver `App\Support\FonteSensivel`.
                 $semLiberacao = ! \App\Support\FonteSensivel::liberada($chave);
                 $selecionavel = $pronta
-                    // Cadeia dominial: pronta para o PEDIDO por orçamento, nunca para o carrinho genérico.
+                    // Cadeia dominial e certidões por tipo: pedidas pela tela própria, nunca pelo carrinho genérico.
                     && ! $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte
+                    && ! $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte
                     && ! $emJanela
                     && ! $semLiberacao
                     && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true));
                 $orcamento = ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoAssistidaFonte
                     // Cadeia: só com a tela no cache de rotas; portão ligado antes do `route:cache` não derruba a vitrine.
                     || ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && $fonte->pronta()
-                        && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial')))
+                        && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial'))
+                    || ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte
+                        && \Illuminate\Support\Facades\Route::has('app.consulta.certidoes-imovel')))
                     && ! $pausada && ! self::emManutencao($chave) && ! $emJanela && ! $semLiberacao;
                 $tiposEmManutencao = array_values(array_diff($tiposPlanejados, $tiposOperacionais));
                 $labelDocumentos = (string) ($meta['documentos_label']
@@ -709,8 +718,11 @@ class CatalogoFontesAvulsas
                     'preco_sob_consulta' => (bool) ($meta['solicita_orcamento'] ?? false),
                     'beta' => (bool) ($meta['beta'] ?? false),
                     // Destino do "Solicitar orçamento": cada produto sob orçamento tem a sua tela.
-                    'orcamento_url' => $orcamento ? ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte
-                        ? route('app.consulta.cadeia-dominial') : route('app.consulta.tjgo-assistidas', ['fonte' => $chave])) : null,
+                    'orcamento_url' => $orcamento ? match (true) {
+                        $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte => route('app.consulta.cadeia-dominial'),
+                        $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte => route('app.consulta.certidoes-imovel'),
+                        default => route('app.consulta.tjgo-assistidas', ['fonte' => $chave]),
+                    } : null,
                     'estado' => $estado = $orcamento ? 'orcamento' : $this->estadoDe($selecionavel, $pausada, $fonte !== null),
                     'estado_label' => self::ESTADO_LABEL[$estado],
                     'em_manutencao' => ! $pronta && ! $orcamento,
@@ -834,7 +846,8 @@ class CatalogoFontesAvulsas
         $total = 0;
         foreach ($this->grupos($tipoPessoa) as $grupo) {
             foreach ($grupo['fontes'] as $fonte) {
-                if ($this->registry->get((string) $fonte['chave']) === null) {
+                $classe = $this->registry->get((string) $fonte['chave']);
+                if ($classe === null || ($classe instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte && ! $classe->pronta())) {
                     $total++;
                 }
             }

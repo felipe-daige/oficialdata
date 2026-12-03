@@ -1774,6 +1774,17 @@ Route::middleware([
             Route::post('/{pedido}/aprovar', [$controller, 'aprovar'])->name('.aprovar')->whereNumber('pedido');
             Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
         });
+    // Certidões por tipo do RI Digital (F2a): docs/provedores/onr/produtos-novos.md. O controller responde 404 com o portão fechado.
+    Route::prefix('app/consultas/certidoes-imovel')->name('app.consulta.certidoes-imovel')
+        ->group(function () {
+            $controller = \App\Http\Controllers\Dashboard\CertidoesImovelController::class;
+            Route::get('/', [$controller, 'index']);
+            Route::get('/cartorios/{uf}', [$controller, 'cartorios'])->name('.cartorios');
+            Route::post('/', [$controller, 'cotar'])->name('.cotar')->middleware('throttle:20,1,certidoes-imovel');
+            Route::get('/{pedido}', [$controller, 'estado'])->name('.estado')->whereNumber('pedido');
+            Route::post('/{pedido}/confirmar', [$controller, 'confirmar'])->name('.confirmar')->whereNumber('pedido');
+            Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
+        });
     // Pesquisa qualificada (F2): docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md. O controller responde 404 com o portão fechado.
     Route::prefix('app/consultas/pesquisa-qualificada')->name('app.consulta.pesquisa-qualificada')
         ->group(function () {

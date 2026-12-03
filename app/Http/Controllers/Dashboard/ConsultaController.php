@@ -1482,7 +1482,8 @@ class ConsultaController extends Controller
         $totalRoadmap = 0;
         foreach ($gruposFontes as $grupo) {
             foreach ($grupo['fontes'] as $fonte) {
-                if ($registry->get((string) $fonte['chave']) === null) {
+                // Pelo ESTADO do card: certidão por tipo com portão fechado tem classe e ainda é "em breve".
+                if (($fonte['estado'] ?? null) === 'em_breve') {
                     $totalRoadmap++;
                 }
             }
@@ -1502,10 +1503,10 @@ class ConsultaController extends Controller
             $prefill['fontes'] = array_values(array_intersect($prefill['fontes'], $disponiveis));
         }
         if (! $mostrarRoadmap) {
-            $gruposFontes = array_filter(array_map(function (array $grupo) use ($registry) {
+            $gruposFontes = array_filter(array_map(function (array $grupo) {
                 $grupo['fontes'] = array_values(array_filter(
                     $grupo['fontes'],
-                    fn (array $fonte) => $registry->get((string) $fonte['chave']) !== null,
+                    fn (array $fonte) => ($fonte['estado'] ?? null) !== 'em_breve',
                 ));
 
                 return $grupo;

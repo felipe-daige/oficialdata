@@ -77,20 +77,13 @@ test('catalogo nao aceita fonte sem integracao escrita', function () {
     //
     // Exceção pedida pelo Felipe em 30/11/2026: os dezenove produtos do ONR entram "Em breve".
     // A lista é LITERAL: chave nova sem classe continua reprovando, e chave que ganhar a classe sai daqui.
+    // 01/12/2026: as 11 certidões por tipo ganharam classe (`RegistradoresCertidaoTipoFonte`) e saíram daqui.
     $emBrevePedidas = [
-        'registradores_pesquisa_qualificada', 'registradores_certidao_onus', 'registradores_certidao_vintenaria',
-        'registradores_certidao_transcricao', 'registradores_documento_arquivado', 'registradores_monitor_registral',
+        'registradores_pesquisa_qualificada', 'registradores_monitor_registral',
         'registradores_eprotocolo', 'pesquisa_previa_nacional', 'cnib_indisponibilidade',
-        'registradores_certidao_propriedade',
-        'registradores_certidao_pacto',
-        'registradores_certidao_condominio',
-        'registradores_certidao_livro3_garantias',
-        'registradores_certidao_livro3_auxiliar',
-        'registradores_certidao_agronegocio',
         'registradores_certidao_quesitos',
         'registradores_certidao_negativa_penhor',
         'registradores_certidao_usucapiao',
-        'registradores_certidao_situacao_juridica',
     ];
     $registry = app(FonteRegistry::class);
     $orfas = collect(app(CatalogoFontesAvulsas::class)->grupos())

@@ -190,6 +190,41 @@ Módulo próprio; o código do inteiro teor e da cadeia não foi tocado. Catálo
   carrinho de outro tipo só se mede com um pedido real ao cartório, sem custo, que depende de OK); pedido
   por endereço; quesitos, negativa de penhor e usucapião; o lado Laravel (F2).
 
+**Robô no ar em 01/12/2026 19:07** (PR #99, `2cf248dc`, imagem `rpa-20261201-onr-b-amd64`), com o portão
+`RPA_ONR_CERTIDAO_TIPOS_PERMITIR` desligado. Prova R$ 0 em produção: ônus em Dourados R$ 57,57 em 5 s;
+pedido e orçamento `PROTOCOLO_DESLIGADO`; pesquisa qualificada e saldo do ONR sem mudança.
+
+### Sistema (F2a, 01/12/2026): tela própria, só o modo tabelado, portão fechado
+
+Mesma forma da pesquisa qualificada (já revisada): `CertidaoRiTipoPedido` (estados e dinheiro),
+`CertidaoRiTipoRobo` (cotar, enviar, reconciliar), `AndarCertidaoRiTipoJob` (fila `rpa`, `$tries = 1`, sem
+`WithoutOverlapping`), `onr:conferir-certidoes-tipo` (a cada 2 min) e `onr:resolver-certidao-tipo`, tela
+`/app/consultas/certidoes-imovel`. Catálogo Laravel `App\Support\Onr\CertidoesRiTipo` (espelho do `PARES`
+do robô) e uma `RegistradoresCertidaoTipoFonte` por produto, para a conferência achar a fonte pelo `tipo`.
+
+- **Portões** (`consultas.registradores.certidoes_tipo`): `CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_HABILITADO`
+  (padrão `false`: tela e rotas 404, card segue "Em breve"), `..._SOMENTE_ADMIN` (padrão `true`), `..._LIMITE`
+  (padrão 1 pedido pago em curso, contando a emissão). Exige 1º depósito.
+- **Preço:** valor do cartório cotado ao vivo + taxa do inteiro teor (`PrecoOnr::detalhar('registradores_certidao', …)`):
+  Gratuito, ônus em SP 1º, 57,57 + 39,90 = **97,47**.
+- **Estados:** `ctipo_cotando` → `ctipo_cotada` (versão, 60 min) → `ctipo_enviando` → protocolo `P…D` →
+  `solicitada` com `slug_obter` de conferência: a partir daí o sweep `certidoes:verificar-pedidos` entrega como
+  entrega o inteiro teor. Saídas sem cobrança: `ctipo_cancelada` e `falhou`.
+- **Modo orçamento** (o cartório informa o valor depois): a cotação encerra sem cobrança com "disponível em
+  breve". O modo depende do CARTÓRIO, não só do tipo (vintenária é fixa em AC, AM, MT, PB, PI e TO).
+- Alvo do pedido = empresa própria (como a cadeia). Sem registro em `cartorio_documentos_pedidos`: a mesma
+  certidão (mesmo escopo) não é pedida de novo por 10 dias.
+- **Conferência da entrega:** a cada 15 min (`intervaloVerificacaoSegundos`). Prazo = o que o cartório cotou
+  (`prazo_minutos`, mesmo com a instância compartilhada do registro); sem cotação, 5 dias úteis do expediente.
+  Limite antes de devolver o valor: o MAIOR entre 10 dias úteis e 3× o prazo cotado, para não estornar ato já
+  pago por um cartório que demora mais que o padrão.
+- **Vitrine:** com o portão fechado (ou sem piloto para a conta) o card fica "Em breve" e só aparece no "o que
+  vem por aí" (`?roadmap=1`, contado e escondido pelo estado do card, não pelo registro). Com o portão aberto
+  para a conta, o card vira "Solicitar orçamento" e leva à tela, nunca ao carrinho genérico.
+- **Falta:** fluxo de orçamento (F2b, depende de medir o carrinho com um pedido real: OK do Felipe); conferir se
+  o PDF desses tipos traz o código do validador (`FonteExigeCodigoNoPdf`); sem ele a entrega cai no caminho de
+  entrega manual que já existe; API e card com chamada para a tela na abertura.
+
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
 
 Conferido em 30/11/2026 no site oficial (`indisponibilidade.onr.org.br`, páginas públicas, R$ 0): o menu
@@ -227,6 +262,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-01: sistema das certidões por tipo (F2a): tela, cotação ao vivo, débito único, envio pago uma vez e entrega pela conferência do inteiro teor; só o modo tabelado; portão fechado.
 - 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (344 testes, depois da revisão). Lado Laravel a seguir.
 - 2026-12-01: formulário da Certidão Digital medido por tipo até a confirmação (R$ 0, 4 cartórios): 13 tipos, 15 formas de pedir, preço fixo ou "orça depois" por tipo.
 - 2026-12-01: taxa por tipo aprovada (pesquisa / certidão fixa / certidão com orçamento); pesquisa qualificada R$ 29,90 por pedido.

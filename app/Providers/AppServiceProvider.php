@@ -284,6 +284,9 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoDiretaFonte,
             // Cadeia dominial (BETA): pedido por orçamento, fora do carrinho genérico.
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte,
+            // Certidões por tipo do RI Digital (01/12/2026): uma instância por produto, pela tela própria.
+            ...array_map(fn (string $chave) => new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte($chave),
+                array_keys(\App\Support\Onr\CertidoesRiTipo::PRODUTOS)),
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
             // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes
