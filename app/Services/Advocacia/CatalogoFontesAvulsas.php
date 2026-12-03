@@ -527,6 +527,7 @@ class CatalogoFontesAvulsas
             ? $pricing->gratuitoCapStatus($usuario)
             : null;
         $out = [];
+        $condicoesOnr = [];
         foreach ((array) config('advocacia.grupos', []) as $chaveGrupo => $grupo) {
             $fontes = [];
             $chavesGrupo = (array) ($grupo['fontes'] ?? []);
@@ -773,7 +774,7 @@ class CatalogoFontesAvulsas
                 // parte e informado depois do pedido. Vale para o em breve e para a certidão por tipo aberta
                 // (que vai à tela própria, nunca ao carrinho). `preco` guarda o "a partir de" com o cartório.
                 if (! $selecionavel && ($fonte === null || $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte)
-                    && ($previsto = \App\Support\Onr\PrecoPrevistoOnr::paraVitrine($chave, $userId, $fonte !== null)) !== null) {
+                    && ($previsto = \App\Support\Onr\PrecoPrevistoOnr::paraVitrine($chave, $userId, $fonte !== null, $condicoesOnr)) !== null) {
                     $fontes[array_key_last($fontes)] = [
                         ...$fontes[array_key_last($fontes)],
                         'preco' => $previsto['a_partir_de'],

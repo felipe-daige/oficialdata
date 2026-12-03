@@ -193,6 +193,13 @@ it('mantém todas as fontes do catálogo dentro de alguma categoria', function (
             continue;
         }
 
+        // Consulta vendida por grau (Felipe, 01/12/2026; TJMT e TJGO): a combinada sai da vitrine e segue
+        // pronta para o monitoramento, a vigilância e a carteira OAB, que leem os dois graus numa chamada.
+        // Só vale com as DUAS por grau na vitrine: sem uma delas, o tribunal teria sumido da venda.
+        if (isset($emGrupo[$chave.'_primeiro_grau'], $emGrupo[$chave.'_segundo_grau'])) {
+            continue;
+        }
+
         // Fonte que só existe dentro de um produto composto (a CEAT por TRT da busca nacional da
         // API) não se vende sozinha e não tem card: também derivado, pela interface.
         if ($fonte instanceof \App\Services\Consultas\Contracts\FonteForaDoCatalogo) {
