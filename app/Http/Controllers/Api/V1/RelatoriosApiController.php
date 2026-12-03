@@ -121,6 +121,7 @@ class RelatoriosApiController extends Controller
                 'semaforo' => $p->semaforo,
                 'gatilhos' => array_values(array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => (string) ($g['texto'] ?? '')], (array) data_get($p->achados, 'semaforo.gatilhos', []))),
                 'termometro' => data_get($p->achados, 'termometro'),
+                'iptu_negativa' => data_get($p->achados, 'iptu_negativa'),
                 'paginas' => $p->paginas,
             ], fn ($v) => $v !== null) : null,
         ];

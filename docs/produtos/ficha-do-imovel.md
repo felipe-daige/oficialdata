@@ -117,7 +117,8 @@ CSS em `public/css/ficha-area.css`, JS em `public/js/ficha-area.js`. O que cada 
   para criar a senha. Clicar na lista troca só a ficha (busca a página e troca `#a-detalhe`).
 - **Ficha pronta:** carimbo pela cor do `semaforo` do relatório (busca de bens: faixa do
   `TermometroBens`), motivos = `achados.semaforo.gatilhos`, e a lista de antes de assinar =
-  `MontarRelatorioImovel::CHECKLIST` (ou `CHECKLIST_ANUNCIAR`; no vermelho, "leve a um advogado" antes).
+  `MontarRelatorioImovel::checklist()`, a mesma do PDF: o item do IPTU sai com a certidão negativa
+  (`achados.iptu_negativa`; na compra vermelha, "leve a um advogado" vem antes).
   O que a pessoa marca fica em `ficha_pedidos.dados.feitos` (`POST /pedidos/{token}/feito`, só ficha
   pronta), para a equipe toda ver. Sem migration.
 - **Em produção:** as quatro etapas do relatório (`rotulosEtapas()`), a atual pelo `etapa`.
@@ -308,6 +309,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: a lista "antes de assinar" da tela passou a tirar o IPTU quando a certidão vem negativa, como o PDF.
 - 2026-12-03: cópia de segurança própria, acesso entre os bancos fechado e restos da Ficha tirados do
   banco `oficialdata`.
 - 2026-12-03: **virada feita**: a Ficha roda no banco `ficha`, com contêineres e configuração próprios, e

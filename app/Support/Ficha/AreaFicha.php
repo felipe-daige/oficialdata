@@ -301,7 +301,7 @@ class AreaFicha
      * O relatório como a área precisa dele: do mesmo banco, ou do que a API contou e ficou no pedido
      * (`dados.motor`, papel ficha).
      *
-     * @return array{etapa: ?string, pronto: bool, semaforo: ?string, gatilhos: list<array<string, mixed>>, termometro: array<string, mixed>, paginas: ?int, concluido: ?CarbonInterface, rotulos: array<string, string>}
+     * @return array{etapa: ?string, pronto: bool, semaforo: ?string, gatilhos: list<array<string, mixed>>, termometro: array<string, mixed>, iptu_negativa: bool, paginas: ?int, concluido: ?CarbonInterface, rotulos: array<string, string>}
      */
     private function relatorio(FichaPedido $p, bool $bens): array
     {
@@ -312,10 +312,12 @@ class AreaFicha
         return $r !== null ? [
             'etapa' => $r->etapa, 'pronto' => $r->pronto(), 'semaforo' => $r->semaforo,
             'gatilhos' => array_values((array) data_get($r->achados, 'semaforo.gatilhos', [])), 'termometro' => (array) data_get($r->achados, 'termometro', []),
+            'iptu_negativa' => (bool) data_get($r->achados, 'iptu_negativa'),
             'paginas' => $r->paginas ? (int) $r->paginas : null, 'concluido' => $r->concluido_em, 'rotulos' => $rotulos,
         ] : [
             'etapa' => $m['etapa'] ?? null, 'pronto' => $p->status === FichaPedido::PRONTO, 'semaforo' => data_get($m, 'resultado.semaforo'),
             'gatilhos' => array_values((array) data_get($m, 'resultado.gatilhos', [])), 'termometro' => (array) data_get($m, 'resultado.termometro', []),
+            'iptu_negativa' => (bool) data_get($m, 'resultado.iptu_negativa'),
             'paginas' => data_get($m, 'resultado.paginas') ? (int) data_get($m, 'resultado.paginas') : null, 'concluido' => $p->avisado_pronto_em, 'rotulos' => $rotulos,
         ];
     }
@@ -397,7 +399,7 @@ class AreaFicha
         // Sem nome conferido, o motivo traz o documento no lugar: na tela ele não aparece.
         $gatilhos = array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => self::semDocumento((string) ($g['texto'] ?? ''))], $r['gatilhos']);
         $anuncia = $modo === 'anunciar';
-        $lista = $anuncia ? MontarRelatorioImovel::CHECKLIST_ANUNCIAR : MontarRelatorioImovel::CHECKLIST;
+        $lista = MontarRelatorioImovel::checklist($modo, $r['iptu_negativa']);
         $tom = in_array($cor, [RelatorioPedido::SEMAFORO_VERDE, RelatorioPedido::SEMAFORO_AMARELO, RelatorioPedido::SEMAFORO_VERMELHO], true) ? $cor : 'info';
         $selo = ['verde' => 'Verde', 'amarelo' => 'Amarelo', 'vermelho' => 'Vermelho'][$cor] ?? 'Pronta';
         $n = count($gatilhos);
