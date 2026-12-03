@@ -189,7 +189,9 @@ não veredito de venda, saúde externa ou homologação. Preço/seleção: `Cata
 | [certidao_tjsp_criminal_eproc_direta](../../../app/Services/Consultas/Fontes/Advocacia/TjspCriminalEprocDiretaFonte.php) | `eproc_certidoes` | Certidão | sim | — | — / — / — |
 | [tjsp_esaj_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEsajPrimeiroGrauFonte.php) | `esaj` | Processos / descoberta | sim | 1 | sim / sim / sim |
 | [tjsp_esaj_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEsajSegundoGrauFonte.php) | `esaj` | Processos / descoberta | sim | 2 | sim / sim / sim |
-| [tjsp_eproc_distribuicao](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoFonte.php) | `eproc_distribuicao` | Processos / descoberta | sim | 1, 2 | não / sim / não |
+| [tjsp_eproc_distribuicao](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoFonte.php) | `eproc_distribuicao` | Processos / descoberta | não (fora da liberação desde 02/12/2026) | 1, 2 | não / sim / não |
+| [tjsp_eproc_distribuicao_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoPrimeiroGrauFonte.php) | `eproc_distribuicao` | Processos / descoberta | sim | 1 | não / sim / não |
+| [tjsp_eproc_distribuicao_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoSegundoGrauFonte.php) | `eproc_distribuicao` | Processos / descoberta | sim | 2 | não / sim / não |
 | [tjsp_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocPrimeiroGrauFonte.php) | `tjsp_eproc` | Processos / descoberta | sim | 1 | não / sim / não |
 | [tjsp_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocSegundoGrauFonte.php) | `tjsp_eproc` | Processos / descoberta | sim | 2 | não / sim / não |
 | [tjsp_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspPrimeiroGrauFonte.php) | `infosimples` | Processos / descoberta | sim | 1 | sim / sim / — |

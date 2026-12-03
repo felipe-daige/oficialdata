@@ -51,10 +51,13 @@ function ligarFontesProcessuais(): void
     config([
         'consultas.infosimples_ativo' => true,
         'consultas.providers.infosimples.token' => 'token-de-teste',
-        'advocacia.fontes_publicas_liberadas' => array_unique(array_merge(
+        // Os outros acervos do TJSP (índice da distribuição e eproc por CPF/CNPJ, 01-02/12/2026) ficam de
+        // fora: estes testes contam as chamadas do acervo principal, e a vigilância soma os outros.
+        'advocacia.fontes_publicas_liberadas' => array_values(array_diff(array_unique(array_merge(
             (array) config('advocacia.fontes_publicas_liberadas', []),
             ['tjsp_primeiro_grau', 'tjsp_segundo_grau'],
-        )),
+        )), ['tjsp_eproc_distribuicao', 'tjsp_eproc_distribuicao_primeiro_grau', 'tjsp_eproc_distribuicao_segundo_grau',
+            'tjsp_eproc_primeiro_grau', 'tjsp_eproc_segundo_grau'])),
     ]);
 }
 
