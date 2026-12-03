@@ -30,6 +30,31 @@ final class PrecosVitrine
         ];
     }
 
+    /**
+     * Estimativa do documento avulso: a taxa (preço do Gratuito), a execução e o cartório por estado (o
+     * MAIOR medido no estado, como na matrícula das fichas). Quem cobra é a cotação.
+     *
+     * @param  array{slug: string, campos: string, taxa: ?float}  $doc  DocumentosFicha::todos()
+     * @return array{base: float, execucao: float, ufs: array<string, array{taxa: float, busca: float}>}
+     */
+    public static function documento(array $doc): array
+    {
+        if ($doc['campos'] === 'pessoa') {
+            $ufs = [];
+            foreach ((array) config('rpa.onr.cobertura_por_uf', []) as $uf => $dados) {
+                if (($v = (float) ($dados['valor'] ?? 0)) > 0) {
+                    $ufs[(string) $uf] = ['taxa' => round($v, 2), 'busca' => 0.0];
+                }
+            }
+            ksort($ufs);
+
+            return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => $ufs];
+        }
+
+        return ['base' => (float) $doc['taxa'], 'execucao' => round((float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48), 2),
+            'ufs' => self::cartorioPorUf($doc['slug'] === 'inteiro-teor' ? 'certidao' : 'visualizacao')];
+    }
+
     public static function brl(float $valor): string
     {
         return 'R$ '.number_format($valor, fmod(round($valor, 2), 1.0) === 0.0 ? 0 : 2, ',', '.');
@@ -38,21 +63,27 @@ final class PrecosVitrine
     /** @return array<string, array{taxa: float, busca: float}> */
     private static function matriculaPorUf(): array
     {
-        static $memo = null;
-        if ($memo !== null) {
-            return $memo;
+        return self::cartorioPorUf('visualizacao');
+    }
+
+    /** @return array<string, array{taxa: float, busca: float}> o maior cartório medido por estado, do serviço */
+    private static function cartorioPorUf(string $servico): array
+    {
+        static $memo = [];
+        if (isset($memo[$servico])) {
+            return $memo[$servico];
         }
 
-        $memo = [];
+        $saida = [];
         foreach (EmolumentosOnr::ufs() as $uf => $dados) {
-            $valores = array_filter(array_column((array) ($dados['municipios'] ?? []), 'visualizacao'), fn ($v) => is_numeric($v) && (float) $v > 0);
+            $valores = array_filter(array_column((array) ($dados['municipios'] ?? []), $servico), fn ($v) => is_numeric($v) && (float) $v > 0);
             if ($valores !== []) {
-                $memo[(string) $uf] = ['taxa' => round((float) max($valores), 2), 'busca' => 0.0];
+                $saida[(string) $uf] = ['taxa' => round((float) max($valores), 2), 'busca' => 0.0];
             }
         }
-        ksort($memo);
+        ksort($saida);
 
-        return $memo;
+        return $memo[$servico] = $saida;
     }
 
     /** @return array<string, array{taxa: float, busca: float}> */

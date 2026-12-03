@@ -28,6 +28,7 @@ class RestringeHostFicha
         '',
         'produtos/*',
         'certidoes',
+        'documentos/*',
         'pedidos/*',
         'entrar',
         'entrar/*',

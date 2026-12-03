@@ -338,6 +338,8 @@ it('documento pronto baixa o arquivo para o disco da Ficha e avisa o cliente', f
     $p->refresh();
     expect($p->status)->toBe(FichaPedido::PRONTO)->and(Storage::disk('local')->get($p->arquivo_path))->toBe('%PDF-1.4 documento');
     Notification::assertSentToTimes($p->user, RelatorioFichaProntoNotification::class, 1);
+    Notification::assertSentTo($p->user, RelatorioFichaProntoNotification::class,
+        fn ($n) => $n->toMail($p->user)->subject === 'Matrícula do imóvel ficou pronta' && ! str_contains($n->toMail($p->user)->actionText, 'relatório'));
 });
 
 it('conta sem CPF ou CNPJ pede o documento informando quem pede; sem isso, recusa', function () {
@@ -353,4 +355,33 @@ it('conta sem CPF ou CNPJ pede o documento informando quem pede; sem isso, recus
     $p = $this->svc->criar($semComprador + ['solicitante' => ['documento' => '111.444.777-35', 'nome' => 'Bruno Corretor']], '10.0.0.1', 'teste', 'documento-matricula', $u);
     expect($p->dados['solicitante'])->toEqual(['documento' => '11144477735', 'nome' => 'Bruno Corretor'])->and($p->pagamento_id)->not->toBeNull();
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v3/customers') && preg_replace('/\D/', '', (string) $r['cpfCnpj']) === '11144477735');
+});
+
+it('cota e paga a matrícula avulsa pela tela, no Pix', function () {
+    motorDocOrcamento();
+    $h = 'https://fichadoimovel.com.br';
+    $dados = ['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']];
+
+    $this->postJson($h.'/documentos/matricula/cotar', $dados)->assertOk()
+        ->assertJson(['nosso' => 'R$ 30,38', 'cartorio' => 'R$ 44,10', 'total' => 'R$ 74,48', 'pix' => 'R$ 74,48']);
+    $this->postJson($h.'/documentos/matricula/pagar', $dados)->assertStatus(422);
+    $url = $this->postJson($h.'/documentos/matricula/pagar', $dados + ['aceite_termos' => '1',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk()->json('url');
+
+    $p = FichaPedido::firstOrFail();
+    expect($url)->toBe($h.'/pedidos/'.$p->token)->and($p->produto)->toBe('documento-matricula')->and($p->valor)->toBe(74.48)
+        ->and($p->dados['solicitante']['documento'])->toBe('52998224725');
+    $this->get($url)->assertOk()->assertSee('Matrícula do imóvel')->assertSee('Pague R$ 74,48 no Pix');
+});
+
+it('pesquisa prévia avulsa pede pessoa, estado e finalidade', function () {
+    motorApi(['orcamento' => ['taxa' => 29.9, 'execucao' => 0.0, 'nosso' => 29.9, 'emolumento' => 7.62, 'total' => 37.52, 'desconto_sobre' => 29.9,
+        'piso' => 9.9, 'liberado' => true, 'motivo' => null]]);
+    $h = 'https://fichadoimovel.com.br';
+
+    $this->postJson($h.'/documentos/pesquisa-previa/cotar', ['uf' => 'SP'])->assertStatus(422);
+    $this->postJson($h.'/documentos/pesquisa-previa/cotar', ['uf' => 'SP', 'pessoa' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA',
+        'finalidade' => 'Inventário do meu pai']])->assertOk()->assertJson(['total' => 'R$ 37,52']);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/pesquisa-previa') && $r['uf'] === 'SP'
+        && $r['documento'] === '11144477735' && $r['finalidade'] === 'Inventário do meu pai');
 });

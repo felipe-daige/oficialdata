@@ -67,6 +67,17 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - [x] Perfil com edição de nome, saldo no menu e busca administrativa com filtros e paginação.
 - [x] Todas as abas da área logada herdam do layout a largura e as margens responsivas.
 - [x] Equipe do plano (02/12/2026): ver "Equipe" abaixo.
+- [x] Documentos avulsos do ONR à venda (03/12/2026, Felipe: "todas as consultas do ONR fora dos relatórios, com o
+  preço do Gratuito da OficialData"): matrícula, inteiro teor e pesquisa prévia em `/documentos/{slug}/pedir`; os demais
+  aparecem "Em breve" em `/certidoes`, sem botão. Catálogo em `App\Support\Ficha\DocumentosFicha`; pedido com
+  `produto = documento-{slug}` e `dados.tipo = documento`; motor pela API de documentos
+  ([relatorios.md](../plataforma/api/relatorios.md), seção Documentos). Preço = taxa do Gratuito (29,90 / 29,90 / 39,90)
+  + execução de R$ 0,48 na matrícula e no inteiro teor + cartório; o plano desconta só a taxa. Quem pede a matrícula ou a
+  certidão é o dono da conta ou, sem documento na conta, quem preenche o formulário (o Pix usa o mesmo documento).
+  No papel `oficialdata` o documento recusa antes do Pix. Próximas fases: as 11 certidões por tipo (cotação no robô),
+  quem foi dono antes (orçamento do cartório), pesquisa qualificada (quando o portão abrir).
+- [x] Desconto do plano crescente: Entrada 10%, Corretor 15%, Imobiliária 20%, Rede 25% (Felipe, 03/12/2026; era
+  10/10/15/20). Vale em todo pedido; depois do merge, `planos:semear` dos quatro no `app-ficha`.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
   (DNS, TLS, remetente de e-mail, robots e sitemap).
 
@@ -87,7 +98,7 @@ Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão 
   próprio R3. Quem cobra é a cotação do pedido, mostrada antes do Pix. Com a venda desligada não há preço.
 - **Só promete o que o pedido entrega** (conferido no código em 03/12): um vendedor por pedido
   (`PedidoFichaService::dadosR2`), sem SQL de São Paulo (logo, sem tombamento e desapropriação),
-  financiamento aberto é amarelo (`SemaforoImovel`), e certidão avulsa ainda não se compra pela Ficha.
+  financiamento aberto é amarelo (`SemaforoImovel`), e a página da ficha não manda comprar em "Documentos avulsos".
   Quando um desses mudar, atualizar `PaginaFicha` e o teste "a página não promete".
 - **Entrar, criar conta, senha e confirmação:** janela inteira (`telaCheia`), sem topo nem rodapé. Duas
   metades iguais com o conteúdo centrado em cada uma (Felipe, 03/12: a coluna fixa de 600 px deixava o
@@ -315,6 +326,9 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-03: documentos avulsos do ONR (matrícula, inteiro teor, pesquisa prévia) à venda pela loja, preço do Gratuito,
+  e desconto dos planos 10/15/20/25. Nenhum pedido real ainda.
 
 - 2026-12-03 — Menu lateral com fundo liso nos dois temas e acesso ao perfil pelo nome, acompanhado do plano vigente da conta.
 

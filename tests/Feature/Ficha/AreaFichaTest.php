@@ -288,3 +288,34 @@ it('o e-mail do pedido feito sem conta ensina a criar a senha', function () {
 
     expect($mail->viewData['texto'])->toContain('crie uma senha em '.$this->h.'/senha');
 });
+
+function areaDocumento(User $u, string $status, ?string $arquivo = null): FichaPedido
+{
+    return FichaPedido::create(['token' => Illuminate\Support\Str::random(40), 'produto' => 'documento-matricula', 'user_id' => $u->id, 'status' => $status,
+        'dados' => ['tipo' => 'documento', 'documento' => 'matricula', 'imovel' => ['matricula' => '777', 'cartorio' => '2', 'municipio' => 'Campinas', 'uf' => 'SP'],
+            'solicitante' => ['documento' => '52998224725', 'nome' => 'Ana']], 'valor' => 74.48, 'emolumento' => 44.10, 'arquivo_path' => $arquivo]);
+}
+
+it('documento pronto mostra Baixar, sem semáforo nem lista de antes de assinar', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    Illuminate\Support\Facades\Storage::disk('local')->put('ficha/pdfs/doc.pdf', '%PDF-1.4');
+    $p = areaDocumento(areaConta(), FichaPedido::PRONTO, 'ficha/pdfs/doc.pdf');
+
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()
+        ->assertSee('Matrícula do imóvel')->assertSee('Matrícula 777')->assertSee('2º Registro de Imóveis de Campinas, SP')
+        ->assertSee('Baixar o PDF')->assertSee('O documento do cartório está pronto.')
+        ->assertDontSee('Antes de assinar')->assertDontSee('Nenhum impedimento')
+        ->assertSee('href="'.$this->h.'/documentos/matricula/pedir?uf=SP"', false);
+    $this->get($this->h.'/pedidos/'.$p->token.'/documento')->assertOk();
+});
+
+it('documento em produção mostra o pedido ao cartório', function () {
+    $p = areaDocumento(areaConta(), FichaPedido::EM_PRODUCAO);
+
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()
+        ->assertSeeInOrder(['Pedido ao cartório', 'O cartório está preparando o documento', 'Documento pronto'])
+        ->assertSee('quando o documento ficar pronto')->assertDontSee('quando a ficha ficar pronta')
+        ->assertSeeInOrder(['Documento', 'R$ 30,38', 'Taxa do cartório', 'R$ 44,10']);
+    // O selo é o da lista de pedidos.
+    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['selo'])->toBe('1 de 2');
+});

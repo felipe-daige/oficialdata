@@ -88,9 +88,12 @@ class AreaFicha
     public function cartao(FichaPedido $p, ?User $quemVe = null): array
     {
         $produto = (string) $p->produto;
-        $modo = PedidoFichaService::PRODUTOS[$produto] ?? 'compra';
+        $modo = PedidoFichaService::modoDe($produto) ?? 'compra';
         $bens = $modo === 'bens';
         $d = (array) $p->dados;
+        $doc = $modo === 'documento' ? DocumentosFicha::doProduto($produto) : null;
+        // Pesquisa prévia avulsa: é por pessoa e estado, como a busca de bens.
+        $porPessoa = $bens || isset($d['pessoa']);
         $r = $this->relatorio($p, $bens);
         $temPdf = filled($p->pdf());
         $estado = match (true) {
@@ -104,8 +107,8 @@ class AreaFicha
 
         $autor = $p->autor;
         $meu = $quemVe !== null && ($p->autor_user_id === $quemVe->id || ($p->autor_user_id === null && $p->user_id === $quemVe->id));
-        $uf = $bens ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) data_get($d, 'imovel.uf');
-        $cidade = $bens ? '' : trim(data_get($d, 'imovel.municipio').', '.$uf, ', ');
+        $uf = $bens ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? $d['uf'] ?? '');
+        $cidade = $porPessoa ? '' : trim(data_get($d, 'imovel.municipio').', '.$uf, ', ');
         $cartorio = trim((string) data_get($d, 'imovel.cartorio'));
 
         $c = [
@@ -120,20 +123,20 @@ class AreaFicha
                 'pronto' => 'prontas',
                 default => 'encerradas',
             },
-            'ficha' => ProdutosFicha::buscar($produto)['nome'] ?? 'Ficha',
+            'ficha' => ProdutosFicha::nomeDe($produto) ?? 'Ficha',
             'icone' => ['compra' => 'casa', 'anunciar' => 'chave', 'bens' => 'lupa'][$modo] ?? 'documento',
             'bens' => $bens,
             'modo' => $modo,
-            'titulo' => $bens ? 'Busca em '.$uf : 'Matrícula '.data_get($d, 'imovel.matricula'),
+            'titulo' => $porPessoa ? ($bens ? 'Busca em ' : 'Pesquisa em ').$uf : 'Matrícula '.data_get($d, 'imovel.matricula'),
             'cidade' => $cidade,
-            'onde' => $bens ? 'Busca por CPF ou CNPJ, '.count((array) ($d['ufs'] ?? [])).' '.(count((array) ($d['ufs'] ?? [])) === 1 ? 'estado' : 'estados')
+            'onde' => $porPessoa ? 'Busca por CPF ou CNPJ, '.max(1, count((array) ($d['ufs'] ?? [$uf]))).' '.(count((array) ($d['ufs'] ?? [$uf])) <= 1 ? 'estado' : 'estados')
                 : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade),
             'data' => $this->dia($p->created_at),
             'pedidoEm' => $p->created_at?->timezone(self::FUSO)->format('d/m/Y'),
             'meu' => $meu,
             'quem' => $autor ? (trim($autor->name.' '.$autor->sobrenome) ?: $autor->email) : null,
             'iniciais' => $this->iniciais($autor),
-            'pedirDeNovo' => MarcaFicha::url('/produtos/'.$produto.'/pedir'.($bens ? '' : ($uf !== '' ? '?uf='.$uf : ''))),
+            'pedirDeNovo' => MarcaFicha::url(($doc !== null ? '/documentos/'.$doc['slug'] : '/produtos/'.$produto).'/pedir'.($bens ? '' : ($uf !== '' ? '?uf='.$uf : ''))),
             'valores' => $this->valores($p),
             'tom' => 'info',
             'selo' => '',
@@ -142,8 +145,8 @@ class AreaFicha
 
         return match ($estado) {
             'pix' => $this->comPix($c, $p),
-            'producao' => $this->emProducao($c, $r),
-            'pronto' => $this->pronto($c, $p, $r, $modo),
+            'producao' => $doc !== null ? $this->documentoEmProducao($c) : $this->emProducao($c, $r),
+            'pronto' => $doc !== null ? $this->documentoPronto($c, $p) : $this->pronto($c, $p, $r, $modo),
             'atencao' => array_merge($c, ['tom' => 'info', 'selo' => 'Em análise', 'nota' => 'Nossa equipe está cuidando do pedido']),
             'expirado' => array_merge($c, ['tom' => 'neutro', 'selo' => 'Expirou', 'nota' => 'O Pix não foi pago em 24 horas']),
             default => array_merge($c, ['tom' => 'neutro', 'selo' => 'Apagado', 'nota' => 'O PDF passou dos 6 meses e foi apagado']),
@@ -323,6 +326,40 @@ class AreaFicha
     }
 
     /**
+     * Documento avulso: o pedido vai ao cartório e volta o PDF dele. Sem etapas de relatório.
+     *
+     * @param  array<string, mixed>  $c
+     */
+    private function documentoEmProducao(array $c): array
+    {
+        return array_merge($c, ['tom' => 'info', 'selo' => '1 de 2', 'nota' => 'O cartório está preparando o documento', 'etapas' => [
+            ['n' => 1, 'nome' => 'Pedido ao cartório', 'estado' => 'agora', 'texto' => 'O cartório está preparando o documento'],
+            ['n' => 2, 'nome' => 'Documento pronto', 'estado' => 'depois', 'texto' => 'Depois'],
+        ]]);
+    }
+
+    /**
+     * Documento pronto: sem semáforo nem lista de antes de assinar, que são do relatório.
+     *
+     * @param  array<string, mixed>  $c
+     */
+    private function documentoPronto(array $c, FichaPedido $p): array
+    {
+        $expira = $p->pdfExpiraEm();
+
+        return array_merge($c, [
+            'tom' => 'verde', 'selo' => 'Pronto', 'carimbo' => 'Pronto', 'nota' => 'Pronto para baixar',
+            'pronta' => 'pronto em '.(($p->avisado_pronto_em ?? $p->updated_at)?->timezone(self::FUSO)->format('d/m/Y')),
+            'ate' => $expira?->timezone(self::FUSO)->format('d/m/Y'),
+            'paginas' => 'PDF do cartório',
+            'pdf' => MarcaFicha::url('/pedidos/'.$p->token.'/documento'),
+            'feitos' => [], 'motivos' => [], 'mais' => 0,
+            'resumo' => 'O documento do cartório está pronto.',
+            'tituloFazer' => '', 'fazer' => [],
+        ]);
+    }
+
+    /**
      * @param  array<string, mixed>  $c
      * @param  array<string, mixed>  $r  AreaFicha::relatorio()
      */
@@ -431,7 +468,7 @@ class AreaFicha
     private function valores(FichaPedido $p): array
     {
         $emolumento = (float) $p->emolumento;
-        $linhas = [['Ficha', self::brl((float) $p->valor - $emolumento)]];
+        $linhas = [[PedidoFichaService::modoDe((string) $p->produto) === 'documento' ? 'Documento' : 'Ficha', self::brl((float) $p->valor - $emolumento)]];
         if ($emolumento > 0) {
             $linhas[] = ['Taxa do cartório', self::brl($emolumento)];
         }
@@ -475,7 +512,11 @@ class AreaFicha
     {
         $d = (array) $p->dados;
 
-        return ($d['tipo'] ?? null) === 'bens' ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) data_get($d, 'imovel.matricula');
+        return match (true) {
+            ($d['tipo'] ?? null) === 'bens' => implode(', ', (array) ($d['ufs'] ?? [])),
+            isset($d['pessoa']) => (string) ($d['uf'] ?? ''),
+            default => (string) data_get($d, 'imovel.matricula'),
+        };
     }
 
     private function dia(?CarbonInterface $quando): string

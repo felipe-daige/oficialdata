@@ -430,6 +430,10 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 .fi-avulsas li { display: grid; align-content: start; gap: .2rem; padding: .9rem 0; border-bottom: 1px solid var(--fi-pauta); }
 .fi-avulsas span { color: var(--fi-tinta-suave); font-size: .9375rem; }
 .fi-avulsas--lista { grid-template-columns: 1fr; margin-top: 0; }
+.fi-avulsas--loja li { gap: .35rem; }
+.fi-avulsas__prazo { font-size: .875rem; }
+.fi-avulsas__acao { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: .35rem; }
+.fi-avulsas .fi-avulsas__preco { color: var(--fi-tinta); font-weight: 700; font-size: 1rem; }
 .fi-link { font-weight: 700; text-underline-offset: 4px; }
 
 /* Compra avulsa */
