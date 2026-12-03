@@ -1,49 +1,112 @@
-/* Ficha do Imóvel: formulário da compra avulsa e acompanhamento do pedido. Preço e valor vêm sempre do servidor. */
+/* Ficha do Imóvel: formulário da nova ficha e acompanhamento do pedido. Preço e valor vêm sempre do servidor;
+ * a estimativa do recibo (antes da cotação) é só o preço de vitrine. */
 (function () {
     'use strict';
     var $ = function (id) { return document.getElementById(id); };
     var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+    var brl = function (v) { return (v < 0 ? '- ' : '') + 'R$ ' + Math.abs(v).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
 
     var form = $('ficha-form');
     if (form) {
-        var erro = $('ficha-erro'), pagamento = $('ficha-pagamento');
+        var erro = $('ficha-erro'), cotar = $('ficha-cotar'), pagar = $('ficha-pagar');
+        var linhas = $('recibo-linhas'), situacao = $('recibo-situacao'), nota = $('recibo-nota');
+        var r = JSON.parse(form.dataset.recibo || '{}');
+        var cotado = false;
         var mostrarErro = function (texto) { erro.textContent = texto || ''; erro.hidden = !texto; if (texto) erro.scrollIntoView({ block: 'center' }); };
+        var pintar = function (lista) {
+            linhas.textContent = '';
+            lista.forEach(function (l) {
+                var d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+                d.dataset.forte = l[2] ? 'true' : 'false'; dt.textContent = l[0]; dd.textContent = l[1];
+                d.appendChild(dt); d.appendChild(dd); linhas.appendChild(d);
+            });
+        };
+        var posCotacao = function (sim) {
+            cotado = sim;
+            form.querySelectorAll('[data-pos-cotacao]').forEach(function (e) { e.hidden = !sim; });
+            cotar.hidden = sim; pagar.hidden = !sim;
+            situacao.textContent = sim ? 'Valor exato' : 'Estimativa';
+        };
+        // Estimativa: o que a vitrine diz, com o desconto do plano, o crédito e o saldo de quem entrou.
+        var estimar = function () {
+            var ufs = r.bens ? Array.prototype.map.call(form.querySelectorAll('input[name="ufs[]"]:checked'), function (i) { return i.value; })
+                : [(form.querySelector('[name="imovel[uf]"]') || {}).value].filter(Boolean);
+            var base = r.base, desc = Math.round(base * r.desconto) / 100, busca = 0, taxa = 0, falta = false;
+            ufs.forEach(function (u) { var p = r.ufs[u]; if (p) { busca += p.busca; taxa += p.taxa; } else falta = true; });
+            var nosso = base - desc + busca, total = nosso + taxa;
+            var l = [['Ficha', brl(base)]];
+            if (r.bens) l.push([ufs.length > 1 ? 'Busca em ' + ufs.length + ' estados' : 'Busca em ' + (ufs[0] || 'um estado'), brl(busca)]);
+            if (desc > 0) l.push(['Desconto do plano, ' + r.desconto + '%', brl(-desc)]);
+            l.push([ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório', ufs.length && !falta ? brl(taxa) : 'Escolha o estado']);
+            l.push(['Total', ufs.length && !falta ? brl(total) : brl(nosso) + ' + cartório', true]);
+            if (r.conta && ufs.length && !falta) {
+                var doCredito = Math.min(r.credito, nosso), doSaldo = Math.min(r.saldo, total - doCredito);
+                if (doCredito > 0) l.push(['Sai do crédito', brl(-doCredito)]);
+                if (doSaldo > 0) l.push(['Sai do saldo', brl(-doSaldo)]);
+                l.push(['Falta no Pix', brl(Math.max(0, total - doCredito - doSaldo)), true]);
+            }
+            pintar(l);
+            nota.textContent = r.bens && !ufs.length ? 'Escolha pelo menos um estado.' : 'O valor exato vem do cartório antes de você pagar.';
+        };
         var enviar = function (url, botao, ocupado) {
             var rotulo = botao.textContent;
             botao.disabled = true; botao.textContent = ocupado; mostrarErro('');
             return fetch(url, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })
-                .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
-                .then(function (r) {
-                    if (r.ok) return r.j;
-                    var primeira = r.j.errors && Object.values(r.j.errors)[0];
-                    throw new Error(r.j.erro || (primeira && primeira[0]) || (r.status === 429 ? 'Muitas tentativas. Espere alguns minutos.' : r.status === 419 ? 'A página expirou. Recarregue e tente de novo.' : 'Não deu certo agora. Tente de novo em instantes.'));
+                .then(function (x) { return x.json().catch(function () { return {}; }).then(function (j) { return { ok: x.ok, status: x.status, j: j }; }); })
+                .then(function (x) {
+                    if (x.ok) return x.j;
+                    var primeira = x.j.errors && Object.values(x.j.errors)[0];
+                    throw new Error(x.j.erro || (primeira && primeira[0]) || (x.status === 429 ? 'Muitas tentativas. Espere alguns minutos.' : x.status === 419 ? 'A página expirou. Recarregue e tente de novo.' : 'Não deu certo agora. Tente de novo em instantes.'));
                 })
                 .finally(function () { botao.disabled = false; botao.textContent = rotulo; });
         };
-        $('ficha-cotar').addEventListener('click', function () {
+        cotar.addEventListener('click', function () {
             enviar(form.dataset.cotar, this, 'Consultando o cartório...').then(function (p) {
-                $('preco-nosso').textContent = p.nosso; $('preco-cartorio').textContent = p.cartorio; $('preco-total').textContent = p.total;
-                // Logado: o que o crédito e o saldo não cobrem vai para o Pix.
-                var linhaPix = $('preco-pix-linha');
-                if (linhaPix) {
-                    linhaPix.hidden = !p.pix; $('preco-pix').textContent = p.pix || '';
-                    $('preco-conta').hidden = !!p.pix; $('preco-falta').hidden = !p.pix;
-                    $('ficha-pagar').textContent = p.pix ? 'Gerar o Pix' : 'Pedir o relatório';
+                var l = [[r.desconto > 0 ? 'Ficha, com o desconto do plano' : 'Ficha', p.nosso], ['Taxa do cartório', p.cartorio], ['Total', p.total, true]];
+                if (r.conta) {
+                    if (p.da_conta) l.push(['Sai do crédito e do saldo', '- ' + p.da_conta]);
+                    l.push(['Falta no Pix', p.pix || 'R$ 0,00', true]);
                 }
-                pagamento.hidden = false; pagamento.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                pintar(l);
+                posCotacao(true);
+                pagar.textContent = p.pix ? 'Gerar o Pix de ' + p.pix : 'Pedir a ficha';
+                nota.textContent = !p.pix ? 'Sem Pix: a ficha começa agora.'
+                    : p.minimo ? 'O Pix mínimo é ' + p.pix + '. O que sobrar fica no saldo da conta.' : 'A ficha começa quando o Pix cair.';
+                form.querySelector('[data-pos-cotacao] input').focus({ preventScroll: true });
             }).catch(function (e) { mostrarErro(e.message); });
         });
-        // Mudou o imóvel ou o vendedor: o preço mostrado deixa de valer.
-        form.addEventListener('input', function (e) { if (/^(imovel|vendedor|iptu_|pessoa|ufs)/.test(e.target.name || '')) pagamento.hidden = true; });
+        // Mudou o imóvel, a pessoa ou os estados: o valor exato deixa de valer e volta a estimativa.
+        form.addEventListener('input', function (e) {
+            if (/^(imovel|vendedor|iptu_|pessoa|ufs)/.test(e.target.name || '')) { if (cotado) posCotacao(false); estimar(); }
+        });
         form.addEventListener('submit', function (e) {
             e.preventDefault();
-            if (pagamento.hidden) return;
-            enviar(form.dataset.pagar, $('ficha-pagar'), 'Enviando...').then(function (r) { window.location.assign(r.url); }).catch(function (x) { mostrarErro(x.message); });
+            if (!cotado) return;
+            enviar(form.dataset.pagar, pagar, 'Enviando...').then(function (x) { window.location.assign(x.url); }).catch(function (x) { mostrarErro(x.message); });
         });
+
+        // A matrícula de exemplo acende o campo que a pessoa preenche.
+        var acender = function (k) { form.querySelectorAll('[data-doc-alvo]').forEach(function (s) { s.dataset.on = s.dataset.docAlvo === k ? 'true' : 'false'; }); };
+        form.querySelectorAll('[data-doc]').forEach(function (campo) {
+            var k = campo.dataset.doc, alvo = form.querySelector('[data-doc-alvo="' + k + '"]');
+            var escrever = function () {
+                var v = (campo.value || '').trim();
+                alvo.textContent = v ? (k === 'cart' ? v + 'º' : k === 'cid' ? v.toUpperCase() : v) : alvo.dataset.vazio;
+            };
+            campo.addEventListener('focus', function () { acender(k); });
+            campo.addEventListener('input', function () { escrever(); acender(k); });
+            campo.addEventListener('change', escrever);
+            escrever();
+        });
+        estimar();
     }
 
-    var pedido = $('ficha-pedido');
-    if (pedido) {
+    // Pedido aberto: copiar o Pix e acompanhar a situação. Reiniciável quando a área troca a ficha sem recarregar.
+    var vigia = null;
+    var iniciar = function () {
+        if (vigia) { clearInterval(vigia); vigia = null; }
+        var pedido = $('ficha-pedido');
+        if (!pedido) return;
         var copiar = $('ficha-copiar');
         if (copiar) copiar.addEventListener('click', function () {
             var campo = $('ficha-pix');
@@ -53,12 +116,13 @@
         });
         var status = pedido.dataset.status;
         if (status === 'aguardando_pagamento' || status === 'em_producao') {
-            var espera = status === 'aguardando_pagamento' ? 5000 : 20000;
-            setInterval(function () {
+            vigia = setInterval(function () {
                 if (document.hidden) return;
-                fetch(pedido.dataset.situacao, { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; })
+                fetch(pedido.dataset.situacao, { headers: { Accept: 'application/json' } }).then(function (x) { return x.ok ? x.json() : null; })
                     .then(function (j) { if (j && j.status !== status) window.location.reload(); }).catch(function () {});
-            }, espera);
+            }, status === 'aguardando_pagamento' ? 5000 : 20000);
         }
-    }
+    };
+    window.FichaPedido = { iniciar: iniciar };
+    iniciar();
 })();

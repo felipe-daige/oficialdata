@@ -1,0 +1,111 @@
+{{--
+    Um pedido aberto, como ficha de papel com a aba do produto. Serve à área logada e a quem abre o
+    link do e-mail sem conta. `$c` vem de AreaFicha::cartao(). CPF e CNPJ de terceiro nunca aparecem aqui.
+--}}
+@php use App\Support\Ficha\MarcaFicha; @endphp
+<article class="a-ficha" data-tom="{{ $c['tom'] }}" id="ficha-pedido" data-status="{{ $c['status'] }}" data-situacao="{{ $c['url'] }}/situacao" data-feito="{{ $c['url'] }}/feito">
+    <p class="a-ficha__aba">{{ $c['ficha'] }}</p>
+    <header>
+        <div>
+            <h2 class="a-datilo">{{ $c['titulo'] }}</h2>
+            <p>{{ $c['onde'] }}</p>
+        </div>
+        @if ($c['estado'] === 'pronto')
+            <p class="a-carimbo"><strong>{{ $c['carimbo'] }}</strong>{{ $c['pronta'] }}</p>
+        @endif
+    </header>
+
+    @switch ($c['estado'])
+        @case('pronto')
+            <section>
+                <p class="a-resumo">{{ $c['resumo'] }}</p>
+                @if ($c['motivos'] !== [])
+                    <ul class="a-motivos">
+                        @foreach ($c['motivos'] as $m)
+                            <li><span data-tom="{{ $m['tom'] }}" aria-hidden="true"></span>{{ $m['texto'] }}</li>
+                        @endforeach
+                        @if ($c['mais'] > 0)<li><span aria-hidden="true"></span>E mais {{ $c['mais'] }} no PDF.</li>@endif
+                    </ul>
+                @endif
+            </section>
+            @if ($c['fazer'] !== [])
+                <section>
+                    <h3>{{ $c['tituloFazer'] }}</h3>
+                    <ul class="a-fazer">
+                        @foreach ($c['fazer'] as $i => [$o, $porque])
+                            <li><label><input type="checkbox" data-item="{{ $i }}" @checked(in_array($i, $c['feitos'], true))><span><strong>{{ $o }}</strong><span>{{ $porque }}</span></span></label></li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+            <footer>
+                <a class="a-btn" href="{{ $c['pdf'] }}">@include('ficha.partials.icone', ['nome' => 'baixar'])Baixar o PDF</a>
+                <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">Pedir de novo</a>
+                <p>{{ $c['paginas'] }}.@if ($c['ate']) Disponível até {{ $c['ate'] }}.@endif</p>
+            </footer>
+            @break
+
+        @case('producao')
+            <section>
+                <ol class="a-etapas">
+                    @foreach ($c['etapas'] as $e)
+                        <li data-e="{{ $e['estado'] }}" @if ($e['estado'] === 'agora') aria-current="step" @endif>
+                            <span class="a-etapas__no" aria-hidden="true">{{ $e['estado'] === 'feita' ? '✓' : $e['n'] }}</span>
+                            <span><strong>{{ $e['nome'] }}</strong><span>{{ $e['texto'] }}</span></span>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
+            <footer><p>Pode fechar esta página. Avisamos por e-mail quando a ficha ficar pronta.</p></footer>
+            @break
+
+        @case('pix')
+            <section class="a-pix">
+                <div class="a-pix__qr">
+                    @if (! empty($c['pix']['encodedImage']))
+                        <img src="data:image/png;base64,{{ $c['pix']['encodedImage'] }}" alt="QR Code do Pix" width="200" height="200">
+                    @else
+                        @include('ficha.partials.icone', ['nome' => 'documento'])<span>QR Code indisponível</span>
+                    @endif
+                </div>
+                <div>
+                    <h3>Pague {{ $c['valorPix'] }} no Pix</h3>
+                    <p>{{ $c['cobreParte'] ? 'O crédito do plano e o saldo da conta cobrem o resto. A taxa do cartório nunca sai do crédito.' : 'Assim que o pagamento cair, a ficha começa sozinha.' }}</p>
+                    @if (! empty($c['pix']['payload']))
+                        <label class="a-campo">Pix copia e cola<textarea class="a-datilo" id="ficha-pix" rows="3" readonly>{{ $c['pix']['payload'] }}</textarea></label>
+                        <button class="a-btn" type="button" id="ficha-copiar">Copiar o código</button>
+                    @else
+                        <p>Não conseguimos mostrar o Pix agora. Escreva para {{ MarcaFicha::emailContato() }} e informe o pedido {{ $c['id'] }}.</p>
+                    @endif
+                </div>
+            </section>
+            <footer><p>{{ $c['prazo'] }} Quando o Pix cair, a ficha começa sozinha e esta tela muda.</p></footer>
+            @break
+
+        @case('atencao')
+            <section><p class="a-resumo">Recebemos o pagamento, mas a ficha parou.</p><p class="a-ficha__aviso">Nossa equipe já foi avisada e vai responder no seu e-mail.</p></section>
+            @break
+
+        @case('expirado')
+            <section><p class="a-resumo">Este pedido expirou.</p><p class="a-ficha__aviso">O Pix vale por 24 horas e não foi pago. Nada foi cobrado.</p></section>
+            <footer><a class="a-btn" href="{{ $c['pedirDeNovo'] }}">Fazer um novo pedido</a></footer>
+            @break
+
+        @default
+            <section><p class="a-resumo">Este relatório foi apagado.</p><p class="a-ficha__aviso">O PDF fica disponível por 6 meses. O prazo acabou e ele foi apagado.</p></section>
+            <footer><a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">Pedir de novo</a></footer>
+    @endswitch
+</article>
+<details class="a-mais">
+    <summary>Pagamento e dados do pedido</summary>
+    <dl class="a-valores">
+        @foreach ($c['valores'] as [$rotulo, $valor])
+            <div><dt>{{ $rotulo }}</dt><dd>{{ $valor }}</dd></div>
+        @endforeach
+        @if (! $c['meu'] && $c['quem'] && ($mostrarQuem ?? true))
+            <div><dt>Quem pediu</dt><dd>{{ $c['quem'] }}</dd></div>
+        @endif
+        <div><dt>Número do pedido</dt><dd>{{ $c['id'] }}</dd></div>
+        <div><dt>Feito em</dt><dd>{{ $c['pedidoEm'] }}</dd></div>
+    </dl>
+</details>

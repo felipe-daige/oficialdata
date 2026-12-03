@@ -87,7 +87,7 @@ it('PDF sem prazo registrado não inventa data', function () {
     Storage::disk('local')->put('arquivos/1/a.pdf', '%PDF');
     $p = retencaoPedido(FichaPedido::PRONTO, now());
     retencaoRelatorio($p, 'arquivos/1/a.pdf', null);
-    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Baixar o PDF')->assertDontSee('até');
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Baixar o PDF')->assertDontSee('Disponível até');
 });
 
 it('o e-mail de pronto avisa o prazo', function () {

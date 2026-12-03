@@ -1,0 +1,180 @@
+<?php
+
+use App\Models\FichaPedido;
+use App\Models\RelatorioPedido;
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+function alfConta(array $s = []): User
+{
+    return User::factory()->create($s + ['origem_cadastro' => 'ficha', 'email' => 'marina@exemplo.com', 'name' => 'Marina', 'sobrenome' => 'Costa']);
+}
+
+function alfPedido(User $u, string $status = FichaPedido::PRONTO, array $s = []): FichaPedido
+{
+    return FichaPedido::create($s + ['token' => Str::random(40), 'produto' => 'posso-comprar', 'user_id' => $u->id, 'autor_user_id' => $u->id, 'status' => $status,
+        'dados' => ['imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Campinas', 'uf' => 'SP'],
+            'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']]], 'valor' => 133.51, 'emolumento' => 23.86]);
+}
+
+function alfRelatorio(FichaPedido $p, array $s = []): RelatorioPedido
+{
+    $r = RelatorioPedido::create($s + ['user_id' => $p->user_id, 'tipo' => 'imovel', 'documento' => '11144477735', 'tipo_pessoa' => 'PF', 'finalidade' => 'x',
+        'status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'arquivos/1/a.pdf', 'paginas' => 38,
+        'composicao' => ['retencao' => ['expira_em' => '2027-06-03T12:00:00+00:00']]]);
+    $p->update(['relatorio_pedido_id' => $r->id]);
+
+    return $r;
+}
+
+beforeEach(function () {
+    config(['app.ficha_compra' => true]);
+    Notification::fake();
+    $this->h = 'https://fichadoimovel.com.br';
+});
+
+it('a ficha pronta mostra o carimbo, os motivos do semáforo e a lista de antes de assinar, sem dado do vendedor', function () {
+    $u = alfConta();
+    $p = alfPedido($u);
+    alfRelatorio($p, ['semaforo' => 'amarelo', 'achados' => ['semaforo' => ['cor' => 'amarelo', 'gatilhos' => [
+        ['cor' => 'amarelo', 'texto' => 'Hipoteca em vigor (R.6): condiciona a venda.'],
+        ['cor' => 'amarelo', 'texto' => 'Vendedor MARIA DA SILVA: pontos de atenção nas certidões e processos.'],
+    ]]]]);
+
+    $html = $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()
+        ->assertSee('a-rail', false)->assertSee('Matrícula 48213')->assertSee('4º Registro de Imóveis de Campinas, SP')
+        ->assertSee('Amarelo')->assertSee('Hipoteca em vigor (R.6): condiciona a venda.')->assertSee('Antes de assinar, peça')
+        ->assertSee('PDF de 38 páginas. Disponível até 03/06/2027.')->assertSee('2 pontos de atenção')
+        ->assertSee('data-aberto="true"', false)->assertDontSee('11144477735')->getContent();
+    expect($html)->not->toContain('—');
+});
+
+it('a conta abre a ficha pela área; quem tem só o link vê a mesma ficha, sem o menu, com o convite para criar a senha', function () {
+    $u = alfConta();
+    $p = alfPedido($u, FichaPedido::EM_PRODUCAO);
+    alfRelatorio($p, ['status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa' => RelatorioPedido::ETAPA_PRINCIPAL, 'arquivo_path' => null]);
+
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertDontSee('a-rail', false)->assertSee('Criar a senha')
+        ->assertSee('Lendo e traduzindo os registros')->assertSee('aria-current="step"', false);
+    $this->actingAs(alfConta(['email' => 'outra@exemplo.com']))->get($this->h.'/pedidos/'.$p->token)->assertOk()
+        ->assertDontSee('a-rail', false)->assertDontSee('Criar a senha')->assertSee('Minha conta');
+    $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('a-rail', false)->assertSee('2 de 4');
+});
+
+it('o Pix pendente vira a faixa do topo da lista, com o prazo', function () {
+    $u = alfConta();
+    alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
+
+    $this->actingAs($u)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('a-urgente', false)->assertSee('Falta um Pix de R$ 133,51')
+        ->assertSee('Vale até amanhã')->assertSee('data-aberto="false"', false)->assertSee('<span aria-hidden="true">1</span>', false);
+});
+
+it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha pronta', function () {
+    $u = alfConta();
+    $p = alfPedido($u);
+    alfRelatorio($p, ['semaforo' => 'verde', 'achados' => ['semaforo' => ['cor' => 'verde', 'gatilhos' => []]]]);
+    $url = $this->h.'/pedidos/'.$p->token.'/feito';
+
+    $this->postJson($url, ['item' => 2, 'feito' => true])->assertOk()->assertJson(['feitos' => [2]]);
+    $this->postJson($url, ['item' => 0, 'feito' => true])->assertOk()->assertJson(['feitos' => [0, 2]]);
+    $this->postJson($url, ['item' => 2, 'feito' => false])->assertOk()->assertJson(['feitos' => [0]]);
+    $this->postJson($url, ['item' => 'x', 'feito' => true])->assertStatus(422);
+    expect($p->fresh()->dados['feitos'])->toBe([0])->and($p->fresh()->dados['imovel']['matricula'])->toBe('48213');
+    $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertSee('data-item="0" checked', false)->assertDontSee('data-item="1" checked', false);
+
+    $outro = alfPedido($u, FichaPedido::EM_PRODUCAO);
+    $this->postJson($this->h.'/pedidos/'.$outro->token.'/feito', ['item' => 0, 'feito' => true])->assertNotFound();
+});
+
+it('sem pedidos, a área oferece as três fichas com o preço', function () {
+    $this->actingAs(alfConta())->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Comece pela pergunta que você tem.')
+        ->assertSee('href="'.$this->h.'/produtos/posso-comprar/pedir"', false)->assertSee('R$ 129 + cartório');
+});
+
+it('com pedido de colega, a lista oferece o filtro Só os meus e mostra quem pediu', function () {
+    $dono = alfConta();
+    $colega = User::factory()->create(['origem_cadastro' => 'ficha', 'name' => 'Bruno', 'sobrenome' => 'Reis']);
+    alfPedido($dono, FichaPedido::PRONTO, ['autor_user_id' => $colega->id]);
+
+    $this->actingAs($dono)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Só os meus')->assertSee('Pedido por Bruno Reis')->assertSee('>BR<', false);
+    $sozinha = alfConta(['email' => 'so@exemplo.com']);
+    alfPedido($sozinha);
+    $this->actingAs($sozinha)->get($this->h.'/conta/pedidos')->assertOk()->assertDontSee('Só os meus');
+});
+
+it('Plano e crédito diz o que o crédito ainda paga e liga cada ficha da régua ao extrato', function () {
+    $u = alfConta(['credits' => 129.35, 'credito_campanha_restante' => 89.35, 'credito_campanha_expira_em' => now()->addDays(50)]);
+    $p = alfPedido($u);
+    $r = alfRelatorio($p);
+    $grant = SaldoTransacao::create(['user_id' => $u->id, 'amount' => 199, 'balance_after' => 199, 'type' => 'credito_campanha', 'description' => 'Crédito do plano Corretor']);
+    $debito = SaldoTransacao::create(['user_id' => $u->id, 'amount' => -133.51, 'balance_after' => 65.49, 'type' => 'relatorio', 'valor_campanha' => 109.65,
+        'description' => 'Relatório · 111.444.777-35', 'source_type' => RelatorioPedido::class, 'source_id' => $r->id]);
+
+    $this->actingAs($u)->get($this->h.'/conta/plano')->assertOk()
+        ->assertSee('Restam R$ 89,35 de crédito.')->assertSee('<mark>1 Pronto para anunciar</mark>', false)
+        ->assertSee('data-mov="'.$debito->id.'"', false)->assertSee('Matrícula 48213, Campinas, SP')
+        ->assertSee('- R$ 109,65')->assertSee('- R$ 23,86')->assertSee('+ R$ 199,00')->assertSee('O mês começou com R$ 199,00.')
+        ->assertDontSee('111.444.777-35')->assertSee('Ver os planos');
+    expect($grant->id)->toBeLessThan($debito->id);
+});
+
+it('Equipe mostra quanto cada pessoa pediu no mês, sem contar o Pix que venceu', function () {
+    $dono = alfConta();
+    alfPedido($dono);
+    alfPedido($dono, FichaPedido::EXPIRADO);
+
+    $this->actingAs($dono)->get($this->h.'/conta/equipe')->assertOk()->assertSee('você pediu 1 ficha, R$ 133,51.')
+        ->assertSee('R$ 133,51</strong> em 1 ficha neste mês', false)->assertSee('dono da conta');
+});
+
+it('a nova ficha logada usa a área e o recibo com crédito e saldo; sem conta, o site com os dados do comprador', function () {
+    $u = alfConta(['credits' => 40, 'credito_campanha_restante' => 0]);
+    $this->actingAs($u)->get($this->h.'/produtos/posso-comprar/pedir')->assertOk()->assertSee('a-rail', false)
+        ->assertSee('data-doc-alvo="mat"', false)->assertDontSee('name="comprador[email]"', false)->assertSee('&quot;conta&quot;:true', false);
+    auth()->logout();
+    $this->get($this->h.'/produtos/posso-comprar/pedir')->assertOk()->assertDontSee('a-rail', false)
+        ->assertSee('name="comprador[email]"', false)->assertSee('a a--site', false);
+});
+
+it('motivo com CPF ou CNPJ no lugar do nome aparece sem o número', function () {
+    $u = alfConta();
+    $p = alfPedido($u);
+    alfRelatorio($p, ['semaforo' => 'vermelho', 'achados' => ['semaforo' => ['cor' => 'vermelho', 'gatilhos' => [
+        ['cor' => 'vermelho', 'texto' => 'Vendedor 11144477735: alto risco nas certidões e processos.'],
+        ['cor' => 'amarelo', 'texto' => 'Ação contra 12.345.678/0001-95 já existia quando o imóvel foi transmitido.'],
+    ]]]]);
+
+    $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('alto risco nas certidões')
+        ->assertDontSee('11144477735')->assertDontSee('12.345.678/0001-95');
+});
+
+it('a régua soma todas as fichas desde o crédito do mês, mesmo além de 20, e a devolução não infla o começo', function () {
+    $u = alfConta(['credits' => 100, 'credito_campanha_restante' => 100, 'credito_campanha_expira_em' => now()->addDays(50)]);
+    $p = alfPedido($u);
+    $r = alfRelatorio($p);
+    SaldoTransacao::create(['user_id' => $u->id, 'amount' => 1199, 'balance_after' => 0, 'type' => 'credito_campanha']);
+    foreach (range(1, 25) as $i) {
+        SaldoTransacao::create(['user_id' => $u->id, 'amount' => -50, 'balance_after' => 0, 'type' => 'relatorio', 'valor_campanha' => 50, 'source_type' => RelatorioPedido::class, 'source_id' => $r->id]);
+    }
+    SaldoTransacao::create(['user_id' => $u->id, 'amount' => 151, 'balance_after' => 0, 'type' => 'relatorio_estorno', 'valor_campanha' => 151, 'source_type' => RelatorioPedido::class, 'source_id' => $r->id]);
+
+    $tela = app(App\Support\Ficha\AreaFicha::class)->plano($u->fresh());
+    expect($tela['pedacos'])->toHaveCount(25)->and($tela['inicioRegua'])->toBe(1199.0)
+        ->and($tela['movimentos'][0]['oque'])->toBe('Devolução: Matrícula 48213, Campinas, SP');
+});
+
+it('vermelho em Pronto para anunciar fala com quem vende, e busca sem matrícula não promete cartório', function () {
+    $u = alfConta();
+    $p = alfPedido($u, FichaPedido::PRONTO, ['produto' => 'pronto-para-anunciar']);
+    alfRelatorio($p, ['semaforo' => 'vermelho', 'achados' => ['semaforo' => ['cor' => 'vermelho', 'gatilhos' => [['cor' => 'vermelho', 'texto' => 'Penhora em vigor (Av.12).']]]]]);
+    $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertSee('Antes de anunciar, tenha em mãos')->assertDontSee('Antes de qualquer pagamento');
+
+    $b = alfPedido($u, FichaPedido::PRONTO, ['produto' => 'imoveis-da-pessoa']);
+    $b->update(['dados' => ['tipo' => 'bens', 'ufs' => ['SP']]]);
+    alfRelatorio($b, ['tipo' => 'bens', 'achados' => ['termometro' => ['faixa' => 'localizados', 'contagens' => ['marca' => 1]]]]);
+    $this->get($this->h.'/pedidos/'.$b->token)->assertSee('1 marca registrada')->assertSee('nas bases consultadas')->assertDontSee('aparece em cartórios')->assertDontSee('Para confirmar');
+});

@@ -412,7 +412,6 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 
 /* Faixa verde: cabeçalho das páginas internas */
 .fi-faixa { padding: clamp(2rem, 4.5vw, 3.75rem) 0; background: var(--fi-faixa); border-bottom: 1px solid var(--fi-pauta); }
-.fi-faixa:has(.fi-conta__abas) { padding-bottom: 0; }
 .fi-faixa .fi-secao__apoio { font-size: 1.0625rem; }
 .fi-trilha { margin-bottom: 1rem; color: var(--fi-tinta-suave); font-size: .9375rem; }
 .fi-trilha a { text-underline-offset: 4px; }
@@ -443,35 +442,21 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 .fi-form label { display: grid; gap: .35rem; font-weight: 550; font-size: .95rem; }
 /* Campos soltos um abaixo do outro (entrar, criar conta): o mesmo respiro da grade. */
 .fi-form > label:not(.fi-form__aceite) + label:not(.fi-form__aceite), .fi-form > label + .fi-form__grade, .fi-form > .fi-form__grade + label:not(.fi-form__aceite) { margin-top: 1rem; }
-.fi-form input:not([type="checkbox"]), .fi-form select, .fi-form__copia textarea {
+.fi-form input:not([type="checkbox"]), .fi-form select {
     width: 100%; min-height: 48px; padding: .6rem .75rem; font: inherit; font-size: 1rem; color: var(--fi-tinta);
     background: var(--fi-folha); border: 1px solid var(--fi-tinta-suave); border-radius: 6px;
 }
-.fi-form input:focus-visible, .fi-form select:focus-visible, .fi-form__copia textarea:focus-visible { outline: 3px solid var(--fi-foco); outline-offset: 1px; }
+.fi-form input:focus-visible, .fi-form select:focus-visible { outline: 3px solid var(--fi-foco); outline-offset: 1px; }
 .fi-form .fi-form__aceite { grid-template-columns: 22px 1fr; gap: .75rem; align-items: start; font-weight: 400; margin-top: 1rem; }
 .fi-form__aceite input { width: 20px; height: 20px; margin: .15rem 0 0; accent-color: var(--fi-carimbo); }
 .fi-form__erro { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--fi-alerta); border-radius: 6px; color: var(--fi-alerta); }
 button.fi-botao { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 button.fi-botao:disabled { opacity: .6; cursor: progress; }
-.fi-preco { margin: 0 0 2rem; }
-.fi-preco div { display: flex; justify-content: space-between; gap: 1.5rem; padding: .7rem 0; border-top: 1px solid var(--fi-pauta); }
-.fi-preco dt { color: var(--fi-tinta-suave); }
-.fi-preco dd { margin: 0; text-align: right; font-weight: 600; }
-.fi-preco__total { border-bottom: 1px solid var(--fi-pauta); font-size: 1.2rem; }
-.fi-pix { display: block; background: #FFFFFF; padding: 12px; border-radius: 6px; margin-bottom: 1.25rem; max-width: 100%; height: auto; }
-.fi-form__copia { display: grid; gap: .35rem; font-weight: 550; }
-.fi-form__copia textarea { resize: vertical; font-size: .9rem; word-break: break-all; }
 @media (max-width: 600px) { .fi-form__grade { grid-template-columns: 1fr; } }
 
 .fi-form__aviso { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--fi-carimbo); border-radius: 6px; color: var(--fi-carimbo); }
-.fi-conta__topo { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-.fi-conta__sair { background: none; border: 0; padding: .5rem 0; font: inherit; color: var(--fi-tinta-suave); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 
 .fi-form textarea { width: 100%; padding: .6rem .75rem; font: inherit; font-size: 1rem; color: var(--fi-tinta); background: var(--fi-folha); border: 1px solid var(--fi-tinta-suave); border-radius: 6px; resize: vertical; }
-.fi-ufs { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr)); gap: .5rem; }
-.fi-form .fi-uf { display: flex; align-items: center; gap: .45rem; padding: .55rem .7rem; border: 1px solid var(--fi-pauta); border-radius: 6px; background: var(--fi-folha); font-weight: 600; min-height: 44px; }
-.fi-uf input { width: 18px; height: 18px; margin: 0; accent-color: var(--fi-carimbo); }
-.fi-uf small { margin-left: auto; font-weight: 400; color: var(--fi-tinta-suave); font-size: .875rem; white-space: nowrap; }
 
 /* Planos: quatro lado a lado */
 .fi-fichas--planos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -484,31 +469,7 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-plano .fi-ficha__pergunta + .fi-ficha__pergunta { margin-bottom: 1.25rem; }
 .fi-plano__form { margin-top: 2.5rem; max-width: 44rem; }
 .fi-plano__regras-titulo { margin-top: 3rem; }
-.fi-plano__cancelar { margin-top: 1.5rem; }
-.fi-plano__cancelar summary { cursor: pointer; color: var(--fi-tinta-suave); text-decoration: underline; text-underline-offset: 4px; }
-.fi-plano__cancelar p { margin: .75rem 0; }
-/* Dupla classe: `button.fi-botao { border: 0 }` vence a classe sozinha e apagava a borda. */
-.fi-botao.fi-botao--discreto { background: transparent; color: var(--fi-tinta); border: 1px solid var(--fi-tinta-suave); }
-.fi-botao.fi-botao--discreto:hover { background: var(--fi-papel); color: var(--fi-tinta); }
 
-/* Equipe do plano: uma linha por pessoa ou convite, ação à direita. */
-.fi-equipe__vagas { margin: 0 0 .25rem; }
-.fi-equipe { list-style: none; margin: 1.25rem 0 1.5rem; padding: 0; border-top: 1px solid var(--fi-pauta); }
-.fi-equipe li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem 1.25rem; padding: .9rem 0; border-bottom: 1px solid var(--fi-pauta); }
-.fi-equipe__quem { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
-.fi-equipe__quem span { color: var(--fi-tinta-suave); font-size: .9375rem; overflow-wrap: anywhere; }
-.fi-equipe__papel { color: var(--fi-tinta-suave); font-size: .9375rem; }
-.fi-equipe form { margin: 0; }
-.fi-equipe .fi-botao { margin-top: 0; min-height: 44px; padding-block: .5rem; }
-.fi-equipe__convite { max-width: 28rem; }
-@media (max-width: 560px) {
-    .fi-equipe li { grid-template-columns: minmax(0, 1fr) auto; }
-    .fi-equipe__papel { grid-column: 1; grid-row: 2; }
-    .fi-equipe form { grid-column: 2; grid-row: 1 / span 2; }
-}
-.fi-conta__abas { display: flex; gap: 1.5rem; margin-top: 1.75rem; }
-.fi-conta__abas a { padding: .6rem 0; text-decoration: none; color: var(--fi-tinta-suave); border-bottom: 3px solid transparent; min-height: 48px; font-weight: 600; display: inline-flex; align-items: center; }
-.fi-conta__abas a[aria-current="page"] { color: var(--fi-titulo); border-bottom-color: var(--fi-titulo); }
 
 /* Rodapé */
 .fi-rodape { padding: 2.75rem 0 1.75rem; background: #10271C; color: #B8C9BD; font-size: .9375rem; }
@@ -588,8 +549,6 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
     .fi-topo__acoes { gap: .25rem; }
     .fi-botao.fi-botao--contorno { padding-inline: .6rem; font-size: .875rem; white-space: nowrap; }
     .fi-menu summary { width: 40px; }
-    .fi-conta__abas { gap: 1rem; }
-    .fi-conta__abas a { font-size: .9375rem; white-space: nowrap; }
     .fi-produto__pergunta { font-size: 1rem; }
 }
 /* Planos no início: no celular cada plano vira um bloco, com o rótulo ao lado do valor. */

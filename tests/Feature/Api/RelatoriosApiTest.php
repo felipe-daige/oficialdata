@@ -181,6 +181,11 @@ it('acompanha, mostra o que voltou e entrega o PDF só para a própria conta', f
     $r = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.referencia', 'ficha-1')
         ->assertJsonPath('data.0.devolvido', 12.5)->assertJsonPath('data.0.documento_expira_em', '2027-01-02T03:04:05+00:00')->assertJsonPath('data.0.em_conferencia', false)->assertJsonPath('data.0.documento_url', "/v1/relatorios/{$id}/documento");
     expect($r->getContent())->not->toContain('relatorios/1/x.pdf')->not->toContain('relatorios\/1\/x.pdf');
+
+    // O resultado vem só com o relatório pronto: cor, motivos e páginas, sem o resto dos achados.
+    $p->fresh()->update(['semaforo' => 'amarelo', 'paginas' => 38, 'achados' => ['semaforo' => ['cor' => 'amarelo', 'gatilhos' => [['cor' => 'amarelo', 'texto' => 'Hipoteca em vigor (R.6).', 'extra' => 'x']]], 'leitura_id' => 7]]);
+    expect($this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->json('data.0.resultado'))
+        ->toBe(['semaforo' => 'amarelo', 'gatilhos' => [['cor' => 'amarelo', 'texto' => 'Hipoteca em vigor (R.6).']], 'paginas' => 38]);
     $this->get("/v1/relatorios/{$id}/documento", hRelatorios($t))->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
     app('auth')->forgetGuards();

@@ -102,7 +102,8 @@ class MotorApi implements MotorRelatorios
         $d = (array) $this->http()->get('/v1/relatorios/'.$pedido->protocolo_oficialdata)->throw()->json('data.0');
 
         return ['status' => $d['status'] ?? null, 'motivo' => $d['motivo'] ?? null, 'em_conferencia' => (bool) ($d['em_conferencia'] ?? false),
-            'devolvido' => (float) ($d['devolvido'] ?? 0), 'preco' => (float) ($d['preco'] ?? 0)];
+            'devolvido' => (float) ($d['devolvido'] ?? 0), 'preco' => (float) ($d['preco'] ?? 0),
+            'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null];
     }
 
     public function receber(FichaPedido $pedido): void

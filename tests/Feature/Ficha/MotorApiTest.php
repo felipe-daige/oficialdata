@@ -243,3 +243,32 @@ it('o formulário e a vitrine leem as opções da API', function () {
     motorApi(['cair' => true]);
     $this->get('https://fichadoimovel.com.br/')->assertOk();
 });
+
+it('a etapa e o resultado da API ficam no pedido: a área mostra o andamento, o carimbo e os motivos', function () {
+    $p = motorPedido();
+    motorApi(['status' => ['status' => 'processando', 'etapa' => 'principal'] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Lendo e traduzindo os registros');
+
+    motorApi(['status' => ['status' => 'pronto', 'etapa' => 'montagem', 'documento_url' => '/v1/relatorios/900/documento', 'documento_expira_em' => now()->addMonths(6)->toIso8601String(),
+        'resultado' => ['semaforo' => 'vermelho', 'gatilhos' => [['cor' => 'vermelho', 'texto' => 'Penhora em vigor (Av.12).'], ['cor' => 'amarelo', 'texto' => 'Vendedor MARIA DA SILVA: pontos de atenção nas certidões e processos.']], 'paginas' => 44]] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Vermelho')->assertSee('Penhora em vigor (Av.12).')
+        ->assertSee('PDF de 44 páginas')->assertSee('Leve o PDF a um advogado');
+
+    // No prazo, os motivos (que citam o vendedor) saem junto com os dados dele.
+    $this->travel(7)->months();
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+    expect((string) json_encode($p->fresh()->dados))->not->toContain('MARIA')->and($p->fresh()->dados['motor']['resultado']['semaforo'])->toBe('vermelho');
+});
+
+it('pedir de novo com o relatório já em andamento devolve o mesmo pedido, sem pagar outro', function () {
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'credits' => 400, 'cpf' => '52998224725']);
+    $a = $this->svc->criar(motorDados(), null, null, 'posso-comprar', $u->fresh());
+    motorApi(['status' => ['status' => 'processando', 'etapa' => 'principal'] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($a->fresh()->dados)->toHaveKey('motor');
+
+    $b = $this->svc->criar(motorDados(), null, null, 'posso-comprar', $u->fresh());
+    expect($b->id)->toBe($a->id)->and(FichaPedido::count())->toBe(1);
+});

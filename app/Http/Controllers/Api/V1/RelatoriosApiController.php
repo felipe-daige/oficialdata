@@ -115,6 +115,14 @@ class RelatoriosApiController extends Controller
             'em_conferencia' => $p->estornado_em === null && data_get($p->composicao, 'estorno_reconciliacao') !== null,
             'documento_url' => $p->pronto() ? "/v1/relatorios/{$p->id}/documento" : null,
             'documento_expira_em' => data_get($p->composicao, 'retencao.expira_em'),
+            // O que o PDF concluiu, para o parceiro mostrar sem abrir o PDF. Os motivos podem citar
+            // pelo nome as pessoas que o próprio parceiro informou.
+            'resultado' => $p->pronto() ? array_filter([
+                'semaforo' => $p->semaforo,
+                'gatilhos' => array_values(array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => (string) ($g['texto'] ?? '')], (array) data_get($p->achados, 'semaforo.gatilhos', []))),
+                'termometro' => data_get($p->achados, 'termometro'),
+                'paginas' => $p->paginas,
+            ], fn ($v) => $v !== null) : null,
         ];
     }
 
