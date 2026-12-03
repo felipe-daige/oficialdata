@@ -45,8 +45,8 @@ it('nenhum tribunal recebe reserva no grau que uma fonte própria cobre, nem res
 
     expect($reservas)->not->toBeEmpty();
     foreach ($reservas as $r) {
-        // TJMG: a própria por documento não lê todo o acervo, e a combinada entra ao lado dela.
-        if ($r->chave() === 'pdpj_processos_tjmg') {
+        // A própria por documento não lê todo o acervo destes, e a combinada entra ao lado dela.
+        if (in_array($r->chave(), ['pdpj_processos_tjmg', 'pdpj_processos_tjrj', 'pdpj_processos_tjce', 'pdpj_processos_tjal'], true)) {
             continue;
         }
         $cobertos = $proprios[$r->segmento()] ?? [];
@@ -71,6 +71,16 @@ it('no TJMG a reserva combinada entra ao lado do eproc, sem as variantes por gra
     expect(chavesDoModal())->toContain('tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau', 'pdpj_processos_tjmg')
         ->not->toContain('pdpj_processos_tjmg_g1', 'pdpj_processos_tjmg_g2');
 });
+
+it('a combinada entra ao lado da própria onde ela não lê todo o acervo, sem as variantes por grau', function (string $sigla, string $propria) {
+    // Medido em 03/12/2026: TJRJ 13 processos só na PDPJ (DCP/PJe), TJCE 4 agravos do PJe 2º grau, TJAL juizados no eproc.
+    expect(chavesDoModal())->toContain($propria, "pdpj_processos_{$sigla}")
+        ->not->toContain("pdpj_processos_{$sigla}_g1", "pdpj_processos_{$sigla}_g2");
+})->with([
+    'TJRJ' => ['tjrj', 'tjrj_eproc_primeiro_grau'],
+    'TJCE' => ['tjce', 'tjce_esaj_primeiro_grau'],
+    'TJAL' => ['tjal', 'tjal_esaj_primeiro_grau'],
+]);
 
 it('no TJMG com um grau próprio fora, a combinada segue sozinha e a do grau não entra junto', function () {
     config(['advocacia.fontes_publicas_liberadas' => array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['tjmg_eproc_segundo_grau']))]);
