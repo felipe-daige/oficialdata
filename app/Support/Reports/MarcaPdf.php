@@ -39,6 +39,6 @@ final class MarcaPdf
 
     public static function ficha(?int $pedido = null): self
     {
-        return new self(MarcaFicha::NOME, PdfReport::simboloFichaDataUri(), '#1F7A5A', true, $pedido);
+        return new self(MarcaFicha::NOME, PdfReport::simboloFichaDataUri(), '#10422E', true, $pedido);
     }
 }

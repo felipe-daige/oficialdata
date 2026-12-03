@@ -7,11 +7,14 @@
 @endphp
 
 @section('conteudo')
-    <section class="fi-secao">
+    <header class="fi-faixa">
         <div class="fi-largura">
             <h1>Planos para quem confere imóvel todo mês</h1>
             <p class="fi-secao__apoio">Você paga a mensalidade e recebe mais do que isso em crédito para os relatórios. Todo pedido do assinante sai com desconto.</p>
-
+        </div>
+    </header>
+    <section class="fi-secao">
+        <div class="fi-largura">
             <ul class="fi-fichas fi-fichas--planos">
                 @foreach ($planos as $plano)
                     @php
@@ -26,7 +29,7 @@
                         <p class="fi-ficha__pergunta">{{ $desconto }}% de desconto em todo pedido</p>
                         <p class="fi-ficha__pergunta">{{ (int) $plano->assentos_inclusos }} {{ (int) $plano->assentos_inclusos === 1 ? 'usuário' : 'usuários' }}</p>
                         @if ($atual === $plano->codigo)
-                            <p class="fi-selo" style="background-color: #E3F2EB; color: #1F5C45;">Seu plano</p>
+                            <p class="fi-selo">Seu plano</p>
                         @elseif ($dono)
                         @else
                             <button class="fi-botao fi-plano__botao" type="button" data-plano="{{ $plano->codigo }}" data-nome="{{ $plano->nome }}">{{ $atual ? 'Trocar para este' : 'Assinar' }}</button>

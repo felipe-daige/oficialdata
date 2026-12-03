@@ -20,6 +20,9 @@ final class MarcaFicha
 
     public const FRASE = 'A ficha completa: dono, dívidas e documentos.';
 
+    /** Linha sob o nome, no topo e no rodapé (LP v1 do Felipe, 02/12/2026). */
+    public const LEMA = 'Informação que aproxima';
+
     /** Assinatura do rodapé. A marca é associada à OficialData, não escondida (Felipe, 01/12/2026). */
     public const ASSINATURA = 'Um produto OficialData';
 

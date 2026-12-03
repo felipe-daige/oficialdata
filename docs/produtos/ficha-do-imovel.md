@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-02
+atualizado: 2026-12-03
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -32,6 +32,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   (404, 405, 419, 429, 500, 503) sai com a cara da Ficha (`ErroFicha`, no `respond()` do
   `bootstrap/app.php`). Ícone próprio embutido na página.
 - [x] `noindex` até `FICHA_INDEXAR=true`.
+- [x] Visual da LP v1 do Felipe (03/12/2026): ver "Visual" abaixo.
 - [ ] Textos dos produtos para o Felipe aprovar. Prazo só com fonte: a duração do R2 e do R4 nunca
   foi medida.
 - [x] Compra avulsa do "Posso comprar?", atrás de `FICHA_COMPRA` (separada da vitrine): formulário,
@@ -60,6 +61,25 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - [x] Equipe do plano (02/12/2026): ver "Equipe" abaixo.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
   (DNS, TLS, remetente de e-mail, robots e sitemap).
+
+## Visual (03/12/2026)
+
+Segue a LP que o Felipe fez no Lovable (`product-paper-trail.lovable.app`, "nossa LP v1"): verde
+escuro, verde-limão na ação, Manrope, abertura com a grade e a ficha de exemplo, faixa verde no topo
+das páginas internas e rodapé escuro. Tudo em `public/css/ficha.css`, sem build.
+
+- **Fonte:** Manrope hospedada aqui (`public/css/fonts/Manrope-latin.woff2`, licença OFL ao lado). É
+  exceção da marca: a OficialData segue em Inter.
+- **Cores em hex**, convertidas do oklch da LP. O tema escuro é nosso; o da LP era o padrão da
+  ferramenta. Piso de 14 px (a LP usava de 9 a 13).
+- **Campo do topo:** na LP era texto livre ("Endereço, matrícula ou CPF/CNPJ"). Não existe busca por
+  endereço, então virou a escolha da ficha, um formulário GET (`/?ficha=slug`) sem JavaScript.
+- **Textos:** os da LP, sem travessão. Com a venda desligada, a página avisa que os pedidos não
+  estão abertos e nenhum link leva a `/planos` ou `/entrar`.
+- **Fora, por ora:** as páginas "Como funciona" (com dúvidas) e "Para profissionais" da LP. O menu
+  leva à seção do início, e os planos fazem o papel da segunda.
+- Ícones do Lucide (ISC) em `ficha/partials/icone.blade.php`. Símbolo do PDF
+  (`ficha-symbol-white.png`) e cor da caixa (`MarcaPdf`) trocados; o miolo do PDF é o modelo comum.
 
 ## Como ligar
 
@@ -167,6 +187,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-03: visual da LP v1 em todo o site, na área do cliente, no e-mail e no símbolo do PDF.
 
 - 2026-12-02: equipe do plano: o dono convida pelo e-mail, o colega entra pelo link sem senha e pede
   com o crédito e o saldo da conta; pedidos da conta visíveis a todos com quem pediu; colega não mexe

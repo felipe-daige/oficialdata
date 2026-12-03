@@ -5,15 +5,22 @@
 @endphp
 
 @section('conteudo')
-    <section class="fi-secao">
-        <div class="fi-largura fi-largura--texto">
+    <header class="fi-faixa">
+        <div class="fi-largura">
             @if ($convite === null)
                 <h1>Convite indisponível</h1>
                 <p class="fi-produto__pergunta">{{ $motivo }}</p>
-                <p><a class="fi-link" href="{{ MarcaFicha::url('/entrar') }}">Entrar na Ficha</a></p>
             @else
                 <h1>Convite para a equipe</h1>
                 <p class="fi-produto__pergunta">{{ $conta }} convidou {{ $convite->email }} para pedir relatórios de imóveis pela conta da Ficha do Imóvel. Os pedidos usam o crédito e o saldo da conta.</p>
+            @endif
+        </div>
+    </header>
+    <section class="fi-secao">
+        <div class="fi-largura fi-largura--texto">
+            @if ($convite === null)
+                <p><a class="fi-link" href="{{ MarcaFicha::url('/entrar') }}">Entrar na Ficha</a></p>
+            @else
                 <form class="fi-form" method="POST" action="{{ MarcaFicha::url('/convite/'.$token) }}">
                     @csrf
                     @if ($novo)

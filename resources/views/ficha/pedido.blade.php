@@ -18,11 +18,15 @@
 @endphp
 
 @section('conteudo')
-    <section class="fi-secao">
-        <div class="fi-largura fi-largura--texto" id="ficha-pedido" data-status="{{ $pedido->status }}" data-situacao="{{ $base }}/situacao">
+    <header class="fi-faixa">
+        <div class="fi-largura">
             <p class="fi-trilha">Pedido {{ $pedido->id }}</p>
             <h1>{{ $tituloPedido }}</h1>
             <p class="fi-produto__pergunta">{{ $texto }}</p>
+        </div>
+    </header>
+    <section class="fi-secao">
+        <div class="fi-largura fi-largura--texto" id="ficha-pedido" data-status="{{ $pedido->status }}" data-situacao="{{ $base }}/situacao">
             <dl class="fi-preco">
                 <div><dt>{{ \App\Support\Ficha\ProdutosFicha::buscar($pedido->produto)['nome'] ?? 'Pedido' }}</dt><dd>{{ $pedido->descricao() }}</dd></div>
                 <div class="fi-preco__total"><dt>Total</dt><dd>R$ {{ number_format($pedido->valor, 2, ',', '.') }}</dd></div>
