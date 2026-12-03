@@ -6,13 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\ConsultaLote;
 use App\Services\Api\DocumentosApi;
+use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Api\RespostaApi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * `/v1/orcamento/documento/{doc}` e `/v1/documentos`: documentos do ONR para parceiro isento.
@@ -51,6 +54,40 @@ class DocumentosApiController extends Controller
 
         return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$this->projetar($lote)],
             billable: false, price: 0.0, request: $request), $request);
+    }
+
+    public function acompanhar(Request $request, string $protocolo): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $lote = $this->documentos->doProtocolo($this->conta(), $protocolo);
+
+        return $lote === null ? $this->naoEncontrado($request) : RespostaApi::sucessoSemCobranca([$this->projetar($lote)], $request);
+    }
+
+    /** O documento arquivado. Não cobra e não fala com a origem. Matrícula e certidão saem sem o requerente. */
+    public function arquivo(Request $request, string $protocolo): Response
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $lote = $this->documentos->doProtocolo($this->conta(), $protocolo);
+        $s = $lote === null ? null : $this->documentos->situacao($lote);
+        if ($s === null || $s['status'] !== 'pronto' || $s['arquivo'] === null) {
+            return $this->naoEncontrado($request);
+        }
+        if (DocumentoSemRequerente::aceitaFonte((string) $s['fonte'])) {
+            return app(DocumentoSemRequerente::class)->resposta(Storage::disk('local')->path($s['arquivo']), false, false);
+        }
+        $extensao = pathinfo($s['arquivo'], PATHINFO_EXTENSION) ?: 'pdf';
+
+        return Storage::disk('local')->download($s['arquivo'], "documento-{$lote->id}.{$extensao}", ['Cache-Control' => 'private, no-store']);
+    }
+
+    private function naoEncontrado(Request $request): JsonResponse
+    {
+        return RespostaApi::erroTransporte(404, 'Protocolo ou documento não encontrado.', [], $request);
     }
 
     /** @return array<string, mixed> */

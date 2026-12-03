@@ -3,16 +3,22 @@
 namespace App\Services\Api;
 
 use App\Models\Account;
+use App\Models\CartorioDocumentoPedido;
+use App\Models\CertidaoPedido;
 use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\ProvedorCusto;
 use App\Services\Admin\ComercialParametroService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\LoteRelatorio;
+use App\Support\Api\ChavesDaFonte;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
@@ -124,14 +130,67 @@ class DocumentosApi
     }
 
     /**
-     * Onde o lote está, na língua do parceiro. (Completa na tarefa do acompanhamento.)
+     * Onde o lote está, na língua do parceiro. Sem débito do lado de cá, `devolvido` é quanto o parceiro
+     * devolve ao cliente dele: tudo quando o documento não sai e o cartório não cobrou; nada quando o
+     * cartório pode ter cobrado (`em_conferencia`), que aí é caso para uma pessoa olhar.
      *
-     * @return array{status: string, motivo: ?string, em_conferencia: bool, devolvido: float, preco: float, prazo: ?string, arquivo: ?string}
+     * @return array{status: string, motivo: ?string, em_conferencia: bool, devolvido: float, preco: float, prazo: ?string, arquivo: ?string, fonte: ?string}
      */
     public function situacao(ConsultaLote $lote): array
     {
-        return ['status' => 'processando', 'motivo' => null, 'em_conferencia' => false, 'devolvido' => 0.0,
-            'preco' => (float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total', 0), 'prazo' => null, 'arquivo' => null];
+        $chave = (string) (data_get($lote->resultado_resumo, 'documento_parceiro.chave') ?? ((array) $lote->fontes_selecionadas)[0] ?? '');
+        $preco = round((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total', 0), 2);
+        $chaves = $chave === '' ? [] : ChavesDaFonte::de($chave);
+        $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
+        [$fonte, $bloco] = [null, []];
+        foreach ($chaves as $c) {
+            if (is_array($dados[$c] ?? null) && $dados[$c] !== []) {
+                [$fonte, $bloco] = [$c, $dados[$c]];
+                break;
+            }
+        }
+        $meta = (array) data_get($dados, '_fontes_meta.'.($fonte ?? $chave), []);
+        $saida = ['status' => 'processando', 'motivo' => null, 'em_conferencia' => false, 'devolvido' => 0.0, 'preco' => $preco,
+            'prazo' => $chave === 'registradores_certidao' ? 'Até 4 horas úteis, conforme o cartório.' : null, 'arquivo' => null, 'fonte' => $fonte];
+
+        $arquivo = $bloco['comprovante_arquivo'] ?? null;
+        if (is_string($arquivo) && str_starts_with($arquivo, "comprovantes/{$lote->user_id}/") && ! str_contains($arquivo, '..')
+            && Storage::disk('local')->exists($arquivo)) {
+            return array_merge($saida, ['status' => 'pronto', 'prazo' => null, 'arquivo' => $arquivo]);
+        }
+
+        $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)
+            && $this->lotes->fechados([$lote->id]);
+        // O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é caminho.
+        $aCaminho = ! $fechado || ($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente'])
+            || ($bloco !== [] && ($meta['status'] ?? null) === 'sucesso');
+        if ($aCaminho) {
+            return $saida;
+        }
+
+        $conferir = $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
+        $motivo = trim((string) ($bloco['mensagem'] ?? ''));
+
+        return array_merge($saida, ['status' => 'falhou', 'prazo' => null, 'em_conferencia' => $conferir, 'devolvido' => $conferir ? 0.0 : $preco,
+            'motivo' => $motivo !== '' ? $motivo : 'O cartório não entregou o documento.']);
+    }
+
+    /**
+     * Na dúvida, sim: devolver ao cliente o emolumento que o cartório cobrou é prejuízo nosso, mas
+     * decidir isso é de uma pessoa, não do fechamento. Só diz "não cobrou" com prova de recusa sem ato.
+     *
+     * @param  list<string>  $chaves
+     */
+    private function cartorioPodeTerCobrado(ConsultaLote $lote, array $chaves, array $bloco, array $meta): bool
+    {
+        if (ProvedorCusto::where('consulta_lote_id', $lote->id)->whereIn('fonte_chave', $chaves)->where('billable', true)->where('custo_reais', '>', 0)->exists()
+            || CertidaoPedido::where('consulta_lote_id', $lote->id)->get()->contains(fn (CertidaoPedido $c) => filled(data_get($c->correlacao, 'numero_pedido')))
+            || CartorioDocumentoPedido::where('consulta_lote_id', $lote->id)->where('origem', CartorioDocumentoPedido::ORIGEM_PROTOCOLO)->exists()
+            || filled(data_get($bloco, 'identificadores.numero_pedido')) || filled($bloco['numero_pedido'] ?? null)) {
+            return true;
+        }
+
+        return ! (($meta['billable'] ?? null) === false && ($meta['status'] ?? null) === 'fatal');
     }
 
     private function daReferencia(Account $conta, string $referencia): ?ConsultaLote

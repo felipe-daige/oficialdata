@@ -200,3 +200,90 @@ it('o fechamento preserva documento_parceiro', function () {
 
     expect(data_get($lote->fresh()->resultado_resumo, 'documento_parceiro.referencia'))->toBe('ficha-1');
 });
+
+/** Lote de documento já fechado, com o bloco que a fonte deixou. */
+function loteDocumento(User $owner, string $chave, array $bloco, array $meta = [], string $status = ConsultaLote::STATUS_CONCLUIDO): ConsultaLote
+{
+    $lote = ConsultaLote::create(['user_id' => $owner->id, 'status' => $status, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+        'origem' => ConsultaLote::ORIGEM_PARCEIRO, 'tab_id' => 'doc-ficha-'.random_int(1, 999999), 'fontes_selecionadas' => [$chave],
+        'resultado_resumo' => ['documento_parceiro' => ['referencia' => 'ficha-1', 'chave' => $chave, 'preco' => ['taxa' => 29.9, 'execucao' => 0.48, 'emolumento' => 44.1, 'total' => 74.48]]]]);
+    $cliente = App\Models\Cliente::create(['user_id' => $owner->id, 'tipo_pessoa' => 'PF', 'documento' => '111444777'.random_int(10, 99), 'nome' => 'MARIA', 'ativo' => true]);
+    App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'cliente_id' => $cliente->id, 'alvo_tipo' => 'cliente',
+        'resultado_dados' => [$chave => $bloco, '_fontes_meta' => $meta ? [$chave => $meta] : []], 'status' => App\Models\ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now()]);
+
+    return $lote;
+}
+
+it('processando enquanto o lote não fechou', function () {
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteDocumento($owner, 'registradores_matricula', [], status: ConsultaLote::STATUS_PROCESSANDO);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'processando')->assertJsonPath('data.0.documento_url', null)->assertJsonPath('data.0.devolvido', 0.0);
+});
+
+it('inteiro teor em emissão segue processando, com o prazo do cartório', function () {
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteDocumento($owner, 'registradores_certidao', ['status_consulta' => 'EM_EMISSAO']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'processando')->assertJsonPath('data.0.prazo', 'Até 4 horas úteis, conforme o cartório.');
+});
+
+it('pronto com o comprovante arquivado, e o arquivo baixa sem cobrar', function () {
+    [, $owner, $t] = contaDocumentos();
+    $caminho = "comprovantes/{$owner->id}/previa.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 previa');
+    $lote = loteDocumento($owner, 'pesquisa_previa_bens', ['comprovante_arquivo' => $caminho, 'status_consulta' => 'CONCLUIDO']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+    expect($this->get('/v1/documentos/'.$lote->id.'/arquivo', hDocumentos($t))->assertOk()->streamedContent())->toBe('%PDF-1.4 previa');
+});
+
+it('matrícula pronta sai pelo mesmo corte do requerente da API de consultas', function () {
+    [, $owner, $t] = contaDocumentos();
+    $caminho = "comprovantes/{$owner->id}/matricula.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 matricula');
+    $lote = loteDocumento($owner, 'registradores_matricula', ['comprovante_arquivo' => $caminho]);
+    $corte = Mockery::mock(App\Services\Consultas\Cartorio\DocumentoSemRequerente::class);
+    $cortado = tempnam(sys_get_temp_dir(), 'doc');
+    file_put_contents($cortado, '%PDF-1.4 sem requerente');
+    $corte->shouldReceive('resposta')->once()->withArgs(fn ($original) => str_ends_with($original, 'matricula.pdf'))
+        ->andReturn(new Symfony\Component\HttpFoundation\BinaryFileResponse($cortado));
+    app()->instance(App\Services\Consultas\Cartorio\DocumentoSemRequerente::class, $corte);
+
+    $r = $this->get('/v1/documentos/'.$lote->id.'/arquivo', hDocumentos($t))->assertOk();
+    expect($r->baseResponse->getFile()->getContent())->toBe('%PDF-1.4 sem requerente');
+});
+
+it('falhou sem cobrança do cartório devolve tudo', function () {
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteDocumento($owner, 'registradores_matricula', ['mensagem' => 'Matrícula não encontrada no cartório.'], ['billable' => false, 'status' => 'fatal']);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', false)
+        ->assertJsonPath('data.0.devolvido', 74.48)->assertJsonPath('data.0.motivo', 'Matrícula não encontrada no cartório.');
+    $this->get('/v1/documentos/'.$lote->id.'/arquivo', hDocumentos($t))->assertNotFound();
+});
+
+it('falhou com sinal de cobrança fica em conferência', function () {
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteDocumento($owner, 'registradores_matricula', [], ['billable' => false, 'status' => 'fatal']);
+    App\Models\ProvedorCusto::create(['provedor' => 'onr', 'slug' => 'visualizacao', 'fonte_chave' => 'registradores_matricula', 'custo_reais' => 44.10,
+        'billable' => true, 'consulta_lote_id' => $lote->id, 'created_at' => now()]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', true)->assertJsonPath('data.0.devolvido', 0.0);
+});
+
+it('protocolo de outra conta ou lote que não é documento dá 404', function () {
+    [, $owner, $t] = contaDocumentos();
+    $outro = User::factory()->create();
+    $alheio = loteDocumento($outro, 'registradores_matricula', []);
+    $daTela = ConsultaLote::create(['user_id' => $owner->id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0]);
+
+    $this->getJson('/v1/documentos/'.$alheio->id, hDocumentos($t))->assertNotFound();
+    $this->getJson('/v1/documentos/'.$daTela->id, hDocumentos($t))->assertNotFound();
+});
