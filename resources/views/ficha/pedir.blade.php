@@ -16,10 +16,16 @@
 @endphp
 
 @section('conteudo')
-    @unless ($conta)<div class="a a--site"><div class="a-tela">@endunless
+    @if ($conta)
+        <header class="a-cab"><h1>Nova ficha</h1></header>
+    @else
+        <div class="a a--site"><div class="a-tela">
+    @endif
     <form class="a-nova" id="ficha-form" data-cotar="{{ MarcaFicha::url('/produtos/'.$slug.'/cotar') }}" data-pagar="{{ MarcaFicha::url('/produtos/'.$slug.'/pagar') }}" data-recibo="{{ json_encode($recibo) }}" novalidate>
         <div>
-            <div class="a-cab"><div><h1>Nova ficha</h1>@unless ($conta)<p>O preço exato aparece antes de você pagar.</p>@endunless</div></div>
+            @unless ($conta)
+                <header class="a-cab"><div><h1>Nova ficha</h1><p>O preço exato aparece antes de você pagar.</p></div></header>
+            @endunless
             <nav class="a-tipos" aria-label="Qual ficha">
                 @foreach ($tipos as [$s, $nome, $texto])
                     <a href="{{ MarcaFicha::url('/produtos/'.$s.'/pedir') }}" @if ($s === $slug) aria-current="page" @endif><strong>{{ $nome }}</strong><span>{{ $texto }}</span></a>

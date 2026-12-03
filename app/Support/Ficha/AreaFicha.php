@@ -163,8 +163,8 @@ class AreaFicha
 
         return [
             'nome' => trim($user->name.' '.$user->sobrenome) ?: $user->email,
-            'email' => $user->email,
-            'plano' => $resumo['plano'] && $resumo['ativa'],
+            'iniciais' => $this->iniciais($user),
+            'plano' => $resumo['ativa'] ? $resumo['plano']?->nome : null,
             'credito' => $resumo['credito'],
             'saldo' => $resumo['saldo'],
             // A barra é o que resta do crédito de um mês do plano (a sobra do mês anterior enche a barra).
