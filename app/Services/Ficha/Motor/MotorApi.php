@@ -84,7 +84,9 @@ class MotorApi implements MotorRelatorios
         }
         [$tipo, $corpo] = $this->corpo((array) $pedido->dados);
         // A referência é a idempotência do lado de lá: timeout nosso e reenvio dão no mesmo relatório.
-        $r = $this->http()->post("/v1/relatorios/relatorio-{$tipo}", $corpo + ['referencia' => 'ficha-'.$pedido->id, 'marca' => 'ficha', 'emolumento_max' => $pedido->emolumento]);
+        // Prazo curto: isto roda dentro do aviso de pagamento do Asaas, que não pode ficar pendurado. Se
+        // estourar, o `conferir` reenvia com a mesma referência.
+        $r = $this->http()->timeout(20)->post("/v1/relatorios/relatorio-{$tipo}", $corpo + ['referencia' => 'ficha-'.$pedido->id, 'marca' => 'ficha', 'emolumento_max' => $pedido->emolumento]);
         if ($r->status() === 422) {
             throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou o pedido.');
         }

@@ -324,8 +324,7 @@ class PedidoFichaService
         $s = $this->motor->situacao($p);
         $status = $s['status'];
         if ($s['devolvido'] !== null && $s['devolvido'] > 0) {
-            // Voltou tudo, volta o que o cliente pagou (pode ter desconto do plano); parcial, o valor até o pago.
-            $this->devolver($p, $s['devolvido'] >= $s['preco'] ? $p->valor : $s['devolvido'], 'Devolução do relatório');
+            $this->devolver($p, $this->naProporcao($p, $s['devolvido'], $s['preco']), 'Devolução do relatório');
         }
         if ($p->status === FichaPedido::PRONTO) {
             return;
@@ -364,6 +363,22 @@ class PedidoFichaService
 
         $this->avisarParado($p, $status === RelatorioPedido::STATUS_AGUARDANDO_DADOS
             ? 'O relatório pede um dado: '.($s['motivo'] ?: 'sem detalhe').' O comprador não tem tela para responder; complete na OficialData, com a conta do relatório.' : null);
+    }
+
+    /**
+     * O que volta ao cliente quando a OficialData devolveria `$devolvido` de `$preco`. O cartório é o mesmo
+     * dos dois lados; o relatório, o cliente pode ter pago com desconto do plano. Então a parte do
+     * relatório volta na proporção do que ele pagou, e o que passa dela (cartório) volta inteiro.
+     */
+    private function naProporcao(FichaPedido $p, float $devolvido, float $preco): float
+    {
+        $relatorioLa = round($preco - $p->emolumento, 2);
+        if ($relatorioLa <= 0 || $devolvido >= $preco) {
+            return $devolvido >= $preco ? $p->valor : min($devolvido, $p->valor);
+        }
+        $relatorioAqui = round($p->valor - $p->emolumento, 2);
+
+        return round(min($devolvido, $relatorioLa) * $relatorioAqui / $relatorioLa + max(0.0, $devolvido - $relatorioLa), 2);
     }
 
     /** Aviso único ao admin de pedido parado, sem mudar o que o comprador vê. */

@@ -207,6 +207,22 @@ it('falhou: devolve ao cliente o que a OficialData devolveria, e o cartório em 
     Notification::assertSentToTimes($this->admin, PedidoFichaAtencaoAdmin::class, 1);
 })->with(['tudo' => [173.1, false, 173.1], 'cartório em conferência' => [129.0, true, 129.0]]);
 
+it('com desconto do plano, a devolução parcial é proporcional ao que o cliente pagou pelo relatório', function () {
+    $p = motorPedido();
+    // O cliente pagou 103,20 pelo relatório (20% de desconto) e 44,10 de cartório; a OficialData cobraria 129 + 44,10.
+    FichaPedido::whereKey($p->id)->update(['valor' => 147.3]);
+    motorApi(['status' => ['status' => 'falhou', 'devolvido' => 129.0, 'em_conferencia' => true] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    // Devolve o relatório inteiro que ele pagou, e nada do cartório, que segue em conferência.
+    expect($p->fresh()->devolvido)->toBe(103.2)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(103.2);
+
+    // Depois, o cartório comprovado volta inteiro.
+    motorApi(['status' => ['status' => 'falhou', 'devolvido' => 173.1, 'em_conferencia' => false] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->devolvido)->toBe(147.3);
+});
+
 it('devolução que chega depois de pronto também vai para o cliente, uma vez', function () {
     $p = motorPedido();
     $pronto = ['status' => 'pronto', 'documento_url' => '/x'] + $GLOBALS['motor']['status'];
