@@ -270,7 +270,9 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_tjsp_falencias_direta` | [tjsp](tjsp/catalogo-operacional.md) | `saj_certidoes` | fora da vitrine |
 | `certidao_tjsp_inventarios` | [tjsp](tjsp/catalogo-operacional.md) | `infosimples` | PF |
 | `certidao_tjsp_inventarios_direta` | [tjsp](tjsp/catalogo-operacional.md) | `saj_certidoes` | fora da vitrine |
-| `tjsp_eproc_distribuicao` | [tjsp](tjsp/catalogo-operacional.md) | `eproc_distribuicao` | PF, PJ |
+| `tjsp_eproc_distribuicao` | [tjsp](tjsp/catalogo-operacional.md) | `eproc_distribuicao` | fora da liberação (02/12/2026) |
+| `tjsp_eproc_distribuicao_primeiro_grau` | [tjsp](tjsp/catalogo-operacional.md) | `eproc_distribuicao` | PF, PJ |
+| `tjsp_eproc_distribuicao_segundo_grau` | [tjsp](tjsp/catalogo-operacional.md) | `eproc_distribuicao` | PF, PJ |
 | `tjsp_eproc_primeiro_grau` | [tjsp](tjsp/catalogo-operacional.md) | `tjsp_eproc` | PF, PJ |
 | `tjsp_eproc_segundo_grau` | [tjsp](tjsp/catalogo-operacional.md) | `tjsp_eproc` | PF, PJ |
 | `tjsp_esaj_primeiro_grau` | [tjsp](tjsp/catalogo-operacional.md) | `esaj` | PF, PJ |

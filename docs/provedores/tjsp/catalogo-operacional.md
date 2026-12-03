@@ -35,7 +35,9 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [certidao_tjsp_criminal_eproc_direta](../../../app/Services/Consultas/Fontes/Advocacia/TjspCriminalEprocDiretaFonte.php) | `eproc_certidoes` | Próprio | sim | fora da vitrine / fora da vitrine | Executa `certidao_tjsp_criminal_eproc` (condicional) |
 | [tjsp_esaj_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEsajPrimeiroGrauFonte.php) | `esaj` | Próprio | sim | sim / sim | Executa `tjsp_primeiro_grau` (condicional) |
 | [tjsp_esaj_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEsajSegundoGrauFonte.php) | `esaj` | Próprio | sim | sim / sim | Executa `tjsp_segundo_grau` (condicional) |
-| [tjsp_eproc_distribuicao](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoFonte.php) | `eproc_distribuicao` | Próprio | sim | sim / sim | — |
+| [tjsp_eproc_distribuicao](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoFonte.php) | `eproc_distribuicao` | Próprio; fora da liberação desde 02/12/2026 (só abre resultados antigos) | não | não / não | — |
+| [tjsp_eproc_distribuicao_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoPrimeiroGrauFonte.php) | `eproc_distribuicao` | Próprio (índice, 1º grau) | sim | sim / sim | — |
+| [tjsp_eproc_distribuicao_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoSegundoGrauFonte.php) | `eproc_distribuicao` | Próprio (índice, 2º grau) | sim | sim / sim | — |
 | [tjsp_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocPrimeiroGrauFonte.php) | `tjsp_eproc` | Próprio | sim (01/12/2026) | sim / sim | — |
 | [tjsp_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocSegundoGrauFonte.php) | `tjsp_eproc` | Próprio | sim (01/12/2026) | sim / sim | — |
 | [tjsp_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspPrimeiroGrauFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / fora da vitrine | → `tjsp_esaj_primeiro_grau` (condicional ao alvo/config) |

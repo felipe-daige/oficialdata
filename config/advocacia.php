@@ -453,7 +453,10 @@ $fontesPublicasValidadas = [
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // TJSP eproc pelo índice da lista de distribuição (2026-10-02). Ver docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
-    'tjsp_eproc_distribuicao',
+    // Por grau desde 02/12/2026; a combinada `tjsp_eproc_distribuicao` saiu da liberação (registrada só
+    // para os resultados antigos abrirem) e a vigilância lê o índice do grau dela.
+    'tjsp_eproc_distribuicao_primeiro_grau',
+    'tjsp_eproc_distribuicao_segundo_grau',
     /*
      * TJPR pela consulta pública do Projudi — 2026-09-21. DESCOBRE por CPF/CNPJ nos dois graus.
      * reCAPTCHA Enterprise por SCORE → SÓ pela saída residencial BR, e o pool queima sob volume.
@@ -1203,7 +1206,9 @@ $fontesPesquisaProcessual = [
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // ✅ TJSP eproc pelo nome da parte (2026-10-02): processos NOVOS do eproc do TJSP, pela lista pública de distribuição.
-    'tjsp_eproc_distribuicao',
+    // Por grau desde 02/12/2026 (consultas sempre separadas).
+    'tjsp_eproc_distribuicao_primeiro_grau',
+    'tjsp_eproc_distribuicao_segundo_grau',
     // ✅ TJPR Projudi (2026-09-21) — descoberta por CPF/CNPJ nos dois graus; disponibilidade diária
     // governada pelo canário/breaker (só vende com pool BR saudável). Ver $fontesPublicasValidadas.
     'tjpr_projudi_primeiro_grau',
@@ -2363,6 +2368,8 @@ return [
         'tjto_eproc_segundo_grau' => 'estadual',
         'trf4_processos_primeiro_grau' => 'federal',
         'tjsp_eproc_distribuicao' => 'estadual',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'estadual',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'estadual',
         'trf4_processos_segundo_grau' => 'federal',
         'trf5_pje_segundo_grau' => 'federal',
         'trf5_pje_primeiro_grau' => 'federal',
@@ -8261,6 +8268,22 @@ return [
             'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
+        'tjsp_eproc_distribuicao_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 49)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'tjsp_eproc_distribuicao_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 49)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
         'trf4_processos_segundo_grau' => [
             'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
@@ -9604,6 +9627,8 @@ return [
         'trf1_pje_segundo_grau' => 'processo judicial justica federal acao trf1 mato grosso goias bahia distrito federal brasilia para maranhao piaui tocantins amazonas acre amapa rondonia roraima cuiaba goiania salvador belem sao luis teresina manaus segunda instancia recurso apelacao agravo',
         'trf4_processos_segundo_grau' => 'processo judicial justica federal recurso apelacao agravo trf4 segunda instancia',
         'tjsp_eproc_distribuicao' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao primeira instancia primeiro grau',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao segunda instancia segundo grau recurso',
         'tjpr_projudi_primeiro_grau' => 'processo judicial projudi acao tribunal de justica parana primeira instancia',
         'tjpr_projudi_segundo_grau' => 'processo judicial recurso apelacao agravo projudi tribunal de justica parana segunda instancia',
         'trf2_processos' => 'processo judicial justica federal acao rio de janeiro espirito santo',
@@ -9681,6 +9706,8 @@ return [
         'trf4_processos_primeiro_grau' => 'pr rs sc parana rio grande do sul santa catarina curitiba porto alegre florianopolis justica federal processo',
         'trf4_processos_segundo_grau' => 'pr rs sc justica federal trf4 recurso apelacao agravo segunda instancia',
         'tjsp_eproc_distribuicao' => 'sp sao paulo eproc processo novo distribuido',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'sp sao paulo eproc processo novo distribuido primeiro grau',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'sp sao paulo eproc processo novo distribuido segundo grau',
         'tjpr_projudi_primeiro_grau' => 'pr parana curitiba processo judicial projudi acao',
         'tjpr_projudi_segundo_grau' => 'pr parana processo judicial recurso apelacao agravo projudi segunda instancia',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
