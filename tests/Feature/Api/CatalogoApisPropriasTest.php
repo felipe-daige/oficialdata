@@ -49,10 +49,14 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
                 expect($registry->get($chaveMulti))->not->toBeNull();
             }
         } elseif ($spec instanceof \App\Services\Api\EspecificacaoOnrEmBreve) {
-            // "Em breve" sem integração (30/11/2026, pedido do Felipe): a fonte ainda não existe, e por
-            // isso a porta TEM de estar fechada, inclusive para admin. Nasceu a fonte, sai desta base.
-            expect($registry->get((string) $spec->chaveFonte()))->toBeNull();
+            // "Em breve" na API (30/11/2026, pedido do Felipe): a porta TEM de estar fechada, inclusive para
+            // admin. Ou a fonte não existe, ou é certidão por tipo (01/12/2026), que só vende pela tela própria:
+            // abrir a tela não pode abrir a API.
+            $fonte = $registry->get((string) $spec->chaveFonte());
+            expect($fonte === null || $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte)->toBeTrue($slug);
+            config(['consultas.registradores.certidoes_tipo.habilitado' => true, 'consultas.registradores.certidoes_tipo.somente_admin' => false]);
             expect(app(CatalogoApisProprias::class)->roteavel($spec))->toBeFalse();
+            config(['consultas.registradores.certidoes_tipo.habilitado' => false, 'consultas.registradores.certidoes_tipo.somente_admin' => true]);
         } else {
             expect($registry->get((string) $spec->chaveFonte()))->not->toBeNull();
         }

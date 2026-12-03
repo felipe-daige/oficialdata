@@ -767,17 +767,25 @@ class CatalogoFontesAvulsas
                     // UFs em que o município deixa de ser escopo e vira obrigatório (`[]` = todas).
                     'municipio_obrigatorio' => \App\Support\EscopoConsulta::municipioObrigatorioEm($chave),
                 ];
-                // Em breve com preço previsto (Felipe, 02/12/2026): taxa decidida + menor emolumento
-                // medido na tabela pública do ONR. Sem as duas metades, segue "Sob consulta".
-                if ($fonte === null && ($previsto = \App\Support\Onr\PrecoPrevistoOnr::paraVitrine($chave, $userId)) !== null) {
+                // Nosso preço no card do RI Digital (Felipe, 02/12/2026): a TAXA, com o valor do cartório à
+                // parte e informado depois do pedido. Vale para o em breve e para a certidão por tipo aberta
+                // (que vai à tela própria, nunca ao carrinho). `preco` guarda o "a partir de" com o cartório.
+                if (! $selecionavel && ($fonte === null || $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte)
+                    && ($previsto = \App\Support\Onr\PrecoPrevistoOnr::paraVitrine($chave, $userId, $fonte !== null)) !== null) {
                     $fontes[array_key_last($fontes)] = [
                         ...$fontes[array_key_last($fontes)],
                         'preco' => $previsto['a_partir_de'],
                         'preco_cheio' => $previsto['a_partir_de'],
-                        'preco_a_partir_de' => true,
+                        'preco_a_partir_de' => $previsto['cartorio'],
                         'preco_sob_consulta' => false,
                         'preco_previsto' => $previsto['texto'],
+                        'preco_taxa' => $previsto['taxa'],
+                        'preco_cartorio' => $previsto['cartorio'],
                     ];
+                    // Aberta com preço: o selo não diz mais "Sob consulta" (o card já mostra a taxa).
+                    if ($estado === 'orcamento') {
+                        $fontes[array_key_last($fontes)]['estado_label'] = self::ESTADO_LABEL['disponivel'];
+                    }
                 }
             }
             if ($fontes !== []) {

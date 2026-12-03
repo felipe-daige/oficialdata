@@ -975,6 +975,8 @@
                                             // nos PDFs. Sem depósito não é pausa da origem, e o card não pode dizer que é.
                                             $rotuloEstado = match (true) {
                                                 $estado === 'disponivel' => 'Ativa',
+                                                // RI Digital aberto pela tela própria, com preço no card (02/12/2026).
+                                                $estado === 'orcamento' && isset($fonte['preco_taxa']) => 'Ativa',
                                                 $estado === 'indisponivel' && ($fonte['motivo_manutencao'] ?? null) === \App\Support\Consultas\ExigeDeposito::MOTIVO => 'Requer depósito',
                                                 $estado === 'indisponivel' => 'Pausada',
                                                 default => $fonte['estado_label'] ?? 'Em manutenção',
@@ -1042,7 +1044,7 @@
                                                              do estado: abre o painel pesquisável. `preventDefault` + `stopPropagation` são
                                                              obrigatórios — o botão vive dentro do <label> do checkbox e, sem eles, abrir a
                                                              lista marcaria a fonte. --}}
-                                                        @if(! ($fonte['preco_sob_consulta'] ?? false) && empty($fonte['preco_previsto']))
+                                                        @if(! ($fonte['preco_sob_consulta'] ?? false) && ! isset($fonte['preco_taxa']))
                                                             @foreach($chipsPainel as $chip)
                                                                 @php $painel = $coberturaModais[$chip['modal']]; @endphp
                                                                 @php $ehMapa = ($painel['icone'] ?? null) === 'mapa'; @endphp
@@ -1182,12 +1184,21 @@
                                             <span class="fonte-opt-rodape flex flex-shrink-0 flex-wrap items-center justify-between border-t border-gray-100" style="column-gap:12px;row-gap:4px;padding-top:12px">
                                                 <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:{{ (($fonte['incluso_na_cota'] ?? false) && ! ($fonte['incluso_no_plano'] ?? false) && ! ($fonte['preco_sob_consulta'] ?? false) && $fonte['preco'] > 0) ? 'min-content' : '0' }}">
                                                 <span class="fonte-opt-preco flex-shrink-0 text-sm leading-tight">
-                                                    @if(! empty($fonte['preco_previsto']))
-                                                        {{-- Em breve com preço previsto (02/12/2026): mesmo desenho do "a partir de", com a origem do número no tooltip. --}}
-                                                        <span class="cursor-default" data-tip-titulo="Preço previsto" data-tip="{{ $fonte['preco_previsto'] }}">
-                                                            <span class="text-sm text-gray-500">previsto a partir de </span>
-                                                            <strong class="text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl((float) $fonte['preco']) }}</strong>
+                                                    @if(isset($fonte['preco_taxa']))
+                                                        {{-- RI Digital (02/12/2026): o NOSSO preço é a taxa; o valor do cartório vem depois do pedido.
+                                                             Em breve leva "previsto"; aberto leva o botão para a tela própria. Detalhe no tooltip. --}}
+                                                        @php $abertoNaTela = ($fonte['orcamento_disponivel'] ?? false) && ! ($modoMonitoramento ?? false); @endphp
+                                                        <span class="cursor-default" style="display:flex;flex-direction:column;gap:2px" data-tip-titulo="{{ $fonte['estado'] === 'em_breve' ? 'Preço previsto' : 'Preço' }}" data-tip="{{ $fonte['preco_previsto'] }}">
+                                                            <span>
+                                                                @if($fonte['estado'] === 'em_breve')<span class="text-sm text-gray-500">previsto </span>@endif
+                                                                <strong class="text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl((float) $fonte['preco_taxa']) }}</strong>
+                                                                @if($fonte['preco_cartorio'])<span class="text-sm text-gray-500"> + cartório</span>@endif
+                                                            </span>
+                                                            @if($fonte['preco_cartorio'])<span class="text-sm text-gray-500" style="display:block;max-width:13rem;white-space:normal">valor do cartório informado após o pedido</span>@endif
                                                         </span>
+                                                        @if($abertoNaTela)
+                                                            <a href="{{ $fonte['orcamento_url'] }}" data-link class="tjgo-orcamento-link font-semibold underline" style="color:var(--ui-action);display:inline-flex;align-items:center;min-height:44px">Ver preço e pedir</a>
+                                                        @endif
                                                     @elseif($fonte['preco_sob_consulta'] ?? false)
                                                         @if(($fonte['orcamento_disponivel'] ?? false) && ! ($modoMonitoramento ?? false))
                                                             <a href="{{ $fonte['orcamento_url'] ?? route('app.consulta.tjgo-assistidas', ['fonte' => $fonte['chave']]) }}" data-link class="tjgo-orcamento-link font-semibold underline" style="color:var(--ui-action);display:inline-flex;align-items:center;min-height:44px">Solicitar orçamento</a>

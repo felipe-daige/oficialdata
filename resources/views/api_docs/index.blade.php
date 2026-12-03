@@ -212,9 +212,9 @@
                                  disputava a linha com os dois preços e caía para baixo no celular.
                                  Fechada ganha o "Em desenvolvimento", na primeira linha do card, e
                                  substitui a antiga seção "Contrato publicado, porta fechada". --}}
-                            @if (! $aberta)
+                            @if (! $aberta && ! in_array($slug, \App\Support\Api\CategoriaApi::SELO_BETA_FECHADA, true))
                                 <span class="api-ref-selo-dev" data-od-tip="Contrato publicado. A rota responde 404 até abrir.">Em desenvolvimento</span>
-                            @elseif ($spec->estado() === \App\Services\Api\Contracts\EspecificacaoApi::BETA)
+                            @elseif (! $aberta || $spec->estado() === \App\Services\Api\Contracts\EspecificacaoApi::BETA)
                                 <span class="api-ref-beta">Beta</span>
                             @endif
                             {{-- Marca oficial do órgão (brasão/logo, 12/11/2026); sem marca, a placa
@@ -271,7 +271,9 @@
                                         </span>
                                     @elseif ($previsto !== null)
                                         <span class="api-ref-preco">
-                                            <span class="api-ref-preco__nota">{{ $previsto['emolumento'] ? 'Preço previsto, a partir de' : 'Preço previsto' }}</span>
+                                            @unless (in_array($slug, \App\Support\Api\CategoriaApi::SELO_BETA_FECHADA, true))
+                                                <span class="api-ref-preco__nota">{{ $previsto['emolumento'] ? 'Preço previsto, a partir de' : 'Preço previsto' }}</span>
+                                            @endunless
                                             <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Avulso</span> {{ $moeda($previsto['avulso']) }}</span>
                                             <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Assinante</span> <strong>{{ $moeda($previsto['assinante']) }}</strong></span>
                                             @if ($previsto['emolumento'])

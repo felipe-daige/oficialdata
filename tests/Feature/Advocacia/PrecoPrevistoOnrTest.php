@@ -44,9 +44,32 @@ it('certidão com estados orçados pelo cartório avisa a taxa da certidão orç
         ->and(P::paraVitrine('registradores_pesquisa_qualificada', null)['texto'])->not->toContain('calcula o valor depois');
 });
 
-it('produto sem taxa decidida não ganha preço', function (string $chave) {
-    expect(P::paraVitrine($chave, null))->toBeNull()->and(P::paraApi($chave))->toBeNull();
-})->with(['registradores_monitor_registral', 'registradores_eprotocolo', 'pesquisa_previa_nacional', 'cnib_indisponibilidade', 'registradores_certidao']);
+it('só ganha preço o produto da lista (o inteiro teor tem o próprio)', function () {
+    expect(P::paraVitrine('registradores_certidao', null))->toBeNull()->and(P::paraApi('registradores_certidao'))->toBeNull();
+});
+
+// Taxas por família (Felipe, 02/12/2026): os quatro que faltavam.
+it('os quatro restantes seguem a família: prévia nacional, monitor, protocolo eletrônico e CNIB', function () {
+    $nac = P::paraVitrine('pesquisa_previa_nacional', null);
+    $mon = P::paraVitrine('registradores_monitor_registral', null);
+    $epr = P::paraVitrine('registradores_eprotocolo', null);
+    $cnib = P::paraVitrine('cnib_indisponibilidade', null);
+    expect($nac)->toMatchArray(['taxa' => 29.9, 'cartorio' => true, 'emolumento_min' => null])
+        ->and($mon)->toMatchArray(['taxa' => 39.9, 'cartorio' => true, 'emolumento_min' => 15.24, 'uf_min' => 'SP'])
+        ->and($epr)->toMatchArray(['taxa' => 59.9, 'cartorio' => true, 'emolumento_min' => null])
+        ->and($cnib)->toMatchArray(['taxa' => 2.99, 'cartorio' => false, 'a_partir_de' => 2.99])
+        ->and(str_replace("\u{00A0}", ' ', $epr['texto']))->toContain('informado após o pedido')
+        ->and($cnib['texto'])->not->toContain('cartório informa');
+    expect(P::paraApi('pesquisa_previa_nacional'))->toBe(['avulso' => 29.9, 'assinante' => 2.9, 'emolumento' => true])
+        ->and(P::paraApi('registradores_monitor_registral'))->toBe(['avulso' => 39.9, 'assinante' => 4.9, 'emolumento' => true])
+        ->and(P::paraApi('registradores_eprotocolo'))->toBe(['avulso' => 59.9, 'assinante' => 7.9, 'emolumento' => true])
+        ->and(P::paraApi('cnib_indisponibilidade'))->toBe(['avulso' => 0.33, 'assinante' => 0.19, 'emolumento' => false]);
+});
+
+it('o texto deixa claro que o valor do cartório vem depois do pedido', function () {
+    $texto = str_replace("\u{00A0}", ' ', P::paraVitrine('registradores_certidao_onus', null)['texto']);
+    expect($texto)->toContain('informado após o pedido')->toContain('R$ 41,14')->not->toContain('—');
+});
 
 it('a taxa segue o plano de quem vê', function () {
     $u = ppDono();
@@ -59,9 +82,26 @@ it('o card "em breve" da vitrine mostra "a partir de" com a explicação, em vez
     $c = ppCard('registradores_pesquisa_qualificada', ppDono()->id);
     expect($c['estado'])->toBe('em_breve')->and($c['selecionavel'])->toBeFalse()
         ->and($c['preco_sob_consulta'])->toBeFalse()->and($c['preco'])->toBe(36.14)->and($c['preco_a_partir_de'])->toBeTrue()
-        ->and(str_replace("\u{00A0}", ' ', $c['preco_previsto']))->toContain('R$ 29,90');
-    expect(ppCard('registradores_monitor_registral', ppDono()->id)['preco_sob_consulta'])->toBeTrue()
+        ->and(str_replace("\u{00A0}", ' ', $c['preco_previsto']))->toContain('R$ 29,90')
+        // Nosso preço no card (Felipe, 02/12/2026): a taxa, com o cartório à parte.
+        ->and($c['preco_taxa'])->toBe(29.9)->and($c['preco_cartorio'])->toBeTrue();
+    expect(ppCard('registradores_monitor_registral', ppDono()->id))->toMatchArray(['preco_sob_consulta' => false, 'preco_taxa' => 39.9])
+        ->and(ppCard('cnib_indisponibilidade', null))->toMatchArray(['preco_taxa' => 2.99, 'preco_cartorio' => false])
         ->and(ppCard('registradores_certidao_onus', null)['preco'])->toBe(81.04);
+});
+
+it('a vitrine mostra a taxa e avisa que o cartório vem depois do pedido', function () {
+    $html = str_replace("\u{00A0}", ' ', $this->actingAs(ppDono())->get('/app/consultas?roadmap=1')->assertOk()->getContent());
+    expect($html)->toContain('R$ 29,90</strong>')->toContain('+ cartório')->toContain('valor do cartório informado após o pedido');
+});
+
+it('certidão por tipo aberta: card com a taxa e o botão para a tela, sem carrinho', function () {
+    config(['consultas.registradores.certidoes_tipo.habilitado' => true, 'consultas.registradores.certidoes_tipo.somente_admin' => false]);
+    $u = ppDono();
+    $c = ppCard('registradores_certidao_onus', $u->id);
+    expect($c)->toMatchArray(['estado' => 'orcamento', 'estado_label' => 'Disponível', 'selecionavel' => false, 'orcamento_disponivel' => true, 'preco_taxa' => 39.9, 'preco_cartorio' => true]);
+    $html = $this->actingAs($u)->get('/app/consultas')->assertOk()->getContent();
+    expect($html)->toContain(route('app.consulta.certidoes-imovel'))->toContain('Ver preço e pedir');
 });
 
 it('na API, o "em breve" publica o par avulso e Integrador mais o emolumento, marcado como previsto', function () {
@@ -70,7 +110,8 @@ it('na API, o "em breve" publica o par avulso e Integrador mais o emolumento, ma
     expect(PrecoVitrineApi::de($q))->toBeNull()
         ->and(PrecoVitrineApi::previsto($q))->toBe(['avulso' => 29.9, 'assinante' => 2.9, 'emolumento' => true, 'previsto' => true])
         ->and(PrecoVitrineApi::previsto($o))->toBe(['avulso' => 39.9, 'assinante' => 4.9, 'emolumento' => true, 'previsto' => true])
-        ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('monitor-registral')))->toBeNull()
+        ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('monitor-registral')))->toBe(['avulso' => 39.9, 'assinante' => 4.9, 'emolumento' => true, 'previsto' => true])
+        ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('indisponibilidade-de-bens')))->toBe(['avulso' => 0.33, 'assinante' => 0.19, 'emolumento' => false, 'previsto' => true])
         ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('pesquisa-previa-bens')))->toBeNull();
 });
 
@@ -102,7 +143,27 @@ it('sem preço previsto quando a faixa não cobre o custo do provedor', function
 });
 
 it('previsto não vale para API aberta nem para spec sem fonte', function () {
-    expect(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('busca-processual-nacional')))->toBeNull()
+    // Busca nacional (sem chave de fonte): o preço próprio dela (Felipe, 02/12/2026: card "Beta").
+    expect(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('busca-processual-nacional')))
+        ->toBe(['avulso' => 3.9, 'assinante' => 2.9, 'emolumento' => false, 'previsto' => true])
         ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('cndt')))->toBeNull()
         ->and(app(CatalogoApisProprias::class)->porSlug('certidao-tjrj-civel')->precos())->toBe(['RJ' => null]);
+});
+
+it('certidão aberta não promete o fluxo orçado que ainda não existe', function () {
+    config(['consultas.registradores.certidoes_tipo.habilitado' => true, 'consultas.registradores.certidoes_tipo.somente_admin' => false]);
+    $texto = str_replace("\u{00A0}", ' ', ppCard('registradores_certidao_vintenaria', ppDono()->id)['preco_previsto']);
+    expect($texto)->toContain('ainda não atendemos')->toContain('nada é cobrado')->not->toContain('R$ 59,90');
+});
+
+it('sem depósito, a certidão já à venda não aparece como prevista', function () {
+    config(['consultas.registradores.certidoes_tipo.habilitado' => true, 'consultas.registradores.certidoes_tipo.somente_admin' => false,
+        'advocacia.fontes_exigem_deposito' => ['registradores_certidao_onus']]);
+    // Saldo sem depósito (bônus ou crédito manual): é esse que a trava barra; saldo zero paga por Pix.
+    $u = User::factory()->create(['credits' => 50, 'cnpj' => '19131243000197', 'cpf' => null]);
+    $c = ppCard('registradores_certidao_onus', $u->id);
+    expect($c['estado'])->not->toBe('em_breve')->and($c['orcamento_disponivel'])->toBeFalse()->and($c['preco_taxa'])->toBe(39.9);
+    $html = $this->actingAs($u)->get('/app/consultas')->assertOk()->getContent();
+    preg_match('~<label class="fonte-opt(?:(?!</label>).)*?Certidão de ônus do imóvel.*?</label>~s', $html, $card);
+    expect($card)->not->toBeEmpty()->and($card[0])->toContain('+ cartório')->not->toContain('>previsto <')->not->toContain('Ver preço e pedir');
 });

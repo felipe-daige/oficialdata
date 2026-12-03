@@ -40,6 +40,12 @@ class CategoriaApi
     private const DESTAQUE_EXTRA = ['certidao-iptu', EspecificacaoBuscaProcessualNacional::SLUG];
 
     /**
+     * Fechadas que o card mostra como "Beta" (Felipe, 02/12/2026: só o desenho). A porta continua
+     * fechada e o filtro segue contando como em desenvolvimento.
+     */
+    public const SELO_BETA_FECHADA = [EspecificacaoBuscaProcessualNacional::SLUG];
+
+    /**
      * Specs sem chave de fonte (orquestram várias fontes), pelo slug. Hoje só a busca nacional,
      * que varre os tribunais da pesquisa processual.
      */
@@ -108,7 +114,7 @@ class CategoriaApi
                 'cor' => CorCategoria::de($chave),
                 'destaque' => $chave === self::DESTAQUE,
                 'specs' => $chave === self::DESTAQUE
-                    ? self::naOrdemDeUso($porGrupo[$chave])
+                    ? self::naOrdemDeUso($porGrupo[$chave], $vitrine)
                     : self::abertasPrimeiro($porGrupo[$chave]),
             ];
         }
@@ -126,14 +132,14 @@ class CategoriaApi
     }
 
     /** @param array<string, EspecificacaoApi> $specs */
-    private static function naOrdemDeUso(array $specs): array
+    private static function naOrdemDeUso(array $specs, bool $vitrine = false): array
     {
-        $posicao = array_flip([
-            ...array_keys((array) config('api.onr_taxas', [])),
-            ...self::DESTAQUE_EXTRA,
-        ]);
+        $cadeia = array_keys((array) config('api.onr_taxas', []));
+        // Na documentação, IPTU e busca nacional abrem o destaque (Felipe, 02/12/2026); fora dela, a
+        // seção do registro de imóveis segue abrindo pela cadeia do cartório.
+        $posicao = array_flip($vitrine ? [...self::DESTAQUE_EXTRA, ...$cadeia] : [...$cadeia, ...self::DESTAQUE_EXTRA]);
         $de = fn (EspecificacaoApi $s): int => $posicao[(string) $s->chaveFonte()] ?? $posicao[$s->slug()] ?? PHP_INT_MAX;
-        // A cadeia, os extras, as demais abertas e, por último, as em desenvolvimento.
+        // Extras e cadeia (na ordem acima), as demais abertas e, por último, as em desenvolvimento.
         uasort($specs, fn (EspecificacaoApi $a, EspecificacaoApi $b) => $de($a) <=> $de($b)
             ?: $b->integravel() <=> $a->integravel()
             ?: strcasecmp($a->nome(), $b->nome()));
