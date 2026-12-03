@@ -232,6 +232,26 @@ do robô) e uma `RegistradoresCertidaoTipoFonte` por produto, para a conferênci
   o PDF desses tipos traz o código do validador (`FonteExigeCodigoNoPdf`); sem ele a entrega cai no caminho de
   entrega manual que já existe; API e card com chamada para a tela na abertura.
 
+### Quesitos, negativa de penhor e usucapião (03/12/2026, R$ 0)
+
+Não aparecem em Dourados nem em São Paulo; aparecem no 1º ao 4º RI de Florianópolis, no 1º ao 4º de Porto Alegre e
+no 1º de Palmas (`ddlTipoCertidao` 13 Por Quesitos, 14 Negativa de Penhor, 16 Usucapião; lá também 12, 15, 17, 19 e 20,
+irmãos do ônus). Medição pela rota `medir-pedido`; telas em `medir-pedido/2026-12-03T19-1*`.
+
+| Tipo | Pedido por | Tela | Preço ao vivo |
+|---|---|---|---|
+| 13 Quesitos | 4 matrícula, 5 transcrição, 9 endereço, 11 registro Livro 3 | as do ônus (`PorMatriculaComComplemento`, `PorTranscricaoComComplemento`, `PorRegistro`); **as perguntas vão em `txtObservacao`** | tabelado: SC 1º R$ 35,20, TO 1º R$ 60,58, 5 dias úteis |
+| 14 Negativa de penhor | 6 nome (só CPF), 11 registro Livro 3 | `PorTipoPessoaGarantia`, `PorRegistro` | tabelado: SC 1º R$ 35,20, TO 1º R$ 60,58 |
+| 16 Usucapião | 13 "Para fins de usucapião" | `PorFinsDeUsucapiao`: **dez anexos** (requerimento, planta, ART, pagamento da ART, memorial, ofício, histórico de posse, certidão de confrontações, procuração, petição), PDF/JPG até 200 MB, por `uploadifive` | não medido |
+
+- Robô: pares `13/4`, `13/5`, `13/11`, `14/6`, `14/11` no `PARES`, campo `quesitos` (10 a 1500 caracteres, sem
+  marcação). As cinco chegaram ao preço ao vivo nos dois cartórios (10 preparos, contêiner temporário com a sessão só
+  leitura e todos os portões pagos desligados); saldo do ONR igual antes e depois (R$ 225,40).
+- Sistema: `CertidoesRiTipo` ganhou os dois produtos e a trava POR PRODUTO `consultas.registradores.certidoes_tipo.fechadas`
+  (`CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_FECHADAS`; padrão = quesitos e penhor). Fechada: card "Em breve", fora da tela,
+  cotação recusada. Abrir = OK do Felipe, linha vazia no `.env`, `config:cache` e workers. Quesitos na tela é caixa de texto.
+- Usucapião fica fora: pede envio dos arquivos do cliente, que a tela e o robô ainda não têm.
+
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
 
 Conferido em 30/11/2026 no site oficial (`indisponibilidade.onr.org.br`, páginas públicas, R$ 0): o menu
@@ -257,7 +277,7 @@ dentro do produto de ônus.
   Os quatro restantes (Felipe, 02/12/2026, "por família"): pesquisa prévia nacional = taxa da prévia, por
   pedido; monitor registral = taxa do inteiro teor; protocolo eletrônico (o cartório calcula) = taxa da cadeia;
   indisponibilidade (CNIB, sem cartório) = consulta comum, R$ 2,99 na tela e faixa própria na API.
-- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12 (seção acima); faltam monitor, e-protocolo, endereço e os 3 tipos não achados.
+- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12, quesitos e penhor em 03/12 (seções acima); faltam monitor, e-protocolo, endereço e usucapião.
 - [ ] Ato pago em alvo próprio, com OK do Felipe, e PDF conferido.
 - [ ] Monitor: confirmar unidade do valor, forma do aviso e cidades atendidas.
 - [ ] Os contratos `.asmx` são públicos, mas chamar exige convênio de parceiro, que não temos. O caminho
@@ -271,6 +291,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-03: quesitos e negativa de penhor no robô e no sistema, provados até o preço (R$ 0, Florianópolis e Palmas), fechados pela trava por produto; usucapião medido (dez anexos), fora por ora.
 - 2026-12-01: sistema das certidões por tipo (F2a): tela, cotação ao vivo, débito único, envio pago uma vez e entrega pela conferência do inteiro teor; só o modo tabelado; portão fechado.
 - 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (344 testes, depois da revisão). Lado Laravel a seguir.
 - 2026-12-02: taxa dos quatro restantes decidida por família; card mostra a taxa + "valor do cartório informado após o pedido" (em breve e aberto); abertura vigiada das 11 certidões por tipo autorizada pelo Felipe.

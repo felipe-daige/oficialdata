@@ -78,7 +78,7 @@ class CertidaoRiTipoPedido
         $this->exigir(self::habilitadaPara($ator), 'As certidões do imóvel ainda não estão disponíveis.');
         $dono = $ator->accountOwner();
         $produto = (string) ($dados['produto'] ?? '');
-        $this->exigir(CertidoesRiTipo::produto($produto) !== null, 'Escolha a certidão.');
+        $this->exigir(CertidoesRiTipo::aberta($produto), 'Escolha a certidão.');
         $this->exigir(! ExigeDeposito::bloqueada($produto, $dono->id), ExigeDeposito::MOTIVO);
         $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
         $this->exigir(Uf::valida($uf), 'Escolha a UF.');

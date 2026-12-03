@@ -78,11 +78,10 @@ test('catalogo nao aceita fonte sem integracao escrita', function () {
     // Exceção pedida pelo Felipe em 30/11/2026: os dezenove produtos do ONR entram "Em breve".
     // A lista é LITERAL: chave nova sem classe continua reprovando, e chave que ganhar a classe sai daqui.
     // 01/12/2026: as 11 certidões por tipo ganharam classe (`RegistradoresCertidaoTipoFonte`) e saíram daqui.
+    // 03/12/2026: quesitos e negativa de penhor também (fechadas pela trava por produto até o OK do Felipe).
     $emBrevePedidas = [
         'registradores_pesquisa_qualificada', 'registradores_monitor_registral',
         'registradores_eprotocolo', 'pesquisa_previa_nacional', 'cnib_indisponibilidade',
-        'registradores_certidao_quesitos',
-        'registradores_certidao_negativa_penhor',
         'registradores_certidao_usucapiao',
     ];
     $registry = app(FonteRegistry::class);

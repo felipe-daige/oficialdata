@@ -105,6 +105,10 @@
                     if (c.campo === 'tipo_pessoa') {
                         return '<label>' + esc(c.rotulo) + ' <select data-campo="tipo_pessoa"><option value="PF">Pessoa física</option><option value="PJ">Pessoa jurídica</option></select></label>';
                     }
+                    if (c.campo === 'quesitos') {
+                        return '<label style="grid-column:1/-1">' + esc(c.rotulo) + ' <textarea data-campo="quesitos" required minlength="10" maxlength="1500" rows="4"'
+                            + ' placeholder="Ex.: Constam ônus reais ou ações reipersecutórias sobre o imóvel?"></textarea></label>';
+                    }
                     return '<label>' + esc(c.rotulo) + ' <input data-campo="' + esc(c.campo) + '"' + (c.obrigatorio ? ' required' : '') + ' maxlength="150" autocomplete="off"></label>';
                 }).join('');
             }

@@ -92,13 +92,19 @@ const CAMPOS = Object.freeze({
   condominio: (v) => (nome(v).length >= 3 && nome(v).length <= 150 ? nome(v) : null),
   produto: (v) => { const p = String(v ?? '').trim(); return p.length >= 2 && p.length <= 60 && !/[<>"]/.test(p) ? p : null; },
   safra: (v) => { const m = String(v ?? '').trim().match(/^(\d{4})\/(\d{4})$/); return m && Number(m[2]) === Number(m[1]) + 1 ? m[0] : null; },
+  // Certidão por quesitos: as perguntas vão no campo "Observações" da tela (medido em 03/12/2026, sem limite
+  // no HTML); 10 a 1500 caracteres, sem marcação.
+  quesitos: (v) => {
+    const t = String(v ?? '').replace(/\r\n?/g, '\n').trim();
+    return t.length >= 10 && t.length <= 1500 && !/[<>]/.test(t) ? t : null;
+  },
 });
 
 /** Rótulo de cada tipo como `normal()` o deixa (é assim que a grade e o `ddlTipoCertidao` são conferidos). */
 export const ROTULO_TIPO = Object.freeze({
   1: 'POSITIVA/NEGATIVA DE PROPRIEDADE', 2: 'VINTENARIA', 4: 'TRANSCRICAO', 5: 'PACTO ANTENUPCIAL',
   6: 'ONUS E ALIENACOES', 7: 'DOCUMENTO ARQUIVADO', 8: 'CONVENCAO DE CONDOMINIO', 9: 'LIVRO 3 - GARANTIAS',
-  10: 'OUTROS REGISTROS LIVRO 3 - AUXILIAR', 21: 'CERTIDAO DA SITUACAO JURIDICA ATUALIZADA DO IMOVEL', 22: 'CERTIDAO AGRONEGOCIO',
+  10: 'OUTROS REGISTROS LIVRO 3 - AUXILIAR', 13: 'POR QUESITOS', 14: 'NEGATIVA DE PENHOR', 21: 'CERTIDAO DA SITUACAO JURIDICA ATUALIZADA DO IMOVEL', 22: 'CERTIDAO AGRONEGOCIO',
 });
 
 /** Rótulo da opção do `ddlPedidoPor` como o portal escreve (medido); compara-se sempre por `normal()`. */
@@ -123,13 +129,16 @@ const porTranscricao = (prefixo, medido) => tela(prefixo, 'btnGerar', (c) => ({
   [`${prefixo}:txtTranscricao`]: c.transcricao, ...(c.data ? { [`${prefixo}:txtData`]: c.data } : {}),
   ...(c.livro ? { [`${prefixo}:txtLivro`]: c.livro } : {}) }),
   { obrigatorios: ['transcricao'], opcionais: ['data', 'livro'], medido });
+/** Quesitos: a mesma tela do par, com as perguntas no "Observações" dela (03/12/2026, 1º RI Florianópolis). */
+const comQuesitos = (base) => Object.freeze({ ...base, portal: (c) => ({ ...base.portal(c), [`${base.tela}:txtObservacao`]: c.quesitos }),
+  obrigatorios: [...base.obrigatorios, 'quesitos'] });
 const porPessoaGarantia = (medido) => tela('PorTipoPessoaGarantia', 'btnGerar4', (c) => ({
   'PorTipoPessoaGarantia:ddlTipoPessoa': '1', 'PorTipoPessoaGarantia:txtNome': c.nome, 'PorTipoPessoaGarantia:txtCpf': mascaraCpf(c.documento) }),
   { obrigatorios: ['nome', 'documento'], medido, soCpf: true });
 
 /**
- * Catálogo FECHADO `tipo/pedido_por` → tela. `medido` = chegou à confirmação ao vivo (R$ 0) em 01/12/2026,
- * pela medição ou pelo próprio preparo: só esses vão ao ato pago (as 20 de hoje). Par novo nasce `false`
+ * Catálogo FECHADO `tipo/pedido_por` → tela. `medido` = chegou à confirmação ao vivo (R$ 0), pela medição
+ * ou pelo próprio preparo: só esses vão ao ato pago (20 em 01/12/2026, mais 5 em 03/12/2026). Par novo nasce `false`
  * (padrão das fábricas) e o preparo o aceita, para provar antes.
  */
 export const PARES = Object.freeze({
@@ -165,6 +174,14 @@ export const PARES = Object.freeze({
   '22/15': tela('PorBuscaDeGarantias', 'btnGerar', (c) => ({ 'PorBuscaDeGarantias:txtCPFCNPJDevedor': mascaraDocumento(c.documento),
     'PorBuscaDeGarantias:txtNomeDevedor': c.nome, 'PorBuscaDeGarantias:ddlProduto': c.produto, 'PorBuscaDeGarantias:txtSafraAno': c.safra }),
   { obrigatorios: ['documento', 'nome', 'produto', 'safra'], medido: true }),
+  // Quesitos (13) e negativa de penhor (14): telas medidas em 03/12/2026 no 1º RI de Florianópolis e no de
+  // Palmas, mesmas do ônus e do Livro 3; as cinco chegaram ao preço ao vivo no mesmo dia (R$ 0, tabelado:
+  // 35,20 e 60,58). Usucapião (16) pede dez anexos (requerimento, planta, ART...) e fica fora deste catálogo.
+  '13/4': comQuesitos(porMatricula(true)),
+  '13/5': comQuesitos(porTranscricao('PorTranscricaoComComplemento', true)),
+  '13/11': comQuesitos(porRegistro(true)),
+  '14/6': porPessoaGarantia(true),
+  '14/11': porRegistro(true),
 });
 
 /** O alvo normalizado, ou `null`: par fora do catálogo, campo desconhecido, obrigatório ausente ou inválido. */
