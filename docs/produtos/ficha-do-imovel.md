@@ -90,7 +90,8 @@ Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão 
   metades iguais com o conteúdo centrado em cada uma (Felipe, 03/12: a coluna fixa de 600 px deixava o
   formulário espremido à direita e o exemplo colado à esquerda em monitor largo).
 - **Botão de tema** (`ficha/partials/tema.blade.php`): no topo, no menu do celular e nas telas de conta.
-  Grava em `localStorage` `oficialdata-theme`; sem escolha, segue o sistema.
+  Grava em `localStorage` `oficialdata-theme`; sem escolha, segue o sistema. A troca
+  esmaece a página inteira em 0,45 s (View Transitions); com movimento reduzido, é na hora.
 - **Fontes:** Manrope e Courier Prime (só nos trechos de documento) hospedadas em `public/css/fonts/`,
   licença OFL ao lado. É exceção da marca: a OficialData segue em Inter.
 - **Cores em hex**, claro e escuro por variável (`--fi-*`); situação por `fi-tom--*`. Piso de 14 px.

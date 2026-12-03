@@ -111,12 +111,18 @@
             var rotular = function () { b.title = b.lastElementChild.textContent = raiz.dataset.theme === 'dark' ? 'Usar o tema claro' : 'Usar o tema escuro'; };
             b.hidden = false;
             rotular();
+            b.addEventListener('tema', rotular);
             b.addEventListener('click', function () {
-                var novo = raiz.dataset.theme === 'dark' ? 'light' : 'dark';
-                raiz.dataset.theme = novo;
-                raiz.style.colorScheme = novo;
-                try { window.localStorage.setItem('oficialdata-theme', novo); } catch (_) {}
-                rotular();
+                var trocar = function () {
+                    var novo = raiz.dataset.theme === 'dark' ? 'light' : 'dark';
+                    raiz.dataset.theme = novo;
+                    raiz.style.colorScheme = novo;
+                    try { window.localStorage.setItem('oficialdata-theme', novo); } catch (_) {}
+                    document.querySelectorAll('[data-tema]').forEach(function (o) { o.dispatchEvent(new Event('tema')); });
+                };
+                // A página inteira esmaece de um tema para o outro. Sem suporte ou com movimento reduzido, troca na hora.
+                if (document.startViewTransition && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(trocar).ready.catch(function () {}); // clique rápido cancela a anterior
+                else trocar();
             });
         });
     </script>
