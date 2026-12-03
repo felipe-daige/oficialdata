@@ -173,10 +173,28 @@ it('conta da Ficha tem cliente próprio no Asaas: acha pela referência, nunca p
     $p = fichaCriar();
 
     Http::assertSent(fn ($r) => $r->method() === 'GET' && str_contains($r->url(), '/v3/customers?')
-        && ($r->data()['externalReference'] ?? null) === 'user:'.$p->user_id);
+        && ($r->data()['externalReference'] ?? null) === 'ficha:user:'.$p->user_id);
     Http::assertNotSent(fn ($r) => $r->method() === 'GET' && str_contains($r->url(), '/v3/customers?') && isset($r->data()['cpfCnpj']));
     Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v3/customers')
-        && $r['externalReference'] === 'user:'.$p->user_id && $r['cpfCnpj'] === '52998224725');
+        && $r['externalReference'] === 'ficha:user:'.$p->user_id && $r['cpfCnpj'] === '52998224725');
+});
+
+it('o CPF digitado na Ficha não vira o cliente do Asaas da conta da OficialData', function () {
+    $user = User::factory()->create(['cpf' => '52998224725']);
+    $deles = ['id' => 'cus_intruso', 'cpfCnpj' => '52998224725', 'externalReference' => 'ficha:user:9', 'email' => 'intruso@exemplo.com'];
+    $garantir = function (array $clientes) use ($user) {
+        Http::swap(new Illuminate\Http\Client\Factory);
+        Http::preventStrayRequests();
+        Http::fake(['*/v3/customers?*' => Http::response(['data' => $clientes]), '*/v3/customers' => Http::response(['id' => 'cus_novo'])]);
+
+        return app(App\Services\Asaas\ClienteAsaas::class)->garantir($user, null);
+    };
+
+    // O Asaas lista o mais novo primeiro: o criado pela Ficha não pode ganhar do antigo.
+    expect($garantir([$deles, ['id' => 'cus_dele', 'cpfCnpj' => '52998224725', 'externalReference' => 'user:'.$user->id]]))->toBe('cus_dele')
+        // Só existe o da Ficha: a conta ganha o próprio, com o e-mail dela.
+        ->and($garantir([$deles]))->toBe('cus_novo');
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && $r['email'] === $user->email && $r['externalReference'] === 'user:'.$user->id);
 });
 
 it('conta da OficialData segue achando o cliente do Asaas pelo CPF', function () {
