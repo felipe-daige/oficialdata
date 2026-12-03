@@ -8,7 +8,11 @@ use App\Models\User;
 use App\Services\Correcao\BcbClient;
 use App\Services\Correcao\IpeadataClient;
 use App\Services\Correcao\SidraClient;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
+
+// Sem trait de banco, os processos do paralelo dividem o mesmo banco e um apaga as linhas do outro.
+uses(DatabaseTransactions::class);
 
 beforeEach(function () {
     $this->mock(IpeadataClient::class)->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));

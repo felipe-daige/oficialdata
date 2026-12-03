@@ -6,7 +6,11 @@ use App\Models\Cliente;
 use App\Models\ItemCustoProcesso;
 use App\Models\LancamentoAtualizacao;
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+
+// Sem trait de banco, os processos do paralelo dividem o mesmo banco e um apaga as linhas do outro.
+uses(DatabaseTransactions::class);
 
 /**
  * Listagem única de cálculos (/app/calculos). Ver docs/produtos/calculos/README.md.
