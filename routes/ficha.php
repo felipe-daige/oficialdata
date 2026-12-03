@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Ficha\AreaFichaController;
 use App\Http\Controllers\Ficha\CompraFichaController;
+use App\Http\Controllers\Ficha\EquipeFichaController;
 use App\Http\Controllers\Ficha\PlanoFichaController;
 use App\Http\Controllers\Ficha\SiteFichaController;
 use App\Support\Ficha\MarcaFicha;
@@ -47,5 +48,12 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::post('/planos/{plano}/assinar', [PlanoFichaController::class, 'assinar'])->where('plano', $planos)->middleware('throttle:5,10,ficha-assinar')->name('planos.assinar');
     Route::get('/conta/plano', [PlanoFichaController::class, 'meuPlano'])->name('conta.plano');
     Route::post('/conta/plano/cancelar', [PlanoFichaController::class, 'cancelar'])->middleware('throttle:5,10,ficha-cancelar')->name('conta.plano.cancelar');
+    // Equipe do plano: o dono convida pelo e-mail, o colega entra pelo link. Também atrás de FICHA_COMPRA.
+    Route::get('/conta/equipe', [EquipeFichaController::class, 'equipe'])->name('conta.equipe');
+    Route::post('/conta/equipe/convidar', [EquipeFichaController::class, 'convidar'])->middleware('throttle:10,10,ficha-convidar')->name('conta.equipe.convidar');
+    Route::post('/conta/equipe/convites/{convite}/cancelar', [EquipeFichaController::class, 'cancelarConvite'])->whereNumber('convite')->name('conta.equipe.convite.cancelar');
+    Route::post('/conta/equipe/membros/{membro}/remover', [EquipeFichaController::class, 'remover'])->whereNumber('membro')->name('conta.equipe.membro.remover');
+    Route::get('/convite/{token}', [EquipeFichaController::class, 'convite'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1,ficha-convite')->name('convite');
+    Route::post('/convite/{token}', [EquipeFichaController::class, 'aceitar'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1,ficha-convite-aceitar')->name('convite.aceitar');
     Route::redirect('/conta', '/conta/pedidos');
 });

@@ -15,6 +15,7 @@
             </div>
             <p class="fi-produto__pergunta">{{ auth()->user()->email }}</p>
             @include('ficha.partials.abas-conta', ['aba' => 'pedidos'])
+            @if (session('status'))<p class="fi-form__aviso" role="status">{{ session('status') }}</p>@endif
             @if ($pedidos->isEmpty())
                 <p>Você ainda não tem pedidos. <a class="fi-link" href="{{ MarcaFicha::url('/produtos/posso-comprar') }}">Ver o relatório Posso comprar?</a></p>
             @else
@@ -23,6 +24,9 @@
                         <li>
                             <a class="fi-link" href="{{ MarcaFicha::url('/pedidos/'.$p->token) }}"><strong>{{ $p->descricao() }}</strong></a>
                             <span>{{ \App\Support\Ficha\ProdutosFicha::buscar($p->produto)['nome'] ?? '' }} · {{ $rotulo[$p->status] ?? $p->status }} · Pedido {{ $p->id }} · {{ $p->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y') }} · <span class="fi-nowrap">R$ {{ number_format($p->valor, 2, ',', '.') }}</span></span>
+                            @if ($p->autor && $p->autor_user_id !== auth()->id())
+                                <span>Pedido por {{ trim($p->autor->name.' '.$p->autor->sobrenome) ?: $p->autor->email }}</span>
+                            @endif
                         </li>
                     @endforeach
                 </ul>

@@ -2,4 +2,5 @@
 <nav class="fi-conta__abas" aria-label="Minha conta">
     <a href="{{ MarcaFicha::url('/conta/pedidos') }}" @if ($aba === 'pedidos') aria-current="page" @endif>Meus pedidos</a>
     <a href="{{ MarcaFicha::url('/conta/plano') }}" @if ($aba === 'plano') aria-current="page" @endif>Meu plano</a>
+    <a href="{{ MarcaFicha::url('/conta/equipe') }}" @if ($aba === 'equipe') aria-current="page" @endif>Equipe</a>
 </nav>

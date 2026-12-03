@@ -205,8 +205,25 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-plano__cancelar { margin-top: 1.5rem; }
 .fi-plano__cancelar summary { cursor: pointer; color: var(--fi-tinta-suave); text-decoration: underline; text-underline-offset: 4px; }
 .fi-plano__cancelar p { margin: .75rem 0; }
-.fi-botao--discreto { background: transparent; color: var(--fi-tinta); border: 1px solid var(--fi-tinta-suave); }
-.fi-botao--discreto:hover { background: var(--fi-papel); color: var(--fi-tinta); }
+/* Dupla classe: `button.fi-botao { border: 0 }` vence a classe sozinha e apagava a borda. */
+.fi-botao.fi-botao--discreto { background: transparent; color: var(--fi-tinta); border: 1px solid var(--fi-tinta-suave); }
+.fi-botao.fi-botao--discreto:hover { background: var(--fi-papel); color: var(--fi-tinta); }
+
+/* Equipe do plano: uma linha por pessoa ou convite, ação à direita. */
+.fi-equipe__vagas { margin: 0 0 .25rem; }
+.fi-equipe { list-style: none; margin: 1.25rem 0 1.5rem; padding: 0; border-top: 1px solid var(--fi-pauta); }
+.fi-equipe li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem 1.25rem; padding: .9rem 0; border-bottom: 1px solid var(--fi-pauta); }
+.fi-equipe__quem { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
+.fi-equipe__quem span { color: var(--fi-tinta-suave); font-size: .9375rem; overflow-wrap: anywhere; }
+.fi-equipe__papel { color: var(--fi-tinta-suave); font-size: .9375rem; }
+.fi-equipe form { margin: 0; }
+.fi-equipe .fi-botao { margin-top: 0; min-height: 44px; padding-block: .5rem; }
+.fi-equipe__convite { max-width: 28rem; }
+@media (max-width: 560px) {
+    .fi-equipe li { grid-template-columns: minmax(0, 1fr) auto; }
+    .fi-equipe__papel { grid-column: 1; grid-row: 2; }
+    .fi-equipe form { grid-column: 2; grid-row: 1 / span 2; }
+}
 .fi-conta__abas { display: flex; gap: 1.5rem; margin: 1rem 0 1.5rem; border-bottom: 1px solid var(--fi-pauta); }
 .fi-conta__abas a { padding: .6rem 0; text-decoration: none; color: var(--fi-tinta-suave); border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 44px; display: inline-flex; align-items: center; }
 .fi-conta__abas a[aria-current="page"] { color: var(--fi-tinta); font-weight: 600; border-bottom-color: var(--fi-carimbo); }

@@ -91,7 +91,8 @@ class AreaFichaController extends Controller
 
         return $this->tela('ficha.conta-pedidos', [
             'titulo' => 'Meus pedidos | '.MarcaFicha::NOME,
-            'pedidos' => FichaPedido::where('user_id', $user->id)->latest('id')->limit(100)->get(),
+            // Os pedidos da conta: com equipe, o dono e os colegas veem todos, com quem pediu.
+            'pedidos' => FichaPedido::with('autor')->where('user_id', $user->accountOwner()->id)->latest('id')->limit(100)->get(),
         ]);
     }
 
