@@ -5,13 +5,21 @@ namespace App\Http\Controllers\Ficha;
 use App\Http\Controllers\Controller;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\ProdutosFicha;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /** Páginas públicas da Ficha do Imóvel: início, um produto e as certidões avulsas. */
 class SiteFichaController extends Controller
 {
-    public function inicio(): View
+    public function inicio(Request $request): View|RedirectResponse
     {
+        // O campo do topo é um formulário GET: funciona sem JavaScript. Só slug conhecido redireciona.
+        $ficha = $request->query('ficha');
+        if (is_string($ficha) && ProdutosFicha::buscar($ficha) !== null) {
+            return redirect()->to(MarcaFicha::url('/produtos/'.$ficha));
+        }
+
         return view('ficha.inicio', [
             'titulo' => MarcaFicha::NOME.': confira o imóvel antes de fechar negócio',
             'descricao' => 'Matrícula explicada, dívidas e processos do vendedor, IPTU e certidões do imóvel, em português simples.',

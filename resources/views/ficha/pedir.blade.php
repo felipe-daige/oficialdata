@@ -2,12 +2,15 @@
 @php use App\Support\Ficha\MarcaFicha; use App\Support\Marca; @endphp
 
 @section('conteudo')
-    <section class="fi-secao">
-        <div class="fi-largura fi-largura--texto">
+    <header class="fi-faixa">
+        <div class="fi-largura">
             <p class="fi-trilha"><a href="{{ MarcaFicha::url('/produtos/'.$produto['slug']) }}">{{ $produto['nome'] }}</a> / Pedir</p>
             <h1>Pedir o relatório</h1>
             <p class="fi-produto__pergunta">O preço aparece antes de você pagar.</p>
-
+        </div>
+    </header>
+    <section class="fi-secao">
+        <div class="fi-largura fi-largura--texto">
             <form class="fi-form" id="ficha-form" data-cotar="{{ MarcaFicha::url('/produtos/'.$produto['slug'].'/cotar') }}" data-pagar="{{ MarcaFicha::url('/produtos/'.$produto['slug'].'/pagar') }}" novalidate>
                 <fieldset>
                     <legend>O imóvel</legend>

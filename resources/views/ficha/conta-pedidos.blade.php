@@ -7,14 +7,18 @@
 @endphp
 
 @section('conteudo')
-    <section class="fi-secao">
-        <div class="fi-largura fi-largura--texto">
+    <header class="fi-faixa">
+        <div class="fi-largura">
             <div class="fi-conta__topo">
                 <h1>Meus pedidos</h1>
                 <form method="POST" action="{{ MarcaFicha::url('/sair') }}">@csrf<button class="fi-link fi-conta__sair" type="submit">Sair</button></form>
             </div>
             <p class="fi-produto__pergunta">{{ auth()->user()->email }}</p>
             @include('ficha.partials.abas-conta', ['aba' => 'pedidos'])
+        </div>
+    </header>
+    <section class="fi-secao">
+        <div class="fi-largura fi-largura--texto">
             @if (session('status'))<p class="fi-form__aviso" role="status">{{ session('status') }}</p>@endif
             @if ($pedidos->isEmpty())
                 <p>Você ainda não tem pedidos. <a class="fi-link" href="{{ MarcaFicha::url('/produtos/posso-comprar') }}">Ver o relatório Posso comprar?</a></p>
