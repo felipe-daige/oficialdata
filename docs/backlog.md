@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 03/12/2026 — Largura e margens compartilhadas nas telas autenticadas da [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 03/12/2026 — Busca e filtros no admin, Meu perfil e saldo no menu da [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 03/12/2026 — Layout de Pedidos e Plano e crédito na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 02/12/2026 — Duas réplicas por padrão na [fila da API](plataforma/api/README.md).

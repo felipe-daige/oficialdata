@@ -50,7 +50,9 @@
     {{-- Área logada: menu lateral escuro no computador, barra embaixo no celular. `$area` é a aba atual. --}}
     <div class="a a-app">
         @include('ficha.partials.area-menu', ['aba' => $area])
-        <main class="a-main" id="conteudo"><div @class(['a-tela', 'a-tela--conta' => in_array($area, ['pedidos', 'plano', 'admin', 'perfil'], true)])>@yield('conteudo')</div></main>
+        <main class="a-main" id="conteudo">
+            <div class="a-tela">@yield('conteudo')</div>
+        </main>
     </div>
     @else
     {{-- Telas de conta (entrar, criar conta, senha) ocupam a janela toda, sem topo nem rodapé. --}}

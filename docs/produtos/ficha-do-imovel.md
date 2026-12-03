@@ -64,7 +64,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   de empresa própria (o documento da compra não é conferido). Liga com `FICHA_COMPRA`.
   Pendente, menor: teto diário de links por e-mail, tempo de resposta igual para e-mail com e sem conta.
 - [x] Perfil com edição de nome, saldo no menu e busca administrativa com filtros e paginação.
-- [x] Pedidos e Plano e crédito com conteúdo centralizado e layout responsivo.
+- [x] Todas as abas da área logada herdam do layout a largura e as margens responsivas.
 - [x] Equipe do plano (02/12/2026): ver "Equipe" abaixo.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
   (DNS, TLS, remetente de e-mail, robots e sitemap).
@@ -110,6 +110,9 @@ https://claude.ai/artifact/Fk9neeMPg3VPpYFV74z7yt). Casca própria: menu lateral
 topo e barra embaixo no celular (`ficha/partials/area-menu.blade.php`, ligada por `$area` no layout).
 CSS em `public/css/ficha-area.css`, JS em `public/js/ficha-area.js`. O que cada tela mostra vem de
 `App\Support\Ficha\AreaFicha`, que só LÊ o que o pedido e o relatório já guardam.
+
+O layout centraliza o conteúdo de todas as abas em até 72 rem, com 16 px de margem lateral no celular.
+Novas abas usam o mesmo contêiner. Cada tela organiza suas colunas dentro dele.
 
 - **Pedidos** (`/conta/pedidos`): fichário, lista à esquerda e ficha aberta à direita. Pix pendente é a
   faixa limão do topo (a única coisa limão da lista); depois Em produção, Prontas e Encerradas. Busca e
@@ -311,6 +314,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-03 — Unificadas as margens e a largura de todas as telas autenticadas, inclusive Equipe, Nova ficha e os estados de Pedidos.
 
 - 2026-12-03 — A área ganhou Meu perfil, saldo sempre visível e triagem de pedidos por situação no admin.
 
