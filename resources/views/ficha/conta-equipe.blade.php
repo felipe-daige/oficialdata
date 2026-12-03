@@ -72,7 +72,7 @@
                     <label>E-mail de quem vai entrar<input type="email" name="email" value="{{ old('email') }}" autocomplete="off" required></label>
                     @error('email')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
                     <button class="fi-botao" type="submit">Enviar convite</button>
-                    <p class="fi-form__ajuda">A pessoa recebe um link e entra sem senha. O convite vale por {{ \App\Services\Ficha\EquipeFicha::DIAS_CONVITE }} dias e ocupa um usuário até ser aceito ou cancelado.</p>
+                    <p class="fi-form__ajuda">A pessoa recebe um link, cria a senha e entra. O convite vale por {{ \App\Services\Ficha\EquipeFicha::DIAS_CONVITE }} dias e ocupa um usuário até ser aceito ou cancelado.</p>
                 </form>
             @endif
         </div>

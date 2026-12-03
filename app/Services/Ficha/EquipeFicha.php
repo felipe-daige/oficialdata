@@ -11,12 +11,13 @@ use App\Services\Accounts\AccountService;
 use App\Support\Ficha\MarcaFicha;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * A equipe do plano da Ficha: o dono convida pelo e-mail e o colega entra pelo link, sem senha.
+ * A equipe do plano da Ficha: o dono convida pelo e-mail e o colega aceita pelo link do convite.
  *
  * Usa a mesma estrutura da OficialData (`accounts`, `account_members`, `account_invitations`, assentos
  * do plano em `AccountService`), com regras mais curtas: só o dono gerencia, todo colega é operador, e
@@ -129,13 +130,14 @@ class EquipeFicha
 
     /**
      * Aceita o convite e devolve quem entra. A posse do link prova o e-mail, como no link de entrar.
-     * `$nome` só é usado (e exigido pela tela) quando a conta nasce aqui.
+     * `$nome` e `$senha` só são usados (e exigidos pela tela) quando a conta nasce aqui; o e-mail já
+     * fica confirmado, porque o link do convite foi para ele.
      */
-    public function aceitar(string $token, ?string $nome, ?string $ip, ?string $userAgent): User
+    public function aceitar(string $token, ?string $nome, ?string $ip, ?string $userAgent, ?string $senha = null): User
     {
         $convite = $this->convite($token) ?? throw new RuntimeException(self::CONVITE_INVALIDO);
 
-        return DB::transaction(function () use ($convite, $nome, $ip, $userAgent) {
+        return DB::transaction(function () use ($convite, $nome, $ip, $userAgent, $senha) {
             $conta = Account::lockForUpdate()->findOrFail($convite->account_id);
             $travado = AccountInvitation::lockForUpdate()->findOrFail($convite->id);
             if (! $travado->isPending()) {
@@ -150,7 +152,10 @@ class EquipeFicha
                 throw new RuntimeException('A equipe já está completa. Fale com quem convidou.');
             }
 
-            $user ??= $this->compradores->criarConta(['nome' => (string) $nome, 'email' => $travado->email], $ip, $userAgent);
+            if ($user === null) {
+                $user = $this->compradores->criarConta(['nome' => (string) $nome, 'email' => $travado->email], $ip, $userAgent);
+                $user->forceFill(['email_verified_at' => now()] + ($senha !== null ? ['password' => Hash::make($senha)] : []))->save();
+            }
             $membro = AccountMember::create([
                 'account_id' => $conta->id,
                 'user_id' => $user->id,

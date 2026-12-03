@@ -276,6 +276,8 @@ html[data-theme="dark"] .fi-exemplo { box-shadow: 0 8px 0 -3px #2C4236, 0 16px 0
 .fi-botao + .fi-form__ajuda { margin-top: .9rem; }
 .fi-form__grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .fi-form label { display: grid; gap: .35rem; font-weight: 550; font-size: .95rem; }
+/* Campos soltos um abaixo do outro (entrar, criar conta): o mesmo respiro da grade. */
+.fi-form > label:not(.fi-form__aceite) + label:not(.fi-form__aceite), .fi-form > label + .fi-form__grade, .fi-form > .fi-form__grade + label:not(.fi-form__aceite) { margin-top: 1rem; }
 .fi-form input:not([type="checkbox"]), .fi-form select, .fi-form__copia textarea {
     width: 100%; min-height: 48px; padding: .6rem .75rem; font: inherit; font-size: 1rem; color: var(--fi-tinta);
     background: var(--fi-folha); border: 1px solid var(--fi-tinta-suave); border-radius: 6px;
@@ -316,6 +318,7 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-plano .fi-botao, .fi-plano .fi-selo { margin-top: auto; align-self: flex-start; }
 .fi-plano .fi-ficha__pergunta + .fi-ficha__pergunta { margin-bottom: 1.25rem; }
 .fi-plano__form { margin-top: 2.5rem; max-width: 44rem; }
+.fi-entrar__outra { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--fi-pauta); }
 .fi-plano__regras-titulo { margin-top: 3rem; }
 .fi-plano__cancelar { margin-top: 1.5rem; }
 .fi-plano__cancelar summary { cursor: pointer; color: var(--fi-tinta-suave); text-decoration: underline; text-underline-offset: 4px; }

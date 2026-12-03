@@ -34,9 +34,16 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
         Route::get('/pedidos/{token}/documento', [CompraFichaController::class, 'documento'])->name('pedido.documento');
     });
 
-    // Área logada (plano 3): link no e-mail, sem senha. Liga com a venda (FICHA_COMPRA).
+    // Área logada: e-mail e senha (Felipe, 03/12/2026). Os links de uso único confirmam o e-mail
+    // (`/entrar/{nonce}`) e criam a senha (`/senha/{nonce}`). Liga com a venda (FICHA_COMPRA).
     Route::get('/entrar', [AreaFichaController::class, 'entrar'])->name('entrar');
-    Route::post('/entrar', [AreaFichaController::class, 'pedirLink'])->middleware('throttle:5,10,ficha-entrar')->name('entrar.pedir');
+    Route::post('/entrar', [AreaFichaController::class, 'entrarComSenha'])->middleware('throttle:10,1,ficha-login')->name('entrar.senha');
+    Route::get('/criar-conta', [AreaFichaController::class, 'criarConta'])->name('criar-conta');
+    Route::post('/criar-conta', [AreaFichaController::class, 'cadastrar'])->middleware('throttle:5,10,ficha-criar-conta')->name('criar-conta.salvar');
+    Route::get('/senha', [AreaFichaController::class, 'esqueci'])->name('senha');
+    Route::post('/senha', [AreaFichaController::class, 'pedirSenha'])->middleware('throttle:5,10,ficha-senha')->name('senha.pedir');
+    Route::get('/senha/{nonce}', [AreaFichaController::class, 'senhaNova'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('senha.link');
+    Route::post('/senha/{nonce}', [AreaFichaController::class, 'salvarSenha'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('senha.salvar');
     Route::get('/entrar/{nonce}', [AreaFichaController::class, 'link'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.link');
     Route::post('/entrar/{nonce}', [AreaFichaController::class, 'confirmar'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.confirmar');
     Route::post('/sair', [AreaFichaController::class, 'sair'])->name('sair');

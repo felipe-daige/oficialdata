@@ -4,57 +4,166 @@ namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
 use App\Models\FichaPedido;
+use App\Models\User;
+use App\Services\Ficha\CompradorFicha;
 use App\Services\Ficha\LoginFicha;
 use App\Support\Ficha\MarcaFicha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Área logada da Ficha: entrar pelo link no e-mail, sair e "Meus pedidos". Liga com a venda. */
+/** Área logada da Ficha: entrar com e-mail e senha, criar conta, criar a senha, sair e "Meus pedidos". Liga com a venda. */
 class AreaFichaController extends Controller
 {
-    private const RESPOSTA = 'Se este e-mail tiver pedidos na Ficha do Imóvel, enviamos um link para entrar. Confira a caixa de entrada e o spam.';
+    private const RESPOSTA_SENHA = 'Se este e-mail tiver conta na Ficha do Imóvel, enviamos um link para criar a senha. Confira a caixa de entrada e o spam.';
+
+    /** @var array<string, string> */
+    private const MENSAGENS = [
+        'required' => 'Preencha todos os campos.',
+        'email' => 'Confira o seu e-mail.',
+        'nome.min' => 'Informe o seu nome.',
+        'password.min' => 'A senha precisa ter pelo menos 8 caracteres.',
+        'password.confirmed' => 'As duas senhas não são iguais.',
+        'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
+    ];
 
     public function __construct(private LoginFicha $login) {}
 
     public function entrar(): Response
     {
         $this->exigir();
+        if ($this->login->podeEntrar(Auth::user())) {
+            return redirect()->to(MarcaFicha::url('/conta/pedidos'));
+        }
 
         return $this->tela('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME]);
     }
 
-    public function pedirLink(Request $request): RedirectResponse
+    public function entrarComSenha(Request $request): RedirectResponse
     {
         $this->exigir();
-        $dados = $request->validate(['email' => 'required|email:rfc|max:190'], ['required' => 'Informe o seu e-mail.', 'email' => 'Confira o seu e-mail.']);
-        $this->login->pedir($dados['email']);
+        $dados = $request->validate(['email' => 'required|email:rfc|max:190', 'password' => 'required|string|max:200'], self::MENSAGENS);
+        $resultado = $this->login->tentar($dados['email'], $dados['password']);
+        $voltar = redirect()->to(MarcaFicha::url('/entrar'));
 
-        return redirect()->to(MarcaFicha::url('/entrar'))->with('status', self::RESPOSTA);
+        if ($resultado instanceof User) {
+            Auth::login($resultado);
+            $request->session()->regenerate();
+
+            return redirect()->to(MarcaFicha::url('/conta/pedidos'));
+        }
+        if ($resultado === 'confirmar') {
+            return $voltar->with('status', 'Confirme o seu e-mail para entrar. Enviamos um link para '.mb_strtolower(trim($dados['email'])).'.');
+        }
+
+        return $voltar->withErrors(['email' => $resultado === 'freio' ? 'Muitas tentativas. Espere alguns minutos e tente de novo.' : 'E-mail ou senha incorretos.'])
+            ->onlyInput('email');
     }
 
-    /** Abrir o link só mostra o botão: quem abre sozinho (antivírus de e-mail) não gasta nem entra. */
+    public function criarConta(): Response
+    {
+        $this->exigir();
+        if ($this->login->podeEntrar(Auth::user())) {
+            return redirect()->to(MarcaFicha::url('/conta/pedidos'));
+        }
+
+        return $this->tela('ficha.criar-conta', ['titulo' => 'Criar conta | '.MarcaFicha::NOME]);
+    }
+
+    /** A resposta é a mesma com e-mail novo ou que já existe: a tela não diz quem tem conta. */
+    public function cadastrar(Request $request, CompradorFicha $compradores): RedirectResponse
+    {
+        $this->exigir();
+        $dados = $request->validate([
+            'nome' => 'required|string|min:3|max:120',
+            'email' => 'required|email:rfc|max:190',
+            'password' => 'required|string|min:8|max:200|confirmed',
+            'aceite_termos' => 'accepted',
+        ], self::MENSAGENS);
+        $email = mb_strtolower(trim($dados['email']));
+
+        $user = $compradores->cadastrar(['nome' => $dados['nome'], 'email' => $email], $dados['password'], $request->ip(), $request->userAgent());
+        if ($user !== null) {
+            $this->login->enviar($user, LoginFicha::CONFIRMAR);
+        } else {
+            // Já existe: a dona de uma conta da Ficha recebe o link de criar senha; a senha dela não muda.
+            $this->login->pedirSenha($email);
+        }
+
+        return redirect()->to(MarcaFicha::url('/entrar'))->with('status', 'Enviamos um link para '.$email.'. Abra o e-mail para confirmar a conta e entrar.');
+    }
+
+    public function esqueci(): Response
+    {
+        $this->exigir();
+
+        return $this->tela('ficha.senha', ['titulo' => 'Criar ou trocar a senha | '.MarcaFicha::NOME]);
+    }
+
+    public function pedirSenha(Request $request): RedirectResponse
+    {
+        $this->exigir();
+        $dados = $request->validate(['email' => 'required|email:rfc|max:190'], self::MENSAGENS);
+        $this->login->pedirSenha($dados['email']);
+
+        return redirect()->to(MarcaFicha::url('/senha'))->with('status', self::RESPOSTA_SENHA);
+    }
+
+    /** Abrir o link só mostra a tela: quem abre sozinho (antivírus de e-mail) não gasta nem entra. */
+    public function senhaNova(Request $request, string $nonce): Response
+    {
+        $this->exigir();
+        $user = $request->hasValidSignature() ? $this->login->quem($nonce, LoginFicha::SENHA) : null;
+        if ($user === null) {
+            return $this->senhaInvalida();
+        }
+
+        return $this->tela('ficha.senha-nova', ['titulo' => 'Criar a senha | '.MarcaFicha::NOME, 'email' => $user->email, 'acao' => $request->fullUrl()]);
+    }
+
+    /** A senha é conferida antes de gastar o link: errar a confirmação não obriga a pedir outro. */
+    public function salvarSenha(Request $request, string $nonce): Response
+    {
+        $this->exigir();
+        if (! $request->hasValidSignature() || $this->login->quem($nonce, LoginFicha::SENHA) === null) {
+            return $this->senhaInvalida();
+        }
+        $dados = $request->validate(['password' => 'required|string|min:8|max:200|confirmed'], self::MENSAGENS);
+        $user = $this->login->consumir($nonce, LoginFicha::SENHA);
+        if ($user === null) {
+            return $this->senhaInvalida();
+        }
+
+        $user->forceFill(['password' => Hash::make($dados['password'])])->save();
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->to(MarcaFicha::url('/conta/pedidos'))->with('status', 'Senha salva. Da próxima vez, entre com o seu e-mail e esta senha.');
+    }
+
+    /** Link de confirmação do e-mail: abrir só mostra o botão. */
     public function link(Request $request, string $nonce): Response
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
             return redirect()->to(MarcaFicha::url('/conta/pedidos'));
         }
-        $user = $request->hasValidSignature() ? $this->login->quem($nonce) : null;
+        $user = $request->hasValidSignature() ? $this->login->quem($nonce, LoginFicha::CONFIRMAR) : null;
         if ($user === null) {
             return $this->linkInvalido();
         }
 
-        return $this->tela('ficha.entrar-confirmar', ['titulo' => 'Entrar | '.MarcaFicha::NOME,
+        return $this->tela('ficha.entrar-confirmar', ['titulo' => 'Confirmar o e-mail | '.MarcaFicha::NOME,
             'email' => $user->email, 'acao' => $request->fullUrl()]);
     }
 
-    /** O clique no botão (POST com CSRF) gasta o link e entra. */
+    /** O clique no botão (POST com CSRF) gasta o link, confirma o e-mail e entra. */
     public function confirmar(Request $request, string $nonce): Response
     {
         $this->exigir();
-        $user = $request->hasValidSignature() ? $this->login->consumir($nonce) : null;
+        $user = $request->hasValidSignature() ? $this->login->consumir($nonce, LoginFicha::CONFIRMAR) : null;
         if ($user === null) {
             return $this->linkInvalido();
         }
@@ -68,6 +177,12 @@ class AreaFichaController extends Controller
     private function linkInvalido(): Response
     {
         return $this->tela('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME,
+            'erroLink' => 'Este link já foi usado ou venceu. Entre com o seu e-mail e a senha: se o e-mail ainda não estiver confirmado, enviamos outro link.']);
+    }
+
+    private function senhaInvalida(): Response
+    {
+        return $this->tela('ficha.senha', ['titulo' => 'Criar ou trocar a senha | '.MarcaFicha::NOME,
             'erroLink' => 'Este link já foi usado ou venceu. Peça um novo abaixo.']);
     }
 
