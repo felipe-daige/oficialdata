@@ -221,3 +221,17 @@ it('o PDF do BI não abaixa o memory_limit do processo', function () {
         ini_set('memory_limit', $antes);
     }
 });
+
+it('o PDF do BI arma o limite de tempo da requisição', function () {
+    [$uid] = semearBiExport();
+
+    $this->actingAs(User::find($uid))->get('/app/bi/exportar-pdf');
+
+    expect(ini_get('max_execution_time'))->toBe('120');
+});
+
+it('o limite de tempo de um teste não passa para o seguinte', function () {
+    // Pest em paralelo (02/12/2026): o `set_time_limit(120)` do BI continuava valendo e matava o
+    // processo em outro teste. Quem zera é o `tearDown` de `Tests\TestCase`.
+    expect(ini_get('max_execution_time'))->toBe('0');
+})->depends('it o PDF do BI arma o limite de tempo da requisição');

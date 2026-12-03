@@ -183,7 +183,8 @@ jobs:
           DB_DATABASE=oficialdata_test php artisan migrate --force --no-interaction
       - name: pest
         run: |
-          mkdir -p storage/logs
+          rm -rf storage/logs/partes
+          mkdir -p storage/logs/partes
           set +e
           # 3 processos (o runner tem `cpus: 3.0`), cada um com banco próprio criado pelo Laravel
           # (`oficialdata_test_test_N`). Cada processo roda ~1/3 da suíte; num processo só ela passou
@@ -191,6 +192,7 @@ jobs:
           # com o Postgres. Ensaio local de 01/12/2026: nomes no JUnit idênticos aos da série, então
           # a linha de base vale para os dois modos.
           php ./vendor/bin/pest --parallel --processes=3 --passthru-php="'-d' 'memory_limit=1536M'" \
+            --tmp-dir="$PWD/storage/logs/partes" \
             --log-junit storage/logs/junit.xml --colors=never > storage/logs/pest.txt 2>&1
           echo "pest saiu com $?"
           tail -40 storage/logs/pest.txt
@@ -200,7 +202,9 @@ jobs:
           # sairiam como "saíram da linha de base" (aviso, não erro): o job ficaria verde sem ter
           # rodado tudo. A suíte tinha 16.723 testes em 01/12/2026; menos de 16.000 é suíte cortada.
           PEST_MINIMO_TESTES: '16000'
-        run: php .github/scripts/compara-linha-de-base.php storage/logs/junit.xml tests/linha-de-base.txt
+          # O mesmo número do `--processes` acima: sem junit.xml, o script lê uma parte por processo.
+          PEST_PROCESSOS: '3'
+        run: php .github/scripts/compara-linha-de-base.php storage/logs/junit.xml tests/linha-de-base.txt storage/logs/partes
       - name: relatório
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -208,6 +212,7 @@ jobs:
           name: pest-relatorio
           path: |
             storage/logs/junit.xml
+            storage/logs/partes/*_junit
             storage/logs/pest.txt
             storage/logs/falhas-atuais.txt
           retention-days: 7

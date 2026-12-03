@@ -9,7 +9,11 @@ use App\Services\Correcao\BcbClient;
 use App\Services\Correcao\IpeadataClient;
 use App\Services\Correcao\PresetSentenca;
 use App\Services\Correcao\SidraClient;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
+
+// Sem trait de banco, os processos do paralelo dividem o mesmo banco e um apaga as linhas do outro.
+uses(DatabaseTransactions::class);
 
 /**
  * F2/F3/F4 da atualização de débito judicial. Ver docs/produtos/calculos/atualizacao-judicial.md.

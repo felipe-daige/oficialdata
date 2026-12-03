@@ -162,14 +162,14 @@ it('o documento entregue sob a chave vendida é servido', function () {
     Storage::fake('local');
     [$lote, $texto, $owner] = loteDiretoApi([]);
     $path = "comprovantes/{$owner->id}/2026/10/matricula.pdf";
-    Storage::disk('local')->put($path, '%PDF-1.4 teste');
+    Storage::disk('local')->put($path, pdfComTexto('matricula'));
     ConsultaResultado::where('consulta_lote_id', $lote->id)->update(['resultado_dados' => json_encode([
         'registradores_matricula_direta' => ['status_consulta' => 'EM_EMISSAO'],
         'registradores_matricula' => ['status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $path],
     ])]);
 
     // Sem PyMuPDF no runner a cópia sem requerente falha fechada (422) — ver `runnerTemPyMuPdf()`
-    // em `InteiroTeorProprioTest`. A imagem de produção tem a biblioteca.
+    // em `tests/Pest.php`. A imagem de produção tem a biblioteca.
     $this->withHeader('Authorization', "Bearer {$texto}")
         ->get("/v1/consultas/{$lote->id}/documento")
         ->assertStatus(runnerTemPyMuPdf() ? 200 : 422);

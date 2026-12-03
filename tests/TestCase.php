@@ -30,4 +30,16 @@ abstract class TestCase extends BaseTestCase
         // Quem testa a leitura da API o redefine junto com `Http::fake`.
         config()->set('provedores.iproyal.token', '');
     }
+
+    /**
+     * `set_time_limit(120)` de um controller vale para a REQUISIÇÃO na web, mas aqui vale para o
+     * processo do Pest inteiro: o teste do PDF do BI armava o relógio e outro teste, minutos depois,
+     * morria com "Maximum execution time", derrubando a suíte em paralelo (02/12/2026).
+     */
+    protected function tearDown(): void
+    {
+        set_time_limit(0);
+
+        parent::tearDown();
+    }
 }

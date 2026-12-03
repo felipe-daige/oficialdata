@@ -3,7 +3,14 @@
 /**
  * Compara o resultado do Pest (JUnit) com a linha de base de falhas conhecidas.
  *
- * Uso: php compara-linha-de-base.php <junit.xml> <linha-de-base.txt>
+ * Uso: php compara-linha-de-base.php <junit.xml> <linha-de-base.txt> [pasta-das-partes]
+ *
+ * Em paralelo cada processo grava o próprio JUnit na pasta das partes (`--tmp-dir`) e o paratest
+ * junta tudo no fim. A junção dele recusa UTF-8 inválido, e o Pest corta o nome da SUÍTE com dataset
+ * no meio do acento (`Str::beforeLast` acha a posição em caracteres e corta em bytes: "it lê a
+ * certid\xC3"); o nome do teste, que é o que a linha de base usa, sai inteiro. Quando a junção falha
+ * as partes ficam na pasta, e são elas que este script lê (03/12/2026). Precisa haver uma parte
+ * inteira por processo (`PEST_PROCESSOS`): faltou uma, o processo morreu e levou os testes dele.
  *
  * - Falha NOVA (não está na linha de base) → sai 1. É o que o CI existe para pegar.
  * - Falha que SAIU da linha de base → aviso para enxugar o arquivo (não falha).
@@ -14,10 +21,19 @@
  * Grava `falhas-atuais.txt` ao lado do JUnit, no formato da linha de base, para que atualizar a
  * linha de base seja copiar o artefato.
  */
-[$script, $junit, $arquivoBase] = $argv + [null, null, null];
+[$script, $junit, $arquivoBase, $pastaPartes] = $argv + [null, null, null, null];
 $resumo = getenv('GITHUB_STEP_SUMMARY') ?: 'php://stdout';
 
-if (! $junit || ! is_file($junit)) {
+$arquivos = $junit && is_file($junit) ? [$junit] : [];
+if (! $arquivos && $pastaPartes) {
+    $arquivos = array_values(array_filter(glob($pastaPartes.'/*_junit') ?: [], fn ($f) => filesize($f) > 0));
+    $processos = (int) (getenv('PEST_PROCESSOS') ?: 1);
+    if ($arquivos && count($arquivos) !== $processos) {
+        fwrite(STDERR, '::error::'.count($arquivos)." parte(s) de JUnit para $processos processos: algum processo morreu. Ver pest.txt.\n");
+        exit(1);
+    }
+}
+if (! $arquivos) {
     fwrite(STDERR, "::error::JUnit não encontrado ($junit) — a suíte não rodou.\n");
     exit(1);
 }
@@ -25,19 +41,21 @@ if (! $junit || ! is_file($junit)) {
 // O JUnit do Pest sai com UTF-8 inválido (o nome do teste é cortado no meio de um acento:
 // "certid\xC3") e com mensagens de falha de vários MB (HTML de tela inteira). Sem `mb_scrub` e
 // LIBXML_PARSEHUGE o arquivo inteiro é recusado — medido no ensaio de 13/10/2026.
-$xml = simplexml_load_string(mb_scrub((string) file_get_contents($junit), 'UTF-8'), 'SimpleXMLElement', LIBXML_PARSEHUGE);
-if ($xml === false) {
-    fwrite(STDERR, "::error::JUnit ilegível ($junit).\n");
-    exit(1);
-}
-
 $total = 0;
 $falhas = [];
-foreach ($xml->xpath('//testcase') as $caso) {
-    $total++;
-    if (isset($caso->failure) || isset($caso->error)) {
-        $falhas[] = trim((string) $caso['class']).'::'.trim((string) $caso['name']);
+foreach ($arquivos as $arquivo) {
+    $xml = simplexml_load_string(mb_scrub((string) file_get_contents($arquivo), 'UTF-8'), 'SimpleXMLElement', LIBXML_PARSEHUGE);
+    if ($xml === false) {
+        fwrite(STDERR, "::error::JUnit ilegível ($arquivo).\n");
+        exit(1);
     }
+    foreach ($xml->xpath('//testcase') as $caso) {
+        $total++;
+        if (isset($caso->failure) || isset($caso->error)) {
+            $falhas[] = trim((string) $caso['class']).'::'.trim((string) $caso['name']);
+        }
+    }
+    unset($xml);
 }
 $falhas = array_values(array_unique($falhas));
 sort($falhas);

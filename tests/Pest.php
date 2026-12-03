@@ -557,3 +557,23 @@ function criarConsolidadoEfd(\App\Models\EfdNota $n, array $attrs): void
         'created_at' => now(), 'updated_at' => now(),
     ], $attrs));
 }
+
+/**
+ * O download de documento de cartório pela API devolve uma CÓPIA sem a identificação do requerente
+ * ({@see \App\Services\Consultas\Cartorio\DocumentoSemRequerente}), gerada por um script Python
+ * que usa PyMuPDF. A imagem de produção tem a biblioteca; a imagem `oficialdata:dev-amd64` do
+ * runner de teste, não — e sem ela a entrega falha FECHADA (422), que é o comportamento correto:
+ * entregar o PDF da origem vazaria justamente o "SOLICITADO POR:" que a cópia existe para ocultar.
+ *
+ * Por isso a asserção do download é condicionada à biblioteca, em vez de ser reescrita para 422:
+ * o que se quer provar é a entrega, não a ausência dela.
+ *
+ * Fica aqui, e não num dos dois arquivos que a usam: em paralelo cada processo só carrega os
+ * arquivos dele, e o outro caía em "undefined function" (03/12/2026).
+ */
+function runnerTemPyMuPdf(): bool
+{
+    exec('python3 -c "import fitz" 2>&1', $saida, $status);
+
+    return $status === 0;
+}
