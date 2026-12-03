@@ -176,13 +176,16 @@ it('estourou a espera sem nada protocolado: falha estornável', function () {
     [$loteId, $participanteId, $userId] = montarLoteParticipante();
     $user = User::find($userId);
 
-    pedidoDoAlvo($user, $participanteId, ['estado' => PesquisaPreviaPedido::ENFILEIRADO]);
+    $pedido = pedidoDoAlvo($user, $participanteId, ['estado' => PesquisaPreviaPedido::ENFILEIRADO]);
 
     rodarLote($loteId, $participanteId, $userId);
 
     expect(blocoDoLote($loteId)['status_consulta'] ?? null)->not->toBe('EM_EMISSAO')
         ->and((float) Cache::get("consulta_estorno:{$loteId}:participante:{$participanteId}", 0))
         ->toBe(12.19);
+
+    // Devolveu ao cliente, saiu da fila: senão o pedido reserva caixa e ainda pode ser pago.
+    expect($pedido->refresh()->estado)->toBe(PesquisaPreviaPedido::FALHA);
 });
 
 /** Reperguntar não pode custar: uma espera de 3 min a cada 3 s viraria dezenas de emolumentos. */

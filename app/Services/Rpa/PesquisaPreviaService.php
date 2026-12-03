@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Rpa\Dto\PesquisaPreviaConsulta;
 use App\Support\Documento;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -123,11 +124,9 @@ class PesquisaPreviaService
         }
 
         $valor = (float) ($pedido->valor_orcado ?? 0);
-        // O próprio pedido já está na conta de `reservado()`; sem isto ele disputaria consigo mesmo.
-        $disponivel = $this->saldo->disponivel($pedido->conta);
-        $comFolga = $disponivel === null ? null : $disponivel + $valor;
+        $disponivel = $this->saldo->disponivel($pedido->conta, $pedido);
 
-        if ($comFolga === null || $comFolga < $valor) {
+        if ($disponivel === null || $disponivel < $valor) {
             return [
                 'pode' => false, 'codigo' => 'SEM_SALDO',
                 'motivo' => 'Saldo pré-pago do ONR insuficiente para o emolumento deste pedido.',
@@ -162,6 +161,51 @@ class PesquisaPreviaService
         }
 
         return ['pode' => true, 'codigo' => null, 'motivo' => null];
+    }
+
+    /**
+     * Retira da fila o pedido cujo cliente vai ser devolvido. Só sai quem não tocou o portal, e a
+     * condição vai no próprio UPDATE: entre ler e gravar, o job pode ter protocolado.
+     *
+     * 🔴 Pedido de relatório (`consulta_lote`) fica: o relatório espera por ele além do lote e devolve
+     * por `RelatorioPedidoService::estornarUf`.
+     */
+    public function desistir(PesquisaPreviaPedido $pedido): bool
+    {
+        return PesquisaPreviaPedido::whereKey($pedido->id)
+            ->where('estado', PesquisaPreviaPedido::ENFILEIRADO)
+            ->whereNull('protocolo')
+            ->whereRaw("coalesce(referencia_tipo, '') <> 'consulta_lote'")
+            ->update([
+                'estado' => PesquisaPreviaPedido::FALHA,
+                'erro' => json_encode([
+                    'codigo' => 'DESISTENCIA',
+                    'mensagem' => 'O tempo de espera acabou sem pedido no portal; o valor voltou ao cliente.',
+                    'anterior' => $pedido->erro,
+                ]),
+            ]) === 1;
+    }
+
+    /**
+     * Grava o que o robô criou no portal. Se o cliente foi devolvido enquanto ele criava, guarda os
+     * números e mantém a falha: criar é grátis, pagar não.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    private function gravarCriacao(PesquisaPreviaPedido $pedido, array $dados): PesquisaPreviaPedido
+    {
+        DB::transaction(function () use ($pedido, $dados) {
+            $linha = PesquisaPreviaPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+            if ($linha->estado === PesquisaPreviaPedido::FALHA) {
+                unset($dados['estado'], $dados['erro']);
+                Log::warning('Pesquisa Prévia criada no portal depois da devolução: não será paga', [
+                    'pedido' => $linha->id, 'protocolo' => $dados['protocolo'] ?? null,
+                ]);
+            }
+            $linha->update($dados);
+        });
+
+        return $pedido->refresh();
     }
 
     /** Emolumento medido da UF (o custo, não o preço de venda). */
@@ -238,17 +282,15 @@ class PesquisaPreviaService
         if (EstadoLeitura::de($r['estado'] ?? 'FALHA') === EstadoLeitura::FALHA) {
             $ctx = (array) ($r['contexto'] ?? []);
 
-            $pedido->update([
+            return $this->gravarCriacao($pedido, [
                 'protocolo' => $ctx['protocolo'] ?? $pedido->protocolo,
                 'pesquisa_slug' => $ctx['slug'] ?? $pedido->pesquisa_slug,
                 'estado' => ($ctx['protocolo'] ?? null) !== null ? PesquisaPreviaPedido::CRIADO : $pedido->estado,
                 'erro' => ['codigo' => $r['codigo'] ?? null, 'mensagem' => $r['mensagem'] ?? null, 'contexto' => $ctx],
             ]);
-
-            return $pedido->refresh();
         }
 
-        $pedido->update([
+        return $this->gravarCriacao($pedido, [
             'estado' => PesquisaPreviaPedido::CRIADO,
             'protocolo' => $r['protocolo'] ?? null,
             'pesquisa_slug' => $r['slug'] ?? null,
@@ -257,8 +299,6 @@ class PesquisaPreviaService
             'saldo_antes' => $r['saldo'] ?? $pedido->saldo_antes,
             'erro' => null,
         ]);
-
-        return $pedido->refresh();
     }
 
     /**

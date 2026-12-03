@@ -1507,3 +1507,9 @@ Nenhum pedido, nenhum ato. WSDLs públicos lidos (`monitorregistral`, `consultae
 
 Lidas a inicial, `relatoriogratuito`, `acessoadvogado`, `sobre` e `validar`. Sem login, nenhum CPF consultado.
 Sem consulta pública de terceiro no menu. Rota de 1 nível inexistente responde 405 (controle), então 405 não prova nada.
+
+## 2026-12-03: pedidos 37, 38 e 39 cancelados e recarga, sem ato pago
+
+Conta 681, API, SE (24,43), SP (7,62) e RJ (122,39): estornados ao cliente (lotes 1248 a 1250) e ainda
+`enfileirado`, reservando R$ 154,44 com R$ 116,54 no portal. Sem protocolo, cobrança ou queda de saldo. Com OK do
+Felipe, `falha` com erro `DESISTENCIA`. Recarga de R$ 150,00 no mesmo dia: portal R$ 266,54, marco registrado.

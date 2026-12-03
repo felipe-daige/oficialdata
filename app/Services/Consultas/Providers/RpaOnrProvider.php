@@ -105,6 +105,13 @@ class RpaOnrProvider implements ConsultaProvider, ProviderReconferivel
         return $pedido === null ? null : $this->respostaDoPedido($pedido->refresh());
     }
 
+    public function desistir(array $raw): ?RespostaProvider
+    {
+        $pedido = PesquisaPreviaPedido::find($raw['pedido_id'] ?? null);
+
+        return $pedido === null || $this->servico->desistir($pedido) ? null : $this->respostaDoPedido($pedido->refresh());
+    }
+
     private function respostaDoPedido(PesquisaPreviaPedido $pedido): RespostaProvider
     {
         return match ($pedido->estado) {
