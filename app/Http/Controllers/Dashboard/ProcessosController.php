@@ -2338,11 +2338,33 @@ class ProcessosController extends Controller
             fn (string $c) => isset($vendaveis[$c]) && in_array($c, $disponiveis, true),
         );
 
+        // PDPJ de reserva: só onde nenhuma fonte própria cobre o tribunal, a mesma regra da busca nacional
+        // (`ComposicaoVarreduraJudicial`). Sem cobertura própria, a reserva inteira; com a própria em um grau
+        // só, a do grau que falta. O modal oferecia a reserva ao lado da própria, com a combinada e as duas por
+        // grau, tudo marcado: o lote 1175 (25/11/2026) pagou o TJMG próprio e três PDPJ do mesmo tribunal.
+        $proprios = [];
+        foreach ($disponiveis as $chave) {
+            $fonte = $vendaveis[$chave] ?? null;
+            if ($fonte !== null && ! ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte && $fonte->reserva())) {
+                foreach ($fonte->tribunaisAtendidos() as $segmento) {
+                    $proprios[$segmento] = array_merge($proprios[$segmento] ?? [], array_map('intval', $fonte->grausAtendidos()));
+                }
+            }
+        }
+
         foreach ($disponiveis as $chave) {
             $fonte = $vendaveis[$chave] ?? null;
 
             if ($fonte === null || \Illuminate\Support\Str::startsWith($chave, array_map(fn (string $c) => $c.'_', $combinadas))) {
                 continue;
+            }
+
+            if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte && $fonte->reserva()) {
+                $cobertos = $proprios[$fonte->segmento()] ?? null;
+                $grau = $fonte->grauReserva();
+                if ($grau === null ? $cobertos !== null : ($cobertos === null || in_array($grau, $cobertos, true))) {
+                    continue;
+                }
             }
 
             $ordem[$chave] = [

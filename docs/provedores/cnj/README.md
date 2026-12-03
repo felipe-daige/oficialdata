@@ -271,6 +271,9 @@ variantes que já existiam para a reserva. STJ e TSE ficam como estão (grau 3).
 - 03/12/2026: o modal "Buscar processos" (tudo marcado por padrão) passou a listar a combinada **e** as por grau do mesmo
   tribunal (PDPJ e TJMT) desde o #117. `ProcessosController::fontesDeBusca()` tira as por grau quando a combinada está na lista.
   Nenhum lote saiu com as chaves por grau entre o deploy e a correção.
+- 03/12/2026: o mesmo modal oferecia o **PDPJ de reserva** ao lado da fonte própria do tribunal, inteiro e por grau,
+  tudo marcado (desde 18/11). Lote 1175 (25/11, conta 595): TJMG próprio nos dois graus e três PDPJ do TJMG, R$ 1,25.
+  `fontesDeBusca()` aplica a regra da busca nacional: reserva só onde nenhuma própria cobre, e só no grau que falta.
 
 Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [ledger](smokes.md#2026-12-02--pdpj-por-grau-no-tjes).
 
