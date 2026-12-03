@@ -858,7 +858,8 @@ return [
         'certidao_tjmt_eleitoral_1g' => 'tjmt',
         'certidao_tjmt_eleitoral_2g' => 'tjmt',
         'tjmt_processos' => 'tjmt',
-        'trf1_pje_processos' => 'trf1',
+        'trf1_pje_primeiro_grau' => 'trf1',
+        'trf1_pje_segundo_grau' => 'trf1',
         'sefaz_mg_protesto' => 'sefaz_mg',
         // IEF é autarquia do SISEMA, o mesmo sistema do SIAM — a marca é a da SEMAD, como lá.
         'certidao_florestal_mg' => 'semad',

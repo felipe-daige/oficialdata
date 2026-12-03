@@ -519,7 +519,14 @@ return [
             'evidencia' => 'docs/provedores/tjmt/smokes.md',
             'limite' => 'Consulta unificada PJe/Apolo/Projudi; paginação e registros restritos podem deixar a relação parcial.',
         ],
-        'trf1_pje_processos' => [
+        'trf1_pje_primeiro_grau' => [
+            // API JSON do PJe 2.x desde 13/11/2026; CPF provado nela no mesmo dia, laço fechado: o
+            // CNJ de uma apelação publicada no DJEN voltou nos DOIS graus (ação e recurso).
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/trf1/smokes.md',
+            'limite' => 'PJe (consulta pública 2.x); acervo físico excluído. Teto de 300 por busca, contornado por partição de data; litigante com mais de 300 autuações num só dia e tempo de resposta deixam períodos pendentes, sempre declarados. Positivo por CPF medido em 13/11/2026 nos dois graus.',
+        ],
+        'trf1_pje_segundo_grau' => [
             // API JSON do PJe 2.x desde 13/11/2026; CPF provado nela no mesmo dia, laço fechado: o
             // CNJ de uma apelação publicada no DJEN voltou nos DOIS graus (ação e recurso).
             'pessoas' => ['PF', 'PJ'],

@@ -27,8 +27,8 @@ tags: [judicial, tribunal, tjsp]
 - [x] Aberta na consulta avulsa (card por grau, escada de preço do TJPR eproc, cota ordinária), na busca nacional
   (`varredura_judicial.fontes`, PF e PJ) e na API (faixa própria). Gate `TJSP_EPROC_PUBLICO_HABILITADO` (padrão
   ligado) desliga sem deploy.
-- [ ] Apagar `TjspEprocProcessosFonte` e `EspecificacaoProcessosTjspEproc` (os dois graus juntos, no ar algumas horas
-  em 01/12/2026), já fora do registro: só no deploy seguinte, depois do reinício dos workers.
+- [x] `TjspEprocProcessosFonte` e `EspecificacaoProcessosTjspEproc` (os dois graus juntos) apagadas em 02/12/2026,
+  depois do deploy que as tirou do registro e reiniciou os workers.
 - [x] Prova em produção depois do deploy (01/12/2026): tela e API, com e sem processo ([ledger](smokes.md)).
 - [x] Teto: `limite_corte` 990 → 800, porque a parte grande volta com 822 a 995 (Banco do Brasil, Itaú, Nubank, INSS).
 

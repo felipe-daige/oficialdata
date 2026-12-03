@@ -287,7 +287,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_tjto_civel_2g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
 | `certidao_tjto_criminal_2g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
 | `certidao_tjto_geral_2g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
-| `trf1_pje_processos` | [trf1](trf1/catalogo-operacional.md) | `trf1_pje` | PF, PJ |
+| `trf1_pje_primeiro_grau` | [trf1](trf1/catalogo-operacional.md) | `trf1_pje` | PF, PJ |
+| `trf1_pje_segundo_grau` | [trf1](trf1/catalogo-operacional.md) | `trf1_pje` | PF, PJ |
 | `trf2_processos` | [trf2](trf2/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf3` | [trf3](trf3/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf3_criminal` | [trf3](trf3/catalogo-operacional.md) | `rpa_trf3` | PF, PJ |

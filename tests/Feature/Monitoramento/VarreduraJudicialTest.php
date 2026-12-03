@@ -96,7 +96,7 @@ test('kit completo contrata todas as candidatas disponiveis sem perder fontes no
         // `tjdft_pje_segundo_grau`, `tjac_esaj_segundo_grau`, `tjrj_eproc_segundo_grau`,
         // `trf4_processos_segundo_grau` e `trf6_eproc_processos`. Os vazios de 02/11 nesses 2º graus
         // eram de amostragem — o CPF de controle não tinha recurso.
-        expect($chaves)->toEqualCanonicalizing(['tjgo_projudi_processos', 'tjmt_processos', 'trf1_pje_processos',
+        expect($chaves)->toEqualCanonicalizing(['tjgo_projudi_processos', 'tjmt_processos', 'trf1_pje_primeiro_grau', 'trf1_pje_segundo_grau',
             'tjdft_pje_segundo_grau', 'tjac_esaj_segundo_grau', 'tjrj_eproc_segundo_grau',
             'trf4_processos_segundo_grau', 'trf6_eproc_processos', 'tjmg_eproc_segundo_grau', 'tjac_eproc_segundo_grau',
             'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
