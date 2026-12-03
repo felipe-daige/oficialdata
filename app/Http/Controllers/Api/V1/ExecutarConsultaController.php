@@ -110,7 +110,7 @@ class ExecutarConsultaController extends Controller
             return $recusa;
         }
 
-        if ($chaveFonte === 'tjgo_projudi_processos') {
+        if (str_starts_with((string) $chaveFonte, 'tjgo_projudi_processos')) {
             $request->validate(['pagina' => ['sometimes', 'integer', 'min:1', 'max:40'],
                 'status_processo' => ['nullable', 'in:arquivado']]);
         }

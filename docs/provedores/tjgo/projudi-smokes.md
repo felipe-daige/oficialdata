@@ -1220,3 +1220,10 @@ Prova autorizada de 14/10 relida: uma ficha pública por CPF, grau 1/Ativo; não
 O preset CPF passou a admitir a prova histórica do Projudi, após autorização do usuário em02/11/2026. Catálogo/saúde e requisitos do alvo continuam obrigatórios. CPF arquivado positivo, PDPJ e acervos físicos permanecem pendentes; não há nova prova externa.
 
 Referências: [contrato Projudi](projudi.md) e [provas](projudi-smokes.md). Bootstrap/catálogo/Blade verificados sem HTTP; nenhuma nova consulta, emissão, solver ou gasto. Este registro comprova a publicação, não novo smoke positivo da origem.
+
+## 2026-12-03: ficha pública por número em paralelo, R$ 0
+
+`GET BuscaProcesso?PaginaAtual=2&ProcessoNumero=<CNJ>` com 17 números do nosso acervo, saída direta, sem
+captcha, sem proxy, rodadas de 5: 15 de 17 fichas em 3,1 s, 4,9 MB; graus 1 (13) e 2 (2). As duas que não
+conferiram (processos de 2009 e 2015) voltaram `200`, "Dados Processo", 63 KB, sem o número pedido: causa
+não apurada. `ResponsaveisPublicosTjgo`: 6 de 6 em 2,2 s. Nenhuma busca por documento nova foi feita.

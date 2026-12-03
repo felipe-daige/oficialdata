@@ -28,7 +28,7 @@ function contaTokenTodas(bool $admin = false): array
 }
 
 beforeEach(function () {
-    foreach (['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'processos-tjgo'] as $slug) {
+    foreach (['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'processos-tjgo-primeiro-grau'] as $slug) {
         Route::middleware(['api', 'api.token', "api.escopo:{$slug}"])
             ->get("/v1/_teste/todas/{$slug}", fn () => response()->json(['ok' => true]));
     }
@@ -41,7 +41,7 @@ it('o token emitido vale para todas as APIs abertas, sem escolher', function () 
     expect($emitido['token']->abilities)->toBe(['consultas:todas']);
     // Nunca o curinga do Sanctum: `*` faria `can()` passar até para escopo que não é de consulta.
     expect($emitido['token']->abilities)->not->toContain('*');
-    foreach (['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'processos-tjgo'] as $slug) {
+    foreach (['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'processos-tjgo-primeiro-grau'] as $slug) {
         $this->app['auth']->forgetGuards();
         $this->withHeader('Authorization', 'Bearer '.$emitido['texto'])->getJson("/v1/_teste/todas/{$slug}")->assertOk();
     }
@@ -53,7 +53,7 @@ it('token antigo, com escopo de uma API só, continua valendo para ela', functio
 
     $this->withHeader('Authorization', 'Bearer '.$texto)->getJson('/v1/_teste/todas/pesquisa-previa-bens')->assertOk();
     $this->app['auth']->forgetGuards();
-    $this->withHeader('Authorization', 'Bearer '.$texto)->getJson('/v1/_teste/todas/processos-tjgo')->assertStatus(403);
+    $this->withHeader('Authorization', 'Bearer '.$texto)->getJson('/v1/_teste/todas/processos-tjgo-primeiro-grau')->assertStatus(403);
 });
 
 it('a tela emite sem pedir APIs e diz que o token chama todas', function () {

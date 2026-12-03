@@ -853,6 +853,8 @@ return [
         'certidao_tjmg_civel' => 'tjmg',
         'certidao_tjmg_criminal' => 'tjmg',
         'tjgo_projudi_processos' => 'tjgo',
+        'tjgo_projudi_processos_primeiro_grau' => 'tjgo',
+        'tjgo_projudi_processos_segundo_grau' => 'tjgo',
         'certidao_tjmt_civel' => 'tjmt',
         'certidao_tjmt_criminal' => 'tjmt',
         'certidao_tjmt_civel_2g' => 'tjmt',

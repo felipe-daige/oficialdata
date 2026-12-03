@@ -263,7 +263,7 @@ it('deriva do config quais fontes dependem da saida residencial', function () {
         // Projudi entra pelo Catalogo do Egresso (residencial obrigatório, sem flag de config).
         // TJBA: sessão e captcha pela residencial desde 16/11/2026 (o ticket de outro IP derruba a sessão).
         'tjba_projudi_primeiro_grau',
-        'tjgo_projudi_processos',
+        'tjgo_projudi_processos', 'tjgo_projudi_processos_primeiro_grau', 'tjgo_projudi_processos_segundo_grau',
         'tjpr_projudi_primeiro_grau',
         'tjpr_projudi_segundo_grau',
         'tjrj_eproc_segundo_grau',
