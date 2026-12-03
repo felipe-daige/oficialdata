@@ -10,6 +10,10 @@
 # do `.env` de produção, provider do RI Digital sem classificação de preço). Fica a legenda do
 # CEAT no mapa, especificação de tela ainda não feita (commit 06e71a00, "testes que ainda falham").
 #
+# 03/12/2026: 25 linhas saíram, não falharam nas duas primeiras rodadas em paralelo com relatório
+# (47035931288 e 47045395956, esta verde na main). AlertaAutoResolveEscopoTest passou numa e falhou
+# na outra: fica.
+#
 # Regra: falha NOVA (fora desta lista) reprova o CI. Consertou um teste? Tire a linha daqui no
 # mesmo PR. Nunca acrescente linha para fazer o CI passar sem dizer no PR por quê.
 # Atualizar: baixar o artefato `pest-relatorio` da execução e copiar `falhas-atuais.txt`.
@@ -35,7 +39,6 @@ Tests\Feature\Advocacia\PrimeiroCardAbertoTest::it abre o primeiro card de fonte
 Tests\Feature\AlertaAutoResolveEscopoTest::it continua resolvendo o que ele mesmo detecta e nao achou mais
 Tests\Feature\Alertas\FranquiaAlertaTest::plano sem franquia nunca é avisado
 Tests\Feature\Api\BuscaNacionalCeatDigitalTest::it a página pública traz a legenda da Justiça do Trabalho sem pintar estado de TRT
-Tests\Feature\Assistente\CatalogoApisTest::it panorama lista só APIs abertas com os dois degraus de preço
 Tests\Feature\Assistente\CorpusPedidosTest::it pedido de diligência de sócio resolve pela pauta, com patrimônio e crédito
 Tests\Feature\Assistente\CpfParcialTest::it com o CPF do alvo, fonte que parte de telefone ou e-mail só vem marcada se a pessoa os citou
 Tests\Feature\Assistente\CpfParcialTest::it sem documento do alvo, o roteiro de localizar pessoa só marca o que acha o CPF
@@ -49,12 +52,6 @@ Tests\Feature\Assistente\RoteiroConsultaTest::it devolve o roteiro da intenção
 Tests\Feature\Assistente\RoteiroConsultaTest::it fonte cara aparece pelo nome mas NÃO vem marcada, e fonte de um estado não vem marcada sem a UF
 Tests\Feature\Assistente\RoteiroConsultaTest::it o roteiro de futuro sócio NOMEIA as fontes que o dono do produto pediu, com preço e marcação
 Tests\Feature\Auth\VerificacaoContatoTest::membro de leitura consegue enviar o codigo
-Tests\Feature\Bi\BiExportPdfDossiesTest::it export PDF com dossies=20 retorna PDF
-Tests\Feature\Bi\BiExportPdfDossiesTest::it export PDF sem dossies continua retornando PDF (regressão)
-Tests\Feature\Bi\BiExportRelatorioTest::it GET /app/bi/exportar-pdf baixa um pdf
-Tests\Feature\Bi\BiExportRelatorioTest::it GET /app/bi/exportar-pdf?cliente_id baixa pdf em modo cliente
-Tests\Feature\Bi\BiExportRelatorioTest::it exportar-pdf aceita o param meses (datas computadas server-side)
-Tests\Feature\Bi\BiExportRelatorioTest::it seta cookie bi_download com o token quando download_token é informado (spinner)
 Tests\Feature\BonusQualificacao\TrialIntegradorTest::it o trial de integrador compra a taxa de cartório e o preço de assinante da API, e abre a porta
 Tests\Feature\Cadastro\SaldoAguardandoConfirmacaoTest::it convida a confirmar o e-mail para ganhar o bônus
 Tests\Feature\CadastrosListasEstruturaTest::it aplica o cockpit vertical aos formulários e perfis de clientes e participantes
@@ -77,7 +74,6 @@ Tests\Feature\Consultas\CatalogoSemNmaisUmAssinaturaTest::it 🔴 o catálogo in
 Tests\Feature\Consultas\CndEstadualDiretaGoTest::it o gate nasce FECHADO no config do repositório
 Tests\Feature\Consultas\CndEstadualDiretaMtTest::it o gate de MT nasce FECHADO na configuração de produção
 Tests\Feature\Consultas\CompletarEntradaFonteTest::it sem telefone do dono da conta recusa ANTES de cobrar e não grava nada
-Tests\Feature\Consultas\ComprovanteComTelaDaOrigemTest::it dá folga de memória só enquanto monta o PDF com a foto e devolve o limite do worker
 Tests\Feature\Consultas\Credito\SerasaFonteTest::it exige_deposito_bloqueia
 Tests\Feature\Consultas\DadosDaReceitaCoberturaTest::it nenhuma declaração está obsoleta — o que foi declarado ainda depende
 Tests\Feature\Consultas\DispensaCadastralTest::it 🔴 dados_receita.tambem_leem cobre exatamente quem depende de razão social ou UF
@@ -146,7 +142,6 @@ Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it Essencial (sem excel) recebe 403 em toda rota de export XLSX with data set "@('post', '/app/participantes/exportar-xlsx')"
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it formats por plano batem com o seeder (free → enterprise)
 Tests\Feature\Entitlements\EntitlementsResiduaisCoberturaTest::it sidebar mantém links reais e marca com cadeado pro Free
-Tests\Feature\Entitlements\ExigeDepositoTest::it a lista de produção mora no nível raiz de config/advocacia.php
 Tests\Feature\Entitlements\PlanoPersonalizadoTest::todas as fontes de tabela ficam gratuitas, na tela e na API, sem tocar no saldo
 Tests\Feature\Entitlements\SubscriptionPlanSeederTest::it a escada de preço, saldo e assentos é monotônica
 Tests\Feature\Entitlements\SubscriptionPlanSeederTest::it expõe capabilities como array tipado
@@ -172,7 +167,6 @@ Tests\Feature\Investigacao\CanvasInvestigacaoTest::it oferece na prévia do alvo
 Tests\Feature\Investigacao\CanvasInvestigacaoTest::it pendura no nó do imóvel a oferta de matrícula com cartório e município já preenchidos
 Tests\Feature\Investigacao\CanvasInvestigacaoTest::it prioriza a rede relacional, separa imóveis e apresenta os dados úteis da matrícula
 Tests\Feature\Investigacao\CanvasInvestigacaoTest::it projeta a matrícula encontrada pela ONR e a desenha como imóvel-indício no canvas
-Tests\Feature\Investigacao\CruzamentoDossieTest::it inclui o cruzamento com corroboração no paraDocumento
 Tests\Feature\LandingDiscoveryTest::it liga a etapa do dossiê à página própria de relatórios
 Tests\Feature\LandingFerramentasPublicasTest::it oferece destinos públicos para as ferramentas da rotina
 Tests\Feature\LandingHomeDemonstracoesTest::it apresenta a órbita com cadastro, mesa e catálogo real
@@ -182,8 +176,6 @@ Tests\Feature\LandingPricingViewTest::it mantém todos os cards de assinatura na
 Tests\Feature\LandingSolutionsViewTest::it vende imobiliária pelo dossiê da pessoa e pelo fluxo registral já operacional
 Tests\Feature\Layout\PendenciasCadastroTest::it mostra o aviso nos dois headers e permite completar os dados pelo perfil
 Tests\Feature\Layout\PendenciasCadastroTest::it preserva pendências após uma correção parcial e recusa telefone inválido
-Tests\Feature\Marketing\FunilMarketingTest::it a etapa do funil é acumulada: quem converteu continua contando como respondeu
-Tests\Feature\Marketing\FunilMarketingTest::it o funil conta cliente e ignora quem trabalha aqui
 Tests\Feature\Monitoramento\VarreduraJudicialTest::kit completo contrata todas as candidatas disponiveis sem perder fontes no lote ou job with data set "@dataset "CPF""
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não conclui a carteira quando o Projudi retorna retry
 Tests\Feature\Oab\CarteiraTribunalOabTest::it não repete a consulta quando o provider já coletou todas as páginas da carteira
@@ -191,10 +183,8 @@ Tests\Feature\Oab\CarteiraTribunalOabTest::it rejeita carteira Projudi inconsist
 Tests\Feature\Oab\CarteiraTribunalOabTest::it rejeita carteira Projudi inconsistente antes de gravar vínculos with data set "@dataset "faltando processo""
 Tests\Feature\Oab\CarteiraTribunalOabTest::it rejeita carteira Projudi inconsistente antes de gravar vínculos with data set "@dataset "outro tribunal""
 Tests\Feature\Oab\CarteiraTribunalOabTest::it rejeita carteira Projudi inconsistente antes de gravar vínculos with data set "@dataset "truncada""
-Tests\Feature\Onr\BuscaMapaTest::it consulta sem alvo PF PJ retorna ocorrência sem emitir documento ou debitar
 Tests\Feature\ParticipanteScoreDetalhamentoTest::it perfil consolida certidões anteriores quando a consulta mais recente é apenas cadastral
 Tests\Feature\Participantes\ParticipanteFichaPreviewTest::it ficha mostra bloco de movimentacoes e botao de dossie
-Tests\Feature\Participantes\ParticipantesListaMovimentacaoTest::it gera dossie em lote de participantes (PDF) para os ids selecionados
 Tests\Feature\Pdf\PesquisaPreviaPdfTest::it limita a tabela do PDF e avisa o total quando a busca traz milhares de matrículas
 Tests\Feature\PerfilCnpjUnificadoTest::participante CPF mantém a sequência com estados não aplicáveis
 Tests\Feature\PerfilOrigemImportacaoTest::it perfil do participante mantém a assinatura ativa no mesmo fluxo vertical
@@ -211,24 +201,14 @@ Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito 
 Tests\Feature\Planos\EscadaOrdinarias20261009Test::orçamento, pedido e débito dos cinco relatórios seguem o plano da conta with data set "@dataset "Trial Comercial""
 Tests\Feature\Planos\EscadaOrdinarias20261009Test::vitrines públicas e autenticada usam o mesmo card e cotas atuais
 Tests\Feature\Planos\MatrizEscada2026Test::a matriz mostra OAB ilimitada, certidões e consultas por plano
-Tests\Feature\Planos\PlanosInvestigativosCatalogoTest::planos:semear grava só os códigos pedidos
 Tests\Feature\Planos\PlanosViewTest::it deriva os valores da matriz das capabilities do plano
 Tests\Feature\Planos\PlanosViewTest::it explicita integração por API a partir do Pro no cabeçalho da seção
 Tests\Feature\Planos\PlanosViewTest::it expõe o armazenamento incluído em cada tier
 Tests\Feature\Planos\PlanosViewTest::it expõe uso pago sem teto e a proteção do gratuito
 Tests\Feature\Planos\PlanosViewTest::it planos simples: 4 cards pagos com público, "Mais escolhido" no Pro e a matriz completa recolhida
-Tests\Feature\Provedores\LedgerCustoProvedorTest::it chamada não faturada e sem preço declarado não vira linha
-Tests\Feature\Provedores\LedgerCustoProvedorTest::it ignora chamada não faturada que não custou nada
-Tests\Feature\Provedores\LedgerCustoProvedorTest::it não inventa custo quando o provedor diz faturado mas não manda preço
 Tests\Feature\Provedores\MensalidadeIproyalTest::it residencial: fontes derivadas do egresso, consumo desde o pagamento e valor em dólar
-Tests\Feature\Provedores\PainelProvedoresTest::it concilia o dia UTC uma vez e inclui os vencimentos na data contratada
-Tests\Feature\Provedores\PainelProvedoresTest::it filtra despesas e extrato sem duplicar recarga ou acerto nem somar dólares
-Tests\Feature\Provedores\PainelProvedoresTest::it restringe lançamentos ao admin e valida provedor, precisão e descrição
-Tests\Feature\Provedores\TempoPorFonteTest::it grava a duração de toda chamada, com a fonte e o lote do contexto
-Tests\Feature\Provedores\TempoPorFonteTest::it grava também a chamada que estourou em exceção — e a exceção segue viva
 Tests\Feature\Relatorios\CoberturaRelatoriosTest::it MS inclui cível e criminal por CPF somente após liberação e distingue o recorte do Inquilino
 Tests\Feature\Relatorios\DossieJudicialTest::fonte que nao e certidao judicial nunca entra no dossie
-Tests\Feature\Relatorios\MontarRelatorioTest::it auditoria deduplica arquivos compartilhados e preserva pedidos sem inventar IA gratuita
 Tests\Feature\Relatorios\RelatorioBensTest::it Bens sugere cartório na sede conhecida quando os estados não foram informados
 Tests\Feature\Relatorios\RelatorioBensTest::it aplica desconto da escada só ao relatório e preserva piso com impostos e pesquisas
 Tests\Feature\Relatorios\RelatorioBensTest::it cartório escolhido explicitamente soma emolumentos e taxas ao orçamento
@@ -245,7 +225,6 @@ Tests\Feature\Rpa\PesquisaPreviaFonteTest::it o parâmetro publicado pela spec v
 Tests\Feature\Rpa\PesquisaPreviaFonteTest::it o preço acompanha o emolumento da UF — não existe preço único nesta fonte
 Tests\Feature\Saldo\SaldoViewTest::it usa a validade do trial do config (não hardcoda 30 dias)
 Tests\Feature\Saude\PainelFontesPropriasTest::it suspensão à mão aparece como suspensa, com o motivo
-Tests\Feature\Saude\PortaPjeManualTest::it saída direta não lança custo, e recusa da borda não aprova a porta
 Tests\Feature\Saude\VerificacaoManualTest::it fonte do canário de site simples verifica de graça pelo alvo dela
 Tests\Feature\Saude\VerificacaoManualTest::it pedir enfileira uma vez e trava a mesma corrida por 5 minutos
 Tests\Feature\ScoreFiscalViewTest::it detalhe inline usa badges compactos com tooltip
