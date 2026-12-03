@@ -21,7 +21,8 @@ tags: [judicial, tribunal, trf1, pje]
 - [x] 03/12/2026: 2º grau **fora da venda** (decisão do Felipe), em `advocacia.fontes_em_manutencao`. O host segue `403` ao
   nosso servidor (GET direto) e a consulta do provider voltou `retry`, R$ 0. Sai da vitrine, do modal de busca e da busca
   nacional, onde o PDPJ de reserva (`pdpj_processos_trf1_g2`) cobre o grau; a API responde `602`, sem cobrar. O 1º grau segue.
-- [ ] Remedir o 2º grau pelo nosso servidor; com `200`, tirar a linha da manutenção. A saída residencial não foi testada.
+- [x] 03/12/2026, 12h: remedido pelo nosso servidor. 1º grau `200` na API; 2º grau `403` com página de desafio do Cloudflare ("Just a moment..."), na raiz e na API. Não contornar; segue em manutenção.
+- [ ] Remedir o 2º grau quando houver sinal de volta; com `200`, tirar a linha da manutenção. A saída residencial não foi testada.
 - [x] 03/12/2026: o **1º grau também estava fora** desde 30/11: o canário do 2º grau (`http_trf1_2g`, 403) cobria as duas
   fontes por grau. Cada alvo passa a cobrir só o seu grau (`slugs`), e a `PortaDeVenda` devolve a fonte derrubada por um
   alvo que deixou de cobri-la no VIVO de quem a cobre. O 1º grau volta sozinho na primeira rodada verde depois do deploy.

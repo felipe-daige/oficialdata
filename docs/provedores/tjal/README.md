@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-12-03
 owner: OficialData
 tags: [judicial, tribunal, tjal]
 ---
@@ -79,6 +79,7 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 ## Log
 
+- 2026-12-03 — **PDPJ combinada ao lado do e-SAJ** no modal "Buscar processos" e na busca nacional ([regra](../tjmg/README.md#log)). Medição R$ 0 na PDPJ por um CNPJ de concessionária: 4 dos 100 primeiros são `50…/2026` de juizados especiais de Arapiraca e da Capital, unidades que migram para o eproc, onde a fonte própria segue fechada por 403. A fonte própria não foi consultada nesta medição (captcha pago).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 
 ## Auditoria do kit CNPJ — 01/11/2026

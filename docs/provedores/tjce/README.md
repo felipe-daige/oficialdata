@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-22
+atualizado: 2026-12-03
 owner: OficialData
 tags: [judicial, tribunal, tjce]
 ---
@@ -65,6 +65,7 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 ## Log
 
+- 2026-12-03 — **PDPJ combinada ao lado do e-SAJ e do PJe** no modal "Buscar processos" e na busca nacional ([regra](../tjmg/README.md#log)). Medição R$ 0: um CNPJ lido em 20/11 pelas três fontes próprias deu 9 processos; a PDPJ trouxe 6 que elas não têm, 4 agravos `3…` do PJe do 2º grau (a própria só lê por número) e 2 de distribuição cancelada. A própria tem 1 que a PDPJ não tem: as duas se completam.
 - [x] 2026-10-25 — Leitor compartilhado reconhece `ativo/passivo` do PJe e separa advogados/documentos; ficha destaca logo, localização e portal do grau/sistema salvo. Contrato em [pje.md](pje.md); conferência local no [ledger](smokes.md), sem reconsulta.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-24 — PJe por número, 1º e 2º grau (`tjce_pje_*`): o `3036376-49.2024`, monitorado desde 21/09 e "não localizado" no e-SAJ, passa a ser lido no PJe com a apelação no 2º grau. Medição gratuita no [ledger](smokes.md).
