@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
 use App\Services\Ficha\AssinaturaFicha;
+use App\Services\Ficha\PedidoFichaService;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\PaginaFicha;
+use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,12 +16,23 @@ use Illuminate\View\View;
 /** Páginas públicas da Ficha do Imóvel: início, um produto e as certidões avulsas. */
 class SiteFichaController extends Controller
 {
+    private const UFS = ['AC' => 'Acre', 'AL' => 'Alagoas', 'AP' => 'Amapá', 'AM' => 'Amazonas', 'BA' => 'Bahia', 'CE' => 'Ceará',
+        'DF' => 'Distrito Federal', 'ES' => 'Espírito Santo', 'GO' => 'Goiás', 'MA' => 'Maranhão', 'MT' => 'Mato Grosso',
+        'MS' => 'Mato Grosso do Sul', 'MG' => 'Minas Gerais', 'PA' => 'Pará', 'PB' => 'Paraíba', 'PR' => 'Paraná', 'PE' => 'Pernambuco',
+        'PI' => 'Piauí', 'RJ' => 'Rio de Janeiro', 'RN' => 'Rio Grande do Norte', 'RS' => 'Rio Grande do Sul', 'RO' => 'Rondônia',
+        'RR' => 'Roraima', 'SC' => 'Santa Catarina', 'SP' => 'São Paulo', 'SE' => 'Sergipe', 'TO' => 'Tocantins'];
+
     public function inicio(Request $request): View|RedirectResponse
     {
         // O campo do topo é um formulário GET: funciona sem JavaScript. Só slug conhecido redireciona.
         $ficha = $request->query('ficha');
         if (is_string($ficha) && ProdutosFicha::buscar($ficha) !== null) {
-            return redirect()->to(MarcaFicha::url('/produtos/'.$ficha));
+            $uf = $request->query('uf');
+            $pedir = config('app.ficha_compra') && array_key_exists($ficha, PedidoFichaService::PRODUTOS)
+                && is_string($uf) && array_key_exists($uf, self::UFS);
+
+            // Com o estado escolhido, vai direto ao pedido; sem ele (ou com a venda desligada), à página.
+            return redirect()->to(MarcaFicha::url('/produtos/'.$ficha.($pedir ? '/pedir?uf='.$uf : '')));
         }
 
         return view('ficha.inicio', [
@@ -27,6 +41,9 @@ class SiteFichaController extends Controller
             'canonical' => MarcaFicha::url('/'),
             'produtos' => ProdutosFicha::todos(),
             'certidoes' => ProdutosFicha::certidoes(),
+            'paginas' => PaginaFicha::todas(),
+            'precos' => self::precos(),
+            'ufs' => self::UFS,
             // Os planos só aparecem quando dá para assinar: com a venda desligada, /planos não existe.
             'planos' => config('app.ficha_compra') ? app(AssinaturaFicha::class)->planos() : collect(),
         ]);
@@ -41,8 +58,19 @@ class SiteFichaController extends Controller
             'descricao' => $produto['pergunta'],
             'canonical' => MarcaFicha::url('/produtos/'.$slug),
             'produto' => $produto,
+            'pagina' => PaginaFicha::de($slug),
+            'precos' => $precos = self::precos(),
+            'preco' => $preco = $precos[$slug] ?? null,
+            // A busca de bens só oferece estado com preço; os outros, os 27.
+            'ufs' => $slug === 'imoveis-da-pessoa' && ($preco['ufs'] ?? []) !== [] ? array_intersect_key(self::UFS, $preco['ufs']) : self::UFS,
             'outros' => array_values(array_filter(ProdutosFicha::todos(), fn (array $p) => $p['slug'] !== $slug)),
         ]);
+    }
+
+    /** @return array<string, array{base: float, ufs: array<string, array{taxa: float, busca: float}>}> vazio com a venda desligada */
+    private static function precos(): array
+    {
+        return config('app.ficha_compra') ? PrecosVitrine::todos() : [];
     }
 
     public function certidoes(): View
