@@ -43,14 +43,17 @@
 </head>
 <body class="fi">
     <a class="fi-pular" href="#conteudo">Pular para o conteúdo</a>
+    {{-- Telas de conta (entrar, criar conta, senha) ocupam a janela toda, sem topo nem rodapé. --}}
+    @unless ($telaCheia ?? false)
     <header class="fi-topo">
         <div class="fi-largura fi-topo__linha">
             <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">
                 @include('ficha.partials.icone', ['nome' => 'marca', 'classe' => 'fi-marca__icone', 'traco' => '1.5'])
-                <span class="fi-marca__nome">{{ MarcaFicha::NOME }}<small>{{ MarcaFicha::LEMA }}</small></span>
+                <span class="fi-marca__nome">{{ MarcaFicha::NOME }}<small>{{ MarcaFicha::ASSINATURA }}</small></span>
             </a>
             <nav class="fi-nav" aria-label="Principal">@include('ficha.partials.menu')</nav>
             <div class="fi-topo__acoes">
+                @include('ficha.partials.tema')
                 @if (config('app.ficha_compra'))
                     @if (app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()))
                         <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/conta/pedidos') }}">Minha conta</a>
@@ -61,16 +64,18 @@
                 {{-- Menu do celular sem JavaScript. --}}
                 <details class="fi-menu">
                     <summary aria-label="Menu">@include('ficha.partials.icone', ['nome' => 'menu'])</summary>
-                    <nav aria-label="Menu">@include('ficha.partials.menu')</nav>
+                    <nav aria-label="Menu">@include('ficha.partials.menu')@include('ficha.partials.tema')</nav>
                 </details>
             </div>
         </div>
     </header>
+    @endunless
 
     <main id="conteudo">
         @yield('conteudo')
     </main>
 
+    @unless ($telaCheia ?? false)
     <footer class="fi-rodape">
         <div class="fi-largura">
             <div class="fi-rodape__linha">
@@ -97,6 +102,23 @@
     <script>
         // Item que aponta para a própria página não recarrega: fecha o menu para mostrar o destino.
         document.querySelector('.fi-menu').addEventListener('click', function (e) { if (e.target.closest('a')) this.open = false; });
+    </script>
+    @endunless
+    <script>
+        // Botão de tema. A escolha fica no mesmo localStorage que o script do topo da página lê.
+        document.querySelectorAll('[data-tema]').forEach(function (b) {
+            var raiz = document.documentElement;
+            var rotular = function () { b.title = b.lastElementChild.textContent = raiz.dataset.theme === 'dark' ? 'Usar o tema claro' : 'Usar o tema escuro'; };
+            b.hidden = false;
+            rotular();
+            b.addEventListener('click', function () {
+                var novo = raiz.dataset.theme === 'dark' ? 'light' : 'dark';
+                raiz.dataset.theme = novo;
+                raiz.style.colorScheme = novo;
+                try { window.localStorage.setItem('oficialdata-theme', novo); } catch (_) {}
+                rotular();
+            });
+        });
     </script>
     @stack('scripts')
 </body>

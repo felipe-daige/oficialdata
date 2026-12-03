@@ -1,5 +1,10 @@
 <?php
 
+use App\Models\User;
+use App\Services\Consultas\Cartorio\EmolumentosOnr;
+use App\Services\Relatorios\ComposicaoBens;
+use App\Support\Ficha\PaginaFicha;
+use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -57,8 +62,8 @@ it('documentos avulsos abrem, com um nome só no menu, no caminho, no título e 
 });
 
 it('produto que o motor ainda não entrega aparece como em breve', function () {
-    $this->get(FICHA_HOST.'/produtos/vigia-ate-a-escritura')->assertOk()->assertSee('Em breve');
-    $this->get(FICHA_HOST.'/produtos/posso-comprar')->assertOk()->assertDontSee('Em breve');
+    $this->get(FICHA_HOST.'/produtos/vigia-ate-a-escritura')->assertOk()->assertSee('Esta ficha ainda não pode ser pedida');
+    $this->get(FICHA_HOST.'/produtos/posso-comprar')->assertOk()->assertDontSee('Esta ficha ainda não pode ser pedida');
 });
 
 it('indexa quando o lançamento liga', function () {
@@ -104,4 +109,88 @@ it('com a venda desligada, nenhum link leva a página que não abre, e o texto a
     config(['app.ficha_compra' => true]);
     $html = $this->get(FICHA_HOST.'/')->assertOk()->assertDontSee('Os pedidos ainda não estão abertos')->getContent();
     expect($html)->toContain(FICHA_HOST.'/planos"')->toContain(FICHA_HOST.'/entrar"');
+});
+
+it('com a venda ligada, escolher a ficha e o estado no início leva direto ao pedido', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/?ficha=posso-comprar&uf=MS')->assertRedirect(FICHA_HOST.'/produtos/posso-comprar/pedir?uf=MS');
+    $this->get(FICHA_HOST.'/?ficha=posso-comprar&uf=XX')->assertRedirect(FICHA_HOST.'/produtos/posso-comprar');
+    $this->get(FICHA_HOST.'/?ficha=posso-comprar&uf[]=MS')->assertRedirect(FICHA_HOST.'/produtos/posso-comprar');
+
+    config(['app.ficha_compra' => false]);
+    $this->get(FICHA_HOST.'/?ficha=posso-comprar&uf=MS')->assertRedirect(FICHA_HOST.'/produtos/posso-comprar');
+});
+
+it('o pedido abre com o estado da vitrine marcado, e ignora o que não é estado', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/produtos/posso-comprar/pedir?uf=MS')->assertOk()->assertSee('<option selected>MS</option>', false);
+    $this->get(FICHA_HOST.'/produtos/posso-comprar/pedir?uf[a][b]=MS&uf[c]=SP')->assertOk()->assertDontSee('<option selected>', false);
+    $html = $this->get(FICHA_HOST.'/produtos/imoveis-da-pessoa/pedir?ufs[]=SP&ufs[]=MG&ufs[]=XX')->assertOk()->getContent();
+    expect(preg_match_all('/name="ufs\[\]" value="(\w+)"\s+checked/', $html, $m))->toBe(2)->and($m[1])->toEqualCanonicalizing(['SP', 'MG']);
+});
+
+it('a vitrine usa a maior taxa de matrícula medida em cada estado e o preço da própria ficha', function () {
+    $precos = PrecosVitrine::todos();
+    expect($precos['posso-comprar']['base'])->toBe((float) config('relatorios.imovel.precos.base'))
+        ->and($precos['pronto-para-anunciar']['base'])->toBe((float) config('relatorios.imovel.precos.anunciar'))
+        ->and($precos['imoveis-da-pessoa']['base'])->toBe((float) config('relatorios.bens.precos.base'))
+        ->and($precos['posso-comprar']['ufs'])->toHaveCount(27);
+
+    foreach (EmolumentosOnr::ufs() as $uf => $dados) {
+        foreach ($dados['municipios'] as $valores) {
+            expect((float) ($valores['visualizacao'] ?? 0))->toBeLessThanOrEqual($precos['posso-comprar']['ufs'][$uf]['taxa'] + 0.005);
+        }
+    }
+});
+
+it('o preço por estado da busca na vitrine soma o mesmo que o do pedido', function () {
+    $pedido = app(ComposicaoBens::class)->precosPorUf(new User);
+    $vitrine = PrecosVitrine::todos()['imoveis-da-pessoa']['ufs'];
+
+    expect($pedido)->not->toBeEmpty()->and(array_keys($vitrine))->toEqualCanonicalizing(array_keys($pedido));
+    foreach ($vitrine as $uf => $v) {
+        expect(round($v['taxa'] + $v['busca'], 2))->toBe(round((float) $pedido[$uf], 2));
+    }
+});
+
+it('o preço só aparece com a venda ligada, na página da ficha e no início', function () {
+    config(['app.ficha_compra' => false]);
+    foreach (['/', '/produtos/posso-comprar', '/produtos/imoveis-da-pessoa'] as $url) {
+        $this->get(FICHA_HOST.$url)->assertOk()->assertDontSee('id="ficha-precos"', false)->assertDontSee('/pedir', false)->assertDontSee('R$ 129');
+    }
+
+    config(['app.ficha_compra' => true]);
+    foreach (['/', '/produtos/posso-comprar', '/produtos/imoveis-da-pessoa'] as $url) {
+        $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
+        expect(preg_match('#<script type="application/json" id="ficha-precos">(.+?)</script>#s', $html, $m))->toBe(1)
+            ->and(json_decode($m[1], true))->toBeArray()->not->toBeEmpty()
+            ->and($html)->toContain(FICHA_HOST.'/js/ficha-precos.js?v=')->not->toContain('oficialdata.com.br/js/');
+    }
+});
+
+it('a página não promete o que o pedido da Ficha não entrega', function () {
+    config(['app.ficha_compra' => true]);
+    foreach (ProdutosFicha::todos() as $p) {
+        // Um vendedor por pedido, sem SQL de São Paulo, e certidão avulsa ainda não se compra aqui.
+        $this->get(FICHA_HOST.'/produtos/'.$p['slug'])->assertOk()
+            ->assertDontSeeText('ombamento')->assertDontSeeText('esapropriação')->assertDontSeeText('vendedor a mais')
+            ->assertDontSeeText('em Documentos avulsos');
+    }
+    expect(PaginaFicha::documento('<b>a</b> [[trecho & cia]]'))->toBe('&lt;b&gt;a&lt;/b&gt; <mark>trecho &amp; cia</mark>');
+});
+
+it('as telas de conta ocupam a janela toda, sem o topo do site', function () {
+    config(['app.ficha_compra' => true]);
+    foreach (['/entrar', '/criar-conta', '/senha'] as $url) {
+        $this->get(FICHA_HOST.$url)->assertOk()->assertSee('class="fi-tela"', false)->assertDontSee('class="fi-topo"', false)
+            ->assertDontSee('class="fi-rodape"', false)->assertSeeText('Voltar ao site')->assertSee('noindex,nofollow', false);
+    }
+});
+
+it('toda página tem o botão de tema, inclusive as telas de conta', function () {
+    config(['app.ficha_compra' => true]);
+    foreach (['/' => 2, '/produtos/posso-comprar' => 2, '/certidoes' => 2, '/entrar' => 1, '/criar-conta' => 1, '/senha' => 1] as $url => $botoes) {
+        $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
+        expect(substr_count($html, '<button class="fi-tema"'))->toBe($botoes)->and($html)->toContain("localStorage.setItem('oficialdata-theme'");
+    }
 });

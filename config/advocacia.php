@@ -1543,6 +1543,14 @@ return [
         ...array_map(fn (string $s) => \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::PREFIXO.$s, \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::VITRINE_POR_GRAU),
     ],
 
+    /*
+     * Tribunal em que a fonte própria por CPF/CNPJ não lê todo o acervo (03/12/2026): a PDPJ combinada entra
+     * AO LADO dela no modal "Buscar processos" e na busca nacional, nunca as `_g1`/`_g2`. TJMG: o eproc não tem
+     * o PJe que ainda não migrou, e o PJe próprio só abre por número (lote 1175: PDPJ 2 processos, eproc 0).
+     * Regra em `PdpjProcessosFonte::cabeComoReserva()`.
+     */
+    'pdpj_ao_lado_da_propria' => ['tjmg'],
+
     'fontes_publicas_liberadas' => array_values(array_unique(array_merge(
         $fontesPublicasValidadas,
         $fontesPublicasAdicionais,

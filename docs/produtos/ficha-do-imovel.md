@@ -32,7 +32,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   (404, 405, 419, 429, 500, 503) sai com a cara da Ficha (`ErroFicha`, no `respond()` do
   `bootstrap/app.php`). Ícone próprio embutido na página.
 - [x] `noindex` até `FICHA_INDEXAR=true`.
-- [x] Visual da LP v1 do Felipe (03/12/2026): ver "Visual" abaixo.
+- [x] Visual da LP v1 do Felipe e redesenho do início, das seis fichas e das telas de conta (03/12/2026): ver "Visual" abaixo.
 - [ ] Textos dos produtos para o Felipe aprovar. Prazo só com fonte: a duração do R2 e do R4 nunca
   foi medida.
 - [x] Compra avulsa do "Posso comprar?", atrás de `FICHA_COMPRA` (separada da vitrine): formulário,
@@ -67,24 +67,38 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
   (DNS, TLS, remetente de e-mail, robots e sitemap).
 
-## Visual (03/12/2026)
+## Visual (redesenho de 03/12/2026)
 
-Segue a LP que o Felipe fez no Lovable (`product-paper-trail.lovable.app`, "nossa LP v1"): verde
-escuro, verde-limão na ação, Manrope, abertura com a grade e a ficha de exemplo, faixa verde no topo
-das páginas internas e rodapé escuro. Tudo em `public/css/ficha.css`, sem build.
+Nasceu da LP que o Felipe fez no Lovable (LP v1) e foi redesenhado com ele em 03/12/2026. Verde escuro,
+Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão como marca-texto**. Tudo em
+`public/css/ficha.css`, sem build.
 
-- **Fonte:** Manrope hospedada aqui (`public/css/fonts/Manrope-latin.woff2`, licença OFL ao lado). É
-  exceção da marca: a OficialData segue em Inter.
-- **Cores em hex**, convertidas do oklch da LP. O tema escuro é nosso; o da LP era o padrão da
-  ferramenta. Piso de 14 px (a LP usava de 9 a 13).
-- **Campo do topo:** na LP era texto livre ("Endereço, matrícula ou CPF/CNPJ"). Não existe busca por
-  endereço, então virou a escolha da ficha, um formulário GET (`/?ficha=slug`) sem JavaScript.
-- **Textos:** os da LP, sem travessão. Com a venda desligada, a página avisa que os pedidos não
-  estão abertos e nenhum link leva a `/planos` ou `/entrar`.
-- **Fora, por ora:** as páginas "Como funciona" (com dúvidas) e "Para profissionais" da LP. O menu
-  leva à seção do início, e os planos fazem o papel da segunda.
+- **Início:** escolha (comprar, vender, achar imóveis) + estado + botão com o preço. Formulário GET:
+  com a venda ligada e o estado escolhido, `/?ficha=x&uf=SP` vai direto a `/produtos/x/pedir?uf=SP`.
+  A troca da ficha de exemplo é só CSS (`:has`).
+- **Páginas das fichas:** uma view só (`ficha/produto.blade.php`); conteúdo em
+  `App\Support\Ficha\PaginaFicha`. O miolo é o documento do cartório ao lado da tradução da ficha
+  (a vigia usa uma linha do tempo). Trechos de documento são inventados e a página diz isso.
+- **Preço na vitrine:** `App\Support\Ficha\PrecosVitrine` + `public/js/ficha-precos.js`. É estimativa:
+  a matrícula usa a MAIOR taxa medida no estado (`EmolumentosOnr`), a busca usa o preço por estado do
+  próprio R3. Quem cobra é a cotação do pedido, mostrada antes do Pix. Com a venda desligada não há preço.
+- **Só promete o que o pedido entrega** (conferido no código em 03/12): um vendedor por pedido
+  (`PedidoFichaService::dadosR2`), sem SQL de São Paulo (logo, sem tombamento e desapropriação),
+  financiamento aberto é amarelo (`SemaforoImovel`), e certidão avulsa ainda não se compra pela Ficha.
+  Quando um desses mudar, atualizar `PaginaFicha` e o teste "a página não promete".
+- **Entrar, criar conta, senha e confirmação:** janela inteira (`telaCheia`), sem topo nem rodapé. Duas
+  metades iguais com o conteúdo centrado em cada uma (Felipe, 03/12: a coluna fixa de 600 px deixava o
+  formulário espremido à direita e o exemplo colado à esquerda em monitor largo).
+- **Botão de tema** (`ficha/partials/tema.blade.php`): no topo, no menu do celular e nas telas de conta.
+  Grava em `localStorage` `oficialdata-theme`; sem escolha, segue o sistema.
+- **Fontes:** Manrope e Courier Prime (só nos trechos de documento) hospedadas em `public/css/fonts/`,
+  licença OFL ao lado. É exceção da marca: a OficialData segue em Inter.
+- **Cores em hex**, claro e escuro por variável (`--fi-*`); situação por `fi-tom--*`. Piso de 14 px.
+- **Com a venda desligada**, a página avisa que os pedidos não estão abertos e nenhum link leva a
+  `/planos`, `/entrar` ou `/pedir`.
 - Ícones do Lucide (ISC) em `ficha/partials/icone.blade.php`. Símbolo do PDF
   (`ficha-symbol-white.png`) e cor da caixa (`MarcaPdf`) trocados; o miolo do PDF é o modelo comum.
+- Desenho de referência (canvas privado): https://claude.ai/artifact/7cu1nEVQh4tzDegEu8uquS
 
 ## Como ligar
 

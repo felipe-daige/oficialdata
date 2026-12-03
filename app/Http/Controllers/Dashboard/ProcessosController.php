@@ -2342,6 +2342,8 @@ class ProcessosController extends Controller
         // (`ComposicaoVarreduraJudicial`). Sem cobertura própria, a reserva inteira; com a própria em um grau
         // só, a do grau que falta. O modal oferecia a reserva ao lado da própria, com a combinada e as duas por
         // grau, tudo marcado: o lote 1175 (25/11/2026) pagou o TJMG próprio e três PDPJ do mesmo tribunal.
+        // 🔴 Ali a combinada NÃO era repetida: achou 2 processos que o eproc não tem. O TJMG recebe as duas
+        // (`advocacia.pdpj_ao_lado_da_propria`, regra em `PdpjProcessosFonte::cabeComoReserva`).
         $proprios = [];
         foreach ($disponiveis as $chave) {
             $fonte = $vendaveis[$chave] ?? null;
@@ -2360,9 +2362,7 @@ class ProcessosController extends Controller
             }
 
             if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte && $fonte->reserva()) {
-                $cobertos = $proprios[$fonte->segmento()] ?? null;
-                $grau = $fonte->grauReserva();
-                if ($grau === null ? $cobertos !== null : ($cobertos === null || in_array($grau, $cobertos, true))) {
+                if (! $fonte->cabeComoReserva($proprios[$fonte->segmento()] ?? null)) {
                     continue;
                 }
             }
