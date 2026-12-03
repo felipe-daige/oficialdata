@@ -49,6 +49,8 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::post('/entrar/{nonce}', [AreaFichaController::class, 'confirmar'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.confirmar');
     Route::post('/sair', [AreaFichaController::class, 'sair'])->name('sair');
     Route::get('/conta/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
+    Route::get('/conta/perfil', [AreaFichaController::class, 'perfil'])->name('conta.perfil');
+    Route::post('/conta/perfil', [AreaFichaController::class, 'salvarPerfil'])->name('conta.perfil.salvar');
     Route::get('/conta/admin/pedidos', [AreaFichaController::class, 'todosPedidos'])->name('conta.admin.pedidos');
 
     // Assinatura mensal (crédito + desconto). Também atrás de FICHA_COMPRA.

@@ -209,8 +209,42 @@ class AreaFichaController extends Controller
         return $this->tela('ficha.area.pedidos', ['titulo' => 'Pedidos | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
     }
 
+    public function perfil(): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+
+        return $this->tela('ficha.area.perfil', ['titulo' => 'Meu perfil | '.MarcaFicha::NOME, 'user' => $user]);
+    }
+
+    public function salvarPerfil(Request $request): RedirectResponse
+    {
+        $this->exigir();
+        $user = Auth::user();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+
+        $dados = $request->validate([
+            'nome' => 'required|string|max:120',
+            'sobrenome' => 'nullable|string|max:120',
+        ], [
+            'nome.required' => 'Informe o seu nome.',
+            'string' => 'Informe um texto válido.',
+            'max' => 'Use até 120 caracteres.',
+        ]);
+        $user->name = $dados['nome'];
+        $user->sobrenome = $dados['sobrenome'] ?? '';
+        $user->save();
+
+        return redirect()->to(MarcaFicha::url('/conta/perfil'))->with('status', 'Perfil atualizado.');
+    }
+
     /** Admin da Ficha (só na instalação independente): os pedidos de todos, com quem pediu e o que pede atenção. */
-    public function todosPedidos(): Response
+    public function todosPedidos(Request $request): Response
     {
         $this->exigir();
         $user = Auth::user();
@@ -219,9 +253,31 @@ class AreaFichaController extends Controller
         }
         abort_unless($this->login->admin($user), 404);
 
+        $termo = $request->query('busca');
+        $busca = is_string($termo) ? mb_substr(trim($termo), 0, 120) : '';
+        $situacao = $request->query('situacao');
+        $situacao = is_string($situacao) && isset(FichaPedido::ROTULOS[$situacao]) ? $situacao : '';
+        $consulta = FichaPedido::query();
+        if ($busca !== '') {
+            $consulta->where(function ($query) use ($busca) {
+                $query->where('dados->imovel->matricula', $busca);
+                if (filter_var($busca, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false) {
+                    $query->orWhere('id', (int) $busca);
+                }
+            });
+        }
+
+        $contagens = (clone $consulta)->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status');
+        if ($situacao !== '') {
+            $consulta->where('status', $situacao);
+        }
+
         return $this->tela('ficha.conta-admin-pedidos', [
             'titulo' => 'Todos os pedidos | '.MarcaFicha::NOME,
-            'pedidos' => FichaPedido::with(['user', 'autor'])->latest('id')->limit(200)->get(),
+            'busca' => $busca,
+            'situacao' => $situacao,
+            'contagens' => $contagens,
+            'pedidos' => $consulta->with(['user:id,email', 'autor:id,email'])->latest('id')->paginate(25)->appends(array_filter(['busca' => $busca, 'situacao' => $situacao], fn ($v) => $v !== '')),
         ]);
     }
 
