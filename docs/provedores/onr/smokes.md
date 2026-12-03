@@ -1531,3 +1531,11 @@ Preparo dos pares novos `13/4`, `13/5`, `13/11`, `14/6`, `14/11` em contêiner t
 desligados): 10 de 10 na confirmação, tabelado, SC 1º R$ 35,20 e TO 1º R$ 60,58, 5 dias úteis. Alvos: matrícula/transcrição/
 registro fictícios (o portal não confere antes do pedido) e, no penhor por nome, o CPF do dono. Nenhum "Concluir", saldo do
 ONR R$ 225,40 antes e depois: **R$ 0**.
+
+## 2026-12-03: prazo de 24 h da visualização, R$ 0
+
+Com a imagem `onr-d` no ar (21h18 UTC), o #167 passou a esperar 60 s pelo VMPDF e cair. Medição no mesmo nó: o clique em
+`btnPDF` devolve a própria `PedidoFinalizadoVM.aspx` e o alert "Esse pedido não pode mais ser visualizado. O prazo para
+visualização expirou em 03/12/2026"; a tela diz que a matrícula fica disponível por 24 h depois da conclusão. O pedido ficou
+pronto em 02/12 ~16h20 (BRT); a cópia inteira de 6,8 MB foi baixada às 15h31 de 03/12, dentro do prazo, e guardada. Nenhum
+pedido, nenhum débito: **R$ 0**.

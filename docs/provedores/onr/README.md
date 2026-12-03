@@ -404,6 +404,11 @@ Laravel confere bytes, hash e prova novamente antes da entrega pelo motor existe
 O PDF sai do VMPDF por `fetch` do **Node**, em fluxo, com o cookie da sessão (imagem `onr-c`, 03/12/2026).
 Nunca por `fetch` dentro da página: o array de bytes pelo CDP cortava arquivo acima de ~3 MB ou estourava o
 `protocolTimeout`, e o pedido #167 (6,8 MB) ficou um dia sem entrega. [Diagnóstico R$ 0](smokes.md#2026-12-03-visualização-de-68-mb-cortada-pelo-robô-r-0).
+🔴 **O PDF da visualização só sai do portal por 24 h depois de pronto** ("A matrícula ficará disponível por 24 horas após a
+conclusão do pedido"; depois, alert "O prazo para visualização expirou em ..."). Por isso o robô usa PRIMEIRO a cópia
+guardada mais recente que esteja inteira, com o hash do nome e o carimbo (`copia_guardada: true`, sem clicar), e só depois
+baixa. Vencido o prazo sem cópia, a rota devolve `EXPIRADO` na hora (antes o alert sem quem o atendesse travava a página
+até o `protocolTimeout`) e o provider transforma isso em falha definitiva, com estorno. Imagem `onr-e`, 03/12/2026.
 
 Retenção da origem: Felipe informou em 09/10/2026 que os PDFs somem do histórico do ONR
 após 120 dias. O arquivo privado deve ser preservado no primeiro download, sem depender

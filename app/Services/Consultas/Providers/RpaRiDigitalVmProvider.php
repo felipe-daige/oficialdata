@@ -46,6 +46,11 @@ class RpaRiDigitalVmProvider implements ConsultaProvider
                 if (($r['estado'] ?? '') === 'VAZIO') {
                     continue;
                 }
+                // O ONR só deixa baixar por 24 h depois de pronta, e o robô já procurou a cópia guardada
+                // (pedido #167, 03/12/2026). Tentar de novo não traz o documento: falha definitiva, com estorno.
+                if (($r['estado'] ?? '') === 'EXPIRADO') {
+                    return $this->resposta('fatal', 'O ONR só deixa baixar a matrícula por 24 horas depois de pronta, e esse prazo acabou sem cópia guardada.', true);
+                }
                 if (($r['estado'] ?? '') !== 'SUCESSO' || ($r['protocolo'] ?? '') !== $protocolo || ($r['anexo_id'] ?? '') !== $id) {
                     return $this->resposta('retry', 'O download do ONR não foi confirmado.');
                 }
