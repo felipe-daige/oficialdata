@@ -160,3 +160,34 @@ it('VIVO de outro alvo não devolve fonte que este alvo não derrubou', function
     expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
     Queue::assertPushed(AvisarPortaAdminJob::class, fn ($job) => str_contains($job->texto, 'voltou à venda'));
 });
+
+it('fonte derrubada por um alvo que deixou de cobri-la volta com o VIVO de quem a cobre', function () {
+    // TRF1, 03/12/2026: o canário do 2º grau cobria as duas fontes por grau e derrubou o 1º grau, que
+    // funcionava. Depois que o alvo passou a cobrir só o seu grau, nenhum VIVO devolvia o 1º grau.
+    IntegracaoStatus::create(['chave' => 'trf1_pje_primeiro_grau', 'nome' => 'TRF1 1º', 'grupo' => 'consultas',
+        'status' => IntegracaoStatus::STATUS_OPERACIONAL, 'origem' => IntegracaoStatus::ORIGEM_AUTO]);
+    $porta = app(PortaDeVenda::class);
+    $porta->registrar('http_trf1_2g', 'TRF1 2º', ['trf1_pje_primeiro_grau'], 'BLOQUEADO');
+    $this->travel(11)->minutes();
+    $porta->registrar('http_trf1_2g', 'TRF1 2º', ['trf1_pje_primeiro_grau'], 'BLOQUEADO');
+    expect(statusDaPorta('trf1_pje_primeiro_grau')->status)->toBe(IntegracaoStatus::STATUS_FORA);
+
+    $cobertura = ['http_trf1_1g' => ['trf1_pje_primeiro_grau'], 'http_trf1_2g' => ['trf1_pje_segundo_grau']];
+    app(PortaDeVenda::class)->registrar('http_trf1_1g', 'TRF1 1º', ['trf1_pje_primeiro_grau'], 'VIVO', cobertura: $cobertura);
+
+    expect(statusDaPorta('trf1_pje_primeiro_grau')->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+});
+
+it('com a cobertura informada, alvo que ainda cobre a fonte continua sendo o único que a devolve', function () {
+    IntegracaoStatus::create(['chave' => 'geo_camada', 'nome' => 'Camada', 'grupo' => 'consultas',
+        'status' => IntegracaoStatus::STATUS_OPERACIONAL, 'origem' => IntegracaoStatus::ORIGEM_AUTO]);
+    $porta = app(PortaDeVenda::class);
+    $porta->registrar('http_camada', 'Camada', ['geo_camada'], 'ERRO_REDE');
+    $this->travel(11)->minutes();
+    $porta->registrar('http_camada', 'Camada', ['geo_camada'], 'ERRO_REDE');
+
+    app(PortaDeVenda::class)->registrar('http_lote', 'Lote', ['geo_camada'], 'VIVO',
+        cobertura: ['http_camada' => ['geo_camada'], 'http_lote' => ['geo_camada']]);
+
+    expect(statusDaPorta('geo_camada')->status)->toBe(IntegracaoStatus::STATUS_FORA);
+});

@@ -702,7 +702,8 @@ it('leva 3: portas grátis aprovam o contrato medido e acusam mudança', functio
 ]);
 
 it('leva 3: cada alvo conhece as fontes do seu portal', function () {
-    config(['consultas.providers.tjba_pje.habilitado' => true, 'consultas.providers.tjmt_consulta.habilitado' => true]);
+    config(['consultas.providers.tjba_pje.habilitado' => true, 'consultas.providers.tjmt_consulta.habilitado' => true,
+        'consultas.providers.trf1_pje.habilitado' => true]);
     $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
 
     expect($mapa['http_tjba_certidoes'])->toHaveCount(11)->toContain('tjba_carteira_cnpj', 'certidao_tjba_civel')
@@ -710,7 +711,10 @@ it('leva 3: cada alvo conhece as fontes do seu portal', function () {
         // O 2º grau sai pela residencial (Egresso), e o canário mede do datacenter: ver o teste abaixo.
         ->and($mapa['http_tjba_pje_2g'])->toBe([])
         ->and($mapa['http_tjmt_processos'])->toBe(['tjmt_processos', 'tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau'])
-        ->and($mapa['http_pge_sp'])->toBe(['pge_sp_divida_ativa']);
+        ->and($mapa['http_pge_sp'])->toBe(['pge_sp_divida_ativa'])
+        // Cada grau do TRF1 é um host: o canário de um grau não derruba o outro (03/12/2026).
+        ->and($mapa['http_trf1_1g'])->toBe(['trf1_pje_primeiro_grau'])
+        ->and($mapa['http_trf1_2g'])->toBe(['trf1_pje_segundo_grau']);
 });
 
 it('fonte que o produto não lê pela saída direta fica fora do canário de porta do datacenter', function () {
