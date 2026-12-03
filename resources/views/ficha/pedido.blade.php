@@ -26,6 +26,11 @@
             <dl class="fi-preco">
                 <div><dt>{{ \App\Support\Ficha\ProdutosFicha::buscar($pedido->produto)['nome'] ?? 'Pedido' }}</dt><dd>{{ $pedido->descricao() }}</dd></div>
                 <div class="fi-preco__total"><dt>Total</dt><dd>R$ {{ number_format($pedido->valor, 2, ',', '.') }}</dd></div>
+                @if ($pedido->pagamento && round((float) $pedido->pagamento->valor, 2) !== round($pedido->valor, 2))
+                    <div><dt>No Pix</dt><dd>R$ {{ number_format((float) $pedido->pagamento->valor, 2, ',', '.') }}</dd></div>
+                @elseif (! $pedido->pagamento_id)
+                    <div><dt>Pago com</dt><dd>Crédito do plano e saldo da conta</dd></div>
+                @endif
             </dl>
             @if ($pix !== [])
                 @if (! empty($pix['encodedImage']))<img class="fi-pix" src="data:image/png;base64,{{ $pix['encodedImage'] }}" alt="QR Code do Pix" width="240" height="240">@endif

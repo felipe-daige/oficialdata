@@ -23,6 +23,13 @@
         $('ficha-cotar').addEventListener('click', function () {
             enviar(form.dataset.cotar, this, 'Consultando o cartório...').then(function (p) {
                 $('preco-nosso').textContent = p.nosso; $('preco-cartorio').textContent = p.cartorio; $('preco-total').textContent = p.total;
+                // Logado: o que o crédito e o saldo não cobrem vai para o Pix.
+                var linhaPix = $('preco-pix-linha');
+                if (linhaPix) {
+                    linhaPix.hidden = !p.pix; $('preco-pix').textContent = p.pix || '';
+                    $('preco-conta').hidden = !!p.pix; $('preco-falta').hidden = !p.pix;
+                    $('ficha-pagar').textContent = p.pix ? 'Gerar o Pix' : 'Pedir o relatório';
+                }
                 pagamento.hidden = false; pagamento.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }).catch(function (e) { mostrarErro(e.message); });
         });
@@ -31,7 +38,7 @@
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             if (pagamento.hidden) return;
-            enviar(form.dataset.pagar, $('ficha-pagar'), 'Gerando o Pix...').then(function (r) { window.location.assign(r.url); }).catch(function (x) { mostrarErro(x.message); });
+            enviar(form.dataset.pagar, $('ficha-pagar'), 'Enviando...').then(function (r) { window.location.assign(r.url); }).catch(function (x) { mostrarErro(x.message); });
         });
     }
 

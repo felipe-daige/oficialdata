@@ -14,6 +14,7 @@
                 <form method="POST" action="{{ MarcaFicha::url('/sair') }}">@csrf<button class="fi-link fi-conta__sair" type="submit">Sair</button></form>
             </div>
             <p class="fi-produto__pergunta">{{ auth()->user()->email }}</p>
+            @include('ficha.partials.abas-conta', ['aba' => 'pedidos'])
             @if ($pedidos->isEmpty())
                 <p>Você ainda não tem pedidos. <a class="fi-link" href="{{ MarcaFicha::url('/produtos/posso-comprar') }}">Ver o relatório Posso comprar?</a></p>
             @else

@@ -54,10 +54,11 @@
                 </svg>
                 <span class="fi-marca__nome">{{ MarcaFicha::NOME }}</span>
             </a>
-            <nav class="fi-nav" aria-label="Principal">
+            <nav class="fi-nav{{ config('app.ficha_compra') ? ' fi-nav--compra' : '' }}" aria-label="Principal">
                 <a href="{{ MarcaFicha::url('/') }}#produtos">Produtos</a>
                 <a href="{{ MarcaFicha::url('/certidoes') }}">Certidões avulsas</a>
                 @if (config('app.ficha_compra'))
+                    <a href="{{ MarcaFicha::url('/planos') }}">Planos</a>
                     @if (app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()))
                         <a href="{{ MarcaFicha::url('/conta/pedidos') }}">Minha conta</a>
                     @else

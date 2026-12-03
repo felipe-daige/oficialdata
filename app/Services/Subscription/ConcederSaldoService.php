@@ -44,7 +44,12 @@ class ConcederSaldoService
             $proration = $sub->proration_pendente;
             $fracao = is_array($proration) ? (float) ($proration['fracao_restante'] ?? 0) : 0.0;
 
-            if ($fracao > 0) {
+            if (\App\Services\Ficha\AssinaturaFicha::ehPlanoFicha($plan)) {
+                // Ficha do Imóvel: o mês entra como crédito que não paga cartório, com a sobra de
+                // mais de um ciclo vencendo antes. A troca de plano já cobrou o mês cheio no Asaas,
+                // então também não há proration.
+                app(\App\Services\Ficha\AssinaturaFicha::class)->concederCredito($sub, $user, $mensal);
+            } elseif ($fracao > 0) {
                 $this->concederComProration($sub, $plan, $user, $mensal, $fracao);
             } else {
                 $capBancado = round(($plan->rollover_cap_multiplicador) * $mensal, 2);

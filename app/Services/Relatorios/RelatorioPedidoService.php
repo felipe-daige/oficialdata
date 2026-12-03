@@ -309,6 +309,8 @@ class RelatorioPedidoService
                 $preco['total'],
                 self::TIPO_LANCAMENTO,
                 'Relatório '.(RelatorioPedido::TIPOS[$tipo] ?? 'Essencial').' · '.$pedido->documentoFormatado().' · '.count($ufs).' UF(s)',
+                // 🔴 Crédito de campanha (o do plano da Ficha) nunca paga o cartório da busca de bens.
+                parcelaSemCortesia: (float) ($preco['emolumentos'] ?? 0),
             );
 
             if ($debito === false) {

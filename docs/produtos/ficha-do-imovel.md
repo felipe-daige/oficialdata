@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-02
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -71,7 +71,9 @@ A Ficha roda no contêiner próprio `app-ficha` (mesmo código e banco, outro PH
 2. Conferir `migrate:status` sem pendência: o entrypoint roda `migrate --force` em produção.
 3. `docker compose up -d --no-deps app-ficha` (cria só ele; o Traefik lê os rótulos e pede o cert).
 4. Smoke: `/` é a Ficha, `/login` e `/app/dashboard` dão 404 da Ficha, `www` dá 301.
-5. Venda: tabela `ficha_pedidos` à mão (DDL no PR #93), `FICHA_URL` e `FICHA_COMPRA=true` também no
+5. Venda: tabela `ficha_pedidos` à mão (DDL no PR #93), os quatro planos com
+   `php artisan planos:semear ficha_entrada ficha_corretor ficha_imobiliaria ficha_rede` (como
+   `www-data`, no `app`), `FICHA_URL` e `FICHA_COMPRA=true` também no
    `.env` (o webhook do Asaas, o scheduler e os e-mails rodam em app, worker e scheduler), depois
    `config:cache` e `route:cache` nos contêineres PHP e `queue:restart` conferindo o PID.
 6. Lançamento: `FICHA_INDEXAR=true` no `app-ficha`.
@@ -91,7 +93,8 @@ regressão.
 - Relatório que pede dado (data de nascimento) ou está há mais de 12 h em produção: um e-mail aos
   admins, sem mudar o que o comprador vê. A data é obrigatória para vendedor pessoa física.
 - Sobra no saldo quando o relatório fica pronto (devolução parcial, preço menor): e-mail aos admins.
-  O comprador não acessa saldo.
+  O comprador avulso não acessa saldo. O assinante sim (em "Meu plano"), então para ele não há aviso
+  nem devolução: o valor segue na conta para o próximo pedido.
 - Freios: 50 pedidos com Pix por dia e 60 cotações por minuto no total (`FICHA_TETO_*`).
 - Não abriu ou falhou: `atencao` + e-mail aos admins, dizendo quanto já voltou ao saldo e se o
   emolumento está em conferência. **Nada é devolvido sozinho** (Felipe,
@@ -101,8 +104,46 @@ regressão.
 - Ligar a venda: aplicar o delta de `ficha_pedidos` à mão (antes do `puxar`), depois
   `FICHA_COMPRA=true` e os passos 4 e 5 de "Como ligar".
 
+## Assinatura (02/12/2026)
+
+Decisão do Felipe depois da pesquisa de concorrência: crédito em reais, maior que a mensalidade,
+para gastar em qualquer produto. Valores em `config('planos.ficha')`, linhas em `subscription_plans`
+(categoria `ficha`, fora de `CODIGOS_VITRINE`).
+
+| Plano | Mensalidade | Crédito do mês | Desconto em todo pedido | Usuários (ainda sem tela) |
+|---|---|---|---|---|
+| Entrada | R$ 99 | R$ 129 | 10% | 1 |
+| Corretor | R$ 149 | R$ 199 | 10% | 1 |
+| Imobiliária | R$ 349 | R$ 499 | 15% | 3 |
+| Rede | R$ 799 | R$ 1.199 | 20% | 10 |
+
+- 🔴 **O crédito nunca paga cartório.** Ele entra como crédito de campanha do `SaldoService`, que só
+  cobre a parte nossa; o débito do R2 e do R3 passa o emolumento como `parcelaSemCortesia`. O
+  cartório sai do saldo depositado ou de um Pix no pedido. Sem isto o bônus do plano Rede (R$ 400)
+  pagaria cartório com dinheiro nosso.
+- **Validade:** na renovação, a sobra acima de um mês de crédito vence (`aparaCreditoCampanha`,
+  rollover 1x) e o balde vale até o fim do ciclo seguinte. Quem para de pagar usa o que tem por uns
+  60 dias; o `trial:expirar-saldo` apaga o resto.
+- **Desconto:** `margem_avulsa` do plano, o mesmo mecanismo da OficialData, só na parte nossa.
+- **Pedido logado:** sem repetir os dados de comprador, com o desconto; crédito e saldo primeiro, Pix
+  só do que falta (mínimo de R$ 5 do Asaas; a diferença fica no saldo). Cobrindo tudo, o relatório
+  abre na hora, sem Pix.
+- **Cobrança:** a mesma da OficialData (`CriarAssinaturaAsaas`, webhook `ProcessarCobrancaAsaas`,
+  `assinatura:conceder-saldo` às 03:30). Fatura com o nome da Ficha, e-mail com a marca dela
+  (`AssinaturaFichaNotification`). Troca de plano cobra o mês cheio do novo e dá o crédito cheio, sem
+  proration. Cancelar para de cobrar; plano e crédito seguem até o fim do mês pago.
+- Cada marca assina só os próprios planos: conta da Ficha não assina a OficialData e vice-versa.
+- O crédito do plano não entra no orçamento de campanha do painel do analista.
+- Telas: `/planos` (vitrine e assinatura, com ou sem login) e `/conta/plano` (crédito, vencimento,
+  saldo, troca e cancelamento), atrás de `FICHA_COMPRA`.
+- Falta: tela de equipe (os usuários do plano), e a página de planos não promete usuários até ela
+  existir.
+
 ## Log
 
+- 2026-12-02: assinatura mensal com quatro planos (crédito em reais que não paga cartório, desconto
+  em todo pedido, sobra que passa um mês), páginas `/planos` e `/conta/plano`, pedido logado pago com
+  crédito e saldo antes do Pix. Desligada com a venda.
 - 2026-12-01: "Quais imóveis essa pessoa tem?" à venda pela Ficha (desligada com a venda): é o R3
   Busca de bens da OficialData, mesmo preço (R$ 49 + por estado a pesquisa no cartório; SP PF
   R$ 86,52), PDF com a marca da Ficha. Finalidade obrigatória; dados da pessoa pesquisada saem em

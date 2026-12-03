@@ -22,6 +22,9 @@ class SubscriptionPlan extends Model
     /** Quem revende cartório pela API: mensalidade sem crédito de saldo e taxa de atacado. */
     public const CATEGORIA_INTEGRADOR = 'integrador';
 
+    /** Assinatura da Ficha do Imóvel: o crédito do mês não paga cartório ({@see \App\Services\Ficha\AssinaturaFicha}). */
+    public const CATEGORIA_FICHA = 'ficha';
+
     /** Categoria de vitrine. Ausência = jurídico (todo plano anterior a 2026-10-14). */
     public function categoria(): string
     {

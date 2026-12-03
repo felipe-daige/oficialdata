@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Ficha\AreaFichaController;
 use App\Http\Controllers\Ficha\CompraFichaController;
+use App\Http\Controllers\Ficha\PlanoFichaController;
 use App\Http\Controllers\Ficha\SiteFichaController;
 use App\Support\Ficha\MarcaFicha;
 use Illuminate\Support\Facades\Route;
@@ -39,5 +40,12 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::post('/entrar/{nonce}', [AreaFichaController::class, 'confirmar'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.confirmar');
     Route::post('/sair', [AreaFichaController::class, 'sair'])->name('sair');
     Route::get('/conta/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
+
+    // Assinatura mensal (crédito + desconto). Também atrás de FICHA_COMPRA.
+    $planos = implode('|', \App\Services\Ficha\AssinaturaFicha::PLANOS);
+    Route::get('/planos', [PlanoFichaController::class, 'planos'])->name('planos');
+    Route::post('/planos/{plano}/assinar', [PlanoFichaController::class, 'assinar'])->where('plano', $planos)->middleware('throttle:5,10,ficha-assinar')->name('planos.assinar');
+    Route::get('/conta/plano', [PlanoFichaController::class, 'meuPlano'])->name('conta.plano');
+    Route::post('/conta/plano/cancelar', [PlanoFichaController::class, 'cancelar'])->middleware('throttle:5,10,ficha-cancelar')->name('conta.plano.cancelar');
     Route::redirect('/conta', '/conta/pedidos');
 });
