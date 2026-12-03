@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-03
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -399,8 +399,11 @@ ausência ou leitura transitória conserva o pedido em emissão. `POST /onr/vm/d
 `protocolo` e `anexo_id`; na VM, o identificador é o `idpedido` da ação `btnPDF`, confirmado
 contra o protocolo. `Doc. Fiscais` é recibo. Não se escolhe documento pela ordem da tela.
 O PDF deve ter carimbo `SOLICITADO POR:` ou `Visualização disponibilizada pelo RI Digital`,
-cabeçalho PDF e sha256. Node arquiva imediatamente em `/dados/app/private/rpa/ridigital/vm/`;
+cabeçalho PDF, `%%EOF` no fim e sha256. Node arquiva imediatamente em `/dados/app/private/rpa/ridigital/vm/`;
 Laravel confere bytes, hash e prova novamente antes da entrega pelo motor existente.
+O PDF sai do VMPDF por `fetch` do **Node**, em fluxo, com o cookie da sessão (imagem `onr-c`, 03/12/2026).
+Nunca por `fetch` dentro da página: o array de bytes pelo CDP cortava arquivo acima de ~3 MB ou estourava o
+`protocolTimeout`, e o pedido #167 (6,8 MB) ficou um dia sem entrega. [Diagnóstico R$ 0](smokes.md#2026-12-03-visualização-de-68-mb-cortada-pelo-robô-r-0).
 
 Retenção da origem: Felipe informou em 09/10/2026 que os PDFs somem do histórico do ONR
 após 120 dias. O arquivo privado deve ser preservado no primeiro download, sem depender

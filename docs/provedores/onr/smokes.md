@@ -1513,3 +1513,13 @@ Sem consulta pública de terceiro no menu. Rota de 1 nível inexistente responde
 Conta 681, API, SE (24,43), SP (7,62) e RJ (122,39): estornados ao cliente (lotes 1248 a 1250) e ainda
 `enfileirado`, reservando R$ 154,44 com R$ 116,54 no portal. Sem protocolo, cobrança ou queda de saldo. Com OK do
 Felipe, `falha` com erro `DESISTENCIA`. Recarga de R$ 150,00 no mesmo dia: portal R$ 266,54, marco registrado.
+
+## 2026-12-03: visualização de 6,8 MB cortada pelo robô, R$ 0
+
+Pedido #167 (conta 628, API, lote 1217), `VM032202627`, matrícula 40.037, 1º RI Barra do Garças/MT, pago em 02/12 (R$ 25,52 de
+emolumento). O robô arquivou três PDFs cortados (2,2, 2,7 e 3,5 MB, sem `%%EOF`, `pdfinfo` recusa) e depois só falhou: `download VM não
+é PDF` (26 vezes) e `Runtime.callFunctionOn timed out` (41 vezes em 13 h). Diagnóstico com o Chrome próprio de um processo temporário
+no `rpa-onr`: mesma sessão, mesmo clique em `btnPDF`, mas o GET do VMPDF pelo Node: HTTP 200 `chunked`, **6.801.359 bytes em 1 s**,
+8 páginas, `%%EOF`, carimbo "Visualização disponibilizada pelo RI Digital" presente. O ONR servia inteiro; o defeito era o array de bytes
+pelo CDP. Cópia íntegra guardada em `rpa/ridigital/vm/VM032202627/` (sha256 `1c3d0666…`). Correção na imagem `rpa-20261203-onr-c-amd64`
+(353 testes no build). Nenhum pedido, nenhum débito: **R$ 0**.
