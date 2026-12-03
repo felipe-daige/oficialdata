@@ -93,3 +93,11 @@ it('pedido ambíguo ausente da lista é inconclusivo; presente é recuperado', f
     expect($direta->reconciliarPedido($alvo))->toBe(['respondeu' => false, 'correlacao' => []]);
     expect($direta->reconciliarPedido($alvo))->toBe(['respondeu' => true, 'correlacao' => ['numero_pedido' => 'VM031346121']]);
 });
+
+it('prazo de 24 h do ONR vencido sem cópia guardada é falha definitiva, nunca outro pedido', function () {
+    fakeVmRi(['estado' => 'EXPIRADO', 'protocolo' => 'VM031239928', 'anexo_id' => '31239928',
+        'motivo' => 'Esse pedido não pode mais ser visualizado. O prazo para visualização expirou em 03/12/2026']);
+    $r = app(RpaRiDigitalVmProvider::class)->consultar('ri/vm/conferir', ['protocolo' => 'VM031239928']);
+    expect($r->status)->toBe('fatal')->and($r->mensagem)->toContain('24 horas')->and($r->billable)->toBeFalse();
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), '/pedido'));
+});

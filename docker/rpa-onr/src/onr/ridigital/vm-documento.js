@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile, rename } from 'node:fs/promises';
+import { mkdir, writeFile, rename, readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CODIGO, ESTADO, FalhaRpa } from '../../erros.js';
 import { caiuNoLogin } from './paginas.js';
@@ -63,6 +63,33 @@ export async function buscarPdfVm({ url, cookie = '', userAgent = '', referer = 
   } finally { clearTimeout(timer); }
 }
 
+/**
+ * A visualização só pode ser baixada por 24 h depois de pronta ("A matrícula ficará disponível por 24 horas após a
+ * conclusão do pedido"; depois, alert "O prazo para visualização expirou em ..."). Medido em 03/12/2026 no pedido
+ * #167: baixado inteiro às 15h31 e recusado às 18h20 do mesmo dia. Por isso a cópia guardada vem PRIMEIRO: a mais
+ * recente que esteja inteira, com o hash do nome e o carimbo do RI Digital. Cópia cortada nunca serve.
+ */
+async function copiaGuardada(diretorioBase, protocolo, anexoId, texto) {
+  const pasta = join(diretorioBase, `rpa/ridigital/vm/${protocolo}`);
+  let nomes;
+  try { nomes = await readdir(pasta); } catch { return null; }
+  const candidatos = [];
+  for (const nome of nomes) {
+    const m = nome.match(new RegExp(`^${anexoId}-([0-9a-f]{64})\\.pdf$`));
+    if (m) candidatos.push({ nome, sha: m[1], quando: (await stat(join(pasta, nome))).mtimeMs });
+  }
+  for (const c of candidatos.sort((a, b) => b.quando - a.quando)) {
+    const absoluto = join(pasta, c.nome);
+    const bytes = await readFile(absoluto);
+    if (!pdfVmCompleto(bytes) || createHash('sha256').update(bytes).digest('hex') !== c.sha) continue;
+    const prova = provaVm(await texto(absoluto));
+    if (prova.achado) return { arquivo: `rpa/ridigital/vm/${protocolo}/${c.nome}`, bytes: bytes.length, sha256: c.sha, prova };
+  }
+  return null;
+}
+
+const EXPIROU = /prazo para visualiza[çc][ãa]o expirou/i;
+
 /** Só abre ação de um pedido que a sessão atual listou; nunca Doc. Fiscais. */
 export const documentoVm = (page, pedido, opcoes = {}) => prazoVm(() => baixarVm(page, pedido, opcoes), 210000);
 
@@ -72,6 +99,10 @@ async function baixarVm(page, { protocolo, anexoId }, { listar = listarVm, obter
   const lista = await listar(page, { protocolo });
   if (!lista.pedidos.some(p => p.itens.some(a => a.anexo_id === anexoId))) {
     return { estado: ESTADO.VAZIO, motivo: 'documento não disponível na listagem' };
+  }
+  const guardada = await copiaGuardada(diretorioBase, protocolo, anexoId, texto);
+  if (guardada) {
+    return { estado: ESTADO.SUCESSO, servico: 'vm', protocolo, anexo_id: anexoId, ...guardada, copia_guardada: true, duracao_ms: Date.now() - inicio };
   }
   await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
   if (caiuNoLogin(page.url())) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'sessão VM expirada');
@@ -84,8 +115,21 @@ async function baixarVm(page, { protocolo, anexoId }, { listar = listarVm, obter
     return u.origin === ORIGEM && u.pathname === CAMINHO_PDF;
   }, { timeout: 60000 });
   resposta.catch(() => {});
-  await page.click('#btnPDF');
-  const r = await resposta;
+  // Sem quem atenda, o alert do prazo vencido trava a página até o protocolTimeout; com ele, a resposta é imediata.
+  let avisar;
+  const aviso = new Promise((resolver) => { avisar = resolver; });
+  const aoDialogo = async (d) => {
+    const m = String(d.message() ?? '');
+    await d.dismiss().catch(() => {});
+    if (EXPIROU.test(m)) avisar(m);
+  };
+  page.on('dialog', aoDialogo);
+  let r;
+  try {
+    await page.click('#btnPDF');
+    r = await Promise.race([resposta, aviso.then((m) => ({ expirou: m }))]);
+  } finally { page.off('dialog', aoDialogo); }
+  if (r.expirou) return { estado: 'EXPIRADO', protocolo, anexo_id: anexoId, motivo: r.expirou.slice(0, 160) };
   const cookies = await page.cookies(r.url());
   const bytes = await obterPdf({
     url: r.url(),

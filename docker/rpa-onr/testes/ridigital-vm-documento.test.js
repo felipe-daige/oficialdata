@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buscarPdfVm, documentoVm, pdfVmCompleto } from '../src/onr/ridigital/vm-documento.js';
@@ -65,26 +65,35 @@ test('download que não termina no prazo é TIMEOUT recuperável', async () => {
   await assert.rejects(buscarPdfVm({ ...entrada, timeout: 50 }, pendurado), e => e.codigo === 'TIMEOUT' && e.recuperavel === true);
 });
 
-function pagina({ protocolo = 'VM032202627', semBotao = false } = {}) {
+function pagina({ protocolo = 'VM032202627', semBotao = false, aviso = null } = {}) {
   let url;
+  const ouvintes = new Map();
+  const cliques = [];
   const page = new Proxy({
+    on: (evento, fn) => { ouvintes.set(evento, fn); },
+    off: (evento) => { ouvintes.delete(evento); },
     goto: async (u) => { url = u; },
     url: () => url,
     $eval: async (sel) => { assert.equal(sel, '#lblProtocolo2'); return protocolo; },
     $: async (sel) => (sel === '#btnPDF' && !semBotao ? {} : null),
-    waitForResponse: async (filtro) => {
+    // Com `aviso`, o portal responde ao clique só com o alert (prazo de 24 h vencido) e o VMPDF nunca chega.
+    waitForResponse: (filtro) => {
       const r = { url: () => `${URL_PDF}`, headers: () => ({}) };
       assert.equal(filtro(r), true);
-      return r;
+      return aviso ? new Promise(() => {}) : Promise.resolve(r);
     },
-    click: async (sel) => { assert.equal(sel, '#btnPDF'); },
+    click: async (sel) => {
+      assert.equal(sel, '#btnPDF');
+      cliques.push(sel);
+      if (aviso) await ouvintes.get('dialog')?.({ message: () => aviso, dismiss: async () => {} });
+    },
     cookies: async (u) => { assert.equal(u, URL_PDF); return [{ name: 'ASP.NET_SessionId', value: 'abc' }, { name: 'aut', value: 'x' }]; },
     // Só o userAgent passa pela página. O PDF nunca: era o caminho que cortava e estourava o protocolTimeout.
     evaluate: async (fn) => {
       if (String(fn).includes('navigator.userAgent')) return 'UA real';
       throw new Error('o PDF não pode atravessar page.evaluate');
     },
-  }, { get(alvo, prop) { if (!(prop in alvo)) throw new Error(`page.${String(prop)} inesperado`); return alvo[prop]; } });
+  }, { get(alvo, prop) { if (prop === 'cliques') return cliques; if (!(prop in alvo)) throw new Error(`page.${String(prop)} inesperado`); return alvo[prop]; } });
   return page;
 }
 const listar = async () => ({ pedidos: [{ numero_pedido: 'VM032202627', itens: [{ anexo_id: '32202627' }] }] });
@@ -128,4 +137,57 @@ test('sem botão de PDF continua VAZIO, sem download', async () => {
   const r = await documentoVm(pagina({ semBotao: true }), pedido, { listar, obterPdf: async () => { baixou = true; } });
   assert.equal(r.estado, 'VAZIO');
   assert.equal(baixou, false);
+});
+
+const guardar = async (diretorioBase, bytes) => {
+  const sha = createHash('sha256').update(bytes).digest('hex');
+  await mkdir(join(diretorioBase, 'rpa/ridigital/vm/VM032202627'), { recursive: true });
+  await writeFile(join(diretorioBase, `rpa/ridigital/vm/VM032202627/32202627-${sha}.pdf`), bytes);
+  return sha;
+};
+const prova = async () => 'Visualização disponibilizada pelo RI Digital (ridigital.org.br)';
+
+test('cópia inteira já guardada é devolvida sem clicar no portal (o PDF some 24 h depois)', async () => {
+  const diretorioBase = await mkdtemp(join(tmpdir(), 'vm-doc-'));
+  try {
+    await guardar(diretorioBase, pdfCortado);
+    const sha = await guardar(diretorioBase, pdfGrande);
+    const page = pagina();
+    const r = await documentoVm(page, pedido, { diretorioBase, listar, texto: prova, obterPdf: async () => { throw new Error('não baixa de novo'); } });
+    assert.equal(r.estado, 'SUCESSO');
+    assert.equal(r.arquivo, `rpa/ridigital/vm/VM032202627/32202627-${sha}.pdf`);
+    assert.equal(r.sha256, sha);
+    assert.equal(r.bytes, pdfGrande.length);
+    assert.equal(r.prova.achado, true);
+    assert.deepEqual(page.cliques, []);
+  } finally { await rm(diretorioBase, { recursive: true, force: true }); }
+});
+
+test('cópia cortada ou sem o carimbo não serve: baixa de novo', async () => {
+  const diretorioBase = await mkdtemp(join(tmpdir(), 'vm-doc-'));
+  try {
+    await guardar(diretorioBase, pdfCortado);
+    let baixou = 0;
+    const r = await documentoVm(pagina(), pedido, { diretorioBase, listar, texto: prova, obterPdf: async () => { baixou++; return pdfGrande; } });
+    assert.equal(r.estado, 'SUCESSO');
+    assert.equal(baixou, 1);
+    const semCarimbo = await mkdtemp(join(tmpdir(), 'vm-doc-'));
+    try {
+      await guardar(semCarimbo, pdfGrande);
+      let baixou2 = 0;
+      await documentoVm(pagina(), pedido, { diretorioBase: semCarimbo, listar, texto: async () => '', obterPdf: async () => { baixou2++; return pdfGrande; } });
+      assert.equal(baixou2, 1);
+    } finally { await rm(semCarimbo, { recursive: true, force: true }); }
+  } finally { await rm(diretorioBase, { recursive: true, force: true }); }
+});
+
+test('prazo de 24 h vencido sem cópia vira EXPIRADO na hora, sem esperar o VMPDF', async () => {
+  const diretorioBase = await mkdtemp(join(tmpdir(), 'vm-doc-'));
+  try {
+    const aviso = 'Esse pedido não pode mais ser visualizado. O prazo para visualização expirou em 03/12/2026';
+    const r = await documentoVm(pagina({ aviso }), pedido, { diretorioBase, listar, texto: prova, obterPdf: async () => { throw new Error('não chega aqui'); } });
+    assert.equal(r.estado, 'EXPIRADO');
+    assert.equal(r.protocolo, 'VM032202627');
+    assert.match(r.motivo, /expirou em 03\/12\/2026/);
+  } finally { await rm(diretorioBase, { recursive: true, force: true }); }
 });

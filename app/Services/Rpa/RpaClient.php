@@ -103,6 +103,8 @@ class RpaClient
         // IPTU de SP (27/11/2026): as duas rotas devolvem o próximo captcha com a aba viva.
         '/sp-iptu/certidao' => ['CAPTCHA_PENDENTE'],
         '/sp-iptu/certidao/captcha' => ['CAPTCHA_PENDENTE'],
+        // O ONR só deixa baixar a visualização por 24 h; vencido o prazo sem cópia guardada, é desfecho, não falha.
+        '/onr/vm/documento' => ['EXPIRADO'],
         '/onr/vm/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO',
             'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
             'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE',
