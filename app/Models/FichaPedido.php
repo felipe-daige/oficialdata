@@ -39,6 +39,12 @@ class FichaPedido extends Model
         if (($d['tipo'] ?? null) === 'bens') {
             return 'Busca em '.implode(', ', (array) ($d['ufs'] ?? []));
         }
+        if (($d['tipo'] ?? null) === 'documento' && isset($d['certidao'])) {
+            $c = (array) $d['certidao'];
+
+            return (\App\Support\Onr\CertidoesRiTipo::produto((string) ($c['chave'] ?? ''))['nome'] ?? 'Certidão do imóvel')
+                .(isset($c['campos']['matricula']) ? ', matrícula '.$c['campos']['matricula'] : '').', '.($c['municipio'] ?? '').', '.($c['uf'] ?? '');
+        }
         if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa'])) {
             return 'Pesquisa em '.($d['uf'] ?? '');
         }

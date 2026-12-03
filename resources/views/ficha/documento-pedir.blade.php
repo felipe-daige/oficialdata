@@ -8,9 +8,13 @@
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Marca;
     $pessoa = $doc['campos'] === 'pessoa';
+    $certidao = $doc['campos'] === 'certidao';
+    // Certidão por tipo: sem estimativa do cartório (o robô cota o cartório escolhido).
     $recibo = ['base' => $estimativa['base'], 'ufs' => $estimativa['ufs'], 'execucao' => $estimativa['execucao'], 'desconto' => $desconto, 'bens' => false,
-        'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'campoUf' => $pessoa ? 'uf' : 'imovel[uf]', 'pedir' => 'Pedir o documento'];
-    $aVenda = array_filter(DocumentosFicha::todos(), fn ($d) => $d['disponivel']);
+        'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento',
+        'campoUf' => $pessoa ? 'uf' : ($certidao ? 'certidao[uf]' : 'imovel[uf]'), 'semEstimativa' => $certidao];
+    // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.
+    $aVenda = array_filter(DocumentosFicha::todos(), fn ($d) => $d['disponivel'] && ($d['campos'] === 'certidao') === $certidao);
 @endphp
 
 @section('conteudo')
@@ -35,7 +39,43 @@
                 <p>{{ $doc['descricao'] }}</p>
             </section>
 
-            @if (! $pessoa)
+            @if ($certidao)
+                <section class="a-bloco" id="ficha-certidao" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}" data-catalogo="{{ json_encode($catalogo) }}">
+                    <h2>O cartório</h2>
+                    <p>A certidão sai do cartório de registro de imóveis da cidade do imóvel.</p>
+                    <div class="a-grade">
+                        <label class="a-campo">Estado<select name="certidao[uf]" required><option value="">Escolha</option>@foreach ($ufsCartorio as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
+                        <label class="a-campo">Cidade<select name="certidao[municipio]" required disabled><option value="">Escolha o estado primeiro</option></select></label>
+                        <label class="a-campo">Cartório<select name="certidao[cartorio]" required disabled><option value="">Escolha a cidade primeiro</option></select></label>
+                    </div>
+                </section>
+                <section class="a-bloco">
+                    <h2>A certidão</h2>
+                    <div class="a-grade">
+                        @if (count($catalogo) === 1)
+                            <input type="hidden" name="certidao[chave]" value="{{ array_key_first($catalogo) }}">
+                        @else
+                            <label class="a-campo">Qual certidão<select name="certidao[chave]" required><option value="">Escolha</option>@foreach ($catalogo as $chave => $c)<option value="{{ $chave }}">{{ $c['nome'] }}</option>@endforeach</select></label>
+                        @endif
+                        <label class="a-campo">Como pedir<select name="certidao[pedido_por]" required>@if (count($catalogo) === 1)@foreach (reset($catalogo)['pedidos'] as $pp => $pedido)<option value="{{ $pp }}">{{ $pedido['rotulo'] }}</option>@endforeach @else<option value="">Escolha a certidão primeiro</option>@endif</select></label>
+                        <label class="a-campo">Para que é a certidão<select name="certidao[finalidade]">
+                            <option value="2" selected>Conferir a situação jurídica do imóvel</option>
+                            <option value="1">Avaliação de crédito</option>
+                            <option value="3">Processo na Justiça</option>
+                            <option value="4">Sou dono ou tenho direito sobre o imóvel</option>
+                            <option value="5">Prefiro não dizer</option>
+                        </select></label>
+                    </div>
+                    <div class="a-grade" id="certidao-campos">
+                        @if (count($catalogo) === 1)
+                            @foreach (reset(reset($catalogo)['pedidos'])['campos'] as $campo)
+                                <label class="a-campo">{{ $campo['rotulo'] }}<input name="certidao[campos][{{ $campo['campo'] }}]" @if ($campo['obrigatorio']) required @endif></label>
+                            @endforeach
+                        @endif
+                    </div>
+                    <input type="hidden" name="cotacao" value="">
+                </section>
+            @elseif (! $pessoa)
                 <section class="a-bloco">
                     <h2>O imóvel</h2>
                     <p>Os números estão na matrícula. O dono ou a imobiliária tem uma cópia.</p>
@@ -99,4 +139,7 @@
 
 @push('scripts')
     <script src="{{ MarcaFicha::url('js/ficha-compra.js') }}?v={{ filemtime(public_path('js/ficha-compra.js')) }}" defer></script>
+    @if ($certidao)
+        <script src="{{ MarcaFicha::url('js/ficha-certidao.js') }}?v={{ filemtime(public_path('js/ficha-certidao.js')) }}" defer></script>
+    @endif
 @endpush

@@ -227,3 +227,34 @@ it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve nã
     config(['app.ficha_compra' => false]);
     $this->get(FICHA_HOST.'/documentos/matricula/pedir')->assertNotFound();
 });
+
+it('certidão por tipo: o formulário pede cartório, forma de pedir e finalidade, com o catálogo de campos', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/documentos/certidao-onus/pedir')->assertOk()
+        ->assertSee('name="certidao[uf]"', false)->assertSee('name="certidao[municipio]"', false)->assertSee('name="certidao[cartorio]"', false)
+        ->assertSee('name="certidao[pedido_por]"', false)->assertSee('name="certidao[finalidade]"', false)->assertSee('name="cotacao"', false)
+        ->assertSee('<input type="hidden" name="certidao[chave]" value="registradores_certidao_onus">', false)
+        ->assertSee('data-cartorios="'.FICHA_HOST.'/documentos/cartorios/', false)->assertSee('Número da matrícula')
+        ->assertDontSee('name="imovel[matricula]"', false);
+    $this->get(FICHA_HOST.'/documentos/outras-certidoes/pedir')->assertOk()
+        ->assertSee('<select name="certidao[chave]"', false)->assertSee('Certidão de pacto antenupcial')
+        ->assertDontSee('value="registradores_certidao_onus"', false)->assertDontSee('value="registradores_certidao_quesitos"', false);
+});
+
+it('a lista de cidades e cartórios de um estado sai do rol do próprio código, sem chamar a API', function () {
+    config(['app.ficha_compra' => true]);
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    $j = $this->getJson(FICHA_HOST.'/documentos/cartorios/SP')->assertOk()->json('municipios');
+    $sp = collect($j)->firstWhere('municipio', 'SÃO PAULO');
+    expect($sp)->not->toBeNull()->and($sp['cartorios'][0])->toHaveKeys(['numero', 'rotulo']);
+    $this->getJson(FICHA_HOST.'/documentos/cartorios/XX')->assertNotFound();
+});
+
+it('a estimativa da certidão por tipo é só a taxa: sem execução e sem cartório antes da cotação', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/documentos/certidao-onus/pedir')->assertOk()->getContent();
+    expect(preg_match('/data-recibo="([^"]+)"/', $html, $m))->toBe(1);
+    $recibo = json_decode(html_entity_decode($m[1]), true);
+
+    expect($recibo['base'])->toBe(39.9)->and($recibo['execucao'])->toEqual(0.0)->and($recibo['ufs'])->toBe([])->and($recibo['semEstimativa'])->toBeTrue();
+});

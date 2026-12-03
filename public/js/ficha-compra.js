@@ -34,11 +34,13 @@
             // Documento avulso: a execução entra na nossa parte, mas o desconto do plano é só sobre a taxa.
             var base = r.base, exec = r.execucao || 0, desc = Math.round(base * r.desconto) / 100, busca = 0, taxa = 0, falta = false;
             ufs.forEach(function (u) { var p = r.ufs[u]; if (p) { busca += p.busca; taxa += p.taxa; } else falta = true; });
+            // Certidão por tipo: o cartório só se sabe na cotação do robô.
+            if (r.semEstimativa) falta = true;
             var nosso = base + exec - desc + busca, total = nosso + taxa;
             var l = [[r.rotulo || 'Ficha', brl(base + exec)]];
             if (r.bens) l.push([ufs.length > 1 ? 'Busca em ' + ufs.length + ' estados' : 'Busca em ' + (ufs[0] || 'um estado'), brl(busca)]);
             if (desc > 0) l.push(['Desconto do plano, ' + r.desconto + '%', brl(-desc)]);
-            l.push([ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório', ufs.length && !falta ? brl(taxa) : 'Escolha o estado']);
+            l.push([ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório', ufs.length && !falta ? brl(taxa) : (r.semEstimativa ? 'Cotada no cartório escolhido' : 'Escolha o estado')]);
             l.push(['Total', ufs.length && !falta ? brl(total) : brl(nosso) + ' + cartório', true]);
             if (r.conta && ufs.length && !falta) {
                 var doCredito = Math.min(r.credito, nosso), doSaldo = Math.min(r.saldo, total - doCredito);
@@ -61,8 +63,34 @@
                 })
                 .finally(function () { botao.disabled = false; botao.textContent = rotulo; });
         };
+        // Certidão por tipo: a cotação sai do robô em segundos; pergunta a cada 3 s, por até 3 minutos.
+        var esperar = function (url, tentativas) {
+            return new Promise(function (ok, falha) {
+                var passo = function (n) {
+                    fetch(url, { headers: { Accept: 'application/json' } })
+                        .then(function (x) { return x.json().catch(function () { return {}; }).then(function (j) { return { ok: x.ok, j: j }; }); })
+                        .then(function (x) {
+                            if (!x.ok) return falha(new Error(x.j.erro || 'Não deu para ver o preço agora. Tente de novo.'));
+                            if (!x.j.cotando) return ok(x.j);
+                            if (n <= 1) return falha(new Error('O cartório demorou a responder. Tente de novo em instantes.'));
+                            setTimeout(function () { passo(n - 1); }, 3000);
+                        })
+                        .catch(function () { falha(new Error('Não deu para ver o preço agora. Tente de novo.')); });
+                };
+                passo(tentativas);
+            });
+        };
         cotar.addEventListener('click', function () {
-            enviar(form.dataset.cotar, this, 'Consultando o cartório...').then(function (p) {
+            var botao = this;
+            enviar(form.dataset.cotar, botao, 'Consultando o cartório...').then(function (p) {
+                if (!p.cotando) return p;
+                botao.disabled = true;
+                botao.textContent = 'Consultando o cartório...';
+                nota.textContent = 'O cartório escolhido está calculando o valor. Leva alguns segundos.';
+                return esperar(p.url, 60).finally(function () { botao.disabled = false; botao.textContent = 'Ver o valor exato'; });
+            }).then(function (p) {
+                var campoCotacao = form.querySelector('[name="cotacao"]');
+                if (campoCotacao) campoCotacao.value = p.cotacao || '';
                 var nome = r.rotulo || 'Ficha';
                 var l = [[r.desconto > 0 ? nome + ', com o desconto do plano' : nome, p.nosso], ['Taxa do cartório', p.cartorio], ['Total', p.total, true]];
                 if (r.conta) {
@@ -80,7 +108,7 @@
         });
         // Mudou o imóvel, a pessoa ou os estados: o valor exato deixa de valer e volta a estimativa.
         form.addEventListener('input', function (e) {
-            if (/^(imovel|vendedor|iptu_|pessoa|ufs?)/.test(e.target.name || '')) { if (cotado) posCotacao(false); estimar(); }
+            if (/^(imovel|vendedor|iptu_|pessoa|ufs?|certidao)/.test(e.target.name || '')) { if (cotado) posCotacao(false); estimar(); }
         });
         form.addEventListener('submit', function (e) {
             e.preventDefault();

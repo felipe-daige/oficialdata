@@ -319,3 +319,15 @@ it('documento em produção mostra o pedido ao cartório', function () {
     // O selo é o da lista de pedidos.
     expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['selo'])->toBe('1 de 2');
 });
+
+it('certidão por tipo aberta mostra o nome da certidão, a matrícula e o cartório', function () {
+    $p = FichaPedido::create(['token' => Illuminate\Support\Str::random(40), 'produto' => 'documento-outras-certidoes', 'user_id' => areaConta()->id,
+        'status' => FichaPedido::EM_PRODUCAO, 'valor' => 97.47, 'emolumento' => 57.57, 'dados' => ['tipo' => 'documento', 'documento' => 'outras-certidoes',
+            'certidao' => ['chave' => 'registradores_certidao_vintenaria', 'uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => 1, 'pedido_por' => '4',
+                'campos' => ['matricula' => '019.097'], 'finalidade' => '2'], 'cotacao' => 77]]);
+
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Certidão vintenária')->assertSee('Matrícula 019.097')
+        ->assertSee('1º Registro de Imóveis de São Paulo, SP')->assertSee('Pedido ao cartório');
+    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/documentos/outras-certidoes/pedir?uf=SP')
+        ->and($p->descricao())->toBe('Certidão vintenária, matrícula 019.097, São Paulo, SP');
+});

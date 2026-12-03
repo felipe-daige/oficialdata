@@ -88,10 +88,39 @@ class CompraFichaController extends Controller
             'privado' => true,
             'conta' => $conta,
             // Conta sem CPF ou CNPJ: pede quem é o solicitante do documento.
-            'pedeSolicitante' => $conta !== null && $doc['campos'] === 'imovel' && ! ($dono?->cnpj ?: $dono?->cpf),
+            'pedeSolicitante' => $conta !== null && $doc['campos'] !== 'pessoa' && ! ($dono?->cnpj ?: $dono?->cpf),
+            // Certidão por tipo: as formas de pedir e os campos de cada uma, e os estados com cartório no rol.
+            'catalogo' => $doc['campos'] === 'certidao' ? collect($doc['tipos'])->mapWithKeys(fn ($chave) => [$chave => [
+                'nome' => \App\Support\Onr\CertidoesRiTipo::produto($chave)['nome'],
+                'pedidos' => collect(\App\Support\Onr\CertidoesRiTipo::pedidosDe($chave))->map(fn ($rotulo, $pp) => [
+                    'rotulo' => $rotulo, 'campos' => \App\Support\Onr\CertidoesRiTipo::campos($chave, (string) $pp)])->all(),
+            ]])->all() : [],
+            'ufsCartorio' => $doc['campos'] === 'certidao'
+                ? collect(array_keys(\App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDados()['ufs']))->sort()->values()->all() : [],
             'ufs' => ComposicaoEssencial::UFS,
             'ufInicial' => $ufInicial,
         ]));
+    }
+
+    /** Cidades e cartórios do estado, do rol do ONR que já vem no código (`CoberturaOnr`). */
+    public function cartorios(string $uf): JsonResponse
+    {
+        $this->exigirCompra();
+        $uf = strtoupper($uf);
+        $porMunicipio = \App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDaUf($uf);
+        abort_if($porMunicipio === [], 404);
+        $municipios = [];
+        foreach (array_keys($porMunicipio) as $municipio) {
+            $cartorios = [];
+            foreach (\App\Services\Consultas\Cartorio\PesquisaQualificada::cartoriosDaCidade($uf, (string) $municipio) as $numero => $rotulo) {
+                $cartorios[] = ['numero' => $numero, 'rotulo' => $rotulo];
+            }
+            if ($cartorios !== []) {
+                $municipios[] = ['municipio' => (string) $municipio, 'cartorios' => $cartorios];
+            }
+        }
+
+        return response()->json(['uf' => $uf, 'municipios' => $municipios])->setPublic()->setMaxAge(3600);
     }
 
     public function cotarDocumento(Request $request, string $documento): JsonResponse

@@ -107,9 +107,13 @@ class AreaFicha
 
         $autor = $p->autor;
         $meu = $quemVe !== null && ($p->autor_user_id === $quemVe->id || ($p->autor_user_id === null && $p->user_id === $quemVe->id));
-        $uf = $bens ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? $d['uf'] ?? '');
-        $cidade = $porPessoa ? '' : trim(data_get($d, 'imovel.municipio').', '.$uf, ', ');
-        $cartorio = trim((string) data_get($d, 'imovel.cartorio'));
+        // Certidão por tipo: o cartório e a cidade estão em `certidao`, e a matrícula só quando é a forma de pedir.
+        $cert = isset($d['certidao']) ? (array) $d['certidao'] : null;
+        $uf = $bens ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? $cert['uf'] ?? $d['uf'] ?? '');
+        $cidade = $porPessoa ? '' : trim(($cert['municipio'] ?? data_get($d, 'imovel.municipio')).', '.$uf, ', ');
+        $cartorio = trim((string) ($cert['cartorio'] ?? data_get($d, 'imovel.cartorio')));
+        $nomeCertidao = $cert !== null ? (\App\Support\Onr\CertidoesRiTipo::produto((string) ($cert['chave'] ?? ''))['nome'] ?? null) : null;
+        $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : data_get($d, 'imovel.matricula');
 
         $c = [
             'id' => $p->id,
@@ -123,11 +127,15 @@ class AreaFicha
                 'pronto' => 'prontas',
                 default => 'encerradas',
             },
-            'ficha' => ProdutosFicha::nomeDe($produto) ?? 'Ficha',
+            'ficha' => $nomeCertidao ?? ProdutosFicha::nomeDe($produto) ?? 'Ficha',
             'icone' => ['compra' => 'casa', 'anunciar' => 'chave', 'bens' => 'lupa'][$modo] ?? 'documento',
             'bens' => $bens,
             'modo' => $modo,
-            'titulo' => $porPessoa ? ($bens ? 'Busca em ' : 'Pesquisa em ').$uf : 'Matrícula '.data_get($d, 'imovel.matricula'),
+            'titulo' => match (true) {
+                $porPessoa => ($bens ? 'Busca em ' : 'Pesquisa em ').$uf,
+                $matricula !== null => 'Matrícula '.$matricula,
+                default => (string) $nomeCertidao,
+            },
             'cidade' => $cidade,
             'onde' => $porPessoa ? 'Busca por CPF ou CNPJ, '.max(1, count((array) ($d['ufs'] ?? [$uf]))).' '.(count((array) ($d['ufs'] ?? [$uf])) <= 1 ? 'estado' : 'estados')
                 : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade),
@@ -515,6 +523,7 @@ class AreaFicha
         return match (true) {
             ($d['tipo'] ?? null) === 'bens' => implode(', ', (array) ($d['ufs'] ?? [])),
             isset($d['pessoa']) => (string) ($d['uf'] ?? ''),
+            isset($d['certidao']) => (string) ($d['certidao']['campos']['matricula'] ?? $d['certidao']['uf'] ?? ''),
             default => (string) data_get($d, 'imovel.matricula'),
         };
     }

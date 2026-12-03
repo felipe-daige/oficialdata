@@ -50,6 +50,10 @@ final class PrecosVitrine
 
             return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => $ufs];
         }
+        // Certidão por tipo: sem execução (como a tela da OficialData) e o cartório só na cotação do robô.
+        if ($doc['campos'] === 'certidao') {
+            return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => []];
+        }
 
         return ['base' => (float) $doc['taxa'], 'execucao' => round((float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48), 2),
             'ufs' => self::cartorioPorUf($doc['slug'] === 'inteiro-teor' ? 'certidao' : 'visualizacao')];
