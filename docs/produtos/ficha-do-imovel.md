@@ -126,6 +126,20 @@ fonte pedida de outro domínio cai no bloqueio de CORS do navegador. As views us
 `MarcaFicha::url()`; o teste `SiteFichaTest` ("carrega CSS, fonte e tema do próprio host") pega a
 regressão.
 
+## Instalação independente (`APP_PAPEL=ficha`, em construção)
+
+Decisão do Felipe (03/12/2026): a Ficha terá banco, contêineres e configuração próprios, pronta para ir
+para outra VPS, com o mesmo código e os relatórios só pela API da OficialData
+([relatorios.md](../plataforma/api/relatorios.md)), sem pagar nada a ela. Com `APP_PAPEL=ficha`:
+
+- só o endereço da Ficha responde, e só os caminhos dela mais `api/asaas/webhook` (`RestringeHostFicha`);
+- a agenda é `routes/console_ficha.php`, e nada da OficialData roda contra o banco dela;
+- toda referência no Asaas leva `ficha:` (`PrefixoReferencia`): a conta do Asaas é a mesma e os ids dos
+  dois bancos repetem;
+- admin (`is_admin`) entra com senha e tem "Todos os pedidos" (`/conta/admin/pedidos`).
+
+Com o padrão (`oficialdata`), nada disso muda. Falta: pedir o relatório pela API, contêineres e banco.
+
 ## Compra avulsa: regras de dinheiro
 
 - Preço e trava de venda conferidos no servidor ANTES do Pix; nunca debita mais do que o Pix pagou.

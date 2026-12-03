@@ -17,6 +17,10 @@ class FichaPedido extends Model
     /** Pix não pago em 24 h: a cobrança é cancelada no Asaas. */
     public const EXPIRADO = 'expirado';
 
+    /** Como o cliente e o admin leem cada status. */
+    public const ROTULOS = [self::AGUARDANDO_PAGAMENTO => 'Aguardando o Pix', self::EM_PRODUCAO => 'Em produção', self::PRONTO => 'Pronto',
+        self::ATENCAO => 'Em análise pela equipe', self::EXPIRADO => 'Expirado'];
+
     /** Pago e parado: uma pessoa decide, inclusive a devolução do Pix. Nada volta sozinho. */
     public const ATENCAO = 'atencao';
 
