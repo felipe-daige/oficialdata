@@ -637,6 +637,43 @@ class SaldoService
         });
     }
 
+    /**
+     * Corta o crédito de campanha acima de `$teto` e lança o corte no extrato. Devolve o que saiu do
+     * saldo. É o "a sobra de mais de um ciclo vence" do plano da Ficha: com o débito gastando o
+     * crédito mais antigo primeiro, o que passa do teto na renovação é exatamente essa sobra.
+     */
+    public function aparaCreditoCampanha(User $user, float $teto, string $descricao, ?Model $source = null): float
+    {
+        $user = $user->accountOwner();
+        $teto = round(max(0.0, $teto), 2);
+
+        return DB::transaction(function () use ($user, $teto, $descricao, $source) {
+            $fresh = User::lockForUpdate()->find($user->id);
+            $restante = round((float) $fresh?->credito_campanha_restante, 2);
+
+            if (! $fresh || $restante <= $teto) {
+                return 0.0;
+            }
+
+            // Mesma identidade contábil da expiração: o excesso inteiro vai para `expirado`, e
+            // `credits` perde só o que tem lastro.
+            $excesso = round($restante - $teto, 2);
+            $amount = round(min($excesso, (float) $fresh->credits), 2);
+            $fresh->credito_campanha_restante = $teto;
+            $fresh->credito_campanha_expirado = round((float) $fresh->credito_campanha_expirado + $excesso, 2);
+            $fresh->credits = round(max(0, (float) $fresh->credits - $amount), 2);
+            $fresh->save();
+
+            $user->forceFill($fresh->only(['credits', 'credito_campanha_restante']));
+
+            if ($amount > 0) {
+                $this->logTransaction($user, -$amount, (float) $fresh->credits, 'credito_campanha_expiracao', $descricao, $source);
+            }
+
+            return $amount;
+        });
+    }
+
     public function expireTrialBalance(User $user): float
     {
         return DB::transaction(function () use ($user) {

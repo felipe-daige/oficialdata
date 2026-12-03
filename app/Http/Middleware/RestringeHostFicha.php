@@ -34,6 +34,8 @@ class RestringeHostFicha
         'sair',
         'conta',
         'conta/*',
+        'planos',
+        'planos/*',
         // Saúde e arquivos estáticos (na prática o servidor web entrega antes do PHP).
         'up',
         'robots.txt',

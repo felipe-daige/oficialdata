@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Http\Controllers\Ficha;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\Ficha\AssinaturaFicha;
+use App\Services\Ficha\CompradorFicha;
+use App\Services\Ficha\LoginFicha;
+use App\Support\Ficha\MarcaFicha;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Planos da Ficha: a vitrine, a assinatura (fatura no Asaas) e "Meu plano". Liga com a venda
+ * (FICHA_COMPRA). Quem assina sem estar logado informa os dados como num pedido: a conta nasce como
+ * a do comprador avulso, e o acesso depois é pelo link no e-mail.
+ */
+class PlanoFichaController extends Controller
+{
+    public function __construct(private AssinaturaFicha $assinaturas, private LoginFicha $login) {}
+
+    public function planos(): Response
+    {
+        $this->exigir();
+        $conta = $this->conta();
+
+        return $this->tela('ficha.planos', [
+            'titulo' => 'Planos | '.MarcaFicha::NOME,
+            'descricao' => 'Assinatura mensal da Ficha do Imóvel: crédito para os relatórios e desconto em todo pedido.',
+            'canonical' => MarcaFicha::url('/planos'),
+            'planos' => $this->assinaturas->planos(),
+            'conta' => $conta,
+            'resumo' => $conta !== null ? $this->assinaturas->resumo($conta) : null,
+        ]);
+    }
+
+    public function assinar(Request $request, string $plano, CompradorFicha $compradores): JsonResponse
+    {
+        $this->exigir();
+        $conta = $this->conta();
+        $dados = $request->validate(($conta === null ? [
+            'comprador.nome' => 'required|string|min:3|max:120',
+            'comprador.email' => 'required|email:rfc|max:190',
+            'comprador.documento' => 'required|string|max:20',
+            'comprador.telefone' => 'nullable|string|max:20',
+        ] : []) + ['aceite_termos' => 'accepted'], [
+            'required' => 'Preencha todos os campos.',
+            'comprador.email.email' => 'Confira o seu e-mail.',
+            'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
+        ]);
+
+        try {
+            $user = $conta ?? $compradores->garantir($dados['comprador'], $request->ip(), $request->userAgent());
+
+            return response()->json(['url' => $this->assinaturas->assinar($user, $plano)]);
+        } catch (RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['erro' => 'Não conseguimos abrir a assinatura agora. Tente de novo em instantes.'], 422);
+        }
+    }
+
+    public function meuPlano(): Response
+    {
+        $this->exigir();
+        $conta = $this->conta();
+        if ($conta === null) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+
+        return $this->tela('ficha.conta-plano', [
+            'titulo' => 'Meu plano | '.MarcaFicha::NOME,
+            'descricao' => 'Área do cliente da Ficha do Imóvel.',
+            'canonical' => MarcaFicha::url('/'),
+            'privado' => true,
+            'resumo' => $this->assinaturas->resumo($conta),
+        ]);
+    }
+
+    public function cancelar(): RedirectResponse
+    {
+        $this->exigir();
+        $conta = $this->conta();
+        if ($conta === null) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+
+        try {
+            $this->assinaturas->cancelar($conta);
+            $aviso = 'Assinatura cancelada. O plano e o crédito seguem até o fim do mês já pago.';
+        } catch (RuntimeException $e) {
+            $aviso = $e->getMessage();
+        } catch (\Throwable $e) {
+            report($e);
+            $aviso = 'Não conseguimos cancelar agora. Tente de novo em instantes.';
+        }
+
+        return redirect()->to(MarcaFicha::url('/conta/plano'))->with('status', $aviso);
+    }
+
+    private function conta(): ?User
+    {
+        $user = Auth::user();
+
+        return $this->login->podeEntrar($user) ? $user : null;
+    }
+
+    private function exigir(): void
+    {
+        abort_unless((bool) config('app.ficha_compra'), 404);
+    }
+
+    private function tela(string $view, array $dados): Response
+    {
+        $resposta = response()->view($view, $dados);
+        $resposta->headers->set('Cache-Control', 'no-store, private');
+
+        return $resposta;
+    }
+}

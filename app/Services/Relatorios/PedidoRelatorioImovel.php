@@ -207,7 +207,9 @@ class PedidoRelatorioImovel
 
             $debito = $this->saldo->debitar($owner, $preco['total'], RelatorioPedidoService::TIPO_LANCAMENTO,
                 ($orc['modo'] === 'anunciar' ? 'Relatório Pronto para anunciar' : 'Relatório Compra de imóvel').' · matrícula '.$orc['imovel']['matricula'].' · '.$pedido->documentoFormatado()
-                .($preco['emolumento'] > 0 ? ' · inclui emolumento R$ '.number_format($preco['emolumento'], 2, ',', '.') : ''));
+                .($preco['emolumento'] > 0 ? ' · inclui emolumento R$ '.number_format($preco['emolumento'], 2, ',', '.') : ''),
+                // 🔴 Crédito de campanha (o do plano da Ficha) nunca paga o cartório.
+                parcelaSemCortesia: (float) $preco['emolumento']);
             if ($debito === false) {
                 throw new \RuntimeException('saldo_insuficiente');
             }

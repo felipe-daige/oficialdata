@@ -17,7 +17,10 @@ use Illuminate\Validation\Rule;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Compra avulsa sem login. Quem tem o token do pedido vê o pedido: não há sessão nem conta na tela. */
+/**
+ * Compra sem login: quem tem o token do pedido vê o pedido. Quem entrou na área (assinante ou não)
+ * pede sem repetir os dados, com o desconto do plano, e paga com crédito e saldo antes do Pix.
+ */
 class CompraFichaController extends Controller
 {
     public function __construct(private PedidoFichaService $pedidos) {}
@@ -38,6 +41,7 @@ class CompraFichaController extends Controller
             'canonical' => MarcaFicha::url('/produtos/'.$produto),
             'privado' => true,
             'produto' => $item,
+            'conta' => $this->conta(),
             'rotuloPessoa' => PedidoFichaService::PRODUTOS[$produto] === 'anunciar' ? 'Quem é o dono' : 'Quem está vendendo',
             'ufs' => ComposicaoEssencial::UFS,
             'cidadesIptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
@@ -48,6 +52,7 @@ class CompraFichaController extends Controller
     {
         $this->exigirCompra();
         $this->produto($produto);
+        $conta = $this->conta();
         $dados = $this->validar($request, false, $produto);
         // Cada cotação nova consulta o RI Digital pelo mesmo IP de saída dos clientes pagantes.
         if (! RateLimiter::attempt('ficha-cotar-global', (int) config('app.ficha_teto_cotacoes_minuto', 60), fn () => true, 60)) {
@@ -55,22 +60,26 @@ class CompraFichaController extends Controller
         }
 
         try {
-            $preco = $this->pedidos->cotar($dados, $produto);
+            $preco = $this->pedidos->cotar($dados, $produto, $conta);
         } catch (RuntimeException $e) {
             return response()->json(['erro' => $e->getMessage()], 422);
         }
+        $pix = (float) ($preco['pix'] ?? $preco['total']);
 
-        return response()->json(['nosso' => $this->brl($preco['nosso']), 'cartorio' => $this->brl($preco['emolumento']), 'total' => $this->brl($preco['total'])]);
+        return response()->json(['nosso' => $this->brl($preco['nosso']), 'cartorio' => $this->brl($preco['emolumento']), 'total' => $this->brl($preco['total']),
+            // Pix abaixo do mínimo do Asaas sai no mínimo; a diferença fica no saldo da conta.
+            'pix' => $pix > 0 ? $this->brl(max($pix, \App\Services\PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA)) : null]);
     }
 
     public function pagar(Request $request, string $produto): JsonResponse
     {
         $this->exigirCompra();
         $this->produto($produto);
-        $dados = $this->validar($request, true, $produto);
+        $conta = $this->conta();
+        $dados = $this->validar($request, true, $produto, $conta === null);
 
         try {
-            $pedido = $this->pedidos->criar($dados, $request->ip(), $request->userAgent(), $produto);
+            $pedido = $this->pedidos->criar($dados, $request->ip(), $request->userAgent(), $produto, $conta);
         } catch (RuntimeException $e) {
             return response()->json(['erro' => $e->getMessage()], 422);
         }
@@ -114,6 +123,14 @@ class CompraFichaController extends Controller
         return ProdutosFicha::buscar($slug) ?? abort(404);
     }
 
+    /** Quem entrou pela área da Ficha; conta da OficialData logada no mesmo navegador não conta. */
+    private function conta(): ?\App\Models\User
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+
+        return app(\App\Services\Ficha\LoginFicha::class)->podeEntrar($user) ? $user : null;
+    }
+
     private function exigirCompra(): void
     {
         abort_unless((bool) config('app.ficha_compra'), 404);
@@ -139,15 +156,15 @@ class CompraFichaController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validar(Request $request, bool $comprador, string $produto): array
+    private function validar(Request $request, bool $pagar, string $produto, bool $visitante = true): array
     {
-        $comum = $comprador ? [
+        $comprador = $pagar && $visitante ? [
             'comprador.nome' => 'required|string|min:3|max:120',
             'comprador.email' => 'required|email:rfc|max:190',
             'comprador.documento' => 'required|string|max:20',
             'comprador.telefone' => 'nullable|string|max:20',
-            'aceite_termos' => 'accepted',
         ] : [];
+        $comum = $comprador + ($pagar ? ['aceite_termos' => 'accepted'] : []);
         if (PedidoFichaService::PRODUTOS[$produto] === 'bens') {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);
 
@@ -179,14 +196,7 @@ class CompraFichaController extends Controller
             // onde responder: para pessoa física ela vem no pedido.
             'vendedor.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today',
                 Rule::requiredIf(fn () => strlen((string) preg_replace('/\D/', '', (string) $request->input('vendedor.documento'))) === 11)],
-        ] + ($comprador ? [
-            'comprador.nome' => 'required|string|min:3|max:120',
-            'comprador.email' => 'required|email:rfc|max:190',
-            'comprador.documento' => 'required|string|max:20',
-            'comprador.telefone' => 'nullable|string|max:20',
-            'aceite_termos' => 'accepted',
-            'aceite_interesse' => 'accepted',
-        ] : []), [
+        ] + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
             'required' => 'Preencha todos os campos obrigatórios.',
             'comprador.email.email' => 'Confira o seu e-mail.',
             'imovel.uf.in' => 'Escolha o estado do imóvel.',

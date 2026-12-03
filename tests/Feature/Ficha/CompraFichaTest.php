@@ -106,7 +106,7 @@ it('cota e devolve o preço discriminado; recusa vira mensagem', function () {
         $m->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 44.1, 'total' => 173.1]);
         $m->shouldReceive('cotar')->once()->andThrow(new RuntimeException('Informe a UF do imóvel.'));
     });
-    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo())->assertOk()->assertExactJson(['nosso' => 'R$ 129,00', 'cartorio' => 'R$ 44,10', 'total' => 'R$ 173,10']);
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo())->assertOk()->assertExactJson(['nosso' => 'R$ 129,00', 'cartorio' => 'R$ 44,10', 'total' => 'R$ 173,10', 'pix' => 'R$ 173,10']);
     $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo())->assertStatus(422)->assertJson(['erro' => 'Informe a UF do imóvel.']);
 });
 

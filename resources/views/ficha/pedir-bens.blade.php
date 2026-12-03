@@ -34,17 +34,26 @@
                         <div><dt>Relatório</dt><dd id="preco-nosso"></dd></div>
                         <div><dt>Taxa do cartório</dt><dd id="preco-cartorio"></dd></div>
                         <div class="fi-preco__total"><dt>Total</dt><dd id="preco-total"></dd></div>
+                        @if ($conta)
+                            <div id="preco-pix-linha" hidden><dt>A pagar no Pix</dt><dd id="preco-pix"></dd></div>
+                        @endif
                     </dl>
-                    <fieldset>
-                        <legend>Seus dados</legend>
-                        <div class="fi-form__grade">
-                            <label>Seu nome<input name="comprador[nome]" autocomplete="name" required></label>
-                            <label>Seu e-mail<input type="email" name="comprador[email]" autocomplete="email" required></label>
-                            <label>Seu CPF ou CNPJ<input name="comprador[documento]" required></label>
-                        </div>
-                    </fieldset>
+                    @if ($conta)
+                        {{-- Logado: o crédito do plano paga o relatório; o cartório sai do saldo ou do Pix. --}}
+                        <p class="fi-form__ajuda" id="preco-conta">Pago com o crédito do plano e o saldo da conta {{ $conta->email }}.</p>
+                        <p class="fi-form__ajuda" id="preco-falta" hidden>O crédito do plano paga o relatório, e o Pix cobre o que falta. A taxa do cartório nunca sai do crédito.</p>
+                    @else
+                        <fieldset>
+                            <legend>Seus dados</legend>
+                            <div class="fi-form__grade">
+                                <label>Seu nome<input name="comprador[nome]" autocomplete="name" required></label>
+                                <label>Seu e-mail<input type="email" name="comprador[email]" autocomplete="email" required></label>
+                                <label>Seu CPF ou CNPJ<input name="comprador[documento]" required></label>
+                            </div>
+                        </fieldset>
+                    @endif
                     <label class="fi-form__aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
-                    <button class="fi-botao" type="submit" id="ficha-pagar">Gerar o Pix</button>
+                    <button class="fi-botao" type="submit" id="ficha-pagar">{{ $conta ? 'Pedir o relatório' : 'Gerar o Pix' }}</button>
                 </div>
             </form>
         </div>

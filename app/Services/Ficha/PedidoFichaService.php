@@ -13,6 +13,7 @@ use App\Notifications\Ficha\RelatorioFichaProntoNotification;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
+use App\Services\PricingCatalogService;
 use App\Services\Relatorios\PedidoRelatorioImovel;
 use App\Services\Relatorios\RelatorioPedidoService;
 use App\Services\SaldoService;
@@ -50,22 +51,32 @@ class PedidoFichaService
 
     private const RECUSA = 'Não conseguimos vender o relatório deste imóvel agora. Fale com a gente pelo e-mail do rodapé.';
 
+    private const JA_ABERTO = 'Já havia um relatório aberto deste imóvel e vendedor; o segundo pagamento ficou no saldo.';
+
     public function __construct(
         private PedidoRelatorioImovel $relatorios,
         private CompradorFicha $compradores,
         private CriarDepositoAsaas $deposito,
         private FonteRegistry $fontes,
         private RelatorioPedidoService $relatoriosR1,
+        private AssinaturaFicha $assinaturas,
     ) {}
 
-    /** @return array{nosso: float, emolumento: float, total: float} */
-    public function cotar(array $dados, string $produto = 'posso-comprar'): array
+    /**
+     * `$conta` é quem pede logado: o preço sai com o desconto do plano dele, e `pix` é só o que o
+     * crédito e o saldo não cobrem. Sem conta, preço de tabela e Pix do total.
+     *
+     * @return array{nosso: float, emolumento: float, total: float, pix: float}
+     */
+    public function cotar(array $dados, string $produto = 'posso-comprar', ?User $conta = null): array
     {
-        return $this->orcar(new User, $dados, $this->modo($produto));
+        $preco = $this->orcar($conta ?? new User, $dados, $this->modo($produto));
+
+        return $preco + ['pix' => $conta === null ? $preco['total'] : $this->pix($conta, $preco)];
     }
 
     /** @throws RuntimeException mensagem pronta para a tela */
-    public function criar(array $dados, ?string $ip, ?string $userAgent, string $produto = 'posso-comprar'): FichaPedido
+    public function criar(array $dados, ?string $ip, ?string $userAgent, string $produto = 'posso-comprar', ?User $conta = null): FichaPedido
     {
         $modo = $this->modo($produto);
         // Sem o R2 liberado para todos, todo pedido pago bateria no 403 do `abrir`.
@@ -76,7 +87,7 @@ class PedidoFichaService
             throw new RuntimeException('Muitos pedidos hoje. Tente de novo amanhã ou fale com a gente pelo e-mail do rodapé.');
         }
 
-        $preco = $this->orcar(new User, $dados, $modo);
+        $preco = $this->orcar($conta ?? new User, $dados, $modo);
         $pedidoR2 = $modo === 'bens' ? $this->dadosBens($dados) : $this->dadosR2($dados, $modo);
 
         // Antes da conta e do Pix: depois de pago, o cartório não devolve. O texto da trava fala da
@@ -95,19 +106,34 @@ class PedidoFichaService
             }
         }
 
-        $user = $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
+        $user = $conta ?? $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
 
-        return DB::transaction(function () use ($user, $dados, $pedidoR2, $preco, $produto) {
-            // Duplo clique: serializa por comprador e devolve o Pix que já existe.
+        return DB::transaction(function () use ($user, $dados, $pedidoR2, $preco, $produto, $conta) {
+            // Duplo clique: serializa por comprador e devolve o pedido que já existe (o Pix, ou o
+            // pago com crédito e saldo).
             User::whereKey($user->id)->lockForUpdate()->first();
-            $aberto = FichaPedido::where('user_id', $user->id)->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
+            $aberto = FichaPedido::where('user_id', $user->id)
+                ->where(fn ($q) => $q->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
+                    ->orWhere(fn ($q) => $q->where('status', FichaPedido::EM_PRODUCAO)->whereNull('pagamento_id')))
                 ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
                 ->first(fn (FichaPedido $p) => $p->dados == $pedidoR2 && $p->valor === $preco['total']);
             if ($aberto !== null) {
                 return $aberto;
             }
 
-            $pagamento = $this->deposito->execute($user, $preco['total'], $dados['comprador']['documento'], 'pix',
+            // Logado: crédito e saldo primeiro. O que cobrem tudo abre já, sem Pix.
+            $pix = $conta === null ? $preco['total'] : $this->pix($user, $preco);
+            if ($pix <= 0) {
+                $pedido = FichaPedido::create(['token' => Str::random(40), 'produto' => $produto, 'user_id' => $user->id,
+                    'dados' => $pedidoR2, 'valor' => $preco['total'], 'emolumento' => $preco['emolumento']]);
+                $this->abrirPeloSaldo($pedido);
+
+                return $pedido->refresh();
+            }
+
+            // O Asaas não cobra Pix abaixo do mínimo; a diferença fica no saldo do assinante.
+            $pagamento = $this->deposito->execute($user, max($pix, PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA),
+                $conta === null ? $dados['comprador']['documento'] : ($user->cnpj ?: $user->cpf), 'pix',
                 descricao: MarcaFicha::NOME.': '.(ProdutosFicha::buscar($produto)['nome'] ?? $produto), pedidoExato: true);
 
             $pedido = FichaPedido::create([
@@ -146,24 +172,65 @@ class PedidoFichaService
                     return;
                 }
 
-                $relatorio = ($pedido->dados['tipo'] ?? null) === 'bens'
-                    ? $this->relatoriosR1->abrir($pedido->user, $pedido->user, $this->paraRelatorioBens($pedido->dados))
-                    : $this->relatorios->abrir($pedido->user, $pedido->user, $pedido->dados);
-                if (! $relatorio->wasRecentlyCreated) {
-                    throw new RuntimeException('Já havia um relatório aberto deste imóvel e vendedor; o segundo pagamento ficou no saldo.');
-                }
-                // Desfaz tudo (débito e job, na mesma conexão) se o preço subiu depois do Pix.
-                if (round((float) $relatorio->preco_cobrado, 2) > round($pedido->valor, 2)) {
-                    throw new RuntimeException('O preço subiu depois do Pix: pago '.$pedido->valor.', agora '.$relatorio->preco_cobrado.'.');
-                }
-
-                // O worker monta o PDF: a marca viaja no relatório, não no host.
-                $relatorio->update(['composicao' => ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => $pedido->id] + (array) $relatorio->composicao]);
-                $pedido->update(['status' => FichaPedido::EM_PRODUCAO, 'pago_em' => now(), 'relatorio_pedido_id' => $relatorio->id]);
+                $this->abrirRelatorio($pedido);
             });
         } catch (\Throwable $e) {
             $this->atencao($id, $e->getMessage(), FichaPedido::AGUARDANDO_PAGAMENTO);
         }
+    }
+
+    /** Abre o relatório do pedido pago, dentro da transação de quem chama. Lança se não fecha. */
+    private function abrirRelatorio(FichaPedido $pedido): void
+    {
+        $relatorio = ($pedido->dados['tipo'] ?? null) === 'bens'
+            ? $this->relatoriosR1->abrir($pedido->user, $pedido->user, $this->paraRelatorioBens($pedido->dados))
+            : $this->relatorios->abrir($pedido->user, $pedido->user, $pedido->dados);
+        if (! $relatorio->wasRecentlyCreated) {
+            throw new RuntimeException(self::JA_ABERTO);
+        }
+        // Desfaz tudo (débito e job, na mesma conexão) se o preço subiu depois da cotação.
+        if (round((float) $relatorio->preco_cobrado, 2) > round($pedido->valor, 2)) {
+            throw new RuntimeException('O preço subiu depois do Pix: pago '.$pedido->valor.', agora '.$relatorio->preco_cobrado.'.');
+        }
+
+        // O worker monta o PDF: a marca viaja no relatório, não no host.
+        $relatorio->update(['composicao' => ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => $pedido->id] + (array) $relatorio->composicao]);
+        $pedido->update(['status' => FichaPedido::EM_PRODUCAO, 'pago_em' => now(), 'relatorio_pedido_id' => $relatorio->id]);
+    }
+
+    /** Pedido pago com crédito e saldo: qualquer falha desfaz o pedido inteiro e volta à tela. */
+    private function abrirPeloSaldo(FichaPedido $pedido): void
+    {
+        try {
+            $this->abrirRelatorio($pedido);
+        } catch (\Throwable $e) {
+            $motivo = $e->getMessage();
+            if (! in_array($motivo, [self::JA_ABERTO, 'saldo_insuficiente', 'falha_debito'], true)) {
+                report($e);
+            }
+
+            throw new RuntimeException(match ($motivo) {
+                self::JA_ABERTO => 'Você já tem um relatório aberto deste imóvel e vendedor. Ele está em Meus pedidos.',
+                'saldo_insuficiente', 'falha_debito' => 'O seu crédito ou saldo mudou enquanto você pedia. Confira o preço e peça de novo.',
+                default => self::RECUSA,
+            });
+        }
+    }
+
+    /**
+     * O que o crédito do plano e o saldo da conta não cobrem. O crédito paga só a parte nossa (a
+     * mesma regra do débito, `SaldoService::proprioCobre`); o cartório sai do saldo ou do Pix.
+     *
+     * @param  array{emolumento: float, total: float}  $preco
+     */
+    private function pix(User $conta, array $preco): float
+    {
+        $conta = $conta->accountOwner()->fresh();
+        $credito = round((float) $conta->credito_campanha_restante, 2);
+        $saldo = round(max(0.0, (float) $conta->credits - $credito), 2);
+        $doCredito = min($credito, max(0.0, round($preco['total'] - $preco['emolumento'], 2)));
+
+        return round(max(0.0, $preco['total'] - $doCredito - $saldo), 2);
     }
 
     /** Scheduler: retoma o pago que não abriu, expira o Pix esquecido e acompanha o relatório. */
@@ -223,7 +290,8 @@ class PedidoFichaService
                 ->update(['status' => FichaPedido::PRONTO, 'avisado_pronto_em' => now()]) === 1) {
                 $p->user->notify(new RelatorioFichaProntoNotification($p));
                 $sobra = $this->saldo($p);
-                if ($sobra > 0) {
+                // O assinante vê e usa o saldo em "Meu plano": a sobra é dele, não devolução.
+                if ($sobra > 0 && ! $this->assinaturas->assinante($p->user)) {
                     $this->avisar($p->id, 'O relatório ficou pronto e sobrou '.$this->brl($sobra).' no saldo da conta (devolução parcial do relatório ou preço menor). O comprador não acessa saldo: devolva esse valor por estorno parcial no Asaas.');
                 }
             }
@@ -239,7 +307,9 @@ class PedidoFichaService
                 ? 'O emolumento do cartório está em conferência e ainda não voltou.'
                 : 'O emolumento não está em conferência.';
             $this->atencao($p->id, 'O relatório falhou: '.($p->relatorio?->erro ?? 'sem registro').' Já voltou ao saldo da conta: '.$this->brl($this->saldo($p)).'. '
-                .$cartorio.' Devolva pelo Asaas, por estorno parcial, só o que está no saldo; o resto depende do cartório.', FichaPedido::EM_PRODUCAO);
+                .$cartorio.($this->assinaturas->assinante($p->user)
+                    ? ' É assinante: o valor volta ao crédito e ao saldo dele, que o usa em outro pedido, sem devolução pelo Asaas.'
+                    : ' Devolva pelo Asaas, por estorno parcial, só o que está no saldo; o resto depende do cartório.'), FichaPedido::EM_PRODUCAO);
 
             return;
         }

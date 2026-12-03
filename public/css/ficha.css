@@ -135,7 +135,7 @@ html[data-theme="dark"] {
 
 /* Certidões avulsas */
 .fi-avulsas { list-style: none; margin: 1.5rem 0 1.25rem; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; }
-.fi-avulsas li { display: grid; gap: .2rem; padding: .9rem 0; border-bottom: 1px solid var(--fi-pauta); }
+.fi-avulsas li { display: grid; align-content: start; gap: .2rem; padding: .9rem 0; border-bottom: 1px solid var(--fi-pauta); }
 .fi-avulsas span { color: var(--fi-tinta-suave); font-size: .95rem; }
 .fi-avulsas--lista { grid-template-columns: 1fr; }
 .fi-link { font-weight: 600; text-underline-offset: 4px; }
@@ -191,6 +191,26 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-uf input { width: 18px; height: 18px; margin: 0; accent-color: var(--fi-carimbo); }
 .fi-uf small { margin-left: auto; font-weight: 400; color: var(--fi-tinta-suave); font-size: .8rem; white-space: nowrap; }
 
+/* Planos: as mesmas fichas, quatro lado a lado */
+.fi-fichas--planos { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 2.25rem; }
+.fi-plano { display: flex; flex-direction: column; }
+.fi-plano__preco { margin-top: .9rem; color: var(--fi-tinta-suave); }
+.fi-plano__preco strong { font-size: 1.75rem; font-weight: 700; color: var(--fi-tinta); }
+.fi-plano__credito { margin-top: .35rem; }
+.fi-plano__credito strong { color: var(--fi-carimbo); }
+.fi-plano .fi-botao, .fi-plano .fi-selo { margin-top: auto; align-self: flex-start; }
+.fi-plano .fi-ficha__pergunta { margin-bottom: 1.25rem; }
+.fi-plano__form { margin-top: 2.5rem; max-width: 44rem; }
+.fi-plano__regras-titulo { margin-top: 3rem; }
+.fi-plano__cancelar { margin-top: 1.5rem; }
+.fi-plano__cancelar summary { cursor: pointer; color: var(--fi-tinta-suave); text-decoration: underline; text-underline-offset: 4px; }
+.fi-plano__cancelar p { margin: .75rem 0; }
+.fi-botao--discreto { background: transparent; color: var(--fi-tinta); border: 1px solid var(--fi-tinta-suave); }
+.fi-botao--discreto:hover { background: var(--fi-papel); color: var(--fi-tinta); }
+.fi-conta__abas { display: flex; gap: 1.5rem; margin: 1rem 0 1.5rem; border-bottom: 1px solid var(--fi-pauta); }
+.fi-conta__abas a { padding: .6rem 0; text-decoration: none; color: var(--fi-tinta-suave); border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 44px; display: inline-flex; align-items: center; }
+.fi-conta__abas a[aria-current="page"] { color: var(--fi-tinta); font-weight: 600; border-bottom-color: var(--fi-carimbo); }
+
 /* Rodapé */
 .fi-rodape { border-top: 1px solid var(--fi-pauta); background: var(--fi-folha); padding: 2rem 0; font-size: .9rem; color: var(--fi-tinta-suave); }
 .fi-rodape__linha { display: flex; justify-content: space-between; gap: 2rem; flex-wrap: wrap; }
@@ -200,8 +220,12 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-rodape__legal a:first-child { margin-left: 0; }
 
 /* Celular */
+@media (max-width: 1080px) {
+    .fi-fichas--planos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 860px) {
     .fi-abertura__grade { grid-template-columns: 1fr; }
+    .fi-fichas--planos { grid-template-columns: 1fr; }
     .fi-fichas { grid-template-columns: 1fr; }
     .fi-avulsas { grid-template-columns: 1fr; }
     .fi-rodape__legal { text-align: left; }
@@ -209,6 +233,8 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 @media (max-width: 480px) {
     /* No celular fica só o último link: a conta, ou as certidões com a venda desligada. */
     .fi-nav a:not(:last-child) { display: none; }
+    /* Com a venda ligada ficam os dois últimos: Planos e a conta. */
+    .fi-nav--compra a:nth-last-child(2) { display: inline; }
     .fi-exemplo { padding: 1.25rem 1rem 1.5rem; }
     .fi-exemplo__cabeca { padding-right: 0; }
     .fi-carimbo { position: static; display: block; width: max-content; margin: 1.1rem .25rem 0 auto; font-size: .95rem; }

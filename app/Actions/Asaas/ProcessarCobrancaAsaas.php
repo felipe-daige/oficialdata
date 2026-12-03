@@ -250,6 +250,12 @@ class ProcessarCobrancaAsaas
         }
 
         $plano = $recibo['sub']->plan->nome ?? 'assinatura';
+        if (\App\Services\Ficha\AssinaturaFicha::ehPlanoFicha($recibo['sub']->plan)) {
+            $user->notify(new \App\Notifications\Ficha\AssinaturaFichaNotification($recibo['tipo'], $plano, (float) ($recibo['valor'] ?? 0),
+                $recibo['sub']->renova_em?->timezone('America/Sao_Paulo')->format('d/m/Y')));
+
+            return;
+        }
         $user->notify($recibo['tipo'] === 'paga'
             ? new AssinaturaRenovadaNotification($plano, $recibo['valor'], $recibo['sub']->renova_em?->format('d/m/Y'))
             : new AssinaturaPagamentoFalhouNotification($plano));

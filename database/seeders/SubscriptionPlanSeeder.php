@@ -413,6 +413,25 @@ class SubscriptionPlanSeeder extends Seeder
             ];
         }
 
+        // Ficha do Imóvel: `creditos_inclusos` é o crédito do mês, mas ele entra como crédito que
+        // não paga cartório ({@see \App\Services\Ficha\AssinaturaFicha::concederCredito}), nunca
+        // como saldo próprio. Fora de `CODIGOS_VITRINE`: não aparece nas vitrines da OficialData.
+        foreach ((array) config('planos.ficha', []) as $codigo => $o) {
+            $planos[] = [
+                'codigo' => $codigo, 'nome' => $o['nome'], 'ordem' => (int) $o['ordem'],
+                'preco_mensal_centavos' => (int) $o['mensal'], 'preco_anual_centavos' => 0,
+                'creditos_inclusos' => (float) $o['credito'], 'faixa_slug' => 'base',
+                'limite_clientes' => null, 'limite_cnpjs_monitorados' => $free['limite_cnpjs_monitorados'],
+                'frequencia_padrao_dias' => $free['frequencia_padrao_dias'], 'profundidade_auto_monitor' => $free['profundidade_auto_monitor'],
+                'assentos_inclusos' => (int) $o['assentos'], 'preco_assento_extra_centavos' => 0,
+                'rollover_cap_multiplicador' => 1, 'is_active' => true,
+                'capabilities' => array_replace($free['capabilities'], [
+                    'categoria' => \App\Models\SubscriptionPlan::CATEGORIA_FICHA,
+                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => (int) $o['desconto']],
+                ]),
+            ];
+        }
+
         return $planos;
     }
 }
