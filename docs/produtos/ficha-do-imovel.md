@@ -39,7 +39,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   cotação, Pix e acompanhamento por token de 40 caracteres, sem login (`CompraFichaController`,
   `PedidoFichaService`, `CompradorFicha`, tabela `ficha_pedidos`, `ficha:conferir-pedidos` a cada
   minuto). Só Pix: contestação de cartão deixaria o emolumento no prejuízo.
-- [ ] Antes de ligar a venda (revisão independente de 01/12):
+- [x] Venda ligada em 03/12/2026. Itens da revisão de 01/12 que seguem abertos:
   - captcha (Turnstile) em `/cotar` e `/pagar`: o sistema não tem captcha público; precisa das chaves
     da Cloudflare;
   - ~~cliente no Asaas~~ feito em 03/12/2026: conta da Ficha tem cliente próprio, achado pela
@@ -198,6 +198,11 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   (decisão dele).
 - 2026-12-03: os quatro planos aparecem no início (Felipe), com a venda ligada; "Assinar" abre
   `/planos?plano=<código>` já no formulário do plano. Cartão único em `ficha.partials.plano`.
+- 2026-12-03: **venda LIGADA** (Felipe: "liga ai"), sem pedido real ainda: tabela `ficha_pedidos` criada
+  à mão, os quatro planos semeados, `FICHA_URL` e `FICHA_COMPRA=true` no `.env`, caches e workers
+  refeitos. Conferido ao vivo: páginas de pedido, planos e entrar; cotação real grátis (Quais imóveis
+  SP R$ 86,52; Posso comprar? Campo Grande R$ 150,92), sem criar conta nem Pix. Indexação segue
+  desligada (`FICHA_INDEXAR`).
 - 2026-12-03: antes de ligar a venda: cliente do Asaas próprio da conta da Ficha (antes, quem
   digitasse o CPF de um cliente punha a cobrança no cadastro dele); pedido do "Pronto para anunciar"
   grava a finalidade "Análise para anunciar imóvel à venda" e pede a data de nascimento "do dono".
