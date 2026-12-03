@@ -208,7 +208,8 @@ do robô) e uma `RegistradoresCertidaoTipoFonte` por produto, para a conferênci
 
 - **Portões** (`consultas.registradores.certidoes_tipo`): `CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_HABILITADO`
   (padrão `false`: tela e rotas 404, card segue "Em breve"), `..._SOMENTE_ADMIN` (padrão `true`), `..._LIMITE`
-  (padrão 1 pedido pago em curso, contando a emissão). Exige 1º depósito.
+  (padrão 10 envios pagos ainda sem protocolo; a emissão no cartório não conta, Felipe 03/12/2026; -1 = sem
+  limite). Exige 1º depósito.
 - **Preço:** valor do cartório cotado ao vivo + taxa do inteiro teor (`PrecoOnr::detalhar('registradores_certidao', …)`):
   Gratuito, ônus em SP 1º, 57,57 + 39,90 = **97,47**.
 - **Estados:** `ctipo_cotando` → `ctipo_cotada` (versão, 60 min) → `ctipo_enviando` → protocolo `P…D` →
@@ -271,6 +272,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 - 2026-12-01: sistema das certidões por tipo (F2a): tela, cotação ao vivo, débito único, envio pago uma vez e entrega pela conferência do inteiro teor; só o modo tabelado; portão fechado.
 - 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (344 testes, depois da revisão). Lado Laravel a seguir.
 - 2026-12-02: taxa dos quatro restantes decidida por família; card mostra a taxa + "valor do cartório informado após o pedido" (em breve e aberto); abertura vigiada das 11 certidões por tipo autorizada pelo Felipe.
+- 2026-12-03: o limite das certidões por tipo vira freio de envio sem protocolo (10) e não conta mais a emissão: com 1, um pedido pararia a venda por dias.
 - 2026-12-03: card aberto não promete o fluxo orçado (F2b) nem chama de "previsto" o que já vende; `CatalogoApisPropriasTest`, vermelho na `main` desde o #112, passa a provar que abrir a tela não abre a API.
 - 2026-12-02: preço previsto nos cards em breve (vitrine e API) para a pesquisa qualificada e as 14 certidões; os outros quatro seguem sem preço.
 - 2026-12-01: formulário da Certidão Digital medido por tipo até a confirmação (R$ 0, 4 cartórios): 13 tipos, 15 formas de pedir, preço fixo ou "orça depois" por tipo.
