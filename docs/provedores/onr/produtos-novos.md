@@ -198,7 +198,12 @@ Módulo próprio; o código do inteiro teor e da cadeia não foi tocado. Catálo
 `RPA_ONR_CERTIDAO_TIPOS_PERMITIR` desligado. Prova R$ 0 em produção: ônus em Dourados R$ 57,57 em 5 s;
 pedido e orçamento `PROTOCOLO_DESLIGADO`; pesquisa qualificada e saldo do ONR sem mudança.
 
-### Sistema (F2a, 01/12/2026): tela própria, só o modo tabelado, portão fechado
+### Sistema (F2a, 01/12/2026): tela própria, só o modo tabelado, ABERTO a todos desde 03/12/2026
+
+🟢 Portões do sistema e do robô ligados em 03/12/2026 01:20 (decisão do Felipe, "abrir agora, vigiado"). Cotação
+provada em produção até o preço (pedido #172, ônus, 1º de Dourados/MS, 57,57, cancelado, sem débito). **Nenhum
+pedido pago ainda:** o 1º cliente é o teste; a entrega automática do PDF destes tipos não foi medida. A API segue
+fechada. O robô recusa emolumento acima de R$ 150 (`rpa.onr.teto_emolumento`) já na cotação.
 
 Mesma forma da pesquisa qualificada (já revisada): `CertidaoRiTipoPedido` (estados e dinheiro),
 `CertidaoRiTipoRobo` (cotar, enviar, reconciliar), `AndarCertidaoRiTipoJob` (fila `rpa`, `$tries = 1`, sem
@@ -272,6 +277,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 - 2026-12-01: sistema das certidões por tipo (F2a): tela, cotação ao vivo, débito único, envio pago uma vez e entrega pela conferência do inteiro teor; só o modo tabelado; portão fechado.
 - 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (344 testes, depois da revisão). Lado Laravel a seguir.
 - 2026-12-02: taxa dos quatro restantes decidida por família; card mostra a taxa + "valor do cartório informado após o pedido" (em breve e aberto); abertura vigiada das 11 certidões por tipo autorizada pelo Felipe.
+- 2026-12-03: certidões por tipo abertas a todos (valor fixo); preparo de orçamento confirmado a R$ 0 para a propriedade no 1º de Dourados/MS, nada enviado.
 - 2026-12-03: o limite das certidões por tipo vira freio de envio sem protocolo (10) e não conta mais a emissão: com 1, um pedido pararia a venda por dias.
 - 2026-12-03: card aberto não promete o fluxo orçado (F2b) nem chama de "previsto" o que já vende; `CatalogoApisPropriasTest`, vermelho na `main` desde o #112, passa a provar que abrir a tela não abre a API.
 - 2026-12-02: preço previsto nos cards em breve (vitrine e API) para a pesquisa qualificada e as 14 certidões; os outros quatro seguem sem preço.
