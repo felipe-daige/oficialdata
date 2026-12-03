@@ -6,8 +6,6 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\ProvedorCusto;
 use App\Models\RelatorioPedido;
-use App\Models\User;
-use App\Services\SaldoService;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
 
@@ -142,8 +140,7 @@ class CoberturaRelatorio
             $candidato = count($cobertura['blocos']) > 0 ? floor($servico * $ausentes / count($cobertura['blocos']) * 100 + 0.000001) / 100 : 0;
             $valor = round(min($candidato, max(0, $servico - $jaDevolvido - $custosPagos - $ia)), 2);
             if ($valor > 0) {
-                app(SaldoService::class)->add(User::findOrFail($linha->user_id), $valor, type: RelatorioPedidoService::TIPO_ESTORNO,
-                    description: 'Compensação por '.$ausentes.' bloco(s) ausente(s): relatório #'.$linha->id, source: $linha);
+                RelatorioPedidoService::devolver($linha, $valor, 'Compensação por '.$ausentes.' bloco(s) ausente(s): relatório #'.$linha->id);
                 $comp['estornos_parciais']['cobertura'] = $valor;
             }
             $comp['compensacao_cobertura'] = ['valor' => $valor, 'blocos_ausentes' => $ausentes, 'custos_externos_preservados' => $custosPagos,
