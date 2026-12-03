@@ -43,8 +43,8 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
     $this->get(FICHA_HOST.'/')->assertOk()
         ->assertSee('id="planos"', false)
         ->assertSeeInOrder(['>Entrada<', 'R$ 99', 'R$ 129', '10% de desconto', '1 usuário',
-            '>Corretor<', 'R$ 149', 'R$ 199', '>Imobiliária<', 'R$ 349', 'R$ 499', '3 usuários',
-            '>Rede<', 'R$ 799', 'R$ 1.199', '20% de desconto', '10 usuários'], false)
+            '>Corretor<', 'R$ 149', 'R$ 199', '15% de desconto', '>Imobiliária<', 'R$ 349', 'R$ 499', '20% de desconto', '3 usuários',
+            '>Rede<', 'R$ 799', 'R$ 1.199', '25% de desconto', '10 usuários'], false)
         ->assertSee('href="'.FICHA_HOST.'/planos?plano=ficha_corretor"', false)
         ->assertSee('A taxa do cartório é sempre à parte');
 

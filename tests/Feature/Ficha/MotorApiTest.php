@@ -103,8 +103,8 @@ it('o desconto do plano da Ficha vale só sobre a parte certa, nunca abaixo do p
     AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => $plano->id, 'status' => AccountSubscription::STATUS_ATIVA, 'ciclo' => 'mensal',
         'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 1199, 'asaas_subscription_id' => 'sub_f', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
 
-    // 20% de 129.
-    expect($this->svc->cotar(motorDados(), 'posso-comprar', $u)['nosso'])->toBe(103.2);
+    // 25% de 129.
+    expect($this->svc->cotar(motorDados(), 'posso-comprar', $u)['nosso'])->toBe(96.75);
     // Bens: 49 leva desconto, a taxa do estado (29,90) não.
     motorApi(['orcamento' => ['nosso' => 78.9, 'emolumento' => 7.62, 'total' => 86.52, 'desconto_sobre' => 49.0, 'piso' => 45.0, 'liberado' => true, 'motivo' => null]]);
     $bens = ['pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA', 'finalidade' => 'Inventário do meu pai'], 'ufs' => ['SP']];
