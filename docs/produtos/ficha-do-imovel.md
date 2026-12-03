@@ -187,6 +187,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: os quatro planos aparecem no início (Felipe), com a venda ligada; "Assinar" abre
+  `/planos?plano=<código>` já no formulário do plano. Cartão único em `ficha.partials.plano`.
 - 2026-12-03: antes de ligar a venda: cliente do Asaas próprio da conta da Ficha (antes, quem
   digitasse o CPF de um cliente punha a cobrança no cadastro dele); pedido do "Pronto para anunciar"
   grava a finalidade "Análise para anunciar imóvel à venda" e pede a data de nascimento "do dono".

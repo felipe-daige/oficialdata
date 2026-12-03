@@ -32,6 +32,22 @@ it('cada produto tem página e slug desconhecido dá 404', function () {
     $this->get(FICHA_HOST.'/produtos/leilao')->assertNotFound();
 });
 
+it('com a venda ligada, o início mostra os quatro planos e cada um abre a assinatura dele', function () {
+    config(['app.ficha_compra' => true]);
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $this->get(FICHA_HOST.'/')->assertOk()
+        ->assertSee('id="planos"', false)
+        ->assertSeeInOrder(['>Entrada<', 'R$ 99', 'R$ 129', '10% de desconto', '1 usuário',
+            '>Corretor<', 'R$ 149', 'R$ 199', '>Imobiliária<', 'R$ 349', 'R$ 499', '3 usuários',
+            '>Rede<', 'R$ 799', 'R$ 1.199', '20% de desconto', '10 usuários'], false)
+        ->assertSee('href="'.FICHA_HOST.'/planos?plano=ficha_corretor"', false)
+        ->assertSee('A taxa do cartório é sempre à parte');
+
+    config(['app.ficha_compra' => false]);
+    $this->get(FICHA_HOST.'/')->assertOk()->assertDontSee('id="planos"', false)->assertDontSee('R$ 799')
+        ->assertSee('Conta profissional, em breve');
+});
+
 it('documentos avulsos abrem, com um nome só no menu, no caminho, no título e na aba', function () {
     $r = $this->get(FICHA_HOST.'/certidoes')->assertOk()
         ->assertSee('Certidão de inteiro teor')->assertSee('Quem foi dono antes')

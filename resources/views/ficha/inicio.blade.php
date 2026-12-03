@@ -117,6 +117,25 @@
         </div>
     </section>
 
+    @if ($venda && $planos->isNotEmpty())
+        <section class="fi-secao fi-secao--menta" id="planos" aria-labelledby="titulo-planos">
+            <div class="fi-largura">
+                <p class="fi-sobre">Planos</p>
+                <h2 id="titulo-planos">Para quem confere imóvel todo mês.</h2>
+                <p class="fi-secao__apoio">Você paga a mensalidade e recebe mais do que isso em crédito para os relatórios, com desconto em todo pedido. A taxa do cartório é sempre à parte.</p>
+                <ul class="fi-fichas fi-fichas--planos fi-planos-inicio">
+                    @foreach ($planos as $plano)
+                        <li class="fi-ficha fi-plano">
+                            @include('ficha.partials.plano', ['plano' => $plano, 'nivel' => 'h3'])
+                            <a class="fi-botao" href="{{ MarcaFicha::url('/planos?plano='.$plano->codigo) }}">Assinar</a>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="fi-secao__nota">Sem fidelidade. O crédito que sobra passa para o mês seguinte. <a class="fi-link" href="{{ MarcaFicha::url('/planos') }}">Como funciona o plano</a></p>
+            </div>
+        </section>
+    @endif
+
     @if ($emBreve->isNotEmpty())
         <section class="fi-secao" aria-labelledby="titulo-breve">
             <div class="fi-largura fi-dupla">
@@ -134,16 +153,15 @@
         </section>
     @endif
 
-    <section class="fi-chamada" aria-labelledby="titulo-pro">
-        <div class="fi-largura fi-chamada__linha">
-            @include('ficha.partials.icone', ['nome' => 'predio', 'traco' => '1.5'])
-            <div>
-                <h2 id="titulo-pro">{{ $venda ? 'Planos para imobiliárias e corretores' : 'Conta profissional, em breve' }}</h2>
-                <p>{{ $venda ? 'Crédito todo mês para os relatórios e desconto em cada pedido.' : 'Uma proposta para imobiliárias e profissionais que fazem consultas com frequência.' }}</p>
+    @unless ($venda)
+        <section class="fi-chamada" aria-labelledby="titulo-pro">
+            <div class="fi-largura fi-chamada__linha">
+                @include('ficha.partials.icone', ['nome' => 'predio', 'traco' => '1.5'])
+                <div>
+                    <h2 id="titulo-pro">Conta profissional, em breve</h2>
+                    <p>Uma proposta para imobiliárias e profissionais que fazem consultas com frequência.</p>
+                </div>
             </div>
-            @if ($venda)
-                <a class="fi-botao fi-botao--claro" href="{{ MarcaFicha::url('/planos') }}">Ver os planos</a>
-            @endif
-        </div>
-    </section>
+        </section>
+    @endunless
 @endsection
