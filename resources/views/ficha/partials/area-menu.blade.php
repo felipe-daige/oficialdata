@@ -1,4 +1,4 @@
-{{-- Menu da área logada: lateral no computador; topo e barra de baixo no celular. `$aba`: pedidos, nova, plano ou equipe. --}}
+{{-- Menu da área logada: lateral no computador; topo e barra de baixo no celular. `$aba` indica a tela atual. --}}
 @php
     use App\Support\Ficha\AreaFicha;
     use App\Support\Ficha\MarcaFicha;
@@ -7,6 +7,7 @@
         ['pedidos', '/conta/pedidos', 'lista', 'Pedidos', 'Pedidos'],
         ['plano', '/conta/plano', 'cartao', 'Plano e crédito', 'Plano'],
         ['equipe', '/conta/equipe', 'equipe', 'Equipe', 'Equipe'],
+        ['perfil', '/conta/perfil', 'perfil', 'Meu perfil', 'Perfil'],
     ];
     // Admin só existe na instalação própria da Ficha (papel ficha): os pedidos de todas as contas.
     $admin = app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user());
@@ -31,16 +32,14 @@
         @endif
     </nav>
     <div class="a-rail__pe">
-        @if ($m['plano'])
-            <a class="a-credito" href="{{ MarcaFicha::url('/conta/plano') }}">
-                <span>Crédito do plano</span>
-                <strong>{{ AreaFicha::brl($m['credito']) }}</strong>
-                <span class="a-barra" aria-hidden="true"><span style="width: {{ $m['barra'] }}%"></span></span>
-                <span>Saldo da conta: {{ AreaFicha::brl($m['saldo']) }}</span>
-            </a>
-        @elseif ($m['saldo'] > 0)
-            <a class="a-credito" href="{{ MarcaFicha::url('/conta/plano') }}"><span>Saldo da conta</span><strong>{{ AreaFicha::brl($m['saldo']) }}</strong></a>
-        @endif
+        <a class="a-credito" href="{{ MarcaFicha::url('/conta/plano') }}">
+            <span class="a-saldo-titulo">@include('ficha.partials.icone', ['nome' => 'dinheiro'])Saldo da conta</span>
+            <strong>{{ AreaFicha::brl($m['saldo']) }}</strong>
+            @if ($m['plano'] || $m['credito'] > 0)
+                <span>Crédito do plano: {{ AreaFicha::brl($m['credito']) }}</span>
+                @if ($m['plano'])<span class="a-barra" aria-hidden="true"><span style="width: {{ $m['barra'] }}%"></span></span>@endif
+            @endif
+        </a>
         <div class="a-quem">
             <span><strong>{{ $m['nome'] }}</strong><span>{{ $m['email'] }}</span></span>
             @include('ficha.partials.tema')
@@ -53,6 +52,7 @@
     @if ($admin)<a class="a-icone" href="{{ MarcaFicha::url('/conta/admin/pedidos') }}" aria-label="Todos os pedidos" title="Todos os pedidos">@include('ficha.partials.icone', ['nome' => 'escudo'])</a>@endif
     @include('ficha.partials.tema')
     <form class="a-sair" method="POST" action="{{ MarcaFicha::url('/sair') }}">@csrf<button class="a-icone" type="submit" aria-label="Sair" title="Sair">@include('ficha.partials.icone', ['nome' => 'sair'])</button></form>
+    <a class="a-saldo-cel" href="{{ MarcaFicha::url('/conta/plano') }}"><span>Saldo da conta</span><strong>{{ AreaFicha::brl($m['saldo']) }}</strong></a>
 </header>
 <nav class="a-nav-cel" aria-label="Minha conta, atalhos">
     @foreach ($itens as [$chave, $rota, $icone, $longo, $curto])

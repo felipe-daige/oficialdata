@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 03/12/2026 — Busca e filtros no admin, Meu perfil e saldo no menu da [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 03/12/2026 — Layout de Pedidos e Plano e crédito na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 02/12/2026 — Duas réplicas por padrão na [fila da API](plataforma/api/README.md).
 - [x] 2026-12-02 — Taxa por família nos 4 do RI Digital que faltavam e card com a nossa taxa + "cartório após o pedido" ([ONR](provedores/onr/produtos-novos.md)); destaque da documentação abre por IPTU e busca nacional (Beta no desenho).

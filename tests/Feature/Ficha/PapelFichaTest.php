@@ -85,3 +85,36 @@ it('a agenda do papel ficha é exatamente a lista dela', function () {
         'ficha:apagar-dados-vencidos', 'ficha:conferir-pedidos', 'saude:batimento-scheduler', 'trial:expirar-saldo'])
         ->and(count($agenda('oficialdata')))->toBeGreaterThan(60);
 });
+
+it('o perfil altera apenas o nome da pessoa autenticada e mostra saldo mesmo zerado', function () {
+    $url = $this->h.'/conta/perfil';
+    $u = papelConta(['name' => 'Ana', 'sobrenome' => 'Melo', 'credits' => 0, 'credito_campanha_restante' => 0]);
+    $outro = papelConta(['name' => 'Pedro']);
+    $this->get($url)->assertRedirect($this->h.'/entrar');
+    $this->post($url, ['nome' => 'Outro'])->assertRedirect($this->h.'/entrar');
+    $this->actingAs($u)->get($url)->assertOk()->assertSee('Meu perfil')->assertSee($u->email)
+        ->assertSeeInOrder(['Saldo da conta', 'R$ 0,00'])->assertSee('Trocar senha');
+    $this->from($url)->post($url, ['nome' => ' '])->assertSessionHasErrors('nome');
+    $this->post($url, ['nome' => 'Marina', 'sobrenome' => 'Costa', 'user_id' => $outro->id, 'email' => $outro->email, 'credits' => 400, 'is_admin' => true])
+        ->assertRedirect($url)->assertSessionHas('status');
+    expect($u->fresh()->only(['name', 'sobrenome', 'email']))->toBe(['name' => 'Marina', 'sobrenome' => 'Costa', 'email' => $u->email])
+        ->and((float) $u->fresh()->credits)->toBe(0.0)->and((bool) $u->fresh()->is_admin)->toBeFalse()
+        ->and($outro->fresh()->name)->toBe('Pedro');
+    $this->post($url, ['nome' => 'Marina', 'sobrenome' => null])->assertRedirect($url);
+    expect($u->fresh()->sobrenome)->toBe('');
+});
+
+it('o admin filtra por número, matrícula e situação e pagina os resultados', function () {
+    $u = papelConta(['is_admin' => true]);
+    $url = $this->h.'/conta/admin/pedidos';
+    foreach (range(1, 27) as $n) {
+        $pedido = FichaPedido::create(['token' => Illuminate\Support\Str::random(40), 'produto' => 'posso-comprar', 'user_id' => $u->id,
+            'status' => $n === 27 ? FichaPedido::ATENCAO : FichaPedido::PRONTO, 'valor' => 99,
+            'dados' => ['imovel' => ['matricula' => $n === 27 ? '099' : 'L-07', 'municipio' => 'Campinas', 'uf' => 'SP']]]);
+    }
+    $this->actingAs($u)->get($url.'?busca='.$pedido->id)->assertOk()->assertViewHas('pedidos', fn ($p) => $p->total() === 1 && $p->first()->is($pedido));
+    $this->get($url.'?busca=099&situacao=atencao')->assertOk()->assertSee('Matrícula 099')->assertDontSee('Matrícula L-07');
+    $this->get($url.'?busca=099&situacao=pronto')->assertOk()->assertSee('Nenhum pedido encontrado');
+    $this->get($url.'?busca=L-07&situacao=pronto&page=2')->assertOk()->assertSee('Página 2 de 2')
+        ->assertViewHas('pedidos', fn ($p) => $p->total() === 26 && $p->count() === 1 && str_contains($p->previousPageUrl(), 'busca=L-07&situacao=pronto'));
+});

@@ -63,6 +63,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   (POST com CSRF), porque antivírus de e-mail abre links sozinho. Comprador da Ficha não ganha cadastro
   de empresa própria (o documento da compra não é conferido). Liga com `FICHA_COMPRA`.
   Pendente, menor: teto diário de links por e-mail, tempo de resposta igual para e-mail com e sem conta.
+- [x] Perfil com edição de nome, saldo no menu e busca administrativa com filtros e paginação.
 - [x] Pedidos e Plano e crédito com conteúdo centralizado e layout responsivo.
 - [x] Equipe do plano (02/12/2026): ver "Equipe" abaixo.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
@@ -138,7 +139,8 @@ CSS em `public/css/ficha-area.css`, JS em `public/js/ficha-area.js`. O que cada 
   meses apaga também os motivos, que podem citar o vendedor pelo nome.
 - **Na tela, CPF e CNPJ de terceiro não aparecem** (`semDocumento`). O nome do vendedor pode aparecer num
   motivo, como no PDF que o mesmo link baixa.
-- **Admin** (`/conta/admin/pedidos`): mesma casca, item "Todos os pedidos" só para admin no papel ficha.
+- **Meu perfil** (`/conta/perfil`): nome e sobrenome da própria pessoa, e-mail de acesso e link para trocar a senha. O menu mostra o saldo da conta mesmo quando zerado e discrimina o crédito do plano.
+- **Admin** (`/conta/admin/pedidos`): mesma casca, item "Todos os pedidos" só para admin no papel ficha. Busca exata por número do pedido ou matrícula, contagens por situação dentro da busca e páginas de 25 pedidos.
 
 ## Como ligar
 
@@ -309,6 +311,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-03 — A área ganhou Meu perfil, saldo sempre visível e triagem de pedidos por situação no admin.
 
 - 2026-12-03 — Pedidos centraliza as três opções da primeira compra e o fichário. Plano e crédito mostra crédito e saldo lado a lado, com extrato e gestão da assinatura abaixo.
 
