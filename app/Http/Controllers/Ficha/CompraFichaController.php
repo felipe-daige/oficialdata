@@ -42,7 +42,11 @@ class CompraFichaController extends Controller
             'privado' => true,
             'produto' => $item,
             'conta' => $this->conta(),
-            'rotuloPessoa' => PedidoFichaService::PRODUTOS[$produto] === 'anunciar' ? 'Quem é o dono' : 'Quem está vendendo',
+            'rotuloPessoa' => $this->anuncia($produto) ? 'Quem é o dono' : 'Quem está vendendo',
+            // Quem anuncia não compra: a declaração é de dono ou autorizado.
+            'textoInteresse' => $this->anuncia($produto)
+                ? 'Sou o dono ou tenho autorização para anunciar este imóvel, e vou usar o relatório só para isso.'
+                : 'Tenho interesse real na compra deste imóvel e vou usar o relatório só para isso.',
             'ufs' => ComposicaoEssencial::UFS,
             'cidadesIptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
         ]));
@@ -121,6 +125,11 @@ class CompraFichaController extends Controller
         abort_unless(array_key_exists($slug, PedidoFichaService::PRODUTOS), 404);
 
         return ProdutosFicha::buscar($slug) ?? abort(404);
+    }
+
+    private function anuncia(string $produto): bool
+    {
+        return PedidoFichaService::PRODUTOS[$produto] === 'anunciar';
     }
 
     /** Quem entrou pela área da Ficha; conta da OficialData logada no mesmo navegador não conta. */
@@ -203,7 +212,9 @@ class CompraFichaController extends Controller
             'vendedor.nascimento.required' => 'Informe a data de nascimento do vendedor.',
             'required_with' => 'Para o IPTU, informe a cidade e a inscrição do carnê.',
             'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
-            'aceite_interesse.accepted' => 'Confirme o interesse na compra deste imóvel.',
+            'aceite_interesse.accepted' => $this->anuncia($produto)
+                ? 'Confirme que você é o dono ou tem autorização para anunciar este imóvel.'
+                : 'Confirme o interesse na compra deste imóvel.',
         ]);
     }
 }

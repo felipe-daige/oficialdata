@@ -64,7 +64,7 @@
                             </div>
                         </fieldset>
                     @endif
-                    <label class="fi-form__aceite"><input type="checkbox" name="aceite_interesse" value="1"><span>Tenho interesse real na compra deste imóvel e vou usar o relatório só para isso.</span></label>
+                    <label class="fi-form__aceite"><input type="checkbox" name="aceite_interesse" value="1"><span>{{ $textoInteresse }}</span></label>
                     <label class="fi-form__aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
                     <button class="fi-botao" type="submit" id="ficha-pagar">{{ $conta ? 'Pedir o relatório' : 'Gerar o Pix' }}</button>
                 </div>

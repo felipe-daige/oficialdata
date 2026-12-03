@@ -45,7 +45,7 @@ class SiteFichaController extends Controller
     public function certidoes(): View
     {
         return view('ficha.certidoes', [
-            'titulo' => 'Certidões do imóvel | '.MarcaFicha::NOME,
+            'titulo' => 'Documentos avulsos | '.MarcaFicha::NOME,
             'descricao' => 'Matrícula, inteiro teor, lista de donos anteriores e IPTU, pedidos pela internet.',
             'canonical' => MarcaFicha::url('/certidoes'),
             'certidoes' => ProdutosFicha::certidoes(),
