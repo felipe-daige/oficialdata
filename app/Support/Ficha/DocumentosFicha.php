@@ -24,11 +24,11 @@ final class DocumentosFicha
             ['matricula', 'Matrícula do imóvel', 'O conteúdo da matrícula, para ler. Não tem fé pública.', 'matricula', 'imovel', 'registradores_matricula', 'Costuma sair em minutos.'],
             ['inteiro-teor', 'Certidão de inteiro teor', 'A matrícula completa, com fé pública. É a que o cartório de notas pede na escritura.', 'inteiro-teor', 'imovel', 'registradores_certidao', 'Até 4 horas úteis, conforme o cartório.'],
             ['pesquisa-previa', 'Pesquisa prévia de imóveis', 'Em quais cartórios de um estado o CPF ou CNPJ aparece. É indício: só a matrícula confirma quem é o dono.', 'pesquisa-previa', 'pessoa', 'pesquisa_previa_bens', 'Costuma sair em minutos.'],
-            ['certidao-onus', 'Certidão de ônus e alienações', 'Se o imóvel tem penhora, hipoteca ou outra garantia registrada.', null, 'imovel', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
-            ['certidao-propriedade', 'Certidão de propriedade', 'Se uma pessoa tem ou não imóvel registrado no cartório.', null, 'pessoa', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
+            ['certidao-onus', 'Certidão de ônus e alienações', 'Se o imóvel tem penhora, hipoteca ou outra garantia registrada.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
+            ['certidao-propriedade', 'Certidão de propriedade', 'Se uma pessoa tem ou não imóvel registrado no cartório.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
             ['quem-foi-dono', 'Quem foi dono antes', 'A lista de donos do imóvel ao longo dos anos, com orçamento do cartório antes de pagar.', null, 'imovel', 'registradores_cadeia_dominial', 'O cartório informa o valor antes.'],
             ['pesquisa-qualificada', 'Pesquisa qualificada', 'Confirma, no cartório, os imóveis registrados em nome da pessoa.', null, 'pessoa', null, 'Até 5 dias úteis, conforme o cartório.'],
-            ['outras-certidoes', 'Outras certidões do imóvel', 'Vintenária, pacto antenupcial, convenção de condomínio e as demais do registro de imóveis.', null, 'imovel', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
+            ['outras-certidoes', 'Outras certidões do imóvel', 'Vintenária, pacto antenupcial, convenção de condomínio e as demais do registro de imóveis.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
             ['certidao-iptu', 'Certidão de IPTU', 'Os débitos de IPTU do imóvel, nas cidades atendidas.', null, 'imovel', null, 'Depende da prefeitura.'],
         ];
 
@@ -43,7 +43,24 @@ final class DocumentosFicha
             'taxa' => $l[0] === 'pesquisa-qualificada' ? 29.90 : ($l[5] !== null ? (float) config('planos.onr.taxas.'.$l[5]) : null),
             'disponivel' => $l[3] !== null,
             'prazo' => $l[6],
+            'tipos' => $l[4] === 'certidao' ? self::tiposDe($l[0]) : [],
         ], $linhas);
+    }
+
+    /**
+     * As certidões por tipo do RI Digital (`CertidoesRiTipo`, só as abertas) que cada entrada vende: ônus e
+     * propriedade têm entrada própria; as demais ficam em "Outras certidões do imóvel".
+     *
+     * @return list<string>
+     */
+    public static function tiposDe(string $slug): array
+    {
+        $proprias = ['certidao-onus' => 'registradores_certidao_onus', 'certidao-propriedade' => 'registradores_certidao_propriedade'];
+        $abertas = array_values(array_filter(array_keys(\App\Support\Onr\CertidoesRiTipo::PRODUTOS), fn ($c) => \App\Support\Onr\CertidoesRiTipo::aberta($c)));
+
+        return isset($proprias[$slug])
+            ? array_values(array_intersect([$proprias[$slug]], $abertas))
+            : array_values(array_diff($abertas, $proprias));
     }
 
     /** @return array{slug: string, produto: string, nome: string, descricao: string, doc: ?string, campos: string, taxa: ?float, disponivel: bool, prazo: string}|null */

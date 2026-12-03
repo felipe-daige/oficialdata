@@ -33,6 +33,9 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::get('/documentos/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('documento.pedir');
     Route::post('/documentos/{documento}/cotar', [CompraFichaController::class, 'cotarDocumento'])->where('documento', $documentos)->middleware('throttle:20,1,ficha-cotar')->name('documento.cotar');
     Route::post('/documentos/{documento}/pagar', [CompraFichaController::class, 'pagarDocumento'])->where('documento', $documentos)->middleware('throttle:5,10,ficha-pagar')->name('documento.pagar');
+    // Certidão por tipo: a tela pergunta o preço da cotação até o robô terminar (não cobra).
+    Route::get('/documentos/{documento}/cotacao/{id}', [CompraFichaController::class, 'cotacaoDocumento'])->where(['documento' => $documentos, 'id' => '[0-9]+'])
+        ->middleware('throttle:60,1,ficha-cotacao')->name('documento.cotacao');
     Route::middleware('throttle:60,1,ficha-pedido')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
         Route::get('/pedidos/{token}', [CompraFichaController::class, 'pedido'])->name('pedido');
         Route::get('/pedidos/{token}/situacao', [CompraFichaController::class, 'situacao'])->name('pedido.situacao');
