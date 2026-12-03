@@ -93,7 +93,7 @@ it('o perfil altera apenas o nome da pessoa autenticada e mostra saldo mesmo zer
     $this->get($url)->assertRedirect($this->h.'/entrar');
     $this->post($url, ['nome' => 'Outro'])->assertRedirect($this->h.'/entrar');
     $this->actingAs($u)->get($url)->assertOk()->assertSee('Meu perfil')->assertSee($u->email)
-        ->assertSeeInOrder(['Saldo da conta', 'R$ 0,00'])->assertSee('Trocar senha');
+        ->assertSeeInOrder(['Saldo da conta', 'R$ 0,00', 'Meu perfil,', 'Sem assinatura'])->assertSee('Trocar senha');
     $this->from($url)->post($url, ['nome' => ' '])->assertSessionHasErrors('nome');
     $this->post($url, ['nome' => 'Marina', 'sobrenome' => 'Costa', 'user_id' => $outro->id, 'email' => $outro->email, 'credits' => 400, 'is_admin' => true])
         ->assertRedirect($url)->assertSessionHas('status');

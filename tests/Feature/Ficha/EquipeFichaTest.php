@@ -164,7 +164,9 @@ it('o colega não convida, não assina nem cancela o plano', function () {
     $dono = equipeDono();
     $colega = equipeAceitar($this, equipeConvidar($this, $dono));
 
-    $this->actingAs($colega)->get($this->h.'/conta/equipe')->assertOk()->assertSee('imob@exemplo.com')->assertDontSee('name="email"', false);
+    $this->actingAs($colega)->get($this->h.'/conta/equipe')->assertOk()
+        ->assertSeeInOrder(['Meu perfil,', 'Bruno Corretor', 'Plano Imobiliária'])
+        ->assertSee('imob@exemplo.com')->assertDontSee('name="email"', false);
     $this->post($this->h.'/conta/equipe/convidar', ['email' => 'outro@exemplo.com'])->assertSessionHas('status', 'Só o dono da conta convida e remove pessoas da equipe.');
     expect(AccountInvitation::where('email', 'outro@exemplo.com')->exists())->toBeFalse();
 
