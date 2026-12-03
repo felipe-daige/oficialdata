@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
+use App\Services\Ficha\AssinaturaFicha;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,8 @@ class SiteFichaController extends Controller
             'canonical' => MarcaFicha::url('/'),
             'produtos' => ProdutosFicha::todos(),
             'certidoes' => ProdutosFicha::certidoes(),
+            // Os planos só aparecem quando dá para assinar: com a venda desligada, /planos não existe.
+            'planos' => config('app.ficha_compra') ? app(AssinaturaFicha::class)->planos() : collect(),
         ]);
     }
 

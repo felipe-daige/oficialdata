@@ -319,6 +319,7 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-plano .fi-ficha__pergunta + .fi-ficha__pergunta { margin-bottom: 1.25rem; }
 .fi-plano__form { margin-top: 2.5rem; max-width: 44rem; }
 .fi-entrar__outra { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--fi-pauta); }
+.fi-planos-inicio { margin-top: 2rem; }
 .fi-plano__regras-titulo { margin-top: 3rem; }
 .fi-plano__cancelar { margin-top: 1.5rem; }
 .fi-plano__cancelar summary { cursor: pointer; color: var(--fi-tinta-suave); text-decoration: underline; text-underline-offset: 4px; }

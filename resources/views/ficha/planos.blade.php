@@ -2,7 +2,6 @@
 @php
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Marca;
-    $brl = fn (float $v) => 'R$ '.number_format($v, fmod($v, 1.0) == 0.0 ? 0 : 2, ',', '.');
     $atual = ($resumo['ativa'] ?? false) && ! ($resumo['cancelando'] ?? false) ? $resumo['plano']?->codigo : null;
 @endphp
 
@@ -17,17 +16,8 @@
         <div class="fi-largura">
             <ul class="fi-fichas fi-fichas--planos">
                 @foreach ($planos as $plano)
-                    @php
-                        $mensal = $plano->preco_mensal_centavos / 100;
-                        $credito = (float) $plano->creditos_inclusos;
-                        $desconto = (int) ($plano->capability('margem_avulsa')['valor'] ?? 0);
-                    @endphp
                     <li class="fi-ficha fi-plano">
-                        <h2 class="fi-ficha__nome">{{ $plano->nome }}</h2>
-                        <p class="fi-plano__preco"><strong>{{ $brl($mensal) }}</strong> por mês</p>
-                        <p class="fi-plano__credito">Recebe <strong>{{ $brl($credito) }}</strong> em crédito</p>
-                        <p class="fi-ficha__pergunta">{{ $desconto }}% de desconto em todo pedido</p>
-                        <p class="fi-ficha__pergunta">{{ (int) $plano->assentos_inclusos }} {{ (int) $plano->assentos_inclusos === 1 ? 'usuário' : 'usuários' }}</p>
+                        @include('ficha.partials.plano', ['plano' => $plano])
                         @if ($atual === $plano->codigo)
                             <p class="fi-selo">Seu plano</p>
                         @elseif ($dono)
