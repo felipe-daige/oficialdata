@@ -5,60 +5,112 @@ namespace App\Services\Ficha;
 use App\Models\User;
 use App\Notifications\Ficha\LinkEntrarFichaNotification;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
- * Entrada na Ficha pelo link no e-mail, sem senha (Felipe, 01/12/2026).
+ * Entrada na Ficha com e-mail e senha (Felipe, 03/12/2026; antes era só o link no e-mail).
  *
- * O link é assinado, vence em 30 minutos e vale uma vez. Abrir o link só mostra o botão (antivírus
- * de e-mail abre links sozinho); o uso é marcado no clique, com `Cache::add`, que é atômico. Só conta nascida na Ficha, ativa e que não seja admin recebe link; a tela responde igual
- * para qualquer e-mail, para não dizer quem tem conta.
+ * A senha só vale com o e-mail confirmado: sem isso, quem criasse conta com o e-mail de outra pessoa
+ * receberia os pedidos que ela fizesse depois sem conta. O e-mail se confirma por um link de uso
+ * único: `confirmar` (depois de criar a conta) ou `senha` (criar ou trocar a senha, também para quem
+ * comprou sem conta). O link é assinado, vence em 30 minutos e vale uma vez; abrir só mostra a tela
+ * (antivírus de e-mail abre links sozinho) e o uso é marcado no clique, com `Cache::add`, atômico.
  */
 class LoginFicha
 {
     public const MINUTOS = 30;
 
+    public const CONFIRMAR = 'confirmar';
+
+    public const SENHA = 'senha';
+
+    /** Tentativas erradas por e-mail antes do freio de 10 minutos. */
+    public const TENTATIVAS = 5;
+
     /** Prefixo do nonce, distinto do freio por e-mail (`ficha-entrar:<sha1>`). */
     private const CHAVE = 'ficha-entrar-nonce:';
 
-    public function pedir(string $email): void
+    /**
+     * @return User|string a conta, ou `freio`, `confirmar` (senha certa, e-mail sem confirmar) ou `errado`
+     */
+    public function tentar(string $email, string $senha): User|string
     {
         $email = mb_strtolower(trim($email));
-        // Freio por e-mail, além do por IP da rota: ninguém enche a caixa de outra pessoa.
-        if (! RateLimiter::attempt('ficha-entrar:'.sha1($email), 3, fn () => true, 600)) {
-            return;
+        $freio = 'ficha-login:'.sha1($email);
+        if (RateLimiter::tooManyAttempts($freio, self::TENTATIVAS)) {
+            return 'freio';
         }
 
-        $user = User::whereRaw('lower(email) = ?', [$email])->first();
-        if (! $this->podeEntrar($user)) {
+        $user = $this->conta($email);
+        // Sem conta, confere contra um hash qualquer: a resposta demora o mesmo e não diz quem é cliente.
+        $certa = Hash::check($senha, $user !== null ? (string) $user->password : Hash::make(Str::random(16)));
+        if ($user === null || ! $certa) {
+            RateLimiter::hit($freio, 600);
+
+            return 'errado';
+        }
+        RateLimiter::clear($freio);
+        if ($user->email_verified_at === null) {
+            $this->enviar($user, self::CONFIRMAR);
+
+            return 'confirmar';
+        }
+
+        return $user;
+    }
+
+    /** Esqueci a senha: só conta da Ficha ativa recebe; quem pede não sabe se havia conta. */
+    public function pedirSenha(string $email): void
+    {
+        $user = $this->conta(mb_strtolower(trim($email)));
+        if ($user !== null) {
+            $this->enviar($user, self::SENHA);
+        }
+    }
+
+    /** Manda o link do tipo pedido, com freio por e-mail: ninguém enche a caixa de outra pessoa. */
+    public function enviar(User $user, string $tipo): void
+    {
+        if (! RateLimiter::attempt('ficha-entrar:'.sha1(mb_strtolower($user->email)), 3, fn () => true, 600)) {
             return;
         }
 
         $nonce = Str::random(40);
-        Cache::put(self::CHAVE.$nonce, $user->id, now()->addMinutes(self::MINUTOS));
-        $url = URL::temporarySignedRoute('ficha.entrar.link', now()->addMinutes(self::MINUTOS), ['nonce' => $nonce]);
-        $user->notify(new LinkEntrarFichaNotification($url));
+        Cache::put(self::CHAVE.$nonce, ['id' => $user->id, 'tipo' => $tipo], now()->addMinutes(self::MINUTOS));
+        $rota = $tipo === self::SENHA ? 'ficha.senha.link' : 'ficha.entrar.link';
+        $url = URL::temporarySignedRoute($rota, now()->addMinutes(self::MINUTOS), ['nonce' => $nonce]);
+        $user->notify(new LinkEntrarFichaNotification($url, $tipo));
     }
 
-    /** Quem o link vai entrar, sem gastá-lo. */
-    public function quem(string $nonce): ?User
+    /** De quem é o link, sem gastá-lo. Link de um tipo não serve para o outro. */
+    public function quem(string $nonce, string $tipo): ?User
     {
-        $id = Cache::get(self::CHAVE.$nonce);
-        $user = $id === null ? null : User::find($id);
+        $dados = Cache::get(self::CHAVE.$nonce);
+        if (! is_array($dados) || ($dados['tipo'] ?? null) !== $tipo) {
+            return null;
+        }
+        $user = User::find($dados['id'] ?? null);
 
         return $this->podeEntrar($user) ? $user : null;
     }
 
-    /** Gasta o link (uma vez só, mesmo com dois cliques simultâneos) e devolve quem pode entrar. */
-    public function consumir(string $nonce): ?User
+    /**
+     * Gasta o link (uma vez só, mesmo com dois cliques simultâneos) e devolve a conta. Abrir o link
+     * prova que a pessoa lê aquele e-mail: o e-mail fica confirmado aqui.
+     */
+    public function consumir(string $nonce, string $tipo): ?User
     {
-        $user = $this->quem($nonce);
+        $user = $this->quem($nonce, $tipo);
         if ($user === null || ! Cache::add(self::CHAVE.'usado:'.$nonce, 1, now()->addMinutes(self::MINUTOS))) {
             return null;
         }
         Cache::forget(self::CHAVE.$nonce);
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
 
         return $user;
     }
@@ -66,5 +118,12 @@ class LoginFicha
     public function podeEntrar(?User $user): bool
     {
         return $user !== null && $user->origem_cadastro === CompradorFicha::ORIGEM && $user->bloqueado_em === null && ! $user->is_admin;
+    }
+
+    private function conta(string $email): ?User
+    {
+        $user = User::whereRaw('lower(email) = ?', [$email])->first();
+
+        return $this->podeEntrar($user) ? $user : null;
     }
 }

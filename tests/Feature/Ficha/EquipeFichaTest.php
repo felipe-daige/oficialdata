@@ -59,7 +59,7 @@ function equipeConvidar($test, User $dono, string $email = 'corretor@exemplo.com
 function equipeAceitar($test, string $url, string $nome = 'Bruno Corretor'): User
 {
     Auth::logout();
-    $test->post($url, ['nome' => $nome, 'aceite_termos' => '1'])->assertRedirect('https://fichadoimovel.com.br/conta/pedidos');
+    $test->post($url, ['nome' => $nome, 'password' => 'segredo123', 'password_confirmation' => 'segredo123', 'aceite_termos' => '1'])->assertRedirect('https://fichadoimovel.com.br/conta/pedidos');
 
     return User::whereRaw('lower(email) = ?', [AccountInvitation::latest('id')->value('email')])->firstOrFail();
 }
@@ -99,7 +99,7 @@ beforeEach(function () {
     $this->h = 'https://fichadoimovel.com.br';
 });
 
-it('o dono convida pelo e-mail e o colega entra na equipe pelo link, sem senha', function () {
+it('o dono convida pelo e-mail e o colega entra na equipe, já com a senha dele', function () {
     $dono = equipeDono();
     $this->actingAs($dono)->get($this->h.'/conta/equipe')->assertOk()
         ->assertSee('1 de 3 usuários')->assertSee('name="email"', false)->assertDontSee('—');
@@ -111,13 +111,14 @@ it('o dono convida pelo e-mail e o colega entra na equipe pelo link, sem senha',
 
     Auth::logout();
     $tela = $this->get($url)->assertOk()->assertSee('Imobiliária Centro')->assertSee('name="nome"', false)
-        ->assertSee('method="POST"', false)->assertDontSee('type="password"', false);
+        ->assertSee('method="POST"', false)->assertSee('type="password"', false);
     expect($tela->headers->get('Referrer-Policy'))->toBe('no-referrer');
 
     $colega = equipeAceitar($this, $url);
     $this->assertAuthenticatedAs($colega);
     $membro = AccountMember::where('user_id', $colega->id)->firstOrFail();
     expect($colega->origem_cadastro)->toBe('ficha')->and($colega->name)->toBe('Bruno')
+        ->and(Illuminate\Support\Facades\Hash::check('segredo123', $colega->password))->toBeTrue()->and($colega->email_verified_at)->not->toBeNull()
         ->and($membro->account->owner_user_id)->toBe($dono->id)->and($membro->papel)->toBe(AccountMember::PAPEL_OPERADOR)
         ->and($colega->accountOwner()->id)->toBe($dono->id);
 
@@ -127,11 +128,11 @@ it('o dono convida pelo e-mail e o colega entra na equipe pelo link, sem senha',
     $this->post($url, ['nome' => 'Outro', 'aceite_termos' => '1'])->assertOk()->assertSee('Este convite venceu, foi cancelado ou já foi usado');
 });
 
-it('conta nova pelo convite exige nome e o aceite dos termos', function () {
+it('conta nova pelo convite exige nome, senha e o aceite dos termos', function () {
     $url = equipeConvidar($this, equipeDono());
     Auth::logout();
 
-    $this->post($url, ['nome' => ''])->assertSessionHasErrors(['nome', 'aceite_termos']);
+    $this->post($url, ['nome' => '', 'password' => 'curta'])->assertSessionHasErrors(['nome', 'password', 'aceite_termos']);
     expect(AccountMember::count())->toBe(1);
 });
 

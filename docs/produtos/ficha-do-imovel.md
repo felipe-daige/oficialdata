@@ -39,7 +39,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   cotação, Pix e acompanhamento por token de 40 caracteres, sem login (`CompraFichaController`,
   `PedidoFichaService`, `CompradorFicha`, tabela `ficha_pedidos`, `ficha:conferir-pedidos` a cada
   minuto). Só Pix: contestação de cartão deixaria o emolumento no prejuízo.
-- [ ] Antes de ligar a venda (revisão independente de 01/12):
+- [x] Venda ligada em 03/12/2026. Itens da revisão de 01/12 que seguem abertos:
   - captcha (Turnstile) em `/cotar` e `/pagar`: o sistema não tem captcha público; precisa das chaves
     da Cloudflare;
   - ~~cliente no Asaas~~ feito em 03/12/2026: conta da Ficha tem cliente próprio, achado pela
@@ -50,7 +50,13 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
     consultas, no cadastro de participante, na leitura e no PDF da matrícula e na descrição do débito.
     A política aprovada lá é "originais e trilha financeira permanecem"; mudar é decisão do Felipe;
   - um pedido real com OK do Felipe. Nenhum pedido pago foi feito.
-- [x] Área logada, 1ª parte: entrar pelo link no e-mail, sem senha (Felipe, 01/12/2026), e "Meus
+- [x] Entrar com e-mail e senha, "Criar conta" e "Esqueci minha senha" (Felipe, 03/12/2026; troca o
+  link sem senha de 01/12). A senha só vale com o e-mail confirmado pelo link de uso único (senão quem
+  cadastrasse o e-mail de outra pessoa receberia os pedidos que ela fizesse sem conta); criar conta com
+  e-mail que já existe não muda nada e responde igual; quem comprou sem conta cria a senha por
+  "Esqueci minha senha"; convidado da equipe define a senha ao aceitar. Freio de 5 erros por e-mail.
+- [x] Área logada, 1ª parte: entrar pelo link no e-mail, sem senha (Felipe, 01/12/2026; trocado em
+  03/12, ver acima), e "Meus
   pedidos" (`AreaFichaController`, `LoginFicha`). Link assinado de 30 min e uso único (nonce no
   cache); a tela responde igual para qualquer e-mail; só conta nascida na Ficha, ativa e não admin
   recebe link; sessão só no host da Ficha. Abrir o link só mostra "Entrar como": o login é no clique
@@ -187,6 +193,16 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: login com senha (Felipe): `/entrar` com e-mail e senha, `/criar-conta`, `/senha` e
+  `/senha/{nonce}`; o link de `/entrar/{nonce}` virou confirmação do e-mail. Compra sem conta continua
+  (decisão dele).
+- 2026-12-03: os quatro planos aparecem no início (Felipe), com a venda ligada; "Assinar" abre
+  `/planos?plano=<código>` já no formulário do plano. Cartão único em `ficha.partials.plano`.
+- 2026-12-03: **venda LIGADA** (Felipe: "liga ai"), sem pedido real ainda: tabela `ficha_pedidos` criada
+  à mão, os quatro planos semeados, `FICHA_URL` e `FICHA_COMPRA=true` no `.env`, caches e workers
+  refeitos. Conferido ao vivo: páginas de pedido, planos e entrar; cotação real grátis (Quais imóveis
+  SP R$ 86,52; Posso comprar? Campo Grande R$ 150,92), sem criar conta nem Pix. Indexação segue
+  desligada (`FICHA_INDEXAR`).
 - 2026-12-03: antes de ligar a venda: cliente do Asaas próprio da conta da Ficha (antes, quem
   digitasse o CPF de um cliente punha a cobrança no cadastro dele); pedido do "Pronto para anunciar"
   grava a finalidade "Análise para anunciar imóvel à venda" e pede a data de nascimento "do dono".

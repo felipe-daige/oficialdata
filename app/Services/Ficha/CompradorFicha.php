@@ -8,6 +8,7 @@ use App\Services\Accounts\AccountService;
 use App\Services\Lgpd\ConsentLogService;
 use App\Support\Documento;
 use App\Support\DocumentoLegal;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -49,6 +50,33 @@ class CompradorFicha
 
             return $user->fresh();
         });
+    }
+
+    /**
+     * "Criar conta" com senha. Devolve null se o e-mail já existe (de qualquer marca): a conta que já
+     * existe nunca muda por aqui. A conta nasce com o e-mail sem confirmar; a senha só vale depois
+     * ({@see LoginFicha::tentar}).
+     *
+     * @param  array{nome: string, email: string}  $dados
+     */
+    public function cadastrar(array $dados, string $senha, ?string $ip, ?string $userAgent): ?User
+    {
+        $email = mb_strtolower(trim($dados['email']));
+        if (User::whereRaw('lower(email) = ?', [$email])->exists()) {
+            return null;
+        }
+
+        try {
+            return DB::transaction(function () use ($dados, $senha, $ip, $userAgent) {
+                $user = $this->criarConta($dados, $ip, $userAgent);
+                $user->forceFill(['password' => Hash::make($senha)])->save();
+                $this->contas->ensureForOwner($user);
+
+                return $user->fresh();
+            });
+        } catch (UniqueConstraintViolationException) {
+            return null; // Dois cadastros simultâneos com o mesmo e-mail: o segundo não muda o primeiro.
+        }
     }
 
     /**

@@ -20,6 +20,11 @@
         });
     });
 
+    // Vindo do início (`/planos?plano=ficha_corretor`), o formulário já abre no plano escolhido.
+    var pedido = new URLSearchParams(window.location.search).get('plano');
+    var escolhido = pedido && document.querySelector('[data-plano="' + pedido.replace(/[^a-z_]/g, '') + '"]');
+    if (escolhido) escolhido.click();
+
     form.addEventListener('submit', function (e) {
         e.preventDefault();
         if (!plano) return;

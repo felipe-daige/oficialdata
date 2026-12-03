@@ -5,7 +5,7 @@
     <header class="fi-faixa">
         <div class="fi-largura">
             <h1>Entrar</h1>
-            <p class="fi-produto__pergunta">Digite o e-mail que você usou no pedido. Enviamos um link para entrar, sem senha.</p>
+            <p class="fi-produto__pergunta">Entre com o e-mail e a senha da sua conta.</p>
         </div>
     </header>
     <section class="fi-secao">
@@ -14,10 +14,17 @@
             @if (session('status'))<p class="fi-form__aviso" role="status">{{ session('status') }}</p>@endif
             <form class="fi-form" method="POST" action="{{ MarcaFicha::url('/entrar') }}">
                 @csrf
-                <label>Seu e-mail<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" required></label>
+                <label>E-mail<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" required></label>
+                <label>Senha<input type="password" name="password" autocomplete="current-password" required></label>
                 @error('email')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
-                <button class="fi-botao" type="submit">Receber o link</button>
+                @error('password')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
+                <button class="fi-botao" type="submit">Entrar</button>
+                <p class="fi-form__ajuda"><a class="fi-link" href="{{ MarcaFicha::url('/senha') }}">Esqueci minha senha</a></p>
             </form>
+            <div class="fi-entrar__outra">
+                <p><strong>Ainda não tem conta?</strong> <a class="fi-link" href="{{ MarcaFicha::url('/criar-conta') }}">Criar conta</a></p>
+                <p class="fi-form__ajuda">Já pediu um relatório sem conta? Use "Esqueci minha senha" com o e-mail do pedido para criar a sua.</p>
+            </div>
         </div>
     </section>
 @endsection

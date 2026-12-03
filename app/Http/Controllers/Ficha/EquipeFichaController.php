@@ -94,14 +94,17 @@ class EquipeFichaController extends Controller
             return $this->conviteInvalido();
         }
         $novo = $this->equipe->convidado($convite) === null;
-        $dados = $request->validate($novo ? ['nome' => 'required|string|min:3|max:120', 'aceite_termos' => 'accepted'] : [], [
+        $dados = $request->validate($novo ? ['nome' => 'required|string|min:3|max:120', 'password' => 'required|string|min:8|max:200|confirmed', 'aceite_termos' => 'accepted'] : [], [
             'nome.required' => 'Informe o seu nome.',
             'nome.min' => 'Informe o seu nome.',
+            'password.required' => 'Crie uma senha.',
+            'password.min' => 'A senha precisa ter pelo menos 8 caracteres.',
+            'password.confirmed' => 'As duas senhas não são iguais.',
             'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
         ]);
 
         try {
-            $user = $this->equipe->aceitar($token, $dados['nome'] ?? null, $request->ip(), $request->userAgent());
+            $user = $this->equipe->aceitar($token, $dados['nome'] ?? null, $request->ip(), $request->userAgent(), $dados['password'] ?? null);
         } catch (RuntimeException $e) {
             return $this->conviteInvalido($e->getMessage());
         }

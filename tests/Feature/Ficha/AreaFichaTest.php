@@ -4,13 +4,15 @@ use App\Models\FichaPedido;
 use App\Models\MercadoPagoPayment;
 use App\Models\User;
 use App\Notifications\Ficha\LinkEntrarFichaNotification;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 function areaConta(array $s = []): User
 {
-    return User::factory()->create($s + ['origem_cadastro' => 'ficha', 'email' => 'ana@exemplo.com']);
+    // Como quem comprou sem conta: e-mail ainda não confirmado.
+    return User::factory()->create($s + ['origem_cadastro' => 'ficha', 'email' => 'ana@exemplo.com', 'email_verified_at' => null]);
 }
 
 function areaPedido(User $u, string $matricula = '555'): FichaPedido
@@ -22,18 +24,26 @@ function areaPedido(User $u, string $matricula = '555'): FichaPedido
         'dados' => ['imovel' => ['matricula' => $matricula, 'municipio' => 'Campinas', 'uf' => 'SP']], 'valor' => 173.10, 'pagamento_id' => $pay->id]);
 }
 
-/** Pede o link e devolve a URL que foi no e-mail. */
-function areaLink($test, string $email = 'ana@exemplo.com'): ?string
+/** O link que foi no e-mail (`confirmar` ou `senha`), depois da ação que o manda. */
+function areaUltimoLink(string $email, string $tipo): ?string
 {
     $url = null;
-    $test->post('https://fichadoimovel.com.br/entrar', ['email' => $email]);
-    Notification::assertSentTo(User::where('email', $email)->first(), LinkEntrarFichaNotification::class, function ($n) use (&$url) {
-        $url = $n->url;
+    Notification::assertSentTo(User::where('email', $email)->first(), LinkEntrarFichaNotification::class, function ($n) use (&$url, $tipo) {
+        if ($n->tipo === $tipo) {
+            $url = $n->url;
+        }
 
         return true;
     });
 
     return $url;
+}
+
+function areaLinkSenha($test, string $email = 'ana@exemplo.com'): ?string
+{
+    $test->post('https://fichadoimovel.com.br/senha', ['email' => $email]);
+
+    return areaUltimoLink($email, 'senha');
 }
 
 beforeEach(function () {
@@ -42,12 +52,103 @@ beforeEach(function () {
     $this->h = 'https://fichadoimovel.com.br';
 });
 
-it('mostra a tela de entrar, sem senha e sem travessão', function () {
-    $r = $this->get($this->h.'/entrar')->assertOk()->assertSee('name="email"', false)->assertDontSee('type="password"', false);
+it('a tela de entrar pede e-mail e senha e leva a criar conta e a esqueci a senha, sem travessão', function () {
+    $r = $this->get($this->h.'/entrar')->assertOk()->assertSee('name="email"', false)->assertSee('type="password"', false)
+        ->assertSee('href="'.$this->h.'/criar-conta"', false)->assertSee('href="'.$this->h.'/senha"', false);
     expect($r->getContent())->not->toContain('—');
 });
 
-it('responde igual para qualquer e-mail e só manda link para conta da Ficha ativa', function () {
+it('entra com e-mail e senha de conta da Ficha confirmada', function () {
+    $u = areaConta(['password' => Hash::make('segredo123')]);
+    $u->forceFill(['email_verified_at' => now()])->save();
+
+    $this->post($this->h.'/entrar', ['email' => 'ANA@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/conta/pedidos');
+    $this->assertAuthenticatedAs($u);
+});
+
+it('senha errada, conta da OficialData, bloqueada ou admin: a mesma mensagem e ninguém entra', function () {
+    $senha = ['password' => Hash::make('segredo123'), 'email_verified_at' => now()];
+    areaConta($senha);
+    User::factory()->create(['email' => 'od@exemplo.com'] + $senha);
+    User::factory()->create(['email' => 'bloq@exemplo.com', 'origem_cadastro' => 'ficha', 'bloqueado_em' => now()] + $senha);
+    User::factory()->create(['email' => 'adm@exemplo.com', 'origem_cadastro' => 'ficha', 'is_admin' => true] + $senha);
+
+    foreach ([['ana@exemplo.com', 'errada123'], ['od@exemplo.com', 'segredo123'], ['bloq@exemplo.com', 'segredo123'], ['adm@exemplo.com', 'segredo123'], ['ninguem@exemplo.com', 'segredo123']] as [$email, $s]) {
+        $this->post($this->h.'/entrar', ['email' => $email, 'password' => $s])->assertRedirect($this->h.'/entrar')
+            ->assertSessionHasErrors(['email' => 'E-mail ou senha incorretos.']);
+        $this->assertGuest();
+    }
+});
+
+it('com a senha certa e o e-mail ainda não confirmado, não entra e recebe o link de confirmação', function () {
+    areaConta(['password' => Hash::make('segredo123')]);
+
+    $this->post($this->h.'/entrar', ['email' => 'ana@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/entrar')
+        ->assertSessionHas('status', 'Confirme o seu e-mail para entrar. Enviamos um link para ana@exemplo.com.');
+    $this->assertGuest();
+    expect(areaUltimoLink('ana@exemplo.com', 'confirmar'))->toStartWith($this->h.'/entrar/');
+});
+
+it('depois de 5 tentativas erradas, nem a senha certa entra por um tempo', function () {
+    $u = areaConta(['password' => Hash::make('segredo123')]);
+    $u->forceFill(['email_verified_at' => now()])->save();
+    foreach (range(1, 5) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.'.$i])->post($this->h.'/entrar', ['email' => 'ana@exemplo.com', 'password' => 'errada123']);
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])->post($this->h.'/entrar', ['email' => 'ana@exemplo.com', 'password' => 'segredo123'])
+        ->assertSessionHasErrors(['email' => 'Muitas tentativas. Espere alguns minutos e tente de novo.']);
+    $this->assertGuest();
+});
+
+it('criar conta guarda a senha, não entra antes de confirmar o e-mail e manda o link', function () {
+    $r = $this->get($this->h.'/criar-conta')->assertOk()->assertSee('name="nome"', false)->assertSee('type="password"', false)->assertSee('name="aceite_termos"', false);
+    expect($r->getContent())->not->toContain('—');
+
+    $this->post($this->h.'/criar-conta', ['nome' => 'Carla Dias', 'email' => 'Carla@Exemplo.com', 'password' => 'segredo123',
+        'password_confirmation' => 'segredo123', 'aceite_termos' => '1'])
+        ->assertRedirect($this->h.'/entrar')->assertSessionHas('status', 'Enviamos um link para carla@exemplo.com. Abra o e-mail para confirmar a conta e entrar.');
+
+    $u = User::where('email', 'carla@exemplo.com')->firstOrFail();
+    expect($u->origem_cadastro)->toBe('ficha')->and($u->email_verified_at)->toBeNull()->and(Hash::check('segredo123', $u->password))->toBeTrue()
+        ->and($u->ownedAccount()->exists())->toBeTrue();
+    $this->assertGuest();
+
+    $url = areaUltimoLink('carla@exemplo.com', 'confirmar');
+    $this->get($url)->assertOk()->assertSee('Confirmar e entrar')->assertSee('carla@exemplo.com');
+    $this->assertGuest();
+    $this->post($url)->assertRedirect($this->h.'/conta/pedidos');
+    $this->assertAuthenticatedAs($u);
+    expect($u->fresh()->email_verified_at)->not->toBeNull();
+
+    auth()->logout();
+    $this->post($this->h.'/entrar', ['email' => 'carla@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/conta/pedidos');
+});
+
+it('criar conta exige nome, senha de 8 letras igual à confirmação e o aceite', function () {
+    $this->post($this->h.'/criar-conta', ['nome' => '', 'email' => 'x', 'password' => 'curta', 'password_confirmation' => 'outra'])
+        ->assertSessionHasErrors(['nome', 'email', 'password', 'aceite_termos']);
+    expect(User::where('origem_cadastro', 'ficha')->count())->toBe(0);
+});
+
+it('criar conta com e-mail que já existe não troca a senha de ninguém e responde igual', function () {
+    $ana = areaConta(['password' => Hash::make('antiga123')]);
+    $od = User::factory()->create(['email' => 'od@exemplo.com', 'password' => Hash::make('antiga123')]);
+    $corpo = fn (string $email) => ['nome' => 'Intruso', 'email' => $email, 'password' => 'nova12345', 'password_confirmation' => 'nova12345', 'aceite_termos' => '1'];
+
+    $a = $this->post($this->h.'/criar-conta', $corpo('ana@exemplo.com'))->getSession()->get('status');
+    $b = $this->post($this->h.'/criar-conta', $corpo('od@exemplo.com'))->getSession()->get('status');
+
+    expect($a)->toBe('Enviamos um link para ana@exemplo.com. Abra o e-mail para confirmar a conta e entrar.')
+        ->and($b)->toBe('Enviamos um link para od@exemplo.com. Abra o e-mail para confirmar a conta e entrar.')
+        ->and(Hash::check('antiga123', $ana->fresh()->password))->toBeTrue()->and(Hash::check('antiga123', $od->fresh()->password))->toBeTrue()
+        ->and($ana->fresh()->name)->not->toBe('Intruso');
+    // A dona da conta da Ficha recebe o link de criar senha; a conta da OficialData não recebe nada.
+    expect(areaUltimoLink('ana@exemplo.com', 'senha'))->toStartWith($this->h.'/senha/');
+    Notification::assertNotSentTo($od, LinkEntrarFichaNotification::class);
+});
+
+it('esqueci a senha responde igual para qualquer e-mail e só manda link para conta da Ficha ativa', function () {
     areaConta();
     User::factory()->create(['email' => 'od@exemplo.com']);
     User::factory()->create(['email' => 'bloq@exemplo.com', 'origem_cadastro' => 'ficha', 'bloqueado_em' => now()]);
@@ -55,40 +156,82 @@ it('responde igual para qualquer e-mail e só manda link para conta da Ficha ati
 
     $respostas = [];
     foreach (['ana@exemplo.com', 'od@exemplo.com', 'bloq@exemplo.com', 'adm@exemplo.com', 'ninguem@exemplo.com'] as $email) {
-        $respostas[] = $this->post($this->h.'/entrar', ['email' => $email])->assertRedirect($this->h.'/entrar')->getSession()->get('status');
+        $respostas[] = $this->post($this->h.'/senha', ['email' => $email])->assertRedirect($this->h.'/senha')->getSession()->get('status');
     }
 
     expect(array_unique($respostas))->toHaveCount(1);
     Notification::assertSentTimes(LinkEntrarFichaNotification::class, 1);
 });
 
-it('abrir o link não entra nem gasta: antivírus de e-mail abre links sozinho', function () {
-    areaConta();
-    $url = areaLink($this);
+it('o link de senha: abrir não gasta; salvar a senha confirma o e-mail, entra e o link não vale de novo', function () {
+    $u = areaConta();
+    $url = areaLinkSenha($this);
 
     foreach ([1, 2] as $vez) {
-        $r = $this->get($url)->assertOk()->assertSee('Entrar como')->assertSee('ana@exemplo.com')->assertSee('method="POST"', false);
+        $r = $this->get($url)->assertOk()->assertSee('ana@exemplo.com')->assertSee('type="password"', false);
         expect($r->headers->get('Referrer-Policy'))->toBe('no-referrer');
     }
     $this->assertGuest();
-});
 
-it('o botão do link entra uma vez só e leva a Meus pedidos', function () {
-    $u = areaConta();
-    $url = areaLink($this);
-
-    $this->post($url)->assertRedirect($this->h.'/conta/pedidos');
+    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/conta/pedidos');
     $this->assertAuthenticatedAs($u);
+    expect(Hash::check('segredo123', $u->fresh()->password))->toBeTrue()->and($u->fresh()->email_verified_at)->not->toBeNull();
+
     auth()->logout();
-    $this->post($url)->assertOk()->assertSee('Este link já foi usado ou venceu');
-    $this->assertGuest();
+    $this->post($url, ['password' => 'outra1234', 'password_confirmation' => 'outra1234'])->assertOk()->assertSee('Este link já foi usado ou venceu');
+    expect(Hash::check('segredo123', $u->fresh()->password))->toBeTrue();
 });
 
-it('quem já entrou e abre o link de novo vai direto para Meus pedidos', function () {
+it('senha curta ou diferente da confirmação não gasta o link', function () {
     $u = areaConta();
-    $url = areaLink($this);
-    $this->post($url);
-    $this->get($url)->assertRedirect($this->h.'/conta/pedidos');
+    $url = areaLinkSenha($this);
+
+    $this->post($url, ['password' => 'curta', 'password_confirmation' => 'curta'])->assertSessionHasErrors('password');
+    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'outra1234'])->assertSessionHasErrors('password');
+    $this->assertGuest();
+    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/conta/pedidos');
+});
+
+it('o link de um tipo não serve para o outro', function () {
+    areaConta(['password' => Hash::make('segredo123')]);
+    $senha = areaLinkSenha($this);
+    $this->post($this->h.'/entrar', ['email' => 'ana@exemplo.com', 'password' => 'segredo123']);
+    $confirmar = areaUltimoLink('ana@exemplo.com', 'confirmar');
+
+    $nonceSenha = basename(parse_url($senha, PHP_URL_PATH));
+    $nonceConfirmar = basename(parse_url($confirmar, PHP_URL_PATH));
+    $servico = app(App\Services\Ficha\LoginFicha::class);
+    expect($servico->quem($nonceSenha, 'confirmar'))->toBeNull()->and($servico->quem($nonceConfirmar, 'senha'))->toBeNull();
+});
+
+it('dois cliques ao mesmo tempo: quem chega depois não entra', function () {
+    areaConta();
+    $url = areaLinkSenha($this);
+    $nonce = basename(parse_url($url, PHP_URL_PATH));
+    // O outro clique marcou o uso entre a leitura e a marcação deste.
+    Illuminate\Support\Facades\Cache::add('ficha-entrar-nonce:usado:'.$nonce, 1, 60);
+
+    expect(app(App\Services\Ficha\LoginFicha::class)->consumir($nonce, 'senha'))->toBeNull();
+});
+
+it('a chave do link não se confunde com o freio por e-mail', function () {
+    areaConta();
+    $nonce = basename(parse_url(areaLinkSenha($this), PHP_URL_PATH));
+
+    expect(Illuminate\Support\Facades\Cache::has('ficha-entrar:'.$nonce))->toBeFalse();
+});
+
+it('link vencido ou adulterado não serve', function () {
+    $u = areaConta();
+    $url = areaLinkSenha($this);
+    $corpo = ['password' => 'segredo123', 'password_confirmation' => 'segredo123'];
+
+    $this->post(preg_replace('/signature=[^&]+/', 'signature=0', $url), $corpo)->assertSee('Este link já foi usado ou venceu');
+    $this->travel(31)->minutes();
+    $this->get($url)->assertSee('Este link já foi usado ou venceu');
+    $this->post($url, $corpo)->assertSee('Este link já foi usado ou venceu');
+    $this->assertGuest();
+    expect(Hash::check('segredo123', $u->fresh()->password))->toBeFalse();
 });
 
 it('entrar na área não cria cadastro de empresa própria com o documento digitado na compra', function () {
@@ -98,44 +241,10 @@ it('entrar na área não cria cadastro de empresa própria com o documento digit
     expect(App\Models\Cliente::where('user_id', $u->id)->count())->toBe(0);
 });
 
-it('dois cliques ao mesmo tempo: quem chega depois não entra', function () {
-    areaConta();
-    $url = areaLink($this);
-    $nonce = basename(parse_url($url, PHP_URL_PATH));
-    // O outro clique marcou o uso entre a leitura e a marcação deste.
-    Illuminate\Support\Facades\Cache::add('ficha-entrar-nonce:usado:'.$nonce, 1, 60);
-
-    expect(app(App\Services\Ficha\LoginFicha::class)->consumir($nonce))->toBeNull();
-});
-
-it('a chave do link não se confunde com o freio por e-mail', function () {
-    areaConta();
-    $url = areaLink($this);
-    $nonce = basename(parse_url($url, PHP_URL_PATH));
-
-    expect(Illuminate\Support\Facades\Cache::has('ficha-entrar:'.$nonce))->toBeFalse();
-});
-
-it('link vencido ou adulterado não entra', function () {
-    areaConta();
-    $url = areaLink($this);
-
-    $this->travel(31)->minutes();
-    $this->get($url)->assertSee('Este link já foi usado ou venceu');
-    $this->post($url)->assertSee('Este link já foi usado ou venceu');
-    $this->travelBack();
-    $this->get(preg_replace('/signature=[^&]+/', 'signature=0', $url))->assertSee('Este link já foi usado ou venceu');
-    $this->assertGuest();
-});
-
-it('link com a assinatura adulterada é recusado e não gasta o link verdadeiro', function () {
-    $u = areaConta();
-    $url = areaLink($this);
-
-    $this->post(preg_replace('/signature=[^&]+/', 'signature=0', $url))->assertSee('Este link já foi usado ou venceu');
-    $this->assertGuest();
-    $this->post($url)->assertRedirect($this->h.'/conta/pedidos');
-    $this->assertAuthenticatedAs($u);
+it('quem já entrou e abre entrar ou criar conta vai direto para Meus pedidos', function () {
+    $this->actingAs(areaConta());
+    $this->get($this->h.'/entrar')->assertRedirect($this->h.'/conta/pedidos');
+    $this->get($this->h.'/criar-conta')->assertRedirect($this->h.'/conta/pedidos');
 });
 
 it('Meus pedidos exige login e mostra só os pedidos da conta', function () {
@@ -162,6 +271,8 @@ it('sair encerra a sessão', function () {
 it('com a venda desligada, entrar e conta não existem', function () {
     config(['app.ficha_compra' => false]);
     $this->get($this->h.'/entrar')->assertNotFound();
+    $this->get($this->h.'/criar-conta')->assertNotFound();
+    $this->get($this->h.'/senha')->assertNotFound();
     $this->get($this->h.'/conta/pedidos')->assertNotFound();
     $this->get($this->h.'/')->assertDontSee('Entrar');
 });
@@ -169,4 +280,11 @@ it('com a venda desligada, entrar e conta não existem', function () {
 it('o menu mostra Entrar ou Minha conta', function () {
     $this->get($this->h.'/')->assertSee('href="'.$this->h.'/entrar"', false);
     $this->actingAs(areaConta())->get($this->h.'/')->assertSee('href="'.$this->h.'/conta/pedidos"', false);
+});
+
+it('o e-mail do pedido feito sem conta ensina a criar a senha', function () {
+    $u = areaConta();
+    $mail = (new App\Notifications\Ficha\PedidoFichaCriadoNotification(areaPedido($u)))->toMail($u);
+
+    expect($mail->viewData['texto'])->toContain('crie uma senha em '.$this->h.'/senha');
 });
