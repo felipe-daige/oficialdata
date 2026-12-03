@@ -55,7 +55,7 @@ class RelatoriosApiController extends Controller
         }
 
         try {
-            $p = $this->relatorios->pedir($this->conta(), $tipo, $dados, (string) $dados['referencia'], $marca);
+            $p = $this->relatorios->pedir($this->conta(), $tipo, $dados, (string) $dados['referencia'], $marca, isset($dados['emolumento_max']) ? (float) $dados['emolumento_max'] : null);
         } catch (RuntimeException $e) {
             return in_array($e->getMessage(), ['saldo_insuficiente', 'falha_debito'], true)
                 ? RespostaApi::erroTransporte(402, 'Saldo insuficiente.', [], $request)
@@ -114,6 +114,7 @@ class RelatoriosApiController extends Controller
             'devolvido' => $p->devolvido(),
             'em_conferencia' => $p->estornado_em === null && data_get($p->composicao, 'estorno_reconciliacao') !== null,
             'documento_url' => $p->pronto() ? "/v1/relatorios/{$p->id}/documento" : null,
+            'documento_expira_em' => data_get($p->composicao, 'retencao.expira_em'),
         ];
     }
 
@@ -147,7 +148,8 @@ class RelatoriosApiController extends Controller
     /** @return array<string, mixed> */
     private function validar(Request $request, string $tipo, bool $pedido): array
     {
-        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]+$/'], 'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])]] : [];
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]+$/'], 'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])],
+            'emolumento_max' => ['sometimes', 'numeric', 'min:0']] : [];
 
         return $request->validate($comum + ($tipo === 'bens' ? [
             'documento' => ['required', 'string', 'max:20'],

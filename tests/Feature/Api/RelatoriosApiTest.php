@@ -105,6 +105,22 @@ it('orçamento diz preço, cartório e se vende, sem abrir nem cobrar', function
     expect(RelatorioPedido::count())->toBe(0)->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(500.0);
 });
 
+it('o orçamento diz sobre quanto o desconto do plano do parceiro vale e o piso de custo', function () {
+    [, , $t] = contaRelatorios();
+    $r = $this->postJson('/v1/orcamento/relatorio-imovel', corpoImovel(), hRelatorios($t))->assertJsonPath('data.0.desconto_sobre', 129.0)->json('data.0');
+    expect($r['piso'])->toBeGreaterThanOrEqual(0)->toBeLessThan(129);
+    // Bens: a taxa por estado (29,90) não leva desconto, só a base.
+    $b = $this->postJson('/v1/orcamento/relatorio-bens', corpoBens(), hRelatorios($t))->assertJsonPath('data.0.desconto_sobre', 49.0)->json('data.0');
+    expect($b['piso'])->toBeLessThanOrEqual(49);
+});
+
+it('cartório que subiu depois do Pix do cliente é recusado, sem abrir', function () {
+    [, , $t] = contaRelatorios();
+    $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['emolumento_max' => 40]), hRelatorios($t))->assertStatus(422);
+    expect(RelatorioPedido::count())->toBe(0);
+    $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['emolumento_max' => 44.10]), hRelatorios($t))->assertStatus(202);
+});
+
 it('cartório sem venda: o orçamento diz o motivo e o pedido é recusado antes de abrir', function () {
     cartorioFalso(bloqueio: 'Caixa do cartório baixo.');
     [, , $t] = contaRelatorios();
@@ -160,10 +176,10 @@ it('acompanha, mostra o que voltou e entrega o PDF só para a própria conta', f
 
     Storage::disk('local')->put('relatorios/1/x.pdf', '%PDF-1.4 relatório');
     $p = RelatorioPedido::find($id);
-    $p->update(['status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'relatorios/1/x.pdf', 'composicao' => ['estornos_parciais' => ['cobertura' => 12.5]] + (array) $p->composicao]);
+    $p->update(['status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'relatorios/1/x.pdf', 'composicao' => ['estornos_parciais' => ['cobertura' => 12.5], 'retencao' => ['expira_em' => '2027-01-02T03:04:05+00:00']] + (array) $p->composicao]);
 
     $r = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.referencia', 'ficha-1')
-        ->assertJsonPath('data.0.devolvido', 12.5)->assertJsonPath('data.0.em_conferencia', false)->assertJsonPath('data.0.documento_url', "/v1/relatorios/{$id}/documento");
+        ->assertJsonPath('data.0.devolvido', 12.5)->assertJsonPath('data.0.documento_expira_em', '2027-01-02T03:04:05+00:00')->assertJsonPath('data.0.em_conferencia', false)->assertJsonPath('data.0.documento_url', "/v1/relatorios/{$id}/documento");
     expect($r->getContent())->not->toContain('relatorios/1/x.pdf')->not->toContain('relatorios\/1\/x.pdf');
     $this->get("/v1/relatorios/{$id}/documento", hRelatorios($t))->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
