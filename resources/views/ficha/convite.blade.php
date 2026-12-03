@@ -1,0 +1,31 @@
+@extends('ficha.layout')
+@php
+    use App\Support\Ficha\MarcaFicha;
+    use App\Support\Marca;
+@endphp
+
+@section('conteudo')
+    <section class="fi-secao">
+        <div class="fi-largura fi-largura--texto">
+            @if ($convite === null)
+                <h1>Convite indisponível</h1>
+                <p class="fi-produto__pergunta">{{ $motivo }}</p>
+                <p><a class="fi-link" href="{{ MarcaFicha::url('/entrar') }}">Entrar na Ficha</a></p>
+            @else
+                <h1>Convite para a equipe</h1>
+                <p class="fi-produto__pergunta">{{ $conta }} convidou {{ $convite->email }} para pedir relatórios de imóveis pela conta da Ficha do Imóvel. Os pedidos usam o crédito e o saldo da conta.</p>
+                <form class="fi-form" method="POST" action="{{ MarcaFicha::url('/convite/'.$token) }}">
+                    @csrf
+                    @if ($novo)
+                        <label>Seu nome<input name="nome" value="{{ old('nome') }}" autocomplete="name" required></label>
+                        @error('nome')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
+                        <label class="fi-form__aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
+                        @error('aceite_termos')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
+                    @endif
+                    <button class="fi-botao" type="submit">Entrar na equipe</button>
+                    <p class="fi-form__ajuda">Depois, você entra pelo link que enviamos ao seu e-mail, sem senha. Se não esperava este convite, feche esta página.</p>
+                </form>
+            @endif
+        </div>
+    </section>
+@endsection

@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\Pdpj\PdpjTransporte;
 use App\Support\Documento;
 
@@ -146,9 +147,11 @@ class PdpjProvider implements ConsultaProvider
             $cursor = implode(',', array_map('strval', $prox));
         }
 
-        // Até 2.000 linhas cabem na varredura; o resultado detalha as 100 primeiras e conta todas (o
-        // TJRO do controle deu 1.962 no 1º grau, 18/11/2026).
-        $raw = $this->raw(array_slice($processos, 0, self::POR_PAGINA), count($processos), 1);
+        // Até 2.000 linhas cabem na varredura; a RESERVA detalha as 100 primeiras e conta todas (o
+        // TJRO do controle deu 1.962 no 1º grau, 18/11/2026). O card vendido por grau (02/12/2026) traz
+        // todas: a varredura já as leu, e a consulta de um grau não tem compra de páginas.
+        $vendida = in_array($tribunal, PdpjProcessosFonte::VITRINE_POR_GRAU, true);
+        $raw = $this->raw($vendida ? $processos : array_slice($processos, 0, self::POR_PAGINA), count($processos), 1);
         $raw['data'][0]['paginas'] = 1;
         $raw['data'][0]['relacao_parcial'] = $parcial;
 

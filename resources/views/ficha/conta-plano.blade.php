@@ -16,6 +16,9 @@
             <p class="fi-produto__pergunta">{{ auth()->user()->email }}</p>
             @include('ficha.partials.abas-conta', ['aba' => 'plano'])
             @if (session('status'))<p class="fi-form__aviso" role="status">{{ session('status') }}</p>@endif
+            @if ($dono)
+                <p>O plano é do dono da conta, {{ $dono->email }}. Os seus pedidos usam o crédito e o saldo da conta. Assinar, trocar e cancelar o plano fica com o dono.</p>
+            @endif
 
             @if ($plano && $resumo['ativa'])
                 <dl class="fi-preco">
@@ -24,7 +27,7 @@
                         <div><dt>{{ $resumo['cancelando'] ? 'O plano termina em' : 'Próxima mensalidade' }}</dt><dd>{{ $data($resumo['renova_em']) }}</dd></div>
                     @endif
                 </dl>
-            @else
+            @elseif (! $dono)
                 <p>Você não tem plano ativo. <a class="fi-link" href="{{ MarcaFicha::url('/planos') }}">Ver os planos</a></p>
             @endif
 
@@ -37,7 +40,7 @@
             </dl>
             <p class="fi-form__ajuda">O crédito paga os relatórios, já com o desconto do plano. A taxa do cartório sai do saldo da conta ou de um Pix no pedido.</p>
 
-            @if ($plano && $resumo['ativa'] && ! $resumo['cancelando'])
+            @if ($plano && $resumo['ativa'] && ! $resumo['cancelando'] && ! $dono)
                 <p><a class="fi-link" href="{{ MarcaFicha::url('/planos') }}">Trocar de plano</a></p>
                 <details class="fi-plano__cancelar">
                     <summary>Cancelar a assinatura</summary>

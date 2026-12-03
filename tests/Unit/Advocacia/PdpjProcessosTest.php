@@ -299,7 +299,8 @@ it('registra as variantes por grau das reservas', function () {
         ->and($fonte->grausAtendidos())->toBe([1])
         ->and($fonte->tribunaisAtendidos())->toBe(['4.05'])
         ->and($fonte->slug())->toBe('pdpj/processos/trf5/g1')
-        ->and(app(FonteRegistry::class)->get('pdpj_processos_tjes_g1'))->toBeNull()
+        // Tribunal de card: a variante por grau é card vendido (02/12/2026), não reserva.
+        ->and(app(FonteRegistry::class)->get('pdpj_processos_tjes_g1')->reserva())->toBeFalse()
         ->and(app(FonteRegistry::class)->get('pdpj_processos_stj_g1'))->toBeNull();
 });
 

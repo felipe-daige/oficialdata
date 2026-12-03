@@ -63,14 +63,15 @@ class PedidoFichaService
     ) {}
 
     /**
-     * `$conta` é quem pede logado: o preço sai com o desconto do plano dele, e `pix` é só o que o
-     * crédito e o saldo não cobrem. Sem conta, preço de tabela e Pix do total.
+     * `$conta` é quem pede logado: o preço sai com o desconto do plano da conta dele (a do dono, se
+     * for colega de equipe), e `pix` é só o que o crédito e o saldo do dono não cobrem. Sem conta,
+     * preço de tabela e Pix do total.
      *
      * @return array{nosso: float, emolumento: float, total: float, pix: float}
      */
     public function cotar(array $dados, string $produto = 'posso-comprar', ?User $conta = null): array
     {
-        $preco = $this->orcar($conta ?? new User, $dados, $this->modo($produto));
+        $preco = $this->orcar($conta?->accountOwner() ?? new User, $dados, $this->modo($produto));
 
         return $preco + ['pix' => $conta === null ? $preco['total'] : $this->pix($conta, $preco)];
     }
@@ -87,7 +88,7 @@ class PedidoFichaService
             throw new RuntimeException('Muitos pedidos hoje. Tente de novo amanhã ou fale com a gente pelo e-mail do rodapé.');
         }
 
-        $preco = $this->orcar($conta ?? new User, $dados, $modo);
+        $preco = $this->orcar($conta?->accountOwner() ?? new User, $dados, $modo);
         $pedidoR2 = $modo === 'bens' ? $this->dadosBens($dados) : $this->dadosR2($dados, $modo);
 
         // Antes da conta e do Pix: depois de pago, o cartório não devolve. O texto da trava fala da
@@ -106,9 +107,11 @@ class PedidoFichaService
             }
         }
 
-        $user = $conta ?? $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
+        // O pedido é da CONTA (o dono paga e toda a equipe vê); `autor` é quem pediu e recebe os e-mails.
+        $autor = $conta ?? $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
+        $user = $autor->accountOwner();
 
-        return DB::transaction(function () use ($user, $dados, $pedidoR2, $preco, $produto, $conta) {
+        return DB::transaction(function () use ($user, $autor, $dados, $pedidoR2, $preco, $produto, $conta) {
             // Duplo clique: serializa por comprador e devolve o pedido que já existe (o Pix, ou o
             // pago com crédito e saldo).
             User::whereKey($user->id)->lockForUpdate()->first();
@@ -125,7 +128,7 @@ class PedidoFichaService
             $pix = $conta === null ? $preco['total'] : $this->pix($user, $preco);
             if ($pix <= 0) {
                 $pedido = FichaPedido::create(['token' => Str::random(40), 'produto' => $produto, 'user_id' => $user->id,
-                    'dados' => $pedidoR2, 'valor' => $preco['total'], 'emolumento' => $preco['emolumento']]);
+                    'autor_user_id' => $autor->id, 'dados' => $pedidoR2, 'valor' => $preco['total'], 'emolumento' => $preco['emolumento']]);
                 $this->abrirPeloSaldo($pedido);
 
                 return $pedido->refresh();
@@ -140,12 +143,13 @@ class PedidoFichaService
                 'token' => Str::random(40),
                 'produto' => $produto,
                 'user_id' => $user->id,
+                'autor_user_id' => $autor->id,
                 'dados' => $pedidoR2,
                 'valor' => $preco['total'],
                 'emolumento' => $preco['emolumento'],
                 'pagamento_id' => $pagamento->id,
             ]);
-            $user->notify(new PedidoFichaCriadoNotification($pedido));
+            $autor->notify(new PedidoFichaCriadoNotification($pedido));
 
             return $pedido->refresh();
         });
@@ -183,8 +187,8 @@ class PedidoFichaService
     private function abrirRelatorio(FichaPedido $pedido): void
     {
         $relatorio = ($pedido->dados['tipo'] ?? null) === 'bens'
-            ? $this->relatoriosR1->abrir($pedido->user, $pedido->user, $this->paraRelatorioBens($pedido->dados))
-            : $this->relatorios->abrir($pedido->user, $pedido->user, $pedido->dados);
+            ? $this->relatoriosR1->abrir($pedido->user, $pedido->autor ?? $pedido->user, $this->paraRelatorioBens($pedido->dados))
+            : $this->relatorios->abrir($pedido->user, $pedido->autor ?? $pedido->user, $pedido->dados);
         if (! $relatorio->wasRecentlyCreated) {
             throw new RuntimeException(self::JA_ABERTO);
         }
@@ -288,7 +292,7 @@ class PedidoFichaService
             // A troca de status é a trava do e-mail único.
             if (FichaPedido::whereKey($p->id)->where('status', $p->status)
                 ->update(['status' => FichaPedido::PRONTO, 'avisado_pronto_em' => now()]) === 1) {
-                $p->user->notify(new RelatorioFichaProntoNotification($p));
+                $this->destinatario($p)->notify(new RelatorioFichaProntoNotification($p));
                 $sobra = $this->saldo($p);
                 // O assinante vê e usa o saldo em "Meu plano": a sobra é dele, não devolução.
                 if ($sobra > 0 && ! $this->assinaturas->assinante($p->user)) {
@@ -320,6 +324,17 @@ class PedidoFichaService
         if ($parado !== null && FichaPedido::whereKey($p->id)->whereNull('alertado_em')->update(['alertado_em' => now()]) === 1) {
             $this->avisar($p->id, $parado);
         }
+    }
+
+    /**
+     * Quem recebe o aviso: quem pediu, enquanto for da conta; quem saiu da equipe não leva o link do
+     * relatório, e o dono recebe (a mesma regra de `DestinatarioConsulta` na OficialData).
+     */
+    private function destinatario(FichaPedido $p): User
+    {
+        $autor = $p->autor;
+
+        return $autor !== null && $autor->bloqueado_em === null && $autor->accountOwner()->id === $p->user_id ? $autor : $p->user;
     }
 
     private function expirar(FichaPedido $p): void

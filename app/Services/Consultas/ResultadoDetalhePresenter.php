@@ -441,6 +441,8 @@ class ResultadoDetalhePresenter
         'trf4_processos_primeiro_grau',
         'trf4_processos_segundo_grau',
         'tjsp_eproc_distribuicao',
+        'tjsp_eproc_distribuicao_primeiro_grau',
+        'tjsp_eproc_distribuicao_segundo_grau',
         'tjsp_eproc_primeiro_grau',
         'tjsp_eproc_segundo_grau',
         // TJMG pelo eproc, os dois graus (2026-09-14) — mesma relação por parte das e-SAJ.
@@ -610,7 +612,7 @@ class ResultadoDetalhePresenter
     {
         static $ordem = null;
 
-        return $ordem ??= [...self::ORDEM, ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau()];
+        return $ordem ??= [...self::ORDEM, ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau(), ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::vitrinePorGrau()];
     }
 
     /**
@@ -956,6 +958,8 @@ class ResultadoDetalhePresenter
         'trf4_processos_primeiro_grau' => 'TRF4-1',
         'trf4_processos_segundo_grau' => 'TRF4-2',
         'tjsp_eproc_distribuicao' => 'TJSP-EPR',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'TJSP-EPR-1',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'TJSP-EPR-2',
         'tjsp_eproc_primeiro_grau' => 'TJSP-E1',
         'tjsp_eproc_segundo_grau' => 'TJSP-E2',
         'tjmg_eproc_primeiro_grau' => 'TJMG-1',

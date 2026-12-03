@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-11-18
+atualizado: 2026-12-02
 owner: OficialData
 tags: [judicial, tribunal, tjpi]
 ---
@@ -38,4 +38,5 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Log
 
+- 2026-12-02 — PDPJ vendido por grau na tela: `pdpj_processos_tjpi_g1` e `_g2` (a origem não filtra grau; a relação é varrida até 2.000 e ficam os do grau). A combinada `pdpj_processos_tjpi` saiu da vitrine e segue na busca nacional, numa chamada. [CNJ](../cnj/README.md#2026-12-02--pdpj-vendido-por-grau-na-vitrine).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-02
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -27,6 +27,7 @@ tags: [judicial, tribunal, tjsp]
 - [x] Aberta na consulta avulsa (card por grau, escada de preço do TJPR eproc, cota ordinária), na busca nacional
   (`varredura_judicial.fontes`, PF e PJ) e na API (faixa própria). Gate `TJSP_EPROC_PUBLICO_HABILITADO` (padrão
   ligado) desliga sem deploy.
+- [x] 02/12/2026: o índice da lista de distribuição também é vendido por grau (`tjsp_eproc_distribuicao_primeiro_grau`/`_segundo_grau`); a combinada saiu da liberação e a vigilância de cada grau lê o índice do grau dela ([índice](../../produtos/monitoramento-processos/eproc-distribuicao-tjsp.md)).
 - [x] `TjspEprocProcessosFonte` e `EspecificacaoProcessosTjspEproc` (os dois graus juntos) apagadas em 02/12/2026,
   depois do deploy que as tirou do registro e reiniciou os workers.
 - [x] Prova em produção depois do deploy (01/12/2026): tela e API, com e sem processo ([ledger](smokes.md)).

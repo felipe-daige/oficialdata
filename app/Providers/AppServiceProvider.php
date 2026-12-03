@@ -790,6 +790,10 @@ class AppServiceProvider extends ServiceProvider
             // TJSP eproc pelo índice da Lista de Distribuição (2026-10-02) — busca por NOME no banco,
             // R$ 0. DEPOIS das e-SAJ do TJSP: sem número, o destino segue com elas.
             new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte,
+            // Por grau (02/12/2026): as de venda e as da vigilância; a combinada acima fica fora da
+            // liberação, só para os resultados antigos abrirem.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoSegundoGrauFonte,
             // TJSP eproc por CPF/CNPJ pela consulta avançada pública (01/12/2026): uma fonte por grau, só
             // documento, nunca disputa número com o e-SAJ.
             new \App\Services\Consultas\Fontes\Advocacia\TjspEprocPrimeiroGrauFonte,

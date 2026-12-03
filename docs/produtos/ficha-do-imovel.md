@@ -57,8 +57,9 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   (POST com CSRF), porque antivírus de e-mail abre links sozinho. Comprador da Ficha não ganha cadastro
   de empresa própria (o documento da compra não é conferido). Liga com `FICHA_COMPRA`.
   Pendente, menor: teto diário de links por e-mail, tempo de resposta igual para e-mail com e sem conta.
-- [ ] Área do cliente, resto (Clientes, Equipe e Plano com a assinatura; Vigias com o vigia), produtos compostos novos, pacote e lançamento (DNS, TLS,
-  remetente de e-mail, robots e sitemap).
+- [x] Equipe do plano (02/12/2026): ver "Equipe" abaixo.
+- [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
+  (DNS, TLS, remetente de e-mail, robots e sitemap).
 
 ## Como ligar
 
@@ -71,7 +72,9 @@ A Ficha roda no contêiner próprio `app-ficha` (mesmo código e banco, outro PH
 2. Conferir `migrate:status` sem pendência: o entrypoint roda `migrate --force` em produção.
 3. `docker compose up -d --no-deps app-ficha` (cria só ele; o Traefik lê os rótulos e pede o cert).
 4. Smoke: `/` é a Ficha, `/login` e `/app/dashboard` dão 404 da Ficha, `www` dá 301.
-5. Venda: tabela `ficha_pedidos` à mão (DDL no PR #93), os quatro planos com
+5. Venda: tabela `ficha_pedidos` à mão (DDL no PR #93, mais
+   `ALTER TABLE ficha_pedidos ADD COLUMN IF NOT EXISTS autor_user_id bigint NULL REFERENCES users(id) ON DELETE SET NULL;`
+   da equipe), os quatro planos com
    `php artisan planos:semear ficha_entrada ficha_corretor ficha_imobiliaria ficha_rede` (como
    `www-data`, no `app`), `FICHA_URL` e `FICHA_COMPRA=true` também no
    `.env` (o webhook do Asaas, o scheduler e os e-mails rodam em app, worker e scheduler), depois
@@ -110,7 +113,7 @@ Decisão do Felipe depois da pesquisa de concorrência: crédito em reais, maior
 para gastar em qualquer produto. Valores em `config('planos.ficha')`, linhas em `subscription_plans`
 (categoria `ficha`, fora de `CODIGOS_VITRINE`).
 
-| Plano | Mensalidade | Crédito do mês | Desconto em todo pedido | Usuários (ainda sem tela) |
+| Plano | Mensalidade | Crédito do mês | Desconto em todo pedido | Usuários |
 |---|---|---|---|---|
 | Entrada | R$ 99 | R$ 129 | 10% | 1 |
 | Corretor | R$ 149 | R$ 199 | 10% | 1 |
@@ -136,10 +139,38 @@ para gastar em qualquer produto. Valores em `config('planos.ficha')`, linhas em 
 - O crédito do plano não entra no orçamento de campanha do painel do analista.
 - Telas: `/planos` (vitrine e assinatura, com ou sem login) e `/conta/plano` (crédito, vencimento,
   saldo, troca e cancelamento), atrás de `FICHA_COMPRA`.
-- Falta: tela de equipe (os usuários do plano), e a página de planos não promete usuários até ela
-  existir.
+- A página de planos mostra os usuários de cada plano desde que a equipe existe.
+
+## Equipe (02/12/2026)
+
+O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha`,
+`EquipeFichaController`). Mesma estrutura da OficialData (`accounts`, `account_members`,
+`account_invitations`, assentos do plano em `AccountService`), com regras mais curtas:
+
+- Só o dono convida, cancela convite e remove. Todo colega é `operador`. Convite vale 7 dias e
+  ocupa um usuário até ser aceito ou cancelado; reenviar para o mesmo e-mail troca o convite.
+- O colega entra pelo link do convite (`/convite/{token}`, 64 caracteres, guardado só o hash), sem
+  senha: abrir o link só mostra o convite e o aceite é no clique, como no link de entrar. Conta nova
+  informa nome e aceita os termos; depois entra pelo link no e-mail como qualquer conta da Ficha.
+- Só entra quem não tem conta: e-mail novo ou ex-colega da Ficha. E-mail com conta própria (comprador
+  da Ficha ou cliente da OficialData) é recusado no convite. Juntar a conta de um comprador avulso a
+  uma equipe fica para depois.
+- **Dinheiro:** o pedido é da conta (`ficha_pedidos.user_id` = dono) e guarda quem pediu
+  (`autor_user_id`). O colega pede com o desconto do plano, o crédito e o saldo do dono; o Pix, se
+  houver, entra no saldo do dono. O relatório leva o dono como conta e o colega como ator.
+- Todos da equipe veem todos os pedidos da conta, com "Pedido por" quando foi outra pessoa. Os
+  e-mails do pedido vão para quem pediu; se a pessoa saiu da equipe ou foi bloqueada, o aviso de
+  pronto vai para o dono.
+- O colega vê o plano, o crédito e o saldo, mas não assina, troca nem cancela (recusado também no
+  serviço, `AssinaturaFicha::assinar` e `cancelar`).
+- Plano que perdeu usuários (cancelado ou trocado para menor): quem já está fica; novos convites
+  esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-02: equipe do plano: o dono convida pelo e-mail, o colega entra pelo link sem senha e pede
+  com o crédito e o saldo da conta; pedidos da conta visíveis a todos com quem pediu; colega não mexe
+  no plano. Desligada com a venda. Novo: `ficha_pedidos.autor_user_id`.
 
 - 2026-12-02: assinatura mensal com quatro planos (crédito em reais que não paga cartório, desconto
   em todo pedido, sobra que passa um mês), páginas `/planos` e `/conta/plano`, pedido logado pago com

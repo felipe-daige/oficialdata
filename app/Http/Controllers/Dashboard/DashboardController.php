@@ -22,6 +22,7 @@ use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
 use App\Support\HoraBr;
+use App\Support\LimiteMemoria;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -795,7 +796,7 @@ class DashboardController extends Controller
             $dados['gerado_em'] = HoraBr::agora();
 
             // Dossiês multiplicam páginas/tabelas no dompdf — mesmos tetos do lote/BI.
-            ini_set('memory_limit', '1024M');
+            LimiteMemoria::garantir('1024M');
             set_time_limit(240);
 
             return $this->comTokenDownload(

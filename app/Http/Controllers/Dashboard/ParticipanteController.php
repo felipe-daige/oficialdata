@@ -26,6 +26,7 @@ use App\Services\SaldoService;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
 use App\Support\HoraBr;
+use App\Support\LimiteMemoria;
 use App\Support\ParticipanteOrigem;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -1515,7 +1516,7 @@ class ParticipanteController extends Controller
 
         // Dossiê multiplica páginas/tabelas no dompdf e o render é síncrono — mesmos
         // limites do dossiê em lote de clientes.
-        ini_set('memory_limit', '1024M');
+        LimiteMemoria::garantir('1024M');
         set_time_limit(240);
 
         return \App\Support\PdfReport::render('reports.dossie.participantes-lote', [

@@ -13,6 +13,7 @@ use App\Services\Entitlements\EntitlementService;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
 use App\Support\HoraBr;
+use App\Support\LimiteMemoria;
 use App\Support\VinculoParticipante;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -699,7 +700,7 @@ class ClienteController extends Controller
         // Mesmo racional do BI com dossiês anexos (BiController::exportarPdf): dossiê
         // multiplica páginas/tabelas no dompdf (~6MB/dossiê de pico) e o render é
         // síncrono. Teto de 50 itens no builder mantém o pior caso sob esses limites.
-        ini_set('memory_limit', '1024M');
+        LimiteMemoria::garantir('1024M');
         set_time_limit(240);
 
         return \App\Support\PdfReport::render('reports.dossie.lote', $dados, 'portrait')

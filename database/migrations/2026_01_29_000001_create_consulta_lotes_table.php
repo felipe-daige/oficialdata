@@ -202,6 +202,8 @@ return new class extends Migration
             $table->string('token', 40)->unique();
             $table->string('produto', 40);
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // Quem pediu (dono, colega da equipe ou comprador avulso); `user_id` é a conta que paga.
+            $table->foreignId('autor_user_id')->nullable()->constrained('users')->nullOnDelete();
             // aguardando_pagamento · em_producao · pronto · atencao · expirado (Pix não pago em 24 h)
             $table->string('status', 24)->default('aguardando_pagamento');
             $table->jsonb('dados');

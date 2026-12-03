@@ -453,7 +453,10 @@ $fontesPublicasValidadas = [
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // TJSP eproc pelo índice da lista de distribuição (2026-10-02). Ver docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
-    'tjsp_eproc_distribuicao',
+    // Por grau desde 02/12/2026; a combinada `tjsp_eproc_distribuicao` saiu da liberação (registrada só
+    // para os resultados antigos abrirem) e a vigilância lê o índice do grau dela.
+    'tjsp_eproc_distribuicao_primeiro_grau',
+    'tjsp_eproc_distribuicao_segundo_grau',
     /*
      * TJPR pela consulta pública do Projudi — 2026-09-21. DESCOBRE por CPF/CNPJ nos dois graus.
      * reCAPTCHA Enterprise por SCORE → SÓ pela saída residencial BR, e o pool queima sob volume.
@@ -673,6 +676,8 @@ $fontesPublicasValidadas = [
     'pdpj_processos_trf5',
     'pdpj_processos_trf6',
     ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau(),
+    // Cards por grau dos tribunais de vitrine (02/12/2026).
+    ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::vitrinePorGrau(),
     // DataJud/CNJ: LIBERADA para o motor usar, mas fora da vitrine — ver a nota em
     // `$fontesPesquisaProcessual`. É complemento de histórico por número, não card de prateleira.
     'datajud_historico',
@@ -1192,21 +1197,18 @@ $fontesPesquisaProcessual = [
     'tjrr_projudi_primeiro_grau',
     'tjpa_processos_primeiro_grau',
     // PDPJ/CNJ por tribunal (18/11/2026): ES, PI e RS sem busca por documento própria; AM e PR com a própria fora da varredura.
-    'pdpj_processos_tjes',
-    'pdpj_processos_tjpi',
-    'pdpj_processos_tjrs',
-    'pdpj_processos_tjam',
-    'pdpj_processos_tjpr',
+    // Por grau desde 02/12/2026 (consultas sempre separadas): os 8 tribunais de dois graus vendem
+    // `_g1`/`_g2`; a combinada saiu da vitrine e segue na busca nacional (`fontes_internas_busca_nacional`).
+    ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::vitrinePorGrau(),
     'pdpj_processos_stj',
     // PDPJ (21/11/2026): TSE e os três TJMs, pela tramitação como o STJ.
     'pdpj_processos_tse',
-    'pdpj_processos_tjmsp',
-    'pdpj_processos_tjmmg',
-    'pdpj_processos_tjmrs',
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // ✅ TJSP eproc pelo nome da parte (2026-10-02): processos NOVOS do eproc do TJSP, pela lista pública de distribuição.
-    'tjsp_eproc_distribuicao',
+    // Por grau desde 02/12/2026 (consultas sempre separadas).
+    'tjsp_eproc_distribuicao_primeiro_grau',
+    'tjsp_eproc_distribuicao_segundo_grau',
     // ✅ TJPR Projudi (2026-09-21) — descoberta por CPF/CNPJ nos dois graus; disponibilidade diária
     // governada pelo canário/breaker (só vende com pool BR saudável). Ver $fontesPublicasValidadas.
     'tjpr_projudi_primeiro_grau',
@@ -1521,6 +1523,17 @@ return [
 
     // As fontes validadas acima ficam públicas por decisão de produto. O CSV permite acrescentar
     // outras depois; todas as demais permanecem registradas e visíveis como manutenção.
+    /*
+     * Fontes sem card que a busca nacional usa (02/12/2026). O tribunal responde os dois graus numa
+     * chamada e o preço da busca nacional é fixo: separar ali não traz receita e dobraria a carga na
+     * origem. Na tela e na API a venda é por grau. `CatalogoFontesAvulsas::grupos(comReservas: true)`
+     * as conta como disponíveis, como as reservas do PDPJ.
+     */
+    'fontes_internas_busca_nacional' => [
+        'tjmt_processos',
+        ...array_map(fn (string $s) => \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::PREFIXO.$s, \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::VITRINE_POR_GRAU),
+    ],
+
     'fontes_publicas_liberadas' => array_values(array_unique(array_merge(
         $fontesPublicasValidadas,
         $fontesPublicasAdicionais,
@@ -2355,6 +2368,8 @@ return [
         'tjto_eproc_segundo_grau' => 'estadual',
         'trf4_processos_primeiro_grau' => 'federal',
         'tjsp_eproc_distribuicao' => 'estadual',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'estadual',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'estadual',
         'trf4_processos_segundo_grau' => 'federal',
         'trf5_pje_segundo_grau' => 'federal',
         'trf5_pje_primeiro_grau' => 'federal',
@@ -3184,6 +3199,19 @@ return [
                 'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada por este tribunal: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
                 'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.']],
         ],
+        // Cards por grau do PDPJ (02/12/2026): a origem não filtra grau, a relação é varrida até 2.000.
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s, int $g) => [
+            'descricao' => 'Processos do '.(str_starts_with(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][0], '8.')
+                ? 'Tribunal de Justiça '.\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][1] : \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][1])
+                .' ('.strtoupper($s).") com tramitação no {$g}º grau, em que o CPF ou o CNPJ figura como parte, pela base nacional do CNJ (PDPJ).",
+            'uf_escopo' => [['tjes' => 'ES', 'tjpi' => 'PI', 'tjrs' => 'RS', 'tjam' => 'AM', 'tjpr' => 'PR', 'tjmsp' => 'SP', 'tjmmg' => 'MG', 'tjmrs' => 'RS'][$s]],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Só o último ato', 'peso' => 4,
+                'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada por este tribunal: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
+                'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.'],
+                ['rotulo' => 'Um grau por consulta', 'peso' => 3,
+                    'texto' => "O CNJ lista os dois graus juntos: a relação do tribunal é lida até 2.000 processos e ficam os com tramitação no {$g}º grau. O ".($g === 1 ? 2 : 1).'º grau é outra consulta. Acima de 2.000 processos a lista é declarada parcial.']],
+        ], vitrine: true),
         'tjpe_pje_segundo_grau' => [
             'descricao' => 'Processos do PJe de 2º grau de Pernambuco por CPF/CNPJ ou número.',
             'uf_escopo' => ['PE'], 'tipos_pessoa' => ['PF', 'PJ'],
@@ -8240,6 +8268,22 @@ return [
             'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
+        'tjsp_eproc_distribuicao_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 49)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'tjsp_eproc_distribuicao_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 49)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
         'trf4_processos_segundo_grau' => [
             'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
@@ -9583,6 +9627,8 @@ return [
         'trf1_pje_segundo_grau' => 'processo judicial justica federal acao trf1 mato grosso goias bahia distrito federal brasilia para maranhao piaui tocantins amazonas acre amapa rondonia roraima cuiaba goiania salvador belem sao luis teresina manaus segunda instancia recurso apelacao agravo',
         'trf4_processos_segundo_grau' => 'processo judicial justica federal recurso apelacao agravo trf4 segunda instancia',
         'tjsp_eproc_distribuicao' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao primeira instancia primeiro grau',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao segunda instancia segundo grau recurso',
         'tjpr_projudi_primeiro_grau' => 'processo judicial projudi acao tribunal de justica parana primeira instancia',
         'tjpr_projudi_segundo_grau' => 'processo judicial recurso apelacao agravo projudi tribunal de justica parana segunda instancia',
         'trf2_processos' => 'processo judicial justica federal acao rio de janeiro espirito santo',
@@ -9660,6 +9706,8 @@ return [
         'trf4_processos_primeiro_grau' => 'pr rs sc parana rio grande do sul santa catarina curitiba porto alegre florianopolis justica federal processo',
         'trf4_processos_segundo_grau' => 'pr rs sc justica federal trf4 recurso apelacao agravo segunda instancia',
         'tjsp_eproc_distribuicao' => 'sp sao paulo eproc processo novo distribuido',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'sp sao paulo eproc processo novo distribuido primeiro grau',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'sp sao paulo eproc processo novo distribuido segundo grau',
         'tjpr_projudi_primeiro_grau' => 'pr parana curitiba processo judicial projudi acao',
         'tjpr_projudi_segundo_grau' => 'pr parana processo judicial recurso apelacao agravo projudi segunda instancia',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',

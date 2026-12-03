@@ -56,6 +56,7 @@ class AssinaturaFicha
     /** @return string a fatura da 1ª mensalidade no Asaas. O plano só muda quando ela é paga. */
     public function assinar(User $user, string $codigo): string
     {
+        $this->exigirDono($user);
         if (! in_array($codigo, self::PLANOS, true)) {
             throw new RuntimeException('Este plano não existe.');
         }
@@ -70,12 +71,26 @@ class AssinaturaFicha
     /** Para de cobrar; o plano e o crédito seguem até o fim do mês já pago. */
     public function cancelar(User $user): AccountSubscription
     {
+        $this->exigirDono($user);
         $sub = $this->assinatura($user);
         if ($sub === null || $sub->cancelamentoAgendado()) {
             throw new RuntimeException('Não há assinatura para cancelar.');
         }
 
         return app(CancelarAssinaturaAsaas::class)->execute($user->accountOwner());
+    }
+
+    /** Colega de equipe usa o plano, mas quem assina, troca e cancela é o dono da conta. */
+    public function dono(User $user): bool
+    {
+        return $user->accountOwner()->id === $user->id;
+    }
+
+    private function exigirDono(User $user): void
+    {
+        if (! $this->dono($user)) {
+            throw new RuntimeException('Só o dono da conta assina, troca ou cancela o plano.');
+        }
     }
 
     /**

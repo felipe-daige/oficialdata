@@ -36,6 +36,7 @@ class PlanoFichaController extends Controller
             'planos' => $this->assinaturas->planos(),
             'conta' => $conta,
             'resumo' => $conta !== null ? $this->assinaturas->resumo($conta) : null,
+            'dono' => $conta !== null && ! $this->assinaturas->dono($conta) ? $conta->accountOwner() : null,
         ]);
     }
 
@@ -81,6 +82,7 @@ class PlanoFichaController extends Controller
             'canonical' => MarcaFicha::url('/'),
             'privado' => true,
             'resumo' => $this->assinaturas->resumo($conta),
+            'dono' => $this->assinaturas->dono($conta) ? null : $conta->accountOwner(),
         ]);
     }
 

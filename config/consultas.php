@@ -4096,6 +4096,8 @@ return [
         'trf4_processos_primeiro_grau' => 'TRF4: Processos do 1º grau na Justiça Federal (PR, RS e SC)',
         'trf4_processos_segundo_grau' => 'TRF4: Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',
         'tjsp_eproc_distribuicao' => 'TJSP / eproc: Processos do 1º e 2º grau (desde jul/2025)',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'TJSP / eproc: Processos novos do 1º grau, pelo nome (desde jul/2025)',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'TJSP / eproc: Processos novos do 2º grau, pelo nome (desde jul/2025)',
         'tjsp_eproc_primeiro_grau' => 'TJSP / eproc: Processos do 1º grau por CPF/CNPJ (São Paulo)',
         'tjsp_eproc_segundo_grau' => 'TJSP / eproc: Processos do 2º grau por CPF/CNPJ (São Paulo)',
         // O sistema identifica o acervo mesmo quando há uma única fonte do tribunal.

@@ -224,6 +224,8 @@ return [
         'trf4_processos_primeiro_grau',
         'trf4_processos_segundo_grau',
         'tjsp_eproc_distribuicao',
+        'tjsp_eproc_distribuicao_primeiro_grau',
+        'tjsp_eproc_distribuicao_segundo_grau',
         'tjpr_projudi_primeiro_grau',
         'tjpr_projudi_segundo_grau',
         'tjgo_projudi_processos',

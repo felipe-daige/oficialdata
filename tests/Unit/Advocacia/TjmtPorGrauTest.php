@@ -232,7 +232,7 @@ it('as fontes são uma por grau; o monitoramento segue na combinada, numa chamad
         ->and(app(TribunalRouter::class)->resolver('0007620-10.2019.8.11.0004', 1)?->chave())->toBe('tjmt_processos');
 });
 
-it('está publicada por grau na tela, na busca nacional e na API; a combinada fica só interna', function () {
+it('está publicada por grau na tela e na API; a busca nacional segue na combinada', function () {
     foreach (['tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau'] as $chave) {
         expect(config('advocacia.fontes_publicas_liberadas'))->toContain($chave)
             ->and(config('advocacia.grupos.processual.fontes'))->toContain($chave)
@@ -242,13 +242,14 @@ it('está publicada por grau na tela, na busca nacional e na API; a combinada fi
             ->and(config('planos.ordinarias'))->toContain($chave)
             ->and(config("orgaos.por_fonte.{$chave}"))->toBe('tjmt')
             ->and(config("consultas.fonte_nome.{$chave}"))->not->toBeNull()
-            ->and(config("varredura_judicial.fontes.{$chave}.pessoas"))->toBe(['PF', 'PJ']);
+            // Busca nacional: a combinada, uma chamada (02/12/2026); a por grau fica em pendências.
+            ->and(config("varredura_judicial.fontes.{$chave}"))->toBeNull();
     }
     $catalogo = app(CatalogoApisProprias::class)->todas();
 
     expect(config('advocacia.fontes_publicas_liberadas'))->toContain('tjmt_processos')
         ->and(config('advocacia.grupos.processual.fontes'))->not->toContain('tjmt_processos')
-        ->and(config('varredura_judicial.fontes'))->not->toHaveKey('tjmt_processos')
+        ->and(config('varredura_judicial.fontes.tjmt_processos.pessoas'))->toBe(['PF', 'PJ'])
         ->and($catalogo)->toHaveKeys(['processos-tjmt-primeiro-grau', 'processos-tjmt-segundo-grau'])
         ->and($catalogo)->not->toHaveKey('processos-tjmt')
         ->and($catalogo['processos-tjmt-primeiro-grau']->chaveFonte())->toBe('tjmt_processos_primeiro_grau')

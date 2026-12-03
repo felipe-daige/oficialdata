@@ -43,6 +43,25 @@ class CompradorFicha
             return $existente;
         }
 
+        return DB::transaction(function () use ($dados, $ip, $userAgent) {
+            $user = $this->criarConta($dados, $ip, $userAgent);
+            $this->contas->ensureForOwner($user);
+
+            return $user->fresh();
+        });
+    }
+
+    /**
+     * Cria a conta da Ficha, sem conta própria (`accounts`): quem compra a ganha em `garantir`, e quem
+     * entra por convite de equipe vira membro da conta de quem convidou ({@see EquipeFicha::aceitar}).
+     *
+     * @param  array{nome: string, email: string, documento?: ?string, telefone?: ?string}  $dados
+     */
+    public function criarConta(array $dados, ?string $ip, ?string $userAgent): User
+    {
+        $email = mb_strtolower(trim($dados['email']));
+        $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
+
         return DB::transaction(function () use ($dados, $email, $documento, $ip, $userAgent) {
             [$nome, $sobrenome] = array_pad(explode(' ', trim((string) preg_replace('/\s+/', ' ', $dados['nome'])), 2), 2, '');
 
@@ -54,8 +73,8 @@ class CompradorFicha
                 'password' => Hash::make(Str::random(64)),
                 'empresa' => trim($dados['nome']),
                 'persona' => 'imobiliaria',
-                'cpf' => Documento::ehCnpj($documento) ? null : $documento,
-                'cnpj' => Documento::ehCnpj($documento) ? $documento : null,
+                'cpf' => $documento === '' || Documento::ehCnpj($documento) ? null : $documento,
+                'cnpj' => $documento !== '' && Documento::ehCnpj($documento) ? $documento : null,
                 'origem_cadastro' => self::ORIGEM,
                 'terms_accepted_at' => now(),
                 ...collect(DocumentoLegal::slugs())
@@ -65,13 +84,12 @@ class CompradorFicha
             $user->forceFill(['alertas_operacionais' => false, 'alertas_monitoramento' => false,
                 'resumo_periodico' => false, 'whatsapp_avisos' => false])->save();
 
-            $this->contas->ensureForOwner($user);
             foreach (DocumentoLegal::slugs() as $slug) {
                 $this->consentimento->registrar($user->id, DocumentoLegal::tipoConsent($slug), ConsentLog::ACAO_ACEITE,
                     versao: DocumentoLegal::versao($slug), ip: $ip, userAgent: $userAgent);
             }
 
-            return $user->fresh();
+            return $user;
         });
     }
 }
