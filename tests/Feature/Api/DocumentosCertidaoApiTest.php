@@ -190,3 +190,27 @@ it('conta não isenta recebe 403', function () {
     [, $t] = certApiConta(isenta: false);
     $this->postJson($this->url, certApiDados(), certApiH($t))->assertForbidden();
 });
+
+it('a certidão por tipo sai sem o requerente, como a matrícula e o inteiro teor', function () {
+    foreach (App\Support\Onr\CertidoesRiTipo::PRODUTOS as $chave => $_) {
+        expect(App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte($chave))->toBeTrue();
+    }
+
+    [$conta, $t] = certApiConta();
+    $id = $this->postJson($this->url, certApiDados(), certApiH($t))->json('data.0.cotacao');
+    certApiCotar(CertidaoPedido::findOrFail($id));
+    $protocolo = $this->postJson($this->pedir, certApiDados(['referencia' => 'ficha-8', 'emolumento_max' => 57.57, 'cotacao' => $id,
+        'solicitante' => ['documento' => '52998224725', 'nome' => 'ANA']]), certApiH($t))->json('data.0.protocolo');
+    $caminho = "comprovantes/{$conta->owner_user_id}/onus.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 onus');
+    ConsultaResultado::where('consulta_lote_id', (int) $protocolo)->firstOrFail()
+        ->update(['resultado_dados' => ['registradores_certidao_onus' => ['comprovante_arquivo' => $caminho]]]);
+    $cortado = tempnam(sys_get_temp_dir(), 'doc');
+    file_put_contents($cortado, '%PDF-1.4 sem requerente');
+    $corte = Mockery::mock(App\Services\Consultas\Cartorio\DocumentoSemRequerente::class);
+    $corte->shouldReceive('resposta')->once()->andReturn(new Symfony\Component\HttpFoundation\BinaryFileResponse($cortado));
+    app()->instance(App\Services\Consultas\Cartorio\DocumentoSemRequerente::class, $corte);
+
+    $r = $this->get('/v1/documentos/'.$protocolo.'/arquivo', certApiH($t))->assertOk();
+    expect($r->baseResponse->getFile()->getContent())->toBe('%PDF-1.4 sem requerente');
+});
