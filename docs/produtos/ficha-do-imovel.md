@@ -127,6 +127,20 @@ fonte pedida de outro domínio cai no bloqueio de CORS do navegador. As views us
 `MarcaFicha::url()`; o teste `SiteFichaTest` ("carrega CSS, fonte e tema do próprio host") pega a
 regressão.
 
+## Instalação independente (`APP_PAPEL=ficha`, em construção)
+
+Decisão do Felipe (03/12/2026): a Ficha terá banco, contêineres e configuração próprios, pronta para ir
+para outra VPS, com o mesmo código e os relatórios só pela API da OficialData
+([relatorios.md](../plataforma/api/relatorios.md)), sem pagar nada a ela. Com `APP_PAPEL=ficha`:
+
+- só o endereço da Ficha responde, e só os caminhos dela mais `api/asaas/webhook` (`RestringeHostFicha`);
+- a agenda é `routes/console_ficha.php`, e nada da OficialData roda contra o banco dela;
+- toda referência no Asaas leva `ficha:` (`PrefixoReferencia`): a conta do Asaas é a mesma e os ids dos
+  dois bancos repetem;
+- admin (`is_admin`) entra com senha e tem "Todos os pedidos" (`/conta/admin/pedidos`).
+
+Com o padrão (`oficialdata`), nada disso muda. Falta: pedir o relatório pela API, contêineres e banco.
+
 ## Compra avulsa: regras de dinheiro
 
 - Preço e trava de venda conferidos no servidor ANTES do Pix; nunca debita mais do que o Pix pagou.
@@ -208,6 +222,9 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: **a Ficha vai ser independente** (Felipe): banco, contêineres e configuração próprios, e os
+  relatórios só pela API da OficialData, sem pagar nada a ela. 1ª parte: API de relatórios, fechada
+  ([relatorios.md](../plataforma/api/relatorios.md)). A Ficha no ar ainda usa o banco `oficialdata`.
 - 2026-12-03: 🔴 corrigido no mesmo dia, antes de qualquer pagamento: com o cliente próprio da Ficha (#131),
   o Asaas passou a ter CPF repetido, e a OficialData, que acha o cliente pelo CPF, poderia pegar o
   criado por um visitante da Ficha (fatura no e-mail errado). O da Ficha leva `ficha:user:{id}` e a

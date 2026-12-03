@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Account;
+use App\Models\RelatorioPedido;
+use App\Services\Api\RelatoriosApi;
+use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
+use App\Services\Relatorios\ComposicaoBens;
+use App\Services\Relatorios\ComposicaoEssencial;
+use App\Support\Api\EscoposApi;
+use App\Support\Api\RespostaApi;
+use App\Support\Reports\MarcaPdf;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * `/v1/relatorios` e `/v1/orcamento/relatorio-*`: contrato em docs/plataforma/api/relatorios.md.
+ *
+ * Fora do catálogo de APIs de propósito: só conta listada em `api.relatorios.contas` entra, uma a uma.
+ */
+class RelatoriosApiController extends Controller
+{
+    public function __construct(private RelatoriosApi $relatorios, private EscoposApi $escopos) {}
+
+    public function orcar(Request $request, string $tipo): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validar($request, $tipo, false);
+
+        try {
+            return RespostaApi::sucessoSemCobranca([$this->relatorios->orcar($this->conta(), $tipo, $dados)], $request);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Orçamento recusado.', [$e->getMessage()], $request);
+        }
+    }
+
+    public function pedir(Request $request, string $tipo): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validar($request, $tipo, true);
+        $marca = $dados['marca'] ?? null;
+        if ($marca !== null && ! in_array((int) $this->conta()->id, (array) config('api.relatorios.marca_ficha', []), true)) {
+            return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o relatório com esta marca.'], $request);
+        }
+
+        try {
+            $p = $this->relatorios->pedir($this->conta(), $tipo, $dados, (string) $dados['referencia'], $marca);
+        } catch (RuntimeException $e) {
+            return in_array($e->getMessage(), ['saldo_insuficiente', 'falha_debito'], true)
+                ? RespostaApi::erroTransporte(402, 'Saldo insuficiente.', [], $request)
+                : RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+        $cobrou = $p->wasRecentlyCreated && ! $p->isento();
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [self::projetar($p)],
+            billable: $cobrou, price: $cobrou ? (float) $p->preco_cobrado : 0.0, request: $request), $request);
+    }
+
+    public function acompanhar(Request $request, string $protocolo): JsonResponse
+    {
+        $p = $this->porta($request) ?? $this->doProtocolo($protocolo);
+
+        return match (true) {
+            $p instanceof JsonResponse => $p,
+            $p === null => $this->naoEncontrado($request),
+            default => RespostaApi::sucessoSemCobranca([self::projetar($p)], $request),
+        };
+    }
+
+    public function documento(Request $request, string $protocolo): Response
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $p = $this->doProtocolo($protocolo);
+        if ($p === null || ! $p->pronto() || ! Storage::disk('local')->exists((string) $p->arquivo_path)) {
+            return $this->naoEncontrado($request);
+        }
+
+        return Storage::disk('local')->response($p->arquivo_path, "relatorio-{$p->id}.pdf", ['Content-Type' => 'application/pdf']);
+    }
+
+    /** O que o parceiro precisa para montar o formulário dele: cidades com IPTU e preço por estado. */
+    public function opcoes(Request $request, ComposicaoBens $bens): JsonResponse
+    {
+        return $this->porta($request) ?? RespostaApi::sucessoSemCobranca([[
+            'cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
+            'precos_por_uf' => $bens->precosPorUf($this->conta()->owner),
+        ]], $request);
+    }
+
+    /** @return array<string, mixed> */
+    private static function projetar(RelatorioPedido $p): array
+    {
+        return [
+            'protocolo' => (string) $p->id,
+            'referencia' => data_get($p->composicao, 'referencia_parceiro'),
+            'status' => $p->status,
+            'etapa' => $p->etapa,
+            'motivo' => $p->erro,
+            'preco' => round((float) $p->preco_cobrado, 2),
+            // Quanto do preço voltou; na conta isenta, quanto voltaria. É a base da devolução do parceiro.
+            'devolvido' => $p->devolvido(),
+            'em_conferencia' => $p->estornado_em === null && data_get($p->composicao, 'estorno_reconciliacao') !== null,
+            'documento_url' => $p->pronto() ? "/v1/relatorios/{$p->id}/documento" : null,
+        ];
+    }
+
+    private function porta(Request $request): ?JsonResponse
+    {
+        $conta = $this->conta();
+        $token = $conta->currentAccessToken();
+
+        return $conta->owner !== null && in_array((int) $conta->id, (array) config('api.relatorios.contas', []), true)
+            && $token !== null && $token->can($this->escopos->todas())
+            ? null : RespostaApi::erroTransporte(403, 'Relatórios não liberados.', ['Esta conta não tem acesso aos relatórios pela API.'], $request);
+    }
+
+    private function conta(): Account
+    {
+        return Auth::guard('sanctum')->user();
+    }
+
+    /** Só pedido aberto por esta API: a conta parceira também pode ter relatório feito na tela. */
+    private function doProtocolo(string $protocolo): ?RelatorioPedido
+    {
+        return RelatorioPedido::whereKey((int) $protocolo)->where('user_id', (int) $this->conta()->owner_user_id)
+            ->whereNotNull('composicao->referencia_parceiro')->first();
+    }
+
+    private function naoEncontrado(Request $request): JsonResponse
+    {
+        return RespostaApi::erroTransporte(404, 'Protocolo ou documento não encontrado.', [], $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function validar(Request $request, string $tipo, bool $pedido): array
+    {
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]+$/'], 'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])]] : [];
+
+        return $request->validate($comum + ($tipo === 'bens' ? [
+            'documento' => ['required', 'string', 'max:20'],
+            'nome' => ['required', 'string', 'min:3', 'max:200'],
+            'finalidade' => ['required', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
+            'ufs' => ['required', 'array', 'min:1', 'max:27'],
+            'ufs.*' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+        ] : [
+            'modo' => ['required', Rule::in(['compra', 'anunciar'])],
+            'imovel.matricula' => ['required', 'string', 'max:30'],
+            'imovel.cartorio' => ['required', 'string', 'max:10'],
+            'imovel.municipio' => ['required', 'string', 'max:100'],
+            'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+            'vendedores' => ['required', 'array', 'min:1', 'max:4'],
+            'vendedores.*.documento' => ['required', 'string', 'max:20'],
+            'vendedores.*.nome' => ['required', 'string', 'min:3', 'max:200'],
+            'vendedores.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            'iptu_prefeitura' => ['nullable', 'string', 'max:60'],
+            'iptu_inscricao' => ['nullable', 'string', 'max:40'],
+        ]));
+    }
+}

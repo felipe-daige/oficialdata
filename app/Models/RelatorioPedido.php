@@ -159,4 +159,24 @@ class RelatorioPedido extends Model
     {
         return (string) (\App\Support\Documento::formatar((string) $this->documento) ?? $this->documento);
     }
+
+    /**
+     * Aberto por conta isenta (a parceira da Ficha do Imóvel, decisão do Felipe em 03/12/2026): não
+     * debitou nada, então nenhum estorno credita a conta (`RelatorioPedidoService::devolver`).
+     * `preco_cobrado` guarda o preço que seria cobrado: é a base do que a parceira devolve ao
+     * cliente dela e do volume que a isenção custa.
+     */
+    public function isento(): bool
+    {
+        return (bool) data_get($this->composicao, 'isento', false);
+    }
+
+    /** Quanto do preço já voltou (na conta isenta, quanto voltaria). */
+    public function devolvido(): float
+    {
+        return $this->estornado_em !== null
+            ? round((float) $this->preco_cobrado, 2)
+            : round(array_sum((array) data_get($this->composicao, 'estornos_ufs', []))
+                + array_sum((array) data_get($this->composicao, 'estornos_parciais', [])), 2);
+    }
 }

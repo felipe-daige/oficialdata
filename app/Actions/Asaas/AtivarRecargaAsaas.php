@@ -7,6 +7,7 @@ use App\Models\MercadoPagoPayment;
 use App\Models\User;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Asaas\ClienteAsaas;
+use App\Services\Asaas\PrefixoReferencia;
 use App\Support\Dinheiro;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
@@ -60,7 +61,7 @@ class AtivarRecargaAsaas
                 'value' => $regra['valor'],
                 'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
                 'description' => 'OficialData: 1ª recarga automática '.Dinheiro::brl($regra['valor']),
-                'externalReference' => 'deposito:'.$payment->id,
+                'externalReference' => PrefixoReferencia::com('deposito:'.$payment->id),
             ]);
         } catch (RequestException $e) {
             // Recusa do Asaas (400) vira a mensagem dele na tela, e não 500 com pagamento pendente órfão.

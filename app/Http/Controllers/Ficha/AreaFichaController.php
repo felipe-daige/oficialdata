@@ -211,6 +211,22 @@ class AreaFichaController extends Controller
         ]);
     }
 
+    /** Admin da Ficha (só na instalação independente): os pedidos de todos, com quem pediu e o que pede atenção. */
+    public function todosPedidos(): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+        abort_unless($this->login->admin($user), 404);
+
+        return $this->tela('ficha.conta-admin-pedidos', [
+            'titulo' => 'Todos os pedidos | '.MarcaFicha::NOME,
+            'pedidos' => FichaPedido::with(['user', 'autor'])->latest('id')->limit(200)->get(),
+        ]);
+    }
+
     private function exigir(): void
     {
         abort_unless((bool) config('app.ficha_compra'), 404);

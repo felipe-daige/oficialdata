@@ -115,9 +115,25 @@ class LoginFicha
         return $user;
     }
 
+    /**
+     * Admin só entra na instalação independente da Ficha (`APP_PAPEL=ficha`), onde ele é admin DELA. No
+     * banco da OficialData, admin é da OficialData e continua sem porta aqui.
+     */
     public function podeEntrar(?User $user): bool
     {
-        return $user !== null && $user->origem_cadastro === CompradorFicha::ORIGEM && $user->bloqueado_em === null && ! $user->is_admin;
+        return $user !== null && $user->origem_cadastro === CompradorFicha::ORIGEM && $user->bloqueado_em === null
+            && (! $user->is_admin || $this->papelFicha());
+    }
+
+    /** Vê os pedidos de todos os clientes. */
+    public function admin(?User $user): bool
+    {
+        return $this->papelFicha() && $this->podeEntrar($user) && (bool) $user->is_admin;
+    }
+
+    private function papelFicha(): bool
+    {
+        return config('app.papel') === 'ficha';
     }
 
     private function conta(string $email): ?User

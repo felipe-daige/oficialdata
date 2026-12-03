@@ -171,4 +171,17 @@ Route::prefix('v1')
         Route::get('/consultas/{protocolo}/leitura', [\App\Http\Controllers\Api\V1\LeituraMatriculaApiController::class, 'acompanhar'])
             ->where('protocolo', '[0-9]+')
             ->name('consultas.leitura');
+
+        /*
+        | Relatórios prontos (docs/plataforma/api/relatorios.md), só para as contas de
+        | `api.relatorios.contas`. Sem `api.escopo`: não são do catálogo, e o controller exige conta
+        | listada e token de todas as APIs. A idempotência é a `referencia` do parceiro, gravada no pedido.
+        */
+        Route::controller(\App\Http\Controllers\Api\V1\RelatoriosApiController::class)->name('relatorios.')->group(function () {
+            Route::post('/orcamento/relatorio-{tipo}', 'orcar')->where('tipo', 'imovel|bens')->name('orcar');
+            Route::get('/relatorios/opcoes', 'opcoes')->name('opcoes');
+            Route::post('/relatorios/relatorio-{tipo}', 'pedir')->where('tipo', 'imovel|bens')->name('pedir');
+            Route::get('/relatorios/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
+            Route::get('/relatorios/{protocolo}/documento', 'documento')->where('protocolo', '[0-9]+')->name('documento');
+        });
     });

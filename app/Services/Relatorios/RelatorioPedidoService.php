@@ -212,7 +212,32 @@ class RelatorioPedidoService
      *
      * @throws \RuntimeException('saldo_insuficiente'|'falha_debito')
      */
-    public function abrir(User $owner, User $ator, array $dados): RelatorioPedido
+    /**
+     * Ponto ÚNICO de devolução de relatório ao saldo. A conta isenta não debitou nada, então não
+     * recebe nada; quem chama registra o valor na composição do mesmo jeito ({@see RelatorioPedido::devolvido()}).
+     */
+    public static function devolver(RelatorioPedido $linha, float $valor, string $descricao): void
+    {
+        if ($valor <= 0 || $linha->isento() || ($owner = User::find($linha->user_id)) === null) {
+            return;
+        }
+        app(SaldoService::class)->add($owner, $valor, type: self::TIPO_ESTORNO, description: $descricao, source: $linha);
+    }
+
+    /** O relatório que este pedido do parceiro já abriu, em qualquer status: repetir nunca abre outro. */
+    public static function daReferencia(User $owner, string $referencia): ?RelatorioPedido
+    {
+        return RelatorioPedido::where('user_id', $owner->id)->where('composicao->referencia_parceiro', $referencia)->first();
+    }
+
+    /** @return array<string, mixed> o que marca o pedido na composição */
+    public static function marcasParceiro(bool $isento, ?string $referencia): array
+    {
+        return ($isento ? ['isento' => true] : []) + ($referencia !== null ? ['referencia_parceiro' => $referencia] : []);
+    }
+
+    /** `$isento` e `$referencia`: ver {@see PedidoRelatorioImovel::abrir()}. */
+    public function abrir(User $owner, User $ator, array $dados, bool $isento = false, ?string $referencia = null): RelatorioPedido
     {
         $tipo = (string) ($dados['tipo'] ?? 'essencial');
         // Compra judicial só pela oferta congelada e pelo gate próprio, nunca pelo formulário geral.
@@ -231,7 +256,7 @@ class RelatorioPedidoService
 
         // 🔴 Guarda de ESTADO, não lock: o segundo clique pode chegar depois do primeiro terminar.
         // Pedido aberto do mesmo documento na conta = o mesmo pedido, sem segunda cobrança.
-        $aberto = RelatorioPedido::where('user_id', $owner->id)
+        $aberto = $referencia !== null ? self::daReferencia($owner, $referencia) : RelatorioPedido::where('user_id', $owner->id)
             ->where('documento', $documento)
             ->where('tipo', $tipo)
             ->whereIn('status', RelatorioPedido::ABERTOS)
@@ -247,7 +272,7 @@ class RelatorioPedidoService
         $preco = $this->precificar($owner, (string) $dados['tipo_pessoa'], $ufs, $dados['uf_base'] ?? null, $tipo, (int) ($dados['empresas_extras'] ?? 0), (int) ($dados['aprofundar_empresas'] ?? 0));
 
         if ($tipo === 'bens' && $ufs !== []) {
-            if (\App\Support\Consultas\ExigeDeposito::bloqueada('pesquisa_previa_bens', (int) $owner->id)) {
+            if (! $isento && \App\Support\Consultas\ExigeDeposito::bloqueada('pesquisa_previa_bens', (int) $owner->id)) {
                 throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
             }
             if (! in_array('pesquisa_previa_bens', app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis(), true)
@@ -259,20 +284,20 @@ class RelatorioPedidoService
         // R4: as fontes de crédito e protesto exigem o 1º depósito (§2). Recusa ANTES de cobrar.
         if ($tipo === 'inquilino') {
             $credito = (array) config('relatorios.inquilino.composicao.credito.'.$dados['tipo_pessoa'], []);
-            if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada($credito, (int) $owner->id)) {
+            if (! $isento && \App\Support\Consultas\ExigeDeposito::algumaBloqueada($credito, (int) $owner->id)) {
                 throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
             }
         }
 
-        if (! $this->saldo->hasEnough($owner, $preco['total'])) {
+        if (! $isento && ! $this->saldo->hasEnough($owner, $preco['total'])) {
             throw new \RuntimeException('saldo_insuficiente');
         }
 
-        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco, $tipo) {
+        $pedido = DB::transaction(function () use ($owner, $ator, $dados, $documento, $ufs, $preco, $tipo, $isento, $referencia) {
             if (in_array($tipo, ['completo', 'bens'], true) || (int) ($dados['aprofundar_empresas'] ?? 0) > 0 || \App\Support\Planos\EscadaPlanos::ativa($owner)) {
                 // Serializa cliques concorrentes da conta antes de criar pedido ou debitar.
                 User::whereKey($owner->id)->lockForUpdate()->firstOrFail();
-                $existente = RelatorioPedido::where('user_id', $owner->id)->where('documento', $documento)
+                $existente = $referencia !== null ? self::daReferencia($owner, $referencia) : RelatorioPedido::where('user_id', $owner->id)->where('documento', $documento)
                     ->where('tipo', $tipo)->whereIn('status', RelatorioPedido::ABERTOS)->latest('id')->first();
                 if ($existente !== null) {
                     return $existente;
@@ -304,7 +329,10 @@ class RelatorioPedidoService
                     : ['ufs_imoveis' => $ufs, 'empresas_extras' => (int) ($dados['empresas_extras'] ?? 0), 'aprofundar_empresas' => (int) ($dados['aprofundar_empresas'] ?? 0)]], fn ($v) => $v !== null),
             ]);
 
-            $debito = $this->saldo->debitar(
+            if (($marcas = self::marcasParceiro($isento, $referencia)) !== []) {
+                $pedido->update(['composicao' => $marcas + (array) $pedido->composicao]);
+            }
+            $debito = $isento ? null : $this->saldo->debitar(
                 $owner,
                 $preco['total'],
                 self::TIPO_LANCAMENTO,
@@ -317,7 +345,9 @@ class RelatorioPedidoService
                 throw new \RuntimeException('falha_debito');
             }
 
-            $this->saldo->vincularOrigem($debito, $pedido);
+            if ($debito !== null) {
+                $this->saldo->vincularOrigem($debito, $pedido);
+            }
 
             $alvo = $this->alvos->resolver($owner, $documento, (string) $dados['tipo_pessoa'], $dados['nome'] ?? null, (string) $dados['finalidade']);
 
@@ -351,9 +381,8 @@ class RelatorioPedidoService
                 $emolumento = data_get($comp, 'preco.emolumento');
                 $jaDevolvido = array_sum((array) ($comp['estornos_ufs'] ?? [])) + array_sum((array) ($comp['estornos_parciais'] ?? []));
                 $nosso = $emolumento !== null ? round(max(0, (float) $linha->preco_cobrado - (float) $emolumento - $jaDevolvido), 2) : 0;
-                if ($nosso > 0 && ($owner = User::find($linha->user_id)) !== null) {
-                    $this->saldo->add($owner, $nosso, type: self::TIPO_ESTORNO,
-                        description: 'Estorno do serviço não entregue: relatório #'.$linha->id.'; emolumento em conferência', source: $linha);
+                if ($nosso > 0) {
+                    self::devolver($linha, $nosso, 'Estorno do serviço não entregue: relatório #'.$linha->id.'; emolumento em conferência');
                     $comp['estornos_parciais']['servico_imovel'] = (float) data_get($comp, 'estornos_parciais.servico_imovel', 0) + $nosso;
                 }
                 $comp['estorno_reconciliacao'] = ['motivo' => $motivo, 'solicitado_em' => now()->toIso8601String()];
@@ -367,15 +396,7 @@ class RelatorioPedidoService
             }
 
             $valor = max(0, (float) $linha->preco_cobrado - array_sum((array) data_get($linha->composicao, 'estornos_ufs', [])) - array_sum((array) data_get($linha->composicao, 'estornos_parciais', [])));
-            if ($valor > 0 && ($owner = User::find($linha->user_id)) !== null) {
-                $this->saldo->add(
-                    $owner,
-                    $valor,
-                    type: self::TIPO_ESTORNO,
-                    description: 'Estorno de R$ '.number_format($valor, 2, ',', '.').', relatório #'.$linha->id.': '.$motivo,
-                    source: $linha,
-                );
-            }
+            self::devolver($linha, $valor, 'Estorno de R$ '.number_format($valor, 2, ',', '.').', relatório #'.$linha->id.': '.$motivo);
 
             // Dossiê judicial com preço único (10/11/2026): a cota reservada volta junto.
             if (($ids = (array) data_get($linha->composicao, 'judicial.franquia_ids', [])) !== []) {
@@ -420,10 +441,7 @@ class RelatorioPedidoService
                 }
             }
             $valor = (float) ($comp['preco']['imoveis_por_uf'][$uf] ?? 0);
-            if ($valor > 0) {
-                $this->saldo->add(User::findOrFail($linha->user_id), $valor, type: self::TIPO_ESTORNO,
-                    description: 'Estorno UF '.$uf.' não paga na origem: relatório #'.$linha->id, source: $linha);
-            }
+            self::devolver($linha, $valor, 'Estorno UF '.$uf.' não paga na origem: relatório #'.$linha->id);
             $comp['estornos_ufs'][$uf] = $valor;
             $linha->update(['composicao' => $comp]);
             $pedido->refresh();

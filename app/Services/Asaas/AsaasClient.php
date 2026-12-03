@@ -110,7 +110,7 @@ class AsaasClient
         // 🔴 O da Ficha fica de fora: lá qualquer visitante digita o CPF de outra pessoa com o próprio
         // e-mail, e o Asaas lista o mais novo primeiro. Sem o filtro, a fatura da conta da OficialData
         // iria para o e-mail do visitante.
-        return collect($r['data'] ?? [])->first(fn (array $c) => ! str_starts_with((string) ($c['externalReference'] ?? ''), ClienteAsaas::REFERENCIA_FICHA));
+        return collect($r['data'] ?? [])->first(fn (array $c) => ! str_starts_with((string) ($c['externalReference'] ?? ''), PrefixoReferencia::FICHA));
     }
 
     /**

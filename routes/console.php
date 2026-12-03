@@ -3,6 +3,13 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
+// Instalação independente da Ficha do Imóvel: só a agenda dela, nada do que vem abaixo.
+if (config('app.papel') === 'ficha') {
+    require __DIR__.'/console_ficha.php';
+
+    return;
+}
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

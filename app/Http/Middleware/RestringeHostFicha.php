@@ -51,9 +51,17 @@ class RestringeHostFicha
         'images/*',
     ];
 
+    /** Só na instalação independente (`APP_PAPEL=ficha`): o aviso de pagamento do Asaas dela. */
+    private const PERMITIDO_PAPEL_FICHA = ['api/asaas/webhook'];
+
     public function handle(Request $request, Closure $next): Response
     {
+        $papelFicha = config('app.papel') === 'ficha';
         if (! MarcaFicha::requisicaoNoHost()) {
+            // Na instalação da Ficha nenhum outro endereço serve nada: as rotas da OficialData estão
+            // registradas (código compartilhado monta link com elas), mas não têm porta.
+            abort_if($papelFicha && $request->path() !== 'up', 404);
+
             return $next($request);
         }
 
@@ -69,7 +77,7 @@ class RestringeHostFicha
 
         $caminho = $request->path() === '/' ? '' : ltrim($request->path(), '/');
 
-        foreach (self::PERMITIDO as $padrao) {
+        foreach ([...self::PERMITIDO, ...($papelFicha ? self::PERMITIDO_PAPEL_FICHA : [])] as $padrao) {
             if ($caminho === $padrao || ($padrao !== '' && fnmatch($padrao, $caminho))) {
                 return $next($request);
             }
