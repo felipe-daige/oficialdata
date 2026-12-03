@@ -219,6 +219,22 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
         ));
     }
 
+    /**
+     * A reserva entra na busca por documento? Regra única do modal "Buscar processos" e da busca nacional:
+     * sem própria, a reserva inteira; com a própria em um grau só, a `_gN` do grau que falta; nos tribunais
+     * de `advocacia.pdpj_ao_lado_da_propria`, sempre a combinada e nunca as por grau.
+     *
+     * @param  list<int>|null  $proprios  graus cobertos por fonte própria; `null` = nenhuma no tribunal
+     */
+    public function cabeComoReserva(?array $proprios): bool
+    {
+        if (in_array($this->sigla, (array) config('advocacia.pdpj_ao_lado_da_propria', []), true)) {
+            return $this->grau === null;
+        }
+
+        return $this->grau === null ? $proprios === null : $proprios !== null && ! in_array($this->grau, $proprios, true);
+    }
+
     /** Reserva = tribunal sem card. A variante por grau de um tribunal de card é card (02/12/2026). */
     public function reserva(): bool
     {

@@ -110,3 +110,25 @@ test('PDPJ de reserva por grau entra só no grau que a fonte própria não cobre
         ->and($composicao->paraPessoa('PJ', 1, ['trf5_propria_segundo_grau'])['fontes'])
         ->toBe(['trf5_propria_segundo_grau', 'pdpj_processos_trf5']);
 });
+
+test('no TJMG a PDPJ combinada entra na busca nacional ao lado do eproc, sem as por grau (03/12/2026)', function () {
+    $prova = ['pessoas' => ['PJ', 'PF'], 'evidencia' => 'prova-teste', 'limite' => 'Acervo de teste'];
+    $fontes = [
+        new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocPrimeiroGrauFonte,
+        new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocSegundoGrauFonte,
+        new \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte('tjmg'),
+        new \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte('tjmg', 1),
+        new \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte('tjmg', 2),
+    ];
+    foreach ($fontes as $f) {
+        config()->set('varredura_judicial.fontes.'.$f->chave(), $prova);
+    }
+    $registry = Mockery::mock(FonteRegistry::class);
+    $registry->shouldReceive('todas')->andReturn($fontes);
+    $catalogo = Mockery::mock(CatalogoFontesAvulsas::class);
+    $catalogo->shouldReceive('chavesDisponiveis')->andReturn(array_map(fn ($f) => $f->chave(), $fontes));
+    $composicao = new ComposicaoVarreduraJudicial($registry, $catalogo, new ElegibilidadeVarreduraJudicial);
+
+    expect($composicao->paraPessoa('PF', 1)['fontes'])->toBe(['tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau', 'pdpj_processos_tjmg'])
+        ->and($composicao->paraPessoa('PJ', 1, ['tjmg_eproc_segundo_grau'])['fontes'])->not->toContain('pdpj_processos_tjmg_g2');
+});

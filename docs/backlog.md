@@ -7,6 +7,7 @@ tags: [backlog]
 
 - [x] 02/12/2026 — Duas réplicas por padrão na [fila da API](plataforma/api/README.md).
 - [x] 2026-12-02 — Taxa por família nos 4 do RI Digital que faltavam e card com a nossa taxa + "cartório após o pedido" ([ONR](provedores/onr/produtos-novos.md)); destaque da documentação abre por IPTU e busca nacional (Beta no desenho).
+- [ ] 2026-12-03: PDPJ ao lado da própria só no TJMG; medir TJRJ (DCP só por número), TJCE (PJe 2º grau só por número) e TJAL (eproc por documento fora do catálogo) antes de acrescentar em `advocacia.pdpj_ao_lado_da_propria` ([registro](provedores/tjmg/README.md#log)).
 - [x] 2026-12-02 — Preço previsto nos cards em breve e nas APIs fechadas ([API](plataforma/api/README.md), [ONR](provedores/onr/produtos-novos.md)); monitor registral, e-protocolo, prévia nacional e CNIB aguardam preço do Felipe.
 - [x] 2026-12-01 — Integrador a R$ 197/mês para novas assinaturas, com preservação das recorrências ([pagamentos](produtos/payments.md)).
 - [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); compra avulsa, assinatura (4 planos) e equipe do plano (02/12) prontas e desligadas; faltam produtos novos e lançamento.
