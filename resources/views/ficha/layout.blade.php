@@ -40,9 +40,19 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
+    @if (($area ?? null) || ($estiloArea ?? false))
+        <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-area.css') }}?v={{ filemtime(public_path('css/ficha-area.css')) }}">
+    @endif
 </head>
 <body class="fi">
     <a class="fi-pular" href="#conteudo">Pular para o conteúdo</a>
+    @if ($area ?? null)
+    {{-- Área logada: menu lateral escuro no computador, barra embaixo no celular. `$area` é a aba atual. --}}
+    <div class="a a-app">
+        @include('ficha.partials.area-menu', ['aba' => $area])
+        <main class="a-main" id="conteudo"><div class="a-tela">@yield('conteudo')</div></main>
+    </div>
+    @else
     {{-- Telas de conta (entrar, criar conta, senha) ocupam a janela toda, sem topo nem rodapé. --}}
     @unless ($telaCheia ?? false)
     <header class="fi-topo">
@@ -104,6 +114,7 @@
         document.querySelector('.fi-menu').addEventListener('click', function (e) { if (e.target.closest('a')) this.open = false; });
     </script>
     @endunless
+    @endif
     <script>
         // Botão de tema. A escolha fica no mesmo localStorage que o script do topo da página lê.
         document.querySelectorAll('[data-tema]').forEach(function (b) {

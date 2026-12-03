@@ -76,12 +76,12 @@ class PlanoFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/entrar'));
         }
 
-        return $this->tela('ficha.conta-plano', [
-            'titulo' => 'Meu plano | '.MarcaFicha::NOME,
+        return $this->tela('ficha.area.plano', [
+            'titulo' => 'Plano e crédito | '.MarcaFicha::NOME,
             'descricao' => 'Área do cliente da Ficha do Imóvel.',
             'canonical' => MarcaFicha::url('/'),
             'privado' => true,
-            'resumo' => $this->assinaturas->resumo($conta),
+            'p' => app(\App\Support\Ficha\AreaFicha::class)->plano($conta),
             'dono' => $this->assinaturas->dono($conta) ? null : $conta->accountOwner(),
         ]);
     }
