@@ -209,7 +209,7 @@ class CompraFichaController extends Controller
             'required' => 'Preencha todos os campos obrigatórios.',
             'comprador.email.email' => 'Confira o seu e-mail.',
             'imovel.uf.in' => 'Escolha o estado do imóvel.',
-            'vendedor.nascimento.required' => 'Informe a data de nascimento do vendedor.',
+            'vendedor.nascimento.required' => 'Informe a data de nascimento do '.($this->anuncia($produto) ? 'dono' : 'vendedor').'.',
             'required_with' => 'Para o IPTU, informe a cidade e a inscrição do carnê.',
             'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
             'aceite_interesse.accepted' => $this->anuncia($produto)

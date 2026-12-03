@@ -151,6 +151,7 @@ it('o relatório aberto pela Ficha leva a marca dela e mantém o resto da compos
     fichaPagar($p);
     $comp = $p->refresh()->relatorio->composicao;
 
+    expect($p->relatorio->finalidade)->toBe('Análise para compra de imóvel (due diligence imobiliária)');
     expect($comp['marca'])->toBe('ficha')->and($comp['ficha_pedido'])->toBe($p->id)->and(data_get($comp, 'opcoes.imovel.matricula'))->toBe('555')->and(data_get($comp, 'preco.total'))->toEqual(173.1);
 });
 
@@ -164,7 +165,25 @@ it('Pronto para anunciar: cota R$ 59 mais o cartório, cobra com o nome dele e a
 
     fichaPagar($p);
     $r = $p->refresh()->relatorio;
-    expect(data_get($r->composicao, 'opcoes.modo'))->toBe('anunciar')->and((float) $r->preco_cobrado)->toBe(103.1);
+    expect(data_get($r->composicao, 'opcoes.modo'))->toBe('anunciar')->and((float) $r->preco_cobrado)->toBe(103.1)
+        ->and($r->finalidade)->toBe('Análise para anunciar imóvel à venda');
+});
+
+it('conta da Ficha tem cliente próprio no Asaas: acha pela referência, nunca pelo CPF digitado', function () {
+    $p = fichaCriar();
+
+    Http::assertSent(fn ($r) => $r->method() === 'GET' && str_contains($r->url(), '/v3/customers?')
+        && ($r->data()['externalReference'] ?? null) === 'user:'.$p->user_id);
+    Http::assertNotSent(fn ($r) => $r->method() === 'GET' && str_contains($r->url(), '/v3/customers?') && isset($r->data()['cpfCnpj']));
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v3/customers')
+        && $r['externalReference'] === 'user:'.$p->user_id && $r['cpfCnpj'] === '52998224725');
+});
+
+it('conta da OficialData segue achando o cliente do Asaas pelo CPF', function () {
+    $user = User::factory()->create(['cpf' => '52998224725']);
+    expect(app(App\Services\Asaas\ClienteAsaas::class)->garantir($user, null))->toBe('cus_f');
+
+    Http::assertSent(fn ($r) => $r->method() === 'GET' && ($r->data()['cpfCnpj'] ?? null) === '52998224725');
 });
 
 it('produto que não se vende pela Ficha é recusado no serviço', function () {

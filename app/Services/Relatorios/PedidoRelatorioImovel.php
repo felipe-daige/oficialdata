@@ -173,7 +173,7 @@ class PedidoRelatorioImovel
             throw new \RuntimeException('saldo_insuficiente');
         }
 
-        $finalidade = (string) config('relatorios.imovel.finalidade_padrao');
+        $finalidade = (string) config($orc['modo'] === 'anunciar' ? 'relatorios.imovel.finalidade_anunciar' : 'relatorios.imovel.finalidade_padrao');
         $pedido = DB::transaction(function () use ($owner, $ator, $orc, $primeiro, $preco, $finalidade) {
             $pedido = RelatorioPedido::create([
                 'user_id' => $owner->id,
