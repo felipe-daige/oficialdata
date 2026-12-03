@@ -157,7 +157,7 @@ else
 fi
 echo "pasta de produção em $(git log -1 --format='%h %s')"
 
-PHP_CONTAINERS=$(docker ps --format '{{.Names}}' | grep -E '^oficialdata-(app|app-ficha|scheduler|worker[a-z-]*)-[0-9]+$' | sort)
+PHP_CONTAINERS=$(docker ps --format '{{.Names}}' | grep -E '^oficialdata-(app|app-ficha|scheduler|scheduler-ficha|worker[a-z-]*)-[0-9]+$' | sort)
 WORKERS=$(grep worker <<<"$PHP_CONTAINERS" || true)
 artisan() { local c=$1; shift; docker exec -u www-data -e HOME=/tmp "$c" php artisan "$@" >/dev/null; }
 
@@ -185,6 +185,8 @@ if tem '^(app|config|routes|resources|database|bootstrap)/' && [ -n "$WORKERS" ]
     declare -A PID0
     for c in $WORKERS; do PID0[$c]=$(pid_de "$c"); done
     artisan "$APP" queue:restart
+    # A Ficha com banco próprio guarda o sinal no cache DELA: sem este, os workers dela só saem no docker restart.
+    if grep -q "worker-ficha" <<<"$WORKERS"; then artisan oficialdata-app-ficha-1 queue:restart || true; fi
     PRAZO=$((SECONDS + ${ESPERA_WORKERS:-120}))
     PENDENTES=($WORKERS)
     while [ ${#PENDENTES[@]} -gt 0 ] && [ $SECONDS -lt $PRAZO ]; do

@@ -217,9 +217,13 @@ services:
       - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
       - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
       - ./docker/nginx/default.conf:/etc/nginx/sites-available/default:ro
-      - ./.env:/var/www/html/.env:ro
-      - app_storage:/var/www/html/storage
-      - ./storage/logs:/var/www/html/storage/logs
+      # 🔴 Instalação própria da Ficha (docs/produtos/ficha-do-imovel.md): configuração, arquivos e logs
+      # dela. Os padrões são os de hoje (os da OficialData), então nada muda até a virada, que põe no
+      # `.env` FICHA_ENV_ARQUIVO=./.env.ficha, FICHA_STORAGE=ficha_storage e FICHA_LOGS=./storage/logs-ficha
+      # e recria só este contêiner. Sem o arquivo `.env.ficha`, o Docker criaria uma PASTA no lugar.
+      - ${FICHA_ENV_ARQUIVO:-./.env}:/var/www/html/.env:ro
+      - ${FICHA_STORAGE:-app_storage}:/var/www/html/storage
+      - ${FICHA_LOGS:-./storage/logs}:/var/www/html/storage/logs
       - ./opcache-dev.ini:/usr/local/etc/php/conf.d/zz-opcache-dev.ini:ro
     environment:
       TZ: America/Sao_Paulo
@@ -248,6 +252,58 @@ services:
       - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.regex=^https://www\\.fichadoimovel\\.com\\.br(.*)"
       - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.replacement=https://fichadoimovel.com.br$$1"
       - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.permanent=true"
+
+  # Fila e agenda da instalação própria da Ficha (APP_PAPEL=ficha, banco `ficha`). Só sobem na virada,
+  # com o perfil: `docker compose --profile ficha up -d worker-ficha scheduler-ficha`. Montam `.env.ficha`
+  # direto, de propósito: subir um destes com a configuração da OficialData poria a fila dela para rodar.
+  worker-ficha:
+    image: felipedaige/oficialdata:app-20261123-nginx-amd64
+    restart: unless-stopped
+    user: "www-data"
+    profiles: [ficha]
+    command: php artisan queue:work --queue=default --verbose --tries=3 --timeout=300
+    networks:
+      - traefik-public
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /var/www/html/resources:/var/www/html/resources
+      - /var/www/html/routes:/var/www/html/routes
+      - /var/www/html/app:/var/www/html/app
+      - /var/www/html/config:/var/www/html/config
+      - /var/www/html/database:/var/www/html/database
+      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./.env.ficha:/var/www/html/.env:ro
+      - ficha_storage:/var/www/html/storage
+      - ./storage/logs-ficha:/var/www/html/storage/logs
+    environment:
+      TZ: America/Sao_Paulo
+      FICHA_URL: https://fichadoimovel.com.br
+
+  scheduler-ficha:
+    image: felipedaige/oficialdata:app-20261123-nginx-amd64
+    restart: unless-stopped
+    profiles: [ficha]
+    command: php artisan schedule:work
+    networks:
+      - traefik-public
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /var/www/html/resources:/var/www/html/resources
+      - /var/www/html/routes:/var/www/html/routes
+      - /var/www/html/app:/var/www/html/app
+      - /var/www/html/config:/var/www/html/config
+      - /var/www/html/database:/var/www/html/database
+      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./.env.ficha:/var/www/html/.env:ro
+      - ficha_storage:/var/www/html/storage
+      - ./storage/logs-ficha:/var/www/html/storage/logs
+    environment:
+      TZ: America/Sao_Paulo
+      FICHA_URL: https://fichadoimovel.com.br
 
   scheduler:
     image: felipedaige/oficialdata:app-20261123-nginx-amd64  # app-20261023-php8336 (PHP 8.3.36, PHP2Shell) + nginx 1.26.3-3+deb13u11 (nginx2root, CVE-2026-123007); receita docker/app/Dockerfile.nginx20261123 (2026-11-23)
@@ -1484,6 +1540,8 @@ volumes:
   rpa_tjes_estado:
   app_storage:
     external: true
+  # Arquivos da instalação própria da Ficha (PDFs baixados da OficialData, sessões, cache de view).
+  ficha_storage:
   rpa_estado:
   rpa_onr_estado:
   telegram_estado:

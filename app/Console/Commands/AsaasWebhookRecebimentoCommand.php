@@ -16,6 +16,8 @@ class AsaasWebhookRecebimentoCommand extends Command
 {
     public const NOME = 'oficialdata-recebimento';
 
+    public const NOME_FICHA = 'ficha-recebimento';
+
     public const EVENTOS = [
         'PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED', 'PAYMENT_OVERDUE', 'PAYMENT_DELETED', 'PAYMENT_RESTORED',
         'PAYMENT_REFUNDED', 'PAYMENT_PARTIALLY_REFUNDED', 'PAYMENT_CHARGEBACK_REQUESTED',
@@ -35,9 +37,19 @@ class AsaasWebhookRecebimentoCommand extends Command
             return self::FAILURE;
         }
 
+        // 🔴 A conta do Asaas é a mesma da Ficha do Imóvel (APP_PAPEL=ficha): cada instalação tem o próprio
+        // aviso. Na Ficha, endereço fixo (FICHA_URL) e busca SÓ pelo nome: com APP_URL errado, achar pelo
+        // endereço sobrescreveria o aviso da OficialData.
+        $ficha = config('app.papel') === 'ficha';
+        if ($ficha && ! \App\Support\Ficha\MarcaFicha::ativo()) {
+            $this->error('FICHA_URL vazio: sem o endereço da Ficha não há aviso a cadastrar.');
+
+            return self::FAILURE;
+        }
+        $nome = $ficha ? self::NOME_FICHA : self::NOME;
+        $url = $ficha ? \App\Support\Ficha\MarcaFicha::url('/api/asaas/webhook') : route('api.asaas.webhook');
         $asaas = AsaasClient::recebimento();
-        $url = route('api.asaas.webhook');
-        $existente = collect($asaas->webhooks())->first(fn (array $w) => ($w['name'] ?? null) === self::NOME || ($w['url'] ?? null) === $url);
+        $existente = collect($asaas->webhooks())->first(fn (array $w) => ($w['name'] ?? null) === $nome || (! $ficha && ($w['url'] ?? null) === $url));
 
         $this->line('Ambiente: '.$asaas->ambiente().' · URL: '.$url);
         $this->line($existente ? "Existe: {$existente['id']} (enabled=".json_encode($existente['enabled'] ?? null).')' : 'Não existe ainda.');
@@ -49,7 +61,7 @@ class AsaasWebhookRecebimentoCommand extends Command
         }
 
         $salvo = $asaas->salvarWebhook([
-            'name' => self::NOME,
+            'name' => $nome,
             'url' => $url,
             'email' => (string) ($this->option('email') ?: config('mail.from.address')),
             'enabled' => true,
