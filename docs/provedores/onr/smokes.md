@@ -1523,3 +1523,11 @@ no `rpa-onr`: mesma sessão, mesmo clique em `btnPDF`, mas o GET do VMPDF pelo N
 8 páginas, `%%EOF`, carimbo "Visualização disponibilizada pelo RI Digital" presente. O ONR servia inteiro; o defeito era o array de bytes
 pelo CDP. Cópia íntegra guardada em `rpa/ridigital/vm/VM032202627/` (sha256 `1c3d0666…`). Correção na imagem `rpa-20261203-onr-c-amd64`
 (353 testes no build). Nenhum pedido, nenhum débito: **R$ 0**.
+
+## 2026-12-03: quesitos e negativa de penhor até o preço, R$ 0
+
+Medição (`medir-pedido`) do 1º ao 4º RI de Florianópolis, de Porto Alegre e do 1º de Palmas: tipos 13, 14 e 16 aparecem lá.
+Preparo dos pares novos `13/4`, `13/5`, `13/11`, `14/6`, `14/11` em contêiner temporário (sessão só leitura, portões pagos
+desligados): 10 de 10 na confirmação, tabelado, SC 1º R$ 35,20 e TO 1º R$ 60,58, 5 dias úteis. Alvos: matrícula/transcrição/
+registro fictícios (o portal não confere antes do pedido) e, no penhor por nome, o CPF do dono. Nenhum "Concluir", saldo do
+ONR R$ 225,40 antes e depois: **R$ 0**.

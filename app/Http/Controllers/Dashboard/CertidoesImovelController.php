@@ -29,6 +29,9 @@ class CertidoesImovelController extends Controller
         $this->portao($request);
         $catalogo = [];
         foreach (CertidoesRiTipo::PRODUTOS as $chave => $produto) {
+            if (! CertidoesRiTipo::aberta($chave)) {
+                continue;
+            }
             $pedidos = [];
             foreach (CertidoesRiTipo::pedidosDe($chave) as $pp => $rotulo) {
                 $pedidos[(string) $pp] = ['rotulo' => $rotulo, 'campos' => CertidoesRiTipo::campos($chave, (string) $pp)];

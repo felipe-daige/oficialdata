@@ -44,7 +44,7 @@ class RegistradoresCertidaoTipoFonte extends RegistradoresCertidaoDiretaFonte
 
     public function pronta(): bool
     {
-        return self::habilitada();
+        return self::habilitada() && CertidoesRiTipo::aberta($this->chaveProduto);
     }
 
     public function protocoloPronto(): bool

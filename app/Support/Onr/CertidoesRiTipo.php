@@ -25,6 +25,10 @@ final class CertidoesRiTipo
         'registradores_certidao_livro3_auxiliar' => ['tipo' => '10', 'nome' => 'Certidão de outros registros (Livro 3)', 'pedidos' => ['6', '11']],
         'registradores_certidao_situacao_juridica' => ['tipo' => '21', 'nome' => 'Certidão da situação jurídica atualizada do imóvel', 'pedidos' => ['4']],
         'registradores_certidao_agronegocio' => ['tipo' => '22', 'nome' => 'Certidão do agronegócio', 'pedidos' => ['15', '11']],
+        // 03/12/2026: telas medidas e preço ao vivo (R$ 0) no 1º RI de Florianópolis e no de Palmas. Fechadas pela
+        // trava `fechadas` até o OK do Felipe.
+        'registradores_certidao_quesitos' => ['tipo' => '13', 'nome' => 'Certidão por quesitos', 'pedidos' => ['4', '5', '11']],
+        'registradores_certidao_negativa_penhor' => ['tipo' => '14', 'nome' => 'Certidão negativa de penhor', 'pedidos' => ['6', '11']],
     ];
 
     public const PEDIDOS = [
@@ -39,6 +43,7 @@ final class CertidoesRiTipo
         'nome' => 'Nome', 'documento' => 'CPF ou CNPJ', 'conjuge1_nome' => 'Nome de um cônjuge', 'conjuge1_cpf' => 'CPF desse cônjuge',
         'conjuge2_nome' => 'Nome do outro cônjuge', 'conjuge2_cpf' => 'CPF do outro cônjuge', 'data_casamento' => 'Data do casamento',
         'condominio' => 'Nome do condomínio', 'produto' => 'Produto (ex.: Soja)', 'safra' => 'Safra (ex.: 2025/2026)',
+        'quesitos' => 'Quesitos (as perguntas ao cartório)',
     ];
 
     /** Par `tipo/pedido_por` → campos obrigatórios e opcionais (os do robô, provados ao vivo em 01/12/2026). */
@@ -53,11 +58,21 @@ final class CertidoesRiTipo
         '5/8' => [['conjuge1_nome', 'conjuge2_nome', 'data_casamento', 'conjuge1_cpf', 'conjuge2_cpf'], []],
         '8/12' => [['condominio'], []],
         '22/15' => [['documento', 'nome', 'produto', 'safra'], []],
+        '13/4' => [['matricula', 'quesitos'], [], true], '13/5' => [['transcricao', 'quesitos'], ['data', 'livro']],
+        '13/11' => [['registro', 'quesitos'], []],
+        '14/6' => [['nome', 'documento'], [], false, true], '14/11' => [['registro'], []],
     ];
 
     public static function produto(string $chave): ?array
     {
         return self::PRODUTOS[$chave] ?? null;
+    }
+
+    /** Vendável na tela: do catálogo e fora da trava por produto (`certidoes_tipo.fechadas`). */
+    public static function aberta(string $chave): bool
+    {
+        return self::produto($chave) !== null
+            && ! in_array($chave, (array) config('consultas.registradores.certidoes_tipo.fechadas', []), true);
     }
 
     /** @return array<string, string> pedido_por → rótulo, só os pares do catálogo */
@@ -175,6 +190,12 @@ final class CertidoesRiTipo
             'tipo_pessoa' => in_array($nome, ['PF', 'PJ'], true) ? $nome : null,
             'produto' => mb_strlen(trim($v)) >= 2 && mb_strlen(trim($v)) <= 60 && preg_match('/[<>"]/', $v) !== 1 ? trim($v) : null,
             'safra' => preg_match('/^(\d{4})\/(\d{4})$/', trim($v), $m) === 1 && (int) $m[2] === (int) $m[1] + 1 ? $m[0] : null,
+            // Igual ao robô: perguntas no "Observações" da tela do cartório, 10 a 1500 caracteres, sem marcação.
+            'quesitos' => (function () use ($v) {
+                $t = trim((string) preg_replace('/\r\n?/', "\n", $v));
+
+                return mb_strlen($t) >= 10 && mb_strlen($t) <= 1500 && preg_match('/[<>]/', $t) !== 1 ? $t : null;
+            })(),
             default => null,
         };
     }

@@ -234,3 +234,37 @@ it('cancelar só antes do débito; conferência humana trava o estorno e tem sa�
         ->and(app(T::class)->resolverConferencia($q->fresh(), 'P26120100003D'))->toBeTrue()
         ->and($q->fresh()->estado)->toBe(CertidaoPedido::SOLICITADA);
 });
+
+it('quesitos e negativa de penhor nascem fechados: card em breve, fora da tela e sem cotação', function () {
+    $u = ctDono();
+    foreach (['registradores_certidao_quesitos', 'registradores_certidao_negativa_penhor'] as $chave) {
+        expect(\App\Support\Onr\CertidoesRiTipo::aberta($chave))->toBeFalse()
+            ->and(app(\App\Services\Consultas\FonteRegistry::class)->get($chave)?->pronta())->toBeFalse();
+    }
+    expect(\App\Support\Onr\CertidoesRiTipo::aberta('registradores_certidao_onus'))->toBeTrue();
+    expect(fn () => app(T::class)->pedirCotacao($u, ctDados(['produto' => 'registradores_certidao_negativa_penhor', 'pedido_por' => '11', 'campos' => ['registro' => '77']])))
+        ->toThrow(ValidationException::class);
+    expect(CertidaoPedido::count())->toBe(0);
+    $this->actingAs($u)->get('/app/consultas/certidoes-imovel')->assertOk()
+        ->assertDontSee('Certidão por quesitos')->assertDontSee('Certidão negativa de penhor');
+});
+
+it('aberta pela trava, a certidão por quesitos exige as perguntas e as leva ao robô', function () {
+    config(['consultas.registradores.certidoes_tipo.fechadas' => []]);
+    $u = ctDono();
+    $q = 'Constam ônus reais sobre o imóvel?';
+    expect(\App\Support\Onr\CertidoesRiTipo::validar('registradores_certidao_quesitos', '4', ['matricula' => '19097']))->toBeNull()
+        ->and(\App\Support\Onr\CertidoesRiTipo::validar('registradores_certidao_quesitos', '4', ['matricula' => '19097', 'quesitos' => 'ônus?']))->toBeNull()
+        ->and(\App\Support\Onr\CertidoesRiTipo::validar('registradores_certidao_quesitos', '4', ['matricula' => '19097', 'quesitos' => 'Há <b>ônus</b> aqui?']))->toBeNull()
+        ->and(\App\Support\Onr\CertidoesRiTipo::validar('registradores_certidao_quesitos', '4', ['matricula' => '19097', 'quesitos' => str_repeat('a', 1501)]))->toBeNull()
+        ->and(\App\Support\Onr\CertidoesRiTipo::validar('registradores_certidao_quesitos', '4', ['matricula' => '19.097', 'quesitos' => "  Há ônus?\r\nE ações reais?  "]))
+        ->toBe(['matricula' => '19097', 'quesitos' => "Há ônus?\nE ações reais?"])
+        ->and(\App\Support\Onr\CertidoesRiTipo::pedidosDe('registradores_certidao_quesitos'))->toHaveKeys(['4', '5', '11'])
+        ->and(\App\Support\Onr\CertidoesRiTipo::validar('registradores_certidao_negativa_penhor', '6', ['nome' => 'Fulano', 'documento' => '63112970000107']))->toBeNull()
+        ->and(\App\Support\Onr\CertidoesRiTipo::validar('registradores_certidao_negativa_penhor', '6', ['nome' => 'Fulano', 'documento' => '529.982.247-25']))
+        ->toBe(['nome' => 'FULANO', 'documento' => '52998224725']);
+    $p = app(T::class)->pedirCotacao($u, ctDados(['produto' => 'registradores_certidao_quesitos', 'campos' => ['matricula' => '19097', 'quesitos' => $q]]));
+    expect($p->tipo)->toBe('registradores_certidao_quesitos')
+        ->and(app(\App\Services\Consultas\FonteRegistry::class)->get('registradores_certidao_quesitos')->pronta())->toBeTrue();
+    $this->actingAs($u)->get('/app/consultas/certidoes-imovel')->assertOk()->assertSee('Certidão por quesitos');
+});

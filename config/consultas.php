@@ -2900,6 +2900,12 @@ return [
             // Envios pagos ainda sem protocolo ao mesmo tempo; a emissão no cartório não conta. -1 = sem limite.
             'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_LIMITE', 10),
             'validade_cotacao_minutos' => 60,
+            // Trava POR PRODUTO dentro da família aberta: chave aqui fica "Em breve", fora da tela e sem
+            // cotação. Quesitos e negativa de penhor (03/12/2026) nascem fechadas até o OK do Felipe;
+            // abrir = linha vazia (ou sem elas) no `.env` + `config:cache` + workers.
+            'fechadas' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+                'CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_FECHADAS',
+                'registradores_certidao_quesitos,registradores_certidao_negativa_penhor'))))),
         ],
         'qualificada' => [
             'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO', false),
