@@ -65,7 +65,7 @@
                     document.title = doc.title;
                     ligarFicha();
                     if (window.FichaPedido) window.FichaPedido.iniciar();
-                    if (window.matchMedia('(max-width: 860px)').matches) window.scrollTo(0, 0);
+                    if (!fichario.querySelector('.a-lista').getClientRects().length) window.scrollTo(0, 0);
                 })
                 .catch(function () { window.location.assign(url); });
         };
