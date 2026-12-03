@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
 use App\Models\FichaPedido;
-use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
+use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\PedidoFichaService;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Ficha\MarcaFicha;
@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class CompraFichaController extends Controller
 {
-    public function __construct(private PedidoFichaService $pedidos) {}
+    public function __construct(private PedidoFichaService $pedidos, private MotorRelatorios $motor) {}
 
     public function formulario(Request $request, string $produto): Response
     {
@@ -31,10 +31,10 @@ class CompraFichaController extends Controller
         $item = $this->produto($produto);
 
         $bens = PedidoFichaService::PRODUTOS[$produto] === 'bens';
-        $precosUf = $bens ? app(\App\Services\Relatorios\ComposicaoBens::class)->precosPorUf(new \App\Models\User) : [];
+        $opcoes = $this->motor->opcoes();
 
         return $this->semCache(response()->view($bens ? 'ficha.pedir-bens' : 'ficha.pedir', [
-            'precosUf' => $precosUf,
+            'precosUf' => $bens ? $opcoes['precos_por_uf'] : [],
             'finalidadeMin' => (int) config('advocacia.sensivel.finalidade_min', 10),
             'titulo' => 'Pedir: '.$item['nome'].' | '.MarcaFicha::NOME,
             'descricao' => 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
@@ -50,7 +50,7 @@ class CompraFichaController extends Controller
             'ufs' => ComposicaoEssencial::UFS,
             // Estado(s) que a vitrine já trouxe (`?uf=SP` ou `?ufs[]=SP`); fora da lista, nada vem marcado.
             'ufsEscolhidas' => array_values(array_intersect(ComposicaoEssencial::UFS, \Illuminate\Support\Arr::flatten([$request->query('uf'), $request->query('ufs')]))),
-            'cidadesIptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
+            'cidadesIptu' => $opcoes['cidades_iptu'],
         ]));
     }
 
@@ -115,7 +115,7 @@ class CompraFichaController extends Controller
     public function documento(string $token): Response
     {
         $pedido = $this->achar($token);
-        $caminho = (string) $pedido->relatorio?->arquivo_path;
+        $caminho = (string) $pedido->pdf();
         abort_unless($pedido->status === FichaPedido::PRONTO && $caminho !== '' && Storage::disk('local')->exists($caminho), 404);
 
         return $this->semCache(Storage::disk('local')->response($caminho, 'ficha-do-imovel-'.$pedido->id.'.pdf', ['Content-Type' => 'application/pdf'], 'attachment'));
@@ -199,7 +199,7 @@ class CompraFichaController extends Controller
             'imovel.cartorio' => 'required|string|max:10',
             'imovel.municipio' => 'required|string|max:100',
             'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
-            'iptu_prefeitura' => ['nullable', 'string', 'max:60', 'required_with:iptu_inscricao', Rule::in(array_column(CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
+            'iptu_prefeitura' => ['nullable', 'string', 'max:60', 'required_with:iptu_inscricao', Rule::in(array_column($this->motor->opcoes()['cidades_iptu'], 'valor'))],
             'iptu_inscricao' => 'nullable|string|max:40|required_with:iptu_prefeitura',
             'vendedor.documento' => 'required|string|max:20',
             'vendedor.nome' => 'required|string|min:3|max:200',

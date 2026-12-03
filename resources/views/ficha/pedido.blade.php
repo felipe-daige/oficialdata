@@ -3,9 +3,8 @@
     use App\Models\FichaPedido;
     use App\Support\Ficha\MarcaFicha;
     $base = MarcaFicha::url('/pedidos/'.$pedido->token);
-    $temPdf = filled($pedido->relatorio?->arquivo_path);
-    $expiraEm = data_get($pedido->relatorio?->composicao, 'retencao.expira_em');
-    $expiraEm = $expiraEm ? \Carbon\CarbonImmutable::parse($expiraEm)->timezone('America/Sao_Paulo')->format('d/m/Y') : null;
+    $temPdf = filled($pedido->pdf());
+    $expiraEm = $pedido->pdfExpiraEm()?->timezone('America/Sao_Paulo')->format('d/m/Y');
     [$tituloPedido, $texto] = match ($pedido->status) {
         FichaPedido::AGUARDANDO_PAGAMENTO => ['Pague no Pix', 'Assim que o pagamento cair, o relatório começa sozinho. Enviamos este link para o seu e-mail.'],
         FichaPedido::EM_PRODUCAO => ['Estamos montando o relatório', 'O pagamento caiu. Pode fechar esta página: avisamos por e-mail quando ficar pronto.'],

@@ -139,7 +139,12 @@ para outra VPS, com o mesmo código e os relatórios só pela API da OficialData
   dois bancos repetem;
 - admin (`is_admin`) entra com senha e tem "Todos os pedidos" (`/conta/admin/pedidos`).
 
-Com o padrão (`oficialdata`), nada disso muda. Falta: pedir o relatório pela API, contêineres e banco.
+- os relatórios saem pela API (`MotorApi`, o único ponto que fala com ela, `OFICIALDATA_API_URL` e
+  `OFICIALDATA_API_TOKEN`): a Ficha debita o cliente no banco dela e manda o pedido com a referência
+  `ficha-{id}`; API fora do ar só espera e o `ficha:conferir-pedidos` reenvia; recusa definitiva devolve e
+  pede atenção; pronto baixa o PDF para o disco da Ficha; o que a OficialData devolveria volta ao cliente.
+
+Com o padrão (`oficialdata`), o `MotorInterno` faz tudo como antes. Falta: contêineres e banco.
 
 ## Compra avulsa: regras de dinheiro
 
@@ -222,6 +227,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: Ficha independente, 2ª parte: motor dos relatórios trocável (`MotorRelatorios`); no papel ficha
+  tudo pela API. Colunas novas em `ficha_pedidos` (delta no PR).
 - 2026-12-03: **a Ficha vai ser independente** (Felipe): banco, contêineres e configuração próprios, e os
   relatórios só pela API da OficialData, sem pagar nada a ela. 1ª parte: API de relatórios, fechada
   ([relatorios.md](../plataforma/api/relatorios.md)). A Ficha no ar ainda usa o banco `oficialdata`.

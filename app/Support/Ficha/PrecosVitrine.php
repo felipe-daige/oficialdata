@@ -2,9 +2,8 @@
 
 namespace App\Support\Ficha;
 
-use App\Models\User;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
-use App\Services\Relatorios\ComposicaoBens;
+use App\Services\Ficha\Motor\MotorRelatorios;
 
 /**
  * Preço mostrado na vitrine da Ficha ANTES do pedido: valor da ficha + taxa do cartório por estado.
@@ -60,7 +59,7 @@ final class PrecosVitrine
     private static function buscaPorUf(): array
     {
         $saida = [];
-        foreach (app(ComposicaoBens::class)->precosPorUf(new User) as $uf => $total) {
+        foreach (app(MotorRelatorios::class)->opcoes()['precos_por_uf'] as $uf => $total) {
             $taxa = round((float) config("rpa.onr.cobertura_por_uf.{$uf}.valor", 0), 2);
             if ($taxa > 0) {
                 $saida[(string) $uf] = ['taxa' => $taxa, 'busca' => round((float) $total - $taxa, 2)];
