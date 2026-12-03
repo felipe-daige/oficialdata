@@ -1106,7 +1106,8 @@ return [
         'pdpj_processos_trf4' => 'trf4',
         'pdpj_processos_trf5' => 'trf5',
         'pdpj_processos_trf6' => 'trf6',
-        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s) => $s),
+        // Justiça Militar estadual (`9.`) usa a marca do CNJ, como as combinadas dos TJMs acima.
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s) => str_starts_with(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][0], '9.') ? 'cnj' : $s),
         'tjms_eproc_primeiro_grau' => 'tjms',
         'tjms_eproc_segundo_grau' => 'tjms',
         'tjse_eproc_primeiro_grau' => 'tjse',

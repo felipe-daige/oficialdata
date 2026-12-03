@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-23
+atualizado: 2026-12-02
 owner: OficialData
 tags: [provedor, origem, cnj]
 ---
@@ -250,6 +250,26 @@ o portal entra em nome da empresa. Medido de dentro da aba logada, sem PII no re
   provocando a busca do próprio portal. `pdpj-medir-es.mjs` devolve `401` por isso.
 - Ferramentas: `docker/rpa/ferramentas/pdpj-sonda-documento.mjs` e `pdpj-sonda-filtros.mjs` (cada
   execução pede um "Permitir" no VNC do `:90`).
+
+## 2026-12-02 — PDPJ vendido por grau na vitrine
+
+Felipe, 01/12/2026: consultas sempre separadas em 1º e 2º grau, cada uma cobrada. Os 8 tribunais de
+card com dois graus (TJES, TJPI, TJRS, TJAM, TJPR, TJMSP, TJMMG, TJMRS,
+`PdpjProcessosFonte::VITRINE_POR_GRAU`) passam a vender `pdpj_processos_<trib>_g1` e `_g2`, as mesmas
+variantes que já existiam para a reserva. STJ e TSE ficam como estão (grau 3).
+
+- O PDPJ não filtra grau: a variante varre a relação do tribunal até `pagina_maxima` (20 × 100) e
+  fica com os processos com tramitação no grau. O card vendido traz **todos** os achados (a reserva
+  segue mostrando 100 e contando todos); acima de 2.000 a lista é declarada parcial. Sem compra de páginas.
+- `reserva()` passou a ser só "tribunal sem card": a variante por grau de tribunal de card é card.
+  `reservasPorGrau()` segue só com as reservas, então `ReservaPdpj` não troca fonte própria por elas.
+- **Busca nacional continua com a combinada**, uma chamada por tribunal: o preço da busca é fixo e
+  separar dobraria a carga na sessão gov.br. A combinada saiu da vitrine e entra em
+  `advocacia.fontes_internas_busca_nacional`, que `CatalogoFontesAvulsas` conta como disponível (como
+  as reservas). As por grau ficam em `varredura_judicial.pendencias` com o motivo.
+- Marca: TJMs por grau usam `cnj`, como as combinadas deles.
+
+Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [ledger](smokes.md#2026-12-02--pdpj-por-grau-no-tjes).
 
 ## PDPJ: fonte por tribunal — 18/11/2026
 

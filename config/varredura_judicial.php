@@ -45,6 +45,12 @@ return [
         'tjba_carteira_cnpj' => 'Descoberta derivada de certidão: compor como complemento independente, sem usar negativa para interromper buscas.',
         'tjba_carteira_falencias_cnpj' => 'Recorte de falências derivado de certidão; complemento separado, sem promessa de carteira processual integral.',
         'tjto_sproc_historico' => 'Histórico cível com busca nominal e conferência de CNPJ; requer nome e tratamento de numeração antiga, como complemento.',
+        // Consultas por grau da tela e da API (02/12/2026): a busca nacional lê a combinada, que responde
+        // os dois graus numa chamada; o preço da busca é fixo e separar dobraria a carga na origem.
+        'tjmt_processos_primeiro_grau' => 'Na busca nacional o TJMT entra pela consulta dos dois graus, em uma chamada só (`tjmt_processos`). Esta consulta por grau é da tela e da API.',
+        'tjmt_processos_segundo_grau' => 'Na busca nacional o TJMT entra pela consulta dos dois graus, em uma chamada só (`tjmt_processos`). Esta consulta por grau é da tela e da API.',
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(vitrine: true, valor: fn (string $s) => 'Na busca nacional o '.strtoupper($s)
+            .' entra pela consulta dos dois graus no PDPJ, em uma chamada só (`'.\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::PREFIXO.$s.'`). Esta consulta por grau é da tela.'),
     ],
     'fontes' => [
         'tjmg_eproc_primeiro_grau' => [
@@ -407,7 +413,7 @@ return [
             'evidencia' => 'docs/provedores/cnj/smokes.md',
             'limite' => 'Processos do TRF6 na base nacional do CNJ (PDPJ), 100 por página com continuação; capa e último ato de cada processo, sem a trilha. Depende da sessão gov.br mantida pelo keep-alive. Sigilosos não aparecem. CNPJ e CPF com prova (CPF em laço fechado em 18/11/2026).',
         ],
-        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s, int $g) => [
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(vitrine: false, valor: fn (string $s, int $g) => [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/cnj/smokes.md',
             'limite' => 'Processos do '.strtoupper($s)." com tramitação no {$g}º grau, na base nacional do CNJ (PDPJ): a origem não filtra grau, então a relação do tribunal é varrida até 2.000 processos e o que passar disso é declarado. Capa e último ato, sem a trilha. Reserva: só entra quando a fonte própria cobre o outro grau.",
@@ -514,16 +520,12 @@ return [
             'evidencia' => 'docs/provedores/tjgo/projudi-smokes.md',
             'limite' => 'Acervo público Projudi; CPF arquivado positivo ainda pendente. PDPJ e acervos físicos não incluídos.',
         ],
-        // TJMT por grau (01/12/2026): a origem não filtra grau, cada consulta lê uma janela de páginas.
-        'tjmt_processos_primeiro_grau' => [
+        // TJMT: a busca nacional lê a combinada, os dois graus numa chamada (02/12/2026); as por grau são
+        // da tela e da API e ficam em `pendencias` com o motivo.
+        'tjmt_processos' => [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjmt/smokes.md',
-            'limite' => 'Consulta unificada PJe/Apolo/Projudi, itens do 1º grau entre os 600 mais recentes de cada página; registros restritos podem deixar a relação parcial.',
-        ],
-        'tjmt_processos_segundo_grau' => [
-            'pessoas' => ['PF', 'PJ'],
-            'evidencia' => 'docs/provedores/tjmt/smokes.md',
-            'limite' => 'Consulta unificada PJe, itens do 2º grau entre os 600 mais recentes de cada página; registros restritos podem deixar a relação parcial.',
+            'limite' => 'Consulta unificada PJe/Apolo/Projudi; paginação e registros restritos podem deixar a relação parcial.',
         ],
         'trf1_pje_primeiro_grau' => [
             // API JSON do PJe 2.x desde 13/11/2026; CPF provado nela no mesmo dia, laço fechado: o

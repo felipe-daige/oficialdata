@@ -610,7 +610,7 @@ class ResultadoDetalhePresenter
     {
         static $ordem = null;
 
-        return $ordem ??= [...self::ORDEM, ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau()];
+        return $ordem ??= [...self::ORDEM, ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau(), ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::vitrinePorGrau()];
     }
 
     /**

@@ -673,6 +673,8 @@ $fontesPublicasValidadas = [
     'pdpj_processos_trf5',
     'pdpj_processos_trf6',
     ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau(),
+    // Cards por grau dos tribunais de vitrine (02/12/2026).
+    ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::vitrinePorGrau(),
     // DataJud/CNJ: LIBERADA para o motor usar, mas fora da vitrine — ver a nota em
     // `$fontesPesquisaProcessual`. É complemento de histórico por número, não card de prateleira.
     'datajud_historico',
@@ -1192,17 +1194,12 @@ $fontesPesquisaProcessual = [
     'tjrr_projudi_primeiro_grau',
     'tjpa_processos_primeiro_grau',
     // PDPJ/CNJ por tribunal (18/11/2026): ES, PI e RS sem busca por documento própria; AM e PR com a própria fora da varredura.
-    'pdpj_processos_tjes',
-    'pdpj_processos_tjpi',
-    'pdpj_processos_tjrs',
-    'pdpj_processos_tjam',
-    'pdpj_processos_tjpr',
+    // Por grau desde 02/12/2026 (consultas sempre separadas): os 8 tribunais de dois graus vendem
+    // `_g1`/`_g2`; a combinada saiu da vitrine e segue na busca nacional (`fontes_internas_busca_nacional`).
+    ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::vitrinePorGrau(),
     'pdpj_processos_stj',
     // PDPJ (21/11/2026): TSE e os três TJMs, pela tramitação como o STJ.
     'pdpj_processos_tse',
-    'pdpj_processos_tjmsp',
-    'pdpj_processos_tjmmg',
-    'pdpj_processos_tjmrs',
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // ✅ TJSP eproc pelo nome da parte (2026-10-02): processos NOVOS do eproc do TJSP, pela lista pública de distribuição.
@@ -1521,6 +1518,17 @@ return [
 
     // As fontes validadas acima ficam públicas por decisão de produto. O CSV permite acrescentar
     // outras depois; todas as demais permanecem registradas e visíveis como manutenção.
+    /*
+     * Fontes sem card que a busca nacional usa (02/12/2026). O tribunal responde os dois graus numa
+     * chamada e o preço da busca nacional é fixo: separar ali não traz receita e dobraria a carga na
+     * origem. Na tela e na API a venda é por grau. `CatalogoFontesAvulsas::grupos(comReservas: true)`
+     * as conta como disponíveis, como as reservas do PDPJ.
+     */
+    'fontes_internas_busca_nacional' => [
+        'tjmt_processos',
+        ...array_map(fn (string $s) => \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::PREFIXO.$s, \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::VITRINE_POR_GRAU),
+    ],
+
     'fontes_publicas_liberadas' => array_values(array_unique(array_merge(
         $fontesPublicasValidadas,
         $fontesPublicasAdicionais,
@@ -3184,6 +3192,19 @@ return [
                 'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada por este tribunal: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
                 'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.']],
         ],
+        // Cards por grau do PDPJ (02/12/2026): a origem não filtra grau, a relação é varrida até 2.000.
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s, int $g) => [
+            'descricao' => 'Processos do '.(str_starts_with(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][0], '8.')
+                ? 'Tribunal de Justiça '.\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][1] : \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][1])
+                .' ('.strtoupper($s).") com tramitação no {$g}º grau, em que o CPF ou o CNPJ figura como parte, pela base nacional do CNJ (PDPJ).",
+            'uf_escopo' => [['tjes' => 'ES', 'tjpi' => 'PI', 'tjrs' => 'RS', 'tjam' => 'AM', 'tjpr' => 'PR', 'tjmsp' => 'SP', 'tjmmg' => 'MG', 'tjmrs' => 'RS'][$s]],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Só o último ato', 'peso' => 4,
+                'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada por este tribunal: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
+                'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.'],
+                ['rotulo' => 'Um grau por consulta', 'peso' => 3,
+                    'texto' => "O CNJ lista os dois graus juntos: a relação do tribunal é lida até 2.000 processos e ficam os com tramitação no {$g}º grau. O ".($g === 1 ? 2 : 1).'º grau é outra consulta. Acima de 2.000 processos a lista é declarada parcial.']],
+        ], vitrine: true),
         'tjpe_pje_segundo_grau' => [
             'descricao' => 'Processos do PJe de 2º grau de Pernambuco por CPF/CNPJ ou número.',
             'uf_escopo' => ['PE'], 'tipos_pessoa' => ['PF', 'PJ'],

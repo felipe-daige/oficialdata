@@ -61,7 +61,7 @@ test('PDPJ de reserva não vira card, mas conta como disponível para a composi�
     $naVitrine = collect($catalogo->grupos())->flatMap(fn ($g) => array_column($g['fontes'], 'chave'))->all();
 
     expect($naVitrine)->not->toContain('pdpj_processos_tjsp')
-        ->and($naVitrine)->toContain('pdpj_processos_tjes')
+        ->and($naVitrine)->toContain('pdpj_processos_tjes_g1', 'pdpj_processos_tjes_g2')
         ->and(collect($catalogo->grupos(null, null, true))->flatMap(fn ($g) => array_column($g['fontes'], 'chave'))->all())
         ->toContain('pdpj_processos_tjsp');
 });
