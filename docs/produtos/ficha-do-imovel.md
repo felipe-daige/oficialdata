@@ -190,7 +190,11 @@ raiz da produção; `app-ficha`, `worker-ficha` e `scheduler-ficha` nela; webhoo
 `OFICIALDATA_API_URL=http://oficialdata-app-1`: dentro do contêiner `oficialdata.com.br` resolve para
 127.0.0.1, então o endereço público não serve na mesma máquina. Em VPS própria, usar o público.
 Sem `ASAAS_WEBHOOK_TOKEN`: o token deriva da `APP_KEY` da Ficha. O plano `free` também foi semeado.
-Pendente: a cópia de segurança diária só inclui o banco `oficialdata`, não o `ficha` nem o `ficha_storage`.
+Cópia de segurança própria, diária às 03:30: banco, arquivos e `.env.ficha`, neste servidor (3) e na segunda
+máquina (14). Restauração provada em banco descartável em 03/12/2026. Os arquivos vão em pacote datado, não em
+espelho eterno, porque a Ficha apaga PDF vencido de propósito.
+Isolamento: `CONNECT` retirado de `PUBLIC` nos bancos `oficialdata` e `ficha`; o usuário `ficha` é recusado no
+`oficialdata`. Limite: a OficialData usa o superusuário `postgres`, que ainda enxerga todos os bancos.
 
 Pré-requisito: os PRs da base (API de relatórios, prefixo do Asaas, papel ficha) e do motor no ar, e
 nenhum pedido da Ficha em andamento no banco `oficialdata`.
@@ -215,7 +219,9 @@ nenhum pedido da Ficha em andamento no banco `oficialdata`.
    `config:cache` nos três contêineres da Ficha.
 8. **OficialData:** tirar `FICHA_URL` e `FICHA_COMPRA` do `.env`, `config:cache`, `route:cache`, workers.
    Conferir `/api/health` e a Ficha respondendo pelo `app-ficha`.
-9. Restos no banco `oficialdata` (planos `ficha_*`, conta 700, `ficha_pedidos` vazia): só com OK.
+9. Restos no banco `oficialdata`: planos `ficha_*` e conta 700 apagados em 03/12/2026 (OK do Felipe; linhas
+   copiadas antes). Ficam a tabela `ficha_pedidos`, vazia, porque o código é o mesmo e a agenda a lê, e os dois
+   registros de aceite da conta 700 em `consent_logs`. A conta parceira 161 é necessária.
 
 Voltar atrás: tirar as três linhas do passo 4 do `.env`, `docker compose up -d --no-deps app-ficha` e
 parar `worker-ficha` e `scheduler-ficha`; a Ficha volta a rodar no banco `oficialdata`. Depois do passo 8,
@@ -302,6 +308,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: cópia de segurança própria, acesso entre os bancos fechado e restos da Ficha tirados do
+  banco `oficialdata`.
 - 2026-12-03: **virada feita**: a Ficha roda no banco `ficha`, com contêineres e configuração próprios, e
   orça pela API. Provado sem custo: páginas, login do admin, orçamento do imóvel. Nenhum pedido pago ainda.
 - 2026-12-03: área logada refeita pelo protótipo aprovado (fichário de pedidos, ficha com carimbo e lista
