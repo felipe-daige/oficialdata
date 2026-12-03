@@ -1505,7 +1505,7 @@ tags: [backlog]
 - [ ] 2026-09-24 — Juntas ES/MG: login gov.br + encadeamento + keep-alive + alerta NO AR (sessões vivas); falta gateway que pague a guia (DUA/DAE por QR Pix — decisão: Asaas, conta PJ a abrir pelo dono), robô de pedido e 1º pedido pago ([junta comercial](provedores/jucer/junta-comercial-ro.md) · [payments](produtos/payments.md)).
 - [ ] 2026-09-10 — ES/JUCEES reabriu: `simplifica.es.gov.br` respondia `drop` ao IP alemão e devolve `200` do host de São Paulo. Medição de borda — exercer o fluxo real antes de prometer a UTAM ([junta comercial](provedores/jucer/junta-comercial-ro.md)).
 
-- [ ] 2026-09-09 — Pós-migração: auditoria confirmou coleta/backup; restabelecer sysstat e logrotate, revisar slices, reconciliar timezone host/PostgreSQL e comprovar SMTP ([observabilidade](operacao/observabilidade.md)).
+- [ ] 2026-09-09 — Pós-migração: auditoria confirmou coleta/backup; restabelecer sysstat (logrotate voltou em 03/12/2026, `scripts/telemetria/logrotate-oficialdata`), revisar slices, reconciliar timezone host/PostgreSQL e comprovar SMTP ([observabilidade](operacao/observabilidade.md)).
 
 - [x] 2026-09-06 — Remover a última seleção na etapa 2 de [Consultas](produtos/consulta-cnpj/README.md) limpa os documentos e retorna ao catálogo, sem marcações residuais.
 

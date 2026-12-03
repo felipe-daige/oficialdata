@@ -16,6 +16,21 @@ class CanariosHttpPublicos
 {
     public const INTERVALO_MINUTOS = 360;
 
+    /** Reteste de alvo em falha. */
+    public const RETESTE_MINUTOS = 10;
+
+    /**
+     * Reteste do DataJud: a API do CNJ responde 429 por fila cheia (docs/provedores/cnj/README.md). Com
+     * dezenas de índices fora, insistir de 10 em 10 min eram 2 a 3 mil chamadas por dia (03/12/2026).
+     */
+    public const RETESTE_DATAJUD_MINUTOS = 60;
+
+    /** Os índices do DataJud são uma origem só: avisam juntos (`JuntasSessaoVigia`). */
+    public static function ehDataJud(string $alvo): bool
+    {
+        return str_starts_with($alvo, 'http_datajud_');
+    }
+
     /** @return array<string, array<string, mixed>> contrato de cada entrada/camada, sem segredos */
     public static function catalogo(): array
     {
