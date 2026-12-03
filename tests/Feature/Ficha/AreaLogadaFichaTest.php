@@ -115,7 +115,7 @@ it('Plano e crédito diz o que o crédito ainda paga e liga cada ficha da régua
         'description' => 'Relatório · 111.444.777-35', 'source_type' => RelatorioPedido::class, 'source_id' => $r->id]);
 
     $this->actingAs($u)->get($this->h.'/conta/plano')->assertOk()
-        ->assertSee('Restam R$ 89,35 de crédito.')->assertSee('<mark>1 Pronto para anunciar</mark>', false)
+        ->assertSeeInOrder(['Crédito do plano</h2>', 'R$ 89,35', 'Saldo da conta</h2>', 'R$ 40,00'], false)->assertSee('<mark>1 Pronto para anunciar</mark>', false)
         ->assertSee('data-mov="'.$debito->id.'"', false)->assertSee('Matrícula 48213, Campinas, SP')
         ->assertSee('- R$ 109,65')->assertSee('- R$ 23,86')->assertSee('+ R$ 199,00')->assertSee('O mês começou com R$ 199,00.')
         ->assertDontSee('111.444.777-35')->assertSee('Ver os planos');

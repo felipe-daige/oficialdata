@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-02
+atualizado: 2026-12-03
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 03/12/2026 — Layout de Pedidos e Plano e crédito na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 02/12/2026 — Duas réplicas por padrão na [fila da API](plataforma/api/README.md).
 - [x] 2026-12-02 — Taxa por família nos 4 do RI Digital que faltavam e card com a nossa taxa + "cartório após o pedido" ([ONR](provedores/onr/produtos-novos.md)); destaque da documentação abre por IPTU e busca nacional (Beta no desenho).
 - [ ] 2026-12-03: PDPJ ao lado da própria só no TJMG; medir TJRJ (DCP só por número), TJCE (PJe 2º grau só por número) e TJAL (eproc por documento fora do catálogo) antes de acrescentar em `advocacia.pdpj_ao_lado_da_propria` ([registro](provedores/tjmg/README.md#log)).

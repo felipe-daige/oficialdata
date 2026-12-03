@@ -63,6 +63,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   (POST com CSRF), porque antivírus de e-mail abre links sozinho. Comprador da Ficha não ganha cadastro
   de empresa própria (o documento da compra não é conferido). Liga com `FICHA_COMPRA`.
   Pendente, menor: teto diário de links por e-mail, tempo de resposta igual para e-mail com e sem conta.
+- [x] Pedidos e Plano e crédito com conteúdo centralizado e layout responsivo.
 - [x] Equipe do plano (02/12/2026): ver "Equipe" abaixo.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
   (DNS, TLS, remetente de e-mail, robots e sitemap).
@@ -308,6 +309,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-03 — Pedidos centraliza as três opções da primeira compra e o fichário. Plano e crédito mostra crédito e saldo lado a lado, com extrato e gestão da assinatura abaixo.
 
 - 2026-12-03: a lista "antes de assinar" da tela passou a tirar o IPTU quando a certidão vem negativa, como o PDF.
 - 2026-12-03: cópia de segurança própria, acesso entre os bancos fechado e restos da Ficha tirados do
