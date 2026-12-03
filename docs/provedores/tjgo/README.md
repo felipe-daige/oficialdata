@@ -259,7 +259,7 @@ hipótese de correspondência. Não houve lotes, débito a clientes ou emissão 
 
 ## Log
 
-- 2026-12-03 — Venda por grau na tela e na API, com a ficha de todas as linhas pela rota pública ([contrato](projudi.md#consulta-por-grau--03122026)); combinada vira motor interno. Prova em produção pendente.
+- 2026-12-03 — Venda por grau na tela e na API, com a ficha de todas as linhas pela rota pública ([contrato](projudi.md#consulta-por-grau--03122026)); combinada vira motor interno. Provada em produção no mesmo dia, com e sem processo.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-07 — Revisada a pergunta de cobertura integral: processos parcialmente homologados e certidões sem integração; corrigida no contrato a pendência de paginação já comprovada pelo ledger de 23/09.
 
