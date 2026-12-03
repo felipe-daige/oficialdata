@@ -45,7 +45,9 @@ test('escritas e outros produtos sempre releem o estado atual', function (string
 })->with([
     ['POST', '/app/processos/monitorar'],
     ['POST', '/app/consulta/nova/fontes/calcular-custo'],
-    ['GET', '/app/consultas'],
+    ['POST', '/app/consultas'],
+    ['GET', '/app/consultas/cadeia-dominial'],
+    ['GET', '/app/relatorios'],
     ['GET', '/'],
 ]);
 
@@ -99,7 +101,7 @@ test('painel e acervo renderizam sem milhares de consultas repetidas', function 
     DB::disableQueryLog();
     expect(count($queries))->toBeLessThan(250);
     Http::assertNothingSent();
-})->with(['/app/processos', '/app/processos/acervo']);
+})->with(['/app/processos', '/app/processos/acervo', '/app/consultas']);
 
 test('campos internos e relacoes de uma pagina nao consultam o acordo por item do acervo', function () {
     $user = User::factory()->create();
@@ -116,3 +118,16 @@ test('campos internos e relacoes de uma pagina nao consultam o acordo por item d
     expect(DB::getQueryLog())->toBeEmpty();
     DB::disableQueryLog();
 });
+
+test('a tela de consultas mostra o mesmo catalogo e preco que o calculo sem reaproveitamento', function (string $plano) {
+    $user = usuarioNoPlano($plano);
+    $tela = $this->actingAs($user)->get('/app/consultas?roadmap=1')->assertOk();
+
+    // Depois da tela, porque é a 1ª requisição que cria a conta. Fora das telas reaproveitadas cada
+    // preço relê conta e plano.
+    app()->instance('request', Request::create(request()->getSchemeAndHttpHost().'/app/relatorios'));
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+
+    expect(json_encode($tela->viewData('gruposFontes')))->toBe(json_encode($catalogo->grupos(null, $user->id)))
+        ->and(json_encode($tela->viewData('kits')))->toBe(json_encode($catalogo->kits($user->id)));
+})->with(['free', 'essencial', 'escritorio']);
