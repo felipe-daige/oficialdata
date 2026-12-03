@@ -147,7 +147,7 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Pendente
 
-- [ ] Recoletar 18/10 a 01/12/2026 depois do deploy da correção de 01/12 (dias úteis com ~2 mil dos ~10 mil do 1º grau; 1º grau e EF vazios desde 25/11).
+- [x] Recoletar 18/10 a 01/12/2026 depois do deploy da correção de 01/12 (contagem por dia no banco em 03/12/2026, de 25/08 a 02/12: todo dia útil com 1º grau, EF e 2º grau; baixos só 07/09, 12/10, 02/11 e 20/11, feriados, e 30/10 no 2º grau). `tjsp:calendario-distribuicao` não serve de prova hoje: a tabela `eproc_distribuicao_coletas` não existe em produção e todo dia sai `sem_evidencia`.
 - [ ] Decidir o que fazer com processo que saiu da lista publicada (pode ter virado sigiloso): hoje continua no índice.
 
 - [ ] Ficha do 2º grau do eproc do TJSP: a porta não abre (2026-10-07). Medir o caminho (eproc2g `consulta_unificada`?) para ter o CPF mascarado também no 2º grau.
@@ -164,7 +164,8 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Log
 
-- 2026-12-03: 22/10 do 1º grau falhava com `out of shared memory`. Causa reproduzida em teste: `updateOrCreate` abre um savepoint por linha nova e cada um segura um lock até o commit do dia (60 linhas, 63 locks; o banco comporta ~6.400). Trocado por `firstOrNew` + `save`, sem mexer na configuração do Postgres. Recoleta de 22/10 pendente do deploy.
+- 2026-12-03: Recoleta concluída. 2º grau de 01/09 (estava vazio): 2.306. 1º grau: 01/09 (10.459, EF 75), 18/09 (10.753, EF 93), 23/09 (11.434, EF 149) e 22/10 (2.482 para 12.546, EF 2.034); 30/10 do 2º grau tem 638 na própria lista, não era lacuna. Em 22/10, 11 processos já gravados tinham saído da lista e ficaram no índice (`fora_da_lista`). Vigilâncias e radares: nenhum processo novo.
+- 2026-12-03: 22/10 do 1º grau falhava com `out of shared memory`. Causa reproduzida em teste: `updateOrCreate` abre um savepoint por linha nova e cada um segura um lock até o commit do dia (60 linhas, 63 locks; o banco comporta ~6.400). Trocado por `firstOrNew` + `save`, sem mexer na configuração do Postgres.
 - 2026-12-02: Venda por grau (Felipe: consultas sempre separadas): `tjsp_eproc_distribuicao_primeiro_grau` e `_segundo_grau` fixam o grau nos parâmetros e o provider filtra a coluna `grau`. A combinada saiu da vitrine e da liberação (registrada só para resultados antigos); a vigilância de cada grau passa a ler o índice do grau dela, e não mais os dois graus.
 - 2026-12-01: Coleta do 1º grau e da EF parada desde 25/11 (o host corta agente de navegador) e dias parciais desde 18/10 (processo que saía da lista revertia a gravação inteira e abortava o comando): corrigidos. A prova passou a ser cada número publicado estar gravado; quem saiu da lista fica e é contado em `fora_da_lista`. Recoleta de 18/10 em diante pendente do deploy.
 - 2026-10-20 — Base EF (Fazenda Pública/Jefaz/execução fiscal) entra no índice: lista própria `consulta_1gef`, coluna `base`, retroativo desde 01/07.
