@@ -12,6 +12,7 @@ use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\SaldoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -76,7 +77,9 @@ beforeEach(function () {
     Storage::fake('local');
     config(['rpa.onr.cobertura_por_uf.SP.valor' => 7.62, 'api.relatorios.contas' => [], 'api.relatorios.isentas' => [],
         'api.relatorios.isentas_teto_dia' => 500]);
-    $cat = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
+    // O catálogo fica com o registro de verdade (a matriz e o job leem as fontes reais); só a disponibilidade é forçada.
+    // O preço e a trava de venda saem das fontes falsas, que a `DocumentosApi` pede ao registro do container.
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class, [app(FonteRegistry::class)])->makePartial();
     $cat->shouldReceive('chavesDisponiveis')->andReturn(['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao']);
     app()->instance(CatalogoFontesAvulsas::class, $cat);
     fontesDocFalsas();
@@ -127,4 +130,73 @@ it('trava de venda da fonte vira liberado false com o motivo', function () {
     [, , $t] = contaDocumentos();
     $this->postJson('/v1/orcamento/documento/matricula', corpoMatriculaDoc(), hDocumentos($t))->assertOk()
         ->assertJsonPath('data.0.liberado', false)->assertJsonPath('data.0.motivo', 'Caixa do cartório baixo.');
+});
+
+it('abre um lote a R$ 0, sem débito, com a referência', function () {
+    Bus::fake();
+    [, $owner, $t] = contaDocumentos();
+    $protocolo = $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc(['referencia' => 'ficha-1', 'emolumento_max' => 44.10]), hDocumentos($t))
+        ->assertStatus(202)->assertJsonPath('header.price', 0.0)->assertJsonPath('header.billable', false)
+        ->assertJsonPath('data.0.referencia', 'ficha-1')->assertJsonPath('data.0.status', 'processando')->json('data.0.protocolo');
+
+    $lote = ConsultaLote::findOrFail((int) $protocolo);
+    expect(ConsultaLote::count())->toBe(1)->and($lote->origem)->toBe(ConsultaLote::ORIGEM_PARCEIRO)->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and($lote->user_id)->toBe($owner->id)->and($lote->fontes_selecionadas)->toBe(['registradores_matricula'])
+        ->and(data_get($lote->resultado_resumo, 'documento_parceiro.referencia'))->toBe('ficha-1')
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(74.48)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.emolumento'))->toBe(44.1)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+    Bus::assertBatched(fn ($batch) => $batch->jobs->count() === 1);
+});
+
+it('mesma referência devolve o mesmo protocolo', function () {
+    Bus::fake();
+    [, , $t] = contaDocumentos();
+    $corpo = corpoMatriculaDoc(['referencia' => 'ficha-7', 'emolumento_max' => 77.00]);
+    $a = $this->postJson('/v1/documentos/inteiro-teor', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+    $b = $this->postJson('/v1/documentos/inteiro-teor', $corpo, hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+
+    expect($b)->toBe($a)->and(ConsultaLote::count())->toBe(1);
+});
+
+it('pesquisa prévia abre o lote da pessoa no estado, ligado à prévia', function () {
+    Bus::fake();
+    [, , $t] = contaDocumentos();
+    $protocolo = $this->postJson('/v1/documentos/pesquisa-previa', corpoPreviaDoc(['referencia' => 'ficha-3', 'emolumento_max' => 7.62]), hDocumentos($t))
+        ->assertStatus(202)->json('data.0.protocolo');
+
+    expect(ConsultaLote::findOrFail((int) $protocolo)->fontes_selecionadas)->toBe(['pesquisa_previa_bens']);
+    Bus::assertBatched(fn ($batch) => data_get($batch->jobs->first(), 'alvo.referencia_id') === (int) $protocolo
+        && data_get($batch->jobs->first(), 'alvo.uf') === 'SP');
+});
+
+it('recusa se o cartório subiu depois do Pix', function () {
+    Bus::fake();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc(['referencia' => 'ficha-1', 'emolumento_max' => 40]), hDocumentos($t))
+        ->assertStatus(422)->assertJsonPath('errors.0', fn ($m) => str_contains($m, 'subiu'));
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('o teto do dia soma relatórios e documentos', function () {
+    Bus::fake();
+    [, $owner, $t] = contaDocumentos();
+    config(['api.relatorios.isentas_teto_dia' => 100]);
+    ConsultaLote::create(['user_id' => $owner->id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+        'origem' => ConsultaLote::ORIGEM_PARCEIRO, 'tab_id' => 'doc-ficha-0', 'resultado_resumo' => ['documento_parceiro' => ['preco' => ['emolumento' => 60.0]]]]);
+
+    $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc(['referencia' => 'ficha-1', 'emolumento_max' => 44.10]), hDocumentos($t))
+        ->assertStatus(422)->assertJsonPath('errors.0', 'O limite diário de cartório desta conta foi atingido.');
+    expect(app(App\Services\Api\CartorioIsentoHoje::class)->valor(App\Models\Account::where('owner_user_id', $owner->id)->firstOrFail()))->toBe(60.0);
+});
+
+it('o fechamento preserva documento_parceiro', function () {
+    [, $owner] = contaDocumentos();
+    $lote = ConsultaLote::create(['user_id' => $owner->id, 'status' => ConsultaLote::STATUS_PROCESSANDO, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+        'origem' => ConsultaLote::ORIGEM_PARCEIRO, 'fontes_selecionadas' => ['registradores_matricula'],
+        'resultado_resumo' => ['documento_parceiro' => ['referencia' => 'ficha-1', 'preco' => ['total' => 74.48]]]]);
+
+    app(App\Services\Consultas\FecharLoteService::class)->fechar($lote->id, ['engine' => 'laravel', 'modo' => 'documento']);
+
+    expect(data_get($lote->fresh()->resultado_resumo, 'documento_parceiro.referencia'))->toBe('ficha-1');
 });

@@ -41,26 +41,44 @@ class LoteRelatorio
     /** @param list<string> $fontes */
     public function abrir(RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa): ConsultaLote
     {
-        $tipoPessoa = (string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa);
+        return $this->abrirLote((int) $pedido->user_id, (string) ($alvo['tipo_pessoa'] ?? $pedido->tipo_pessoa), $pedido->finalidade, $alvo, $fontes,
+            'relatorio-'.$pedido->id.'-'.$etapa, ConsultaLote::ORIGEM_RELATORIO, [], $pedido->tipo === 'bens',
+            antesDoJob: fn (ConsultaLote $lote) => $this->registrar($pedido, $etapa, $lote->id),
+            nomeBatch: "relatorio-{$pedido->id}-{$etapa}", log: ['pedido' => $pedido->id, 'etapa' => $etapa]);
+    }
+
+    /**
+     * O lote a R$ 0 sem pedido de relatório: o mesmo motor, para quem já cobrou do lado de lá (documento de
+     * parceiro isento, `DocumentosApi`). `$referenciaNoAlvo` liga o lote à pesquisa prévia que ele abrir.
+     *
+     * @param  list<string>  $fontes
+     * @param  array<string, mixed>  $resumo
+     * @param  (callable(ConsultaLote): void)|null  $antesDoJob
+     * @param  array<string, mixed>  $log
+     */
+    public function abrirLote(int $userId, string $tipoPessoa, ?string $finalidade, array $alvo, array $fontes, string $tabId, string $origem,
+        array $resumo = [], bool $referenciaNoAlvo = false, ?callable $antesDoJob = null, ?string $nomeBatch = null, array $log = []): ConsultaLote
+    {
         $matriz = $this->matriz->montar($fontes, [$alvo], Modo::OFERTA);
         $aplicaveis = $matriz->fontesDe($alvo);
         $sensivel = $this->catalogo->selecaoTemSensivel($aplicaveis);
 
-        $lote = ConsultaLote::create([
-            'user_id' => $pedido->user_id,
+        $lote = ConsultaLote::create(array_filter([
+            'user_id' => $userId,
             'cliente_id' => null,
             'plano_id' => null,
             'fontes_selecionadas' => $aplicaveis,
             'status' => ConsultaLote::STATUS_PROCESSANDO,
             'total_participantes' => 1,
             'creditos_cobrados' => 0,
-            'tab_id' => 'relatorio-'.$pedido->id.'-'.$etapa,
-            'origem' => ConsultaLote::ORIGEM_RELATORIO,
+            'tab_id' => $tabId,
+            'origem' => $origem,
             // A finalidade declarada no pedido vale para as fontes sensíveis que ele roda.
-            'sensivel_finalidade' => $sensivel ? $pedido->finalidade : null,
+            'sensivel_finalidade' => $sensivel ? $finalidade : null,
             'sensivel_base_legal' => $sensivel ? config('advocacia.sensivel.base_legal') : null,
             'sensivel_declarado_em' => $sensivel ? now() : null,
-        ]);
+            'resultado_resumo' => $resumo ?: null,
+        ], fn ($v) => $v !== null) + ['cliente_id' => null, 'plano_id' => null]);
 
         if (($alvo['tipo'] ?? null) === 'participante') {
             $lote->participantes()->syncWithoutDetaching([(int) $alvo['id']]);
@@ -71,7 +89,9 @@ class LoteRelatorio
             $this->persistencia->gravarFontesExcluidas($lote->id, (string) $alvo['tipo'], (int) $alvo['id'], $exclusoes);
         }
 
-        $this->registrar($pedido, $etapa, $lote->id);
+        if ($antesDoJob !== null) {
+            $antesDoJob($lote);
+        }
 
         if ($aplicaveis === []) {
             $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now()]);
@@ -79,7 +99,7 @@ class LoteRelatorio
             return $lote;
         }
 
-        if ($pedido->tipo === 'bens') {
+        if ($referenciaNoAlvo) {
             $alvo['referencia_tipo'] = 'consulta_lote';
             $alvo['referencia_id'] = $lote->id;
         }
@@ -88,7 +108,7 @@ class LoteRelatorio
             loteId: $lote->id,
             alvoTipo: (string) $alvo['tipo'],
             alvoId: (int) $alvo['id'],
-            userId: (int) $pedido->user_id,
+            userId: $userId,
             tabId: (string) $lote->tab_id,
             consultasIncluidas: $this->catalogo->atributosDe($aplicaveis, $tipoPessoa),
             alvo: $alvo,
@@ -99,13 +119,11 @@ class LoteRelatorio
 
         $loteId = $lote->id;
         Bus::batch([$job])
-            ->name("relatorio-{$pedido->id}-{$etapa}-{$loteId}")
-            ->then(fn () => app(FecharLoteService::class)->fechar($loteId, resumo: ['engine' => 'laravel', 'modo' => 'relatorio']))
+            ->name(($nomeBatch ?? $tabId).'-'.$loteId)
+            ->then(fn () => app(FecharLoteService::class)->fechar($loteId, resumo: ['engine' => 'laravel', 'modo' => $origem]))
             ->dispatch();
 
-        Log::info('relatorio: lote aberto', [
-            'pedido' => $pedido->id, 'etapa' => $etapa, 'lote' => $loteId, 'fontes' => $aplicaveis,
-        ]);
+        Log::info('relatorio: lote aberto', $log + ['lote' => $loteId, 'origem' => $origem, 'fontes' => $aplicaveis]);
 
         return $lote;
     }

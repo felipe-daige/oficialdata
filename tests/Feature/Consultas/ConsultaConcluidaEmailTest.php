@@ -178,6 +178,21 @@ it('lote de API não recebe o e-mail (quem avisa ali é o webhook)', function ()
     Notification::assertNotSentTo($user, ConsultaConcluidaNotification::class);
 });
 
+/** Documento de parceiro (Ficha do Imóvel): quem avisa o cliente é o parceiro, nunca a conta parceira por e-mail. */
+it('lote de parceiro não recebe o e-mail', function () {
+    Storage::fake('local');
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = userQueQuerOKit($userId);
+    ConsultaLote::whereKey($loteId)->update(['origem' => ConsultaLote::ORIGEM_PARCEIRO]);
+
+    resultadoComFontes($loteId, $participanteId, $userId, ['cnd_federal' => ['Negativa', true]]);
+
+    Notification::fake();
+    app(FecharLoteService::class)->fechar($loteId, resumo: []);
+
+    Notification::assertNotSentTo($user, ConsultaConcluidaNotification::class);
+});
+
 /**
  * 🔴 O bug que motivou esta rodada. A ficha investigativa grava `status: "Positiva"` para dizer
  * *encontrei* — é o produto, não uma dívida. O e-mail rodava `CertidaoBadge` em toda fonte e

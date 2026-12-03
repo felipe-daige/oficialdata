@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Account;
+use App\Models\ConsultaLote;
 use App\Services\Api\DocumentosApi;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Api\RespostaApi;
@@ -33,6 +34,42 @@ class DocumentosApiController extends Controller
         } catch (RuntimeException $e) {
             return RespostaApi::erroTransporte(422, 'Orçamento recusado.', [$e->getMessage()], $request);
         }
+    }
+
+    public function pedir(Request $request, string $doc): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validar($request, $doc, true);
+
+        try {
+            $lote = $this->documentos->pedir($this->conta(), $doc, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$this->projetar($lote)],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function projetar(ConsultaLote $lote): array
+    {
+        $s = $this->documentos->situacao($lote);
+
+        return [
+            'protocolo' => (string) $lote->id,
+            'referencia' => data_get($lote->resultado_resumo, 'documento_parceiro.referencia'),
+            'status' => $s['status'],
+            'motivo' => $s['motivo'],
+            // Sem débito do lado de cá: é quanto o parceiro devolve ao cliente dele.
+            'devolvido' => $s['devolvido'],
+            'preco' => $s['preco'],
+            'em_conferencia' => $s['em_conferencia'],
+            'prazo' => $s['prazo'],
+            'documento_url' => $s['status'] === 'pronto' ? "/v1/documentos/{$lote->id}/arquivo" : null,
+        ];
     }
 
     private function porta(Request $request): ?JsonResponse
