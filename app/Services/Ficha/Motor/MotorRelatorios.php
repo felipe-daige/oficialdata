@@ -25,6 +25,16 @@ interface MotorRelatorios
      */
     public function orcar(User $dono, array $pedido): array;
 
+    /**
+     * Certidão por tipo: o preço de uma cotação aberta por `orcar()` (que devolveu `cotando`), com o desconto
+     * do plano, ou `['cotando' => true, 'cotacao' => id]` enquanto o robô cota.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws RuntimeException cotação vencida, que falhou ou que não existe: mensagem pronta para a tela
+     */
+    public function cotacao(User $dono, int $id): array;
+
     /** Dá para vender agora? Conferido antes do Pix: depois de pago, o cartório não devolve. */
     public function vende(array $pedido, array $preco): bool;
 

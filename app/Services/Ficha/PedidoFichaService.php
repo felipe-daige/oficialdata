@@ -71,6 +71,26 @@ class PedidoFichaService
     public function cotar(array $dados, string $produto = 'posso-comprar', ?User $conta = null): array
     {
         $preco = $this->motor->orcar($conta?->accountOwner() ?? new User, $this->pedido($dados, $produto));
+        // Certidão por tipo: o cartório é cotado pelo robô e o preço chega por `cotacao()`.
+        if ($preco['cotando'] ?? false) {
+            return $preco;
+        }
+
+        return $preco + ['pix' => $conta === null ? $preco['total'] : $this->pix($conta, $preco)];
+    }
+
+    /**
+     * O preço de uma cotação de certidão por tipo, com o desconto do plano e o Pix, ou `['cotando' => true]`.
+     *
+     * @return array<string, mixed>
+     */
+    public function cotacao(string $produto, int $id, ?User $conta = null): array
+    {
+        $this->modo($produto);
+        $preco = $this->motor->cotacao($conta?->accountOwner() ?? new User, $id);
+        if ($preco['cotando'] ?? false) {
+            return $preco;
+        }
 
         return $preco + ['pix' => $conta === null ? $preco['total'] : $this->pix($conta, $preco)];
     }
@@ -83,7 +103,13 @@ class PedidoFichaService
         }
 
         $pedidoR2 = $this->pedido($dados, $produto, $conta, true);
-        $preco = $this->motor->orcar($conta?->accountOwner() ?? new User, $pedidoR2);
+        // Certidão por tipo: o preço é o da cotação que o cliente viu (o robô não cota de novo aqui).
+        $preco = isset($pedidoR2['certidao'])
+            ? $this->motor->cotacao($conta?->accountOwner() ?? new User, (int) ($pedidoR2['cotacao'] ?? 0))
+            : $this->motor->orcar($conta?->accountOwner() ?? new User, $pedidoR2);
+        if ($preco['cotando'] ?? false) {
+            throw new RuntimeException('O cartório ainda está calculando o valor. Espere o preço aparecer e tente de novo.');
+        }
         // Antes da conta e do Pix: depois de pago, o cartório não devolve. O texto da trava fala da
         // conta OficialData e não vai para o público.
         if (! $this->motor->vende($pedidoR2, $preco)) {
@@ -327,12 +353,14 @@ class PedidoFichaService
         $apagados = 0;
         FichaPedido::whereIn('status', [FichaPedido::PRONTO, FichaPedido::ATENCAO, FichaPedido::EXPIRADO])
             ->where('created_at', '<', now()->subMonthsNoOverflow(self::MESES_DADOS))
-            ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->motor->resultado->gatilhos'))
+            ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->motor->resultado->gatilhos')
+                ->orWhereNotNull('dados->certidao->campos'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
                     $dados = (array) $p->dados;
                     // Os motivos do semáforo podem citar o vendedor pelo nome.
-                    unset($dados['vendedores'], $dados['pessoa'], $dados['motor']['resultado']['gatilhos']);
+                    // Os campos da certidão por tipo podem ter CPF e nome de terceiros (propriedade, pacto).
+                    unset($dados['vendedores'], $dados['pessoa'], $dados['motor']['resultado']['gatilhos'], $dados['certidao']['campos']);
                     $p->update(['dados' => $dados]);
                     $apagados++;
                 }
@@ -506,6 +534,22 @@ class PedidoFichaService
     {
         $doc = DocumentosFicha::doProduto($produto);
         $texto = fn (string $chave) => trim((string) data_get($dados, $chave, ''));
+        if ($doc['campos'] === 'certidao') {
+            $chave = count($doc['tipos']) === 1 ? $doc['tipos'][0] : $texto('certidao.chave');
+            if (! in_array($chave, $doc['tipos'], true)) {
+                throw new RuntimeException('Escolha a certidão.');
+            }
+            $campos = array_map(fn ($v) => trim((string) $v), array_filter((array) data_get($dados, 'certidao.campos', []), fn ($v) => is_scalar($v) && trim((string) $v) !== ''));
+            ksort($campos);
+            $pedido = ['tipo' => 'documento', 'documento' => $doc['slug'], 'certidao' => ['chave' => $chave, 'uf' => strtoupper($texto('certidao.uf')),
+                'municipio' => $texto('certidao.municipio'), 'cartorio' => (int) $texto('certidao.cartorio'), 'pedido_por' => $texto('certidao.pedido_por'),
+                'campos' => $campos, 'finalidade' => $texto('certidao.finalidade') ?: '2']];
+            if (($cotacao = (int) data_get($dados, 'cotacao', 0)) > 0) {
+                $pedido['cotacao'] = $cotacao;
+            }
+
+            return $comSolicitante ? $pedido + ['solicitante' => $this->solicitante($dados, $conta)] : $pedido;
+        }
         if ($doc['campos'] === 'pessoa') {
             return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => strtoupper($texto('uf')),
                 'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),

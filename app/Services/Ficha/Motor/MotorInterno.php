@@ -43,6 +43,11 @@ class MotorInterno implements MotorRelatorios
         return ['nosso' => (float) $preco['nosso'], 'emolumento' => (float) $preco['emolumento'], 'total' => (float) $preco['total']];
     }
 
+    public function cotacao(User $dono, int $id): array
+    {
+        throw new RuntimeException('Este documento ainda não está à venda.');
+    }
+
     public function vende(array $pedido, array $preco): bool
     {
         if (($pedido['tipo'] ?? null) === 'documento') {

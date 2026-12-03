@@ -74,8 +74,15 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   ([relatorios.md](../plataforma/api/relatorios.md), seção Documentos). Preço = taxa do Gratuito (29,90 / 29,90 / 39,90)
   + execução de R$ 0,48 na matrícula e no inteiro teor + cartório; o plano desconta só a taxa. Quem pede a matrícula ou a
   certidão é o dono da conta ou, sem documento na conta, quem preenche o formulário (o Pix usa o mesmo documento).
-  No papel `oficialdata` o documento recusa antes do Pix. Próximas fases: as 11 certidões por tipo (cotação no robô),
-  quem foi dono antes (orçamento do cartório), pesquisa qualificada (quando o portão abrir).
+  No papel `oficialdata` o documento recusa antes do Pix.
+- [x] Certidões por tipo do RI Digital (F2, 03/12/2026): ônus e alienações, propriedade e "Outras certidões do imóvel"
+  (as demais abertas em `CertidoesRiTipo`; quesitos e negativa de penhor seguem fechadas). R$ 39,90 + cartório, sem
+  execução. O formulário pede estado, cidade e cartório (rol do ONR lido no próprio código, `/documentos/cartorios/{uf}`),
+  a forma de pedir e os campos dela (`public/js/ficha-certidao.js`) e a finalidade. "Ver o valor exato" abre a cotação
+  no robô e a tela pergunta de novo a cada 3 s (`/documentos/{slug}/cotacao/{id}`) até o preço; o pedido guarda a
+  cotação e a OficialData confirma sem débito, ou cota de novo se ela venceu. Só cartório de preço tabelado; o que
+  orça depois responde que ainda não vendemos por aqui. Os campos da certidão (podem ter CPF e nome de terceiros)
+  saem na retenção de 6 meses. Próximas fases: quem foi dono antes (orçamento do cartório), pesquisa qualificada.
 - [x] Desconto do plano crescente: Entrada 10%, Corretor 15%, Imobiliária 20%, Rede 25% (Felipe, 03/12/2026; era
   10/10/15/20). Vale em todo pedido; depois do merge, `planos:semear` dos quatro no `app-ficha`.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
@@ -327,6 +334,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: certidões por tipo do RI Digital à venda pela loja (ônus, propriedade, outras), cotação no robô. Nenhum pedido real.
 - 2026-12-03: documentos avulsos do ONR (matrícula, inteiro teor, pesquisa prévia) à venda pela loja, preço do Gratuito,
   e desconto dos planos 10/15/20/25. Nenhum pedido real ainda.
 

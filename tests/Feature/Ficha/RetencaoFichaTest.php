@@ -95,3 +95,14 @@ it('o e-mail de pronto avisa o prazo', function () {
 
     expect((new RelatorioFichaProntoNotification($p))->toMail($p->user)->viewData['texto'])->toContain('6 meses')->not->toContain('—');
 });
+
+it('na certidão por tipo apaga os campos, que podem ter CPF e nome de terceiros, e guarda o cartório', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonths(7), ['produto' => 'documento-certidao-propriedade',
+        'dados' => ['tipo' => 'documento', 'documento' => 'certidao-propriedade', 'certidao' => ['chave' => 'registradores_certidao_propriedade', 'uf' => 'SP',
+            'municipio' => 'São Paulo', 'cartorio' => 1, 'pedido_por' => '6', 'campos' => ['tipo_pessoa' => 'PF', 'nome' => 'MARIA', 'documento' => '11144477735']]]]);
+
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+
+    $d = $p->fresh()->dados;
+    expect($d['certidao'])->not->toHaveKey('campos')->and($d['certidao']['cartorio'])->toBe(1)->and($d['certidao']['chave'])->toBe('registradores_certidao_propriedade');
+});

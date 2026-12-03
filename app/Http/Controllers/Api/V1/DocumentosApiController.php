@@ -90,6 +90,71 @@ class DocumentosApiController extends Controller
         return RespostaApi::erroTransporte(404, 'Protocolo ou documento não encontrado.', [], $request);
     }
 
+    public function cotarCertidao(Request $request, string $chave): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarCertidao($request, false);
+
+        try {
+            $p = $this->documentos->cotarCertidao($this->conta(), $chave, $dados);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Cotação recusada.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Cotação aberta.', data: [['cotacao' => $p->id, 'status' => 'cotando']],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    public function cotacaoCertidao(Request $request, string $id): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $c = $this->documentos->cotacao($this->conta(), (int) $id);
+
+        return $c === null ? $this->naoEncontrado($request) : RespostaApi::sucessoSemCobranca([$c], $request);
+    }
+
+    public function pedirCertidao(Request $request, string $chave): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarCertidao($request, true);
+
+        try {
+            $r = $this->documentos->pedirCertidao($this->conta(), $chave, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max'],
+                isset($dados['cotacao']) ? (int) $dados['cotacao'] : null);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+        // Ainda cotando: sem protocolo. O parceiro repete o mesmo pedido (mesma referência) até ele sair.
+        $data = $r['lote'] !== null ? $this->projetar($r['lote']) : ['protocolo' => null, 'referencia' => $dados['referencia'], 'status' => 'cotando'];
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$data], billable: false, price: 0.0, request: $request), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function validarCertidao(Request $request, bool $pedido): array
+    {
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0'],
+            'cotacao' => ['nullable', 'integer', 'min:1']] : [];
+
+        return $request->validate($comum + [
+            'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+            'municipio' => ['required', 'string', 'max:100'],
+            'cartorio' => ['required', 'integer', 'min:1'],
+            'pedido_por' => ['required', 'string', 'max:4'],
+            'campos' => ['present', 'array'],
+            'campos.*' => ['nullable', 'string', 'max:300'],
+            'finalidade' => ['nullable', Rule::in(['1', '2', '3', '4', '5'])],
+            'solicitante.documento' => ['nullable', 'string', 'max:20'],
+            'solicitante.nome' => ['nullable', 'string', 'max:200'],
+        ]);
+    }
+
     /** @return array<string, mixed> */
     private function projetar(ConsultaLote $lote): array
     {

@@ -43,12 +43,51 @@ class MotorApi implements MotorRelatorios
             throw new RuntimeException($this->motivo($r) ?? self::SEM_PRECO);
         }
         $p = (array) $r->json('data.0');
+        if ($this->documento($pedido) === 'certidao') {
+            if (! $r->successful() || (int) ($p['cotacao'] ?? 0) === 0) {
+                report(new RuntimeException('ficha: cotação da certidão respondeu '.$r->status()));
+                throw new RuntimeException(self::SEM_PRECO);
+            }
+
+            return ['cotando' => true, 'cotacao' => (int) $p['cotacao']];
+        }
         if (! $r->successful() || ! isset($p['nosso'], $p['emolumento'])) {
             report(new RuntimeException('ficha: orçamento da API respondeu '.$r->status()));
             throw new RuntimeException(self::SEM_PRECO);
         }
 
-        // O desconto do plano vale só sobre uma parte e tem piso de custo: a conta da OficialData.
+        return $this->comDesconto($dono, $p);
+    }
+
+    public function cotacao(User $dono, int $id): array
+    {
+        try {
+            $r = $this->http()->get("/v1/orcamento/certidao/cotacoes/{$id}");
+        } catch (\Throwable $e) {
+            report($e);
+            throw new RuntimeException(self::SEM_PRECO);
+        }
+        $p = (array) $r->json('data.0');
+        if ($r->status() === 404) {
+            throw new RuntimeException('Não achamos esta cotação. Veja o valor de novo.');
+        }
+
+        return match ($p['status'] ?? null) {
+            'cotando' => ['cotando' => true, 'cotacao' => $id],
+            'cotada' => $this->comDesconto($dono, $p),
+            'vencida' => throw new RuntimeException('O preço venceu. Veja o valor de novo.'),
+            default => throw new RuntimeException(is_string($p['motivo'] ?? null) && $p['motivo'] !== '' ? $p['motivo'] : self::SEM_PRECO),
+        };
+    }
+
+    /**
+     * O desconto do plano vale só sobre uma parte e tem piso de custo: a conta da OficialData.
+     *
+     * @param  array<string, mixed>  $p  o preço da API
+     * @return array{nosso: float, emolumento: float, total: float, liberado: bool}
+     */
+    private function comDesconto(User $dono, array $p): array
+    {
         $nosso = (float) $p['nosso'];
         $sobre = (float) ($p['desconto_sobre'] ?? 0);
         $margem = $dono->exists ? $this->entitlements->margemAvulsa($dono) : null;
@@ -87,8 +126,10 @@ class MotorApi implements MotorRelatorios
         // A referência é a idempotência do lado de lá: timeout nosso e reenvio dão no mesmo relatório.
         // Prazo curto: isto roda dentro do aviso de pagamento do Asaas, que não pode ficar pendurado. Se
         // estourar, o `conferir` reenvia com a mesma referência. O documento é o do cartório: sem marca.
-        $r = $this->http()->timeout(20)->post($documento ? "/v1/documentos/{$documento}" : "/v1/relatorios/{$rota}",
-            $corpo + ['referencia' => 'ficha-'.$pedido->id, 'emolumento_max' => $pedido->emolumento] + ($documento ? [] : ['marca' => 'ficha']));
+        // Certidão por tipo que ainda está sendo cotada volta sem protocolo: o `conferir` repete.
+        $r = $this->http()->timeout(20)->post($documento ? '/v1/documentos/'.preg_replace('#^documento/#', '', $rota) : "/v1/relatorios/{$rota}",
+            $corpo + ['referencia' => 'ficha-'.$pedido->id, 'emolumento_max' => $pedido->emolumento]
+            + ($documento ? array_filter(['cotacao' => $pedido->dados['cotacao'] ?? null]) : ['marca' => 'ficha']));
         if ($r->status() === 422) {
             throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou o pedido.');
         }
@@ -153,7 +194,13 @@ class MotorApi implements MotorRelatorios
      */
     private function corpo(array $pedido): array
     {
-        if (($doc = $this->documento($pedido)) !== null) {
+        if (($doc = $this->documento($pedido)) === 'certidao') {
+            $c = (array) $pedido['certidao'];
+
+            return ['certidao/'.$c['chave'], ['uf' => $c['uf'], 'municipio' => $c['municipio'], 'cartorio' => $c['cartorio'], 'pedido_por' => $c['pedido_por'],
+                'campos' => (array) $c['campos'], 'finalidade' => $c['finalidade']] + array_filter(['solicitante' => $pedido['solicitante'] ?? null])];
+        }
+        if ($doc !== null) {
             return ["documento/{$doc}", isset($pedido['pessoa'])
                 ? ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'finalidade' => $pedido['pessoa']['finalidade'], 'uf' => $pedido['uf']]
                 : array_filter(['imovel' => $pedido['imovel'], 'solicitante' => $pedido['solicitante'] ?? null])];

@@ -60,6 +60,9 @@ beforeEach(function () {
         'services.asaas.recebimento_ambiente' => 'producao', 'services.asaas.api_key' => 'x']);
     $GLOBALS['motor'] = ['orcamento' => ['nosso' => 129.0, 'emolumento' => 44.1, 'total' => 173.1, 'desconto_sobre' => 129.0, 'piso' => 8.0, 'liberado' => true, 'motivo' => null],
         'pedir' => [202, motorResposta(['protocolo' => '900', 'status' => 'fila'], 202)], 'cair' => false,
+        'cotacao' => ['cotacao' => 77, 'status' => 'cotada', 'taxa' => 39.9, 'execucao' => 0.0, 'nosso' => 39.9, 'emolumento' => 57.57, 'total' => 97.47,
+            'desconto_sobre' => 39.9, 'piso' => 19.9, 'versao' => 'v1', 'prazo' => 'em até 5 dias úteis', 'liberado' => true, 'motivo' => null],
+        'pedir_cert' => [202, motorResposta(['protocolo' => '900', 'status' => 'processando'], 202)],
         'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 173.1, 'em_conferencia' => false, 'documento_url' => null, 'documento_expira_em' => null]];
     Http::preventStrayRequests();
     Http::fake(function ($r) {
@@ -70,6 +73,9 @@ beforeEach(function () {
         }
 
         return match (true) {
+            str_contains($u, '/v1/orcamento/certidao/cotacoes/') => Http::response(motorResposta($m['cotacao'])),
+            str_contains($u, '/v1/orcamento/certidao/') => Http::response(motorResposta(['cotacao' => 77, 'status' => 'cotando'], 202), 202),
+            str_contains($u, '/v1/documentos/certidao/') => Http::response($m['pedir_cert'][1], $m['pedir_cert'][0]),
             str_contains($u, '/v1/documentos/900/arquivo') => Http::response('%PDF-1.4 documento', 200, ['Content-Type' => 'application/pdf']),
             str_contains($u, '/v1/documentos/900') => Http::response(motorResposta($m['status'])),
             str_contains($u, '/v1/documentos/') => Http::response($m['pedir'][1], $m['pedir'][0]),
@@ -384,4 +390,83 @@ it('pesquisa prévia avulsa pede pessoa, estado e finalidade', function () {
         'finalidade' => 'Inventário do meu pai']])->assertOk()->assertJson(['total' => 'R$ 37,52']);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/pesquisa-previa') && $r['uf'] === 'SP'
         && $r['documento'] === '11144477735' && $r['finalidade'] === 'Inventário do meu pai');
+});
+
+function motorCertDados(array $s = []): array
+{
+    return array_replace_recursive(['certidao' => ['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1', 'pedido_por' => '4', 'campos' => ['matricula' => '019.097'], 'finalidade' => '2'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+it('certidão: cotar abre a cotação no robô e devolve cotando', function () {
+    expect($this->svc->cotar(motorCertDados(), 'documento-certidao-onus'))->toMatchArray(['cotando' => true, 'cotacao' => 77]);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/certidao/registradores_certidao_onus' && $r['uf'] === 'SP'
+        && (int) $r['cartorio'] === 1 && $r['pedido_por'] === '4' && $r['campos']['matricula'] === '019.097');
+});
+
+it('certidão: a cotação pronta vem com o desconto do plano só na taxa', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'credits' => 0, 'cpf' => '52998224725']);
+    app(App\Services\Accounts\AccountService::class)->ensureForOwner($u);
+    AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'ficha_imobiliaria')->value('id'),
+        'status' => AccountSubscription::STATUS_ATIVA, 'ciclo' => 'mensal', 'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 499,
+        'asaas_subscription_id' => 'sub_c', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+
+    expect($this->svc->cotacao('documento-certidao-onus', 77, $u))->toMatchArray(['nosso' => 31.92, 'emolumento' => 57.57, 'total' => 89.49]);
+    motorApi(['cotacao' => ['cotacao' => 77, 'status' => 'cotando']]);
+    expect($this->svc->cotacao('documento-certidao-onus', 77, $u))->toMatchArray(['cotando' => true]);
+});
+
+it('certidão: paga com a cotação; enquanto a OficialData cota, o pedido espera e o conferir reenvia até o protocolo', function () {
+    motorApi(['pedir_cert' => [202, motorResposta(['protocolo' => null, 'referencia' => 'x', 'status' => 'cotando'], 202)]]);
+    $p = $this->svc->criar(motorCertDados(['cotacao' => 77]), '10.0.0.1', 'teste', 'documento-certidao-onus');
+    expect($p->valor)->toBe(97.47)->and($p->emolumento)->toBe(57.57)->and($p->dados['certidao']['chave'])->toBe('registradores_certidao_onus');
+    motorPagar($p);
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->fresh()->protocolo_oficialdata)->toBeNull();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao/registradores_certidao_onus') && $r['referencia'] === 'ficha-'.$p->id
+        && (int) $r['cotacao'] === 77 && (float) $r['emolumento_max'] === 57.57 && $r['solicitante']['documento'] === '52998224725');
+
+    motorApi(['pedir_cert' => [202, motorResposta(['protocolo' => '900', 'status' => 'processando'], 202)]]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->protocolo_oficialdata)->toBe(900);
+});
+
+it('certidão: cotação vencida ou que falhou não vira Pix', function (array $cotacao, string $msg) {
+    motorApi(['cotacao' => $cotacao]);
+
+    expect(fn () => $this->svc->criar(motorCertDados(['cotacao' => 77]), '10.0.0.1', 'teste', 'documento-certidao-onus'))->toThrow(RuntimeException::class, $msg);
+    expect(FichaPedido::count())->toBe(0);
+})->with([
+    'vencida' => [['cotacao' => 77, 'status' => 'vencida'], 'O preço venceu'],
+    'falhou' => [['cotacao' => 77, 'status' => 'falhou', 'motivo' => 'Este cartório calcula o valor depois do pedido.'], 'Este cartório calcula o valor depois do pedido.'],
+]);
+
+it('outras certidões: a certidão escolhida tem de ser uma das abertas da lista', function () {
+    expect($this->svc->cotar(motorCertDados(['certidao' => ['chave' => 'registradores_certidao_pacto']]), 'documento-outras-certidoes'))->toMatchArray(['cotando' => true]);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/certidao/registradores_certidao_pacto'));
+
+    expect(fn () => $this->svc->cotar(motorCertDados(['certidao' => ['chave' => 'registradores_certidao_onus']]), 'documento-outras-certidoes'))
+        ->toThrow(RuntimeException::class, 'Escolha a certidão.');
+    expect(fn () => $this->svc->cotar(motorCertDados(['certidao' => ['chave' => 'registradores_certidao_quesitos']]), 'documento-outras-certidoes'))
+        ->toThrow(RuntimeException::class, 'Escolha a certidão.');
+});
+
+it('certidão pela tela: cotar responde cotando com o endereço da consulta, que devolve o preço; pagar usa a cotação', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $dados = ['certidao' => ['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1', 'pedido_por' => '4', 'campos' => ['matricula' => '019.097'], 'finalidade' => '2']];
+
+    $this->postJson($h.'/documentos/certidao-onus/cotar', $dados)->assertOk()
+        ->assertJson(['cotando' => true, 'url' => $h.'/documentos/certidao-onus/cotacao/77']);
+    $this->getJson($h.'/documentos/certidao-onus/cotacao/77')->assertOk()
+        ->assertJson(['nosso' => 'R$ 39,90', 'cartorio' => 'R$ 57,57', 'total' => 'R$ 97,47', 'pix' => 'R$ 97,47', 'cotacao' => 77]);
+
+    $url = $this->postJson($h.'/documentos/certidao-onus/pagar', $dados + ['cotacao' => 77, 'aceite_termos' => '1',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk()->json('url');
+    expect(FichaPedido::sole()->dados['cotacao'])->toBe(77)->and($url)->toContain('/pedidos/');
+
+    motorApi(['cotacao' => ['cotacao' => 77, 'status' => 'cotando']]);
+    $this->getJson($h.'/documentos/certidao-onus/cotacao/77')->assertOk()->assertJson(['cotando' => true]);
+    motorApi(['cotacao' => ['cotacao' => 77, 'status' => 'vencida']]);
+    $this->getJson($h.'/documentos/certidao-onus/cotacao/77')->assertStatus(422)->assertJson(['erro' => 'O preço venceu. Veja o valor de novo.']);
 });

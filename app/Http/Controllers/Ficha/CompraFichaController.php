@@ -88,10 +88,39 @@ class CompraFichaController extends Controller
             'privado' => true,
             'conta' => $conta,
             // Conta sem CPF ou CNPJ: pede quem é o solicitante do documento.
-            'pedeSolicitante' => $conta !== null && $doc['campos'] === 'imovel' && ! ($dono?->cnpj ?: $dono?->cpf),
+            'pedeSolicitante' => $conta !== null && $doc['campos'] !== 'pessoa' && ! ($dono?->cnpj ?: $dono?->cpf),
+            // Certidão por tipo: as formas de pedir e os campos de cada uma, e os estados com cartório no rol.
+            'catalogo' => $doc['campos'] === 'certidao' ? collect($doc['tipos'])->mapWithKeys(fn ($chave) => [$chave => [
+                'nome' => \App\Support\Onr\CertidoesRiTipo::produto($chave)['nome'],
+                'pedidos' => collect(\App\Support\Onr\CertidoesRiTipo::pedidosDe($chave))->map(fn ($rotulo, $pp) => [
+                    'rotulo' => $rotulo, 'campos' => \App\Support\Onr\CertidoesRiTipo::campos($chave, (string) $pp)])->all(),
+            ]])->all() : [],
+            'ufsCartorio' => $doc['campos'] === 'certidao'
+                ? collect(array_keys(\App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDados()['ufs']))->sort()->values()->all() : [],
             'ufs' => ComposicaoEssencial::UFS,
             'ufInicial' => $ufInicial,
         ]));
+    }
+
+    /** Cidades e cartórios do estado, do rol do ONR que já vem no código (`CoberturaOnr`). */
+    public function cartorios(string $uf): JsonResponse
+    {
+        $this->exigirCompra();
+        $uf = strtoupper($uf);
+        $porMunicipio = \App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDaUf($uf);
+        abort_if($porMunicipio === [], 404);
+        $municipios = [];
+        foreach (array_keys($porMunicipio) as $municipio) {
+            $cartorios = [];
+            foreach (\App\Services\Consultas\Cartorio\PesquisaQualificada::cartoriosDaCidade($uf, (string) $municipio) as $numero => $rotulo) {
+                $cartorios[] = ['numero' => $numero, 'rotulo' => $rotulo];
+            }
+            if ($cartorios !== []) {
+                $municipios[] = ['municipio' => (string) $municipio, 'cartorios' => $cartorios];
+            }
+        }
+
+        return response()->json(['uf' => $uf, 'municipios' => $municipios])->setPublic()->setMaxAge(3600);
     }
 
     public function cotarDocumento(Request $request, string $documento): JsonResponse
@@ -120,6 +149,40 @@ class CompraFichaController extends Controller
         } catch (RuntimeException $e) {
             return response()->json(['erro' => $e->getMessage()], 422);
         }
+        // Certidão por tipo: o robô cota o cartório; a tela pergunta de novo no endereço da cotação.
+        if ($preco['cotando'] ?? false) {
+            $slug = DocumentosFicha::doProduto($produto)['slug'];
+
+            return response()->json(['cotando' => true, 'cotacao' => $preco['cotacao'], 'url' => MarcaFicha::url("/documentos/{$slug}/cotacao/{$preco['cotacao']}")]);
+        }
+
+        return $this->respostaPreco($preco, $conta);
+    }
+
+    /** A cotação da certidão por tipo: o preço, quando o robô terminou; senão `cotando`. Não cobra. */
+    public function cotacaoDocumento(string $documento, string $id): JsonResponse
+    {
+        $this->exigirCompra();
+        $produto = DocumentosFicha::PREFIXO.$documento;
+        abort_unless((DocumentosFicha::doProduto($produto)['campos'] ?? null) === 'certidao', 404);
+        $conta = $this->conta();
+        try {
+            $preco = $this->pedidos->cotacao($produto, (int) $id, $conta);
+        } catch (RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+
+        if ($preco['cotando'] ?? false) {
+            return response()->json(['cotando' => true]);
+        }
+        $resposta = $this->respostaPreco($preco, $conta);
+
+        return $resposta->setData($resposta->getData(true) + ['cotacao' => (int) $id]);
+    }
+
+    /** @param  array<string, mixed>  $preco */
+    private function respostaPreco(array $preco, ?\App\Models\User $conta): JsonResponse
+    {
         $pix = (float) ($preco['pix'] ?? $preco['total']);
         $minimo = (float) \App\Services\PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA;
 
@@ -253,7 +316,23 @@ class CompraFichaController extends Controller
         $comum = $comprador + ($pagar ? ['aceite_termos' => 'accepted'] : []);
         $mensagens = ['required' => 'Preencha todos os campos obrigatórios.', 'comprador.email.email' => 'Confira o seu e-mail.',
             'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.'];
-        if (($doc = DocumentosFicha::doProduto($produto)) !== null) {
+        if (($doc = DocumentosFicha::doProduto($produto)) !== null && $doc['campos'] === 'certidao') {
+            return $request->validate([
+                'certidao.chave' => ['nullable', 'string', 'max:60'],
+                'certidao.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'certidao.municipio' => 'required|string|max:100',
+                'certidao.cartorio' => 'required|integer|min:1',
+                'certidao.pedido_por' => 'required|string|max:4',
+                'certidao.campos' => 'nullable|array',
+                'certidao.campos.*' => 'nullable|string|max:300',
+                'certidao.finalidade' => ['nullable', Rule::in(['1', '2', '3', '4', '5'])],
+                // A cotação que o cliente viu: o pedido usa o preço dela.
+                'cotacao' => [$pagar ? 'required' : 'nullable', 'integer', 'min:1'],
+                'solicitante.documento' => 'nullable|string|max:20',
+                'solicitante.nome' => 'nullable|string|max:200',
+            ] + $comum, $mensagens + ['certidao.uf.in' => 'Escolha o estado do cartório.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+        }
+        if ($doc !== null) {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);
 
             return $request->validate(($doc['campos'] === 'pessoa' ? [

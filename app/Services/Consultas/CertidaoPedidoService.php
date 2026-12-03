@@ -1415,6 +1415,13 @@ class CertidaoPedidoService
         // que a cota cobre.
         $this->liberarCotaDaFranquia($pedido);
 
+        // Lote a R$ 0 (relatório e documento de parceiro isento, `precosVenda` zerado): a célula não
+        // cobrou nada, e o `preco.total` guardado é o do cartório. Creditá-lo seria dinheiro que ninguém
+        // pagou; quem devolve é o pedido de cima (o relatório, ou o parceiro ao cliente dele).
+        if (in_array(ConsultaLote::whereKey($pedido->consulta_lote_id)->value('origem'), [ConsultaLote::ORIGEM_RELATORIO, ConsultaLote::ORIGEM_PARCEIRO], true)) {
+            return;
+        }
+
         // Repasse de cartório (matrícula/certidão de inteiro teor) congela o preço REAL cobrado em
         // `alvo_contexto.preco.total` — emolumento do cartório específico + margem do TIER de quem
         // pagou (`MargemOnrResolver`). Recomputar via `precoDe($pedido->tipo)` sem alvo cairia no

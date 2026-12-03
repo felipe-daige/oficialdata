@@ -77,21 +77,7 @@ class CertidaoRiTipoPedido
     {
         $this->exigir(self::habilitadaPara($ator), 'As certidões do imóvel ainda não estão disponíveis.');
         $dono = $ator->accountOwner();
-        $produto = (string) ($dados['produto'] ?? '');
-        $this->exigir(CertidoesRiTipo::aberta($produto), 'Escolha a certidão.');
-        $this->exigir(! ExigeDeposito::bloqueada($produto, $dono->id), ExigeDeposito::MOTIVO);
-        $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
-        $this->exigir(Uf::valida($uf), 'Escolha a UF.');
-        $municipio = PesquisaQualificada::municipioDoRol($uf, (string) ($dados['municipio'] ?? ''));
-        $this->exigir($municipio !== null, 'Escolha uma cidade da lista.');
-        $cartorio = (int) ($dados['cartorio'] ?? 0);
-        $this->exigir(array_key_exists($cartorio, PesquisaQualificada::cartoriosDaCidade($uf, $municipio)), 'Escolha um cartório da lista desta cidade.');
-        $pedidoPor = (string) ($dados['pedido_por'] ?? '');
-        $this->exigir(array_key_exists($pedidoPor, CertidoesRiTipo::pedidosDe($produto)), 'Escolha como pedir a certidão.');
-        $campos = CertidoesRiTipo::validar($produto, $pedidoPor, (array) ($dados['campos'] ?? []));
-        $this->exigir($campos !== null, 'Confira os dados: algum campo obrigatório falta ou não é válido.');
-        $finalidade = (string) ($dados['finalidade'] ?? '2');
-        $this->exigir(in_array($finalidade, ['1', '2', '3', '4', '5'], true), 'Escolha a finalidade.');
+        [$produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade] = $this->validados($dono, $dados);
         $empresa = app(GarantirEmpresaPropria::class)->execute($dono);
         $documentoEmpresa = Documento::normalizar((string) ($empresa?->documento ?? ''));
         $this->exigir($empresa !== null && $documentoEmpresa !== '', 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir a certidão.');
@@ -143,6 +129,155 @@ class CertidaoRiTipoPedido
         });
     }
 
+    /**
+     * Cotação pedida por parceiro isento (Ficha do Imóvel, docs/plataforma/api/relatorios.md "Documentos").
+     * Mesmas validações da tela, com três diferenças: o requerente é o solicitante que o parceiro informa (a
+     * conta parceira não tem empresa própria); sem deduplicação por escopo nem a recusa de "já pediu", porque
+     * os pedidos são de clientes diferentes do parceiro e a idempotência é a referência dele; e a marca
+     * `correlacao.parceiro`, que muda o preço (o do Gratuito) e a confirmação (sem débito).
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     */
+    public function pedirCotacaoParceiro(Account $conta, array $dados, array $solicitante, ?string $referencia = null): CertidaoPedido
+    {
+        $dono = $conta->owner;
+        $this->exigir($dono !== null && self::habilitadaPara($dono), 'As certidões do imóvel ainda não estão disponíveis.');
+        [$produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade] = $this->validados($dono, $dados);
+        // Sem solicitante a cotação nasce sem requerente: o visitante do parceiro só diz quem paga depois do preço.
+        [$documento, $ref] = $solicitante === [] ? ['', ['tipo' => 'cliente', 'id' => null]] : $this->requerente($dono, $solicitante);
+        ksort($campos);
+
+        return DB::transaction(function () use ($conta, $dono, $produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade, $documento, $ref, $referencia) {
+            $novo = CertidaoPedido::create([
+                'user_id' => $dono->id, 'cliente_id' => $ref['tipo'] === 'cliente' ? $ref['id'] : null,
+                'participante_id' => $ref['tipo'] === 'participante' ? $ref['id'] : null, 'alvo_tipo' => $ref['tipo'], 'alvo_documento' => $documento,
+                'tipo' => $produto, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
+                'alvo_contexto' => array_filter(['uf' => $uf, 'municipio' => $municipio, 'cartorio' => $cartorio, 'pedido_por' => $pedidoPor,
+                    'campos' => $campos, 'finalidade' => $finalidade, 'matricula' => $campos['matricula'] ?? null], fn ($v) => $v !== null),
+                'correlacao' => ['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $dono->id,
+                    'parceiro' => ['conta' => (int) $conta->id, 'referencia' => $referencia, 'isento' => true]],
+                'solicitado_em' => now(),
+            ]);
+            DB::afterCommit(fn () => \App\Jobs\AndarCertidaoRiTipoJob::dispatch($novo->id, 'cotar'));
+
+            return $novo;
+        });
+    }
+
+    /**
+     * Confirmação do parceiro isento: abre o envio sem débito, num lote a R$ 0 de origem `parceiro` com o
+     * resumo do documento (o formato da `DocumentosApi`). O cliente do parceiro já pagou a ele; por isso o
+     * cartório que subiu acima de `$emolumentoMax` recusa antes de qualquer ato.
+     */
+    public function confirmarParceiro(CertidaoPedido $pedido, Account $conta, string $versao, string $referencia, float $emolumentoMax, array $solicitante = []): CertidaoPedido
+    {
+        return DB::transaction(function () use ($pedido, $conta, $versao, $referencia, $emolumentoMax, $solicitante) {
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ['certidoes-tipo:limite']);
+            $p = CertidaoPedido::whereKey($pedido->id)->where('user_id', (int) $conta->owner_user_id)->whereIn('tipo', self::tipos())
+                ->where('correlacao->parceiro->conta', (int) $conta->id)->lockForUpdate()->firstOrFail();
+            $c = (array) $p->correlacao;
+            if (isset($c['confirmado_em'])) {
+                return $p;
+            }
+            $this->exigir(self::habilitadaPara($conta->owner), 'As certidões do imóvel ainda não estão disponíveis.');
+            $this->exigir($p->estado === self::COTADA, 'Não há preço para confirmar.');
+            $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
+            $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
+            $limite = (int) config('consultas.registradores.certidoes_tipo.limite_pedidos', 10);
+            $emVoo = CertidaoPedido::whereIn('tipo', self::tipos())->where('estado', self::ENVIANDO)->count();
+            $this->exigir($limite < 0 || $emVoo < $limite, 'As certidões do imóvel estão temporariamente indisponíveis. Nada foi cobrado.');
+            $ctx = (array) $p->alvo_contexto;
+            $emolumento = round((float) $ctx['preco']['emolumento'], 2);
+            $this->exigir($emolumento <= round($emolumentoMax, 2), 'O valor do cartório subiu: era '.round($emolumentoMax, 2).', agora é '.$emolumento.'.');
+            if ($p->alvo_documento === '' || $solicitante !== []) {
+                [$documento, $ref] = $this->requerente($conta->owner, $solicitante);
+                $p->fill(['alvo_documento' => $documento, 'alvo_tipo' => $ref['tipo'], 'cliente_id' => $ref['tipo'] === 'cliente' ? $ref['id'] : null,
+                    'participante_id' => $ref['tipo'] === 'participante' ? $ref['id'] : null]);
+            }
+
+            $lote = ConsultaLote::create([
+                'user_id' => $p->user_id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
+                'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
+                'creditos_cobrados' => 0, 'tab_id' => 'doc-'.$referencia, 'fontes_selecionadas' => [$p->tipo], 'origem' => ConsultaLote::ORIGEM_PARCEIRO,
+                'resultado_resumo' => ['documento_parceiro' => ['referencia' => $referencia, 'doc' => 'certidao', 'chave' => $p->tipo, 'preco' => [
+                    'taxa' => round((float) $ctx['preco']['taxa_servico'], 2), 'execucao' => 0.0, 'emolumento' => $emolumento,
+                    'total' => round((float) $ctx['preco']['total'], 2),
+                ]]],
+            ]);
+            ConsultaResultado::create([
+                'consulta_lote_id' => $lote->id, 'cliente_id' => $p->cliente_id, 'participante_id' => $p->participante_id, 'alvo_tipo' => $p->alvo_tipo,
+                'alvo_documento' => $p->alvo_documento, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+                'resultado_dados' => [$p->tipo => $this->bloco('ENVIANDO', 'Enviando o pedido ao cartório.')],
+            ]);
+            $c['confirmado_em'] = now()->toIso8601String();
+            $c['confirmado_por'] = (int) $conta->owner_user_id;
+            $c['ctipo_fase'] = 'preparacao';
+            $c['parceiro']['referencia'] = $referencia;
+            $p->update(['estado' => self::ENVIANDO, 'consulta_lote_id' => $lote->id, 'correlacao' => $c]);
+            DB::afterCommit(fn () => \App\Jobs\AndarCertidaoRiTipoJob::dispatch($p->id, 'enviar'));
+
+            return $p;
+        });
+    }
+
+    /** A cotação foi feita com estes dados? (o parceiro adota a cotação que mostrou ao cliente dele) */
+    public function mesmosDados(CertidaoPedido $p, User $dono, array $dados): bool
+    {
+        try {
+            [$produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade] = $this->validados($dono, $dados);
+        } catch (ValidationException) {
+            return false;
+        }
+        ksort($campos);
+        $ctx = (array) $p->alvo_contexto;
+
+        return $p->tipo === $produto && ($ctx['uf'] ?? null) === $uf && ($ctx['municipio'] ?? null) === $municipio
+            && (int) ($ctx['cartorio'] ?? 0) === $cartorio && (string) ($ctx['pedido_por'] ?? '') === $pedidoPor
+            && (array) ($ctx['campos'] ?? []) == $campos && (string) ($ctx['finalidade'] ?? '') === $finalidade;
+    }
+
+    /**
+     * Quem pede a certidão pelo parceiro, cadastrado na conta parceira como na API de documentos.
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     * @return array{0: string, 1: array{tipo: string, id: int}}
+     */
+    private function requerente(User $dono, array $solicitante): array
+    {
+        $documento = Documento::normalizar((string) ($solicitante['documento'] ?? ''));
+        $this->exigir(Documento::valido($documento), 'Confira o CPF ou CNPJ de quem pede a certidão.');
+        $nome = trim((string) ($solicitante['nome'] ?? ''));
+
+        return [$documento, app(\App\Services\Relatorios\AlvoRelatorio::class)->resolver($dono, $documento, strlen($documento) === 11 ? 'PF' : 'PJ',
+            $nome !== '' ? $nome : null, 'Solicitante do documento do imóvel')];
+    }
+
+    /**
+     * Validação comum da tela e do parceiro.
+     *
+     * @return array{0: string, 1: string, 2: string, 3: int, 4: string, 5: array<string, string>, 6: string}
+     */
+    private function validados(User $dono, array $dados): array
+    {
+        $produto = (string) ($dados['produto'] ?? '');
+        $this->exigir(CertidoesRiTipo::aberta($produto), 'Escolha a certidão.');
+        $this->exigir(! ExigeDeposito::bloqueada($produto, $dono->id), ExigeDeposito::MOTIVO);
+        $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
+        $this->exigir(Uf::valida($uf), 'Escolha a UF.');
+        $municipio = PesquisaQualificada::municipioDoRol($uf, (string) ($dados['municipio'] ?? ''));
+        $this->exigir($municipio !== null, 'Escolha uma cidade da lista.');
+        $cartorio = (int) ($dados['cartorio'] ?? 0);
+        $this->exigir(array_key_exists($cartorio, PesquisaQualificada::cartoriosDaCidade($uf, $municipio)), 'Escolha um cartório da lista desta cidade.');
+        $pedidoPor = (string) ($dados['pedido_por'] ?? '');
+        $this->exigir(array_key_exists($pedidoPor, CertidoesRiTipo::pedidosDe($produto)), 'Escolha como pedir a certidão.');
+        $campos = CertidoesRiTipo::validar($produto, $pedidoPor, (array) ($dados['campos'] ?? []));
+        $this->exigir($campos !== null, 'Confira os dados: algum campo obrigatório falta ou não é válido.');
+        $finalidade = (string) ($dados['finalidade'] ?? '2');
+        $this->exigir(in_array($finalidade, ['1', '2', '3', '4', '5'], true), 'Escolha a finalidade.');
+
+        return [$produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade];
+    }
+
     /** O robô cotou (modo tabelado): preço congelado com versão, é ele que o cliente confirma. */
     public function registrarCotacao(CertidaoPedido $pedido, array $preparo): void
     {
@@ -158,7 +293,8 @@ class CertidaoRiTipoPedido
             $ctx = (array) $p->alvo_contexto;
             $prazo = (string) ($preparo['prazo'] ?? '');
             $ctx['cotacao'] = ['emolumento' => $emolumento, 'prazo' => $prazo, 'cns' => $preparo['cns'] ?? null];
-            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $emolumento, 0.0, ['user_id' => $p->user_id]);
+            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira.
+            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $emolumento, 0.0, ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id]);
             $ctx['prazo_minutos'] = self::prazoEmMinutos($prazo, $p->tipo);
             $ctx['cotada_em'] = now()->toIso8601String();
             $c = (array) $p->correlacao;
@@ -259,7 +395,8 @@ class CertidaoRiTipoPedido
             $total = (float) (((array) $p->alvo_contexto)['preco']['total'] ?? 0);
             $ja = SaldoTransacao::where('source_type', CertidaoPedido::class)->where('source_id', $p->id)
                 ->where('type', 'consulta_refund')->exists();
-            if ($total > 0 && ! $ja && $p->user) {
+            // Parceiro isento não pagou aqui: quem devolve é ele, ao cliente dele.
+            if ($total > 0 && ! $ja && $p->user && ! isset($c['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', self::nome($p).' #'.$p->id.' não enviada ao cartório', $p);
             }
             $c['ctipo_estornado'] = true;

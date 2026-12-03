@@ -197,15 +197,16 @@ it('toda página tem o botão de tema, inclusive as telas de conta', function ()
     }
 });
 
-it('documentos avulsos: três com Pedir e os outros em breve, sem botão e sem travessão', function () {
+it('documentos avulsos: os à venda com Pedir e os outros em breve, sem botão e sem travessão', function () {
     config(['app.ficha_compra' => true]);
     $r = $this->get(FICHA_HOST.'/certidoes')->assertOk()
         ->assertSee('href="'.FICHA_HOST.'/documentos/matricula/pedir"', false)
         ->assertSee('href="'.FICHA_HOST.'/documentos/inteiro-teor/pedir"', false)
         ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-previa/pedir"', false)
         ->assertSeeInOrder(['Matrícula do imóvel', 'R$ 29,90 + cartório', 'Certidão de inteiro teor', 'R$ 39,90 + cartório'], false)
-        ->assertSee('Certidão de ônus e alienações')->assertSee('Em breve')
-        ->assertDontSee('/documentos/certidao-onus/pedir', false);
+        ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-onus/pedir"', false)->assertSee('href="'.FICHA_HOST.'/documentos/outras-certidoes/pedir"', false)
+        ->assertSee('Quem foi dono antes')->assertSee('Em breve')
+        ->assertDontSee('/documentos/quem-foi-dono/pedir', false);
     expect($r->getContent())->not->toContain('—');
 
     config(['app.ficha_compra' => false]);
@@ -220,9 +221,40 @@ it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve nã
     $this->get(FICHA_HOST.'/documentos/pesquisa-previa/pedir')->assertOk()
         ->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[finalidade]"', false)->assertSee('name="uf"', false)
         ->assertDontSee('name="imovel[matricula]"', false);
-    $this->get(FICHA_HOST.'/documentos/certidao-onus/pedir')->assertNotFound();
+    $this->get(FICHA_HOST.'/documentos/quem-foi-dono/pedir')->assertNotFound();
     $this->get(FICHA_HOST.'/documentos/qualquer/pedir')->assertNotFound();
 
     config(['app.ficha_compra' => false]);
     $this->get(FICHA_HOST.'/documentos/matricula/pedir')->assertNotFound();
+});
+
+it('certidão por tipo: o formulário pede cartório, forma de pedir e finalidade, com o catálogo de campos', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/documentos/certidao-onus/pedir')->assertOk()
+        ->assertSee('name="certidao[uf]"', false)->assertSee('name="certidao[municipio]"', false)->assertSee('name="certidao[cartorio]"', false)
+        ->assertSee('name="certidao[pedido_por]"', false)->assertSee('name="certidao[finalidade]"', false)->assertSee('name="cotacao"', false)
+        ->assertSee('<input type="hidden" name="certidao[chave]" value="registradores_certidao_onus">', false)
+        ->assertSee('data-cartorios="'.FICHA_HOST.'/documentos/cartorios/', false)->assertSee('Número da matrícula')
+        ->assertDontSee('name="imovel[matricula]"', false);
+    $this->get(FICHA_HOST.'/documentos/outras-certidoes/pedir')->assertOk()
+        ->assertSee('<select name="certidao[chave]"', false)->assertSee('Certidão de pacto antenupcial')
+        ->assertDontSee('value="registradores_certidao_onus"', false)->assertDontSee('value="registradores_certidao_quesitos"', false);
+});
+
+it('a lista de cidades e cartórios de um estado sai do rol do próprio código, sem chamar a API', function () {
+    config(['app.ficha_compra' => true]);
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    $j = $this->getJson(FICHA_HOST.'/documentos/cartorios/SP')->assertOk()->json('municipios');
+    $sp = collect($j)->firstWhere('municipio', 'SÃO PAULO');
+    expect($sp)->not->toBeNull()->and($sp['cartorios'][0])->toHaveKeys(['numero', 'rotulo']);
+    $this->getJson(FICHA_HOST.'/documentos/cartorios/XX')->assertNotFound();
+});
+
+it('a estimativa da certidão por tipo é só a taxa: sem execução e sem cartório antes da cotação', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/documentos/certidao-onus/pedir')->assertOk()->getContent();
+    expect(preg_match('/data-recibo="([^"]+)"/', $html, $m))->toBe(1);
+    $recibo = json_decode(html_entity_decode($m[1]), true);
+
+    expect($recibo['base'])->toBe(39.9)->and($recibo['execucao'])->toEqual(0.0)->and($recibo['ufs'])->toBe([])->and($recibo['semEstimativa'])->toBeTrue();
 });
