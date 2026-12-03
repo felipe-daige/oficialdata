@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-12-02
 owner: OficialData
 tags: [judicial, tribunal, tjmt]
 ---
@@ -46,6 +46,14 @@ monitoramento por número (`8.11`) e carteira por OAB (três grafias da origem).
 2026-10-15**, com a busca por OAB ligada. Carteira apresentada como **parcial**, com coleta
 retomável de quatro páginas por lote até o alcance público da origem; não para mais em 40 páginas.
 Monitoramento recorrente provado em 16/10 e execuções reais conferidas em 25/10. Provas em [smokes](smokes.md).
+
+**Por grau desde 02/12/2026 (Felipe: consultas sempre separadas em 1º e 2º grau, cada uma cobrada).**
+Venda na tela, na busca nacional e na API por `tjmt_processos_primeiro_grau` e `tjmt_processos_segundo_grau`
+(APIs `processos-tjmt-primeiro-grau` e `-segundo-grau`; a `processos-tjmt` saiu, só a conta admin a
+chamava). A origem não filtra grau: cada página de um grau lê uma janela de 10 páginas da origem (600
+itens) e fica com as do grau ([contrato](consulta-processual.md#consulta-por-grau)). A combinada
+`tjmt_processos` segue registrada e liberada como motor interno: monitoramento por número, vigilância
+da parte e carteira OAB continuam numa chamada só; saiu da vitrine e da busca nacional.
 
 **Certidões online — S2a (2026-10-15):** seis certidões PF pelo [SEC](certidoes-sec.md) —
 cível e criminal de 1º e 2º grau e as duas para fins eleitorais —, grátis na origem, emitidas por nós
@@ -104,6 +112,7 @@ acesso a esse feito depende de confirmação do número/link oficial ou acesso a
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-15 — Consulta Processual unificada medida e integrada (`tjmt_processos`), liberada em janela de admin; achados: CNJ em várias instâncias e OAB por grafia gravada.
 - 2026-10-15 — `tjmt_processos` aberto ao cliente e busca por OAB/MT ligada, com OK do usuário.
+- 2026-12-02 — Venda separada por grau (tela, busca nacional, API); combinada vira motor interno. Smoke R$ 0 no [ledger](smokes.md).
 - 2026-10-15 — S2a: seis certidões online do SEC integradas (`TjmtSecProvider`, `TjmtCertidaoFonte`), provadas pelo provider e pelo lote 973, liberadas em janela de admin.
 - 2026-10-15 — S2a aberto ao cliente: as seis saíram de `fontes_janela_admin`, com OK do usuário.
 - 2026-10-15 — Busca por CPF com controle positivo: 58 processos, identidade confirmada em todos.

@@ -11,7 +11,8 @@ tags: [provedor, contrato, tjmt, processos]
 
 Medido em **2026-10-15**, sem custo, a partir do SPA `consultaprocessual.tjmt.jus.br`.
 Implementação: `TjmtConsultaProcessualProvider` (`tjmt_consulta`) + `TjmtProcessoMapper` +
-`TjmtProcessosFonte` (`tjmt_processos`).
+`TjmtProcessosFonte` (`tjmt_processos`, motor interno) e, para venda,
+`TjmtProcessosPrimeiroGrauFonte`/`TjmtProcessosSegundoGrauFonte` (base `TjmtProcessosPorGrauFonteBase`).
 
 ## Busca
 
@@ -42,6 +43,29 @@ no PJe; `=20607` → 16 no Apolo (gravada `20.607`); `=20607MT` → 1 no Apolo (
 **O mesmo CNJ pode vir em vários registros**: o recurso mantém o número e o processo migrado do
 Apolo também. `0007620-10.2019.8.11.0004` → Apolo 1º grau (arquivado), PJe 1º grau e PJe 2º grau,
 cada um com `codigoProcesso` e trilha próprios.
+
+## Consulta por grau
+
+Desde 02/12/2026. A origem **não filtra grau**: o SPA só monta número, parte, OAB, comarca, `AnoInicio`,
+`AnoFim`, `ExibirArquivados` e `ExibirPeriodo` (lido no bundle em 02/12/2026), e `idGrauJurisdicao`,
+`grau`, `instancia` ou `idSistema` na query não mudam o total. Por isso:
+
+- slug `tjmt/consulta-processual/primeiro-grau` ou `/segundo-grau`; o sem sufixo é a combinada;
+- a página N do grau é a N-ésima **janela fixa** de `janela_por_grau` páginas da origem (padrão 10,
+  600 itens; `TJMT_CONSULTA_JANELA_POR_GRAU`), filtrada pelo grau do ITEM (`idGrauJurisdicao` 2 = 2º;
+  0 Apolo e 1 PJe = 1º). Janela fixa mantém a compra de páginas determinística: 17 páginas de grau
+  cobrem as 166 da origem;
+- a leitura para na página curta (relação acabou); ficha só de item do grau, até `max_fichas`;
+- `total_encontrado` = do grau nesta janela; `total_origem` = o que o TJMT declara somando os dois graus;
+  `itens_lidos` = itens da janela;
+- janela sem o grau com relação a seguir = `Indeterminado`, nunca nada consta; relação inteira sem o
+  grau = `nao_encontrado` com o grau na mensagem;
+- por número, a fonte de um grau devolve só a instância dele; número que só corre no outro grau é
+  `nao_encontrado` neste.
+
+Medido em 02/12/2026 no CNPJ do BB (114.877 processos): as 8 primeiras páginas da origem são só do
+2º grau; o 1º grau começa na 9ª. Janela de 5 entregaria a página 1 do 1º grau vazia; com 10, 64
+processos do 1º e 536 do 2º. Caixa: ~90% 1º grau em toda página.
 
 ## Detalhe
 

@@ -1238,6 +1238,11 @@ return [
             'max_fichas' => (int) env('TJMT_CONSULTA_MAX_FICHAS', 60),
             // Skip + Take ≤ ~10.000 na origem: 166 × 60 = 9.960 (Skip 9941 já volta vazio).
             'paginas_maximas' => (int) env('TJMT_CONSULTA_PAGINAS_MAXIMAS', 166),
+            // Consulta de um grau (01/12/2026): a origem não filtra grau, então cada página do grau lê
+            // esta janela de páginas de 60 e fica com os itens dele. 10 × 60 = 600 itens, ~4 s de relação:
+            // no CNPJ do BB as 8 primeiras páginas da origem são só do 2º grau (medido em 02/12/2026), e
+            // uma janela de 5 entregaria a página 1 do 1º grau vazia.
+            'janela_por_grau' => (int) env('TJMT_CONSULTA_JANELA_POR_GRAU', 10),
             'pausa_ms' => (int) env('TJMT_CONSULTA_PAUSA_MS', 100),
             // Ligada em 2026-10-15 após a prova com a OAB 20607/MT (três grafias, um advogado só,
             // nenhuma outra UF). Desligar sem deploy: TJMT_CONSULTA_BUSCA_POR_OAB=false.
@@ -4095,6 +4100,8 @@ return [
         // não diz "1º grau" como os irmãos acima.
         'tjgo_projudi_processos' => 'TJGO: Processos (Goiás)',
         'tjmt_processos' => 'TJMT: Processos (Mato Grosso)',
+        'tjmt_processos_primeiro_grau' => 'TJMT: Processos do 1º grau (Mato Grosso)',
+        'tjmt_processos_segundo_grau' => 'TJMT: Processos do 2º grau (Mato Grosso)',
         'tjrs_eproc_primeiro_grau' => 'TJRS / eproc: Processos do 1º grau (Rio Grande do Sul)',
         'tjsc_eproc_primeiro_grau' => 'TJSC / eproc: Processos do 1º grau (Santa Catarina)',
         'tjmg_eproc_segundo_grau' => 'TJMG / eproc: Processos do 2º grau (Minas Gerais)',

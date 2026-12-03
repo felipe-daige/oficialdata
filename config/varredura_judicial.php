@@ -514,10 +514,16 @@ return [
             'evidencia' => 'docs/provedores/tjgo/projudi-smokes.md',
             'limite' => 'Acervo público Projudi; CPF arquivado positivo ainda pendente. PDPJ e acervos físicos não incluídos.',
         ],
-        'tjmt_processos' => [
+        // TJMT por grau (01/12/2026): a origem não filtra grau, cada consulta lê uma janela de páginas.
+        'tjmt_processos_primeiro_grau' => [
             'pessoas' => ['PF', 'PJ'],
             'evidencia' => 'docs/provedores/tjmt/smokes.md',
-            'limite' => 'Consulta unificada PJe/Apolo/Projudi; paginação e registros restritos podem deixar a relação parcial.',
+            'limite' => 'Consulta unificada PJe/Apolo/Projudi, itens do 1º grau entre os 600 mais recentes de cada página; registros restritos podem deixar a relação parcial.',
+        ],
+        'tjmt_processos_segundo_grau' => [
+            'pessoas' => ['PF', 'PJ'],
+            'evidencia' => 'docs/provedores/tjmt/smokes.md',
+            'limite' => 'Consulta unificada PJe, itens do 2º grau entre os 600 mais recentes de cada página; registros restritos podem deixar a relação parcial.',
         ],
         'trf1_pje_primeiro_grau' => [
             // API JSON do PJe 2.x desde 13/11/2026; CPF provado nela no mesmo dia, laço fechado: o

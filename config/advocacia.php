@@ -476,9 +476,12 @@ $fontesPublicasValidadas = [
      * TJMT pela Consulta Processual unificada — 2026-10-15. Descobre por CPF/CNPJ nos dois graus
      * (PJe, Apolo, Projudi), lê por número para o monitoramento. JSON público, sem captcha.
      * Prova técnica em docs/provedores/tjmt/smokes.md. Vende só a admin enquanto estiver em
-     * `fontes_janela_admin`.
+     * `fontes_janela_admin`. Desde 01/12/2026 a combinada é só o motor interno (monitoramento,
+     * vigilância, carteira OAB); a venda é por grau, nas duas linhas seguintes.
      */
     'tjmt_processos',
+    'tjmt_processos_primeiro_grau',
+    'tjmt_processos_segundo_grau',
     /*
      * TRF1 pela consulta pública do PJe 1.x — 2026-10-16. Descobre por CPF/CNPJ nos dois graus com
      * partição por data de autuação (teto de 30 por busca), lê por número (os dois graus) para o
@@ -579,7 +582,7 @@ $fontesPublicasValidadas = [
     // — classes, provider e rota do RPA. A consulta pública do PJe entrega no máximo 30 processos
     // por documento, os mais ANTIGOS, sem paginar e sem avisar que cortou. Liberar chave sem classe
     // registrada publica card órfão: o cliente escolhe e a consulta não roda.
-    // O TRF1 VOLTOU em 2026-10-16 por outro caminho (Trf1PjeProcessosFonte, partição por data).
+    // O TRF1 VOLTOU em 2026-10-16 por outro caminho (`Trf1PjeProvider`, partição por data; por grau desde 01/12/2026).
     // O TJMG VOLTOU em 2026-10-23 só por NÚMERO (TjmgPjeProcessosFonte), para o monitoramento ler o
     // `5…` que não migrou para o eproc. Liberada para o motor, FORA da vitrine (sem busca por
     // documento, que é a chave do card). Ver docs/provedores/tjmg/pje.md.
@@ -1236,7 +1239,9 @@ $fontesPesquisaProcessual = [
     // ✅ TJMT (2026-10-15) — o portal voltou com a Consulta Processual unificada (PJe 1º/2º,
     // Apolo, Projudi), JSON público sem captcha. Card único para os dois graus. Classe:
     // `TjmtProcessosFonte`. Liberação em `fontes_publicas_liberadas` + `fontes_janela_admin`.
-    'tjmt_processos',
+    // Por grau desde 01/12/2026 (consultas sempre separadas): a combinada saiu da vitrine.
+    'tjmt_processos_primeiro_grau',
+    'tjmt_processos_segundo_grau',
     // ✅ TRF1 (2026-10-16) — consulta pública do PJe 1.x, 1º e 2º grau, sem captcha. Teto de 30 por
     // busca contornado por partição da data de autuação (`Trf1PjeProvider`). Card único. Liberação
     // em `fontes_publicas_liberadas` + `fontes_janela_admin`.
@@ -2233,6 +2238,8 @@ return [
         'certidao_tjmt_eleitoral_1g' => 'estadual',
         'certidao_tjmt_eleitoral_2g' => 'estadual',
         'tjmt_processos' => 'estadual',
+        'tjmt_processos_primeiro_grau' => 'estadual',
+        'tjmt_processos_segundo_grau' => 'estadual',
         'trf1_pje_primeiro_grau' => 'federal',
         'trf1_pje_segundo_grau' => 'federal',
         // Assumiu o card do TJMG em 2026-09-03; mesma esfera, mesmo tribunal.
@@ -5045,7 +5052,7 @@ return [
                 'rotulo' => 'Andamento, como réu',
                 'peso' => 4,
                 'leitura' => 'Só processos cíveis em andamento em que a pessoa é ré: arquivados e ações em que ela é autora não entram.',
-                'complemento' => 'tjmt_processos',
+                'complemento' => 'tjmt_processos_primeiro_grau',
                 'texto' => 'A busca do TJMT de 1º grau cobre só processos cíveis EM ANDAMENTO em que a pessoa é RÉ (Justiça Comum e Juizados). Arquivados e ações em que ela é autora não entram. Se constarem processos, o TJMT não emite a certidão online e pede um pedido pago na Central de Distribuição.',
             ], [
                 'rotulo' => 'Pede o nascimento',
@@ -5062,7 +5069,7 @@ return [
                 'rotulo' => 'Andamento, como réu',
                 'peso' => 4,
                 'leitura' => 'Só processos criminais em andamento em que a pessoa é ré: arquivados não entram.',
-                'complemento' => 'tjmt_processos',
+                'complemento' => 'tjmt_processos_primeiro_grau',
                 'texto' => 'A busca do TJMT de 1º grau cobre só processos criminais EM ANDAMENTO em que a pessoa é RÉ, incluindo a Justiça Militar. Arquivados não entram. Se constarem processos, o TJMT não emite a certidão online e pede um pedido pago na Central de Distribuição.',
             ], [
                 'rotulo' => 'Pede o nascimento',
@@ -5146,6 +5153,40 @@ return [
                 'texto' => 'Lista ativos e arquivados, do mais movimentado recentemente para o mais antigo. Para '
                     .'partes com mais de 9.960 processos no TJMT, a consulta pública do tribunal alcança só '
                     .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
+            ]],
+        ],
+        'tjmt_processos_primeiro_grau' => [
+            'descricao' => 'Processos em que o consultado é parte no TJMT, 1º grau: PJe, Apolo e Projudi.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['MT'],
+            'especificidades' => [[
+                'rotulo' => 'Até 9.960 processos',
+                'peso' => 3,
+                'texto' => 'Lista ativos e arquivados, do mais movimentado recentemente para o mais antigo. Para '
+                    .'partes com mais de 9.960 processos no TJMT, somando os dois graus, a consulta pública do tribunal alcança só '
+                    .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
+            ], [
+                'rotulo' => 'Um grau por consulta',
+                'peso' => 3,
+                'texto' => 'O TJMT lista os dois graus juntos. Cada página desta consulta lê os 600 processos mais '
+                    .'recentes da relação do tribunal e mostra os do 1º grau; as próximas páginas podem ser carregadas.',
+            ]],
+        ],
+        'tjmt_processos_segundo_grau' => [
+            'descricao' => 'Processos em que o consultado é parte no TJMT, 2º grau (PJe): recursos e ações originárias.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['MT'],
+            'especificidades' => [[
+                'rotulo' => 'Até 9.960 processos',
+                'peso' => 3,
+                'texto' => 'Lista ativos e arquivados, do mais movimentado recentemente para o mais antigo. Para '
+                    .'partes com mais de 9.960 processos no TJMT, somando os dois graus, a consulta pública do tribunal alcança só '
+                    .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
+            ], [
+                'rotulo' => 'Um grau por consulta',
+                'peso' => 3,
+                'texto' => 'O TJMT lista os dois graus juntos. Cada página desta consulta lê os 600 processos mais '
+                    .'recentes da relação do tribunal e mostra os do 2º grau; as próximas páginas podem ser carregadas.',
             ]],
         ],
         'trf1_pje_primeiro_grau' => [
@@ -8355,6 +8396,20 @@ return [
         // TJMT pela Consulta Processual unificada (2026-10-15) — a mesma escada da pesquisa
         // processual dos demais tribunais ("o mesmo preço dos demais").
         'tjmt_processos' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjmt_processos_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjmt_processos_segundo_grau' => [
             'enterprise' => 0.00,
             'corporativo' => 0.20,
             'escritorio' => 0.30,

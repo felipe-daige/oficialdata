@@ -16,7 +16,9 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [tjmt_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjmtProcessosFonte.php) | `tjmt_consulta` | Próprio (API pública) | sim | sim / sim | — |
+| [tjmt_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjmtProcessosFonte.php) | `tjmt_consulta` | Próprio (API pública); motor interno desde 02/12/2026, fora da vitrine | sim | não / não | — |
+| [tjmt_processos_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjmtProcessosPrimeiroGrauFonte.php) | `tjmt_consulta` | Próprio (API pública), janela filtrada no 1º grau | sim | sim / sim | — |
+| [tjmt_processos_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjmtProcessosSegundoGrauFonte.php) | `tjmt_consulta` | Próprio (API pública), janela filtrada no 2º grau | sim | sim / sim | — |
 | [certidao_tjmt_civel](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | sim | sim / não (só PF) | — |
 | [certidao_tjmt_criminal](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | sim | sim / não (só PF) | — |
 | [certidao_tjmt_civel_2g](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | sim | sim / não (só PF) | — |

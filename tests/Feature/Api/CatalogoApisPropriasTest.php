@@ -261,7 +261,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'processos-trf1-segundo-grau',
         'processos-trf4-primeiro-grau',
         'processos-trf4-segundo-grau',
-        'processos-tjmt',
+        'processos-tjmt-primeiro-grau',
+        'processos-tjmt-segundo-grau',
         'processos-tjrr-primeiro-grau',
         // Certidões da TABELA (`api_tribunais.certidoes`), na ordem das linhas: PDF emitido no CNPJ da
         // casa (ou no CPF do dono, nas só PF) em 21-22/11/2026, negativa, com o documento impresso.

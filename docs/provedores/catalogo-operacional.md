@@ -218,7 +218,9 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_tjmt_criminal_2g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
 | `certidao_tjmt_eleitoral_1g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
 | `certidao_tjmt_eleitoral_2g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
-| `tjmt_processos` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ |
+| `tjmt_processos` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ (motor interno, fora da vitrine) |
+| `tjmt_processos_primeiro_grau` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ |
+| `tjmt_processos_segundo_grau` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ |
 | `tjpr_projudi_primeiro_grau` | [tjpr](tjpr/catalogo-operacional.md) | `projudi` | PF, PJ |
 | `tjpr_projudi_segundo_grau` | [tjpr](tjpr/catalogo-operacional.md) | `projudi` | PF, PJ |
 | `tjpr_eproc_primeiro_grau` | [tjpr](tjpr/catalogo-operacional.md) | `eproc` | PF e PJ |
