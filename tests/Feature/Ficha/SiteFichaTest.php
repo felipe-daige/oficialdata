@@ -144,6 +144,8 @@ it('a vitrine usa a maior taxa de matrícula medida em cada estado e o preço da
 });
 
 it('o preço por estado da busca na vitrine soma o mesmo que o do pedido', function () {
+    // A pesquisa prévia só entra no pedido com os robôs ligados (`rpa.ativo`, do `.env` de produção).
+    config(['rpa.ativo' => true]);
     $pedido = app(ComposicaoBens::class)->precosPorUf(new User);
     $vitrine = PrecosVitrine::todos()['imoveis-da-pessoa']['ufs'];
 

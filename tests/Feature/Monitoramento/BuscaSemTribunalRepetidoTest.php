@@ -12,7 +12,10 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
  * rodaria as três. Aqui vale a combinada, uma chamada por tribunal, como na busca nacional.
  */
 it('o modal de busca oferece a combinada do tribunal, nunca ela e as por grau juntas', function () {
-    config(['consultas.providers.pdpj.habilitado' => true]);
+    // O TJSP eproc só fica pronto com saída pela porta do eproc (residencial ou Oracle), que a produção
+    // liga no `.env` e o CI não. O teste declara o mundo que descreve.
+    config(['consultas.providers.pdpj.habilitado' => true, 'rpa.proxy_residencial.ativo' => true,
+        'rpa.proxy_residencial.host' => 'res.test', 'rpa.proxy_residencial.porta' => 12321]);
     app()->instance(PdpjTransporte::class, Mockery::mock(PdpjTransporte::class, ['sessaoValida' => true, 'disponivel' => true]));
     $this->actingAs(User::factory()->create());
 
