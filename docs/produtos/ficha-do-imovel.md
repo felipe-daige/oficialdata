@@ -86,7 +86,11 @@ Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão 
   (`PedidoFichaService::dadosR2`), sem SQL de São Paulo (logo, sem tombamento e desapropriação),
   financiamento aberto é amarelo (`SemaforoImovel`), e certidão avulsa ainda não se compra pela Ficha.
   Quando um desses mudar, atualizar `PaginaFicha` e o teste "a página não promete".
-- **Entrar, criar conta, senha e confirmação:** janela inteira (`telaCheia`), sem topo nem rodapé.
+- **Entrar, criar conta, senha e confirmação:** janela inteira (`telaCheia`), sem topo nem rodapé. Duas
+  metades iguais com o conteúdo centrado em cada uma (Felipe, 03/12: a coluna fixa de 600 px deixava o
+  formulário espremido à direita e o exemplo colado à esquerda em monitor largo).
+- **Botão de tema** (`ficha/partials/tema.blade.php`): no topo, no menu do celular e nas telas de conta.
+  Grava em `localStorage` `oficialdata-theme`; sem escolha, segue o sistema.
 - **Fontes:** Manrope e Courier Prime (só nos trechos de documento) hospedadas em `public/css/fonts/`,
   licença OFL ao lado. É exceção da marca: a OficialData segue em Inter.
 - **Cores em hex**, claro e escuro por variável (`--fi-*`); situação por `fi-tom--*`. Piso de 14 px.

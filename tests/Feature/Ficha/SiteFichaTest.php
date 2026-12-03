@@ -183,6 +183,14 @@ it('as telas de conta ocupam a janela toda, sem o topo do site', function () {
     config(['app.ficha_compra' => true]);
     foreach (['/entrar', '/criar-conta', '/senha'] as $url) {
         $this->get(FICHA_HOST.$url)->assertOk()->assertSee('class="fi-tela"', false)->assertDontSee('class="fi-topo"', false)
-            ->assertDontSee('class="fi-rodape"', false)->assertSee('Voltar ao site')->assertSee('noindex,nofollow', false);
+            ->assertDontSee('class="fi-rodape"', false)->assertSeeText('Voltar ao site')->assertSee('noindex,nofollow', false);
+    }
+});
+
+it('toda página tem o botão de tema, inclusive as telas de conta', function () {
+    config(['app.ficha_compra' => true]);
+    foreach (['/' => 2, '/produtos/posso-comprar' => 2, '/certidoes' => 2, '/entrar' => 1, '/criar-conta' => 1, '/senha' => 1] as $url => $botoes) {
+        $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
+        expect(substr_count($html, '<button class="fi-tema"'))->toBe($botoes)->and($html)->toContain("localStorage.setItem('oficialdata-theme'");
     }
 });

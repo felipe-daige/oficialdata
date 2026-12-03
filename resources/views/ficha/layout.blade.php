@@ -53,6 +53,7 @@
             </a>
             <nav class="fi-nav" aria-label="Principal">@include('ficha.partials.menu')</nav>
             <div class="fi-topo__acoes">
+                @include('ficha.partials.tema')
                 @if (config('app.ficha_compra'))
                     @if (app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()))
                         <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/conta/pedidos') }}">Minha conta</a>
@@ -63,7 +64,7 @@
                 {{-- Menu do celular sem JavaScript. --}}
                 <details class="fi-menu">
                     <summary aria-label="Menu">@include('ficha.partials.icone', ['nome' => 'menu'])</summary>
-                    <nav aria-label="Menu">@include('ficha.partials.menu')</nav>
+                    <nav aria-label="Menu">@include('ficha.partials.menu')@include('ficha.partials.tema')</nav>
                 </details>
             </div>
         </div>
@@ -103,6 +104,22 @@
         document.querySelector('.fi-menu').addEventListener('click', function (e) { if (e.target.closest('a')) this.open = false; });
     </script>
     @endunless
+    <script>
+        // Botão de tema. A escolha fica no mesmo localStorage que o script do topo da página lê.
+        document.querySelectorAll('[data-tema]').forEach(function (b) {
+            var raiz = document.documentElement;
+            var rotular = function () { b.title = b.lastElementChild.textContent = raiz.dataset.theme === 'dark' ? 'Usar o tema claro' : 'Usar o tema escuro'; };
+            b.hidden = false;
+            rotular();
+            b.addEventListener('click', function () {
+                var novo = raiz.dataset.theme === 'dark' ? 'light' : 'dark';
+                raiz.dataset.theme = novo;
+                raiz.style.colorScheme = novo;
+                try { window.localStorage.setItem('oficialdata-theme', novo); } catch (_) {}
+                rotular();
+            });
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>
