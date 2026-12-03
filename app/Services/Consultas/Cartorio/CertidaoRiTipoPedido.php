@@ -143,11 +143,8 @@ class CertidaoRiTipoPedido
         $dono = $conta->owner;
         $this->exigir($dono !== null && self::habilitadaPara($dono), 'As certidões do imóvel ainda não estão disponíveis.');
         [$produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade] = $this->validados($dono, $dados);
-        $documento = Documento::normalizar((string) ($solicitante['documento'] ?? ''));
-        $this->exigir(Documento::valido($documento), 'Confira o CPF ou CNPJ de quem pede a certidão.');
-        $nome = trim((string) ($solicitante['nome'] ?? ''));
-        $ref = app(\App\Services\Relatorios\AlvoRelatorio::class)->resolver($dono, $documento, strlen($documento) === 11 ? 'PF' : 'PJ',
-            $nome !== '' ? $nome : null, 'Solicitante do documento do imóvel');
+        // Sem solicitante a cotação nasce sem requerente: o visitante do parceiro só diz quem paga depois do preço.
+        [$documento, $ref] = $solicitante === [] ? ['', ['tipo' => 'cliente', 'id' => null]] : $this->requerente($dono, $solicitante);
         ksort($campos);
 
         return DB::transaction(function () use ($conta, $dono, $produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade, $documento, $ref, $referencia) {
@@ -172,9 +169,9 @@ class CertidaoRiTipoPedido
      * resumo do documento (o formato da `DocumentosApi`). O cliente do parceiro já pagou a ele; por isso o
      * cartório que subiu acima de `$emolumentoMax` recusa antes de qualquer ato.
      */
-    public function confirmarParceiro(CertidaoPedido $pedido, Account $conta, string $versao, string $referencia, float $emolumentoMax): CertidaoPedido
+    public function confirmarParceiro(CertidaoPedido $pedido, Account $conta, string $versao, string $referencia, float $emolumentoMax, array $solicitante = []): CertidaoPedido
     {
-        return DB::transaction(function () use ($pedido, $conta, $versao, $referencia, $emolumentoMax) {
+        return DB::transaction(function () use ($pedido, $conta, $versao, $referencia, $emolumentoMax, $solicitante) {
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ['certidoes-tipo:limite']);
             $p = CertidaoPedido::whereKey($pedido->id)->where('user_id', (int) $conta->owner_user_id)->whereIn('tipo', self::tipos())
                 ->where('correlacao->parceiro->conta', (int) $conta->id)->lockForUpdate()->firstOrFail();
@@ -192,6 +189,11 @@ class CertidaoRiTipoPedido
             $ctx = (array) $p->alvo_contexto;
             $emolumento = round((float) $ctx['preco']['emolumento'], 2);
             $this->exigir($emolumento <= round($emolumentoMax, 2), 'O valor do cartório subiu: era '.round($emolumentoMax, 2).', agora é '.$emolumento.'.');
+            if ($p->alvo_documento === '' || $solicitante !== []) {
+                [$documento, $ref] = $this->requerente($conta->owner, $solicitante);
+                $p->fill(['alvo_documento' => $documento, 'alvo_tipo' => $ref['tipo'], 'cliente_id' => $ref['tipo'] === 'cliente' ? $ref['id'] : null,
+                    'participante_id' => $ref['tipo'] === 'participante' ? $ref['id'] : null]);
+            }
 
             $lote = ConsultaLote::create([
                 'user_id' => $p->user_id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
@@ -216,6 +218,38 @@ class CertidaoRiTipoPedido
 
             return $p;
         });
+    }
+
+    /** A cotação foi feita com estes dados? (o parceiro adota a cotação que mostrou ao cliente dele) */
+    public function mesmosDados(CertidaoPedido $p, User $dono, array $dados): bool
+    {
+        try {
+            [$produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade] = $this->validados($dono, $dados);
+        } catch (ValidationException) {
+            return false;
+        }
+        ksort($campos);
+        $ctx = (array) $p->alvo_contexto;
+
+        return $p->tipo === $produto && ($ctx['uf'] ?? null) === $uf && ($ctx['municipio'] ?? null) === $municipio
+            && (int) ($ctx['cartorio'] ?? 0) === $cartorio && (string) ($ctx['pedido_por'] ?? '') === $pedidoPor
+            && (array) ($ctx['campos'] ?? []) == $campos && (string) ($ctx['finalidade'] ?? '') === $finalidade;
+    }
+
+    /**
+     * Quem pede a certidão pelo parceiro, cadastrado na conta parceira como na API de documentos.
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     * @return array{0: string, 1: array{tipo: string, id: int}}
+     */
+    private function requerente(User $dono, array $solicitante): array
+    {
+        $documento = Documento::normalizar((string) ($solicitante['documento'] ?? ''));
+        $this->exigir(Documento::valido($documento), 'Confira o CPF ou CNPJ de quem pede a certidão.');
+        $nome = trim((string) ($solicitante['nome'] ?? ''));
+
+        return [$documento, app(\App\Services\Relatorios\AlvoRelatorio::class)->resolver($dono, $documento, strlen($documento) === 11 ? 'PF' : 'PJ',
+            $nome !== '' ? $nome : null, 'Solicitante do documento do imóvel')];
     }
 
     /**

@@ -134,3 +134,18 @@ it('cotação em modo orçamento falha sem cobrança', function () {
         ->toThrow(RuntimeException::class);
     expect(SaldoTransacao::count())->toBe(0);
 });
+
+it('a cotação pode nascer sem solicitante; a confirmação exige e grava quem pede', function () {
+    $c = ctpConta();
+    $p = app(T::class)->pedirCotacaoParceiro($c, ctpDados(), []);
+    app(T::class)->registrarCotacao($p, ['estado' => 'SUCESSO', 'modo' => 'tabelado', 'emolumento' => 57.57, 'prazo' => '5 Dia(s) útel(eis)']);
+    $p = $p->fresh();
+    expect($p->alvo_documento)->toBe('');
+
+    expect(fn () => app(T::class)->confirmarParceiro($p, $c, $p->correlacao['versao'], 'ficha-5', 57.57))
+        ->toThrow(ValidationException::class, 'Confira o CPF ou CNPJ de quem pede a certidão.');
+    $p = app(T::class)->confirmarParceiro($p, $c, $p->correlacao['versao'], 'ficha-5', 57.57, ctpSolicitante())->fresh();
+
+    expect($p->estado)->toBe(T::ENVIANDO)->and($p->alvo_documento)->toBe('52998224725')
+        ->and(ConsultaResultado::where('consulta_lote_id', $p->consulta_lote_id)->value('alvo_documento'))->toBe('52998224725');
+});

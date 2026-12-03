@@ -10,6 +10,7 @@ use App\Models\ConsultaResultado;
 use App\Models\ProvedorCusto;
 use App\Services\Admin\ComercialParametroService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\Cartorio\CertidaoRiTipoPedido;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\LoteRelatorio;
@@ -17,8 +18,10 @@ use App\Support\Api\ChavesDaFonte;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
+use App\Support\Onr\CertidoesRiTipo;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -48,7 +51,138 @@ class DocumentosApi
         private CartorioIsentoHoje $hoje,
         private AlvoRelatorio $alvos,
         private LoteRelatorio $lotes,
+        private CertidaoRiTipoPedido $tipos,
     ) {}
+
+    /**
+     * Certidão por tipo (F2): abre a cotação no robô, R$ 0. O preço sai em segundos e vale 60 minutos; o
+     * parceiro pergunta por `cotacao()` até ele chegar.
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function cotarCertidao(Account $conta, string $chave, array $dados): CertidaoPedido
+    {
+        $this->exigirCertidao($chave);
+
+        return $this->semValidacao(fn () => $this->tipos->pedirCotacaoParceiro($conta, ['produto' => $chave] + $dados, (array) ($dados['solicitante'] ?? [])));
+    }
+
+    /** @return array<string, mixed>|null `null` = cotação de outra conta ou inexistente */
+    public function cotacao(Account $conta, int $id): ?array
+    {
+        $p = $this->daConta($conta)->whereKey($id)->first();
+
+        return $p === null ? null : ['cotacao' => $p->id] + $this->estadoCotacao($conta, $p);
+    }
+
+    /**
+     * Confirma a certidão do cliente do parceiro. A referência acha o pedido; sem ele, adota a `cotacao`
+     * mostrada ao cliente se ainda vale e tem os mesmos dados; senão cota de novo. Cotação vencida ou sem
+     * resposta é refeita (o cliente pagou até `emolumento_max`); a que falhou é recusa definitiva.
+     *
+     * @return array{lote: ?ConsultaLote, status: string}
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function pedirCertidao(Account $conta, string $chave, array $dados, string $referencia, float $emolumentoMax, ?int $cotacao = null): array
+    {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $chave, $dados, $referencia, $emolumentoMax, $cotacao) {
+            if (($lote = $this->daReferencia($conta, $referencia)) !== null) {
+                return ['lote' => $lote, 'status' => 'processando'];
+            }
+            $this->exigirCertidao($chave);
+            $solicitante = (array) ($dados['solicitante'] ?? []);
+            $p = $this->daConta($conta)->where('correlacao->parceiro->referencia', $referencia)->latest('id')->first();
+            if ($p === null && $cotacao !== null) {
+                $mostrada = $this->daConta($conta)->whereKey($cotacao)->where('estado', CertidaoRiTipoPedido::COTADA)->first();
+                if ($mostrada !== null && ! isset($mostrada->correlacao['confirmado_em']) && ($mostrada->correlacao['parceiro']['referencia'] ?? null) === null
+                    && ! $this->tipos->vencida($mostrada) && $this->tipos->mesmosDados($mostrada, $conta->owner, ['produto' => $chave] + $dados)) {
+                    $c = (array) $mostrada->correlacao;
+                    $c['parceiro']['referencia'] = $referencia;
+                    $mostrada->update(['correlacao' => $c]);
+                    $p = $mostrada;
+                }
+            }
+            if ($p !== null) {
+                $semResposta = $p->estado === CertidaoRiTipoPedido::COTANDO
+                    && $p->created_at->lt(now()->subMinutes(CertidaoRiTipoPedido::COTACAO_SEM_RESPOSTA_MIN));
+                if ($p->estado === CertidaoRiTipoPedido::COTANDO && ! $semResposta) {
+                    return ['lote' => null, 'status' => 'cotando'];
+                }
+                if ($p->estado === CertidaoRiTipoPedido::COTADA && ! $this->tipos->vencida($p)) {
+                    $emolumento = round((float) $p->alvo_contexto['preco']['emolumento'], 2);
+                    if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
+                        throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
+                    }
+                    $p = $this->semValidacao(fn () => $this->tipos->confirmarParceiro($p, $conta, (string) $p->correlacao['versao'], $referencia, $emolumentoMax, $solicitante));
+
+                    return ['lote' => ConsultaLote::find($p->consulta_lote_id), 'status' => 'processando'];
+                }
+                if ($p->estado === CertidaoPedido::FALHOU) {
+                    throw new RuntimeException((string) ($p->erro ?: 'Não foi possível cotar esta certidão. Nada foi cobrado.'));
+                }
+                // Vencida ou sem resposta: encerra esta e cota de novo, com a mesma referência.
+                $p->update($semResposta
+                    ? ['estado' => CertidaoPedido::FALHOU, 'erro' => 'A cotação não respondeu. Nada foi cobrado.', 'concluido_em' => now()]
+                    : ['estado' => CertidaoRiTipoPedido::CANCELADA, 'concluido_em' => now()]);
+            }
+            $this->semValidacao(fn () => $this->tipos->pedirCotacaoParceiro($conta, ['produto' => $chave] + $dados, $solicitante, $referencia));
+
+            return ['lote' => null, 'status' => 'cotando'];
+        });
+    }
+
+    /** @return array<string, mixed> */
+    private function estadoCotacao(Account $conta, CertidaoPedido $p): array
+    {
+        $c = (array) $p->correlacao;
+        $ctx = (array) $p->alvo_contexto;
+        $status = match (true) {
+            isset($c['confirmado_em']) => 'confirmada',
+            $p->estado === CertidaoRiTipoPedido::COTANDO && $p->created_at->lt(now()->subMinutes(CertidaoRiTipoPedido::COTACAO_SEM_RESPOSTA_MIN)) => 'falhou',
+            $p->estado === CertidaoRiTipoPedido::COTANDO => 'cotando',
+            $p->estado === CertidaoRiTipoPedido::COTADA && $this->tipos->vencida($p) => 'vencida',
+            $p->estado === CertidaoRiTipoPedido::COTADA => 'cotada',
+            default => 'falhou',
+        };
+        $saida = ['status' => $status, 'motivo' => $status === 'falhou' ? ((string) $p->erro ?: 'A cotação não respondeu. Nada foi cobrado.') : null, 'liberado' => false];
+        if (! isset($ctx['preco']) || $status === 'falhou') {
+            return $saida;
+        }
+        $taxa = round((float) $ctx['preco']['taxa_servico'], 2);
+        $emolumento = round((float) $ctx['preco']['emolumento'], 2);
+        $teto = round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia');
+
+        return array_merge($saida, [
+            'taxa' => $taxa, 'execucao' => 0.0, 'nosso' => $taxa, 'emolumento' => $emolumento, 'total' => round((float) $ctx['preco']['total'], 2),
+            'desconto_sobre' => $taxa, 'piso' => round(min($taxa, (float) config('api.onr_taxas.registradores_certidao', $taxa)), 2),
+            'versao' => (string) ($c['versao'] ?? ''), 'prazo' => CertidaoRiTipoPedido::prazoTexto((string) ($ctx['cotacao']['prazo'] ?? '')),
+            'liberado' => $status === 'cotada' && ! $teto, 'motivo' => $teto ? 'O limite diário de cartório desta conta foi atingido.' : null,
+        ]);
+    }
+
+    private function daConta(Account $conta): \Illuminate\Database\Eloquent\Builder
+    {
+        return CertidaoPedido::where('user_id', (int) $conta->owner_user_id)->whereIn('tipo', CertidaoRiTipoPedido::tipos())
+            ->where('correlacao->parceiro->conta', (int) $conta->id);
+    }
+
+    private function exigirCertidao(string $chave): void
+    {
+        if (! CertidoesRiTipo::aberta($chave)) {
+            throw new RuntimeException('Esta certidão não está à venda agora.');
+        }
+    }
+
+    /** O serviço da certidão fala por `ValidationException`, a API por `RuntimeException`. */
+    private function semValidacao(callable $fazer): mixed
+    {
+        try {
+            return $fazer();
+        } catch (ValidationException $e) {
+            throw new RuntimeException((string) (collect($e->errors())->flatten()->first() ?? 'Pedido recusado.'));
+        }
+    }
 
     /** A porta: conta listada, isenta e com token de todas as APIs. Conta que paga não tem caminho de dinheiro aqui. */
     public function podeUsar(Account $conta): bool
@@ -157,6 +291,19 @@ class DocumentosApi
         if (is_string($arquivo) && str_starts_with($arquivo, "comprovantes/{$lote->user_id}/") && ! str_contains($arquivo, '..')
             && Storage::disk('local')->exists($arquivo)) {
             return array_merge($saida, ['status' => 'pronto', 'prazo' => null, 'arquivo' => $arquivo]);
+        }
+
+        // Certidão por tipo: o lote nasce concluído e quem diz o andamento é o pedido da certidão.
+        $cert = CertidaoPedido::where('consulta_lote_id', $lote->id)->whereIn('tipo', CertidaoRiTipoPedido::tipos())->first();
+        if ($cert !== null) {
+            $prazo = ucfirst(CertidaoRiTipoPedido::prazoTexto((string) (((array) $cert->alvo_contexto)['cotacao']['prazo'] ?? ''))).', conforme o cartório.';
+            if (! in_array($cert->estado, [CertidaoPedido::FALHOU, CertidaoRiTipoPedido::CANCELADA], true)) {
+                return array_merge($saida, ['prazo' => $prazo]);
+            }
+            $cobrou = isset($cert->correlacao['numero_pedido']);
+
+            return array_merge($saida, ['status' => 'falhou', 'em_conferencia' => $cobrou, 'devolvido' => $cobrou ? 0.0 : $preco,
+                'motivo' => (string) ($cert->erro ?: 'O cartório não entregou a certidão.')]);
         }
 
         $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)

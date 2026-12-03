@@ -188,6 +188,11 @@ Route::prefix('v1')
         Route::controller(\App\Http\Controllers\Api\V1\DocumentosApiController::class)->name('documentos.')->group(function () {
             Route::post('/orcamento/documento/{doc}', 'orcar')->where('doc', 'pesquisa-previa|matricula|inteiro-teor')->name('orcar');
             Route::post('/documentos/{doc}', 'pedir')->where('doc', 'pesquisa-previa|matricula|inteiro-teor')->name('pedir');
+            // Certidões por tipo do RI Digital (F2): cotação assíncrona no robô, depois o pedido.
+            $tipos = implode('|', \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::tipos());
+            Route::post('/orcamento/certidao/{chave}', 'cotarCertidao')->where('chave', $tipos)->name('certidao.cotar');
+            Route::get('/orcamento/certidao/cotacoes/{id}', 'cotacaoCertidao')->where('id', '[0-9]+')->name('certidao.cotacao');
+            Route::post('/documentos/certidao/{chave}', 'pedirCertidao')->where('chave', $tipos)->name('certidao.pedir');
             Route::get('/documentos/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
             Route::get('/documentos/{protocolo}/arquivo', 'arquivo')->where('protocolo', '[0-9]+')->name('arquivo');
         });

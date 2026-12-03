@@ -81,8 +81,33 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
   provedor, número de pedido, protocolo de documento), `em_conferencia = true` e `devolvido = 0`.
 - O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é `processando`.
 
+### Certidões por tipo do RI Digital (F2, 03/12/2026)
+
+As certidões por tipo (ônus, propriedade, vintenária e as demais de `CertidoesRiTipo`, só as abertas) têm a
+cotação **assíncrona**: o robô cota o cartório escolhido em segundos e o preço vale 60 minutos.
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/certidao/{chave}` | abre a cotação, `202` com `cotacao` | não |
+| `GET /v1/orcamento/certidao/cotacoes/{id}` | `status` (`cotando`, `cotada`, `vencida`, `falhou`, `confirmada`) e, cotada, o preço no formato da F1, `versao`, `prazo` | não |
+| `POST /v1/documentos/certidao/{chave}` | confirma: `referencia`, `emolumento_max`, `cotacao` opcional; `202` com `protocolo`, ou sem protocolo e `status: cotando` | não (conta isenta) |
+
+Corpo: `uf`, `municipio`, `cartorio`, `pedido_por`, `campos{}` (os do par em `CertidoesRiTipo`), `finalidade`
+(1 a 5, padrão 2) e `solicitante{documento,nome}`, exigido no pedido se a cotação nasceu sem ele.
+
+- Preço do Gratuito: taxa 39,90 (`registradores_certidao`) + cartório, sem execução, como a tela. `piso` 19,90.
+- **O pedido acha a cotação pela referência**; sem ela, adota a `cotacao` informada se é da conta, cotada, dentro
+  da validade, sem referência e com os mesmos dados (`CertidaoRiTipoPedido::mesmosDados`). Senão cota de novo e
+  responde `cotando`: o parceiro repete o mesmo pedido até sair o protocolo. Vencida ou sem resposta é refeita;
+  a que falhou (cartório que orça depois, que não oferece a certidão) é recusa `422`.
+- A confirmação do parceiro (`confirmarParceiro`) não debita: lote `parceiro` a R$ 0 com `documento_parceiro`,
+  `doc = certidao`. Sem a deduplicação da tela: pedidos iguais são de clientes diferentes do parceiro.
+- Situação: enviando ou em emissão = `processando` (com o prazo do cartório); entregue com comprovante =
+  `pronto`; estornada sem ato = `falhou` com tudo de volta; falha depois do protocolo = `falhou` em conferência.
+
 ## Log
 
+- 2026-12-03: certidões por tipo para parceiro isento (cotação assíncrona, confirmação sem débito). Nenhum pedido real.
 - 2026-12-03: documentos do ONR para parceiro isento (pesquisa prévia, matrícula, inteiro teor). Nenhum
   pedido real ainda.
 
