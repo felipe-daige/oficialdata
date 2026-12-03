@@ -25,11 +25,11 @@ class FichaPedido extends Model
     public const ATENCAO = 'atencao';
 
     protected $fillable = ['token', 'produto', 'user_id', 'autor_user_id', 'status', 'dados', 'valor', 'emolumento', 'pagamento_id',
-        'relatorio_pedido_id', 'motivo_atencao', 'pago_em', 'avisado_pronto_em', 'alertado_em'];
+        'relatorio_pedido_id', 'protocolo_oficialdata', 'arquivo_path', 'pdf_expira_em', 'devolvido', 'motivo_atencao', 'pago_em', 'avisado_pronto_em', 'alertado_em'];
 
     protected function casts(): array
     {
-        return ['dados' => 'array', 'valor' => 'float', 'emolumento' => 'float', 'pago_em' => 'datetime', 'avisado_pronto_em' => 'datetime', 'alertado_em' => 'datetime'];
+        return ['protocolo_oficialdata' => 'integer', 'pdf_expira_em' => 'datetime', 'devolvido' => 'float', 'dados' => 'array', 'valor' => 'float', 'emolumento' => 'float', 'pago_em' => 'datetime', 'avisado_pronto_em' => 'datetime', 'alertado_em' => 'datetime'];
     }
 
     /** Como o pedido aparece para o comprador, sem dado pessoal de terceiro. */
@@ -41,6 +41,19 @@ class FichaPedido extends Model
         }
 
         return 'Matrícula '.data_get($d, 'imovel.matricula').', '.data_get($d, 'imovel.municipio').', '.data_get($d, 'imovel.uf');
+    }
+
+    /** O PDF para o comprador: a cópia da Ficha (papel ficha) ou o do relatório no mesmo banco. */
+    public function pdf(): ?string
+    {
+        return $this->arquivo_path ?? $this->relatorio?->arquivo_path;
+    }
+
+    public function pdfExpiraEm(): ?\Carbon\CarbonImmutable
+    {
+        $em = $this->pdf_expira_em?->toIso8601String() ?? data_get($this->relatorio?->composicao, 'retencao.expira_em');
+
+        return $em ? \Carbon\CarbonImmutable::parse($em) : null;
     }
 
     /** A conta que paga e vê o pedido (o dono, quando há equipe). */

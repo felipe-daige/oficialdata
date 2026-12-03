@@ -211,6 +211,12 @@ return new class extends Migration
             $table->decimal('emolumento', 10, 2)->default(0);
             $table->unsignedBigInteger('pagamento_id')->nullable()->unique();
             $table->foreignId('relatorio_pedido_id')->nullable()->constrained('relatorio_pedidos')->nullOnDelete();
+            // Papel ficha (banco próprio): o relatório mora na OficialData e aqui fica o protocolo da API,
+            // a cópia do PDF e quanto já voltou ao saldo do cliente.
+            $table->unsignedBigInteger('protocolo_oficialdata')->nullable();
+            $table->string('arquivo_path')->nullable();
+            $table->timestamp('pdf_expira_em')->nullable();
+            $table->decimal('devolvido', 10, 2)->default(0);
             $table->text('motivo_atencao')->nullable();
             $table->timestamp('pago_em')->nullable();
             $table->timestamp('avisado_pronto_em')->nullable();

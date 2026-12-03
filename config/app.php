@@ -81,6 +81,8 @@ return [
     | agenda próprios, que só fala com a OficialData pela API). docs/produtos/ficha-do-imovel.md.
     */
     'papel' => env('APP_PAPEL', 'oficialdata'),
+    // No papel `ficha`: a API da OficialData que faz os relatórios e o token da conta parceira.
+    'ficha_motor' => ['url' => env('OFICIALDATA_API_URL', 'https://oficialdata.com.br'), 'token' => env('OFICIALDATA_API_TOKEN', '')],
 
     /*
     | Ficha do Imóvel: marca própria de imóveis no mesmo app (docs/produtos/ficha-do-imovel.md).

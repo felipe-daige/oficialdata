@@ -35,7 +35,12 @@ class RelatoriosApi
         private SaldoOnr $onr,
     ) {}
 
-    /** @return array{nosso: float, emolumento: float, total: float, liberado: bool, motivo: ?string} */
+    /**
+     * `desconto_sobre` e `piso`: o desconto do plano que o parceiro dá ao cliente DELE vale só sobre
+     * essa parte do `nosso`, e nunca abaixo do piso de custo. É a mesma conta do plano da OficialData.
+     *
+     * @return array{nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float, liberado: bool, motivo: ?string}
+     */
     public function orcar(Account $conta, string $tipo, array $dados): array
     {
         $preco = $this->preco($conta->owner, $tipo, $dados);
@@ -50,14 +55,17 @@ class RelatoriosApi
      *
      * @throws RuntimeException mensagem pronta, ou `saldo_insuficiente`
      */
-    public function pedir(Account $conta, string $tipo, array $dados, string $referencia, ?string $marca): RelatorioPedido
+    public function pedir(Account $conta, string $tipo, array $dados, string $referencia, ?string $marca, ?float $emolumentoMax = null): RelatorioPedido
     {
-        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $tipo, $dados, $referencia, $marca) {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $tipo, $dados, $referencia, $marca, $emolumentoMax) {
             $owner = $conta->owner;
             if (($existente = RelatorioPedidoService::daReferencia($owner, $referencia)) !== null) {
                 return $existente;
             }
-            $motivo = $this->bloqueio($conta, $tipo, $dados, $this->preco($owner, $tipo, $dados)['emolumento']);
+            $emolumento = $this->preco($owner, $tipo, $dados)['emolumento'];
+            // O cliente do parceiro já pagou o cartório de antes, e a conta isenta não tem débito que limite.
+            $motivo = $emolumentoMax !== null && $emolumento > round($emolumentoMax, 2)
+                ? 'O valor do cartório subiu: era '.$emolumentoMax.', agora é '.$emolumento.'.' : $this->bloqueio($conta, $tipo, $dados, $emolumento);
             if ($motivo !== null) {
                 throw new RuntimeException($motivo);
             }
@@ -82,7 +90,7 @@ class RelatoriosApi
         return in_array((int) $conta->id, (array) config('api.relatorios.isentas', []), true);
     }
 
-    /** @return array{nosso: float, emolumento: float, total: float} */
+    /** @return array{nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float} */
     private function preco(User $owner, string $tipo, array $dados): array
     {
         if ($tipo === 'bens') {
@@ -90,11 +98,13 @@ class RelatoriosApi
             $p = $this->bens->precificar($owner, $bens['tipo_pessoa'], $bens['ufs'], null, 'bens');
             $emolumento = round((float) ($p['emolumentos'] ?? 0), 2);
 
-            return ['nosso' => round((float) $p['total'] - $emolumento, 2), 'emolumento' => $emolumento, 'total' => (float) $p['total']];
+            return ['nosso' => round((float) $p['total'] - $emolumento, 2), 'emolumento' => $emolumento, 'total' => (float) $p['total'],
+                'desconto_sobre' => (float) $p['base_total'], 'piso' => round((float) $p['custo_estimado'] - $emolumento, 2)];
         }
         $p = $this->imovel->orcar($owner, $dados)['preco'];
 
-        return ['nosso' => (float) $p['nosso'], 'emolumento' => (float) $p['emolumento'], 'total' => (float) $p['total']];
+        return ['nosso' => (float) $p['nosso'], 'emolumento' => (float) $p['emolumento'], 'total' => (float) $p['total'],
+            'desconto_sobre' => (float) $p['nosso'], 'piso' => round((float) $p['custo_estimado'], 2)];
     }
 
     /** Por que não vende agora. Antes de o cliente do parceiro pagar: depois, o cartório não devolve. */

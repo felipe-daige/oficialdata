@@ -1,0 +1,245 @@
+<?php
+
+use App\Actions\Asaas\ProcessarDepositoAsaas;
+use App\Models\AccountSubscription;
+use App\Models\FichaPedido;
+use App\Models\RelatorioPedido;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use App\Notifications\Ficha\PedidoFichaAtencaoAdmin;
+use App\Notifications\Ficha\RelatorioFichaProntoNotification;
+use App\Services\Ficha\PedidoFichaService;
+use App\Services\Relatorios\PedidoRelatorioImovel;
+use App\Services\Relatorios\RelatorioPedidoService;
+use App\Services\SaldoService;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/* Papel ficha: todo relatório sai pela API da OficialData, nunca pelo motor deste processo. */
+
+function motorResposta(array $data, int $code = 200): array
+{
+    return ['code' => $code, 'header' => ['price' => 0, 'billable' => false], 'data' => [$data], 'errors' => []];
+}
+
+/** A API falsa: lê o estado de `$GLOBALS['motor']`, que cada teste muda no meio do caminho. */
+function motorApi(array $s = []): void
+{
+    $GLOBALS['motor'] = array_replace($GLOBALS['motor'], $s);
+}
+
+function motorDados(array $s = []): array
+{
+    return array_replace_recursive(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'],
+        'vendedor' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+function motorPagar(FichaPedido $p): void
+{
+    app(ProcessarDepositoAsaas::class)->execute(['id' => 'pay_f', 'status' => 'RECEIVED', 'billingType' => 'PIX',
+        'value' => $p->valor, 'externalReference' => 'ficha:deposito:'.$p->pagamento_id]);
+}
+
+function motorPedido(): FichaPedido
+{
+    $p = app(PedidoFichaService::class)->criar(motorDados(), '10.0.0.1', 'teste');
+    motorPagar($p);
+
+    return $p->refresh();
+}
+
+beforeEach(function () {
+    Notification::fake();
+    Storage::fake('local');
+    config(['app.papel' => 'ficha', 'app.ficha_compra' => true, 'app.ficha_motor.url' => 'https://motor.teste', 'app.ficha_motor.token' => 'tok',
+        'services.asaas.recebimento_ambiente' => 'producao', 'services.asaas.api_key' => 'x']);
+    $GLOBALS['motor'] = ['orcamento' => ['nosso' => 129.0, 'emolumento' => 44.1, 'total' => 173.1, 'desconto_sobre' => 129.0, 'piso' => 8.0, 'liberado' => true, 'motivo' => null],
+        'pedir' => [202, motorResposta(['protocolo' => '900', 'status' => 'fila'], 202)], 'cair' => false,
+        'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 173.1, 'em_conferencia' => false, 'documento_url' => null, 'documento_expira_em' => null]];
+    Http::preventStrayRequests();
+    Http::fake(function ($r) {
+        $u = $r->url();
+        $m = $GLOBALS['motor'];
+        if (str_starts_with($u, 'https://motor.teste') && $m['cair']) {
+            throw new ConnectionException('fora do ar');
+        }
+
+        return match (true) {
+            str_contains($u, '/v1/orcamento/') => Http::response(motorResposta($m['orcamento'])),
+            str_ends_with($u, '/v1/relatorios/opcoes') => Http::response(motorResposta(['cidades_iptu' => [['valor' => 'bh', 'rotulo' => 'Belo Horizonte']], 'precos_por_uf' => ['SP' => 37.52]])),
+            str_contains($u, '/v1/relatorios/relatorio-') => Http::response($m['pedir'][1], $m['pedir'][0]),
+            str_ends_with($u, '/documento') => Http::response('%PDF-1.4 ficha', 200, ['Content-Type' => 'application/pdf']),
+            str_contains($u, '/v1/relatorios/900') => Http::response(motorResposta($m['status'])),
+            str_contains($u, '/v3/customers?') => Http::response(['data' => []]),
+            str_ends_with($u, '/v3/customers') => Http::response(['id' => 'cus_f']),
+            str_contains($u, 'pixQrCode') => Http::response(['success' => true, 'encodedImage' => 'QkFT', 'payload' => '00020101PIX']),
+            str_ends_with($u, '/v3/payments') => Http::response(['id' => 'pay_f', 'status' => 'PENDING', 'billingType' => 'PIX']),
+            default => Http::response([], 500),
+        };
+    });
+    $this->mock(PedidoRelatorioImovel::class)->shouldNotReceive('abrir', 'orcar');
+    $this->partialMock(RelatorioPedidoService::class)->shouldNotReceive('abrir', 'precificar');
+    $this->admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
+    $this->svc = app(PedidoFichaService::class);
+});
+
+it('cota pela API, com o token da conta parceira, sem criar conta nem cobrança', function () {
+    expect($this->svc->cotar(motorDados()))->toMatchArray(['nosso' => 129.0, 'emolumento' => 44.1, 'total' => 173.1, 'pix' => 173.1]);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/relatorio-imovel' && $r->hasHeader('Authorization', 'Bearer tok')
+        && $r['modo'] === 'compra' && $r['imovel']['matricula'] === '555' && $r['vendedores'][0]['documento'] === '11144477735');
+    expect(User::where('email', 'ana@exemplo.com')->exists())->toBeFalse();
+});
+
+it('o desconto do plano da Ficha vale só sobre a parte certa, nunca abaixo do piso', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'credits' => 0, 'cpf' => '52998224725']);
+    app(App\Services\Accounts\AccountService::class)->ensureForOwner($u);
+    $plano = SubscriptionPlan::where('codigo', 'ficha_rede')->firstOrFail();
+    AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => $plano->id, 'status' => AccountSubscription::STATUS_ATIVA, 'ciclo' => 'mensal',
+        'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 1199, 'asaas_subscription_id' => 'sub_f', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+
+    // 20% de 129.
+    expect($this->svc->cotar(motorDados(), 'posso-comprar', $u)['nosso'])->toBe(103.2);
+    // Bens: 49 leva desconto, a taxa do estado (29,90) não.
+    motorApi(['orcamento' => ['nosso' => 78.9, 'emolumento' => 7.62, 'total' => 86.52, 'desconto_sobre' => 49.0, 'piso' => 45.0, 'liberado' => true, 'motivo' => null]]);
+    $bens = ['pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA', 'finalidade' => 'Inventário do meu pai'], 'ufs' => ['SP']];
+    expect($this->svc->cotar($bens, 'imoveis-da-pessoa', $u))->toMatchArray(['nosso' => 74.9, 'emolumento' => 7.62, 'total' => 82.52]);
+});
+
+it('venda travada na OficialData recusa antes do Pix, sem conta e sem vazar o texto interno', function () {
+    motorApi(['orcamento' => ['liberado' => false, 'motivo' => 'Caixa do ONR baixo.'] + $GLOBALS['motor']['orcamento']]);
+    expect(fn () => $this->svc->criar(motorDados(), null, null))->toThrow(RuntimeException::class, 'Não conseguimos vender o relatório deste imóvel agora');
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/v3/payments'));
+    expect(User::where('email', 'ana@exemplo.com')->exists())->toBeFalse();
+});
+
+it('API fora do ar na cotação vira mensagem simples', function () {
+    motorApi(['cair' => true]);
+    expect(fn () => $this->svc->cotar(motorDados()))->toThrow(RuntimeException::class, 'Não conseguimos calcular o preço agora. Tente de novo em instantes.');
+});
+
+it('pago debita o cliente da Ficha e pede o relatório uma vez, com a marca, a referência e o teto do cartório', function () {
+    $p = motorPedido();
+    motorPagar($p);
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->fresh()->protocolo_oficialdata)->toBe(900)
+        ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(0.0)->and(RelatorioPedido::count())->toBe(0);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/relatorios/relatorio-imovel') && $r['referencia'] === 'ficha-'.$p->id
+        && $r['marca'] === 'ficha' && (float) $r['emolumento_max'] === 44.1);
+    expect(collect(Http::recorded(fn ($r) => str_contains($r->url(), '/v1/relatorios/relatorio-')))->count())->toBe(1);
+});
+
+it('API fora do ar depois do pagamento: o pedido espera em produção e o reenvio pede de novo com a mesma referência', function () {
+    $p = app(PedidoFichaService::class)->criar(motorDados(), null, null);
+    motorApi(['cair' => true]);
+    motorPagar($p);
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->fresh()->protocolo_oficialdata)->toBeNull()
+        ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(0.0);
+
+    motorApi(['cair' => false]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->protocolo_oficialdata)->toBe(900)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(0.0);
+    Notification::assertNotSentTo($this->admin, PedidoFichaAtencaoAdmin::class);
+});
+
+it('recusa definitiva da OficialData devolve ao saldo e pede atenção, uma vez', function () {
+    motorApi(['pedir' => [422, ['code' => 422, 'data' => [], 'errors' => ['O valor do cartório subiu.']]]]);
+    $p = motorPedido();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO)->and($p->fresh()->motivo_atencao)->toContain('O valor do cartório subiu.')
+        ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(173.1)->and($p->fresh()->devolvido)->toBe(173.1);
+    Notification::assertSentToTimes($this->admin, PedidoFichaAtencaoAdmin::class, 1);
+});
+
+it('token ou conta parceira com problema não devolve: espera e tenta de novo', function () {
+    motorApi(['pedir' => [403, ['code' => 403, 'data' => [], 'errors' => ['Relatórios não liberados.']]]]);
+    $p = motorPedido();
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(0.0);
+});
+
+it('pago com saldo e recusado na hora: o pedido some, o dinheiro volta e a tela avisa', function () {
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'credits' => 0, 'cpf' => '52998224725']);
+    app(App\Services\Accounts\AccountService::class)->ensureForOwner($u);
+    app(SaldoService::class)->add($u, 300, type: 'purchase', description: 'saldo');
+    motorApi(['pedir' => [422, ['code' => 422, 'data' => [], 'errors' => ['Duplicata.']]]]);
+
+    expect(fn () => $this->svc->criar(motorDados(), null, null, 'posso-comprar', $u->fresh()))->toThrow(RuntimeException::class, 'Não conseguimos vender');
+    expect(FichaPedido::count())->toBe(0)->and(app(SaldoService::class)->getBalance($u->fresh()))->toEqual(300.0);
+
+    motorApi(['pedir' => [202, motorResposta(['protocolo' => '900', 'status' => 'fila'], 202)]]);
+    $p = $this->svc->criar(motorDados(), null, null, 'posso-comprar', $u->fresh());
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->protocolo_oficialdata)->toBe(900)->and(app(SaldoService::class)->getBalance($u->fresh()))->toEqual(126.9);
+});
+
+it('pronto: o PDF vem para a Ficha, o cliente baixa dela e recebe o e-mail', function () {
+    $p = motorPedido();
+    motorApi(['status' => ['status' => 'pronto', 'documento_url' => '/v1/relatorios/900/documento', 'documento_expira_em' => now()->addMonths(6)->toIso8601String()] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::PRONTO);
+    Storage::disk('local')->assertExists($p->arquivo_path);
+    Notification::assertSentToTimes($p->user, RelatorioFichaProntoNotification::class, 1);
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token.'/documento')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertSee('O relatório está pronto');
+
+    // No prazo, a cópia da Ficha também some.
+    $this->travel(7)->months();
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+    Storage::disk('local')->assertMissing($p->arquivo_path);
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertSee('Este relatório foi apagado');
+});
+
+it('falhou: devolve ao cliente o que a OficialData devolveria, e o cartório em conferência fica para o admin', function (float $devolvido, bool $conferencia, float $saldo) {
+    $p = motorPedido();
+    motorApi(['status' => ['status' => 'falhou', 'motivo' => 'A matrícula não veio.', 'devolvido' => $devolvido, 'em_conferencia' => $conferencia] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual($saldo);
+    Notification::assertSentToTimes($this->admin, PedidoFichaAtencaoAdmin::class, 1);
+})->with(['tudo' => [173.1, false, 173.1], 'cartório em conferência' => [129.0, true, 129.0]]);
+
+it('com desconto do plano, a devolução parcial é proporcional ao que o cliente pagou pelo relatório', function () {
+    $p = motorPedido();
+    // O cliente pagou 103,20 pelo relatório (20% de desconto) e 44,10 de cartório; a OficialData cobraria 129 + 44,10.
+    FichaPedido::whereKey($p->id)->update(['valor' => 147.3]);
+    motorApi(['status' => ['status' => 'falhou', 'devolvido' => 129.0, 'em_conferencia' => true] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    // Devolve o relatório inteiro que ele pagou, e nada do cartório, que segue em conferência.
+    expect($p->fresh()->devolvido)->toBe(103.2)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(103.2);
+
+    // Depois, o cartório comprovado volta inteiro.
+    motorApi(['status' => ['status' => 'falhou', 'devolvido' => 173.1, 'em_conferencia' => false] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->devolvido)->toBe(147.3);
+});
+
+it('devolução que chega depois de pronto também vai para o cliente, uma vez', function () {
+    $p = motorPedido();
+    $pronto = ['status' => 'pronto', 'documento_url' => '/x'] + $GLOBALS['motor']['status'];
+    motorApi(['status' => $pronto]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    motorApi(['status' => ['devolvido' => 25.0] + $pronto]);
+    $this->travel(61)->minutes();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->travel(61)->minutes();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(25.0)->and($p->fresh()->devolvido)->toBe(25.0);
+});
+
+it('o formulário e a vitrine leem as opções da API', function () {
+    $this->get('https://fichadoimovel.com.br/produtos/posso-comprar/pedir')->assertOk()->assertSee('Belo Horizonte');
+    expect(app(App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['precos_por_uf'])->toBe(['SP' => 37.52]);
+    motorApi(['cair' => true]);
+    $this->get('https://fichadoimovel.com.br/')->assertOk();
+});

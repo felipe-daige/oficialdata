@@ -139,7 +139,42 @@ para outra VPS, com o mesmo código e os relatórios só pela API da OficialData
   dois bancos repetem;
 - admin (`is_admin`) entra com senha e tem "Todos os pedidos" (`/conta/admin/pedidos`).
 
-Com o padrão (`oficialdata`), nada disso muda. Falta: pedir o relatório pela API, contêineres e banco.
+- os relatórios saem pela API (`MotorApi`, o único ponto que fala com ela, `OFICIALDATA_API_URL` e
+  `OFICIALDATA_API_TOKEN`): a Ficha debita o cliente no banco dela e manda o pedido com a referência
+  `ficha-{id}`; API fora do ar só espera e o `ficha:conferir-pedidos` reenvia; recusa definitiva devolve e
+  pede atenção; pronto baixa o PDF para o disco da Ficha; o que a OficialData devolveria volta ao cliente.
+
+Com o padrão (`oficialdata`), o `MotorInterno` faz tudo como antes.
+
+### Virada para a instalação própria (com o Felipe; nada disto roda no merge)
+
+Pré-requisito: os PRs da base (API de relatórios, prefixo do Asaas, papel ficha) e do motor no ar, e
+nenhum pedido da Ficha em andamento no banco `oficialdata`.
+
+1. **OficialData:** conta parceira "Ficha do Imóvel" (e-mail da empresa), API liberada, token
+   `consultas:todas`; o `account_id` dela em `API_RELATORIOS_CONTAS`, `API_RELATORIOS_ISENTAS` e
+   `API_RELATORIOS_MARCA_FICHA`; `config:cache` e workers reiniciados (PID novo).
+2. **Banco:** `CREATE ROLE ficha LOGIN PASSWORD '…'; CREATE DATABASE ficha OWNER ficha;`.
+3. **`.env.ficha`** (`root:www-data 640`, fora do git): `APP_KEY` nova, `APP_URL=https://fichadoimovel.com.br`,
+   `APP_PAPEL=ficha`, `DB_DATABASE=ficha` e usuário `ficha`, `FICHA_URL`, `FICHA_COMPRA=false`, e-mail,
+   Asaas (mesma chave), `ASAAS_WEBHOOK_TOKEN` novo, `OFICIALDATA_API_URL`, `OFICIALDATA_API_TOKEN`,
+   `QUEUE_CONNECTION=database`, `CACHE_STORE=database`, `SESSION_DRIVER=database`.
+4. **`.env` da OficialData:** `FICHA_ENV_ARQUIVO=./.env.ficha`, `FICHA_STORAGE=ficha_storage`,
+   `FICHA_LOGS=./storage/logs-ficha` (só o compose lê). `mkdir storage/logs-ficha`.
+5. `docker compose up -d --no-deps app-ficha` (migra o banco `ficha`) e
+   `docker compose --profile ficha up -d worker-ficha scheduler-ficha`.
+6. No `app-ficha`: subir as sequências de `users` e `mercado_pago_payments` para 100000 (clientes
+   `ficha:user:{id}` criados antes da virada têm ids do banco `oficialdata`); `planos:semear` dos quatro
+   planos; conta admin `felipedaige@gmail.com` (`origem_cadastro ficha`, `is_admin`, e-mail confirmado;
+   senha por "Esqueci minha senha"); `asaas:webhook-recebimento --aplicar`.
+7. Conferir: páginas, login do admin, cotação real grátis. `FICHA_COMPRA=true` no `.env.ficha`,
+   `config:cache` nos três contêineres da Ficha.
+8. **OficialData:** tirar `FICHA_URL` e `FICHA_COMPRA` do `.env`, `config:cache`, `route:cache`, workers.
+   Conferir `/api/health` e a Ficha respondendo pelo `app-ficha`.
+9. Restos no banco `oficialdata` (planos `ficha_*`, conta 700, `ficha_pedidos` vazia): só com OK.
+
+Voltar atrás: tirar as três linhas do passo 4 do `.env`, `docker compose up -d --no-deps app-ficha` e
+parar `worker-ficha` e `scheduler-ficha`; a Ficha volta a rodar no banco `oficialdata`.
 
 ## Compra avulsa: regras de dinheiro
 
@@ -222,6 +257,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: Ficha independente, 2ª parte: motor dos relatórios trocável (`MotorRelatorios`); no papel ficha
+  tudo pela API. Colunas novas em `ficha_pedidos` (delta no PR).
 - 2026-12-03: **a Ficha vai ser independente** (Felipe): banco, contêineres e configuração próprios, e os
   relatórios só pela API da OficialData, sem pagar nada a ela. 1ª parte: API de relatórios, fechada
   ([relatorios.md](../plataforma/api/relatorios.md)). A Ficha no ar ainda usa o banco `oficialdata`.

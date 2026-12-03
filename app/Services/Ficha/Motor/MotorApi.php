@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Services\Ficha\Motor;
+
+use App\Models\FichaPedido;
+use App\Models\User;
+use App\Services\Entitlements\EntitlementService;
+use App\Services\Relatorios\RelatorioPedidoService;
+use App\Services\SaldoService;
+use App\Support\Ficha\ProdutosFicha;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * Os relatórios pela API da OficialData (docs/plataforma/api/relatorios.md). ÚNICO ponto da Ficha que
+ * fala com ela.
+ *
+ * O dinheiro do cliente anda aqui, no banco da Ficha: o débito sai do saldo dele antes do envio, e o
+ * que a OficialData devolveria volta para ele ({@see situacao()}). A conta parceira não paga nada.
+ */
+class MotorApi implements MotorRelatorios
+{
+    private const SEM_PRECO = 'Não conseguimos calcular o preço agora. Tente de novo em instantes.';
+
+    public function __construct(private SaldoService $saldo, private EntitlementService $entitlements) {}
+
+    public function orcar(User $dono, array $pedido): array
+    {
+        [$tipo, $corpo] = $this->corpo($pedido);
+        try {
+            $r = $this->http()->post("/v1/orcamento/relatorio-{$tipo}", $corpo);
+        } catch (\Throwable $e) {
+            report($e);
+            throw new RuntimeException(self::SEM_PRECO);
+        }
+        if ($r->status() === 422) {
+            throw new RuntimeException($this->motivo($r) ?? self::SEM_PRECO);
+        }
+        $p = (array) $r->json('data.0');
+        if (! $r->successful() || ! isset($p['nosso'], $p['emolumento'])) {
+            report(new RuntimeException('ficha: orçamento da API respondeu '.$r->status()));
+            throw new RuntimeException(self::SEM_PRECO);
+        }
+
+        // O desconto do plano vale só sobre uma parte e tem piso de custo: a conta da OficialData.
+        $nosso = (float) $p['nosso'];
+        $sobre = (float) ($p['desconto_sobre'] ?? 0);
+        $margem = $dono->exists ? $this->entitlements->margemAvulsa($dono) : null;
+        if (($margem['tipo'] ?? null) === 'desconto' && $sobre > 0) {
+            $com = min($sobre, max(round($sobre * (1 - (float) $margem['valor'] / 100), 2), (float) ($p['piso'] ?? 0)));
+            $nosso = round($nosso - $sobre + $com, 2);
+        }
+        $emolumento = round((float) $p['emolumento'], 2);
+
+        return ['nosso' => $nosso, 'emolumento' => $emolumento, 'total' => round($nosso + $emolumento, 2), 'liberado' => (bool) ($p['liberado'] ?? false)];
+    }
+
+    public function vende(array $pedido, array $preco): bool
+    {
+        return (bool) ($preco['liberado'] ?? false);
+    }
+
+    public function abrir(FichaPedido $pedido): void
+    {
+        $debito = $this->saldo->debitar($pedido->user, $pedido->valor, RelatorioPedidoService::TIPO_LANCAMENTO,
+            (ProdutosFicha::buscar($pedido->produto)['nome'] ?? 'Relatório').' · pedido '.$pedido->id.' · '.$pedido->descricao(),
+            $pedido, parcelaSemCortesia: $pedido->emolumento);
+        if ($debito === false) {
+            throw new RuntimeException('saldo_insuficiente');
+        }
+        $pedido->update(['status' => FichaPedido::EM_PRODUCAO, 'pago_em' => now()]);
+    }
+
+    public function enviar(FichaPedido $pedido): void
+    {
+        if ($pedido->protocolo_oficialdata !== null) {
+            return;
+        }
+        [$tipo, $corpo] = $this->corpo((array) $pedido->dados);
+        // A referência é a idempotência do lado de lá: timeout nosso e reenvio dão no mesmo relatório.
+        // Prazo curto: isto roda dentro do aviso de pagamento do Asaas, que não pode ficar pendurado. Se
+        // estourar, o `conferir` reenvia com a mesma referência.
+        $r = $this->http()->timeout(20)->post("/v1/relatorios/relatorio-{$tipo}", $corpo + ['referencia' => 'ficha-'.$pedido->id, 'marca' => 'ficha', 'emolumento_max' => $pedido->emolumento]);
+        if ($r->status() === 422) {
+            throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou o pedido.');
+        }
+        $protocolo = (int) $r->json('data.0.protocolo');
+        if (! $r->successful() || $protocolo === 0) {
+            throw new RuntimeException('ficha: envio do pedido '.$pedido->id.' respondeu '.$r->status());
+        }
+        $pedido->update(['protocolo_oficialdata' => $protocolo]);
+    }
+
+    public function situacao(FichaPedido $pedido): array
+    {
+        $d = (array) $this->http()->get('/v1/relatorios/'.$pedido->protocolo_oficialdata)->throw()->json('data.0');
+
+        return ['status' => $d['status'] ?? null, 'motivo' => $d['motivo'] ?? null, 'em_conferencia' => (bool) ($d['em_conferencia'] ?? false),
+            'devolvido' => (float) ($d['devolvido'] ?? 0), 'preco' => (float) ($d['preco'] ?? 0)];
+    }
+
+    public function receber(FichaPedido $pedido): void
+    {
+        if ($pedido->arquivo_path !== null) {
+            return;
+        }
+        $pdf = $this->http()->timeout(120)->get('/v1/relatorios/'.$pedido->protocolo_oficialdata.'/documento')->throw()->body();
+        if (! str_starts_with($pdf, '%PDF-')) {
+            throw new RuntimeException('ficha: o documento do pedido '.$pedido->id.' não é PDF.');
+        }
+        $expira = $this->http()->get('/v1/relatorios/'.$pedido->protocolo_oficialdata)->throw()->json('data.0.documento_expira_em');
+        $caminho = 'ficha/pdfs/'.$pedido->id.'-'.Str::random(20).'.pdf';
+        Storage::disk('local')->put($caminho, $pdf);
+        $pedido->update(['arquivo_path' => $caminho,
+            'pdf_expira_em' => $expira ? CarbonImmutable::parse($expira)->utc() : now()->addMonthsNoOverflow(\App\Services\Ficha\PedidoFichaService::MESES_DADOS)]);
+    }
+
+    public function opcoes(): array
+    {
+        $vazio = ['cidades_iptu' => [], 'precos_por_uf' => []];
+        $opcoes = Cache::get('ficha-motor-opcoes');
+        if ($opcoes === null) {
+            try {
+                $opcoes = array_intersect_key((array) $this->http()->timeout(10)->get('/v1/relatorios/opcoes')->throw()->json('data.0'), $vazio);
+                Cache::put('ficha-motor-opcoes', $opcoes, now()->addHour());
+                // Cópia longa: a vitrine não pode cair nem perder o preço com a API fora.
+                Cache::put('ficha-motor-opcoes-reserva', $opcoes, now()->addDays(30));
+            } catch (\Throwable $e) {
+                report($e);
+                $opcoes = Cache::get('ficha-motor-opcoes-reserva', []);
+                Cache::put('ficha-motor-opcoes', $opcoes, now()->addMinute());
+            }
+        }
+
+        return $opcoes + $vazio;
+    }
+
+    /** @return array{0: string, 1: array<string, mixed>} */
+    private function corpo(array $pedido): array
+    {
+        return ($pedido['tipo'] ?? null) === 'bens'
+            ? ['bens', array_diff_key(FormatoBens::de($pedido), ['tipo' => 1, 'tipo_pessoa' => 1])]
+            : ['imovel', $pedido];
+    }
+
+    private function motivo(Response $r): ?string
+    {
+        $motivo = $r->json('errors.0') ?? collect((array) $r->json('errors'))->flatten()->first() ?? $r->json('message');
+
+        return is_string($motivo) && $motivo !== '' ? $motivo : null;
+    }
+
+    private function http(): PendingRequest
+    {
+        return Http::baseUrl(rtrim((string) config('app.ficha_motor.url'), '/'))->withToken((string) config('app.ficha_motor.token'))
+            ->acceptJson()->connectTimeout(5)->timeout(45);
+    }
+}
