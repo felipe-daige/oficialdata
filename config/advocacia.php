@@ -2730,6 +2730,11 @@ return [
      * de cobrar.
      */
     'fontes_em_manutencao' => [
+        // TRF1 2º grau, Felipe 03/12/2026: o host da consulta pública responde 403 ao nosso servidor (medido
+        // até 03/12/2026) e a consulta volta `retry`, sem cobrar e sem entregar. O 1º grau segue. Na busca nacional
+        // o PDPJ de reserva (`pdpj_processos_trf1_g2`) cobre o grau. Voltar: tirar a linha quando o host
+        // responder 200 ao nosso servidor (docs/provedores/trf1/README.md).
+        'trf1_pje_segundo_grau',
         // Decisão do Felipe, 2026-09-02. As duas são Direct Data: o provedor não devolve preço na
         // resposta, então o custo delas não é MEDIDO como o das InfoSimples — vem do contrato,
         // digitado à mão (R$ 1,80 e R$ 1,44 em `custo_provedor_tabela`). Vender com margem, ou ao
