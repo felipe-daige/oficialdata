@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 04/12/2026 — Card de [certidões judiciais na home](produtos/landing.md) com exemplos estaduais, federais e trabalhistas.
 - [x] 04/12/2026 — Seis cards de consulta na [home OficialData](produtos/landing.md), incluindo veículos por placa e busca nacional processual.
 - [x] 04/12/2026 — Landings com seleção de consultas mais curta e contraste reforçado.
 - [x] 04/12/2026 — Polimento de textos, superfícies e listas dos cards nas duas landings.
