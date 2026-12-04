@@ -14,6 +14,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
+- [x] 04/12/2026 — Processos judiciais e certidões judiciais têm cards separados com cinco exemplos em cada um.
 - [x] 04/12/2026 — Seis assuntos com até cinco exemplos na abertura. Pessoa física e empresa têm cards próprios, imóveis destacam IPTU, inteiro teor e ônus, e processos começam pela busca nacional. O card veicular apresenta cinco retornos por placa da AppConsultaAi com aviso de contratação indisponível. A busca e o catálogo completo mostram as demais fontes.
 - [x] 04/12/2026 — Cards com superfícies neutras e consultas em linhas separadas em desktop e celular.
 - [x] 04/12/2026 — Grade de consultas com alturas iguais, listas de leitura direta e três, duas ou uma coluna conforme a largura.
@@ -56,6 +57,8 @@ usuário 1.
   conversar antes.**
 
 ## Log
+
+- 04/12/2026 — O card de certidões judiciais substituiu o de dívidas e certidões na abertura da home.
 
 - **2026-08-21** — Handoff destilado neste doc e apagado. O pendente "mount de `public/images`"
   fechou junto: os containers foram recriados na renomeação para OficialData, então o bind
