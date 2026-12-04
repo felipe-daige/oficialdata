@@ -17,10 +17,10 @@ for(const width of [1920,1440,1024,768,390,320])for(const theme of ['light','dar
  const overflow=await page.evaluate(()=>({page:document.documentElement.scrollWidth,window:innerWidth,offenders:[...document.querySelectorAll('[data-home-live] *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&s.position!=='absolute'&&r.right>innerWidth+2&&s.display!=='none';}).slice(0,10).map(e=>e.className)}));
  assert.ok(overflow.page<=overflow.window+1,JSON.stringify({width,theme,overflow}));
  const cards=page.locator('.consultas-home__card');
- assert.equal(await cards.count(),4);
+ assert.equal(await cards.count(),6);
  const bounds=await cards.evaluateAll(es=>es.map(el=>({top:el.offsetTop,bottom:el.offsetTop+el.offsetHeight,items:el.querySelectorAll('li').length})));
  assert.ok(bounds.every(card=>card.items>0 && Math.abs(card.bottom-card.top-(bounds[0].bottom-bounds[0].top))<=1));
- assert.equal(bounds.filter(card=>card.top===bounds[0].top).length,width<=620?1:2);
+ assert.equal(bounds.filter(card=>card.top===bounds[0].top).length,width<=620?1:width<1024?2:3);
  const metrics=await page.evaluate(()=>Object.fromEntries(['.home-live','.od-demo','.od-tarefas','.sec--catalog','.sec--who','.sec--prices','.sec--faq','.od-fecho'].map(s=>[s,Math.round(document.querySelector(s).getBoundingClientRect().height)])));
  if([1440,390].includes(width))await page.screenshot({path:`${out}/${width}-${theme}-pagina.png`,fullPage:true});
  assert.equal(await page.locator('#demo-comprovante:visible').count(),1);
