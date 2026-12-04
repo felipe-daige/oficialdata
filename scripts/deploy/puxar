@@ -3,7 +3,6 @@
 #
 #   scripts/deploy/puxar                 # deploy
 #   scripts/deploy/puxar --ver           # mostra o que entraria e para (não muda nada)
-#   scripts/deploy/puxar --exigir-ci     # recusa se o CI do commit alvo não estiver todo verde
 #   scripts/deploy/puxar --mesmo-sujo    # segue mesmo com arquivo editado direto na produção
 #                                        # (o próprio git recusa se o deploy tocar nesse arquivo)
 #   scripts/deploy/puxar --forcar        # aceita o que exige passo manual (composer, bootstrap/app.php)
@@ -28,11 +27,10 @@ registra() { echo "$(date '+%F %T') ${SUDO_USER:-$USER} ${MODO:-?} ${ATUAL:0:8}.
 
 MODO=deploy
 ATUAL=""; ALVO=""
-VER=0; EXIGIR_CI=0; MESMO_SUJO=0; FORCAR=0; VOLTAR=""
+VER=0; MESMO_SUJO=0; FORCAR=0; VOLTAR=""
 while [ $# -gt 0 ]; do
     case $1 in
         --ver) VER=1 ;;
-        --exigir-ci) EXIGIR_CI=1 ;;
         --mesmo-sujo) MESMO_SUJO=1 ;;
         --forcar) FORCAR=1 ;;
         --voltar) MODO=voltar; VOLTAR=${2:-}; shift ;;
@@ -106,18 +104,6 @@ if [ ${#RESTO[@]} -gt 0 ]; then
         die "pasta de produção suja. Leve essas mudanças para uma worktree e um PR (depois do merge o puxar as adota) ou o dono descarta; --mesmo-sujo para seguir assim."
     fi
     [ $MESMO_SUJO = 1 ] || echo "⛔ sem --mesmo-sujo o deploy recusa por causa destes arquivos"
-fi
-
-if [ $MODO = deploy ]; then
-    CI=$(gh api "repos/$REPO/commits/$ALVO/check-runs" \
-        --jq '[.check_runs[] | "\(.name)=\(.conclusion // .status)"] | join(", ")' 2>/dev/null || echo "indisponível")
-    echo
-    echo "CI de ${ALVO:0:8}: ${CI:-nenhum check}"
-    if [ $EXIGIR_CI = 1 ]; then
-        VERDE=$(gh api "repos/$REPO/commits/$ALVO/check-runs" \
-            --jq '(.check_runs | length > 0) and all(.check_runs[]; .conclusion == "success")' 2>/dev/null || echo false)
-        [ "$VERDE" = true ] || die "CI não está verde e --exigir-ci foi pedido"
-    fi
 fi
 
 BLOQ=(); AVISO=()
