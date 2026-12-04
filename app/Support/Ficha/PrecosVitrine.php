@@ -50,8 +50,9 @@ final class PrecosVitrine
 
             return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => $ufs];
         }
-        // Certidão por tipo: sem execução (como a tela da OficialData) e o cartório só na cotação do robô.
-        if ($doc['campos'] === 'certidao') {
+        // Certidão por tipo e pesquisa qualificada: sem execução (como a tela da OficialData) e o cartório só na
+        // cotação do robô.
+        if (in_array($doc['campos'], ['certidao', 'qualificada'], true)) {
             return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => []];
         }
 

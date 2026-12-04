@@ -9,11 +9,13 @@
     use App\Support\Marca;
     $pessoa = $doc['campos'] === 'pessoa';
     $certidao = $doc['campos'] === 'certidao';
-    // Certidão por tipo: sem estimativa do cartório (o robô cota o cartório escolhido).
+    $qualificada = $doc['campos'] === 'qualificada';
+    // Certidão por tipo e pesquisa qualificada: sem estimativa do cartório (o robô cota os cartórios escolhidos).
     $recibo = ['base' => $estimativa['base'], 'ufs' => $estimativa['ufs'], 'execucao' => $estimativa['execucao'], 'desconto' => $desconto, 'bens' => false,
         'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento',
-        'campoUf' => $pessoa ? 'uf' : ($certidao ? 'certidao[uf]' : 'imovel[uf]'), 'semEstimativa' => $certidao || $orcamento,
-        'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : null];
+        'campoUf' => $pessoa || $qualificada ? 'uf' : ($certidao ? 'certidao[uf]' : 'imovel[uf]'), 'semEstimativa' => $certidao || $qualificada || $orcamento,
+        'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : ($qualificada ? 'Cotado nos cartórios escolhidos' : null),
+        'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null];
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.
     $aVenda = array_filter(DocumentosFicha::todos(), fn ($d) => $d['disponivel'] && ($d['campos'] === 'certidao') === $certidao);
@@ -76,6 +78,27 @@
                         @endif
                     </div>
                     <input type="hidden" name="cotacao" value="">
+                </section>
+            @elseif ($qualificada)
+                <section class="a-bloco">
+                    <h2>Quem você procura</h2>
+                    <div class="a-grade">
+                        <label class="a-campo">Nome completo<input name="pessoa[nome]" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" required></label>
+                    </div>
+                    <label class="a-campo">Para que vai usar<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Ex.: inventário, partilha no divórcio, cobrança de uma dívida"></textarea></label>
+                </section>
+                <section class="a-bloco" id="ficha-qualificada" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}">
+                    <h2>Os cartórios</h2>
+                    <p>Cada cartório de registro de imóveis confirma se há imóvel no nome da pessoa. Até 30 cartórios por pedido; cada um cobra a sua parte.</p>
+                    <div class="a-grade">
+                        <label class="a-campo">Estado<select name="uf" required><option value="">Escolha</option>@foreach ($ufsCartorio as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
+                        <label class="a-campo">Cidade<select name="qualificada[municipio]" required disabled><option value="">Escolha o estado primeiro</option></select></label>
+                    </div>
+                    <div id="qualificada-cartorios" hidden>
+                        <p class="a-cartorios__topo"><strong>Quais cartórios</strong><button class="a-link" type="button" id="qualificada-todos">Marcar todos</button></p>
+                        <div class="a-cartorios" id="qualificada-lista"></div>
+                    </div>
                 </section>
             @elseif (! $pessoa)
                 <section class="a-bloco">
@@ -143,5 +166,8 @@
     <script src="{{ MarcaFicha::url('js/ficha-compra.js') }}?v={{ filemtime(public_path('js/ficha-compra.js')) }}" defer></script>
     @if ($certidao)
         <script src="{{ MarcaFicha::url('js/ficha-certidao.js') }}?v={{ filemtime(public_path('js/ficha-certidao.js')) }}" defer></script>
+    @endif
+    @if ($qualificada)
+        <script src="{{ MarcaFicha::url('js/ficha-qualificada.js') }}?v={{ filemtime(public_path('js/ficha-qualificada.js')) }}" defer></script>
     @endif
 @endpush

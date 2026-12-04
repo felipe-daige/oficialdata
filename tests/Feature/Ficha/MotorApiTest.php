@@ -76,6 +76,8 @@ beforeEach(function () {
 
         return match (true) {
             str_ends_with($u, '/v1/documentos/cadeia') => Http::response($m['pedir_cadeia'][1], $m['pedir_cadeia'][0]),
+            str_ends_with($u, '/v1/orcamento/documento/pesquisa-qualificada') => Http::response(motorResposta(['cotacao' => 78, 'status' => 'cotando'], 202), 202),
+            str_ends_with($u, '/v1/documentos/pesquisa-qualificada') => Http::response($m['pedir_cert'][1], $m['pedir_cert'][0]),
             str_ends_with($u, '/v1/documentos/900/aprovar') => Http::response($m['aprovar'][1], $m['aprovar'][0]),
             str_contains($u, '/v1/orcamento/certidao/cotacoes/') => Http::response(motorResposta($m['cotacao'])),
             str_contains($u, '/v1/orcamento/certidao/') => Http::response(motorResposta(['cotacao' => 77, 'status' => 'cotando'], 202), 202),
@@ -595,4 +597,52 @@ it('cadeia pela tela: aprovar o orçamento vencido volta com o aviso, sem Pix', 
     $this->post($url.'/aprovar')->assertRedirect($url);
     $this->get($url)->assertSee('O orçamento venceu. Peça um novo orçamento.');
     Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/v3/payments'));
+});
+
+function motorQualDados(array $s = []): array
+{
+    return array_replace_recursive(['uf' => 'SP', 'pessoa' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA', 'finalidade' => 'Inventário do meu pai'],
+        'qualificada' => ['municipio' => 'São Paulo', 'cartorios' => ['2', '1']],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+function motorQualCotacao(): array
+{
+    return ['cotacao' => 78, 'status' => 'cotada', 'taxa' => 29.9, 'execucao' => 0.0, 'nosso' => 29.9, 'emolumento' => 15.24, 'total' => 45.14,
+        'desconto_sobre' => 29.9, 'piso' => 9.9, 'versao' => 'v1', 'prazo' => 'em até 5 dias úteis', 'liberado' => true, 'motivo' => null,
+        'cartorios' => [['numero' => 1, 'nome' => '01º Cartório', 'total' => 7.62], ['numero' => 2, 'nome' => '02º Cartório', 'total' => 7.62]]];
+}
+
+it('qualificada: cotar abre a cotação no robô com a pessoa, a cidade e os cartórios', function () {
+    expect($this->svc->cotar(motorQualDados(), 'documento-pesquisa-qualificada'))->toMatchArray(['cotando' => true, 'cotacao' => 78]);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/documento/pesquisa-qualificada' && $r['documento'] === '11144477735'
+        && $r['nome'] === 'MARIA DA SILVA' && $r['uf'] === 'SP' && $r['municipio'] === 'São Paulo' && $r['cartorios'] === [1, 2]);
+});
+
+it('qualificada: paga com a cotação e envia com a referência e o teto dos cartórios; a pessoa fica onde a retenção apaga', function () {
+    motorApi(['cotacao' => motorQualCotacao()]);
+    $p = $this->svc->criar(motorQualDados(['cotacao' => 78]), '10.0.0.1', 'teste', 'documento-pesquisa-qualificada');
+    expect($p->valor)->toBe(45.14)->and($p->emolumento)->toBe(15.24)->and($p->dados['pessoa']['documento'])->toBe('11144477735')
+        ->and($p->dados['qualificada'])->toEqual(['municipio' => 'São Paulo', 'cartorios' => [1, 2]]);
+    motorPagar($p);
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->fresh()->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/pesquisa-qualificada') && $r['referencia'] === 'ficha-'.$p->id
+        && (int) $r['cotacao'] === 78 && (float) $r['emolumento_max'] === 15.24 && $r['documento'] === '11144477735' && $r['cartorios'] === [1, 2]);
+});
+
+it('qualificada pela tela: cotar exige pessoa, finalidade, cidade e cartórios; a cotação devolve o preço; pagar usa a cotação', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $dados = array_diff_key(motorQualDados(), ['comprador' => 1]);
+
+    $this->postJson($h.'/documentos/pesquisa-qualificada/cotar', array_diff_key($dados, ['qualificada' => 1]))->assertStatus(422);
+    $this->postJson($h.'/documentos/pesquisa-qualificada/cotar', $dados)->assertOk()
+        ->assertJson(['cotando' => true, 'url' => $h.'/documentos/pesquisa-qualificada/cotacao/78']);
+    motorApi(['cotacao' => motorQualCotacao()]);
+    $this->getJson($h.'/documentos/pesquisa-qualificada/cotacao/78')->assertOk()
+        ->assertJson(['nosso' => 'R$ 29,90', 'cartorio' => 'R$ 15,24', 'total' => 'R$ 45,14', 'cotacao' => 78]);
+
+    $this->postJson($h.'/documentos/pesquisa-qualificada/pagar', $dados + ['cotacao' => 78, 'aceite_termos' => '1',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk();
+    expect(FichaPedido::sole()->dados['cotacao'])->toBe(78);
 });

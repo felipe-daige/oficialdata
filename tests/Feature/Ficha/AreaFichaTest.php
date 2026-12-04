@@ -331,3 +331,15 @@ it('certidão por tipo aberta mostra o nome da certidão, a matrícula e o cart�
     expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/documentos/outras-certidoes/pedir?uf=SP')
         ->and($p->descricao())->toBe('Certidão vintenária, matrícula 019.097, São Paulo, SP');
 });
+
+it('pesquisa qualificada aberta mostra a cidade e quantos cartórios foram pedidos', function () {
+    $p = FichaPedido::create(['token' => Illuminate\Support\Str::random(40), 'produto' => 'documento-pesquisa-qualificada', 'user_id' => areaConta()->id,
+        'status' => FichaPedido::EM_PRODUCAO, 'valor' => 45.14, 'emolumento' => 15.24, 'dados' => ['tipo' => 'documento', 'documento' => 'pesquisa-qualificada',
+            'uf' => 'SP', 'pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'finalidade' => 'Inventário do meu pai'],
+            'qualificada' => ['municipio' => 'São Paulo', 'cartorios' => [1, 2]], 'cotacao' => 78]]);
+
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Pesquisa qualificada')->assertSee('Pesquisa em São Paulo, SP')
+        ->assertSee('2 cartórios de registro de imóveis de São Paulo, SP');
+    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/documentos/pesquisa-qualificada/pedir?uf=SP')
+        ->and($p->descricao())->toBe('Pesquisa qualificada em São Paulo, SP, 2 cartórios');
+});

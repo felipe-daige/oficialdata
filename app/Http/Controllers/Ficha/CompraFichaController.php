@@ -97,7 +97,7 @@ class CompraFichaController extends Controller
                 'pedidos' => collect(\App\Support\Onr\CertidoesRiTipo::pedidosDe($chave))->map(fn ($rotulo, $pp) => [
                     'rotulo' => $rotulo, 'campos' => \App\Support\Onr\CertidoesRiTipo::campos($chave, (string) $pp)])->all(),
             ]])->all() : [],
-            'ufsCartorio' => $doc['campos'] === 'certidao'
+            'ufsCartorio' => in_array($doc['campos'], ['certidao', 'qualificada'], true)
                 ? collect(array_keys(\App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDados()['ufs']))->sort()->values()->all() : [],
             'ufs' => ComposicaoEssencial::UFS,
             'ufInicial' => $ufInicial,
@@ -197,7 +197,7 @@ class CompraFichaController extends Controller
     {
         $this->exigirCompra();
         $produto = DocumentosFicha::PREFIXO.$documento;
-        abort_unless((DocumentosFicha::doProduto($produto)['campos'] ?? null) === 'certidao', 404);
+        abort_unless(in_array(DocumentosFicha::doProduto($produto)['campos'] ?? null, ['certidao', 'qualificada'], true), 404);
         $conta = $this->conta();
         try {
             $preco = $this->pedidos->cotacao($produto, (int) $id, $conta);
@@ -364,6 +364,23 @@ class CompraFichaController extends Controller
                 'solicitante.documento' => 'nullable|string|max:20',
                 'solicitante.nome' => 'nullable|string|max:200',
             ] + $comum, $mensagens + ['certidao.uf.in' => 'Escolha o estado do cartório.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+        }
+        if ($doc !== null && $doc['campos'] === 'qualificada') {
+            $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+
+            return $request->validate([
+                'pessoa.documento' => 'required|string|max:20',
+                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.finalidade' => "required|string|min:{$min}|max:500",
+                'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'qualificada.municipio' => 'required|string|max:100',
+                'qualificada.cartorios' => 'required|array|min:1|max:30',
+                'qualificada.cartorios.*' => 'integer|min:1',
+                // A cotação que o cliente viu: o pedido usa o preço dela.
+                'cotacao' => [$pagar ? 'required' : 'nullable', 'integer', 'min:1'],
+            ] + $comum, $mensagens + ['uf.required' => 'Escolha o estado.', 'qualificada.cartorios.required' => 'Escolha ao menos um cartório.',
+                'qualificada.cartorios.max' => 'Escolha até 30 cartórios.', 'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras para que é a pesquisa.",
+                'cotacao.required' => 'Veja o valor exato antes de pedir.']);
         }
         if ($doc !== null) {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);

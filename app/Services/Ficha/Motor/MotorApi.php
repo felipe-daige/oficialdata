@@ -43,7 +43,8 @@ class MotorApi implements MotorRelatorios
             throw new RuntimeException($this->motivo($r) ?? self::SEM_PRECO);
         }
         $p = (array) $r->json('data.0');
-        if ($this->documento($pedido) === 'certidao') {
+        // Certidão por tipo e pesquisa qualificada: o robô cota e o preço chega por `cotacao()`.
+        if (in_array($this->documento($pedido), ['certidao', 'qualificada'], true)) {
             if (! $r->successful() || (int) ($p['cotacao'] ?? 0) === 0) {
                 report(new RuntimeException('ficha: cotação da certidão respondeu '.$r->status()));
                 throw new RuntimeException(self::SEM_PRECO);
@@ -239,6 +240,10 @@ class MotorApi implements MotorRelatorios
     {
         if (($doc = $this->documento($pedido)) === 'cadeia') {
             return ['cadeia', ['imovel' => $pedido['imovel']] + array_filter(['solicitante' => $pedido['solicitante'] ?? null])];
+        }
+        if ($doc === 'qualificada') {
+            return ['documento/pesquisa-qualificada', ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'uf' => $pedido['uf'],
+                'municipio' => $pedido['qualificada']['municipio'], 'cartorios' => array_map('intval', (array) $pedido['qualificada']['cartorios'])]];
         }
         if ($doc === 'certidao') {
             $c = (array) $pedido['certidao'];

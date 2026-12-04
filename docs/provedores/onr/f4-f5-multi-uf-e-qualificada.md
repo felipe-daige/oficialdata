@@ -312,6 +312,9 @@ preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (est
   `CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO=true` e `..._SOMENTE_ADMIN=false` no `.env` (com `config:cache`
   e `queue:restart` conferindo o PID), e `RPA_ONR_CE_PERMITIR=true` no `.env` com o `rpa-onr` recriado sem pedido
   em voo. A API e o card "Em breve" da API seguem fechados.
+- **Ficha do Imóvel (F4 da Ficha, 04/12/2026):** vendida pela loja da Ficha, pela API de documentos do parceiro isento
+  (`pedirCotacaoParceiro`, `confirmarParceiro`; docs/plataforma/api/relatorios.md). Sem débito na conta parceira e
+  sem crédito no estorno; o pedido protocolado fica `processando` até existir a leitura das respostas.
 - **Menores anotados na revisão:** ordem de trava `pedirCotacao` (usuário, pedido) x `confirmar` (pedido,
   usuário); conta ONR não congelada no pedido; `SESSAO_EXPIRADA` e `RPA_NAO_CONFIGURADO` no pedido vão pela
   dúvida em vez de estorno na hora; na tela, uma falha de leitura encerra o acompanhamento, e uma cotação

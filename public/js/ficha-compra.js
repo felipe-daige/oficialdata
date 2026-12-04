@@ -40,7 +40,7 @@
             var l = [[r.rotulo || 'Ficha', brl(base + exec)]];
             if (r.bens) l.push([ufs.length > 1 ? 'Busca em ' + ufs.length + ' estados' : 'Busca em ' + (ufs[0] || 'um estado'), brl(busca)]);
             if (desc > 0) l.push(['Desconto do plano, ' + r.desconto + '%', brl(-desc)]);
-            l.push([ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório', ufs.length && !falta ? brl(taxa) : (r.textoCartorio || (r.semEstimativa ? 'Cotada no cartório escolhido' : 'Escolha o estado'))]);
+            l.push([r.rotuloCartorio || (ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório'), ufs.length && !falta ? brl(taxa) : (r.textoCartorio || (r.semEstimativa ? 'Cotada no cartório escolhido' : 'Escolha o estado'))]);
             l.push(['Total', ufs.length && !falta ? brl(total) : brl(nosso) + ' + cartório', true]);
             if (r.conta && ufs.length && !falta) {
                 var doCredito = Math.min(r.credito, nosso), doSaldo = Math.min(r.saldo, total - doCredito);
@@ -93,7 +93,7 @@
                 var campoCotacao = form.querySelector('[name="cotacao"]');
                 if (campoCotacao) campoCotacao.value = p.cotacao || '';
                 var nome = r.rotulo || 'Ficha';
-                var l = [[r.desconto > 0 ? nome + ', com o desconto do plano' : nome, p.nosso], ['Taxa do cartório', p.cartorio], ['Total', p.total, true]];
+                var l = [[r.desconto > 0 ? nome + ', com o desconto do plano' : nome, p.nosso], [r.rotuloCartorio || 'Taxa do cartório', p.cartorio], ['Total', p.total, true]];
                 if (r.conta) {
                     if (p.da_conta) l.push(['Sai do crédito e do saldo', '- ' + p.da_conta]);
                     l.push(['Falta no Pix', p.pix || 'R$ 0,00', true]);

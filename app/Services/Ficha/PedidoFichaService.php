@@ -104,8 +104,8 @@ class PedidoFichaService
         }
 
         $pedidoR2 = $this->pedido($dados, $produto, $conta, true);
-        // Certidão por tipo: o preço é o da cotação que o cliente viu (o robô não cota de novo aqui).
-        $preco = isset($pedidoR2['certidao'])
+        // Certidão por tipo e pesquisa qualificada: o preço é o da cotação que o cliente viu (o robô não cota de novo aqui).
+        $preco = isset($pedidoR2['certidao']) || isset($pedidoR2['qualificada'])
             ? $this->motor->cotacao($conta?->accountOwner() ?? new User, (int) ($pedidoR2['cotacao'] ?? 0))
             : $this->motor->orcar($conta?->accountOwner() ?? new User, $pedidoR2);
         if ($preco['cotando'] ?? false) {
@@ -699,6 +699,20 @@ class PedidoFichaService
             }
 
             return $comSolicitante ? $pedido + ['solicitante' => $this->solicitante($dados, $conta)] : $pedido;
+        }
+        if ($doc['campos'] === 'qualificada') {
+            // A pessoa fica em `pessoa`, que a retenção apaga; a cidade e os cartórios, em `qualificada`.
+            $cartorios = array_values(array_unique(array_map('intval', array_filter((array) data_get($dados, 'qualificada.cartorios', []), 'is_scalar'))));
+            sort($cartorios);
+            $pedido = ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => strtoupper($texto('uf')),
+                'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),
+                    'finalidade' => $texto('pessoa.finalidade')],
+                'qualificada' => ['municipio' => $texto('qualificada.municipio'), 'cartorios' => $cartorios]];
+            if (($cotacao = (int) data_get($dados, 'cotacao', 0)) > 0) {
+                $pedido['cotacao'] = $cotacao;
+            }
+
+            return $pedido;
         }
         if ($doc['campos'] === 'pessoa') {
             return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => strtoupper($texto('uf')),
