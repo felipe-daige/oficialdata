@@ -117,35 +117,38 @@
 .home-live .catalog-tools { display: flex; gap: 12px; align-items: center; margin-top: 36px; flex-wrap: wrap; }
 .home-live .catalog-search { flex: 1 1 340px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--muted); font-size: 16px; }
 .home-live .catalog-search svg { width: 20px; height: 20px; }
-/* "Para quem a OficialData foi feita?": cada público com uma ilustração de linha sobre fundo
-   pontilhado. O card inteiro é clicável (o ::after do link cobre o card). */
-.home-live .publicos { --arte-cor: var(--brand); --arte-ponto: color-mix(in srgb, var(--brand) 20%, transparent); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
-[data-theme="dark"] .home-live .publicos { --arte-cor: #94c5ff; --arte-ponto: color-mix(in srgb, #94c5ff 16%, transparent); }
-.home-live .publico { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 20px; padding: 12px 20px 12px 12px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); transition: border-color .18s ease; }
+/* "Para quem a OficialData foi feita?": seis grupos, imagem gerada por IA em cima e uma frase.
+   A imagem deriva devagar (zoom e deslocamento) só enquanto a seção está na tela: o JS marca
+   [data-anima] por IntersectionObserver. Sem JS ou com movimento reduzido, fica parada.
+   O card inteiro é clicável (o ::after do link do título cobre o card). */
+.home-live .publicos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; margin: 0; padding: 0; }
+.home-live .publico { position: relative; display: flex; flex-direction: column; padding: 10px; border: 1px solid var(--line); border-radius: 28px; background: var(--surface); transition: border-color .18s ease; }
 .home-live .publico:hover, .home-live .publico:focus-within { border-color: var(--line-strong); }
-.home-live .publico__arte { grid-row: 1 / -1; display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; color: var(--arte-cor); background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--arte-cor) 14%, transparent), transparent 65%), radial-gradient(var(--arte-ponto) 1px, transparent 1.4px) 0 0 / 12px 12px, var(--brand-soft); }
-.home-live .publico__arte svg { width: 64px; height: 64px; }
-.home-live .publico h3 { align-self: end; margin-top: 8px; font-size: 18px; line-height: 1.3; letter-spacing: -.015em; }
-.home-live .publico p { margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--muted); }
-.home-live .publico__link { align-self: end; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; }
+.home-live .publico__midia { overflow: hidden; aspect-ratio: 3 / 2; border-radius: 20px; background: #10294d; }
+.home-live .publico__midia img { display: block; width: 100%; height: 100%; object-fit: cover; animation: publico-deriva 18s ease-in-out infinite alternate paused; }
+.home-live .publicos[data-anima] .publico__midia img { animation-play-state: running; }
+.home-live .publico:nth-child(3n+2) .publico__midia img { animation-direction: alternate-reverse; transform-origin: 30% 60%; }
+.home-live .publico:nth-child(3n) .publico__midia img { animation-duration: 22s; transform-origin: 70% 40%; }
+@keyframes publico-deriva { from { transform: scale(1.03) translate3d(0, 0, 0); } to { transform: scale(1.12) translate3d(-2%, -1.5%, 0); } }
+.home-live .publico__corpo { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; padding: 18px 12px 12px; }
+.home-live .publico h3 { margin: 0; font-size: 19px; line-height: 1.3; letter-spacing: -.015em; }
+.home-live .publico__link { color: var(--ink); text-decoration: none; }
 .home-live .publico__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .home-live .publico__link:focus-visible { outline: none; }
 .home-live .publico:has(.publico__link:focus-visible) { outline: 2px solid #7fb0ff; outline-offset: 3px; }
-@media (min-width: 1180px) {
-  .home-live .publicos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .home-live .publico { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; padding: 10px 10px 18px; }
-  .home-live .publico__arte { grid-row: auto; aspect-ratio: auto; height: 132px; margin-bottom: 8px; }
-  .home-live .publico__arte svg { width: 88px; height: 88px; }
-  .home-live .publico h3, .home-live .publico p, .home-live .publico__link { padding-inline: 10px; }
-  .home-live .publico h3 { align-self: start; min-height: 2.6em; }
-}
+.home-live .publico__seta { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 999px; color: var(--brand); transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
+[data-theme="dark"] .home-live .publico__seta { color: #94c5ff; }
+.home-live .publico__seta svg { width: 16px; height: 16px; }
+.home-live .publico:hover .publico__seta { background: var(--brand); border-color: var(--brand); color: #fff; }
+.home-live .publico p { grid-column: 1 / -1; margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .home-live .publico__midia img { animation: none; } }
+@media (max-width: 1179px) { .home-live .publicos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) {
-  .home-live .publicos { grid-template-columns: 1fr; gap: 12px; }
-  .home-live .publico { grid-template-columns: 88px minmax(0, 1fr); column-gap: 16px; padding: 10px 16px 10px 10px; border-radius: 20px; }
-  .home-live .publico__arte { border-radius: 14px; }
-  .home-live .publico__arte svg { width: 54px; height: 54px; }
-  .home-live .publico h3 { margin-top: 4px; font-size: 17px; }
-  .home-live .publico p { margin: 4px 0 6px; font-size: 14.5px; }
+  .home-live .publicos { grid-template-columns: 1fr; gap: 14px; }
+  .home-live .publico { border-radius: 24px; }
+  .home-live .publico__midia { aspect-ratio: 16 / 10; border-radius: 16px; }
+  .home-live .publico__corpo { padding: 14px 8px 8px; }
+  .home-live .publico h3 { font-size: 18px; }
 }
 .home-live .prices { border-top: 1px solid var(--line); }
 .home-live .price { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 22px 4px; border-bottom: 1px solid var(--line); }

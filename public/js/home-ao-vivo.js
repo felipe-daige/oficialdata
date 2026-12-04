@@ -13,6 +13,13 @@
         const controller = new AbortController();
         const on = (el, event, fn, opts = {}) => el.addEventListener(event, fn, {...opts, signal: controller.signal});
         dispose = () => {controller.abort(); delete home.dataset.liveReady;};
+        // "Para quem": a deriva lenta das imagens só roda com a seção na tela (o CSS a deixa pausada
+        // sem [data-anima]); o observer cai junto com os listeners no dispose.
+        const publicos=home.querySelector('[data-publicos]');
+        if(publicos&&'IntersectionObserver' in window){
+            const io=new IntersectionObserver(([e])=>publicos.toggleAttribute('data-anima',e.isIntersecting));
+            io.observe(publicos);controller.signal.addEventListener('abort',()=>io.disconnect(),{once:true});
+        }
         const cat=home.querySelector('[data-cat2]'), json=home.querySelector('#catalogo-dados');
         if(cat&&json){
             const sources=JSON.parse(json.textContent), norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
