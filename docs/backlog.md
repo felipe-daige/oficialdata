@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 04/12/2026 — Consultas da [home](produtos/landing.md) em cards estáticos de cor única, tudo visível sem clique.
 - [x] 04/12/2026 — Consultas da [home](produtos/landing.md) em índice de assuntos + painel (desktop) e acordeão (celular), monocromático.
 - [x] 04/12/2026 — Card de [certidões judiciais na home](produtos/landing.md) com exemplos estaduais, federais e trabalhistas.
 - [x] 04/12/2026 — Seis cards de consulta na [home OficialData](produtos/landing.md), incluindo veículos por placa e busca nacional processual.
