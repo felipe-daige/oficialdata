@@ -98,6 +98,8 @@ class AreaFicha
         $temPdf = filled($p->pdf());
         $estado = match (true) {
             $p->status === FichaPedido::AGUARDANDO_PAGAMENTO => 'pix',
+            $p->status === FichaPedido::AGUARDANDO_ORCAMENTO => 'orcamento',
+            $p->status === FichaPedido::ORCADO => 'orcado',
             $p->status === FichaPedido::EM_PRODUCAO => 'producao',
             $p->status === FichaPedido::ATENCAO => 'atencao',
             $p->status === FichaPedido::EXPIRADO => 'expirado',
@@ -122,7 +124,8 @@ class AreaFicha
             'status' => $p->status,
             'estado' => $estado,
             'grupo' => match ($estado) {
-                'pix' => 'espera',
+                'pix', 'orcado' => 'espera',
+                'orcamento' => 'producao',
                 'producao', 'atencao' => 'producao',
                 'pronto' => 'prontas',
                 default => 'encerradas',
@@ -153,10 +156,13 @@ class AreaFicha
 
         return match ($estado) {
             'pix' => $this->comPix($c, $p),
+            'orcamento' => array_merge($c, ['tom' => 'info', 'selo' => 'Esperando o cartório', 'nota' => 'O cartório informa o valor em até 3 dias úteis']),
+            'orcado' => $this->orcado($c, $p),
             'producao' => $doc !== null ? $this->documentoEmProducao($c) : $this->emProducao($c, $r),
             'pronto' => $doc !== null ? $this->documentoPronto($c, $p) : $this->pronto($c, $p, $r, $modo),
             'atencao' => array_merge($c, ['tom' => 'info', 'selo' => 'Em análise', 'nota' => 'Nossa equipe está cuidando do pedido']),
-            'expirado' => array_merge($c, ['tom' => 'neutro', 'selo' => 'Expirou', 'nota' => 'O Pix não foi pago em 24 horas']),
+            'expirado' => array_merge($c, ['tom' => 'neutro', 'selo' => 'Expirou', 'nota' => $p->pagamento_id === null && $modo === 'documento'
+                ? 'O orçamento venceu sem aprovação, ou o cartório cancelou' : 'O Pix não foi pago em 24 horas']),
             default => array_merge($c, ['tom' => 'neutro', 'selo' => 'Apagado', 'nota' => 'O PDF passou dos 6 meses e foi apagado']),
         };
     }
@@ -331,6 +337,21 @@ class AreaFicha
             'iptu_negativa' => (bool) data_get($m, 'resultado.iptu_negativa'),
             'paginas' => data_get($m, 'resultado.paginas') ? (int) data_get($m, 'resultado.paginas') : null, 'concluido' => $p->avisado_pronto_em, 'rotulos' => $rotulos,
         ];
+    }
+
+    /**
+     * Cadeia dominial orçada: o valor exato (com o desconto do plano), o prazo e o botão do "sim".
+     *
+     * @param  array<string, mixed>  $c
+     */
+    private function orcado(array $c, FichaPedido $p): array
+    {
+        $vence = data_get($p->dados, 'orcamento.vence_em');
+
+        return array_merge($c, ['tom' => 'amarelo', 'selo' => 'Aprove o valor', 'nota' => 'O cartório informou o valor',
+            'valorOrcado' => self::brl((float) $p->valor),
+            'vence' => $vence ? CarbonImmutable::parse($vence)->timezone(self::FUSO)->format('d/m/Y').' às '.CarbonImmutable::parse($vence)->timezone(self::FUSO)->format('H:i') : null,
+            'aprovar' => MarcaFicha::url('/pedidos/'.$p->token.'/aprovar')]);
     }
 
     /**

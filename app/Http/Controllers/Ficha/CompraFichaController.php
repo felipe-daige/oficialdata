@@ -89,6 +89,8 @@ class CompraFichaController extends Controller
             'conta' => $conta,
             // Conta sem CPF ou CNPJ: pede quem é o solicitante do documento.
             'pedeSolicitante' => $conta !== null && $doc['campos'] !== 'pessoa' && ! ($dono?->cnpj ?: $dono?->cpf),
+            // Cadeia dominial: sem preço antes do pedido; o botão pede o orçamento ao cartório.
+            'orcamento' => $doc['campos'] === 'cadeia',
             // Certidão por tipo: as formas de pedir e os campos de cada uma, e os estados com cartório no rol.
             'catalogo' => $doc['campos'] === 'certidao' ? collect($doc['tipos'])->mapWithKeys(fn ($chave) => [$chave => [
                 'nome' => \App\Support\Onr\CertidoesRiTipo::produto($chave)['nome'],
@@ -121,6 +123,37 @@ class CompraFichaController extends Controller
         }
 
         return response()->json(['uf' => $uf, 'municipios' => $municipios])->setPublic()->setMaxAge(3600);
+    }
+
+    /** Cadeia dominial: pede o orçamento ao cartório (grátis) e leva à página do pedido. */
+    public function orcamentoDocumento(Request $request): JsonResponse
+    {
+        $this->exigirCompra();
+        $produto = DocumentosFicha::PREFIXO.'quem-foi-dono';
+        $this->produto($produto);
+        $conta = $this->conta();
+        $dados = $this->validar($request, true, $produto, $conta === null);
+
+        try {
+            $pedido = $this->pedidos->pedirOrcamento($dados, $request->ip(), $request->userAgent(), $conta);
+        } catch (RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['url' => MarcaFicha::url('/pedidos/'.$pedido->token)]);
+    }
+
+    /** O "Aprovar e pagar" do orçamento da cadeia. Quem tem o link do pedido aprova; o dinheiro sai só no Pix ou no saldo. */
+    public function aprovar(string $token): Response
+    {
+        $pedido = $this->achar($token);
+        try {
+            $this->pedidos->aprovar($pedido, $this->conta());
+        } catch (RuntimeException $e) {
+            return redirect(MarcaFicha::url('/pedidos/'.$token))->with('erro', $e->getMessage());
+        }
+
+        return redirect(MarcaFicha::url('/pedidos/'.$token));
     }
 
     public function cotarDocumento(Request $request, string $documento): JsonResponse

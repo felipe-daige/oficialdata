@@ -15,7 +15,27 @@
         @endif
     </header>
 
+    @if (session('erro'))
+        <p class="a-erro" role="alert">{{ session('erro') }}</p>
+    @endif
     @switch ($c['estado'])
+        @case('orcamento')
+            <section><p class="a-resumo">Pedimos o orçamento ao cartório.</p><p class="a-ficha__aviso">Ele informa o valor em até 3 dias úteis. Avisamos por e-mail. Nada é cobrado antes da sua aprovação.</p></section>
+            @break
+
+        @case('orcado')
+            <section>
+                <p class="a-resumo">O cartório informou o valor: {{ $c['valorOrcado'] }}.</p>
+                <p class="a-ficha__aviso">Já com a taxa do cartório.@if ($c['vence']) Aprove até {{ $c['vence'] }}. Depois disso o cartório cancela o pedido, e nada é cobrado.@endif</p>
+            </section>
+            <footer>
+                <form method="post" action="{{ $c['aprovar'] }}">
+                    @csrf
+                    <button class="a-btn" type="submit">Aprovar e pagar {{ $c['valorOrcado'] }}</button>
+                </form>
+            </footer>
+            @break
+
         @case('pronto')
             <section>
                 <p class="a-resumo">{{ $c['resumo'] }}</p>
@@ -87,7 +107,7 @@
             @break
 
         @case('expirado')
-            <section><p class="a-resumo">Este pedido expirou.</p><p class="a-ficha__aviso">O Pix vale por 24 horas e não foi pago. Nada foi cobrado.</p></section>
+            <section><p class="a-resumo">Este pedido expirou.</p><p class="a-ficha__aviso">{{ $c['nota'] }}. Nada foi cobrado.</p></section>
             <footer><a class="a-btn" href="{{ $c['pedirDeNovo'] }}">Fazer um novo pedido</a></footer>
             @break
 

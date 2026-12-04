@@ -12,7 +12,9 @@
     // Certidão por tipo: sem estimativa do cartório (o robô cota o cartório escolhido).
     $recibo = ['base' => $estimativa['base'], 'ufs' => $estimativa['ufs'], 'execucao' => $estimativa['execucao'], 'desconto' => $desconto, 'bens' => false,
         'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento',
-        'campoUf' => $pessoa ? 'uf' : ($certidao ? 'certidao[uf]' : 'imovel[uf]'), 'semEstimativa' => $certidao];
+        'campoUf' => $pessoa ? 'uf' : ($certidao ? 'certidao[uf]' : 'imovel[uf]'), 'semEstimativa' => $certidao || $orcamento,
+        'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : null];
+    $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.
     $aVenda = array_filter(DocumentosFicha::todos(), fn ($d) => $d['disponivel'] && ($d['campos'] === 'certidao') === $certidao);
 @endphp
@@ -23,7 +25,7 @@
     @else
         <div class="a a--site"><div class="a-tela">
     @endif
-    <form class="a-nova" id="ficha-form" data-cotar="{{ MarcaFicha::url('/documentos/'.$doc['slug'].'/cotar') }}" data-pagar="{{ MarcaFicha::url('/documentos/'.$doc['slug'].'/pagar') }}" data-recibo="{{ json_encode($recibo) }}" novalidate>
+    <form class="a-nova" id="ficha-form" data-cotar="{{ MarcaFicha::url('/documentos/'.$doc['slug'].'/cotar') }}" data-pagar="{{ MarcaFicha::url($pagar) }}" @if ($orcamento) data-orcamento="1" @endif data-recibo="{{ json_encode($recibo) }}" novalidate>
         <div>
             @unless ($conta)
                 <header class="a-cab"><div><h1>Documento avulso</h1><p>O preço exato aparece antes de você pagar.</p></div></header>
@@ -117,7 +119,7 @@
             <p class="a-erro" id="ficha-erro" role="alert" hidden></p>
             <div class="a-recibo__pagar" id="ficha-pagamento" data-pos-cotacao hidden>
                 @unless ($conta)
-                    <p class="a-fina">Seus dados, para mandar o Pix e avisar quando o documento ficar pronto.</p>
+                    <p class="a-fina">{{ $orcamento ? 'Seus dados, para avisar quando o cartório informar o valor.' : 'Seus dados, para mandar o Pix e avisar quando o documento ficar pronto.' }}</p>
                     <label class="a-campo">Seu nome<input name="comprador[nome]" autocomplete="name" required></label>
                     <label class="a-campo">Seu e-mail<input type="email" name="comprador[email]" autocomplete="email" required></label>
                     <label class="a-campo">Seu CPF ou CNPJ<input name="comprador[documento]" required></label>
@@ -130,8 +132,8 @@
                 <label class="a-aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
             </div>
             <button class="a-btn a-btn--cheio" type="button" id="ficha-cotar">Ver o valor exato</button>
-            <button class="a-btn a-btn--cheio" type="submit" id="ficha-pagar" hidden>{{ $conta ? 'Pedir o documento' : 'Gerar o Pix' }}</button>
-            <p class="a-fina" id="recibo-nota">O valor exato vem do cartório antes de você pagar.</p>
+            <button class="a-btn a-btn--cheio" type="submit" id="ficha-pagar" hidden>{{ $orcamento ? 'Pedir o orçamento (grátis)' : ($conta ? 'Pedir o documento' : 'Gerar o Pix') }}</button>
+            <p class="a-fina" id="recibo-nota">{{ $orcamento ? 'O cartório informa o valor em até 3 dias úteis. Nada é cobrado antes da sua aprovação.' : 'O valor exato vem do cartório antes de você pagar.' }}</p>
         </aside>
     </form>
     @unless ($conta)</div></div>@endunless

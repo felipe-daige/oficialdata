@@ -259,3 +259,11 @@ it('a estimativa da certidão por tipo é só a taxa: sem execução e sem cart�
 
     expect($recibo['base'])->toBe(39.9)->and($recibo['execucao'])->toEqual(0.0)->and($recibo['ufs'])->toBe([])->and($recibo['semEstimativa'])->toBeTrue();
 });
+
+it('quem foi dono antes: o formulário pede o orçamento grátis, com os dados de quem pede', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/documentos/quem-foi-dono/pedir')->assertOk()
+        ->assertSee('data-orcamento="1"', false)->assertSee('data-pagar="'.FICHA_HOST.'/documentos/quem-foi-dono/orcamento"', false)
+        ->assertSee('name="imovel[matricula]"', false)->assertSee('name="comprador[email]"', false)->assertSee('Pedir o orçamento (grátis)')
+        ->assertSee('O cartório informa o valor em até 3 dias úteis');
+});

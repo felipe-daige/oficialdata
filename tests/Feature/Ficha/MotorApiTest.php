@@ -566,3 +566,33 @@ it('cadeia: aprovar antes do orçamento, ou com o orçamento vencido, recusa sem
     expect(fn () => $this->svc->aprovar($p->fresh()))->toThrow(RuntimeException::class, 'O orçamento venceu');
     Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/v3/payments'));
 });
+
+it('cadeia pela tela: pede o orçamento, espera o cartório, aprova e cai no Pix', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $url = $this->postJson($h.'/documentos/quem-foi-dono/orcamento', motorCadeiaDados() + ['aceite_termos' => '1'])->assertOk()->json('url');
+    $p = FichaPedido::sole();
+    expect($url)->toBe($h.'/pedidos/'.$p->token)->and($p->status)->toBe(FichaPedido::AGUARDANDO_ORCAMENTO);
+    $this->get($url)->assertOk()->assertSee('Pedimos o orçamento ao cartório')->assertSee('Quem foi dono antes')->assertDontSee('Pague');
+
+    motorCadeiaOrcado();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->get($url)->assertOk()->assertSee('O cartório informou o valor')->assertSee('Aprovar e pagar R$ 214,34')
+        ->assertSee('action="'.$url.'/aprovar"', false);
+
+    $this->post($url.'/aprovar')->assertRedirect($url);
+    expect($p->fresh()->status)->toBe(FichaPedido::AGUARDANDO_PAGAMENTO);
+    $this->get($url)->assertOk()->assertSee('Pague R$ 214,34 no Pix');
+});
+
+it('cadeia pela tela: aprovar o orçamento vencido volta com o aviso, sem Pix', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $url = $this->postJson($h.'/documentos/quem-foi-dono/orcamento', motorCadeiaDados() + ['aceite_termos' => '1'])->json('url');
+    motorCadeiaOrcado();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $p = FichaPedido::sole();
+    $p->update(['dados' => array_merge((array) $p->dados, ['orcamento' => ['versao' => 'v9', 'vence_em' => now()->subMinute()->toIso8601String(), 'emolumento' => 153.96]])]);
+
+    $this->post($url.'/aprovar')->assertRedirect($url);
+    $this->get($url)->assertSee('O orçamento venceu. Peça um novo orçamento.');
+    Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/v3/payments'));
+});

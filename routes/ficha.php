@@ -36,6 +36,9 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     // Cidades e cartórios de um estado, do rol que está no próprio código (não chama a API).
     Route::get('/documentos/cartorios/{uf}', [CompraFichaController::class, 'cartorios'])->where('uf', '[A-Za-z]{2}')
         ->middleware('throttle:60,1,ficha-cartorios')->name('documento.cartorios');
+    // Cadeia dominial: pede o orçamento ao cartório, grátis (o Pix só vem depois do "Aprovar e pagar").
+    Route::post('/documentos/quem-foi-dono/orcamento', [CompraFichaController::class, 'orcamentoDocumento'])->middleware('throttle:5,10,ficha-pagar')
+        ->name('documento.orcamento');
     // Certidão por tipo: a tela pergunta o preço da cotação até o robô terminar (não cobra).
     Route::get('/documentos/{documento}/cotacao/{id}', [CompraFichaController::class, 'cotacaoDocumento'])->where(['documento' => $documentos, 'id' => '[0-9]+'])
         ->middleware('throttle:60,1,ficha-cotacao')->name('documento.cotacao');
@@ -44,6 +47,8 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
         Route::get('/pedidos/{token}/situacao', [CompraFichaController::class, 'situacao'])->name('pedido.situacao');
         Route::get('/pedidos/{token}/documento', [CompraFichaController::class, 'documento'])->name('pedido.documento');
         Route::post('/pedidos/{token}/feito', [CompraFichaController::class, 'feito'])->name('pedido.feito');
+        // Cadeia dominial: o "sim" do cliente ao orçamento do cartório (gera o Pix, ou paga com crédito e saldo).
+        Route::post('/pedidos/{token}/aprovar', [CompraFichaController::class, 'aprovar'])->middleware('throttle:10,10,ficha-aprovar')->name('pedido.aprovar');
     });
 
     // Área logada: e-mail e senha (Felipe, 03/12/2026). Os links de uso único confirmam o e-mail

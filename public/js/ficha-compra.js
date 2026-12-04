@@ -40,7 +40,7 @@
             var l = [[r.rotulo || 'Ficha', brl(base + exec)]];
             if (r.bens) l.push([ufs.length > 1 ? 'Busca em ' + ufs.length + ' estados' : 'Busca em ' + (ufs[0] || 'um estado'), brl(busca)]);
             if (desc > 0) l.push(['Desconto do plano, ' + r.desconto + '%', brl(-desc)]);
-            l.push([ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório', ufs.length && !falta ? brl(taxa) : (r.semEstimativa ? 'Cotada no cartório escolhido' : 'Escolha o estado')]);
+            l.push([ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório', ufs.length && !falta ? brl(taxa) : (r.textoCartorio || (r.semEstimativa ? 'Cotada no cartório escolhido' : 'Escolha o estado'))]);
             l.push(['Total', ufs.length && !falta ? brl(total) : brl(nosso) + ' + cartório', true]);
             if (r.conta && ufs.length && !falta) {
                 var doCredito = Math.min(r.credito, nosso), doSaldo = Math.min(r.saldo, total - doCredito);
@@ -49,6 +49,7 @@
                 l.push(['Falta no Pix', brl(Math.max(0, total - doCredito - doSaldo)), true]);
             }
             pintar(l);
+            if (r.orcamento) return; // cadeia: a nota da página fica
             nota.textContent = r.bens && !ufs.length ? 'Escolha pelo menos um estado.' : 'O valor exato vem do cartório antes de você pagar.';
         };
         var enviar = function (url, botao, ocupado) {
@@ -108,7 +109,7 @@
         });
         // Mudou o imóvel, a pessoa ou os estados: o valor exato deixa de valer e volta a estimativa.
         form.addEventListener('input', function (e) {
-            if (/^(imovel|vendedor|iptu_|pessoa|ufs?|certidao)/.test(e.target.name || '')) { if (cotado) posCotacao(false); estimar(); }
+            if (/^(imovel|vendedor|iptu_|pessoa|ufs?|certidao)/.test(e.target.name || '')) { if (cotado && !r.orcamento) posCotacao(false); estimar(); }
         });
         form.addEventListener('submit', function (e) {
             e.preventDefault();
@@ -130,6 +131,11 @@
             escrever();
         });
         estimar();
+        // Cadeia dominial: não há valor antes do pedido. Os dados de quem pede aparecem já, e o botão pede o orçamento.
+        if (r.orcamento) {
+            posCotacao(true);
+            situacao.textContent = 'Estimativa';
+        }
     }
 
     // Pedido aberto: copiar o Pix e acompanhar a situação. Reiniciável quando a área troca a ficha sem recarregar.
