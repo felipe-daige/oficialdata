@@ -67,6 +67,9 @@ class PesquisaQualificada
     /** Mesma pesquisa ainda aguardando os cartórios: não se paga duas vezes. */
     private const REPETIDA_DIAS = 10;
 
+    /** Finalidade LGPD do cadastro da pessoa pesquisada a pedido do parceiro. */
+    private const FINALIDADE_PARCEIRO = 'Pesquisa qualificada de imóveis pedida pelo parceiro';
+
     public static function habilitadaPara(?User $ator): bool
     {
         if (! config('consultas.registradores.qualificada.habilitado', false) || $ator === null) {
@@ -122,20 +125,7 @@ class PesquisaQualificada
     {
         $this->exigir(self::habilitadaPara($ator), 'A pesquisa qualificada ainda não está disponível.');
         $dono = $ator->accountOwner();
-        $this->exigir(! ExigeDeposito::bloqueada(self::TIPO, $dono->id), ExigeDeposito::MOTIVO);
-
-        $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
-        $this->exigir($documento !== '' && Documento::valido($documento), 'Informe um CPF ou CNPJ válido.');
-        $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
-        $this->exigir(Uf::valida($uf), 'Escolha a UF.');
-        $municipio = self::municipioDoRol($uf, (string) ($dados['municipio'] ?? ''));
-        $this->exigir($municipio !== null, 'Escolha uma cidade da lista.');
-        $rol = self::cartoriosDaCidade($uf, $municipio);
-        $pedidos = array_map(fn ($n) => (int) $n, array_values((array) ($dados['cartorios'] ?? [])));
-        $this->exigir($pedidos !== [] && count($pedidos) <= self::MAX_CARTORIOS
-            && count(array_unique($pedidos)) === count($pedidos)
-            && array_diff($pedidos, array_keys($rol)) === [], 'Escolha os cartórios da lista desta cidade.');
-        sort($pedidos);
+        [$documento, $uf, $municipio, $pedidos] = $this->validados($dono, $dados);
 
         $escopo = hash('sha256', json_encode([$dono->id, $documento, $uf, Str::slug($municipio), $pedidos]));
         // Participante nunca nasce órfão: o dono padrão é a empresa própria (docs/plataforma/identidade).
@@ -188,6 +178,116 @@ class PesquisaQualificada
         });
     }
 
+    /**
+     * Cotação pedida por parceiro isento (Ficha do Imóvel, docs/plataforma/api/relatorios.md "Documentos"). Mesmas
+     * validações da tela, com três diferenças: a pessoa pesquisada entra pelo `AlvoRelatorio` (a conta parceira não
+     * tem empresa própria); sem a deduplicação por escopo nem a recusa de "já pediu", porque os pedidos são de
+     * clientes diferentes do parceiro e a idempotência é a referência dele; e a marca `correlacao.parceiro`, que muda
+     * o preço (o do Gratuito) e a confirmação (sem débito).
+     *
+     * @param  array{documento?: mixed, nome?: mixed, uf?: mixed, municipio?: mixed, cartorios?: mixed}  $dados
+     */
+    public function pedirCotacaoParceiro(Account $conta, array $dados, ?string $referencia = null): CertidaoPedido
+    {
+        $dono = $conta->owner;
+        $this->exigir($dono !== null && self::habilitadaPara($dono), 'A pesquisa qualificada ainda não está disponível.');
+        [$documento, $uf, $municipio, $pedidos] = $this->validados($dono, $dados);
+        $nome = trim((string) ($dados['nome'] ?? ''));
+        $ref = app(\App\Services\Relatorios\AlvoRelatorio::class)->resolver($dono, $documento, strlen($documento) === 11 ? 'PF' : 'PJ',
+            $nome !== '' ? $nome : null, self::FINALIDADE_PARCEIRO);
+
+        return DB::transaction(function () use ($conta, $dono, $documento, $uf, $municipio, $pedidos, $ref, $referencia) {
+            $novo = CertidaoPedido::create([
+                'user_id' => $dono->id, 'cliente_id' => $ref['tipo'] === 'cliente' ? $ref['id'] : null,
+                'participante_id' => $ref['tipo'] === 'participante' ? $ref['id'] : null, 'alvo_tipo' => $ref['tipo'], 'alvo_documento' => $documento,
+                'tipo' => self::TIPO, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
+                'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorios' => $pedidos, 'finalidade' => '2'],
+                'correlacao' => ['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $dono->id,
+                    'parceiro' => ['conta' => (int) $conta->id, 'referencia' => $referencia, 'isento' => true]],
+                'solicitado_em' => now(),
+            ]);
+            DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($novo->id, 'cotar'));
+
+            return $novo;
+        });
+    }
+
+    /**
+     * Confirmação do parceiro isento: abre o envio sem débito, num lote a R$ 0 de origem `parceiro` com o resumo do
+     * documento (o formato da `DocumentosApi`). O cliente do parceiro já pagou a ele; por isso cartórios que subiram
+     * acima de `$emolumentoMax` recusam antes de qualquer ato.
+     */
+    public function confirmarParceiro(CertidaoPedido $pedido, Account $conta, string $versao, string $referencia, float $emolumentoMax): CertidaoPedido
+    {
+        return DB::transaction(function () use ($pedido, $conta, $versao, $referencia, $emolumentoMax) {
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ['qualificada:limite']);
+            $p = CertidaoPedido::whereKey($pedido->id)->where('user_id', (int) $conta->owner_user_id)->where('tipo', self::TIPO)
+                ->where('correlacao->parceiro->conta', (int) $conta->id)->lockForUpdate()->firstOrFail();
+            $c = (array) $p->correlacao;
+            if (isset($c['confirmado_em'])) {
+                return $p;
+            }
+            $this->exigir(self::habilitadaPara($conta->owner), 'A pesquisa qualificada ainda não está disponível.');
+            $this->exigir($p->estado === self::COTADA, 'Não há preço para confirmar.');
+            $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
+            $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
+            $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 10);
+            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->where('estado', self::ENVIANDO)->count();
+            $this->exigir($limite < 0 || $emVoo < $limite, 'A pesquisa qualificada está temporariamente indisponível. Nada foi cobrado.');
+            $ctx = (array) $p->alvo_contexto;
+            $emolumento = round((float) $ctx['preco']['emolumento'], 2);
+            $this->exigir($emolumento <= round($emolumentoMax, 2), 'O valor dos cartórios subiu: era '.round($emolumentoMax, 2).', agora é '.$emolumento.'.');
+
+            $lote = ConsultaLote::create([
+                'user_id' => $p->user_id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
+                'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
+                'creditos_cobrados' => 0, 'tab_id' => 'doc-'.$referencia, 'fontes_selecionadas' => [self::TIPO], 'origem' => ConsultaLote::ORIGEM_PARCEIRO,
+                'resultado_resumo' => ['documento_parceiro' => ['referencia' => $referencia, 'doc' => 'qualificada', 'chave' => self::TIPO, 'preco' => [
+                    'taxa' => round((float) $ctx['preco']['taxa_servico'], 2), 'execucao' => 0.0, 'emolumento' => $emolumento,
+                    'total' => round((float) $ctx['preco']['total'], 2),
+                ]]],
+            ]);
+            ConsultaResultado::create([
+                'consulta_lote_id' => $lote->id, 'participante_id' => $p->participante_id, 'cliente_id' => $p->cliente_id,
+                'alvo_tipo' => $p->alvo_tipo, 'alvo_documento' => $p->alvo_documento,
+                'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+                'resultado_dados' => [self::TIPO => $this->bloco('ENVIANDO', 'Enviando o pedido ao ONR.')],
+            ]);
+            $c['confirmado_em'] = now()->toIso8601String();
+            $c['confirmado_por'] = (int) $conta->owner_user_id;
+            $c['qualif_fase'] = 'preparacao';
+            $c['parceiro']['referencia'] = $referencia;
+            $p->update(['estado' => self::ENVIANDO, 'consulta_lote_id' => $lote->id, 'correlacao' => $c]);
+            DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($p->id, 'enviar'));
+
+            return $p;
+        });
+    }
+
+    /**
+     * Validação comum da tela e do parceiro.
+     *
+     * @return array{0: string, 1: string, 2: string, 3: list<int>}
+     */
+    private function validados(User $dono, array $dados): array
+    {
+        $this->exigir(! ExigeDeposito::bloqueada(self::TIPO, $dono->id), ExigeDeposito::MOTIVO);
+        $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
+        $this->exigir($documento !== '' && Documento::valido($documento), 'Informe um CPF ou CNPJ válido.');
+        $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
+        $this->exigir(Uf::valida($uf), 'Escolha a UF.');
+        $municipio = self::municipioDoRol($uf, (string) ($dados['municipio'] ?? ''));
+        $this->exigir($municipio !== null, 'Escolha uma cidade da lista.');
+        $rol = self::cartoriosDaCidade($uf, $municipio);
+        $pedidos = array_map(fn ($n) => (int) $n, array_values((array) ($dados['cartorios'] ?? [])));
+        $this->exigir($pedidos !== [] && count($pedidos) <= self::MAX_CARTORIOS
+            && count(array_unique($pedidos)) === count($pedidos)
+            && array_diff($pedidos, array_keys($rol)) === [], 'Escolha os cartórios da lista desta cidade.');
+        sort($pedidos);
+
+        return [$documento, $uf, $municipio, $pedidos];
+    }
+
     /** O robô cotou: preço congelado com versão, é ele que o cliente confirma. */
     public function registrarCotacao(CertidaoPedido $pedido, array $preparo): void
     {
@@ -206,7 +306,8 @@ class PesquisaQualificada
             $ctx['cotacao'] = ['total' => $total, 'cartorios' => $porOrdinal->map(fn ($c) => [
                 'numero' => (int) $c['numero'], 'nome' => (string) ($c['nome'] ?? ''), 'total' => round((float) ($c['total'] ?? 0), 2),
             ])->values()->all()];
-            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $total, 0.0, ['user_id' => $p->user_id]);
+            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira.
+            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $total, 0.0, ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id]);
             $ctx['cotada_em'] = now()->toIso8601String();
             $c = (array) $p->correlacao;
             $c['versao'] = (string) Str::uuid();
@@ -306,7 +407,8 @@ class PesquisaQualificada
             $total = (float) (((array) $p->alvo_contexto)['preco']['total'] ?? 0);
             $ja = SaldoTransacao::where('source_type', CertidaoPedido::class)->where('source_id', $p->id)
                 ->where('type', 'consulta_refund')->exists();
-            if ($total > 0 && ! $ja && $p->user) {
+            // Parceiro isento não pagou aqui: quem devolve é ele, ao cliente dele.
+            if ($total > 0 && ! $ja && $p->user && ! isset($c['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', 'Pesquisa qualificada #'.$p->id.' não enviada ao ONR', $p);
             }
             $c['qualif_estornado'] = true;
