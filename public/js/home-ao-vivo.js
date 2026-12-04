@@ -13,27 +13,6 @@
         const controller = new AbortController();
         const on = (el, event, fn, opts = {}) => el.addEventListener(event, fn, {...opts, signal: controller.signal});
         dispose = () => {controller.abort(); delete home.dataset.liveReady;};
-        // "Você poderá consultar": no desktop é índice + painel (sempre um aberto, troca no hover,
-        // clique ou setas); no celular é acordeão (o clique no aberto fecha). Estado no aria-expanded.
-        const assuntos=home.querySelector('[data-assuntos]');
-        if(assuntos){
-            const botoes=[...assuntos.querySelectorAll('[data-assunto]')],lado=matchMedia('(min-width: 900px)');
-            const painel=b=>document.getElementById(b.getAttribute('aria-controls'));
-            const abrir=(b,alternar)=>{
-                const aberto=b.getAttribute('aria-expanded')==='true';
-                if(aberto&&(lado.matches||!alternar))return;
-                botoes.forEach(o=>{const on=o===b&&!aberto;o.setAttribute('aria-expanded',String(on));painel(o).toggleAttribute('data-fechado',!on);});
-            };
-            botoes.forEach((b,i)=>{
-                on(b,'click',()=>abrir(b,true));
-                on(b,'pointerenter',e=>{if(lado.matches&&e.pointerType==='mouse')abrir(b,false);});
-                on(b,'keydown',e=>{
-                    const alvo={ArrowDown:i+1,ArrowUp:i-1,Home:0,End:botoes.length-1}[e.key];if(alvo===undefined)return;
-                    e.preventDefault();const p=botoes[(alvo+botoes.length)%botoes.length];p.focus();if(lado.matches)abrir(p,false);
-                });
-            });
-            on(lado,'change',()=>{if(lado.matches&&!botoes.some(b=>b.getAttribute('aria-expanded')==='true'))abrir(botoes[0],false);});
-        }
         const cat=home.querySelector('[data-cat2]'), json=home.querySelector('#catalogo-dados');
         if(cat&&json){
             const sources=JSON.parse(json.textContent), norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

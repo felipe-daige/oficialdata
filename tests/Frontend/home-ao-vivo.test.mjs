@@ -16,17 +16,11 @@ for(const width of [1920,1440,1024,768,390,320])for(const theme of ['light','dar
  assert.equal(await page.locator('[data-home-live]').count(),1);assert.equal(await page.locator('[data-home-orbita] .cartao').count(),6);
  const overflow=await page.evaluate(()=>({page:document.documentElement.scrollWidth,window:innerWidth,offenders:[...document.querySelectorAll('[data-home-live] *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&s.position!=='absolute'&&r.right>innerWidth+2&&s.display!=='none';}).slice(0,10).map(e=>e.className)}));
  assert.ok(overflow.page<=overflow.window+1,JSON.stringify({width,theme,overflow}));
- // "Você poderá consultar": índice + painel a partir de 900 px, acordeão abaixo; sempre um aberto ao carregar.
- const assuntos=page.locator('[data-assunto]');assert.equal(await assuntos.count(),6);
- assert.equal(await page.locator('.assuntos__painel:visible').count(),1);
- assert.ok((await page.locator('.assuntos__painel').evaluateAll(ps=>ps.map(p=>p.querySelectorAll('li').length))).every(n=>n>0));
- const lado=await page.evaluate(()=>matchMedia('(min-width: 900px)').matches);
- const alturaAssuntos=()=>page.locator('.assuntos').evaluate(e=>e.offsetHeight);const altura0=await alturaAssuntos();
- await page.locator('#assunto-veiculos-botao').click();assert.equal(await page.locator('#assunto-veiculos-botao').getAttribute('aria-expanded'),'true');
- assert.equal(await page.locator('.assuntos__painel:visible').count(),1);
- if(lado)assert.equal(await alturaAssuntos(),altura0,'a seção não muda de altura ao trocar de assunto');
- else{await page.locator('#assunto-veiculos-botao').click();assert.equal(await page.locator('.assuntos__painel:visible').count(),0);}
- await page.locator('#assunto-pessoa-fisica-botao').click();
+ const cards=page.locator('.consultas-home__card');
+ assert.equal(await cards.count(),6);
+ const bounds=await cards.evaluateAll(es=>es.map(el=>({top:el.offsetTop,bottom:el.offsetTop+el.offsetHeight,items:el.querySelectorAll('li').length})));
+ assert.ok(bounds.every(card=>card.items>0 && Math.abs(card.bottom-card.top-(bounds[0].bottom-bounds[0].top))<=1));
+ assert.equal(bounds.filter(card=>card.top===bounds[0].top).length,width<=620?1:width<1100?2:3);
  const metrics=await page.evaluate(()=>Object.fromEntries(['.home-live','.od-demo','.od-tarefas','.sec--catalog','.sec--who','.sec--prices','.sec--faq','.od-fecho'].map(s=>[s,Math.round(document.querySelector(s).getBoundingClientRect().height)])));
  if([1440,390].includes(width))await page.screenshot({path:`${out}/${width}-${theme}-pagina.png`,fullPage:true});
  assert.equal(await page.locator('#demo-comprovante:visible').count(),1);
