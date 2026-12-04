@@ -27,7 +27,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - Área do cliente própria e simples, nunca o `/app` cheio da OficialData.
 - Vigia até a escritura lança em modo reserva (processos e protestos do vendedor + matrícula no
   início e na véspera) se o monitor registral do ONR não puder ser contratado.
-- Os robôs do ONR que faltam (pesquisa qualificada, certidão de ônus, monitor) são de outra frente.
+- Os robôs do ONR que faltam (monitor registral, e-protocolo) são de outra frente.
 
 ## O que existe
 
@@ -95,7 +95,13 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   orçamento (`orcado`, e-mail ao cliente). O cliente aprova em até 2 dias com "Aprovar e pagar" na ficha do pedido
   (`POST /pedidos/{token}/aprovar`): crédito e saldo da conta primeiro, o resto em Pix; pago, a Ficha aprova do lado de
   lá. Vencido sem aprovação ou cancelado no cartório: expira sem cobrança. A quitação no RI Digital nunca foi medida: o
-  primeiro pedido pago é a medição. Próxima fase: pesquisa qualificada, quando o portão abrir.
+  primeiro pedido pago é a medição.
+- [x] Pesquisa qualificada (F4, 04/12/2026): R$ 29,90 + o valor dos cartórios, sem execução, o plano desconta só a
+  taxa. A pessoa (nome, CPF ou CNPJ, finalidade), o estado, a cidade e os cartórios (caixas, até 30, do rol no código);
+  "Ver o valor exato" cota no robô como a F2 e o Pix pago envia. A pessoa fica em `pessoa` (a retenção apaga), a cidade
+  e os cartórios em `qualificada`. 🔴 A resposta dos cartórios ainda não é lida pelo sistema, nem na OficialData: o
+  pedido protocolado fica em produção ("os cartórios respondem em até 5 dias úteis"). Felipe, 04/12/2026: vende-se já
+  e a entrega se decide no primeiro pedido real.
 - [x] Desconto do plano crescente: Entrada 10%, Corretor 15%, Imobiliária 20%, Rede 25% (Felipe, 03/12/2026; era
   10/10/15/20). Vale em todo pedido; depois do merge, `planos:semear` dos quatro no `app-ficha`.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
@@ -346,6 +352,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-04: pesquisa qualificada à venda pela loja (cotação no robô; resposta dos cartórios sem leitura ainda). Nenhum pedido real.
 
 - 2026-12-03: "Quem foi dono antes" (cadeia dominial) à venda pela loja: orçamento grátis, aprovação com Pix. Nenhum pedido real.
 - 2026-12-03: certidões por tipo do RI Digital à venda pela loja (ônus, propriedade, outras), cotação no robô. Nenhum pedido real.

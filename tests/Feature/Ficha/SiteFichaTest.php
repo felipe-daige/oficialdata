@@ -206,8 +206,9 @@ it('documentos avulsos: os à venda com Pedir e os outros em breve, sem botão e
         ->assertSeeInOrder(['Matrícula do imóvel', 'R$ 29,90 + cartório', 'Certidão de inteiro teor', 'R$ 39,90 + cartório'], false)
         ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-onus/pedir"', false)->assertSee('href="'.FICHA_HOST.'/documentos/outras-certidoes/pedir"', false)
         ->assertSee('href="'.FICHA_HOST.'/documentos/quem-foi-dono/pedir"', false)
-        ->assertSee('Pesquisa qualificada')->assertSee('Em breve')
-        ->assertDontSee('/documentos/pesquisa-qualificada/pedir', false);
+        ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-qualificada/pedir"', false)
+        ->assertSee('Certidão de IPTU')->assertSee('Em breve')
+        ->assertDontSee('/documentos/certidao-iptu/pedir', false);
     expect($r->getContent())->not->toContain('—');
 
     config(['app.ficha_compra' => false]);
@@ -222,7 +223,7 @@ it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve nã
     $this->get(FICHA_HOST.'/documentos/pesquisa-previa/pedir')->assertOk()
         ->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[finalidade]"', false)->assertSee('name="uf"', false)
         ->assertDontSee('name="imovel[matricula]"', false);
-    $this->get(FICHA_HOST.'/documentos/pesquisa-qualificada/pedir')->assertNotFound();
+    $this->get(FICHA_HOST.'/documentos/certidao-iptu/pedir')->assertNotFound();
     $this->get(FICHA_HOST.'/documentos/qualquer/pedir')->assertNotFound();
 
     config(['app.ficha_compra' => false]);
@@ -266,4 +267,19 @@ it('quem foi dono antes: o formulário pede o orçamento grátis, com os dados d
         ->assertSee('data-orcamento="1"', false)->assertSee('data-pagar="'.FICHA_HOST.'/documentos/quem-foi-dono/orcamento"', false)
         ->assertSee('name="imovel[matricula]"', false)->assertSee('name="comprador[email]"', false)->assertSee('Pedir o orçamento (grátis)')
         ->assertSee('O cartório informa o valor em até 3 dias úteis');
+});
+
+it('pesquisa qualificada: o formulário pede a pessoa, a finalidade, a cidade e os cartórios, sem estimativa do cartório', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/documentos/pesquisa-qualificada/pedir')->assertOk()
+        ->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[nome]"', false)->assertSee('name="pessoa[finalidade]"', false)
+        ->assertSee('name="uf"', false)->assertSee('name="qualificada[municipio]"', false)
+        ->assertSee('id="ficha-qualificada"', false)->assertSee('data-cartorios="'.FICHA_HOST.'/documentos/cartorios/"', false)
+        ->assertSee('>SP</option>', false)->assertSee('Até 30 cartórios')
+        ->assertSee('data-cotar="'.FICHA_HOST.'/documentos/pesquisa-qualificada/cotar"', false)
+        ->assertSee('&quot;rotuloCartorio&quot;:&quot;Valor dos cart\\u00f3rios&quot;', false)->assertSee('js/ficha-qualificada.js', false)->assertDontSee('name="imovel[matricula]"', false)->getContent();
+
+    expect($html)->not->toContain('—')
+        ->and(\App\Support\Ficha\PrecosVitrine::documento(\App\Support\Ficha\DocumentosFicha::buscar('pesquisa-qualificada')))
+        ->toBe(['base' => 29.9, 'execucao' => 0.0, 'ufs' => []]);
 });

@@ -27,7 +27,7 @@ final class DocumentosFicha
             ['certidao-onus', 'Certidão de ônus e alienações', 'Se o imóvel tem penhora, hipoteca ou outra garantia registrada.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
             ['certidao-propriedade', 'Certidão de propriedade', 'Se uma pessoa tem ou não imóvel registrado no cartório.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
             ['quem-foi-dono', 'Quem foi dono antes', 'A lista de donos do imóvel ao longo dos anos. O cartório informa o valor e você aprova antes de pagar.', 'cadeia', 'cadeia', 'registradores_cadeia_dominial', 'O cartório informa o valor em até 3 dias úteis.'],
-            ['pesquisa-qualificada', 'Pesquisa qualificada', 'Confirma, no cartório, os imóveis registrados em nome da pessoa.', null, 'pessoa', null, 'Até 5 dias úteis, conforme o cartório.'],
+            ['pesquisa-qualificada', 'Pesquisa qualificada', 'Confirma, nos cartórios que você escolher, os imóveis registrados em nome da pessoa.', 'qualificada', 'qualificada', null, 'Os cartórios respondem em até 5 dias úteis.'],
             ['outras-certidoes', 'Outras certidões do imóvel', 'Vintenária, pacto antenupcial, convenção de condomínio e as demais do registro de imóveis.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
             ['certidao-iptu', 'Certidão de IPTU', 'Os débitos de IPTU do imóvel, nas cidades atendidas.', null, 'imovel', null, 'Depende da prefeitura.'],
         ];

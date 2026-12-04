@@ -52,6 +52,11 @@ class FichaPedido extends Model
             return (\App\Support\Onr\CertidoesRiTipo::produto((string) ($c['chave'] ?? ''))['nome'] ?? 'Certidão do imóvel')
                 .(isset($c['campos']['matricula']) ? ', matrícula '.$c['campos']['matricula'] : '').', '.($c['municipio'] ?? '').', '.($c['uf'] ?? '');
         }
+        if (($d['tipo'] ?? null) === 'documento' && isset($d['qualificada'])) {
+            $n = count((array) ($d['qualificada']['cartorios'] ?? []));
+
+            return 'Pesquisa qualificada em '.($d['qualificada']['municipio'] ?? '').', '.($d['uf'] ?? '').', '.$n.' '.($n === 1 ? 'cartório' : 'cartórios');
+        }
         if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa'])) {
             return 'Pesquisa em '.($d['uf'] ?? '');
         }

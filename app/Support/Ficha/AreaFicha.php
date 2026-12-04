@@ -112,7 +112,9 @@ class AreaFicha
         // Certidão por tipo: o cartório e a cidade estão em `certidao`, e a matrícula só quando é a forma de pedir.
         $cert = isset($d['certidao']) ? (array) $d['certidao'] : null;
         $uf = $bens ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? $cert['uf'] ?? $d['uf'] ?? '');
-        $cidade = $porPessoa ? '' : trim(($cert['municipio'] ?? data_get($d, 'imovel.municipio')).', '.$uf, ', ');
+        // Pesquisa qualificada: por pessoa, mas numa cidade e nos cartórios escolhidos (`qualificada`).
+        $qual = isset($d['qualificada']) ? (array) $d['qualificada'] : null;
+        $cidade = $porPessoa && $qual === null ? '' : trim(($qual['municipio'] ?? $cert['municipio'] ?? data_get($d, 'imovel.municipio')).', '.$uf, ', ');
         $cartorio = trim((string) ($cert['cartorio'] ?? data_get($d, 'imovel.cartorio')));
         $nomeCertidao = $cert !== null ? (\App\Support\Onr\CertidoesRiTipo::produto((string) ($cert['chave'] ?? ''))['nome'] ?? null) : null;
         $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : data_get($d, 'imovel.matricula');
@@ -135,13 +137,15 @@ class AreaFicha
             'bens' => $bens,
             'modo' => $modo,
             'titulo' => match (true) {
+                $qual !== null => 'Pesquisa em '.$cidade,
                 $porPessoa => ($bens ? 'Busca em ' : 'Pesquisa em ').$uf,
                 $matricula !== null => 'Matrícula '.$matricula,
                 default => (string) $nomeCertidao,
             },
             'cidade' => $cidade,
-            'onde' => $porPessoa ? 'Busca por CPF ou CNPJ, '.max(1, count((array) ($d['ufs'] ?? [$uf]))).' '.(count((array) ($d['ufs'] ?? [$uf])) <= 1 ? 'estado' : 'estados')
-                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade),
+            'onde' => $qual !== null ? ($n = count((array) ($qual['cartorios'] ?? []))).' '.($n === 1 ? 'cartório' : 'cartórios').' de registro de imóveis de '.$cidade
+                : ($porPessoa ? 'Busca por CPF ou CNPJ, '.max(1, count((array) ($d['ufs'] ?? [$uf]))).' '.(count((array) ($d['ufs'] ?? [$uf])) <= 1 ? 'estado' : 'estados')
+                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade)),
             'data' => $this->dia($p->created_at),
             'pedidoEm' => $p->created_at?->timezone(self::FUSO)->format('d/m/Y'),
             'meu' => $meu,
