@@ -11,6 +11,7 @@ use App\Models\ProvedorCusto;
 use App\Services\Admin\ComercialParametroService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\CertidaoRiTipoPedido;
+use App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\LoteRelatorio;
@@ -19,6 +20,7 @@ use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
 use App\Support\Onr\CertidoesRiTipo;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -52,7 +54,50 @@ class DocumentosApi
         private AlvoRelatorio $alvos,
         private LoteRelatorio $lotes,
         private CertidaoRiTipoPedido $tipos,
+        private OrcamentoCadeiaDominial $cadeia,
     ) {}
+
+    /**
+     * Cadeia dominial (F3): pede o orçamento ao cartório, R$ 0. O cartório informa o valor em até 3 dias úteis; o
+     * parceiro lê pelo acompanhamento (`orcado`) e aprova por `aprovar()` depois que o cliente dele pagou.
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function pedirCadeia(Account $conta, array $dados, string $referencia): ConsultaLote
+    {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $dados, $referencia) {
+            if (($lote = $this->daReferencia($conta, $referencia)) !== null) {
+                return $lote;
+            }
+            $imovel = (array) ($dados['imovel'] ?? []);
+            $alvo = array_filter(['imovel_uf' => strtoupper((string) ($imovel['uf'] ?? '')), 'imovel_municipio' => (string) ($imovel['municipio'] ?? ''),
+                'imovel_cartorio' => (string) ($imovel['cartorio'] ?? ''), 'imovel_matricula' => (string) ($imovel['matricula'] ?? ''),
+                'imovel_finalidade' => $dados['finalidade'] ?? null], fn ($v) => $v !== null);
+            $p = $this->semValidacao(fn () => $this->cadeia->solicitarParceiro($conta, $alvo, (array) ($dados['solicitante'] ?? []), $referencia));
+
+            return ConsultaLote::findOrFail($p->consulta_lote_id);
+        });
+    }
+
+    /**
+     * Aprova o orçamento da cadeia: sem débito, com o teto do dia e o `emolumento_max` que o cliente pagou.
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function aprovar(Account $conta, ConsultaLote $lote, string $versao, float $emolumentoMax): ConsultaLote
+    {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $lote, $versao, $emolumentoMax) {
+            $p = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE)->first()
+                ?? throw new RuntimeException('Este pedido não tem orçamento para aprovar.');
+            $emolumento = round((float) ($p->correlacao['orcamento']['emolumento'] ?? 0), 2);
+            if (! isset($p->correlacao['aprovado_em']) && round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
+                throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
+            }
+            $this->semValidacao(fn () => $this->cadeia->aprovarParceiro($p, $conta, $versao, $emolumentoMax));
+
+            return $lote->fresh();
+        });
+    }
 
     /**
      * Certidão por tipo (F2): abre a cotação no robô, R$ 0. O preço sai em segundos e vale 60 minutos; o
@@ -130,6 +175,50 @@ class DocumentosApi
 
             return ['lote' => null, 'status' => 'cotando'];
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $saida
+     * @return array<string, mixed>
+     */
+    private function situacaoCadeia(array $saida, CertidaoPedido $p, float $preco, array $gravado): array
+    {
+        $c = (array) $p->correlacao;
+        $o = (array) ($c['orcamento'] ?? []);
+        $aprovado = isset($c['aprovado_em']);
+        $cancelado = $p->estado === OrcamentoCadeiaDominial::CANCELADO
+            || ($p->estado === OrcamentoCadeiaDominial::AGUARDA && isset($o['vence_em']) && now()->gte(Carbon::parse($o['vence_em'])));
+
+        return match (true) {
+            $p->estado === OrcamentoCadeiaDominial::COTANDO => array_merge($saida, ['status' => 'aguardando_orcamento',
+                'prazo' => 'O cartório informa o valor em até 3 dias úteis.']),
+            $cancelado && ! $aprovado => array_merge($saida, ['status' => 'cancelado',
+                'motivo' => $p->estado === OrcamentoCadeiaDominial::AGUARDA ? 'O orçamento venceu sem aprovação.' : 'O pedido foi encerrado no cartório sem cobrança.']),
+            // Aprovado e encerrado sem pagar o cartório (o robô provou que não clicou): tudo volta.
+            $cancelado => array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'Não foi possível pagar o cartório. Nada foi cobrado dele.']),
+            $p->estado === OrcamentoCadeiaDominial::AGUARDA => array_merge($saida, ['status' => 'orcado', 'prazo' => null, 'orcamento' => $this->orcamentoCadeia($o, $gravado)]),
+            $p->estado === CertidaoPedido::FALHOU => array_merge($saida, ['status' => 'falhou', 'em_conferencia' => true,
+                'motivo' => (string) ($p->erro ?: 'O cartório não entregou a certidão.')]),
+            default => array_merge($saida, ['prazo' => 'Em até 5 dias úteis depois do pagamento ao cartório.']),
+        };
+    }
+
+    /**
+     * O orçamento no formato do preço da F1, com versão e prazo. Taxa e execução vêm do que o lote gravou no dia
+     * do orçamento (`registrarOrcamento`), não do parâmetro de hoje.
+     *
+     * @return array<string, mixed>
+     */
+    private function orcamentoCadeia(array $o, array $gravado): array
+    {
+        $emolumento = round((float) $o['emolumento'], 2);
+        $total = round((float) $o['total'], 2);
+        $execucao = round((float) ($gravado['execucao'] ?? app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48)), 2);
+        $taxa = round((float) ($gravado['taxa'] ?? $total - $emolumento - $execucao), 2);
+
+        return ['taxa' => $taxa, 'execucao' => $execucao, 'nosso' => round($taxa + $execucao, 2), 'emolumento' => $emolumento, 'total' => $total,
+            'desconto_sobre' => $taxa, 'piso' => round(min($taxa, (float) config('api.onr_taxas.registradores_cadeia_dominial', $taxa)), 2),
+            'versao' => (string) $o['versao'], 'vence_em' => (string) $o['vence_em']];
     }
 
     /** @return array<string, mixed> */
@@ -285,12 +374,19 @@ class DocumentosApi
         }
         $meta = (array) data_get($dados, '_fontes_meta.'.($fonte ?? $chave), []);
         $saida = ['status' => 'processando', 'motivo' => null, 'em_conferencia' => false, 'devolvido' => 0.0, 'preco' => $preco,
-            'prazo' => $chave === 'registradores_certidao' ? 'Até 4 horas úteis, conforme o cartório.' : null, 'arquivo' => null, 'fonte' => $fonte];
+            'prazo' => $chave === 'registradores_certidao' ? 'Até 4 horas úteis, conforme o cartório.' : null, 'arquivo' => null, 'fonte' => $fonte,
+            'orcamento' => null];
 
         $arquivo = $bloco['comprovante_arquivo'] ?? null;
         if (is_string($arquivo) && str_starts_with($arquivo, "comprovantes/{$lote->user_id}/") && ! str_contains($arquivo, '..')
             && Storage::disk('local')->exists($arquivo)) {
             return array_merge($saida, ['status' => 'pronto', 'prazo' => null, 'arquivo' => $arquivo]);
+        }
+
+        // Cadeia dominial: orçamento do cartório antes de qualquer pagamento.
+        $cadeia = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE)->first();
+        if ($cadeia !== null) {
+            return $this->situacaoCadeia($saida, $cadeia, $preco, (array) data_get($lote->resultado_resumo, 'documento_parceiro.preco', []));
         }
 
         // Certidão por tipo: o lote nasce concluído e quem diz o andamento é o pedido da certidão.

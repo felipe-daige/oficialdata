@@ -118,6 +118,11 @@ class MotorApi implements MotorRelatorios
 
     public function enviar(FichaPedido $pedido): void
     {
+        if ($this->documento((array) $pedido->dados) === 'cadeia') {
+            $this->enviarCadeia($pedido);
+
+            return;
+        }
         if ($pedido->protocolo_oficialdata !== null) {
             return;
         }
@@ -146,7 +151,45 @@ class MotorApi implements MotorRelatorios
 
         return ['status' => $d['status'] ?? null, 'motivo' => $d['motivo'] ?? null, 'em_conferencia' => (bool) ($d['em_conferencia'] ?? false),
             'devolvido' => (float) ($d['devolvido'] ?? 0), 'preco' => (float) ($d['preco'] ?? 0),
-            'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null];
+            'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null,
+            // Cadeia orçada: o preço ao cliente já com o desconto do plano do dono, mais a versão e o prazo.
+            'orcamento' => is_array($d['orcamento'] ?? null) ? $this->comDesconto($pedido->user, $d['orcamento'])
+                + ['versao' => (string) $d['orcamento']['versao'], 'vence_em' => (string) $d['orcamento']['vence_em']] : null];
+    }
+
+    /**
+     * Cadeia dominial: sem protocolo, pede o orçamento (grátis); pago, aprova o orçamento com a versão que o cliente
+     * viu e o cartório que ele pagou. As duas chamadas são idempotentes do lado de lá.
+     */
+    private function enviarCadeia(FichaPedido $pedido): void
+    {
+        $dados = (array) $pedido->dados;
+        if ($pedido->protocolo_oficialdata === null) {
+            [, $corpo] = $this->corpo($dados);
+            $r = $this->http()->timeout(20)->post('/v1/documentos/cadeia', $corpo + ['referencia' => 'ficha-'.$pedido->id]);
+            if ($r->status() === 422) {
+                throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou o pedido.');
+            }
+            $protocolo = (int) $r->json('data.0.protocolo');
+            if (! $r->successful() || $protocolo === 0) {
+                throw new RuntimeException('ficha: pedido de orçamento '.$pedido->id.' respondeu '.$r->status());
+            }
+            $pedido->update(['protocolo_oficialdata' => $protocolo]);
+
+            return;
+        }
+        if ($pedido->status !== FichaPedido::EM_PRODUCAO || ($dados['aprovado'] ?? false)) {
+            return;
+        }
+        $r = $this->http()->timeout(20)->post('/v1/documentos/'.$pedido->protocolo_oficialdata.'/aprovar',
+            ['versao' => (string) data_get($dados, 'orcamento.versao'), 'emolumento_max' => $pedido->emolumento]);
+        if ($r->status() === 422) {
+            throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou a aprovação.');
+        }
+        if (! $r->successful()) {
+            throw new RuntimeException('ficha: aprovação do pedido '.$pedido->id.' respondeu '.$r->status());
+        }
+        $pedido->update(['dados' => array_merge($dados, ['aprovado' => true])]);
     }
 
     public function receber(FichaPedido $pedido): void
@@ -194,7 +237,10 @@ class MotorApi implements MotorRelatorios
      */
     private function corpo(array $pedido): array
     {
-        if (($doc = $this->documento($pedido)) === 'certidao') {
+        if (($doc = $this->documento($pedido)) === 'cadeia') {
+            return ['cadeia', ['imovel' => $pedido['imovel']] + array_filter(['solicitante' => $pedido['solicitante'] ?? null])];
+        }
+        if ($doc === 'certidao') {
             $c = (array) $pedido['certidao'];
 
             return ['certidao/'.$c['chave'], ['uf' => $c['uf'], 'municipio' => $c['municipio'], 'cartorio' => $c['cartorio'], 'pedido_por' => $c['pedido_por'],

@@ -7,6 +7,7 @@ use App\Models\FichaPedido;
 use App\Models\MercadoPagoPayment;
 use App\Models\RelatorioPedido;
 use App\Models\User;
+use App\Notifications\Ficha\OrcamentoFichaNotification;
 use App\Notifications\Ficha\PedidoFichaAtencaoAdmin;
 use App\Notifications\Ficha\PedidoFichaCriadoNotification;
 use App\Notifications\Ficha\RelatorioFichaProntoNotification;
@@ -184,6 +185,132 @@ class PedidoFichaService
         return $pedido;
     }
 
+    /**
+     * Cadeia dominial (F3): pede o orçamento ao cartório, sem Pix e sem valor. O cartório informa o valor em até 3
+     * dias úteis; o `conferir` traz o orçamento, e o cliente aprova e paga por `aprovar()`.
+     *
+     * @throws RuntimeException mensagem pronta para a tela
+     */
+    public function pedirOrcamento(array $dados, ?string $ip, ?string $userAgent, ?User $conta = null): FichaPedido
+    {
+        $produto = DocumentosFicha::PREFIXO.'quem-foi-dono';
+        if (FichaPedido::where('created_at', '>', now()->subDay())->count() >= (int) config('app.ficha_teto_pedidos_dia', 50)) {
+            throw new RuntimeException('Muitos pedidos hoje. Tente de novo amanhã ou fale com a gente pelo e-mail do rodapé.');
+        }
+        $pedido = $this->pedido($dados, $produto, $conta, true);
+        if (! $this->motor->vende($pedido, ['liberado' => true])) {
+            throw new RuntimeException('Este documento ainda não está à venda.');
+        }
+        $autor = $conta ?? $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
+        $user = $autor->accountOwner();
+
+        $p = DB::transaction(function () use ($user, $autor, $pedido, $produto) {
+            User::whereKey($user->id)->lockForUpdate()->first();
+            // Duplo clique: o mesmo pedido de orçamento, ainda esperando o cartório.
+            $aberto = FichaPedido::where('user_id', $user->id)->where('status', FichaPedido::AGUARDANDO_ORCAMENTO)
+                ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
+                ->first(fn (FichaPedido $x) => array_diff_key((array) $x->dados, ['motor' => 1]) == $pedido);
+
+            return $aberto ?? FichaPedido::create(['token' => Str::random(40), 'produto' => $produto, 'user_id' => $user->id,
+                'autor_user_id' => $autor->id, 'status' => FichaPedido::AGUARDANDO_ORCAMENTO, 'dados' => $pedido, 'valor' => 0, 'emolumento' => 0]);
+        });
+        if (! $p->wasRecentlyCreated) {
+            return $p;
+        }
+        try {
+            $this->motor->enviar($p);
+        } catch (RecusaMotor $e) {
+            // Nada foi cobrado: o pedido some e a tela diz o motivo (imóvel ou cartório que não serve).
+            $p->delete();
+            throw new RuntimeException($e->getMessage());
+        } catch (\Throwable $e) {
+            report($e); // Temporário: o `conferir` reenvia.
+        }
+        $autor->notify(new OrcamentoFichaNotification($p, 'pedido'));
+
+        return $p->refresh();
+    }
+
+    /**
+     * O "sim" do cliente ao orçamento da cadeia, com o valor na frente dele: logado e da conta, crédito e saldo
+     * primeiro; o resto (ou tudo, sem conta) em Pix. Pago, o `confirmarPagamento` debita e aprova na OficialData.
+     *
+     * @throws RuntimeException mensagem pronta para a tela
+     */
+    public function aprovar(FichaPedido $pedido, ?User $conta = null): FichaPedido
+    {
+        $p = DB::transaction(function () use ($pedido, $conta) {
+            $p = FichaPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+            if (in_array($p->status, [FichaPedido::AGUARDANDO_PAGAMENTO, FichaPedido::EM_PRODUCAO], true)) {
+                return $p; // duplo clique: o Pix (ou o pedido pago) que já existe
+            }
+            if ($p->status === FichaPedido::AGUARDANDO_ORCAMENTO) {
+                throw new RuntimeException('O cartório ainda não informou o valor.');
+            }
+            if ($p->status !== FichaPedido::ORCADO) {
+                throw new RuntimeException('Este pedido não tem orçamento para aprovar.');
+            }
+            $vence = data_get($p->dados, 'orcamento.vence_em');
+            if (! $vence || now()->gte(\Carbon\Carbon::parse($vence))) {
+                throw new RuntimeException('O orçamento venceu. Peça um novo orçamento.');
+            }
+            $dono = $p->user;
+            $daConta = $conta !== null && $conta->accountOwner()->id === $p->user_id;
+            $pix = $daConta ? $this->pix($dono, ['total' => $p->valor, 'emolumento' => $p->emolumento]) : $p->valor;
+            if ($pix <= 0) {
+                $this->abrirPeloSaldo($p);
+
+                return $p->refresh();
+            }
+            $pagamento = $this->deposito->execute($dono, max($pix, PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA),
+                (string) ($dono->cnpj ?: $dono->cpf ?: data_get($p->dados, 'solicitante.documento')), 'pix',
+                descricao: MarcaFicha::NOME.': '.(ProdutosFicha::nomeDe($p->produto) ?? $p->produto), pedidoExato: true);
+            $p->update(['status' => FichaPedido::AGUARDANDO_PAGAMENTO, 'pagamento_id' => $pagamento->id]);
+
+            return $p;
+        });
+        if ($p->status === FichaPedido::EM_PRODUCAO && $p->pagamento_id === null) {
+            $this->enviar($p); // pago com crédito e saldo: aprova já
+        }
+
+        return $p->refresh();
+    }
+
+    /** Cadeia: o orçamento chegou (preço com o desconto do plano, aviso único), ou o pedido acabou sem ele. */
+    private function acompanharOrcamento(FichaPedido $p): void
+    {
+        $vence = data_get($p->dados, 'orcamento.vence_em');
+        if ($p->status === FichaPedido::ORCADO && $vence && now()->gte(\Carbon\Carbon::parse($vence))) {
+            FichaPedido::whereKey($p->id)->where('status', FichaPedido::ORCADO)->update(['status' => FichaPedido::EXPIRADO]);
+
+            return;
+        }
+        $s = $this->motor->situacao($p);
+        if (in_array($s['status'], ['cancelado', RelatorioPedido::STATUS_FALHOU], true)) {
+            FichaPedido::whereKey($p->id)->whereIn('status', [FichaPedido::AGUARDANDO_ORCAMENTO, FichaPedido::ORCADO])->update(['status' => FichaPedido::EXPIRADO]);
+
+            return;
+        }
+        $o = $s['orcamento'] ?? null;
+        if ($s['status'] !== 'orcado' || ! is_array($o) || $p->status !== FichaPedido::AGUARDANDO_ORCAMENTO) {
+            return;
+        }
+        $mudou = DB::transaction(function () use ($p, $o) {
+            $x = FichaPedido::whereKey($p->id)->lockForUpdate()->first();
+            if ($x->status !== FichaPedido::AGUARDANDO_ORCAMENTO) {
+                return false;
+            }
+            $x->update(['status' => FichaPedido::ORCADO, 'valor' => $o['total'], 'emolumento' => $o['emolumento'],
+                'dados' => array_merge((array) $x->dados, ['orcamento' => ['versao' => $o['versao'], 'vence_em' => $o['vence_em'], 'emolumento' => $o['emolumento']]])]);
+
+            return true;
+        });
+        if ($mudou) {
+            $p->refresh();
+            $this->destinatario($p)->notify(new OrcamentoFichaNotification($p, 'orcado'));
+        }
+    }
+
     /** Pagamento confirmado: abre o relatório uma vez. Nunca lança (roda dentro do webhook). */
     public function confirmarPagamento(MercadoPagoPayment $pagamento): void
     {
@@ -301,6 +428,29 @@ class PedidoFichaService
         // Debitado que a API ainda não recebeu.
         FichaPedido::where('status', FichaPedido::EM_PRODUCAO)->whereNull('relatorio_pedido_id')->whereNull('protocolo_oficialdata')
             ->get()->each(fn (FichaPedido $p) => $this->enviar($p));
+
+        // Cadeia dominial: pedido de orçamento que a API ainda não recebeu, orçamento que chegou ou venceu, e pago
+        // que ainda não foi aprovado do lado de lá.
+        FichaPedido::where('status', FichaPedido::AGUARDANDO_ORCAMENTO)->whereNull('protocolo_oficialdata')->get()->each(function (FichaPedido $p) {
+            try {
+                $this->motor->enviar($p);
+            } catch (RecusaMotor $e) {
+                FichaPedido::whereKey($p->id)->where('status', FichaPedido::AGUARDANDO_ORCAMENTO)->update(['status' => FichaPedido::EXPIRADO]);
+                report($e);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+        FichaPedido::whereIn('status', [FichaPedido::AGUARDANDO_ORCAMENTO, FichaPedido::ORCADO])->whereNotNull('protocolo_oficialdata')->get()
+            ->each(function (FichaPedido $p) {
+                try {
+                    $this->acompanharOrcamento($p);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+        FichaPedido::where('status', FichaPedido::EM_PRODUCAO)->where('produto', DocumentosFicha::PREFIXO.'quem-foi-dono')
+            ->whereNotNull('protocolo_oficialdata')->whereNull('dados->aprovado')->get()->each(fn (FichaPedido $p) => $this->enviar($p));
         FichaPedido::with(['relatorio', 'user'])->where(fn ($q) => $q->whereIn('status', [FichaPedido::EM_PRODUCAO, FichaPedido::ATENCAO])
             // Devolução que sai depois do PDF (bloco que não veio): de hora em hora, por uma semana.
             ->when(Cache::add('ficha-devolucao-tardia', 1, now()->addMinutes(60)), fn ($q) => $q->orWhere(fn ($q) => $q->where('status', FichaPedido::PRONTO)

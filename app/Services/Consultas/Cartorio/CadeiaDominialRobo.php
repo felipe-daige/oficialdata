@@ -170,7 +170,8 @@ class CadeiaDominialRobo
 
             return true;
         });
-        if ($marcou && $p->user) {
+        // Parceiro isento: quem avisa o cliente é o parceiro (a Ficha), não a caixa da conta parceira.
+        if ($marcou && $p->user && ! isset($p->correlacao['parceiro'])) {
             try {
                 $p->user->accountOwner()->notify(new CadeiaDominialOrcamentoNotification($p->id, $tipo));
             } catch (\Throwable $e) {

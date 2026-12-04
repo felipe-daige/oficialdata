@@ -82,7 +82,14 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   no robô e a tela pergunta de novo a cada 3 s (`/documentos/{slug}/cotacao/{id}`) até o preço; o pedido guarda a
   cotação e a OficialData confirma sem débito, ou cota de novo se ela venceu. Só cartório de preço tabelado; o que
   orça depois responde que ainda não vendemos por aqui. Os campos da certidão (podem ter CPF e nome de terceiros)
-  saem na retenção de 6 meses. Próximas fases: quem foi dono antes (orçamento do cartório), pesquisa qualificada.
+  saem na retenção de 6 meses.
+- [x] "Quem foi dono antes", a cadeia dominial (F3, 03/12/2026): R$ 59,90 + R$ 0,48 + o emolumento que o cartório orçar,
+  o plano desconta só a taxa. Sem preço antes do pedido: "Pedir o orçamento (grátis)" cria o pedido sem Pix
+  (`aguardando_orcamento`) e manda à OficialData; o cartório informa o valor em até 3 dias úteis e o `conferir` traz o
+  orçamento (`orcado`, e-mail ao cliente). O cliente aprova em até 2 dias com "Aprovar e pagar" na ficha do pedido
+  (`POST /pedidos/{token}/aprovar`): crédito e saldo da conta primeiro, o resto em Pix; pago, a Ficha aprova do lado de
+  lá. Vencido sem aprovação ou cancelado no cartório: expira sem cobrança. A quitação no RI Digital nunca foi medida: o
+  primeiro pedido pago é a medição. Próxima fase: pesquisa qualificada, quando o portão abrir.
 - [x] Desconto do plano crescente: Entrada 10%, Corretor 15%, Imobiliária 20%, Rede 25% (Felipe, 03/12/2026; era
   10/10/15/20). Vale em todo pedido; depois do merge, `planos:semear` dos quatro no `app-ficha`.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
@@ -334,6 +341,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-03: "Quem foi dono antes" (cadeia dominial) à venda pela loja: orçamento grátis, aprovação com Pix. Nenhum pedido real.
 - 2026-12-03: certidões por tipo do RI Digital à venda pela loja (ônus, propriedade, outras), cotação no robô. Nenhum pedido real.
 - 2026-12-03: documentos avulsos do ONR (matrícula, inteiro teor, pesquisa prévia) à venda pela loja, preço do Gratuito,
   e desconto dos planos 10/15/20/25. Nenhum pedido real ainda.

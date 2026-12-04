@@ -205,8 +205,9 @@ it('documentos avulsos: os à venda com Pedir e os outros em breve, sem botão e
         ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-previa/pedir"', false)
         ->assertSeeInOrder(['Matrícula do imóvel', 'R$ 29,90 + cartório', 'Certidão de inteiro teor', 'R$ 39,90 + cartório'], false)
         ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-onus/pedir"', false)->assertSee('href="'.FICHA_HOST.'/documentos/outras-certidoes/pedir"', false)
-        ->assertSee('Quem foi dono antes')->assertSee('Em breve')
-        ->assertDontSee('/documentos/quem-foi-dono/pedir', false);
+        ->assertSee('href="'.FICHA_HOST.'/documentos/quem-foi-dono/pedir"', false)
+        ->assertSee('Pesquisa qualificada')->assertSee('Em breve')
+        ->assertDontSee('/documentos/pesquisa-qualificada/pedir', false);
     expect($r->getContent())->not->toContain('—');
 
     config(['app.ficha_compra' => false]);
@@ -221,7 +222,7 @@ it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve nã
     $this->get(FICHA_HOST.'/documentos/pesquisa-previa/pedir')->assertOk()
         ->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[finalidade]"', false)->assertSee('name="uf"', false)
         ->assertDontSee('name="imovel[matricula]"', false);
-    $this->get(FICHA_HOST.'/documentos/quem-foi-dono/pedir')->assertNotFound();
+    $this->get(FICHA_HOST.'/documentos/pesquisa-qualificada/pedir')->assertNotFound();
     $this->get(FICHA_HOST.'/documentos/qualquer/pedir')->assertNotFound();
 
     config(['app.ficha_compra' => false]);
@@ -257,4 +258,12 @@ it('a estimativa da certidão por tipo é só a taxa: sem execução e sem cart�
     $recibo = json_decode(html_entity_decode($m[1]), true);
 
     expect($recibo['base'])->toBe(39.9)->and($recibo['execucao'])->toEqual(0.0)->and($recibo['ufs'])->toBe([])->and($recibo['semEstimativa'])->toBeTrue();
+});
+
+it('quem foi dono antes: o formulário pede o orçamento grátis, com os dados de quem pede', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/documentos/quem-foi-dono/pedir')->assertOk()
+        ->assertSee('data-orcamento="1"', false)->assertSee('data-pagar="'.FICHA_HOST.'/documentos/quem-foi-dono/orcamento"', false)
+        ->assertSee('name="imovel[matricula]"', false)->assertSee('name="comprador[email]"', false)->assertSee('Pedir o orçamento (grátis)')
+        ->assertSee('O cartório informa o valor em até 3 dias úteis');
 });
