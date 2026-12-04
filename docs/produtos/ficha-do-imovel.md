@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 04/12/2026 — Três fichas com resumo curto e ação direta substituem a sequência de origens e benefícios repetidos.
 - [x] 04/12/2026 — Resumo das fichas com texto curto, lista sem marcadores e cor de marca nos botões.
 - [x] 04/12/2026 — Cards das fichas alinhados por título, entregas e ação, com altura uniforme.
 - [x] 04/12/2026 — Cada ficha ocupa uma linha com público, itens entregues, preço quando disponível e acesso ao produto.

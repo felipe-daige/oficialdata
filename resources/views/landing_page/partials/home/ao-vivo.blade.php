@@ -30,11 +30,6 @@
     <div class="cat2__dicas"><span>Tente</span><button type="button" class="chip" data-termo="TJSP">TJSP</button><button type="button" class="chip" data-termo="protesto">Protesto</button><button type="button" class="chip" data-termo="matrícula">Matrícula</button><button type="button" class="chip" data-termo="CND">CND</button><button type="button" class="chip" data-termo="IBAMA">IBAMA</button></div>
     <div class="cat2__res" data-cat2-res hidden aria-live="polite"></div>
   </div>
-  <div class="od-categorias" data-cat2-grupos><div class="groups groups--v2">
-@foreach($homeAoVivo['grupos'] as $grupo => $fontes)
-<div class="group group--v2"><div><strong>{{ $grupo }}</strong><small>{{ $fontes->take(2)->pluck('nome')->implode(' · ') }}</small></div><span class="group__n"><b>{{ $fontes->count() }}</b> fontes</span></div>
-@endforeach
-</div></div>
 <div class="catalog-tools"><a class="btn btn--ghost" href="{{ route('consulta') }}#catalogo" data-abrir="modal-catalogo">Ver catálogo completo, com preços</a><a class="link" href="{{ route('agendar') }}">Falar com especialista</a></div>
   <script id="catalogo-dados" type="application/json">{!! json_encode($homeAoVivo['catalogo'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
 </div></section>

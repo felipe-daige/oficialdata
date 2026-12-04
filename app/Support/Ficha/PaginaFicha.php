@@ -27,6 +27,7 @@ final class PaginaFicha
     {
         return [
             'posso-comprar' => [
+                'resumo_card' => 'Confira a matrícula, as pendências do vendedor e o IPTU nas cidades atendidas.',
                 'momento' => 'Para quem vai comprar',
                 'escolha' => ['Vou comprar', 'casa'],
                 'lead' => 'Antes de dar o sinal, saiba se o imóvel ou quem está vendendo podem travar o negócio.',
@@ -82,6 +83,7 @@ final class PaginaFicha
                 ],
             ],
             'pronto-para-anunciar' => [
+                'resumo_card' => 'Veja o que pode travar a venda antes de anunciar o imóvel.',
                 'momento' => 'Para quem vai vender',
                 'escolha' => ['Vou vender', 'chave'],
                 'lead' => 'Descubra antes do comprador o que pode travar a venda, e chegue à negociação com as respostas.',
@@ -132,6 +134,7 @@ final class PaginaFicha
                 ],
             ],
             'imoveis-da-pessoa' => [
+                'resumo_card' => 'Localize indícios por CPF ou CNPJ. A matrícula confirma quem é o dono.',
                 'momento' => 'Para quem precisa localizar',
                 'titulo_card' => 'Busca de imóveis',
                 'escolha' => ['Achar imóveis', 'lupa'],
