@@ -117,18 +117,39 @@
 .home-live .catalog-tools { display: flex; gap: 12px; align-items: center; margin-top: 36px; flex-wrap: wrap; }
 .home-live .catalog-search { flex: 1 1 340px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--muted); font-size: 16px; }
 .home-live .catalog-search svg { width: 20px; height: 20px; }
-.home-live .who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.home-live .who__item { display: flex; flex-direction: column; align-items: flex-start; padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); transition: border-color .18s ease, transform .18s ease; }
-.home-live .who__item:hover, .home-live .who__item:focus-within { border-color: var(--line-strong); transform: translateY(-3px); }
-.home-live .who__icon { display: grid; place-items: center; width: 80px; height: 80px; margin-bottom: 26px; border-radius: 22px; background: var(--brand-soft); color: #1e4679; }
-.home-live .who__icon svg { width: 64px; height: 64px; }
-[data-theme="dark"] .home-live .who__icon { color: #94c5ff; }
-.home-live .who__item h3 { font-size: 24px; letter-spacing: -.025em; line-height: 1.3; }
-.home-live .who__item p { margin-top: 10px; margin-bottom: 24px; color: var(--muted); font-size: 16px; }
-.home-live .who__item .link { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; width: 100%; margin-top: auto; font-size: 16px; }
-.home-live .who__item .link > span[aria-hidden] { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; font-size: 20px; transition: background-color .18s ease; }
-.home-live .who__item .link:hover > span[aria-hidden] { background: var(--brand-soft); }
-@media (prefers-reduced-motion: reduce) { .home-live .who__item, .home-live .who__item .link > span[aria-hidden] { transition: none; transform: none; } }
+/* "Para quem a OficialData foi feita?": seis grupos, imagem gerada por IA em cima e uma frase.
+   A imagem deriva devagar (zoom e deslocamento) só enquanto a seção está na tela: o JS marca
+   [data-anima] por IntersectionObserver. Sem JS ou com movimento reduzido, fica parada.
+   O card inteiro é clicável (o ::after do link do título cobre o card). */
+.home-live .publicos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; margin: 0; padding: 0; }
+.home-live .publico { position: relative; display: flex; flex-direction: column; padding: 10px; border: 1px solid var(--line); border-radius: 28px; background: var(--surface); transition: border-color .18s ease; }
+.home-live .publico:hover, .home-live .publico:focus-within { border-color: var(--line-strong); }
+.home-live .publico__midia { overflow: hidden; aspect-ratio: 3 / 2; border-radius: 20px; background: #10294d; }
+.home-live .publico__midia img { display: block; width: 100%; height: 100%; object-fit: cover; animation: publico-deriva 18s ease-in-out infinite alternate paused; }
+.home-live .publicos[data-anima] .publico__midia img { animation-play-state: running; }
+.home-live .publico:nth-child(3n+2) .publico__midia img { animation-direction: alternate-reverse; transform-origin: 30% 60%; }
+.home-live .publico:nth-child(3n) .publico__midia img { animation-duration: 22s; transform-origin: 70% 40%; }
+@keyframes publico-deriva { from { transform: scale(1.03) translate3d(0, 0, 0); } to { transform: scale(1.12) translate3d(-2%, -1.5%, 0); } }
+.home-live .publico__corpo { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; padding: 18px 12px 12px; }
+.home-live .publico h3 { margin: 0; font-size: 19px; line-height: 1.3; letter-spacing: -.015em; }
+.home-live .publico__link { color: var(--ink); text-decoration: none; }
+.home-live .publico__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.home-live .publico__link:focus-visible { outline: none; }
+.home-live .publico:has(.publico__link:focus-visible) { outline: 2px solid #7fb0ff; outline-offset: 3px; }
+.home-live .publico__seta { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 999px; color: var(--brand); transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
+[data-theme="dark"] .home-live .publico__seta { color: #94c5ff; }
+.home-live .publico__seta svg { width: 16px; height: 16px; }
+.home-live .publico:hover .publico__seta { background: var(--brand); border-color: var(--brand); color: #fff; }
+.home-live .publico p { grid-column: 1 / -1; margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .home-live .publico__midia img { animation: none; } }
+@media (max-width: 1179px) { .home-live .publicos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  .home-live .publicos { grid-template-columns: 1fr; gap: 14px; }
+  .home-live .publico { border-radius: 24px; }
+  .home-live .publico__midia { aspect-ratio: 16 / 10; border-radius: 16px; }
+  .home-live .publico__corpo { padding: 14px 8px 8px; }
+  .home-live .publico h3 { font-size: 18px; }
+}
 .home-live .prices { border-top: 1px solid var(--line); }
 .home-live .price { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 22px 4px; border-bottom: 1px solid var(--line); }
 .home-live .price h3 { font-size: 20px; letter-spacing: -.015em; }
@@ -176,14 +197,6 @@
   .home-live .index__row p { grid-column: 2; }
   .home-live .index__row .state { grid-column: 2; margin-top: 6px; }
   .home-live .groups { grid-template-columns: 1fr; }
-  .home-live .who { grid-template-columns: 1fr; }
-  .home-live .who { gap: 12px; }
-  .home-live .who__item { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 16px; padding: 20px; }
-  .home-live .who__icon { grid-column: 1; grid-row: 1 / span 3; align-self: start; width: 56px; height: 56px; margin: 0; border-radius: 16px; }
-  .home-live .who__icon svg { width: 48px; height: 48px; }
-  .home-live .who__item h3 { grid-column: 2; font-size: 22px; }
-  .home-live .who__item p { grid-column: 2; margin: 6px 0 12px; }
-  .home-live .who__item .link { grid-column: 2; }
   .home-live .price { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 20px 2px; }
   .home-live .price__who { grid-column: 1; }
   .home-live .price__quota { grid-column: 1; }

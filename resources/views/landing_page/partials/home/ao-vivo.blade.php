@@ -1,26 +1,7 @@
 <div class="home-live" data-home-live>
 
 @include('landing_page.partials.home.consultas')
-<section class="sec sec--who"><div class="wrap">
-  <div class="sec__head"><h2>Para quem a OficialData foi feita?</h2></div>
-  <div class="who">
-    <div class="who__item">
-      <div class="who__icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M32 12v37M17 50h30M23 55h18M14 21h36"/><circle cx="32" cy="15" r="4" fill="var(--surface)"/><path d="m15 23-7 16h14l-7-16Zm34 0-7 16h14l-7-16Z" fill="currentColor" fill-opacity=".1"/><path d="M8 39a7 7 0 0 0 14 0m20 0a7 7 0 0 0 14 0"/><path d="m12 12 2 2m38-2-2 2" opacity=".5"/></svg></div>
-      <h3>Advocacia</h3><p>Acompanhe processos e organize os prazos do escritório.</p>
-      <a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'advogados']) }}">Explorar<span class="sr-only"> soluções para advogados</span> <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="who__item">
-      <div class="who__icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 30 20-17 20 17M13 27v27h28V27"/><path d="M24 54V40h9v14M21 29h6v6h-6z" fill="currentColor" fill-opacity=".1"/><path d="M40 11h11v13M45 16h2M45 21h2" opacity=".5"/><circle cx="48" cy="39" r="7" fill="var(--surface)"/><path d="M48 46v10m0-3h5m-5-4h3"/></svg></div>
-      <h3>Imobiliárias</h3><p>Confira a matrícula e as certidões antes da negociação.</p>
-      <a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'imobiliarias']) }}">Explorar<span class="sr-only"> soluções para imobiliárias</span> <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="who__item">
-      <div class="who__icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M32 53H12V11h25l9 9v7M36 11v11h10M19 22h9M19 29h14M19 36h8M19 43h6"/><rect x="31" y="29" width="23" height="27" rx="4" fill="var(--surface)"/><path d="M36 35h13v5H36z" fill="currentColor" fill-opacity=".1"/><path d="M37 45h2m7 0h2m-11 5h2m7 0h2"/></svg></div>
-      <h3>Contabilidade</h3><p>Confira a situação fiscal dos clientes e analise arquivos SPED e XML.</p>
-      <a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'contadores']) }}">Explorar<span class="sr-only"> soluções para contadores</span> <span aria-hidden="true">→</span></a>
-    </div>
-  </div>
-</div></section>
+@include('landing_page.partials.home.para-quem')
 @include('landing_page.partials.home.demonstracao')
 @include('landing_page.partials.home.ferramentas')
 <section class="sec sec--catalog" id="fontes-home"><div class="wrap">
