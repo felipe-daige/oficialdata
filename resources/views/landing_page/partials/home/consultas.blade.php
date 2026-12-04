@@ -1,31 +1,30 @@
 @php
     $porChave = $homeAoVivo['grupos']->collapse()->keyBy('chave')->all();
+    // Exemplo por chave só aparece se a fonte está no catálogo vivo; `destaques` aparecem sempre.
+    // Valor em array é [rótulo, estado]: o estado vira o selo de "em breve" ao lado do rótulo.
     $assuntos = [
         [
             'titulo' => 'Pessoa física',
-            'icone' => 'M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 20v-2a7 7 0 0 1 14 0v2Z',
             'exemplos' => [
                 'cadastro_pf' => 'Situação do CPF',
                 'pesquisa_previa_bens' => 'Matrículas de imóveis por CPF',
-                'historico_veicular' => 'Veículos por CPF (em manutenção)',
+                'historico_veicular' => ['Veículos por CPF', 'Em manutenção'],
                 'participacao_societaria' => 'Empresas em que a pessoa é sócia',
                 'bcb_valores_receber' => 'Valores a receber no Banco Central',
             ],
         ],
         [
             'titulo' => 'Empresa',
-            'icone' => 'M3 21h18M5 21V3h11v18m0-14h4v14M8 7h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1',
             'exemplos' => [
                 'cadastro' => 'Cadastro do CNPJ',
                 'pesquisa_previa_bens' => 'Matrículas de imóveis por CNPJ',
-                'historico_veicular' => 'Veículos por CNPJ (em manutenção)',
+                'historico_veicular' => ['Veículos por CNPJ', 'Em manutenção'],
                 'crf_fgts' => 'Regularidade do FGTS',
                 'sintegra' => 'Inscrição estadual',
             ],
         ],
         [
             'titulo' => 'Imóveis',
-            'icone' => 'm2 11 10-8 10 8M5 10v11h14V10M10 21v-7h4v7',
             'exemplos' => [
                 'cnd_imovel_municipal' => 'Certidão de débitos de IPTU',
                 'registradores_certidao' => 'Certidão de inteiro teor',
@@ -36,13 +35,11 @@
         ],
         [
             'titulo' => 'Veículos',
-            'icone' => 'm4 10 2-6h12l2 6M3 11l1-1h16l1 1v7H3Zm2 7v2m14-2v2M6 14h2m8 0h2',
-            'nota' => 'Por placa · contratação indisponível',
+            'nota' => ['Consulta por placa', 'Contratação indisponível'],
             'destaques' => ['Modelo e ano do veículo', 'Valor na tabela FIPE', 'Restrições judiciais (Renajud)', 'Gravames financeiros', 'Registros de roubo e furto'],
         ],
         [
             'titulo' => 'Processos judiciais',
-            'icone' => 'M12 3v17M5 21h14M3 7h18M6 8l-4 8h8L6 8Zm12 0-4 8h8l-4-8Z',
             'destaques' => ['Busca nacional processual'],
             'exemplos' => [
                 'tjsp_esaj_primeiro_grau' => 'Processos no TJSP (1º grau)',
@@ -53,7 +50,6 @@
         ],
         [
             'titulo' => 'Certidões judiciais',
-            'icone' => 'M5 3h10l4 4v14H5ZM14 3v5h5M8 12h8m-8 4h4',
             'exemplos' => [
                 'certidao_tjsp' => 'Distribuição cível (TJSP)',
                 'certidao_trf' => 'Cível da Justiça Federal',
@@ -63,29 +59,45 @@
             ],
         ],
     ];
+    $assuntos = collect($assuntos)
+        ->map(fn ($a) => $a + ['itens' => array_values(array_merge($a['destaques'] ?? [], array_intersect_key($a['exemplos'] ?? [], $porChave)))])
+        ->filter(fn ($a) => $a['itens'] !== [])
+        ->values();
 @endphp
 
+{{-- Índice à esquerda e painel à direita no desktop; acordeão no celular. Os botões alternam pelo
+     public/js/home-ao-vivo.js. Fechado é `data-fechado`, não `hidden`: o preflight do Tailwind
+     força `[hidden]{display:none !important}`, e no desktop o painel fechado precisa ocupar a célula
+     (invisível) para a seção não mudar de altura. Sem JS, o <noscript> abre todos em lista. --}}
 <section class="sec consultas-home" aria-labelledby="consultas-home-titulo">
     <div class="wrap">
         <div class="sec__head">
             <h2 id="consultas-home-titulo">Você poderá consultar</h2>
         </div>
-        <div class="consultas-home__lista">
-            @foreach ($assuntos as $assunto)
-                @php($exemplos = array_merge($assunto['destaques'] ?? [], array_intersect_key($assunto['exemplos'] ?? [], $porChave)))
-                @continue(empty($exemplos))
-                <article class="consultas-home__card">
-                    <div class="consultas-home__cab">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $assunto['icone'] }}" /></svg>
-                        <h3>{{ $assunto['titulo'] }}</h3>
-                    </div>
+        <div class="assuntos" data-assuntos>
+            @foreach ($assuntos as $i => $assunto)
+                @php($id = 'assunto-'.\Illuminate\Support\Str::slug($assunto['titulo']))
+                <h3 class="assuntos__titulo" style="--linha: {{ $i + 1 }}">
+                    <button type="button" id="{{ $id }}-botao" aria-expanded="{{ $i === 0 ? 'true' : 'false' }}" aria-controls="{{ $id }}" data-assunto>
+                        <span>{{ $assunto['titulo'] }}</span><span class="assuntos__sinal" aria-hidden="true"></span>
+                    </button>
+                </h3>
+                <div class="assuntos__painel" id="{{ $id }}" aria-labelledby="{{ $id }}-botao" @if ($i > 0) data-fechado @endif>
                     @isset($assunto['nota'])
-                        <p class="consultas-home__nota">{{ $assunto['nota'] }}</p>
+                        <p class="assuntos__nota">{{ $assunto['nota'][0] }}<span class="state state--soon">{{ $assunto['nota'][1] }}</span></p>
                     @endisset
-                    <ul>@foreach ($exemplos as $exemplo)<li>{{ $exemplo }}</li>@endforeach</ul>
-                </article>
+                    <ul>
+                        @foreach ($assunto['itens'] as $n => $item)
+                            @php([$rotulo, $estado] = is_array($item) ? $item : [$item, null])
+                            <li style="--n: {{ $n }}"><span>{{ $rotulo }}</span>@if ($estado)<span class="state state--soon">{{ $estado }}</span>@endif</li>
+                        @endforeach
+                    </ul>
+                </div>
             @endforeach
+            <div class="assuntos__mais">
+                <a class="btn btn--primary" href="{{ route('consulta') }}#catalogo" data-abrir="modal-catalogo">Ver todas as consultas e preços</a>
+            </div>
         </div>
-        <a class="btn btn--primary" href="{{ route('consulta') }}#catalogo" data-abrir="modal-catalogo">Ver todas as consultas e preços <span aria-hidden="true">→</span></a>
+        <noscript><style>.home-live .consultas-home .assuntos { display: block; } .home-live .consultas-home .assuntos__painel[data-fechado] { display: block; visibility: visible; margin-bottom: 16px; } .home-live .consultas-home .assuntos__painel[data-fechado] li { opacity: 1; transform: none; } .home-live .consultas-home .assuntos__sinal, .home-live .consultas-home .assuntos__titulo button::after { display: none; }</style></noscript>
     </div>
 </section>

@@ -14,6 +14,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
+- [x] 04/12/2026 — "Você poderá consultar" deixou os seis cards coloridos: no desktop vira índice tipográfico dos assuntos à esquerda e um painel único à direita (hover, clique ou setas trocam; um fio liga o assunto ativo ao painel); abaixo de 900 px vira acordeão. Monocromático, sem ícones; "em manutenção" e "contratação indisponível" usam o selo `.state--soon`. Painel fechado é `data-fechado`, não `hidden`, porque o preflight do Tailwind força `[hidden]{display:none !important}` e o painel inativo precisa ocupar a célula para a seção não mudar de altura. Sem JS, `<noscript>` abre todos.
 - [x] 04/12/2026 — Processos judiciais e certidões judiciais têm cards separados com cinco exemplos em cada um.
 - [x] 04/12/2026 — Seis assuntos com até cinco exemplos na abertura. Pessoa física e empresa têm cards próprios, imóveis destacam IPTU, inteiro teor e ônus, e processos começam pela busca nacional. O card veicular apresenta cinco retornos por placa da AppConsultaAi com aviso de contratação indisponível. A busca e o catálogo completo mostram as demais fontes.
 - [x] 04/12/2026 — Cards com superfícies neutras e consultas em linhas separadas em desktop e celular.
@@ -57,6 +58,8 @@ usuário 1.
   conversar antes.**
 
 ## Log
+
+- 04/12/2026 — Seção de consultas da home redesenhada como índice + painel (desktop) e acordeão (celular), substituindo os seis cards coloridos.
 
 - 04/12/2026 — O card de certidões judiciais substituiu o de dívidas e certidões na abertura da home.
 

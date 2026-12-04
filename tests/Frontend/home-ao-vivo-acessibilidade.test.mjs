@@ -45,7 +45,7 @@ for(const width of [1440,390,320]){
 const page=await browser.newPage({viewport:{width,height:900},javaScriptEnabled:false,ignoreHTTPSErrors:true});await page.goto('https://oficialdata.com.br/');
 assert.equal(await page.locator('#demo-consultar form[data-busca]').getAttribute('method'),'GET');assert.equal(await page.locator('#demo-consultar form[data-busca] input').getAttribute('name'),'cnpj');assert.equal(await page.locator('#demo-consultar form[data-busca] button').isDisabled(),false);
 assert.equal(await page.locator('#ferramentas li a:visible').count(),8);
-assert.equal(await page.locator('.consultas-home__card:visible').count(),6);
+assert.equal(await page.locator('.assuntos__painel:visible').count(),6);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));console.log('no JS OK',width);await page.close();
 }
 }finally{await browser.close();}
