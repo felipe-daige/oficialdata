@@ -2907,6 +2907,12 @@ return [
                 'CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_FECHADAS',
                 'registradores_certidao_quesitos,registradores_certidao_negativa_penhor'))))),
         ],
+        // Pesquisa prévia NACIONAL (F4): vários estados num pedido, tela própria. Fechada por padrão.
+        // docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md
+        'previa_nacional' => [
+            'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO', false),
+            'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_SOMENTE_ADMIN', true),
+        ],
         'qualificada' => [
             'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO', false),
             'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_SOMENTE_ADMIN', true),

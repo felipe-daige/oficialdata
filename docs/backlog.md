@@ -11,6 +11,7 @@ tags: [backlog]
 - [x] 03/12/2026 — Layout de Pedidos e Plano e crédito na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 02/12/2026 — Duas réplicas por padrão na [fila da API](plataforma/api/README.md).
 - [x] 2026-12-02 — Taxa por família nos 4 do RI Digital que faltavam e card com a nossa taxa + "cartório após o pedido" ([ONR](provedores/onr/produtos-novos.md)); destaque da documentação abre por IPTU e busca nacional (Beta no desenho).
+- [x] 2026-12-03: pesquisa prévia nacional (F4) em tela própria, fechada: taxa uma vez + emolumento de cada estado, débito discriminado, um lote por estado e devolução por estado com prova ([F4](provedores/onr/f4-f5-multi-uf-e-qualificada.md)).
 - [x] 2026-12-03: visualização de matrícula só sai do ONR por 24 h: o robô entrega a cópia inteira já guardada e, vencido o prazo sem cópia, responde `EXPIRADO` (falha definitiva com estorno) em vez de tentar para sempre ([ONR](provedores/onr/README.md)).
 - [x] 2026-12-03: certidão por quesitos e negativa de penhor no robô e no sistema, provadas até o preço (R$ 0), fechadas pela trava por produto até o OK do Felipe ([ONR](provedores/onr/produtos-novos.md)).
 - [x] 2026-12-03: visualização de matrícula grande (6,8 MB) chegava cortada: o robô do ONR baixa o PDF pelo Node em fluxo e recusa PDF sem `%%EOF` (imagem `onr-c`, pedido #167; [diagnóstico](provedores/onr/smokes.md)).

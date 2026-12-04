@@ -422,23 +422,9 @@ class RelatorioPedidoService
             if (! $lote) {
                 return;
             }
-            $origem = \App\Models\PesquisaPreviaPedido::where('referencia_tipo', 'consulta_lote')
-                ->where('referencia_id', $lote)->where('uf', $uf)->first();
-            if ($origem !== null) {
-                if ($origem->estado !== \App\Models\PesquisaPreviaPedido::FALHA || $origem->debitou()
-                    || $origem->pago_em !== null || (float) $origem->valor_pago > 0
-                    || ($origem->tocouOPortal() && ($origem->saldo_antes === null || $origem->saldo_depois === null))) {
-                    return;
-                }
-            } else {
-                // Exclusão/fatal não faturável antes de enfileirar também prova que nada foi pago.
-                $loteFechado = \App\Models\ConsultaLote::whereKey($lote)->whereIn('status', ['concluido', 'erro', 'finalizado'])->exists();
-                $dados = \App\Jobs\Relatorios\GerarRelatorioJob::dadosDosLotes([$lote]);
-                $meta = data_get($dados, '_fontes_meta.pesquisa_previa_bens', []);
-                $excluida = isset($dados['_fontes_excluidas']['pesquisa_previa_bens']);
-                if (! $loteFechado || (! $excluida && ! (($meta['billable'] ?? null) === false && ($meta['status'] ?? null) === 'fatal'))) {
-                    return;
-                }
+            // Exclusão/fatal não faturável antes de enfileirar também prova que nada foi pago.
+            if (! \App\Services\Consultas\Cartorio\PreviaDoLote::semPagamento((int) $lote, $uf)) {
+                return;
             }
             $valor = (float) ($comp['preco']['imoveis_por_uf'][$uf] ?? 0);
             self::devolver($linha, $valor, 'Estorno UF '.$uf.' não paga na origem: relatório #'.$linha->id);

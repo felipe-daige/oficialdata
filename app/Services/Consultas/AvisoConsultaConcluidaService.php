@@ -54,6 +54,8 @@ class AvisoConsultaConcluidaService
             if ($lote === null || in_array($lote->origem, [
                 ConsultaLote::ORIGEM_API,
                 ConsultaLote::ORIGEM_RELATORIO,
+                // Pesquisa nacional: um lote por estado; a tela do pedido mostra o andamento.
+                ConsultaLote::ORIGEM_PREVIA_NACIONAL,
                 // Documento de parceiro: quem avisa o cliente é o parceiro.
                 ConsultaLote::ORIGEM_PARCEIRO,
                 // Renovação automática avisa no resumo do dia, não lote a lote.
