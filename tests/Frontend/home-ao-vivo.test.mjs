@@ -19,7 +19,8 @@ for(const width of [1920,1440,1024,768,390,320])for(const theme of ['light','dar
  const cards=page.locator('.consultas-home__card');
  assert.ok(await cards.count()>=8);
  const bounds=await cards.evaluateAll(es=>es.map(el=>({top:el.offsetTop,bottom:el.offsetTop+el.offsetHeight,items:el.querySelectorAll('li').length})));
- assert.ok(bounds.every((card,i)=>card.items>0 && (!i || card.top>=bounds[i-1].bottom)));
+ assert.ok(bounds.every(card=>card.items>0 && Math.abs(card.bottom-card.top-(bounds[0].bottom-bounds[0].top))<=1));
+ assert.equal(bounds.filter(card=>card.top===bounds[0].top).length,width<=620?1:width<=950?2:3);
  const metrics=await page.evaluate(()=>Object.fromEntries(['.home-live','.od-demo','.od-tarefas','.sec--catalog','.sec--who','.sec--prices','.sec--faq','.od-fecho'].map(s=>[s,Math.round(document.querySelector(s).getBoundingClientRect().height)])));
  if([1440,390].includes(width))await page.screenshot({path:`${out}/${width}-${theme}-pagina.png`,fullPage:true});
  assert.equal(await page.locator('#demo-comprovante:visible').count(),1);
