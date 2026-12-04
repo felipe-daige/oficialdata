@@ -14,7 +14,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
-- [x] 04/12/2026 — Quatro assuntos e até três exemplos por assunto na abertura. A busca e o catálogo completo mostram as demais fontes.
+- [x] 04/12/2026 — Seis assuntos com até cinco exemplos na abertura. Pessoa física e empresa têm cards próprios, imóveis destacam IPTU, inteiro teor e ônus, e processos começam pela busca nacional. O card veicular apresenta cinco retornos por placa da AppConsultaAi com aviso de contratação indisponível. A busca e o catálogo completo mostram as demais fontes.
 - [x] 04/12/2026 — Cards com superfícies neutras e consultas em linhas separadas em desktop e celular.
 - [x] 04/12/2026 — Grade de consultas com alturas iguais, listas de leitura direta e três, duas ou uma coluna conforme a largura.
 - [x] 04/12/2026 — Consultas em cards por assunto, com indicação de uso e exemplos filtrados pelas chaves do catálogo público.

@@ -239,6 +239,12 @@
 .home-live .consultas-home__card:nth-child(2) { --painel: #115452; --detalhe: #9af0d8; }
 .home-live .consultas-home__card:nth-child(3) { --painel: #53387e; --detalhe: #e4c8ff; }
 .home-live .consultas-home__card:nth-child(4) { --painel: #793c28; --detalhe: #ffd3a8; }
+.home-live .consultas-home__card:nth-child(5) { --painel: #353f70; --detalhe: #cdd9ff; }
+.home-live .consultas-home__card:nth-child(6) { --painel: #285043; --detalhe: #b1e9c7; }
+.home-live .consultas-home__nota { color: var(--detalhe); font-size: 14px; margin: 0 0 8px; }
+@media (min-width: 1024px) {
+  .home-live .consultas-home__lista { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
 .home-live .consultas-home__cab { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .home-live .consultas-home__cab svg { flex: none; width: 30px; height: 30px; color: var(--detalhe); }
 .home-live .consultas-home h3 { font-size: clamp(20px, 2vw, 26px); line-height: 1.2; letter-spacing: -.025em; color: #fff; }
