@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-04
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 04/12/2026 — Landings OficialData e Ficha do Imóvel reorganizadas por consulta e público.
 - [x] 03/12/2026 — Sidebar e acesso ao perfil pelo nome e plano da conta na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 03/12/2026 — Largura e margens compartilhadas nas telas autenticadas da [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 03/12/2026 — Busca e filtros no admin, Meu perfil e saldo no menu da [Ficha do Imóvel](produtos/ficha-do-imovel.md).

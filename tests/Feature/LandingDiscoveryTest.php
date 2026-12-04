@@ -104,13 +104,13 @@ it('oferece atalhos de equipe e filtra relatórios pela autorização do ator', 
     }
 })->with([true, false]);
 
-it('liga a etapa do dossiê à página própria de relatórios', function () {
+it('liga a ferramenta de relatórios à página própria de relatórios', function () {
     $url = route('solucoes.ferramenta', ['ferramenta' => 'relatorios']);
     $home = get('/')->assertOk()->getContent();
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$home);
     $xpath = new DOMXPath($dom);
-    expect($xpath->query('//*[@data-passo="4"]//a[@href="'.$url.'"]')->length)->toBe(1)
-        ->and($xpath->query('//*[@data-passo="4"]//img')->length)->toBe(1);
+    expect($xpath->query('//*[@id="ferramentas"]//a[@href="'.$url.'"]')->length)->toBe(1)
+        ->and($xpath->query('//*[@id="ferramentas"]//a[@href="'.$url.'"]/div/p')->length)->toBe(1);
     get('/solucoes/relatorios')->assertOk()->assertSee('PRÉVIA ILUSTRATIVA')->assertSee('ainda não estão liberados para contratação geral');
 });

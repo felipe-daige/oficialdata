@@ -87,7 +87,6 @@
         <link rel="stylesheet" href="{{ asset('css/home-planos.css') }}?v={{ filemtime(public_path('css/home-planos.css')) }}">
         <link rel="stylesheet" href="{{ asset('css/home-ferramentas.css') }}?v={{ filemtime(public_path('css/home-ferramentas.css')) }}">
         <script src="{{ asset('js/regimes-tributarios.js') }}?v={{ filemtime(public_path('js/regimes-tributarios.js')) }}" defer></script>
-        <script src="{{ asset('js/home-ferramentas.js') }}?v={{ filemtime(public_path('js/home-ferramentas.js')) }}" defer></script>
         <script src="{{ asset('js/home-planos.js') }}?v={{ filemtime(public_path('js/home-planos.js')) }}" defer></script>
         <link rel="stylesheet" href="{{ asset('css/home-orbita.css') }}?v={{ filemtime(public_path('css/home-orbita.css')) }}">
         <script src="{{ asset('js/home-orbita.js') }}?v={{ filemtime(public_path('js/home-orbita.js')) }}" defer></script>

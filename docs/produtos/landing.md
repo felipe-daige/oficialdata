@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-21
+atualizado: 2026-12-04
 owner: OficialData
 tags: [landing, banners, capturas, home]
 ---
@@ -14,12 +14,9 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
-- **"Uma base, três operações"** — três cards, cada um com `figure.od-vertical-card__shot`
-  (captura real + legenda curta). Não há ícone outline stock, nem `<ul>` de bullets, nem variante
-  `--primary`. No celular, **uma captura de celular por card** — `--od-shot-zoom` não existe mais.
-- **"Catálogo aberto"** — desde 2026-08-19 a seção **renderiza o catálogo de verdade**, não uma foto
-  dele. 🔴 Por isso a home **não inclui mais o `modal-catalogo`**: com a vitrine na própria página, o
-  modal seria o mesmo conteúdo duas vezes.
+- [x] 04/12/2026 — A home apresenta consultas por assunto e exemplos de uso por profissão logo após a abertura. A busca e o comprovante do TJSP ficam visíveis juntos. As oito ferramentas têm descrição e link direto.
+- O catálogo apresenta grupos da vitrine e abre a lista completa com preços em um diálogo.
+
 - 🔴 **Fontes sensíveis ficam fora da porta de entrada, de propósito**: antecedentes criminais,
   mandados de prisão e afins não abrem a home.
 

@@ -12,16 +12,8 @@ if(width===390)await page.locator('#mobile-menu-btn').click();
 await page.locator('.od-orbita #cta').focus();await page.keyboard.press('Tab');assert.equal(await page.locator('.od-orbita .cartao').first().evaluate(e=>e.matches(':focus-visible')),true);
 await page.locator('.faq summary').first().focus();await page.keyboard.press('Space');assert.equal(await page.locator('.faq details').first().getAttribute('open'),'');
 await page.evaluate(()=>{window.initInicio();document.dispatchEvent(new Event('contentLoaded'));window.initInicio();});assert.equal(await page.locator('[data-home-orbita]').count(),1);assert.equal(await page.locator('.od-orbita #pausar').count(),0);
-// Manual demonstration: roving keyboard focus, deep links and the existing catalog dialog.
-await page.locator('[data-demo-proxima="3"]').click();assert.equal(await page.locator('#demo-comprovante').isVisible(),true);
-await page.locator('[data-demo-aba="2"]').click();
-await page.locator('[data-demo-aba="2"]').focus();await page.keyboard.press('ArrowRight');
-assert.equal(await page.locator('[data-demo-aba="3"]').getAttribute('aria-selected'),'true');
-assert.equal(await page.locator('#demo-comprovante').isVisible(),true);
-await page.keyboard.press('Home');assert.equal(await page.locator('#demo-consultar').isVisible(),true);
-await page.keyboard.press('End');assert.equal(await page.locator('#demo-comprovante').isVisible(),true);
 await page.locator('#demo-comprovante a[target="_blank"]').focus();assert.equal(await page.locator('#demo-comprovante a[target="_blank"]').evaluate(e=>e.matches(':focus-visible')),true);
-const [documentPage]=await Promise.all([ctx.waitForEvent('page'),page.locator('#demo-comprovante a[target="_blank"]').click()]);await documentPage.waitForLoadState();assert.match(documentPage.url(),/comprovante-demo-.*\.jpg$/);await documentPage.close();
+const [documentPage]=await Promise.all([ctx.waitForEvent('page'),page.locator('#demo-comprovante a[target="_blank"]').click()]);await documentPage.waitForLoadState();assert.match(documentPage.url(),/certidao-tjsp-civel-anonimizada\.png$/);await documentPage.close();
 await page.evaluate(()=>{location.hash='consultar';});await page.waitForFunction(()=>!document.querySelector('#demo-consultar').hidden);
 await page.locator('#demo-consultar [data-abrir]').click();await page.locator('#modal-catalogo[open]').waitFor();await page.keyboard.press('Escape');
 for(const theme of ['light','dark']){
@@ -36,17 +28,23 @@ for(const link of await page.locator('.od-tarefas a[href*="/solucoes/"]').evalua
 // Inspect only the navigation destination; serve the original home HTML to avoid executing a consultation.
 const navigations=[];await page.route('**/*',route=>{const request=route.request();if(request.isNavigationRequest()&&request.frame()===page.mainFrame()){navigations.push(request.url());return route.fulfill({status:200,contentType:'text/html',body:originalHTML});}return route.continue();});
 for(const [value,type] of [['529.982.247-25','cpf'],['1012345-98.2025.8.26.0100','processo'],['SP 123456','oab'],['Marina Lima','nome']]){
- await page.locator('[data-demo-aba="1"]').click();
- await page.locator('#busca-final').fill(value);await page.locator('form[data-busca] button').click();await page.waitForLoadState('networkidle');
- const destination=new URL(navigations.at(-1));assert.equal(destination.pathname,'/cadastro');assert.equal(destination.search,'?origem=home-'+type);
+
+ await page.locator('#busca-final').fill(value);await page.locator('#demo-consultar form[data-busca] button').click();await page.waitForLoadState('networkidle');
+ const destination=new URL(navigations.at(-1));
+ if(type==='cpf'){
+  assert.equal(destination.pathname,new URL(await page.locator('#demo-consultar form').getAttribute('data-consultar')).pathname);
+  assert.equal(destination.search,'');
+ }else{
+  assert.equal(destination.pathname,'/cadastro');assert.equal(destination.search,'?origem=home-'+type);
+ }
 }
-await page.locator('[data-demo-aba="1"]').click();await page.locator('#busca-final').fill('00000000E08G12');await page.locator('form[data-busca] button').click();await page.waitForLoadState('networkidle');assert.equal(new URL(navigations.at(-1)).searchParams.get('cnpj'),'00000000E08G12');
+await page.locator('#busca-final').fill('00000000E08G12');await page.locator('#demo-consultar form[data-busca] button').click();await page.waitForLoadState('networkidle');assert.equal(new URL(navigations.at(-1)).searchParams.get('cnpj'),'00000000E08G12');
 assert.deepEqual(errors,[]);console.log('theme, keyboard, idempotence, PII routes OK',width);await ctx.close();
 }
 for(const width of [1440,390,320]){
 const page=await browser.newPage({viewport:{width,height:900},javaScriptEnabled:false,ignoreHTTPSErrors:true});await page.goto('https://oficialdata.com.br/');
-assert.equal(await page.locator('form[data-busca]').getAttribute('method'),'GET');assert.equal(await page.locator('form[data-busca] input').getAttribute('name'),'cnpj');assert.equal(await page.locator('form[data-busca] button').isDisabled(),false);
-assert.equal(await page.locator('[data-demo-etapa]:visible').count(),3);
+assert.equal(await page.locator('#demo-consultar form[data-busca]').getAttribute('method'),'GET');assert.equal(await page.locator('#demo-consultar form[data-busca] input').getAttribute('name'),'cnpj');assert.equal(await page.locator('#demo-consultar form[data-busca] button').isDisabled(),false);
+assert.equal(await page.locator('#ferramentas li a:visible').count(),8);
 assert.equal(await page.locator('.od-categorias summary').count(),0);assert.ok(await page.locator('.od-categorias .group:visible').count()>0);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));console.log('no JS OK',width);await page.close();
 }

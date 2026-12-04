@@ -1,11 +1,14 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-04
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
 
 # Ficha do Imóvel
+
+- [x] 04/12/2026 — A landing apresenta as consultas por documento e identifica o público de cada ficha com ícones.
+
 
 Marca própria só de imóveis, no mesmo app da OficialData, em outro domínio
 (`fichadoimovel.com.br`). Motivo: foco de marketing. Quem chega querendo resolver um imóvel não se

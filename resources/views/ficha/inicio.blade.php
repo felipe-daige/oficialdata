@@ -48,23 +48,24 @@
         </div>
     </section>
 
-    <section class="fi-origens" aria-label="De onde vêm as informações">
+    <section class="fi-origens fi-secao" aria-labelledby="fi-consultas">
+        <h2 class="fi-largura" id="fi-consultas">O que você pode conferir?</h2>
         <ul class="fi-largura">
-            <li>@include('ficha.partials.icone', ['nome' => 'documento'])<p><strong>Matrícula do cartório</strong>Pedida ao registro de imóveis pela central oficial, o ONR</p></li>
-            <li>@include('ficha.partials.icone', ['nome' => 'lista'])<p><strong>Processos</strong>Tribunais de Justiça e tribunais federais</p></li>
-            <li>@include('ficha.partials.icone', ['nome' => 'dinheiro'])<p><strong>Protestos e dívidas</strong>Cartórios de protesto e dívida ativa da União</p></li>
-            <li>@include('ficha.partials.icone', ['nome' => 'predio'])<p><strong>IPTU</strong>Direto da prefeitura, nas cidades atendidas</p></li>
+            <li>@include('ficha.partials.icone', ['nome' => 'documento'])<p><strong>Matrícula do cartório</strong>Quem consta como dono no registro de imóveis.</p></li>
+            <li>@include('ficha.partials.icone', ['nome' => 'lista'])<p><strong>Processos</strong>Ações nos tribunais estaduais e federais.</p></li>
+            <li>@include('ficha.partials.icone', ['nome' => 'dinheiro'])<p><strong>Protestos e dívidas</strong>Registros de protesto e dívida ativa da União.</p></li>
+            <li>@include('ficha.partials.icone', ['nome' => 'predio'])<p><strong>IPTU</strong>Situação na prefeitura, nas cidades atendidas.</p></li>
         </ul>
     </section>
 
     <section class="fi-secao" id="fichas" aria-labelledby="titulo-fichas">
         <div class="fi-largura">
-            <h2 id="titulo-fichas">Escolha pela pergunta que você tem.</h2>
+            <h2 id="titulo-fichas">Qual ficha serve para você?</h2>
             <p class="fi-secao__apoio">{{ $venda ? 'Preço da ficha fechado. A taxa do cartório muda por estado e aparece separada antes do Pix.' : 'Conheça as fichas. Os pedidos ainda não estão abertos.' }}</p>
             <ul class="fi-escolha">
                 @foreach ($abertas as $p)
                     <li>
-                        <p class="fi-escolha__momento">{{ $paginas[$p['slug']]['momento'] }}</p>
+                        <p class="fi-escolha__momento">@include('ficha.partials.icone', ['nome' => $paginas[$p['slug']]['escolha'][1]]) {{ $paginas[$p['slug']]['momento'] }}</p>
                         <h3>{{ $p['nome'] }}</h3>
                         <ul>@foreach ($p['recebe'] as $item)<li>@include('ficha.partials.icone', ['nome' => 'certo']){{ $item }}</li>@endforeach</ul>
                         <div class="fi-escolha__pe">
