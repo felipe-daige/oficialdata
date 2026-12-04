@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 04/12/2026 — Landings com seleção de consultas mais curta e contraste reforçado.
 - [x] 04/12/2026 — Polimento de textos, superfícies e listas dos cards nas duas landings.
 - [x] 04/12/2026 — Refinados proporções, espaçamentos e textos dos cards das duas landings.
 - [x] 04/12/2026 — Cards de consultas e fichas em uma coluna nas duas landings.

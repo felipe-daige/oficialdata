@@ -17,10 +17,10 @@ for(const width of [1920,1440,1024,768,390,320])for(const theme of ['light','dar
  const overflow=await page.evaluate(()=>({page:document.documentElement.scrollWidth,window:innerWidth,offenders:[...document.querySelectorAll('[data-home-live] *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&s.position!=='absolute'&&r.right>innerWidth+2&&s.display!=='none';}).slice(0,10).map(e=>e.className)}));
  assert.ok(overflow.page<=overflow.window+1,JSON.stringify({width,theme,overflow}));
  const cards=page.locator('.consultas-home__card');
- assert.ok(await cards.count()>=8);
+ assert.equal(await cards.count(),4);
  const bounds=await cards.evaluateAll(es=>es.map(el=>({top:el.offsetTop,bottom:el.offsetTop+el.offsetHeight,items:el.querySelectorAll('li').length})));
  assert.ok(bounds.every(card=>card.items>0 && Math.abs(card.bottom-card.top-(bounds[0].bottom-bounds[0].top))<=1));
- assert.equal(bounds.filter(card=>card.top===bounds[0].top).length,width<=620?1:width<=950?2:3);
+ assert.equal(bounds.filter(card=>card.top===bounds[0].top).length,width<=620?1:2);
  const metrics=await page.evaluate(()=>Object.fromEntries(['.home-live','.od-demo','.od-tarefas','.sec--catalog','.sec--who','.sec--prices','.sec--faq','.od-fecho'].map(s=>[s,Math.round(document.querySelector(s).getBoundingClientRect().height)])));
  if([1440,390].includes(width))await page.screenshot({path:`${out}/${width}-${theme}-pagina.png`,fullPage:true});
  assert.equal(await page.locator('#demo-comprovante:visible').count(),1);
@@ -29,10 +29,7 @@ for(const width of [1920,1440,1024,768,390,320])for(const theme of ['light','dar
  await page.locator('.od-fecho').screenshot({path:`${out}/${width}-${theme}-fecho.png`});
  assert.equal(await page.locator('.od-fecho a').count(),1);
  await page.locator('.sec--catalog').screenshot({path:`${out}/${width}-${theme}-catalogo-categorias.png`,style:'.lp-header { visibility: hidden !important; }'});
- const categories=page.locator('[data-cat2-grupos]');assert.equal(await categories.locator('summary').count(),0);
- assert.equal(await categories.locator('.group:visible').count(),await categories.locator('.group').count());
  await page.locator('#cat2-busca').scrollIntoViewIfNeeded();await page.locator('[data-termo="TJSP"]').click();
- assert.equal(await categories.locator('.group:visible').count(),await categories.locator('.group').count());
  assert.ok(await page.locator('[data-cat2-res] .cat2__item').count()>0);await page.screenshot({path:`${out}/${width}-${theme}-catalogo.png`});
  await page.locator('.catalog-tools [data-abrir]').click();await page.locator('#modal-catalogo[open]').waitFor();
  const modalMetrics=await page.locator('#modal-catalogo').evaluate(dialog=>{

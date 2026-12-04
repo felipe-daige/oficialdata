@@ -48,29 +48,18 @@
         </div>
     </section>
 
-    <section class="fi-origens fi-secao" aria-labelledby="fi-consultas">
-        <h2 class="fi-largura" id="fi-consultas">O que você pode conferir?</h2>
-        <ul class="fi-largura">
-            <li>@include('ficha.partials.icone', ['nome' => 'documento'])<p><strong>Matrícula do cartório</strong>Quem consta como dono no registro de imóveis.</p></li>
-            <li>@include('ficha.partials.icone', ['nome' => 'lista'])<p><strong>Processos</strong>Ações nos tribunais estaduais e federais.</p></li>
-            <li>@include('ficha.partials.icone', ['nome' => 'dinheiro'])<p><strong>Protestos e dívidas</strong>Registros de protesto e dívida ativa da União.</p></li>
-            <li>@include('ficha.partials.icone', ['nome' => 'predio'])<p><strong>IPTU</strong>Situação na prefeitura, nas cidades atendidas.</p></li>
-        </ul>
-    </section>
-
     <section class="fi-secao" id="fichas" aria-labelledby="titulo-fichas">
         <div class="fi-largura">
             <h2 id="titulo-fichas">Qual ficha serve para você?</h2>
-            <p class="fi-secao__apoio">{{ $venda ? 'Preço da ficha fechado. A taxa do cartório muda por estado e aparece separada antes do Pix.' : 'Conheça as fichas. Os pedidos ainda não estão abertos.' }}</p>
+            <p class="fi-secao__apoio">{{ $venda ? 'O preço da ficha e a taxa do cartório aparecem antes do Pix.' : 'Conheça as fichas. Os pedidos ainda não estão abertos.' }}</p>
             <ul class="fi-escolha">
                 @foreach ($abertas as $p)
                     <li>
                         <div class="fi-escolha__cab">
                             @include('ficha.partials.icone', ['nome' => $paginas[$p['slug']]['escolha'][1]])
                             <h3>{{ $paginas[$p['slug']]['titulo_card'] ?? $p['nome'] }}</h3>
-                            <p>{{ $paginas[$p['slug']]['momento'] }}</p>
                         </div>
-                        <ul>@foreach ($p['recebe'] as $item)<li>{{ $item }}</li>@endforeach</ul>
+                        <p>{{ $paginas[$p['slug']]['resumo_card'] }}</p>
                         <div class="fi-escolha__pe">
                             @isset($precos[$p['slug']])
                                 <p><strong>{{ $brl($precos[$p['slug']]['base']) }}</strong> + {{ $p['slug'] === 'imoveis-da-pessoa' ? 'busca e taxa por estado' : 'taxa do cartório' }}</p>

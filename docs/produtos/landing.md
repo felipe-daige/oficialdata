@@ -14,11 +14,12 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
+- [x] 04/12/2026 — Quatro assuntos e até três exemplos por assunto na abertura. A busca e o catálogo completo mostram as demais fontes.
 - [x] 04/12/2026 — Cards com superfícies neutras e consultas em linhas separadas em desktop e celular.
 - [x] 04/12/2026 — Grade de consultas com alturas iguais, listas de leitura direta e três, duas ou uma coluna conforme a largura.
 - [x] 04/12/2026 — Consultas em cards por assunto, com indicação de uso e exemplos filtrados pelas chaves do catálogo público.
 - [x] 04/12/2026 — A home apresenta consultas por assunto e exemplos de uso por profissão logo após a abertura. A busca e o comprovante do TJSP ficam visíveis juntos. As oito ferramentas têm descrição e link direto.
-- O catálogo apresenta grupos da vitrine e abre a lista completa com preços em um diálogo.
+- A busca da home aceita fonte, órgão ou assunto. O botão da abertura leva diretamente ao catálogo completo com preços.
 
 - 🔴 **Fontes sensíveis ficam fora da porta de entrada, de propósito**: antecedentes criminais,
   mandados de prisão e afins não abrem a home.
