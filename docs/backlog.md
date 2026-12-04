@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 04/12/2026 — Cards de consultas e fichas em uma coluna nas duas landings.
 - [x] 04/12/2026 — Landings OficialData e Ficha do Imóvel reorganizadas por consulta e público.
 - [x] 03/12/2026 — Sidebar e acesso ao perfil pelo nome e plano da conta na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 03/12/2026 — Largura e margens compartilhadas nas telas autenticadas da [Ficha do Imóvel](produtos/ficha-do-imovel.md).
