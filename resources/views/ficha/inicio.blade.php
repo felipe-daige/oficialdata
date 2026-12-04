@@ -65,8 +65,11 @@
             <ul class="fi-escolha">
                 @foreach ($abertas as $p)
                     <li>
-                        <p class="fi-escolha__momento">@include('ficha.partials.icone', ['nome' => $paginas[$p['slug']]['escolha'][1]]) {{ $paginas[$p['slug']]['momento'] }}</p>
-                        <h3>{{ $p['nome'] }}</h3>
+                        <div class="fi-escolha__cab">
+                            @include('ficha.partials.icone', ['nome' => $paginas[$p['slug']]['escolha'][1]])
+                            <h3>{{ $p['nome'] }}</h3>
+                            <p>{{ $paginas[$p['slug']]['momento'] }}</p>
+                        </div>
                         <ul>@foreach ($p['recebe'] as $item)<li>@include('ficha.partials.icone', ['nome' => 'certo']){{ $item }}</li>@endforeach</ul>
                         <div class="fi-escolha__pe">
                             @isset($precos[$p['slug']])

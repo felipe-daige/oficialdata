@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 04/12/2026 — Cada ficha ocupa uma linha com público, itens entregues, preço quando disponível e acesso ao produto.
 - [x] 04/12/2026 — A landing apresenta as consultas por documento e identifica o público de cada ficha com ícones.
 
 

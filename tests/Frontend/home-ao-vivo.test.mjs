@@ -16,10 +16,10 @@ for(const width of [1920,1440,1024,768,390,320])for(const theme of ['light','dar
  assert.equal(await page.locator('[data-home-live]').count(),1);assert.equal(await page.locator('[data-home-orbita] .cartao').count(),6);
  const overflow=await page.evaluate(()=>({page:document.documentElement.scrollWidth,window:innerWidth,offenders:[...document.querySelectorAll('[data-home-live] *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&s.position!=='absolute'&&r.right>innerWidth+2&&s.display!=='none';}).slice(0,10).map(e=>e.className)}));
  assert.ok(overflow.page<=overflow.window+1,JSON.stringify({width,theme,overflow}));
- assert.deepEqual(await page.locator('.consultas-home h3').allTextContents(),['Processos judiciais','Empresas e sócios','Certidões e registros']);
- const tops=await page.locator('.consultas-home li').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().top));
- if(width<=760)assert.ok(tops[1]>tops[0]&&tops[2]>tops[1]);
- else assert.ok(Math.max(...tops)-Math.min(...tops)<1);
+ const cards=page.locator('.consultas-home__card');
+ assert.ok(await cards.count()>=8);
+ const bounds=await cards.evaluateAll(es=>es.map(el=>({top:el.offsetTop,bottom:el.offsetTop+el.offsetHeight,items:el.querySelectorAll('li').length})));
+ assert.ok(bounds.every((card,i)=>card.items>0 && (!i || card.top>=bounds[i-1].bottom)));
  const metrics=await page.evaluate(()=>Object.fromEntries(['.home-live','.od-demo','.od-tarefas','.sec--catalog','.sec--who','.sec--prices','.sec--faq','.od-fecho'].map(s=>[s,Math.round(document.querySelector(s).getBoundingClientRect().height)])));
  if([1440,390].includes(width))await page.screenshot({path:`${out}/${width}-${theme}-pagina.png`,fullPage:true});
  assert.equal(await page.locator('#demo-comprovante:visible').count(),1);

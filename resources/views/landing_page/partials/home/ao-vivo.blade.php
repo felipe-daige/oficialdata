@@ -1,20 +1,6 @@
 <div class="home-live" data-home-live>
 
-<section class="sec consultas-home" aria-labelledby="consultas-home-titulo"><div class="wrap">
-  <div class="sec__head"><h2 id="consultas-home-titulo">O que você pode consultar?</h2></div>
-  <ul class="consultas-home__lista">
-      <li><svg class="consultas-home__visual" viewBox="0 0 88 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="consultas-home__papel" x="11" y="7" width="43" height="57" rx="6"/><rect class="consultas-home__papel" x="20" y="14" width="43" height="57" rx="6"/><path class="consultas-home__traco" d="M30 27h22M30 35h17M30 43h11"/><circle class="consultas-home__lente" cx="60" cy="52" r="15"/><path d="m71 63 9 9M54 52h12M60 46v12"/></svg>
-        <h3>Processos judiciais</h3><p>Confira as movimentações de um processo pelo número CNJ.</p>
-      </li>
-      <li><svg class="consultas-home__visual" viewBox="0 0 88 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="consultas-home__traco" d="m23 19 23 17M23 61l23-17M56 36l17-17M56 44l17 17M23 19v42"/><circle class="consultas-home__papel" cx="18" cy="15" r="8"/><circle class="consultas-home__papel" cx="18" cy="65" r="8"/><circle class="consultas-home__papel" cx="76" cy="15" r="6"/><circle class="consultas-home__papel" cx="76" cy="65" r="6"/><rect class="consultas-home__lente" x="34" y="24" width="32" height="32" rx="10"/><circle cx="50" cy="40" r="5"/></svg>
-        <h3>Empresas e sócios</h3><p>Consulte o cadastro do CNPJ e veja quem faz parte da sociedade.</p>
-      </li>
-      <li><svg class="consultas-home__visual" viewBox="0 0 88 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="consultas-home__papel" x="13" y="9" width="48" height="63" rx="6"/><path class="consultas-home__traco" d="M24 24h19M24 33h13M24 55h12M24 63h20"/><circle class="consultas-home__lente" cx="61" cy="44" r="18"/><path d="m53 44 5 5 11-11" stroke-width="2"/></svg>
-        <h3>Certidões e registros</h3><p>Verifique a regularidade fiscal ou consulte a matrícula de um imóvel.</p>
-      </li>
-  </ul>
-  <a class="link" href="#fontes-home">Explorar o catálogo de fontes <span aria-hidden="true">↓</span></a>
-</div></section>
+@include('landing_page.partials.home.consultas')
 <section class="sec sec--who"><div class="wrap">
   <div class="sec__head"><h2>Para quem a OficialData foi feita?</h2></div>
   <div class="who">

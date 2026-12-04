@@ -14,6 +14,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
+- [x] 04/12/2026 — Consultas em cards por assunto, com indicação de uso e exemplos filtrados pelas chaves do catálogo público.
 - [x] 04/12/2026 — A home apresenta consultas por assunto e exemplos de uso por profissão logo após a abertura. A busca e o comprovante do TJSP ficam visíveis juntos. As oito ferramentas têm descrição e link direto.
 - O catálogo apresenta grupos da vitrine e abre a lista completa com preços em um diálogo.
 
