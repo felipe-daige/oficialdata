@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Cartorio;
 
 use App\Actions\Clientes\GarantirEmpresaPropria;
+use App\Models\Account;
 use App\Models\CertidaoPedido;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
@@ -115,6 +116,98 @@ class OrcamentoCadeiaDominial
         });
     }
 
+    /**
+     * Pedido de parceiro isento (Ficha do Imóvel, docs/plataforma/api/relatorios.md "Documentos"). Como o
+     * `solicitar` da tela, com três diferenças: o requerente é o solicitante informado (a conta parceira não
+     * tem empresa própria); a idempotência é a referência do parceiro, sem a deduplicação por imóvel (são
+     * clientes diferentes); e o lote é `parceiro`, com o resumo do documento que a API de documentos lê.
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     */
+    public function solicitarParceiro(Account $conta, array $alvo, array $solicitante, string $referencia): CertidaoPedido
+    {
+        $dono = $conta->owner;
+        $this->exigir($dono !== null && Fonte::habilitada(), 'A certidão de cadeia dominial ainda não está disponível.');
+        $this->exigir(! ExigeDeposito::bloqueada(Fonte::CHAVE, $dono->id), ExigeDeposito::MOTIVO);
+        $imovel = $this->imovel($alvo);
+        $documento = Documento::normalizar((string) ($solicitante['documento'] ?? ''));
+        $this->exigir(Documento::valido($documento), 'Confira o CPF ou CNPJ de quem pede a certidão.');
+        $nome = trim((string) ($solicitante['nome'] ?? ''));
+        $ref = app(\App\Services\Relatorios\AlvoRelatorio::class)->resolver($dono, $documento, strlen($documento) === 11 ? 'PF' : 'PJ',
+            $nome !== '' ? $nome : null, 'Solicitante do documento do imóvel');
+        $cliente = $ref['tipo'] === 'cliente' ? $ref['id'] : null;
+        $participante = $ref['tipo'] === 'participante' ? $ref['id'] : null;
+
+        return DB::transaction(function () use ($conta, $dono, $imovel, $documento, $ref, $cliente, $participante, $referencia) {
+            User::whereKey($dono->id)->lockForUpdate()->firstOrFail();
+            $existente = CertidaoPedido::where('user_id', $dono->id)->where('tipo', Fonte::CHAVE)
+                ->where('correlacao->parceiro->referencia', $referencia)->first();
+            if ($existente) {
+                return $existente;
+            }
+
+            $lote = ConsultaLote::create([
+                'user_id' => $dono->id, 'cliente_id' => $cliente, 'plano_id' => null,
+                'status' => ConsultaLote::STATUS_PROCESSANDO, 'total_participantes' => 1,
+                'creditos_cobrados' => 0, 'tab_id' => 'doc-'.$referencia, 'fontes_selecionadas' => [Fonte::CHAVE], 'origem' => ConsultaLote::ORIGEM_PARCEIRO,
+                'resultado_resumo' => ['documento_parceiro' => ['referencia' => $referencia, 'doc' => 'cadeia', 'chave' => Fonte::CHAVE, 'preco' => null]],
+            ]);
+            ConsultaResultado::create([
+                'consulta_lote_id' => $lote->id, 'cliente_id' => $cliente, 'participante_id' => $participante, 'alvo_tipo' => $ref['tipo'],
+                'alvo_documento' => $documento, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+                'resultado_dados' => [Fonte::CHAVE => $this->bloco(self::STATUS_AGUARDANDO_ORCAMENTO,
+                    'Pedido enviado ao cartório. Ele informa o valor do emolumento em até 3 dias úteis; nada é cobrado antes da aprovação.')],
+            ]);
+
+            $novo = CertidaoPedido::create([
+                'user_id' => $dono->id, 'cliente_id' => $cliente, 'participante_id' => $participante, 'alvo_tipo' => $ref['tipo'],
+                'alvo_documento' => $documento, 'tipo' => Fonte::CHAVE, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO,
+                'estado' => self::COTANDO, 'consulta_lote_id' => $lote->id, 'tentativas' => 0,
+                'alvo_contexto' => ['imovel' => $imovel['dados'], 'canal' => null, 'preco' => ['total' => 0]],
+                'correlacao' => [
+                    'imovel_chave' => $imovel['chave'], 'finalidade' => $imovel['finalidade'],
+                    'chave_pedido' => (string) Str::uuid(), 'chave_quitar' => (string) Str::uuid(),
+                    'solicitado_por' => $dono->id, 'parceiro' => ['conta' => (int) $conta->id, 'referencia' => $referencia, 'isento' => true],
+                ],
+                'solicitado_em' => now(),
+            ]);
+            DB::afterCommit(fn () => \App\Jobs\AndarCadeiaDominialJob::dispatch($novo->id, 'pedir'));
+
+            return $novo;
+        });
+    }
+
+    /**
+     * Aprovação do parceiro isento: sem débito (o cliente pagou ao parceiro). Confere a versão, o prazo e se o
+     * cartório não subiu acima de `$emolumentoMax`, e segue para a quitação como a aprovação da tela.
+     */
+    public function aprovarParceiro(CertidaoPedido $pedido, Account $conta, string $versao, float $emolumentoMax): CertidaoPedido
+    {
+        return DB::transaction(function () use ($pedido, $conta, $versao, $emolumentoMax) {
+            $p = CertidaoPedido::whereKey($pedido->id)->where('user_id', (int) $conta->owner_user_id)->where('tipo', Fonte::CHAVE)
+                ->where('correlacao->parceiro->conta', (int) $conta->id)->lockForUpdate()->firstOrFail();
+            $c = (array) $p->correlacao;
+            $o = (array) ($c['orcamento'] ?? []);
+            $this->exigir(hash_equals((string) ($o['versao'] ?? ''), $versao), 'O orçamento mudou. Confira o valor atualizado antes de aprovar.');
+            if (isset($c['aprovado_em'])) {
+                return $p;
+            }
+            $this->exigir($p->estado === self::AGUARDA, 'Não há orçamento para aprovar.');
+            $this->exigir(now()->lt(Carbon::parse($o['vence_em'])), 'O orçamento venceu. Faça um novo pedido.');
+            $emolumento = round((float) $o['emolumento'], 2);
+            $this->exigir($emolumento <= round($emolumentoMax, 2), 'O valor do cartório subiu: era '.round($emolumentoMax, 2).', agora é '.$emolumento.'.');
+            $ctx = (array) $p->alvo_contexto;
+            $ctx['preco'] = ['total' => (float) $o['total'], 'emolumento' => $emolumento, 'servico' => (float) $o['taxa']];
+            $c['aprovado_em'] = now()->toIso8601String();
+            $c['aprovado_por'] = (int) $conta->owner_user_id;
+            $p->update(['estado' => self::QUITANDO, 'correlacao' => $c, 'alvo_contexto' => $ctx]);
+            $this->atualizarCard($p, 'EM_EMISSAO', 'Orçamento aprovado. Estamos pagando o emolumento ao cartório.');
+            DB::afterCommit(fn () => \App\Jobs\QuitarCadeiaDominialJob::dispatch($p->id));
+
+            return $p;
+        });
+    }
+
     /** Protocolo `P…D` que o robô devolveu ao pedido R$ 0. */
     public function registrarProtocolo(CertidaoPedido $pedido, string $protocolo): void
     {
@@ -141,9 +234,18 @@ class OrcamentoCadeiaDominial
                 return; // orçamento já lido: o carrinho não é reaberto por isso
             }
             $ctx = (array) $p->alvo_contexto;
+            $parceiro = isset($p->correlacao['parceiro']);
+            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira.
             $preco = PrecoOnr::detalhar(PrecoOnr::CADEIA, $emolumento,
                 (float) app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
-                array_filter(['user_id' => $p->user_id, 'canal' => $ctx['canal'] ?? null]));
+                $parceiro ? ['user_id' => 0] : array_filter(['user_id' => $p->user_id, 'canal' => $ctx['canal'] ?? null]));
+            if ($parceiro) {
+                $lote = ConsultaLote::find($p->consulta_lote_id);
+                $resumo = (array) $lote?->resultado_resumo;
+                $resumo['documento_parceiro']['preco'] = ['taxa' => round((float) $preco['taxa_servico'], 2), 'execucao' => round((float) $preco['custo_api'], 2),
+                    'emolumento' => round($emolumento, 2), 'total' => round((float) $preco['total'], 2)];
+                $lote?->update(['resultado_resumo' => $resumo]);
+            }
             $c = (array) $p->correlacao;
             $c['orcamento'] = [
                 'versao' => (string) Str::uuid(),
@@ -237,7 +339,8 @@ class OrcamentoCadeiaDominial
             $total = (float) (((array) $p->alvo_contexto)['preco']['total'] ?? 0);
             $ja = SaldoTransacao::where('source_type', CertidaoPedido::class)->where('source_id', $p->id)
                 ->where('type', 'consulta_refund')->exists();
-            if ($total > 0 && ! $ja && $p->user) {
+            // Parceiro isento não pagou aqui: quem devolve é ele, ao cliente dele.
+            if ($total > 0 && ! $ja && $p->user && ! isset($p->correlacao['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', 'Cadeia dominial: pedido #'.$p->id.' não pago ao cartório', $p);
             }
             $c = (array) $p->correlacao;
