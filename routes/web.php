@@ -1785,6 +1785,13 @@ Route::middleware([
             Route::post('/{pedido}/confirmar', [$controller, 'confirmar'])->name('.confirmar')->whereNumber('pedido');
             Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
         });
+    // Pesquisa prévia nacional (F4): vários estados num pedido. 404 com o portão fechado.
+    Route::prefix('app/consultas/pesquisa-nacional')->name('app.consulta.pesquisa-nacional')
+        ->group(function () {
+            $controller = \App\Http\Controllers\Dashboard\PesquisaNacionalController::class;
+            Route::get('/', [$controller, 'index']);
+            Route::post('/', [$controller, 'confirmar'])->name('.confirmar')->middleware('throttle:10,1,pesquisa-nacional');
+        });
     // Pesquisa qualificada (F2): docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md. O controller responde 404 com o portão fechado.
     Route::prefix('app/consultas/pesquisa-qualificada')->name('app.consulta.pesquisa-qualificada')
         ->group(function () {

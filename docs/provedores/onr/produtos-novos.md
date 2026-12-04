@@ -291,6 +291,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-03: pesquisa prévia nacional construída em tela própria e fechada (`CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO`); desenho e regras na [F4](f4-f5-multi-uf-e-qualificada.md).
 - 2026-12-03: quesitos e negativa de penhor no robô e no sistema, provados até o preço (R$ 0, Florianópolis e Palmas), fechados pela trava por produto; usucapião medido (dez anexos), fora por ora.
 - 2026-12-01: sistema das certidões por tipo (F2a): tela, cotação ao vivo, débito único, envio pago uma vez e entrega pela conferência do inteiro teor; só o modo tabelado; portão fechado.
 - 2026-12-01: robô das certidões por tipo (F1): preparo provado ao vivo nas 20 combinações (R$ 0); pedido tabelado e de orçamento atrás de portão; imagem `rpa-20261201-onr-b-amd64` (344 testes, depois da revisão). Lado Laravel a seguir.

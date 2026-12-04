@@ -120,6 +120,29 @@ matriz de aplicabilidade já pensa por par, o escopo também pode.
   multiplicam por N o risco de pagar duas vezes.
 - ✅ **Painel de cobertura** com UF, cartórios, indisponíveis e emolumento, autossuficiente.
 
+### Construída em 03/12/2026: tela própria, portão fechado
+
+Decisão do Felipe: tela nova própria (não o Relatório de Bens). Desenho: **A feito no servidor**, um pedido
+nacional que abre um lote a R$ 0 por estado (`ConsultaLote::ORIGEM_PREVIA_NACIONAL`) pelo motor da prévia de
+um estado, com o débito e a devolução no pedido de cima, como o relatório de bens já fazia.
+
+- `App\Services\Consultas\Cartorio\PesquisaNacional`: linha em `certidao_pedidos` com `tipo`
+  `pesquisa_previa_nacional` e estados `nac_processando`/`nac_concluida` (fora da varredura de certidões).
+  Preço = taxa da prévia **uma vez** (família, Felipe 02/12) + o emolumento de cada estado (com o acréscimo do
+  plano sobre ele). Débito **discriminado**: uma linha da taxa e uma por estado, antes de qualquer pedido.
+  Duplo clique: a `chave` da tela devolve o mesmo pedido. Recusa sem cobrar: preço mudou (`versao`), estado sem
+  emolumento medido, nenhum estado, documento inválido, sem saldo próprio para o emolumento, caixa do ONR
+  (`CaixaOnr`) sem a soma dos emolumentos, primeiro depósito (`ExigeDeposito`).
+- Devolução por estado só com prova de que nada foi pago (`PreviaDoLote::semPagamento`, a mesma regra que o
+  relatório de bens passou a usar); a taxa volta só se nenhum estado foi pesquisado. Estado sem lote: a
+  conferência abre; passados 30 min, devolve. `onr:conferir-nacionais` a cada 5 min (ignora o portão).
+- Tela `/app/consultas/pesquisa-nacional`: estados por nome com o valor de cada um, "Marcar todos" e
+  "Desmarcar todos", total (taxa + cartórios) no botão, aceite obrigatório e andamento por estado com o link
+  do resultado. Sem e-mail por estado (`AvisoConsultaConcluidaService`).
+- Portão: `CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO` (padrão `false`, tela 404) e `..._SOMENTE_ADMIN`
+  (padrão `true`). O card do catálogo segue "Em breve": ao abrir, ligar o card à tela (como as certidões por tipo).
+- Testes: `tests/Feature/Advocacia/PesquisaNacionalTest.php` (14). Nenhum ato pago para construir.
+
 ### Invariantes da F4
 
 1. **O orçamento aparece ANTES do clique, somado e discriminado.** "26 estados · R$ 903,17 · 26

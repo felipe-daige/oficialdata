@@ -68,6 +68,12 @@ class ConsultaLote extends Model
      */
     public const ORIGEM_PARCEIRO = 'parceiro';
 
+    /**
+     * Um estado da Pesquisa Prévia NACIONAL (`PesquisaNacional`). Nasce a R$ 0: quem cobra é o pedido
+     * nacional, e quem avisa também, não um e-mail por estado.
+     */
+    public const ORIGEM_PREVIA_NACIONAL = 'previa_nacional';
+
     protected $fillable = [
         'user_id',
         'cliente_id',
