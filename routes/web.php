@@ -1786,6 +1786,17 @@ Route::middleware([
             Route::post('/{pedido}/confirmar', [$controller, 'confirmar'])->name('.confirmar')->whereNumber('pedido');
             Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
         });
+    // Monitor registral: uma matrícula por 30 dias ou até a primeira mudança. 404 com o portão fechado.
+    Route::prefix('app/consultas/monitor-registral')->name('app.consulta.monitor-registral')
+        ->group(function () {
+            $controller = \App\Http\Controllers\Dashboard\MonitorRegistralController::class;
+            Route::get('/', [$controller, 'index']);
+            Route::get('/cartorios/{uf}', [$controller, 'cartorios'])->name('.cartorios');
+            Route::post('/', [$controller, 'cotar'])->name('.cotar')->middleware('throttle:20,1,monitor-registral');
+            Route::get('/{pedido}', [$controller, 'estado'])->name('.estado')->whereNumber('pedido');
+            Route::post('/{pedido}/confirmar', [$controller, 'confirmar'])->name('.confirmar')->whereNumber('pedido');
+            Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
+        });
     // Pesquisa prévia nacional (F4): vários estados num pedido. 404 com o portão fechado.
     Route::prefix('app/consultas/pesquisa-nacional')->name('app.consulta.pesquisa-nacional')
         ->group(function () {
