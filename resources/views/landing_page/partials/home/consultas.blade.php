@@ -30,7 +30,7 @@
             'exemplos' => [
                 'historico_veicular' => 'Veículos por CPF ou CNPJ',
                 'inpi_marcas_titular' => 'Marcas no INPI por titular',
-                'bcb_valores_receber' => 'Valores a receber no Banco Central',
+                'bcb_valores_receber' => 'Valores a receber (BCB)',
             ],
         ],
         [
@@ -38,15 +38,15 @@
             'uso' => 'Diligências jurídicas',
             'icone' => 'M12 3v17M5 21h14M3 7h18M6 8l-4 8h8L6 8Zm12 0-4 8h8l-4-8Z',
             'exemplos' => [
-                'tjsp_esaj_primeiro_grau' => 'Processos de 1º grau no TJSP',
-                'tjsp_esaj_segundo_grau' => 'Recursos de 2º grau no TJSP',
-                'certidao_tjsp_civel' => 'Distribuição cível em São Paulo',
+                'tjsp_esaj_primeiro_grau' => 'Processos no TJSP (1º grau)',
+                'tjsp_esaj_segundo_grau' => 'Recursos no TJSP (2º grau)',
+                'certidao_tjsp_civel' => 'Distribuição cível em SP',
                 'certidao_trf' => 'Certidões da Justiça Federal',
             ],
         ],
         [
             'titulo' => 'Imóveis e cartórios',
-            'uso' => 'Compra e venda de imóveis',
+            'uso' => 'Negociação de imóveis',
             'icone' => 'm2 11 10-8 10 8M5 10v11h14V10M10 21v-7h4v7',
             'exemplos' => [
                 'pesquisa_previa_bens' => 'Matrículas por CPF ou CNPJ',
@@ -60,9 +60,9 @@
             'uso' => 'Análise de crédito',
             'icone' => 'M3 6h18v13H3ZM3 10h18m-5 5h2',
             'exemplos' => [
-                'protestos' => 'Protestos em cartórios do país',
+                'protestos' => 'Protestos em cartório',
                 'pgfn_devedores' => 'Devedores da União',
-                'cadin_nacional' => 'Pendências no CADIN Nacional',
+                'cadin_nacional' => 'CADIN Nacional',
                 'falencias' => 'Falências e recuperações',
             ],
         ],
@@ -71,10 +71,10 @@
             'uso' => 'Licitações e contratos',
             'icone' => 'M5 2h10l4 4v16H5ZM14 2v6h5M8 14l3 3 5-6',
             'exemplos' => [
-                'cnd_federal' => 'Certidão federal (Receita/PGFN)',
+                'cnd_federal' => 'Certidão da Receita e PGFN',
                 'crf_fgts' => 'Regularidade do FGTS',
-                'cndt' => 'Certidão de débitos trabalhistas',
-                'sintegra' => 'Inscrição estadual no SINTEGRA',
+                'cndt' => 'Débitos trabalhistas (CNDT)',
+                'sintegra' => 'Inscrição estadual (SINTEGRA)',
             ],
         ],
         [
@@ -82,9 +82,9 @@
             'uso' => 'Avaliação de parceiros',
             'icone' => 'm12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5Zm-4 10 3 3 5-6',
             'exemplos' => [
-                'ceis' => 'Empresas inidôneas e suspensas (CEIS)',
+                'ceis' => 'Empresas impedidas (CEIS)',
                 'cnep' => 'Empresas punidas (CNEP)',
-                'tcu_contas_irregulares' => 'Contas julgadas irregulares pelo TCU',
+                'tcu_contas_irregulares' => 'Contas irregulares no TCU',
                 'cgu_cnc' => 'Certidão correcional da CGU',
             ],
         ],
@@ -95,8 +95,8 @@
             'exemplos' => [
                 'car_imovel' => 'Área e perímetro no CAR',
                 'sigef_parcelas' => 'Parcelas por titular no SIGEF',
-                'cafir_imovel' => 'Cadastro fiscal do imóvel rural',
-                'sncr_ccir' => 'Certificado do imóvel rural (CCIR)',
+                'cafir_imovel' => 'Cadastro fiscal rural (CAFIR)',
+                'sncr_ccir' => 'Certificado rural (CCIR)',
             ],
         ],
         [
@@ -106,8 +106,8 @@
             'exemplos' => [
                 'ibama_embargos' => 'Embargos do IBAMA',
                 'ibama_autuacoes' => 'Autuações ambientais',
-                'ibama_regularidade' => 'Certificado de regularidade do IBAMA',
-                'cetesb_licenciamento' => 'Licenciamento ambiental em São Paulo',
+                'ibama_regularidade' => 'Regularidade no IBAMA',
+                'cetesb_licenciamento' => 'Licenciamento ambiental em SP',
             ],
         ],
     ];

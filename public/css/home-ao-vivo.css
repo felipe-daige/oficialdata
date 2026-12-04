@@ -237,7 +237,7 @@
   padding: clamp(20px, 2.2vw, 32px);
   border: 1px solid var(--line-strong);
   border-radius: 24px;
-  background: linear-gradient(155deg, var(--surface) 60%, var(--brand-soft));
+  background: var(--surface);
 }
 .home-live .consultas-home__cab {
   display: flex;
@@ -247,16 +247,12 @@
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
-.home-live .consultas-home__cab svg { width: 25px; height: 25px; flex: none; color: var(--ok); }
+.home-live .consultas-home__cab svg { width: 25px; height: 25px; flex: none; color: var(--muted); }
 .home-live .consultas-home h3 { color: var(--ink); font-size: 21px; font-weight: 600; letter-spacing: -.025em; line-height: 1.22; }
 .home-live .consultas-home__card > p { margin: 16px 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
-.home-live .consultas-home__card ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.home-live .consultas-home__card li { display: grid; grid-template-columns: 18px 1fr; align-items: start; gap: 10px; color: var(--ink); font-size: 16px; line-height: 1.5; }
-.home-live .consultas-home__card li::before {
-  content: ''; width: 18px; height: 18px; margin-top: 3px; border-radius: 5px;
-  background: var(--ok-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='m5 9 2.5 2.5 5-5' fill='none' stroke='%230f766e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain;
-}
-[data-theme="dark"] .consultas-home__card li::before { background-color: #b4e3d9; }
+.home-live .consultas-home__card ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.home-live .consultas-home__card li { padding: 6px 0; color: var(--ink); font-size: 16px; line-height: 1.45; }
+.home-live .consultas-home__card li + li { border-top: 1px solid var(--line); }
 .home-live .consultas-home .wrap > .link { display: flex; width: fit-content; margin: 24px auto 0; align-items: center; min-height: 44px; }
 @media (min-width: 951px) {
   .home-live .consultas-home__card:last-child:nth-child(3n + 1) { grid-column: 2; }
@@ -266,6 +262,7 @@
 }
 @media (max-width: 620px) {
   .home-live .consultas-home__lista { grid-template-columns: 1fr; }
+  .home-live .consultas-home__card { padding: 18px; border-radius: 16px; }
   .home-live .consultas-home__cab { min-height: 44px; }
   .home-live .consultas-home .sec__head { margin-bottom: 24px; }
 }

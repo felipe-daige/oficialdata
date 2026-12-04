@@ -337,15 +337,33 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 .fi-outras__preco { color: var(--fi-titulo); font-weight: 700; text-align: right; white-space: nowrap; }
 
 /* Início: as três fichas à venda, os degraus e a leitura do resultado */
+#fichas {
+    --fi-papel: #f7f8f9;
+    --fi-folha: #fff;
+    --fi-tinta: #252b32;
+    --fi-titulo: #21272d;
+    --fi-tinta-suave: #555f69;
+    --fi-pauta: #dce0e3;
+    background: var(--fi-papel);
+    color: var(--fi-tinta);
+}
+html[data-theme="dark"] #fichas {
+    --fi-papel: #131619;
+    --fi-folha: #1b1e22;
+    --fi-tinta: #e6e8eb;
+    --fi-titulo: #f2f3f4;
+    --fi-tinta-suave: #b3bac2;
+    --fi-pauta: #383e44;
+}
 .fi-escolha { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 20px; margin: 2rem 0 0; padding: 0; }
 .fi-escolha > li { display: flex; flex-direction: column; gap: 20px; padding: clamp(20px, 2vw, 32px); border: 1px solid var(--fi-pauta); border-radius: 24px; background: var(--fi-folha); }
 .fi-escolha__cab { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: center; }
-.fi-escolha__cab > svg { width: 25px; height: 25px; color: var(--fi-carimbo); }
+.fi-escolha__cab > svg { width: 25px; height: 25px; color: var(--fi-tinta-suave); }
 .fi-escolha__cab p { grid-column: 1 / -1; padding-top: 14px; border-top: 1px solid var(--fi-pauta); color: var(--fi-tinta-suave); font-size: 14px; }
 .fi-escolha h3 { display: flex; align-items: center; min-height: 2.5em; margin: 0; font-size: 22px; line-height: 1.25; }
-.fi-escolha ul { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; line-height: 1.5; }
-.fi-escolha ul li { display: flex; gap: 10px; }
-.fi-escolha ul .fi-icone { flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: 5px; padding: 2px; background: var(--fi-faixa); color: var(--fi-titulo); }
+.fi-escolha ul { list-style: none; display: grid; margin: 0; padding: 0; line-height: 1.5; }
+.fi-escolha ul li { padding-block: 6px; }
+.fi-escolha ul li + li { border-top: 1px solid var(--fi-pauta); }
 .fi-escolha__pe { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--fi-pauta); }
 .fi-escolha__pe p { margin-bottom: .9rem; color: var(--fi-tinta-suave); }
 .fi-escolha__pe strong { color: var(--fi-titulo); font-size: 2.1rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
@@ -494,12 +512,17 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 @media (max-width: 1080px) {
     .fi-fichas--planos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 360px) {
+    .fi-escolha > li { padding-inline: 14px; }
+}
 @media (max-width: 940px) {
     .fi-nav { display: none; }
     .fi-menu { display: block; }
     .fi-hero__grade, .fi-custa__grade, .fi-duas, .fi-par, .fi-regra li, .fi-caminho, .fi-escolha { grid-template-columns: minmax(0, 1fr); }
     .fi-origens ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fi-escolha h3 { min-height: 0; }
+    .fi-escolha__cab { grid-template-columns: 22px 1fr; gap: 8px; }
+    .fi-escolha__cab > svg { width: 22px; height: 22px; }
     .fi-caminho { gap: 2rem; }
     .fi-caminho li { padding-right: 0; }
     .fi-caminho li:not(:last-child)::before { content: none; }
