@@ -1,7 +1,7 @@
 @php
     $porChave = $homeAoVivo['grupos']->collapse()->keyBy('chave')->all();
     // Exemplo por chave só aparece se a fonte está no catálogo vivo; `destaques` aparecem sempre.
-    // Valor em array é [rótulo, estado]: o estado vira o selo de "em breve" ao lado do rótulo.
+    // Sem selo de "em manutenção" ou "indisponível" aqui (decisão do Felipe, 04/12/2026).
     $assuntos = [
         [
             'titulo' => 'Pessoa física',
@@ -10,7 +10,7 @@
             'exemplos' => [
                 'cadastro_pf' => 'Situação do CPF',
                 'pesquisa_previa_bens' => 'Matrículas de imóveis por CPF',
-                'historico_veicular' => ['Veículos por CPF', 'Em manutenção'],
+                'historico_veicular' => 'Veículos por CPF',
                 'participacao_societaria' => 'Empresas em que a pessoa é sócia',
                 'bcb_valores_receber' => 'Valores a receber no Banco Central',
             ],
@@ -22,7 +22,7 @@
             'exemplos' => [
                 'cadastro' => 'Cadastro do CNPJ',
                 'pesquisa_previa_bens' => 'Matrículas de imóveis por CNPJ',
-                'historico_veicular' => ['Veículos por CNPJ', 'Em manutenção'],
+                'historico_veicular' => 'Veículos por CNPJ',
                 'crf_fgts' => 'Regularidade do FGTS',
                 'sintegra' => 'Inscrição estadual',
             ],
@@ -41,8 +41,7 @@
         ],
         [
             'titulo' => 'Veículos',
-            'uso' => 'Consulta pela placa do veículo.',
-            'estado' => 'Contratação indisponível',
+            'uso' => 'Ideal para conferir um veículo pela placa antes da compra.',
             'icone' => 'm4 10 2-6h12l2 6M3 11l1-1h16l1 1v7H3Zm2 7v2m14-2v2M6 14h2m8 0h2',
             'destaques' => ['Modelo e ano do veículo', 'Valor na tabela FIPE', 'Restrições judiciais (Renajud)', 'Gravames financeiros', 'Registros de roubo e furto'],
         ],
@@ -77,8 +76,7 @@
         ->values();
 @endphp
 
-{{-- Cards estáticos: tudo visível sem clique. Marca preenchida = disponível; marca vazada = item ou
-     assunto ainda sem contratação (o selo diz o motivo). --}}
+{{-- Cards estáticos: tudo visível sem clique. --}}
 <section class="sec consultas-home" aria-labelledby="consultas-home-titulo">
     <div class="wrap">
         <div class="sec__head sec__head--center">
@@ -87,18 +85,17 @@
         </div>
         <div class="consultas-home__lista">
             @foreach ($assuntos as $assunto)
-                <article @class(['consultas-home__card', 'is-indisponivel' => isset($assunto['estado'])])>
+                <article class="consultas-home__card">
                     <div class="consultas-home__cab">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $assunto['icone'] }}" /></svg>
                         <h3>{{ $assunto['titulo'] }}</h3>
                     </div>
-                    <p class="consultas-home__uso">{{ $assunto['uso'] }}@isset($assunto['estado'])<span class="state state--soon">{{ $assunto['estado'] }}</span>@endisset</p>
+                    <p class="consultas-home__uso">{{ $assunto['uso'] }}</p>
                     <ul>
                         @foreach ($assunto['itens'] as $item)
-                            @php([$rotulo, $estado] = is_array($item) ? $item : [$item, null])
-                            <li @class(['is-pendente' => $estado])>
+                            <li>
                                 <span class="consultas-home__marca" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.2 2.2 4.8-4.8" /></svg></span>
-                                <span>{{ $rotulo }}@if ($estado) <span class="state state--soon">{{ $estado }}</span>@endif</span>
+                                <span>{{ $item }}</span>
                             </li>
                         @endforeach
                     </ul>
