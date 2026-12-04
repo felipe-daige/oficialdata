@@ -133,6 +133,7 @@ final class PaginaFicha
             ],
             'imoveis-da-pessoa' => [
                 'momento' => 'Para quem precisa localizar',
+                'titulo_card' => 'Busca de imóveis',
                 'escolha' => ['Achar imóveis', 'lupa'],
                 'lead' => 'Descubra em quais cartórios o CPF ou CNPJ aparece, e outros bens em nome da pessoa.',
                 'verbo' => 'Buscar',

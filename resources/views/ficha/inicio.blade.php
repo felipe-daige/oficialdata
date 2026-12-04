@@ -67,10 +67,10 @@
                     <li>
                         <div class="fi-escolha__cab">
                             @include('ficha.partials.icone', ['nome' => $paginas[$p['slug']]['escolha'][1]])
-                            <h3>{{ $p['nome'] }}</h3>
+                            <h3>{{ $paginas[$p['slug']]['titulo_card'] ?? $p['nome'] }}</h3>
                             <p>{{ $paginas[$p['slug']]['momento'] }}</p>
                         </div>
-                        <ul>@foreach ($p['recebe'] as $item)<li>@include('ficha.partials.icone', ['nome' => 'certo']){{ $item }}</li>@endforeach</ul>
+                        <ul>@foreach ($p['recebe'] as $item)<li>{{ $item }}</li>@endforeach</ul>
                         <div class="fi-escolha__pe">
                             @isset($precos[$p['slug']])
                                 <p><strong>{{ $brl($precos[$p['slug']]['base']) }}</strong> + {{ $p['slug'] === 'imoveis-da-pessoa' ? 'busca e taxa por estado' : 'taxa do cartório' }}</p>
