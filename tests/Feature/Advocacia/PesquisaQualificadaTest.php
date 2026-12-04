@@ -196,6 +196,18 @@ it('o modo vigiado barra o segundo pedido pago em voo', function () {
     expect(app(Q::class)->confirmar($b->fresh(), $u, $b->correlacao['versao'])->estado)->toBe(Q::ENVIANDO);
 });
 
+it('pedido protocolado esperando os cartórios não segura vaga: o freio conta só o envio sem protocolo', function () {
+    config(['consultas.registradores.qualificada.limite_pedidos' => 1]);
+    $u = pqDono();
+    $a = pqCotada($u, ['cartorios' => [1]], [1]);
+    $a = app(Q::class)->confirmar($a, $u, $a->correlacao['versao']);
+    app(Q::class)->registrarProtocolo($a, '123456');
+    expect($a->fresh()->estado)->toBe(Q::AGUARDA);
+
+    $b = pqCotada($u, ['cartorios' => [3]], [3]);
+    expect(app(Q::class)->confirmar($b, $u, $b->correlacao['versao'])->estado)->toBe(Q::ENVIANDO);
+});
+
 it('estorno sem ato devolve uma vez só e não toca pedido protocolado', function () {
     $u = pqDono();
     $p = pqCotada($u, ['cartorios' => [1]], [1]);

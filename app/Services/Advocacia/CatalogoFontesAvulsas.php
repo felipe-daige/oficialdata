@@ -556,6 +556,11 @@ class CatalogoFontesAvulsas
                     && (! $fonte->pronta() || ! \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::habilitadaPara($usuario))) {
                     $fonte = null;
                 }
+                // Pesquisa qualificada: a mesma regra. Fechada ou só de admin, "Em breve"; aberta, o card leva à tela.
+                if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte
+                    && (! $fonte->pronta() || ! \App\Services\Consultas\Cartorio\PesquisaQualificada::habilitadaPara($usuario))) {
+                    $fonte = null;
+                }
                 if ($this->desativadaNoAdmin($chave)) {
                     continue;
                 }
@@ -600,6 +605,7 @@ class CatalogoFontesAvulsas
                     // Cadeia dominial e certidões por tipo: pedidas pela tela própria, nunca pelo carrinho genérico.
                     && ! $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte
                     && ! $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte
+                    && ! $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte
                     && ! $emJanela
                     && ! $semLiberacao
                     && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true));
@@ -608,7 +614,9 @@ class CatalogoFontesAvulsas
                     || ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && $fonte->pronta()
                         && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial'))
                     || ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte
-                        && \Illuminate\Support\Facades\Route::has('app.consulta.certidoes-imovel')))
+                        && \Illuminate\Support\Facades\Route::has('app.consulta.certidoes-imovel'))
+                    || ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte
+                        && \Illuminate\Support\Facades\Route::has('app.consulta.pesquisa-qualificada')))
                     && ! $pausada && ! self::emManutencao($chave) && ! $emJanela && ! $semLiberacao;
                 $tiposEmManutencao = array_values(array_diff($tiposPlanejados, $tiposOperacionais));
                 $labelDocumentos = (string) ($meta['documentos_label']
@@ -724,6 +732,7 @@ class CatalogoFontesAvulsas
                     'orcamento_url' => $orcamento ? match (true) {
                         $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte => route('app.consulta.cadeia-dominial'),
                         $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte => route('app.consulta.certidoes-imovel'),
+                        $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte => route('app.consulta.pesquisa-qualificada'),
                         default => route('app.consulta.tjgo-assistidas', ['fonte' => $chave]),
                     } : null,
                     'estado' => $estado = $orcamento ? 'orcamento' : $this->estadoDe($selecionavel, $pausada, $fonte !== null),
@@ -773,7 +782,8 @@ class CatalogoFontesAvulsas
                 // Nosso preço no card do RI Digital (Felipe, 02/12/2026): a TAXA, com o valor do cartório à
                 // parte e informado depois do pedido. Vale para o em breve e para a certidão por tipo aberta
                 // (que vai à tela própria, nunca ao carrinho). `preco` guarda o "a partir de" com o cartório.
-                if (! $selecionavel && ($fonte === null || $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte)
+                if (! $selecionavel && ($fonte === null || $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte
+                    || $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte)
                     && ($previsto = \App\Support\Onr\PrecoPrevistoOnr::paraVitrine($chave, $userId, $fonte !== null, $condicoesOnr)) !== null) {
                     $fontes[array_key_last($fontes)] = [
                         ...$fontes[array_key_last($fontes)],
@@ -870,7 +880,8 @@ class CatalogoFontesAvulsas
         foreach ($this->grupos($tipoPessoa) as $grupo) {
             foreach ($grupo['fontes'] as $fonte) {
                 $classe = $this->registry->get((string) $fonte['chave']);
-                if ($classe === null || ($classe instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte && ! $classe->pronta())) {
+                if ($classe === null || (($classe instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte
+                    || $classe instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte) && ! $classe->pronta())) {
                     $total++;
                 }
             }

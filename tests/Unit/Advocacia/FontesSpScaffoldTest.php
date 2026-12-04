@@ -79,8 +79,9 @@ test('catalogo nao aceita fonte sem integracao escrita', function () {
     // A lista é LITERAL: chave nova sem classe continua reprovando, e chave que ganhar a classe sai daqui.
     // 01/12/2026: as 11 certidões por tipo ganharam classe (`RegistradoresCertidaoTipoFonte`) e saíram daqui.
     // 03/12/2026: quesitos, negativa de penhor e usucapião também (fechadas pela trava por produto até o OK do Felipe).
+    // 04/12/2026: a pesquisa qualificada ganhou classe (`RegistradoresPesquisaQualificadaFonte`, porta para a tela própria).
     $emBrevePedidas = [
-        'registradores_pesquisa_qualificada', 'registradores_monitor_registral',
+        'registradores_monitor_registral',
         'registradores_eprotocolo', 'pesquisa_previa_nacional', 'cnib_indisponibilidade',
     ];
     $registry = app(FonteRegistry::class);

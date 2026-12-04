@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-12-01
+atualizado: 2026-12-04
 owner: OficialData
 tags: [rpa, onr, pesquisa-previa, busca-de-bens, multi-uf, pesquisa-qualificada]
 ---
@@ -270,8 +270,12 @@ preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (est
 `$tries = 1`), os comandos `onr:conferir-qualificadas` e `onr:resolver-qualificada`, `PesquisaQualificadaController` e a tela `/app/consultas/pesquisa-qualificada`.
 
 - **Portões** (`consultas.registradores.qualificada`): `CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO`
-  (padrão `false`: tela e rotas 404), `..._SOMENTE_ADMIN` (padrão `true`), `..._LIMITE` (padrão 1 pedido
-  pago em voo; −1 sem limite). O robô segue com `RPA_ONR_CE_PERMITIR`. Exige 1º depósito.
+  (padrão `false`: tela e rotas 404), `..._SOMENTE_ADMIN` (padrão `true`), `..._LIMITE` (padrão 10 envios pagos
+  ainda sem protocolo; o protocolado, que espera os cartórios, não conta; −1 sem limite; 04/12/2026, a mesma regra
+  das certidões por tipo). O robô segue com `RPA_ONR_CE_PERMITIR`. Exige 1º depósito.
+- **Card do catálogo** (04/12/2026): `RegistradoresPesquisaQualificadaFonte` é só a porta da vitrine
+  (`aplicavelPara()` = false). Fechada ou só de admin, "Em breve"; aberta para quem pode, o card leva à tela, com
+  a taxa e "cartório à parte".
 - **Estados** em `certidao_pedidos` (tipo `registradores_pesquisa_qualificada`), todos fora do sweep:
   `qualif_cotando` → `qualif_cotada` (preço com versão, vale 60 min) → `qualif_enviando` →
   `qualif_aguarda` (protocolo; cartórios em até 5 dias úteis). Saídas sem cobrança: `qualif_cancelada` e
@@ -300,9 +304,14 @@ preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (est
   --protocolo=N` (achou) ou `--sem-ato` (nada foi enviado, devolve o valor). A equipe recebe e-mail e Telegram
   de cada tentativa, protocolo, recusa e dúvida.
 - **Rotas `/onr/ce/*` fora do disjuntor da pesquisa prévia** (`ROTAS_ONR_FORA_DO_DISJUNTOR`).
-- **Runbook da F3:** `..._LIMITE` conta o pedido em `qualif_aguarda`, que ainda não tem saída: com limite 1, o
-  2º pedido só passa aumentando o limite. Não trocar `rpa.onr.base_url` com pedido em `qualif_enviando`
-  (o `AUSENTE` viria do nó errado).
+- **Runbook:** não trocar `rpa.onr.base_url` nem recriar o `rpa-onr` com pedido em `qualif_enviando` (o
+  `AUSENTE` viria do nó errado). `qualif_aguarda` ainda não tem saída automática: a leitura das respostas por
+  cartório (`ListagemPesquisasCE`) nunca foi medida, e nos primeiros pedidos a equipe lê no portal e entrega à mão
+  (decisão de 01/12/2026: o cliente é o teste).
+- **Abertura a todos (Felipe, 04/12/2026: "pode abrir a porta da pesquisa qualificada"):** depois do deploy,
+  `CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO=true` e `..._SOMENTE_ADMIN=false` no `.env` (com `config:cache`
+  e `queue:restart` conferindo o PID), e `RPA_ONR_CE_PERMITIR=true` no `.env` com o `rpa-onr` recriado sem pedido
+  em voo. A API e o card "Em breve" da API seguem fechados.
 - **Menores anotados na revisão:** ordem de trava `pedirCotacao` (usuário, pedido) x `confirmar` (pedido,
   usuário); conta ONR não congelada no pedido; `SESSAO_EXPIRADA` e `RPA_NAO_CONFIGURADO` no pedido vão pela
   dúvida em vez de estorno na hora; na tela, uma falha de leitura encerra o acompanhamento, e uma cotação
