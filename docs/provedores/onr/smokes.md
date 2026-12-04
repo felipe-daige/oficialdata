@@ -1547,3 +1547,10 @@ hidden `PorFinsDeUsucapiao:idRequerimento` o formulário chegou à confirmação
 volta à mesma tela. Depois, o par `16/13` do robô em contêiner temporário (sessão só leitura, portões pagos desligados), com um PDF de
 teste de uma página ("teste técnico, não protocolar") posto e apagado em `anexos-onr/0/`: Florianópolis R$ 105,59 e Palmas R$ 60,58,
 tabelado. Nenhum "Concluir"; saldo do ONR R$ 225,40 antes e depois: **R$ 0**.
+
+## 2026-12-04: monitor registral até o preço, R$ 0
+
+Medição com a sessão própria: mapa com 15 UFs em link direto (`convenio=0`), formulário sem captcha, confirmação com
+"Emolumentos ao cartório + ISS". Prova do `prepararMR` (contêiner temporário, sessão só leitura, todos os portões pagos
+desligados), matrícula 1000: 1º Florianópolis R$ 70,40, 1º São Paulo R$ 15,24, 1º Belo Horizonte R$ 84,98, período de 30 dias.
+Nenhum "Concluir Pedido"; saldo do ONR R$ 225,40 antes e depois: **R$ 0**.

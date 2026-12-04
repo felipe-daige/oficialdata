@@ -48,6 +48,10 @@ class RpaClient
         '/onr/ce/preparar',
         '/onr/ce/pedido',
         '/onr/ce/estado',
+        '/onr/mr/preparar',
+        '/onr/mr/pedido',
+        '/onr/mr/estado',
+        '/onr/mr/listagem',
         '/onr/certidao-tipo/preparar',
         '/onr/certidao-tipo/pedido',
         '/onr/certidao-tipo/estado',
@@ -127,6 +131,10 @@ class RpaClient
         '/onr/ce/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'ACIMA_DO_TETO',
             'SALDO_INSUFICIENTE', 'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE', 'NAO_AUTORIZADO', 'ABANDONADO'],
         '/onr/ce/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'JA_EXISTE', 'NAO_ENVIADO'],
+        '/onr/mr/preparar' => ['CIDADE_INDISPONIVEL', 'CARTORIO_INDISPONIVEL', 'PEDIDO_INVALIDO'],
+        '/onr/mr/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'ACIMA_DO_TETO', 'SALDO_INSUFICIENTE',
+            'PROTOCOLO_DESLIGADO', 'NAO_AUTORIZADO', 'CHAVE_DIVERGENTE', 'PEDIDO_INVALIDO', 'ABANDONADO'],
+        '/onr/mr/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'NAO_ENVIADO'],
         // Certidões por tipo (robô de 01/12/2026): os desfechos que não são falha.
         '/onr/certidao-tipo/preparar' => ['TIPO_INDISPONIVEL', 'DADOS_RECUSADOS', 'PEDIDO_INVALIDO'],
         '/onr/certidao-tipo/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO',
@@ -329,6 +337,33 @@ class RpaClient
      * @param  array{uf: string, municipio: string, cartorios: list<string>}  $pedido
      * @return array<string, mixed>
      */
+    /** Monitor registral: até a confirmação, R$ 0. */
+    public function riMrPreparar(array $pedido): array
+    {
+        return $this->chamar('post', '/onr/mr/preparar', $pedido, 120);
+    }
+
+    /** 🔴 O ato que DEBITA o monitor. Chave, fase durável e `AutorizacaoAtoPago` (rota `mr-pedido`) ANTES. */
+    public function riMrPedido(array $pedido): array
+    {
+        if (! config('consultas.registradores.monitor.habilitado', false)) {
+            return ['estado' => 'PROTOCOLO_DESLIGADO'];
+        }
+
+        return $this->chamar('post', '/onr/mr/pedido', $pedido, 240);
+    }
+
+    public function riMrEstado(string $chave): array
+    {
+        return $this->chamar('post', '/onr/mr/estado', ['chave_idempotencia' => $chave], 30);
+    }
+
+    /** Listagem do monitor (R$ 0), filtrada pelo protocolo. */
+    public function riMrListagem(?string $protocolo = null): array
+    {
+        return $this->chamar('post', '/onr/mr/listagem', ['protocolo' => $protocolo], 120);
+    }
+
     public function riCePreparar(array $pedido): array
     {
         return $this->chamar('post', '/onr/ce/preparar', $pedido, 120);

@@ -260,6 +260,28 @@ irmãos do ônus). Medição pela rota `medir-pedido`; telas em `medir-pedido/20
   entrega (hoje ficam no disco privado da conta).
 - A rota da cotação limitava cada campo a 200 caracteres, o que recusaria quesitos longos (até 1500): corrigido junto.
 
+## Monitor registral (03 e 04/12/2026): construído e fechado
+
+Medição R$ 0 com a nossa sessão. O mapa `MR/MapaMR.aspx` liga 15 UFs direto ao formulário
+`frmSolicitacaoMR.aspx?UF=<id>&convenio=0` (DF, ES, MG, MS, MT, PA, PB, PI, PR, RJ, RO, RS, SC, SE, SP). A lista de celular do
+mesmo mapa usa `convenio=1`, que manda ao "Acesso Conveniado" (outro login): o robô nunca usa. Formulário: `dpdCidade`
+(postback), `dpdCartorio` (ordinal), `txtMatricula`, datas que o servidor fixa em 30 dias, `btnGerar` ("Prosseguir") e a
+confirmação com "Emolumentos ao cartório + ISS: R$ X" e `btnConcluir` ("Concluir Pedido"), o ATO PAGO. Sem captcha. Vigia por
+30 dias ou até a primeira ocorrência. Preço ao vivo (= tabela pública): 1º RI de Florianópolis R$ 70,40, 1º de São Paulo
+R$ 15,24, 1º de Belo Horizonte R$ 84,98 (~40 s por cotação).
+
+- Robô (`mr-pedido.js`): `POST /onr/mr/preparar` (R$ 0), `/onr/mr/pedido` (portão `RPA_ONR_MR_PERMITIR`, padrão desligado;
+  autorização `mr-pedido` com valor máximo; intenção em `/estado/onr/mr/pedidos`; um clique por chave), `/onr/mr/estado`,
+  `/onr/mr/listagem` (status por protocolo). A tela depois do "Concluir" e a listagem com linha nunca foram vistas: o protocolo
+  só é aceito quando inequívoco, e sem ele o pedido fica AMBIGUO para a equipe.
+- Sistema (`MonitorRegistral`, `MonitorRegistralRobo`, `AndarMonitorRegistralJob`, `onr:conferir-monitores` a cada 5 min):
+  tela `/app/consultas/monitor-registral`, preço = valor do cartório + taxa do inteiro teor, débito único, envio pago uma vez,
+  devolução só com prova, acompanhamento do status a cada 6 h; "Finalizado" antes do fim dos 30 dias vira "houve mudança na
+  matrícula". Portão `CONSULTAS_REGISTRADORES_MONITOR_HABILITADO` (padrão `false`) e `..._SOMENTE_ADMIN` (padrão `true`). O card
+  do catálogo segue "Em breve" até abrir.
+- Falta: o primeiro pedido real (OK do Felipe) para medir a tela depois do "Concluir", a linha da listagem e onde o ONR mostra
+  a ocorrência; ligar o card à tela ao abrir.
+
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
 
 Conferido em 30/11/2026 no site oficial (`indisponibilidade.onr.org.br`, páginas públicas, R$ 0): o menu
@@ -285,9 +307,9 @@ dentro do produto de ônus.
   Os quatro restantes (Felipe, 02/12/2026, "por família"): pesquisa prévia nacional = taxa da prévia, por
   pedido; monitor registral = taxa do inteiro teor; protocolo eletrônico (o cartório calcula) = taxa da cadeia;
   indisponibilidade (CNIB, sem cartório) = consulta comum, R$ 2,99 na tela e faixa própria na API.
-- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12, quesitos e penhor em 03/12 (seções acima); faltam monitor, e-protocolo e endereço.
+- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12, quesitos e penhor em 03/12 (seções acima); faltam e-protocolo e endereço; monitor medido em 03/12.
 - [ ] Ato pago em alvo próprio, com OK do Felipe, e PDF conferido.
-- [ ] Monitor: confirmar unidade do valor, forma do aviso e cidades atendidas.
+- [x] Monitor: valor por 30 dias (ou até a primeira ocorrência), 15 UFs no mapa, medido em 03/12/2026. Falta ver o aviso de ocorrência num pedido real.
 - [ ] Os contratos `.asmx` são públicos, mas chamar exige convênio de parceiro, que não temos. O caminho
   é o robô no site, como os que já funcionam.
 
@@ -299,6 +321,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-04: monitor registral construído (robô + tela) e fechado; preparo provado ao vivo em SC, SP e MG (R$ 0).
 - 2026-12-03: certidão para fins de usucapião com os documentos do cliente (anexos), provada até o preço (R$ 0) e fechada; quesitos longos passam pela rota.
 - 2026-12-03: pesquisa prévia nacional construída em tela própria e fechada (`CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO`); desenho e regras na [F4](f4-f5-multi-uf-e-qualificada.md).
 - 2026-12-03: quesitos e negativa de penhor no robô e no sistema, provados até o preço (R$ 0, Florianópolis e Palmas), fechados pela trava por produto; usucapião medido (dez anexos), fora por ora.

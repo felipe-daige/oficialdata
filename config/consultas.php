@@ -2907,6 +2907,11 @@ return [
                 'CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_FECHADAS',
                 'registradores_certidao_quesitos,registradores_certidao_negativa_penhor,registradores_certidao_usucapiao'))))),
         ],
+        // Monitor registral (RI Digital): tela própria, fechado por padrão; o robô tem `RPA_ONR_MR_PERMITIR`.
+        'monitor' => [
+            'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_MONITOR_HABILITADO', false),
+            'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_MONITOR_SOMENTE_ADMIN', true),
+        ],
         // Pesquisa prévia NACIONAL (F4): vários estados num pedido, tela própria. Fechada por padrão.
         // docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md
         'previa_nacional' => [
