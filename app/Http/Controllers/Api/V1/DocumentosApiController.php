@@ -183,6 +183,59 @@ class DocumentosApiController extends Controller
         return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$data], billable: false, price: 0.0, request: $request), $request);
     }
 
+    /** Pesquisa qualificada (F4): abre a cotação dos cartórios, R$ 0. */
+    public function cotarQualificada(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarQualificada($request, false);
+
+        try {
+            $p = $this->documentos->cotarQualificada($this->conta(), $dados);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Cotação recusada.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Cotação aberta.', data: [['cotacao' => $p->id, 'status' => 'cotando']],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    public function pedirQualificada(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarQualificada($request, true);
+
+        try {
+            $r = $this->documentos->pedirQualificada($this->conta(), $dados, (string) $dados['referencia'], (float) $dados['emolumento_max'],
+                isset($dados['cotacao']) ? (int) $dados['cotacao'] : null);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+        // Ainda cotando: sem protocolo. O parceiro repete o mesmo pedido (mesma referência) até ele sair.
+        $data = $r['lote'] !== null ? $this->projetar($r['lote']) : ['protocolo' => null, 'referencia' => $dados['referencia'], 'status' => 'cotando'];
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$data], billable: false, price: 0.0, request: $request), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function validarQualificada(Request $request, bool $pedido): array
+    {
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0'],
+            'cotacao' => ['nullable', 'integer', 'min:1']] : [];
+
+        return $request->validate($comum + [
+            'documento' => ['required', 'string', 'max:20'],
+            'nome' => ['nullable', 'string', 'max:200'],
+            'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+            'municipio' => ['required', 'string', 'max:100'],
+            'cartorios' => ['required', 'array', 'min:1', 'max:30'],
+            'cartorios.*' => ['integer', 'min:1'],
+        ]);
+    }
+
     /** @return array<string, mixed> */
     private function validarCertidao(Request $request, bool $pedido): array
     {

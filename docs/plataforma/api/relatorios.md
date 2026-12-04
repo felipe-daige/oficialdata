@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-04
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -120,7 +120,32 @@ Corpo: `uf`, `municipio`, `cartorio`, `pedido_por`, `campos{}` (os do par em `Ce
 - Situação: enviando ou em emissão = `processando` (com o prazo do cartório); entregue com comprovante =
   `pronto`; estornada sem ato = `falhou` com tudo de volta; falha depois do protocolo = `falhou` em conferência.
 
+### Pesquisa qualificada (F4, 04/12/2026)
+
+A mesma cotação assíncrona da F2, para os cartórios de uma cidade: o robô cota em segundos e o preço vale 60 minutos.
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/pesquisa-qualificada` | abre a cotação, `202` com `cotacao` | não |
+| `GET /v1/orcamento/certidao/cotacoes/{id}` | a mesma leitura da F2, com `cartorios[]` (`numero`, `nome`, `total`) cotados | não |
+| `POST /v1/documentos/pesquisa-qualificada` | confirma: `referencia`, `emolumento_max`, `cotacao` opcional; `202` com `protocolo`, ou sem protocolo e `status: cotando` | não (conta isenta) |
+
+Corpo: `documento` (CPF ou CNPJ da pessoa pesquisada), `nome` opcional, `uf`, `municipio` e `cartorios[]` (ordinais
+do rol da cidade, até 30).
+
+- Preço do Gratuito: taxa 29,90 (`pesquisa_previa_bens`) + os cartórios, sem execução, como a tela. `piso` 9,90.
+  Acima de R$ 150 por pedido a cotação falha ("escolha menos cartórios").
+- Pedido, referência, cotação mostrada (`PesquisaQualificada::mesmosDados`) e confirmação sem débito como a F2,
+  com `doc = qualificada`. Pedidos iguais de clientes diferentes não se juntam.
+- Situação: enviando e aguardando os cartórios = `processando` ("Os cartórios respondem em até 5 dias úteis.");
+  estornada sem ato = `falhou` com tudo de volta; falha depois do protocolo = `falhou` em conferência.
+- 🔴 **A resposta dos cartórios ainda não é lida pelo sistema** (nem na tela da OficialData): o pedido protocolado
+  fica `processando`. Felipe, 04/12/2026: vende-se já e a entrega se decide no primeiro pedido real.
+
 ## Log
+
+- 2026-12-04: pesquisa qualificada para parceiro isento (cotação assíncrona, confirmação sem débito; resposta dos
+  cartórios sem leitura ainda). Nenhum pedido real.
 
 - 2026-12-03: cadeia dominial para parceiro isento (orçamento do cartório, aprovação sem débito). Nenhum pedido real.
 - 2026-12-03: certidões por tipo para parceiro isento (cotação assíncrona, confirmação sem débito). Nenhum pedido real.

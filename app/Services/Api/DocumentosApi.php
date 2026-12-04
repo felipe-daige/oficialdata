@@ -12,6 +12,7 @@ use App\Services\Admin\ComercialParametroService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\CertidaoRiTipoPedido;
 use App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial;
+use App\Services\Consultas\Cartorio\PesquisaQualificada;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\LoteRelatorio;
@@ -55,7 +56,74 @@ class DocumentosApi
         private LoteRelatorio $lotes,
         private CertidaoRiTipoPedido $tipos,
         private OrcamentoCadeiaDominial $cadeia,
+        private PesquisaQualificada $qualificada,
     ) {}
+
+    /**
+     * Pesquisa qualificada (F4): abre a cotação no robô, R$ 0. O preço dos cartórios sai em segundos e vale 60
+     * minutos; o parceiro pergunta por `cotacao()` até ele chegar.
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function cotarQualificada(Account $conta, array $dados): CertidaoPedido
+    {
+        return $this->semValidacao(fn () => $this->qualificada->pedirCotacaoParceiro($conta, $dados));
+    }
+
+    /**
+     * Confirma a pesquisa qualificada do cliente do parceiro, com as regras de `pedirCertidao()`: a referência acha
+     * o pedido; sem ela, adota a `cotacao` mostrada se ainda vale e tem os mesmos dados; senão cota de novo.
+     *
+     * @return array{lote: ?ConsultaLote, status: string}
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function pedirQualificada(Account $conta, array $dados, string $referencia, float $emolumentoMax, ?int $cotacao = null): array
+    {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $dados, $referencia, $emolumentoMax, $cotacao) {
+            if (($lote = $this->daReferencia($conta, $referencia)) !== null) {
+                return ['lote' => $lote, 'status' => 'processando'];
+            }
+            $tipos = [PesquisaQualificada::TIPO];
+            $p = $this->daConta($conta, $tipos)->where('correlacao->parceiro->referencia', $referencia)->latest('id')->first();
+            if ($p === null && $cotacao !== null) {
+                $mostrada = $this->daConta($conta, $tipos)->whereKey($cotacao)->where('estado', PesquisaQualificada::COTADA)->first();
+                if ($mostrada !== null && ! isset($mostrada->correlacao['confirmado_em']) && ($mostrada->correlacao['parceiro']['referencia'] ?? null) === null
+                    && ! $this->qualificada->vencida($mostrada) && $this->qualificada->mesmosDados($mostrada, $conta->owner, $dados)) {
+                    $c = (array) $mostrada->correlacao;
+                    $c['parceiro']['referencia'] = $referencia;
+                    $mostrada->update(['correlacao' => $c]);
+                    $p = $mostrada;
+                }
+            }
+            if ($p !== null) {
+                $semResposta = $p->estado === PesquisaQualificada::COTANDO
+                    && $p->created_at->lt(now()->subMinutes(PesquisaQualificada::COTACAO_SEM_RESPOSTA_MIN));
+                if ($p->estado === PesquisaQualificada::COTANDO && ! $semResposta) {
+                    return ['lote' => null, 'status' => 'cotando'];
+                }
+                if ($p->estado === PesquisaQualificada::COTADA && ! $this->qualificada->vencida($p)) {
+                    $emolumento = round((float) $p->alvo_contexto['preco']['emolumento'], 2);
+                    if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
+                        throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
+                    }
+                    $p = $this->semValidacao(fn () => $this->qualificada->confirmarParceiro($p, $conta, (string) $p->correlacao['versao'], $referencia, $emolumentoMax));
+
+                    return ['lote' => ConsultaLote::find($p->consulta_lote_id), 'status' => 'processando'];
+                }
+                if ($p->estado === CertidaoPedido::FALHOU) {
+                    throw new RuntimeException((string) ($p->erro ?: 'Não foi possível cotar os cartórios. Nada foi cobrado.'));
+                }
+                // Vencida ou sem resposta: encerra esta e cota de novo, com a mesma referência.
+                $p->update($semResposta
+                    ? ['estado' => CertidaoPedido::FALHOU, 'erro' => 'A cotação não respondeu. Nada foi cobrado.', 'concluido_em' => now()]
+                    : ['estado' => PesquisaQualificada::CANCELADA, 'concluido_em' => now()]);
+            }
+            $this->semValidacao(fn () => $this->qualificada->pedirCotacaoParceiro($conta, $dados, $referencia));
+
+            return ['lote' => null, 'status' => 'cotando'];
+        });
+    }
 
     /**
      * Cadeia dominial (F3): pede o orçamento ao cartório, R$ 0. O cartório informa o valor em até 3 dias úteis; o
@@ -137,9 +205,9 @@ class DocumentosApi
             }
             $this->exigirCertidao($chave);
             $solicitante = (array) ($dados['solicitante'] ?? []);
-            $p = $this->daConta($conta)->where('correlacao->parceiro->referencia', $referencia)->latest('id')->first();
+            $p = $this->daConta($conta, CertidaoRiTipoPedido::tipos())->where('correlacao->parceiro->referencia', $referencia)->latest('id')->first();
             if ($p === null && $cotacao !== null) {
-                $mostrada = $this->daConta($conta)->whereKey($cotacao)->where('estado', CertidaoRiTipoPedido::COTADA)->first();
+                $mostrada = $this->daConta($conta, CertidaoRiTipoPedido::tipos())->whereKey($cotacao)->where('estado', CertidaoRiTipoPedido::COTADA)->first();
                 if ($mostrada !== null && ! isset($mostrada->correlacao['confirmado_em']) && ($mostrada->correlacao['parceiro']['referencia'] ?? null) === null
                     && ! $this->tipos->vencida($mostrada) && $this->tipos->mesmosDados($mostrada, $conta->owner, ['produto' => $chave] + $dados)) {
                     $c = (array) $mostrada->correlacao;
@@ -226,12 +294,18 @@ class DocumentosApi
     {
         $c = (array) $p->correlacao;
         $ctx = (array) $p->alvo_contexto;
+        // A pesquisa qualificada (F4) segue a mesma leitura, com os estados e o preço dela.
+        $qualificada = $p->tipo === PesquisaQualificada::TIPO;
+        [$cotando, $cotada, $semResposta] = $qualificada
+            ? [PesquisaQualificada::COTANDO, PesquisaQualificada::COTADA, PesquisaQualificada::COTACAO_SEM_RESPOSTA_MIN]
+            : [CertidaoRiTipoPedido::COTANDO, CertidaoRiTipoPedido::COTADA, CertidaoRiTipoPedido::COTACAO_SEM_RESPOSTA_MIN];
+        $vencida = fn () => $qualificada ? $this->qualificada->vencida($p) : $this->tipos->vencida($p);
         $status = match (true) {
             isset($c['confirmado_em']) => 'confirmada',
-            $p->estado === CertidaoRiTipoPedido::COTANDO && $p->created_at->lt(now()->subMinutes(CertidaoRiTipoPedido::COTACAO_SEM_RESPOSTA_MIN)) => 'falhou',
-            $p->estado === CertidaoRiTipoPedido::COTANDO => 'cotando',
-            $p->estado === CertidaoRiTipoPedido::COTADA && $this->tipos->vencida($p) => 'vencida',
-            $p->estado === CertidaoRiTipoPedido::COTADA => 'cotada',
+            $p->estado === $cotando && $p->created_at->lt(now()->subMinutes($semResposta)) => 'falhou',
+            $p->estado === $cotando => 'cotando',
+            $p->estado === $cotada && $vencida() => 'vencida',
+            $p->estado === $cotada => 'cotada',
             default => 'falhou',
         };
         $saida = ['status' => $status, 'motivo' => $status === 'falhou' ? ((string) $p->erro ?: 'A cotação não respondeu. Nada foi cobrado.') : null, 'liberado' => false];
@@ -244,15 +318,17 @@ class DocumentosApi
 
         return array_merge($saida, [
             'taxa' => $taxa, 'execucao' => 0.0, 'nosso' => $taxa, 'emolumento' => $emolumento, 'total' => round((float) $ctx['preco']['total'], 2),
-            'desconto_sobre' => $taxa, 'piso' => round(min($taxa, (float) config('api.onr_taxas.registradores_certidao', $taxa)), 2),
-            'versao' => (string) ($c['versao'] ?? ''), 'prazo' => CertidaoRiTipoPedido::prazoTexto((string) ($ctx['cotacao']['prazo'] ?? '')),
+            'desconto_sobre' => $taxa, 'piso' => round(min($taxa, (float) config('api.onr_taxas.'.($qualificada ? 'pesquisa_previa_bens' : 'registradores_certidao'), $taxa)), 2),
+            'versao' => (string) ($c['versao'] ?? ''),
+            'prazo' => $qualificada ? 'em até '.PesquisaQualificada::PRAZO_DIAS_UTEIS.' dias úteis' : CertidaoRiTipoPedido::prazoTexto((string) ($ctx['cotacao']['prazo'] ?? '')),
             'liberado' => $status === 'cotada' && ! $teto, 'motivo' => $teto ? 'O limite diário de cartório desta conta foi atingido.' : null,
-        ]);
+        ], $qualificada ? ['cartorios' => (array) ($ctx['cotacao']['cartorios'] ?? [])] : []);
     }
 
-    private function daConta(Account $conta): \Illuminate\Database\Eloquent\Builder
+    /** @param  list<string>|null  $tipos  `null` = as certidões por tipo e a pesquisa qualificada (a leitura da cotação) */
+    private function daConta(Account $conta, ?array $tipos = null): \Illuminate\Database\Eloquent\Builder
     {
-        return CertidaoPedido::where('user_id', (int) $conta->owner_user_id)->whereIn('tipo', CertidaoRiTipoPedido::tipos())
+        return CertidaoPedido::where('user_id', (int) $conta->owner_user_id)->whereIn('tipo', $tipos ?? [...CertidaoRiTipoPedido::tipos(), PesquisaQualificada::TIPO])
             ->where('correlacao->parceiro->conta', (int) $conta->id);
     }
 
@@ -387,6 +463,19 @@ class DocumentosApi
         $cadeia = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE)->first();
         if ($cadeia !== null) {
             return $this->situacaoCadeia($saida, $cadeia, $preco, (array) data_get($lote->resultado_resumo, 'documento_parceiro.preco', []));
+        }
+
+        // Pesquisa qualificada: o lote nasce concluído e quem diz o andamento é o pedido. A resposta dos cartórios
+        // ainda não é lida pelo sistema (Felipe, 04/12/2026: decide-se no 1º pedido real); até lá, processando.
+        $qual = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', PesquisaQualificada::TIPO)->first();
+        if ($qual !== null) {
+            if (! in_array($qual->estado, [CertidaoPedido::FALHOU, PesquisaQualificada::CANCELADA], true)) {
+                return array_merge($saida, ['prazo' => 'Os cartórios respondem em até '.PesquisaQualificada::PRAZO_DIAS_UTEIS.' dias úteis.']);
+            }
+            $cobrou = isset($qual->correlacao['numero_pedido']);
+
+            return array_merge($saida, ['status' => 'falhou', 'em_conferencia' => $cobrou, 'devolvido' => $cobrou ? 0.0 : $preco,
+                'motivo' => (string) ($qual->erro ?: 'Os cartórios não responderam.')]);
         }
 
         // Certidão por tipo: o lote nasce concluído e quem diz o andamento é o pedido da certidão.

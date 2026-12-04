@@ -264,6 +264,20 @@ class PesquisaQualificada
         });
     }
 
+    /** A cotação mostrada ao cliente do parceiro tem os mesmos dados do pedido que chegou agora? */
+    public function mesmosDados(CertidaoPedido $p, User $dono, array $dados): bool
+    {
+        try {
+            [$documento, $uf, $municipio, $pedidos] = $this->validados($dono, $dados);
+        } catch (ValidationException) {
+            return false;
+        }
+        $ctx = (array) $p->alvo_contexto;
+
+        return $p->tipo === self::TIPO && $p->alvo_documento === $documento && ($ctx['uf'] ?? null) === $uf
+            && ($ctx['municipio'] ?? null) === $municipio && array_map('intval', (array) ($ctx['cartorios'] ?? [])) === $pedidos;
+    }
+
     /**
      * Validação comum da tela e do parceiro.
      *
