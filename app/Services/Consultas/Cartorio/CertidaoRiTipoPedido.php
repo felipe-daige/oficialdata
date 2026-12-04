@@ -272,6 +272,10 @@ class CertidaoRiTipoPedido
         $this->exigir(array_key_exists($pedidoPor, CertidoesRiTipo::pedidosDe($produto)), 'Escolha como pedir a certidão.');
         $campos = CertidoesRiTipo::validar($produto, $pedidoPor, (array) ($dados['campos'] ?? []));
         $this->exigir($campos !== null, 'Confira os dados: algum campo obrigatório falta ou não é válido.');
+        if (isset($campos['anexos'])) {
+            $campos['anexos'] = \App\Support\Onr\AnexosOnr::resolver($dono, $campos['anexos']);
+            $this->exigir($campos['anexos'] !== null, 'Envie os documentos de novo: algum não foi encontrado nesta conta.');
+        }
         $finalidade = (string) ($dados['finalidade'] ?? '2');
         $this->exigir(in_array($finalidade, ['1', '2', '3', '4', '5'], true), 'Escolha a finalidade.');
 

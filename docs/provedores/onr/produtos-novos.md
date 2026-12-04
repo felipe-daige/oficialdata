@@ -250,7 +250,15 @@ irmãos do ônus). Medição pela rota `medir-pedido`; telas em `medir-pedido/20
 - Sistema: `CertidoesRiTipo` ganhou os dois produtos e a trava POR PRODUTO `consultas.registradores.certidoes_tipo.fechadas`
   (`CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_FECHADAS`; padrão = quesitos e penhor). Fechada: card "Em breve", fora da tela,
   cotação recusada. Abrir = OK do Felipe, linha vazia no `.env`, `config:cache` e workers. Quesitos na tela é caixa de texto.
-- Usucapião fica fora: pede envio dos arquivos do cliente, que a tela e o robô ainda não têm.
+- **Usucapião (03/12/2026, noite):** construída com os anexos e fechada pela mesma trava (`fechadas` passa a incluir
+  `registradores_certidao_usucapiao`). O ONR recebe cada arquivo num POST multipart a `FlashUpload/Uploadify.aspx`
+  (campo `Filedata`, PDF ou JPG) e devolve um id, que vai no hidden `PorFinsDeUsucapiao:id<Caixa>`; sem anexo o
+  "Prosseguir" volta à mesma tela, com um chega à confirmação. Na tela, dez caixas de documento (até 20 MB cada, 100 MB
+  no total); cada arquivo sobe na hora para `anexos-onr/{conta}/{uuid}.pdf|jpg` no disco privado (`AnexosOnr`), a
+  cotação troca o token por caminho + sha256, e o robô (`anexos-onr.js`) confere o hash antes de enviar. Par `16/13`
+  provado até o preço com um PDF de teste: Florianópolis R$ 105,59, Palmas R$ 60,58. Falta: apagar os anexos depois da
+  entrega (hoje ficam no disco privado da conta).
+- A rota da cotação limitava cada campo a 200 caracteres, o que recusaria quesitos longos (até 1500): corrigido junto.
 
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
 
@@ -277,7 +285,7 @@ dentro do produto de ônus.
   Os quatro restantes (Felipe, 02/12/2026, "por família"): pesquisa prévia nacional = taxa da prévia, por
   pedido; monitor registral = taxa do inteiro teor; protocolo eletrônico (o cartório calcula) = taxa da cadeia;
   indisponibilidade (CNIB, sem cartório) = consulta comum, R$ 2,99 na tela e faixa própria na API.
-- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12, quesitos e penhor em 03/12 (seções acima); faltam monitor, e-protocolo, endereço e usucapião.
+- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12, quesitos e penhor em 03/12 (seções acima); faltam monitor, e-protocolo e endereço.
 - [ ] Ato pago em alvo próprio, com OK do Felipe, e PDF conferido.
 - [ ] Monitor: confirmar unidade do valor, forma do aviso e cidades atendidas.
 - [ ] Os contratos `.asmx` são públicos, mas chamar exige convênio de parceiro, que não temos. O caminho
@@ -291,6 +299,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-03: certidão para fins de usucapião com os documentos do cliente (anexos), provada até o preço (R$ 0) e fechada; quesitos longos passam pela rota.
 - 2026-12-03: pesquisa prévia nacional construída em tela própria e fechada (`CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO`); desenho e regras na [F4](f4-f5-multi-uf-e-qualificada.md).
 - 2026-12-03: quesitos e negativa de penhor no robô e no sistema, provados até o preço (R$ 0, Florianópolis e Palmas), fechados pela trava por produto; usucapião medido (dez anexos), fora por ora.
 - 2026-12-01: sistema das certidões por tipo (F2a): tela, cotação ao vivo, débito único, envio pago uma vez e entrega pela conferência do inteiro teor; só o modo tabelado; portão fechado.

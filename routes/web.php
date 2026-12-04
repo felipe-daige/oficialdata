@@ -1781,6 +1781,7 @@ Route::middleware([
             Route::get('/', [$controller, 'index']);
             Route::get('/cartorios/{uf}', [$controller, 'cartorios'])->name('.cartorios');
             Route::post('/', [$controller, 'cotar'])->name('.cotar')->middleware('throttle:20,1,certidoes-imovel');
+            Route::post('/anexos', [$controller, 'anexo'])->name('.anexo')->middleware('throttle:40,1,certidoes-imovel-anexo');
             Route::get('/{pedido}', [$controller, 'estado'])->name('.estado')->whereNumber('pedido');
             Route::post('/{pedido}/confirmar', [$controller, 'confirmar'])->name('.confirmar')->whereNumber('pedido');
             Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');

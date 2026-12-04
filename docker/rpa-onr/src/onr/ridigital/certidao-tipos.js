@@ -13,6 +13,7 @@ import { redigir } from './redigir.js';
 import { estadoPedidosVm } from './vm-estado.js';
 import { prazoVm } from './vm-prazo.js';
 import { rotaPedidoCE } from './ce-pedido.js';
+import { enviarAnexos, validarAnexos } from './anexos-onr.js';
 
 /**
  * Certidões da Certidão Digital POR TIPO (ônus, vintenária, transcrição, documento arquivado, propriedade,
@@ -94,6 +95,8 @@ const CAMPOS = Object.freeze({
   safra: (v) => { const m = String(v ?? '').trim().match(/^(\d{4})\/(\d{4})$/); return m && Number(m[2]) === Number(m[1]) + 1 ? m[0] : null; },
   // Certidão por quesitos: as perguntas vão no campo "Observações" da tela (medido em 03/12/2026, sem limite
   // no HTML); 10 a 1500 caracteres, sem marcação.
+  // Usucapião: `{caixa: {arquivo, sha256}}` no volume compartilhado; o envio ao ONR é do preparo (`anexos-onr.js`).
+  anexos: (v) => validarAnexos(v),
   quesitos: (v) => {
     const t = String(v ?? '').replace(/\r\n?/g, '\n').trim();
     return t.length >= 10 && t.length <= 1500 && !/[<>]/.test(t) ? t : null;
@@ -104,17 +107,17 @@ const CAMPOS = Object.freeze({
 export const ROTULO_TIPO = Object.freeze({
   1: 'POSITIVA/NEGATIVA DE PROPRIEDADE', 2: 'VINTENARIA', 4: 'TRANSCRICAO', 5: 'PACTO ANTENUPCIAL',
   6: 'ONUS E ALIENACOES', 7: 'DOCUMENTO ARQUIVADO', 8: 'CONVENCAO DE CONDOMINIO', 9: 'LIVRO 3 - GARANTIAS',
-  10: 'OUTROS REGISTROS LIVRO 3 - AUXILIAR', 13: 'POR QUESITOS', 14: 'NEGATIVA DE PENHOR', 21: 'CERTIDAO DA SITUACAO JURIDICA ATUALIZADA DO IMOVEL', 22: 'CERTIDAO AGRONEGOCIO',
+  10: 'OUTROS REGISTROS LIVRO 3 - AUXILIAR', 13: 'POR QUESITOS', 14: 'NEGATIVA DE PENHOR', 16: 'USUCAPIAO', 21: 'CERTIDAO DA SITUACAO JURIDICA ATUALIZADA DO IMOVEL', 22: 'CERTIDAO AGRONEGOCIO',
 });
 
 /** Rótulo da opção do `ddlPedidoPor` como o portal escreve (medido); compara-se sempre por `normal()`. */
 export const ROTULO_PEDIDO_POR = Object.freeze({
   4: 'Nº de Matrícula/CNM', 5: 'Nº de Transcrição', 6: 'Nome da Pessoa Física ou Jurídica', 7: 'Nº de Registro',
-  8: 'Nome dos Pactuantes', 10: 'Nº do Protocolo', 11: 'Nº do Registro do Livro 3', 12: 'Nome do Condomínio', 15: 'Busca de Garantias',
+  8: 'Nome dos Pactuantes', 10: 'Nº do Protocolo', 11: 'Nº do Registro do Livro 3', 12: 'Nome do Condomínio', 13: 'Para Fins de Usucapião', 15: 'Busca de Garantias',
 });
 
-const tela = (prefixo, botao, portal, { obrigatorios, opcionais = [], medido = false, postback = null, soCpf = false, aceitaCnm = false }) => Object.freeze({
-  tela: prefixo, botao: `${prefixo}:${botao}`, portal, obrigatorios, opcionais, medido, soCpf, aceitaCnm, ...(postback ? { postback } : {}),
+const tela = (prefixo, botao, portal, { obrigatorios, opcionais = [], medido = false, postback = null, soCpf = false, aceitaCnm = false, anexos = false }) => Object.freeze({
+  tela: prefixo, botao: `${prefixo}:${botao}`, portal, obrigatorios, opcionais, medido, soCpf, aceitaCnm, anexos, ...(postback ? { postback } : {}),
 });
 
 // Só esta tela mostra o CNS (`hdnIDCartorio`): é a única onde um CNM de 16 dígitos pode ser conferido.
@@ -138,7 +141,7 @@ const porPessoaGarantia = (medido) => tela('PorTipoPessoaGarantia', 'btnGerar4',
 
 /**
  * Catálogo FECHADO `tipo/pedido_por` → tela. `medido` = chegou à confirmação ao vivo (R$ 0), pela medição
- * ou pelo próprio preparo: só esses vão ao ato pago (20 em 01/12/2026, mais 5 em 03/12/2026). Par novo nasce `false`
+ * ou pelo próprio preparo: só esses vão ao ato pago (20 em 01/12/2026, mais 6 em 03/12/2026). Par novo nasce `false`
  * (padrão das fábricas) e o preparo o aceita, para provar antes.
  */
 export const PARES = Object.freeze({
@@ -182,6 +185,10 @@ export const PARES = Object.freeze({
   '13/11': comQuesitos(porRegistro(true)),
   '14/6': porPessoaGarantia(true),
   '14/11': porRegistro(true),
+  // Usucapião (16): tela `PorFinsDeUsucapiao` com dez caixas de anexo. Preço ao vivo com um anexo de teste em
+  // 03/12/2026 (R$ 0): 1º RI de Florianópolis R$ 105,59 e 1º de Palmas R$ 60,58, tabelado. Os ids dos anexos só
+  // existem depois do envio, então o portal sai do preparo, não daqui.
+  '16/13': tela('PorFinsDeUsucapiao', 'btnGoNext', () => ({}), { obrigatorios: ['anexos'], medido: true, anexos: true }),
 });
 
 /** O alvo normalizado, ou `null`: par fora do catálogo, campo desconhecido, obrigatório ausente ou inválido. */
@@ -220,7 +227,9 @@ export function camposDoPortal(v) {
 
 /** O mesmo pedido, para a intenção durável: máscara e caixa não mudam a identidade. */
 export function identidadeTipo(v) {
-  const campos = Object.fromEntries(Object.entries(v.campos).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, normal(x)]));
+  // Anexo entra pelo conteúdo (sha256): o mesmo arquivo noutro caminho é o mesmo pedido.
+  const campos = Object.fromEntries(Object.entries(v.campos).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k,
+    k === 'anexos' ? JSON.stringify(Object.entries(x).sort(([a], [b]) => a.localeCompare(b)).map(([c, a]) => [c, a.sha256])) : normal(x)]));
   return createHash('sha256').update(JSON.stringify([v.uf, normal(v.municipio), Number(v.cartorio), v.tipo, v.pedido_por, campos, v.finalidade]))
     .digest('hex');
 }
@@ -390,7 +399,7 @@ async function andarTipoAteConfirmacao({ url, uf, alvo }) {
 }
 
 /** R$ 0: anda até a confirmação deste par e confere a tela. `TIPO_INDISPONIVEL`/`DADOS_RECUSADOS` são respostas. */
-export async function prepararCertidaoTipo(page, alvo) {
+export async function prepararCertidaoTipo(page, alvo, { enviar = enviarAnexos } = {}) {
   const v = validarAlvoTipo(alvo);
   if (!v) return { estado: 'PEDIDO_INVALIDO' };
   const uf = UFS_CERTIDAO[v.uf];
@@ -400,6 +409,11 @@ export async function prepararCertidaoTipo(page, alvo) {
   const postback = par.postback && Object.entries(par.postback.quando).every(([k, x]) => v.campos[k] === x)
     ? { evento: par.postback.evento, campo: par.postback.campo } : null;
   await page.goto(URL_ASSISTENTE, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  if (par.anexos) {
+    // Antes de andar o formulário, na mesma sessão: cada anexo vira um id que vai no hidden da tela.
+    const cookies = (await page.cookies('https://ridigital.org.br/FlashUpload/Uploadify.aspx')).map(({ name, value }) => `${name}=${value}`).join('; ');
+    Object.assign(portal, await enviar(v.campos.anexos, { cookie: cookies }));
+  }
   let r;
   try {
     r = await page.evaluate(andarTipoAteConfirmacao, { url: URL_ASSISTENTE, uf, alvo: {

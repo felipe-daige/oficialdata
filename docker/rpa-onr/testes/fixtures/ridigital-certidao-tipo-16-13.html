@@ -1,0 +1,791 @@
+
+
+<!DOCTYPE html>
+<html>
+
+<head><title>
+
+</title><meta name="robots" content="noindex, nofollow"><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" /><link href="https://fonts.googleapis.com/css2?family=Maven+Pro:wght@400;500;600;700&amp;family=Open+Sans:wght@300;400;600;700&amp;display=swap" rel="stylesheet" /><link href="Assets/lib/Bootstrap-4.5.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="../Content/bootstrap4_utilities.css" />
+    <link rel="stylesheet" href="../assets/css/swiper.min.css" />
+    <link rel="stylesheet" href="../assets/css/hamburgers.min.css" />
+    <link rel="stylesheet" href="../assets/css/estilo.css" />
+    <link href="Assets/css/Style.css" rel="stylesheet" />
+
+    <script src="Assets/lib/Jquery-3.5.1/dist/js/jquery-3.4.1.min.js" type="text/javascript"></script>
+    <script src="Assets/lib/jquery-mask-plugin-master/dist/jquery.mask.min.js"></script>
+    <script src="Assets/lib/Bootstrap-4.5.2/dist/js/bootstrap.min.js" type="text/javascript"></script>
+    <script src="Assets/js/CertidaoDigital.js" type="text/javascript"></script>
+    <script src="../assets/js/fontawesome/solid.min.js"></script>
+    <script src="../assets/js/fontawesome/regular.min.js"></script>
+    <script src="../assets/js/fontawesome/fontawesome.min.js"></script>
+
+    <script type="text/javascript">
+
+        $(document).ready(function () {
+
+            $('#form1').bind("keypress", function (e) {
+                if ((e.keyCode == 10) || (e.keyCode == 13)) {
+                    e.preventDefault();
+                }
+            });
+
+
+
+        });
+
+
+        (function (window) {
+            'use strict';
+
+            var noback = {
+
+                version: '0.0.1',
+                history_api: typeof history.pushState !== 'undefined',
+
+                init: function () {
+                    window.location.hash = '#no-back';
+                    noback.configure();
+                },
+
+                hasChanged: function () {
+                    if (window.location.hash == '#no-back') {
+                        window.location.hash = '#BLOQUEIO';
+                        if ($("#msgAviso").css('display') == 'none') {
+                            $("#msgAviso").slideToggle("slow");
+                        }
+                    }
+                },
+
+                checkCompat: function () {
+                    if (window.addEventListener) {
+                        window.addEventListener("hashchange", noback.hasChanged, false);
+                    } else if (window.attachEvent) {
+                        window.attachEvent("onhashchange", noback.hasChanged);
+                    } else {
+                        window.onhashchange = noback.hasChanged;
+                    }
+                },
+
+                configure: function () {
+                    if (window.location.hash == '#no-back') {
+                        if (this.history_api) {
+                            history.pushState(null, '', '#BLOQUEIO');
+                        } else {
+                            window.location.hash = '#BLOQUEIO';                            
+                            if ($("#msgAviso").css('display') == 'none') {
+                                $("#msgAviso").slideToggle("slow");
+                            }
+                        }
+                    }
+                    noback.checkCompat();
+                    noback.hasChanged();
+                }
+
+            };
+
+            
+            if (typeof define === 'function' && define.amd) {
+                define(function () { return noback; });
+            }
+            
+            else if (typeof module === 'object' && module.exports) {
+                module.exports = noback;
+            }
+            else {
+                window.noback = noback;
+            }
+            noback.init();
+        }(window));
+
+    </script>
+
+</head>
+<body id="bootstrap-overrides">
+
+    <a id="subirPaginaParaCima"></a>
+
+    <div class="loading2" style="display: none;">
+        <img src="Assets/images/loader.gif" />
+    </div>
+
+    <form name="form1" method="post" action="./Formulario.aspx" id="form1">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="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" />
+
+<script type="text/javascript">
+<!--
+var theForm = document.forms['form1'];
+if (!theForm) {
+    theForm = document.form1;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+// -->
+</script>
+
+
+
+<script src="../Scripts/WebForms/MsAjax/MicrosoftAjax.js" type="text/javascript"></script>
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="77F770AE" />
+<input type="hidden" name="__VIEWSTATEENCRYPTED" id="__VIEWSTATEENCRYPTED" value="" />
+
+        
+
+        <!-- Start Message Modal -->
+        <div class="modal fade sm emp modalCertidaoDigital" id="mdlMessage" data-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-body">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <i aria-hidden="true" class="fal fa-times"></i>
+                        </button>
+
+                        <div class="modal-content-text">
+                            <h1 class="modal-title">Ajuda</h1>
+
+                            <div id="divModalMessage"></div>
+
+                            <div class="d-flex justify-content-end mt-4">
+                                <button type="button" class="botao botao--normal" data-dismiss="modal">Fechar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!--End Message Modal -->
+        <section class="breadcrumbs mb-4  no-print">
+            <div class="breadcrumbs__pagina CertidaoDigital">
+                <div class="mainContainer">
+                    <div class="d-flex teste">
+                        <h2 id="txtTitle1" class="titleBreadcrumb mb-2 d-none">Certid&#227;o Digital</h2>
+                        <h1 id="txtTitle2" class="titleBreadcrumb">Confirmar Solicita&#231;&#227;o</h1>
+                    </div>
+                    <div class="wrapper">
+                        
+                            <a href="https://ridigital.org.br/downloads/SAEC_CertidaoDigital.pdf" class="linkComIcone" target="_blank">Manual<i class="fal fa-file-alt"></i></a>
+                        <input type="submit" name="btnPedidos" value="Visualizar Pedidos" onclick="window.top.location=&#39;lstPedidos.aspx&#39;;" language="javascript" id="btnPedidos" class="linkComIcone" />
+                        <input type="submit" name="btnRelFinanceiro" value="Relatório Financeiro" onclick="window.top.location=&#39;../Creditos/ExtratoCreditos.aspx&#39;;" language="javascript" id="btnRelFinanceiro" class="linkComIcone" />
+                        <input type="submit" name="btnEncerrarSessao" value="Sair" onclick="window.top.location=&#39;EncerrarSessao.aspx&#39;;" language="javascript" id="btnEncerrarSessao" class="linkComIcone" />
+                    </div>
+                </div>
+            </div>
+            <div class="breadcrumbs__infosUser">
+                <div class="mainContainer">
+                    <div id="welcomeuserinfo" name="welcomeuserinfo" class="welcome">
+                        
+                        <div class="wrapper">
+                            <p>
+                                <strong>e-CPF:</strong> F.
+                            </p>
+                            <p>
+                                <strong>Créditos:</strong> R$ 225,40
+                            </p>
+                            <p><strong>Último acesso:</strong> às 11:50 - 03/12/2026</p>
+                        </div>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+        </section>
+
+        <div class="mainContainer no-print">
+            <div id="pnlBreadcrumb">
+	
+
+                
+
+
+<div class="status-bar-wrap">
+    <ul>
+        <li id="Breadcrumb_liStep1" class="active">
+            <p>Escolher Estado</p>
+            <div class="bar">
+                <span>1</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep2" class="active">
+            <p>Condições do Serviço</p>
+            <div class="bar">
+                <span>2</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep3" class="active">
+            <p>Cartório</p>
+            <div class="bar">
+                <span>3</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep4" class="active">
+            <p>Solicitação</p>
+            <div class="bar">
+                <span>4</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep5" class="active">
+            <p>Confirmação</p>
+            <div class="bar">
+                <span>5</span>
+            </div>
+        </li>
+        <li id="Breadcrumb_liStep6">
+            <p>Protocolo</p>
+            <div class="bar">
+                <span>6</span>
+            </div>
+        </li>
+    </ul>
+</div>
+                
+
+            
+</div>
+        </div>
+
+        <div class="boxFuncaoPagina__boxFiltro text-center py-0">
+            <div class="mainContainer">
+                
+                <h2 id="txtHighlight" class="title3 my-5">Verifique e confirme a sua solicita&#231;&#227;o</h2>
+            </div>
+        </div>
+
+        <div class="mainContainer">
+
+            <div id="message">
+            </div>
+
+            <div id="pnlContent">
+	
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+
+<style>
+    .div-cartao {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        background-color: #e3e3e3;
+        padding: 10px 20px;
+    }
+
+    .card-form {
+        width: 310px;
+        margin: 10px 20px;
+    }
+
+    .lblCardInfo {
+        font-family: 'Cuprum', Arial, Helvetica, sans-serif, sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 2px !important;
+    }
+
+
+    #label-cardcvc {
+        margin-left: 150px;
+    }
+
+    .card {
+        width: 270px;
+        height: 160px;
+        background-color: #555;
+        margin-left: 15px;
+        margin: 20px 0px 10px;
+        overflow: hidden;
+        z-index: 1;
+        -webkit-border-radius: 6px;
+        -moz-border-radius: 6px;
+        border-radius: 6px;
+        -webkit-box-shadow: 0 15px 24px rgba(37, 44, 65, 0.32);
+        -moz-box-shadow: 0 15px 24px rgba(37, 44, 65, 0.32);
+        box-shadow: 0 15px 24px rgba(37, 44, 65, 0.32);
+    }
+
+    .card-content {
+        width: 100%;
+        height: 150px;
+        padding: 23px;
+        z-index: 1;
+    }
+
+    #logo-cartao {
+        position: relative;
+        margin-top: -30px;
+        left: 180px;
+    }
+
+    #chip-cartao {
+        position: relative;
+        right: 52px;
+        margin-top: 15px;
+    }
+
+    #Confirmacao_ddlCartaoVencimentoMes {
+        margin-right: 10px;
+    }
+
+
+    .formSpace {
+        margin-bottom: 5px;
+    }
+
+    .dvVencimento {
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .dvVencColumn {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .panelMt {
+        margin-top: 10px;
+    }
+
+    .grid-centralizar {
+        text-align: center;
+    }
+
+    .info-highlight {
+        margin-bottom: 0;
+    }
+
+    .table thead, .table .titulo {
+        background-color: #09235b !important;
+    }
+
+        .table thead th, .table .titulo th, .table thead td, .table .titulo td {
+            color: rgba(255, 255, 255, .8);
+            font-size: 1.5rem;
+            font-weight: 400;
+            line-height: 2rem;
+        }
+
+    .table tbody {
+        background-color: #fff;
+    }
+
+        .table tbody td {
+            color: #09235b;
+            font-weight: 600;
+        }
+
+    .table svg {
+        display: block;
+        font-size: 2.2rem;
+        margin: 0 auto;
+        text-align: center;
+    }
+
+    .table td, .table th {
+        padding: 1rem;
+        vertical-align: middle !important;
+    }
+
+    .table span.center-icon {
+        display: block;
+        text-align: center;
+    }
+
+    .table span.center-checkbox {
+        display: flex;
+        justify-content: center;
+    }
+
+    .table .deletar-usuario svg {
+        color: #ff006f;
+        font-size: 2.2rem;
+    }
+
+    .table--pesquisaBens svg {
+        color: #ff006f;
+    }
+
+    .table--pesquisaSeic svg {
+        color: #0cf;
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const concluirBtn = document.getElementById("Confirmacao_btnConcluirPedido"); 
+
+        if (concluirBtn) {
+            concluirBtn.addEventListener("click", function () {
+                const botoesPagamento = document.querySelectorAll("a.botao-forma-pagamento");
+
+                botoesPagamento.forEach(function (link) {
+                    link.style.pointerEvents = "none"; 
+                    link.style.opacity = "0.6"; 
+                    link.style.cursor = "default"; 
+                });
+            });
+        }
+    });
+</script>
+
+<script language="JavaScript" type="text/javascript">
+    
+</script>
+
+<div class="boxConfirmacaoPedido">
+    <h3>Confirmação do pedido</h3>
+    <p>
+        Antes de concluir o pedido, verifique se os dados preenchidos estão corretos, clicando em <strong>Detalhes</strong> e em seguida informe a finalidade do pedido de Certidão, clique em <strong>Concluir pedido</strong>.
+    </p>
+    <br/>
+    <p>
+        Para cancelar uma solicitação preenchida erroneamente, clique em <strong>Excluir</strong>.
+    </p>
+</div>
+
+
+<div class="form-group">
+    <div class="d-flex align-items-md-end justify-content-center justify-content-md-end">
+        <input type="submit" name="Confirmacao:btnAdicionarNovaCertidao" value="Adicionar Nova Certidão" id="Confirmacao_btnAdicionarNovaCertidao" class="botao botao--normal mb-0 mr-2" />
+    </div>
+</div>
+
+<div style="overflow-y: auto; max-height: 350px;">
+    <div id="table-responsive">
+        <div>
+		<table class="table table-bordered table-striped" cellspacing="0" rules="all" border="1" id="Confirmacao_gdvConfirmacao" style="width:100%;border-collapse:collapse;">
+			<tr class="titulo" style="font-weight:bold;">
+				<th class="grid-centralizar" scope="col">Detalhes</th><th class="grid-centralizar" scope="col">Nº</th><th class="grid-centralizar" scope="col">Nome do Cart&#243;rio - UF</th><th class="grid-centralizar" scope="col">Tipo de Certid&#227;o</th><th class="grid-centralizar" scope="col">Tipo do Pedido</th><th class="grid-centralizar" scope="col">Prazo</th><th class="grid-centralizar" scope="col">Valor</th><th class="grid-centralizar" scope="col">Excluir</th>
+			</tr><tr>
+				<td class="grid-centralizar">
+                        <a id="Confirmacao_gdvConfirmacao__ctl2_lkbDetalhes" href="javascript:__doPostBack(&#39;Confirmacao$gdvConfirmacao$_ctl2$lkbDetalhes&#39;,&#39;&#39;)">
+                        <img src="Assets/Images/pasta.gif" border="0" />
+                        </a>
+                    </td><td class="grid-centralizar">
+                        <span id="Confirmacao_gdvConfirmacao__ctl2_Label1">1</span>
+                    </td><td class="grid-centralizar">01&#186; - FLORIAN&#211;POLIS - SC</td><td class="grid-centralizar">Usucapi&#227;o</td><td class="grid-centralizar">Para Fins de Usucapi&#227;o</td><td class="grid-centralizar">5 Dia(s) &#250;tel(eis)</td><td class="grid-centralizar" align="center" style="width:15%;">
+                        <span id="Confirmacao_gdvConfirmacao__ctl2_Label2">R$ 105,59</span>
+                    </td><td class="grid-centralizar" align="center" style="width:5%;">
+                        <a id="Confirmacao_gdvConfirmacao__ctl2_lkbExcluir" href="javascript:__doPostBack(&#39;Confirmacao$gdvConfirmacao$_ctl2$lkbExcluir&#39;,&#39;&#39;)">
+                        <img src="Assets/Images/excluir.gif" border="0" />
+                        </a>
+                    </td>
+			</tr><tr>
+				<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td class="grid-centralizar">Total</td><td class="grid-centralizar">R$ 105,59</td><td>&nbsp;</td>
+			</tr>
+		</table>
+	</div>
+    </div>
+</div>
+
+
+
+<p style="display: flex; flex-direction: row; justify-content: space-between">
+    <span id="Confirmacao_lblObrigatorios" class="formTitle">* Campos obrigatórios</span>
+</p>
+
+<div class="form-row">
+    <div class="form-group d-flex flex-column col-xs-12">
+        <span id="Confirmacao_lblTipoFinalidade" class="formTitle px-5">Informe a finalidade do pedido de certidão *</span>
+        <select name="Confirmacao:ddlTipoFinalidade" id="Confirmacao_ddlTipoFinalidade" class="input input--borda mr-7">
+		<option value="-1">(Selecione)</option>
+		<option value="1">Investiga&#231;&#227;o jur&#237;dico-econ&#244;mica para fins de avalia&#231;&#227;o de cr&#233;dito, solv&#234;ncia ou responsabilidade civil.</option>
+		<option value="2">Investiga&#231;&#227;o jur&#237;dica sobre o im&#243;vel, sua titularidade ou limita&#231;&#245;es ao direito de propriedade para fins de contrata&#231;&#227;o ou processamento de invent&#225;rio.</option>
+		<option value="3">Investiga&#231;&#227;o para instru&#231;&#227;o de processos judiciais ou administrativos.</option>
+		<option value="4">O solicitante da certid&#227;o digital &#233; titular de algum direito real registrado sobre o im&#243;vel.</option>
+		<option value="5">N&#227;o desejo declarar a finalidade, estando ciente de que esta poder&#225; ser exigida pelo Cart&#243;rio, nas situa&#231;&#245;es legalmente previstas.</option>
+
+	</select>
+        <a class="icon-link" >
+            <img id="Confirmacao_Image1" class="mt-2" title="Informe a finalidade do pedido para atender à Lei Geral de Proteção de Dados - LGPD (Provimento CNJ n. 134/2022, art. 45, §3º)." src="Assets/Images/question-mark.png" border="0" style="height:20px;width:20px;" />
+        </a>
+    </div>
+</div>
+
+<div id="Confirmacao_pnlPagamento" class="dvColum">
+		
+    <div class="boxConfirmacaoPedido">
+        <p>
+            O valor descrito acima é referente ao valor das custas e emolumentos cartorários, 
+        conforme estabelecido pela tabela de custas do Estado.
+        </p>
+    </div>
+
+    <div class="boxAlerta boxAlerta--full flex-column align-items-start my-5 msg-antifraude msg2">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-exclamation-triangle mr-3"></i>
+            <strong>IMPORTANTE</strong>
+        </div>
+        <p>
+            Antes de concluir qualquer pagamento, certifique-se de que o nome do beneficiário corresponde a <b class="ONR-highlight">Operador Nacional do Serviço Eletrônico de Imóveis - ONR.</b>
+            <br />
+            <br />
+            Para sua segurança:<br />
+            <br />
+
+            <b>Verifique o nome</b>: Sempre confirme o nome ou razão social que aparece na cobrança.<br />
+
+            <b>Cuidado com links suspeitos</b>: Evite clicar em links recebidos por mensagens não solicitadas.
+                    <br />
+            Se tiver dúvidas, <b>não efetue o pagamento</b>. Entre em contato diretamente com o Suporte <b>RI DIGITAL</b> pelos canais oficiais disponíveis em nosso site.
+                    <br /><br />
+            <b>Sua atenção é a melhor defesa contra fraudes</b>.
+        </p>
+    </div>
+
+    <div class="formasPagamento my-0">
+        <h2 class="title3">Formas de Pagamento</h2>
+        <p class="text2">Selecione uma forma de pagamento clicando nas opções abaixo:</p>
+
+    <div class="dvRow d-flex flex-column">
+        <div id="Confirmacao_pnlFormaPagamento" class="dvOptCheck" style="justify-content: center; margin: 0;">
+			
+                <div class="formasPagamento__botoes">
+                    <a id="Confirmacao_btnSaldoCreditos" class="botao-forma-pagamento saldo btn-pagamento" href="javascript:__doPostBack(&#39;Confirmacao$btnSaldoCreditos&#39;,&#39;&#39;)">
+                <i class="fas fa-badge-dollar"></i>
+                    Saldo em Créditos
+                    </a>
+                    <a id="Confirmacao_BtnPix" class="botao-forma-pagamento pix btn-pagamento" href="javascript:__doPostBack(&#39;Confirmacao$BtnPix&#39;,&#39;&#39;)"></a>
+                    <a id="Confirmacao_btnBoletoBancario" class="botao-forma-pagamento boleto btn-pagamento" href="javascript:__doPostBack(&#39;Confirmacao$btnBoletoBancario&#39;,&#39;&#39;)">
+                        <i class="fas fa-barcode-alt"></i>
+                          Boleto Bancário
+                    </a>
+
+                    <a id="Confirmacao_btnCartaoCreditoSipe" class="botao-forma-pagamento cartao btn-pagamento" href="javascript:__doPostBack(&#39;Confirmacao$btnCartaoCreditoSipe&#39;,&#39;&#39;)">
+                        <i class="fas fa-credit-card"></i>
+                          Cartão de Crédito
+                    </a>
+                </div>
+        
+		</div>
+        
+        
+
+         
+        
+        <div class="boxFuncaoPagina__tabela">
+            <p class="title5 mb-4">Informações de Pagamento</p>
+             <div class="table-responsive">
+                   <table cellpadding="0" cellspacing="0" class="table table-bordered table-hover table--pesquisaBens">
+                                
+                           <tr style="font-weight: bold" class="titulo">
+                                <td>Forma de Pagamento</td>
+                                    <td>Faixa de Valores</td>
+                                    <td>Prazo de Compensação</td>
+                                </tr>
+                                <tr>
+                                    <td>Saldo em Créditos</td>
+                                    <td>A partir de R$ 0,01</td>
+                                    <td>Imediato</td>
+                                </tr>
+                                <tr>
+                                    <td><span style="text-transform:uppercase;">Pix</span></td>
+                                    <td>A partir de R$ 0,01</td>
+                                    <td>A partir da confirmação de pagamento do banco emissor</td>
+                                </tr>
+                                <tr>
+                                    <td>Boleto Bancário</td>
+                                    <td>A partir de R$ 10,00 com acréscimo de R$ 0,45 por boleto emitido</td>
+                                    <td>Em até 48h úteis</td>
+                                </tr>
+                                <tr>
+                                    <td>Cartão de Crédito</td>
+                                    <td>A partir de R$ 0,01, com acréscimo dos respectivos juros</td>
+                                    <td>A partir da aprovação de pagamento com o cartão de crédito</td>
+                                </tr>
+                            </table>
+                        </div>
+        </div>
+    </div>
+
+    </div>
+
+
+
+	</div>
+
+
+
+
+
+
+
+<div id="Confirmacao_pnlInformacoesPagamento">
+		
+
+    <div class="boxConfirmacaoPedido dvInformations panelMt">
+        <p>
+           <!--As formas de pagamento serão disponíbilizadas conforme as informações na tabela.<br />-->
+            Não é necessário o envio do comprovante de pagamento para a RI Digital. Após a compensação 
+            do pagamento o pedido será encaminhado para o Cartório de Registro de Imóveis, quando 
+            se iniciará a contagem do prazo para envio das certidões.
+        </p>
+        </div>
+    <table cellpadding="0" cellspacing="0" class="table table-bordered table-striped mb-3 d-none" width="100%">
+        <tbody>
+            <tr class="titulo">
+                <td align="center">De</td>
+                <td align="center">Até</td>
+                <td>Formas de Pagamentos</td>
+            </tr>
+            <tr>
+                <td align="center">R$ 4,50</td>
+                <td align="center">R$ 10,00</td>
+                <td>Somente pagamento com pix.</td>
+            </tr>
+            <tr>
+                <td colspan="2" align="center">Acima de R$ 10,00</td>
+                <td>Pagamento com pix ou boleto bancário</td>
+            </tr>
+        </tbody>
+    </table>
+
+
+	</div>
+
+<div class="row"></div>
+
+<div class="form-group">
+
+    <div class="d-flex justify-content-center justify-content-md-end my-4 flex-column flex-md-row">
+
+        
+
+        <input type="submit" name="Confirmacao:btnCancelarPedido" value="Cancelar Pedido" id="Confirmacao_btnCancelarPedido" class="botaoOutlined mb-3 mb-md-0 mr-2" onBlur="blurActions(this);" />
+
+        <input type="button" name="Confirmacao:btnConcluirPedido" value="Concluir Pedido" id="Confirmacao_btnConcluirPedido" disabled="disabled" class="botao botao--normal mb-3 mb-md-0" onBlur="blurActions(this);" />
+
+    </div>
+</div>
+
+<div id="scripts">
+    <script type="text/javascript">
+
+        var validateForm = function () {
+            var finalidade = $('#Confirmacao_ddlTipoFinalidade').val();
+
+            if (finalidade == '-1') {
+                alert('Por favor informar a finalidade!');
+                return false;
+            }
+
+            return true;
+        }
+
+        this.fillCard = function (element, label) {
+            var $target = $('#' + label);
+
+            var mes = $('#Confirmacao_ddlCartaoVencimentoMes').val();
+            var ano = $('#Confirmacao_ddlCartaoVencimentoAno').val();
+
+            if (label == 'label-cardnumber') {
+                $target.empty().append($(element).val());
+            }
+
+            if (label == 'label-cardname') {
+                $target.empty().append($(element).val());
+            }
+
+            if (label == 'label-cardexpiration') {
+                $target.empty().append(mes + '/' + ano);
+            }
+
+            if (label == 'label-cardcvc') {
+                $target.empty().append($(element).val());
+            }
+        };
+
+        this.redirecionarSaldoInsuficiente = function () {
+            alert('Não foi possível continuar. Saldo insuficiente.');
+
+            window.top.location = '../Convenios/ListagemPedidos.aspx?sdc=1';
+        };
+
+        this.alterarMascaraCartao = function (numero) {
+
+            var $txtNumCartao = $('#Confirmacao_txtCartaoNumero');
+            var $txtCodCartao = $('#Confirmacao_txtCodigoVerificador');
+
+            if (numero.length > 0) {
+                if (numero.substr(0, 1) == 3) {
+                    $txtNumCartao.mask('0000 000000 00000');
+                    $txtCodCartao.mask('0000');
+                }
+                else {
+                    $txtNumCartao.mask('0000 0000 0000 0000');
+                    $txtCodCartao.mask('000');
+                }
+            }
+        }
+
+        $(document).ready(function () {
+
+            var $txtNumeroCartao = $('#Confirmacao_txtCartaoNumero');
+
+             $txtNumeroCartao.focus(function () {
+
+                 $txtNumeroCartao.unmask();
+
+            });
+
+            $txtNumeroCartao.keypress(function () {
+
+                var numero = $txtNumeroCartao.val();
+
+                alterarMascaraCartao(numero);
+
+            });
+
+            $txtNumeroCartao.blur(function () {
+
+                var numero = $txtNumeroCartao.val();
+
+                alterarMascaraCartao(numero);
+
+                fillCard($txtNumeroCartao, 'label-cardnumber');
+
+            });
+
+        })
+
+
+
+    </script>
+
+</div>
+
+                
+                
+            
+</div>
+
+        </div>
+
+    </form>
+
+</body>
+</html>
