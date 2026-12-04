@@ -193,6 +193,9 @@ Route::prefix('v1')
             Route::post('/orcamento/certidao/{chave}', 'cotarCertidao')->where('chave', $tipos)->name('certidao.cotar');
             Route::get('/orcamento/certidao/cotacoes/{id}', 'cotacaoCertidao')->where('id', '[0-9]+')->name('certidao.cotacao');
             Route::post('/documentos/certidao/{chave}', 'pedirCertidao')->where('chave', $tipos)->name('certidao.pedir');
+            // Cadeia dominial (F3): orçamento do cartório e aprovação.
+            Route::post('/documentos/cadeia', 'pedirCadeia')->name('cadeia.pedir');
+            Route::post('/documentos/{protocolo}/aprovar', 'aprovar')->where('protocolo', '[0-9]+')->name('cadeia.aprovar');
             Route::get('/documentos/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
             Route::get('/documentos/{protocolo}/arquivo', 'arquivo')->where('protocolo', '[0-9]+')->name('arquivo');
         });

@@ -81,6 +81,21 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
   provedor, número de pedido, protocolo de documento), `em_conferencia = true` e `devolvido = 0`.
 - O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é `processando`.
 
+### Cadeia dominial: "quem foi dono antes" (F3, 03/12/2026)
+
+Sem preço antes do pedido: o cartório orça em até 3 dias úteis e o orçamento vale 2 dias (`OrcamentoCadeiaDominial`).
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/documentos/cadeia` | pede o orçamento: `imovel{matricula,cartorio,municipio,uf}`, `finalidade` (1 a 3), `solicitante`, `referencia`; `202` com `protocolo` | não |
+| `GET /v1/documentos/{protocolo}` | mais três status: `aguardando_orcamento`, `orcado` (com `orcamento{taxa, execucao, emolumento, total, desconto_sobre, piso, versao, vence_em}`) e `cancelado` (venceu ou o cartório encerrou, nada cobrado) | não |
+| `POST /v1/documentos/{protocolo}/aprovar` | `versao`, `emolumento_max`; aprova sem débito e segue para o pagamento ao cartório | não (conta isenta) |
+
+- Preço do Gratuito: taxa 59,90 + execução 0,48 + o emolumento orçado; `piso` 29,90 (`api.onr_taxas`).
+- O parceiro só aprova depois que o cliente dele pagou. O teto do dia vale na aprovação.
+- Aprovado e não pago ao cartório (o robô provou que não clicou): `falhou` com tudo de volta. Falha depois do
+  pagamento ao cartório: `falhou` em conferência. A quitação (`btnConcluir`) nunca foi medida: o primeiro pedido é a medição.
+
 ### Certidões por tipo do RI Digital (F2, 03/12/2026)
 
 As certidões por tipo (ônus, propriedade, vintenária e as demais de `CertidoesRiTipo`, só as abertas) têm a
@@ -107,6 +122,7 @@ Corpo: `uf`, `municipio`, `cartorio`, `pedido_por`, `campos{}` (os do par em `Ce
 
 ## Log
 
+- 2026-12-03: cadeia dominial para parceiro isento (orçamento do cartório, aprovação sem débito). Nenhum pedido real.
 - 2026-12-03: certidões por tipo para parceiro isento (cotação assíncrona, confirmação sem débito). Nenhum pedido real.
 - 2026-12-03: documentos do ONR para parceiro isento (pesquisa prévia, matrícula, inteiro teor). Nenhum
   pedido real ainda.

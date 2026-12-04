@@ -90,6 +90,53 @@ class DocumentosApiController extends Controller
         return RespostaApi::erroTransporte(404, 'Protocolo ou documento não encontrado.', [], $request);
     }
 
+    public function pedirCadeia(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $request->validate([
+            'referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'imovel.matricula' => ['required', 'string', 'max:30'],
+            'imovel.cartorio' => ['required', 'string', 'max:10'],
+            'imovel.municipio' => ['required', 'string', 'max:100'],
+            'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+            'finalidade' => ['nullable', Rule::in(['1', '2', '3'])],
+            'solicitante.documento' => ['required', 'string', 'max:20'],
+            'solicitante.nome' => ['required', 'string', 'min:3', 'max:200'],
+        ]);
+
+        try {
+            $lote = $this->documentos->pedirCadeia($this->conta(), $dados, (string) $dados['referencia']);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$this->projetar($lote)],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    public function aprovar(Request $request, string $protocolo): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $request->validate(['versao' => ['required', 'string', 'max:64'], 'emolumento_max' => ['required', 'numeric', 'min:0']]);
+        $lote = $this->documentos->doProtocolo($this->conta(), $protocolo);
+        if ($lote === null) {
+            return $this->naoEncontrado($request);
+        }
+
+        try {
+            $lote = $this->documentos->aprovar($this->conta(), $lote, (string) $dados['versao'], (float) $dados['emolumento_max']);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Aprovação recusada.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Aprovação aceita.', data: [$this->projetar($lote)],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
     public function cotarCertidao(Request $request, string $chave): JsonResponse
     {
         if (($negado = $this->porta($request)) !== null) {
@@ -171,6 +218,8 @@ class DocumentosApiController extends Controller
             'em_conferencia' => $s['em_conferencia'],
             'prazo' => $s['prazo'],
             'documento_url' => $s['status'] === 'pronto' ? "/v1/documentos/{$lote->id}/arquivo" : null,
+            // Cadeia dominial orçada: o valor que o cliente do parceiro aprova.
+            'orcamento' => $s['orcamento'] ?? null,
         ];
     }
 
