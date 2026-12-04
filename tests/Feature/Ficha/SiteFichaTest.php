@@ -205,8 +205,9 @@ it('documentos avulsos: os à venda com Pedir e os outros em breve, sem botão e
         ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-previa/pedir"', false)
         ->assertSeeInOrder(['Matrícula do imóvel', 'R$ 29,90 + cartório', 'Certidão de inteiro teor', 'R$ 39,90 + cartório'], false)
         ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-onus/pedir"', false)->assertSee('href="'.FICHA_HOST.'/documentos/outras-certidoes/pedir"', false)
-        ->assertSee('Quem foi dono antes')->assertSee('Em breve')
-        ->assertDontSee('/documentos/quem-foi-dono/pedir', false);
+        ->assertSee('href="'.FICHA_HOST.'/documentos/quem-foi-dono/pedir"', false)
+        ->assertSee('Pesquisa qualificada')->assertSee('Em breve')
+        ->assertDontSee('/documentos/pesquisa-qualificada/pedir', false);
     expect($r->getContent())->not->toContain('—');
 
     config(['app.ficha_compra' => false]);
@@ -221,7 +222,7 @@ it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve nã
     $this->get(FICHA_HOST.'/documentos/pesquisa-previa/pedir')->assertOk()
         ->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[finalidade]"', false)->assertSee('name="uf"', false)
         ->assertDontSee('name="imovel[matricula]"', false);
-    $this->get(FICHA_HOST.'/documentos/quem-foi-dono/pedir')->assertNotFound();
+    $this->get(FICHA_HOST.'/documentos/pesquisa-qualificada/pedir')->assertNotFound();
     $this->get(FICHA_HOST.'/documentos/qualquer/pedir')->assertNotFound();
 
     config(['app.ficha_compra' => false]);

@@ -480,3 +480,10 @@ it('no papel oficialdata o documento avulso recusa antes do Pix', function () {
     expect(fn () => app(PedidoFichaService::class)->cotar(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']], 'documento-matricula'))
         ->toThrow(RuntimeException::class, 'Este documento ainda não está à venda.');
 });
+
+it('no papel oficialdata a cadeia dominial recusa antes de pedir o orçamento', function () {
+    expect(fn () => app(PedidoFichaService::class)->pedirOrcamento(['imovel' => ['matricula' => '1000', 'cartorio' => '1', 'municipio' => 'Taquaritinga', 'uf' => 'SP'],
+        'comprador' => ['nome' => 'Ana', 'email' => 'ana@exemplo.com', 'documento' => '52998224725']], '10.0.0.1', 'teste'))
+        ->toThrow(RuntimeException::class, 'Este documento ainda não está à venda.');
+    expect(App\Models\FichaPedido::count())->toBe(0);
+});

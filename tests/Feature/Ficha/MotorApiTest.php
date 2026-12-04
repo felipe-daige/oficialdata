@@ -63,6 +63,8 @@ beforeEach(function () {
         'cotacao' => ['cotacao' => 77, 'status' => 'cotada', 'taxa' => 39.9, 'execucao' => 0.0, 'nosso' => 39.9, 'emolumento' => 57.57, 'total' => 97.47,
             'desconto_sobre' => 39.9, 'piso' => 19.9, 'versao' => 'v1', 'prazo' => 'em até 5 dias úteis', 'liberado' => true, 'motivo' => null],
         'pedir_cert' => [202, motorResposta(['protocolo' => '900', 'status' => 'processando'], 202)],
+        'pedir_cadeia' => [202, motorResposta(['protocolo' => '900', 'referencia' => 'x', 'status' => 'aguardando_orcamento'], 202)],
+        'aprovar' => [202, motorResposta(['protocolo' => '900', 'status' => 'processando'], 202)],
         'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 173.1, 'em_conferencia' => false, 'documento_url' => null, 'documento_expira_em' => null]];
     Http::preventStrayRequests();
     Http::fake(function ($r) {
@@ -73,6 +75,8 @@ beforeEach(function () {
         }
 
         return match (true) {
+            str_ends_with($u, '/v1/documentos/cadeia') => Http::response($m['pedir_cadeia'][1], $m['pedir_cadeia'][0]),
+            str_ends_with($u, '/v1/documentos/900/aprovar') => Http::response($m['aprovar'][1], $m['aprovar'][0]),
             str_contains($u, '/v1/orcamento/certidao/cotacoes/') => Http::response(motorResposta($m['cotacao'])),
             str_contains($u, '/v1/orcamento/certidao/') => Http::response(motorResposta(['cotacao' => 77, 'status' => 'cotando'], 202), 202),
             str_contains($u, '/v1/documentos/certidao/') => Http::response($m['pedir_cert'][1], $m['pedir_cert'][0]),
@@ -469,4 +473,96 @@ it('certidão pela tela: cotar responde cotando com o endereço da consulta, que
     $this->getJson($h.'/documentos/certidao-onus/cotacao/77')->assertOk()->assertJson(['cotando' => true]);
     motorApi(['cotacao' => ['cotacao' => 77, 'status' => 'vencida']]);
     $this->getJson($h.'/documentos/certidao-onus/cotacao/77')->assertStatus(422)->assertJson(['erro' => 'O preço venceu. Veja o valor de novo.']);
+});
+
+function motorCadeiaDados(): array
+{
+    return ['imovel' => ['matricula' => '1000', 'cartorio' => '1', 'municipio' => 'Taquaritinga', 'uf' => 'SP'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']];
+}
+
+function motorCadeiaOrcado(array $s = []): void
+{
+    motorApi(['status' => array_replace(['protocolo' => '900', 'status' => 'orcado', 'motivo' => null, 'devolvido' => 0, 'preco' => 214.34, 'em_conferencia' => false,
+        'prazo' => null, 'documento_url' => null, 'orcamento' => ['taxa' => 59.9, 'execucao' => 0.48, 'nosso' => 60.38, 'emolumento' => 153.96, 'total' => 214.34,
+            'desconto_sobre' => 59.9, 'piso' => 29.9, 'versao' => 'v9', 'vence_em' => now()->addDays(2)->toIso8601String()]], $s)]);
+}
+
+it('cadeia: pedir o orçamento cria o pedido sem Pix e manda à OficialData na hora', function () {
+    $p = $this->svc->pedirOrcamento(motorCadeiaDados(), '10.0.0.1', 'teste');
+
+    expect($p->status)->toBe(FichaPedido::AGUARDANDO_ORCAMENTO)->and($p->valor)->toBe(0.0)->and($p->pagamento_id)->toBeNull()
+        ->and($p->fresh()->protocolo_oficialdata)->toBe(900)->and($p->produto)->toBe('documento-quem-foi-dono');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/cadeia') && $r['referencia'] === 'ficha-'.$p->id
+        && $r['imovel']['matricula'] === '1000' && $r['solicitante']['documento'] === '52998224725');
+    Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/v3/payments'));
+    Notification::assertSentTo($p->autor, App\Notifications\Ficha\OrcamentoFichaNotification::class, fn ($n) => $n->tipo === 'pedido');
+});
+
+it('cadeia: o orçamento chega, vira orçado com o desconto do plano e avisa uma vez', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'credits' => 0, 'cpf' => '52998224725']);
+    app(App\Services\Accounts\AccountService::class)->ensureForOwner($u);
+    AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'ficha_imobiliaria')->value('id'),
+        'status' => AccountSubscription::STATUS_ATIVA, 'ciclo' => 'mensal', 'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 499,
+        'asaas_subscription_id' => 'sub_cad', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+    $p = $this->svc->pedirOrcamento(array_diff_key(motorCadeiaDados(), ['comprador' => 1]), '10.0.0.1', 'teste', $u);
+    motorCadeiaOrcado();
+
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::ORCADO)->and($p->valor)->toBe(202.36)->and($p->emolumento)->toBe(153.96)
+        ->and($p->dados['orcamento']['versao'])->toBe('v9');
+    Notification::assertSentToTimes($u, App\Notifications\Ficha\OrcamentoFichaNotification::class, 2); // o pedido e o orçamento
+});
+
+it('cadeia: aprovar gera o Pix; pago, debita e aprova na OficialData uma vez, com a versão e o teto', function () {
+    $p = $this->svc->pedirOrcamento(motorCadeiaDados(), '10.0.0.1', 'teste');
+    motorCadeiaOrcado();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p = $this->svc->aprovar($p->fresh());
+    expect($p->status)->toBe(FichaPedido::AGUARDANDO_PAGAMENTO)->and($p->valor)->toBe(214.34)->and((float) $p->pagamento->valor)->toBe(214.34);
+    motorPagar($p);
+    motorApi(['status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 214.34, 'em_conferencia' => false]]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(0.0);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/900/aprovar') && $r['versao'] === 'v9' && (float) $r['emolumento_max'] === 153.96);
+    expect(collect(Http::recorded(fn ($r) => str_ends_with($r->url(), '/aprovar')))->count())->toBe(1);
+});
+
+it('cadeia: aprovação recusada depois do Pix devolve tudo e pede atenção', function () {
+    $p = $this->svc->pedirOrcamento(motorCadeiaDados(), '10.0.0.1', 'teste');
+    motorCadeiaOrcado();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $p = $this->svc->aprovar($p->fresh());
+    motorApi(['aprovar' => [422, ['code' => 422, 'errors' => ['O orçamento venceu. Faça um novo pedido.']]]]);
+    motorPagar($p);
+
+    expect($p->fresh()->status)->toBe(FichaPedido::ATENCAO)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(214.34);
+    Notification::assertSentToTimes($this->admin, PedidoFichaAtencaoAdmin::class, 1);
+});
+
+it('cadeia: vencido sem aprovação ou cancelado no cartório expira sem cobrança', function () {
+    $p = $this->svc->pedirOrcamento(motorCadeiaDados(), '10.0.0.1', 'teste');
+    motorApi(['status' => ['protocolo' => '900', 'status' => 'cancelado', 'motivo' => 'O orçamento venceu sem aprovação.', 'devolvido' => 0, 'preco' => 0, 'em_conferencia' => false]]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EXPIRADO)->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(0.0);
+    Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/v3/payments'));
+});
+
+it('cadeia: aprovar antes do orçamento, ou com o orçamento vencido, recusa sem Pix', function () {
+    $p = $this->svc->pedirOrcamento(motorCadeiaDados(), '10.0.0.1', 'teste');
+    expect(fn () => $this->svc->aprovar($p->fresh()))->toThrow(RuntimeException::class, 'O cartório ainda não informou o valor.');
+
+    motorCadeiaOrcado(['orcamento' => ['taxa' => 59.9, 'execucao' => 0.48, 'nosso' => 60.38, 'emolumento' => 153.96, 'total' => 214.34,
+        'desconto_sobre' => 59.9, 'piso' => 29.9, 'versao' => 'v9', 'vence_em' => now()->addHour()->toIso8601String()]]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->travel(2)->hours();
+    expect(fn () => $this->svc->aprovar($p->fresh()))->toThrow(RuntimeException::class, 'O orçamento venceu');
+    Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/v3/payments'));
 });
