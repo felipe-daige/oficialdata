@@ -30,9 +30,11 @@ it('apresenta a órbita com cadastro, mesa e catálogo real', function () {
     expect($html)->toContain('id="consultar"', 'id="modal-catalogo"', 'comprovante')
         ->toContain('Sua próxima análise', 'começa aqui.', 'Consultas pagas têm preço informado antes da contratação.')
         ->not->toContain('Conceito visual', 'data-live-achados', 'home-ao-vivo-motion')
-        ->and($xpath->query('//*[@class="who__item"]/h3')->item(0)->textContent)->toBe('Advocacia')
-        ->and($xpath->query('//*[@class="who__item"]/h3')->item(1)->textContent)->toBe('Imobiliárias')
-        ->and($xpath->query('//*[@class="who__item"]/h3')->item(2)->textContent)->toBe('Contabilidade');
+        ->and($xpath->query('//li[@class="publico"]/h3')->length)->toBe(10)
+        ->and($xpath->query('//li[@class="publico"]/h3')->item(0)->textContent)->toBe('Advocacia')
+        ->and($xpath->query('//li[@class="publico"]/h3')->item(1)->textContent)->toBe('Imobiliárias')
+        ->and($xpath->query('//li[@class="publico"]/h3')->item(9)->textContent)->toBe('Contabilidade')
+        ->and($xpath->query('//li[@class="publico"]//a[@data-termo-catalogo]')->length)->toBe(5);
     $dados = json_decode($xpath->query('//*[@id="catalogo-dados"]')->item(0)->textContent, true);
     expect($dados)->toHaveCount(count($catalogo));
     foreach (['consultas', 'investigacao', 'monitoramento', 'calculadoras', 'relatorios', 'escritorio', 'fiscal'] as $ferramenta) {

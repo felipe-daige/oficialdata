@@ -14,6 +14,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
+- [x] 04/12/2026 — "Para quem a OficialData foi feita?" (`partials/home/para-quem.blade.php`) passou de 3 para 10 públicos, cada um com ilustração de linha sobre fundo pontilhado e card inteiro clicável: Advocacia, Imobiliárias, Empresas e consultores, Investigadores e detetives, Despachantes e seguradoras, Bancos/financeiras/cobrança, Agronegócio e cooperativas, Construtoras e incorporadoras, Fornecedores de licitação e Contabilidade (por último, pela ordem de comunicação). Quem tem página leva a ela (verticais; relatórios; investigação); os demais abrem a busca do catálogo da home já filtrada (`data-termo-catalogo`: veículo, protesto, rural, imóvel, CND, todos com resultado). Cinco colunas a partir de 1180 px; abaixo, cards horizontais em duas ou uma coluna.
 - [x] 04/12/2026 — "Você poderá consultar" voltou a ser estático (pedido do Felipe, tudo visível sem clique), agora em cards de cor única: ícone e título, divisória que some nas pontas, linha "Ideal para..." e itens com marca preenchida na cor da marca; degradê do card desce para azul leve (escuro: navy). Nenhum item leva selo de "em manutenção" ou "indisponível" (decisão do Felipe). Três colunas a partir de 1100 px, duas até 621, uma abaixo; alturas iguais. Substitui o índice + painel do mesmo dia.
 - [x] 04/12/2026 — "Você poderá consultar" deixou os seis cards coloridos: no desktop vira índice tipográfico dos assuntos à esquerda e um painel único à direita (hover, clique ou setas trocam; um fio liga o assunto ativo ao painel); abaixo de 900 px vira acordeão. Monocromático, sem ícones; "em manutenção" e "contratação indisponível" usam o selo `.state--soon`. Painel fechado é `data-fechado`, não `hidden`, porque o preflight do Tailwind força `[hidden]{display:none !important}` e o painel inativo precisa ocupar a célula para a seção não mudar de altura. Sem JS, `<noscript>` abre todos.
 - [x] 04/12/2026 — Processos judiciais e certidões judiciais têm cards separados com cinco exemplos em cada um.
@@ -59,6 +60,8 @@ usuário 1.
   conversar antes.**
 
 ## Log
+
+- 04/12/2026 — "Para quem" com 10 públicos ilustrados; 7 novos públicos levam a páginas existentes ou à busca filtrada do catálogo.
 
 - 04/12/2026 — Consultas da home de volta a cards estáticos (sem clique), substituindo o índice + painel.
 

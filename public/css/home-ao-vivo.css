@@ -117,18 +117,36 @@
 .home-live .catalog-tools { display: flex; gap: 12px; align-items: center; margin-top: 36px; flex-wrap: wrap; }
 .home-live .catalog-search { flex: 1 1 340px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--muted); font-size: 16px; }
 .home-live .catalog-search svg { width: 20px; height: 20px; }
-.home-live .who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.home-live .who__item { display: flex; flex-direction: column; align-items: flex-start; padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); transition: border-color .18s ease, transform .18s ease; }
-.home-live .who__item:hover, .home-live .who__item:focus-within { border-color: var(--line-strong); transform: translateY(-3px); }
-.home-live .who__icon { display: grid; place-items: center; width: 80px; height: 80px; margin-bottom: 26px; border-radius: 22px; background: var(--brand-soft); color: #1e4679; }
-.home-live .who__icon svg { width: 64px; height: 64px; }
-[data-theme="dark"] .home-live .who__icon { color: #94c5ff; }
-.home-live .who__item h3 { font-size: 24px; letter-spacing: -.025em; line-height: 1.3; }
-.home-live .who__item p { margin-top: 10px; margin-bottom: 24px; color: var(--muted); font-size: 16px; }
-.home-live .who__item .link { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; width: 100%; margin-top: auto; font-size: 16px; }
-.home-live .who__item .link > span[aria-hidden] { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; font-size: 20px; transition: background-color .18s ease; }
-.home-live .who__item .link:hover > span[aria-hidden] { background: var(--brand-soft); }
-@media (prefers-reduced-motion: reduce) { .home-live .who__item, .home-live .who__item .link > span[aria-hidden] { transition: none; transform: none; } }
+/* "Para quem a OficialData foi feita?": cada público com uma ilustração de linha sobre fundo
+   pontilhado. O card inteiro é clicável (o ::after do link cobre o card). */
+.home-live .publicos { --arte-cor: var(--brand); --arte-ponto: color-mix(in srgb, var(--brand) 20%, transparent); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+[data-theme="dark"] .home-live .publicos { --arte-cor: #94c5ff; --arte-ponto: color-mix(in srgb, #94c5ff 16%, transparent); }
+.home-live .publico { position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 20px; padding: 12px 20px 12px 12px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); transition: border-color .18s ease; }
+.home-live .publico:hover, .home-live .publico:focus-within { border-color: var(--line-strong); }
+.home-live .publico__arte { grid-row: 1 / -1; display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; color: var(--arte-cor); background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--arte-cor) 14%, transparent), transparent 65%), radial-gradient(var(--arte-ponto) 1px, transparent 1.4px) 0 0 / 12px 12px, var(--brand-soft); }
+.home-live .publico__arte svg { width: 64px; height: 64px; }
+.home-live .publico h3 { align-self: end; margin-top: 8px; font-size: 18px; line-height: 1.3; letter-spacing: -.015em; }
+.home-live .publico p { margin: 6px 0 10px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.home-live .publico__link { align-self: end; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; }
+.home-live .publico__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.home-live .publico__link:focus-visible { outline: none; }
+.home-live .publico:has(.publico__link:focus-visible) { outline: 2px solid #7fb0ff; outline-offset: 3px; }
+@media (min-width: 1180px) {
+  .home-live .publicos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .home-live .publico { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; padding: 10px 10px 18px; }
+  .home-live .publico__arte { grid-row: auto; aspect-ratio: auto; height: 132px; margin-bottom: 8px; }
+  .home-live .publico__arte svg { width: 88px; height: 88px; }
+  .home-live .publico h3, .home-live .publico p, .home-live .publico__link { padding-inline: 10px; }
+  .home-live .publico h3 { align-self: start; min-height: 2.6em; }
+}
+@media (max-width: 639px) {
+  .home-live .publicos { grid-template-columns: 1fr; gap: 12px; }
+  .home-live .publico { grid-template-columns: 88px minmax(0, 1fr); column-gap: 16px; padding: 10px 16px 10px 10px; border-radius: 20px; }
+  .home-live .publico__arte { border-radius: 14px; }
+  .home-live .publico__arte svg { width: 54px; height: 54px; }
+  .home-live .publico h3 { margin-top: 4px; font-size: 17px; }
+  .home-live .publico p { margin: 4px 0 6px; font-size: 14.5px; }
+}
 .home-live .prices { border-top: 1px solid var(--line); }
 .home-live .price { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 22px 4px; border-bottom: 1px solid var(--line); }
 .home-live .price h3 { font-size: 20px; letter-spacing: -.015em; }
@@ -176,14 +194,6 @@
   .home-live .index__row p { grid-column: 2; }
   .home-live .index__row .state { grid-column: 2; margin-top: 6px; }
   .home-live .groups { grid-template-columns: 1fr; }
-  .home-live .who { grid-template-columns: 1fr; }
-  .home-live .who { gap: 12px; }
-  .home-live .who__item { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 16px; padding: 20px; }
-  .home-live .who__icon { grid-column: 1; grid-row: 1 / span 3; align-self: start; width: 56px; height: 56px; margin: 0; border-radius: 16px; }
-  .home-live .who__icon svg { width: 48px; height: 48px; }
-  .home-live .who__item h3 { grid-column: 2; font-size: 22px; }
-  .home-live .who__item p { grid-column: 2; margin: 6px 0 12px; }
-  .home-live .who__item .link { grid-column: 2; }
   .home-live .price { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 20px 2px; }
   .home-live .price__who { grid-column: 1; }
   .home-live .price__quota { grid-column: 1; }

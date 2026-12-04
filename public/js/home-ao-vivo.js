@@ -24,6 +24,9 @@
                 results.innerHTML=found.length?`<div class="cat2__res-topo"><span><strong>${found.length}</strong> fontes encontradas</span><button type="button" class="link" data-abrir="modal-catalogo">Ver no catálogo completo</button></div>${found.slice(0,6).map(f=>`<div class="cat2__item"><strong>${escape(f.n)}</strong><small>${escape(f.o||f.g)} · ${escape(f.d)}</small><span>${f.p===0?'Grátis':(f.a?'a partir de ':'')+escape(money(f.p))}</span></div>`).join('')}`:'<p class="cat2__vazio">Nenhuma fonte com esse termo. Tente o nome do órgão ou o assunto.</p>';
             };
             on(input,'input',search);cat.querySelectorAll('[data-termo]').forEach(b=>on(b,'click',()=>{input.value=b.dataset.termo;search();input.focus({preventScroll:true});}));
+            // "Para quem": o público sem página própria leva à busca do catálogo já filtrada. O
+            // href (#fontes-home) faz a rolagem; sem foco no campo para não abrir o teclado no celular.
+            home.querySelectorAll('[data-termo-catalogo]').forEach(l=>on(l,'click',()=>{input.value=l.dataset.termoCatalogo;search();}));
             search();
         }
         // `document`, não `home`: a cópia do hero (partials/home/orbita) fica FORA de
