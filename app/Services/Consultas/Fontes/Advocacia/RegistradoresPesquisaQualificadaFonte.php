@@ -25,7 +25,9 @@ class RegistradoresPesquisaQualificadaFonte implements Fonte
 
     public function provider(): string
     {
-        return 'rpa';
+        // O mesmo nó do ONR da pesquisa prévia: execução nossa, cartórios faturam à parte. Classificado em
+        // `api.provedores_pagos`; sem isso a `FaixaPrecoApi` estoura para o card "em breve" da API.
+        return 'rpa_onr';
     }
 
     public function slug(): string
