@@ -1,28 +1,17 @@
-<section class="sec od-demo" id="consultar" data-demonstracao aria-labelledby="demo-titulo"><div class="wrap">
-  <header class="od-demo__cabecalho">
-    <div><p class="od-demo__sobretitulo">DO DADO À EVIDÊNCIA</p><h2 id="demo-titulo">Da consulta ao<br><span>comprovante.</span></h2></div>
-    <p>Encontre a informação. Entenda o resultado.<br>Confira o documento que veio da fonte.</p>
-  </header>
-  <div class="od-demo__jornada">
-  <nav class="od-demo__abas" aria-label="Etapas da consulta">
-    <a id="demo-aba-1" href="#demo-consultar" data-demo-aba="1"><span class="od-demo__numero" aria-hidden="true">01</span><span>Consultar<small>Comece pelo documento</small></span><span class="od-demo__seta" aria-hidden="true">→</span></a>
-    <a id="demo-aba-2" href="#demo-resultado" data-demo-aba="2"><span class="od-demo__numero" aria-hidden="true">02</span><span>Conferir<small>Entenda cada retorno</small></span><span class="od-demo__seta" aria-hidden="true">→</span></a>
-    <a id="demo-aba-3" href="#demo-comprovante" data-demo-aba="3"><span class="od-demo__numero" aria-hidden="true">03</span><span>Comprovante<small>Veja a evidência</small></span><span class="od-demo__seta" aria-hidden="true">↗</span></a>
-  </nav>
-  <div class="od-demo__palco">
-  <div class="od-demo__painel od-demo__entrada" id="demo-consultar" data-demo-etapa="1">
-    <div class="od-demo__texto"><span class="od-demo__etiqueta">01 / O ponto de partida</span><h3>Um documento.<br>O começo da análise.</h3><p>Consulte um CNPJ gratuitamente. Para CPF, processo ou OAB, entre com sua conta.</p><a class="link" href="{{ route('consulta') }}#catalogo" data-abrir="modal-catalogo">Explorar fontes e preços <span aria-hidden="true">↗</span></a><a class="od-demo__continuar" href="#demo-resultado" data-demo-proxima="2">Veja um resultado de exemplo <span aria-hidden="true">→</span></a></div>
-    <div class="od-demo__visual od-demo__visual--busca"><div class="od-demo__busca"><div class="od-demo__barra"><span class="od-demo__ponto" aria-hidden="true"></span> Sua próxima consulta</div><h4>Quem você quer consultar?</h4>@include('landing_page.partials.home.busca')</div></div>
-  </div>
-  <div class="od-demo__painel od-demo__resultado" id="demo-resultado" data-demo-etapa="2">
-    <div class="od-demo__texto"><span class="od-demo__etiqueta">02 / A informação com contexto</span><h3>A certidão, com<br>o resultado à vista.</h3><p>Confira o resultado, identifique o órgão emissor e abra o documento para ler os detalhes e o alcance da certidão.</p><a class="od-demo__acao" href="#demo-comprovante" data-demo-proxima="3">Conferir o comprovante <span aria-hidden="true">→</span></a><a class="link" href="{{ asset('images/landing/home/certidao-tjsp-civel-anonimizada.png') }}" target="_blank" rel="noopener">Ampliar certidão <span class="sr-only">com dados protegidos (nova aba)</span><span aria-hidden="true">↗</span></a></div>
-    <div class="od-demo__visual"><article class="od-demo__ficha" aria-label="Apresentação do resultado da certidão cível do TJSP com dados protegidos"><div class="od-demo__barra"><span>Resultado da certidão</span><span>Dados protegidos</span></div><div class="od-demo__ficha-corpo"><div class="od-demo__fonte"><span class="od-demo__icone" aria-hidden="true"><img src="{{ asset('images/orgaos/tjsp.png') }}" width="30" height="30" alt=""></span><div><h4>Certidão cível · TJSP</h4><p>Tribunal de Justiça de São Paulo</p></div></div><div class="od-demo__alerta od-demo__alerta--regular"><span aria-hidden="true">✓</span><div><strong>Nada consta</strong><p>Conforme o escopo da certidão</p></div></div><dl class="od-demo__dados"><div><dt>Pessoa consultada</dt><dd>Dados protegidos</dd></div><div><dt>Documento</dt><dd>CPF protegido</dd></div><div><dt>Tipo de certidão</dt><dd>Distribuições cíveis</dd></div><div><dt>Tribunal</dt><dd>São Paulo · 1º grau</dd></div></dl></div><a class="od-demo__evidencia" href="#demo-comprovante" data-demo-proxima="3"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14 3H6v18h12V7l-4-4Z M14 3v5h5M9 12h6m-6 4h6"/></svg> Certidão emitida pelo TJSP</span><span aria-hidden="true">→</span></a></article></div>
-  </div>
-  <div class="od-demo__painel od-demo__documento" id="demo-comprovante" data-demo-etapa="3">
-    <div class="od-demo__texto"><span class="od-demo__etiqueta">03 / A evidência em mãos</span><h3>O resultado tem<br>uma origem. Confira.</h3><p>Quando a fonte fornece um comprovante, você pode abrir o documento e conferir o que sustenta o resultado.</p><a class="od-demo__acao" href="{{ asset('images/landing/home/certidao-tjsp-civel-anonimizada.png') }}" target="_blank" rel="noopener">Abrir comprovante <span class="sr-only">do TJSP com dados protegidos (nova aba)</span><span aria-hidden="true">↗</span></a><p class="od-demo__aviso">Certidão real, com dados pessoais protegidos.</p></div>
-    <div class="od-demo__visual od-demo__visual--documento"><figure class="od-demo__papel"><a href="{{ asset('images/landing/home/certidao-tjsp-civel-anonimizada.png') }}" target="_blank" rel="noopener" aria-label="Ampliar certidão cível do TJSP com dados protegidos (nova aba)"><img src="{{ asset('images/landing/home/certidao-tjsp-civel-anonimizada.png') }}" alt="Certidão estadual de distribuições cíveis do TJSP, com brasão de São Paulo e selo de assinatura digital; dados pessoais e identificadores removidos" width="1429" height="2021" loading="lazy"></a><figcaption>Certidão cível · TJSP <span>Documento real · Dados protegidos ↗</span></figcaption></figure></div>
-  </div>
-  </div>
-  </div>
-  <footer class="od-demo__rodape"><p>Certidão real do TJSP, com dados pessoais removidos para demonstração.</p><div class="od-demo__acoes"><button type="button" class="od-demo__reproducao" data-demo-pausar aria-pressed="false" hidden><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path data-demo-simbolo d="M5 4h3v12H5zm7 0h3v12h-3z"/></svg><span>Pausar sequência</span></button><a href="#demo-consultar" data-demo-proxima="1">Fazer minha consulta <span aria-hidden="true">→</span></a></div></footer>
-</div></section>
+<section class="sec od-demo" id="consultar" aria-labelledby="demo-titulo">
+    <div class="wrap od-demo__colunas">
+        <div id="demo-consultar">
+            <div class="sec__head"><h2 id="demo-titulo">Faça sua consulta</h2></div>
+            @include('landing_page.partials.home.busca')
+            <a class="link" href="{{ route('consulta') }}#catalogo" data-abrir="modal-catalogo">Ver fontes e preços</a>
+        </div>
+        <article class="od-demo__exemplo" id="demo-comprovante">
+            <img src="{{ asset('images/landing/home/certidao-tjsp-civel-anonimizada.png') }}" alt="Prévia da certidão cível do TJSP com dados pessoais protegidos" width="1429" height="2021" loading="lazy">
+            <div id="demo-resultado">
+                <h3>Certidão cível do TJSP</h3>
+                <p>Neste exemplo, o tribunal emitiu uma certidão de nada consta.</p>
+                <a class="link" href="{{ asset('images/landing/home/certidao-tjsp-civel-anonimizada.png') }}" target="_blank" rel="noopener">Abrir comprovante <span aria-hidden="true">↗</span><span class="sr-only"> em nova aba</span></a>
+            </div>
+        </article>
+    </div>
+</section>
