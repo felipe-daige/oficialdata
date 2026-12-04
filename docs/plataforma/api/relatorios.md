@@ -126,7 +126,7 @@ A mesma cotação assíncrona da F2, para os cartórios de uma cidade: o robô c
 
 | Rota | O que faz | Cobra |
 |---|---|---|
-| `POST /v1/orcamento/pesquisa-qualificada` | abre a cotação, `202` com `cotacao` | não |
+| `POST /v1/orcamento/documento/pesquisa-qualificada` | abre a cotação, `202` com `cotacao` | não |
 | `GET /v1/orcamento/certidao/cotacoes/{id}` | a mesma leitura da F2, com `cartorios[]` (`numero`, `nome`, `total`) cotados | não |
 | `POST /v1/documentos/pesquisa-qualificada` | confirma: `referencia`, `emolumento_max`, `cotacao` opcional; `202` com `protocolo`, ou sem protocolo e `status: cotando` | não (conta isenta) |
 

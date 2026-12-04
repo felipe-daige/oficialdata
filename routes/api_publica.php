@@ -194,7 +194,8 @@ Route::prefix('v1')
             Route::get('/orcamento/certidao/cotacoes/{id}', 'cotacaoCertidao')->where('id', '[0-9]+')->name('certidao.cotacao');
             Route::post('/documentos/certidao/{chave}', 'pedirCertidao')->where('chave', $tipos)->name('certidao.pedir');
             // Pesquisa qualificada (F4): cotação dos cartórios no robô, lida pela mesma rota de cotações, depois o pedido.
-            Route::post('/orcamento/pesquisa-qualificada', 'cotarQualificada')->name('qualificada.cotar');
+            // `/orcamento/{slug}` é do catálogo público da API (o card da qualificada lá é "em breve"): fora dele.
+            Route::post('/orcamento/documento/pesquisa-qualificada', 'cotarQualificada')->name('qualificada.cotar');
             Route::post('/documentos/pesquisa-qualificada', 'pedirQualificada')->name('qualificada.pedir');
             // Cadeia dominial (F3): orçamento do cartório e aprovação.
             Route::post('/documentos/cadeia', 'pedirCadeia')->name('cadeia.pedir');

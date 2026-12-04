@@ -76,7 +76,7 @@ beforeEach(function () {
 
         return match (true) {
             str_ends_with($u, '/v1/documentos/cadeia') => Http::response($m['pedir_cadeia'][1], $m['pedir_cadeia'][0]),
-            str_ends_with($u, '/v1/orcamento/pesquisa-qualificada') => Http::response(motorResposta(['cotacao' => 78, 'status' => 'cotando'], 202), 202),
+            str_ends_with($u, '/v1/orcamento/documento/pesquisa-qualificada') => Http::response(motorResposta(['cotacao' => 78, 'status' => 'cotando'], 202), 202),
             str_ends_with($u, '/v1/documentos/pesquisa-qualificada') => Http::response($m['pedir_cert'][1], $m['pedir_cert'][0]),
             str_ends_with($u, '/v1/documentos/900/aprovar') => Http::response($m['aprovar'][1], $m['aprovar'][0]),
             str_contains($u, '/v1/orcamento/certidao/cotacoes/') => Http::response(motorResposta($m['cotacao'])),
@@ -615,7 +615,7 @@ function motorQualCotacao(): array
 
 it('qualificada: cotar abre a cotação no robô com a pessoa, a cidade e os cartórios', function () {
     expect($this->svc->cotar(motorQualDados(), 'documento-pesquisa-qualificada'))->toMatchArray(['cotando' => true, 'cotacao' => 78]);
-    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/pesquisa-qualificada' && $r['documento'] === '11144477735'
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/documento/pesquisa-qualificada' && $r['documento'] === '11144477735'
         && $r['nome'] === 'MARIA DA SILVA' && $r['uf'] === 'SP' && $r['municipio'] === 'São Paulo' && $r['cartorios'] === [1, 2]);
 });
 

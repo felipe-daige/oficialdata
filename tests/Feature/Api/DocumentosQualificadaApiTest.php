@@ -56,7 +56,7 @@ beforeEach(function () {
 
 it('abre a cotação sem cobrar e responde cotando', function () {
     [, $t] = qualApiConta();
-    $id = $this->postJson('/v1/orcamento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->assertStatus(202)
+    $id = $this->postJson('/v1/orcamento/documento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->assertStatus(202)
         ->assertJsonPath('data.0.status', 'cotando')->assertJsonPath('header.billable', false)->json('data.0.cotacao');
 
     expect(CertidaoPedido::findOrFail($id)->estado)->toBe(Q::COTANDO)->and(SaldoTransacao::count())->toBe(0)->and(ConsultaLote::count())->toBe(0);
@@ -64,14 +64,14 @@ it('abre a cotação sem cobrar e responde cotando', function () {
 
 it('recusa cartório fora do rol da cidade sem criar pedido', function () {
     [, $t] = qualApiConta();
-    $this->postJson('/v1/orcamento/pesquisa-qualificada', qualApiDados(['cartorios' => [999]]), qualApiH($t))->assertStatus(422)
+    $this->postJson('/v1/orcamento/documento/pesquisa-qualificada', qualApiDados(['cartorios' => [999]]), qualApiH($t))->assertStatus(422)
         ->assertJsonPath('errors.0', 'Escolha os cartórios da lista desta cidade.');
     expect(CertidaoPedido::count())->toBe(0);
 });
 
 it('consulta a cotação: cotando, cotada com o preço do Gratuito e os cartórios, e vencida', function () {
     [, $t] = qualApiConta();
-    $id = $this->postJson('/v1/orcamento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->json('data.0.cotacao');
+    $id = $this->postJson('/v1/orcamento/documento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->json('data.0.cotacao');
     $this->getJson('/v1/orcamento/certidao/cotacoes/'.$id, qualApiH($t))->assertOk()->assertJsonPath('data.0.status', 'cotando');
 
     qualApiCotar(CertidaoPedido::findOrFail($id));
@@ -87,7 +87,7 @@ it('consulta a cotação: cotando, cotada com o preço do Gratuito e os cartóri
 
 it('pede com a cotação mostrada: protocolo sem débito, a mesma referência devolve o mesmo, e acompanha', function () {
     [, $t] = qualApiConta();
-    $id = $this->postJson('/v1/orcamento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->json('data.0.cotacao');
+    $id = $this->postJson('/v1/orcamento/documento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->json('data.0.cotacao');
     qualApiCotar(CertidaoPedido::findOrFail($id));
     $corpo = qualApiDados(['referencia' => 'ficha-9', 'emolumento_max' => 15.24, 'cotacao' => $id]);
 
@@ -120,7 +120,7 @@ it('sem cotação pronta, o pedido cota com a referência e responde cotando, se
 
 it('cartórios acima do pago e teto do dia recusam sem lote', function () {
     [, $t] = qualApiConta();
-    $id = $this->postJson('/v1/orcamento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->json('data.0.cotacao');
+    $id = $this->postJson('/v1/orcamento/documento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->json('data.0.cotacao');
     qualApiCotar(CertidaoPedido::findOrFail($id));
 
     $this->postJson('/v1/documentos/pesquisa-qualificada', qualApiDados(['referencia' => 'ficha-4', 'emolumento_max' => 10, 'cotacao' => $id]), qualApiH($t))
@@ -133,7 +133,7 @@ it('cartórios acima do pago e teto do dia recusam sem lote', function () {
 
 it('não enviada ao ONR: falhou com tudo de volta ao parceiro', function () {
     [$conta, $t] = qualApiConta();
-    $id = $this->postJson('/v1/orcamento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->json('data.0.cotacao');
+    $id = $this->postJson('/v1/orcamento/documento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->json('data.0.cotacao');
     qualApiCotar(CertidaoPedido::findOrFail($id));
     $protocolo = $this->postJson('/v1/documentos/pesquisa-qualificada', qualApiDados(['referencia' => 'ficha-5', 'emolumento_max' => 15.24, 'cotacao' => $id]), qualApiH($t))
         ->json('data.0.protocolo');
@@ -145,5 +145,5 @@ it('não enviada ao ONR: falhou com tudo de volta ao parceiro', function () {
 
 it('conta não isenta recebe 403', function () {
     [, $t] = qualApiConta(isenta: false);
-    $this->postJson('/v1/orcamento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->assertForbidden();
+    $this->postJson('/v1/orcamento/documento/pesquisa-qualificada', qualApiDados(), qualApiH($t))->assertForbidden();
 });

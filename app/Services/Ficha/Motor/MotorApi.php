@@ -242,7 +242,7 @@ class MotorApi implements MotorRelatorios
             return ['cadeia', ['imovel' => $pedido['imovel']] + array_filter(['solicitante' => $pedido['solicitante'] ?? null])];
         }
         if ($doc === 'qualificada') {
-            return ['pesquisa-qualificada', ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'uf' => $pedido['uf'],
+            return ['documento/pesquisa-qualificada', ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'uf' => $pedido['uf'],
                 'municipio' => $pedido['qualificada']['municipio'], 'cartorios' => array_map('intval', (array) $pedido['qualificada']['cartorios'])]];
         }
         if ($doc === 'certidao') {
