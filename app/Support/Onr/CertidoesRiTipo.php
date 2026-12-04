@@ -29,12 +29,14 @@ final class CertidoesRiTipo
         // trava `fechadas` até o OK do Felipe.
         'registradores_certidao_quesitos' => ['tipo' => '13', 'nome' => 'Certidão por quesitos', 'pedidos' => ['4', '5', '11']],
         'registradores_certidao_negativa_penhor' => ['tipo' => '14', 'nome' => 'Certidão negativa de penhor', 'pedidos' => ['6', '11']],
+        // Com os documentos do cliente ({@see AnexosOnr}); preço ao vivo com anexo de teste em 03/12/2026 (R$ 0).
+        'registradores_certidao_usucapiao' => ['tipo' => '16', 'nome' => 'Certidão para fins de usucapião', 'pedidos' => ['13']],
     ];
 
     public const PEDIDOS = [
         '4' => 'Número da matrícula', '5' => 'Número da transcrição', '6' => 'Nome e CPF ou CNPJ', '7' => 'Número do registro',
         '8' => 'Nome dos cônjuges', '10' => 'Número do protocolo', '11' => 'Registro no Livro 3', '12' => 'Nome do condomínio',
-        '15' => 'Busca de garantias',
+        '13' => 'Com os documentos da usucapião', '15' => 'Busca de garantias',
     ];
 
     public const ROTULOS = [
@@ -43,7 +45,7 @@ final class CertidoesRiTipo
         'nome' => 'Nome', 'documento' => 'CPF ou CNPJ', 'conjuge1_nome' => 'Nome de um cônjuge', 'conjuge1_cpf' => 'CPF desse cônjuge',
         'conjuge2_nome' => 'Nome do outro cônjuge', 'conjuge2_cpf' => 'CPF do outro cônjuge', 'data_casamento' => 'Data do casamento',
         'condominio' => 'Nome do condomínio', 'produto' => 'Produto (ex.: Soja)', 'safra' => 'Safra (ex.: 2025/2026)',
-        'quesitos' => 'Quesitos (as perguntas ao cartório)',
+        'quesitos' => 'Quesitos (as perguntas ao cartório)', 'anexos' => 'Documentos (PDF ou JPG)',
     ];
 
     /** Par `tipo/pedido_por` → campos obrigatórios e opcionais (os do robô, provados ao vivo em 01/12/2026). */
@@ -61,6 +63,7 @@ final class CertidoesRiTipo
         '13/4' => [['matricula', 'quesitos'], [], true], '13/5' => [['transcricao', 'quesitos'], ['data', 'livro']],
         '13/11' => [['registro', 'quesitos'], []],
         '14/6' => [['nome', 'documento'], [], false, true], '14/11' => [['registro'], []],
+        '16/13' => [['anexos'], []],
     ];
 
     public static function produto(string $chave): ?array
@@ -112,6 +115,19 @@ final class CertidoesRiTipo
         $limpos = [];
         foreach ($campos as $k => $v) {
             if (! in_array($k, [...$obrigatorios, ...$opcionais], true)) {
+                return null;
+            }
+            if ($k === 'anexos') {
+                // `{caixa: token}`; o token vira arquivo e hash na cotação, com a conta ({@see AnexosOnr::resolver}).
+                if (! is_array($v) || $v === [] || array_diff_key($v, AnexosOnr::CAIXAS) !== []
+                    || array_filter($v, fn ($t) => ! is_string($t) || ! Str::isUuid($t)) !== []) {
+                    return null;
+                }
+                $limpos[$k] = $v;
+
+                continue;
+            }
+            if (is_array($v)) {
                 return null;
             }
             if ($v === null || trim((string) $v) === '') {

@@ -98,10 +98,47 @@
             var cartorio = form.querySelector('[name=cartorio]');
             var caixaCampos = form.querySelector('#ci-campos');
 
+            var caixasAnexo = JSON.parse(raiz.dataset.caixas || '{}');
+            var anexos = {};
+
+            // Usucapião: cada documento sobe na hora (PDF ou JPG) e vira um token; a cotação leva só os tokens.
+            function enviarAnexo(input) {
+                var caixa = input.getAttribute('data-caixa');
+                var estado = caixaCampos.querySelector('[data-anexo-estado="' + caixa + '"]');
+                delete anexos[caixa];
+                if (!input.files || !input.files[0]) { estado.textContent = ''; return; }
+                var corpo = new FormData();
+                corpo.append('arquivo', input.files[0]);
+                estado.textContent = 'Enviando...';
+                fetch(raiz.dataset.urlAnexo, { method: 'POST', body: corpo,
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf } })
+                    .then(function (r) {
+                        return r.json().catch(function () { return {}; }).then(function (d) {
+                            if (!r.ok) {
+                                var msg = d.message || 'Não foi possível enviar o documento.';
+                                if (d.errors) msg = d.errors[Object.keys(d.errors)[0]][0];
+                                throw new Error(msg);
+                            }
+                            return d;
+                        });
+                    })
+                    .then(function (d) { anexos[caixa] = d.token; estado.textContent = 'Enviado: ' + d.nome; })
+                    .catch(function (e) { input.value = ''; estado.textContent = e.message; });
+            }
+
             function desenharCampos() {
                 var p = catalogo[produto.value];
                 var par = p && p.pedidos[pedidoPor.value];
+                anexos = {};
                 caixaCampos.innerHTML = !par ? '' : par.campos.map(function (c) {
+                    if (c.campo === 'anexos') {
+                        return '<fieldset style="grid-column:1/-1;border:0;padding:0;margin:0"><legend style="font-weight:600">' + esc(c.rotulo) + '</legend>'
+                            + '<p class="tjgo-muted">Envie pelo menos o requerimento. Quanto mais documentos, mais completa a busca do cartório. Até 20 MB cada.</p>'
+                            + '<div class="tjgo-grid">' + Object.keys(caixasAnexo).map(function (k) {
+                                return '<label>' + esc(caixasAnexo[k]) + ' <input type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" data-caixa="' + esc(k) + '">'
+                                    + '<span class="tjgo-muted" data-anexo-estado="' + esc(k) + '" role="status" aria-live="polite"></span></label>';
+                            }).join('') + '</div></fieldset>';
+                    }
                     if (c.campo === 'tipo_pessoa') {
                         return '<label>' + esc(c.rotulo) + ' <select data-campo="tipo_pessoa"><option value="PF">Pessoa física</option><option value="PJ">Pessoa jurídica</option></select></label>';
                     }
@@ -112,6 +149,8 @@
                     return '<label>' + esc(c.rotulo) + ' <input data-campo="' + esc(c.campo) + '"' + (c.obrigatorio ? ' required' : '') + ' maxlength="150" autocomplete="off"></label>';
                 }).join('');
             }
+
+            caixaCampos.addEventListener('change', function (ev) { if (ev.target.matches('[data-caixa]')) enviarAnexo(ev.target); });
 
             produto.addEventListener('change', function () {
                 var p = catalogo[produto.value];
@@ -149,6 +188,10 @@
                 ev.preventDefault();
                 var campos = {};
                 Array.prototype.forEach.call(caixaCampos.querySelectorAll('[data-campo]'), function (i) { campos[i.getAttribute('data-campo')] = i.value; });
+                if (caixaCampos.querySelector('[data-caixa]')) {
+                    if (!Object.keys(anexos).length) { aviso.textContent = 'Envie pelo menos um documento.'; return; }
+                    campos.anexos = anexos;
+                }
                 if (!produto.value || !pedidoPor.value || !uf.value || !cidade.value || !cartorio.value) {
                     aviso.textContent = 'Escolha a certidão, como pedir, a UF, a cidade e o cartório.';
                     return;

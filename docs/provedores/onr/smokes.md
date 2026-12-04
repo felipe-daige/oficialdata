@@ -1539,3 +1539,11 @@ Com a imagem `onr-d` no ar (21h18 UTC), o #167 passou a esperar 60 s pelo VMPDF 
 visualização expirou em 03/12/2026"; a tela diz que a matrícula fica disponível por 24 h depois da conclusão. O pedido ficou
 pronto em 02/12 ~16h20 (BRT); a cópia inteira de 6,8 MB foi baixada às 15h31 de 03/12, dentro do prazo, e guardada. Nenhum
 pedido, nenhum débito: **R$ 0**.
+
+## 2026-12-03: usucapião com anexo até o preço, R$ 0
+
+Contrato do anexo medido: POST multipart a `FlashUpload/Uploadify.aspx` (campo `Filedata`) devolveu `115440261`; com esse id no
+hidden `PorFinsDeUsucapiao:idRequerimento` o formulário chegou à confirmação (1º RI Florianópolis R$ 105,59, 5 dias úteis); sem anexo
+volta à mesma tela. Depois, o par `16/13` do robô em contêiner temporário (sessão só leitura, portões pagos desligados), com um PDF de
+teste de uma página ("teste técnico, não protocolar") posto e apagado em `anexos-onr/0/`: Florianópolis R$ 105,59 e Palmas R$ 60,58,
+tabelado. Nenhum "Concluir"; saldo do ONR R$ 225,40 antes e depois: **R$ 0**.

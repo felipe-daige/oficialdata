@@ -9,6 +9,8 @@
 <div class="tjgo-atendimento" id="certidoes-imovel"
      data-url-cartorios="{{ route('app.consulta.certidoes-imovel.cartorios', '__UF__') }}"
      data-url-cotar="{{ route('app.consulta.certidoes-imovel.cotar') }}"
+     data-url-anexo="{{ route('app.consulta.certidoes-imovel.anexo') }}"
+     data-caixas="{{ json_encode(\App\Support\Onr\AnexosOnr::CAIXAS, JSON_UNESCAPED_UNICODE) }}"
      data-catalogo="{{ json_encode($catalogo, JSON_UNESCAPED_UNICODE) }}">
     <a href="{{ route('app.consulta.nova') }}" data-link>Voltar ao catálogo</a>
     <h1>Certidões do imóvel</h1>

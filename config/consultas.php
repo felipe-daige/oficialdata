@@ -2905,7 +2905,7 @@ return [
             // abrir = linha vazia (ou sem elas) no `.env` + `config:cache` + workers.
             'fechadas' => array_values(array_filter(array_map('trim', explode(',', (string) env(
                 'CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_FECHADAS',
-                'registradores_certidao_quesitos,registradores_certidao_negativa_penhor'))))),
+                'registradores_certidao_quesitos,registradores_certidao_negativa_penhor,registradores_certidao_usucapiao'))))),
         ],
         // Pesquisa prévia NACIONAL (F4): vários estados num pedido, tela própria. Fechada por padrão.
         // docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md

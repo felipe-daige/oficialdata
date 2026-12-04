@@ -70,6 +70,16 @@ class CertidoesImovelController extends Controller
         return response()->json(['uf' => $uf, 'municipios' => $municipios]);
     }
 
+    /** Um documento do cliente (PDF ou JPG); devolve só o token que a cotação usa. */
+    public function anexo(Request $request): JsonResponse
+    {
+        $this->portao($request);
+        abort_unless($this->podeAgir(), 403, 'Seu acesso não permite pedir certidões nesta conta.');
+        $request->validate(['arquivo' => ['required', 'file', 'max:'.(\App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB * 1024)]]);
+
+        return response()->json(\App\Support\Onr\AnexosOnr::guardar($request->user(), $request->file('arquivo')));
+    }
+
     public function cotar(Request $request): JsonResponse
     {
         $this->portao($request);
@@ -81,7 +91,11 @@ class CertidoesImovelController extends Controller
             'cartorio' => ['required', 'integer', 'min:1', 'max:99'],
             'pedido_por' => ['required', 'string', 'max:3'],
             'campos' => ['required', 'array', 'max:8'],
-            'campos.*' => ['nullable', 'string', 'max:200'],
+            // Cada campo é validado pelo catálogo do par (quesitos vão a 1500 caracteres); anexos são tokens.
+            // 🔴 `campos.*` fica: com regra só para `campos.anexos`, o `validate()` devolveria SÓ os anexos.
+            'campos.*' => ['nullable'],
+            'campos.anexos' => ['sometimes', 'array', 'max:10'],
+            'campos.anexos.*' => ['string', 'uuid'],
             'finalidade' => ['nullable', 'string', 'in:1,2,3,4,5'],
         ]);
         $p = $this->pedidos->pedirCotacao($request->user(), $dados);
