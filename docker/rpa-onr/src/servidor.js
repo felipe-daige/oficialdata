@@ -60,6 +60,7 @@ import { medirCE } from './onr/ridigital/ce-medir.js';
 import { cePermitido, prepararCE } from './onr/ridigital/ce-formulario.js';
 import { estadoCE, pedirCE, rotaPedidoCE } from './onr/ridigital/ce-pedido.js';
 import { estadoMR, listarMR, mrPermitido, pedirMR, prepararMR } from './onr/ridigital/mr-pedido.js';
+import { epPermitido, estadoEP, pedirEP, prepararEP } from './onr/ridigital/ep-pedido.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { certidaoTiposPermitida, estadoTipo, lerIntencaoTipo, pedirCertidaoTipo, pedirOrcamentoTipo, prepararCertidaoTipo, rotaOrcamentoTipo,
   rotaPedidoTipo, rotaPreparoTipo } from './onr/ridigital/certidao-tipos.js';
@@ -480,6 +481,31 @@ const rotas = {
       return pedirMR(page, c, extra);
     }),
   }),
+  // e-Protocolo: preparo até a confirmação com a prenotação (sem custo, mas cria o rascunho no ONR: só com título e
+  // partes reais do cliente), o "Concluir" atrás de RPA_ONR_EP_PERMITIR + autorização, e a intenção guardada.
+  'POST /onr/ep/preparar': async (corpo, req) => emFila(contaOnr(), 'ri-ep-preparar', () =>
+    seNaoAbandonada(req, 'ri-ep-preparar', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      const p = await prazoVm(() => prepararEP(page, corpo, { chave: String(corpo.chave_idempotencia ?? 'cotacao') }), 200000);
+      const { botao, ...resto } = p;
+      return { ...resto, pedido_permitido: epPermitido() };
+    }))),
+  'POST /onr/ep/pedido': async (corpo, req) => rotaPedidoCE(corpo, {
+    permitido: epPermitido,
+    guardado: (chave) => estadoEP(chave),
+    autorizar: async () => {
+      const aut = await atoAutorizado({ rota: 'ep-pedido', chave: corpo.chave_idempotencia, valor: corpo.valor_autorizado ?? null });
+      if (!aut.ok) log.aviso('ato pago RECUSADO: sem autorização da produção', { rota: 'ep-pedido', motivo: aut.motivo });
+      return aut;
+    },
+    fila: (tarefa) => emFila(contaOnr(), 'ri-ep-pedido', tarefa),
+    abandonada: () => req?.abandonada?.() === true,
+    pedir: (c, extra) => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return pedirEP(page, c, extra);
+    }),
+  }),
+  'POST /onr/ep/estado': async (corpo) => (await estadoEP(String(corpo.chave_idempotencia ?? ''))) ?? { estado: 'PEDIDO_INVALIDO' },
   'POST /onr/mr/estado': async (corpo) => (await estadoMR(String(corpo.chave_idempotencia ?? ''))) ?? { estado: 'PEDIDO_INVALIDO' },
   'POST /onr/mr/listagem': async (corpo, req) => emFila(contaOnr(), 'ri-mr-listagem', () =>
     seNaoAbandonada(req, 'ri-mr-listagem', () => comPagina(async (page) => {

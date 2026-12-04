@@ -1786,6 +1786,18 @@ Route::middleware([
             Route::post('/{pedido}/confirmar', [$controller, 'confirmar'])->name('.confirmar')->whereNumber('pedido');
             Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
         });
+    // e-Protocolo: título ao cartório para registro ou exame e cálculo. 404 com o portão fechado.
+    Route::prefix('app/consultas/protocolo-eletronico')->name('app.consulta.eprotocolo')
+        ->group(function () {
+            $controller = \App\Http\Controllers\Dashboard\EProtocoloController::class;
+            Route::get('/', [$controller, 'index']);
+            Route::get('/cartorios/{uf}', [$controller, 'cartorios'])->name('.cartorios');
+            Route::post('/titulo', [$controller, 'titulo'])->name('.titulo')->middleware('throttle:20,1,eprotocolo-titulo');
+            Route::post('/', [$controller, 'cotar'])->name('.cotar')->middleware('throttle:10,1,eprotocolo');
+            Route::get('/{pedido}', [$controller, 'estado'])->name('.estado')->whereNumber('pedido');
+            Route::post('/{pedido}/confirmar', [$controller, 'confirmar'])->name('.confirmar')->whereNumber('pedido');
+            Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
+        });
     // Monitor registral: uma matrícula por 30 dias ou até a primeira mudança. 404 com o portão fechado.
     Route::prefix('app/consultas/monitor-registral')->name('app.consulta.monitor-registral')
         ->group(function () {

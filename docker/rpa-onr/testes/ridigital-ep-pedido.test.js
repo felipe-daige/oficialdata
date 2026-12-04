@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { acharEnvioEP, executarPedidoEP, lerConfirmacaoEP, lerProtocoloEP, prepararEP, validarAlvoEP } from '../src/onr/ridigital/ep-pedido.js';
+
+const CHAVE = '00000000-0000-4000-8000-0000000000e1';
+const ANEXO = { arquivo: 'anexos-onr/7/0b6f2c1e-4c3a-4f7e-9a2b-1c2d3e4f5a6b.pdf', sha256: 'a'.repeat(64) };
+const alvo = (mais = {}) => ({ uf: 'sc', municipio: 'Florianópolis', cartorio: 1, servico: '1', tipo_documento: '2', data_titulo: '01/12/2026',
+  livro: '', folhas: '', outorgantes: [], outorgados: [], anexo: ANEXO, captcha_token: 't'.repeat(40), chave_idempotencia: CHAVE,
+  valor_autorizado: 45.3, ...mais });
+const escritura = (mais = {}) => alvo({ tipo_documento: '1', outorgantes: [{ documento: '529.982.247-25', nome: 'Fulano de Tal' }],
+  outorgados: [{ documento: '63.112.970/0001-07', nome: 'Empresa Compradora' }],
+  tabeliao: { data_lavratura: '28/11/2026', livro: '100', folha: '10', cns: '12345', uf: 'SC', comarca: 'Florianópolis', cidade: 'Florianópolis', nome: '1º Tabelionato' },
+  ...mais });
+
+test('alvo: instrumento particular sem partes; escritura exige partes dos dois lados e o tabelionato', () => {
+  assert.equal(validarAlvoEP(alvo()).uf, 'SC');
+  const e = validarAlvoEP(escritura());
+  assert.deepEqual(e.outorgantes, [{ documento: '52998224725', nome: 'FULANO DE TAL' }]);
+  assert.equal(e.tabeliao.uf, 'SC');
+  assert.equal(validarAlvoEP(escritura({ outorgados: [] })), null);
+  assert.equal(validarAlvoEP(escritura({ tabeliao: { data_lavratura: '28/11/2026', uf: 'SC' } })), null);
+});
+
+test('alvo inválido: UF só da versão nova, CPF torto, data futura ou impossível, anexo fora da pasta, texto com separador', () => {
+  for (const mais of [{ uf: 'AC' }, { uf: 'DF' }, { outorgantes: [{ documento: '111.111.111-11', nome: 'X Y Z' }] }, { data_titulo: '31/02/2026' },
+    { data_titulo: '01/01/2099' }, { anexo: { arquivo: '../segredo.pdf', sha256: 'a'.repeat(64) } }, { livro: 'A;B' }, { servico: '3' },
+    { tipo_documento: '3' }]) {
+    assert.equal(validarAlvoEP(alvo(mais)), null, JSON.stringify(mais));
+  }
+});
+
+test('página 2: acha o script de envio e o campo que recebe o id na configuração do uploadifive', () => {
+  const html = `<script>$('#file_upload').uploadifive({ 'uploadScript': '../FlashUpload/UploadEProtocolo.aspx', 'fileType': 'application/pdf',
+    'onUploadComplete': function (file, data) { if (data.search('erro=') > -1) { return false; } document.getElementById('hidIDAnexo').value = data; } });</script>`;
+  assert.deepEqual(acharEnvioEP(html), { script: '../FlashUpload/UploadEProtocolo.aspx', campo: 'hidIDAnexo' });
+  assert.equal(acharEnvioEP('<p>sem envio</p>'), null);
+});
+
+test('confirmação: maior valor em R$ e o botão de concluir; sem botão ou sem valor, para', () => {
+  const html = `<h2>Confirmação</h2><p>Valor da prenotação: R$ 45,30</p><p>Taxa: R$ 1,20</p>
+    <input type="submit" id="btnVoltar" value="Voltar" /><input type="submit" id="btnConcluir" value="Concluir Pedido" />`;
+  assert.deepEqual(lerConfirmacaoEP(html), { valor: 45.3, botao: 'btnConcluir' });
+  assert.throws(() => lerConfirmacaoEP('<h2>Confirmação</h2><p>R$ 45,30</p><input type="submit" id="v" value="Voltar" />'), /confirmação/);
+  assert.throws(() => lerConfirmacaoEP('<h2>Confirmação</h2><input type="submit" id="c" value="Concluir" />'), /confirmação/);
+});
+
+test('protocolo só quando inequívoco', () => {
+  assert.equal(lerProtocoloEP('<p>Seu pedido foi realizado. Protocolo: EP12345678</p>'), 'EP12345678');
+  assert.equal(lerProtocoloEP('<p>Protocolo Eletrônico de Título</p>'), null);
+});
+
+function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], cartorios = [['1861', '01º'], ['1862', '02º']], aceita = true } = {}) {
+  const telas = [
+    `<script>$('#file_upload').uploadifive({ 'uploadScript': '../FlashUpload/X.aspx', 'onUploadComplete': function (file, data) { document.getElementById('hidIDAnexo').value = data; } });</script>`,
+    '<h2>Confirmação</h2><p>Prenotação R$ 45,30</p><input type="submit" id="btnConcluir" value="Concluir" />',
+  ];
+  const chamadas = { click: [], valores: null };
+  let url = 'about:blank';
+  return {
+    chamadas,
+    on: () => {}, off: () => {},
+    goto: async (u) => { url = u; },
+    url: () => url,
+    waitForNavigation: async () => { url = 'https://ridigital.org.br/eProtocolo/proxima.aspx'; return null; },
+    $$eval: async (sel) => (sel === '#dpdcomarca option' ? comarcas : sel === '#dpd_cartorios option' ? cartorios : [['btnProsseguir2', 'Prosseguir']].map(([i]) => i)),
+    evaluate: async (_fn, arg) => {
+      if (arg && typeof arg === 'object' && !Array.isArray(arg) && 'cartorio' in arg) {
+        chamadas.valores = arg;
+        return { faltou: [], outorgantes: arg.outorgantes.map((p) => `CPF;${p.documento};${p.nome};|`).join(''), outorgados: aceita ? arg.outorgados.map(() => 'x|').join('') : '' };
+      }
+      return undefined;
+    },
+    click: async (sel) => { chamadas.click.push(sel); },
+    content: async () => telas.shift() ?? '<p>?</p>',
+  };
+}
+
+test('preparo: página 1 preenchida pelo catálogo, título enviado e parada na confirmação sem clicar em concluir', async () => {
+  const p = paginaEP();
+  const envios = [];
+  const r = await prepararEP(p, escritura(), { enviar: async (_page, envio, anexo) => { envios.push({ envio, anexo }); return '987654'; } });
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(r.valor, 45.3);
+  assert.equal(r.botao, 'btnConcluir');
+  assert.equal(p.chamadas.valores.cartorio, '1861');
+  assert.equal(p.chamadas.valores.tabeliao.ufId, '24');
+  assert.deepEqual(envios[0].envio, { script: '../FlashUpload/X.aspx', campo: 'hidIDAnexo' });
+  assert.deepEqual(p.chamadas.click, ['#bt_prosseguir', '#btnProsseguir2']);
+  assert.equal((await prepararEP(paginaEP(), alvo({ municipio: 'Lages' }))).estado, 'CIDADE_INDISPONIVEL');
+  assert.equal((await prepararEP(paginaEP(), alvo({ cartorio: 7 }))).estado, 'CARTORIO_INDISPONIVEL');
+  assert.equal((await prepararEP(paginaEP({ aceita: false }), escritura())).estado, 'DADOS_RECUSADOS');
+  assert.equal((await prepararEP(paginaEP(), alvo({ captcha_token: '' }))).estado, 'PEDIDO_INVALIDO');
+});
+
+function deps(mais = {}) {
+  const disco = new Map();
+  const log = { protocolar: 0, reservas: 0 };
+  return {
+    log,
+    ler: async (k) => disco.get(k) ?? null,
+    reservar: async (k, v) => { log.reservas += 1; if (disco.has(k)) return false; disco.set(k, v); return true; },
+    gravar: async (k, v) => { disco.set(k, v); },
+    liberar: async (k, v) => { disco.set(k, v); },
+    permitir: true, teto: 300, dia: '2026-12-04', valorMaximo: 45.3,
+    preparar: async () => ({ estado: 'SUCESSO', valor: 45.3, botao: 'btnConcluir' }),
+    protocolar: async (_a, _c, _k, registrar) => { log.protocolar += 1; await registrar({ protocolo: 'EP12345678' }); return { protocolo: 'EP12345678' }; },
+    ...mais,
+  };
+}
+
+test('pedido: um clique por chave, portão e valor antes da reserva, dúvida depois do clique fica AMBIGUO', async () => {
+  const d = deps();
+  assert.equal((await executarPedidoEP(alvo(), d)).estado, 'PROTOCOLADO');
+  assert.equal((await executarPedidoEP(alvo(), d)).estado, 'JA_EXISTE');
+  assert.equal(d.log.protocolar, 1);
+  assert.equal((await executarPedidoEP(alvo({ data_titulo: '02/12/2026' }), d)).estado, 'CHAVE_DIVERGENTE');
+  for (const [mais, estado] of [[{ permitir: false }, 'PROTOCOLO_DESLIGADO'], [{ valorMaximo: 10 }, 'COTACAO_DIVERGENTE'], [{ teto: 20 }, 'ACIMA_DO_TETO'],
+    [{ preparar: async () => ({ estado: 'DADOS_RECUSADOS' }) }, 'NAO_ENVIADO']]) {
+    const x = deps(mais);
+    assert.equal((await executarPedidoEP(alvo(), x)).estado, estado);
+    assert.equal(x.log.reservas, 0);
+  }
+  assert.equal((await executarPedidoEP(alvo(), deps({ protocolar: async () => ({ protocolo: null }) }))).estado, 'AMBIGUO');
+  assert.equal((await executarPedidoEP(alvo(), deps({ protocolar: async () => { throw Object.assign(new Error('x'), { antesDoClique: true }); } }))).estado, 'NAO_ENVIADO');
+});
+
+test('medição da página 1 para antes do Prosseguir: nada é clicado', async () => {
+  const p = paginaEP();
+  const r = await prepararEP(p, escritura(), { soPagina1: true, enviar: async () => { throw new Error('não envia'); } });
+  assert.equal(r.estado, 'PAGINA1_OK');
+  assert.equal(r.cartorio, '01º');
+  assert.deepEqual(p.chamadas.click, []);
+});

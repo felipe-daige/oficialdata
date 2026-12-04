@@ -57,6 +57,24 @@ final class AnexosOnr
         return ['token' => $token, 'nome' => $nome, 'tamanho' => strlen($bytes)];
     }
 
+    /** Um PDF da conta pelo token (o título do e-Protocolo), com o hash conferido; `null` se não for desta conta ou não for PDF. */
+    public static function pdfDaConta(User $owner, string $token): ?array
+    {
+        if (! Str::isUuid($token)) {
+            return null;
+        }
+        $pasta = self::DIR.'/'.$owner->accountOwner()->id;
+        $disco = Storage::disk('local');
+        $meta = json_decode((string) ($disco->exists("{$pasta}/{$token}.json") ? $disco->get("{$pasta}/{$token}.json") : ''), true);
+        $arquivo = "{$pasta}/{$token}.pdf";
+        if (! is_array($meta) || ($meta['ext'] ?? '') !== 'pdf' || ! $disco->exists($arquivo)
+            || ! hash_equals((string) ($meta['sha256'] ?? ''), hash('sha256', (string) $disco->get($arquivo)))) {
+            return null;
+        }
+
+        return ['arquivo' => $arquivo, 'sha256' => (string) $meta['sha256'], 'nome' => (string) ($meta['nome'] ?? 'titulo.pdf')];
+    }
+
     /**
      * `{caixa: token}` da conta → `{caixa: {arquivo, sha256, nome}}`, ou `null` quando alguma caixa ou token não
      * existe, o arquivo mudou depois do envio ou o total passa do limite.
