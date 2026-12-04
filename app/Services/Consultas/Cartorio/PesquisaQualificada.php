@@ -240,8 +240,10 @@ class PesquisaQualificada
             $this->exigir($p->estado === self::COTADA, 'Não há preço para confirmar.');
             $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
             $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
-            $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 1);
-            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->whereIn('estado', [self::ENVIANDO, self::AGUARDA])->count();
+            // Freio, não fila: conta só o envio pago ainda SEM protocolo. O protocolado espera os cartórios por até
+            // 5 dias úteis e não segura vaga (mesma regra das certidões por tipo, 03/12/2026).
+            $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 10);
+            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->where('estado', self::ENVIANDO)->count();
             $this->exigir($limite < 0 || $emVoo < $limite, 'A pesquisa qualificada está temporariamente indisponível. Nada foi cobrado.');
 
             $ctx = (array) $p->alvo_contexto;

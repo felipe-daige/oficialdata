@@ -292,6 +292,8 @@ class AppServiceProvider extends ServiceProvider
             // Certidões por tipo do RI Digital (01/12/2026): uma instância por produto, pela tela própria.
             ...array_map(fn (string $chave) => new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte($chave),
                 array_keys(\App\Support\Onr\CertidoesRiTipo::PRODUTOS)),
+            // Pesquisa qualificada: só a porta da vitrine para a tela própria (04/12/2026).
+            new \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
             // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes

@@ -2921,7 +2921,8 @@ return [
         'qualificada' => [
             'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO', false),
             'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_SOMENTE_ADMIN', true),
-            'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_LIMITE', 1),
+            // Envios pagos ainda sem protocolo ao mesmo tempo; o protocolado não conta. -1 = sem limite.
+            'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_LIMITE', 10),
             'validade_cotacao_minutos' => 60,
         ],
         'direta' => [
