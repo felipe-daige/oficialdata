@@ -110,6 +110,7 @@ Schedule::command('onr:conferir-qualificadas')->everyTwoMinutes()->withoutOverla
 Schedule::command('onr:conferir-certidoes-tipo')->everyTwoMinutes()->withoutOverlapping(10);
 Schedule::command('onr:conferir-nacionais')->everyFiveMinutes()->withoutOverlapping(15);
 Schedule::command('onr:conferir-monitores')->everyFiveMinutes()->withoutOverlapping(30);
+Schedule::command('onr:conferir-eprotocolos')->everyFiveMinutes()->withoutOverlapping(30);
 Schedule::command('relatorios:reconciliar-cartorio')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:compensar-cobertura')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:retencao --registrar --excluir-vencidos')->dailyAt('03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(30);

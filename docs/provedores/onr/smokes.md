@@ -1554,3 +1554,10 @@ Medição com a sessão própria: mapa com 15 UFs em link direto (`convenio=0`),
 "Emolumentos ao cartório + ISS". Prova do `prepararMR` (contêiner temporário, sessão só leitura, todos os portões pagos
 desligados), matrícula 1000: 1º Florianópolis R$ 70,40, 1º São Paulo R$ 15,24, 1º Belo Horizonte R$ 84,98, período de 30 dias.
 Nenhum "Concluir Pedido"; saldo do ONR R$ 225,40 antes e depois: **R$ 0**.
+
+## 2026-12-04: e-Protocolo, página 1 ao vivo, R$ 0
+
+Leitura da página 1 com a sessão própria (GET e navegador, sem enviar). Prova do `prepararEP` com `soPagina1` (contêiner temporário,
+sessão só leitura, todos os portões pagos desligados), escritura com vendedor (CPF do dono) e comprador (CNPJ da casa) marcados
+"TESTE TECNICO", e tabelionato: SC e SP com o cartório 01º carregado, partes aceitas pelas funções da página e todos os campos
+achados. Nenhum "Prosseguir" (que criaria o rascunho), nenhum pedido: **R$ 0**.

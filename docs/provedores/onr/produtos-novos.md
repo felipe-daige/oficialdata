@@ -282,6 +282,31 @@ R$ 15,24, 1º de Belo Horizonte R$ 84,98 (~40 s por cotação).
 - Falta: o primeiro pedido real (OK do Felipe) para medir a tela depois do "Concluir", a linha da listagem e onde o ONR mostra
   a ocorrência; ligar o card à tela ao abrir.
 
+## e-Protocolo (04/12/2026): construído e fechado, telas 2 a 4 não vistas
+
+Medido a R$ 0 só até a página 1 (`eProtocolo/frm_cadastro_contrato.aspx?UF=<id>&convenio=0&xml=0&idc=&r=&agb=&req=0`). Abrir DIRETO:
+pelo mapa (`MapaApresentacao.aspx`, aviso "é necessário ter créditos para o pagamento da prenotação") a troca de estado trava o
+`page.evaluate`. Versão antiga em 23 UFs; AC, AP, DF e RO só na versão nova, fora. Página 1: reCAPTCHA v2 comum (sitekey
+`6Lf36p0l...`, o Laravel resolve e o token entra por `correctCaptcha`), tipo de serviço (registro/averbação ou exame e cálculo), tipo
+do título (13 opções), data/livro/folhas, partes (`AddOutorgante`/`AddOutorgado` montam `hdnOutorgantes` = `CPF;doc;NOME;|`),
+cartório (`MontaComboCartorio(comarca, uf)` por AjaxPro), apresentante (a casa) e nota fiscal (dados do login), e o tabelionato na
+escritura pública. O campo de matrícula está escondido nesta versão. Prova ao vivo da página 1 (escritura, partes e tabelionato,
+parando ANTES do "Prosseguir"): SC e SP preenchidas e conferidas, sem rascunho e sem custo.
+
+Felipe, 04/12/2026: "robô direto, se der algum problema nós consertamos". As páginas 2 a 4 (anexar o título, confirmação com a
+prenotação, protocolo) só aparecem com um título real; passar da página 1 cria o rascunho no ONR (sem custo). Por isso o robô
+(`ep-pedido.js`) DETECTA cada uma com guarda: envio pelo `uploadScript` da configuração `uploadifive` (Node, hash conferido),
+confirmação pelo maior R$ da tela e um único botão Concluir/Confirmar; tela diferente para ANTES de pagar e fica guardada em
+`rpa/ridigital/ep/`. Pedido pago atrás de `RPA_ONR_EP_PERMITIR` (desligado) e da autorização `ep-pedido`. A cotação e o pedido
+passam pela página 1 cada um (dois rascunhos por pedido no ONR).
+
+- Sistema (`EProtocolo`, `EProtocoloRobo`, `AndarEProtocoloJob`, `onr:conferir-eprotocolos`): tela `/app/consultas/protocolo-eletronico`
+  com dados do título, partes, tabelionato e o PDF (`AnexosOnr::pdfDaConta`); preço = prenotação + taxa da cadeia; débito único;
+  devolução só com prova; dúvida para a equipe, que recebe e-mail a cada passo e quando a cotação falha. Depois do protocolo o
+  pedido fica `ep_protocolado`: exigências e custas do registro a equipe acompanha.
+- Portão `CONSULTAS_REGISTRADORES_EPROTOCOLO_HABILITADO` (padrão `false`) e `..._SOMENTE_ADMIN` (padrão `true`); card segue "Em breve".
+- Falta: o primeiro título real para ver as páginas 2 a 4 e o protocolo; acompanhar o status em `listagem_contratos.aspx`.
+
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
 
 Conferido em 30/11/2026 no site oficial (`indisponibilidade.onr.org.br`, páginas públicas, R$ 0): o menu
@@ -307,7 +332,7 @@ dentro do produto de ônus.
   Os quatro restantes (Felipe, 02/12/2026, "por família"): pesquisa prévia nacional = taxa da prévia, por
   pedido; monitor registral = taxa do inteiro teor; protocolo eletrônico (o cartório calcula) = taxa da cadeia;
   indisponibilidade (CNIB, sem cartório) = consulta comum, R$ 2,99 na tela e faixa própria na API.
-- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12, quesitos e penhor em 03/12 (seções acima); faltam e-protocolo e endereço; monitor medido em 03/12.
+- [ ] Preparo no robô até a confirmação, R$ 0, para ver campos e preço reais. Parcial: certidões medidas em 01/12, quesitos e penhor em 03/12 (seções acima); falta endereço; monitor medido em 03/12, e-protocolo só a página 1 (04/12).
 - [ ] Ato pago em alvo próprio, com OK do Felipe, e PDF conferido.
 - [x] Monitor: valor por 30 dias (ou até a primeira ocorrência), 15 UFs no mapa, medido em 03/12/2026. Falta ver o aviso de ocorrência num pedido real.
 - [ ] Os contratos `.asmx` são públicos, mas chamar exige convênio de parceiro, que não temos. O caminho
@@ -321,6 +346,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-04: e-Protocolo construído (robô + tela) e fechado; página 1 provada ao vivo em SC e SP sem prosseguir (R$ 0); páginas 2 a 4 detectadas com guarda.
 - 2026-12-04: monitor registral construído (robô + tela) e fechado; preparo provado ao vivo em SC, SP e MG (R$ 0).
 - 2026-12-03: certidão para fins de usucapião com os documentos do cliente (anexos), provada até o preço (R$ 0) e fechada; quesitos longos passam pela rota.
 - 2026-12-03: pesquisa prévia nacional construída em tela própria e fechada (`CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO`); desenho e regras na [F4](f4-f5-multi-uf-e-qualificada.md).

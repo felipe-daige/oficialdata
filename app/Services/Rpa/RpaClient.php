@@ -52,6 +52,9 @@ class RpaClient
         '/onr/mr/pedido',
         '/onr/mr/estado',
         '/onr/mr/listagem',
+        '/onr/ep/preparar',
+        '/onr/ep/pedido',
+        '/onr/ep/estado',
         '/onr/certidao-tipo/preparar',
         '/onr/certidao-tipo/pedido',
         '/onr/certidao-tipo/estado',
@@ -135,6 +138,10 @@ class RpaClient
         '/onr/mr/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'ACIMA_DO_TETO', 'SALDO_INSUFICIENTE',
             'PROTOCOLO_DESLIGADO', 'NAO_AUTORIZADO', 'CHAVE_DIVERGENTE', 'PEDIDO_INVALIDO', 'ABANDONADO'],
         '/onr/mr/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'NAO_ENVIADO'],
+        '/onr/ep/preparar' => ['CIDADE_INDISPONIVEL', 'CARTORIO_INDISPONIVEL', 'DADOS_RECUSADOS', 'PEDIDO_INVALIDO'],
+        '/onr/ep/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'ACIMA_DO_TETO', 'PROTOCOLO_DESLIGADO',
+            'NAO_AUTORIZADO', 'CHAVE_DIVERGENTE', 'PEDIDO_INVALIDO', 'ABANDONADO'],
+        '/onr/ep/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'NAO_ENVIADO'],
         // Certidões por tipo (robô de 01/12/2026): os desfechos que não são falha.
         '/onr/certidao-tipo/preparar' => ['TIPO_INDISPONIVEL', 'DADOS_RECUSADOS', 'PEDIDO_INVALIDO'],
         '/onr/certidao-tipo/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'AMBIGUO', 'NAO_ENVIADO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO',
@@ -337,6 +344,27 @@ class RpaClient
      * @param  array{uf: string, municipio: string, cartorios: list<string>}  $pedido
      * @return array<string, mixed>
      */
+    /** e-Protocolo: página 1, título e confirmação com a prenotação (R$ 0; cria o rascunho no ONR). */
+    public function riEpPreparar(array $pedido): array
+    {
+        return $this->chamar('post', '/onr/ep/preparar', $pedido, 260);
+    }
+
+    /** 🔴 O ato que DEBITA a prenotação. Chave, fase durável e `AutorizacaoAtoPago` (rota `ep-pedido`) ANTES. */
+    public function riEpPedido(array $pedido): array
+    {
+        if (! config('consultas.registradores.eprotocolo.habilitado', false)) {
+            return ['estado' => 'PROTOCOLO_DESLIGADO'];
+        }
+
+        return $this->chamar('post', '/onr/ep/pedido', $pedido, 380);
+    }
+
+    public function riEpEstado(string $chave): array
+    {
+        return $this->chamar('post', '/onr/ep/estado', ['chave_idempotencia' => $chave], 30);
+    }
+
     /** Monitor registral: até a confirmação, R$ 0. */
     public function riMrPreparar(array $pedido): array
     {
