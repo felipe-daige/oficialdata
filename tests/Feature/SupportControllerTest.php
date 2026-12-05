@@ -25,7 +25,7 @@ test('renderiza tela de suporte autenticada', function () {
         ->get('/app/suporte')
         ->assertOk()
         ->assertSee('Suporte')
-        ->assertSee('Abrir Atendimento');
+        ->assertSee('Abrir atendimento');
 });
 
 test('aceita querystring e preenche formulario com contexto sanitizado', function () {

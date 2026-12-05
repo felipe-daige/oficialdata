@@ -199,7 +199,10 @@ it('pede nome_busca e a tela desenha o input com rótulo próprio', function () 
 it('o controller valida, injeta no alvo e devolve o campo no "consultar novamente"', function () {
     $controller = (string) file_get_contents(app_path('Http/Controllers/Dashboard/ConsultaController.php'));
 
+    // Os campos do "consultar novamente" moram em `ReconsultaPelaTela` desde que saíram do controller.
+    $reconsulta = (string) file_get_contents(app_path('Services/Consultas/ReconsultaPelaTela.php'));
+
     expect(substr_count($controller, "'dados_pf.*.nome_busca'"))->toBe(2)
         ->and($controller)->toContain("'nome_busca' => trim((string) (\$dadosPf['nome_busca'] ?? ''))")
-        ->and($controller)->toContain("'nome_busca',");
+        ->and($reconsulta)->toContain("'nome_busca',");
 });
