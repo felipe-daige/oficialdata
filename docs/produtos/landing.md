@@ -14,7 +14,8 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
-- [x] 05/12/2026 — “Faça sua consulta” reúne o formulário, o comprovante do TJSP, o catálogo e os seis cards por assunto logo após a abertura. A vitrine exibe cadastro de CNPJ, certidão cível do TJSP e inteiro teor com os preços do catálogo público. A busca cobre o catálogo inteiro, e “Ver fontes e preços” abre o modal, com link direto para o catálogo em `/solucoes/consultas`.
+- [x] 05/12/2026 — As seções da home usam a largura disponível com margens laterais compartilhadas. Em desktop, as perguntas ocupam a coluna ao lado do título, e a chamada final divide o espaço com a ilustração.
+- [x] 05/12/2026 — “Faça sua consulta” reúne o formulário, o comprovante do TJSP, o catálogo e os seis cards por assunto logo depois de “Ferramentas para o dia a dia”. A vitrine exibe cadastro de CNPJ, certidão cível do TJSP e inteiro teor com os preços do catálogo público. A busca cobre o catálogo inteiro, e “Ver fontes e preços” abre o modal, com link direto para o catálogo em `/solucoes/consultas`.
 - [x] 04/12/2026 — "Para quem a OficialData foi feita?" (`partials/home/para-quem.blade.php`) em seis grupos, cada um com imagem gerada por IA (gpt-image-2, azul da marca, sem texto; WebP 640/960 em `public/images/landing/home/para-quem/`, originais e prompts em `assets-privados/criativos/landing-home-2026-12/para-quem/`) e uma frase curta: Advogados e escritórios; Imobiliárias, construtoras e agro; Empresas, consultores e licitantes; Investigação e cobrança; Despachantes e seguradoras; Contadores (por último, pela ordem de comunicação). Card inteiro clicável: verticais, relatórios e investigação levam à página; despachantes abre a busca do catálogo da home filtrada por veículo (`data-termo-catalogo`). A imagem deriva devagar só com a seção na tela (IntersectionObserver marca `[data-anima]`), parada sem JS ou com movimento reduzido. Grade 3 × 2 a partir de 1180 px, duas colunas no tablet, uma no celular. Dez públicos foram testados antes e descartados por poluir a seção.
 - [x] 04/12/2026 — "Você poderá consultar" voltou a ser estático (pedido do Felipe, tudo visível sem clique), agora em cards de cor única: ícone e título, divisória que some nas pontas, linha "Ideal para..." e itens com marca preenchida na cor da marca; degradê do card desce para azul leve (escuro: navy). Nenhum item leva selo de "em manutenção" ou "indisponível" (decisão do Felipe). Três colunas a partir de 1100 px, duas até 621, uma abaixo; alturas iguais. Substitui o índice + painel do mesmo dia.
 - [x] 04/12/2026 — "Você poderá consultar" deixou os seis cards coloridos: no desktop vira índice tipográfico dos assuntos à esquerda e um painel único à direita (hover, clique ou setas trocam; um fio liga o assunto ativo ao painel); abaixo de 900 px vira acordeão. Monocromático, sem ícones; "em manutenção" e "contratação indisponível" usam o selo `.state--soon`. Painel fechado é `data-fechado`, não `hidden`, porque o preflight do Tailwind força `[hidden]{display:none !important}` e o painel inativo precisa ocupar a célula para a seção não mudar de altura. Sem JS, `<noscript>` abre todos.
@@ -61,6 +62,8 @@ usuário 1.
   conversar antes.**
 
 ## Log
+
+- 05/12/2026 — “Faça sua consulta” e o catálogo passaram para depois de “Ferramentas para o dia a dia”, com margens laterais alinhadas nas seções da home.
 
 - 05/12/2026 — Formulário e catálogo reunidos na home, com três exemplos precificados e acesso em destaque à lista completa.
 

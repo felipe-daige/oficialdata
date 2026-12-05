@@ -1,3 +1,5 @@
+:is(.od-orbita, .home-live) { --home-margem: clamp(16px, 2.5vw, 48px); }
+
 .home-live {
   --bg: #f6f8fb;
   --surface: #ffffff;
@@ -46,7 +48,7 @@
 .home-live a { color: inherit; }
 .home-live h1, .home-live h2, .home-live h3 { color: var(--ink); margin: 0; font-weight: 700; text-wrap: balance; }
 .home-live p { margin: 0; text-wrap: pretty; }
-.home-live .wrap { width: min(1200px, 100% - 32px); margin-inline: auto; }
+.home-live .wrap { width: calc(100% - 2 * var(--home-margem)); margin-inline: auto; }
 .home-live .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .home-live .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .home-live .brand__mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #14294a; }
@@ -75,7 +77,6 @@
 .home-live .sec__head { max-width: 680px; margin-bottom: 56px; }
 .home-live .sec__head h2 { font-size: clamp(30px, 3.6vw, 46px); line-height: 1.08; letter-spacing: -.032em; }
 .home-live .sec__head p { margin-top: 16px; font-size: 18px; color: var(--muted); }
-.home-live .sec__head--center { margin-inline: auto; text-align: center; }
 .home-live .search { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 22px; box-shadow: var(--shadow); padding: 8px; text-align: left; }
 .home-live .search__field { display: flex; align-items: center; gap: 12px; padding: 14px 14px 10px 18px; }
 .home-live .search__field svg { width: 22px; height: 22px; color: var(--muted); flex-shrink: 0; }
@@ -160,7 +161,7 @@
 .home-live .price--rec { background: linear-gradient(90deg, var(--brand-soft), transparent 80%); }
 .home-live .price__tag { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 12.5px; font-weight: 600; vertical-align: 3px; }
 .home-live .prices-foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-top: 24px; font-size: 15px; color: var(--muted); }
-.home-live .faq { max-width: 820px; margin-inline: auto; border-top: 1px solid var(--line); }
+.home-live .faq { min-width: 0; border-top: 1px solid var(--line); }
 .home-live .faq details { border-bottom: 1px solid var(--line); }
 .home-live .faq summary { display: flex; justify-content: space-between; gap: 20px; padding: 24px 4px; cursor: pointer; list-style: none; font-size: 18px; font-weight: 600; color: var(--ink); }
 .home-live .faq summary::-webkit-details-marker { display: none; }
@@ -451,7 +452,6 @@
 /* Post-orbit home: manual demonstration, tasks and the approved closing panel. */
 .home-live .od-tarefas h2,.home-live .sec--who h2 { font-size: clamp(28px,3vw,38px); }
 .home-live .od-tarefas { padding-block: 56px; background: var(--surface); border-block: 1px solid var(--line); }
-.home-live :is(.od-tarefas, .od-home-offers) > .wrap { width: min(1440px, 100% - clamp(32px, 4vw, 80px)); }
 .home-live .od-tarefas .sec__head { max-width: 800px; margin-bottom: 28px; }
 .home-live .od-tarefas__grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; }
 .home-live .od-tarefa { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 14px; padding: 20px; background: var(--bg); transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
@@ -493,7 +493,7 @@
 .home-live .sec--faq .sec__head { margin-bottom: 24px; }
 .home-live .od-fecho { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 0%,#123463,#081a32 75%); color: #c1d0e5; padding-block: 80px 64px; }
 .home-live .od-fecho__in { position: relative; }
-.home-live .od-fecho__texto { position: relative; z-index: 1; text-align: center; max-width: 840px; margin-inline: auto; }
+.home-live .od-fecho__texto { position: relative; z-index: 1; }
 .home-live .od-fecho h2 { font-size: clamp(36px,4.4vw,62px); line-height: 1.08; letter-spacing: -.04em; color: #f4f8ff; }
 .home-live .od-fecho h2 span { color: #57b9ff; }
 .home-live .od-fecho__texto > p { margin-top: 22px; font-size: 20px; }
@@ -505,6 +505,12 @@
 .home-live .od-fecho__orbita i { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #4097ff; top: 15%; left: 15%; }
 .home-live .od-fecho__orbita i + i { top: 85%; left: 84%; }
 .home-live .od-fecho__pasta { position: absolute; width: 132px; height: 110px; right: -10px; top: -40px; transform: rotate(14deg); opacity: .65; pointer-events: none; }
+@media (min-width: 1024px) {
+ .home-live .sec--faq > .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(24px, 4vw, 64px); }
+ .home-live .od-fecho__texto { max-width: 60%; }
+ .home-live .od-fecho__orbita { inset: 0 0 0 48%; }
+ .home-live .od-fecho__pasta { width: clamp(132px, 15vw, 240px); height: auto; right: 14%; top: 50%; transform: translateY(-50%) rotate(14deg); }
+}
 @media (max-width: 1023px) {
  .home-live .od-tarefas__grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
  .home-live .od-tarefa { padding: 22px 16px; }

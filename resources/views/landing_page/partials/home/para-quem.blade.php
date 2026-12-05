@@ -20,7 +20,7 @@
             @php($base = asset('images/landing/home/para-quem/'.$publico['imagem']))
             <li class="publico">
                 <div class="publico__midia">
-                    <img src="{{ $base }}-640.webp" srcset="{{ $base }}-640.webp 640w, {{ $base }}-960.webp 960w" sizes="(min-width: 1180px) 380px, (min-width: 640px) 46vw, 92vw" width="960" height="640" alt="" loading="lazy" decoding="async">
+                    <img src="{{ $base }}-640.webp" srcset="{{ $base }}-640.webp 640w, {{ $base }}-960.webp 960w" sizes="(min-width: 1180px) 32vw, (min-width: 640px) 47vw, 95vw" width="960" height="640" alt="" loading="lazy" decoding="async">
                 </div>
                 <div class="publico__corpo">
                     <h3>

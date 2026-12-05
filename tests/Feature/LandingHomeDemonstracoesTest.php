@@ -24,6 +24,7 @@ it('apresenta a órbita com cadastro, mesa e catálogo real', function () {
         ->and($xpath->query('//section[@id="duvidas"]//details')->length)->toBe(5)
         ->and($xpath->query('//*[@data-demo-aba]')->length)->toBe(0)
         ->and($xpath->query('//*[@id="ferramentas"]//li/a')->length)->toBe(8)
+        ->and($xpath->query('//*[@id="ferramentas"]/following-sibling::*[1][@id="consultar"]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-demo-panel]')->length)->toBe(0)
         ->and($xpath->query('//form[@method="GET"]//input[@name="cnpj"]')->length)->toBe(2);
     $catalogo = array_column(ResumoFontesPublicas::catalogoPublico(), null, 'chave');
