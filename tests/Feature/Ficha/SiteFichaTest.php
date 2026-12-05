@@ -14,6 +14,7 @@ const FICHA_HOST = 'https://fichadoimovel.com.br';
 
 it('início mostra a marca e os seis produtos', function () {
     $r = $this->get(FICHA_HOST.'/')->assertOk()
+        ->assertSeeTextInOrder(['O que você pode consultar?', 'Para quem a Ficha do Imóvel foi feita?', 'Corretores e imobiliárias', 'Advogados', 'Do preço ao PDF'])
         ->assertSee('Ficha do Imóvel')->assertSee('Um produto OficialData')
         ->assertSee('<link rel="canonical" href="https://fichadoimovel.com.br/">', false)
         ->assertSee('<meta name="robots" content="noindex,nofollow">', false)
