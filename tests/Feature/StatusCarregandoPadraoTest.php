@@ -19,10 +19,11 @@ it('serve o helper de status de carregamento no layout autenticado', function ()
         ->assertSee('js/status-carregando.js', false);
 });
 
-it('renderiza o pill de carregamento no dashboard, no dashboard de notas e no BI', function () {
+it('renderiza o pill de carregamento no dashboard de notas e no BI', function () {
     $user = User::factory()->create();
 
-    foreach (['/app/dashboard', '/app/notas/dashboard', '/app/bi/dashboard'] as $rota) {
+    // A home logada (`/app/dashboard`) virou o painel "Ao vivo" em 15/10/2026, sem filtro que recarregue.
+    foreach (['/app/notas/dashboard', '/app/bi/dashboard'] as $rota) {
         $resposta = actingAs($user)->get($rota);
 
         $resposta->assertOk();
@@ -34,11 +35,6 @@ it('renderiza o pill de carregamento no dashboard, no dashboard de notas e no BI
 
 it('marca as regiões que recarregam com data-carregando', function () {
     $user = User::factory()->create();
-
-    // Dashboard: KPIs + cards que o pivot re-renderiza.
-    actingAs($user)->get('/app/dashboard')
-        ->assertOk()
-        ->assertSee('data-carregando', false);
 
     // BI: KPIs consolidados (as tabs entram pelo seletor .bi-tab-content no JS).
     actingAs($user)->get('/app/bi/dashboard')
