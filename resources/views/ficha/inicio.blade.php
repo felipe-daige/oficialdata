@@ -11,9 +11,34 @@
 @section('conteudo')
     <section class="fi-secao fi-oferta" id="fichas" aria-labelledby="titulo-fichas">
         <div class="fi-largura">
-            <h1 id="titulo-fichas">O que você pode consultar?</h1>
-            <p class="fi-secao__apoio">Investigue um imóvel, confira o vendedor ou peça um documento do registro de imóveis.</p>
-            @unless ($venda)<p class="fi-secao__nota">Os pedidos ainda não estão abertos.</p>@endunless
+            <div class="fi-oferta__abertura">
+                <div>
+                    <h1 id="titulo-fichas">O que você pode consultar?</h1>
+                    <p class="fi-secao__apoio">Investigue um imóvel, confira o vendedor ou peça um documento do registro de imóveis.</p>
+                    @unless ($venda)<p class="fi-secao__nota">Os pedidos ainda não estão abertos.</p>@endunless
+                </div>
+                <form id="topo" class="fi-cta" method="GET" action="{{ MarcaFicha::url('/') }}" data-inicio>
+                    <fieldset class="fi-cta__modos">
+                        <legend class="fi-sr">O que você vai fazer?</legend>
+                        @foreach ($abertas as $p)
+                            <label><input type="radio" name="ficha" value="{{ $p['slug'] }}" @checked($loop->first)><span>@include('ficha.partials.icone', ['nome' => $paginas[$p['slug']]['escolha'][1]]){{ $paginas[$p['slug']]['escolha'][0] }}</span></label>
+                        @endforeach
+                    </fieldset>
+                    @if ($venda)
+                        <div class="fi-cta__linha">
+                            <label class="fi-sr" for="uf-topo">Estado</label>
+                            <select id="uf-topo" name="uf" data-uf>
+                                <option value="">Estado</option>
+                                @foreach ($ufs as $sigla => $nomeUf)<option value="{{ $sigla }}" @selected($sigla === PrecosVitrine::UF_PADRAO)>{{ $nomeUf }}</option>@endforeach
+                            </select>
+                            <button class="fi-botao fi-botao--cheio" type="submit" data-preco="botao">Pedir a ficha</button>
+                        </div>
+                        <p class="fi-cta__preco"><span data-preco="linha" aria-live="polite">O valor aparece antes do Pix, com a taxa do cartório separada.</span></p>
+                    @else
+                        <button class="fi-botao fi-botao--cheio" type="submit">Conhecer a ficha</button>
+                    @endif
+                </form>
+            </div>
             <div class="fi-catalogo">
                 <article><h2>Relatórios do imóvel e do vendedor</h2>
                     <ul>@foreach ($abertas as $p)
@@ -88,32 +113,12 @@
         </section>
     @endif
 
-    <section class="fi-hero" id="topo">
+    <section class="fi-hero">
         <div class="fi-largura fi-hero__grade">
             <div class="fi-hero__texto">
                 <h2>Antes de dar o sinal, confira o imóvel e o vendedor.</h2>
                 <p class="fi-hero__apoio">Matrícula explicada, processos, protestos e dívidas do vendedor, e IPTU onde atendido. Tudo num PDF com sinal verde, amarelo ou vermelho.</p>
-                <form class="fi-cta" method="GET" action="{{ MarcaFicha::url('/') }}" data-inicio>
-                    <fieldset class="fi-cta__modos">
-                        <legend class="fi-sr">O que você vai fazer?</legend>
-                        @foreach ($abertas as $p)
-                            <label><input type="radio" name="ficha" value="{{ $p['slug'] }}" @checked($loop->first)><span>@include('ficha.partials.icone', ['nome' => $paginas[$p['slug']]['escolha'][1]]){{ $paginas[$p['slug']]['escolha'][0] }}</span></label>
-                        @endforeach
-                    </fieldset>
-                    @if ($venda)
-                        <div class="fi-cta__linha">
-                            <label class="fi-sr" for="uf-topo">Estado</label>
-                            <select id="uf-topo" name="uf" data-uf>
-                                <option value="">Estado</option>
-                                @foreach ($ufs as $sigla => $nomeUf)<option value="{{ $sigla }}" @selected($sigla === PrecosVitrine::UF_PADRAO)>{{ $nomeUf }}</option>@endforeach
-                            </select>
-                            <button class="fi-botao fi-botao--cheio" type="submit" data-preco="botao">Pedir a ficha</button>
-                        </div>
-                        <p class="fi-cta__preco"><span data-preco="linha" aria-live="polite">O valor aparece antes do Pix, com a taxa do cartório separada.</span></p>
-                    @else
-                        <button class="fi-botao fi-botao--cheio" type="submit">Conhecer a ficha</button>
-                    @endif
-                </form>
+
                 <ul class="fi-selos">
                     @foreach ($venda ? ['Preço na hora', 'Sem criar conta', 'Pix só no fim'] : ['Relatório em PDF', 'Valor antes do Pix'] as $selo)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $selo }}</span></li>@endforeach
                 </ul>
