@@ -91,7 +91,37 @@ it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialDa
 });
 
 it('usa ícone próprio, e não o favicon da OficialData', function () {
-    $this->get(FICHA_HOST.'/')->assertSee('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,', false);
+    // O símbolo do logo: "fi" com o telhado no quadrado limão.
+    $this->get(FICHA_HOST.'/')->assertSee('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,', false)
+        ->assertSee("fill='%23E2EC6E'", false);
+});
+
+it('a marca é o logo em vetor no topo, no rodapé e nas telas de conta, com o slogan no rodapé', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+
+    expect(substr_count($html, '<svg class="fi-logo"'))->toBe(2)
+        ->and($html)->toContain('aria-label="Ficha do Imóvel"')->toContain(App\Support\Ficha\MarcaFicha::LEMA)
+        ->not->toContain('fi-marca__nome');
+
+    foreach (['/entrar', '/criar-conta', '/senha'] as $url) {
+        // Lado escuro (computador) e topo do celular.
+        expect(substr_count($this->get(FICHA_HOST.$url)->assertOk()->getContent(), '<svg class="fi-logo"'))->toBe(2);
+    }
+});
+
+it('o link compartilhado no WhatsApp e no X mostra o banner da Ficha', function () {
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+
+    expect($html)->toContain('<meta property="og:image" content="https://fichadoimovel.com.br/images/ficha/compartilhar.png?v=')
+        ->toContain('<meta property="og:image:width" content="1200">')
+        ->toContain('<meta property="og:image:height" content="630">')
+        ->toContain('<meta name="twitter:card" content="summary_large_image">');
+
+    $arquivo = public_path('images/ficha/compartilhar.png');
+    [$largura, $altura] = getimagesize($arquivo);
+    // Acima de ~300 KB o WhatsApp pode deixar de mostrar a prévia.
+    expect([$largura, $altura])->toBe([1200, 630])->and(filesize($arquivo))->toBeLessThan(300 * 1024);
 });
 
 it('o campo do topo leva à ficha escolhida, sem JavaScript, e ignora o que não existe', function () {

@@ -5,7 +5,7 @@
 @section('conteudo')
     <div class="a a--avulso">
         <header class="a-topo-av">
-            <a class="a-marca" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.icone', ['nome' => 'marca', 'traco' => '1.5', 'classe' => 'a-marca__icone'])<span><strong>{{ MarcaFicha::NOME }}</strong><small>{{ MarcaFicha::ASSINATURA }}</small></span></a>
+            <a class="a-marca" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.logo')<small>{{ MarcaFicha::ASSINATURA }}</small></a>
             @include('ficha.partials.tema')
             @if (config('app.ficha_compra'))
                 <a class="a-topo-av__entrar" href="{{ MarcaFicha::url($logado ? '/conta/pedidos' : '/entrar') }}">{{ $logado ? 'Minha conta' : 'Entrar' }}</a>

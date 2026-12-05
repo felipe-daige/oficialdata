@@ -32,6 +32,16 @@ it('o PDF da Ficha sai com a marca dela, mesmo no worker sem FICHA_URL', functio
         ->toContain(MarcaPdf::ficha()->simbolo)->not->toContain(App\Support\PdfReport::simboloDataUri())->not->toContain('contato@ ');
 });
 
+it('o cabeçalho do PDF da Ficha é o logo inteiro, sem a caixa do símbolo', function () {
+    $html = pdfFichaHtml('ficha');
+
+    expect($html)->toContain('alt="Ficha do Imóvel" width="116" height="28"')->not->toContain('background-color:#10422E');
+
+    // O PNG tem a mesma proporção da caixa em que é desenhado, para não deformar.
+    [$largura, $altura] = getimagesize(public_path('binary_files/logo/ficha-logo.png'));
+    expect($largura / $altura)->toEqualWithDelta(116 / 28, 0.05);
+});
+
 it('o PDF da Ficha não fala de saldo, plataforma nem do suporte da OficialData', function () {
     $html = pdfFichaHtml('ficha');
 

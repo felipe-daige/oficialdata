@@ -137,10 +137,14 @@ final class PdfReport
         return self::arquivoLogoDataUri('oficialdata-symbol-white.png');
     }
 
-    /** Símbolo branco da Ficha do Imóvel, para a caixa do cabeçalho (`MarcaPdf`). */
-    public static function simboloFichaDataUri(): string
+    /**
+     * Logo inteiro da Ficha do Imóvel (marca-texto limão + "do imóvel" em verde), fundo transparente,
+     * 465 x 112 para sair nítido a 116 x 28 no cabeçalho (`MarcaPdf`). Diferente da OficialData, a Ficha não
+     * usa a caixa com símbolo: o logo dela já é o nome.
+     */
+    public static function logoFichaDataUri(): string
     {
-        return self::arquivoLogoDataUri('ficha-symbol-white.png');
+        return self::arquivoLogoDataUri('ficha-logo.png');
     }
 
     /**

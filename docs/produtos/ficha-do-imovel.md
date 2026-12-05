@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 05/12/2026: marca nova (logo "Pingo", favicon, banner de compartilhamento, slogan "Antes da chave, a ficha." e PDF).
+
 - [x] 05/12/2026 — Catálogo da home reorganizado em dois cartões e uma faixa de próximos serviços.
 
 - [x] 05/12/2026 — Abertura original com CTA e prévia, seguida de catálogo, públicos e planos.
@@ -154,9 +156,30 @@ Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão 
 - **Cores em hex**, claro e escuro por variável (`--fi-*`); situação por `fi-tom--*`. Piso de 14 px.
 - **Com a venda desligada**, a página avisa que os pedidos não estão abertos e nenhum link leva a
   `/planos`, `/entrar` ou `/pedir`.
-- Ícones do Lucide (ISC) em `ficha/partials/icone.blade.php`. Símbolo do PDF
-  (`ficha-symbol-white.png`) e cor da caixa (`MarcaPdf`) trocados; o miolo do PDF é o modelo comum.
+- Ícones do Lucide (ISC) em `ficha/partials/icone.blade.php`. No PDF, o cabeçalho da Ficha é o logo inteiro
+  (`MarcaPdf`, abaixo); o miolo do PDF é o modelo comum.
 - Desenho de referência (canvas privado): https://claude.ai/artifact/7cu1nEVQh4tzDegEu8uquS
+
+### Marca (05/12/2026)
+
+Felipe escolheu o logo "Pingo" entre três propostas e aprovou o kit (canvas privado
+https://claude.ai/artifact/UqDfDJ5Nd9BSZu5z7SRDFV, com logo, favicon, banner e Instagram).
+
+- **Logo:** "ficha" num marca-texto limão levemente inclinado, com o pingo do i virado telhado, e "do imóvel" ao
+  lado. Texto em curvas, gerado da Bricolage Grotesque (OFL) por `scripts/marca/gerar-logo-ficha.cjs`: a fonte não é
+  servida, então o logo não depende dela. Na página é SVG inline (`ficha/partials/logo.blade.php`, classe `.fi-logo`,
+  medido pela altura); "do imóvel" usa `currentColor`, por isso o mesmo vetor serve no claro, no escuro e no rodapé.
+  Arquivos-mestre em `public/binary_files/logo/ficha-logo-claro.svg`, `ficha-logo-escuro.svg` e `ficha-simbolo.svg`.
+- **Favicon:** o símbolo ("fi" com o telhado no quadrado limão), embutido em data URI no `ficha/layout.blade.php`.
+- **Slogan:** `MarcaFicha::LEMA` = "Antes da chave, a ficha." (era "Informação que aproxima"). Sob o logo no rodapé.
+- **Prévia do link (WhatsApp, X):** `public/images/ficha/compartilhar.png`, 1200 x 630, com a ficha de exemplo ao
+  lado do slogan. `og:image` com `?v=` do arquivo (o WhatsApp guarda a prévia em cache) e
+  `twitter:card = summary_large_image`. Manter abaixo de 300 KB: acima disso o WhatsApp pode não mostrar.
+  Refazer: `scripts/marca/gerar-pecas-ficha.py`, que também exporta post, story, foto de perfil e capas de destaque
+  do Instagram (cópias em `assets-privados/marca-ficha/`, fora do git).
+- **PDF:** `MarcaPdf::ficha()` leva o logo inteiro em PNG (`ficha-logo.png`, 465 x 112, desenhado a 116 x 28) no
+  lugar da caixa com símbolo; o nome fica no `alt`. O ramo da OficialData não mudou. `PdfReport` guarda o PNG por
+  processo: trocar o arquivo exige reiniciar os workers.
 
 ### Área logada (refeita em 03/12/2026)
 
@@ -370,6 +393,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-05: marca nova no ar com o PR do logo: logo "Pingo" em vetor, favicon limão, banner de compartilhamento, slogan "Antes da chave, a ficha." e logo no PDF.
 - 2026-12-05: home reordenada (Como funciona logo após as consultas), topo fixo e catálogo no padrão da OficialData.
 - 2026-12-04: pesquisa qualificada à venda pela loja (cotação no robô; resposta dos cartórios sem leitura ainda). Nenhum pedido real.
 

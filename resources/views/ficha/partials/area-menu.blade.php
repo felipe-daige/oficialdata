@@ -17,8 +17,8 @@
 <aside class="a-rail">
     <div class="a-rail__topo">
         <a class="a-marca" href="{{ MarcaFicha::url('/') }}">
-            @include('ficha.partials.icone', ['nome' => 'marca', 'traco' => '1.5', 'classe' => 'a-marca__icone'])
-            <span><strong>{{ MarcaFicha::NOME }}</strong><small>{{ MarcaFicha::ASSINATURA }}</small></span>
+            @include('ficha.partials.logo')
+            <small>{{ MarcaFicha::ASSINATURA }}</small>
         </a>
         @include('ficha.partials.tema')
     </div>
@@ -51,7 +51,7 @@
     </div>
 </aside>
 <header class="a-topo-cel">
-    <a class="a-marca" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.icone', ['nome' => 'marca', 'traco' => '1.5', 'classe' => 'a-marca__icone'])<strong>{{ MarcaFicha::NOME }}</strong></a>
+    <a class="a-marca" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.logo')</a>
     @if ($admin)<a class="a-icone" href="{{ MarcaFicha::url('/conta/admin/pedidos') }}" aria-label="Todos os pedidos" title="Todos os pedidos">@include('ficha.partials.icone', ['nome' => 'escudo'])</a>@endif
     @include('ficha.partials.tema')
     <form class="a-sair" method="POST" action="{{ MarcaFicha::url('/sair') }}">@csrf<button class="a-icone" type="submit" aria-label="Sair" title="Sair">@include('ficha.partials.icone', ['nome' => 'sair'])</button></form>

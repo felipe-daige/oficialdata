@@ -2,8 +2,8 @@
 @php use App\Support\Ficha\MarcaFicha; @endphp
 <aside class="fi-tela__lado">
     <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">
-        @include('ficha.partials.icone', ['nome' => 'marca', 'classe' => 'fi-marca__icone', 'traco' => '1.5'])
-        <span class="fi-marca__nome">{{ MarcaFicha::NOME }}<small>{{ MarcaFicha::ASSINATURA }}</small></span>
+        @include('ficha.partials.logo')
+        <small class="fi-marca__assina">{{ MarcaFicha::ASSINATURA }}</small>
     </a>
     <div>
         <h2>Seus pedidos e suas fichas, num lugar só.</h2>
