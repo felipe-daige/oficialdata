@@ -133,6 +133,12 @@
         font-size: 0.875rem; font-weight: 700; color: #374151;
     }
     .od-cat-card__tag--alerta { background: #fef3c7; color: #92400e; }
+    .od-cat-card__breve {
+        display: inline-block; margin-right: .35rem; border-radius: 999px; padding: .1rem .5rem;
+        background-color: #fef3c7; color: #92400e; font-size: .75rem; font-weight: 700; vertical-align: 1px;
+    }
+    [data-theme="dark"] .od-home-catalog .od-cat-card__breve,
+    [data-theme="dark"] .od-imoveis .od-cat-card__breve { background-color: #3a2e1a; color: #f1d18b; }
     @media (prefers-reduced-motion: reduce) { .od-cat-card { transition: none; } }
 
     /* ── Revelar o resto ── */

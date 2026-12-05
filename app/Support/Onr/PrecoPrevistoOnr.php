@@ -88,6 +88,7 @@ final class PrecoPrevistoOnr
         $texto = 'Taxa de '.Dinheiro::brl($taxa).($taxaDe === 'pesquisa_previa_bens' ? ' por pedido' : '').' mais '
             .match (true) {
                 $chave === 'pesquisa_previa_nacional' => 'o valor dos cartórios de cada estado, informado após o pedido.',
+                $chave === 'registradores_eprotocolo' => 'a prenotação do cartório, que você vê antes de pagar; as custas do registro o cartório calcula depois da análise.',
                 $taxaDe === PrecoOnr::CADEIA => 'o emolumento do registro, calculado pelo cartório e informado após o pedido.',
                 default => 'o valor do cartório, informado após o pedido.',
             };

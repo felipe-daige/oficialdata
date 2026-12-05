@@ -11,8 +11,22 @@ use App\Services\Consultas\Contracts\Fonte;
  * (`aplicavelPara()` = false). Existe para o card do catálogo levar à tela quando o portão abre, como as certidões
  * por tipo ({@see RegistradoresCertidaoTipoFonte}). Contrato: docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md.
  */
-class RegistradoresPesquisaQualificadaFonte implements Fonte
+class RegistradoresPesquisaQualificadaFonte implements \App\Services\Consultas\Contracts\FonteDaTelaPropria, Fonte
 {
+    public function habilitadaPara(?\App\Models\User $usuario): bool
+    {
+        if (! $this->pronta()) {
+            return false;
+        }
+
+        return $usuario === null ? ! config('consultas.registradores.qualificada.somente_admin', true) : PesquisaQualificada::habilitadaPara($usuario);
+    }
+
+    public function rotaDaTela(): string
+    {
+        return 'app.consulta.pesquisa-qualificada';
+    }
+
     public function chave(): string
     {
         return PesquisaQualificada::TIPO;

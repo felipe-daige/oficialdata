@@ -241,6 +241,9 @@
 .home-live .consultas-home__card li { display: flex; align-items: flex-start; gap: 12px; font-size: 16px; line-height: 1.4; color: var(--text); }
 .home-live .consultas-home__marca { display: grid; place-items: center; flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; background: var(--marca-bg); color: var(--marca-cor); }
 .home-live .consultas-home__marca svg { width: 12px; height: 12px; }
+.home-live .consultas-home__link { margin-top: auto; padding-top: 22px; font-size: 15px; font-weight: 700; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.home-live .consultas-home__link:hover { color: var(--brand-hover); }
+[data-theme="dark"] .home-live .consultas-home__link { color: #8db8ee; }
 .home-live .consultas-home__mais { display: flex; justify-content: center; margin-top: 40px; }
 .home-live .consultas-home__mais .btn { white-space: normal; text-align: center; }
 @media (max-width: 620px) {

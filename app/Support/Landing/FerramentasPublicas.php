@@ -5,7 +5,7 @@ namespace App\Support\Landing;
 /** Catálogo público por ferramenta: páginas, fluxograma, navegação e sitemap. */
 final class FerramentasPublicas
 {
-    public const SLUGS = ['consultas', 'investigacao', 'calculadoras', 'monitoramento', 'fiscal', 'escritorio', 'relatorios'];
+    public const SLUGS = ['consultas', 'imoveis', 'investigacao', 'calculadoras', 'monitoramento', 'fiscal', 'escritorio', 'relatorios'];
 
     public static function all(): array
     {
@@ -18,6 +18,24 @@ final class FerramentasPublicas
                 'nota' => 'Cobertura, disponibilidade e preço são apresentados antes da execução. Fontes externas podem estar indisponíveis; resultados nominais exigem conferência.',
                 'etapas' => ['Escolha o alvo e as fontes', 'Confira a prévia de cobrança', 'Receba resultados e comprovantes'],
                 'opcoes' => [['cpf-cnpj', 'CPF e CNPJ', 'Comece pela pessoa ou empresa', 'Reúna dados cadastrais e organize os retornos em torno do mesmo alvo. A consulta pública de CNPJ também está disponível sem cadastro.'], ['certidoes', 'Certidões', 'Evidência para a sua análise', 'Consulte as certidões disponíveis para o alvo e preserve os comprovantes retornados pela origem, com histórico e validade quando informada.'], ['processos', 'Busca processual', 'Do documento à relação de processos', 'Pesquise por CPF ou CNPJ nos tribunais cobertos e organize os processos encontrados antes de escolher quais acompanhar.']],
+            ],
+            // Registro de imóveis (04/12/2026): tudo o que se vende do cartório numa página, por necessidade. Os
+            // produtos e preços vêm vivos do catálogo (`ImoveisPublicos`); aqui fica só o texto da página.
+            'imoveis' => [
+                'nome' => 'Imóveis e cartório',
+                'titulo' => 'O registro de imóveis inteiro, sem ir ao cartório.',
+                'resumo' => 'Descubra os imóveis de uma pessoa ou empresa, leia a matrícula, peça certidões ao cartório, vigie a matrícula e protocole títulos para registro, com o total antes de pagar.',
+                'icone' => '<path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+                'nota' => 'O valor do cartório é fixado por lei em cada estado e vem somado à nossa taxa: você vê o total antes de pagar. O prazo de cada pedido é o do cartório. A pesquisa de matrículas aponta onde procurar; a prova é a matrícula ou a certidão.',
+                'etapas' => ['Informe o CPF, o CNPJ ou a matrícula', 'Confira o total com o valor do cartório', 'Receba o documento do cartório na plataforma'],
+                'opcoes' => [
+                    ['descobrir', 'Descobrir os imóveis', 'Quais imóveis estão em nome desta pessoa?', 'Pesquise por CPF ou CNPJ em um estado ou no Brasil inteiro e descubra em quais cartórios há matrícula. A pesquisa qualificada confirma o direito e os ônus de cada imóvel.'],
+                    ['matricula', 'Ler a matrícula', 'O que diz a matrícula do imóvel', 'Veja a matrícula em minutos ou peça a certidão de inteiro teor, com fé pública, para levar ao negócio, ao processo ou ao banco.'],
+                    ['certidoes', 'Certidões do cartório', 'A certidão que o negócio pede', 'Ônus, vintenária, propriedade, negativa de penhor, usucapião, por quesitos e outras, pedidas ao cartório certo e entregues em PDF.'],
+                    ['vigiar', 'Vigiar a matrícula', 'Saiba quando entra um ato novo', 'O monitor registral acompanha a matrícula pelo período contratado e avisa quando o cartório registra penhora, hipoteca, venda ou outro ato.'],
+                    ['registrar', 'Registrar um título', 'Mande o título para registro sem ir ao balcão', 'Envie a escritura ou o contrato assinado ao cartório pelo protocolo eletrônico, pague a prenotação e acompanhe a análise até o registro.'],
+                    ['prefeitura-rural', 'Prefeitura e imóvel rural', 'O que mais pesa sobre o imóvel', 'Débitos de IPTU, imóveis da União, cadastro ambiental rural e cadastro fiscal do imóvel rural, na mesma conta.'],
+                ],
             ],
             'investigacao' => [
                 'nome' => 'Investigação',

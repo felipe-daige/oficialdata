@@ -15,8 +15,23 @@ use Carbon\CarbonInterface;
  * do inteiro teor próprio: esta classe herda a conferência por protocolo (listagem + PDF) de
  * {@see RegistradoresCertidaoDiretaFonte}, como a cadeia dominial.
  */
-class RegistradoresCertidaoTipoFonte extends RegistradoresCertidaoDiretaFonte
+class RegistradoresCertidaoTipoFonte extends RegistradoresCertidaoDiretaFonte implements \App\Services\Consultas\Contracts\FonteDaTelaPropria
 {
+    public function habilitadaPara(?\App\Models\User $usuario): bool
+    {
+        if (! $this->pronta()) {
+            return false;
+        }
+
+        return $usuario === null ? ! config('consultas.registradores.certidoes_tipo.somente_admin', true)
+            : \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::habilitadaPara($usuario);
+    }
+
+    public function rotaDaTela(): string
+    {
+        return 'app.consulta.certidoes-imovel';
+    }
+
     /** Prazo que a tela da confirmação declara para quase todos os tipos (medido em 01/12/2026). */
     public const PRAZO_DIAS_UTEIS = 5;
 

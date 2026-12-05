@@ -58,7 +58,8 @@ it('os quatro restantes seguem a família: prévia nacional, monitor, protocolo 
         ->and($mon)->toMatchArray(['taxa' => 39.9, 'cartorio' => true, 'emolumento_min' => 15.24, 'uf_min' => 'SP'])
         ->and($epr)->toMatchArray(['taxa' => 59.9, 'cartorio' => true, 'emolumento_min' => null])
         ->and($cnib)->toMatchArray(['taxa' => 2.99, 'cartorio' => false, 'a_partir_de' => 2.99])
-        ->and(str_replace("\u{00A0}", ' ', $epr['texto']))->toContain('informado após o pedido')
+        // e-Protocolo: a prenotação aparece na confirmação, antes de pagar; as custas do registro vêm depois.
+        ->and(str_replace("\u{00A0}", ' ', $epr['texto']))->toContain('prenotação do cartório, que você vê antes de pagar')
         ->and($cnib['texto'])->not->toContain('cartório informa');
     expect(P::paraApi('pesquisa_previa_nacional'))->toBe(['avulso' => 29.9, 'assinante' => 2.9, 'emolumento' => true])
         ->and(P::paraApi('registradores_monitor_registral'))->toBe(['avulso' => 39.9, 'assinante' => 4.9, 'emolumento' => true])

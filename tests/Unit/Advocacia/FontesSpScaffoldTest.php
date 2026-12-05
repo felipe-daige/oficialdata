@@ -80,10 +80,8 @@ test('catalogo nao aceita fonte sem integracao escrita', function () {
     // 01/12/2026: as 11 certidões por tipo ganharam classe (`RegistradoresCertidaoTipoFonte`) e saíram daqui.
     // 03/12/2026: quesitos, negativa de penhor e usucapião também (fechadas pela trava por produto até o OK do Felipe).
     // 04/12/2026: a pesquisa qualificada ganhou classe (`RegistradoresPesquisaQualificadaFonte`, porta para a tela própria).
-    $emBrevePedidas = [
-        'registradores_monitor_registral',
-        'registradores_eprotocolo', 'pesquisa_previa_nacional', 'cnib_indisponibilidade',
-    ];
+    // 04/12/2026: pesquisa nacional, monitor registral e e-Protocolo também (`PortaTelaPropriaFonte`).
+    $emBrevePedidas = ['cnib_indisponibilidade'];
     $registry = app(FonteRegistry::class);
     $orfas = collect(app(CatalogoFontesAvulsas::class)->grupos())
         ->flatMap(fn (array $grupo) => $grupo['fontes'])
