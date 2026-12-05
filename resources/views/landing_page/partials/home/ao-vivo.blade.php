@@ -1,19 +1,8 @@
 <div class="home-live" data-home-live>
 
-@include('landing_page.partials.home.consultas')
-@include('landing_page.partials.home.para-quem')
 @include('landing_page.partials.home.demonstracao')
+@include('landing_page.partials.home.para-quem')
 @include('landing_page.partials.home.ferramentas')
-<section class="sec sec--catalog" id="fontes-home"><div class="wrap">
-  <div class="sec__head"><h2>Encontre a fonte que precisa.</h2><p>300+ fontes. Preço informado antes de consultar.</p></div>
-  <div class="cat2" data-cat2>
-    <label class="cat2__campo" for="cat2-busca"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span class="sr-only">Buscar no catálogo</span><input id="cat2-busca" type="search" autocomplete="off" placeholder="Buscar fonte, órgão ou assunto"></label>
-    <div class="cat2__dicas"><span>Tente</span><button type="button" class="chip" data-termo="TJSP">TJSP</button><button type="button" class="chip" data-termo="protesto">Protesto</button><button type="button" class="chip" data-termo="matrícula">Matrícula</button><button type="button" class="chip" data-termo="CND">CND</button><button type="button" class="chip" data-termo="IBAMA">IBAMA</button></div>
-    <div class="cat2__res" data-cat2-res hidden aria-live="polite"></div>
-  </div>
-<div class="catalog-tools"><a class="btn btn--ghost" href="{{ route('consulta') }}#catalogo" data-abrir="modal-catalogo">Ver catálogo completo, com preços</a><a class="link" href="{{ route('agendar') }}">Falar com especialista</a></div>
-  <script id="catalogo-dados" type="application/json">{!! json_encode($homeAoVivo['catalogo'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
-</div></section>
 @include('landing_page.partials.home.planos')
 <section class="sec sec--faq" id="duvidas"><div class="wrap">
   <div class="sec__head sec__head--center"><h2>Perguntas frequentes</h2></div>

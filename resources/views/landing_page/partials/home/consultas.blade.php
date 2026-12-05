@@ -77,33 +77,27 @@
 @endphp
 
 {{-- Cards estáticos: tudo visível sem clique. --}}
-<section class="sec consultas-home" aria-labelledby="consultas-home-titulo">
-    <div class="wrap">
-        <div class="sec__head sec__head--center">
-            <h2 id="consultas-home-titulo">Você poderá consultar</h2>
-            <p>Exemplos por assunto. O catálogo mostra todas as fontes, com preço.</p>
-        </div>
-        <div class="consultas-home__lista">
-            @foreach ($assuntos as $assunto)
-                <article class="consultas-home__card">
-                    <div class="consultas-home__cab">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $assunto['icone'] }}" /></svg>
-                        <h3>{{ $assunto['titulo'] }}</h3>
-                    </div>
-                    <p class="consultas-home__uso">{{ $assunto['uso'] }}</p>
-                    <ul>
-                        @foreach ($assunto['itens'] as $item)
-                            <li>
-                                <span class="consultas-home__marca" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.2 2.2 4.8-4.8" /></svg></span>
-                                <span>{{ $item }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                </article>
-            @endforeach
-        </div>
-        <div class="consultas-home__mais">
-            <a class="btn btn--primary" href="{{ route('consulta') }}#catalogo" data-abrir="modal-catalogo">Ver todas as consultas e preços</a>
-        </div>
+<section class="consultas-home" aria-labelledby="consultas-home-titulo">
+    <div class="sec__head">
+        <h2 id="consultas-home-titulo">Você poderá consultar</h2>
+    </div>
+    <div class="consultas-home__lista">
+        @foreach ($assuntos as $assunto)
+            <article class="consultas-home__card">
+                <div class="consultas-home__cab">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $assunto['icone'] }}" /></svg>
+                    <h3>{{ $assunto['titulo'] }}</h3>
+                </div>
+                <p class="consultas-home__uso">{{ $assunto['uso'] }}</p>
+                <ul>
+                    @foreach ($assunto['itens'] as $item)
+                        <li>
+                            <span class="consultas-home__marca" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.2 2.2 4.8-4.8" /></svg></span>
+                            <span>{{ $item }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </article>
+        @endforeach
     </div>
 </section>
