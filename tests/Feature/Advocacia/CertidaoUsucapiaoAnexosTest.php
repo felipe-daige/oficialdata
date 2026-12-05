@@ -46,6 +46,8 @@ function usDados(array $anexos): array
 }
 
 it('usucapião nasce fechada: card em breve e cotação recusada', function () {
+    // A trava do código (a produção abriu pelo `.env` em 05/12/2026, que o app-test herda).
+    config(['consultas.registradores.certidoes_tipo.fechadas' => ['registradores_certidao_quesitos', 'registradores_certidao_negativa_penhor', 'registradores_certidao_usucapiao']]);
     $u = usDono();
     $token = AnexosOnr::guardar($u, usPdf())['token'];
     expect(CertidoesRiTipo::aberta('registradores_certidao_usucapiao'))->toBeFalse()

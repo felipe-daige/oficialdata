@@ -71,15 +71,14 @@ beforeEach(function () {
     certPubAbrir();
 });
 
-it('as treze certidões abertas viram API BETA com endpoint; usucapião segue em breve e a fechada também', function () {
+it('as quatorze certidões abertas viram API BETA com endpoint; a fechada não', function () {
     $catalogo = app(CatalogoApisProprias::class);
     $abertas = array_keys(array_filter($catalogo->todas(), fn ($s) => $s instanceof EspecificacaoCertidaoRiTipo && $s->integravel()));
 
-    expect($abertas)->toHaveCount(13)
-        ->and($abertas)->toContain('certidao-onus-reais', 'certidao-vintenaria', 'certidao-por-quesitos', 'certidao-negativa-penhor', 'certidao-situacao-juridica')
-        ->and($abertas)->not->toContain('certidao-usucapiao');
-    expect($catalogo->porSlug('certidao-onus-reais')->estado())->toBe(EspecificacaoApi::BETA)
-        ->and($catalogo->porSlug('certidao-usucapiao')->integravel())->toBeFalse();
+    expect($abertas)->toHaveCount(14)
+        ->and($abertas)->toContain('certidao-onus-reais', 'certidao-vintenaria', 'certidao-por-quesitos', 'certidao-negativa-penhor',
+            'certidao-situacao-juridica', 'certidao-usucapiao');
+    expect($catalogo->porSlug('certidao-onus-reais')->estado())->toBe(EspecificacaoApi::BETA);
 
     config(['consultas.registradores.certidoes_tipo.fechadas' => ['registradores_certidao_quesitos']]);
     expect($catalogo->porSlug('certidao-por-quesitos')->integravel())->toBeFalse();

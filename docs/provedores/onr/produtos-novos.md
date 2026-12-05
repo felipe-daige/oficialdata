@@ -7,8 +7,9 @@ tags: [provedor, onr, catalogo, precos]
 
 # ONR: produtos do RI Digital que ainda não vendemos
 
-> **05/12/2026, API:** as treze certidões por tipo (todas menos a de usucapião) abriram também na API pública
-> (`EspecificacaoCertidaoRiTipo`, contrato em `docs/plataforma/api/README.md`). As outras cinco seguem em breve na API.
+> **05/12/2026, API:** as quatorze certidões por tipo abriram também na API pública (`EspecificacaoCertidaoRiTipo`,
+> contrato em `docs/plataforma/api/README.md`). A de usucapião leva os documentos: cada um sobe antes em `POST /v1/anexos`
+> (o mesmo guardado da tela, `AnexosOnr`) e a cotação recebe os códigos em `campos.anexos`. As outras quatro seguem em breve na API.
 >
 > **05/12/2026: dezoito dos dezenove estão À VENDA, abertos a todos** (as 14 certidões por tipo, a pesquisa qualificada,
 > a pesquisa nacional, o monitor registral e o e-Protocolo), cada um pela tela própria e com a página pública
@@ -41,16 +42,16 @@ spec e tirar `solicita_orcamento` do card, tudo com o ato real provado antes.
 | e-Protocolo | `registradores_eprotocolo` | `protocolo-eletronico` | `/eProtocolo/` e `eprotocolo.asmx`; emolumento do registro calculado pelo cartório |
 | Pesquisa prévia nacional | `pesquisa_previa_nacional` | `pesquisa-previa-nacional` | a F4 multi-UF, 26 pedidos pagos |
 | Indisponibilidade de bens | `cnib_indisponibilidade` | `indisponibilidade-de-bens` | site da CNIB; só conferência do relatório do titular, ver abaixo |
-| Certidão de propriedade (positiva ou negativa) | `registradores_certidao_propriedade` | `certidao-propriedade` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
-| Certidão de pacto antenupcial | `registradores_certidao_pacto` | `certidao-pacto-antenupcial` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
-| Certidão de convenção de condomínio | `registradores_certidao_condominio` | `certidao-convencao-condominio` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
-| Certidão de garantias (Livro 3) | `registradores_certidao_livro3_garantias` | `certidao-livro3-garantias` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
-| Certidão de outros registros (Livro 3) | `registradores_certidao_livro3_auxiliar` | `certidao-livro3-auxiliar` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
-| Certidão do agronegócio | `registradores_certidao_agronegocio` | `certidao-agronegocio` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
-| Certidão por quesitos | `registradores_certidao_quesitos` | `certidao-por-quesitos` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
-| Certidão negativa de penhor | `registradores_certidao_negativa_penhor` | `certidao-negativa-penhor` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
-| Certidão para fins de usucapião | `registradores_certidao_usucapiao` | `certidao-usucapiao` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
-| Certidão da situação jurídica atualizada do imóvel | `registradores_certidao_situacao_juridica` | `certidao-situacao-juridica` | Certidão Digital; linha de `EspecificacaoOnrCertidaoEmBreve::TIPOS` |
+| Certidão de propriedade (positiva ou negativa) | `registradores_certidao_propriedade` | `certidao-propriedade` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
+| Certidão de pacto antenupcial | `registradores_certidao_pacto` | `certidao-pacto-antenupcial` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
+| Certidão de convenção de condomínio | `registradores_certidao_condominio` | `certidao-convencao-condominio` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
+| Certidão de garantias (Livro 3) | `registradores_certidao_livro3_garantias` | `certidao-livro3-garantias` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
+| Certidão de outros registros (Livro 3) | `registradores_certidao_livro3_auxiliar` | `certidao-livro3-auxiliar` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
+| Certidão do agronegócio | `registradores_certidao_agronegocio` | `certidao-agronegocio` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
+| Certidão por quesitos | `registradores_certidao_quesitos` | `certidao-por-quesitos` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
+| Certidão negativa de penhor | `registradores_certidao_negativa_penhor` | `certidao-negativa-penhor` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
+| Certidão para fins de usucapião | `registradores_certidao_usucapiao` | `certidao-usucapiao` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
+| Certidão da situação jurídica atualizada do imóvel | `registradores_certidao_situacao_juridica` | `certidao-situacao-juridica` | Certidão Digital; linha de `EspecificacaoCertidaoRiTipo::TIPOS` |
 
 ## Emolumento por estado (R$, 30/11/2026, sem login e sem custo)
 

@@ -4,6 +4,7 @@ namespace App\Services\Api;
 
 use App\Services\Api\Contracts\EspecificacaoRotaPropria;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte as Fonte;
+use App\Support\Onr\AnexosOnr;
 use App\Support\Onr\CertidoesRiTipo;
 use App\Support\Onr\TabelaPublicaOnr;
 
@@ -16,9 +17,10 @@ use App\Support\Onr\TabelaPublicaOnr;
  * comum. Quem cota, cobra e envia é {@see \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido} (o mesmo da tela,
  * com o canal API); os parâmetros saem do contrato medido em {@see CertidoesRiTipo}, nunca de lista à mão.
  *
- * Aberta quando a família está aberta a todos e a certidão está fora da trava por produto. A de usucapião fica de
- * fora (segue em breve em {@see EspecificacaoOnrCertidaoEmBreve}): pede documentos do cliente, sem envio de arquivo
- * pela API ainda. Controller: `Api\V1\CertidoesRiTipoApiController`. Contrato: docs/provedores/onr/produtos-novos.md.
+ * Aberta quando a família está aberta a todos e a certidão está fora da trava por produto. A de usucapião (desde
+ * 05/12/2026) leva os documentos do cliente: cada um sobe antes em `POST /v1/anexos` ({@see AnexosOnr}, o mesmo
+ * guardado da tela) e a cotação recebe os códigos em `campos.anexos`, por caixa. Controllers:
+ * `Api\V1\CertidoesRiTipoApiController` e `Api\V1\AnexosApiController`. Contrato: docs/provedores/onr/produtos-novos.md.
  */
 class EspecificacaoCertidaoRiTipo extends EspecificacaoRiDigital implements EspecificacaoRotaPropria
 {
@@ -123,6 +125,13 @@ class EspecificacaoCertidaoRiTipo extends EspecificacaoRiDigital implements Espe
                 'Certidão que reúne só o que está em vigor: descrição do imóvel, proprietário, direitos, ônus e restrições judiciais e administrativas, sem o histórico (Lei 6.015/1973, art. 19, § 9º).',
             ],
         ],
+        'certidao-usucapiao' => [
+            'chave' => 'registradores_certidao_usucapiao', 'servico' => 'certidao_usucapiao', 'nome' => 'Certidão para Usucapião',
+            'resumo' => 'A certidão do cartório de imóveis usada para instruir o pedido de usucapião, com os seus documentos.',
+            'descricao' => [
+                'Certidão emitida para instruir o pedido de usucapião, judicial ou no cartório. O cartório trabalha sobre os documentos que você envia: requerimento, planta, memorial, histórico de posse e os demais que tiver.',
+            ],
+        ],
     ];
 
     /** Exemplo de valor por campo do contrato, para a documentação. */
@@ -132,6 +141,7 @@ class EspecificacaoCertidaoRiTipo extends EspecificacaoRiDigital implements Espe
         'conjuge1_nome' => 'Maria Exemplo', 'conjuge1_cpf' => '52998224725', 'conjuge2_nome' => 'João Exemplo', 'conjuge2_cpf' => '11144477735',
         'data_casamento' => '2015-05-20', 'condominio' => 'Edifício Exemplo', 'produto' => 'Soja', 'safra' => '2025/2026',
         'quesitos' => 'O imóvel tem algum ônus ou ação registrada em nome do atual proprietário?',
+        'anexos' => ['requerimento' => '0b6f2c1e-4c3a-4f7e-9a2b-1c2d3e4f5a6b'],
     ];
 
     private string $tipo = 'certidao-onus-reais';
@@ -217,13 +227,35 @@ class EspecificacaoCertidaoRiTipo extends EspecificacaoRiDigital implements Espe
             $formas[] = '`pedido_por` = `'.$codigo.'` ('.$rotulo.'): '.implode(', ', $campos).'.';
         }
 
-        return [
+        return array_values(array_filter([
             ...self::TIPOS[$this->tipo]['descricao'],
             'O preço é cotado no cartório antes de qualquer cobrança: `POST /v1/orcamento/'.$this->slug().'` abre a cotação sem custo, '
                 .'`GET /v1/orcamento/cotacoes/{cotacao}` traz o valor em cerca de um minuto, e `POST /v1/consultas/'.$this->slug()
                 .'` com `cotacao` e `versao` faz o pedido e debita uma vez.',
             'Formas de pedir, com os campos de `campos`: '.implode(' ', $formas),
-        ];
+            $this->pedeAnexos() ? self::comoAnexar() : null,
+        ]));
+    }
+
+    /** Alguma forma de pedir desta certidão leva documentos do cliente (hoje, a usucapião). */
+    public function pedeAnexos(): bool
+    {
+        foreach (array_keys($this->formasDePedir()) as $codigo) {
+            if (in_array('anexos', array_column(CertidoesRiTipo::campos((string) $this->chaveFonte(), (string) $codigo), 'campo'), true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function comoAnexar(): string
+    {
+        $caixas = array_map(fn ($c, $r) => '`'.$c.'` ('.$r.')', array_keys(AnexosOnr::CAIXAS), AnexosOnr::CAIXAS);
+
+        return 'Documentos: envie cada um antes em `POST /v1/anexos` (multipart, campo `arquivo`, PDF ou JPG de até '
+            .AnexosOnr::LIMITE_ARQUIVO_MB.' MB; até '.AnexosOnr::LIMITE_TOTAL_MB.' MB no pedido). A resposta traz o código em `anexo`, '
+            .'que vai em `campos.anexos` na caixa do documento: '.implode(', ', $caixas).'. Pelo menos um documento; o envio não cobra.';
     }
 
     public function parametros(): array
@@ -256,7 +288,7 @@ class EspecificacaoCertidaoRiTipo extends EspecificacaoRiDigital implements Espe
         ];
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, mixed> */
     private function camposExemplo(string $pedidoPor): array
     {
         $out = [];

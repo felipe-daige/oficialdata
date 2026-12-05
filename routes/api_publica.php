@@ -120,6 +120,11 @@ Route::prefix('v1')
             Route::get('/orcamento/cotacoes/{id}', [\App\Http\Controllers\Api\V1\CertidoesRiTipoApiController::class, 'cotacao'])
                 ->where('id', '[0-9]+')->name('orcamento.certidoes-tipo.cotacao');
         }
+        if (isset($certidoesTipo[\App\Http\Controllers\Api\V1\AnexosApiController::SLUG])) {
+            // Documentos da usucapião: sobem antes da cotação e voltam um código (R$ 0).
+            Route::post('/anexos', [\App\Http\Controllers\Api\V1\AnexosApiController::class, 'guardar'])
+                ->middleware('api.escopo:'.\App\Http\Controllers\Api\V1\AnexosApiController::SLUG)->name('anexos');
+        }
 
         foreach ($integraveis as $slugApi) {
             Route::post("/orcamento/{$slugApi}", OrcamentoController::class)

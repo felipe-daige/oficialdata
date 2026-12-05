@@ -227,10 +227,10 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'participacao-societaria',
         'devedores-pgfn',
         // Certidões por tipo do RI Digital (05/12/2026): orçamento é cotação R$ 0 no robô, o pedido confirma pela regra da
-        // tela. Ordem do registro no catálogo. A de usucapião segue em breve (pede documentos).
+        // tela. Ordem do registro no catálogo. A de usucapião leva os documentos por `POST /v1/anexos` (05/12/2026).
         'certidao-onus-reais', 'certidao-vintenaria', 'certidao-transcricao', 'certidao-documento-arquivado', 'certidao-propriedade',
         'certidao-pacto-antenupcial', 'certidao-convencao-condominio', 'certidao-livro3-garantias', 'certidao-livro3-auxiliar',
-        'certidao-agronegocio', 'certidao-por-quesitos', 'certidao-negativa-penhor', 'certidao-situacao-juridica',
+        'certidao-agronegocio', 'certidao-por-quesitos', 'certidao-negativa-penhor', 'certidao-situacao-juridica', 'certidao-usucapiao',
         // Da TABELA (`config/api_tribunais.php`), depois das classes, na ordem das linhas. Cada uma
         // provada em 21/11/2026 com processo (empresa grande) e sem (CNPJ da casa).
         'processos-tjac-segundo-grau',
