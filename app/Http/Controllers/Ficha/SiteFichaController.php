@@ -40,7 +40,7 @@ class SiteFichaController extends Controller
             'descricao' => 'Matrícula explicada, dívidas e processos do vendedor, IPTU e certidões do imóvel, em português simples.',
             'canonical' => MarcaFicha::url('/'),
             'produtos' => ProdutosFicha::todos(),
-            'certidoes' => ProdutosFicha::certidoes(),
+            'documentos' => \App\Support\Ficha\DocumentosFicha::todos(),
             'paginas' => PaginaFicha::todas(),
             'precos' => self::precos(),
             'ufs' => self::UFS,

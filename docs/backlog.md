@@ -2314,3 +2314,5 @@ tags: [backlog]
 - [ ] 2026-12-01: Pesquisa qualificada do ONR: robô NO AR (PR #81) e sistema pronto com portão fechado (F2); falta o 1º pedido real com OK do Felipe, depois a leitura das respostas, a API e o card (provedores/onr/f4-f5-multi-uf-e-qualificada.md).
 
 - 05/12/2026 — Landing da Ficha do Imóvel com consultas e públicos ilustrados.
+
+- 05/12/2026 — Catálogo de relatórios e consultas avulsas abre a landing da Ficha do Imóvel.

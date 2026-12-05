@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 05/12/2026 — Abertura por relatórios, documentos avulsos e próximos lançamentos, seguida de públicos com imagens de imóveis e dos planos.
+
 - [x] 05/12/2026 — Consultas e quatro públicos em sequência na home, incluindo pesquisa patrimonial para advogados.
 
 - [x] 04/12/2026 — Três fichas com resumo curto e ação direta substituem a sequência de origens e benefícios repetidos.
