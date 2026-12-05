@@ -15,6 +15,7 @@ use App\Services\Consultas\Providers\RpaRiDigitalCertidaoProvider;
 use App\Services\SaldoService;
 use App\Support\AccountContext;
 use App\Support\Consultas\ExigeDeposito;
+use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
 use App\Support\Onr\CertidoesRiTipo;
@@ -73,19 +74,29 @@ class CertidaoRiTipoPedido
     /**
      * @param  array{produto?: mixed, uf?: mixed, municipio?: mixed, cartorio?: mixed, pedido_por?: mixed, campos?: mixed, finalidade?: mixed}  $dados
      */
-    public function pedirCotacao(User $ator, array $dados): CertidaoPedido
+    public function pedirCotacao(User $ator, array $dados, ?string $canal = null, ?string $consulente = null): CertidaoPedido
     {
+        // `canal = api` (API pública, 05/12/2026): preço do canal API na cotação e protocolo de origem `api`.
+        $canal = $canal === MargemOnrResolver::CANAL_API ? $canal : null;
         $this->exigir(self::habilitadaPara($ator), 'As certidões do imóvel ainda não estão disponíveis.');
         $dono = $ator->accountOwner();
         [$produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade] = $this->validados($dono, $dados);
-        $empresa = app(GarantirEmpresaPropria::class)->execute($dono);
-        $documentoEmpresa = Documento::normalizar((string) ($empresa?->documento ?? ''));
-        $this->exigir($empresa !== null && $documentoEmpresa !== '', 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir a certidão.');
+        // Consulente (só a API, 05/12/2026): o cliente do integrador a quem o pedido fica associado. Sem ele, a empresa própria.
+        if ($canal !== null && $consulente !== null) {
+            [$documentoEmpresa, $ref] = $this->requerente($dono, ['documento' => $consulente]);
+        } else {
+            $empresa = app(GarantirEmpresaPropria::class)->execute($dono);
+            $documentoEmpresa = Documento::normalizar((string) ($empresa?->documento ?? ''));
+            $this->exigir($empresa !== null && $documentoEmpresa !== '', 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir a certidão.');
+            $ref = ['tipo' => 'cliente', 'id' => $empresa->id];
+        }
 
         ksort($campos);
-        $escopo = hash('sha256', json_encode([$dono->id, $produto, $uf, Str::slug($municipio), $cartorio, $pedidoPor, $campos, $finalidade]));
+        // O canal entra no escopo: a cotação da tela e a da API têm preços diferentes e não se adotam.
+        $escopo = hash('sha256', json_encode([$dono->id, $produto, $uf, Str::slug($municipio), $cartorio, $pedidoPor, $campos, $finalidade,
+            ...($canal !== null ? [$canal, $documentoEmpresa] : [])]));
 
-        return DB::transaction(function () use ($ator, $dono, $produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade, $escopo, $empresa, $documentoEmpresa) {
+        return DB::transaction(function () use ($ator, $dono, $produto, $uf, $municipio, $cartorio, $pedidoPor, $campos, $finalidade, $escopo, $ref, $documentoEmpresa, $canal) {
             User::whereKey($dono->id)->lockForUpdate()->firstOrFail();
             $mesmos = CertidaoPedido::where('user_id', $dono->id)->whereIn('tipo', self::tipos())
                 ->where('correlacao->ctipo_escopo', $escopo)->lockForUpdate()->get();
@@ -116,11 +127,13 @@ class CertidaoRiTipoPedido
             }
 
             $novo = CertidaoPedido::create([
-                'user_id' => $dono->id, 'cliente_id' => $empresa->id, 'alvo_tipo' => 'cliente', 'alvo_documento' => $documentoEmpresa,
+                'user_id' => $dono->id, 'cliente_id' => $ref['tipo'] === 'cliente' ? $ref['id'] : null,
+                'participante_id' => $ref['tipo'] === 'participante' ? $ref['id'] : null, 'alvo_tipo' => $ref['tipo'], 'alvo_documento' => $documentoEmpresa,
                 'tipo' => $produto, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
                 'alvo_contexto' => array_filter(['uf' => $uf, 'municipio' => $municipio, 'cartorio' => $cartorio, 'pedido_por' => $pedidoPor,
                     'campos' => $campos, 'finalidade' => $finalidade, 'matricula' => $campos['matricula'] ?? null], fn ($v) => $v !== null),
-                'correlacao' => ['ctipo_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $ator->id],
+                'correlacao' => array_filter(['ctipo_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $ator->id,
+                    'canal' => $canal]),
                 'solicitado_em' => now(),
             ]);
             DB::afterCommit(fn () => \App\Jobs\AndarCertidaoRiTipoJob::dispatch($novo->id, 'cotar'));
@@ -297,8 +310,12 @@ class CertidaoRiTipoPedido
             $ctx = (array) $p->alvo_contexto;
             $prazo = (string) ($preparo['prazo'] ?? '');
             $ctx['cotacao'] = ['emolumento' => $emolumento, 'prazo' => $prazo, 'cns' => $preparo['cns'] ?? null];
-            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira.
-            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $emolumento, 0.0, ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id]);
+            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira. API pública: o canal
+            // API, com o custo de execução de API, como a cadeia e o inteiro teor por API.
+            $ctx['preco'] = self::doCanalApi($p)
+                ? PrecoOnr::detalhar(self::TAXA_DE, $emolumento, (float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
+                    ['user_id' => $p->user_id, 'canal' => MargemOnrResolver::CANAL_API])
+                : PrecoOnr::detalhar(self::TAXA_DE, $emolumento, 0.0, ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id]);
             $ctx['prazo_minutos'] = self::prazoEmMinutos($prazo, $p->tipo);
             $ctx['cotada_em'] = now()->toIso8601String();
             $c = (array) $p->correlacao;
@@ -352,12 +369,14 @@ class CertidaoRiTipoPedido
                 'user_id' => $dono->id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
                 // Já concluído: o `consultas:expirar-travados` fecharia (e estornaria) lote em processamento.
                 'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
-                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [$p->tipo], 'origem' => 'web',
+                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [$p->tipo],
+                'origem' => self::doCanalApi($p) ? 'api' : 'web',
             ]);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', self::nome($p).' #'.$p->id, $lote,
                 parcelaSemCortesia: $emolumento), 'Não foi possível debitar o saldo.');
             ConsultaResultado::create([
-                'consulta_lote_id' => $lote->id, 'cliente_id' => $p->cliente_id, 'alvo_tipo' => 'cliente', 'alvo_documento' => $p->alvo_documento,
+                'consulta_lote_id' => $lote->id, 'cliente_id' => $p->cliente_id, 'participante_id' => $p->participante_id,
+                'alvo_tipo' => $p->alvo_tipo ?: 'cliente', 'alvo_documento' => $p->alvo_documento,
                 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
                 'resultado_dados' => [$p->tipo => $this->bloco('ENVIANDO', 'Enviando o pedido ao cartório.')],
             ]);
@@ -369,6 +388,12 @@ class CertidaoRiTipoPedido
 
             return $p;
         });
+    }
+
+    /** Pedido aberto pela API pública (não o parceiro isento). */
+    public static function doCanalApi(CertidaoPedido $p): bool
+    {
+        return ($p->correlacao['canal'] ?? null) === MargemOnrResolver::CANAL_API;
     }
 
     public function cancelar(CertidaoPedido $pedido): void

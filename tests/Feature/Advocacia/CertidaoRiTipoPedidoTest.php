@@ -23,6 +23,8 @@ beforeEach(function () {
         'consultas.registradores.certidoes_tipo.habilitado' => true,
         'consultas.registradores.certidoes_tipo.somente_admin' => false,
         'consultas.registradores.certidoes_tipo.limite_pedidos' => -1,
+        // A trava padrão do código. O app-test herda o `.env` de produção, que abriu as três em 05/12/2026.
+        'consultas.registradores.certidoes_tipo.fechadas' => ['registradores_certidao_quesitos', 'registradores_certidao_negativa_penhor', 'registradores_certidao_usucapiao'],
     ]);
 });
 

@@ -8,20 +8,25 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+// Os portões vivem no `.env`, que o app-test herda da produção (lá estão abertos desde 05/12/2026): fechados aqui.
+beforeEach(function () {
+    config(['consultas.registradores.qualificada.habilitado' => false, 'consultas.registradores.previa_nacional.habilitado' => false,
+        'consultas.registradores.monitor.habilitado' => false, 'consultas.registradores.eprotocolo.habilitado' => false,
+        'consultas.registradores.certidoes_tipo.fechadas' => ['registradores_certidao_usucapiao']]);
+});
+
 function specsOnrEmBreve(): array
 {
     return array_filter(app(CatalogoApisProprias::class)->todas(), fn ($s) => $s instanceof EspecificacaoOnrEmBreve);
 }
 
-it('os dezenove produtos do ONR são documentação, sem endpoint e sem preço', function () {
+it('os produtos do ONR ainda sem API são documentação, sem endpoint e sem preço', function () {
     $specs = specsOnrEmBreve();
 
+    // Eram dezenove em 30/11/2026; as treze certidões por tipo ganharam API em 05/12/2026 (`EspecificacaoCertidaoRiTipo`).
     expect(array_keys($specs))->toBe([
-        'pesquisa-qualificada', 'certidao-onus-reais', 'certidao-vintenaria', 'certidao-transcricao',
-        'certidao-documento-arquivado', 'monitor-registral', 'protocolo-eletronico', 'pesquisa-previa-nacional', 'indisponibilidade-de-bens',
-        'certidao-propriedade', 'certidao-pacto-antenupcial', 'certidao-convencao-condominio', 'certidao-livro3-garantias',
-        'certidao-livro3-auxiliar', 'certidao-agronegocio', 'certidao-por-quesitos', 'certidao-negativa-penhor',
-        'certidao-usucapiao', 'certidao-situacao-juridica',
+        'pesquisa-qualificada', 'monitor-registral', 'protocolo-eletronico', 'pesquisa-previa-nacional', 'indisponibilidade-de-bens',
+        'certidao-usucapiao',
     ]);
 
     foreach ($specs as $slug => $spec) {

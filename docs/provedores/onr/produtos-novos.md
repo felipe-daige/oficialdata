@@ -7,6 +7,9 @@ tags: [provedor, onr, catalogo, precos]
 
 # ONR: produtos do RI Digital que ainda não vendemos
 
+> **05/12/2026, API:** as treze certidões por tipo (todas menos a de usucapião) abriram também na API pública
+> (`EspecificacaoCertidaoRiTipo`, contrato em `docs/plataforma/api/README.md`). As outras cinco seguem em breve na API.
+>
 > **05/12/2026: dezoito dos dezenove estão À VENDA, abertos a todos** (as 14 certidões por tipo, a pesquisa qualificada,
 > a pesquisa nacional, o monitor registral e o e-Protocolo), cada um pela tela própria e com a página pública
 > `/solucoes/imoveis`. Só a indisponibilidade de bens (CNIB) segue "Em breve". Portões e histórico: `docs/operacao/env.md`
@@ -353,6 +356,8 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-05: as treze certidões por tipo (sem a de usucapião) na API pública: cotação R$ 0 no robô, confirmação com a
+  versão pela regra da tela, preço do canal API.
 - 2026-12-05: abertos a todos (OK do Felipe, 04/12): quesitos, negativa de penhor, usucapião (trava por produto vazia),
   pesquisa nacional, monitor registral e e-Protocolo; `rpa-onr` recriado com os portões `MR` e `EP`. Vigia do caixa bateu
   (R$ 199,88) logo depois.

@@ -48,10 +48,6 @@ class CatalogoApisProprias
         EspecificacaoRegistradoresCadeiaDominial::class,
         // RI Digital em breve (30/11/2026): card e documentação, sem endpoint. Ver `EspecificacaoOnrEmBreve`.
         EspecificacaoPesquisaQualificada::class,
-        EspecificacaoCertidaoOnusReais::class,
-        EspecificacaoCertidaoVintenaria::class,
-        EspecificacaoCertidaoTranscricao::class,
-        EspecificacaoCertidaoDocumentoArquivado::class,
         EspecificacaoMonitorRegistral::class,
         EspecificacaoProtocoloEletronico::class,
         EspecificacaoPesquisaPreviaNacional::class,
@@ -218,6 +214,11 @@ class CatalogoApisProprias
     {
         foreach (self::ESPECIFICACOES as $classe) {
             yield [$classe, app($classe)];
+        }
+
+        // Certidões por tipo do RI Digital (05/12/2026): uma spec por certidão, aberta junto com a tela.
+        foreach (array_keys(EspecificacaoCertidaoRiTipo::TIPOS) as $slug) {
+            yield [EspecificacaoCertidaoRiTipo::class." ({$slug})", app(EspecificacaoCertidaoRiTipo::class)->comTipo($slug)];
         }
 
         // Certidões do RI Digital em breve, uma por linha da tabela da classe (30/11/2026).
