@@ -126,7 +126,13 @@ Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão 
 
 - **Início:** escolha (comprar, vender, achar imóveis) + estado + botão com o preço. Formulário GET:
   com a venda ligada e o estado escolhido, `/?ficha=x&uf=SP` vai direto a `/produtos/x/pedir?uf=SP`.
-  A troca da ficha de exemplo é só CSS (`:has`).
+  A troca da ficha de exemplo é só CSS (`:has`). Ordem da home (Felipe, 05/12): abertura com CTA,
+  "O que você pode consultar?", "Como funciona", para quem, planos, dúvidas e fecho.
+- **"O que você pode consultar?":** mesmo desenho do "Você poderá consultar" da OficialData, nas cores da
+  Ficha: 3 cards (Relatórios, Avulsos, Em breve) com frase "Ideal para…" e lista com check; os itens
+  continuam links. Em 3 colunas, subgrid alinha cabeçalho, frase e lista entre os cards.
+- **Topo fixo** (05/12): `.fi-topo` em `position: sticky`, translúcido com desfoque, em todas as páginas
+  públicas; `scroll-padding-top` (84 px, 72 px no celular) faz as âncoras do menu pararem abaixo dele.
 - **Páginas das fichas:** uma view só (`ficha/produto.blade.php`); conteúdo em
   `App\Support\Ficha\PaginaFicha`. O miolo é o documento do cartório ao lado da tradução da ficha
   (a vigia usa uma linha do tempo). Trechos de documento são inventados e a página diz isso.
@@ -364,6 +370,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-05: home reordenada (Como funciona logo após as consultas), topo fixo e catálogo no padrão da OficialData.
 - 2026-12-04: pesquisa qualificada à venda pela loja (cotação no robô; resposta dos cartórios sem leitura ainda). Nenhum pedido real.
 
 - 2026-12-03: "Quem foi dono antes" (cadeia dominial) à venda pela loja: orçamento grátis, aprovação com Pix. Nenhum pedido real.
