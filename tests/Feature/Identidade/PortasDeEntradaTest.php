@@ -250,7 +250,8 @@ it('as duas telas mostram o mesmo rótulo para o mesmo vínculo', function () {
     // que `BuscaPorDocumentoTest.php` já precisa destravar para testar esse modal.
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
-    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_primeiro_grau', 'tjsp_segundo_grau']);
+    // A revenda `tjsp_*_grau` saiu da prateleira e virou `tjsp_esaj_*_grau` (robô nosso).
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau']);
 
     [$user] = usuarioComEmpresaPropria();
 
@@ -277,7 +278,8 @@ it('/app/consultas nasce com "Salvar como Cliente" primeiro e já marcado', func
 it('/app/processos nasce com "Salvar como Cliente" primeiro e selecionado, sem "Selecione…"', function () {
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
-    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_primeiro_grau', 'tjsp_segundo_grau']);
+    // A revenda `tjsp_*_grau` saiu da prateleira e virou `tjsp_esaj_*_grau` (robô nosso).
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau']);
 
     [$user] = usuarioComEmpresaPropria();
 
