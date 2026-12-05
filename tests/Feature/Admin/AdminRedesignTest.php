@@ -17,10 +17,11 @@ beforeEach(function () {
     Http::preventStrayRequests();
 });
 
-it('oferece nove grupos em ordem e mantém cada folha com gate próprio', function () {
+it('oferece onze grupos em ordem e mantém cada folha com gate próprio', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $marketing = User::factory()->create(['perfil' => 'marketing']);
-    expect(array_keys(AdminNav::gruposPara($admin)))->toBe(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'sistema']);
+    // Analytics executivo (26/11/2026) logo depois da Visão; Assistente (Clara) antes de Sistema.
+    expect(array_keys(AdminNav::gruposPara($admin)))->toBe(['visao', 'analytics', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'assistente', 'sistema']);
     expect(array_keys(AdminNav::gruposPara($marketing)))->toBe(['mensageria']);
     expect(array_keys(AdminNav::gruposPara($marketing)['mensageria']['filhos']))->toBe(['mensageria', 'marketing', 'funil', 'materiais']);
     App\Models\WhatsappAgente::create(['user_id' => $marketing->id, 'ativo' => false]);
