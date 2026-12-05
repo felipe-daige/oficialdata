@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 05/12/2026 — Seletor de ficha, estado e CTA de pedido na abertura do catálogo.
+
 - [x] 05/12/2026 — Abertura por relatórios, documentos avulsos e próximos lançamentos, seguida de públicos com imagens de imóveis e dos planos.
 
 - [x] 05/12/2026 — Consultas e quatro públicos em sequência na home, incluindo pesquisa patrimonial para advogados.

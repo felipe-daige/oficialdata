@@ -2317,3 +2317,5 @@ tags: [backlog]
 - 05/12/2026 — Landing da Ficha do Imóvel com consultas e públicos ilustrados.
 
 - 05/12/2026 — Catálogo de relatórios e consultas avulsas abre a landing da Ficha do Imóvel.
+
+- 05/12/2026 — CTA de pedido restaurado na abertura da Ficha do Imóvel.
