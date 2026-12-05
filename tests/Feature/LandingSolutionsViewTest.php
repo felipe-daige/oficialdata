@@ -115,9 +115,11 @@ it('vende imobiliária pelo dossiê da pessoa e pelo fluxo registral já operaci
         ->assertSee('Fraude à execução é o achado que derruba o negócio.', false)
         ->assertSee('Cartório e visualização da matrícula', false)
         ->assertSee('Certidão de inteiro teor', false)
-        ->assertSee('RI Digital/ONR', false)
-        ->assertSee('preço confirmado por cartório', false)
-        ->assertSee('IPTU continua fora deste fluxo', false)
+        // O cliente lê "Registro de Imóveis", não o nome do fornecedor (ONR/RI Digital); e o aviso
+        // de IPTU fora do fluxo saiu quando o IPTU do imóvel entrou no ar (30/11/2026).
+        ->assertSee('Registro de Imóveis · preço confirmado por cartório', false)
+        ->assertDontSee('RI Digital', false)
+        ->assertDontSee('IPTU continua fora deste fluxo', false)
         ->assertDontSee('não estão integrados', false);
 });
 
