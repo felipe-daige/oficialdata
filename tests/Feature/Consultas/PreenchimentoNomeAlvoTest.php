@@ -24,6 +24,11 @@ beforeEach(function () {
     config()->set('telegram.skynet.comandos.cpf', true);
     config()->set('telegram.skynet.precos.cpf', 1.00);
     config()->set('advocacia.fontes_publicas_liberadas', ['investigativa_cpf']);
+    // A liberação por conta de fonte sensível tem teste próprio; aqui a conta já está habilitada.
+    config()->set('advocacia.fontes_liberacao_por_conta', []);
+    // O Gratuito paga pelo maior entre o preço próprio e o da categoria (investigação R$ 9,90 desde
+    // out/2026). O teste é do fluxo oferta → clique → cobrança, então a categoria fica no R$ 1.
+    config()->set('advocacia.preco_gratuito_por_categoria.investigacao', 1.00);
 });
 
 const CPF_PREFILL_ALVO = '52998224725';
