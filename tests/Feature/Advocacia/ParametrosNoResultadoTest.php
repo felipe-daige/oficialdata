@@ -186,7 +186,7 @@ it('requisito só de PF não acusa ausência no alvo PJ', function () {
         ->and($bloco)->not->toHaveKey('parametros_ausentes');
 });
 
-it('a tela renderiza o bloco "Consultado com"', function () {
+it('a tela renderiza o bloco "Dados usados na consulta" (era "Consultado com")', function () {
     $r = resultadoComContexto([
         'documento' => '01540022838',
         'imovel_matricula' => '10142', 'imovel_cartorio' => '1',
@@ -200,7 +200,7 @@ it('a tela renderiza o bloco "Consultado com"', function () {
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('Consultado com')
+    expect($html)->toContain('Dados usados na consulta')
         ->toContain('Nº da matrícula (ou CNM)')
         ->toContain('10142')
         ->toContain('1º RI');
