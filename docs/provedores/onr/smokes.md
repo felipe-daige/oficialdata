@@ -1573,3 +1573,16 @@ Só `POST /v1/orcamento/certidao-onus-reais` e `GET /v1/orcamento/cotacoes/{id}`
   (o mesmo da prova da tela), taxa R$ 4,90, total **R$ 62,47** (igual a `PrecoOnr::detalhar` do canal API para a conta 1),
   5 dias úteis, `versao` e `vence_em` em 60 min. Deixada vencer, sem pedido.
 - Saldo da conta 1 R$ 297,72 antes e depois; nenhum lote criado; token antigo responde `401`. Nenhum "Concluir": **R$ 0**.
+
+## 2026-12-05: certidão para usucapião pela API pública, com documento, até o preço, R$ 0
+
+Depois do deploy do PR #201 (f6090a9f), conta 1, token temporário com escopo único `consultas:certidao-usucapiao`, revogado
+ao fim. Nenhum `POST /v1/consultas/...`.
+
+- **`POST /v1/anexos` (12h56 BRT):** PDF de uma página escrito "TESTE TECNICO - NAO PROTOCOLAR", 605 bytes. `200`, R$ 0,
+  código `anexo` devolvido e guardado em `anexos-onr/1/`.
+- **Cotação 179:** 1º RI Florianópolis/SC, `campos.anexos.requerimento` = o código. `202`, R$ 0; em 11 s `cotada`:
+  emolumento **R$ 105,59** (o mesmo da prova de 03/12), taxa R$ 4,90, total **R$ 110,49** (igual a `PrecoOnr::detalhar` do
+  canal API para a conta 1), 5 dias úteis. O robô subiu o anexo ao ONR e parou na confirmação. Deixada vencer, sem pedido.
+- PDF de teste e o `.json` ao lado apagados depois da cotação. Saldo da conta 1 R$ 297,72 antes e depois; nenhum lote;
+  sem token a rota responde `401`. Nenhum "Concluir": **R$ 0**.
