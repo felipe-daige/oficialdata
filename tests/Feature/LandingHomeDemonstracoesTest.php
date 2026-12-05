@@ -36,6 +36,21 @@ it('apresenta a órbita com cadastro, mesa e catálogo real', function () {
         ->and(trim($xpath->query('//li[@class="publico"]//h3')->item(5)->textContent))->toBe('Contadores')
         ->and($xpath->query('//li[@class="publico"]//img[contains(@src, "/images/landing/home/para-quem/")]')->length)->toBe(6)
         ->and($xpath->query('//li[@class="publico"]//a[@data-termo-catalogo]')->length)->toBe(1);
+    $vitrine = $xpath->query('//*[@id="consultar"]//*[@id="fontes-home"]')->item(0);
+    expect($vitrine)->not->toBeNull()
+        ->and($xpath->query('.//a[@data-abrir="modal-catalogo" and contains(., "Ver fontes e preços")]', $vitrine)->item(0)->getAttribute('href'))
+        ->toBe(route('solucoes.ferramenta', ['ferramenta' => 'consultas']).'#catalogo');
+
+    $cards = $xpath->query('.//*[@data-cat2-destaques]/a', $vitrine);
+    expect($cards->length)->toBe(3);
+    foreach (['cadastro', 'certidao_tjsp', 'registradores_certidao'] as $i => $chave) {
+        $fonte = $catalogo[$chave];
+        $card = $cards->item($i);
+        expect($card->getAttribute('href'))->toBe(route('signup').'?origem=catalogo&fonte='.$chave)
+            ->and($card->textContent)->toContain($fonte['nome'], Dinheiro::brl($fonte['preco']))
+            ->and($card->hasAttribute('data-cat-item'))->toBeFalse();
+    }
+
     $dados = json_decode($xpath->query('//*[@id="catalogo-dados"]')->item(0)->textContent, true);
     expect($dados)->toHaveCount(count($catalogo));
     foreach (['consultas', 'investigacao', 'monitoramento', 'calculadoras', 'relatorios', 'escritorio', 'fiscal'] as $ferramenta) {

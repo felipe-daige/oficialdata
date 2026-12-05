@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-04
+atualizado: 2026-12-05
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 05/12/2026 — Formulário e catálogo de consultas reunidos na [home](produtos/landing.md), com três cards de fontes e botão de preços em destaque.
 - [x] 04/12/2026 — "Para quem" da [home](produtos/landing.md) em seis grupos com imagem gerada por IA.
 - [x] 04/12/2026 — Consultas da [home](produtos/landing.md) em cards estáticos de cor única, tudo visível sem clique.
 - [x] 04/12/2026 — Consultas da [home](produtos/landing.md) em índice de assuntos + painel (desktop) e acordeão (celular), monocromático.
