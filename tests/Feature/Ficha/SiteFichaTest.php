@@ -42,7 +42,7 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
     config(['app.ficha_compra' => true]);
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['O que você pode consultar?', 'Pedir a ficha', 'Relatórios do imóvel e do vendedor', 'Consultas e certidões avulsas', 'Pesquisa qualificada', 'Em breve', 'Certidão de IPTU', 'Para quem a Ficha do Imóvel foi feita?', 'Advogados', 'Pague por mês'])
+        ->assertSeeTextInOrder(['Antes de dar o sinal, confira o imóvel e o vendedor.', 'Pedir a ficha', 'O que você pode consultar?', 'Relatórios do imóvel e do vendedor', 'Consultas e certidões avulsas', 'Pesquisa qualificada', 'Em breve', 'Certidão de IPTU', 'Para quem a Ficha do Imóvel foi feita?', 'Advogados', 'Pague por mês'])
         ->assertSee('id="planos"', false)
         ->assertSeeInOrder(['>Entrada<', 'R$ 99', 'R$ 129', '10% de desconto', '1 usuário',
             '>Corretor<', 'R$ 149', 'R$ 199', '15% de desconto', '>Imobiliária<', 'R$ 349', 'R$ 499', '20% de desconto', '3 usuários',

@@ -212,9 +212,9 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 /* Início: as três fichas na mesma célula, só a escolhida aparece. */
 .fi-exemplos { display: grid; align-items: center; min-width: 0; }
 .fi-exemplos > div { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
-.fi:has([data-inicio] input[value="posso-comprar"]:checked) [data-exemplo="posso-comprar"],
-.fi:has([data-inicio] input[value="pronto-para-anunciar"]:checked) [data-exemplo="pronto-para-anunciar"],
-.fi:has([data-inicio] input[value="imoveis-da-pessoa"]:checked) [data-exemplo="imoveis-da-pessoa"] { visibility: visible; }
+.fi-hero:has(input[value="posso-comprar"]:checked) [data-exemplo="posso-comprar"],
+.fi-hero:has(input[value="pronto-para-anunciar"]:checked) [data-exemplo="pronto-para-anunciar"],
+.fi-hero:has(input[value="imoveis-da-pessoa"]:checked) [data-exemplo="imoveis-da-pessoa"] { visibility: visible; }
 
 /* De onde vêm as informações */
 .fi-fontes { border-bottom: 1px solid var(--fi-pauta); background: var(--fi-folha); }
@@ -611,7 +611,6 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 @media (max-width: 639px) { .fi-publicos { grid-template-columns: 1fr; } }
 
 .fi-oferta { background: var(--fi-faixa); }
-.fi-oferta h1 { font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.06; color: var(--fi-titulo); margin: 0; }
 .fi-catalogo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 2rem; }
 .fi-catalogo article { background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-top: 4px solid var(--fi-titulo); border-radius: 14px; padding: clamp(16px, 2vw, 30px); }
 .fi-catalogo article h2 { font-size: 1.4rem; margin: 0 0 1rem; }
@@ -620,7 +619,3 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-catalogo a { color: var(--fi-titulo); font-weight: 750; text-underline-offset: 3px; }
 .fi-catalogo p { margin: .35rem 0 0; color: var(--fi-tinta-suave); }
 @media (max-width: 760px) { .fi-catalogo { grid-template-columns: 1fr; } }
-
-.fi-oferta__abertura { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; }
-.fi-oferta__abertura .fi-cta { margin: 0; max-width: none; min-width: 0; border: 1px solid var(--fi-pauta); box-shadow: 0 6px 24px rgba(16, 66, 46, .10); scroll-margin-top: 6rem; }
-@media (max-width: 960px) { .fi-oferta__abertura { grid-template-columns: 1fr; gap: 1rem; } }
