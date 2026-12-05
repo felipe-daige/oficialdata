@@ -340,12 +340,13 @@ it('é a própria cnd_estadual por outro caminho: só MT e só liberada', functi
         ->and($fonte->aplicavelPara(['documento' => '63112970000107', 'uf' => 'MS']))->toBeFalse();
 });
 
-it('o gate de MT nasce FECHADO na configuração de produção', function () {
+it('o gate de MT está ABERTO na configuração de produção', function () {
     $liberadas = config('advocacia.fontes_publicas_liberadas');
 
-    // A asserção só vale se a lista REAL estiver carregada — senão passaria com ela vazia.
+    // MT entrou em venda por caminho nosso em 10/11/2026. A asserção do RS prova que a lista REAL
+    // foi carregada.
     expect($liberadas)->toContain('cnd_estadual_direta_rs')
-        ->and($liberadas)->not->toContain('cnd_estadual_direta_mt');
+        ->and($liberadas)->toContain('cnd_estadual_direta_mt');
 });
 
 it('o resolver troca só o alvo MT liberado, sem mexer nas outras UFs', function () {
