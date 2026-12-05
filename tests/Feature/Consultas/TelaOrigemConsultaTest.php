@@ -109,6 +109,14 @@ it('a trilha do admin diz a tela do pedido, e não chuta a de lote sem registro'
     $user = User::factory()->create();
     $novo = telaOrigemLote($user, ['origem' => 'processos', 'status' => ConsultaLote::STATUS_PROCESSANDO]);
     $antigo = telaOrigemLote($user, ['origem' => null, 'status' => ConsultaLote::STATUS_PROCESSANDO]);
+    // Desde o redesenho de 21/10/2026 a faixa "em andamento" não diz a tela; quem diz é a linha do
+    // lote na lista, que só nasce quando o primeiro alvo termina.
+    foreach ([$novo, $antigo] as $lote) {
+        \App\Models\ConsultaResultado::create([
+            'consulta_lote_id' => $lote->id, 'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO,
+            'consultado_em' => now(), 'resultado_dados' => ['cndt' => ['status' => 'Negativa'], 'consultas_realizadas' => ['cndt']],
+        ]);
+    }
 
     $html = $this->actingAs($admin)->get('/app/admin/consultas?user='.$user->id)->assertOk()->getContent();
 
