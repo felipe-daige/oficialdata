@@ -441,6 +441,9 @@ it('fonte com timeout (retry) não é persistida como blob e vira retriável', f
     config()->set('consultas.cnd_estadual.ufs_cobertas', ['SP']);
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'tok');
+    // A SEFAZ-SP só emite com login gov.br; sem a credencial o bloco sai INDISPONIVEL antes da chamada.
+    config()->set('consultas.govbr.login_cpf', '52998224725');
+    config()->set('consultas.govbr.login_senha', 'senha-de-teste');
 
     // code 610 = retry → normalizar devolve [] → job marca _fontes_erro, sem persistir blob.
     \Illuminate\Support\Facades\Http::fake([

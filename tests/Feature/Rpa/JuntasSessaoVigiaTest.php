@@ -291,13 +291,18 @@ it('certificado vencido ou proximo do vencimento avisa e a troca valida recupera
     $admin = User::factory()->create(['is_admin' => true]);
     config(['consultas.certificado_a1.caminho' => 'certificados/teste.pfx', 'consultas.certificado_a1.senha' => 'teste']);
     Storage::disk('local')->put('certificados/teste.pfx', 'PFX simulado');
+    // Validade por RODADA, não fila de retornos: a porta de venda também lê o certificado na mesma
+    // execução do comando, e uma fila `once()` entregava o "a vencer" à porta.
+    $validade = now()->subDay();
     $leitor = Mockery::mock(\App\Services\Clearance\CertificadoDigitalService::class);
-    $leitor->shouldReceive('validadeDoPfx')->once()->andReturn(now()->subDay());
-    $leitor->shouldReceive('validadeDoPfx')->once()->andReturn(now()->addDays(10));
-    $leitor->shouldReceive('validadeDoPfx')->once()->andReturn(now()->addYear());
+    $leitor->shouldReceive('validadeDoPfx')->andReturnUsing(function () use (&$validade) {
+        return $validade;
+    });
     app()->instance(\App\Services\Clearance\CertificadoDigitalService::class, $leitor);
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    $validade = now()->addDays(10);
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    $validade = now()->addYear();
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(0);
     foreach (['certificado_vencido', 'certificado_a_vencer', 'recuperou'] as $motivo) {
         Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class,
