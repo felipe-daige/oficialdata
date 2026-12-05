@@ -46,7 +46,9 @@ it('can() respeita capabilities booleanas do plano', function () {
 
     expect($this->svc->can($user, 'clearance_lote'))->toBeTrue();
     expect($this->svc->can($user, 'clearance_full'))->toBeFalse();
-    expect($this->svc->can($user, 'agenda_ics'))->toBeFalse();
+    // Agenda .ics desceu para o Essencial na escada de 14/10/2026; token de API fica do Profissional para cima.
+    expect($this->svc->can($user, 'agenda_ics'))->toBeTrue();
+    expect($this->svc->can($user, 'api_tokens'))->toBeFalse();
 });
 
 it('clearance em lote vale até no Free', function () {
@@ -72,9 +74,9 @@ it('desconto do tier sai da capability inclusive no trial Corporativo', function
 
     $escritorio = User::factory()->create();
     assinar($escritorio, 'escritorio');
-    expect($this->svc->descontoPercentual($escritorio))->toBe(12.0);
-    expect($this->svc->comDesconto($escritorio, 15.00))->toBe(13.20);
-    expect($this->svc->comDesconto($escritorio, 49.00))->toBe(43.12);
+    expect($this->svc->descontoPercentual($escritorio))->toBe(18.0);
+    expect($this->svc->comDesconto($escritorio, 15.00))->toBe(12.30);
+    expect($this->svc->comDesconto($escritorio, 49.00))->toBe(40.18);
 
     // Trial aplica as vantagens do Corporativo.
     $trial = User::factory()->create();
@@ -87,7 +89,7 @@ it('exportFormats e capability cru', function () {
     $user = User::factory()->create();
     assinar($user, 'profissional');
 
-    expect($this->svc->exportFormats($user))->toBe(['csv', 'excel']);
+    expect($this->svc->exportFormats($user))->toBe(['csv', 'excel', 'api']);
     expect($this->svc->capability($user, 'bi'))->toBe('completo');
     expect($this->svc->capability($user, 'retencao_meses'))->toBeNull();
 });
@@ -159,10 +161,11 @@ it('permits(): trial expirado NÃO libera (volta a valer o plano Free)', functio
 
 it('permits(): plano pago libera conforme a capability', function () {
     $user = User::factory()->create();
-    assinar($user, 'essencial'); // export=[csv], score_historico=false
+    assinar($user, 'essencial'); // export=[csv, excel], score_historico=true, api_tokens=false
     expect($this->svc->permits($user, 'clearance_lote'))->toBeTrue();
     expect($this->svc->permits($user, 'export'))->toBeTrue();
-    expect($this->svc->permits($user, 'score_historico'))->toBeFalse();
+    expect($this->svc->permits($user, 'score_historico'))->toBeTrue();
+    expect($this->svc->permits($user, 'api_tokens'))->toBeFalse();
 });
 
 // ---- cap de clientes (empresa própria + N do tier) ----

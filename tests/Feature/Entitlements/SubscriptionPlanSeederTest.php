@@ -8,49 +8,49 @@ uses(RefreshDatabase::class);
 
 beforeEach(fn () => $this->seed(SubscriptionPlanSeeder::class));
 
-it('seeda os 6 tiers com preços e saldo da escada comercial', function () {
-    expect(SubscriptionPlan::count())->toBe(6);
+// Escada vigente (14/10/2026): Gratuito, Essencial R$ 49, Profissional R$ 109, Escritório R$ 297,
+// Comercial (`corporativo`) R$ 899; o `enterprise` saiu de venda. Cota de consultas, não saldo:
+// `creditos_inclusos` zerou na escada. Além dela: 3 investigativos, o Integrador e 4 da Ficha.
+const ESCADA_PLANOS_SEEDER = ['free', 'essencial', 'profissional', 'escritorio', 'corporativo', 'enterprise'];
+
+it('seeda a escada com preços e assentos, e os planos de fora dela', function () {
+    expect(SubscriptionPlan::count())->toBe(14)
+        ->and(SubscriptionPlan::whereNotIn('codigo', ESCADA_PLANOS_SEEDER)->orderBy('ordem')->pluck('codigo')->all())
+        ->toBe(['investigacao_50', 'investigacao_100', 'investigacao_ilimitado', 'integrador',
+            'ficha_entrada', 'ficha_corretor', 'ficha_imobiliaria', 'ficha_rede']);
 
     $essencial = SubscriptionPlan::where('codigo', 'essencial')->first();
-    expect($essencial->preco_mensal_centavos)->toBe(9900);
-    expect($essencial->preco_anual_centavos)->toBe(99000);
-    expect($essencial->creditos_inclusos)->toBe(15.0);
+    expect($essencial->preco_mensal_centavos)->toBe(4900);
+    expect($essencial->preco_anual_centavos)->toBe(58800);
+    expect($essencial->creditos_inclusos)->toBe(0.0);
     expect($essencial->faixa_slug)->toBe('base');
     expect($essencial->limite_cnpjs_monitorados)->toBeNull();
     expect($essencial->assentos_inclusos)->toBe(1);
 
     $profissional = SubscriptionPlan::where('codigo', 'profissional')->first();
-    expect($profissional->preco_mensal_centavos)->toBe(29900);
+    expect($profissional->preco_mensal_centavos)->toBe(10900);
     expect($profissional->faixa_slug)->toBe('x');
-    expect($profissional->creditos_inclusos)->toBe(45.0);
-    expect($profissional->assentos_inclusos)->toBe(2);
+    expect($profissional->assentos_inclusos)->toBe(3);
 
     $escritorio = SubscriptionPlan::where('codigo', 'escritorio')->first();
-    expect($escritorio->preco_mensal_centavos)->toBe(79900);
+    expect($escritorio->preco_mensal_centavos)->toBe(29700);
     expect($escritorio->faixa_slug)->toBe('y');
-    expect($escritorio->creditos_inclusos)->toBe(160.0);
     expect($escritorio->assentos_inclusos)->toBe(5);
 
     $corporativo = SubscriptionPlan::where('codigo', 'corporativo')->first();
-    expect($corporativo->preco_mensal_centavos)->toBe(120000);
-    expect($corporativo->preco_anual_centavos)->toBe(1200000);
-    expect($corporativo->creditos_inclusos)->toBe(270.0);
-    expect($corporativo->assentos_inclusos)->toBe(12);
+    expect($corporativo->preco_mensal_centavos)->toBe(89900);
+    expect($corporativo->preco_anual_centavos)->toBe(1078800);
+    expect($corporativo->assentos_inclusos)->toBe(9999);
     expect($corporativo->is_active)->toBeTrue();
 
-    // O tier de topo (`enterprise`) deixou de ser "sob consulta" em 2026-08-17: tem preço e é assinável.
-    $enterprise = SubscriptionPlan::where('codigo', 'enterprise')->first();
-    expect($enterprise->preco_mensal_centavos)->toBe(300000);
-    expect($enterprise->creditos_inclusos)->toBe(750.0);
-    expect($enterprise->assentos_inclusos)->toBe(25);
-    expect($enterprise->is_active)->toBeTrue();
+    // O `enterprise` saiu da venda: continua no banco para assinatura antiga, inativo.
+    expect(SubscriptionPlan::where('codigo', 'enterprise')->first()->is_active)->toBeFalse();
 });
 
 it('a escada de preço, saldo e assentos é monotônica', function () {
-    $planos = SubscriptionPlan::orderBy('ordem')->get();
+    $planos = SubscriptionPlan::whereIn('codigo', ESCADA_PLANOS_SEEDER)->orderBy('ordem')->get();
 
-    expect($planos->pluck('codigo')->all())
-        ->toBe(['free', 'essencial', 'profissional', 'escritorio', 'corporativo', 'enterprise']);
+    expect($planos->pluck('codigo')->all())->toBe(ESCADA_PLANOS_SEEDER);
 
     foreach ([['preco_mensal_centavos'], ['creditos_inclusos'], ['assentos_inclusos']] as [$coluna]) {
         $valores = $planos->pluck($coluna)->all();
@@ -78,7 +78,7 @@ it('expõe capabilities como array tipado', function () {
     }
 
     expect(SubscriptionPlan::where('codigo', 'profissional')->first()->capabilities['export'])
-        ->toBe(['csv', 'excel']);
+        ->toBe(['csv', 'excel', 'api']);
 });
 
 it('clearance em lote é de TODOS os tiers, inclusive o Gratuito', function () {
@@ -89,17 +89,19 @@ it('clearance em lote é de TODOS os tiers, inclusive o Gratuito', function () {
     );
 });
 
-it('libera tokens de API somente do Essencial para cima', function () {
-    $planos = SubscriptionPlan::orderBy('ordem')->get();
+it('libera tokens de API do Profissional para cima', function () {
+    // Capacidade do plano. Desde 16/10/2026 quem abre a API de verdade é a liberação manual da conta.
+    $planos = SubscriptionPlan::whereIn('codigo', ESCADA_PLANOS_SEEDER)->orderBy('ordem')->get();
 
-    expect($planos->firstWhere('codigo', 'free')->capability('api_tokens'))->toBeFalse();
+    expect($planos->firstWhere('codigo', 'free')->capability('api_tokens'))->toBeFalse()
+        ->and($planos->firstWhere('codigo', 'essencial')->capability('api_tokens'))->toBeFalse();
 
-    foreach ($planos->where('codigo', '!=', 'free') as $plano) {
+    foreach ($planos->whereNotIn('codigo', ['free', 'essencial']) as $plano) {
         expect($plano->capability('api_tokens'))->toBeTrue("{$plano->codigo} sem api_tokens");
     }
 });
 
 it('reseeda de forma idempotente (updateOrCreate)', function () {
     $this->seed(SubscriptionPlanSeeder::class);
-    expect(SubscriptionPlan::count())->toBe(6);
+    expect(SubscriptionPlan::count())->toBe(14);
 });
