@@ -449,6 +449,8 @@ it('certidão: cotação vencida ou que falhou não vira Pix', function (array $
 ]);
 
 it('outras certidões: a certidão escolhida tem de ser uma das abertas da lista', function () {
+    // A trava é toggle de `.env`, e o da OficialData (montado no app-test) abre tudo: fixa o padrão da Ficha.
+    config(['consultas.registradores.certidoes_tipo.fechadas' => ['registradores_certidao_quesitos', 'registradores_certidao_negativa_penhor', 'registradores_certidao_usucapiao']]);
     expect($this->svc->cotar(motorCertDados(['certidao' => ['chave' => 'registradores_certidao_pacto']]), 'documento-outras-certidoes'))->toMatchArray(['cotando' => true]);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/certidao/registradores_certidao_pacto'));
 

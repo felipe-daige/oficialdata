@@ -7,7 +7,6 @@
 @php
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Ficha\PrecosVitrine;
-    use App\Support\Marca;
     $slug = $produto['slug'];
     $tipos = [['posso-comprar', 'Posso comprar?', 'Antes de dar o sinal'], ['pronto-para-anunciar', 'Pronto para anunciar', 'Antes de pôr à venda'], ['imoveis-da-pessoa', 'Quais imóveis essa pessoa tem?', 'Por CPF ou CNPJ']];
     // Só um estado vindo da vitrine vale para a matrícula; dois ou mais é endereço montado à mão.
@@ -105,7 +104,7 @@
                 @unless ($bens)
                     <label class="a-aceite"><input type="checkbox" name="aceite_interesse" value="1"><span>{{ $textoInteresse }}</span></label>
                 @endunless
-                <label class="a-aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
+                <label class="a-aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
             </div>
             <button class="a-btn a-btn--cheio" type="button" id="ficha-cotar">Ver o valor exato</button>
             <button class="a-btn a-btn--cheio" type="submit" id="ficha-pagar" hidden>{{ $conta ? 'Pedir a ficha' : 'Gerar o Pix' }}</button>

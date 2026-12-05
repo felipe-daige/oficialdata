@@ -1,7 +1,6 @@
 @extends('ficha.layout', ['telaCheia' => true])
 @php
     use App\Support\Ficha\MarcaFicha;
-    use App\Support\Marca;
 @endphp
 
 @section('conteudo')
@@ -25,7 +24,7 @@
                     <button class="fi-botao fi-botao--cheio" type="submit">Salvar a senha e entrar</button>
                 </form>
             </div>
-            <p class="fi-tela__pe"><a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">Termos de uso</a><a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">Privacidade</a><span>{{ MarcaFicha::ASSINATURA }}</span></p>
+            <p class="fi-tela__pe"><a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">Termos de uso</a><a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">Privacidade</a><span>{{ MarcaFicha::ASSINATURA }}</span></p>
         </div>
     </div>
 @endsection

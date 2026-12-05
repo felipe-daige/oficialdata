@@ -43,6 +43,20 @@ final class MarcaFicha
         return preg_replace('/^www\./i', '', $host) ?? $host;
     }
 
+    /**
+     * Site da OficialData, dona da marca: termos, privacidade e "Conheça a OficialData" moram lá. No
+     * contêiner da Ficha o APP_URL é o domínio da Ficha, então `Marca::url()` apontava para cá e dava 404
+     * (inclusive no "Li e aceito os termos" do pagamento). Fixo como o `DOMINIO` acima.
+     */
+    public const SITE_OFICIALDATA = 'https://oficialdata.com.br';
+
+    public static function urlOficialData(string $path = ''): string
+    {
+        $path = ltrim($path, '/');
+
+        return $path === '' ? self::SITE_OFICIALDATA : self::SITE_OFICIALDATA.'/'.$path;
+    }
+
     /** URL pública, sempre sem `www.` e sem barra no fim. Vazio quando desligada. */
     public static function url(string $path = ''): string
     {

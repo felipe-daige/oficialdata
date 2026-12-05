@@ -1,7 +1,6 @@
 @extends('ficha.layout')
 @php
     use App\Support\Ficha\MarcaFicha;
-    use App\Support\Marca;
     $atual = ($resumo['ativa'] ?? false) && ! ($resumo['cancelando'] ?? false) ? $resumo['plano']?->codigo : null;
 @endphp
 
@@ -48,7 +47,7 @@
                         </div>
                     </fieldset>
                 @endif
-                <label class="fi-form__aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
+                <label class="fi-form__aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
                 <p class="fi-form__erro" id="ficha-erro" role="alert" hidden></p>
                 <button class="fi-botao" type="submit" id="ficha-assinar-botao">Ir para o pagamento</button>
                 <p class="fi-form__ajuda">O pagamento é no Asaas, por Pix, boleto ou cartão. O plano começa quando a primeira mensalidade é paga.</p>

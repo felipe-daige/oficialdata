@@ -264,7 +264,10 @@ it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve nã
 });
 
 it('certidão por tipo: o formulário pede cartório, forma de pedir e finalidade, com o catálogo de campos', function () {
-    config(['app.ficha_compra' => true]);
+    // A trava por produto é toggle de `.env` e o `.env` da OficialData (montado no app-test) abre tudo;
+    // a Ficha roda com o padrão, que fecha estas três. O teste fixa o padrão em vez de herdar o ambiente.
+    $fechadas = ['registradores_certidao_quesitos', 'registradores_certidao_negativa_penhor', 'registradores_certidao_usucapiao'];
+    config(['app.ficha_compra' => true, 'consultas.registradores.certidoes_tipo.fechadas' => $fechadas]);
     $this->get(FICHA_HOST.'/documentos/certidao-onus/pedir')->assertOk()
         ->assertSee('name="certidao[uf]"', false)->assertSee('name="certidao[municipio]"', false)->assertSee('name="certidao[cartorio]"', false)
         ->assertSee('name="certidao[pedido_por]"', false)->assertSee('name="certidao[finalidade]"', false)->assertSee('name="cotacao"', false)
@@ -274,6 +277,28 @@ it('certidão por tipo: o formulário pede cartório, forma de pedir e finalidad
     $this->get(FICHA_HOST.'/documentos/outras-certidoes/pedir')->assertOk()
         ->assertSee('<select name="certidao[chave]"', false)->assertSee('Certidão de pacto antenupcial')
         ->assertDontSee('value="registradores_certidao_onus"', false)->assertDontSee('value="registradores_certidao_quesitos"', false);
+
+    // Abrir é esvaziar a trava: quesitos entra na lista.
+    config(['consultas.registradores.certidoes_tipo.fechadas' => []]);
+    $this->get(FICHA_HOST.'/documentos/outras-certidoes/pedir')->assertOk()
+        ->assertSee('value="registradores_certidao_quesitos"', false);
+});
+
+it('termos, privacidade e "Conheça a OficialData" levam ao site da OficialData, não a uma página da Ficha', function () {
+    // No contêiner da Ficha o APP_URL é o domínio dela; com ele, `Marca::url()` montava
+    // fichadoimovel.com.br/termos (404), inclusive no "Li e aceito os termos" do pagamento.
+    config(['app.url' => FICHA_HOST, 'app.ficha_compra' => true]);
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+
+    foreach (['/', '/entrar', '/criar-conta', '/planos', '/produtos/posso-comprar/pedir?uf=SP', '/documentos/matricula/pedir'] as $caminho) {
+        $this->get(FICHA_HOST.$caminho)->assertOk()
+            ->assertSee('href="https://oficialdata.com.br/termos"', false)
+            ->assertSee('href="https://oficialdata.com.br/privacidade"', false)
+            ->assertDontSee('href="'.FICHA_HOST.'/termos"', false)
+            ->assertDontSee('href="'.FICHA_HOST.'/privacidade"', false);
+    }
+
+    $this->get(FICHA_HOST.'/')->assertSee('<a href="https://oficialdata.com.br" target="_blank" rel="noopener">Conheça a OficialData</a>', false);
 });
 
 it('a lista de cidades e cartórios de um estado sai do rol do próprio código, sem chamar a API', function () {

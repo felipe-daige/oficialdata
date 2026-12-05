@@ -136,6 +136,9 @@ Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão 
 - **"O que você pode consultar?":** mesmo desenho do "Você poderá consultar" da OficialData, nas cores da
   Ficha: 3 cards (Relatórios, Avulsos, Em breve) com frase "Ideal para…" e lista com check; os itens
   continuam links. Em 3 colunas, subgrid alinha cabeçalho, frase e lista entre os cards.
+- **Termos, privacidade e "Conheça a OficialData"** (05/12): apontam para o site da OficialData por
+  `MarcaFicha::urlOficialData()`. Nunca `Marca::url()` em tela da Ficha: no contêiner dela o APP_URL é
+  o domínio da Ficha, e os links davam 404 (inclusive no "Li e aceito os termos" do pagamento).
 - **Topo fixo** (05/12): `.fi-topo` em `position: sticky`, translúcido com desfoque, em todas as páginas
   públicas; `scroll-padding-top` (84 px, 72 px no celular) faz as âncoras do menu pararem abaixo dele.
 - **Páginas das fichas:** uma view só (`ficha/produto.blade.php`); conteúdo em
@@ -395,6 +398,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-05: termos, privacidade e "Conheça a OficialData" da Ficha davam 404 (rodapé, entrar, criar conta, planos e pagamento); agora levam à OficialData. Testes da trava de certidões fixam o padrão em vez de herdar o `.env` da OficialData.
 
 - 2026-12-05: CTA do topo refeito: botão diz a ação, total em destaque embaixo, rótulo do estado visível, bloco escuro nos dois temas com o botão limão; fecho da home "Conferir um imóvel".
 
