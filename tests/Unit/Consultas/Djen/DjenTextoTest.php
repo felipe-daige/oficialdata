@@ -92,7 +92,7 @@ it('preserva publicações separadas por hífen quando não identifica o início
 it('renderiza o resumo em campos e mantém a leitura completa sem preview cortado', function () {
     $c = (object) [
         'texto' => 'Pelo exposto, não conheço do Agravo de Instrumento em razão da deserção.',
-        'status' => 'P', 'data_disponibilizacao' => now(), 'tipo' => 'Intimação',
+        'djen_id' => 1, 'status' => 'P', 'data_disponibilizacao' => now(), 'tipo' => 'Intimação',
         'sigla_tribunal' => 'TJMS', 'orgao' => '15ª Vara Cível', 'processo' => null, 'link' => null,
     ];
     $html = view('autenticado.processos.oab', ['intimacoes' => collect([$c])])->render();
@@ -102,7 +102,7 @@ it('renderiza o resumo em campos e mantém a leitura completa sem preview cortad
 
 it('oferece checagem de consulta para publicação sem resumo e com processo associado', function () {
     $c = (object) [
-        'id' => 1, 'texto' => 'Publicação sem padrão de resumo.', 'status' => 'P',
+        'id' => 1, 'djen_id' => 1, 'texto' => 'Publicação sem padrão de resumo.', 'status' => 'P',
         'data_disponibilizacao' => now(), 'tipo' => 'Intimação', 'sigla_tribunal' => 'TJSP',
         'orgao' => null, 'link' => null, 'processo_id' => 42,
         'processo' => (object) ['numero_cnj' => '10784887420228260100', 'numero_formatado' => '1078488-74.2022.8.26.0100'],
