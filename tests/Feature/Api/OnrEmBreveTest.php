@@ -11,8 +11,7 @@ uses(RefreshDatabase::class);
 // Os portões vivem no `.env`, que o app-test herda da produção (lá estão abertos desde 05/12/2026): fechados aqui.
 beforeEach(function () {
     config(['consultas.registradores.qualificada.habilitado' => false, 'consultas.registradores.previa_nacional.habilitado' => false,
-        'consultas.registradores.monitor.habilitado' => false, 'consultas.registradores.eprotocolo.habilitado' => false,
-        'consultas.registradores.certidoes_tipo.fechadas' => ['registradores_certidao_usucapiao']]);
+        'consultas.registradores.monitor.habilitado' => false, 'consultas.registradores.eprotocolo.habilitado' => false]);
 });
 
 function specsOnrEmBreve(): array
@@ -23,10 +22,9 @@ function specsOnrEmBreve(): array
 it('os produtos do ONR ainda sem API são documentação, sem endpoint e sem preço', function () {
     $specs = specsOnrEmBreve();
 
-    // Eram dezenove em 30/11/2026; as treze certidões por tipo ganharam API em 05/12/2026 (`EspecificacaoCertidaoRiTipo`).
+    // Eram dezenove em 30/11/2026; as quatorze certidões por tipo ganharam API em 05/12/2026 (`EspecificacaoCertidaoRiTipo`).
     expect(array_keys($specs))->toBe([
         'pesquisa-qualificada', 'monitor-registral', 'protocolo-eletronico', 'pesquisa-previa-nacional', 'indisponibilidade-de-bens',
-        'certidao-usucapiao',
     ]);
 
     foreach ($specs as $slug => $spec) {
@@ -53,8 +51,8 @@ it('o card da vitrine nasce em breve, não selecionável, com preço previsto s�
 });
 
 it('a tabela pública nunca publica zero como valor', function () {
-    $certidoes = array_column(\App\Services\Api\EspecificacaoOnrCertidaoEmBreve::TIPOS, 'servico');
-    foreach (['pesquisa_qualificada', 'monitor_registral', 'certidao_onus', 'certidao_vintenaria', 'certidao_transcricao', 'certidao_documento_arquivado', ...$certidoes] as $servico) {
+    $certidoes = array_column(\App\Services\Api\EspecificacaoCertidaoRiTipo::TIPOS, 'servico');
+    foreach (['pesquisa_qualificada', 'monitor_registral', ...$certidoes] as $servico) {
         $texto = implode(' ', TabelaPublicaOnr::frases($servico));
         expect($texto)->toContain('R$ ')->not->toContain('R$ 0,00');
     }

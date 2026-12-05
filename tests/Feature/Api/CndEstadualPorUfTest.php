@@ -321,8 +321,6 @@ it('não há slug repetido no catálogo', function () {
         ->toHaveCount(count($registradas) + count((array) config('api_tribunais.processos')) + count((array) config('api_tribunais.certidoes'))
             // Desde 28/11/2026, um endpoint de certidão de IPTU por cidade aberta no mapa.
             + count(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura())
-            // Desde 30/11/2026, as certidões do RI Digital em breve, uma por linha da tabela da classe.
-            + count(\App\Services\Api\EspecificacaoOnrCertidaoEmBreve::TIPOS)
             // Desde 05/12/2026, as certidões por tipo do RI Digital com API, uma por linha da tabela da classe.
             + count(\App\Services\Api\EspecificacaoCertidaoRiTipo::TIPOS));
 });

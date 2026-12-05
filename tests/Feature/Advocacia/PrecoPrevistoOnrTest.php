@@ -10,6 +10,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+// Os portões vivem no `.env`, que o app-test herda da produção (lá estão abertos desde 05/12/2026): aqui, os do código.
+beforeEach(function () {
+    config(['consultas.registradores.qualificada.habilitado' => false, 'consultas.registradores.previa_nacional.habilitado' => false,
+        'consultas.registradores.monitor.habilitado' => false, 'consultas.registradores.eprotocolo.habilitado' => false,
+        'consultas.registradores.certidoes_tipo.habilitado' => false, 'consultas.registradores.certidoes_tipo.somente_admin' => true,
+        'consultas.registradores.certidoes_tipo.fechadas' => ['registradores_certidao_quesitos', 'registradores_certidao_negativa_penhor', 'registradores_certidao_usucapiao']]);
+});
+
 // Pedido do Felipe (02/12/2026): os produtos do ONR "em breve" já mostram o preço previsto na vitrine e nas APIs.
 
 function ppDono(): User

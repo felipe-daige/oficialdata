@@ -45,7 +45,14 @@ class CertidoesRiTipoApiController extends Controller
             'imovel_cartorio' => ['required', 'integer', 'min:1'],
             'pedido_por' => ['nullable', 'string', 'max:4'],
             'campos' => ['required', 'array'],
-            'campos.*' => ['nullable', 'string', 'max:1500'],
+            // Texto de até 1.500 em cada campo; `anexos` é o mapa caixa → código de `POST /v1/anexos` (usucapião).
+            'campos.*' => [function (string $atributo, mixed $valor, \Closure $falhar) {
+                if ($atributo !== 'campos.anexos' && $valor !== null && (! is_string($valor) || mb_strlen($valor) > 1500)) {
+                    $falhar("O campo `{$atributo}` deve ser texto de até 1.500 caracteres.");
+                }
+            }],
+            'campos.anexos' => ['sometimes', 'array', 'min:1'],
+            'campos.anexos.*' => ['string', 'uuid'],
             'imovel_finalidade' => ['nullable', 'string', 'in:1,2,3,4,5'],
             'cpf_cnpj' => ['nullable', 'string', 'max:20'],
         ]);
