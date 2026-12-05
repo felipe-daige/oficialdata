@@ -92,6 +92,21 @@ class LandingPageController extends Controller
             ], ['produto' => $produto, 'demo' => DemonstracoesPublicas::all()['investigacao']]);
         }
 
+        if ($ferramenta === 'imoveis') {
+            return $this->renderLanding($request, 'solucoes.imoveis', [
+                'title' => 'Matrícula, certidões e registro de imóveis online | OficialData',
+                'description' => $produto['resumo'],
+                'canonical' => Marca::url('/solucoes/imoveis'),
+            ], [
+                'produto' => $produto,
+                'slug' => $ferramenta,
+                'secoes' => \App\Support\Landing\ImoveisPublicos::secoes(),
+                'catalogoFontes' => ResumoFontesPublicas::catalogoPublico(),
+                'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
+                'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
+            ]);
+        }
+
         if ($ferramenta === 'monitoramento') {
             return $this->renderLanding($request, 'solucoes.processos', [
                 'title' => 'Monitoramento processual por CPF, CNPJ e OAB | OficialData',

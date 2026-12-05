@@ -50,16 +50,14 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
             }
         } elseif ($spec instanceof \App\Services\Api\EspecificacaoOnrEmBreve) {
             // "Em breve" na API (30/11/2026, pedido do Felipe): a porta TEM de estar fechada, inclusive para
-            // admin. Ou a fonte não existe, ou é certidão por tipo (01/12/2026) ou a pesquisa qualificada
-            // (04/12/2026), que só vendem pela tela própria: abrir a tela não pode abrir a API.
+            // admin. Ou a fonte não existe, ou é produto da TELA PRÓPRIA (certidões por tipo, pesquisa qualificada,
+            // nacional, monitor, e-Protocolo; `FonteDaTelaPropria`): abrir a tela não pode abrir a API.
             $fonte = $registry->get((string) $spec->chaveFonte());
-            expect($fonte === null || $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte
-                || $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte)->toBeTrue($slug);
-            config(['consultas.registradores.certidoes_tipo.habilitado' => true, 'consultas.registradores.certidoes_tipo.somente_admin' => false,
-                'consultas.registradores.qualificada.habilitado' => true, 'consultas.registradores.qualificada.somente_admin' => false]);
+            expect($fonte === null || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria)->toBeTrue($slug);
+            $portoes = ['certidoes_tipo', 'qualificada', 'previa_nacional', 'monitor', 'eprotocolo'];
+            config(collect($portoes)->flatMap(fn ($p) => ["consultas.registradores.$p.habilitado" => true, "consultas.registradores.$p.somente_admin" => false])->all());
             expect(app(CatalogoApisProprias::class)->roteavel($spec))->toBeFalse();
-            config(['consultas.registradores.certidoes_tipo.habilitado' => false, 'consultas.registradores.certidoes_tipo.somente_admin' => true,
-                'consultas.registradores.qualificada.habilitado' => false, 'consultas.registradores.qualificada.somente_admin' => true]);
+            config(collect($portoes)->flatMap(fn ($p) => ["consultas.registradores.$p.habilitado" => false, "consultas.registradores.$p.somente_admin" => true])->all());
         } else {
             expect($registry->get((string) $spec->chaveFonte()))->not->toBeNull();
         }

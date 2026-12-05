@@ -294,6 +294,16 @@ class AppServiceProvider extends ServiceProvider
                 array_keys(\App\Support\Onr\CertidoesRiTipo::PRODUTOS)),
             // Pesquisa qualificada: só a porta da vitrine para a tela própria (04/12/2026).
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte,
+            // Pesquisa nacional, monitor registral e e-Protocolo: só a porta da vitrine para as telas próprias (04/12/2026).
+            new \App\Services\Consultas\Fontes\Advocacia\PortaTelaPropriaFonte('pesquisa_previa_nacional', 'previa_nacional',
+                'app.consulta.pesquisa-nacional', fn ($u) => \App\Services\Consultas\Cartorio\PesquisaNacional::habilitadaPara($u),
+                'A pesquisa nacional é pedida pela tela própria, com o valor de cada estado antes da cobrança.'),
+            new \App\Services\Consultas\Fontes\Advocacia\PortaTelaPropriaFonte('registradores_monitor_registral', 'monitor',
+                'app.consulta.monitor-registral', fn ($u) => \App\Services\Consultas\Cartorio\MonitorRegistral::habilitadaPara($u),
+                'O monitor registral é pedido pela tela própria, com o valor do cartório antes da cobrança.'),
+            new \App\Services\Consultas\Fontes\Advocacia\PortaTelaPropriaFonte('registradores_eprotocolo', 'eprotocolo',
+                'app.consulta.eprotocolo', fn ($u) => \App\Services\Consultas\Cartorio\EProtocolo::habilitadaPara($u),
+                'O protocolo eletrônico é pedido pela tela própria, com a prenotação antes da cobrança.'),
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
             // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes

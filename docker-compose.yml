@@ -1049,6 +1049,10 @@ services:
       RPA_ONR_CE_PERMITIR: ${RPA_ONR_CE_PERMITIR:-false}
       # Certidões por tipo (ônus, vintenária etc.): pedido tabelado e de orçamento. Desligado; decisão do Felipe.
       RPA_ONR_CERTIDAO_TIPOS_PERMITIR: ${RPA_ONR_CERTIDAO_TIPOS_PERMITIR:-false}
+      # Monitor registral e e-Protocolo: pagar exige o portão E AutorizacaoAtoPago. Sem a linha aqui o robô
+      # nunca via o `.env` e o pedido parava antes do clique (04/12/2026).
+      RPA_ONR_MR_PERMITIR: ${RPA_ONR_MR_PERMITIR:-false}
+      RPA_ONR_EP_PERMITIR: ${RPA_ONR_EP_PERMITIR:-false}
       # 🔴🔴 Ato pago (certidão, visualização, pesquisa prévia) só com o arquivo de autorização que a
       # PRODUÇÃO grava em /dados/app/private/rpa/atos-autorizados (20/10/2026: testes pagaram R$ 177,04
       # só com o token). Fixo aqui, fora do `.env`; desligar é decisão do Felipe, nunca de agente.

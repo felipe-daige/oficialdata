@@ -14,6 +14,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
+- [x] 05/12/2026 — Card "Imóveis" da home termina no link "Ver tudo de imóveis e cartório", para a página `/solucoes/imoveis` (ferramenta nova em `FerramentasPublicas`, aparece também no menu Soluções, rodapé, sitemap e `llms.txt`). A página lista os produtos do registro de imóveis por necessidade (descobrir, ler a matrícula, certidões, vigiar, registrar, prefeitura e rural), com o cartão e o preço do catálogo público; o que ainda não se compra leva o selo "Em breve" (ali e no catálogo).
 - [x] 05/12/2026 — Ordem após a abertura: “Você poderá consultar”, “Para quem a OficialData foi feita?”, “Ferramentas para o dia a dia”, “Faça sua consulta” junto do catálogo, e planos. “Assine quando a rotina pedir.” fica em uma linha.
 - [x] 05/12/2026 — As seções da home usam a largura disponível com margens laterais fluidas. “Você poderá consultar” e “Para quem a OficialData foi feita?” usam margens um pouco maiores em desktop. Em desktop, as perguntas ocupam a coluna ao lado do título, e a chamada final divide o espaço com a ilustração.
 - [x] 05/12/2026 — “Faça sua consulta” reúne o formulário, o comprovante do TJSP e o catálogo logo depois de “Ferramentas para o dia a dia”. A vitrine exibe cadastro de CNPJ, certidão cível do TJSP e inteiro teor com os preços do catálogo público. A busca cobre o catálogo inteiro, e “Ver fontes e preços” abre o modal, com link direto para o catálogo em `/solucoes/consultas`.
@@ -63,6 +64,8 @@ usuário 1.
   conversar antes.**
 
 ## Log
+
+- 05/12/2026 — Página "Imóveis e cartório" e selo "Em breve" no catálogo público; link no card de imóveis da home e na página de imobiliárias.
 
 - 05/12/2026 — As seções de assuntos e de públicos receberam margens laterais maiores em desktop.
 

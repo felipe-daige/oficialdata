@@ -30,6 +30,8 @@
         [
             'titulo' => 'Imóveis',
             'uso' => 'Ideal para compra, venda, locação e garantias.',
+            // Página com tudo do cartório (certidões, monitor, registro de título), 04/12/2026.
+            'link' => ['Ver tudo de imóveis e cartório', 'solucoes.ferramenta', ['ferramenta' => 'imoveis']],
             'icone' => 'm2 11 10-8 10 8M5 10v11h14V10M10 21v-7h4v7',
             'exemplos' => [
                 'cnd_imovel_municipal' => 'Certidão de débitos de IPTU',
@@ -98,6 +100,9 @@
                             </li>
                         @endforeach
                     </ul>
+                    @isset($assunto['link'])
+                        <a class="consultas-home__link" href="{{ route($assunto['link'][1], $assunto['link'][2]) }}">{{ $assunto['link'][0] }} →</a>
+                    @endisset
                 </article>
             @endforeach
         </div>

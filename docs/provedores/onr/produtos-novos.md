@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-04
 owner: OficialData
 tags: [provedor, onr, catalogo, precos]
 ---
@@ -278,9 +278,9 @@ R$ 15,24, 1º de Belo Horizonte R$ 84,98 (~40 s por cotação).
   tela `/app/consultas/monitor-registral`, preço = valor do cartório + taxa do inteiro teor, débito único, envio pago uma vez,
   devolução só com prova, acompanhamento do status a cada 6 h; "Finalizado" antes do fim dos 30 dias vira "houve mudança na
   matrícula". Portão `CONSULTAS_REGISTRADORES_MONITOR_HABILITADO` (padrão `false`) e `..._SOMENTE_ADMIN` (padrão `true`). O card
-  do catálogo segue "Em breve" até abrir.
-- Falta: o primeiro pedido real (OK do Felipe) para medir a tela depois do "Concluir", a linha da listagem e onde o ONR mostra
-  a ocorrência; ligar o card à tela ao abrir.
+  do catálogo leva à tela quando o portão abre para quem vê (`PortaTelaPropriaFonte`, 04/12/2026); fechado, "Em breve".
+  O robô só enxerga `RPA_ONR_MR_PERMITIR` com a linha no `docker-compose.yml` (faltava até 04/12/2026).
+- Falta: o primeiro pedido real para medir a tela depois do "Concluir", a linha da listagem e onde o ONR mostra a ocorrência.
 
 ## e-Protocolo (04/12/2026): construído e fechado, telas 2 a 4 não vistas
 
@@ -304,7 +304,8 @@ passam pela página 1 cada um (dois rascunhos por pedido no ONR).
   com dados do título, partes, tabelionato e o PDF (`AnexosOnr::pdfDaConta`); preço = prenotação + taxa da cadeia; débito único;
   devolução só com prova; dúvida para a equipe, que recebe e-mail a cada passo e quando a cotação falha. Depois do protocolo o
   pedido fica `ep_protocolado`: exigências e custas do registro a equipe acompanha.
-- Portão `CONSULTAS_REGISTRADORES_EPROTOCOLO_HABILITADO` (padrão `false`) e `..._SOMENTE_ADMIN` (padrão `true`); card segue "Em breve".
+- Portão `CONSULTAS_REGISTRADORES_EPROTOCOLO_HABILITADO` (padrão `false`) e `..._SOMENTE_ADMIN` (padrão `true`); o card leva à
+  tela quando abre (`PortaTelaPropriaFonte`, 04/12/2026). `RPA_ONR_EP_PERMITIR` passou a chegar ao robô pelo `docker-compose.yml`.
 - Falta: o primeiro título real para ver as páginas 2 a 4 e o protocolo; acompanhar o status em `listagem_contratos.aspx`.
 
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
@@ -346,6 +347,9 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-04: vitrine pública. Página `/solucoes/imoveis` (`ImoveisPublicos`) com tudo do cartório por necessidade; selo "Em breve"
+  no catálogo público só no que não se compra; produto da tela própria aberto a todos deixou de aparecer "Em breve" para o
+  visitante sem conta (contrato `FonteDaTelaPropria`); nacional, monitor e e-Protocolo ganharam a porta do card.
 - 2026-12-04: e-Protocolo construído (robô + tela) e fechado; página 1 provada ao vivo em SC e SP sem prosseguir (R$ 0); páginas 2 a 4 detectadas com guarda.
 - 2026-12-04: monitor registral construído (robô + tela) e fechado; preparo provado ao vivo em SC, SP e MG (R$ 0).
 - 2026-12-03: certidão para fins de usucapião com os documentos do cliente (anexos), provada até o preço (R$ 0) e fechada; quesitos longos passam pela rota.

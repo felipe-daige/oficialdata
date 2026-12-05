@@ -24,7 +24,7 @@
     ])));
 @endphp
 <a class="od-cat-card"
-   href="{{ route('signup') }}?origem=catalogo&fonte={{ urlencode($fonte['chave']) }}"
+   href="{{ route('signup') }}?origem={{ $origem ?? 'catalogo' }}&fonte={{ urlencode($fonte['chave']) }}"
    @if($filtravel) data-cat-item @endif
    data-pessoa="{{ implode(' ', $fonte['tipos_pessoa']) }}"
    data-busca="{{ $indice }}">
@@ -38,6 +38,9 @@
                            :px="28" />
         @endif
         <span class="od-cat-card__preco">
+            @if($fonte['em_breve'] ?? false)
+                <span class="od-cat-card__breve">Em breve</span>
+            @endif
             {{ $fonte['preco_a_partir_de'] ? 'a partir de ' : '' }}{{ \App\Support\Dinheiro::brl($fonte['preco']) }}
         </span>
     </div>

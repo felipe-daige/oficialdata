@@ -229,7 +229,8 @@
                     <span class="sol-feature-meta">Entrega assíncrona · conforme cobertura do cartório</span>
                 </article>
             </div>
-            <div class="sol-note" data-sol-reveal>O dossiê conecta duas investigações diferentes: <b>a pessoa do vendedor</b> e <b>o registro do imóvel</b>. A cobertura e o preço do ato registral variam por cartório; IPTU continua fora deste fluxo e não é apresentado como capacidade integrada.</div>
+            <div class="sol-note" data-sol-reveal>O dossiê conecta duas investigações diferentes: <b>a pessoa do vendedor</b> e <b>o registro do imóvel</b>. A cobertura e o preço do ato registral variam por cartório.</div>
+            <p style="margin-top:20px" data-sol-reveal><a href="{{ route('solucoes.ferramenta', ['ferramenta' => 'imoveis']) }}" class="sol-btn-secondary" style="color:var(--sol-blue);border-color:var(--sol-line)">Ver tudo o que pedimos ao cartório: certidões, monitor da matrícula e registro de título →</a></p>
         </div>
     </section>
 
