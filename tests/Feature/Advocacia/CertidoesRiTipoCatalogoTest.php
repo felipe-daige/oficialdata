@@ -8,13 +8,21 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+// Padrões do código: o app-test herda o `.env` de produção, onde a família está aberta a todos desde 03/12/2026 e as três
+// travadas abriram em 05/12/2026. Cada teste que precisa de outro estado liga o seu.
+beforeEach(function () {
+    config(['consultas.registradores.certidoes_tipo.habilitado' => false, 'consultas.registradores.certidoes_tipo.somente_admin' => true,
+        'consultas.registradores.certidoes_tipo.fechadas' => ['registradores_certidao_quesitos', 'registradores_certidao_negativa_penhor', 'registradores_certidao_usucapiao']]);
+});
+
 const CRT_CHAVES = ['registradores_certidao_onus', 'registradores_certidao_vintenaria', 'registradores_certidao_transcricao',
     'registradores_documento_arquivado', 'registradores_certidao_propriedade', 'registradores_certidao_pacto',
     'registradores_certidao_condominio', 'registradores_certidao_livro3_garantias', 'registradores_certidao_livro3_auxiliar',
     'registradores_certidao_situacao_juridica', 'registradores_certidao_agronegocio'];
 
 it('cada produto diz o tipo do ONR e as formas de pedir medidas', function () {
-    expect(array_keys(C::PRODUTOS))->toBe(CRT_CHAVES)
+    // As 11 de 01/12/2026 e, desde 03/12/2026, quesitos, negativa de penhor e usucapião.
+    expect(array_keys(C::PRODUTOS))->toBe([...CRT_CHAVES, 'registradores_certidao_quesitos', 'registradores_certidao_negativa_penhor', 'registradores_certidao_usucapiao'])
         ->and(C::produto('registradores_certidao_onus')['tipo'])->toBe('6')
         ->and(array_map('strval', array_keys(C::pedidosDe('registradores_certidao_onus'))))->toBe(['4', '5'])
         ->and(array_map('strval', array_keys(C::pedidosDe('registradores_documento_arquivado'))))->toBe(['4', '10', '11'])

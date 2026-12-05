@@ -23,6 +23,9 @@ it('publica preço só para API com endpoint aberto', function () {
     // Cadeia dominial: aberta e SEM preço publicado, de propósito. O emolumento não é tabelado; o
     // cartório orça, o cliente aprova (`/aprovar`) e só então é cobrado.
     $integraveis = array_values(array_diff($integraveis, ['certidao-cadeia-dominial']));
+    // Certidões por tipo (05/12/2026): o mesmo motivo. O preço sai da cotação no cartório, antes do pedido.
+    $integraveis = array_values(array_filter($integraveis,
+        fn (string $slug) => ! $catalogo->porSlug($slug) instanceof \App\Services\Api\EspecificacaoCertidaoRiTipo));
     sort($comPreco);
     sort($integraveis);
 
