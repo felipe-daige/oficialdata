@@ -268,7 +268,8 @@ TXT;
         ])
         ->assertOk()
         ->assertJsonPath('tipo_pessoa', 'PF')
-        ->assertJsonPath('preco', 1)
+        // Preço da tabela do comprador: no Gratuito, a categoria investigação (R$ 9,90 desde 06/10/2026).
+        ->assertJsonPath('preco', app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('busca_cpf_por_nome', [], $user->id))
         ->assertJsonCount(1, 'candidatos')
         ->assertJsonPath('candidatos.0.documento', '52998224725')
         ->assertJsonPath('candidatos.0.nascimento', '10/04/1959')
@@ -282,7 +283,7 @@ TXT;
 
     $investigacao->refresh();
 
-    expect((float) $user->fresh()->credits)->toBe(9.0)
+    expect((float) $user->fresh()->credits)->toBe(round(10.0 - app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('busca_cpf_por_nome', [], $user->id), 2))
         ->and(SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(1)
         // A promoção NÃO é uma segunda cobrança: a busca paga uma vez e conclui.
         ->and(SaldoTransacao::count())->toBe(1)
@@ -507,7 +508,8 @@ it('recusa investigação alheia e respeita o gate quando o produto está fechad
  * de atraso e o menu do usuário da sidebar a virar popover.
  */
 it('convida numa linha e leva a escolha para o modal', function () {
-    $html = $this->actingAs(usuarioPorNome())
+    $user = usuarioPorNome();
+    $html = $this->actingAs($user)
         ->get('/app/investigacao')
         ->assertOk()
         ->getContent();
@@ -538,7 +540,7 @@ it('convida numa linha e leva a escolha para o modal', function () {
         ->toContain('data-alvo-nome-confirmar disabled')
         // ⚠️ Preço e gate viajam no dataset: o JS escreve o rótulo do botão com o número que vai
         // sair do saldo e desiste da busca sem ir à rede quando a origem está fora.
-        ->toContain('data-alvo-nome-busca-preco="1.00"')
+        ->toContain('data-alvo-nome-busca-preco="'.number_format(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('busca_cpf_por_nome', [], $user->id), 2, '.', '').'"')
         ->toContain('data-alvo-nome-busca-ativa="1"')
         // Onde os homônimos aparecem — dentro do modal, sem entrar no quadro para decidir.
         ->toContain('data-alvo-nome-candidatos');
@@ -553,7 +555,7 @@ it('convida numa linha e leva a escolha para o modal', function () {
         // 🔴 O modal abre por CLIQUE. Abrir sozinho enquanto a pessoa digita interromperia alguém
         // que ainda não pediu nada — a busca na carteira só reescreve o status.
         ->toContain('achadosNaContaAtual(achadosNaConta);')
-        ->toContain('Ninguém com esse nome na sua carteira. Buscar pelo nome: pessoa ')
+        ->toContain('Ninguém com esse nome na sua carteira. Para pessoa, descobrimos o CPF pelo nome (')
         ->not->toContain('atualizarPorNome(termo, achadosNaConta); abrirModalNome();')
         // Escape registrado uma vez, no sinal do SPA, e guardado pela visibilidade — não num
         // ciclo de abre/fecha, que vaza quando a navegação troca a tela com o modal aberto.

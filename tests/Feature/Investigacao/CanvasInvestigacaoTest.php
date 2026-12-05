@@ -604,7 +604,8 @@ it('centraliza e destaca todos os botões de consulta do drawer', function () {
         ->toContain('justify-content: center')
         ->toContain('line-height: 1.3')
         ->and($botaoConsulta['css'] ?? '')
-        ->toContain('background: #1e4679')
+        // Cor de ação do design system desde a troca de tokens (`--ui-action-solido`).
+        ->toContain('background: var(--ui-action-solido)')
         ->toContain('color: #fff')
         ->and($javascript)
         ->not->toContain('class="inv-btn inv-acao-btn" style="display:block');
@@ -792,7 +793,7 @@ it('prioriza a rede relacional, separa imóveis e apresenta os dados úteis da m
     expect(\App\Support\NomeFonte::de('pesquisaPreviaBens'))
         ->toBe('Pesquisa Previa Bens')
         ->and(\App\Support\NomeFonte::de('pesquisa_previa_bens'))
-        ->toBe('Pesquisa de matrículas por CPF/CNPJ (ONR)')
+        ->toBe('Pesquisa de matrículas por CPF/CNPJ (serviço de registro de imóveis)')
         ->and($javascript)
         // ⚠️ Sem o NÚMERO da versão: ele sobe a cada mudança de anatomia (9 → 10 → 11) e prender o
         // literal aqui só produz um teste que quebra a cada refinamento de layout. O que precisa
@@ -836,7 +837,8 @@ it('prioriza a rede relacional, separa imóveis e apresenta os dados úteis da m
         ->toContain("var assinatura = pais.length ? pais.join('|') : 'sem_pai';")
         ->toContain('piso + LINHA * 1.5')
         ->toContain('function aplicarRastro(noId, arestaId)')
-        ->toContain("el.addEventListener('pointerenter', function () { aplicarRastro(no.id); });")
+        // O hover também marca o nó para a leitura do zoom: o rastro segue no mesmo handler.
+        ->toMatch("/el\\.addEventListener\\('pointerenter', function \\(\\) \\{[^}]*aplicarRastro\\(no\\.id\\);/s")
         ->toContain("rotulo: compartilhada ? 'Compartilhadas por '")
         ->toContain("curto: 'Via ' + nomes.join(' + ')")
         ->toContain('function renderGruposLayout()')
@@ -847,8 +849,9 @@ it('prioriza a rede relacional, separa imóveis e apresenta os dados úteis da m
         // A aresta é RETA: sai do meio de um lado do card e entra no meio do lado de frente do
         // outro. O desvio ortogonal (tronco de leque, cotovelo, malha de corredores) foi removido
         // em 2026-08-26 — ver §17.6 do README do produto.
-        ->toContain('{ x: (de.x || 0) + (paraDireita ? LARGURA_NO : 0), y: centroDeY },')
-        ->toContain('{ x: (para.x || 0) + (paraDireita ? 0 : LARGURA_NO), y: centroParaY },')
+        // Largura medida por card (`wDe`/`wPara`) desde que o card deixou de ter largura fixa.
+        ->toContain('{ x: (de.x || 0) + (paraDireita ? wDe : 0), y: centroDeY },')
+        ->toContain('{ x: (para.x || 0) + (paraDireita ? 0 : wPara), y: centroParaY },')
         ->toContain('function caminhoDaRota(pontos)')
         ->not->toContain('function melhorRota(')
         ->not->toContain('function rotaDeLeque(')
@@ -1305,7 +1308,7 @@ it('projeta a matrícula encontrada pela ONR e a desenha como imóvel-indício n
         ->and($imovel['bem']['vinculo_rotulo'])->toBe('Vínculo não informado')
         ->and($imovel['bem']['confianca_rotulo'])->toBe('Indício')
         ->and($imovel['bem']['confianca_cor'])->toBe('#57534e')
-        ->and($imovel['bem']['fonte_rotulo'])->toBe('Pesquisa de matrículas por CPF/CNPJ (ONR)')
+        ->and($imovel['bem']['fonte_rotulo'])->toBe('Pesquisa de matrículas por CPF/CNPJ (serviço de registro de imóveis)')
         ->and($grafo['arestas'])->toHaveCount(1);
 });
 
@@ -3520,9 +3523,10 @@ it('oferece cinco buscas patrimoniais e dois documentos registrais à la carte',
     $onr = $expansoes->firstWhere('chaves', ['pesquisa_previa_bens']);
     $spu = $expansoes->firstWhere('chaves', ['spu_dados_imoveis']);
 
+    // Marca neutra do registro de imóveis desde 21/11/2026 (`RegistroImoveisApresentacao`).
     expect($onr['preco_a_partir_de'])->toBeTrue()
-        ->and($onr['orgao_nome'])->toContain('Operador Nacional')
-        ->and($onr['orgao_logo'])->toBe('images/orgaos/onr.svg')
+        ->and($onr['orgao_nome'])->toBe('Registro de Imóveis')
+        ->and($onr['orgao_logo'])->toBeNull()
         // A UF muda o emolumento e vale para PF e PJ. O canvas precisa abrir o formulário de
         // cotação em vez de executar direto com um estado inferido do cadastro do alvo.
         ->and($onr['requisitos_acao'])->toBe(['uf'])
@@ -3828,8 +3832,8 @@ it('pendura no nó do imóvel a oferta de matrícula com cartório e município 
         ->and($matricula['url'])->toContain('documento=08403652178')
         ->and($matricula['titulo'])->toBe('Visualização da matrícula')
         ->and($matricula['botao'])->toBe('Cotar visualização')
-        ->and($matricula['orgao_nome'])->toContain('Operador Nacional')
-        ->and($matricula['orgao_logo'])->toBe('images/orgaos/onr.svg')
+        ->and($matricula['orgao_nome'])->toBe('Registro de Imóveis')
+        ->and($matricula['orgao_logo'])->toBeNull()
         ->and($matricula['coberturas'][0]['modal'])->toBe('onr_matricula');
 
     expect($inteiroTeor)->not->toBeNull()
@@ -3840,8 +3844,8 @@ it('pendura no nó do imóvel a oferta de matrícula com cartório e município 
         ->and($inteiroTeor['url'])->toContain('documento=08403652178')
         ->and($inteiroTeor['titulo'])->toBe('Certidão de inteiro teor')
         ->and($inteiroTeor['botao'])->toBe('Cotar certidão')
-        ->and($inteiroTeor['orgao_nome'])->toContain('Operador Nacional')
-        ->and($inteiroTeor['orgao_logo'])->toBe('images/orgaos/onr.svg')
+        ->and($inteiroTeor['orgao_nome'])->toBe('Registro de Imóveis')
+        ->and($inteiroTeor['orgao_logo'])->toBeNull()
         ->and($inteiroTeor['coberturas'][0]['modal'])->toBe('onr_certidao');
 
     // O detalhe da parcela já foi entregue (o bem tem cartório): não pode ser vendido de novo.
@@ -4264,7 +4268,7 @@ it('oferece na prévia do alvo mascarado o cruzamento local E a descoberta paga 
         ->and($passos[0]['preco'])->toEqual(0)
         ->and($passos[1]['chave'])->toBe('busca_cpf_por_nome')
         ->and($passos[1]['titulo'])->toBe('Descobrir o CPF e a data de nascimento')
-        ->and($passos[1]['preco'])->toEqual(1.0)
+        ->and($passos[1]['preco'])->toEqual(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('busca_cpf_por_nome', [], $user->id))
         ->and($passos[1]['disponivel'])->toBeTrue();
 });
 
@@ -6938,7 +6942,8 @@ it('mostra a mensagem que o servidor mandou, e recusa a finalidade curta antes d
         ->toContain("new Error(mensagemDeErro(dados, 'Não foi possível concluir a operação.'))")
         // A recusa carrega QUAL campo faltou: sem isto, um 422 de finalidade acendia uma frase no
         // topo e deixava o usuário procurando onde, num bloco de três campos.
-        ->toContain('falha.campo = dados && dados.campo ? dados.campo : null;')
+        // Sem `campo` explícito, o primeiro erro de validação aponta o campo.
+        ->toContain("falha.campo = dados && dados.campo\n                ? dados.campo\n                : (dados && dados.errors ? Object.keys(dados.errors)[0] || null : null);")
         ->toContain("throw new Error(mensagemDeErro(dados, 'Não foi possível carregar os dados.'));")
         ->toContain("throw new Error(mensagemDeErro(dados, 'Não foi possível enviar a imagem.'));")
         // O mínimo da finalidade num lugar só, espelhando `advocacia.sensivel.finalidade_min`.
