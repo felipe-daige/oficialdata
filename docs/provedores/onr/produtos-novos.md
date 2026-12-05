@@ -10,6 +10,8 @@ tags: [provedor, onr, catalogo, precos]
 > **05/12/2026, API:** as quatorze certidões por tipo abriram também na API pública (`EspecificacaoCertidaoRiTipo`,
 > contrato em `docs/plataforma/api/README.md`). A de usucapião leva os documentos: cada um sobe antes em `POST /v1/anexos`
 > (o mesmo guardado da tela, `AnexosOnr`) e a cotação recebe os códigos em `campos.anexos`. As outras quatro seguem em breve na API.
+> As treze primeiras foram provadas em produção no mesmo dia até o preço (ônus em Dourados/MS, R$ 57,57 + R$ 4,90, sem
+> pedido): **R$ 0** (`smokes.md`).
 >
 > **05/12/2026: dezoito dos dezenove estão À VENDA, abertos a todos** (as 14 certidões por tipo, a pesquisa qualificada,
 > a pesquisa nacional, o monitor registral e o e-Protocolo), cada um pela tela própria e com a página pública

@@ -1561,3 +1561,15 @@ Leitura da página 1 com a sessão própria (GET e navegador, sem enviar). Prova
 sessão só leitura, todos os portões pagos desligados), escritura com vendedor (CPF do dono) e comprador (CNPJ da casa) marcados
 "TESTE TECNICO", e tabelionato: SC e SP com o cartório 01º carregado, partes aceitas pelas funções da página e todos os campos
 achados. Nenhum "Prosseguir" (que criaria o rascunho), nenhum pedido: **R$ 0**.
+
+## 2026-12-05: certidão de ônus pela API pública até o preço, R$ 0
+
+Depois do deploy do PR #198 (8123ba12), conta 1, token temporário com escopo único `consultas:certidao-onus-reais`, revogado ao fim.
+Só `POST /v1/orcamento/certidao-onus-reais` e `GET /v1/orcamento/cotacoes/{id}`; nenhum `POST /v1/consultas/...`.
+
+- **Cotação 177 (11h41 BRT):** 1º RI Florianópolis/SC, matrícula `1000` fictícia. `202`, R$ 0; em 7 s `falhou` com
+  "Este cartório não oferece esta certidão por esta forma de pedir pela internet. Nada foi cobrado." (`TIPO_INDISPONIVEL`).
+- **Cotação 178 (11h41 BRT):** 1º RI Dourados/MS, matrícula `1000`. `202`, R$ 0; em 11 s `cotada`: emolumento **R$ 57,57**
+  (o mesmo da prova da tela), taxa R$ 4,90, total **R$ 62,47** (igual a `PrecoOnr::detalhar` do canal API para a conta 1),
+  5 dias úteis, `versao` e `vence_em` em 60 min. Deixada vencer, sem pedido.
+- Saldo da conta 1 R$ 297,72 antes e depois; nenhum lote criado; token antigo responde `401`. Nenhum "Concluir": **R$ 0**.
