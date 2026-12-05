@@ -106,6 +106,21 @@ Route::prefix('v1')
                 ->where('protocolo', '[0-9]+')->middleware("api.escopo:{$slugCadeia}")->name('consultas.cadeia.cancelar');
         }
 
+        // Certidões por tipo do RI Digital (05/12/2026): cotação no robô (R$ 0), leitura da cotação e pedido com a versão.
+        $certidoesTipo = array_filter($catalogoRotas->todas(),
+            fn ($spec) => $spec instanceof \App\Services\Api\EspecificacaoCertidaoRiTipo && $catalogoRotas->roteavel($spec));
+        foreach ($certidoesTipo as $slugCert => $specCert) {
+            Route::post("/orcamento/{$slugCert}", [\App\Http\Controllers\Api\V1\CertidoesRiTipoApiController::class, 'cotar'])
+                ->defaults('slug', $slugCert)->middleware("api.escopo:{$slugCert}")->name("orcamento.{$slugCert}");
+            Route::post("/consultas/{$slugCert}", [\App\Http\Controllers\Api\V1\CertidoesRiTipoApiController::class, 'pedir'])
+                ->defaults('slug', $slugCert)->middleware("api.escopo:{$slugCert}")->name("consultas.{$slugCert}");
+        }
+        if ($certidoesTipo !== []) {
+            // O escopo é o da certidão da cotação, conferido no controller.
+            Route::get('/orcamento/cotacoes/{id}', [\App\Http\Controllers\Api\V1\CertidoesRiTipoApiController::class, 'cotacao'])
+                ->where('id', '[0-9]+')->name('orcamento.certidoes-tipo.cotacao');
+        }
+
         foreach ($integraveis as $slugApi) {
             Route::post("/orcamento/{$slugApi}", OrcamentoController::class)
                 ->middleware("api.escopo:{$slugApi}")

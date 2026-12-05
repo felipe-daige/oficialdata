@@ -44,6 +44,10 @@ final class PrecoVitrineApi
         if (is_numeric($avulsoOnr) && is_numeric($assinanteOnr)) {
             return ['avulso' => (float) $avulsoOnr, 'assinante' => (float) $assinanteOnr, 'emolumento' => true];
         }
+        // Certidões por tipo do RI Digital (05/12/2026): taxa da família do cartório, nunca a faixa de consulta comum.
+        if (($onr = \App\Support\Onr\PrecoPrevistoOnr::paraApi($chave)) !== null) {
+            return $onr;
+        }
 
         return self::parDaFaixa($spec, $chave, fn () => $spec->precos());
     }

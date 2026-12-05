@@ -1,12 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-02
+atualizado: 2026-12-05
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
 
+- [x] 05/12/2026 — **13 certidões do registro de imóveis na API** (Felipe): ônus, vintenária, transcrição, documento arquivado, propriedade, pacto antenupcial, convenção de condomínio, garantias e outros registros do Livro 3, agronegócio, quesitos, negativa de penhor e situação jurídica (`EspecificacaoCertidaoRiTipo`, mesmos slugs das páginas em breve). Dois passos: `POST /v1/orcamento/{slug}` abre a cotação no robô (R$ 0), `GET /v1/orcamento/cotacoes/{id}` traz emolumento, taxa, total, `versao` e `vence_em` (60 min), `POST /v1/consultas/{slug}` com `cotacao` + `versao` confirma pela regra da tela (débito único, protocolo = lote `api`, webhook na entrega). Preço do canal API (taxa do plano + emolumento + `custo_api_repasse_cartorio`); a cotação nasce `canal = api` e a da tela nunca é adotada. `cpf_cnpj` opcional = consulente; `imovel_finalidade` = declaração ao cartório. Abre com a tela (família aberta a todos e fora de `fechadas`). Usucapião segue em breve (pede documentos). Acompanhamento: `ENVIANDO` responde `202`. Testes: `CertidoesRiTipoApiTest`.
 - [x] 02/12/2026 — **Preço previsto** nos cards das APIs fechadas (Felipe): o índice da documentação e `/app/apis` mostram o par que valeria se a API abrisse hoje, rotulado "Preço previsto", em vez de "Preço a definir". Ver [Preço previsto](#preço-previsto-nas-apis-fechadas--02122026).
 - [x] 02/12/2026 — O Compose sobe duas réplicas de `worker-api`. Uma consulta longa pode ocupar uma enquanto a outra atende o próximo pedido.
 - [x] 01/12/2026 — Guia das APIs com documentação e contato clicáveis e perguntas sobre a primeira consulta na última página.
