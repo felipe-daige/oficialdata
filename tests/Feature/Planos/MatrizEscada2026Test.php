@@ -12,9 +12,10 @@ test('a matriz mostra OAB ilimitada, certidões e consultas por plano', function
     $col = MatrizPlanos::colunas(SubscriptionPlan::allActive())['profissional']['valores'];
 
     expect($col['oabs'])->toBe('Ilimitado · 3 OABs')
-        ->and($col['certidoes'])->toBe('20/mês')
-        ->and($col['franquia_consultas'])->toBe('20/mês')
-        ->and($col['franquia_processos'])->toBe('25')
+        // Certidões na mesma cota das ordinárias desde 09/10/2026 (sem cota própria): 35/mês, 15 processos.
+        ->and($col['certidoes'])->toBe('0/mês')
+        ->and($col['franquia_consultas'])->toBe('35/mês')
+        ->and($col['franquia_processos'])->toBe('15')
         ->and($col['calculos'])->toBe('Ilimitados');
 });
 
