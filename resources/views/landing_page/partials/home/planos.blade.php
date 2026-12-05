@@ -1,7 +1,7 @@
 <section class="sec sec--prices od-home-offers" id="precos" aria-labelledby="home-planos-titulo" data-home-planos>
     <div class="wrap">
         <div class="sec__head">
-            <h2 id="home-planos-titulo">Comece grátis. Assine quando a rotina pedir.</h2>
+            <h2 id="home-planos-titulo">Comece grátis. <span>Assine quando a rotina pedir.</span></h2>
             <p>Escolha o plano para a sua rotina jurídica, investigativa ou de integração.</p>
         </div>
 

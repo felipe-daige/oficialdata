@@ -1,5 +1,6 @@
 <div class="home-live" data-home-live>
 
+@include('landing_page.partials.home.consultas')
 @include('landing_page.partials.home.para-quem')
 @include('landing_page.partials.home.ferramentas')
 @include('landing_page.partials.home.demonstracao')
