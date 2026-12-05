@@ -225,7 +225,9 @@ test('participante CPF mantém a sequência com estados não aplicáveis', funct
     $html = $this->actingAs($user)
         ->get('/app/participante/'.$participante->id.'?secao=cadastro')
         ->assertOk()
-        ->assertSee('Risco de crédito')
+        // CPF usa o Score de risco comum; o selo antigo "Risco de crédito" saiu.
+        ->assertSee('Score de risco')
+        ->assertDontSee('Risco de crédito')
         ->assertSee('Registro jurídico e econômico não se aplica a pessoa física.')
         ->assertDontSee('/app/consultas?participantes='.$participante->id, false)
         ->getContent();
