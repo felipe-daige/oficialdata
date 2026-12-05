@@ -9,7 +9,9 @@ tags: [provedor, onr, catalogo, precos]
 
 > **05/12/2026, API:** as quatorze certidões por tipo abriram também na API pública (`EspecificacaoCertidaoRiTipo`,
 > contrato em `docs/plataforma/api/README.md`). A de usucapião leva os documentos: cada um sobe antes em `POST /v1/anexos`
-> (o mesmo guardado da tela, `AnexosOnr`) e a cotação recebe os códigos em `campos.anexos`. As outras quatro seguem em breve na API.
+> (o mesmo guardado da tela, `AnexosOnr`) e a cotação recebe os códigos em `campos.anexos`. A pesquisa nacional abriu na API
+> no mesmo dia (orçamento na hora, um lote da prévia por estado; `f4-f5-multi-uf-e-qualificada.md`). Seguem em breve na API
+> a pesquisa qualificada (a resposta dos cartórios ainda é lida à mão), o monitor registral e o e-Protocolo.
 > Provadas em produção no mesmo dia até o preço, sem pedido: ônus em Dourados/MS (R$ 57,57 + R$ 4,90) e usucapião com
 > documento de teste em Florianópolis/SC (R$ 105,59 + R$ 4,90): **R$ 0** (`smokes.md`).
 >

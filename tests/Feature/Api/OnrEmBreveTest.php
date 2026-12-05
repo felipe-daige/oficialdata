@@ -22,9 +22,10 @@ function specsOnrEmBreve(): array
 it('os produtos do ONR ainda sem API são documentação, sem endpoint e sem preço', function () {
     $specs = specsOnrEmBreve();
 
-    // Eram dezenove em 30/11/2026; as quatorze certidões por tipo ganharam API em 05/12/2026 (`EspecificacaoCertidaoRiTipo`).
+    // Eram dezenove em 30/11/2026; em 05/12/2026 as quatorze certidões por tipo (`EspecificacaoCertidaoRiTipo`) e a pesquisa
+    // nacional (`EspecificacaoPesquisaPreviaNacional`) ganharam API.
     expect(array_keys($specs))->toBe([
-        'pesquisa-qualificada', 'monitor-registral', 'protocolo-eletronico', 'pesquisa-previa-nacional', 'indisponibilidade-de-bens',
+        'pesquisa-qualificada', 'monitor-registral', 'protocolo-eletronico', 'indisponibilidade-de-bens',
     ]);
 
     foreach ($specs as $slug => $spec) {
