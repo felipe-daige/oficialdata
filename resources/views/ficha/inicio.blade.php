@@ -83,7 +83,7 @@
                     ['advogados', 'Advogados', 'Pesquise bens por CPF ou CNPJ e localize indícios de imóveis ligados à pessoa ou empresa.', 'imoveis-da-pessoa'],
                 ] as [$imagem, $tituloPublico, $texto, $slug])
                     <li><a href="{{ MarcaFicha::url('/produtos/'.$slug) }}">
-                        @php($base = asset('images/ficha/publicos/'.$imagem))
+                        @php($base = MarcaFicha::url('images/ficha/publicos/'.$imagem))
                         <img src="{{ $base }}-480.webp" srcset="{{ $base }}-480.webp 480w, {{ $base }}-960.webp 960w" sizes="(min-width: 1000px) 25vw, (min-width: 640px) 50vw, 100vw" width="960" height="640" loading="lazy" decoding="async" alt="">
                         <h3>{{ $tituloPublico }}</h3>
                         <p>{{ $texto }}</p>
