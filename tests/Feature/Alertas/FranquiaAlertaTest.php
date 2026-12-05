@@ -147,7 +147,8 @@ test('não repete o aviso no mesmo ciclo', function () {
 });
 
 test('plano sem franquia nunca é avisado', function () {
-    $user = assinanteParaAlerta('corporativo');
+    // O Comercial ganhou cota na escada de 14/10/2026; sem franquia ficou o Gratuito.
+    $user = assinanteParaAlerta('free');
     consumirConsultas($user, 5000);
 
     app(FranquiaNotifier::class)->verificar($user);

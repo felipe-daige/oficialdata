@@ -30,6 +30,9 @@ function consultasDeAssinatura(callable $acao): int
 it('🔴 o catálogo inteiro resolve a assinatura do comprador poucas vezes, não uma por fonte', function () {
     $user = usuarioNoPlano('profissional');
     app()->forgetScopedInstances();
+    // A tela que lista o catálogo é `GET /app/consultas`, que reaproveita conta e plano por request
+    // (`LeituraProcessos`, 03/12/2026). Fora dela (POST de orçamento) a leitura é refeita de propósito.
+    app()->instance('request', Illuminate\Http\Request::create('/app/consultas', 'GET'));
 
     $n = consultasDeAssinatura(fn () => app(CatalogoFontesAvulsas::class)->grupos(null, $user->id));
 

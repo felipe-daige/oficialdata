@@ -69,7 +69,8 @@ test('a célula coberta vai ao job com preço zero, para o estorno em R$ devolve
 });
 
 test('sem capability, o lote cobra tudo e não reserva nada', function () {
-    $user = usuarioNoPlano('essencial');
+    // O Gratuito não tem cota; o Essencial passou a ter 15 ordinárias em 14/10/2026.
+    $user = usuarioNoPlano('free');
     Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'C']);
     creditarLoteReserva($user->fresh(), 100);
 
@@ -89,12 +90,11 @@ test('lote que falha ao nascer devolve a cota que reservou', function () {
     expect(fn () => app(ExecutarLoteAvulsoService::class)->executar($user, $matriz, ['tab_id' => 't5']))
         ->toThrow(RuntimeException::class, 'fila fora do ar');
 
-    $lote = ConsultaLote::where('tab_id', 't5')->sole();
-    $reservas = FranquiaConsumoRegistro::where('consulta_lote_id', $lote->id)->get();
-
-    expect($lote->status)->toBe(ConsultaLote::STATUS_ERRO)
-        ->and($reservas)->toHaveCount(1)
-        ->and($reservas->first()->estornado_em)->not->toBeNull();
+    // Conta da escada roda o lote numa transação com a conta travada (`executar`): a falha
+    // desfaz lote, débito e reserva juntos, e a cota volta inteira.
+    expect(ConsultaLote::where('tab_id', 't5')->exists())->toBeFalse()
+        ->and(FranquiaConsumoRegistro::count())->toBe(0)
+        ->and(saldoDeLoteReserva($user))->toBe(100.0);
 });
 
 test('CPF já pago na pré-consulta não disputa a cota e o abatimento guarda o valor real', function () {
@@ -137,10 +137,8 @@ test('fonte de preço zero não consome cota', function () {
         ->toBe(['certidao_stj']);
 });
 
-test('🔴 canal API não consome a cota: cobra a célula inteira e não reserva (F7)', function () {
+test('🔴 canal API também gasta a cota: R$ 0 e uma reserva (16/10/2026, era F7)', function () {
     $user = contaComCotasLoteReserva(consultas: 0, certidoes: 10);
-    $precoFora = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)
-        ->precoDe('certidao_stj', ['canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API], $user->id);
 
     $r = app(ExecutarLoteAvulsoService::class)->executar(
         $user,
@@ -148,9 +146,8 @@ test('🔴 canal API não consome a cota: cobra a célula inteira e não reserva
         ['tab_id' => 't8', 'modo' => 'api'],
     );
 
-    expect($precoFora)->toBeGreaterThan(0.0)
-        ->and($r['custo_total'])->toBe(round($precoFora, 2))
-        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(0);
+    expect($r['custo_total'])->toBe(0.0)
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(1);
 });
 
 test('aplicarFranquia: alvo fora da cota é poupado, os demais seguem cobertos', function () {
@@ -172,9 +169,11 @@ function contaComCotasLoteReserva(int $consultas, int $certidoes): User
 {
     $user = usuarioNoPlano('essencial');
     $plano = $user->subscription->plan;
+    // Escada de ordinárias (09/10/2026): certidão gasta a MESMA cota das consultas, então as duas
+    // quantidades do helper viram um balde só.
     $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
-        'consultas_inclusas_mes' => $consultas,
-        'certidoes_inclusas_mes' => $certidoes,
+        'consultas_inclusas_mes' => $consultas + $certidoes,
+        'certidoes_inclusas_mes' => 0,
     ])]);
     Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
     creditarLoteReserva($user->fresh(), 100);

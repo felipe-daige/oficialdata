@@ -31,8 +31,9 @@ test('/app/saldo mostra os dois medidores da franquia', function () {
     $this->actingAs(assinanteNaTela())->get('/app/saldo')
         ->assertOk()
         ->assertSee('Incluído no seu plano')
-        ->assertSee('de 3.000 consultas')
-        ->assertSee('de 100 processos');
+        ->assertSeeText('3.000 de 3.000 restantes')
+        ->assertSee('Vagas para processos')
+        ->assertSeeText('100 de 100 restantes');
 });
 
 test('🔴 o medidor NUNCA mostra o nosso custo em reais', function () {
@@ -45,7 +46,8 @@ test('🔴 o medidor NUNCA mostra o nosso custo em reais', function () {
 });
 
 test('plano sem franquia nao renderiza medidor nenhum', function () {
-    $this->actingAs(assinanteNaTela('corporativo'))->get('/app/saldo')
+    // O Comercial ganhou cota na escada de 14/10/2026; quem não tem franquia é o Gratuito.
+    $this->actingAs(assinanteNaTela('free'))->get('/app/saldo')
         ->assertOk()
         ->assertDontSee('Incluído no seu plano');
 });
@@ -53,7 +55,7 @@ test('plano sem franquia nao renderiza medidor nenhum', function () {
 test('a nota de rodape explica o peso antes de o cliente gastar', function () {
     $this->actingAs(assinanteNaTela())->get('/app/saldo')
         ->assertOk()
-        ->assertSee('fontes que custam mais caro na origem aparecem marcadas antes do clique e contam mais');
+        ->assertSee('Fontes mais caras podem consumir mais de uma consulta.');
 });
 
 test('o card da fonte anuncia o peso quando ele passa de 1', function () {
@@ -74,21 +76,14 @@ test('o card da fonte anuncia o peso quando ele passa de 1', function () {
         ->and(PesoConsulta::de($cara['chave']))->toBe($cara['peso']);
 });
 
-test('/app/saldo mostra o 3º medidor de certidões quando o plano declara a cota (Step 5, render-test)', function () {
-    // Nenhum plano do seeder declara `certidoes_inclusas_mes` ainda (escada 2026-10 segue em
-    // construção) — sem isso o terceiro medidor nunca apareceria na tela nenhuma, então este teste
-    // concede a capability direto no plano, como o brief da Task 6 pediu para "conferir na tela"
-    // sem navegador disponível neste ambiente.
-    $user = assinanteNaTela('essencial');
-    $plano = $user->subscription->plan;
-    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
-        'certidoes_inclusas_mes' => 5,
-    ])]);
-
-    $this->actingAs($user->fresh())->get('/app/saldo')
+test('na escada de ordinárias o medidor é um só, com as certidões dentro', function () {
+    // Desde 09/10/2026 certidão não tem cota própria: um medidor, uma unidade por fonte e alvo.
+    $this->actingAs(assinanteNaTela('essencial'))->get('/app/saldo')
         ->assertOk()
-        ->assertSee('Incluído no seu plano')
-        ->assertSee('de 5 certidões de tribunais');
+        ->assertSee('Consultas ordinárias (inclui certidões)')
+        ->assertSeeText('15 de 15 restantes')
+        ->assertSee('uma unidade por fonte e alvo')
+        ->assertDontSee('certidões de tribunais');
 });
 
 test('fonte de peso 1 nao polui o card com rotulo de peso', function () {
