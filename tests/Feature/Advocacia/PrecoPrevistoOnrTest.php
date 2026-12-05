@@ -80,6 +80,8 @@ it('a taxa segue o plano de quem vê', function () {
 });
 
 it('o card "em breve" da vitrine mostra "a partir de" com a explicação, em vez de "Sob consulta"', function () {
+    // Fechada, o padrão do código: o .env de produção (aberta desde o PR #171) vaza no app-test.
+    config(['consultas.registradores.qualificada.habilitado' => false]);
     $c = ppCard('registradores_pesquisa_qualificada', ppDono()->id);
     expect($c['estado'])->toBe('em_breve')->and($c['selecionavel'])->toBeFalse()
         ->and($c['preco_sob_consulta'])->toBeFalse()->and($c['preco'])->toBe(36.14)->and($c['preco_a_partir_de'])->toBeTrue()
