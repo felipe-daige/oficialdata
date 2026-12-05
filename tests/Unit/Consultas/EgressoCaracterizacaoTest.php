@@ -161,7 +161,8 @@ it('a matriz de egresso do config versionado bate com a medida em produção em 
     $naoDiretos = array_filter(egcMatrizLegada(), fn ($s) => $s !== 'direto');
 
     $pje = [];
-    foreach ([1, 2, 4, 5, 7, 13, 14, 15, 17, 19, 21, 22] as $t) {
+    // TRT12 (SC) entrou com AWS WAF, residencial declarado em `consultas.providers.pje_consulta_api`.
+    foreach ([1, 2, 4, 5, 7, 12, 13, 14, 15, 17, 19, 21, 22] as $t) {
         $pje["trt{$t}_pje_consulta_api_primeiro_grau"] = 'residencial';
         $pje["trt{$t}_pje_consulta_api_segundo_grau"] = 'residencial';
     }
