@@ -49,6 +49,9 @@
 .home-live h1, .home-live h2, .home-live h3 { color: var(--ink); margin: 0; font-weight: 700; text-wrap: balance; }
 .home-live p { margin: 0; text-wrap: pretty; }
 .home-live .wrap { width: calc(100% - 2 * var(--home-margem)); margin-inline: auto; }
+@media (min-width: 1024px) {
+  .home-live :is(.consultas-home, .sec--who) { --home-margem: min(5vw, 104px); }
+}
 .home-live .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .home-live .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .home-live .brand__mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #14294a; }
