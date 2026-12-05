@@ -22,7 +22,7 @@ function usuarioNaVisao(string $visao): User
 
 it('monta o cockpit fiscal na visão contador', function () {
     $this->actingAs(usuarioNaVisao('contador'))
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertViewHas('cockpit')
         ->assertViewHas('visao', 'contador')
@@ -43,7 +43,7 @@ it('monta o painel processual na visão advogado, sem o cockpit fiscal', functio
     ]);
 
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertViewHas('painel')
         ->assertViewHas('visao', 'advogado')
@@ -60,7 +60,7 @@ it('monta o painel de imóveis na visão imobiliária, sem o cockpit fiscal', fu
     $user = usuarioNaVisao('imobiliaria');
 
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertViewHas('painel')
         ->assertViewHas('visao', 'imobiliaria')
@@ -75,7 +75,7 @@ it('monta o painel de imóveis na visão imobiliária, sem o cockpit fiscal', fu
 it('troca o painel quando a visão muda pelo endpoint', function () {
     $user = usuarioNaVisao('contador');
 
-    $this->actingAs($user)->get('/app/dashboard')->assertSee('id="dashboard-cockpit"', false);
+    $this->actingAs($user)->get('/app/dashboard?painel=1')->assertSee('id="dashboard-cockpit"', false);
 
     $this->actingAs($user)
         ->postJson('/app/visao', ['visao' => 'advogado'])
@@ -83,7 +83,7 @@ it('troca o painel quando a visão muda pelo endpoint', function () {
         ->assertJsonPath('visao', 'advogado');
 
     $this->actingAs($user->fresh())
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertSee('id="dashboard-advogado"', false)
         ->assertDontSee('id="dashboard-cockpit"', false);
@@ -93,19 +93,19 @@ it('troca o painel quando a visão muda pelo endpoint', function () {
 // partes", "Prazos e audiências") também são itens de MENU, e um assertDontSee no corpo inteiro
 // bateria na sidebar em vez de no card de atalhos.
 it('leva atalhos próprios de cada visão', function () {
-    $this->actingAs(usuarioNaVisao('contador'))->get('/app/dashboard')
+    $this->actingAs(usuarioNaVisao('contador'))->get('/app/dashboard?painel=1')
         ->assertViewHas('atalhos', fn (array $a) => isset($a['Importar EFD']) && ! isset($a['Vigilância de partes']));
 
-    $this->actingAs(usuarioNaVisao('advogado'))->get('/app/dashboard')
+    $this->actingAs(usuarioNaVisao('advogado'))->get('/app/dashboard?painel=1')
         ->assertViewHas('atalhos', fn (array $a) => isset($a['Vigilância de partes']) && ! isset($a['Importar EFD']));
 
-    $this->actingAs(usuarioNaVisao('imobiliaria'))->get('/app/dashboard')
+    $this->actingAs(usuarioNaVisao('imobiliaria'))->get('/app/dashboard?painel=1')
         ->assertViewHas('atalhos', fn (array $a) => isset($a['Busca de bens']) && ! isset($a['Importar EFD']));
 });
 
 it('mostra o seletor de visão no header, apontando pro mesmo endpoint da sidebar', function () {
     $html = $this->actingAs(usuarioNaVisao('advogado'))
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->getContent();
 
@@ -146,7 +146,7 @@ it('lista os pedidos de cartório e o vínculo do imóvel na visão imobiliária
     ]);
 
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertSee('Matrícula 21916')
         ->assertSee('6º RI')

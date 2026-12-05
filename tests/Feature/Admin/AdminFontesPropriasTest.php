@@ -20,6 +20,10 @@ beforeEach(function () {
     config([
         'rpa.vigilancia.raiz_app' => Storage::disk('local')->path('raiz-app'),
         'consultas.certificado_a1.caminho' => '', 'consultas.certificado_a1.senha' => '',
+        // O SPU roda pelo caminho próprio (como em produção): é ele que tem verificação manual.
+        'consultas.spu_dados_imoveis_provider' => 'spu_cadastro',
+        // CEIS e CNEP pelo Portal da Transparência (caminho próprio): o painel só lista fonte nossa.
+        'consultas.ceis_provider' => 'portal_transparencia', 'consultas.cnep_provider' => 'portal_transparencia',
     ]);
     $this->admin = User::factory()->create(['is_admin' => true]);
 });

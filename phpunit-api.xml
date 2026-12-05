@@ -50,6 +50,134 @@
         <!-- Auto-retry sem cooldown: teste não dorme os 30s de prod entre falha e re-tentativa -->
         <server name="CONSULTAS_AUTO_RETRY_COOLDOWN" value="0" force="true"/>
         <!--
+          Interruptores de PRODUTO e de CAMINHO no padrão do código (05/12/2026). O app-test monta o
+          .env de produção e, desde que a CI saiu (04/12), a suíte só roda ali: cada produto aberto,
+          cada robô ligado e cada troca de provedor em produção mudava o resultado de teste escrito
+          para o padrão (a CI usava o .env.example). Eram 22 falhas na main, nenhuma de código.
+          Quem testa o produto aberto liga no próprio teste, com config([...]). Chave nova de
+          liga/desliga que vá ao .env de produção entra nesta lista no mesmo commit.
+        -->
+        <!-- Cartório (ONR / RI Digital): portas das telas e protocolo direto -->
+        <server name="CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO" value="false" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_HABILITADO" value="false" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_SOMENTE_ADMIN" value="true" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_FECHADAS" value="registradores_certidao_quesitos,registradores_certidao_negativa_penhor,registradores_certidao_usucapiao" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_EPROTOCOLO_HABILITADO" value="false" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_EPROTOCOLO_SOMENTE_ADMIN" value="true" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_MONITOR_HABILITADO" value="false" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_MONITOR_SOMENTE_ADMIN" value="true" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO" value="false" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_SOMENTE_ADMIN" value="true" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO" value="false" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_QUALIFICADA_SOMENTE_ADMIN" value="true" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO" value="false" force="true"/>
+        <server name="CONSULTAS_REGISTRADORES_CERTIDAO_DIRETA_PROTOCOLO" value="false" force="true"/>
+        <!-- Robôs que pagam ato: camada a mais além de credencial falsa e host bloqueado -->
+        <server name="RPA_ONR_PERMITIR_PROTOCOLO" value="false" force="true"/>
+        <server name="RPA_ONR_TETO_EMOLUMENTO" value="150.00" force="true"/>
+        <server name="RPA_ONR_CONTA" value="principal" force="true"/>
+        <server name="RPA_TJMG_PERMITIR_PROTOCOLO" value="false" force="true"/>
+        <server name="RPA_CNDT_PERMITIR_EMISSAO" value="false" force="true"/>
+        <!-- Liberação de fontes, alvo e busca de bens -->
+        <server name="ADVOCACIA_FONTES_PUBLICAS_LIBERADAS" value="" force="true"/>
+        <server name="ADVOCACIA_FONTES_PF_LIBERADAS" value="" force="true"/>
+        <server name="ADVOCACIA_ANTECEDENTES_PF_HABILITADO" value="false" force="true"/>
+        <server name="ADVOCACIA_MANDADO_PRISAO_HABILITADO" value="false" force="true"/>
+        <server name="ADVOCACIA_TRT_REGIOES_PROVADAS" value="" force="true"/>
+        <server name="ADVOCACIA_FLORESTAL_MG_DAE_UFEMG" value="0" force="true"/>
+        <server name="ADVOCACIA_REQUERIMENTO_SIGNATARIO_PAPEL" value="Assinatura do Interessado" force="true"/>
+        <server name="CONSULTA_ALVO_PUBLICO" value="false" force="true"/>
+        <server name="BUSCA_BENS_PUBLICA" value="false" force="true"/>
+        <server name="BUSCA_BENS_ACERVO_PUBLICO" value="false" force="true"/>
+        <server name="BUSCA_PROCESSUAL_PRECO_UNICO" value="false" force="true"/>
+        <!-- Troca de provedor: o teste dubla a revenda; produção roda o caminho próprio -->
+        <server name="CONSULTAS_BCB_VALORES_RECEBER_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_CEAF_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_CERTIDAO_TCU_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_INPI_MARCAS_TITULAR_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_PGFN_DEVEDORES_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_SIGEF_DETALHES_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_SIGEF_PARCELAS_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_TCU_CNI_INABILITADO_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_TCU_CNI_INIDONEO_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_DIRECTDATA_ATIVO" value="false" force="true"/>
+        <server name="CONSULTAS_SOLLOS_ATIVO" value="false" force="true"/>
+        <server name="INFOSIMPLES_TIMEOUT" value="120" force="true"/>
+        <!-- Robôs e portas de tribunal -->
+        <server name="RPA_ATIVO" value="false" force="true"/>
+        <server name="RPA_CNDT_ATIVO" value="false" force="true"/>
+        <server name="RPA_CNDT_VIA_PROXY_RESIDENCIAL" value="false" force="true"/>
+        <server name="RPA_PROXY_RESIDENCIAL_ATIVO" value="false" force="true"/>
+        <server name="RPA_SIGEF_HABILITADO" value="false" force="true"/>
+        <server name="RPA_SIGEF_DETALHES_HABILITADO" value="false" force="true"/>
+        <server name="PONTE_TELEGRAM_ATIVA" value="false" force="true"/>
+        <server name="SKYNET_CPF_HABILITADO" value="false" force="true"/>
+        <server name="SKYNET_EMAIL_HABILITADO" value="false" force="true"/>
+        <server name="SKYNET_NOME_HABILITADO" value="false" force="true"/>
+        <server name="SKYNET_PLACA_HABILITADO" value="false" force="true"/>
+        <server name="SKYNET_TELEFONE_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_DISTRIBUICAO_TJSP_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJAC_1G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJAC_2G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJBA_1G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJMS_1G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJMS_2G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJSC_1G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJSC_2G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJSE_1G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJTO_1G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TJTO_2G_HABILITADO" value="false" force="true"/>
+        <server name="EPROC_TRF6_2G_HABILITADO" value="false" force="true"/>
+        <server name="PROJUDI_TJGO_HABILITADO" value="false" force="true"/>
+        <server name="PROJUDI_TJPR_1G_HABILITADO" value="false" force="true"/>
+        <server name="PROJUDI_TJPR_2G_HABILITADO" value="false" force="true"/>
+        <server name="TJBA_CARTEIRA_CNPJ_HABILITADA" value="false" force="true"/>
+        <server name="TJBA_MILITANCIA_HABILITADA" value="false" force="true"/>
+        <server name="TJBA_PJE_HABILITADO" value="false" force="true"/>
+        <server name="TJBA_PROJUDI_HABILITADO" value="false" force="true"/>
+        <server name="TJBA_SAJ_HABILITADO" value="false" force="true"/>
+        <server name="TJBA_PROJUDI_DOCUMENTOS_HTML" value="false" force="true"/>
+        <server name="TJBA_PROJUDI_LOCALIZAR_FICHA_API" value="false" force="true"/>
+        <server name="TJTO_SPROC_HABILITADO" value="false" force="true"/>
+        <server name="TRF4_CONSULTA_HABILITADO" value="false" force="true"/>
+        <!-- Demais produtos -->
+        <server name="CLEARANCE_BUSCA_AVULSA_HABILITADA" value="false" force="true"/>
+        <server name="CLEARANCE_FULL_HABILITADO" value="false" force="true"/>
+        <server name="ANALISTA_AVISO_ATIVO" value="false" force="true"/>
+        <server name="ASSISTENTE_FAIXA3_ATIVA" value="false" force="true"/>
+        <server name="MAPAS_ATIVO" value="false" force="true"/>
+        <server name="TRACKING_ENABLED" value="false" force="true"/>
+        <server name="API_BUSCA_NACIONAL_CORTESIA" value="" force="true"/>
+        <server name="API_RELATORIOS_CONTAS" value="" force="true"/>
+        <server name="API_RELATORIOS_ISENTAS" value="" force="true"/>
+        <server name="API_RELATORIOS_MARCA_FICHA" value="" force="true"/>
+        <!-- Certidões do TJTO por tipo -->
+        <server name="TJTO_CERTIDOES_CIVEL_1G_PF_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_CIVEL_1G_PJ_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_CRIMINAL_1G_PF_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_CRIMINAL_1G_PJ_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_FALENCIA_1G_PF_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_EXECUCAO_FISCAL_1G_PF_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_GERAL_1G_PF_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_GERAL_1G_PJ_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_TUTELA_CURATELA_1G_PF_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_TUTELA_CURATELA_1G_PJ_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_CIVEL_2G_PF_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_CIVEL_2G_PJ_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_CRIMINAL_2G_PF_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_CRIMINAL_2G_PJ_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_GERAL_2G_PF_HABILITADO" value="false" force="true"/>
+        <server name="TJTO_CERTIDOES_GERAL_2G_PJ_HABILITADO" value="false" force="true"/>
+        <!-- Reforma tributária: alíquotas de referência do código -->
+        <server name="REFORMA_ALIQUOTA_2027" value="0.093" force="true"/>
+        <server name="REFORMA_ALIQUOTA_2028" value="0.093" force="true"/>
+        <server name="REFORMA_ALIQUOTA_2029" value="0.111" force="true"/>
+        <server name="REFORMA_ALIQUOTA_2030" value="0.129" force="true"/>
+        <server name="REFORMA_ALIQUOTA_2031" value="0.147" force="true"/>
+        <server name="REFORMA_ALIQUOTA_REF" value="0.285" force="true"/>
+        <server name="REFORMA_FATOR_SIMPLES" value="0.30" force="true"/>
+        <!--
           Dump da RFB: o teste não pode depender de a carga mensal ter rodado nesta máquina, nem
           pode ir perguntar ao banco `rfb` de produção se a view existe. `true` fixa a fonte como
           disponível; quem testa o caminho "base vazia" injeta o próprio duplo.

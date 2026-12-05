@@ -24,6 +24,7 @@ beforeEach(function () {
         'consultas.cepim_provider' => 'portal_transparencia', 'consultas.leniencia_provider' => 'portal_transparencia',
         'consultas.ceaf_provider' => 'portal_transparencia',
         'consultas.inpi_marcas_titular_provider' => 'inpi_pepi', 'consultas.sefaz_mg_protesto_provider' => 'siare_mg',
+        'consultas.improbidade_provider' => 'cnj_improbidade', 'consultas.bcb_valores_receber_provider' => 'bcb_svr',
         'consultas.providers.trf1_pje.habilitado' => true,
         'rpa.vigilancia.raiz_app' => Storage::disk('local')->path('raiz-app')]);
 });
@@ -103,7 +104,8 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
     // +8 com os formulários da leva 2 (TJRJ 4, TRF4 2, MPT 1, WebCidadão 1);
     // +15 na leva 3 (TJBA certidões 11, TJBA PJe 2, TJMT processos 1, PGE-SP 1);
     // -3 em 23/11/2026: TJMS cível, falência e inventários saíram do e-SAJ para o portal eproc.
-    expect(count($fontes))->toBe(90);
+    // 91 conferido em 05/12/2026, depois da separação por grau de 01/12 (TJMT processos: geral, 1º e 2º grau).
+    expect(count($fontes))->toBe(91);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -606,7 +608,10 @@ it('API JSON vai à origem só com GET, sem CPF/CNPJ, e com os cabeçalhos do pr
 });
 
 it('APIs JSON: cada alvo conhece as fontes do seu portal e a consolidada do TCU fica de fora', function () {
-    config(['consultas.providers.tjba_saj.habilitado' => true, 'consultas.providers.tjmt_sec.habilitado' => true]);
+    config(['consultas.providers.tjba_saj.habilitado' => true, 'consultas.providers.tjmt_sec.habilitado' => true,
+        // As três certidões do TCU pelo portal próprio, como em produção.
+        'consultas.certidao_tcu_provider' => 'tcu_certidoes', 'consultas.tcu_cni_inidoneo_provider' => 'tcu_certidoes',
+        'consultas.tcu_cni_inabilitado_provider' => 'tcu_certidoes']);
     $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
 
     expect($mapa['http_tcu_certidoes'])->toHaveCount(5)->not->toContain('certidao_tcu')

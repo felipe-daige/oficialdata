@@ -15,7 +15,7 @@ it('mostra dias, saldo e CTA enquanto o trial está ativo', function () {
     ]);
 
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertSee('data-trial-banner', false)
         ->assertSee('Período de teste')
@@ -34,7 +34,7 @@ it('mantém um CTA depois que o trial encerra', function () {
     ]);
 
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertSee('Teste encerrado')
         ->assertSee('Seu período de teste terminou')
@@ -51,14 +51,14 @@ it('avisa quando o saldo de teste está no fim', function () {
     ]);
 
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertSee('Saldo de teste quase no fim');
 });
 
 it('não mostra a faixa para quem nunca teve trial', function () {
     $this->actingAs(User::factory()->create(['trial_used' => false]))
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertDontSee('data-trial-banner', false);
 });
@@ -77,7 +77,7 @@ it('acompanha o usuário nas três visões', function () {
         ]);
 
         $this->actingAs($user)
-            ->get('/app/dashboard')
+            ->get('/app/dashboard?painel=1')
             ->assertOk()
             ->assertSee('data-trial-banner', false);
     }
