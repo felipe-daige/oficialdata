@@ -24,9 +24,19 @@ it('apresenta a órbita com cadastro, mesa e catálogo real', function () {
         ->and($xpath->query('//section[@id="duvidas"]//details')->length)->toBe(5)
         ->and($xpath->query('//*[@data-demo-aba]')->length)->toBe(0)
         ->and($xpath->query('//*[@id="ferramentas"]//li/a')->length)->toBe(8)
-        ->and($xpath->query('//*[@id="ferramentas"]/following-sibling::*[1][@id="consultar"]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-demo-panel]')->length)->toBe(0)
         ->and($xpath->query('//form[@method="GET"]//input[@name="cnpj"]')->length)->toBe(2);
+    $secoes = [];
+    foreach ($xpath->query('//*[@data-home-live]/section[position() <= 5]') as $secao) {
+        $secoes[] = $xpath->query('.//h2', $secao)->item(0)->textContent;
+    }
+    expect($secoes)->toBe([
+        'Você poderá consultar',
+        'Para quem a OficialData foi feita?',
+        'Ferramentas para o dia a dia',
+        'Faça sua consulta',
+        'Comece grátis. Assine quando a rotina pedir.',
+    ]);
     $catalogo = array_column(ResumoFontesPublicas::catalogoPublico(), null, 'chave');
     expect($html)->toContain('id="consultar"', 'id="modal-catalogo"', 'comprovante')
         ->toContain('Sua próxima análise', 'começa aqui.', 'Consultas pagas têm preço informado antes da contratação.')

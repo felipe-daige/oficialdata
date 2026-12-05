@@ -77,27 +77,29 @@
 @endphp
 
 {{-- Cards estáticos: tudo visível sem clique. --}}
-<section class="consultas-home" aria-labelledby="consultas-home-titulo">
-    <div class="sec__head">
-        <h2 id="consultas-home-titulo">Você poderá consultar</h2>
-    </div>
-    <div class="consultas-home__lista">
-        @foreach ($assuntos as $assunto)
-            <article class="consultas-home__card">
-                <div class="consultas-home__cab">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $assunto['icone'] }}" /></svg>
-                    <h3>{{ $assunto['titulo'] }}</h3>
-                </div>
-                <p class="consultas-home__uso">{{ $assunto['uso'] }}</p>
-                <ul>
-                    @foreach ($assunto['itens'] as $item)
-                        <li>
-                            <span class="consultas-home__marca" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.2 2.2 4.8-4.8" /></svg></span>
-                            <span>{{ $item }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            </article>
-        @endforeach
+<section class="sec consultas-home" aria-labelledby="consultas-home-titulo">
+    <div class="wrap">
+        <div class="sec__head">
+            <h2 id="consultas-home-titulo">Você poderá consultar</h2>
+        </div>
+        <div class="consultas-home__lista">
+            @foreach ($assuntos as $assunto)
+                <article class="consultas-home__card">
+                    <div class="consultas-home__cab">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $assunto['icone'] }}" /></svg>
+                        <h3>{{ $assunto['titulo'] }}</h3>
+                    </div>
+                    <p class="consultas-home__uso">{{ $assunto['uso'] }}</p>
+                    <ul>
+                        @foreach ($assunto['itens'] as $item)
+                            <li>
+                                <span class="consultas-home__marca" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.2 2.2 4.8-4.8" /></svg></span>
+                                <span>{{ $item }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </article>
+            @endforeach
+        </div>
     </div>
 </section>

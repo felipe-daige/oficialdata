@@ -239,7 +239,7 @@
 
 /* "Você poderá consultar": cards estáticos, tudo visível sem clique. Uma cor só (a marca);
    o degradê do card desce para um azul bem leve, e a divisória some nas pontas. */
-.home-live .consultas-home { --card-fundo: #e6eef9; --marca-bg: var(--brand); --marca-cor: #fff; --icone: var(--brand); }
+.home-live .consultas-home { padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 2.5rem); --card-fundo: #e6eef9; --marca-bg: var(--brand); --marca-cor: #fff; --icone: var(--brand); }
 [data-theme="dark"] .home-live .consultas-home { --card-fundo: #132a4b; --marca-bg: #3d74b8; --marca-cor: #fff; --icone: #8db8ee; }
 .home-live .consultas-home .sec__head { margin-bottom: 48px; }
 .home-live .consultas-home__lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 20px; }
