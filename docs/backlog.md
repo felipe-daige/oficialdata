@@ -1038,6 +1038,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 05/12/2026 — Ficha do Imóvel · redesign do catálogo da home.
+
 - [x] 01/12/2026 — Encerramento do Guia das APIs revisado nas versões com e sem preço.
 
 - [x] 01/12/2026 — Guia das APIs com preço disponível para gerar e baixar em Materiais comerciais.

@@ -54,19 +54,19 @@
             <p class="fi-secao__apoio">Investigue um imóvel, confira o vendedor ou peça um documento do registro de imóveis.</p>
             @unless ($venda)<p class="fi-secao__nota">Os pedidos ainda não estão abertos.</p>@endunless
             <div class="fi-catalogo">
-                <article><h2>Relatórios do imóvel e do vendedor</h2>
+                <article><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7 M5 9v12h14V9 M9 21v-8h6v8"/></svg>Relatórios do imóvel e do vendedor</h3>
                     <ul>@foreach ($abertas as $p)
-                        <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}">{{ $p['nome'] }}</a><p>{{ $paginas[$p['slug']]['resumo_card'] }}</p></li>
+                        <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}">{{ $p['nome'] }}<span>{{ $paginas[$p['slug']]['resumo_card'] }}</span></a></li>
                     @endforeach</ul>
                 </article>
-                <article><h2>Consultas e certidões avulsas</h2>
+                <article><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h5"/></svg>Consultas e certidões avulsas</h3>
                     <ul>@foreach ($documentos as $doc)
                         @if ($doc['disponivel'])
                             <li><a href="{{ MarcaFicha::url($venda ? '/documentos/'.$doc['slug'].'/pedir' : '/certidoes') }}">{{ $doc['nome'] }}</a></li>
                         @endif
                     @endforeach</ul>
                 </article>
-                <article><h2>Em breve</h2>
+                <article class="fi-catalogo__futuros"><h3>Em breve</h3>
                     <ul>@foreach ($emBreve as $p)
                         <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}">{{ $p['nome'] }}</a><p>{{ $p['pergunta'] }}</p></li>
                     @endforeach
