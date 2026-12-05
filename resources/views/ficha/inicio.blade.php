@@ -50,7 +50,7 @@
 
     <section class="fi-secao" id="fichas" aria-labelledby="titulo-fichas">
         <div class="fi-largura">
-            <h2 id="titulo-fichas">Qual ficha serve para você?</h2>
+            <h2 id="titulo-fichas">O que você pode consultar?</h2>
             <p class="fi-secao__apoio">{{ $venda ? 'O preço da ficha e a taxa do cartório aparecem antes do Pix.' : 'Conheça as fichas. Os pedidos ainda não estão abertos.' }}</p>
             <ul class="fi-escolha">
                 @foreach ($abertas as $p)
@@ -67,6 +67,27 @@
                             <a class="fi-botao fi-botao--cheio {{ $loop->first ? '' : 'fi-botao--linha' }}" href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}" aria-label="Ver a ficha {{ $p['nome'] }}">Ver esta ficha</a>
                         </div>
                     </li>
+                @endforeach
+            </ul>
+        </div>
+    </section>
+
+    <section class="fi-secao" aria-labelledby="titulo-publicos">
+        <div class="fi-largura">
+            <h2 id="titulo-publicos">Para quem a Ficha do Imóvel foi feita?</h2>
+            <ul class="fi-publicos">
+                @foreach ([
+                    ['compradores', 'Quem vai comprar', 'Confira o imóvel e o vendedor antes de dar o sinal.', 'posso-comprar'],
+                    ['vendedores', 'Quem vai vender', 'Descubra quais pendências resolver antes de anunciar.', 'pronto-para-anunciar'],
+                    ['corretores', 'Corretores e imobiliárias', 'Oriente o proprietário sobre o que precisa regularizar para a venda.', 'pronto-para-anunciar'],
+                    ['advogados', 'Advogados', 'Pesquise bens por CPF ou CNPJ e localize indícios de imóveis ligados à pessoa ou empresa.', 'imoveis-da-pessoa'],
+                ] as [$imagem, $tituloPublico, $texto, $slug])
+                    <li><a href="{{ MarcaFicha::url('/produtos/'.$slug) }}">
+                        @php($base = MarcaFicha::url('images/ficha/publicos/'.$imagem))
+                        <img src="{{ $base }}-480.webp" srcset="{{ $base }}-480.webp 480w, {{ $base }}-960.webp 960w" sizes="(min-width: 1000px) 25vw, (min-width: 640px) 50vw, 100vw" width="960" height="640" loading="lazy" decoding="async" alt="">
+                        <h3>{{ $tituloPublico }}</h3>
+                        <p>{{ $texto }}</p>
+                    </a></li>
                 @endforeach
             </ul>
         </div>

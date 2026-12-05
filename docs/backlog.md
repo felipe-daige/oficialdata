@@ -2311,3 +2311,5 @@ tags: [backlog]
 - [ ] 2026-11-27: IPTU próprio fase 2: provas reais de SP (positiva, SQL inexistente; roda o Felipe) e BH (autenticação TIPO6, positiva, índice com letra), rebuild do rpa e abertura por cidade (provedores/prefeituras/README.md).
 - [ ] 2026-12-01: Certidões do RI por tipo (11 produtos do ONR): robô no ar (PR #99) e sistema do modo tabelado pronto com portão fechado; falta modo orçamento (pedido real ao cartório com OK), PDF do validador nesses tipos, API, card e a decisão do Felipe sobre teste pago (provedores/onr/produtos-novos.md).
 - [ ] 2026-12-01: Pesquisa qualificada do ONR: robô NO AR (PR #81) e sistema pronto com portão fechado (F2); falta o 1º pedido real com OK do Felipe, depois a leitura das respostas, a API e o card (provedores/onr/f4-f5-multi-uf-e-qualificada.md).
+
+- 05/12/2026 — Landing da Ficha do Imóvel com consultas e públicos ilustrados.

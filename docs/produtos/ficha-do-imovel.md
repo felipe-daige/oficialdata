@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-04
+atualizado: 2026-12-05
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
 
 # Ficha do Imóvel
+
+- [x] 05/12/2026 — Consultas e quatro públicos em sequência na home, incluindo pesquisa patrimonial para advogados.
 
 - [x] 04/12/2026 — Três fichas com resumo curto e ação direta substituem a sequência de origens e benefícios repetidos.
 - [x] 04/12/2026 — Resumo das fichas com texto curto, lista sem marcadores e cor de marca nos botões.

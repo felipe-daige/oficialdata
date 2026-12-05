@@ -600,3 +600,12 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
     html { scroll-behavior: auto; }
     .fi-duvidas summary .fi-icone { transition: none; }
 }
+
+.fi-publicos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; padding: 0; list-style: none; }
+.fi-publicos a { display: block; height: 100%; padding-bottom: 18px; border: 1px solid var(--fi-pauta); border-radius: 14px; overflow: hidden; background: var(--fi-folha); color: var(--fi-tinta); text-decoration: none; }
+.fi-publicos img { display: block; width: 100%; height: auto; }
+.fi-publicos h3 { margin: 16px 18px 6px; color: var(--fi-titulo); }
+.fi-publicos p { margin: 0 18px; }
+.fi-publicos a:is(:hover, :focus-visible) h3 { text-decoration: underline; }
+@media (max-width: 999px) { .fi-publicos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .fi-publicos { grid-template-columns: 1fr; } }
