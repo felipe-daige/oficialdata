@@ -143,7 +143,7 @@ html[data-theme="dark"] .fi-tema__lua, html:not([data-theme="dark"]) .fi-tema__s
 .fi-botao.fi-botao--cheio { width: 100%; min-height: 54px; margin-top: 0; border-radius: 10px; font-size: 1.0625rem; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fi-botao.fi-botao--linha { background: transparent; color: var(--fi-titulo); border: 2px solid var(--fi-titulo); }
 .fi-botao.fi-botao--linha:hover { background: var(--fi-faixa); }
-.fi-botao.fi-botao--limao { margin: 0; min-height: 56px; padding-inline: 2rem; border-radius: 10px; background: var(--fi-limao); color: #092518; font-size: 1.125rem; font-weight: 800; }
+.fi-botao.fi-botao--limao { gap: .5rem; margin: 0; min-height: 56px; padding-inline: 2rem; border-radius: 10px; background: var(--fi-limao); color: #092518; font-size: 1.125rem; font-weight: 800; }
 .fi-botao.fi-botao--limao:hover { background: #EEF59A; }
 
 /* Cor de situação: o elemento recebe fi-tom--x e quem está dentro usa --tom e --tom-fundo. */
@@ -169,13 +169,26 @@ html[data-theme="dark"] .fi-tema__lua, html:not([data-theme="dark"]) .fi-tema__s
 .fi-hero__apoio { margin-top: 1.25rem; max-width: 50ch; color: var(--fi-hero-suave); font-size: 1.125rem; line-height: 1.6; }
 
 /* Caixa do preço: estado e botão na mesma linha */
-.fi-cta { display: grid; gap: .75rem; max-width: 620px; margin: 2.25rem 0 0; padding: 1.125rem; border-radius: 16px; background: var(--fi-folha); color: var(--fi-tinta); box-shadow: 0 28px 70px rgba(0, 0, 0, .38); }
+/* O bloco do pedido mora sempre no fundo escuro do topo: mesma cara nos dois temas, e o limão fica só
+   no botão, a única coisa limão do bloco. Os tokens são do tema escuro, presos aqui dentro. */
+.fi-cta {
+    --fi-folha: #12241A; --fi-tinta: #E6EFE9; --fi-tinta-suave: #A7B7AD; --fi-neutro: #0A1C12; --fi-titulo: #D3E9DB; --fi-foco: #7FA8F0;
+    color-scheme: dark;
+    display: grid; gap: .75rem; max-width: 620px; margin: 2.25rem 0 0; padding: 1.125rem; border: 1px solid rgba(250, 253, 250, .12); border-radius: 16px;
+    background: var(--fi-folha); color: var(--fi-tinta); box-shadow: 0 28px 70px rgba(0, 0, 0, .38);
+}
+.fi-cta__rotulo { margin: .25rem 0 -.25rem; color: var(--fi-tinta-suave); font-size: .875rem; font-weight: 700; }
+.fi-cta .fi-botao--cheio { gap: .5rem; background: var(--fi-limao); color: #092518; }
+.fi-cta .fi-botao--cheio:hover { background: #EEF59A; }
+.fi-cta .fi-botao--cheio .fi-icone { width: 20px; height: 20px; transition: transform .15s ease; }
+.fi-cta .fi-botao--cheio:hover .fi-icone { transform: translateX(3px); }
 .fi-cta__modos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; min-width: 0; margin: 0; padding: 4px; border: 0; border-radius: 12px; background: var(--fi-neutro); }
 .fi-cta__modos label { position: relative; cursor: pointer; }
 .fi-cta__modos input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.fi-cta__modos span { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: 0 .5rem; border-radius: 9px; font-size: .9375rem; font-weight: 700; white-space: nowrap; }
-.fi-cta__modos label:hover span { background: var(--fi-folha); }
-.fi-cta__modos input:checked + span { background: var(--fi-acao); color: var(--fi-acao-texto); }
+.fi-cta__modos span { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: 0 .5rem; border-radius: 9px; font-size: .9375rem; font-weight: 700; white-space: nowrap; color: var(--fi-tinta-suave); }
+.fi-cta__modos label:hover span { background: rgba(250, 253, 250, .06); color: var(--fi-tinta); }
+.fi-cta__modos input:checked + span { background: #2A4436; color: #FAFDFA; box-shadow: inset 0 0 0 1px rgba(250, 253, 250, .1); }
+.fi-cta__modos input:checked + span .fi-icone { color: var(--fi-limao); }
 .fi-cta__modos input:focus-visible + span { outline: 3px solid var(--fi-foco); outline-offset: 2px; }
 .fi-cta__linha { display: flex; gap: .625rem; }
 .fi-cta select, .fi-custa select {
@@ -184,7 +197,9 @@ html[data-theme="dark"] .fi-tema__lua, html:not([data-theme="dark"]) .fi-tema__s
 }
 .fi :is(.fi-cta, .fi-custa) select:focus-visible { outline: 3px solid var(--fi-foco); outline-offset: 2px; }
 .fi-cta__linha .fi-botao { flex: none; width: auto; padding-inline: 1.375rem; }
-.fi-cta__preco { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1rem; color: var(--fi-tinta-suave); font-size: .875rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.fi-cta__preco { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; color: var(--fi-tinta-suave); font-size: .875rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.fi-cta__preco strong { color: #FAFDFA; font-size: 1rem; font-weight: 800; }
+.fi-cta__preco a { margin-left: auto; }
 .fi-cta__preco a { color: var(--fi-titulo); font-weight: 700; }
 .fi-cta > p:not([class]) { color: var(--fi-tinta-suave); font-size: .9375rem; line-height: 1.5; }
 .fi-cta__breve { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; color: var(--fi-titulo); font-size: 1.0625rem; }

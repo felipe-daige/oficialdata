@@ -23,15 +23,17 @@
                         @endforeach
                     </fieldset>
                     @if ($venda)
+                        @php($primeira = $abertas->first()['slug'])
+                        {{-- O botão diz o que acontece; o preço vem logo embaixo, nunca dentro do botão. --}}
+                        <label class="fi-cta__rotulo" for="uf-topo" data-preco="rotulo-uf">{{ $paginas[$primeira]['rotulo_uf'] }}</label>
                         <div class="fi-cta__linha">
-                            <label class="fi-sr" for="uf-topo">Estado</label>
                             <select id="uf-topo" name="uf" data-uf>
-                                <option value="">Estado</option>
+                                <option value="">Escolha o estado</option>
                                 @foreach ($ufs as $sigla => $nomeUf)<option value="{{ $sigla }}" @selected($sigla === PrecosVitrine::UF_PADRAO)>{{ $nomeUf }}</option>@endforeach
                             </select>
-                            <button class="fi-botao fi-botao--cheio" type="submit" data-preco="botao">Pedir a ficha</button>
+                            <button class="fi-botao fi-botao--cheio" type="submit"><span data-preco="botao">{{ $paginas[$primeira]['acao'] }}</span>@include('ficha.partials.icone', ['nome' => 'seta'])</button>
                         </div>
-                        <p class="fi-cta__preco"><span data-preco="linha" aria-live="polite">O valor aparece antes do Pix, com a taxa do cartório separada.</span></p>
+                        <p class="fi-cta__preco" aria-live="polite"><strong data-preco="cta-total">A partir de {{ $brl($precos[$primeira]['base']) }}</strong><span data-preco="linha">{{ $brl($precos[$primeira]['base']) }} da ficha + taxa do cartório</span></p>
                     @else
                         <button class="fi-botao fi-botao--cheio" type="submit">Conhecer a ficha</button>
                     @endif
@@ -174,7 +176,7 @@
         <div class="fi-largura">
             @if ($venda)
                 <div><h2 id="titulo-final">Vai dar o sinal? Confira antes.</h2><p class="fi-hero__apoio">Escolha a ficha, informe o imóvel e veja o valor. Você só paga se quiser seguir.</p></div>
-                <a class="fi-botao fi-botao--limao" href="#topo">Ver o preço</a>
+                <a class="fi-botao fi-botao--limao" href="#topo">Conferir um imóvel @include('ficha.partials.icone', ['nome' => 'seta'])</a>
             @else
                 <div><h2 id="titulo-final">Conta profissional, em breve</h2><p class="fi-hero__apoio">Uma proposta para imobiliárias e profissionais que fazem consultas com frequência.</p></div>
             @endif
@@ -182,6 +184,6 @@
     </section>
 
     @if ($venda)
-        @include('ficha.partials.precos', ['precos' => collect($precos)->map(fn ($v, $slug) => $v + ['verbo' => $paginas[$slug]['verbo'], 'acao' => $paginas[$slug]['acao']])->all()])
+        @include('ficha.partials.precos', ['precos' => collect($precos)->map(fn ($v, $slug) => $v + ['acao' => $paginas[$slug]['acao'], 'rotulo_uf' => $paginas[$slug]['rotulo_uf']])->all()])
     @endif
 @endsection

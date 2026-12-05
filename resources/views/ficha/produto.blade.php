@@ -20,15 +20,15 @@
                 <p class="fi-hero__apoio">{{ $pagina['lead'] }}</p>
                 @if ($vende)
                     <form class="fi-cta" method="GET" action="{{ $pedir }}">
+                        <label class="fi-cta__rotulo" for="uf-topo">{{ $pagina['rotulo_uf'] }}</label>
                         <div class="fi-cta__linha">
-                            <label class="fi-sr" for="uf-topo">{{ $pagina['rotulo_uf'] }}</label>
                             <select id="uf-topo" name="uf" data-uf>
-                                <option value="">{{ $pagina['rotulo_uf'] }}</option>
+                                <option value="">Escolha o estado</option>
                                 @foreach ($ufs as $sigla => $nomeUf)<option value="{{ $sigla }}" @selected($sigla === PrecosVitrine::UF_PADRAO)>{{ $nomeUf }}</option>@endforeach
                             </select>
-                            <button class="fi-botao fi-botao--cheio" type="submit" data-preco="botao">{{ $pagina['acao'] }}</button>
+                            <button class="fi-botao fi-botao--cheio" type="submit"><span data-preco="botao">{{ $pagina['acao'] }}</span>@include('ficha.partials.icone', ['nome' => 'seta'])</button>
                         </div>
-                        <p class="fi-cta__preco"><span data-preco="linha" aria-live="polite">{{ PrecosVitrine::brl($preco['base']) }} da ficha + {{ $bens ? 'busca e taxa do cartório por estado' : 'taxa do cartório' }}</span>@if ($bens)<a href="#preco">Mais estados?</a>@endif</p>
+                        <p class="fi-cta__preco" aria-live="polite"><strong data-preco="cta-total">A partir de {{ PrecosVitrine::brl($preco['base']) }}</strong><span data-preco="linha">{{ PrecosVitrine::brl($preco['base']) }} da ficha + {{ $bens ? 'busca e taxa do cartório por estado' : 'taxa do cartório' }}</span>@if ($bens)<a href="#preco">Mais estados?</a>@endif</p>
                     </form>
                     <ul class="fi-selos">
                         @foreach (['Preço na hora', 'Sem criar conta', 'Pix só no fim'] as $selo)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $selo }}</span></li>@endforeach
@@ -201,6 +201,6 @@
             <p><span data-preco="barra-rotulo">A partir de</span><strong data-preco="total">{{ PrecosVitrine::brl($preco['base']) }} + cartório</strong></p>
             <a class="fi-botao" href="{{ $pedir }}" data-pedir>{{ $pagina['verbo'] }}</a>
         </div>
-        @include('ficha.partials.precos', ['precos' => [$slug => $preco + ['verbo' => $pagina['verbo'], 'acao' => $pagina['acao']]]])
+        @include('ficha.partials.precos', ['precos' => [$slug => $preco + ['acao' => $pagina['acao']]]])
     @endif
 @endsection

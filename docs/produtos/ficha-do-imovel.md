@@ -126,7 +126,10 @@ Nasceu da LP que o Felipe fez no Lovable (LP v1) e foi redesenhado com ele em 03
 Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão como marca-texto**. Tudo em
 `public/css/ficha.css`, sem build.
 
-- **Início:** escolha (comprar, vender, achar imóveis) + estado + botão com o preço. Formulário GET:
+- **Início:** escolha (comprar, vender, achar imóveis) + estado (rótulo visível, muda com a escolha) +
+  botão com a AÇÃO ("Conferir este imóvel", "Buscar imóveis"), nunca com o preço; o total vem logo embaixo,
+  em destaque, com a composição ao lado (`data-preco="cta-total"` e `"linha"`). O bloco `.fi-cta` (início e
+  páginas de produto) fica escuro nos dois temas e o limão é só do botão (05/12). Formulário GET:
   com a venda ligada e o estado escolhido, `/?ficha=x&uf=SP` vai direto a `/produtos/x/pedir?uf=SP`.
   A troca da ficha de exemplo é só CSS (`:has`). Ordem da home (Felipe, 05/12): abertura com CTA,
   "O que você pode consultar?", "Como funciona", para quem, planos, dúvidas e fecho.
@@ -392,6 +395,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-05: CTA do topo refeito: botão diz a ação, total em destaque embaixo, rótulo do estado visível, bloco escuro nos dois temas com o botão limão; fecho da home "Conferir um imóvel".
 
 - 2026-12-05: marca nova no ar com o PR do logo: logo "Pingo" em vetor, favicon limão, banner de compartilhamento, slogan "Antes da chave, a ficha." e logo no PDF.
 - 2026-12-05: home reordenada (Como funciona logo após as consultas), topo fixo e catálogo no padrão da OficialData.
