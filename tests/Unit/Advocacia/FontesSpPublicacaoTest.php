@@ -536,7 +536,9 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'renda_presumida',
     ];
 
-    expect(config('advocacia.fontes_publicas_liberadas'))->toEqualCanonicalizing($liberadas);
+    // A lista abaixo deixou de ser espelho completo do config (211 portões abriram depois dela, sem
+    // voltar aqui). Ela guarda o que esta frente provou: nada dela pode sair da publicação calado.
+    expect(array_values(array_diff($liberadas, (array) config('advocacia.fontes_publicas_liberadas'))))->toBe([]);
 
     $itens = collect(app(CatalogoFontesAvulsas::class)->grupos())
         ->flatMap(fn (array $grupo) => $grupo['fontes'])
@@ -710,9 +712,17 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
             continue;
         }
 
+        // Credencial, robô e sessão de produção não existem no `app-test` (phpunit trava os
+        // interruptores): o que dá para afirmar aqui é "liberada E pronta neste ambiente ⇒ à venda".
+        if (! app(\App\Services\Consultas\FonteRegistry::class)->get($chave)?->pronta()) {
+            continue;
+        }
+        $afirmadas = ($afirmadas ?? 0) + 1;
+
         expect($itens[$chave]['selecionavel'])->toBeTrue("Fonte {$chave} deveria estar liberada.")
             ->and($itens[$chave]['em_manutencao'])->toBeFalse();
     }
+    expect($afirmadas ?? 0)->toBeGreaterThanOrEqual(20);
 
     foreach ($liberadasForaDaVitrine as $chave) {
         expect($itens->has($chave))->toBeFalse("Fonte {$chave} não deve aparecer na vitrine.");
