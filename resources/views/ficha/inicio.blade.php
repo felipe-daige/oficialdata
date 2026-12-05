@@ -9,15 +9,12 @@
 @endphp
 
 @section('conteudo')
-    <section class="fi-secao fi-oferta" id="fichas" aria-labelledby="titulo-fichas">
-        <div class="fi-largura">
-            <div class="fi-oferta__abertura">
-                <div>
-                    <h1 id="titulo-fichas">O que você pode consultar?</h1>
-                    <p class="fi-secao__apoio">Investigue um imóvel, confira o vendedor ou peça um documento do registro de imóveis.</p>
-                    @unless ($venda)<p class="fi-secao__nota">Os pedidos ainda não estão abertos.</p>@endunless
-                </div>
-                <form id="topo" class="fi-cta" method="GET" action="{{ MarcaFicha::url('/') }}" data-inicio>
+    <section class="fi-hero" id="topo">
+        <div class="fi-largura fi-hero__grade">
+            <div class="fi-hero__texto">
+                <h1>Antes de dar o sinal, confira o imóvel e o vendedor.</h1>
+                <p class="fi-hero__apoio">Matrícula explicada, processos, protestos e dívidas do vendedor, e IPTU onde atendido. Tudo num PDF com sinal verde, amarelo ou vermelho.</p>
+                <form class="fi-cta" method="GET" action="{{ MarcaFicha::url('/') }}" data-inicio>
                     <fieldset class="fi-cta__modos">
                         <legend class="fi-sr">O que você vai fazer?</legend>
                         @foreach ($abertas as $p)
@@ -38,7 +35,24 @@
                         <button class="fi-botao fi-botao--cheio" type="submit">Conhecer a ficha</button>
                     @endif
                 </form>
+                <ul class="fi-selos">
+                    @foreach ($venda ? ['Preço na hora', 'Sem criar conta', 'Pix só no fim'] : ['Relatório em PDF', 'Valor antes do Pix'] as $selo)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $selo }}</span></li>@endforeach
+                </ul>
             </div>
+            {{-- As três ficam empilhadas na mesma célula: trocar a escolha não muda a altura. Só CSS. --}}
+            <div class="fi-exemplos">
+                @foreach ($abertas as $p)
+                    <div data-exemplo="{{ $p['slug'] }}">@include('ficha.partials.exemplo', ['e' => $paginas[$p['slug']]['exemplo'], 'nome' => $p['nome']])</div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    <section class="fi-secao fi-oferta" id="fichas" aria-labelledby="titulo-fichas">
+        <div class="fi-largura">
+            <h2 id="titulo-fichas">O que você pode consultar?</h2>
+            <p class="fi-secao__apoio">Investigue um imóvel, confira o vendedor ou peça um documento do registro de imóveis.</p>
+            @unless ($venda)<p class="fi-secao__nota">Os pedidos ainda não estão abertos.</p>@endunless
             <div class="fi-catalogo">
                 <article><h2>Relatórios do imóvel e do vendedor</h2>
                     <ul>@foreach ($abertas as $p)
@@ -112,25 +126,6 @@
             </div>
         </section>
     @endif
-
-    <section class="fi-hero">
-        <div class="fi-largura fi-hero__grade">
-            <div class="fi-hero__texto">
-                <h2>Antes de dar o sinal, confira o imóvel e o vendedor.</h2>
-                <p class="fi-hero__apoio">Matrícula explicada, processos, protestos e dívidas do vendedor, e IPTU onde atendido. Tudo num PDF com sinal verde, amarelo ou vermelho.</p>
-
-                <ul class="fi-selos">
-                    @foreach ($venda ? ['Preço na hora', 'Sem criar conta', 'Pix só no fim'] : ['Relatório em PDF', 'Valor antes do Pix'] as $selo)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $selo }}</span></li>@endforeach
-                </ul>
-            </div>
-            {{-- As três ficam empilhadas na mesma célula: trocar a escolha não muda a altura. Só CSS. --}}
-            <div class="fi-exemplos">
-                @foreach ($abertas as $p)
-                    <div data-exemplo="{{ $p['slug'] }}">@include('ficha.partials.exemplo', ['e' => $paginas[$p['slug']]['exemplo'], 'nome' => $p['nome']])</div>
-                @endforeach
-            </div>
-        </div>
-    </section>
 
     <section class="fi-secao fi-secao--folha" id="como-funciona" aria-labelledby="titulo-como">
         <div class="fi-largura fi-duas fi-duas--como">
