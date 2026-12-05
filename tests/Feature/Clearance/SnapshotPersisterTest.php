@@ -57,8 +57,10 @@ it('isola por user_id (mesma chave, usuários distintos = 2 linhas)', function (
 it('arquiva links DF-e dentro de payload.comprovantes_arquivos', function () {
     Storage::fake('local');
     config()->set('consultas.comprovantes.arquivar', true);
+    // Uma resposta NOVA por chamada: o arquivador grava com `sink()`, que esgota o corpo, e a
+    // mesma resposta reaproveitada chegava vazia no segundo e no terceiro download.
     Http::fake([
-        'arquivos.example/*' => Http::response('%PDF', 200, ['Content-Type' => 'application/pdf']),
+        'arquivos.example/*' => fn () => Http::response('%PDF', 200, ['Content-Type' => 'application/pdf']),
     ]);
     $user = User::factory()->create();
     $snapshot = new DocumentoSnapshot(
