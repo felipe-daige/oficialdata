@@ -29,7 +29,10 @@
         var total = Math.round((p.base + taxa + busca) * 100) / 100;
         var ficha = brl(p.base, 0) + ' da ficha';
 
-        por('botao', completo ? p.verbo + ' por ' + brl(total, 2) : p.acao);
+        // O botão só diz a ação; o total fica na linha de baixo, em destaque.
+        por('botao', p.acao);
+        if (p.rotulo_uf) por('rotulo-uf', p.rotulo_uf);
+        por('cta-total', completo ? brl(total, 2) + ' no total' : 'A partir de ' + brl(p.base, 0));
         por('linha', !completo ? ficha + ' + ' + (bens ? 'busca e taxa do cartório por estado' : 'taxa do cartório')
             : n > 1 ? ficha + ' + busca e cartório em ' + n + ' estados'
             : ficha + (bens ? ' + ' + brl(busca, 2) + ' da busca' : '') + ' + ' + brl(taxa, 2) + ' do cartório');
