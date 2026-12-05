@@ -101,10 +101,10 @@ html { scroll-behavior: smooth; }
 /* Topo */
 .fi-topo { position: relative; border-bottom: 1px solid var(--fi-pauta); background: var(--fi-papel); }
 .fi-topo__linha { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; min-height: 84px; }
-.fi-marca { display: inline-flex; align-items: center; gap: .65rem; text-decoration: none; color: var(--fi-titulo); }
-.fi-marca__icone { width: 38px; height: 38px; }
-.fi-marca__nome { font-weight: 800; font-size: 1.3rem; line-height: 1.12; white-space: nowrap; }
-.fi-marca__nome small { display: block; margin-top: .3rem; font-size: .875rem; font-weight: 600; }
+/* Logo "Pingo" (ficha/partials/logo): SVG medido pela altura; "do imóvel" herda a cor do .fi-marca. */
+.fi-marca { display: inline-flex; flex-direction: column; align-items: flex-start; gap: .4rem; text-decoration: none; color: var(--fi-titulo); }
+.fi-logo { display: block; flex: none; width: auto; height: 36px; }
+.fi-marca__assina { font-size: .875rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .fi-nav { display: flex; gap: 1.75rem; }
 .fi-nav a { text-decoration: none; color: var(--fi-tinta-suave); padding: .5rem 0; font-size: .9375rem; font-weight: 600; white-space: nowrap; }
 .fi-nav a:hover { color: var(--fi-titulo); text-decoration: underline; text-underline-offset: 5px; }
@@ -400,6 +400,7 @@ html[data-theme="dark"] .fi-escolha > li:nth-child(3n) { --acento-ficha: #9cbfff
 .fi-tela { --fi-lado: 600px; --fi-centro: 500px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100vh; min-height: 100dvh; }
 .fi-tela__lado { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 2.5rem max(2.5rem, (100% - var(--fi-lado)) / 2); overflow: hidden; color: var(--fi-hero-texto); background-color: var(--fi-hero); background-image: linear-gradient(rgba(250, 253, 250, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(250, 253, 250, .035) 1px, transparent 1px); background-size: 48px 48px; }
 .fi-tela__lado .fi-marca { align-self: flex-start; color: inherit; }
+.fi-tela__lado .fi-logo { height: 40px; }
 .fi-tela__lado h2 { color: inherit; font-size: clamp(2.2rem, 1.2rem + 1.7vw, 3.25rem); line-height: 1.08; }
 .fi-tela__lado > p { color: #9FB3A6; font-size: .875rem; }
 .fi-tela__lado .fi-exemplo { margin-top: 2rem; }
@@ -502,6 +503,7 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-rodape { padding: 2.75rem 0 1.75rem; background: #10271C; color: #B8C9BD; font-size: .9375rem; }
 .fi-rodape__linha { display: flex; justify-content: space-between; gap: 2.5rem; flex-wrap: wrap; }
 .fi-rodape__marca { color: #FAFDFA; }
+.fi-rodape__marca .fi-logo { height: 40px; }
 .fi-rodape__frase { margin-top: 1.25rem; max-width: 19rem; }
 .fi-rodape__links { display: grid; grid-template-columns: repeat(2, auto); gap: .25rem 3rem; align-content: start; }
 .fi-rodape__links a { padding: .45rem 0; text-decoration: none; }
@@ -556,10 +558,8 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 }
 @media (max-width: 560px) {
     .fi-topo__linha { min-height: 72px; gap: .5rem; }
-    .fi-marca { gap: .5rem; }
-    .fi-marca__icone { width: 32px; height: 32px; }
-    .fi-topo .fi-marca__nome { font-size: 1.1rem; }
-    .fi-topo .fi-marca__nome small, .fi-topo__acoes > .fi-tema:not([hidden]), .fi-tela__site { display: none; }
+    .fi-topo .fi-logo, .fi-tela__topo .fi-logo { height: 30px; }
+    .fi-topo .fi-marca__assina, .fi-topo__acoes > .fi-tema:not([hidden]), .fi-tela__site { display: none; }
     .fi-botao.fi-botao--contorno { padding-inline: .8rem; }
     .fi-cta__modos .fi-icone { display: none; }
     .fi-cta__modos span { padding: 0; font-size: .875rem; }
@@ -575,8 +575,7 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 }
 @media (max-width: 380px) {
     .fi-cta__modos { grid-template-columns: minmax(0, 1fr); }
-    .fi-topo .fi-marca__icone, .fi-tela__topo .fi-marca__icone { display: none; }
-    .fi-topo .fi-marca__nome, .fi-tela__topo .fi-marca__nome { font-size: 1rem; }
+    .fi-topo .fi-logo, .fi-tela__topo .fi-logo { height: 26px; }
     .fi-topo__acoes { gap: .25rem; }
     .fi-botao.fi-botao--contorno { padding-inline: .6rem; font-size: .875rem; white-space: nowrap; }
     .fi-menu summary { width: 40px; }

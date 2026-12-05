@@ -29,14 +29,22 @@
     </script>
     <title>{{ $titulo }}</title>
     <meta name="description" content="{{ $descricao }}">
-    {{-- Ícone embutido: /favicon.ico é arquivo estático da OficialData, servido em qualquer host. --}}
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B7A50' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v6'/%3E%3Cpath d='M14 2v5a1 1 0 0 0 1 1h5'/%3E%3Cpath d='m14 20 2 2 4-4'/%3E%3C/svg%3E">
+    {{-- Ícone embutido: /favicon.ico é arquivo estático da OficialData, servido em qualquer host. É o símbolo do logo
+         ("fi" com o telhado no quadrado limão), igual a public/binary_files/logo/ficha-simbolo.svg. --}}
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23E2EC6E'/%3E%3Cg fill='%23092518' transform='translate(10.9 39.2)'%3E%3Cpath d='M3.8 0L3.8 -12.7L0.7 -12.7L0.7 -17.3L6.5 -17L6.5 -17.6Q4.8 -17.9 3.7 -18.6Q2.7 -19.4 2.3 -20.4Q1.9 -21.4 1.9 -22.5Q1.9 -24.2 2.8 -25.4Q3.7 -26.7 5.4 -27.4Q7 -28 9.2 -28Q11.1 -28 12.6 -27.6Q14.1 -27.1 15.1 -26.4L14.7 -20.7Q13.7 -21.4 12.5 -21.8Q11.4 -22.2 10.3 -22.2Q9.2 -22.2 8.5 -21.7Q7.7 -21.1 7.7 -19.9Q7.7 -19 8.1 -18.5Q8.5 -18 9.2 -17.8Q9.9 -17.6 10.7 -17.6L15.1 -17.6L15.1 -12.7L10 -12.7L10 0ZM16.6 0L16.6 -20.6L22.9 -20.6L22.9 0Z'/%3E%3Cpath stroke='%23E2EC6E' stroke-width='2.3' stroke-linejoin='round' paint-order='stroke' d='M14.3 -22.6L19.7 -30.4L25.2 -22.6Z'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="canonical" href="{{ $canonical }}">
     <meta name="robots" content="{{ MarcaFicha::indexar() && ! ($erro ?? false) && ! ($privado ?? false) ? 'index,follow' : 'noindex,nofollow' }}">
     <meta property="og:site_name" content="{{ MarcaFicha::NOME }}">
     <meta property="og:title" content="{{ $titulo }}">
     <meta property="og:description" content="{{ $descricao }}">
     <meta property="og:url" content="{{ $canonical }}">
+    <meta property="og:type" content="website">
+    {{-- Prévia do link no WhatsApp, X e afins: 1200 x 630, abaixo de 300 KB (acima disso o WhatsApp pode não mostrar). --}}
+    <meta property="og:image" content="{{ MarcaFicha::url('images/ficha/compartilhar.png') }}?v={{ filemtime(public_path('images/ficha/compartilhar.png')) }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ MarcaFicha::NOME }}: {{ MarcaFicha::LEMA }}">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
@@ -60,8 +68,8 @@
     <header class="fi-topo">
         <div class="fi-largura fi-topo__linha">
             <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">
-                @include('ficha.partials.icone', ['nome' => 'marca', 'classe' => 'fi-marca__icone', 'traco' => '1.5'])
-                <span class="fi-marca__nome">{{ MarcaFicha::NOME }}<small>{{ MarcaFicha::ASSINATURA }}</small></span>
+                @include('ficha.partials.logo')
+                <small class="fi-marca__assina">{{ MarcaFicha::ASSINATURA }}</small>
             </a>
             <nav class="fi-nav" aria-label="Principal">@include('ficha.partials.menu')</nav>
             <div class="fi-topo__acoes">
@@ -93,8 +101,8 @@
             <div class="fi-rodape__linha">
                 <div>
                     <p class="fi-marca fi-rodape__marca">
-                        @include('ficha.partials.icone', ['nome' => 'marca', 'classe' => 'fi-marca__icone', 'traco' => '1.5'])
-                        <span class="fi-marca__nome">{{ MarcaFicha::NOME }}<small>{{ MarcaFicha::LEMA }}</small></span>
+                        @include('ficha.partials.logo')
+                        <small class="fi-marca__assina">{{ MarcaFicha::LEMA }}</small>
                     </p>
                     <p class="fi-rodape__frase">Informações e documentos para cada etapa do seu negócio imobiliário.</p>
                 </div>

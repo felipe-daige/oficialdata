@@ -20,6 +20,7 @@ final class MarcaPdf
 
     private function __construct(
         public readonly string $nome,
+        /** Data URI. OficialData: símbolo branco que vai dentro da caixa. Ficha: o logo inteiro, sem caixa. */
         public readonly string $simbolo,
         public readonly string $caixa,
         public readonly bool $ficha,
@@ -39,6 +40,6 @@ final class MarcaPdf
 
     public static function ficha(?int $pedido = null): self
     {
-        return new self(MarcaFicha::NOME, PdfReport::simboloFichaDataUri(), '#10422E', true, $pedido);
+        return new self(MarcaFicha::NOME, PdfReport::logoFichaDataUri(), '#10422E', true, $pedido);
     }
 }

@@ -9,7 +9,7 @@
         @include('ficha.partials.lado-conta')
         <div class="fi-tela__centro">
             <p class="fi-tela__topo">
-                <a class="fi-marca" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.icone', ['nome' => 'marca', 'classe' => 'fi-marca__icone', 'traco' => '1.5'])<span class="fi-marca__nome">{{ MarcaFicha::NOME }}</span></a>
+                <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">@include('ficha.partials.logo')</a>
                 <a class="fi-tela__voltar" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])<span>Voltar<span class="fi-tela__site"> ao site</span></span></a>
                 @include('ficha.partials.tema')
             </p>
