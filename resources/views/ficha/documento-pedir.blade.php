@@ -6,7 +6,6 @@
 @php
     use App\Support\Ficha\DocumentosFicha;
     use App\Support\Ficha\MarcaFicha;
-    use App\Support\Marca;
     $pessoa = $doc['campos'] === 'pessoa';
     $certidao = $doc['campos'] === 'certidao';
     $qualificada = $doc['campos'] === 'qualificada';
@@ -152,7 +151,7 @@
                     <label class="a-campo">Seu nome<input name="solicitante[nome]" autocomplete="name" required></label>
                     <label class="a-campo">Seu CPF ou CNPJ<input name="solicitante[documento]" required></label>
                 @endif
-                <label class="a-aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
+                <label class="a-aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
             </div>
             <button class="a-btn a-btn--cheio" type="button" id="ficha-cotar">Ver o valor exato</button>
             <button class="a-btn a-btn--cheio" type="submit" id="ficha-pagar" hidden>{{ $orcamento ? 'Pedir o orçamento (grátis)' : ($conta ? 'Pedir o documento' : 'Gerar o Pix') }}</button>

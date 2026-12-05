@@ -1,7 +1,6 @@
 @extends('ficha.layout')
 @php
     use App\Support\Ficha\MarcaFicha;
-    use App\Support\Marca;
 @endphp
 
 @section('conteudo')
@@ -29,7 +28,7 @@
                         <label>Crie uma senha<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
                         <label>Repita a senha<input type="password" name="password_confirmation" autocomplete="new-password" minlength="8" required></label>
                         @error('password')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
-                        <label class="fi-form__aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
+                        <label class="fi-form__aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
                         @error('aceite_termos')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
                     @endif
                     <button class="fi-botao" type="submit">Entrar na equipe</button>

@@ -108,9 +108,9 @@
                 </div>
                 <nav class="fi-rodape__links" aria-label="Rodapé">
                     @include('ficha.partials.menu')
-                    <a href="{{ Marca::url('/') }}" target="_blank" rel="noopener">Conheça a OficialData</a>
-                    <a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">Termos de uso</a>
-                    <a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">Privacidade</a>
+                    <a href="{{ MarcaFicha::urlOficialData('/') }}" target="_blank" rel="noopener">Conheça a OficialData</a>
+                    <a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">Termos de uso</a>
+                    <a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">Privacidade</a>
                 </nav>
             </div>
             <div class="fi-rodape__base">

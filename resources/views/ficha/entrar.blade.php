@@ -1,7 +1,6 @@
 @extends('ficha.layout', ['telaCheia' => true])
 @php
     use App\Support\Ficha\MarcaFicha;
-    use App\Support\Marca;
 @endphp
 
 @section('conteudo')
@@ -33,7 +32,7 @@
                 <a class="fi-botao fi-botao--cheio fi-botao--linha" href="{{ MarcaFicha::url('/criar-conta') }}">Criar conta grátis</a>
                 <p class="fi-tela__ajuda">Fez um pedido sem conta? <a class="fi-link" href="{{ MarcaFicha::url('/senha') }}">Crie sua senha</a> com o e-mail do pedido e seus pedidos aparecem aqui.</p>
             </div>
-            <p class="fi-tela__pe"><a href="{{ Marca::url('/termos') }}" target="_blank" rel="noopener">Termos de uso</a><a href="{{ Marca::url('/privacidade') }}" target="_blank" rel="noopener">Privacidade</a><span>{{ MarcaFicha::ASSINATURA }}</span></p>
+            <p class="fi-tela__pe"><a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">Termos de uso</a><a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">Privacidade</a><span>{{ MarcaFicha::ASSINATURA }}</span></p>
         </div>
     </div>
 @endsection
