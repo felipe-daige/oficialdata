@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-12-04
+atualizado: 2026-12-05
 owner: OficialData
 tags: [provedor, onr, catalogo, precos]
 ---
 
 # ONR: produtos do RI Digital que ainda não vendemos
+
+> **05/12/2026: dezoito dos dezenove estão À VENDA, abertos a todos** (as 14 certidões por tipo, a pesquisa qualificada,
+> a pesquisa nacional, o monitor registral e o e-Protocolo), cada um pela tela própria e com a página pública
+> `/solucoes/imoveis`. Só a indisponibilidade de bens (CNIB) segue "Em breve". Portões e histórico: `docs/operacao/env.md`
+> (local). O primeiro pedido real de cada produto é o teste: monitor (tela depois do "Concluir") e e-Protocolo (páginas 2 a
+> 4) ainda não foram vistos com pedido pago. O texto abaixo é o registro de como cada um foi construído.
 
 Dezenove produtos entraram como **"Em breve"** em 30/11/2026 (pedido do Felipe; os oito primeiros e, no mesmo dia, as dez certidões e a indisponibilidade de bens): card na vitrine
 (`?roadmap=1`) e página na documentação da API, **sem endpoint e sem robô**. Nenhum tem
@@ -260,7 +266,7 @@ irmãos do ônus). Medição pela rota `medir-pedido`; telas em `medir-pedido/20
   entrega (hoje ficam no disco privado da conta).
 - A rota da cotação limitava cada campo a 200 caracteres, o que recusaria quesitos longos (até 1500): corrigido junto.
 
-## Monitor registral (03 e 04/12/2026): construído e fechado
+## Monitor registral (03 e 04/12/2026): construído; aberto a todos em 05/12/2026
 
 Medição R$ 0 com a nossa sessão. O mapa `MR/MapaMR.aspx` liga 15 UFs direto ao formulário
 `frmSolicitacaoMR.aspx?UF=<id>&convenio=0` (DF, ES, MG, MS, MT, PA, PB, PI, PR, RJ, RO, RS, SC, SE, SP). A lista de celular do
@@ -282,7 +288,7 @@ R$ 15,24, 1º de Belo Horizonte R$ 84,98 (~40 s por cotação).
   O robô só enxerga `RPA_ONR_MR_PERMITIR` com a linha no `docker-compose.yml` (faltava até 04/12/2026).
 - Falta: o primeiro pedido real para medir a tela depois do "Concluir", a linha da listagem e onde o ONR mostra a ocorrência.
 
-## e-Protocolo (04/12/2026): construído e fechado, telas 2 a 4 não vistas
+## e-Protocolo (04/12/2026): construído; aberto a todos em 05/12/2026, telas 2 a 4 não vistas
 
 Medido a R$ 0 só até a página 1 (`eProtocolo/frm_cadastro_contrato.aspx?UF=<id>&convenio=0&xml=0&idc=&r=&agb=&req=0`). Abrir DIRETO:
 pelo mapa (`MapaApresentacao.aspx`, aviso "é necessário ter créditos para o pagamento da prenotação") a troca de estado trava o
@@ -347,6 +353,9 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-05: abertos a todos (OK do Felipe, 04/12): quesitos, negativa de penhor, usucapião (trava por produto vazia),
+  pesquisa nacional, monitor registral e e-Protocolo; `rpa-onr` recriado com os portões `MR` e `EP`. Vigia do caixa bateu
+  (R$ 199,88) logo depois.
 - 2026-12-04: vitrine pública. Página `/solucoes/imoveis` (`ImoveisPublicos`) com tudo do cartório por necessidade; selo "Em breve"
   no catálogo público só no que não se compra; produto da tela própria aberto a todos deixou de aparecer "Em breve" para o
   visitante sem conta (contrato `FonteDaTelaPropria`); nacional, monitor e e-Protocolo ganharam a porta do card.
