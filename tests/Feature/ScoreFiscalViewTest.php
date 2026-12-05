@@ -667,9 +667,11 @@ it('detalhe inline usa badges compactos com tooltip', function () {
         ]],
     ])->render();
 
+    // A sigla "P.E.N." saiu em 04/09/2026: o badge diz o rótulo por extenso.
     expect($html)->toContain('cert-tip hidden')
         ->toContain('title="CND Federal · Positiva com efeitos de negativa')
-        ->toContain('P.E.N.');
+        ->toContain('>Positiva com efeitos de negativa<')
+        ->not->toContain('P.E.N.');
 });
 
 it('origem NULL sem vínculo EFD segue exibindo traço', function () {
