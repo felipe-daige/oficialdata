@@ -609,3 +609,14 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-publicos a:is(:hover, :focus-visible) h3 { text-decoration: underline; }
 @media (max-width: 999px) { .fi-publicos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) { .fi-publicos { grid-template-columns: 1fr; } }
+
+.fi-oferta { background: var(--fi-faixa); }
+.fi-oferta h1 { font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.06; color: var(--fi-titulo); margin: 0; }
+.fi-catalogo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 2rem; }
+.fi-catalogo article { background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-top: 4px solid var(--fi-titulo); border-radius: 14px; padding: clamp(16px, 2vw, 30px); }
+.fi-catalogo article h2 { font-size: 1.4rem; margin: 0 0 1rem; }
+.fi-catalogo ul { padding: 0; list-style: none; margin: 0; }
+.fi-catalogo li { border-top: 1px solid var(--fi-pauta); padding: .65rem 0; }
+.fi-catalogo a { color: var(--fi-titulo); font-weight: 750; text-underline-offset: 3px; }
+.fi-catalogo p { margin: .35rem 0 0; color: var(--fi-tinta-suave); }
+@media (max-width: 760px) { .fi-catalogo { grid-template-columns: 1fr; } }

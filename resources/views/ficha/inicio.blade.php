@@ -9,10 +9,89 @@
 @endphp
 
 @section('conteudo')
+    <section class="fi-secao fi-oferta" id="fichas" aria-labelledby="titulo-fichas">
+        <div class="fi-largura">
+            <h1 id="titulo-fichas">O que você pode consultar?</h1>
+            <p class="fi-secao__apoio">Investigue um imóvel, confira o vendedor ou peça um documento do registro de imóveis.</p>
+            @unless ($venda)<p class="fi-secao__nota">Os pedidos ainda não estão abertos.</p>@endunless
+            <div class="fi-catalogo">
+                <article><h2>Relatórios do imóvel e do vendedor</h2>
+                    <ul>@foreach ($abertas as $p)
+                        <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}">{{ $p['nome'] }}</a><p>{{ $paginas[$p['slug']]['resumo_card'] }}</p></li>
+                    @endforeach</ul>
+                </article>
+                <article><h2>Consultas e certidões avulsas</h2>
+                    <ul>@foreach ($documentos as $doc)
+                        @if ($doc['disponivel'])
+                            <li><a href="{{ MarcaFicha::url($venda ? '/documentos/'.$doc['slug'].'/pedir' : '/certidoes') }}">{{ $doc['nome'] }}</a></li>
+                        @endif
+                    @endforeach</ul>
+                </article>
+                <article><h2>Em breve</h2>
+                    <ul>@foreach ($emBreve as $p)
+                        <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}">{{ $p['nome'] }}</a><p>{{ $p['pergunta'] }}</p></li>
+                    @endforeach
+                    @foreach ($documentos as $doc)
+                        @unless ($doc['disponivel'])
+                            <li><strong>{{ $doc['nome'] }}</strong><p>{{ $doc['descricao'] }}</p></li>
+                        @endunless
+                    @endforeach</ul>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="fi-secao" aria-labelledby="titulo-publicos">
+        <div class="fi-largura">
+            <h2 id="titulo-publicos">Para quem a Ficha do Imóvel foi feita?</h2>
+            <ul class="fi-publicos">
+                @foreach ([
+                    ['compradores', 'Quem vai comprar', 'Confira o imóvel e o vendedor antes de dar o sinal.', 'posso-comprar'],
+                    ['vendedores', 'Quem vai vender', 'Descubra quais pendências resolver antes de anunciar.', 'pronto-para-anunciar'],
+                    ['corretores', 'Corretores e imobiliárias', 'Oriente o proprietário sobre o que precisa regularizar para a venda.', 'pronto-para-anunciar'],
+                    ['advogados', 'Advogados', 'Pesquise bens por CPF ou CNPJ e localize indícios de imóveis ligados à pessoa ou empresa.', 'imoveis-da-pessoa'],
+                ] as [$imagem, $tituloPublico, $texto, $slug])
+                    <li><a href="{{ MarcaFicha::url('/produtos/'.$slug) }}">
+                        @php($base = MarcaFicha::url('images/ficha/publicos/'.$imagem.'-imovel'))
+                        <img src="{{ $base }}-480.webp" srcset="{{ $base }}-480.webp 480w, {{ $base }}-960.webp 960w" sizes="(min-width: 1000px) 25vw, (min-width: 640px) 50vw, 100vw" width="960" height="640" loading="lazy" decoding="async" alt="">
+                        <h3>{{ $tituloPublico }}</h3>
+                        <p>{{ $texto }}</p>
+                    </a></li>
+                @endforeach
+            </ul>
+        </div>
+    </section>
+
+    @if ($venda && $planos->isNotEmpty())
+        <section class="fi-secao fi-secao--menta" id="planos" aria-labelledby="titulo-planos">
+            <div class="fi-largura">
+                <h2 id="titulo-planos">Corretor ou imobiliária? Pague por mês e receba mais crédito.</h2>
+                <p class="fi-secao__apoio">O crédito do mês paga qualquer ficha, e cada pedido ainda sai com desconto. A taxa do cartório é sempre à parte.</p>
+                <table class="fi-tabela">
+                    <thead><tr><th scope="col">Plano</th><th scope="col">Por mês</th><th scope="col">Crédito no mês</th><th scope="col">Em todo pedido</th><th scope="col">Equipe</th><th scope="col"><span class="fi-sr">Assinar</span></th></tr></thead>
+                    <tbody>
+                        @foreach ($planos as $plano)
+                            @php($usuarios = (int) $plano->assentos_inclusos)
+                            <tr>
+                                <th scope="row">{{ $plano->nome }}</th>
+                                <td data-rotulo="Por mês">{{ $brl($plano->preco_mensal_centavos / 100) }}</td>
+                                <td data-rotulo="Crédito no mês"><strong>{{ $brl((float) $plano->creditos_inclusos) }}</strong></td>
+                                <td data-rotulo="Em todo pedido">{{ (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) }}% de desconto</td>
+                                <td data-rotulo="Equipe">{{ $usuarios }} {{ $usuarios === 1 ? 'usuário' : 'usuários' }}</td>
+                                <td><a class="fi-link" href="{{ MarcaFicha::url('/planos?plano='.$plano->codigo) }}" aria-label="Assinar o plano {{ $plano->nome }}">Assinar</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                <p class="fi-secao__nota">Sem fidelidade. O crédito que sobra passa para o mês seguinte. <a class="fi-link" href="{{ MarcaFicha::url('/planos') }}">Como funciona o plano</a></p>
+            </div>
+        </section>
+    @endif
+
     <section class="fi-hero" id="topo">
         <div class="fi-largura fi-hero__grade">
             <div class="fi-hero__texto">
-                <h1>Antes de dar o sinal, confira o imóvel e o vendedor.</h1>
+                <h2>Antes de dar o sinal, confira o imóvel e o vendedor.</h2>
                 <p class="fi-hero__apoio">Matrícula explicada, processos, protestos e dívidas do vendedor, e IPTU onde atendido. Tudo num PDF com sinal verde, amarelo ou vermelho.</p>
                 <form class="fi-cta" method="GET" action="{{ MarcaFicha::url('/') }}" data-inicio>
                     <fieldset class="fi-cta__modos">
@@ -48,51 +127,6 @@
         </div>
     </section>
 
-    <section class="fi-secao" id="fichas" aria-labelledby="titulo-fichas">
-        <div class="fi-largura">
-            <h2 id="titulo-fichas">O que você pode consultar?</h2>
-            <p class="fi-secao__apoio">{{ $venda ? 'O preço da ficha e a taxa do cartório aparecem antes do Pix.' : 'Conheça as fichas. Os pedidos ainda não estão abertos.' }}</p>
-            <ul class="fi-escolha">
-                @foreach ($abertas as $p)
-                    <li>
-                        <div class="fi-escolha__cab">
-                            @include('ficha.partials.icone', ['nome' => $paginas[$p['slug']]['escolha'][1]])
-                            <h3>{{ $paginas[$p['slug']]['titulo_card'] ?? $p['nome'] }}</h3>
-                        </div>
-                        <p>{{ $paginas[$p['slug']]['resumo_card'] }}</p>
-                        <div class="fi-escolha__pe">
-                            @isset($precos[$p['slug']])
-                                <p><strong>{{ $brl($precos[$p['slug']]['base']) }}</strong> + {{ $p['slug'] === 'imoveis-da-pessoa' ? 'busca e taxa por estado' : 'taxa do cartório' }}</p>
-                            @endisset
-                            <a class="fi-botao fi-botao--cheio {{ $loop->first ? '' : 'fi-botao--linha' }}" href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}" aria-label="Ver a ficha {{ $p['nome'] }}">Ver esta ficha</a>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-    </section>
-
-    <section class="fi-secao" aria-labelledby="titulo-publicos">
-        <div class="fi-largura">
-            <h2 id="titulo-publicos">Para quem a Ficha do Imóvel foi feita?</h2>
-            <ul class="fi-publicos">
-                @foreach ([
-                    ['compradores', 'Quem vai comprar', 'Confira o imóvel e o vendedor antes de dar o sinal.', 'posso-comprar'],
-                    ['vendedores', 'Quem vai vender', 'Descubra quais pendências resolver antes de anunciar.', 'pronto-para-anunciar'],
-                    ['corretores', 'Corretores e imobiliárias', 'Oriente o proprietário sobre o que precisa regularizar para a venda.', 'pronto-para-anunciar'],
-                    ['advogados', 'Advogados', 'Pesquise bens por CPF ou CNPJ e localize indícios de imóveis ligados à pessoa ou empresa.', 'imoveis-da-pessoa'],
-                ] as [$imagem, $tituloPublico, $texto, $slug])
-                    <li><a href="{{ MarcaFicha::url('/produtos/'.$slug) }}">
-                        @php($base = MarcaFicha::url('images/ficha/publicos/'.$imagem))
-                        <img src="{{ $base }}-480.webp" srcset="{{ $base }}-480.webp 480w, {{ $base }}-960.webp 960w" sizes="(min-width: 1000px) 25vw, (min-width: 640px) 50vw, 100vw" width="960" height="640" loading="lazy" decoding="async" alt="">
-                        <h3>{{ $tituloPublico }}</h3>
-                        <p>{{ $texto }}</p>
-                    </a></li>
-                @endforeach
-            </ul>
-        </div>
-    </section>
-
     <section class="fi-secao fi-secao--folha" id="como-funciona" aria-labelledby="titulo-como">
         <div class="fi-largura fi-duas fi-duas--como">
             <div>
@@ -114,45 +148,6 @@
         </div>
     </section>
 
-    @if ($venda && $planos->isNotEmpty())
-        <section class="fi-secao fi-secao--menta" id="planos" aria-labelledby="titulo-planos">
-            <div class="fi-largura">
-                <h2 id="titulo-planos">Corretor ou imobiliária? Pague por mês e receba mais crédito.</h2>
-                <p class="fi-secao__apoio">O crédito do mês paga qualquer ficha, e cada pedido ainda sai com desconto. A taxa do cartório é sempre à parte.</p>
-                <table class="fi-tabela">
-                    <thead><tr><th scope="col">Plano</th><th scope="col">Por mês</th><th scope="col">Crédito no mês</th><th scope="col">Em todo pedido</th><th scope="col">Equipe</th><th scope="col"><span class="fi-sr">Assinar</span></th></tr></thead>
-                    <tbody>
-                        @foreach ($planos as $plano)
-                            @php($usuarios = (int) $plano->assentos_inclusos)
-                            <tr>
-                                <th scope="row">{{ $plano->nome }}</th>
-                                <td data-rotulo="Por mês">{{ $brl($plano->preco_mensal_centavos / 100) }}</td>
-                                <td data-rotulo="Crédito no mês"><strong>{{ $brl((float) $plano->creditos_inclusos) }}</strong></td>
-                                <td data-rotulo="Em todo pedido">{{ (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) }}% de desconto</td>
-                                <td data-rotulo="Equipe">{{ $usuarios }} {{ $usuarios === 1 ? 'usuário' : 'usuários' }}</td>
-                                <td><a class="fi-link" href="{{ MarcaFicha::url('/planos?plano='.$plano->codigo) }}" aria-label="Assinar o plano {{ $plano->nome }}">Assinar</a></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                <p class="fi-secao__nota">Sem fidelidade. O crédito que sobra passa para o mês seguinte. <a class="fi-link" href="{{ MarcaFicha::url('/planos') }}">Como funciona o plano</a></p>
-            </div>
-        </section>
-    @endif
-
-    <section class="fi-secao" aria-labelledby="titulo-avulsas">
-        <div class="fi-largura fi-duas">
-            <div>
-                <h2 id="titulo-avulsas">Já sabe qual documento precisa?</h2>
-                <p class="fi-secao__apoio">Documentos para entregar ao banco, ao cartório ou a quem pediu.</p>
-                <p class="fi-secao__nota"><a class="fi-link" href="{{ MarcaFicha::url('/certidoes') }}">Ver os documentos avulsos</a></p>
-            </div>
-            <dl class="fi-vem">
-                @foreach ($certidoes as $certidao)<div><dt>{{ $certidao['nome'] }}</dt><dd>{{ $certidao['descricao'] }}</dd></div>@endforeach
-            </dl>
-        </div>
-    </section>
-
     <section class="fi-secao fi-secao--folha" aria-labelledby="titulo-duvidas">
         <div class="fi-largura fi-duas">
             <h2 id="titulo-duvidas">Dúvidas antes de pedir</h2>
@@ -165,19 +160,6 @@
             </div>
         </div>
     </section>
-
-    @if ($emBreve->isNotEmpty())
-        <section class="fi-secao" aria-labelledby="titulo-breve">
-            <div class="fi-largura">
-                <h2 id="titulo-breve">Em breve</h2>
-                <ul class="fi-outras">
-                    @foreach ($emBreve as $p)
-                        <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}"><span>{{ $paginas[$p['slug']]['momento'] }}</span><strong>{{ $p['nome'] }}</strong><span class="fi-outras__preco">Conhecer</span></a></li>
-                    @endforeach
-                </ul>
-            </div>
-        </section>
-    @endif
 
     <section class="fi-hero fi-final" aria-labelledby="titulo-final">
         <div class="fi-largura">
