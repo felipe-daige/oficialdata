@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 05/12/2026 — Catálogo da home reorganizado em dois cartões e uma faixa de próximos serviços.
+
 - [x] 05/12/2026 — Abertura original com CTA e prévia, seguida de catálogo, públicos e planos.
 
 - [x] 05/12/2026 — Seletor de ficha, estado e CTA de pedido na abertura do catálogo.
