@@ -48,48 +48,56 @@
         </div>
     </section>
 
-    <section class="fi-secao" id="fichas" aria-labelledby="titulo-fichas">
+    <section class="fi-secao fi-oferta" id="fichas" aria-labelledby="titulo-fichas">
         <div class="fi-largura">
-            <h2 id="titulo-fichas">Qual ficha serve para você?</h2>
-            <p class="fi-secao__apoio">{{ $venda ? 'O preço da ficha e a taxa do cartório aparecem antes do Pix.' : 'Conheça as fichas. Os pedidos ainda não estão abertos.' }}</p>
-            <ul class="fi-escolha">
-                @foreach ($abertas as $p)
-                    <li>
-                        <div class="fi-escolha__cab">
-                            @include('ficha.partials.icone', ['nome' => $paginas[$p['slug']]['escolha'][1]])
-                            <h3>{{ $paginas[$p['slug']]['titulo_card'] ?? $p['nome'] }}</h3>
-                        </div>
-                        <p>{{ $paginas[$p['slug']]['resumo_card'] }}</p>
-                        <div class="fi-escolha__pe">
-                            @isset($precos[$p['slug']])
-                                <p><strong>{{ $brl($precos[$p['slug']]['base']) }}</strong> + {{ $p['slug'] === 'imoveis-da-pessoa' ? 'busca e taxa por estado' : 'taxa do cartório' }}</p>
-                            @endisset
-                            <a class="fi-botao fi-botao--cheio {{ $loop->first ? '' : 'fi-botao--linha' }}" href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}" aria-label="Ver a ficha {{ $p['nome'] }}">Ver esta ficha</a>
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
+            <h2 id="titulo-fichas">O que você pode consultar?</h2>
+            <p class="fi-secao__apoio">Investigue um imóvel, confira o vendedor ou peça um documento do registro de imóveis.</p>
+            @unless ($venda)<p class="fi-secao__nota">Os pedidos ainda não estão abertos.</p>@endunless
+            <div class="fi-catalogo">
+                <article><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7 M5 9v12h14V9 M9 21v-8h6v8"/></svg>Relatórios do imóvel e do vendedor</h3>
+                    <ul>@foreach ($abertas as $p)
+                        <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}">{{ $p['nome'] }}<span>{{ $paginas[$p['slug']]['resumo_card'] }}</span></a></li>
+                    @endforeach</ul>
+                </article>
+                <article><h3><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h5"/></svg>Consultas e certidões avulsas</h3>
+                    <ul>@foreach ($documentos as $doc)
+                        @if ($doc['disponivel'])
+                            <li><a href="{{ MarcaFicha::url($venda ? '/documentos/'.$doc['slug'].'/pedir' : '/certidoes') }}">{{ $doc['nome'] }}</a></li>
+                        @endif
+                    @endforeach</ul>
+                </article>
+                <article class="fi-catalogo__futuros"><h3>Em breve</h3>
+                    <ul>@foreach ($emBreve as $p)
+                        <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}">{{ $p['nome'] }}</a><p>{{ $p['pergunta'] }}</p></li>
+                    @endforeach
+                    @foreach ($documentos as $doc)
+                        @unless ($doc['disponivel'])
+                            <li><strong>{{ $doc['nome'] }}</strong><p>{{ $doc['descricao'] }}</p></li>
+                        @endunless
+                    @endforeach</ul>
+                </article>
+            </div>
         </div>
     </section>
 
-    <section class="fi-secao fi-secao--folha" id="como-funciona" aria-labelledby="titulo-como">
-        <div class="fi-largura fi-duas fi-duas--como">
-            <div>
-                <h2 id="titulo-como">Do preço ao PDF, em três passos.</h2>
-                <ol class="fi-degraus">
-                    <li><h3>Escolha a ficha e o estado</h3><p>O valor da ficha e a taxa do cartório aparecem na hora, sem cadastro.</p></li>
-                    <li><h3>Informe os dados e pague por Pix</h3><p>O número da matrícula está na cópia que o vendedor ou a imobiliária tem. O valor exato aparece antes do pagamento.</p></li>
-                    <li><h3>Receba a ficha em PDF</h3><p>Acompanhe cada etapa pelo link que chega no seu e-mail.</p></li>
-                </ol>
-            </div>
-            <div class="fi-leitura">
-                <h3>Como ler o resultado</h3>
-                <ul>
-                    <li class="fi-tom--verde"><em>Verde</em><span>Nada encontrado que atrapalhe o negócio.</span></li>
-                    <li class="fi-tom--amarelo"><em>Amarelo</em><span>Algo para esclarecer ou negociar antes do sinal.</span></li>
-                    <li class="fi-tom--vermelho"><em>Vermelho</em><span>Algo sério. Fale com um advogado antes de seguir.</span></li>
-                </ul>
-            </div>
+    <section class="fi-secao" aria-labelledby="titulo-publicos">
+        <div class="fi-largura">
+            <h2 id="titulo-publicos">Para quem a Ficha do Imóvel foi feita?</h2>
+            <ul class="fi-publicos">
+                @foreach ([
+                    ['compradores', 'Quem vai comprar', 'Confira o imóvel e o vendedor antes de dar o sinal.', 'posso-comprar'],
+                    ['vendedores', 'Quem vai vender', 'Descubra quais pendências resolver antes de anunciar.', 'pronto-para-anunciar'],
+                    ['corretores', 'Corretores e imobiliárias', 'Oriente o proprietário sobre o que precisa regularizar para a venda.', 'pronto-para-anunciar'],
+                    ['advogados', 'Advogados', 'Pesquise bens por CPF ou CNPJ e localize indícios de imóveis ligados à pessoa ou empresa.', 'imoveis-da-pessoa'],
+                ] as [$imagem, $tituloPublico, $texto, $slug])
+                    <li><a href="{{ MarcaFicha::url('/produtos/'.$slug) }}">
+                        @php($base = MarcaFicha::url('images/ficha/publicos/'.$imagem.'-imovel'))
+                        <img src="{{ $base }}-480.webp" srcset="{{ $base }}-480.webp 480w, {{ $base }}-960.webp 960w" sizes="(min-width: 1000px) 25vw, (min-width: 640px) 50vw, 100vw" width="960" height="640" loading="lazy" decoding="async" alt="">
+                        <h3>{{ $tituloPublico }}</h3>
+                        <p>{{ $texto }}</p>
+                    </a></li>
+                @endforeach
+            </ul>
         </div>
     </section>
 
@@ -119,16 +127,24 @@
         </section>
     @endif
 
-    <section class="fi-secao" aria-labelledby="titulo-avulsas">
-        <div class="fi-largura fi-duas">
+    <section class="fi-secao fi-secao--folha" id="como-funciona" aria-labelledby="titulo-como">
+        <div class="fi-largura fi-duas fi-duas--como">
             <div>
-                <h2 id="titulo-avulsas">Já sabe qual documento precisa?</h2>
-                <p class="fi-secao__apoio">Documentos para entregar ao banco, ao cartório ou a quem pediu.</p>
-                <p class="fi-secao__nota"><a class="fi-link" href="{{ MarcaFicha::url('/certidoes') }}">Ver os documentos avulsos</a></p>
+                <h2 id="titulo-como">Do preço ao PDF, em três passos.</h2>
+                <ol class="fi-degraus">
+                    <li><h3>Escolha a ficha e o estado</h3><p>O valor da ficha e a taxa do cartório aparecem na hora, sem cadastro.</p></li>
+                    <li><h3>Informe os dados e pague por Pix</h3><p>O número da matrícula está na cópia que o vendedor ou a imobiliária tem. O valor exato aparece antes do pagamento.</p></li>
+                    <li><h3>Receba a ficha em PDF</h3><p>Acompanhe cada etapa pelo link que chega no seu e-mail.</p></li>
+                </ol>
             </div>
-            <dl class="fi-vem">
-                @foreach ($certidoes as $certidao)<div><dt>{{ $certidao['nome'] }}</dt><dd>{{ $certidao['descricao'] }}</dd></div>@endforeach
-            </dl>
+            <div class="fi-leitura">
+                <h3>Como ler o resultado</h3>
+                <ul>
+                    <li class="fi-tom--verde"><em>Verde</em><span>Nada encontrado que atrapalhe o negócio.</span></li>
+                    <li class="fi-tom--amarelo"><em>Amarelo</em><span>Algo para esclarecer ou negociar antes do sinal.</span></li>
+                    <li class="fi-tom--vermelho"><em>Vermelho</em><span>Algo sério. Fale com um advogado antes de seguir.</span></li>
+                </ul>
+            </div>
         </div>
     </section>
 
@@ -144,19 +160,6 @@
             </div>
         </div>
     </section>
-
-    @if ($emBreve->isNotEmpty())
-        <section class="fi-secao" aria-labelledby="titulo-breve">
-            <div class="fi-largura">
-                <h2 id="titulo-breve">Em breve</h2>
-                <ul class="fi-outras">
-                    @foreach ($emBreve as $p)
-                        <li><a href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}"><span>{{ $paginas[$p['slug']]['momento'] }}</span><strong>{{ $p['nome'] }}</strong><span class="fi-outras__preco">Conhecer</span></a></li>
-                    @endforeach
-                </ul>
-            </div>
-        </section>
-    @endif
 
     <section class="fi-hero fi-final" aria-labelledby="titulo-final">
         <div class="fi-largura">

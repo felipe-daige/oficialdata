@@ -26,13 +26,42 @@ it('apresenta a órbita com cadastro, mesa e catálogo real', function () {
         ->and($xpath->query('//*[@id="ferramentas"]//li/a')->length)->toBe(8)
         ->and($xpath->query('//*[@data-demo-panel]')->length)->toBe(0)
         ->and($xpath->query('//form[@method="GET"]//input[@name="cnpj"]')->length)->toBe(2);
+    $secoes = [];
+    foreach ($xpath->query('//*[@data-home-live]/section[position() <= 5]') as $secao) {
+        $secoes[] = $xpath->query('.//h2', $secao)->item(0)->textContent;
+    }
+    expect($secoes)->toBe([
+        'Você poderá consultar',
+        'Para quem a OficialData foi feita?',
+        'Ferramentas para o dia a dia',
+        'Faça sua consulta',
+        'Comece grátis. Assine quando a rotina pedir.',
+    ]);
     $catalogo = array_column(ResumoFontesPublicas::catalogoPublico(), null, 'chave');
     expect($html)->toContain('id="consultar"', 'id="modal-catalogo"', 'comprovante')
         ->toContain('Sua próxima análise', 'começa aqui.', 'Consultas pagas têm preço informado antes da contratação.')
         ->not->toContain('Conceito visual', 'data-live-achados', 'home-ao-vivo-motion')
-        ->and($xpath->query('//*[@class="who__item"]/h3')->item(0)->textContent)->toBe('Advocacia')
-        ->and($xpath->query('//*[@class="who__item"]/h3')->item(1)->textContent)->toBe('Imobiliárias')
-        ->and($xpath->query('//*[@class="who__item"]/h3')->item(2)->textContent)->toBe('Contabilidade');
+        ->and($xpath->query('//li[@class="publico"]//h3')->length)->toBe(6)
+        ->and(trim($xpath->query('//li[@class="publico"]//h3')->item(0)->textContent))->toBe('Advogados e escritórios')
+        ->and(trim($xpath->query('//li[@class="publico"]//h3')->item(1)->textContent))->toBe('Imobiliárias, construtoras e agro')
+        ->and(trim($xpath->query('//li[@class="publico"]//h3')->item(5)->textContent))->toBe('Contadores')
+        ->and($xpath->query('//li[@class="publico"]//img[contains(@src, "/images/landing/home/para-quem/")]')->length)->toBe(6)
+        ->and($xpath->query('//li[@class="publico"]//a[@data-termo-catalogo]')->length)->toBe(1);
+    $vitrine = $xpath->query('//*[@id="consultar"]//*[@id="fontes-home"]')->item(0);
+    expect($vitrine)->not->toBeNull()
+        ->and($xpath->query('.//a[@data-abrir="modal-catalogo" and contains(., "Ver fontes e preços")]', $vitrine)->item(0)->getAttribute('href'))
+        ->toBe(route('solucoes.ferramenta', ['ferramenta' => 'consultas']).'#catalogo');
+
+    $cards = $xpath->query('.//*[@data-cat2-destaques]/a', $vitrine);
+    expect($cards->length)->toBe(3);
+    foreach (['cadastro', 'certidao_tjsp', 'registradores_certidao'] as $i => $chave) {
+        $fonte = $catalogo[$chave];
+        $card = $cards->item($i);
+        expect($card->getAttribute('href'))->toBe(route('signup').'?origem=catalogo&fonte='.$chave)
+            ->and($card->textContent)->toContain($fonte['nome'], Dinheiro::brl($fonte['preco']))
+            ->and($card->hasAttribute('data-cat-item'))->toBeFalse();
+    }
+
     $dados = json_decode($xpath->query('//*[@id="catalogo-dados"]')->item(0)->textContent, true);
     expect($dados)->toHaveCount(count($catalogo));
     foreach (['consultas', 'investigacao', 'monitoramento', 'calculadoras', 'relatorios', 'escritorio', 'fiscal'] as $ferramenta) {

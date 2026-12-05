@@ -1,10 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-12-04
+atualizado: 2026-12-05
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 05/12/2026 — Margens de desktop ajustadas nas duas primeiras seções da [home](produtos/landing.md).
+- [x] 05/12/2026 — “Você poderá consultar” abre as seções da [home](produtos/landing.md), e “Assine quando a rotina pedir.” fica em uma linha.
+- [x] 05/12/2026 — “Faça sua consulta” e o catálogo foram movidos para depois de “Ferramentas para o dia a dia”, com as seções da [home](produtos/landing.md) ocupando a largura disponível.
+- [x] 05/12/2026 — Formulário e catálogo de consultas reunidos na [home](produtos/landing.md), com três cards de fontes e botão de preços em destaque.
+- [x] 04/12/2026 — "Para quem" da [home](produtos/landing.md) em seis grupos com imagem gerada por IA.
 - [x] 04/12/2026 — Consultas da [home](produtos/landing.md) em cards estáticos de cor única, tudo visível sem clique.
 - [x] 04/12/2026 — Consultas da [home](produtos/landing.md) em índice de assuntos + painel (desktop) e acordeão (celular), monocromático.
 - [x] 04/12/2026 — Card de [certidões judiciais na home](produtos/landing.md) com exemplos estaduais, federais e trabalhistas.
@@ -1032,6 +1037,8 @@ tags: [backlog]
 - [x] 2026-10-10 — [ONR inteiro teor](provedores/onr/README.md): conferência própria F1 ativa, #85 com recibo recusado e certidão/hash confirmados; 179 testes build e 83 Laravel, R$ 0; emissão própria fora deste corte.
 
 # OficialData — Backlog
+
+- [x] 05/12/2026 — Ficha do Imóvel · redesign do catálogo da home.
 
 - [x] 01/12/2026 — Encerramento do Guia das APIs revisado nas versões com e sem preço.
 
@@ -2309,3 +2316,11 @@ tags: [backlog]
 - [ ] 2026-11-27: IPTU próprio fase 2: provas reais de SP (positiva, SQL inexistente; roda o Felipe) e BH (autenticação TIPO6, positiva, índice com letra), rebuild do rpa e abertura por cidade (provedores/prefeituras/README.md).
 - [ ] 2026-12-01: Certidões do RI por tipo (11 produtos do ONR): robô no ar (PR #99) e sistema do modo tabelado pronto com portão fechado; falta modo orçamento (pedido real ao cartório com OK), PDF do validador nesses tipos, API, card e a decisão do Felipe sobre teste pago (provedores/onr/produtos-novos.md).
 - [ ] 2026-12-01: Pesquisa qualificada do ONR: robô NO AR (PR #81) e sistema pronto com portão fechado (F2); falta o 1º pedido real com OK do Felipe, depois a leitura das respostas, a API e o card (provedores/onr/f4-f5-multi-uf-e-qualificada.md).
+
+- 05/12/2026 — Landing da Ficha do Imóvel com consultas e públicos ilustrados.
+
+- 05/12/2026 — Catálogo de relatórios e consultas avulsas abre a landing da Ficha do Imóvel.
+
+- 05/12/2026 — CTA de pedido restaurado na abertura da Ficha do Imóvel.
+
+- 05/12/2026 — Restaurada a abertura original da Ficha antes do catálogo.

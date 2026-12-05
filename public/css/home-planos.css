@@ -1,4 +1,10 @@
 .home-live .od-home-offers { font-family: var(--font-sans); scroll-margin-top: 88px; }
+.home-live .od-home-offers .sec__head { max-width: none; }
+.home-live .od-home-offers .sec__head h2 { text-wrap: wrap; }
+.home-live .od-home-offers .sec__head h2 span { white-space: nowrap; }
+@media (max-width: 480px) {
+    .home-live .od-home-offers .sec__head h2 { font-size: clamp(1.25rem, 6.8vw, 1.875rem); }
+}
 .home-live .od-home-free { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 26px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); margin-bottom: 28px; }
 .home-live .od-home-free h3 { font-size: 20px; }
 .home-live .od-home-free h3 > span { display: inline-block; margin-left: 12px; color: var(--muted); font-size: 18px; font-weight: 500; }

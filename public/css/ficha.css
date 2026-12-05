@@ -600,3 +600,31 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
     html { scroll-behavior: auto; }
     .fi-duvidas summary .fi-icone { transition: none; }
 }
+
+.fi-publicos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; padding: 0; list-style: none; }
+.fi-publicos a { display: block; height: 100%; padding-bottom: 18px; border: 1px solid var(--fi-pauta); border-radius: 14px; overflow: hidden; background: var(--fi-folha); color: var(--fi-tinta); text-decoration: none; }
+.fi-publicos img { display: block; width: 100%; height: auto; }
+.fi-publicos h3 { margin: 16px 18px 6px; color: var(--fi-titulo); }
+.fi-publicos p { margin: 0 18px; }
+.fi-publicos a:is(:hover, :focus-visible) h3 { text-decoration: underline; }
+@media (max-width: 999px) { .fi-publicos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .fi-publicos { grid-template-columns: 1fr; } }
+
+.fi-oferta { background: var(--fi-faixa); }
+.fi-catalogo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 2rem; }
+.fi-catalogo article { background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-radius: 18px; padding: clamp(18px, 3vw, 34px); }
+.fi-catalogo h3 { display: flex; align-items: center; gap: 14px; margin: 0 0 1rem; font-size: 1.35rem; color: var(--fi-titulo); }
+.fi-catalogo svg { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 12px; background: var(--fi-faixa); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.fi-catalogo ul { list-style: none; margin: 0; padding: 0; }
+.fi-catalogo li { border-top: 1px solid var(--fi-pauta); }
+.fi-catalogo a { display: block; position: relative; padding: .85rem 2rem .85rem .4rem; color: var(--fi-titulo); font-weight: 750; text-decoration: none; }
+.fi-catalogo a::after { content: ""; position: absolute; right: .65rem; top: 1.3rem; width: .45rem; height: .45rem; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.fi-catalogo a:hover { background: var(--fi-faixa); }
+.fi-catalogo a:focus-visible { outline: 2px solid var(--fi-foco); outline-offset: 1px; }
+.fi-catalogo a span, .fi-catalogo p { display: block; margin: .3rem 0 0; color: var(--fi-tinta-suave); font-weight: 400; }
+.fi-catalogo .fi-catalogo__futuros { grid-column: 1 / -1; background: var(--fi-neutro); }
+.fi-catalogo__futuros ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1rem; }
+.fi-catalogo__futuros li { padding-top: .7rem; }
+.fi-catalogo__futuros a { display: inline; padding: 0; text-decoration: underline; }
+.fi-catalogo__futuros a::after { content: none; }
+@media (max-width: 760px) { .fi-catalogo, .fi-catalogo__futuros ul { grid-template-columns: 1fr; } }
