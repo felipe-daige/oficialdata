@@ -606,7 +606,8 @@ it('o atalho vai aos dados que faltam e depois a confirmacao, sem enviar sozinho
     expect($semCallback)->not->toContain('enviarConsulta(');
 
     // Reavaliado a cada mudança do botão (cotação nova, janela fechada).
-    expect($js)->toContain("if (recotar) recotar.hidden = cotacaoPiloto.estado !== 'erro';\n            seguirAtalho(pendencias, bloqueio);");
+    // O Pix da primeira consulta (20/11/2026) entrou entre as duas linhas; o atalho segue no fim.
+    expect($js)->toMatch("/if \\(recotar\\) recotar\\.hidden = cotacaoPiloto\\.estado !== 'erro';\\n(?:(?!\\n        \\}\\n).)*?\\n            seguirAtalho\\(pendencias, bloqueio\\);\\n        \\}/s");
 });
 
 it('redireciona o endereço antigo preservando os parâmetros', function () {
