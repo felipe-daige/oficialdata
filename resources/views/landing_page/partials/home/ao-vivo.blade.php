@@ -1,11 +1,11 @@
 <div class="home-live" data-home-live>
 
-@include('landing_page.partials.home.demonstracao')
 @include('landing_page.partials.home.para-quem')
 @include('landing_page.partials.home.ferramentas')
+@include('landing_page.partials.home.demonstracao')
 @include('landing_page.partials.home.planos')
-<section class="sec sec--faq" id="duvidas"><div class="wrap">
-  <div class="sec__head sec__head--center"><h2>Perguntas frequentes</h2></div>
+<section class="sec sec--faq" id="duvidas" aria-labelledby="duvidas-titulo"><div class="wrap">
+  <div class="sec__head"><h2 id="duvidas-titulo">Perguntas frequentes</h2></div>
   <div class="faq">
     <details><summary>Preciso ser advogado para usar?</summary><p>Não. Qualquer pessoa pode fazer consultas avulsas. A plataforma também organiza a rotina de advogados, imobiliárias e contadores.</p></details>
     <details><summary>Como pago pelas consultas?</summary><p>A conta é gratuita. Sem assinatura, você usa saldo em reais e vê o preço de cada fonte antes de confirmar. Assinaturas incluem uma cota mensal de consultas e certidões.</p></details>

@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 05/12/2026 — “Faça sua consulta” e o catálogo foram movidos para depois de “Ferramentas para o dia a dia”, com as seções da [home](produtos/landing.md) ocupando a largura disponível.
 - [x] 05/12/2026 — Formulário e catálogo de consultas reunidos na [home](produtos/landing.md), com três cards de fontes e botão de preços em destaque.
 - [x] 04/12/2026 — "Para quem" da [home](produtos/landing.md) em seis grupos com imagem gerada por IA.
 - [x] 04/12/2026 — Consultas da [home](produtos/landing.md) em cards estáticos de cor única, tudo visível sem clique.

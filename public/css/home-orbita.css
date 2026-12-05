@@ -76,7 +76,7 @@
 
 /* Hero */
 /* duas colunas: o texto ocupa só a largura do título e a órbita fica com o resto, sem invadir o texto */
-.od-orbita .hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:clamp(32px,4vw,72px);min-height:max(640px,calc(100vh - 92px));padding:0 0 64px clamp(24px,6vw,88px)}
+.od-orbita .hero{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:clamp(32px,4vw,72px);min-height:max(640px,calc(100vh - 92px));padding:0 var(--home-margem) 64px}
 .od-orbita .texto{position:relative;z-index:250;max-width:660px;pointer-events:none}
 .od-orbita .texto > *{pointer-events:auto}
 .od-orbita h1{margin:0;font-size:clamp(40px,4.5vw,78px);line-height:1.04;font-weight:700;letter-spacing:-.038em;text-wrap:balance}
@@ -165,15 +165,15 @@
 
 /* Celular: recriado a partir de 12-orbita-eliptica-mobile.png (medidas proporcionais à largura) */
 @media (max-width:860px){
-  .od-orbita{--lado:clamp(20px,8.7vw,40px);--fundo:#031330;--ceu:radial-gradient(85vw 60vw at 50% 640px,rgba(6,48,108,.95),rgba(4,40,95,0) 72%),radial-gradient(110vw 90vw at 68% 0,#06265a,rgba(5,34,74,0) 72%),radial-gradient(140vw 150vw at 50% 45%,#04204a 0%,#031838 46%,#011129 76%,#000a1c 100%)}
+  .od-orbita{--fundo:#031330;--ceu:radial-gradient(85vw 60vw at 50% 640px,rgba(6,48,108,.95),rgba(4,40,95,0) 72%),radial-gradient(110vw 90vw at 68% 0,#06265a,rgba(5,34,74,0) 72%),radial-gradient(140vw 150vw at 50% 45%,#04204a 0%,#031838 46%,#011129 76%,#000a1c 100%)}
   [data-theme="light"] .od-orbita{--ceu:radial-gradient(130vw 120vw at 50% 520px,#ffffff 0%,#eef4fc 40%,#e2eaf6 72%,#d8e2f0 100%)}
   .od-orbita{background-attachment:scroll}
-  .od-orbita .hero{display:block;min-height:0;padding:14px var(--lado) 0}
+  .od-orbita .hero{display:block;min-height:0;padding:14px var(--home-margem) 0}
   .od-orbita h1{font-size:clamp(36px,12.8vw,62px);line-height:1.02;letter-spacing:-.032em}
   .od-orbita .so-movel{display:inline}
   .od-orbita .frase{margin-top:14px;font-size:16px}
   /* a altura definitiva vem do script, que soma órbita, cartões e rótulos */
-  .od-orbita .palco{align-self:auto;min-height:0;height:clamp(330px,104vw,470px);margin:18px calc(-1 * var(--lado)) 0}
+  .od-orbita .palco{align-self:auto;min-height:0;height:clamp(330px,104vw,470px);margin:18px calc(-1 * var(--home-margem)) 0}
   .od-orbita .piso{width:calc(var(--pw)*1.42);top:calc(var(--cy) + var(--pw)*.35)}
   .od-orbita .rotulo{font-size:14px}
   .od-orbita .pasta{--rx0:10deg;--ry0:0deg}
