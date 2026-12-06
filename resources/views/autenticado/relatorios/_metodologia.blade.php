@@ -8,6 +8,7 @@
         </div>
         <div data-metodologia-tipo="inquilino">
             <p>O parecer considera renda, aluguel, crédito, cadastro e processos de locação. A referência de renda é {{ (int) config('relatorios.inquilino.renda_minima_multiplo', 3) }} aluguéis. Renda presumida é estimativa; solicite comprovantes e avalie a garantia.</p>
+            @if($fiadorLiberado ?? false)<p>Com fiador, lemos a matrícula do imóvel dele para conferir se ele é dono e se há penhora, hipoteca ou outro ônus, e aplicamos ao fiador a mesma régua de crédito e processos. A leitura é automática e sem fé pública; a matrícula vai anexa ao relatório.</p>@endif
             <p>Despejo ou cobrança de aluguel como réu, negativação de pelo menos um aluguel, score de alto risco, cadastro irregular ou falência indicam alto risco. Renda abaixo da referência, score intermediário, protestos, dívidas, outros processos como réu ou fonte sem resposta exigem atenção. Informação de bureau não substitui consulta formal ao órgão de proteção ao crédito.</p>
         </div>
         <div data-metodologia-tipo="imovel">

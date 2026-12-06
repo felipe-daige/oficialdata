@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-05
+atualizado: 2026-12-06
 owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 06/12/2026 — [R4 com fiador](produtos/relatorios/r4-inquilino.md#fiador-opcional--06122026) na tela, só admin (PR A); falta 1 pedido real pago do Felipe, depois API e Ficha do Imóvel (PR B).
 - [x] 05/12/2026 — Margens de desktop ajustadas nas duas primeiras seções da [home](produtos/landing.md).
 - [x] 05/12/2026 — “Você poderá consultar” abre as seções da [home](produtos/landing.md), e “Assine quando a rotina pedir.” fica em uma linha.
 - [x] 05/12/2026 — “Faça sua consulta” e o catálogo foram movidos para depois de “Ferramentas para o dia a dia”, com as seções da [home](produtos/landing.md) ocupando a largura disponível.

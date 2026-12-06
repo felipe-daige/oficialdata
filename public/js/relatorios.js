@@ -41,6 +41,21 @@ window.initRelatorios = function () {
         return isFinite(n) && n > 0 ? n : null;
     }
     function dinheiro(valor) { return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    /* R4 com fiador (r4-inquilino.md, "Fiador"): o bloco só existe para quem o portão libera. */
+    var blocoFiador = porId('rel-fiador');
+    var fiadorObrigatorios = { documento: 'Informe o CPF ou CNPJ do fiador.', nome: 'Informe o nome do fiador.', matricula: 'Informe o número da matrícula do imóvel do fiador.', cartorio: 'Informe o número do cartório do imóvel do fiador.', municipio: 'Informe o município do imóvel do fiador.', uf: 'Informe a UF do imóvel do fiador.' };
+    var fiadorOrcado = 'null';
+    function fiadorValor(c) { var el = porId('rel-fiador-' + c); return el ? el.value.trim() : ''; }
+    function fiadorPreenchido() { return !!blocoFiador && inquilinoAtivo() && ['documento', 'nome', 'nascimento', 'matricula', 'cartorio', 'municipio', 'uf'].some(function (c) { return fiadorValor(c) !== ''; }); }
+    function fiadorFaltando() { return Object.keys(fiadorObrigatorios).filter(function (c) { return fiadorValor(c) === ''; }); }
+    /** Corpo do fiador para orçamento e pedido; `null` sem fiador ou com dados incompletos (o pedido acusa os campos). */
+    function fiadorDados() {
+        if (!fiadorPreenchido()) return null;
+        return { documento: digitos(fiadorValor('documento')), nome: fiadorValor('nome'), nascimento: fiadorValor('nascimento') || null,
+            imovel: { matricula: fiadorValor('matricula'), cartorio: fiadorValor('cartorio'), municipio: fiadorValor('municipio'), uf: fiadorValor('uf') } };
+    }
+    function fiadorParaOrcamento() { return fiadorPreenchido() && fiadorFaltando().length === 0 ? fiadorDados() : null; }
+    function statusFiador(texto) { var el = porId('rel-fiador-status'); if (el) el.textContent = texto || ''; }
     var tipoAtual = null;
     var timerOrcamento = null;
     var timerStatus = null;
@@ -294,6 +309,13 @@ window.initRelatorios = function () {
         mostrar(avisoSem, sem.length > 0);
         porId('rel-preco').textContent = r.preco_label;
         var p = r.preco || {};
+        var comFiador = inquilinoAtivo() && Number(p.fiador_bruto || 0) > 0;
+        mostrar(porId('rel-preco-fiador'), comFiador);
+        if (comFiador) {
+            porId('rel-preco-fiador-nosso').textContent = dinheiro(p.nosso);
+            porId('rel-preco-fiador-cartorio').textContent = r.emolumento_label || dinheiro(p.emolumentos || 0);
+        }
+        if (blocoFiador) statusFiador(comFiador ? 'Fiador incluído no preço.' : (fiadorPreenchido() ? 'Preencha CPF ou CNPJ, nome, matrícula, cartório, município e UF para incluir o fiador no preço.' : ''));
         var det = (bensAtivo() ? p.ufs : (p.ufs || 1)) + (p.ufs > 1 ? ' UFs' : ' UF');
         if (p.desconto_pct) det += ' · ' + r.bruto_label + ' com ' + String(p.desconto_pct).replace('.', ',') + '% de desconto do plano';
         else if (p.regra === 'custo') det += ' · preço de custo do seu plano';
@@ -330,9 +352,11 @@ window.initRelatorios = function () {
             else if (!marcarUfs) corpo.ufs = ufsMarcadas();
             else if (ufSugestaoBens && precosBens[ufSugestaoBens] != null) corpo.ufs = [ufSugestaoBens];
         } else if (!marcarUfs) corpo.ufs = ufsMarcadas();
+        var fiadorCorpo = inquilinoAtivo() ? fiadorParaOrcamento() : null;
+        if (fiadorCorpo) corpo.fiador = fiadorCorpo;
         return http('POST', '/app/relatorios/orcamento', corpo).then(function (r) {
             if (seq !== orcamentoSeq || !document.body.contains(raiz)) return;
-            aplicarOrcamento(r, marcarUfs); documentoOrcado = documento; pagar.disabled = false; atualizarNavegacao();
+            aplicarOrcamento(r, marcarUfs); documentoOrcado = documento; fiadorOrcado = JSON.stringify(fiadorCorpo); pagar.disabled = false; atualizarNavegacao();
         }).catch(function (e) { if (seq === orcamentoSeq) setErro(e.message); })
             .finally(function () {
                 if (seq === orcamentoSeq) { identificar.disabled = false; atualizarEntradaExterna();
@@ -705,6 +729,12 @@ window.initRelatorios = function () {
     var novoBens = porId('rel-novo-bens');
     if (novoBens) novoBens.addEventListener('click', function () { escolherRelatorio('bens'); });
     porId('rel-aprofundar-empresas').addEventListener('change', function () { if (digitos(doc.value).length >= 11) orcar(false); });
+    // Mexer no fiador muda o preço: o pagamento fica travado até o orçamento novo voltar.
+    if (blocoFiador) blocoFiador.addEventListener('input', function (ev) {
+        if (ev.target && ev.target.id) limparErroCampo(ev.target.id);
+        orcamentoSeq++; pagar.disabled = true; clearTimeout(timerOrcamento);
+        timerOrcamento = setTimeout(function () { if (tipoAtual && documentoOrcado) orcar(false); }, 400);
+    });
     extrasBens.addEventListener('input', function () { orcamentoSeq++; documentoOrcado = null; pagar.disabled = true; clearTimeout(timerOrcamento); timerOrcamento = setTimeout(function () { if (tipoAtual) orcar(false); }, 250); });
     function selecionarBens(todas) {
         limparErroCampo('rel-ufs');
@@ -725,6 +755,7 @@ window.initRelatorios = function () {
         if (passoAtual !== 3) { if (!continuar.disabled) irParaPasso(3); else identificarAlvo(); return; }
         if (!sugestoes.hidden && !novoDocumento.hidden) { guardarNovo.click(); return; }
         if (etapa2.hidden || !documentoOrcado || documentoOrcado !== digitos(doc.value)) { identificarAlvo(); return; }
+        if (inquilinoAtivo() && JSON.stringify(fiadorParaOrcamento()) !== fiadorOrcado) { orcar(false); return; }
         var fin = porId('rel-finalidade').value.trim();
         Object.keys(camposInvalidos).forEach(limparErroCampo);
         if (fin.length < minFinalidade) destacarCampo('rel-finalidade', 'Descreva a finalidade com pelo menos ' + minFinalidade + ' caracteres.');
@@ -734,15 +765,20 @@ window.initRelatorios = function () {
         if (inquilinoAtivo()) {
             if (valorAluguel() === null) destacarCampo('rel-aluguel', 'Informe o valor do aluguel.');
             if (!porId('rel-aceite').checked) destacarCampo('rel-aceite', 'Confirme que o pretendente autorizou a análise.');
+            if (fiadorPreenchido()) {
+                fiadorFaltando().forEach(function (c) { destacarCampo('rel-fiador-' + c, fiadorObrigatorios[c]); });
+                if (fiadorFaltando().length) blocoFiador.open = true;
+            }
         }
         if (focarPrimeiroErro()) {
             setErro('Preencha os campos destacados para gerar o relatório.');
             return;
         }
         pagar.disabled = true; pagar.textContent = 'Gerando…';
-        http('POST', '/app/relatorios', { tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, dados_tjms: Object.fromEntries(((ultimoOrcamento || {}).campos_tjms || []).map(function (campo) { return [campo, porId('rel-tjms-' + campo).value.trim() || null]; })), ufs: ufsMarcadas(), finalidade: fin, aluguel: inquilinoAtivo() ? valorAluguel() : null, aceite: inquilinoAtivo() && porId('rel-aceite').checked })
+        http('POST', '/app/relatorios', { tipo: relTipo.value, aprofundar_empresas: quantidadeEmpresas(), empresas_extras: bensAtivo() ? Number(extrasBens.value || 0) : 0, documento: digitos(doc.value), nome: nome.value.trim() || null, dados_tjms: Object.fromEntries(((ultimoOrcamento || {}).campos_tjms || []).map(function (campo) { return [campo, porId('rel-tjms-' + campo).value.trim() || null]; })), ufs: ufsMarcadas(), finalidade: fin, aluguel: inquilinoAtivo() ? valorAluguel() : null, aceite: inquilinoAtivo() && porId('rel-aceite').checked, fiador: inquilinoAtivo() ? fiadorDados() : null })
             .then(function (r) {
-                form.reset(); mostrar(porId('rel-opcoes-inquilino'), inquilinoAtivo()); atualizarEntradaExterna(); mostrar(etapa2, false); mostrar(selecionado, false); fecharSugestoes(); statusBusca('');
+                form.reset(); fiadorOrcado = 'null'; statusFiador(''); if (blocoFiador) blocoFiador.open = false; mostrar(porId('rel-preco-fiador'), false);
+                mostrar(porId('rel-opcoes-inquilino'), inquilinoAtivo()); atualizarEntradaExterna(); mostrar(etapa2, false); mostrar(selecionado, false); fecharSugestoes(); statusBusca('');
                 buscaSeq++; clearTimeout(buscaTimer); orcamentoSeq++; documentoOrcado = null; tipoAtual = null; nomeAutomatico = null; origemAlvo = null;
                 relatorioEscolhido = false;
                 acompanhar(r.pedido);
@@ -753,6 +789,7 @@ window.initRelatorios = function () {
                     var chave = entrada[0].replace(/^dados_tjms\./, '');
                     var id = ((ultimoOrcamento || {}).campos_tjms || []).includes(chave)
                         ? 'rel-tjms-' + chave : ({ finalidade: 'rel-finalidade', ufs: 'rel-ufs', aluguel: 'rel-aluguel', aceite: 'rel-aceite' })[chave];
+                    if (!id && /^fiador\./.test(chave)) { id = 'rel-fiador-' + chave.split('.').pop(); if (blocoFiador) blocoFiador.open = true; }
                     if (id) destacarCampo(id, Array.isArray(entrada[1]) ? entrada[1][0] : entrada[1]);
                 });
                 focarPrimeiroErro();

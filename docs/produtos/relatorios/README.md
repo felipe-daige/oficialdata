@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-14
+atualizado: 2026-12-06
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
@@ -394,7 +394,7 @@ Log: 11/10/2026 — Histórico próprio de Relatórios e ocultação nas etapas 
 | em-andamento | [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) | R1: Essencial e Completo liberados para clientes; Completo R$ 69/1 UF + R$ 9,90 extra, §4.4 |
 | em-andamento | [`r2-compra-imovel.md`](r2-compra-imovel.md) | R2 compra de imóvel: liberado para clientes (2026-10-13); falta smoke real com pedido pago |
 | em-andamento | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3 liberado para clientes; teste pago CPF/SP manual pelo usuário; caixa ONR liberado |
-| em-andamento | [`r4-inquilino.md`](r4-inquilino.md) | R4 liberado para clientes: parecer de locação, crédito Sollos (sem CCF/sócios) e despejo |
+| em-andamento | [`r4-inquilino.md`](r4-inquilino.md) | R4 liberado para clientes: parecer de locação, crédito Sollos (sem CCF/sócios) e despejo; fiador opcional (matrícula + leitura) só para admin desde 06/12/2026 |
 | concluido | [`trilha-processamento.md`](trilha-processamento.md) | Passo 4: mapa do Brasil + trilha por origem, motivo de processos e achados; liberado para clientes |
 
 ## 1. Contexto

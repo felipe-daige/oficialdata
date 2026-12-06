@@ -94,6 +94,7 @@ class RelatoriosController extends Controller
             'inquilinoLiberado' => RelatorioPedidoService::inquilinoLiberado($this->ator()),
             'inquilinoPrecos' => (array) config('relatorios.inquilino.precos', []),
             'inquilinoFinalidade' => (string) config('relatorios.inquilino.finalidade_padrao', ''),
+            'fiadorLiberado' => \App\Services\Relatorios\FiadorLocacao::liberadoPara($this->ator()),
             'bensPrecosUf' => app(\App\Services\Relatorios\ComposicaoBens::class)->precosPorUf($owner),
             'liberado' => $liberado,
             'descoberta' => $liberado ? $descoberta->opcoes($owner) : [],
@@ -277,6 +278,21 @@ class RelatoriosController extends Controller
             'documento' => 'required|string|max:20',
             'ufs' => 'nullable|array|max:27',
             'ufs.*' => 'string|size:2',
+            // Fiador opcional do R4: o imóvel dele entra pela matrícula (r4-inquilino.md, "Fiador").
+            'fiador' => 'nullable|array',
+            'fiador.documento' => 'nullable|string|max:20',
+            'fiador.nome' => 'required_with:fiador.documento|nullable|string|max:200',
+            'fiador.nascimento' => 'nullable|date',
+            'fiador.imovel.matricula' => 'required_with:fiador.documento|nullable|string|max:40',
+            'fiador.imovel.cartorio' => 'required_with:fiador.documento|nullable|string|max:10',
+            'fiador.imovel.municipio' => 'required_with:fiador.documento|nullable|string|max:120',
+            'fiador.imovel.uf' => 'required_with:fiador.documento|nullable|string|size:2',
+        ], [
+            'fiador.nome.required_with' => 'Informe o nome do fiador.',
+            'fiador.imovel.matricula.required_with' => 'Informe o número da matrícula do imóvel do fiador.',
+            'fiador.imovel.cartorio.required_with' => 'Informe o número do cartório do imóvel do fiador.',
+            'fiador.imovel.municipio.required_with' => 'Informe o município do imóvel do fiador.',
+            'fiador.imovel.uf.required_with' => 'Informe a UF do imóvel do fiador.',
         ]);
 
         $tipoRelatorio = $validated['tipo'] ?? 'essencial';
@@ -318,7 +334,11 @@ class RelatoriosController extends Controller
         }
 
         try {
-            $preco = $this->pedidos->precificar($this->owner(), $tipo, $ufs, $identificacao['uf'], $tipoRelatorio, (int) ($validated['empresas_extras'] ?? 0), (int) ($validated['aprofundar_empresas'] ?? 0));
+            // R4 com fiador: mesma normalização e cotação do pedido, antes de mostrar o preço.
+            $fiador = $tipoRelatorio === 'inquilino' ? app(\App\Services\Relatorios\FiadorLocacao::class)->normalizar((array) ($validated['fiador'] ?? []), $documento, $this->ator()) : null;
+            $emolumentoFiador = $fiador !== null ? app(\App\Services\Relatorios\FiadorLocacao::class)->emolumento($fiador) : 0.0;
+            $preco = $this->pedidos->precificar($this->owner(), $tipo, $ufs, $identificacao['uf'], $tipoRelatorio, (int) ($validated['empresas_extras'] ?? 0), (int) ($validated['aprofundar_empresas'] ?? 0),
+                fiador: $fiador, emolumentoFiador: $emolumentoFiador);
         } catch (\RuntimeException $e) {
             return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
         }
@@ -342,6 +362,7 @@ class RelatoriosController extends Controller
             'preco' => $preco,
             'preco_label' => 'R$ '.number_format($preco['total'], 2, ',', '.'),
             'bruto_label' => 'R$ '.number_format($preco['bruto'], 2, ',', '.'),
+            'emolumento_label' => $tipoRelatorio === 'inquilino' && ($preco['emolumentos'] ?? 0) > 0 ? 'R$ '.number_format((float) $preco['emolumentos'], 2, ',', '.') : null,
         ])->header('Cache-Control', 'no-store, private');
     }
 
@@ -364,7 +385,21 @@ class RelatoriosController extends Controller
             // registra que o pretendente autorizou a análise (LGPD art. 7º, X e V).
             'aluguel' => 'required_if:tipo,inquilino|nullable|numeric|min:1|max:'.(int) config('relatorios.inquilino.aluguel_max', 1000000),
             'aceite' => 'accepted_if:tipo,inquilino',
+            // Fiador opcional do R4: o imóvel dele entra pela matrícula (r4-inquilino.md, "Fiador").
+            'fiador' => 'nullable|array',
+            'fiador.documento' => 'nullable|string|max:20',
+            'fiador.nome' => 'required_with:fiador.documento|nullable|string|max:200',
+            'fiador.nascimento' => 'nullable|date',
+            'fiador.imovel.matricula' => 'required_with:fiador.documento|nullable|string|max:40',
+            'fiador.imovel.cartorio' => 'required_with:fiador.documento|nullable|string|max:10',
+            'fiador.imovel.municipio' => 'required_with:fiador.documento|nullable|string|max:120',
+            'fiador.imovel.uf' => 'required_with:fiador.documento|nullable|string|size:2',
         ], [
+            'fiador.nome.required_with' => 'Informe o nome do fiador.',
+            'fiador.imovel.matricula.required_with' => 'Informe o número da matrícula do imóvel do fiador.',
+            'fiador.imovel.cartorio.required_with' => 'Informe o número do cartório do imóvel do fiador.',
+            'fiador.imovel.municipio.required_with' => 'Informe o município do imóvel do fiador.',
+            'fiador.imovel.uf.required_with' => 'Informe a UF do imóvel do fiador.',
             'aluguel.required_if' => 'Informe o valor do aluguel.',
             'aceite.accepted_if' => 'Confirme que o pretendente autorizou a análise.',
             'ufs.required_if' => 'Marque a UF do imóvel.',
@@ -415,6 +450,7 @@ class RelatoriosController extends Controller
                 'ufs' => $ufs,
                 'finalidade' => $validated['finalidade'],
                 'aluguel' => isset($validated['aluguel']) ? (float) $validated['aluguel'] : null,
+                'fiador' => $tipoRelatorio === 'inquilino' ? ($validated['fiador'] ?? null) : null,
                 'uf_base' => $ufBase,
                 'municipio_base' => $municipioBase,
             ]);
