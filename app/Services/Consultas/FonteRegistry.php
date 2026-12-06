@@ -32,6 +32,13 @@ class FonteRegistry
      */
     private array $insumoGratuito = [];
 
+    /**
+     * O catálogo que responde o preço de venda em {@see self::insumoGratuito()}. Uma instância só:
+     * cada `app()` novo relia `fonte_precos`, uma vez por fonte de provedor grátis (+28 queries por
+     * render do catálogo, medido em 06/12/2026).
+     */
+    private ?\App\Services\Advocacia\CatalogoFontesAvulsas $catalogo = null;
+
     /** @param Fonte[] $fontes */
     public function __construct(array $fontes = [], private array $observacoesTecnicas = [])
     {
@@ -255,10 +262,11 @@ class FonteRegistry
      * feita para ser desmentida por uma chamada; pausa é um humano mandando não chamar. Isentar as
      * duas faria o kill-switch deixar de desligar.
      *
-     * ⚠️ E o critério é o CUSTO, não o provedor. `participacao_societaria` sai do nosso dump da RFB
-     * (provedor gratuito) e mesmo assim custa R$ 1,00 ao cliente: com dinheiro em jogo, o breaker
-     * volta a mandar. O provedor é conferido primeiro só por ser o teste barato — `custoCreditos()`
-     * de fonte de repasse consulta tabela de preço, e `indisponivel()` roda em laço.
+     * ⚠️ E o critério é o PREÇO, não o provedor. O e-SAJ é provedor gratuito e a busca é vendida
+     * (R$ 3,90 no Gratuito): com dinheiro em jogo, o breaker volta a mandar. Vale o custo da fonte
+     * E o preço de venda do catálogo (`CatalogoFontesAvulsas::precoDe`, tabela sem comprador). O
+     * provedor é conferido primeiro só por ser o teste barato: os outros dois consultam tabela de
+     * preço, e `indisponivel()` roda em laço.
      */
     private function insumoGratuito(string $chave): bool
     {
@@ -268,9 +276,14 @@ class FonteRegistry
 
         $fonte = $this->fontes[$chave] ?? null;
 
+        // 🔴 O preço de VENDA também (decisão do Felipe, 06/12/2026): desde que o preço saiu da
+        // fonte para o catálogo, `custoCreditos()` dá 0 em fonte vendida (o e-SAJ custa R$ 3,90 no
+        // Gratuito), e ela atravessava o breaker com dinheiro do cliente em jogo. O catálogo é
+        // resolvido aqui, e não no construtor, porque ele mesmo depende deste registro.
         $gratuito = $fonte !== null
             && in_array($fonte->provider(), (array) config('consultas.providers_gratuitos', []), true)
-            && $fonte->custoCreditos() <= 0.0;
+            && $fonte->custoCreditos() <= 0.0
+            && ($this->catalogo ??= app(\App\Services\Advocacia\CatalogoFontesAvulsas::class))->precoDe($chave) <= 0.0;
 
         return $this->insumoGratuito[$chave] = $gratuito;
     }

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-05
+atualizado: 2026-12-06
 owner: OficialData
 tags: [plataforma, rede, proxy, rpa, consultas, migracao]
 ---
@@ -504,6 +504,8 @@ próprio: `dependentesDe('residencial')` passa a incluir Projudi e a porta do ep
 conjunto por falta de saldo (furo 2 da §1.1) — o egresso deles não muda.
 
 ## 6. Log
+
+- **2026-12-06** — SEFA-PR (`SefazPrCndProvider`) passa pelo `Egresso`: ponto `sefaz_pr_cnd` no `Catalogo`, direto por padrão (o residencial não tunela `.gov.br`, medido em 31/10/2026); com `consultas.providers.sefaz_pr.exige_residencial` o token e o pedido saem pela MESMA sessão residencial e o ponto recusa sem ela. Era o último consumidor de `ProxyResidencial::url/campos` fora da peça (`ArquiteturaEgressoTest`).
 
 - **2026-12-01** — Cartões do IPRoyal passam a ler saldo e validade da API (seção "Saldo real pela API"). E-mail de vencimento pela data deixa de dizer "fontes fora do ar".
 

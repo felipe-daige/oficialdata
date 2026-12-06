@@ -65,8 +65,8 @@ it('fonte VENDIDA de provedor grátis continua sujeita ao breaker', function () 
     // A isenção é do que não cobra de ninguém, não do provedor ser grátis: com dinheiro do cliente
     // em jogo, o breaker volta a mandar. A `participacao_societaria` deixou de ser o exemplo em
     // 12/10/2026 (ficou R$ 0 ao cliente); o e-SAJ é provedor grátis e a busca é vendida (R$ 3,90 no
-    // Gratuito). 🔴 Vermelho desde que o preço saiu da fonte para o catálogo: `insumoGratuito()`
-    // lê `custoCreditos()` (0 no e-SAJ) em vez do preço de venda. Decisão pendente (05/12/2026).
+    // Gratuito). Desde que o preço saiu da fonte para o catálogo, `custoCreditos()` dá 0 no e-SAJ:
+    // por isso `insumoGratuito()` também confere o preço de venda (decisão de 06/12/2026).
     $registry = app(FonteRegistry::class);
 
     expect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('tjsp_esaj_primeiro_grau'))->toBeGreaterThan(0.0);

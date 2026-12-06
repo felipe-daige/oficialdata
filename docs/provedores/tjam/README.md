@@ -49,7 +49,7 @@ com o movimento **"Processo transferido para o PROJUDI"**; o auto administrativo
 2º — **o limite não é de pessoa física, é do acervo migrado, e vale igual para PJ.**
 
 A origem não era o eixo certo: por número o portal abre auto migrado, por documento não. A nota
-âmbar "Base parcial do tribunal" continua correta no card; o que muda é a explicação do limite.
+âmbar "Base parcial" (era "Base parcial do tribunal" até 06/12/2026, encurtado para caber no card) continua correta no card; o que muda é a explicação do limite.
 
 🟢 **Fechado pelo lado CNPJ e pelo lado "existe outra base?" em 07/11/2026, R$ 0,00.** Três
 medições: (1) dos **15 cadernos** varridos em `consultasaj.tjam.jus.br` só `cpopg` e `cposgcr`

@@ -143,6 +143,15 @@ final class Catalogo
             };
         }
 
+        // SEFA-PR (`SefazPrCndProvider`): direto, porque o residencial não tunela `.gov.br` (403 no
+        // CONNECT, medido em 31/10/2026). `exige_residencial` manda token E pedido pela MESMA sessão
+        // residencial, e sem ela recusa: sair direto com o token de outro IP seria recusa garantida.
+        if ($ponto === 'sefaz_pr_cnd') {
+            return (bool) config('consultas.providers.sefaz_pr.exige_residencial', false)
+                ? new Declaracao('certidoes', ['residencial'], 'recusa')
+                : new Declaracao('certidoes');
+        }
+
         if ($ponto === 'seeu_publico') {
             return new Declaracao('projudi', ['residencial'], 'recusa', prontaExige: 'residencial');
         }

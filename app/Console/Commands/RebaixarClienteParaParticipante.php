@@ -188,7 +188,7 @@ class RebaixarClienteParaParticipante extends Command
         foreach ([
             'alertas', 'bens_encontrados', 'certidoes', 'certidao_pedidos', 'consulta_lotes',
             'consulta_resultados', 'monitoramento_assinaturas', 'monitoramento_consultas',
-            'participante_scores', 'processos', 'vigilancias_parte',
+            'participante_scores', 'processos', 'vigilancias_parte', 'whatsapp_conversas',
         ] as $tabela) {
             $qtd = DB::table($tabela)->where('cliente_id', $clienteId)->count();
 
@@ -289,11 +289,16 @@ class RebaixarClienteParaParticipante extends Command
 
     private function transferirVinculos(int $clienteId, int $participanteId, int $userId): void
     {
-        // `alertas` e `processos` não têm unique que envolva a parte — troca direta.
+        // `alertas`, `processos` e `whatsapp_conversas` não têm unique que envolva a parte: troca direta.
         DB::table('alertas')->where('cliente_id', $clienteId)
             ->update(['cliente_id' => null, 'participante_id' => $participanteId]);
 
         DB::table('processos')->where('cliente_id', $clienteId)
+            ->update(['cliente_id' => null, 'participante_id' => $participanteId]);
+
+        // A conversa de WhatsApp vinculada ao cliente: sem esta troca, o `nullOnDelete` da FK soltava
+        // o vínculo quando o cliente era apagado, e a conversa ficava sem dono no cadastro.
+        DB::table('whatsapp_conversas')->where('cliente_id', $clienteId)
             ->update(['cliente_id' => null, 'participante_id' => $participanteId]);
 
         DB::table('certidao_pedidos')->where('cliente_id', $clienteId)

@@ -256,6 +256,9 @@ class ResultadoDetalhePresenter
         'credito_score_pj',
         'cadastro_quod',
         'renda_presumida',
+        // Serasa (AppConsultaAi, 21/11/2026), fora de venda: card genérico da família, ver
+        // `blocoAppConsultaAi()`.
+        'serasa',
         'ibama_embargos',
         'ibama_debitos',
         'ibama_regularidade',
@@ -308,6 +311,9 @@ class ResultadoDetalhePresenter
         // Logo depois dela, e nunca antes: a leitura é "que placas o documento puxa" → "de quem
         // essa placa é hoje". Invertido, o card do veredito apareceria antes do bem que ele julga.
         'confirmacao_veicular',
+        // As 13 veiculares por placa da AppConsultaAi (21/11/2026), fora de venda: o que a placa
+        // diz do bem vem depois de quem é o dono. Card genérico, ver `blocoAppConsultaAi()`.
+        ...self::VEICULARES_PLACA,
         // Busca inversa pelo dump da RFB (`ParticipacaoSocietariaFonte`): responde a MESMA pergunta
         // de `vinculos_societarios` — em que empresas o alvo é sócio — de graça e com resolução
         // mensal. Estava registrada e fora daqui: rodava, cobrava e não aparecia no detalhe.
@@ -374,6 +380,9 @@ class ResultadoDetalhePresenter
         'tjce_esaj_segundo_grau',
         'tjac_esaj_segundo_grau',
         'tjam_esaj_segundo_grau',
+        // TJAL pelo eproc (02/11/2026, nascida fechada por 403): registrada, então tem card.
+        'tjal_eproc_primeiro_grau',
+        'tjal_eproc_segundo_grau',
         // TJMS — tribunal novo. O 1º grau entra na ORDEM mesmo nascendo desligado: a fonte está
         // registrada, e chave registrada fora daqui é resultado invisível no dia em que ligarem.
         'tjms_esaj_primeiro_grau',
@@ -548,6 +557,9 @@ class ResultadoDetalhePresenter
         'tjba_pje_primeiro_grau',
         'tjba_projudi_primeiro_grau',
         'tjba_pje_segundo_grau',
+        // Carteiras do TJBA por CNPJ (lista documental adicional do e-SAJ).
+        'tjba_carteira_cnpj',
+        'tjba_carteira_falencias_cnpj',
         // TJRJ pelo eproc, os dois graus (2026-09-17).
         'tjrj_eproc_primeiro_grau',
         'tjrj_eproc_segundo_grau',
@@ -596,6 +608,27 @@ class ResultadoDetalhePresenter
         // Ficou fora daqui até 30/11/2026, e a tela própria manda o cliente ao detalhe do lote: o
         // documento pago não aparecia.
         'registradores_cadeia_dominial',
+        // Produtos do RI Digital pedidos pelas TELAS PRÓPRIAS (certidões por tipo, qualificada, nacional,
+        // monitor, e-Protocolo): o pedido cria um lote com o bloco sob a própria chave, e fora daqui o
+        // lote abria vazio (06/12/2026). Mesmo card da cadeia dominial.
+        'registradores_certidao_onus',
+        'registradores_certidao_vintenaria',
+        'registradores_certidao_transcricao',
+        'registradores_documento_arquivado',
+        'registradores_certidao_propriedade',
+        'registradores_certidao_pacto',
+        'registradores_certidao_condominio',
+        'registradores_certidao_livro3_garantias',
+        'registradores_certidao_livro3_auxiliar',
+        'registradores_certidao_situacao_juridica',
+        'registradores_certidao_agronegocio',
+        'registradores_certidao_quesitos',
+        'registradores_certidao_negativa_penhor',
+        'registradores_certidao_usucapiao',
+        'registradores_pesquisa_qualificada',
+        'pesquisa_previa_nacional',
+        'registradores_monitor_registral',
+        'registradores_eprotocolo',
     ];
 
     /**
@@ -694,6 +727,61 @@ class ResultadoDetalhePresenter
         // Precisa distinguir da irmã na fita: as duas são do mesmo imóvel e no mesmo lote.
         'registradores_certidao' => 'CERTIDÃO INT. TEOR',
         'registradores_cadeia_dominial' => 'CADEIA DOMINIAL',
+        // Telas próprias do RI Digital: dado, como a cadeia dominial (06/12/2026).
+        'registradores_certidao_onus' => 'CERT. ÔNUS',
+        'registradores_certidao_vintenaria' => 'CERT. VINTENÁRIA',
+        'registradores_certidao_transcricao' => 'CERT. TRANSCRIÇÃO',
+        'registradores_documento_arquivado' => 'DOC. ARQUIVADO',
+        'registradores_certidao_propriedade' => 'CERT. PROPRIEDADE',
+        'registradores_certidao_pacto' => 'CERT. PACTO',
+        'registradores_certidao_condominio' => 'CERT. CONDOMÍNIO',
+        'registradores_certidao_livro3_garantias' => 'CERT. GARANTIAS',
+        'registradores_certidao_livro3_auxiliar' => 'CERT. LIVRO 3',
+        'registradores_certidao_situacao_juridica' => 'CERT. SITUAÇÃO',
+        'registradores_certidao_agronegocio' => 'CERT. AGRO',
+        'registradores_certidao_quesitos' => 'CERT. QUESITOS',
+        'registradores_certidao_negativa_penhor' => 'CERT. PENHOR',
+        'registradores_certidao_usucapiao' => 'CERT. USUCAPIÃO',
+        'registradores_pesquisa_qualificada' => 'PESQ. QUALIFICADA',
+        'pesquisa_previa_nacional' => 'PESQ. NACIONAL',
+        'registradores_monitor_registral' => 'MONITOR RI',
+        'registradores_eprotocolo' => 'E-PROTOCOLO',
+        // Família AppConsultaAi, fora de venda: chip NEUTRO até alguém decidir, ao abrir a venda,
+        // se a fonte afirma regularidade (Serasa) ou só descreve o bem (veiculares).
+        'serasa' => 'SERASA',
+        'veicular_base_nacional' => 'PLACA-NAC',
+        'veicular_buskar_total' => 'PLACA-DOSSIÊ',
+        'veicular_recall' => 'RECALL',
+        'veicular_fipe' => 'FIPE',
+        'veicular_proprietario_atual' => 'PLACA-DONO',
+        'veicular_agregados' => 'PLACA-FICHA',
+        'veicular_sinistro' => 'SINISTRO',
+        'veicular_renajud' => 'RENAJUD',
+        'veicular_renainf' => 'RENAINF',
+        'veicular_gravame' => 'GRAVAME',
+        'veicular_endereco_telefone_placa' => 'PLACA-END',
+        'veicular_roubo_furto' => 'ROUBO-FURTO',
+        'veicular_leilao_score' => 'LEILÃO',
+    ];
+
+    /**
+     * Veiculares por PLACA da AppConsultaAi (21/11/2026). Fora de venda; estão aqui para a ORDEM e o
+     * card genérico não repetirem a lista.
+     */
+    private const VEICULARES_PLACA = [
+        'veicular_base_nacional',
+        'veicular_buskar_total',
+        'veicular_recall',
+        'veicular_fipe',
+        'veicular_proprietario_atual',
+        'veicular_agregados',
+        'veicular_sinistro',
+        'veicular_renajud',
+        'veicular_renainf',
+        'veicular_gravame',
+        'veicular_endereco_telefone_placa',
+        'veicular_roubo_furto',
+        'veicular_leilao_score',
     ];
 
     /** Fontes de regularidade exibidas no strip agrupado da tabela (sigla compacta). */
@@ -893,6 +981,8 @@ class ResultadoDetalhePresenter
         'tjal_esaj_primeiro_grau' => 'TJAL-1',
         'tjce_esaj_primeiro_grau' => 'TJCE-1',
         'tjal_esaj_segundo_grau' => 'TJAL-2',
+        'tjal_eproc_primeiro_grau' => 'TJAL-E1',
+        'tjal_eproc_segundo_grau' => 'TJAL-E2',
         'tjce_esaj_segundo_grau' => 'TJCE-2',
         'tjac_esaj_segundo_grau' => 'TJAC-2',
         'tjam_esaj_segundo_grau' => 'TJAM-2',
@@ -1055,6 +1145,8 @@ class ResultadoDetalhePresenter
         'tjba_pje_primeiro_grau' => 'TJBA-P1',
         'tjba_projudi_primeiro_grau' => 'TJBA-J1',
         'tjba_pje_segundo_grau' => 'TJBA-P2',
+        'tjba_carteira_cnpj' => 'TJBA-CART',
+        'tjba_carteira_falencias_cnpj' => 'TJBA-FAL',
         'tjrj_eproc_primeiro_grau' => 'TJRJ-1',
         'tjrj_eproc_segundo_grau' => 'TJRJ-2',
         'tjdft_pje_primeiro_grau' => 'TJDFT-1',
@@ -1229,6 +1321,24 @@ class ResultadoDetalhePresenter
         // "origem fora do ar" dizia "o órgão oficial responsável".
         'registradores_certidao' => 'O Registro de Imóveis (Registro de Imóveis)',
         'registradores_cadeia_dominial' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_onus' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_vintenaria' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_transcricao' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_documento_arquivado' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_propriedade' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_pacto' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_condominio' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_livro3_garantias' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_livro3_auxiliar' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_situacao_juridica' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_agronegocio' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_quesitos' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_negativa_penhor' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_certidao_usucapiao' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_pesquisa_qualificada' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'pesquisa_previa_nacional' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_monitor_registral' => 'O Registro de Imóveis (Registro de Imóveis)',
+        'registradores_eprotocolo' => 'O Registro de Imóveis (Registro de Imóveis)',
         'improbidade' => 'O Conselho Nacional de Justiça (CNJ)',
         'cgu_cnc' => 'A Controladoria-Geral da União (CGU)',
         'cgu_cnc_agente_publico' => 'A Controladoria-Geral da União (CGU)',
@@ -1289,6 +1399,21 @@ class ResultadoDetalhePresenter
         // Mesma regra da linha acima: o dado nasce no Detran, mas chega por agregador. Escrever
         // "O DETRAN" daria fé pública a quem revende — e é justamente a fé pública que falta aqui.
         'confirmacao_veicular' => 'O registro de veículos consultado por placa',
+        // Família AppConsultaAi (fora de venda): base agregada, nunca o órgão nem o revendedor.
+        'serasa' => 'O bureau de crédito Serasa (base privada)',
+        'veicular_base_nacional' => 'O registro de veículos consultado por placa',
+        'veicular_buskar_total' => 'O registro de veículos consultado por placa',
+        'veicular_recall' => 'O registro de veículos consultado por placa',
+        'veicular_fipe' => 'O registro de veículos consultado por placa',
+        'veicular_proprietario_atual' => 'O registro de veículos consultado por placa',
+        'veicular_agregados' => 'O registro de veículos consultado por placa',
+        'veicular_sinistro' => 'O registro de veículos consultado por placa',
+        'veicular_renajud' => 'O registro de veículos consultado por placa',
+        'veicular_renainf' => 'O registro de veículos consultado por placa',
+        'veicular_gravame' => 'O registro de veículos consultado por placa',
+        'veicular_endereco_telefone_placa' => 'O registro de veículos consultado por placa',
+        'veicular_roubo_furto' => 'O registro de veículos consultado por placa',
+        'veicular_leilao_score' => 'O registro de veículos consultado por placa',
         // Mesma regra das duas linhas acima, e aqui não há sequer um órgão por trás para tentar
         // nomear: quem responde é uma base agregada de cadastro de pessoas físicas.
         'busca_cpf_por_nome' => 'A base de cadastro de pessoas físicas consultada por nome',
@@ -1324,6 +1449,8 @@ class ResultadoDetalhePresenter
         'tjsp_eproc_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjsp_eproc_segundo_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjal_esaj_primeiro_grau' => 'O Tribunal de Justiça de Alagoas (TJAL)',
+        'tjal_eproc_primeiro_grau' => 'O Tribunal de Justiça de Alagoas (TJAL)',
+        'tjal_eproc_segundo_grau' => 'O Tribunal de Justiça de Alagoas (TJAL)',
         'tjce_esaj_primeiro_grau' => 'O Tribunal de Justiça do Ceará (TJCE)',
         'tjac_esaj_primeiro_grau' => 'O Tribunal de Justiça do Acre (TJAC)',
         'tjam_esaj_primeiro_grau' => 'O Tribunal de Justiça do Amazonas (TJAM)',
@@ -2056,6 +2183,20 @@ class ResultadoDetalhePresenter
                 'titular_email' => $this->blocoTitularEmail($dados[$chave], $resultado->getKey()),
                 'investigativa_cpf' => $this->blocoInvestigativaCpf($dados[$chave], $resultado->getKey(), $resultado),
                 'confirmacao_veicular' => $this->blocoConfirmacaoVeicular($dados[$chave], $resultado->getKey()),
+                'serasa',
+                'veicular_base_nacional',
+                'veicular_buskar_total',
+                'veicular_recall',
+                'veicular_fipe',
+                'veicular_proprietario_atual',
+                'veicular_agregados',
+                'veicular_sinistro',
+                'veicular_renajud',
+                'veicular_renainf',
+                'veicular_gravame',
+                'veicular_endereco_telefone_placa',
+                'veicular_roubo_furto',
+                'veicular_leilao_score' => $this->blocoAppConsultaAi($chave, $dados[$chave], $resultado->getKey()),
                 'sintegra' => $this->blocoSintegra($dados[$chave], $ufFallback, $resultado->getKey()),
                 'ccc_ie' => $this->blocoCccIe($dados[$chave]),
                 'cadastro_pf' => $this->blocoCadastroPf($dados[$chave], $resultado->getKey()),
@@ -2084,6 +2225,24 @@ class ResultadoDetalhePresenter
                 'registradores_matricula',
                 'registradores_certidao',
                 'registradores_cadeia_dominial',
+                'registradores_certidao_onus',
+                'registradores_certidao_vintenaria',
+                'registradores_certidao_transcricao',
+                'registradores_documento_arquivado',
+                'registradores_certidao_propriedade',
+                'registradores_certidao_pacto',
+                'registradores_certidao_condominio',
+                'registradores_certidao_livro3_garantias',
+                'registradores_certidao_livro3_auxiliar',
+                'registradores_certidao_situacao_juridica',
+                'registradores_certidao_agronegocio',
+                'registradores_certidao_quesitos',
+                'registradores_certidao_negativa_penhor',
+                'registradores_certidao_usucapiao',
+                'registradores_pesquisa_qualificada',
+                'pesquisa_previa_nacional',
+                'registradores_monitor_registral',
+                'registradores_eprotocolo',
                 // 🔴 Fonte de DADO, nunca certidão. No `default` ela caía em `blocoCertidao`, e o
                 // vocabulário de certidão inverte o sinal deste produto: `CertidaoBadge` lê
                 // `status: "Positiva"` como dívida e carimbava **"Irregular" em vermelho** sobre o
@@ -2269,6 +2428,9 @@ class ResultadoDetalhePresenter
                 'tjsp_segundo_grau',
                 'tjrj_processos',
                 'tjrj_eproc_processos',
+                // Fora da vitrine (fechada por 403), então fora do grupo que `ehPesquisaProcessual` lê.
+                'tjal_eproc_primeiro_grau',
+                'tjal_eproc_segundo_grau',
                 'icij_offshore_leaks' => $this->blocoConsultaPublica(
                     $chave,
                     $dados[$chave],
@@ -3661,6 +3823,20 @@ class ResultadoDetalhePresenter
         'registradores_matricula' => 'Ver matrícula (PDF)',
         'registradores_certidao' => 'Ver certidão (PDF)',
         'registradores_cadeia_dominial' => 'Ver certidão (PDF)',
+        'registradores_certidao_onus' => 'Ver certidão (PDF)',
+        'registradores_certidao_vintenaria' => 'Ver certidão (PDF)',
+        'registradores_certidao_transcricao' => 'Ver certidão (PDF)',
+        'registradores_documento_arquivado' => 'Ver certidão (PDF)',
+        'registradores_certidao_propriedade' => 'Ver certidão (PDF)',
+        'registradores_certidao_pacto' => 'Ver certidão (PDF)',
+        'registradores_certidao_condominio' => 'Ver certidão (PDF)',
+        'registradores_certidao_livro3_garantias' => 'Ver certidão (PDF)',
+        'registradores_certidao_livro3_auxiliar' => 'Ver certidão (PDF)',
+        'registradores_certidao_situacao_juridica' => 'Ver certidão (PDF)',
+        'registradores_certidao_agronegocio' => 'Ver certidão (PDF)',
+        'registradores_certidao_quesitos' => 'Ver certidão (PDF)',
+        'registradores_certidao_negativa_penhor' => 'Ver certidão (PDF)',
+        'registradores_certidao_usucapiao' => 'Ver certidão (PDF)',
         'pesquisa_previa_bens' => 'Ver relatório da pesquisa (PDF)',
     ];
 
@@ -4469,6 +4645,107 @@ class ResultadoDetalhePresenter
      * ⚠️ A emissão do CRV leva tooltip obrigatório. Sem ele a data lida sozinha vira "data da
      * venda" na cabeça de quem lê, e ela não é isso — é o teto da posse do dono atual.
      */
+    /**
+     * Família AppConsultaAi (21/11/2026): Serasa e as 13 veiculares por placa. Estão FORA de venda e
+     * ganharam card em 06/12/2026 (decisão do Felipe) para nenhuma fonte registrada rodar sem
+     * aparecer no detalhe, o defeito do lote 275.
+     *
+     * Cada fonte devolve um resumo próprio, então o card é genérico e não descarta nada: escalar vira
+     * item, mapa vira itens com o rótulo do pai e lista vira lista em campos. Sem badge e com sigla
+     * neutra (`SIGLAS_DADOS`): no Serasa "Positiva" é ter restrição, e o selo certo fica para quando a
+     * fonte entrar em venda e ganhar card próprio, como o bureau da Sollos.
+     */
+    private function blocoAppConsultaAi(string $chave, array $d, int|string|null $resultadoId = null): array
+    {
+        $itens = [$this->item('Situação da busca', match ($d['status'] ?? null) {
+            'Positiva' => 'Com registro',
+            'Negativa' => 'Nada consta',
+            'INDETERMINADO' => 'Resultado indeterminado',
+            'INDISPONIVEL' => 'Indisponível',
+            default => $d['status'] ?? null,
+        })];
+        $listas = [];
+        $this->achatarAppConsultaAi($d, '', $itens, $listas);
+
+        return $this->bloco(
+            $chave,
+            $this->nomeFonte($chave),
+            null,
+            $itens,
+            $listas,
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, $chave, $d),
+            'Consulta em base privada, sem fé pública e sem documento anexável.',
+        );
+    }
+
+    /** Campos do envelope da fonte que já têm lugar próprio no card (ou nenhum). */
+    private const APPCONSULTAAI_FORA_DO_CARD = ['status', 'mensagem', 'nada_consta', 'comprovante', 'comprovante_url', 'comprovante_sintetico', 'comprovante_excluido_em', 'site_receipt', 'site_receipts'];
+
+    /**
+     * @param  list<array<string,mixed>>  $itens
+     * @param  list<array<string,mixed>>  $listas
+     */
+    private function achatarAppConsultaAi(array $d, string $prefixo, array &$itens, array &$listas): void
+    {
+        foreach ($d as $campo => $valor) {
+            $campo = (string) $campo;
+            if ($valor === null || $valor === [] || str_starts_with($campo, '_')
+                || ($prefixo === '' && in_array($campo, self::APPCONSULTAAI_FORA_DO_CARD, true))) {
+                continue;
+            }
+            $rotulo = ($prefixo === '' ? '' : $prefixo.': ').$this->rotuloDeCampo($campo);
+            if (! is_array($valor)) {
+                $itens[] = $this->item($rotulo, $valor);
+            } elseif (! array_is_list($valor)) {
+                $this->achatarAppConsultaAi($valor, $rotulo, $itens, $listas);
+            } else {
+                $listas[] = $this->lista($rotulo, array_map(
+                    fn ($linha) => is_array($linha) ? $this->camposEmLinha($this->camposPlanos($linha)) : (string) $this->texto($linha),
+                    $valor,
+                ));
+            }
+        }
+    }
+
+    /**
+     * Uma linha de registro em `rótulo => escalar`, descendo nos mapas aninhados (o rótulo do pai vai
+     * na frente) e juntando listas por vírgula: `camposEmLinha()` descarta o que não é escalar.
+     *
+     * @return array<string, mixed>
+     */
+    private function camposPlanos(array $linha, string $prefixo = ''): array
+    {
+        $campos = [];
+        foreach ($linha as $campo => $valor) {
+            $rotulo = ($prefixo === '' ? '' : $prefixo.' ').$this->rotuloDeCampo((string) $campo);
+            if (! is_array($valor)) {
+                $campos[$rotulo] = $valor;
+            } elseif (! array_is_list($valor)) {
+                $campos += $this->camposPlanos($valor, $rotulo);
+            } else {
+                $campos[$rotulo] = implode(', ', array_filter(array_map(
+                    fn ($v) => is_array($v) ? implode(' ', array_filter(array_map(fn ($x) => is_scalar($x) ? (string) $x : null, $v))) : $this->texto($v),
+                    $valor,
+                )));
+            }
+        }
+
+        return $campos;
+    }
+
+    /** `ano_modelo` → "Ano modelo"; siglas conhecidas em caixa alta. */
+    private function rotuloDeCampo(string $campo): string
+    {
+        $texto = ucfirst(str_replace('_', ' ', $campo));
+
+        return (string) preg_replace_callback(
+            '/\b(uf|cpf|cnpj|fipe|renavam|renajud|renainf|crv|ipva|cep)\b/i',
+            fn ($m) => strtoupper($m[1]),
+            $texto,
+        );
+    }
+
     private function blocoConfirmacaoVeicular(array $d, int|string|null $resultadoId = null): array
     {
         // Resultado já gravado guarda o enum cru do bot (`EM_CIRCULACAO`). A tradução é de leitura:
@@ -6894,8 +7171,9 @@ class ResultadoDetalhePresenter
             // como saber se o silêncio é normal. A previsão foi congelada no protocolo pela própria
             // fonte (em horas ÚTEIS), não é recalculada aqui.
             $this->item('Previsão de entrega', $this->previsaoEntrega($chave, $d)),
-            $this->item('Matrícula', $identificadores['matricula'] ?? null),
-            $this->item('Cartório', $dados['cartorio'] ?? null),
+            // O monitor registral grava matrícula e cartório na RAIZ do bloco.
+            $this->item('Matrícula', $identificadores['matricula'] ?? $d['matricula'] ?? null),
+            $this->item('Cartório', $dados['cartorio'] ?? $d['cartorio'] ?? null),
             // Certidão de inteiro teor: o código de conferência da assinatura no ONR, extraído da
             // camada de texto do PDF. É a PROVA de fé pública, e é o que permite conferir o
             // documento sem abri-lo — quem recebe a certidão por fora (anexo de processo, e-mail
@@ -7637,7 +7915,7 @@ class ResultadoDetalhePresenter
 
         return match ($chave) {
             'cnd_federal' => 'CND Federal (Receita/PGFN)',
-            'cnd_estadual' => 'CND Estadual: InfoSimples (SEFAZ'.$sufixoUf.')',
+            'cnd_estadual' => 'CND Estadual (SEFAZ'.$sufixoUf.')',
             'cnd_estadual_propria' => 'CND Estadual: própria (SEFAZ'.$sufixoUf.')',
             'cnd_municipal' => 'CND Municipal'.($uf ? ' ('.strtoupper($uf).')' : ''),
             'cnd_estadual_direta_mg' => 'CND Estadual (SEFAZ-MG)',

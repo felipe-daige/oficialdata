@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-06
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -539,6 +539,8 @@ têm a mesma proteção.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-12-06 — [x] O lote dos produtos das telas próprias (11 certidões por tipo, quesitos, penhor, usucapião, pesquisa qualificada, nacional, monitor, e-Protocolo) abria VAZIO: o pedido grava o bloco sob a própria chave e ela não estava na `ResultadoDetalhePresenter::ORDEM`. Agora têm card (mesmo da cadeia dominial, protocolo do pedido, matrícula e cartório do monitor) e sigla neutra na fita. Nenhum pedido pago tinha passado por elas. Guarda: `TodaFonteRenderizavelTest`.
 
 - 2026-12-01 — [x] Sistema das certidões por tipo (F2a): tela `/app/consultas/certidoes-imovel`, preço do cartório ao vivo, débito único, pedido pago uma vez e entrega pela conferência do inteiro teor; só modo tabelado; portão `CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_HABILITADO` fechado. [Sistema](produtos-novos.md)
 - 2026-12-01 — [x] Robô das certidões por tipo (NO AR 19:07, PR #99) (ônus, vintenária, transcrição, documento arquivado, propriedade, pacto, condomínio, Livro 3, situação jurídica, agronegócio): `/onr/certidao-tipo/{preparar,pedido,orcamento,estado}`, 20 combinações provadas ao vivo a R$ 0, pedido atrás de `RPA_ONR_CERTIDAO_TIPOS_PERMITIR`; imagem `rpa-20261201-onr-b-amd64`. Falta o lado Laravel. [Medição e rotas](produtos-novos.md)

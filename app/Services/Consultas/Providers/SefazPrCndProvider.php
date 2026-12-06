@@ -6,7 +6,8 @@ use App\Services\Captcha\CapSolver;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Support\Documento;
-use App\Support\ProxyResidencial;
+use App\Support\Egresso\Egresso;
+use App\Support\Egresso\Saida;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
@@ -68,7 +69,8 @@ class SefazPrCndProvider implements ConsultaProvider
         // 🔴 **A saída residencial NÃO serve ao PR, e isso foi medido em 31/10/2026.** O nosso
         // fornecedor recusa tunelar `.gov.br` — `CONNECT tunnel failed, 403` em todo host do
         // domínio, enquanto `.jus.br` e `.org` passam. O portal do PR é `.gov.br`, então o token e
-        // o pedido saem DIRETO, e o token é `ProxyLess`.
+        // o pedido saem DIRETO, e o token é `ProxyLess`. A decisão mora no catálogo de
+        // egresso (`Egresso\Catalogo`, ponto `sefaz_pr_cnd`), como a de toda saída.
         //
         // ⚠️ Isso é contingência, não escolha: a reprovação de token de datacenter que motivou o
         // caminho residencial foi medida no Projudi do **TJPR** (`.jus.br`), e extrapolá-la para
@@ -77,10 +79,10 @@ class SefazPrCndProvider implements ConsultaProvider
         // EGRESSO, não código. Ligar `exige_residencial` força o caminho pelo proxy, para o dia em
         // que houver uma saída que alcance `.gov.br`.
         $sessao = 'sefaz-pr-'.substr(hash('sha256', $documento.now()->format('YmdH')), 0, 10);
-        $residencial = (bool) config('consultas.providers.sefaz_pr.exige_residencial', false);
-        $egresso = $residencial ? ProxyResidencial::campos($sessao) : null;
+        $saida = Egresso::para('sefaz_pr_cnd', $sessao);
+        $egresso = $saida->campos();
 
-        if ($residencial && $egresso === null) {
+        if ($saida->recusa()) {
             return $this->falha('retry', 0,
                 'A certidão do Paraná está configurada para exigir saída residencial, que não está disponível.');
         }
@@ -99,7 +101,7 @@ class SefazPrCndProvider implements ConsultaProvider
                 price: $custo);
         }
 
-        $cliente = $this->cliente($residencial ? $sessao : '', $token);
+        $cliente = $this->cliente($saida, $token);
         $pedido = ['cpf' => null, 'cnpj' => null, 'tokenRequisicao' => null, 'novaCertidao' => $this->novaCertidao()];
         $pedido[$tipo] = $documento;
 
@@ -467,7 +469,7 @@ class SefazPrCndProvider implements ConsultaProvider
         return (bool) config('consultas.providers.sefaz_pr.nova_certidao', false);
     }
 
-    private function cliente(string $sessao, string $token): PendingRequest
+    private function cliente(Saida $saida, string $token): PendingRequest
     {
         $cliente = Http::timeout((int) config('consultas.providers.sefaz_pr.timeout', 60))
             ->asJson()
@@ -480,14 +482,10 @@ class SefazPrCndProvider implements ConsultaProvider
                     'OficialData/1.0 (+https://oficialdata.com.br)'),
             ]);
 
-        // 🔴 MESMO egresso do token, senão a origem recusa por reputação do IP. Com `$sessao`
-        // vazia o pedido sai direto, que é o caso do PR enquanto a residencial não alcançar
-        // `.gov.br` — ver o comentário em `consultar()`.
-        if ($sessao !== '' && ($proxy = ProxyResidencial::url($sessao)) !== null) {
-            $cliente = $cliente->withOptions(['proxy' => $proxy]);
-        }
-
-        return $cliente;
+        // 🔴 MESMO egresso do token (a mesma `Saida`, com a mesma sessão), senão a origem recusa por
+        // reputação do IP. Direta, o pedido sai sem proxy, que é o caso do PR enquanto a residencial
+        // não alcançar `.gov.br` (ver o comentário em `consultar()`).
+        return $saida->aplicar($cliente);
     }
 
     /** @param  array<string, mixed>  $corpo */

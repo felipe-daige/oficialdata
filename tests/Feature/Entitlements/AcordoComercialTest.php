@@ -154,13 +154,15 @@ it('preserva cortesia legada já concedida e usa tabela quando custo é desconhe
     expect(app(CatalogoFontesAvulsas::class)->precificar(['crf_fgts'], $this->donoAcordo->id)['total'])->toBe(0.4); // Sem custo conhecido, conserva a tabela da fonte.
 });
 
-it('repassa cotação real de cartório sem margem também na API do acordo ao custo', function () {
+it('repassa cotação real de cartório sem margem no acordo ao custo; a API soma só o piso da chamada', function () {
+    // Decisão do Felipe (06/12/2026): na API o acordo ao custo MANTÉM o piso de R$ 0,30 por chamada
+    // (`api.preco_consulta`). A tela repassa o custo puro; a API, custo + piso.
     $this->actingAs($this->adminAcordo)->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
     $this->mock(\App\Services\Consultas\Cartorio\CotacaoRiDigital::class)->shouldReceive('emolumento')->andReturn(23.08);
     $alvo = ['documento' => '19131243000197', 'imovel_matricula' => '21916', 'imovel_cartorio' => '1', 'imovel_municipio' => 'Taquaritinga', 'imovel_uf' => 'SP'];
-    foreach ([null, 'api'] as $canal) {
+    foreach ([[null, 23.56], ['api', 23.86]] as [$canal, $esperado]) {
         $preco = app(CatalogoFontesAvulsas::class)->precificar(['registradores_matricula'], $this->donoAcordo->id, $alvo + ['canal' => $canal]);
-        expect($preco['total'])->toBe(23.56);
+        expect($preco['total'])->toBe($esperado);
     }
 });
 

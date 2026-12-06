@@ -2995,58 +2995,58 @@ return [
         'certidao_tjes_civel_2g' => [
             'descricao' => 'Certidão Negativa CÍVEL do TJES na 2ª instância (Tribunal). Complementa a de 1ª instância, que não alcança o Tribunal. PF e PJ.',
             'uf_escopo' => ['ES'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Só negativa · 2º grau', 'peso' => 4, 'texto' => 'A negativa de 1ª instância não cobre o Tribunal, nem o contrário. O 2º grau do ES não tem a opção "todas": cível e criminal são duas emissões. Recusa por homonímia não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
+            'especificidades' => [['rotulo' => 'Só negativa, 2º grau', 'peso' => 4, 'texto' => 'A negativa de 1ª instância não cobre o Tribunal, nem o contrário. O 2º grau do ES não tem a opção "todas": cível e criminal são duas emissões. Recusa por homonímia não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
         ],
         'certidao_tjes_criminal_2g' => [
             'descricao' => 'Certidão Negativa CRIMINAL do TJES na 2ª instância (Tribunal). Não cobre execução penal (SEEU) nem o 1º grau. PF e PJ.',
             'uf_escopo' => ['ES'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Só negativa · 2º grau', 'peso' => 4, 'texto' => 'Cobertura criminal do estado exige esta chave MAIS a de 1ª instância; execução penal do SEEU fica fora das duas. Recusa de emissão, inclusive por homonímia, não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
+            'especificidades' => [['rotulo' => 'Só negativa, 2º grau', 'peso' => 4, 'texto' => 'Cobertura criminal do estado exige esta chave MAIS a de 1ª instância; execução penal do SEEU fica fora das duas. Recusa de emissão, inclusive por homonímia, não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
         ],
 
         'certidao_tjto_civel_1g' => [
             'descricao' => 'Certidão Cível do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_criminal_1g' => [
             'descricao' => 'Certidão Criminal do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_falencia_1g' => [
             'descricao' => 'Certidão Falência e Recuperações do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_execucao_fiscal_1g' => [
             'descricao' => 'Certidão Execuções Fiscais do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_geral_1g' => [
             'descricao' => 'Certidão Geral do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_tutela_curatela_1g' => [
             'descricao' => 'Certidão Tutela e Curatela do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_civel_2g' => [
             'descricao' => 'Certidão Cível do TJTO, 2º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_criminal_2g' => [
             'descricao' => 'Certidão Criminal do TJTO, 2º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_geral_2g' => [
             'descricao' => 'Certidão Geral do TJTO, 2º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'tjba_carteira_cnpj' => [
             'descricao' => 'Descoberta adicional por CNPJ na certidão cível de primeiro grau: polos ativo/passivo, sem movimentos. Não representa carteira integral do TJBA.',
@@ -3072,24 +3072,27 @@ return [
          * um de 2012 da MESMA vara pelo e-SAJ: a leitura por número cobre os dois, a descoberta por
          * documento só o e-SAJ.
          */
+        // TJAM e TJCE: a cobertura parcial pesa PESO_REQUISITO, abaixo do "Não é certidão" (decisão de
+        // 06/12/2026). Com peso 5 ela tomava a única vaga do card e o aviso de que a pesquisa não é
+        // certidão ia para o "+N".
         'tjam_esaj_primeiro_grau' => [
             'descricao' => 'Processos do 1º grau do Amazonas no e-SAJ, por CPF/CNPJ. Esta base responde pela origem 0001 (Fórum de Manaus); o tribunal mantém acervo em outro sistema, que esta busca não alcança.',
             'uf_escopo' => ['AM'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Base parcial do tribunal', 'peso' => 5, 'nivel' => 'atencao',
+            'especificidades' => [['rotulo' => 'Base parcial', 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO, 'nivel' => 'atencao',
                 'texto' => 'Medido em 02/11/2026: processos de origem 1000 e de comarcas do interior não estão nesta base, e não há fonte PJe do TJAM, numa amostra de 300 publicações recentes do tribunal, apenas 9,3% caem na origem coberta. Nada consta aqui NÃO é prova de ausência no Amazonas.',
                 'leitura' => 'Relação do acervo e-SAJ do Fórum de Manaus; o restante do tribunal não é coberto por esta fonte.']],
         ],
         'tjam_esaj_segundo_grau' => [
             'descricao' => 'Processos do 2º grau do Amazonas no e-SAJ, por CPF/CNPJ.',
             'uf_escopo' => ['AM'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Base parcial do tribunal', 'peso' => 5, 'nivel' => 'atencao',
+            'especificidades' => [['rotulo' => 'Base parcial', 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO, 'nivel' => 'atencao',
                 'texto' => 'A restrição de base medida no 1º grau em 02/11/2026 recomenda a mesma cautela aqui: nada consta não é prova de ausência no tribunal enquanto o outro acervo do TJAM não tiver fonte própria.',
                 'leitura' => 'Relação do acervo e-SAJ de segundo grau; outros sistemas do tribunal não entram.']],
         ],
         'tjce_esaj_primeiro_grau' => [
             'descricao' => 'Processos do 1º grau do Ceará no e-SAJ, por CPF/CNPJ. O tribunal mantém um segundo acervo no PJe, lido por número mas fora da busca por documento.',
             'uf_escopo' => ['CE'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Sem o acervo do PJe', 'peso' => 5, 'nivel' => 'atencao',
+            'especificidades' => [['rotulo' => 'Sem o acervo do PJe', 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO, 'nivel' => 'atencao',
                 'texto' => 'Medido em 02/11/2026: processo de 2026 na 1ª Vara Cível de Fortaleza foi localizado pelo PJe e um de 2012 da mesma vara pelo e-SAJ. A leitura por número cobre os dois sistemas; esta busca por documento cobre só o e-SAJ, então processo novo da capital pode não aparecer. Nada consta aqui não é prova de ausência no Ceará.',
                 'leitura' => 'Relação do acervo e-SAJ de primeiro grau; o acervo do PJe do Ceará não entra nesta busca.']],
         ],
@@ -3152,7 +3155,7 @@ return [
         'tjpa_processos_primeiro_grau' => [
             'descricao' => 'Processos da Consulta Unificada do TJPA por CPF/CNPJ ou número, com partes, classe, vara e valor da causa.',
             'uf_escopo' => ['PA'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Lista parcial por documento', 'peso' => 4,
+            'especificidades' => [['rotulo' => 'Lista parcial', 'peso' => 4,
                 'texto' => 'Por CPF/CNPJ a consulta pública entrega 10 processos por passagem; o total do acervo é informado no resultado. Por número, a ficha vem completa. Processos em segredo de justiça não aparecem.',
                 'leitura' => 'Relação de processos públicos da Consulta Unificada do Pará; por documento, os primeiros 10 com o total declarado.']],
         ],
@@ -3276,14 +3279,14 @@ return [
         'tjrn_pje_primeiro_grau' => [
             'descricao' => 'Processos do PJe de 1º grau do Rio Grande do Norte por CNPJ ou número.',
             'uf_escopo' => ['RN'], 'tipos_pessoa' => ['PJ'],
-            'especificidades' => [['rotulo' => 'Até 2.000 por consulta', 'peso' => 3,
+            'especificidades' => [['rotulo' => 'Até 2.000 processos', 'peso' => 3,
                 'texto' => 'A consulta pública devolve até 2.000 processos por pesquisa e o tribunal limita o ritmo de acesso, então a busca faz uma pesquisa só. Acima disso, a lista sai marcada como incompleta. Sigilosos não aparecem.',
                 'leitura' => 'Relação de processos públicos do PJe de primeiro grau do Rio Grande do Norte; acima de 2.000, lista incompleta.']],
         ],
         'tjrn_pje_segundo_grau' => [
             'descricao' => 'Processos do PJe de 2º grau do Rio Grande do Norte por CNPJ ou número.',
             'uf_escopo' => ['RN'], 'tipos_pessoa' => ['PJ'],
-            'especificidades' => [['rotulo' => 'Até 2.000 por consulta', 'peso' => 3,
+            'especificidades' => [['rotulo' => 'Até 2.000 processos', 'peso' => 3,
                 'texto' => 'A consulta pública devolve até 2.000 processos por pesquisa e o tribunal limita o ritmo de acesso, então a busca faz uma pesquisa só. Acima disso, a lista sai marcada como incompleta. Sigilosos não aparecem.',
                 'leitura' => 'Relação de processos públicos do PJe de segundo grau do Rio Grande do Norte; acima de 2.000, lista incompleta.']],
         ],
@@ -4733,7 +4736,7 @@ return [
             'descricao' => 'Processos da Justiça Federal do Rio de Janeiro (1º grau, eproc) em que o CNPJ figura como parte.',
             'uf_escopo' => ['RJ'], 'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
-                'rotulo' => 'CNPJ exato; entes públicos podem faltar',
+                'rotulo' => 'Só CNPJ exato',
                 // Abaixo do "Não é certidão" (4), que é o primeiro chip de toda fonte processual.
                 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
@@ -4747,7 +4750,7 @@ return [
             'descricao' => 'Processos da Justiça Federal do Espírito Santo (1º grau, eproc) em que o CNPJ figura como parte.',
             'uf_escopo' => ['ES'], 'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
-                'rotulo' => 'CNPJ exato; entes públicos podem faltar',
+                'rotulo' => 'Só CNPJ exato',
                 // Abaixo do "Não é certidão" (4), que é o primeiro chip de toda fonte processual.
                 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
@@ -4761,7 +4764,7 @@ return [
             'descricao' => 'Processos do TRF2 (2º grau, eproc: recursos de RJ e ES) em que o CNPJ figura como parte.',
             'uf_escopo' => ['RJ', 'ES'], 'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
-                'rotulo' => 'CNPJ exato; entes públicos podem faltar',
+                'rotulo' => 'Só CNPJ exato',
                 // Abaixo do "Não é certidão" (4), que é o primeiro chip de toda fonte processual.
                 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
@@ -4776,8 +4779,9 @@ return [
                 .'figura como parte. O tribunal mantém em outro sistema o acervo anterior ao eproc, '
                 .'que esta busca por documento não alcança.',
             'especificidades' => [[
-                'rotulo' => 'Sem o acervo anterior ao eproc',
-                'peso' => 5,
+                'rotulo' => 'Sem acervo pré-eproc',
+                // Abaixo do "Não é certidão" (decisão de 06/12/2026): no card cabe UM chip.
+                'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
                 'texto' => 'Medido em 02/11/2026: o sistema antigo do TJRJ (processos numerados `0…`, '
                     .'inclusive de anos como 2008) responde quando já se tem o número do processo, mas '
@@ -4791,8 +4795,9 @@ return [
             'descricao' => 'Processos do 2º grau do TJRJ no acervo eletrônico (eproc) em que o CPF/CNPJ '
                 .'figura como parte.',
             'especificidades' => [[
-                'rotulo' => 'Sem o acervo anterior ao eproc',
-                'peso' => 5,
+                'rotulo' => 'Sem acervo pré-eproc',
+                // Abaixo do "Não é certidão" (decisão de 06/12/2026): no card cabe UM chip.
+                'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
                 'texto' => 'A mesma ressalva do 1º grau vale aqui: o acervo do Rio anterior ao eproc não '
                     .'é pesquisável por CPF/CNPJ. Em 02/11/2026 a busca por CPF neste grau voltou vazia '
@@ -5016,7 +5021,7 @@ return [
                 .'se há processos com potencial de gerar inelegibilidade, no PJe e no eproc.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
-                'rotulo' => 'MG · só pessoa física',
+                'rotulo' => 'MG, só PF',
                 'peso' => 3,
                 'texto' => 'É a certidão que o candidato junta ao registro de candidatura. O TRF6 só a '
                     .'oferece para CPF. Cobre os dois sistemas do tribunal (PJe e eproc); a certidão '
@@ -5341,7 +5346,7 @@ return [
             'uf_escopo' => ['SP', 'MS'],
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
-                'rotulo' => 'SP e MS · só criminal',
+                'rotulo' => 'SP e MS, só criminal',
                 'peso' => 3,
                 'texto' => 'Feitos criminais distribuídos contra o consultado na Justiça Federal de São '
                     .'Paulo e Mato Grosso do Sul, pessoa física ou jurídica. É certidão de distribuição, '
@@ -5355,7 +5360,7 @@ return [
             'uf_escopo' => ['SP', 'MS'],
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
-                'rotulo' => 'SP e MS · só pessoa física',
+                'rotulo' => 'SP e MS, só PF',
                 'peso' => 3,
                 'texto' => 'É a certidão que o candidato junta ao registro de candidatura. O TRF3 só a '
                     .'emite para CPF. A certidão eleitoral unificada da Justiça Federal (regiões 1 a 5) '

@@ -944,3 +944,50 @@ it('sem divergência entre o local consultado e a sede, o card não ganha aviso 
 
     expect(bloco($blocos, 'sintegra')['ressalvas_leitura'] ?? [])->toBe([]);
 });
+
+it('família AppConsultaAi: card genérico mostra lista e mapa aninhado, sem selo nem fornecedor', function () {
+    // Fora de venda desde 21/11/2026; card desde 06/12/2026. O genérico não pode descartar o que a
+    // fonte resumiu: a lista de preços da FIPE e o score aninhado do Serasa são o produto.
+    $blocos = (new ResultadoDetalhePresenter)->blocos(resultadoComDados([
+        'veicular_fipe' => ['status' => 'Positiva', 'precos' => [
+            ['modelo' => 'Gol 1.0', 'ano_modelo' => '2015', 'valor_fipe' => 'R$ 30.000,00'],
+        ]],
+        'serasa' => ['status' => 'Positiva', 'nada_consta' => false, 'score' => ['valor' => 512, 'faixa' => 'Médio'],
+            'mensagem' => 'Restrições encontradas no bureau: 2 apontamento(s).'],
+    ]));
+
+    $fipe = bloco($blocos, 'veicular_fipe');
+    expect($fipe['titulo'])->toBe('Veículo pela placa: Tabela FIPE')
+        ->and($fipe['badge'])->toBeNull()
+        ->and(collect($fipe['itens'])->keyBy('label')->get('Situação da busca')['valor'])->toBe('Com registro')
+        ->and($fipe['listas'][0]['titulo'])->toBe('Precos')
+        ->and($fipe['listas'][0]['linhas'][0])->toBe('Modelo: Gol 1.0 · Ano modelo: 2015 · Valor FIPE: R$ 30.000,00');
+
+    $serasa = bloco($blocos, 'serasa');
+    $itens = collect($serasa['itens'])->keyBy('label');
+    expect($serasa['titulo'])->not->toContain('AppConsultaAi')
+        ->and($serasa['badge'])->toBeNull()
+        ->and($itens->get('Score: Valor')['valor'])->toBe('512')
+        ->and($itens->get('Score: Faixa')['valor'])->toBe('Médio')
+        ->and($itens->has('Nada consta'))->toBeFalse()
+        ->and($serasa['mensagem'])->toContain('2 apontamento');
+});
+
+it('pedido das telas próprias do RI aparece no lote: protocolo da certidão por tipo, matrícula do monitor', function () {
+    // O pedido cria um lote com o bloco sob a própria chave; até 06/12/2026 o lote abria vazio.
+    $blocos = (new ResultadoDetalhePresenter)->blocos(resultadoComDados([
+        'registradores_certidao_onus' => ['status' => 'Em andamento', 'status_consulta' => 'EM_EMISSAO',
+            'mensagem' => 'Pedido enviado ao cartório.', 'identificadores' => ['numero_pedido' => 'P26120127133D']],
+        'registradores_monitor_registral' => ['status_consulta' => 'ENVIANDO', 'mensagem' => 'Enviando o pedido de monitoramento ao cartório.',
+            'matricula' => '21916', 'cartorio' => '1º RI de Taquaritinga/SP'],
+    ]));
+
+    $onus = bloco($blocos, 'registradores_certidao_onus');
+    expect($onus)->not->toBeNull()
+        ->and(collect($onus['itens'])->keyBy('label')->get('Protocolo do pedido')['valor'])->toBe('P26120127133D')
+        ->and($onus['mensagem'])->toBe('Pedido enviado ao cartório.');
+
+    $monitor = collect(bloco($blocos, 'registradores_monitor_registral')['itens'])->keyBy('label');
+    expect($monitor->get('Matrícula')['valor'])->toBe('21916')
+        ->and($monitor->get('Cartório')['valor'])->toBe('1º RI de Taquaritinga/SP');
+});
