@@ -147,6 +147,9 @@ beforeEach(function () {
     config()->set('advocacia.email_solicitante', 'teste@example.test');
     // Mesma razão: o TJMS (portal eproc) recusa com a sessão gov.br caída, e o `app-test` não tem sessão.
     \App\Services\Rpa\SessaoEprocGovbr::registrarViva('tjms', '2099-01-01T00:00:00-03:00');
+    // E a saída residencial: a CEAT Digital direta (e outras portas de TRT) só se aplica com ela de
+    // pé, como em produção; o phpunit a trava desligada desde 05/12/2026.
+    config()->set('rpa.proxy_residencial.ativo', true);
 });
 
 it('toda consulta que depende de município, endereço ou abertura está declarada', function () {

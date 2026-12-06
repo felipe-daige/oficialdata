@@ -14,7 +14,9 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
  */
 beforeEach(function () {
     Cache::flush();
-    config(['consultas.providers.esaj.portais.tjms.custo_captcha' => 0.01]);
+    // O SPU sai pelo caminho próprio (canário público) como em produção; o phpunit força a revenda.
+    config(['consultas.providers.esaj.portais.tjms.custo_captcha' => 0.01,
+        'consultas.spu_dados_imoveis_provider' => 'spu_cadastro']);
 });
 
 it('fonte do canário de site simples verifica de graça pelo alvo dela', function () {
