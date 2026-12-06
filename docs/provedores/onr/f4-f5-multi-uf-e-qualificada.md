@@ -142,6 +142,15 @@ um estado, com o débito e a devolução no pedido de cima, como o relatório de
 - Portão: `CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO` (padrão `false`, tela 404) e `..._SOMENTE_ADMIN`
   (padrão `true`). O card do catálogo segue "Em breve": ao abrir, ligar o card à tela (como as certidões por tipo).
 - Testes: `tests/Feature/Advocacia/PesquisaNacionalTest.php` (14). Nenhum ato pago para construir.
+- **API pública (05/12/2026):** `EspecificacaoPesquisaPreviaNacional` (rotas próprias, abre com a tela) e
+  `Api\V1\PesquisaNacionalApiController`. `POST /v1/orcamento/pesquisa-previa-nacional` (`ufs` opcional; sem ele,
+  todos com valor) devolve taxa, valor por estado, total e `versao`, R$ 0. `POST /v1/consultas/pesquisa-previa-nacional`
+  (`cpf_cnpj`, `nome` obrigatório para CPF, `ufs`, `versao`) chama `confirmar(..., canal api)`: preço do canal API
+  (`precos($dono, 'api')`), marca `correlacao.canal`, chave nova por chamada (o retry fica com `api.idempotencia`).
+  Saldo curto `402`, versão velha ou estado sem valor `409`. `GET /v1/consultas/pesquisa-previa-nacional/{pedido}`
+  (`202` processando, `200` concluída) lista cada estado com `situacao`, `protocolo` (o lote) e `consultar_em`; o
+  resultado do estado sai pelo GET comum da prévia. Pedido da tela não aparece na API. Sem webhook (os lotes são
+  `previa_nacional`). Testes: `tests/Feature/Api/PesquisaNacionalApiTest.php` (9).
 
 ### Invariantes da F4
 

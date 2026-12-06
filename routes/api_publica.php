@@ -106,6 +106,18 @@ Route::prefix('v1')
                 ->where('protocolo', '[0-9]+')->middleware("api.escopo:{$slugCadeia}")->name('consultas.cadeia.cancelar');
         }
 
+        // Pesquisa Prévia NACIONAL (05/12/2026): orçamento na hora, pedido com a versão e acompanhamento do pedido.
+        $nacional = $catalogoRotas->porSlug(\App\Http\Controllers\Api\V1\PesquisaNacionalApiController::SLUG);
+        if ($nacional !== null && $catalogoRotas->roteavel($nacional)) {
+            $slugNac = $nacional->slug();
+            $ctrlNac = \App\Http\Controllers\Api\V1\PesquisaNacionalApiController::class;
+            Route::post("/orcamento/{$slugNac}", [$ctrlNac, 'orcar'])->middleware("api.escopo:{$slugNac}")->name("orcamento.{$slugNac}");
+            Route::post("/consultas/{$slugNac}", [$ctrlNac, 'pedir'])
+                ->middleware(["api.escopo:{$slugNac}", 'api.idempotencia'])->name("consultas.{$slugNac}");
+            Route::get("/consultas/{$slugNac}/{id}", [$ctrlNac, 'ver'])
+                ->where('id', '[0-9]+')->middleware("api.escopo:{$slugNac}")->name("consultas.{$slugNac}.ver");
+        }
+
         // Certidões por tipo do RI Digital (05/12/2026): cotação no robô (R$ 0), leitura da cotação e pedido com a versão.
         $certidoesTipo = array_filter($catalogoRotas->todas(),
             fn ($spec) => $spec instanceof \App\Services\Api\EspecificacaoCertidaoRiTipo && $catalogoRotas->roteavel($spec));
