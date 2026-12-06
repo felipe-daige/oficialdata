@@ -14,9 +14,9 @@ class SemaforoImovel
 {
     public const TEXTO_VERDE = 'Não encontramos impedimento nas bases consultadas e na leitura da matrícula. Confira o checklist antes de assinar.';
 
-    private const ONUS_VERMELHO = ['penhora', 'arresto', 'sequestro', 'indisponibilidade', 'inalienabilidade', 'compromisso_compra_venda'];
+    public const ONUS_VERMELHO = ['penhora', 'arresto', 'sequestro', 'indisponibilidade', 'inalienabilidade', 'compromisso_compra_venda'];
 
-    private const ONUS_AMARELO = ['hipoteca', 'alienacao_fiduciaria', 'usufruto'];
+    public const ONUS_AMARELO = ['hipoteca', 'alienacao_fiduciaria', 'usufruto'];
 
     private const PREFEITURA_VERMELHO = ['geosampa_tombamento', 'geosampa_desapropriacao'];
 

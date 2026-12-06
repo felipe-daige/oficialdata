@@ -18,7 +18,8 @@ use App\Models\RelatorioPedido;
  * Fatos (`$f`): tipo_pessoa, aluguel, cadastral_irregular (texto|null), credito {situacao, score,
  * faixa, negativacoes, valor_negativado}, ccf {situacao}|null, restricoes_socios {situacao}|null,
  * renda {situacao, valor}|null (PJ: null), locacao {reu, sem_polo}, outros_reu,
- * itens[] {chave, rotulo, grupo, situacao} (protesto, dívida, TJ, trabalhista e o que não respondeu).
+ * itens[] {chave, rotulo, grupo, situacao} (protesto, dívida, TJ, trabalhista e o que não respondeu),
+ * papel ('pretendente' padrão, ou 'fiador': a mesma regra lida para a pessoa do fiador, sem sugestão).
  */
 class ParecerLocacao
 {
@@ -31,6 +32,7 @@ class ParecerLocacao
         $vermelho = [];
         $amarelo = [];
         $aluguel = max(0.0, (float) ($f['aluguel'] ?? 0));
+        $papel = ($f['papel'] ?? 'pretendente') === 'fiador' ? 'fiador' : 'pretendente';
 
         if (filled($f['cadastral_irregular'] ?? null)) {
             $vermelho[] = 'Situação cadastral irregular: '.$f['cadastral_irregular'];
@@ -38,13 +40,13 @@ class ParecerLocacao
 
         $loc = (array) ($f['locacao'] ?? []);
         if ((int) ($loc['reu'] ?? 0) > 0) {
-            $vermelho[] = 'Ação de despejo ou cobrança de aluguel contra o pretendente: '.(int) $loc['reu'].' processo(s)';
+            $vermelho[] = "Ação de despejo ou cobrança de aluguel contra o {$papel}: ".(int) $loc['reu'].' processo(s)';
         }
         if ((int) ($loc['sem_polo'] ?? 0) > 0) {
-            $amarelo[] = 'Ação de locação em que a origem não informou o polo: '.(int) $loc['sem_polo'].' processo(s): verificar se o pretendente é réu';
+            $amarelo[] = 'Ação de locação em que a origem não informou o polo: '.(int) $loc['sem_polo']." processo(s): verificar se o {$papel} é réu";
         }
         if ((int) ($f['outros_reu'] ?? 0) > 0) {
-            $amarelo[] = 'Outro processo cível em que o pretendente pode ser réu: '.(int) $f['outros_reu'];
+            $amarelo[] = "Outro processo cível em que o {$papel} pode ser réu: ".(int) $f['outros_reu'];
         }
 
         if (($f['ccf']['situacao'] ?? null) === LeitorResultados::POSITIVA) {
@@ -67,7 +69,7 @@ class ParecerLocacao
                     $amarelo[] = 'Renda presumida de '.number_format($multiplo, 1, ',', '.').'× o aluguel (mínimo '.number_format($minimo, 0).'×)';
                 }
             } else {
-                $amarelo[] = 'A base não estimou a renda do pretendente: peça comprovante de renda';
+                $amarelo[] = "A base não estimou a renda do {$papel}: peça comprovante de renda";
             }
         }
 
@@ -105,7 +107,7 @@ class ParecerLocacao
             'rotulo' => self::rotulo($cor),
             'gatilhos' => $gatilhos,
             'renda_multiplo' => $multiplo,
-            'sugestao' => $cor === RelatorioPedido::SEMAFORO_AMARELO ? self::SUGESTAO : null,
+            'sugestao' => $cor === RelatorioPedido::SEMAFORO_AMARELO && $papel === 'pretendente' ? self::SUGESTAO : null,
         ];
     }
 

@@ -158,4 +158,21 @@ final class FiadorTeste
             ], $composicao),
         ]);
     }
+
+    /** Fatos de uma pessoa limpa com renda 4× o aluguel (a base do `relInqFatos`), para o `ParecerLocacao`. */
+    public static function fatos(array $troca = []): array
+    {
+        return array_replace_recursive([
+            'tipo_pessoa' => 'PF',
+            'aluguel' => 2500.0,
+            'cadastral_irregular' => null,
+            'credito' => ['situacao' => 'negativa', 'score' => 750, 'faixa' => null, 'negativacoes' => 0, 'valor_negativado' => null],
+            'ccf' => ['situacao' => 'negativa'],
+            'restricoes_socios' => null,
+            'renda' => ['situacao' => 'positiva', 'valor' => 10000.0],
+            'locacao' => ['reu' => 0, 'sem_polo' => 0],
+            'outros_reu' => 0,
+            'itens' => [],
+        ], $troca);
+    }
 }
