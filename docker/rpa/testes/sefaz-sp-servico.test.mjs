@@ -196,3 +196,15 @@ test('pedidos de dois alvos reutilizam uma conexão mas isolam abas e arquivos',
   const bytes = await Promise.all(dirs.map(d => readFile(join(f.dir, 'atos', d, 'documento-original.pdf'), 'utf8')));
   for (const doc of documentos) assert.equal(bytes.filter(s => s.includes(doc)).length, 1);
 });
+
+test('reconecta o navegador dedicado antes da captura e preserva o marcador de ato', async t => {
+  const f = await fixture(t, () => { throw Error('Formulário indisponível'); });
+  await f.s.preparar();
+  await f.s.preparando;
+  f.s.browser.connected = false;
+  f.s.conectar = async () => ({ connected: true, newPage: async () => ({ close: async () => {} }), disconnect: async () => {} });
+  assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'PREFLIGHT_OU_SESSAO_NAO_CONFERIDO');
+  f.s.browser.connected = false;
+  await (await import('node:fs/promises')).writeFile(join(f.dir, 'atos', 'ato-a-conferir.json'), '{}');
+  assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'CONFERIR_ATO_ANTERIOR');
+});

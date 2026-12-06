@@ -2432,3 +2432,5 @@ Log04/11 — mecanismos oficiais do realm e upstream distinguidos; bloqueio agor
 renovação do clienteSIDEB, não mera ausência de navegador. Perfis preservados/gates fechados.
 
 - 2026-12-06 — Certidão Única SIDEB localizada no catálogo por PGE-SP na chave estadual existente. Piloto limitado aos dois CNPJs medidos. Suíte local com 10 testes aprovados, sem nova emissão externa.
+
+- 06/12/2026 — SIDEB: reconexão ao Chrome dedicado antes da emissão quando o transporte cai. Teste local cobre perda de conexão e ato anterior pendente. Monitor de autonomia parado desde 23/11; login atual não comprovado.
