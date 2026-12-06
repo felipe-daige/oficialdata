@@ -131,3 +131,39 @@ test('a tela de consultas mostra o mesmo catalogo e preco que o calculo sem reap
     expect(json_encode($tela->viewData('gruposFontes')))->toBe(json_encode($catalogo->grupos(null, $user->id)))
         ->and(json_encode($tela->viewData('kits')))->toBe(json_encode($catalogo->kits($user->id)));
 })->with(['free', 'essencial', 'escritorio']);
+
+test('durante() reaproveita só dentro da chamada, em qualquer rota, e zera ao sair', function () {
+    app()->instance('request', Request::create('/app/consultas/orcamento', 'POST'));
+    $vezes = 0;
+    $resolver = function () use (&$vezes) {
+        return ++$vezes;
+    };
+
+    $dentro = LeituraProcessos::durante(fn () => [
+        LeituraProcessos::lembrar('x', $resolver),
+        LeituraProcessos::durante(fn () => LeituraProcessos::lembrar('x', $resolver)),
+        LeituraProcessos::lembrar('x', $resolver),
+    ]);
+
+    expect($dentro)->toBe([1, 1, 1])
+        // Fora do escopo, num POST, volta a reler: o memo não sobreviveu à chamada.
+        ->and(LeituraProcessos::lembrar('x', $resolver))->toBe(2)
+        ->and(LeituraProcessos::durante(fn () => LeituraProcessos::lembrar('x', $resolver)))->toBe(3);
+});
+
+test('durante() zera o memo mesmo quando a operação lança', function () {
+    $vezes = 0;
+    $resolver = function () use (&$vezes) {
+        return ++$vezes;
+    };
+
+    try {
+        LeituraProcessos::durante(function () use ($resolver) {
+            LeituraProcessos::lembrar('y', $resolver);
+            throw new RuntimeException('falhou');
+        });
+    } catch (RuntimeException) {
+    }
+
+    expect(LeituraProcessos::durante(fn () => LeituraProcessos::lembrar('y', $resolver)))->toBe(2);
+});

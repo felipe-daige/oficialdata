@@ -129,12 +129,12 @@
             <h2>Categorias</h2>
             <div class="api-ref-categorias">
                 <button type="button" data-api-categoria="" aria-pressed="true">
-                    <svg class="api-ref-categoria-icone" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ \App\Support\IconeCategoria::de('') }}"/></svg>
+                    <svg class="api-ref-categoria-icone" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ \App\Support\IconeCategoria::de('') }}"/></svg>
                     Todas <span>{{ count($specs) }}</span>
                 </button>
                 @foreach ($secoes as $chaveSecao => $secao)
                     <button type="button" data-api-categoria="{{ $chaveSecao }}" aria-pressed="false">
-                        <svg class="api-ref-categoria-icone" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg>
+                        <svg class="api-ref-categoria-icone" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg>
                         {{ $secao['label'] }} <span>{{ count($secao['specs']) }}</span>
                     </button>
                 @endforeach
@@ -163,7 +163,7 @@
                 <h2 class="api-ref-secao-titulo text-base font-semibold text-gray-900 mb-1.5">
                     {{-- Placa na cor da categoria com ícone branco, como em consultas: o ícone
                          solto na cor (navy, vinho) sumia no tema escuro. --}}
-                    <span class="api-ref-secao-placa" style="background-color: {{ $secao['cor'] }}"><svg class="api-ref-categoria-icone" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg></span>
+                    <span class="api-ref-secao-placa" style="background-color: {{ $secao['cor'] }}"><svg class="api-ref-categoria-icone" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg></span>
                     {{ $secao['label'] }} <span class="text-gray-500">({{ count($secao['specs']) }})</span>
                 </h2>
 

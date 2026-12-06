@@ -3782,7 +3782,7 @@ return [
         'cnd_federal_direta' => 'CND Federal (Receita/PGFN)',
         'cndt' => 'CNDT (débitos trabalhistas)',
         'crf_fgts' => 'CRF FGTS (Caixa)',
-        'cnd_estadual' => 'CND Estadual: InfoSimples',
+        'cnd_estadual' => 'CND Estadual',
         'cnd_estadual_propria' => 'CND Estadual: própria',
         'cnd_municipal' => 'CND Municipal',
         'sintegra' => 'SINTEGRA',
@@ -3944,6 +3944,22 @@ return [
         'credito_score_pj' => 'Score de crédito e risco: CNPJ',
         'cadastro_quod' => 'Cadastro em bureau de crédito (Quod)',
         'renda_presumida' => 'Renda presumida e classe econômica',
+        // AppConsultaAi (21/11/2026), fora de venda: nome dado em 06/12/2026 para a tela nunca
+        // mostrar a chave nem o fornecedor quando abrirem.
+        'serasa' => 'Score e restrições de crédito (Serasa)',
+        'veicular_base_nacional' => 'Veículo pela placa: dados e restrições',
+        'veicular_buskar_total' => 'Veículo pela placa: dossiê completo',
+        'veicular_recall' => 'Veículo pela placa: recall do fabricante',
+        'veicular_fipe' => 'Veículo pela placa: Tabela FIPE',
+        'veicular_proprietario_atual' => 'Veículo pela placa: proprietário atual',
+        'veicular_agregados' => 'Veículo pela placa: ficha técnica',
+        'veicular_sinistro' => 'Veículo pela placa: sinistro',
+        'veicular_renajud' => 'Veículo pela placa: restrições judiciais (RENAJUD)',
+        'veicular_renainf' => 'Veículo pela placa: infrações (RENAINF)',
+        'veicular_gravame' => 'Veículo pela placa: gravame',
+        'veicular_endereco_telefone_placa' => 'Veículo pela placa: endereço e telefone do proprietário',
+        'veicular_roubo_furto' => 'Veículo pela placa: roubo e furto',
+        'veicular_leilao_score' => 'Veículo pela placa: leilão e score',
         // "Nacional" no rótulo é o alcance, que é a decisão de compra — e o que separa esta
         // da `ConsultaVeicularEstadual`, que entra por PLACA e é outro produto.
         'historico_veicular' => 'Veículos por CPF/CNPJ: Nacional',
@@ -4014,6 +4030,9 @@ return [
         // tela de escolha. Sem esta entrada o `fonte_nome` caía no fallback e a modal de busca
         // por documento mostrava o slug cru `tjrj_eproc_processos`.
         'tjrj_eproc_processos' => 'TJRJ / eproc: Processos por parte',
+        // Só o motor a usa (por número, acervo `0…` anterior ao eproc), mas o nome aparece no
+        // detalhe do processo e no histórico: sem ele a tela humanizava a chave.
+        'tjrj_dcp_processos' => 'TJRJ / DCP: Processo por número (1º grau)',
         /*
          * As quatro e-SAJ que ENTRAM na vitrine (as gêmeas do TJSP ficam fora — ver
          * `$fontesPesquisaProcessual` em `config/advocacia.php`). Sem rótulo aqui, `fonte_nome`

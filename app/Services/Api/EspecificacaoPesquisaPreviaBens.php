@@ -274,7 +274,6 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     '`imovel_finalidade` informa o motivo ao cartório. O padrão `2` significa investigação jurídica sobre o imóvel e sua titularidade. O valor `3` só se aplica quando o solicitante é titular de direito real sobre o imóvel.',
-                    '`finalidade` é outro campo: um texto com o motivo da pesquisa, exigido para cadastrar um CPF novo. Ele não substitui `imovel_finalidade`.',
                 ],
             ],
             [

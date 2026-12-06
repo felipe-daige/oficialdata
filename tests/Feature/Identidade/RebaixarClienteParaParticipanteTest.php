@@ -63,6 +63,27 @@ it('rebaixa o alvo para participante da empresa própria e apaga o cliente', fun
         ->and($participante->origem_ref['lgpd']['finalidade'] ?? null)->toBe('Diligência');
 });
 
+it('leva a conversa de WhatsApp junto, em vez de deixar o nullOnDelete soltá-la', function () {
+    [$user, , $alvo] = usuarioComAlvoVirandoCliente();
+
+    $conversaId = DB::table('whatsapp_conversas')->insertGetId([
+        'instance' => 'comercial',
+        'remote_jid' => '5567999990000@s.whatsapp.net',
+        'cliente_id' => $alvo->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->artisan('clientes:rebaixar-participante', ['clientes' => [$alvo->id], '--force' => true])
+        ->assertExitCode(0);
+
+    $participante = Participante::where('user_id', $user->id)->where('documento', '02916265000160')->firstOrFail();
+    $conversa = DB::table('whatsapp_conversas')->find($conversaId);
+
+    expect($conversa->cliente_id)->toBeNull()
+        ->and($conversa->participante_id)->toBe($participante->id);
+});
+
 it('leva o histórico de consulta junto e carimba ultima_consulta_em', function () {
     [$user, , $alvo] = usuarioComAlvoVirandoCliente();
 

@@ -513,6 +513,14 @@ class CatalogoFontesAvulsas
      */
     public function grupos(?string $tipoPessoa = null, ?int $userId = null, bool $comReservas = false): array
     {
+        // Conta e plano do comprador são perguntados uma vez por fonte: lidos UMA vez por chamada,
+        // em qualquer rota (fora do `GET /app/consultas` eram ~20 releituras, 06/12/2026).
+        return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->montarGrupos($tipoPessoa, $userId, $comReservas));
+    }
+
+    /** @return array<string, array{label: string, fontes: list<array<string, mixed>>}> */
+    private function montarGrupos(?string $tipoPessoa, ?int $userId, bool $comReservas): array
+    {
         $tipoPessoa = $tipoPessoa !== null ? strtoupper($tipoPessoa) : null;
         $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
         $fatorPlano = (100.0 - $descontoPlano) / 100;
