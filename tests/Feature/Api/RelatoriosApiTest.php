@@ -278,6 +278,23 @@ it('resultado do inquilino traz parecer, fiador e garantia', function () {
     ]);
 });
 
+it('status do inquilino avisa a matrícula do fiador em conferência e, depois, a que chegou tarde', function () {
+    r4Api();
+    [, , $t] = contaRelatorios();
+    $id = (int) $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(), hRelatorios($t))->json('data.0.protocolo');
+    $p = RelatorioPedido::find($id);
+    $p->update(['status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'relatorios/1/r4.pdf',
+        'composicao' => array_merge((array) $p->composicao, ['fiador' => ['estado' => 'conferencia']])]);
+
+    expect($this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0'))
+        ->toMatchArray(['fiador_em_conferencia' => true, 'fiador_documento_tardio' => false]);
+
+    $p->update(['composicao' => array_merge((array) $p->composicao, ['fiador' => ['estado' => 'conferencia',
+        'reconciliacao' => 'documento_entregue', 'reconciliado_em' => now()->toIso8601String()]])]);
+    expect($this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0'))
+        ->toMatchArray(['fiador_em_conferencia' => false, 'fiador_documento_tardio' => true]);
+});
+
 it('conta fora da lista recebe 403 no inquilino', function () {
     r4Api('todos');
     [, , $t] = contaRelatorios(isenta: false, saldo: 500, listada: false);

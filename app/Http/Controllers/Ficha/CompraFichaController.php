@@ -427,7 +427,8 @@ class CompraFichaController extends Controller
                 'pessoa.nome' => 'required|string|min:3|max:200',
                 'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
                 'aluguel' => 'required|numeric|min:1|max:1000000',
-                'fiador.documento' => 'nullable|string|max:20',
+                // Qualquer campo do fiador preenchido exige o documento: sem ele, o pedido sairia sem o fiador.
+                'fiador.documento' => 'nullable|required_with:fiador.nome,fiador.nascimento,fiador.imovel.matricula,fiador.imovel.cartorio,fiador.imovel.municipio,fiador.imovel.uf|string|max:20',
                 'fiador.nome' => "nullable|{$comFiador}|string|min:3|max:200",
                 'fiador.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
                 'fiador.imovel.matricula' => "nullable|{$comFiador}|string|max:30",
@@ -437,6 +438,7 @@ class CompraFichaController extends Controller
             ] + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
                 'required' => 'Preencha todos os campos obrigatórios.',
                 'required_with' => 'Com fiador, informe o nome dele e a matrícula do imóvel.',
+                'fiador.documento.required_with' => 'Informe o CPF ou CNPJ do fiador, ou deixe os campos dele em branco.',
                 'uf.in' => 'Escolha o estado do imóvel alugado.',
                 'aluguel.numeric' => 'Informe o aluguel só com números.',
                 'aluguel.min' => 'Informe o valor do aluguel.',

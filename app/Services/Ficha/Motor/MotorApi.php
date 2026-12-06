@@ -151,6 +151,8 @@ class MotorApi implements MotorRelatorios
         $d = (array) $this->http()->get($this->base($pedido).$pedido->protocolo_oficialdata)->throw()->json('data.0');
 
         return ['status' => $d['status'] ?? null, 'motivo' => $d['motivo'] ?? null, 'em_conferencia' => (bool) ($d['em_conferencia'] ?? false),
+            // Posso alugar?: a matrícula do fiador em conferência e, depois, se ela chegou tarde.
+            'fiador_conferencia' => (bool) ($d['fiador_em_conferencia'] ?? false), 'fiador_tardio' => (bool) ($d['fiador_documento_tardio'] ?? false),
             'devolvido' => (float) ($d['devolvido'] ?? 0), 'preco' => (float) ($d['preco'] ?? 0),
             'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null,
             // Cadeia orçada: o preço ao cliente já com o desconto do plano do dono, mais a versão e o prazo.

@@ -726,3 +726,36 @@ it('Posso alugar? pronto: a área mostra o veredito do inquilino, o fiador e a g
         ->assertDontSee('Antes de assinar, peça')->assertDontSee('Matrícula ,')->getContent();
     expect($html)->not->toContain('—');
 });
+
+it('Posso alugar? com a matrícula do fiador em conferência: avisa o admin uma vez, segue acompanhando e avisa a devolução e a matrícula tardia', function () {
+    motorOrcamentoLocacao();
+    $p = $this->svc->criar(motorLocacao(), '10.0.0.1', 'teste', 'posso-alugar');
+    motorPagar($p);
+    $pronto = ['status' => 'pronto', 'etapa' => 'montagem', 'documento_url' => '/v1/relatorios/900/documento', 'documento_expira_em' => now()->addMonths(6)->toIso8601String(),
+        'preco' => 90.95, 'resultado' => ['semaforo' => 'verde', 'rotulo' => 'Aprovar', 'gatilhos' => [], 'paginas' => 10]];
+    motorApi(['status' => $pronto + ['fiador_em_conferencia' => true] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->status)->toBe(FichaPedido::PRONTO);
+    Notification::assertSentTimes(PedidoFichaAtencaoAdmin::class, 1);
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => str_contains($n->motivo, 'matrícula do imóvel do fiador ficou em conferência'));
+
+    // Passou a semana da devolução tardia: o pedido em conferência segue acompanhado. Cartório não pago: volta a matrícula e a leitura.
+    $this->travel(10)->days();
+    Illuminate\Support\Facades\Cache::forget('ficha-devolucao-tardia');
+    motorApi(['status' => $pronto + ['fiador_em_conferencia' => false, 'devolvido' => 32.85] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect((float) $p->fresh()->devolvido)->toBe(32.85);
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => str_contains($n->motivo, 'devolva pelo Asaas') && str_contains($n->motivo, 'R$ 32,85'));
+
+    // Outro pedido: a matrícula chegou depois do PDF.
+    Illuminate\Support\Facades\Cache::forget('ficha-devolucao-tardia');
+    $q = FichaPedido::create(['token' => Illuminate\Support\Str::random(40), 'produto' => 'posso-alugar', 'user_id' => $p->user_id, 'status' => FichaPedido::PRONTO,
+        'valor' => 90.95, 'emolumento' => 22.95, 'protocolo_oficialdata' => 900, 'pago_em' => now()->subDays(10), 'avisado_pronto_em' => now()->subDays(10),
+        'dados' => ['tipo' => 'locacao', 'uf' => 'MS', 'motor' => ['fiador_conferencia' => true]]]);
+    motorApi(['status' => $pronto + ['fiador_em_conferencia' => false, 'fiador_documento_tardio' => true, 'devolvido' => 0] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => $n->pedido->id === $q->id && str_contains($n->motivo, 'chegou depois do PDF'));
+    expect(collect(Notification::sent($this->admin, PedidoFichaAtencaoAdmin::class))->filter(fn ($n) => $n->pedido->id === $q->id)->count())->toBe(1);
+});

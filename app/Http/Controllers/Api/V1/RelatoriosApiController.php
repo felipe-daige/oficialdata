@@ -9,6 +9,7 @@ use App\Services\Api\RelatoriosApi;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
 use App\Services\Relatorios\ComposicaoBens;
 use App\Services\Relatorios\ComposicaoEssencial;
+use App\Services\Relatorios\ExecutarFiadorLocacao;
 use App\Support\Api\EscoposApi;
 use App\Support\Api\RespostaApi;
 use App\Support\Reports\MarcaPdf;
@@ -113,6 +114,10 @@ class RelatoriosApiController extends Controller
             // Quanto do preço voltou; na conta isenta, quanto voltaria. É a base da devolução do parceiro.
             'devolvido' => $p->devolvido(),
             'em_conferencia' => $p->estornado_em === null && data_get($p->composicao, 'estorno_reconciliacao') !== null,
+            // R4 entregue com a matrícula do fiador em conferência; depois, se ela chegou tarde (fica no pedido daqui).
+            'fiador_em_conferencia' => data_get($p->composicao, 'fiador.estado') === ExecutarFiadorLocacao::ESTADO_CONFERENCIA
+                && data_get($p->composicao, 'fiador.reconciliado_em') === null,
+            'fiador_documento_tardio' => data_get($p->composicao, 'fiador.reconciliacao') === 'documento_entregue',
             'documento_url' => $p->pronto() ? "/v1/relatorios/{$p->id}/documento" : null,
             'documento_expira_em' => data_get($p->composicao, 'retencao.expira_em'),
             // O que o PDF concluiu, para o parceiro mostrar sem abrir o PDF. Os motivos podem citar

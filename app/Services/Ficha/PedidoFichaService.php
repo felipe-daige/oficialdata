@@ -453,8 +453,10 @@ class PedidoFichaService
             ->whereNotNull('protocolo_oficialdata')->whereNull('dados->aprovado')->get()->each(fn (FichaPedido $p) => $this->enviar($p));
         FichaPedido::with(['relatorio', 'user'])->where(fn ($q) => $q->whereIn('status', [FichaPedido::EM_PRODUCAO, FichaPedido::ATENCAO])
             // Devolução que sai depois do PDF (bloco que não veio): de hora em hora, por uma semana.
+            // Matrícula do fiador em conferência: até a OficialData conciliar, sem prazo.
             ->when(Cache::add('ficha-devolucao-tardia', 1, now()->addMinutes(60)), fn ($q) => $q->orWhere(fn ($q) => $q->where('status', FichaPedido::PRONTO)
-                ->whereNotNull('protocolo_oficialdata')->where('pago_em', '>', now()->subWeek()))))
+                ->whereNotNull('protocolo_oficialdata')->where(fn ($q) => $q->where('pago_em', '>', now()->subWeek())
+                ->orWhereNotNull('dados->motor->fiador_conferencia')))))
             ->where(fn ($q) => $q->whereNotNull('relatorio_pedido_id')->orWhereNotNull('protocolo_oficialdata'))
             ->get()->each(function (FichaPedido $p) {
                 try {
@@ -477,9 +479,11 @@ class PedidoFichaService
         if ($p->relatorio_pedido_id !== null) {
             return;
         }
-        $motor = array_filter(['etapa' => $s['etapa'] ?? null, 'resultado' => $s['resultado'] ?? null], fn ($v) => $v !== null);
+        // `fiador_conferencia` só enquanto vale: mantém o pedido pronto no acompanhamento até a conciliação.
+        $motor = array_filter(['etapa' => $s['etapa'] ?? null, 'resultado' => $s['resultado'] ?? null,
+            'fiador_conferencia' => ($s['fiador_conferencia'] ?? false) ?: null], fn ($v) => $v !== null);
         $dados = (array) $p->dados;
-        if ($motor !== [] && ($dados['motor'] ?? null) != $motor) {
+        if (($motor !== [] || isset($dados['motor']['fiador_conferencia'])) && ($dados['motor'] ?? null) != $motor) {
             $p->update(['dados' => array_merge($dados, ['motor' => $motor])]);
         }
     }
@@ -524,12 +528,30 @@ class PedidoFichaService
     private function acompanhar(FichaPedido $p): void
     {
         $s = $this->motor->situacao($p);
+        $jaEmConferencia = data_get($p->dados, 'motor.fiador_conferencia') !== null;
         $this->guardarAndamento($p, $s);
         $status = $s['status'];
+        $antes = (float) $p->devolvido;
         if ($s['devolvido'] !== null && $s['devolvido'] > 0) {
             $this->devolver($p, $this->naProporcao($p, $s['devolvido'], $s['preco']), 'Devolução do relatório');
         }
+        // Posso alugar?: o PDF promete resposta pelo e-mail do pedido; quem responde é o admin.
+        if (($s['fiador_conferencia'] ?? false) && ! $jaEmConferencia) {
+            $this->avisar($p->id, 'A matrícula do imóvel do fiador ficou em conferência no cartório (pedido '.$p->protocolo_oficialdata.' da OficialData). '
+                .'O PDF promete resposta pelo e-mail do pedido. A OficialData concilia sozinha: este pedido avisa de novo se o valor voltar ou se a matrícula chegar.');
+        }
+        if (($s['fiador_tardio'] ?? false) && ! data_get($p->dados, 'fiador_tardio_avisado')) {
+            $p->update(['dados' => array_merge((array) $p->dados, ['fiador_tardio_avisado' => true])]);
+            $this->avisar($p->id, 'A matrícula do imóvel do fiador chegou depois do PDF. Baixe no pedido '.$p->protocolo_oficialdata
+                .' da OficialData (conta parceira) e mande ao comprador pelo e-mail do pedido.');
+        }
         if ($p->status === FichaPedido::PRONTO) {
+            // Devolução que sai depois do PDF: o visitante não acessa saldo.
+            if (round((float) $p->devolvido - $antes, 2) > 0 && ! $this->assinaturas->assinante($p->user)) {
+                $this->avisar($p->id, 'Depois do PDF pronto voltaram '.$this->brl(round((float) $p->devolvido - $antes, 2)).' ao saldo da conta. '
+                    .'O comprador não acessa saldo: devolva pelo Asaas, por estorno parcial.');
+            }
+
             return;
         }
 

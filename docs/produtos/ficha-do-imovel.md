@@ -66,7 +66,9 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   instalação da Ficha: `admin` (padrão) mostra e vende só ao admin logado na Ficha; `todos` abre a
   vitrine. Fechado, a página fica "Em breve" e pedir, cotar e pagar dão 404. A conta parceira é isenta
   (`api.relatorios.isentas`): a OficialData não cobra a Ficha, e o cartório sai do caixa dela com o
-  teto diário. Nenhum pedido pago ainda.
+  teto diário. Matrícula do fiador em conferência: o admin recebe um aviso, o pedido segue acompanhado
+  até a OficialData conciliar e avisa de novo se o valor voltar (devolver pelo Asaas) ou se a matrícula
+  chegar tarde (mandar ao comprador pelo e-mail). Nenhum pedido pago ainda.
 - [x] Compra avulsa do "Posso comprar?", atrás de `FICHA_COMPRA` (separada da vitrine): formulário,
   cotação, Pix e acompanhamento por token de 40 caracteres, sem login (`CompraFichaController`,
   `PedidoFichaService`, `CompradorFicha`, tabela `ficha_pedidos`, `ficha:conferir-pedidos` a cada

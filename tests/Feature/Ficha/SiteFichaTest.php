@@ -396,3 +396,10 @@ it('posso-alugar aceita o aluguel escrito como no Brasil', function (string $alu
     $this->postJson(FICHA_HOST.'/produtos/posso-alugar/cotar', ['pessoa' => ['documento' => '52998224725', 'nome' => 'PEDRO INQUILINO'], 'uf' => 'MS', 'aluguel' => $aluguel])
         ->assertJsonMissingValidationErrors('aluguel');
 })->with(['2.500,00', '2500,5', '2500.50', '2500']);
+
+it('posso-alugar: fiador preenchido sem o CPF ou CNPJ recusa em vez de seguir sem o fiador', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
+    $this->postJson(FICHA_HOST.'/produtos/posso-alugar/cotar', ['pessoa' => ['documento' => '52998224725', 'nome' => 'PEDRO INQUILINO'], 'uf' => 'MS', 'aluguel' => '2500',
+        'fiador' => ['documento' => '', 'nome' => 'JOAO FIADOR', 'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['fiador.documento']);
+});
