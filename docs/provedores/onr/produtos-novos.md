@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-05
+atualizado: 2026-12-06
 owner: OficialData
 tags: [provedor, onr, catalogo, precos]
 ---
@@ -11,7 +11,8 @@ tags: [provedor, onr, catalogo, precos]
 > contrato em `docs/plataforma/api/README.md`). A de usucapião leva os documentos: cada um sobe antes em `POST /v1/anexos`
 > (o mesmo guardado da tela, `AnexosOnr`) e a cotação recebe os códigos em `campos.anexos`. A pesquisa nacional abriu na API
 > no mesmo dia (orçamento na hora, um lote da prévia por estado; `f4-f5-multi-uf-e-qualificada.md`). Seguem em breve na API
-> a pesquisa qualificada (a resposta dos cartórios ainda é lida à mão), o monitor registral e o e-Protocolo.
+> a pesquisa qualificada (a resposta dos cartórios ainda é lida à mão) e o e-Protocolo. O monitor registral abriu na API em
+> 06/12 (cotação no robô, pedido com a versão e um GET do pedido até o fim; seção do monitor abaixo).
 > Provadas em produção no mesmo dia até o preço, sem pedido: ônus em Dourados/MS (R$ 57,57 + R$ 4,90) e usucapião com
 > documento de teste em Florianópolis/SC (R$ 105,59 + R$ 4,90): **R$ 0** (`smokes.md`).
 >
@@ -294,6 +295,10 @@ R$ 15,24, 1º de Belo Horizonte R$ 84,98 (~40 s por cotação).
   matrícula". Portão `CONSULTAS_REGISTRADORES_MONITOR_HABILITADO` (padrão `false`) e `..._SOMENTE_ADMIN` (padrão `true`). O card
   do catálogo leva à tela quando o portão abre para quem vê (`PortaTelaPropriaFonte`, 04/12/2026); fechado, "Em breve".
   O robô só enxerga `RPA_ONR_MR_PERMITIR` com a linha no `docker-compose.yml` (faltava até 04/12/2026).
+- API pública (06/12/2026, `MonitorRegistralApiController`): `POST /v1/orcamento/monitor-registral` abre a cotação com
+  `canal = api` (preço do canal API), `GET /v1/consultas/monitor-registral/{pedido}` mostra cotação, envio e monitoramento
+  (`monitorando`, depois `encerrado` com `motivo` `ocorrencia`, `prazo` ou `cancelado`), e `POST /v1/consultas/monitor-registral`
+  com `pedido` + `versao` confirma pela regra da tela, num lote de origem `api`. Sem webhook. Abre com a tela.
 - Falta: o primeiro pedido real para medir a tela depois do "Concluir", a linha da listagem e onde o ONR mostra a ocorrência.
 
 ## e-Protocolo (04/12/2026): construído; aberto a todos em 05/12/2026, telas 2 a 4 não vistas
@@ -361,6 +366,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-06: monitor registral na API pública, com a mesma cotação, confirmação e acompanhamento da tela.
 - 2026-12-05: as treze certidões por tipo (sem a de usucapião) na API pública: cotação R$ 0 no robô, confirmação com a
   versão pela regra da tela, preço do canal API.
 - 2026-12-05: abertos a todos (OK do Felipe, 04/12): quesitos, negativa de penhor, usucapião (trava por produto vazia),

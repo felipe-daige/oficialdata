@@ -46,7 +46,8 @@ class CatalogoApisProprias
         EspecificacaoRegistradoresMatricula::class,
         EspecificacaoRegistradoresCertidao::class,
         EspecificacaoRegistradoresCadeiaDominial::class,
-        // RI Digital em breve (30/11/2026): card e documentação, sem endpoint. Ver `EspecificacaoOnrEmBreve`.
+        // RI Digital além das três (30/11/2026): em breve é card e documentação, sem endpoint (`EspecificacaoOnrEmBreve`).
+        // A nacional (05/12/2026) e o monitor (06/12/2026) já têm rotas próprias.
         EspecificacaoPesquisaQualificada::class,
         EspecificacaoMonitorRegistral::class,
         EspecificacaoProtocoloEletronico::class,
