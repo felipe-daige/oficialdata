@@ -55,7 +55,9 @@ export const garantirSessao = async (page, {
       if (e === 'LOGIN_UNICO') {
         if (r.relogou) { r.motivo = 'Login Único de novo depois do relogin'; break; }
         if (!relogin) { r.motivo = 'Login Único e sem relogin automático ligado'; break; }
-        const x = await relogin(page, rotulo, nav);
+        // Sem `nav` (CCC, dentro da lease) a própria página traz `alvos` e `sessaoDeIframe`; `null` repassado
+        // derrubava o relogin pelo certificado no desafio (06/12/2026).
+        const x = await relogin(page, rotulo, nav ?? page);
         r.relogou = true;
         if (!x?.ok) r.motivo = `relogin: ${x?.motivo ?? 'falhou'}`;
         continue;
