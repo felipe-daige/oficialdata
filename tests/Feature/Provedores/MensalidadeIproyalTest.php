@@ -24,6 +24,8 @@ function gastarResidencial(int $mb): void
 
 it('residencial: fontes derivadas do egresso, consumo desde o pagamento e valor em dólar', function () {
     config()->set('rpa.proxy_residencial.ativo', true);
+    // A CNDT só passa pela residencial com o desvio ligado, como em produção (o phpunit o trava desligado).
+    config()->set('rpa.cndt.via_proxy_residencial', true);
     $s = app(MensalidadeProvedorService::class);
     $s->registrarPagamento('iproyal_residencial', 7.00, now());
     gastarResidencial(100);
