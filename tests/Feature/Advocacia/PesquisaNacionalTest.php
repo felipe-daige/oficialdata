@@ -18,6 +18,8 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Http::preventStrayRequests();
     Bus::fake();
+    // Reabrir o lote de um estado exige a pesquisa prévia pronta (robô ligado), como em produção.
+    ligarRpaTeste();
     config([
         'consultas.registradores.previa_nacional.habilitado' => true,
         'consultas.registradores.previa_nacional.somente_admin' => false,

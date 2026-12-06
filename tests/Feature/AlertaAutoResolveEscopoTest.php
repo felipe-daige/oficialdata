@@ -61,5 +61,7 @@ it('continua resolvendo o que ele mesmo detecta e nao achou mais', function () {
 
     app(AlertaCentralService::class)->recalcular($user->id);
 
-    expect(Alerta::where('user_id', $user->id)->first()->status)->toBe('resolvido');
+    // Pelo hash, não pelo primeiro da conta: o recálculo também cria alertas próprios do usuário.
+    expect(Alerta::where('user_id', $user->id)->where('hash', hash('sha256', 'compliance-fantasma'))->first()->status)
+        ->toBe('resolvido');
 });
