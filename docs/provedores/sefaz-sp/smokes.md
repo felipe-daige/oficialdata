@@ -1319,3 +1319,7 @@ de silêncio (último contato real 06/11,17h32) e ele desafiou igual. A variáve
 EGRESSO — 06/11 saiu direto e passou com só o cookie `TS*`; hoje saiu pelo ISP e foi desafiado. Ou o
 F5 pontua pior a faixa do IPRoyal, ou o desafio é rotativo; **com uma corrida de cada não se separa
 as duas**. Não repetir a frase "64 min de silêncio bastam" como se fosse mecanismo conhecido.
+
+- 2026-12-06 — Certidão Única SIDEB localizada no catálogo por PGE-SP na chave estadual existente. Piloto limitado aos dois CNPJs medidos. Suíte local com 10 testes aprovados, sem nova emissão externa.
+
+- 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.

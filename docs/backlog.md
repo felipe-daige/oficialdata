@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 06/12/2026 — Busca por nome na [Clara](produtos/assistente-ia/README.md) com ficha exclusiva para localizar o CPF.
 - [x] 05/12/2026 — Margens de desktop ajustadas nas duas primeiras seções da [home](produtos/landing.md).
 - [x] 05/12/2026 — “Você poderá consultar” abre as seções da [home](produtos/landing.md), e “Assine quando a rotina pedir.” fica em uma linha.
 - [x] 05/12/2026 — “Faça sua consulta” e o catálogo foram movidos para depois de “Ferramentas para o dia a dia”, com as seções da [home](produtos/landing.md) ocupando a largura disponível.
@@ -2326,3 +2327,9 @@ tags: [backlog]
 - 05/12/2026 — Restaurada a abertura original da Ficha antes do catálogo.
 
 - 06/12/2026 — Ficha do Imóvel: ligar composição personalizada e avulsos à cotação comercial, autorização do comprador, execução e entrega via API.
+
+- 06/12/2026 — PGE-SP Dívida Ativa: removidas repetições imediatas no caminho próprio após o incidente do lote 1268.
+
+- Certidão Única SIDEB — busca por PGE-SP e elegibilidade do piloto alinhadas; pendente emissão pela vitrine em dia útil.
+
+- 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.

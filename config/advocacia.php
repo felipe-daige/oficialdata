@@ -7121,7 +7121,7 @@ return [
             // quando a chave entrar em `ADVOCACIA_FONTES_PF_LIBERADAS` — até lá a vitrine mostra
             // como em manutenção para pessoa física, em vez de esconder.
             'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Certidão de débitos estaduais na SEFAZ da UF do consultado.',
+            'descricao' => 'Certidão de débitos estaduais na SEFAZ da UF do consultado. Em SP, o piloto da Certidão Única SEFAZ/PGE-SP (SIDEB) abrange débitos tributários inscritos e não inscritos e débitos não tributários inscritos em dívida ativa.',
         ],
         'cnd_municipal' => [
             // PF planejada, com cobertura MENOR que a de PJ: só os municípios cujo contrato traz
@@ -9607,7 +9607,7 @@ return [
         'geosampa_tca' => 'termo compromisso ambiental tca svma plantio compensacao corte arvore supressao vegetacao sao paulo geosampa',
         'geosampa_vegetacao_significativa' => 'vegetacao significativa arvore supressao corte restricao obra svma lote sao paulo geosampa',
         'cnd_obra' => 'certidao obra cno cadastro nacional de obras inss previdenciaria construcao habite-se matricula cei regularidade fiscal receita federal',
-        'cnd_estadual' => 'certidao negativa sefaz estadual icms regularidade estadual debito estadual',
+        'cnd_estadual' => 'pge-sp sefaz-sp sideb certidao unica divida ativa certidao negativa sefaz estadual icms regularidade estadual debito estadual',
         'cnd_municipal' => 'certidao negativa prefeitura iss municipal regularidade municipal debito municipal',
         'crf_fgts' => 'fgts caixa regularidade fundo de garantia crf certidao',
         'sintegra' => 'inscricao estadual icms cadastro de contribuinte',
