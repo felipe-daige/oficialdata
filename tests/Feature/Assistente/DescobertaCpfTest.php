@@ -258,6 +258,18 @@ it('roteiro de localizar pessoa sem CPF manda achar o CPF pela busca no chat', f
     $comCpf = app(FerramentasAssistente::class)->executar('roteiro_consulta',
         ['pauta' => 'localizar_pessoa', 'tipo_pessoa' => 'PF', 'uf' => ''], dcpfContexto('onde mora a pessoa do CPF 529.982.247-25?'));
 
-    expect($semCpf['orientacao'])->toContain('descobrir_cpf')
+    expect(array_column($semCpf['perguntas'], 'pergunta'))->toBe(['achar_cpf'])
+        ->and($semCpf['orientacao'])->toContain('descobrir_cpf')
         ->and($comCpf['orientacao'])->not->toContain('descobrir_cpf');
+});
+
+it('prepara somente a descoberta ao receber o nome digitado na ficha', function () {
+    $origem = dcpfDescoberta();
+    $mensagem = 'Localizar CPF pelo nome: Maria dos Anjos';
+    $ctx = dcpfContexto($mensagem);
+    $resposta = app(ConversaAssistente::class)->responder($ctx, $mensagem);
+
+    expect(array_column($resposta['resultados'], 'ferramenta'))->toBe(['descobrir_cpf'])
+        ->and($resposta['resultados'][0]['resultado'])->toMatchArray(['estado' => 'pronta', 'nome' => 'Maria dos Anjos'])
+        ->and($origem->chamadas)->toBeEmpty();
 });
