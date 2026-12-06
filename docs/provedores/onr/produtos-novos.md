@@ -15,7 +15,8 @@ tags: [provedor, onr, catalogo, precos]
 > 06/12 (cotação no robô, pedido com a versão e um GET do pedido até o fim; seção do monitor abaixo).
 > Provadas em produção no mesmo dia até o preço, sem pedido: ônus em Dourados/MS (R$ 57,57 + R$ 4,90) e usucapião com
 > documento de teste em Florianópolis/SC (R$ 105,59 + R$ 4,90): **R$ 0** (`smokes.md`). O orçamento da nacional foi
-> provado em 06/12 (MS e SP, R$ 2,90 + R$ 16,90 + R$ 7,62), sem pedido: **R$ 0**.
+> provado em 06/12 (MS e SP, R$ 2,90 + R$ 16,90 + R$ 7,62), sem pedido: **R$ 0**. O do monitor também, em 06/12
+> (1º RI de Florianópolis/SC, R$ 70,40 + R$ 4,90), sem pedido: **R$ 0**.
 >
 > **05/12/2026: dezoito dos dezenove estão À VENDA, abertos a todos** (as 14 certidões por tipo, a pesquisa qualificada,
 > a pesquisa nacional, o monitor registral e o e-Protocolo), cada um pela tela própria e com a página pública
