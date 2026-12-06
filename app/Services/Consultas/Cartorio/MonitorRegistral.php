@@ -12,6 +12,7 @@ use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\SaldoService;
 use App\Support\Consultas\ExigeDeposito;
+use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Uf;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,9 @@ use Illuminate\Validation\ValidationException;
  * Estados em `certidao_pedidos` (`tipo` = {@see TIPO}): `mr_cotando` → `mr_cotada` (versão, 60 min) →
  * `mr_enviando` (débito feito) → protocolo → `mr_ativo` (monitorando) → `mr_encerrado`. Saídas sem cobrança:
  * `mr_cancelada` e `falhou` (com estorno, só com prova de que nada foi ao ONR).
+ *
+ * Pela API pública (06/12/2026) a cotação nasce com `canal = api`: preço do canal API e lote de origem `api`. Rotas em
+ * {@see \App\Http\Controllers\Api\V1\MonitorRegistralApiController}.
  */
 class MonitorRegistral
 {
@@ -47,9 +51,9 @@ class MonitorRegistral
     public const UFS = ['DF', 'ES', 'MG', 'MS', 'MT', 'PA', 'PB', 'PI', 'PR', 'RJ', 'RO', 'RS', 'SC', 'SE', 'SP'];
 
     /** Taxa da família do inteiro teor. */
-    private const TAXA_DE = 'registradores_certidao';
+    public const TAXA_DE = 'registradores_certidao';
 
-    private const VALIDADE_COTACAO_MIN = 60;
+    public const VALIDADE_COTACAO_MIN = 60;
 
     public static function habilitadaPara(?User $ator): bool
     {
@@ -61,8 +65,9 @@ class MonitorRegistral
     }
 
     /** @param  array{uf?: mixed, municipio?: mixed, cartorio?: mixed, matricula?: mixed}  $dados */
-    public function pedirCotacao(User $ator, array $dados): CertidaoPedido
+    public function pedirCotacao(User $ator, array $dados, ?string $canal = null): CertidaoPedido
     {
+        $canal = $canal === MargemOnrResolver::CANAL_API ? $canal : null;
         $this->exigir(self::habilitadaPara($ator), 'O monitor registral ainda não está disponível.');
         $dono = $ator->accountOwner();
         $this->exigir(! ExigeDeposito::bloqueada(self::TAXA_DE, $dono->id), ExigeDeposito::MOTIVO);
@@ -79,7 +84,7 @@ class MonitorRegistral
         $documentoEmpresa = \App\Support\Documento::normalizar((string) ($empresa?->documento ?? ''));
         $this->exigir($empresa !== null && $documentoEmpresa !== '', 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir.');
 
-        return DB::transaction(function () use ($dono, $ator, $uf, $municipio, $cartorio, $matricula, $empresa, $documentoEmpresa) {
+        return DB::transaction(function () use ($dono, $ator, $uf, $municipio, $cartorio, $matricula, $empresa, $documentoEmpresa, $canal) {
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ['monitor-registral:'.$dono->id]);
             $ativo = CertidaoPedido::where('user_id', $dono->id)->where('tipo', self::TIPO)
                 ->whereIn('estado', [self::ENVIANDO, self::ATIVO])->get()
@@ -90,7 +95,8 @@ class MonitorRegistral
                 'user_id' => $dono->id, 'cliente_id' => $empresa->id, 'alvo_tipo' => 'cliente', 'alvo_documento' => $documentoEmpresa,
                 'tipo' => self::TIPO, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
                 'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorio' => $cartorio, 'matricula' => $matricula],
-                'correlacao' => ['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $ator->id],
+                'correlacao' => array_filter(['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $ator->id, 'canal' => $canal],
+                    fn ($v) => $v !== null),
                 'solicitado_em' => now(),
             ]);
             DB::afterCommit(fn () => \App\Jobs\AndarMonitorRegistralJob::dispatch($p->id, 'cotar'));
@@ -120,7 +126,8 @@ class MonitorRegistral
             }
             $ctx = (array) $p->alvo_contexto;
             $ctx['cotacao'] = ['valor' => $valor, 'inicio' => $preparo['inicio'] ?? null, 'termino' => $preparo['termino'] ?? null];
-            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $valor, 0.0, ['user_id' => $p->user_id]);
+            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $valor, 0.0,
+                ['user_id' => $p->user_id] + (self::doCanalApi($p) ? ['canal' => MargemOnrResolver::CANAL_API] : []));
             $ctx['cotada_em'] = now()->toIso8601String();
             $c = (array) $p->correlacao;
             $c['versao'] = (string) Str::uuid();
@@ -170,7 +177,8 @@ class MonitorRegistral
             $lote = ConsultaLote::create([
                 'user_id' => $dono->id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
                 'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
-                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [self::TIPO], 'origem' => 'web',
+                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [self::TIPO],
+                'origem' => self::doCanalApi($p) ? 'api' : 'web',
             ]);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Monitor registral #'.$p->id, $lote, parcelaSemCortesia: $valor),
                 'Não foi possível debitar o saldo.');
@@ -187,6 +195,11 @@ class MonitorRegistral
 
             return $p;
         });
+    }
+
+    public static function doCanalApi(CertidaoPedido $p): bool
+    {
+        return ($p->correlacao['canal'] ?? null) === MargemOnrResolver::CANAL_API;
     }
 
     public function cancelar(CertidaoPedido $pedido): void

@@ -132,6 +132,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'consultas.registradores.certidoes_tipo.fechadas' => []]);
     // Pesquisa nacional: API aberta junto com a tela (05/12/2026).
     config(['consultas.registradores.previa_nacional.habilitado' => true, 'consultas.registradores.previa_nacional.somente_admin' => false]);
+    // Monitor registral: API aberta junto com a tela (06/12/2026).
+    config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
 
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
@@ -145,6 +147,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         // Cadeia dominial (ONR), aberta em 24/11/2026 (PR #26) sem entrar nesta lista: o teste
         // falhava na main desde então. Conferido em 29/11/2026.
         'certidao-cadeia-dominial',
+        // Monitor registral (06/12/2026): cotação no robô, pedido com a versão e um GET do pedido até o fim.
+        'monitor-registral',
         // Pesquisa prévia nacional (05/12/2026): orçamento na hora, um lote da prévia por estado.
         'pesquisa-previa-nacional',
         // Abertas em 2026-11-09, cada uma com smoke pago autorizado no alvo próprio e desfecho

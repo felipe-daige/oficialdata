@@ -118,6 +118,17 @@ Route::prefix('v1')
                 ->where('id', '[0-9]+')->middleware("api.escopo:{$slugNac}")->name("consultas.{$slugNac}.ver");
         }
 
+        // Monitor Registral (06/12/2026): cotação no robô (R$ 0), pedido com a versão e um GET do pedido até o fim.
+        $monitor = $catalogoRotas->porSlug(\App\Http\Controllers\Api\V1\MonitorRegistralApiController::SLUG);
+        if ($monitor !== null && $catalogoRotas->roteavel($monitor)) {
+            $slugMr = $monitor->slug();
+            $ctrlMr = \App\Http\Controllers\Api\V1\MonitorRegistralApiController::class;
+            Route::post("/orcamento/{$slugMr}", [$ctrlMr, 'orcar'])->middleware("api.escopo:{$slugMr}")->name("orcamento.{$slugMr}");
+            Route::post("/consultas/{$slugMr}", [$ctrlMr, 'pedir'])->middleware("api.escopo:{$slugMr}")->name("consultas.{$slugMr}");
+            Route::get("/consultas/{$slugMr}/{id}", [$ctrlMr, 'ver'])
+                ->where('id', '[0-9]+')->middleware("api.escopo:{$slugMr}")->name("consultas.{$slugMr}.ver");
+        }
+
         // Certidões por tipo do RI Digital (05/12/2026): cotação no robô (R$ 0), leitura da cotação e pedido com a versão.
         $certidoesTipo = array_filter($catalogoRotas->todas(),
             fn ($spec) => $spec instanceof \App\Services\Api\EspecificacaoCertidaoRiTipo && $catalogoRotas->roteavel($spec));
