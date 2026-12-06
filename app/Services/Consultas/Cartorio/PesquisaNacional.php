@@ -9,6 +9,7 @@ use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\LoteRelatorio;
 use App\Services\SaldoService;
 use App\Support\Consultas\ExigeDeposito;
+use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
@@ -65,12 +66,24 @@ class PesquisaNacional
     /**
      * Preço por estado do plano de quem pede: `ufs` = emolumento de cada estado medido (com o que o plano
      * acrescenta sobre ele), `taxa` = a taxa da prévia uma vez, `versao` = impressão digital para a tela.
+     * Com `canal = api` (05/12/2026), a taxa do canal API, a mesma da prévia por estado vendida por API.
      *
      * @return array{taxa: float, ufs: array<string, float>, versao: string}
      */
-    public function precos(User $owner): array
+    public function precos(User $owner, ?string $canal = null): array
     {
-        $condicao = PrecoOnr::condicao(self::FONTE, ['user_id' => $owner->accountOwner()->id]);
+        return self::precosDe((int) $owner->accountOwner()->id, $canal);
+    }
+
+    /**
+     * {@see precos()} pelo id do dono; `0` = quem não tem plano (a tabela da documentação da API).
+     *
+     * @return array{taxa: float, ufs: array<string, float>, versao: string}
+     */
+    public static function precosDe(int $ownerId, ?string $canal = null): array
+    {
+        $alvo = ['user_id' => $ownerId] + ($canal === MargemOnrResolver::CANAL_API ? ['canal' => $canal] : []);
+        $condicao = PrecoOnr::condicao(self::FONTE, $alvo);
         $semTaxa = ['taxa' => 0.0, 'operacional' => 0.0] + $condicao;
         unset($semTaxa['percentual_legado']);
         $ufs = [];
@@ -94,12 +107,13 @@ class PesquisaNacional
 
     /**
      * Debita e abre um lote por estado. A `chave` (uuid da tela) segura o duplo clique: o mesmo pedido volta,
-     * sem outro débito.
+     * sem outro débito. `canal = api` (a API pública): preço do canal e a marca `correlacao.canal`.
      *
      * @param  array{documento?: mixed, nome?: mixed, ufs?: mixed, versao?: mixed, chave?: mixed}  $dados
      */
-    public function confirmar(User $ator, array $dados): CertidaoPedido
+    public function confirmar(User $ator, array $dados, ?string $canal = null): CertidaoPedido
     {
+        $canal = $canal === MargemOnrResolver::CANAL_API ? $canal : null;
         $dono = $ator->accountOwner();
         $chave = (string) ($dados['chave'] ?? '');
         $this->exigir(Str::isUuid($chave), 'Recarregue a página e tente de novo.');
@@ -110,7 +124,7 @@ class PesquisaNacional
         $this->exigir(! ExigeDeposito::bloqueada(self::FONTE, $dono->id), ExigeDeposito::MOTIVO);
         $documento = (string) Documento::normalizar((string) ($dados['documento'] ?? ''));
         $this->exigir($documento !== '' && Documento::valido($documento), 'Informe um CPF ou CNPJ válido.');
-        $precos = $this->precos($dono);
+        $precos = $this->precos($dono, $canal);
         $ufs = array_values(array_unique(array_map(fn ($u) => Uf::normalizar((string) $u), (array) ($dados['ufs'] ?? []))));
         $this->exigir($ufs !== [], 'Escolha pelo menos um estado.');
         $this->exigir(array_diff($ufs, array_keys($precos['ufs'])) === [], 'Algum estado escolhido não tem valor de cartório conhecido e não pode ser pedido.');
@@ -123,7 +137,7 @@ class PesquisaNacional
         $nome = trim((string) ($dados['nome'] ?? ''));
         $nome = $nome !== '' ? Str::limit($nome, 150, '') : null;
 
-        $p = DB::transaction(function () use ($dono, $ator, $chave, $documento, $nome, $ufs, $precos, $total, $emolumentos) {
+        $p = DB::transaction(function () use ($dono, $ator, $chave, $documento, $nome, $ufs, $precos, $total, $emolumentos, $canal) {
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ['previa-nacional:'.$dono->id]);
             if ($ja = $this->doMesmoClique($dono, $chave)) {
                 return $ja;
@@ -142,8 +156,8 @@ class PesquisaNacional
                 'estado' => self::PROCESSANDO, 'tentativas' => 0, 'solicitado_em' => now(),
                 'alvo_contexto' => ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'nome' => $nome, 'ufs' => $ufs,
                     'preco' => ['taxa' => $precos['taxa'], 'ufs' => array_intersect_key($precos['ufs'], array_flip($ufs)), 'total' => $total]],
-                'correlacao' => ['chave' => $chave, 'lotes' => [], 'estornos' => [], 'confirmado_em' => now()->toIso8601String(),
-                    'confirmado_por' => $ator->id],
+                'correlacao' => array_filter(['chave' => $chave, 'lotes' => [], 'estornos' => [], 'confirmado_em' => now()->toIso8601String(),
+                    'confirmado_por' => $ator->id, 'canal' => $canal], fn ($v) => $v !== null),
             ]);
             $this->debitar($saldo, $dono, $precos['taxa'], 'Pesquisa prévia nacional #'.$p->id.': taxa do pedido', $p, 0.0);
             foreach ($ufs as $uf) {
