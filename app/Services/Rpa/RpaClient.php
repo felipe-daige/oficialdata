@@ -365,6 +365,12 @@ class RpaClient
         return $this->chamar('post', '/onr/ep/estado', ['chave_idempotencia' => $chave], 30);
     }
 
+    /** e-Protocolo depois do protocolo: a listagem do ONR filtrada pelo número, R$ 0, só leitura. */
+    public function riEpListagem(?string $protocolo = null): array
+    {
+        return $this->chamar('post', '/onr/ep/listagem', ['protocolo' => $protocolo], 120);
+    }
+
     /** Monitor registral: até a confirmação, R$ 0. */
     public function riMrPreparar(array $pedido): array
     {
