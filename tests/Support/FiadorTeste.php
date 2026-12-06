@@ -175,4 +175,19 @@ final class FiadorTeste
             'itens' => [],
         ], $troca);
     }
+
+    /** Lote fechado com o resultado dado, registrado na etapa (sem motor), como o `relInqLote`. */
+    public static function lote(RelatorioPedido $pedido, string $etapa, array $dados, array $fontes = []): ConsultaLote
+    {
+        $lote = ConsultaLote::create(['user_id' => $pedido->user_id, 'status' => 'concluido', 'total_participantes' => 1,
+            'creditos_cobrados' => 0, 'origem' => ConsultaLote::ORIGEM_RELATORIO, 'fontes_selecionadas' => $fontes]);
+        ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_tipo' => 'participante',
+            'resultado_dados' => $dados, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now()]);
+        $pedido->refresh();
+        $lotes = (array) $pedido->lotes;
+        $lotes[$etapa][] = $lote->id;
+        $pedido->update(['lotes' => $lotes]);
+
+        return $lote;
+    }
 }

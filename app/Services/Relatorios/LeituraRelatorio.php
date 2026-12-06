@@ -133,6 +133,9 @@ class LeituraRelatorio
         if (($parecer['cor'] ?? '') === 'amarelo') {
             $partes[] = 'Garantias usuais: fiador, seguro-fiança ou caução. Nenhum dado isolado de bureau justifica recusar o pretendente.';
         }
+        if (filled($fatos['fiador']['rotulo'] ?? null)) {
+            $partes[] = 'Fiador: '.$fatos['fiador']['rotulo'].'.';
+        }
         $partes[] = 'Score, negativações e renda presumida são estimativas de bureau de crédito, não comprovação: peça holerite ou extrato. '
             .'Ausência de registro é ausência na base consultada, na data da consulta.';
 

@@ -1,0 +1,173 @@
+<?php
+
+use App\Models\ConsultaResultado;
+use App\Models\MatriculaLeitura;
+use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
+use App\Services\Relatorios\ExecutarFiadorLocacao;
+use App\Services\Relatorios\LeituraRelatorio;
+use App\Services\Relatorios\MontarRelatorioInquilino;
+use App\Support\Reports\AnexosPdf;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\FiadorTeste;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/*
+ * R4 com fiador, Task 4: montagem e PDF (docs/produtos/relatorios/r4-inquilino.md). Sem chamada
+ * paga: lotes gravados como o motor gravaria, leitura da matrícula já pronta.
+ */
+
+const FIADOR_FRASE_SUGESTAO = 'Fiança com ressalvas: resolva os pontos do fiador ou peça seguro-fiança ou caução.';
+
+beforeEach(function () {
+    Storage::fake('local');
+    config()->set('services.gemini.key', '');
+    FiadorTeste::catalogo();
+    // Sem pymupdf no teste: a cópia sem o requerente "falha" e o relatório sai sem o anexo.
+    $sem = Mockery::mock(DocumentoSemRequerente::class);
+    $sem->shouldReceive('paraEntrega')->andReturn(null);
+    app()->instance(DocumentoSemRequerente::class, $sem);
+});
+
+if (! function_exists('fiadorPedidoMontado')) {
+    /** Inquilino limpo (verde) e fiador dono do imóvel com o cônjuge e uma hipoteca (amarelo). */
+    function fiadorPedidoMontado(bool $comFiador = true): RelatorioPedido
+    {
+        $dono = User::factory()->create(['is_admin' => true]);
+        $pedido = FiadorTeste::pedidoR4($dono, [
+            'principal' => ['MS' => ['credito_score_pf', 'renda_presumida', 'pgfn_devedores']],
+            'processos' => ['MS' => ['tjms_esaj_primeiro_grau']],
+        ], etapa: RelatorioPedido::ETAPA_MONTAGEM, comFiador: $comFiador);
+        $pedido->update(['dados_identificacao' => ['nome' => 'MARIA INQUILINA', 'uf' => 'MS', 'nascimento_confirmado' => true, 'situacao' => 'REGULAR']]);
+        $limpo = fn (array $chaves) => array_fill_keys($chaves, ['status' => 'Negativa', 'nada_consta' => true]);
+        FiadorTeste::lote($pedido, 'principal', [
+            'credito_score_pf' => ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'score' => 780],
+            'renda_presumida' => ['status' => 'Positiva', 'nada_consta' => false, 'classe_economica' => 'B', 'renda_presumida' => 'R$ 10.000,00'],
+            '_fontes_meta' => array_fill_keys(['credito_score_pf', 'renda_presumida', 'pgfn_devedores'], ['status' => 'sucesso']),
+        ] + $limpo(['pgfn_devedores']));
+        FiadorTeste::lote($pedido, 'processos', ['tjms_esaj_primeiro_grau' => ['status' => 'Negativa', 'total_registros' => 0, 'processos' => []],
+            '_fontes_meta' => ['tjms_esaj_primeiro_grau' => ['status' => 'sucesso']]]);
+        if (! $comFiador) {
+            return $pedido->fresh();
+        }
+
+        $matricula = FiadorTeste::loteMatricula($dono, pdf: true);
+        $path = data_get(ConsultaResultado::where('consulta_lote_id', $matricula->id)->first()->resultado_dados, 'registradores_matricula.comprovante_arquivo');
+        $leitura = MatriculaLeitura::create(['account_id' => app(App\Services\Accounts\AccountService::class)->ensureForOwner($dono)->account_id,
+            'user_id' => $dono->id, 'arquivo_path' => $path, 'arquivo_sha256' => str_repeat('f', 64), 'status' => 'concluida', 'origem' => 'relatorio',
+            'leitura' => ['imovel' => ['matricula' => '555'], 'proprietarios_atuais' => [
+                ['nome' => 'JOAO FIADOR DA SILVA', 'documento' => FiadorTeste::FIADOR, 'ato' => 'R.2'],
+                ['nome' => 'ANA CONJUGE DA SILVA', 'documento' => FiadorTeste::CONJUGE, 'ato' => 'R.2'],
+            ], 'cadeia' => [], 'onus_vigentes' => [['ato' => 'R.6', 'tipo' => 'hipoteca', 'credor' => 'BANCO Y']], 'onus_cancelados' => []], 'alertas' => []]);
+        FiadorTeste::lote($pedido, ExecutarFiadorLocacao::LOTES_PESSOA, [
+            'cadastro_quod' => ['status' => 'Positiva', 'registros' => [['tipo' => 'Telefone', 'contato' => '(67) 98888-7777'],
+                ['tipo' => 'Endereço', 'contato' => 'RUA DO FIADOR SECRETA, 10'], ['tipo' => 'E-mail', 'contato' => 'fiador@segredo.test']]],
+            'credito_score_pf' => ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'score' => 720],
+            'renda_presumida' => ['status' => 'Positiva', 'nada_consta' => false, 'classe_economica' => 'A', 'renda_presumida' => 'R$ 15.000,00', 'profissao' => 'PROFISSAO SECRETA'],
+            'tjms_esaj_primeiro_grau' => ['status' => 'Negativa', 'total_registros' => 0, 'processos' => []],
+            '_fontes_meta' => array_fill_keys(['credito_score_pf', 'renda_presumida', 'pgfn_devedores', 'tjms_esaj_primeiro_grau'], ['status' => 'sucesso']),
+        ] + $limpo(['pgfn_devedores']));
+        $pedido->refresh();
+        $comp = (array) $pedido->composicao;
+        $comp['fiador'] = ['estado' => ExecutarFiadorLocacao::ESTADO_PRONTO, 'iniciado_em' => now()->toIso8601String(), 'leitura_id' => $leitura->id,
+            'documento' => ['path' => $path, 'resultado_id' => 1],
+            'fontes' => ['MS' => ['credito_score_pf', 'renda_presumida', 'pgfn_devedores', 'tjms_esaj_primeiro_grau']]];
+        $lotes = (array) $pedido->lotes;
+        $lotes[ExecutarFiadorLocacao::LOTES_MATRICULA] = [$matricula->id];
+        $pedido->update(['composicao' => $comp, 'lotes' => $lotes]);
+
+        return $pedido->fresh();
+    }
+}
+
+it('PDF com fiador mostra imóvel conferido, ônus, quem assina e a sugestão', function () {
+    $dados = app(MontarRelatorioInquilino::class)->dados(fiadorPedidoMontado());
+
+    expect($dados['parecer']['cor'])->toBe('verde')
+        ->and($dados['fiador']['parecer']['cor'])->toBe('amarelo')
+        ->and($dados['fiador']['donos'])->toBe(['JOAO FIADOR DA SILVA', 'ANA CONJUGE DA SILVA'])
+        ->and($dados['garantia'])->toBe(FIADOR_FRASE_SUGESTAO);
+
+    $html = view('reports.relatorio.inquilino', $dados)->render();
+    expect($html)->toContain('Fiador')->toContain('Matrícula 555')->toContain('Fiador com ressalvas')
+        ->toContain('precisa assinar a fiança')->toContain('ANA CONJUGE DA SILVA')->toContain('Hipoteca')
+        ->toContain('Sugestão de garantia')->toContain(FIADOR_FRASE_SUGESTAO)
+        ->not->toContain('98888-7777')->not->toContain('RUA DO FIADOR SECRETA')->not->toContain('fiador@segredo.test')
+        ->not->toContain('PROFISSAO SECRETA')->not->toContain('—');
+});
+
+it('sem fiador o PDF não tem a seção', function () {
+    $dados = app(MontarRelatorioInquilino::class)->dados(fiadorPedidoMontado(false));
+    $html = view('reports.relatorio.inquilino', $dados)->render();
+
+    expect($dados['fiador'])->toBeNull()
+        ->and($html)->not->toContain('Sugestão de garantia')->not->toContain('Parecer do fiador');
+});
+
+it('achados guardam fiador e garantia e o semáforo continua o do inquilino', function () {
+    $pedido = fiadorPedidoMontado();
+
+    app(MontarRelatorioInquilino::class)->gerar($pedido);
+    $pronto = $pedido->fresh();
+
+    expect($pronto->status)->toBe('pronto')
+        ->and($pronto->semaforo)->toBe('verde')
+        ->and(data_get($pronto->achados, 'parecer.cor'))->toBe('verde')
+        ->and(data_get($pronto->achados, 'fiador.cor'))->toBe('amarelo')
+        ->and(data_get($pronto->achados, 'fiador.rotulo'))->toBe('Fiador com ressalvas')
+        ->and(collect(data_get($pronto->achados, 'fiador.gatilhos'))->pluck('texto')->implode(' '))->toContain('precisa assinar a fiança')
+        ->and(data_get($pronto->achados, 'garantia'))->toBe(FIADOR_FRASE_SUGESTAO)
+        ->and($pronto->leitura_ia)->toContain('Fiador: Fiador com ressalvas.');
+});
+
+it('sem fiador os achados não mudam', function () {
+    $pedido = fiadorPedidoMontado(false);
+
+    app(MontarRelatorioInquilino::class)->gerar($pedido);
+
+    expect(array_keys((array) $pedido->fresh()->achados))->toEqualCanonicalizing(['parecer', 'aluguel']);
+});
+
+it('a matrícula do fiador entra anexa, sem o requerente, e o PDF cresce em páginas', function () {
+    if (! AnexosPdf::disponivel()) {
+        $this->markTestSkipped('poppler-utils ausente neste container');
+    }
+    $pedido = fiadorPedidoMontado();
+    $path = data_get($pedido->composicao, 'fiador.documento.path');
+    Storage::disk('local')->put($path, Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>MATRICULA DO FIADOR p1</p><div style="page-break-before:always">MATRICULA DO FIADOR p2</div>')->output());
+
+    app(MontarRelatorioInquilino::class)->gerar($pedido);
+    $semAnexo = (int) $pedido->fresh()->paginas;
+
+    $copia = tempnam(sys_get_temp_dir(), 'fiador').'.pdf';
+    $sem = Mockery::mock(DocumentoSemRequerente::class);
+    $sem->shouldReceive('paraEntrega')->once()->with(Storage::disk('local')->path($path), 'registradores_matricula')
+        ->andReturnUsing(function () use ($copia, $path) {
+            copy(Storage::disk('local')->path($path), $copia);
+
+            return $copia;
+        });
+    app()->instance(DocumentoSemRequerente::class, $sem);
+    app(MontarRelatorioInquilino::class)->gerar($pedido->fresh());
+
+    $arquivo = tempnam(sys_get_temp_dir(), 'r4');
+    file_put_contents($arquivo, Storage::disk('local')->get($pedido->fresh()->arquivo_path));
+    $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');
+    unlink($arquivo);
+
+    expect((int) $pedido->fresh()->paginas)->toBe($semAnexo + 2)
+        ->and($texto)->toContain('MATRICULA DO FIADOR p2')
+        ->and(file_exists($copia))->toBeFalse();
+});
+
+it('leitura por regra cita o fiador', function () {
+    $texto = app(LeituraRelatorio::class)->porRegra(['tipo' => 'inquilino', 'alvo' => ['nome' => 'Fulano'],
+        'parecer' => ['cor' => 'verde', 'rotulo' => 'Aprovar', 'gatilhos' => []],
+        'fiador' => ['rotulo' => 'Fiador confirmado', 'gatilhos' => []]]);
+
+    expect($texto)->toContain('Fiador: Fiador confirmado.')
+        ->and(app(LeituraRelatorio::class)->porRegra(['tipo' => 'inquilino', 'alvo' => ['nome' => 'Fulano'],
+            'parecer' => ['cor' => 'verde', 'rotulo' => 'Aprovar', 'gatilhos' => []]]))->not->toContain('Fiador:');
+});
