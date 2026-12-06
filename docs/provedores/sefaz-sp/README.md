@@ -2435,3 +2435,20 @@ renovação do clienteSIDEB, não mera ausência de navegador. Perfis preservado
 
 - 06/12/2026 — SIDEB: reconexão ao Chrome dedicado antes da emissão quando o transporte cai. Teste local cobre perda de conexão e ato anterior pendente. Monitor de autonomia parado desde 23/11; login atual não comprovado.
 - 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
+
+## 06/12/2026: emissor SIDEB preparado para a Certidão Única do lote 1268
+
+Sem emissão, sem login e sem tocar o SIDEB (domingo, fora da janela).
+
+| Peça | Estado |
+|---|---|
+| Atendente 3018 (`oficialdata-sefaz-estaduais.service`) | release `8853a29f-b84222ecb314` (snapshot da `main` com #213/#214/#215 e manifesto SHA256 conferido); unit anterior guardada em `.bak-20261206-16dee0cb-a834f7617ce8`; testes Node SP/PE/estaduais 203/203 |
+| Trava `oficialdata-sp-operacao.lock` | era de 02/11, sem processo dono (o atendente antigo morreu no restart do `rpa-1` em 21/11); removida |
+| Chrome SP | perfil `sefaz-sp-isolado-20261102`, display `:95`, CDP `127.0.0.1:9346`, aba em branco; `Singleton*` antigos removidos |
+| `POST /sefaz-sp/preparar` | `CONEXAO_EXISTENTE`; gate continua fechado |
+| PE / AP | PE segue `AGUARDANDO_HUMANO` (Chrome de PE não roda desde 21/11); AP usa Chrome descartável |
+
+**Falta, em dia útil 06h–21h:** login humano no gov.br por VNC no `:95` (x11vnc + DNAT/DOCKER-USER
+para o IP do operador, como em `ferramentas/login-humano-vnc.sh`), conferir o SIDEB autenticado e
+emitir a Certidão Única do alvo do lote 1268. Rollback: restaurar a unit `.bak`, `daemon-reload`,
+reiniciar só o atendente.
