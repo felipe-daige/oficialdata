@@ -34,7 +34,7 @@ class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function aplicavelPara(array $alvo): bool
     {
-        return parent::aplicavelPara($alvo) && in_array($this->documento($alvo), SefazSpCertidaoProvider::CNPJS_PILOTO, true);
+        return parent::aplicavelPara($alvo) && SefazSpCertidaoProvider::documentoAutorizado((string) $this->documento($alvo));
     }
 
     public function motivoSemReteste(): string

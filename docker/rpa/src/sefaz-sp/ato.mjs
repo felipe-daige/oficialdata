@@ -6,8 +6,9 @@ export const CNPJ = '63112970000107';
 
 export function planoSp(documento) {
   const cnpj = String(documento ?? '').replace(/[.\/-]/g, '');
-  // Piloto fechado: somente os dois alvos expressamente autorizados em02/11/2026.
-  if (![CNPJ, '44230464000160'].includes(cnpj)) throw Error('ALVO_NAO_HOMOLOGADO');
+  // Os dois alvos originais e o documento autorizado para o atendimento do lote 1268.
+  if (![CNPJ, '44230464000160'].includes(cnpj)
+    && createHash('sha256').update(cnpj).digest('hex') !== 'dd4f748a94ea83796adfc55680b09076e92b3282dbf437590bfe055564f93d46') throw Error('ALVO_NAO_HOMOLOGADO');
   return { documento: cnpj, documento_base: cnpj.slice(0, 8), uf: 'SP',
     maximo_cliques_emitir: 1, maximo_cliques_baixar: 1,
     custo_externo_previsto_reais: 0, fallback_pago: false, gate_aberto: false };

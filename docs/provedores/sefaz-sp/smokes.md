@@ -1321,3 +1321,5 @@ F5 pontua pior a faixa do IPRoyal, ou o desafio é rotativo; **com uma corrida d
 as duas**. Não repetir a frase "64 min de silêncio bastam" como se fosse mecanismo conhecido.
 
 - 2026-12-06 — Certidão Única SIDEB localizada no catálogo por PGE-SP na chave estadual existente. Piloto limitado aos dois CNPJs medidos. Suíte local com 10 testes aprovados, sem nova emissão externa.
+
+- 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
