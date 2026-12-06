@@ -387,9 +387,10 @@ class RelatorioPedidoService
                 return true;
             }
 
-            if ($linha->tipo === 'imovel' && ! app(PagamentoCartorioRelatorio::class)->naoFoiPago($linha)) {
+            // R2 e R4 com fiador: matrícula possivelmente paga não volta sem conferência do cartório.
+            if (in_array($linha->tipo, ['imovel', 'inquilino'], true) && ! app(PagamentoCartorioRelatorio::class)->naoFoiPago($linha)) {
                 $comp = (array) $linha->composicao;
-                $emolumento = data_get($comp, 'preco.emolumento');
+                $emolumento = data_get($comp, 'preco.emolumento', data_get($comp, 'preco.emolumentos'));
                 $jaDevolvido = array_sum((array) ($comp['estornos_ufs'] ?? [])) + array_sum((array) ($comp['estornos_parciais'] ?? []));
                 $nosso = $emolumento !== null ? round(max(0, (float) $linha->preco_cobrado - (float) $emolumento - $jaDevolvido), 2) : 0;
                 if ($nosso > 0) {

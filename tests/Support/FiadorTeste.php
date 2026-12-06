@@ -2,10 +2,17 @@
 
 namespace Tests\Support;
 
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\RelatorioPedido;
+use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
+use App\Services\Relatorios\LoteRelatorio;
+use Illuminate\Support\Facades\Storage;
 use Mockery;
 
 /**
@@ -77,5 +84,78 @@ final class FiadorTeste
             'nome' => 'MARIA INQUILINA', 'finalidade' => 'Análise cadastral e de crédito para locação de imóvel', 'aluguel' => 2500,
             'fiador' => $fiador,
         ], fn ($v) => $v !== null);
+    }
+
+    /** Leitor de IA falso, como o `r2Leitor` do R2. */
+    public static function leitor(string $status, ?array $leitura = null): void
+    {
+        $leitor = Mockery::mock(LeituraMatricula::class)->makePartial();
+        $leitor->shouldReceive('ler')->andReturn(['status' => $status, 'leitura' => $leitura, 'recusados' => 0,
+            'motivo' => $status === 'concluida' ? null : 'Ilegível.', 'medicao' => ['modelo' => 't', 'tokens_entrada' => 1, 'tokens_saida' => 1, 'custo_reais' => 0.01, 'segundos' => 1]]);
+        app()->instance(LeituraMatricula::class, $leitor);
+    }
+
+    /**
+     * Lotes falsos: criam o registro e não chamam o motor. `$fechados` decide por lista de ids
+     * (padrão: tudo fechado).
+     *
+     * @param  (callable(list<int>): bool)|null  $fechados
+     */
+    public static function lotes(?callable $fechados = null): void
+    {
+        $lotes = Mockery::mock(LoteRelatorio::class);
+        $lotes->shouldReceive('abrir')->andReturnUsing(function (RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa) {
+            $lote = ConsultaLote::create(['user_id' => $pedido->user_id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'fiador-l-'.uniqid(), 'fontes_selecionadas' => $fontes]);
+            $pedido->refresh();
+            $l = (array) $pedido->lotes;
+            $l[$etapa][] = $lote->id;
+            $pedido->update(['lotes' => $l]);
+
+            return $lote;
+        });
+        $lotes->shouldReceive('fechados')->andReturnUsing($fechados ?? fn () => true);
+        app()->instance(LoteRelatorio::class, $lotes);
+    }
+
+    /**
+     * Lote da matrícula do fiador com um resultado. `$pdf` arquiva um PDF no disco do dono.
+     *
+     * @param  array<string, mixed>  $bloco  o bloco `registradores_matricula`
+     * @param  array<string, mixed>|null  $meta  `_fontes_meta.registradores_matricula`
+     */
+    public static function loteMatricula(User $dono, array $bloco = [], ?array $meta = null, bool $pdf = false): ConsultaLote
+    {
+        $lote = ConsultaLote::create(['user_id' => $dono->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'fiador-m-'.uniqid()]);
+        if ($pdf) {
+            $path = "comprovantes/{$dono->id}/2026/12/Registradores Matricula 555__".uniqid().'.pdf';
+            Storage::disk('local')->put($path, '%PDF-1.4 matrícula do fiador '.uniqid());
+            $bloco += ['status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $path, 'matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'];
+        }
+        ConsultaResultado::create([
+            'consulta_lote_id' => $lote->id,
+            'status' => $pdf ? ConsultaResultado::STATUS_SUCESSO : ConsultaResultado::STATUS_ERRO,
+            'resultado_dados' => ['registradores_matricula' => $bloco] + ($meta !== null ? ['_fontes_meta' => ['registradores_matricula' => $meta]] : []),
+            'consultado_em' => now(),
+        ]);
+
+        return $lote;
+    }
+
+    /** Pedido do R4 em andamento, com o fiador da entrada (`opcoes.fiador`) salvo como o `abrir` salva. */
+    public static function pedidoR4(User $dono, array $composicao = [], array $lotes = [], string $etapa = RelatorioPedido::ETAPA_PRINCIPAL, bool $comFiador = true): RelatorioPedido
+    {
+        $fiador = ['documento' => self::FIADOR, 'tipo_pessoa' => 'PF', 'nome' => 'JOAO FIADOR DA SILVA', 'nascimento' => '1970-05-10',
+            'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'], 'emolumento' => self::EMOLUMENTO];
+
+        return RelatorioPedido::create([
+            'user_id' => $dono->id, 'tipo' => 'inquilino', 'documento' => self::INQUILINO, 'tipo_pessoa' => 'PF', 'ufs' => ['MS'],
+            'finalidade' => 'Análise cadastral e de crédito para locação de imóvel', 'nome_informado' => 'MARIA INQUILINA',
+            'status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa' => $etapa, 'etapa_iniciada_em' => now(),
+            'preco_cobrado' => $comFiador ? 90.95 : 29.0, 'lotes' => $lotes,
+            'composicao' => array_replace_recursive([
+                'preco' => ['nosso' => $comFiador ? 68.0 : 29.0, 'emolumentos' => $comFiador ? self::EMOLUMENTO : 0.0, 'total' => $comFiador ? 90.95 : 29.0],
+                'opcoes' => ['aluguel' => 2500.0, 'aceite_autorizacao' => true] + ($comFiador ? ['fiador' => $fiador] : []),
+            ], $composicao),
+        ]);
     }
 }

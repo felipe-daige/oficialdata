@@ -10,12 +10,25 @@ use App\Models\RelatorioPedido;
 /** Ausência de documento ou protocolo não comprova ausência de pagamento. */
 class PagamentoCartorioRelatorio
 {
+    /**
+     * R2: a matrícula do imóvel (etapa de identificação). R4 com fiador: a matrícula do imóvel do
+     * fiador (`ExecutarFiadorLocacao::LOTES_MATRICULA`). Outro tipo não pede cartório.
+     */
     public function naoFoiPago(RelatorioPedido $pedido): bool
     {
+        if ($pedido->tipo === 'inquilino') {
+            return $this->naoFoiPagoNosLotes($pedido->lotesDa(ExecutarFiadorLocacao::LOTES_MATRICULA));
+        }
         if ($pedido->tipo !== 'imovel' || filled(data_get($pedido->composicao, 'opcoes.acervo.path'))) {
             return true;
         }
-        $ids = $pedido->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO);
+
+        return $this->naoFoiPagoNosLotes($pedido->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO));
+    }
+
+    /** @param  list<int>  $ids  lotes que pediram `registradores_matricula` */
+    public function naoFoiPagoNosLotes(array $ids): bool
+    {
         if ($ids === []) {
             return true;
         }
