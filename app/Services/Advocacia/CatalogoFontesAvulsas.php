@@ -248,7 +248,16 @@ class CatalogoFontesAvulsas
             return $precos;
         }
 
+        $parceiraFicha = \App\Services\Api\ContaFicha::doTitular($userId);
         foreach ($precos as $chave => $preco) {
+            // Repasses de cartório seguem pelo fluxo de documentos com teto diário.
+            if ($parceiraFicha && ! ($this->registry->get($chave) instanceof FontePrecoDinamico)) {
+                $precos[$chave] = 0.0;
+                $condicoes[$chave] = ['motivo' => 'cortesia', 'piso_minimo_aplicado' => false];
+
+                continue;
+            }
+
             if ($this->publicadaNaApi($chave) && ! ($this->registry->get($chave) instanceof FontePrecoDinamico)) {
                 // 🔴 Desde 2026-11-08 a FAIXA da fonte não é piso, é O PREÇO do canal: R$ 0,19 em
                 // caminho nosso, R$ 0,39 quando a chamada sai por provedor que fatura, elevada pelo

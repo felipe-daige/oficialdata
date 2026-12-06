@@ -2326,6 +2326,8 @@ tags: [backlog]
 
 - 05/12/2026 — Restaurada a abertura original da Ficha antes do catálogo.
 
+- 06/12/2026 — Ficha do Imóvel: ligar composição personalizada e avulsos à cotação comercial, autorização do comprador, execução e entrega via API.
+
 - 06/12/2026 — PGE-SP Dívida Ativa: removidas repetições imediatas no caminho próprio após o incidente do lote 1268.
 
 - Certidão Única SIDEB — busca por PGE-SP e elegibilidade do piloto alinhadas; pendente emissão pela vitrine em dia útil.
