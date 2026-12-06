@@ -41,6 +41,12 @@ Chrome real no `rpa-1` (puppeteer em `/tmp`):
 🔴 **O `strip_tags` mantém o JS inline do RichFaces** como texto: o número da CDA saía como
 `function dpf(f) {…}1076821764`. O `<script>` é removido antes.
 
+🔴 **Os `j_idNN` do JSF não são estáveis.** Em 06/12/2026 a página renumerou o gatilho da troca de
+tipo (`decLblTipoConsulta:j_id89` → `j_id72`) e o botão "Consultar" (`j_id117` → `j_id100`). Com o
+id fixo no código, o JSF ignorava o clique e devolvia o próprio formulário: HTTP 200, "formato não
+reconhecido", um captcha comprado por tentativa e nenhum resultado (lote 1268). Desde então os dois
+ids são lidos do HTML do `GET`; sem eles a consulta para antes de comprar captcha.
+
 Tipo cujo detalhe não abre não some: entra uma linha do tipo pelo resumo (quantidade e valor), e a
 mensagem declara o corte. O total continua o da origem.
 
@@ -50,6 +56,10 @@ mensagem declara o corte. O total continua o da origem.
 temporariamente"**. Às 15h, com UA de navegador, o IPv4 da VPS passou, e o egresso ISP
 (`App\Support\Egresso`, tipo `isp`) também (medido). O provider manda UA de navegador. Se o 451
 voltar, a saída ISP é o plano B.
+
+Em 06/12/2026 o 451 reapareceu uma vez (13h54, depois de uma série de retentativas do lote 1268) e
+sumiu sozinho: às 14h20 o `GET` direto e o ISP voltaram com `200` e ViewState. O provider ainda não
+passa pelo `Egresso`; o plano B segue só documentado.
 
 ## Desfechos medidos (2026-10-01)
 

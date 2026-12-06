@@ -247,3 +247,47 @@ it('informa o bloqueio HTTP no formulário sem comprar captcha', function () {
         ->and($resposta->price)->toBe(0.0);
     Http::assertSentCount(1);
 });
+
+it('provider: os ids JSF do gatilho e do "Consultar" saem da página, não de constante (06/12/2026)', function () {
+    // A página de 06/12/2026 renumerou os `j_idNN`: gatilho j_id89→j_id72, "Consultar" j_id117→j_id100.
+    // Com o id fixo o JSF ignorava o clique e devolvia o formulário: "formato não reconhecido" no lote 1268.
+    $formularioNovo = str_replace(
+        ['decLblTipoConsulta:j_id89', 'consultaDebitoForm:j_id117'],
+        ['decLblTipoConsulta:j_id72', 'consultaDebitoForm:j_id100'],
+        paginaPge('formulario.html'),
+    );
+    expect($formularioNovo)->toContain('j_id72')->toContain('j_id100')->not->toContain('j_id117');
+
+    $consultas = Http::sequence()->push(paginaPge('negativo.html'), 200);
+    Http::fake(function ($request) use ($formularioNovo, $consultas) {
+        if ($request->method() === 'GET') {
+            return Http::response($formularioNovo, 200);
+        }
+        if (isset($request->data()['AJAXREQUEST'])) {
+            return Http::response(paginaPge('ajax-tipo-cnpj.html'), 200);
+        }
+
+        return $consultas($request);
+    });
+
+    $resposta = (new PgeSpDividaAtivaProvider(recaptchaPge('tok')))->consultar('x', ['cnpj' => '11222333000181']);
+
+    expect($resposta->status)->toBe('nao_encontrado');
+    Http::assertSent(fn ($r) => ($r->data()['AJAXREQUEST'] ?? null) === '_viewRoot'
+        && ($r->data()['consultaDebitoForm:decLblTipoConsulta:j_id72'] ?? null) === 'consultaDebitoForm:decLblTipoConsulta:j_id72'
+        && ! array_key_exists('consultaDebitoForm:decLblTipoConsulta:j_id89', $r->data()));
+    Http::assertSent(fn ($r) => ($r->data()['consultaDebitoForm:j_id100'] ?? null) === 'Consultar'
+        && ! array_key_exists('consultaDebitoForm:j_id117', $r->data()));
+});
+
+it('provider: formulário sem o botão "Consultar" é retry sem comprar captcha', function () {
+    $semBotao = str_replace('value="Consultar"', 'value="Pesquisar"', paginaPge('formulario.html'));
+    Http::fake(['*' => Http::response($semBotao, 200)]);
+    $captcha = Mockery::mock(RecaptchaV2Cascata::class);
+    $captcha->shouldNotReceive('resolver');
+
+    $resposta = (new PgeSpDividaAtivaProvider($captcha))->consultar('x', ['cnpj' => '11222333000181']);
+
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->price)->toBe(0.0);
+});

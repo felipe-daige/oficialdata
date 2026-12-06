@@ -28,3 +28,5 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 - 2026-12-06 — Certidão Única SIDEB localizada no catálogo por PGE-SP na chave estadual existente. Piloto limitado aos dois CNPJs medidos. Suíte local com 10 testes aprovados, sem nova emissão externa.
 
 - 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
+
+- 06/12/2026, 14h20 — Sonda R$ 0 (só `GET` e um `POST` com token falso, sem compra de captcha): `GET` direto e por egresso ISP com `200` e ViewState; residencial `403`. O formulário traz `decLblTipoConsulta:j_id72` e "Consultar" em `consultaDebitoForm:j_id100`; o código mandava `j_id89` e `j_id117`. POST com token falso: `500` "Serviço em Manutenção" com os dois ids, então a recusa do captcha falso não distingue os ids. Prova paga com token real fica para depois do merge.
