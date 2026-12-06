@@ -2331,3 +2331,4 @@ tags: [backlog]
 - Certidão Única SIDEB — busca por PGE-SP e elegibilidade do piloto alinhadas; pendente emissão pela vitrine em dia útil.
 
 - 06/12/2026 — SIDEB: reconexão ao Chrome dedicado antes da emissão quando o transporte cai. Teste local cobre perda de conexão e ato anterior pendente. Monitor de autonomia parado desde 23/11; login atual não comprovado.
+- 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
