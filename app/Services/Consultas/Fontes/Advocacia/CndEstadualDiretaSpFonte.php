@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteNaoIdempotente;
+use App\Services\Consultas\Providers\SefazSpCertidaoProvider;
 
 /** Mesmo produto; SIDEB consolidado SFP/PGE, gate fechado. */
 class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implements FonteNaoIdempotente
@@ -33,7 +34,7 @@ class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function aplicavelPara(array $alvo): bool
     {
-        return parent::aplicavelPara($alvo) && preg_match('/^\d{14}$/', $this->documento($alvo)) === 1;
+        return parent::aplicavelPara($alvo) && in_array($this->documento($alvo), SefazSpCertidaoProvider::CNPJS_PILOTO, true);
     }
 
     public function motivoSemReteste(): string

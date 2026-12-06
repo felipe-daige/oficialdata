@@ -2430,3 +2430,5 @@ Não houve nova solicitação de login, uso de certificado, perfil novo ou trans
 **Autonomia24/7 permanece bloqueada**, sem alternativa autônoma oficial já comprovada.
 Log04/11 — mecanismos oficiais do realm e upstream distinguidos; bloqueio agora é concessão/
 renovação do clienteSIDEB, não mera ausência de navegador. Perfis preservados/gates fechados.
+
+- 2026-12-06 — Certidão Única SIDEB localizada no catálogo por PGE-SP na chave estadual existente. Piloto limitado aos dois CNPJs medidos. Suíte local com 10 testes aprovados, sem nova emissão externa.
