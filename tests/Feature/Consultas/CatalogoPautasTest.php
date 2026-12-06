@@ -10,6 +10,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    // Skynet, robôs e revendas prontos como em produção: o phpunit os trava desligados (05/12/2026).
+    ligarSkynetTeste();
+    ligarRpaTeste();
+    ligarRevendasTeste();
     $this->seed(ConsultaPerguntaSeeder::class);
     $this->user = User::factory()->create(['is_admin' => false]);
     $this->actingAs($this->user);

@@ -216,6 +216,41 @@ function gratuitoPorVerificacao(): void
     }
 }
 
+/**
+ * Liga a ponte do Telegram e os comandos Skynet (investigação por CPF, nome, placa, telefone e
+ * e-mail). Desde 05/12/2026 o phpunit trava esses interruptores no padrão do código (desligado):
+ * teste que mede produto com essas fontes prontas liga aqui, em vez de herdar o `.env` de produção.
+ */
+function ligarSkynetTeste(): void
+{
+    config()->set('telegram.ponte.ativa', true);
+    foreach (['cpf', 'nome', 'placa', 'telefone', 'email'] as $comando) {
+        config()->set("telegram.skynet.comandos.{$comando}", true);
+    }
+}
+
+/**
+ * Liga a camada de robôs (`rpa.ativo`) para o teste que precisa de fonte própria pronta. Não
+ * alcança robô nenhum: o `TestCase` força token falso e o `app-test` não tem rota até o `rpa-*`.
+ */
+function ligarRpaTeste(): void
+{
+    config()->set('rpa.ativo', true);
+}
+
+/**
+ * Liga as revendas pagas com token FALSO (Sollos: crédito, renda, protestos; InfoSimples). O
+ * `app-test` não tem credencial paga nem saída para elas; o teste que mede catálogo ou roteiro
+ * com essas fontes prontas, como em produção, liga aqui e dubla o HTTP quando chamar.
+ */
+function ligarRevendasTeste(): void
+{
+    config()->set('consultas.sollos_ativo', true);
+    config()->set('consultas.providers.sollos.token', 'token-falso-da-suite');
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'token-falso-da-suite');
+}
+
 function usuarioNoPlano(string $codigo): \App\Models\User
 {
     (new \Database\Seeders\SubscriptionPlanSeeder)->run();

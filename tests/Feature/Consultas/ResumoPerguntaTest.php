@@ -6,6 +6,13 @@ use App\Support\Consultas\CustoFonte;
 use App\Support\Consultas\Pergunta;
 use App\Support\Planos\EscadaPlanos;
 
+beforeEach(function () {
+    // Skynet, robôs e revendas prontos como em produção: o phpunit os trava desligados (05/12/2026).
+    ligarSkynetTeste();
+    ligarRpaTeste();
+    ligarRevendasTeste();
+});
+
 // Fontes de cota escolhidas fora do grupo CEIS/CNEP/CEPIM/Leniencia/Improbidade, que o phpunit.xml
 // força para o provedor pago e deixariam de ser ordinárias sob teste.
 it('conta 1 ordinaria e lista as extras com preco', function () {
@@ -17,14 +24,17 @@ it('conta 1 ordinaria e lista as extras com preco', function () {
         userId: null,
     );
 
-    $marcadas = ['certidao_tcu', 'tcu_cnp', 'ceaf', 'cgu_cnc'];
+    // O CEAF só atende CPF: com alvo CNPJ ele vai para `fora`, nunca para as extras. Em produção o
+    // CEAF sai pelo portal próprio (ordinário) e escondia isto; no phpunit ele é revenda.
+    $marcadas = ['certidao_tcu', 'tcu_cnp', 'cgu_cnc'];
     $pagas = array_values(array_filter($marcadas, fn ($c) => ! EscadaPlanos::ordinaria($c)));
     $custo = round(array_sum(array_map(fn ($c) => (float) CustoFonte::de($c), $pagas)), 2);
 
     expect($r['ordinarias'])->toBe(count($pagas) < count($marcadas) ? 1 : 0)
         ->and(array_column($r['extras'], 'fonte'))->toBe($pagas)
         ->and($pagas)->toContain('cgu_cnc')
-        ->and($r['custo'])->toBe($custo);
+        ->and($r['custo'])->toBe($custo)
+        ->and(array_column($r['fora'], 'fonte'))->toBe(['ceaf']);
 });
 
 it('declara fonte que nao serve ao alvo em vez de cobrar por ela', function () {

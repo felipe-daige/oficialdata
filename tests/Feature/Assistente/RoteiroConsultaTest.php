@@ -36,7 +36,13 @@ function roteiroChamar(array $args): array
     return app(FerramentasAssistente::class)->executar('roteiro_consulta', $args, roteiroRequest());
 }
 
-beforeEach(fn () => $this->seed(ConsultaPerguntaSeeder::class));
+beforeEach(function () {
+    // Skynet, robôs e revendas prontos como em produção: o phpunit os trava desligados (05/12/2026).
+    ligarSkynetTeste();
+    ligarRpaTeste();
+    ligarRevendasTeste();
+    $this->seed(ConsultaPerguntaSeeder::class);
+});
 
 it('devolve o roteiro da intenção cruzando grupos, com o que depende do estado', function () {
     $r = roteiroChamar(['pauta' => 'socio_futuro', 'tipo_pessoa' => 'PF', 'uf' => '']);
