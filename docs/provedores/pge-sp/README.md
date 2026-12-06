@@ -39,3 +39,5 @@ Providers declarados no registry: `infosimples`, `pge_sp`.
 - 2026-12-06 — Certidão Única SIDEB localizada no catálogo por PGE-SP na chave estadual existente. Piloto limitado aos dois CNPJs medidos. Suíte local com 10 testes aprovados, sem nova emissão externa.
 
 - 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
+
+- 06/12/2026 — Causa do "formato não reconhecido" da Dívida Ativa no lote 1268: a página renumerou os ids JSF do gatilho de tipo e do "Consultar". O provider passa a lê-los do formulário ([contrato](pge-sp-divida-ativa.md)).
