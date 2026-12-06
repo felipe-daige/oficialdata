@@ -1597,3 +1597,30 @@ revogado ao fim. Só `POST /v1/orcamento/pesquisa-previa-nacional`, que não cha
   total **R$ 27,42**, com `versao` e `pedir_em`.
 - **Sem `ufs`:** `200`, R$ 0, os 26 estados com valor de cartório conhecido, total R$ 883,03.
 - Saldo da conta 1 R$ 297,72 antes e depois; nenhum pedido nem lote; depois de revogado, o token responde `401`. **R$ 0**.
+
+## 2026-12-06: monitor registral pela API pública até o preço, R$ 0
+
+Depois do deploy do PR #206 (29b25149), conta 1, token temporário com escopo único `consultas:monitor-registral`, revogado
+ao fim. Só `POST /v1/orcamento/monitor-registral` e `GET /v1/consultas/monitor-registral/{pedido}`; nenhum
+`POST /v1/consultas/monitor-registral`.
+
+- **Pedido 180 (05h29 BRT):** 1º RI Florianópolis/SC, matrícula `1000` fictícia, município sem acento. `202`, R$ 0,
+  `canal = api`; em 45 s `cotada`: emolumento **R$ 70,40** (o mesmo da medição de 03/12), taxa R$ 4,90, total **R$ 75,30**
+  (igual a `PrecoOnr::detalhar` do canal API para a conta 1), período 07/12/2026 a 06/01/2027, `versao` e `vence_em` em
+  60 min. O robô parou antes do "Concluir". Deixado vencer, sem pedido.
+- Saldo da conta 1 R$ 297,72 antes e depois; nenhum lote criado; depois de revogado, o token responde `401`. **R$ 0**.
+
+## 2026-12-06: e-Protocolo, listagem dos títulos lida ao vivo, R$ 0
+
+Contêiner temporário da imagem do robô com a sessão guardada só para leitura (sem certificado, sem login, sem nenhum portão
+pago), robô de produção parado. Só GET e o botão "Filtrar" da listagem.
+
+- `eProtocolo/listagem_contratos.aspx` sem parâmetros: alerta "Sua sessão expirou!" e desvio ao "Acesso Conveniado"
+  (`Convenios/DefaultConvenio.aspx`). Com `?convenio=0&xml=0`: "Listagem de Títulos e-Protocolo", tabela `Grid` vazia
+  ("Nenhum Registro Encontrado!"), filtros e as 17 situações anotadas em `produtos-novos.md`.
+- Página 1 do e-Protocolo aberta direto em navegador novo: SC 112 cidades, SP 281 (o robô de cotação segue bom). Uma abertura
+  logo depois do desvio ao "Acesso Conveniado" caiu em `ErroSolicitacao.aspx` uma vez e não se repetiu.
+- Imagem `rpa-20261206-onr-i-amd64` (386 testes): `listarEP` sem protocolo e com `SC0000001` (inexistente), ~5 s cada,
+  `SUCESSO` com lista vazia; o filtro aceitou a data inicial 01/01/2022.
+- Depois de cada leitura, a listagem do monitor pelo robô de produção respondeu `SUCESSO`: sessão intacta. Nenhum pedido,
+  nenhum débito: **R$ 0**.

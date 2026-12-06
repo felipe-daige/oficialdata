@@ -2414,7 +2414,7 @@ return [
         // docs/provedores/spu/spu-dados-imoveis.md.
         'pge_sp' => [
             'base_url' => env('PGE_SP_BASE_URL', 'https://www.dividaativa.pge.sp.gov.br'),
-            'timeout' => (int) env('PGE_SP_TIMEOUT', 60),
+            'timeout' => (int) env('PGE_SP_TIMEOUT', 20),
             'tentativas_captcha' => (int) env('PGE_SP_TENTATIVAS_CAPTCHA', 2),
             // O que UM token de reCAPTCHA v2 custa do nosso caixa, em R$ (vai para `provedor_custos`).
             'custo_captcha' => (float) env('PGE_SP_CUSTO_CAPTCHA', 0.02),
@@ -5645,6 +5645,10 @@ return [
              * grau é `retry` exatamente por ser aleatória.
              */
             'por_fonte' => [
+                // No caminho próprio a pendência já agenda a próxima consulta à PGE-SP.
+                ...(env('CONSULTAS_PGE_SP_DIVIDA_ATIVA_PROVIDER', 'pge_sp') === 'pge_sp'
+                    ? ['pge_sp_divida_ativa' => 0]
+                    : []),
                 'certidao_tjrs_inelegibilidade_criminal' => (int) env('CONSULTAS_AUTO_RETRY_TJRS_2G', 3),
                 'certidao_tjrs_inelegibilidade_civel' => (int) env('CONSULTAS_AUTO_RETRY_TJRS_2G', 3),
                 'tjpr_projudi_primeiro_grau' => (int) env('CONSULTAS_AUTO_RETRY_PROJUDI', 3),

@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 06/12/2026 — Busca por nome na [Clara](produtos/assistente-ia/README.md) com ficha exclusiva para localizar o CPF.
 - [ ] 06/12/2026 — [R4 com fiador](produtos/relatorios/r4-inquilino.md#fiador-opcional--06122026) na tela, só admin (PR A); falta 1 pedido real pago do Felipe, depois API e Ficha do Imóvel (PR B).
 - [x] 05/12/2026 — Margens de desktop ajustadas nas duas primeiras seções da [home](produtos/landing.md).
 - [x] 05/12/2026 — “Você poderá consultar” abre as seções da [home](produtos/landing.md), e “Assine quando a rotina pedir.” fica em uma linha.
@@ -2325,3 +2326,10 @@ tags: [backlog]
 - 05/12/2026 — CTA de pedido restaurado na abertura da Ficha do Imóvel.
 
 - 05/12/2026 — Restaurada a abertura original da Ficha antes do catálogo.
+
+- 06/12/2026 — PGE-SP Dívida Ativa: removidas repetições imediatas no caminho próprio após o incidente do lote 1268.
+
+- Certidão Única SIDEB — busca por PGE-SP e elegibilidade do piloto alinhadas; pendente emissão pela vitrine em dia útil.
+
+- 06/12/2026 — SIDEB: reconexão ao Chrome dedicado antes da emissão quando o transporte cai. Teste local cobre perda de conexão e ato anterior pendente. Monitor de autonomia parado desde 23/11; login atual não comprovado.
+- 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.

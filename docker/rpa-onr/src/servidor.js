@@ -60,7 +60,7 @@ import { medirCE } from './onr/ridigital/ce-medir.js';
 import { cePermitido, prepararCE } from './onr/ridigital/ce-formulario.js';
 import { estadoCE, pedirCE, rotaPedidoCE } from './onr/ridigital/ce-pedido.js';
 import { estadoMR, listarMR, mrPermitido, pedirMR, prepararMR } from './onr/ridigital/mr-pedido.js';
-import { epPermitido, estadoEP, pedirEP, prepararEP } from './onr/ridigital/ep-pedido.js';
+import { epPermitido, estadoEP, listarEP, pedirEP, prepararEP } from './onr/ridigital/ep-pedido.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { certidaoTiposPermitida, estadoTipo, lerIntencaoTipo, pedirCertidaoTipo, pedirOrcamentoTipo, prepararCertidaoTipo, rotaOrcamentoTipo,
   rotaPedidoTipo, rotaPreparoTipo } from './onr/ridigital/certidao-tipos.js';
@@ -506,6 +506,12 @@ const rotas = {
     }),
   }),
   'POST /onr/ep/estado': async (corpo) => (await estadoEP(String(corpo.chave_idempotencia ?? ''))) ?? { estado: 'PEDIDO_INVALIDO' },
+  // e-Protocolo depois do protocolo (06/12/2026): a listagem do ONR, R$ 0, só leitura.
+  'POST /onr/ep/listagem': async (corpo, req) => emFila(contaOnr(), 'ri-ep-listagem', () =>
+    seNaoAbandonada(req, 'ri-ep-listagem', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return prazoVm(() => listarEP(page, { protocolo: corpo.protocolo ?? null }), 70000);
+    }))),
   'POST /onr/mr/estado': async (corpo) => (await estadoMR(String(corpo.chave_idempotencia ?? ''))) ?? { estado: 'PEDIDO_INVALIDO' },
   'POST /onr/mr/listagem': async (corpo, req) => emFila(contaOnr(), 'ri-mr-listagem', () =>
     seNaoAbandonada(req, 'ri-mr-listagem', () => comPagina(async (page) => {

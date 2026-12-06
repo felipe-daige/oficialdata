@@ -13,6 +13,7 @@ it('publica preço só para API com endpoint aberto', function () {
     // Aberta em produção pela flag do `.env`; ligada aqui para o teste não depender dele.
     config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
     config(['consultas.registradores.previa_nacional.habilitado' => true, 'consultas.registradores.previa_nacional.somente_admin' => false]);
+    config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
     $catalogo = app(CatalogoApisProprias::class);
     $comPreco = [];
     foreach ($catalogo->todas() as $slug => $spec) {
@@ -26,6 +27,8 @@ it('publica preço só para API com endpoint aberto', function () {
     $integraveis = array_values(array_diff($integraveis, ['certidao-cadeia-dominial']));
     // Pesquisa nacional (05/12/2026): o total depende dos estados escolhidos; a tabela por estado sai do orçamento.
     $integraveis = array_values(array_diff($integraveis, ['pesquisa-previa-nacional']));
+    // Monitor registral (06/12/2026): o emolumento é cotado no cartório a cada pedido.
+    $integraveis = array_values(array_diff($integraveis, ['monitor-registral']));
     // Certidões por tipo (05/12/2026): o mesmo motivo. O preço sai da cotação no cartório, antes do pedido.
     $integraveis = array_values(array_filter($integraveis,
         fn (string $slug) => ! $catalogo->porSlug($slug) instanceof \App\Services\Api\EspecificacaoCertidaoRiTipo));

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-01
+atualizado: 2026-12-06
 owner: OficialData
 tags: [pge-sp, divida-ativa, jsf, richfaces, recaptcha-v2, http-direto, caminho-proprio]
 ---
@@ -73,3 +73,5 @@ Os valores sobem por atualização monetária, e a quantidade da Mega Adesivos s
 `App\Services\Consultas\Providers\PgeSpDividaAtivaProvider` · `tests/Unit/Advocacia/PgeSpDividaAtivaProviderTest.php`
 (15 testes, com o reCAPTCHA mockado). As fixtures reais estão em `tests/Fixtures/PgeSp/`; o negativo
 é de um CNPJ fictício.
+
+Em 06/12/2026, o timeout padrão por requisição passou a 20 s. A fonte própria faz uma execução por ciclo do lote. Em falha transitória, a pendência mantém os retestes espaçados. O CAPTCHA e as páginas de detalhe podem exigir mais de uma requisição na mesma execução.

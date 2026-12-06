@@ -23,9 +23,9 @@ it('os produtos do ONR ainda sem API são documentação, sem endpoint e sem pre
     $specs = specsOnrEmBreve();
 
     // Eram dezenove em 30/11/2026; em 05/12/2026 as quatorze certidões por tipo (`EspecificacaoCertidaoRiTipo`) e a pesquisa
-    // nacional (`EspecificacaoPesquisaPreviaNacional`) ganharam API.
+    // nacional (`EspecificacaoPesquisaPreviaNacional`) ganharam API, e em 06/12/2026 o monitor registral.
     expect(array_keys($specs))->toBe([
-        'pesquisa-qualificada', 'monitor-registral', 'protocolo-eletronico', 'indisponibilidade-de-bens',
+        'pesquisa-qualificada', 'protocolo-eletronico', 'indisponibilidade-de-bens',
     ]);
 
     foreach ($specs as $slug => $spec) {

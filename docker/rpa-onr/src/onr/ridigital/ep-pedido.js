@@ -328,3 +328,69 @@ export const pedirEP = (page, alvo, { valorMaximo = null } = {}) => executarPedi
 });
 
 export const estadoEP = (chave) => estadoGuardadoEP(chave, (k) => estadoPedidosVm(RAIZ_EP).ler(k));
+
+/**
+ * "Listagem de Títulos e-Protocolo", medida a R$ 0 em 06/12/2026 com a sessão própria e nenhum título nosso. Sem
+ * `convenio=0&xml=0` o portal manda ao "Acesso Conveniado" com o alerta "Sua sessão expirou!". Filtro pelo número em
+ * `txtNumero`; as datas (`txtDataDe`/`txtDataAte`) vêm preenchidas com os últimos 90 dias.
+ */
+export const URL_LISTAGEM_EP = 'https://ridigital.org.br/eProtocolo/listagem_contratos.aspx?convenio=0&xml=0';
+
+/** O portal só mostra pedidos de 2022 em diante ("finalizados até 31/12/2021 não estão disponíveis"). */
+const LISTAGEM_DESDE = '01/01/2022';
+
+/**
+ * A tabela `Grid` pelas colunas do cabeçalho: Detalhes Pedido, Protocolo, Dt. Pedido, Status, Dt. Status, Pagamentos, Nota
+ * Exigência e Mensagem. Linha com dados ainda não foi vista: nas três últimas colunas só se diz se a célula tem alguma ação
+ * (link, imagem ou botão), sem adivinhar o que ela abre. O que não casa com o cabeçalho é ignorado.
+ */
+export function lerListagemEP(html) {
+  const tabelas = [...String(html ?? '').matchAll(/<table\b[\s\S]*?<\/table>/gi)].map((m) => m[0]);
+  for (const tabela of tabelas) {
+    const linhas = [...tabela.matchAll(/<tr\b[\s\S]*?<\/tr>/gi)].map((m) => [...m[0].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) => c[1]));
+    const i = linhas.findIndex((l) => l.some((c) => normal(texto(c)) === 'PROTOCOLO') && l.some((c) => normal(texto(c)) === 'STATUS'));
+    if (i < 0) continue;
+    const cab = linhas[i].map((c) => normal(texto(c)));
+    const col = (nome) => cab.indexOf(nome);
+    const [cp, cdp, cs, cds, cpg, cne, cm] = ['PROTOCOLO', 'DT. PEDIDO', 'STATUS', 'DT. STATUS', 'PAGAMENTOS', 'NOTA EXIGENCIA', 'MENSAGEM'].map(col);
+    const acao = (celula) => celula !== undefined && /<(a|img|input|button)\b/i.test(celula);
+    return linhas.slice(i + 1).filter((l) => l.length === cab.length && PROTOCOLO.test(texto(l[cp]).toUpperCase()))
+      .map((l) => ({
+        protocolo: texto(l[cp]).toUpperCase(),
+        data_pedido: cdp >= 0 ? texto(l[cdp]) || null : null,
+        status: cs >= 0 ? texto(l[cs]) || null : null,
+        data_status: cds >= 0 ? texto(l[cds]) || null : null,
+        pagamentos: acao(l[cpg]),
+        nota_exigencia: acao(l[cne]),
+        mensagem: acao(l[cm]),
+      }));
+  }
+  return [];
+}
+
+/** R$ 0: a listagem, opcionalmente filtrada por protocolo. Sessão caída é falha, nunca "nenhum pedido". */
+export async function listarEP(page, { protocolo = null } = {}) {
+  const numero = protocolo === null ? null : String(protocolo).trim().toUpperCase();
+  if (numero !== null && !PROTOCOLO.test(numero)) return { estado: 'PEDIDO_INVALIDO' };
+  const avisos = [];
+  const aoDialogo = async (d) => { avisos.push(String(d.message?.() ?? '').slice(0, 200)); await d.dismiss?.().catch?.(() => {}); };
+  page.on('dialog', aoDialogo);
+  try {
+    await page.goto(URL_LISTAGEM_EP, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    if (caiuNoLogin(page.url()) || /DefaultConvenio/i.test(page.url()) || avisos.some((a) => /sess[aã]o expirou/i.test(a))) {
+      throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'listagem do e-Protocolo mandou para o login (Acesso Conveniado)');
+    }
+    if (numero !== null) {
+      await page.evaluate(({ numero: n, de }) => {
+        document.querySelector('#txtNumero').value = n;
+        document.querySelector('#txtDataDe').value = de;
+      }, { numero, de: LISTAGEM_DESDE });
+      await comNavegacao(page, () => page.click('#btnFiltrar'));
+    }
+    const html = await page.content();
+    if (!/Listagem de T[íi]tulos e-Protocolo/i.test(html) || !/id="Grid"/i.test(html)) throw layout('listagem do e-Protocolo desconhecida');
+    return { estado: 'SUCESSO', pedidos: lerListagemEP(html) };
+  } finally {
+    page.off?.('dialog', aoDialogo);
+  }
+}

@@ -50,6 +50,11 @@ class EpRoboFalso extends RpaClient
     {
         return $this->responder('riEpEstado', ['chave_idempotencia' => $chave]);
     }
+
+    public function riEpListagem(?string $protocolo = null): array
+    {
+        return $this->responder('riEpListagem', ['protocolo' => $protocolo]);
+    }
 }
 
 beforeEach(function () {
@@ -216,4 +221,94 @@ it('a tela recebe só PDF de título e lista os protocolos', function () {
     $p = epCotado($u);
     $this->actingAs($u)->get('/app/consultas/protocolo-eletronico')->assertOk()->assertSee('Protocolo eletrônico')->assertSee('#'.$p->id)
         ->assertSee('Valor pronto para confirmar');
+});
+
+/** Pedido protocolado no ONR com o número `EP12345678`. */
+function epProtocolado(User $u): CertidaoPedido
+{
+    $p = epCotado($u);
+    app(E::class)->confirmar($p, $u, $p->correlacao['versao']);
+    app(EProtocoloRobo::class)->enviar($p->fresh());
+
+    return $p->fresh();
+}
+
+function epLinha(string $status, array $mais = []): array
+{
+    return ['estado' => 'SUCESSO', 'pedidos' => [$mais + ['protocolo' => 'EP12345678', 'data_pedido' => '06/12/2026', 'status' => $status,
+        'data_status' => '07/12/2026', 'pagamentos' => false, 'nota_exigencia' => false, 'mensagem' => false]]];
+}
+
+it('depois do protocolo, o acompanhamento lê a listagem do ONR: exigência, pagamento e registro aparecem na tela', function () {
+    $robo = epRobo(['riEpPedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => 'EP12345678'], 'riEpListagem' => epLinha('Prenotado')]);
+    $u = epDono();
+    $p = epProtocolado($u);
+    expect($p->proxima_verificacao_em)->not->toBeNull();
+
+    app(EProtocoloRobo::class)->acompanhar($p);
+    $f = $p->fresh();
+    expect($robo->chamadas['riEpListagem'][0]['protocolo'])->toBe('EP12345678')
+        ->and($f->correlacao['status_onr'])->toBe('Prenotado')
+        ->and(E::rotulo($f))->toBe('Prenotado no cartório')
+        ->and($f->proxima_verificacao_em->isFuture())->toBeTrue();
+
+    $robo->respostas['riEpListagem'] = epLinha('Nota de Exigência', ['nota_exigencia' => true]);
+    app(EProtocoloRobo::class)->acompanhar($p->fresh());
+    $f = $p->fresh();
+    $card = \App\Models\ConsultaResultado::where('consulta_lote_id', $f->consulta_lote_id)->first()->resultado_dados[E::TIPO];
+    expect(E::rotulo($f))->toBe('Exigência do cartório')
+        ->and($f->correlacao['ep_sinais']['nota_exigencia'])->toBeTrue()
+        ->and($card['mensagem'])->toContain('nota de exigência');
+    $this->actingAs($u)->get('/app/consultas/protocolo-eletronico')->assertOk()->assertSee('Exigência do cartório');
+
+    $robo->respostas['riEpListagem'] = epLinha('Aguardando Pagamento', ['pagamentos' => true]);
+    app(EProtocoloRobo::class)->acompanhar($p->fresh());
+    expect(E::rotulo($p->fresh()))->toBe('Aguardando o pagamento do registro');
+
+    $robo->respostas['riEpListagem'] = epLinha('Registrado /Averbado');
+    app(EProtocoloRobo::class)->acompanhar($p->fresh());
+    $f = $p->fresh();
+    expect(E::rotulo($f))->toBe('Registrado')->and($f->correlacao['ep_final'])->toBeTrue()
+        ->and($f->proxima_verificacao_em)->toBeNull()->and($f->concluido_em)->not->toBeNull();
+
+    app(EProtocoloRobo::class)->acompanhar($f);
+    expect(count($robo->chamadas['riEpListagem']))->toBe(4);
+});
+
+it('listagem fora do ar ou sem a linha não muda nada e tenta de novo mais tarde', function () {
+    $robo = epRobo(['riEpPedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => 'EP12345678'], 'riEpListagem' => ['estado' => 'FALHA']]);
+    $u = epDono();
+    $p = epProtocolado($u);
+    $p->update(['proxima_verificacao_em' => now()->subMinute()]);
+
+    app(EProtocoloRobo::class)->acompanhar($p);
+    $f = $p->fresh();
+    expect($f->correlacao['status_onr'] ?? null)->toBeNull()->and(E::rotulo($f))->toBe('Prenotado no cartório')
+        ->and($f->proxima_verificacao_em->between(now()->addMinutes(50), now()->addMinutes(70)))->toBeTrue();
+
+    $robo->respostas['riEpListagem'] = ['estado' => 'SUCESSO', 'pedidos' => []];
+    app(EProtocoloRobo::class)->acompanhar($f);
+    expect($p->fresh()->proxima_verificacao_em->between(now()->addHours(2), now()->addHours(4)))->toBeTrue()
+        ->and($p->fresh()->correlacao['status_onr'] ?? null)->toBeNull();
+});
+
+it('o vigia despacha o acompanhamento só quando vence, e nunca para pedido encerrado', function () {
+    epRobo(['riEpPedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => 'EP12345678']]);
+    $u = epDono();
+    $p = epProtocolado($u);
+    Queue::fake();
+
+    $p->update(['proxima_verificacao_em' => now()->addHour()]);
+    $this->artisan('onr:conferir-eprotocolos')->assertSuccessful();
+    Queue::assertNotPushed(AndarEProtocoloJob::class, fn ($j) => $j->passo === 'acompanhar');
+
+    $p->update(['proxima_verificacao_em' => now()->subMinute()]);
+    $this->artisan('onr:conferir-eprotocolos')->assertSuccessful();
+    Queue::assertPushed(AndarEProtocoloJob::class, fn ($j) => $j->passo === 'acompanhar' && $j->pedidoId === $p->id);
+    expect($p->fresh()->proxima_verificacao_em->isFuture())->toBeTrue();
+
+    Queue::fake();
+    $p->update(['proxima_verificacao_em' => now()->subMinute(), 'correlacao' => ['ep_final' => true] + (array) $p->fresh()->correlacao]);
+    $this->artisan('onr:conferir-eprotocolos')->assertSuccessful();
+    Queue::assertNotPushed(AndarEProtocoloJob::class);
 });

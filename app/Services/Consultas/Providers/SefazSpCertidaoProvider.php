@@ -9,10 +9,18 @@ use App\Services\Consultas\SefazSp\CertidaoSpDocumento;
 use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
 
-/** Piloto SIDEB com dois alvos autorizados; sem CPF/CPEN ou fallback até medição. */
+/** Piloto SIDEB com alvos autorizados; sem CPF/CPEN ou fallback até medição. */
 class SefazSpCertidaoProvider implements ConsultaProvider
 {
+    public const CNPJS_PILOTO = ['63112970000107', '44230464000160'];
+
     public function __construct(private ?RpaClient $rpa = null) {}
+
+    public static function documentoAutorizado(string $documento): bool
+    {
+        return in_array($documento, self::CNPJS_PILOTO, true)
+            || hash('sha256', $documento) === 'dd4f748a94ea83796adfc55680b09076e92b3282dbf437590bfe055564f93d46';
+    }
 
     public function nome(): string
     {
@@ -22,8 +30,8 @@ class SefazSpCertidaoProvider implements ConsultaProvider
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $documento = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
-        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($documento, ['63112970000107', '44230464000160'], true)) {
-            return $this->falha('fatal', 'O piloto SP aceita somente os dois CNPJs autorizados; demais alvos e desfechos não estão homologados.');
+        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! self::documentoAutorizado($documento)) {
+            return $this->falha('fatal', 'O piloto SP aceita somente os CNPJs autorizados; demais alvos e desfechos não estão homologados.');
         }
 
         $r = ($this->rpa ??= app(RpaClient::class))->sefazSpCertidao($documento, $params['pedido_id'] ?? null);

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-05
+atualizado: 2026-12-06
 owner: OficialData
 tags: [provedor, onr, catalogo, precos]
 ---
@@ -11,10 +11,12 @@ tags: [provedor, onr, catalogo, precos]
 > contrato em `docs/plataforma/api/README.md`). A de usucapião leva os documentos: cada um sobe antes em `POST /v1/anexos`
 > (o mesmo guardado da tela, `AnexosOnr`) e a cotação recebe os códigos em `campos.anexos`. A pesquisa nacional abriu na API
 > em 06/12 (PR #203; orçamento na hora, um lote da prévia por estado; `f4-f5-multi-uf-e-qualificada.md`). Seguem em breve na API
-> a pesquisa qualificada (a resposta dos cartórios ainda é lida à mão), o monitor registral e o e-Protocolo.
+> a pesquisa qualificada (a resposta dos cartórios ainda é lida à mão) e o e-Protocolo. O monitor registral abriu na API em
+> 06/12 (cotação no robô, pedido com a versão e um GET do pedido até o fim; seção do monitor abaixo).
 > Provadas em produção no mesmo dia até o preço, sem pedido: ônus em Dourados/MS (R$ 57,57 + R$ 4,90) e usucapião com
 > documento de teste em Florianópolis/SC (R$ 105,59 + R$ 4,90): **R$ 0** (`smokes.md`). O orçamento da nacional foi
-> provado em 06/12 (MS e SP, R$ 2,90 + R$ 16,90 + R$ 7,62), sem pedido: **R$ 0**.
+> provado em 06/12 (MS e SP, R$ 2,90 + R$ 16,90 + R$ 7,62), sem pedido: **R$ 0**. O do monitor também, em 06/12
+> (1º RI de Florianópolis/SC, R$ 70,40 + R$ 4,90), sem pedido: **R$ 0**.
 >
 > **05/12/2026: dezoito dos dezenove estão À VENDA, abertos a todos** (as 14 certidões por tipo, a pesquisa qualificada,
 > a pesquisa nacional, o monitor registral e o e-Protocolo), cada um pela tela própria e com a página pública
@@ -295,6 +297,10 @@ R$ 15,24, 1º de Belo Horizonte R$ 84,98 (~40 s por cotação).
   matrícula". Portão `CONSULTAS_REGISTRADORES_MONITOR_HABILITADO` (padrão `false`) e `..._SOMENTE_ADMIN` (padrão `true`). O card
   do catálogo leva à tela quando o portão abre para quem vê (`PortaTelaPropriaFonte`, 04/12/2026); fechado, "Em breve".
   O robô só enxerga `RPA_ONR_MR_PERMITIR` com a linha no `docker-compose.yml` (faltava até 04/12/2026).
+- API pública (06/12/2026, `MonitorRegistralApiController`): `POST /v1/orcamento/monitor-registral` abre a cotação com
+  `canal = api` (preço do canal API), `GET /v1/consultas/monitor-registral/{pedido}` mostra cotação, envio e monitoramento
+  (`monitorando`, depois `encerrado` com `motivo` `ocorrencia`, `prazo` ou `cancelado`), e `POST /v1/consultas/monitor-registral`
+  com `pedido` + `versao` confirma pela regra da tela, num lote de origem `api`. Sem webhook. Abre com a tela.
 - Falta: o primeiro pedido real para medir a tela depois do "Concluir", a linha da listagem e onde o ONR mostra a ocorrência.
 
 ## e-Protocolo (04/12/2026): construído; aberto a todos em 05/12/2026, telas 2 a 4 não vistas
@@ -321,7 +327,23 @@ passam pela página 1 cada um (dois rascunhos por pedido no ONR).
   pedido fica `ep_protocolado`: exigências e custas do registro a equipe acompanha.
 - Portão `CONSULTAS_REGISTRADORES_EPROTOCOLO_HABILITADO` (padrão `false`) e `..._SOMENTE_ADMIN` (padrão `true`); o card leva à
   tela quando abre (`PortaTelaPropriaFonte`, 04/12/2026). `RPA_ONR_EP_PERMITIR` passou a chegar ao robô pelo `docker-compose.yml`.
-- Falta: o primeiro título real para ver as páginas 2 a 4 e o protocolo; acompanhar o status em `listagem_contratos.aspx`.
+- Acompanhamento depois do protocolo (06/12/2026): a "Listagem de Títulos e-Protocolo"
+  (`eProtocolo/listagem_contratos.aspx?convenio=0&xml=0`) foi medida a R$ 0 com a sessão própria, sem nenhum título nosso. Sem
+  `convenio=0&xml=0` o portal manda ao "Acesso Conveniado" com o alerta "Sua sessão expirou!". Tabela `Grid` com Detalhes Pedido,
+  Protocolo, Dt. Pedido, Status, Dt. Status, Pagamentos, Nota Exigência e Mensagem; filtro pelo número em `txtNumero` e datas
+  `txtDataDe`/`txtDataAte` (padrão: últimos 90 dias; o portal só mostra pedidos de 2022 em diante). Situações do filtro: Aguardando
+  Pagamento, Devolvido, Em aberto, Expedição de Intimação, Intimação em novo endereço, Intimação por Edital, Intimado, Não
+  Intimado, Nota de Exigência, Pagamento Efetivado, Pedido de Cancelamento de Prenotação, Prazo Suspenso, Prenotação Cancelada -
+  Finalizado sem prática do Ato, Prenotado, Processando, Reaberto - Não Concluído e Registrado /Averbado. Há também a aba
+  "Arquivos de resposta".
+- Robô (`listarEP`, `POST /onr/ep/listagem`, imagem `rpa-20261206-onr-i-amd64`): filtra pelo protocolo desde 01/01/2022 e lê a
+  linha pelas colunas do cabeçalho; em Pagamentos, Nota Exigência e Mensagem só diz se há algo na célula (linha real ainda não
+  vista). Provado ao vivo a R$ 0 com um protocolo inexistente. Sistema: `onr:conferir-eprotocolos` agenda a leitura uma hora depois
+  do protocolo e a cada 3 h (`EProtocolo::ACOMPANHAR_A_CADA_HORAS`); `EProtocolo::atualizarStatus` grava a situação, troca o rótulo
+  da tela (exigência, aguardando pagamento, registrado, cancelado, devolvido) e o e-mail vai à equipe a cada mudança. Registro ou
+  cancelamento da prenotação encerra o acompanhamento.
+- Falta: o primeiro título real para ver as páginas 2 a 4, o protocolo e uma linha da listagem; depois, baixar a nota de
+  exigência e pagar as custas do registro com aprovação do cliente (como a cadeia dominial).
 
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
 
@@ -362,6 +384,8 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-06: e-Protocolo acompanhado depois do protocolo: listagem do ONR medida e lida pelo robô a cada 3 h (R$ 0); exigências e custas seguem com a equipe.
+- 2026-12-06: monitor registral na API pública, com a mesma cotação, confirmação e acompanhamento da tela.
 - 2026-12-05: as treze certidões por tipo (sem a de usucapião) na API pública: cotação R$ 0 no robô, confirmação com a
   versão pela regra da tela, preço do canal API.
 - 2026-12-05: abertos a todos (OK do Felipe, 04/12): quesitos, negativa de penhor, usucapião (trava por produto vazia),
