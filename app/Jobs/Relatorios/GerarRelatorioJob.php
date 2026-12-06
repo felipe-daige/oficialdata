@@ -307,6 +307,17 @@ class GerarRelatorioJob implements ShouldQueue
             return;
         }
 
+        // Pedido de parceiro pela API (o R4 da Ficha): não há tela para responder, e parar prenderia o
+        // pedido pago. Segue com a identificação marcada como não confirmada, como a busca de bens.
+        if (data_get($pedido->composicao, 'referencia_parceiro') !== null) {
+            $ufs = $pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]);
+            $ident['uf'] = $ufs[0] ?? null;
+            $ident['nascimento_confirmado'] = false;
+            $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident, 'ufs' => array_values($ufs)]);
+
+            return;
+        }
+
         // §5.3: a Receita recusou (ou não há data) — pede a data na tela, sem cobrança extra.
         $pedido->update([
             'dados_identificacao' => $ident,
