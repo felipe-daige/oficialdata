@@ -85,6 +85,18 @@ PROMPT;
         $politica->autorizarMensagem($ator, $origem->dono, false);
         $politica->registrarMensagem($ator);
 
+        // O campo de nome da ficha já identifica a consulta escolhida.
+        if (preg_match('/^Localizar CPF pelo nome: ([^\r\n]{1,200})(?:\nCPF informado: ([^\r\n]+))?$/uD', $mensagem, $pedido)) {
+            $resultado = app(DescobertaCpf::class)->preparar(['nome' => $pedido[1], 'mascara' => $pedido[2] ?? ''],
+                $origem->dono, $conversa, $mensagem);
+            $resultados = [['ferramenta' => 'descobrir_cpf', 'resultado' => Arr::except($resultado, ['orientacao'])]];
+            $texto = $resultado['estado'] === 'pronta' ? 'Confira o nome e o preço antes de confirmar a busca.' : 'Confira a busca do CPF abaixo.';
+            $historicoConversa->registrarUsuario($conversa, $mensagem);
+            $historicoConversa->registrarAssistente($conversa, $texto, $resultados);
+
+            return ['mensagem' => $texto, 'resultados' => $resultados];
+        }
+
         // Histórico é banco, do ator; o cliente envia só a mensagem atual, nunca instruções/ferramentas.
         $historico = $historicoConversa->paraModelo($conversa);
         $historico[] = ['role' => 'user', 'content' => $mensagem];

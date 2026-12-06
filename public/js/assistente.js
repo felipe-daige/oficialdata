@@ -949,6 +949,22 @@ window.initAssistente = () => {
             box.append(el('p', `Cobrado: ${brl(data.cobrado)}`, 'assistente__nota'));
             return;
         }
+        if (data.estado === 'falta_nome') {
+            const nome = campo(box, 'Nome civil completo');
+            nome.autocomplete = 'off';
+            nome.maxLength = 200;
+            const continuar = el('button', 'Preparar busca do CPF', 'assistente__cesta-cta');
+            continuar.type = 'button';
+            continuar.disabled = true;
+            nome.addEventListener('input', () => { continuar.disabled = nome.value.trim().split(/\s+/).length < 2; });
+            continuar.addEventListener('click', () => {
+                if (busy) return;
+                input.value = 'Localizar CPF pelo nome: ' + nome.value.trim() + (cpfDito ? '\nCPF informado: ' + cpfDito : '');
+                ajustarAltura(); form.requestSubmit();
+            });
+            box.append(continuar);
+            return;
+        }
         if (data.estado !== 'pronta') { nota(box, data.erro || data.observacao); return; }
         // Reaberto (recarga, gaveta): o histórico não guarda o token. Se a busca saiu, o resultado está logo abaixo.
         if (anterior || !data.confirmacao) {
@@ -1256,8 +1272,14 @@ window.initAssistente = () => {
                 return;
             }
             cartaoCalculadora(box, data);
+        } else if (data.tipo === 'roteiro_consulta' && data.pauta === 'localizar_pessoa'
+            && (data.perguntas || []).some(q => q.pergunta === 'achar_cpf' && q.fontes?.some(f => f.chave === 'busca_cpf_por_nome'))) {
+            cartaoDescoberta(box, { estado: 'falta_nome' }, anterior);
         } else if (data.tipo === 'descoberta_cpf') {
             cartaoDescoberta(box, data, anterior);
+        } else if (data.tipo === 'cesta_consulta' && data.estado === 'falta_alvo'
+            && data.fontes?.length === 1 && data.fontes[0].chave === 'busca_cpf_por_nome') {
+            cartaoDescoberta(box, { estado: 'falta_nome' }, anterior);
         } else if (data.tipo === 'cesta_consulta') {
             cartaoCesta(box, data, anterior);
         } else if (data.tipo === 'pastas_processos') {

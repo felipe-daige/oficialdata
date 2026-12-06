@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-27
+atualizado: 2026-12-06
 owner: OficialData
 tags: [produtos, assistente, ia, beta]
 ---
@@ -17,6 +17,8 @@ tags: [produtos, assistente, ia, beta]
 A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própria conta e a preparar atualização de valor, cumprimento de sentença, custo de processo e simulação tributária em cartões na conversa. Desde 21/11/2026 está **aberta a toda pessoa autenticada**, dona ou membro, cada uma com as próprias conversas; impersonação nunca conversa. O gate (`AcessoAssistente::permitidoPara`) é conferido nas operações, no job e em cada ferramenta; `assistente.aberto_para_todos = false` volta ao piloto (admin na própria conta + contas liberadas na ficha) sem deploy. Entre 13/11 e 21/11 era só admin; de 18/11 a 21/11, mais a lista de piloto. A apresentação `/app/assistente/conhecer` é visível a usuários autenticados e não abre conversa nem chama IA.
 
 ## Estado atual
+
+- [x] 06/12/2026 — Na localização de pessoa sem CPF, a ficha pede o nome civil em texto livre e entrega só a busca do CPF no chat após confirmação.
 
 - [x] 13/11/2026 — Quatro calculadoras em cartões inline, com editor ampliável, rascunho por tipo na conversa, preenchimento por campos ou mensagem e confirmação antes de salvar. [Contrato](#cálculos-em-cartões--13112026).
 

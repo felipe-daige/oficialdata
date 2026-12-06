@@ -864,6 +864,12 @@ class FerramentasAssistente
         // consultar do cartão pediria justamente o CPF que ainda não existe.
         $achaCpf = $semDocumento && collect($perguntas)
             ->contains(fn ($q) => in_array($q['pergunta'] ?? '', self::PERGUNTAS_QUE_ACHAM_O_DOCUMENTO, true));
+        if ($achaCpf && $pauta->chave === 'localizar_pessoa') {
+            return [...$comum, 'pauta' => $pauta->chave, 'rotulo' => 'Localizar CPF pelo nome',
+                'perguntas' => array_values(array_filter($perguntas, fn ($q) => $q['pergunta'] === 'achar_cpf')),
+                'orientacao' => 'O cartão pede o nome civil completo para localizar apenas o CPF. Se a pessoa já escreveu '
+                    .'o nome completo, chame descobrir_cpf com ele. Caso contrário, peça o nome no campo do cartão.'];
+        }
         $passoDoCpf = $achaCpf ? ' O CPF do alvo ainda não é conhecido: para achá-lo, chame descobrir_cpf com o nome civil '
             .'completo que a pessoa escreveu (e a máscara, se ela deu dígitos); sem o nome, peça só o nome. As outras '
             .'perguntas partem desse CPF.' : '';
