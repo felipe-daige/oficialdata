@@ -12,6 +12,8 @@ use App\Support\Documento;
 /** Piloto SIDEB com dois alvos autorizados; sem CPF/CPEN ou fallback até medição. */
 class SefazSpCertidaoProvider implements ConsultaProvider
 {
+    public const CNPJS_PILOTO = ['63112970000107', '44230464000160'];
+
     public function __construct(private ?RpaClient $rpa = null) {}
 
     public function nome(): string
@@ -22,7 +24,7 @@ class SefazSpCertidaoProvider implements ConsultaProvider
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $documento = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
-        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($documento, ['63112970000107', '44230464000160'], true)) {
+        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($documento, self::CNPJS_PILOTO, true)) {
             return $this->falha('fatal', 'O piloto SP aceita somente os dois CNPJs autorizados; demais alvos e desfechos não estão homologados.');
         }
 
