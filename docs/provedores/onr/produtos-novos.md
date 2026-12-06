@@ -327,7 +327,23 @@ passam pela página 1 cada um (dois rascunhos por pedido no ONR).
   pedido fica `ep_protocolado`: exigências e custas do registro a equipe acompanha.
 - Portão `CONSULTAS_REGISTRADORES_EPROTOCOLO_HABILITADO` (padrão `false`) e `..._SOMENTE_ADMIN` (padrão `true`); o card leva à
   tela quando abre (`PortaTelaPropriaFonte`, 04/12/2026). `RPA_ONR_EP_PERMITIR` passou a chegar ao robô pelo `docker-compose.yml`.
-- Falta: o primeiro título real para ver as páginas 2 a 4 e o protocolo; acompanhar o status em `listagem_contratos.aspx`.
+- Acompanhamento depois do protocolo (06/12/2026): a "Listagem de Títulos e-Protocolo"
+  (`eProtocolo/listagem_contratos.aspx?convenio=0&xml=0`) foi medida a R$ 0 com a sessão própria, sem nenhum título nosso. Sem
+  `convenio=0&xml=0` o portal manda ao "Acesso Conveniado" com o alerta "Sua sessão expirou!". Tabela `Grid` com Detalhes Pedido,
+  Protocolo, Dt. Pedido, Status, Dt. Status, Pagamentos, Nota Exigência e Mensagem; filtro pelo número em `txtNumero` e datas
+  `txtDataDe`/`txtDataAte` (padrão: últimos 90 dias; o portal só mostra pedidos de 2022 em diante). Situações do filtro: Aguardando
+  Pagamento, Devolvido, Em aberto, Expedição de Intimação, Intimação em novo endereço, Intimação por Edital, Intimado, Não
+  Intimado, Nota de Exigência, Pagamento Efetivado, Pedido de Cancelamento de Prenotação, Prazo Suspenso, Prenotação Cancelada -
+  Finalizado sem prática do Ato, Prenotado, Processando, Reaberto - Não Concluído e Registrado /Averbado. Há também a aba
+  "Arquivos de resposta".
+- Robô (`listarEP`, `POST /onr/ep/listagem`, imagem `rpa-20261206-onr-i-amd64`): filtra pelo protocolo desde 01/01/2022 e lê a
+  linha pelas colunas do cabeçalho; em Pagamentos, Nota Exigência e Mensagem só diz se há algo na célula (linha real ainda não
+  vista). Provado ao vivo a R$ 0 com um protocolo inexistente. Sistema: `onr:conferir-eprotocolos` agenda a leitura uma hora depois
+  do protocolo e a cada 3 h (`EProtocolo::ACOMPANHAR_A_CADA_HORAS`); `EProtocolo::atualizarStatus` grava a situação, troca o rótulo
+  da tela (exigência, aguardando pagamento, registrado, cancelado, devolvido) e o e-mail vai à equipe a cada mudança. Registro ou
+  cancelamento da prenotação encerra o acompanhamento.
+- Falta: o primeiro título real para ver as páginas 2 a 4, o protocolo e uma linha da listagem; depois, baixar a nota de
+  exigência e pagar as custas do registro com aprovação do cliente (como a cadeia dominial).
 
 ## Indisponibilidade de bens (CNIB): não há consulta de terceiro
 
@@ -368,6 +384,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-06: e-Protocolo acompanhado depois do protocolo: listagem do ONR medida e lida pelo robô a cada 3 h (R$ 0); exigências e custas seguem com a equipe.
 - 2026-12-06: monitor registral na API pública, com a mesma cotação, confirmação e acompanhamento da tela.
 - 2026-12-05: as treze certidões por tipo (sem a de usucapião) na API pública: cotação R$ 0 no robô, confirmação com a
   versão pela regra da tela, preço do canal API.

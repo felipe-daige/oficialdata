@@ -12,8 +12,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Passos do e-Protocolo no robô: `cotar` (R$ 0), `enviar` (o ato pago, uma vez por chave) e `reconciliar` (só lê a
- * intenção). `$tries = 1`: o passo pago nunca é repetido pela fila; quem retoma é `onr:conferir-eprotocolos`.
+ * Passos do e-Protocolo no robô: `cotar` (R$ 0), `enviar` (o ato pago, uma vez por chave), `reconciliar` (só lê a
+ * intenção) e `acompanhar` (só lê a listagem do ONR depois do protocolo). `$tries = 1`: o passo pago nunca é repetido pela fila; quem retoma é `onr:conferir-eprotocolos`.
  */
 class AndarEProtocoloJob implements ShouldQueue
 {
@@ -39,6 +39,7 @@ class AndarEProtocoloJob implements ShouldQueue
             'cotar' => $robo->cotar($p),
             'enviar' => $robo->enviar($p),
             'reconciliar' => $robo->reconciliar($p),
+            'acompanhar' => $robo->acompanhar($p),
         };
     }
 

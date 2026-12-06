@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 
 /**
  * O lado do robô do e-Protocolo: cotar (R$ 0, cria o rascunho no ONR), enviar o ato pago UMA vez (fase durável +
- * autorização com valor máximo) e reconciliar a dúvida. O captcha (reCAPTCHA v2 comum da página 1) é resolvido aqui,
+ * autorização com valor máximo), reconciliar a dúvida e, depois do protocolo, acompanhar a situação na listagem do ONR. O captcha (reCAPTCHA v2 comum da página 1) é resolvido aqui,
  * um token novo por ida ao ONR, como na visualização de matrícula. Modo vigiado: a equipe recebe e-mail a cada passo,
  * e também quando a cotação falha (as telas 2 a 4 ainda não foram vistas).
  */
@@ -121,6 +121,31 @@ class EProtocoloRobo
         }
         if ($estado === 'AMBIGUO' && $this->pedidos->marcarConferenciaHumana($p, 'clique pago sem protocolo: conferir no e-Protocolo do ONR')) {
             $this->avisar($p, 'conferencia_humana', 'clique pago sem protocolo');
+        }
+    }
+
+    /** R$ 0: a situação do protocolo na listagem do ONR. Falha ou linha ausente só reagendam; nada muda. */
+    public function acompanhar(CertidaoPedido $pedido): void
+    {
+        $p = $pedido->fresh();
+        $protocolo = strtoupper((string) ($p?->correlacao['numero_pedido'] ?? ''));
+        if ($p === null || $p->estado !== EProtocolo::PROTOCOLADO || $protocolo === '' || ($p->correlacao['ep_final'] ?? false)) {
+            return;
+        }
+        $r = $this->rpa->riEpListagem($protocolo);
+        if (($r['estado'] ?? '') !== 'SUCESSO') {
+            $p->update(['proxima_verificacao_em' => now()->addHour()]);
+
+            return;
+        }
+        $linha = collect((array) ($r['pedidos'] ?? []))->first(fn ($l) => strtoupper((string) ($l['protocolo'] ?? '')) === $protocolo);
+        if ($linha === null) {
+            $p->update(['proxima_verificacao_em' => now()->addHours(EProtocolo::ACOMPANHAR_A_CADA_HORAS)]);
+
+            return;
+        }
+        if ($this->pedidos->atualizarStatus($p, (array) $linha)) {
+            $this->avisar($p->fresh(), 'situacao', (string) ($linha['status'] ?? ''));
         }
     }
 

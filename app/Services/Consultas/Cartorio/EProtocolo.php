@@ -28,7 +28,9 @@ use Illuminate\Validation\ValidationException;
  * 🔴 Páginas 2 a 4 do ONR nunca vistas (Felipe, 04/12/2026: "robô direto, se der problema consertamos"): a cotação já
  * cria o rascunho no ONR (sem custo) com os dados e o título REAIS do cliente, e qualquer tela diferente para o pedido
  * antes de pagar, com a tela guardada. Depois do protocolo, o cartório analisa e pode pedir exigências ou o pagamento do
- * registro: isso a equipe acompanha (o pedido fica `ep_protocolado`).
+ * registro. Desde 06/12/2026 o robô LÊ a situação na listagem do ONR a cada {@see self::ACOMPANHAR_A_CADA_HORAS} horas
+ * ({@see self::atualizarStatus()}) e avisa a equipe a cada mudança; responder exigência e pagar o registro seguem com a
+ * equipe (o pedido fica `ep_protocolado` até o registro ou o cancelamento no cartório).
  */
 class EProtocolo
 {
@@ -57,6 +59,9 @@ class EProtocolo
     public const SERVICOS = ['1' => 'Registro ou averbação', '2' => 'Exame e cálculo'];
 
     public const SITEKEY = '6Lf36p0lAAAAAPMFeQUMdI1OnjvxanEXI_jbD9bN';
+
+    /** Intervalo entre leituras da listagem do ONR depois do protocolo. */
+    public const ACOMPANHAR_A_CADA_HORAS = 3;
 
     /** Código de estado do RI Digital (o mesmo `Estado:txtEstado` da Certidão Digital, medido em 2026-10-13). */
     private const UF_ONR = ['AC' => 1, 'AL' => 2, 'AM' => 3, 'AP' => 4, 'BA' => 5, 'CE' => 6, 'DF' => 7, 'ES' => 8, 'GO' => 9, 'MA' => 10,
@@ -292,9 +297,76 @@ class EProtocolo
                     'status' => 'estimado', 'consulta_lote_id' => $p->consulta_lote_id, 'origem' => 'consulta', 'created_at' => now()]);
                 $c['ep_custo_registrado'] = true;
             }
-            $p->update(['estado' => self::PROTOCOLADO, 'correlacao' => $c, 'erro' => null, 'solicitado_em' => now()]);
+            $p->update(['estado' => self::PROTOCOLADO, 'correlacao' => $c, 'erro' => null, 'solicitado_em' => now(),
+                'proxima_verificacao_em' => now()->addHour()]);
             $this->atualizarCard($p, 'PROTOCOLADO', 'Título prenotado no cartório, protocolo '.$protocolo.'. O cartório analisa e pode pedir exigências ou o pagamento do registro; a equipe acompanha e avisa.');
         });
+    }
+
+    /**
+     * Uma linha da listagem do ONR para o protocolo (status medido no filtro em 06/12/2026). Grava a situação, agenda a
+     * próxima leitura e encerra o acompanhamento no registro ou no cancelamento da prenotação.
+     *
+     * @param  array{status?: mixed, pagamentos?: mixed, nota_exigencia?: mixed, mensagem?: mixed}  $linha
+     * @return bool `true` quando a situação mudou
+     */
+    public function atualizarStatus(CertidaoPedido $pedido, array $linha): bool
+    {
+        return DB::transaction(function () use ($pedido, $linha) {
+            $p = $this->travar($pedido);
+            $c = (array) $p->correlacao;
+            if ($p->estado !== self::PROTOCOLADO || ($c['ep_final'] ?? false)) {
+                return false;
+            }
+            $status = Str::limit(trim((string) preg_replace('/\s+/u', ' ', (string) ($linha['status'] ?? ''))), 80, '');
+            $mudou = $status !== '' && $status !== ($c['status_onr'] ?? null);
+            if ($status !== '') {
+                $c['status_onr'] = $status;
+            }
+            $c['status_em'] = now()->toIso8601String();
+            $c['ep_sinais'] = ['pagamentos' => (bool) ($linha['pagamentos'] ?? false), 'nota_exigencia' => (bool) ($linha['nota_exigencia'] ?? false),
+                'mensagem' => (bool) ($linha['mensagem'] ?? false)];
+            $final = self::situacao($status) === 'registrado' || self::situacao($status) === 'cancelado';
+            if ($final) {
+                $c['ep_final'] = true;
+            }
+            $p->update(['correlacao' => $c, 'proxima_verificacao_em' => $final ? null : now()->addHours(self::ACOMPANHAR_A_CADA_HORAS),
+                'concluido_em' => $final ? now() : $p->concluido_em]);
+            if ($mudou) {
+                $this->atualizarCard($p, match (self::situacao($status)) {
+                    'registrado' => 'CONCLUIDO', 'cancelado' => 'ENCERRADO', default => 'PROTOCOLADO',
+                }, self::mensagemDaSituacao($status));
+            }
+
+            return $mudou;
+        });
+    }
+
+    /** A situação do ONR em poucas famílias: `exigencia`, `pagamento`, `registrado`, `cancelado`, `devolvido` ou `andamento`. */
+    public static function situacao(?string $status): string
+    {
+        $s = mb_strtolower((string) $status);
+
+        return match (true) {
+            str_contains($s, 'exig') => 'exigencia',
+            str_contains($s, 'aguardando pagamento') => 'pagamento',
+            str_contains($s, 'registrado') || str_contains($s, 'averbado') => 'registrado',
+            str_contains($s, 'finalizado sem') || str_contains($s, 'prenotação cancelada') => 'cancelado',
+            str_contains($s, 'devolvido') => 'devolvido',
+            default => 'andamento',
+        };
+    }
+
+    private static function mensagemDaSituacao(string $status): string
+    {
+        return match (self::situacao($status)) {
+            'exigencia' => 'O cartório emitiu nota de exigência: é preciso corrigir ou completar o título. A equipe já foi avisada e fala com você.',
+            'pagamento' => 'O cartório calculou as custas do registro e aguarda o pagamento. A equipe já foi avisada e fala com você.',
+            'registrado' => 'Registro concluído no cartório.',
+            'cancelado' => 'A prenotação foi cancelada e o cartório encerrou sem registrar. A equipe já foi avisada e fala com você.',
+            'devolvido' => 'O cartório devolveu o título. A equipe já foi avisada e fala com você.',
+            default => 'No cartório: '.$status.'.',
+        };
     }
 
     public function marcarConferenciaHumana(CertidaoPedido $pedido, string $detalhe): bool
@@ -319,7 +391,14 @@ class EProtocolo
             self::COTANDO => 'Preparando o título no ONR',
             self::COTADA => 'Valor pronto para confirmar',
             self::ENVIANDO => ($p->correlacao['ep_conferencia_humana'] ?? false) ? 'Em conferência pela equipe' : 'Enviando ao cartório',
-            self::PROTOCOLADO => 'Prenotado no cartório',
+            self::PROTOCOLADO => match (self::situacao($p->correlacao['status_onr'] ?? null)) {
+                'exigencia' => 'Exigência do cartório',
+                'pagamento' => 'Aguardando o pagamento do registro',
+                'registrado' => 'Registrado',
+                'cancelado' => 'Cancelado no cartório',
+                'devolvido' => 'Devolvido pelo cartório',
+                default => 'Prenotado no cartório',
+            },
             self::CANCELADA => 'Cancelado',
             default => 'Não enviado',
         };
