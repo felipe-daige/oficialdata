@@ -1586,3 +1586,14 @@ ao fim. Nenhum `POST /v1/consultas/...`.
   canal API para a conta 1), 5 dias úteis. O robô subiu o anexo ao ONR e parou na confirmação. Deixada vencer, sem pedido.
 - PDF de teste e o `.json` ao lado apagados depois da cotação. Saldo da conta 1 R$ 297,72 antes e depois; nenhum lote;
   sem token a rota responde `401`. Nenhum "Concluir": **R$ 0**.
+
+## 2026-12-06: pesquisa prévia nacional pela API pública, só o orçamento, R$ 0
+
+Depois do deploy do PR #203 (46a475d8), conta 1, token temporário com escopo único `consultas:pesquisa-previa-nacional`,
+revogado ao fim. Só `POST /v1/orcamento/pesquisa-previa-nacional`, que não chama robô nem cartório; nenhum
+`POST /v1/consultas/...`.
+
+- **Com `ufs` = MS e SP:** `200`, `billable` falso, R$ 0. Taxa R$ 2,90 (a do degrau da conta 1), MS R$ 16,90, SP R$ 7,62,
+  total **R$ 27,42**, com `versao` e `pedir_em`.
+- **Sem `ufs`:** `200`, R$ 0, os 26 estados com valor de cartório conhecido, total R$ 883,03.
+- Saldo da conta 1 R$ 297,72 antes e depois; nenhum pedido nem lote; depois de revogado, o token responde `401`. **R$ 0**.
