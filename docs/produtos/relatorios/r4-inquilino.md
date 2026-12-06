@@ -29,7 +29,9 @@ Log: 13/10/2026 — Correções solicitadas pelo usuário aplicadas transversalm
 
 ## Fiador opcional — 06/12/2026
 
-Produto "Posso alugar?". PR A, na tela da OficialData. API e Ficha do Imóvel ficam para o PR B, depois de 1 pedido real pago.
+Produto "Posso alugar?". Na tela da OficialData (PR A) e pela API `relatorio-inquilino`
+([contrato](../../plataforma/api/relatorios.md)), que a Ficha do Imóvel usa sem custo (conta isenta). Admin e a
+conta isenta passam pelo portão do fiador antes do público.
 
 - **Preço:** R$ 39 a mais no Gratuito (`relatorios.inquilino.precos.fiador`), com o desconto do plano e
   piso no custo das fontes do fiador, **mais o emolumento** da matrícula do imóvel dele, cotado antes
@@ -276,7 +278,7 @@ verdes).
 ## 12. Fora de escopo
 
 - Monitoramento do inquilino durante o contrato (adicional futuro: avisar negativação/despejo novo).
-- Fiador pela API e pela Ficha do Imóvel (PR B, depois do primeiro pedido real pago).
+- "Posso alugar?" na vitrine da Ficha do Imóvel (a API já está pronta).
 - SCR Bacen (exige autorização formal do titular — decisão pendente).
 - Landing pública e API `/v1`.
 
@@ -310,6 +312,7 @@ pronto depois do restart). Suíte de Relatórios: 145 testes / 588 asserções.
 
 ## Log
 
+- 2026-12-06 — API `relatorio-inquilino` com fiador; PDF do R4 com a marca e o número da Ficha.
 - 2026-12-06 — aviso fixo da autorização do cônjuge no PDF do fiador PF.
 - 2026-10-07 — spec escrita para execução, depois das fontes de crédito da Sollos.
 - 2026-12-06 — fiador opcional na tela (PR A, só admin): matrícula + leitura, parecer próprio, sugestão de garantia e matrícula anexa; ver "Fiador opcional".

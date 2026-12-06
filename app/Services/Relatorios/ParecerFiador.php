@@ -35,7 +35,9 @@ class ParecerFiador
         if ($estado === ExecutarFiadorLocacao::ESTADO_SEM_MATRICULA) {
             $amarelo[] = 'O cartório não entregou a matrícula do imóvel do fiador; o valor dela foi devolvido.';
         } elseif ($estado !== ExecutarFiadorLocacao::ESTADO_PRONTO) {
-            $amarelo[] = 'A matrícula do imóvel do fiador ainda não chegou: se o cartório entregar, ela fica disponível no pedido; se não, o valor dela volta ao seu saldo.';
+            $amarelo[] = ! empty($f['ficha'])
+                ? 'A matrícula do imóvel do fiador ainda não chegou: nossa equipe confere com o cartório e responde pelo e-mail do seu pedido.'
+                : 'A matrícula do imóvel do fiador ainda não chegou: se o cartório entregar, ela fica disponível no pedido; se não, o valor dela volta ao seu saldo.';
         } elseif (($f['leitura_status'] ?? null) !== LeituraMatricula::STATUS_CONCLUIDA) {
             $amarelo[] = 'Não conseguimos ler a matrícula com segurança; confira o PDF anexo.';
         } else {

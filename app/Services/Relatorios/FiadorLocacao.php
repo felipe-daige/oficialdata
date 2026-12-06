@@ -30,9 +30,18 @@ class FiadorLocacao
         return config('relatorios.inquilino.fiador.liberado_para', 'admin') === 'todos';
     }
 
+    /**
+     * Admin e a conta interna da Ficha (`api.relatorios.isentas`) testam antes do público: a Ficha
+     * vende pela API e tem portão próprio na vitrine.
+     */
     public static function liberadoPara(?User $ator): bool
     {
-        return self::habilitado() || (bool) $ator?->is_admin;
+        if (self::habilitado() || (bool) $ator?->is_admin) {
+            return true;
+        }
+        $isentas = (array) config('api.relatorios.isentas', []);
+
+        return $ator !== null && $isentas !== [] && in_array((int) $ator->accountOwner()->ownedAccount?->id, $isentas, true);
     }
 
     /**

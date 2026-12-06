@@ -117,14 +117,28 @@ class RelatoriosApiController extends Controller
             'documento_expira_em' => data_get($p->composicao, 'retencao.expira_em'),
             // O que o PDF concluiu, para o parceiro mostrar sem abrir o PDF. Os motivos podem citar
             // pelo nome as pessoas que o próprio parceiro informou.
+            // R4: o parecer do inquilino, o do fiador e a sugestão de garantia que junta os dois.
             'resultado' => $p->pronto() ? array_filter([
                 'semaforo' => $p->semaforo,
-                'gatilhos' => array_values(array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => (string) ($g['texto'] ?? '')], (array) data_get($p->achados, 'semaforo.gatilhos', []))),
+                'rotulo' => $p->tipo === 'inquilino' ? data_get($p->achados, 'parecer.rotulo') : null,
+                'gatilhos' => self::gatilhos(data_get($p->achados, $p->tipo === 'inquilino' ? 'parecer.gatilhos' : 'semaforo.gatilhos', [])),
+                'fiador' => $p->tipo === 'inquilino' && data_get($p->achados, 'fiador') !== null ? [
+                    'cor' => data_get($p->achados, 'fiador.cor'),
+                    'rotulo' => data_get($p->achados, 'fiador.rotulo'),
+                    'gatilhos' => self::gatilhos(data_get($p->achados, 'fiador.gatilhos', [])),
+                ] : null,
+                'garantia' => $p->tipo === 'inquilino' ? data_get($p->achados, 'garantia') : null,
                 'termometro' => data_get($p->achados, 'termometro'),
                 'iptu_negativa' => data_get($p->achados, 'iptu_negativa'),
                 'paginas' => $p->paginas,
             ], fn ($v) => $v !== null) : null,
         ];
+    }
+
+    /** @return list<array{cor: ?string, texto: string}> */
+    private static function gatilhos(mixed $gatilhos): array
+    {
+        return array_values(array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => (string) ($g['texto'] ?? '')], (array) $gatilhos));
     }
 
     private function porta(Request $request): ?JsonResponse
@@ -159,6 +173,25 @@ class RelatoriosApiController extends Controller
     {
         $comum = $pedido ? ['referencia' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]+$/'], 'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])],
             'emolumento_max' => ['sometimes', 'numeric', 'min:0']] : [];
+
+        if ($tipo === 'inquilino') {
+            return $request->validate($comum + [
+                'documento' => ['required', 'string', 'max:20'],
+                'nome' => ['nullable', 'string', 'max:200'],
+                'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'aluguel' => ['required', 'numeric', 'min:1', 'max:1000000'],
+                'aceite' => $pedido ? ['accepted'] : ['sometimes'],
+                'finalidade' => ['nullable', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
+                'fiador' => ['nullable', 'array'],
+                'fiador.documento' => ['nullable', 'string', 'max:20'],
+                'fiador.nome' => ['required_with:fiador.documento', 'nullable', 'string', 'min:3', 'max:200'],
+                'fiador.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+                'fiador.imovel.matricula' => ['required_with:fiador.documento', 'nullable', 'string', 'max:40'],
+                'fiador.imovel.cartorio' => ['required_with:fiador.documento', 'nullable', 'string', 'max:10'],
+                'fiador.imovel.municipio' => ['required_with:fiador.documento', 'nullable', 'string', 'max:120'],
+                'fiador.imovel.uf' => ['required_with:fiador.documento', 'nullable', Rule::in(ComposicaoEssencial::UFS)],
+            ]);
+        }
 
         return $request->validate($comum + ($tipo === 'bens' ? [
             'documento' => ['required', 'string', 'max:20'],

@@ -108,6 +108,23 @@ it('fiador pessoa física leva o aviso da autorização do cônjuge; PJ não', f
     expect(view('reports.relatorio.inquilino', $dados)->render())->not->toContain('autorização do cônjuge');
 });
 
+it('pedido da Ficha leva a marca e o número da Ficha, e o fiador em conferência não fala em saldo', function () {
+    $pedido = fiadorPedidoMontado();
+    $comp = (array) $pedido->composicao;
+    $comp['marca'] = App\Support\Reports\MarcaPdf::FICHA;
+    $comp['ficha_pedido'] = 77;
+    $comp['fiador']['estado'] = ExecutarFiadorLocacao::ESTADO_CONFERENCIA;
+    $pedido->update(['composicao' => $comp]);
+
+    $dados = app(MontarRelatorioInquilino::class)->dados($pedido->fresh());
+    $html = view('reports.relatorio.inquilino', $dados)->render();
+    $textos = collect($dados['fiador']['parecer']['gatilhos'])->pluck('texto')->implode(' ');
+
+    expect($dados['marcaPdf']->ficha)->toBeTrue()
+        ->and($html)->toContain('Pedido #77')->toContain($dados['marcaPdf']->nome)->not->toContain('saldo')
+        ->and($textos)->toContain('A matrícula do imóvel do fiador ainda não chegou: nossa equipe confere com o cartório e responde pelo e-mail do seu pedido.');
+});
+
 it('sem fiador o PDF não tem a seção', function () {
     $dados = app(MontarRelatorioInquilino::class)->dados(fiadorPedidoMontado(false));
     $html = view('reports.relatorio.inquilino', $dados)->render();

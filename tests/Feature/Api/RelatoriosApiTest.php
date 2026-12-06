@@ -199,3 +199,101 @@ it('as opções trazem as cidades de IPTU e o preço por estado', function () {
     $r = $this->getJson('/v1/relatorios/opcoes', hRelatorios($t))->assertOk();
     expect($r->json('data.0.cidades_iptu'))->toBeArray()->and($r->json('data.0.precos_por_uf'))->toHaveKey('SP');
 });
+
+/* R4 "Posso alugar?" pela API: inquilino com fiador opcional (docs/plataforma/api/relatorios.md). */
+
+function corpoInquilino(array $s = []): array
+{
+    return array_replace(['referencia' => 'ficha-loc-1', 'documento' => Tests\Support\FiadorTeste::INQUILINO, 'nome' => 'MARIA INQUILINA', 'uf' => 'MS',
+        'aluguel' => 2500, 'aceite' => true, 'fiador' => Tests\Support\FiadorTeste::fiador()], $s);
+}
+
+function r4Api(string $portaoFiador = 'admin'): void
+{
+    config(['relatorios.inquilino.liberado_para' => 'todos', 'relatorios.inquilino.fiador.liberado_para' => $portaoFiador, 'advocacia.fontes_exigem_deposito' => []]);
+    Tests\Support\FiadorTeste::catalogo();
+    // O `beforeEach` troca o registro por um mock vazio; o R4 precisa do real para o custo das fontes.
+    app()->forgetInstance(FonteRegistry::class);
+    Tests\Support\FiadorTeste::matricula();
+}
+
+it('orça o inquilino com fiador: nosso, emolumento e total', function () {
+    r4Api('todos');
+    [, $owner, $t] = contaRelatorios(isenta: false, saldo: 500);
+
+    $r = $this->postJson('/v1/orcamento/relatorio-inquilino', corpoInquilino(), hRelatorios($t))->assertOk()->json('data.0');
+    $sem = $this->postJson('/v1/orcamento/relatorio-inquilino', corpoInquilino(['fiador' => null]), hRelatorios($t))->assertOk()->json('data.0');
+
+    expect($r['nosso'])->toEqual(68.0)->and($r['emolumento'])->toEqual(22.95)->and($r['total'])->toEqual(90.95)
+        ->and($r['desconto_sobre'])->toEqual(68.0)->and($r['piso'])->toBeGreaterThanOrEqual(0)->toBeLessThan(68)->and($r['liberado'])->toBeTrue()
+        ->and($sem['nosso'])->toEqual(29.0)->and($sem['emolumento'])->toEqual(0.0)
+        ->and(RelatorioPedido::count())->toBe(0)->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(500.0);
+});
+
+it('conta isenta abre o R4 com fiador sem débito e repete pela referência', function () {
+    r4Api();
+    [, $owner, $t] = contaRelatorios();
+
+    $a = $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(['marca' => 'ficha']), hRelatorios($t))->assertStatus(202)
+        ->assertJsonPath('header.price', 0.0)->assertJsonPath('header.billable', false)->json('data.0.protocolo');
+    $b = $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(['marca' => 'ficha']), hRelatorios($t))->assertStatus(202)->json('data.0.protocolo');
+    $p = RelatorioPedido::find((int) $a);
+
+    expect($b)->toBe($a)->and(RelatorioPedido::count())->toBe(1)->and($p->tipo)->toBe('inquilino')->and($p->isento())->toBeTrue()
+        ->and($p->ufs)->toBe(['MS'])->and((float) data_get($p->composicao, 'opcoes.aluguel'))->toEqual(2500.0)
+        ->and(data_get($p->composicao, 'opcoes.fiador.nome'))->toBe('JOAO FIADOR DA SILVA')
+        ->and((float) data_get($p->composicao, 'preco.emolumentos'))->toEqual(22.95)
+        ->and(data_get($p->composicao, 'marca'))->toBe('ficha')
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+});
+
+it('fiador com portão fechado responde 422', function () {
+    r4Api();
+    [, , $t] = contaRelatorios(isenta: false, saldo: 500);
+
+    $this->postJson('/v1/orcamento/relatorio-inquilino', corpoInquilino(), hRelatorios($t))->assertStatus(422)
+        ->assertJsonPath('errors.0', 'O relatório com fiador ainda não está à venda.');
+    $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(), hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/orcamento/relatorio-inquilino', corpoInquilino(['fiador' => null]), hRelatorios($t))->assertOk();
+    expect(RelatorioPedido::count())->toBe(0);
+});
+
+it('resultado do inquilino traz parecer, fiador e garantia', function () {
+    r4Api();
+    [, , $t] = contaRelatorios();
+    $id = (int) $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(), hRelatorios($t))->json('data.0.protocolo');
+    $p = RelatorioPedido::find($id);
+    $p->update(['status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'relatorios/1/r4.pdf', 'semaforo' => 'verde', 'paginas' => 12, 'achados' => [
+        'parecer' => ['cor' => 'verde', 'rotulo' => 'Aprovar', 'hex' => '#047857', 'gatilhos' => []],
+        'aluguel' => 2500,
+        'fiador' => ['cor' => 'amarelo', 'rotulo' => 'Fiador com ressalvas', 'gatilhos' => [['cor' => 'amarelo', 'texto' => 'Hipoteca em vigor (R.6): o imóvel já garante outra dívida.', 'extra' => 'x']]],
+        'garantia' => 'Fiança com ressalvas: resolva os pontos do fiador ou peça seguro-fiança ou caução.',
+    ]]);
+
+    expect($this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado'))->toBe([
+        'semaforo' => 'verde', 'rotulo' => 'Aprovar', 'gatilhos' => [],
+        'fiador' => ['cor' => 'amarelo', 'rotulo' => 'Fiador com ressalvas', 'gatilhos' => [['cor' => 'amarelo', 'texto' => 'Hipoteca em vigor (R.6): o imóvel já garante outra dívida.']]],
+        'garantia' => 'Fiança com ressalvas: resolva os pontos do fiador ou peça seguro-fiança ou caução.',
+        'paginas' => 12,
+    ]);
+});
+
+it('conta fora da lista recebe 403 no inquilino', function () {
+    r4Api('todos');
+    [, , $t] = contaRelatorios(isenta: false, saldo: 500, listada: false);
+
+    $this->postJson('/v1/orcamento/relatorio-inquilino', corpoInquilino(), hRelatorios($t))->assertForbidden();
+    $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(), hRelatorios($t))->assertForbidden();
+    expect(RelatorioPedido::count())->toBe(0);
+});
+
+it('inquilino sem aceite, sem aluguel ou com fiador incompleto responde 422 sem abrir', function () {
+    r4Api();
+    [, , $t] = contaRelatorios();
+
+    $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(['aceite' => false]), hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(['aluguel' => null]), hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(['fiador' => ['documento' => Tests\Support\FiadorTeste::FIADOR, 'nome' => 'JOAO']]), hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(['documento' => '12345678900']), hRelatorios($t))->assertStatus(422);
+    expect(RelatorioPedido::count())->toBe(0);
+});

@@ -145,6 +145,7 @@ class MontarRelatorioInquilino
             'hashDoc' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
             'emitidoEm' => \App\Support\HoraBr::agora(),
             'marcaDagua' => false,
+            'marcaPdf' => \App\Support\Reports\MarcaPdf::de($pedido),
         ];
 
         $dados['leitura'] = $this->leitura->escrever([
@@ -289,6 +290,8 @@ class MontarRelatorioInquilino
 
         $parecer = $this->parecerFiador->avaliar([
             'estado' => $estado,
+            // Na Ficha não há saldo nem pedido para baixar a matrícula tardia: a equipe responde por e-mail.
+            'ficha' => \App\Support\Reports\MarcaPdf::de($pedido)->ficha,
             'nome' => $nome,
             'leitura_status' => $leitura?->status ?? LeituraMatricula::STATUS_FALHOU,
             'conferencia' => $conferencia,
