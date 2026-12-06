@@ -3,10 +3,14 @@
 namespace App\Services\Relatorios;
 
 use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
+use App\Services\Cartorio\LeituraMatricula;
+use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Support\Documento;
 use App\Support\NomeFonte;
 use App\Support\PdfReport;
+use App\Support\Reports\AnexosPdf;
 use App\Support\Reports\ParecerPdf;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +21,10 @@ use Illuminate\Support\Facades\Storage;
  *
  * 🔴 Minimização: do bureau sai só o que o parecer usa — score, negativações (credor, data, valor),
  * renda e classe. Telefone, e-mail, endereço e profissão do pretendente nunca entram no PDF, mesmo
- * o Quod tendo gravado endereços e telefones no resultado da consulta.
+ * o Quod tendo gravado endereços e telefones no resultado da consulta. Vale igual para o fiador.
+ *
+ * Fiador (05/12/2026): seção própria com o imóvel conferido na matrícula e a pessoa dele lida pela
+ * mesma régua; a matrícula entra anexa SEM o requerente. O `semaforo` do pedido segue o do inquilino.
  */
 class MontarRelatorioInquilino
 {
@@ -29,6 +36,8 @@ class MontarRelatorioInquilino
         private ParecerLocacao $parecer,
         private DetectorLocacao $detector,
         private LeituraRelatorio $leitura,
+        private ConferenciaVendedor $conferencia,
+        private ParecerFiador $parecerFiador,
     ) {}
 
     public function gerar(RelatorioPedido $pedido): void
@@ -36,7 +45,19 @@ class MontarRelatorioInquilino
         $inicioMedicao = MedicaoRelatorio::iniciar();
         $dados = $this->dados($pedido);
         $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
-        $bytes = ParecerPdf::render('reports.relatorio.inquilino', $dados);
+
+        // A matrícula do fiador entra sem os dados do requerente; se a cópia falhar, sai sem o anexo.
+        $original = AnexosPdf::caminho($dados['fiador']['documento_path'] ?? null, (int) $pedido->user_id);
+        $copia = $original !== null ? app(DocumentoSemRequerente::class)->paraEntrega($original, 'registradores_matricula') : null;
+        try {
+            $bytes = $copia !== null
+                ? AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.inquilino', $dados, (int) (AnexosPdf::paginas($copia) ?? 0)), [$copia])
+                : ParecerPdf::render('reports.relatorio.inquilino', $dados);
+        } finally {
+            if ($copia !== null && $original !== null) {
+                DocumentoSemRequerente::descartar($copia, $original);
+            }
+        }
         $path = "arquivos/{$pedido->user_id}/relatorio-inquilino-{$pedido->id}.pdf";
         if (! Storage::disk('local')->put($path, $bytes)) {
             throw new \RuntimeException('Não foi possível arquivar o relatório do inquilino.');
@@ -45,11 +66,14 @@ class MontarRelatorioInquilino
         $pedido->update([
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['parecer']['cor'],
-            'achados' => ['parecer' => $dados['parecer'], 'aluguel' => $dados['aluguel']],
+            'achados' => ['parecer' => $dados['parecer'], 'aluguel' => $dados['aluguel']] + ($dados['fiador'] !== null ? [
+                'fiador' => array_intersect_key($dados['fiador']['parecer'], array_flip(['cor', 'rotulo', 'gatilhos'])),
+                'garantia' => $dados['garantia'],
+            ] : []),
             'leitura_ia' => $dados['leitura']['texto'],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hashDoc'],
-            'paginas' => preg_match_all('#/Type\s*/Page[^s]#', $bytes) ?: null,
+            'paginas' => ($copia !== null ? AnexosPdf::contar($bytes) : preg_match_all('#/Type\s*/Page[^s]#', $bytes)) ?: null,
             'concluido_em' => now(),
             'erro' => null,
         ]);
@@ -69,9 +93,85 @@ class MontarRelatorioInquilino
         $resultados = GerarRelatorioJob::dadosDosLotes(array_merge($pedido->todosLotes()), $pedido);
         $nome = (string) ($ident['nome'] ?? $resultados['razao_social'] ?? $pedido->nome_informado ?? '');
 
+        $fatos = $this->fatosPessoa($resultados, [(array) ($comp['principal'] ?? []), (array) ($comp['processos'] ?? [])], (string) $pedido->tipo_pessoa, $nome);
+        ['linhas' => $linhas, 'credito' => $credito, 'renda' => $renda, 'locacao' => $locacao, 'processos' => $processos] = $fatos;
+
+        $situacaoCad = (string) ($ident['situacao'] ?? $resultados['situacao_cadastral'] ?? '');
+        $quod = (array) ($this->leitor->bloco($resultados, 'cadastro_quod') ?? []);
+        if ($situacaoCad === '' && empty($ident['nascimento_confirmado'])) {
+            $situacaoCad = (string) ($quod['situacao_origem'] ?? '');
+        }
+        $irregular = ! empty($ident['falecido']) ? 'óbito registrado na Receita'
+            : ($this->leitor->situacaoCadastralIrregular($situacaoCad) ? mb_strtolower($situacaoCad) : null);
+
+        $parecer = $this->parecer->avaliar($this->fatosParecer($fatos, (string) $pedido->tipo_pessoa, $aluguel, $irregular));
+
+        $naoConsultadas = [];
+        foreach ((array) ($comp['indisponiveis'] ?? []) as $chave) {
+            $naoConsultadas[] = ['rotulo' => NomeFonte::de($chave), 'motivo' => 'Fonte fora do ar na origem no momento do pedido.'];
+        }
+        foreach ($linhas as $l) {
+            if ($l['situacao'] === LeitorResultados::NAO_CONSULTADA) {
+                $naoConsultadas[] = ['rotulo' => $l['rotulo'], 'motivo' => 'Não se aplica a este documento.'];
+            }
+        }
+        $porGrupo = fn (array $grupos) => array_values(array_filter($linhas, fn ($l) => in_array($l['grupo'], $grupos, true)));
+
+        $dados = [
+            'comCapa' => false,
+            'pedido' => $pedido,
+            'nome' => $nome,
+            'documento' => Documento::formatar($pedido->documento) ?? $pedido->documento,
+            'aluguel' => $aluguel,
+            'ufs' => (array) $pedido->ufs,
+            'parecer' => $parecer + ['hex' => Semaforo::hex($parecer['cor'])],
+            'fiador' => $fiador = $this->fiador($pedido, $comp, $aluguel),
+            'garantia' => SugestaoGarantia::texto($parecer['cor'], $fiador['parecer']['cor'] ?? null),
+            'credito' => $credito,
+            'renda' => $renda,
+            'ccf' => $linhas['cheque_sem_fundo'] ?? null,
+            'restricoesSocios' => $linhas['restricoes_socios_pj'] ?? null,
+            'dividas' => $porGrupo(['protesto', 'divida']),
+            'certidoes' => $porGrupo(['tj_civel', 'tj_falencia', 'trabalhista']),
+            'locacao' => $locacao,
+            'processos' => $processos,
+            'identificacao' => $pf ? $this->identificacaoPf($resultados, $ident, $quod) : $this->identificacaoPj($resultados, $quod),
+            'socios' => $pf ? [] : ($resultados['qsa'] ?? null),
+            'naoResponderam' => array_values(array_filter($linhas, fn ($l) => $l['situacao'] === LeitorResultados::NAO_RESPONDEU)),
+            'naoConsultadas' => $naoConsultadas,
+            'ufsSemCobertura' => (array) ($comp['ufs_sem_cobertura'] ?? []),
+            // MS, CE, SC...: sem certidão cível de uma etapa; a pesquisa processual É a evidência.
+            'ufsSemCertidaoCivel' => array_values(array_diff((array) $pedido->ufs, array_column($porGrupo(['tj_civel']), 'uf'))),
+            'hashDoc' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
+            'emitidoEm' => \App\Support\HoraBr::agora(),
+            'marcaDagua' => false,
+        ];
+
+        $dados['leitura'] = $this->leitura->escrever([
+            'tipo' => 'inquilino',
+            'alvo' => ['nome' => $nome, 'tipo' => $pf ? 'pessoa física' : 'empresa'],
+            'aluguel' => $aluguel,
+            'parecer' => ['cor' => $parecer['cor'], 'rotulo' => $parecer['rotulo'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $parecer['gatilhos'])],
+            'renda_multiplo' => $parecer['renda_multiplo'],
+            'score' => $credito['score'],
+        ] + ($fiador !== null ? ['fiador' => ['rotulo' => $fiador['parecer']['rotulo'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $fiador['parecer']['gatilhos'])]] : []));
+
+        return $dados;
+    }
+
+    /**
+     * Fatos de UMA pessoa a partir dos resultados e dos mapas UF → fontes que ela rodou: o inquilino
+     * (principal + processos) e o fiador (`composicao.fiador.fontes`) passam pela mesma leitura.
+     *
+     * @param  list<array<string, list<string>>>  $mapas
+     * @return array{linhas: array<string, array<string, mixed>>, credito: array<string, mixed>, renda: ?array<string, mixed>, locacao: array{reu: list<array<string, string>>, sem_polo: list<array<string, string>>}, processos: list<array<string, mixed>>, outrosReu: int}
+     */
+    public function fatosPessoa(array $resultados, array $mapas, string $tipoPessoa, string $nome): array
+    {
+        $pf = $tipoPessoa === 'PF';
         $linhas = [];
-        foreach (['principal', 'processos'] as $etapa) {
-            foreach ((array) ($comp[$etapa] ?? []) as $uf => $fontes) {
+        foreach ($mapas as $mapa) {
+            foreach ($mapa as $uf => $fontes) {
                 foreach ((array) $fontes as $chave) {
                     $linhas[$chave] ??= [
                         'chave' => $chave, 'rotulo' => NomeFonte::de($chave), 'uf' => (string) $uf ?: null,
@@ -134,76 +234,94 @@ class MontarRelatorioInquilino
                 'mostrados' => array_map(fn ($r) => $this->processo((array) $r, $linha), array_slice($registros, 0, 30))];
         }
 
-        $situacaoCad = (string) ($ident['situacao'] ?? $resultados['situacao_cadastral'] ?? '');
-        $quod = (array) ($this->leitor->bloco($resultados, 'cadastro_quod') ?? []);
-        if ($situacaoCad === '' && empty($ident['nascimento_confirmado'])) {
-            $situacaoCad = (string) ($quod['situacao_origem'] ?? '');
-        }
-        $irregular = ! empty($ident['falecido']) ? 'óbito registrado na Receita'
-            : ($this->leitor->situacaoCadastralIrregular($situacaoCad) ? mb_strtolower($situacaoCad) : null);
+        return ['linhas' => $linhas, 'credito' => $credito, 'renda' => $renda, 'locacao' => $locacao, 'processos' => $processos, 'outrosReu' => $outrosReu];
+    }
 
-        $parecer = $this->parecer->avaliar([
-            'tipo_pessoa' => $pedido->tipo_pessoa,
+    /** Entrada do {@see ParecerLocacao} a partir de {@see fatosPessoa()}. */
+    private function fatosParecer(array $fatos, string $tipoPessoa, float $aluguel, ?string $irregular): array
+    {
+        $linhas = $fatos['linhas'];
+
+        return [
+            'tipo_pessoa' => $tipoPessoa,
             'aluguel' => $aluguel,
             'cadastral_irregular' => $irregular,
-            'credito' => $credito,
+            'credito' => $fatos['credito'],
             'ccf' => isset($linhas['cheque_sem_fundo']) ? ['situacao' => $linhas['cheque_sem_fundo']['situacao']] : null,
             'restricoes_socios' => isset($linhas['restricoes_socios_pj']) ? ['situacao' => $linhas['restricoes_socios_pj']['situacao']] : null,
-            'renda' => $renda,
-            'locacao' => ['reu' => count($locacao['reu']), 'sem_polo' => count($locacao['sem_polo'])],
-            'outros_reu' => $outrosReu,
+            'renda' => $fatos['renda'],
+            'locacao' => ['reu' => count($fatos['locacao']['reu']), 'sem_polo' => count($fatos['locacao']['sem_polo'])],
+            'outros_reu' => $fatos['outrosReu'],
             'itens' => array_values(array_filter($linhas, fn ($l) => ! in_array($l['chave'], self::CREDITO, true))),
-        ]);
+        ];
+    }
 
-        $naoConsultadas = [];
-        foreach ((array) ($comp['indisponiveis'] ?? []) as $chave) {
-            $naoConsultadas[] = ['rotulo' => NomeFonte::de($chave), 'motivo' => 'Fonte fora do ar na origem no momento do pedido.'];
+    /**
+     * A seção do fiador: imóvel conferido na matrícula e a pessoa dele. `null` sem fiador.
+     * 🔴 Sem telefone, e-mail, endereço ou profissão: do resultado sai só o que o parecer usa.
+     */
+    private function fiador(RelatorioPedido $pedido, array $comp, float $aluguel): ?array
+    {
+        $entrada = (array) data_get($comp, 'opcoes.fiador', []);
+        if ($entrada === []) {
+            return null;
         }
-        foreach ($linhas as $l) {
-            if ($l['situacao'] === LeitorResultados::NAO_CONSULTADA) {
-                $naoConsultadas[] = ['rotulo' => $l['rotulo'], 'motivo' => 'Não se aplica a este documento.'];
-            }
-        }
+        $estado = (string) data_get($comp, 'fiador.estado', ExecutarFiadorLocacao::ESTADO_CONFERENCIA);
+        $tipoPessoa = (string) ($entrada['tipo_pessoa'] ?? 'PF');
+        $nome = (string) ($entrada['nome'] ?? '');
+
+        $resultados = GerarRelatorioJob::dadosDosLotes($pedido->lotesDa(ExecutarFiadorLocacao::LOTES_PESSOA), $pedido);
+        // O nome digitado não prova quem é o dono: a matrícula é conferida pelo nome que a base dá
+        // ao CPF/CNPJ do fiador, e a situação cadastral dela entra no parecer da pessoa.
+        $quod = (array) ($this->leitor->bloco($resultados, 'cadastro_quod') ?? []);
+        $nomeBase = trim((string) ($quod['nome'] ?? ''));
+        $situacao = (string) ($quod['situacao_origem'] ?? '');
+        $irregular = $this->leitor->situacaoCadastralIrregular($situacao) ? mb_strtolower($situacao) : null;
+        $fatos = $this->fatosPessoa($resultados, [(array) data_get($comp, 'fiador.fontes', [])], $tipoPessoa, $nomeBase !== '' ? $nomeBase : $nome);
+        $pessoa = $this->parecer->avaliar($this->fatosParecer($fatos, $tipoPessoa, $aluguel, $irregular) + ['papel' => 'fiador']);
+
+        $leitura = ($id = data_get($comp, 'fiador.leitura_id')) ? MatriculaLeitura::find($id) : null;
+        $lida = $leitura?->concluida() ? (array) $leitura->leitura : null;
+        $conferencia = $lida !== null
+            ? $this->conferencia->conferir([['documento' => (string) $entrada['documento'], 'nome' => $nomeBase !== '' ? $nomeBase : $nome]], (array) ($lida['proprietarios_atuais'] ?? []))
+            : null;
+        $onus = $lida !== null ? (array) ($lida['onus_vigentes'] ?? []) : [];
+
+        $parecer = $this->parecerFiador->avaliar([
+            'estado' => $estado,
+            'nome' => $nome,
+            'leitura_status' => $leitura?->status ?? LeituraMatricula::STATUS_FALHOU,
+            'conferencia' => $conferencia,
+            'onus_vigentes' => $onus,
+            'alertas_leitura' => $lida !== null ? (array) ($leitura->alertas ?? []) : [],
+            'pessoa' => $pessoa,
+        ]);
+        $linhas = $fatos['linhas'];
         $porGrupo = fn (array $grupos) => array_values(array_filter($linhas, fn ($l) => in_array($l['grupo'], $grupos, true)));
 
-        $dados = [
-            'comCapa' => false,
-            'pedido' => $pedido,
+        return [
             'nome' => $nome,
-            'documento' => Documento::formatar($pedido->documento) ?? $pedido->documento,
-            'aluguel' => $aluguel,
-            'ufs' => (array) $pedido->ufs,
+            'documento' => Documento::formatar((string) $entrada['documento']) ?? (string) $entrada['documento'],
+            'tipo_pessoa' => $tipoPessoa,
+            'imovel' => (array) ($entrada['imovel'] ?? []),
+            'estado' => $estado,
+            'documento_path' => $estado === ExecutarFiadorLocacao::ESTADO_PRONTO ? data_get($comp, 'fiador.documento.path') : null,
+            'leitura_concluida' => $lida !== null,
+            'conferencia' => $conferencia,
+            'donos' => array_values(array_filter(array_map(fn ($d) => trim((string) ($d['nome'] ?? '')), (array) ($lida['proprietarios_atuais'] ?? [])))),
+            'assinam' => array_values(array_filter(array_map(fn ($d) => trim((string) ($d['nome'] ?? '')), (array) ($conferencia['nao_informados'] ?? [])))),
+            'onus' => array_map(fn ($o) => ['tipo' => LeituraMatricula::TIPOS_ONUS[$o['tipo'] ?? ''] ?? (string) ($o['tipo'] ?? ''), 'ato' => (string) ($o['ato'] ?? '-')], $onus),
             'parecer' => $parecer + ['hex' => Semaforo::hex($parecer['cor'])],
-            'credito' => $credito,
-            'renda' => $renda,
-            'ccf' => $linhas['cheque_sem_fundo'] ?? null,
-            'restricoesSocios' => $linhas['restricoes_socios_pj'] ?? null,
-            'dividas' => $porGrupo(['protesto', 'divida']),
-            'certidoes' => $porGrupo(['tj_civel', 'tj_falencia', 'trabalhista']),
-            'locacao' => $locacao,
-            'processos' => $processos,
-            'identificacao' => $pf ? $this->identificacaoPf($resultados, $ident, $quod) : $this->identificacaoPj($resultados, $quod),
-            'socios' => $pf ? [] : ($resultados['qsa'] ?? null),
-            'naoResponderam' => array_values(array_filter($linhas, fn ($l) => $l['situacao'] === LeitorResultados::NAO_RESPONDEU)),
-            'naoConsultadas' => $naoConsultadas,
-            'ufsSemCobertura' => (array) ($comp['ufs_sem_cobertura'] ?? []),
-            // MS, CE, SC...: sem certidão cível de uma etapa; a pesquisa processual É a evidência.
-            'ufsSemCertidaoCivel' => array_values(array_diff((array) $pedido->ufs, array_column($porGrupo(['tj_civel']), 'uf'))),
-            'hashDoc' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
-            'emitidoEm' => \App\Support\HoraBr::agora(),
-            'marcaDagua' => false,
+            'pessoa' => [
+                'credito' => $fatos['credito'],
+                'renda' => $fatos['renda'],
+                'renda_multiplo' => $pessoa['renda_multiplo'],
+                'dividas' => $porGrupo(['protesto', 'divida']),
+                'certidoes' => $porGrupo(['tj_civel', 'tj_falencia', 'trabalhista']),
+                'locacao' => $fatos['locacao'],
+                'processos' => $fatos['processos'],
+            ],
         ];
-
-        $dados['leitura'] = $this->leitura->escrever([
-            'tipo' => 'inquilino',
-            'alvo' => ['nome' => $nome, 'tipo' => $pf ? 'pessoa física' : 'empresa'],
-            'aluguel' => $aluguel,
-            'parecer' => ['cor' => $parecer['cor'], 'rotulo' => $parecer['rotulo'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $parecer['gatilhos'])],
-            'renda_multiplo' => $parecer['renda_multiplo'],
-            'score' => $credito['score'],
-        ]);
-
-        return $dados;
     }
 
     /** "R$ 55.722,47" / "55722,47" → 55722.47; vazio → null. */

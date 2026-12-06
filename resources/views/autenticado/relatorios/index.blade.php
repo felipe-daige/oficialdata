@@ -282,6 +282,23 @@
                             <div id="rel-opcoes-inquilino" class="rel-col" hidden>
                                 <div class="rel-campo"><label for="rel-aluguel">Valor do aluguel (R$)</label><input id="rel-aluguel" inputmode="decimal" autocomplete="off" maxlength="15" placeholder="Ex.: 2.500,00" aria-describedby="rel-aluguel-ajuda"><span class="rel-ajuda" id="rel-aluguel-ajuda">Comparamos com a renda presumida: o mercado pede renda de pelo menos 3 aluguéis.</span></div>
                                 <label class="rel-aceite" for="rel-aceite"><input type="checkbox" id="rel-aceite"> <span>Declaro que o pretendente autorizou esta análise para fins de locação.</span></label>
+                                @if($fiadorLiberado ?? false)
+                                {{-- Fiador opcional (r4-inquilino.md, "Fiador"): imóvel conferido pela matrícula. --}}
+                                <details id="rel-fiador" class="rel-fiador">
+                                    <summary>Fiador (opcional) · + {{ $brl((float) ($inquilinoPrecos['fiador'] ?? 39)) }} + cartório</summary>
+                                    <p class="rel-ajuda">Conferimos na matrícula se o fiador é dono do imóvel e se há ônus, e consultamos crédito e processos dele. O valor do cartório é o da matrícula do imóvel do fiador.</p>
+                                    <div class="rel-fiador__grade">
+                                        <div class="rel-campo"><label for="rel-fiador-documento">CPF ou CNPJ do fiador</label><input id="rel-fiador-documento" inputmode="numeric" autocomplete="off" maxlength="20"></div>
+                                        <div class="rel-campo"><label for="rel-fiador-nome">Nome do fiador</label><input id="rel-fiador-nome" autocomplete="off" maxlength="200"></div>
+                                        <div class="rel-campo"><label for="rel-fiador-nascimento">Data de nascimento (opcional)</label><input id="rel-fiador-nascimento" type="date" autocomplete="off"></div>
+                                        <div class="rel-campo"><label for="rel-fiador-matricula">Matrícula do imóvel</label><input id="rel-fiador-matricula" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="Ex.: 12345"></div>
+                                        <div class="rel-campo"><label for="rel-fiador-cartorio">Cartório (número do ofício)</label><input id="rel-fiador-cartorio" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="Ex.: 1"></div>
+                                        <div class="rel-campo"><label for="rel-fiador-municipio">Município do imóvel</label><input id="rel-fiador-municipio" autocomplete="off" maxlength="120"></div>
+                                        <div class="rel-campo"><label for="rel-fiador-uf">UF do imóvel</label><select id="rel-fiador-uf"><option value="">Selecione</option>@foreach(\App\Services\Relatorios\ComposicaoEssencial::UFS as $ufFiador)<option value="{{ $ufFiador }}">{{ $ufFiador }}</option>@endforeach</select></div>
+                                    </div>
+                                    <p id="rel-fiador-status" class="rel-ajuda" aria-live="polite"></p>
+                                </details>
+                                @endif
                             </div>
                             <div id="rel-sem-cobertura" class="rel-aviso" hidden></div>
 
@@ -302,6 +319,10 @@
                                         <div><dt>Relatório e empresas</dt><dd id="rel-preco-base-bens"></dd></div>
                                         <div><dt>Emolumentos dos cartórios</dt><dd id="rel-preco-emolumentos"></dd></div>
                                         <div><dt>Taxas das pesquisas</dt><dd id="rel-preco-taxas"></dd></div>
+                                    </dl>
+                                    <dl id="rel-preco-fiador" class="rel-preco-bens" hidden>
+                                        <div><dt>Relatório com fiador</dt><dd id="rel-preco-fiador-nosso"></dd></div>
+                                        <div><dt>Cartório do fiador</dt><dd id="rel-preco-fiador-cartorio"></dd></div>
                                     </dl>
                                 </div>
                                 <button type="submit" class="rel-btn rel-btn--primario" id="rel-pagar">Pagar e gerar relatório</button>

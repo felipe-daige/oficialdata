@@ -35,6 +35,7 @@
                 <li>Processos de despejo e cobrança de aluguel.</li>
                 <li>Dívida ativa, CADIN e regularidade trabalhista para CNPJ.</li>
                 <li>Parecer: aprovar, aprovar com garantia ou alto risco.</li>
+                @if($fiadorLiberado ?? false)<li>Fiador opcional: imóvel conferido na matrícula, ônus, crédito e processos do fiador, com sugestão de garantia (+ {{ $valorConteudo((float) config('relatorios.inquilino.precos.fiador', 39)) }} + cartório).</li>@endif
             </ul></section>
             <section><h3>Cobertura</h3><p>1 pretendente (CPF ou CNPJ) e o estado do imóvel. Processos conforme a cobertura do tribunal; estados extras à parte.</p></section>
             <section class="rel-conteudo-nota"><h3>Para sua análise</h3><p>A renda é estimada e pode não estar disponível. Score baixo não comprova negativação.</p></section>

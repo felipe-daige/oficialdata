@@ -48,7 +48,15 @@ return [
     */
     'inquilino' => [
         'liberado_para' => env('RELATORIOS_INQUILINO_LIBERADO_PARA', 'admin'),
-        'precos' => ['PF' => 29.00, 'PJ' => 39.00, 'uf_extra' => 9.90],
+        'precos' => ['PF' => 29.00, 'PJ' => 39.00, 'uf_extra' => 9.90,
+            // Fiador (05/12/2026): R$ 39 no Gratuito, mais o emolumento cotado da matrícula do imóvel dele.
+            'fiador' => (float) env('RELATORIOS_INQUILINO_FIADOR_PRECO', 39.00)],
+        // Fiador opcional, com o imóvel conferido na matrícula. `admin` no lançamento; `todos` abre a
+        // tela, a API e o "Posso alugar?" da Ficha. Teto que o relatório espera pela matrícula dele.
+        'fiador' => [
+            'liberado_para' => env('RELATORIOS_INQUILINO_FIADOR_LIBERADO_PARA', 'admin'),
+            'timeout_documento_min' => (int) env('RELATORIOS_INQUILINO_FIADOR_TIMEOUT_MIN', 60),
+        ],
         'renda_minima_multiplo' => 3,
         'aluguel_max' => 1000000,
         'finalidade_padrao' => 'Análise cadastral e de crédito para locação de imóvel',
