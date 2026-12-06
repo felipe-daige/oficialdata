@@ -648,3 +648,81 @@ it('qualificada pela tela: cotar exige pessoa, finalidade, cidade e cartórios; 
         'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk();
     expect(FichaPedido::sole()->dados['cotacao'])->toBe(78);
 });
+
+/* Posso alugar? (R4 com fiador): o corpo da API de relatórios, tipo inquilino. */
+
+function motorLocacao(array $s = [], bool $comFiador = true): array
+{
+    $d = array_replace_recursive(['pessoa' => ['documento' => '529.982.247-25', 'nome' => 'PEDRO INQUILINO'], 'uf' => 'ms', 'aluguel' => '2500', 'aceite_interesse' => '1',
+        'fiador' => ['documento' => '111.444.777-35', 'nome' => 'JOAO FIADOR', 'nascimento' => '1970-01-01',
+            'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'ms']],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+    if (! $comFiador) {
+        unset($d['fiador']);
+    }
+
+    return $d;
+}
+
+function motorOrcamentoLocacao(): void
+{
+    motorApi(['orcamento' => ['nosso' => 68.0, 'emolumento' => 22.95, 'total' => 90.95, 'desconto_sobre' => 68.0, 'piso' => 30.0, 'liberado' => true, 'motivo' => null]]);
+}
+
+it('posso-alugar cota inquilino e fiador pelo motor e o Pix cobre o total', function () {
+    motorOrcamentoLocacao();
+    expect($this->svc->cotar(motorLocacao(), 'posso-alugar'))->toMatchArray(['nosso' => 68.0, 'emolumento' => 22.95, 'total' => 90.95, 'pix' => 90.95]);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/relatorio-inquilino' && $r['documento'] === '52998224725'
+        && $r['fiador']['imovel']['matricula'] === '555');
+
+    $p = $this->svc->criar(motorLocacao(), '10.0.0.1', 'teste', 'posso-alugar');
+    expect($p->valor)->toBe(90.95)->and((float) $p->emolumento)->toBe(22.95)->and($p->produto)->toBe('posso-alugar')
+        ->and($p->dados['tipo'])->toBe('locacao')->and($p->dados['pessoa']['documento'])->toBe('52998224725')
+        ->and($p->dados['fiador']['imovel']['uf'])->toBe('MS')->and($p->descricao())->toBe('Locação em MS, com fiador');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v3/payments') && (float) $r['value'] === 90.95);
+});
+
+it('MotorApi manda relatorio-inquilino com o corpo do FormatoLocacao', function () {
+    motorOrcamentoLocacao();
+    $p = $this->svc->criar(motorLocacao(), '10.0.0.1', 'teste', 'posso-alugar');
+    motorPagar($p);
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->fresh()->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/relatorios/relatorio-inquilino') && $r['documento'] === '52998224725'
+        && $r['nome'] === 'PEDRO INQUILINO' && $r['uf'] === 'MS' && (float) $r['aluguel'] === 2500.0 && $r['aceite'] === true
+        && $r['finalidade'] === config('relatorios.inquilino.finalidade_padrao')
+        // jsonb reordena as chaves: compara o conteúdo.
+        && $r['fiador'] == ['documento' => '11144477735', 'nome' => 'JOAO FIADOR', 'nascimento' => '1970-01-01',
+            'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']]
+        && ! isset($r['pessoa']) && ! isset($r['tipo']) && $r['referencia'] === 'ficha-'.$p->id && $r['marca'] === 'ficha' && (float) $r['emolumento_max'] === 22.95);
+});
+
+it('posso-alugar sem fiador manda só o inquilino', function () {
+    motorApi(['orcamento' => ['nosso' => 29.0, 'emolumento' => 0.0, 'total' => 29.0, 'desconto_sobre' => 29.0, 'piso' => 10.0, 'liberado' => true, 'motivo' => null]]);
+    $p = $this->svc->criar(motorLocacao([], false), '10.0.0.1', 'teste', 'posso-alugar');
+    motorPagar($p);
+
+    expect($p->descricao())->toBe('Locação em MS');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/relatorios/relatorio-inquilino') && ! array_key_exists('fiador', $r->data()));
+});
+
+it('Posso alugar? pronto: a área mostra o veredito do inquilino, o fiador e a garantia', function () {
+    motorOrcamentoLocacao();
+    $p = $this->svc->criar(motorLocacao(), '10.0.0.1', 'teste', 'posso-alugar');
+    motorPagar($p);
+    motorApi(['status' => ['status' => 'processando', 'etapa' => 'principal'] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Consultando crédito e certidões');
+
+    motorApi(['status' => ['status' => 'pronto', 'etapa' => 'montagem', 'documento_url' => '/v1/relatorios/900/documento', 'documento_expira_em' => now()->addMonths(6)->toIso8601String(),
+        'resultado' => ['semaforo' => 'amarelo', 'rotulo' => 'Aprovado com ressalvas', 'gatilhos' => [['cor' => 'amarelo', 'texto' => '1 protesto de R$ 870.']],
+            'fiador' => ['cor' => 'vermelho', 'rotulo' => 'Fiador não serve como garantia', 'gatilhos' => [['cor' => 'vermelho', 'texto' => 'Penhora em vigor (Av.3): o imóvel não serve de garantia como está.']]],
+            'garantia' => 'O fiador não serve como garantia como está: peça outro fiador, seguro-fiança ou caução.', 'paginas' => 12]] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $html = $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()
+        ->assertSee('Aprovado com ressalvas')->assertSee('1 protesto de R$ 870.')->assertSee('Fiador não serve como garantia')
+        ->assertSee('Penhora em vigor (Av.3)')->assertSee('peça outro fiador, seguro-fiança ou caução')->assertSee('PDF de 12 páginas')
+        ->assertDontSee('Antes de assinar, peça')->assertDontSee('Matrícula ,')->getContent();
+    expect($html)->not->toContain('—');
+});

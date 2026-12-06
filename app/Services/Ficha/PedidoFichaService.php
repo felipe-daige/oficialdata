@@ -41,7 +41,7 @@ use RuntimeException;
 class PedidoFichaService
 {
     /** Produtos vendidos pela Ficha => modo do relatório. */
-    public const PRODUTOS = ['posso-comprar' => 'compra', 'pronto-para-anunciar' => 'anunciar', 'imoveis-da-pessoa' => 'bens'];
+    public const PRODUTOS = ['posso-comprar' => 'compra', 'pronto-para-anunciar' => 'anunciar', 'imoveis-da-pessoa' => 'bens', 'posso-alugar' => 'locacao'];
 
     /** Horas até o Pix não pago expirar e até o pedido pago parado gerar aviso. */
     public const HORAS_EXPIRA = 24;
@@ -503,14 +503,16 @@ class PedidoFichaService
         $apagados = 0;
         FichaPedido::whereIn('status', [FichaPedido::PRONTO, FichaPedido::ATENCAO, FichaPedido::EXPIRADO])
             ->where('created_at', '<', now()->subMonthsNoOverflow(self::MESES_DADOS))
-            ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->motor->resultado->gatilhos')
+            ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->fiador')->orWhereNotNull('dados->motor->resultado->gatilhos')
                 ->orWhereNotNull('dados->certidao->campos'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
                     $dados = (array) $p->dados;
                     // Os motivos do semáforo podem citar o vendedor pelo nome.
                     // Os campos da certidão por tipo podem ter CPF e nome de terceiros (propriedade, pacto).
-                    unset($dados['vendedores'], $dados['pessoa'], $dados['motor']['resultado']['gatilhos'], $dados['certidao']['campos']);
+                    // Posso alugar?: o inquilino fica em `pessoa`, o fiador em `fiador`, e os motivos do fiador citam o nome dele.
+                    unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['motor']['resultado']['gatilhos'],
+                        $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos']);
                     $p->update(['dados' => $dados]);
                     $apagados++;
                 }
@@ -671,6 +673,7 @@ class PedidoFichaService
     {
         return match ($modo = $this->modo($produto)) {
             'bens' => $this->dadosBens($dados),
+            'locacao' => $this->dadosLocacao($dados),
             'documento' => $this->dadosDocumento($dados, $produto, $conta, $comSolicitante),
             default => $this->dadosR2($dados, $modo),
         };
@@ -757,6 +760,32 @@ class PedidoFichaService
             'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),
                 'finalidade' => $texto('pessoa.finalidade')],
         ];
+    }
+
+    /**
+     * Posso alugar? (R4): o inquilino em `pessoa` e o fiador opcional em `fiador`, que a retenção apaga.
+     * O aceite é a declaração do formulário; a finalidade é a padrão do R4.
+     */
+    private function dadosLocacao(array $dados): array
+    {
+        $texto = fn (string $chave) => trim((string) data_get($dados, $chave, ''));
+        $fiador = null;
+        if ($texto('fiador.documento') !== '') {
+            $fiador = ['documento' => Documento::normalizar($texto('fiador.documento')), 'nome' => $texto('fiador.nome'),
+                'nascimento' => $texto('fiador.nascimento') ?: null,
+                'imovel' => ['matricula' => $texto('fiador.imovel.matricula'), 'cartorio' => $texto('fiador.imovel.cartorio'),
+                    'municipio' => $texto('fiador.imovel.municipio'), 'uf' => strtoupper($texto('fiador.imovel.uf'))]];
+        }
+
+        return array_filter([
+            'tipo' => 'locacao',
+            'uf' => strtoupper($texto('uf')),
+            'aluguel' => round((float) $texto('aluguel'), 2),
+            'aceite' => true,
+            'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),
+                'finalidade' => (string) config('relatorios.inquilino.finalidade_padrao')],
+            'fiador' => $fiador,
+        ], fn ($v) => $v !== null);
     }
 
     /** Só os campos do R2: nada mais do pedido público chega ao motor. */

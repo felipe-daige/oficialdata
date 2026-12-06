@@ -106,3 +106,18 @@ it('na certidão por tipo apaga os campos, que podem ter CPF e nome de terceiros
     $d = $p->fresh()->dados;
     expect($d['certidao'])->not->toHaveKey('campos')->and($d['certidao']['cartorio'])->toBe(1)->and($d['certidao']['chave'])->toBe('registradores_certidao_propriedade');
 });
+
+it('retenção apaga pessoa e fiador depois de 6 meses', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonths(7));
+    $p->update(['produto' => 'posso-alugar', 'dados' => ['tipo' => 'locacao', 'uf' => 'MS', 'aluguel' => 2500.0, 'aceite' => true,
+        'pessoa' => ['documento' => '52998224725', 'nome' => 'PEDRO INQUILINO', 'finalidade' => 'locação'],
+        'fiador' => ['documento' => '11144477735', 'nome' => 'JOAO FIADOR', 'nascimento' => '1970-01-01', 'imovel' => ['matricula' => '555', 'uf' => 'MS']],
+        'motor' => ['resultado' => ['semaforo' => 'amarelo', 'gatilhos' => [['texto' => 'PEDRO INQUILINO: 1 protesto']],
+            'fiador' => ['cor' => 'verde', 'gatilhos' => [['texto' => 'JOAO FIADOR também é dono']]]]]]]);
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful()->expectsOutputToContain('1 pedido');
+
+    $cru = (string) json_encode($p->fresh()->getAttributes());
+    expect($cru)->not->toContain('52998224725')->not->toContain('PEDRO')->not->toContain('11144477735')->not->toContain('JOAO')->not->toContain('1970')
+        ->and($p->fresh()->dados['uf'])->toBe('MS')->and($p->fresh()->dados['motor']['resultado']['semaforo'])->toBe('amarelo')
+        ->and($p->fresh()->dados['motor']['resultado']['fiador']['cor'])->toBe('verde');
+});

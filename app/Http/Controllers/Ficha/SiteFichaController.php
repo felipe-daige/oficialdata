@@ -28,7 +28,7 @@ class SiteFichaController extends Controller
         $ficha = $request->query('ficha');
         if (is_string($ficha) && ProdutosFicha::buscar($ficha) !== null) {
             $uf = $request->query('uf');
-            $pedir = config('app.ficha_compra') && array_key_exists($ficha, PedidoFichaService::PRODUTOS)
+            $pedir = config('app.ficha_compra') && array_key_exists($ficha, PedidoFichaService::PRODUTOS) && ProdutosFicha::buscar($ficha)['disponivel']
                 && is_string($uf) && array_key_exists($uf, self::UFS);
 
             // Com o estado escolhido, vai direto ao pedido; sem ele (ou com a venda desligada), à página.

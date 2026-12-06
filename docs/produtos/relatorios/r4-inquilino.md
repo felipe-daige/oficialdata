@@ -144,7 +144,9 @@ Uma versão. `relatorio_pedidos.tipo = 'inquilino'`.
 | Fontes | `cadastro_quod` → `cadastro_pf` (com o nascimento do Quod) | `cadastro` (RFB, grátis) + `cadastro_quod` |
 | Entrega | nome oficial, situação do CPF, nascimento, óbito | razão social, situação, abertura, capital, QSA |
 
-CPF sem data confirmável: mesmo fluxo `aguardando_dados` do R1. CPF/CNPJ inexistente: estorno total.
+CPF sem data confirmável: mesmo fluxo `aguardando_dados` do R1, menos no pedido de parceiro pela API
+(`composicao.referencia_parceiro`): ele não tem tela para responder, então segue sem a data confirmada.
+CPF/CNPJ inexistente: estorno total.
 
 ### 4.2 Crédito e restrições (etapa 2)
 
@@ -278,9 +280,8 @@ verdes).
 ## 12. Fora de escopo
 
 - Monitoramento do inquilino durante o contrato (adicional futuro: avisar negativação/despejo novo).
-- "Posso alugar?" na vitrine da Ficha do Imóvel (a API já está pronta).
 - SCR Bacen (exige autorização formal do titular — decisão pendente).
-- Landing pública e API `/v1`.
+- Landing pública.
 
 ## 13. Estado da implementação (2026-10-08)
 
@@ -313,6 +314,7 @@ pronto depois do restart). Suíte de Relatórios: 145 testes / 588 asserções.
 ## Log
 
 - 2026-12-06 — API `relatorio-inquilino` com fiador; PDF do R4 com a marca e o número da Ficha.
+- 2026-12-06: "Posso alugar?" na Ficha do Imóvel pela API (portão `FICHA_POSSO_ALUGAR`); pedido de parceiro sem a data de nascimento confirmada segue em vez de esperar.
 - 2026-12-06 — aviso fixo da autorização do cônjuge no PDF do fiador PF.
 - 2026-10-07 — spec escrita para execução, depois das fontes de crédito da Sollos.
 - 2026-12-06 — fiador opcional na tela (PR A, só admin): matrícula + leitura, parecer próprio, sugestão de garantia e matrícula anexa; ver "Fiador opcional".

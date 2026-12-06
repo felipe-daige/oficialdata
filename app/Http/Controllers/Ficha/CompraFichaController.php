@@ -25,6 +25,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class CompraFichaController extends Controller
 {
+    /** A declaração do Posso alugar?: a análise de crédito do inquilino só com a autorização dele (LGPD). */
+    public const ACEITE_LOCACAO = 'O inquilino autorizou esta análise para fins de locação.';
+
     public function __construct(private PedidoFichaService $pedidos, private MotorRelatorios $motor) {}
 
     public function formulario(Request $request, string $produto): Response
@@ -33,6 +36,7 @@ class CompraFichaController extends Controller
         $item = $this->produto($produto);
 
         $bens = PedidoFichaService::PRODUTOS[$produto] === 'bens';
+        $locacao = PedidoFichaService::PRODUTOS[$produto] === 'locacao';
         $opcoes = $this->motor->opcoes();
         $conta = $this->conta();
         // Estimativa do recibo antes da cotação: preço de vitrine, desconto do plano, crédito e saldo.
@@ -41,22 +45,25 @@ class CompraFichaController extends Controller
 
         return $this->semCache(response()->view('ficha.pedir', [
             'bens' => $bens,
+            'locacao' => $locacao,
             'preco' => \App\Support\Ficha\PrecosVitrine::todos()[$produto],
             'desconto' => $plano ? (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) : 0,
             'credito' => (float) ($resumo['credito'] ?? 0),
             'saldo' => (float) ($resumo['saldo'] ?? 0),
             'finalidadeMin' => (int) config('advocacia.sensivel.finalidade_min', 10),
             'titulo' => 'Pedir: '.$item['nome'].' | '.MarcaFicha::NOME,
-            'descricao' => 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
+            'descricao' => $locacao ? 'Informe o inquilino e, se houver, o fiador, veja o preço e pague no Pix.' : 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
             'canonical' => MarcaFicha::url('/produtos/'.$produto),
             'privado' => true,
             'produto' => $item,
             'conta' => $conta,
             'rotuloPessoa' => $this->anuncia($produto) ? 'Quem é o dono' : 'Quem está vendendo',
             // Quem anuncia não compra: a declaração é de dono ou autorizado.
-            'textoInteresse' => $this->anuncia($produto)
-                ? 'Sou o dono ou tenho autorização para anunciar este imóvel, e vou usar o relatório só para isso.'
-                : 'Tenho interesse real na compra deste imóvel e vou usar o relatório só para isso.',
+            'textoInteresse' => match (true) {
+                $locacao => self::ACEITE_LOCACAO,
+                $this->anuncia($produto) => 'Sou o dono ou tenho autorização para anunciar este imóvel, e vou usar o relatório só para isso.',
+                default => 'Tenho interesse real na compra deste imóvel e vou usar o relatório só para isso.',
+            },
             'ufs' => ComposicaoEssencial::UFS,
             // Estado(s) que a vitrine já trouxe (`?uf=SP` ou `?ufs[]=SP`); fora da lista, nada vem marcado.
             'ufsEscolhidas' => array_values(array_intersect(ComposicaoEssencial::UFS, \Illuminate\Support\Arr::flatten([$request->query('uf'), $request->query('ufs')]))),
@@ -296,8 +303,11 @@ class CompraFichaController extends Controller
     private function produto(string $slug): array
     {
         abort_unless(PedidoFichaService::modoDe($slug) !== null, 404);
+        $produto = ProdutosFicha::buscar($slug);
+        // Relatório com portão fechado (Posso alugar?): nem formulário, nem cotação, nem Pix.
+        abort_if($produto !== null && ! $produto['disponivel'], 404);
 
-        return ProdutosFicha::buscar($slug) ?? DocumentosFicha::doProduto($slug) ?? abort(404);
+        return $produto ?? DocumentosFicha::doProduto($slug) ?? abort(404);
     }
 
     private function anuncia(string $produto): bool
@@ -401,6 +411,39 @@ class CompraFichaController extends Controller
                 'uf.required' => 'Escolha o estado.',
                 'imovel.uf.in' => 'Escolha o estado do imóvel.',
                 'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras para que você vai usar a pesquisa.",
+            ]);
+        }
+        if (PedidoFichaService::PRODUTOS[$produto] === 'locacao') {
+            // Fiador opcional: com o CPF ou CNPJ dele, o resto do fiador passa a ser obrigatório.
+            $comFiador = 'required_with:fiador.documento';
+            // Aluguel escrito como no Brasil ("2.500,00") vira número; "2500.50" fica como veio.
+            $aluguel = trim((string) $request->input('aluguel', ''));
+            if (preg_match('/^\d{1,3}(\.\d{3})+(,\d{1,2})?$|^\d+,\d{1,2}$/', $aluguel)) {
+                $request->merge(['aluguel' => str_replace(['.', ','], ['', '.'], $aluguel)]);
+            }
+
+            return $request->validate([
+                'pessoa.documento' => 'required|string|max:20',
+                'pessoa.nome' => 'required|string|min:3|max:200',
+                'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'aluguel' => 'required|numeric|min:1|max:1000000',
+                'fiador.documento' => 'nullable|string|max:20',
+                'fiador.nome' => "nullable|{$comFiador}|string|min:3|max:200",
+                'fiador.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+                'fiador.imovel.matricula' => "nullable|{$comFiador}|string|max:30",
+                'fiador.imovel.cartorio' => "nullable|{$comFiador}|string|max:10",
+                'fiador.imovel.municipio' => "nullable|{$comFiador}|string|max:100",
+                'fiador.imovel.uf' => ['nullable', $comFiador, Rule::in(ComposicaoEssencial::UFS)],
+            ] + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
+                'required' => 'Preencha todos os campos obrigatórios.',
+                'required_with' => 'Com fiador, informe o nome dele e a matrícula do imóvel.',
+                'uf.in' => 'Escolha o estado do imóvel alugado.',
+                'aluguel.numeric' => 'Informe o aluguel só com números.',
+                'aluguel.min' => 'Informe o valor do aluguel.',
+                'fiador.imovel.uf.in' => 'Escolha o estado do imóvel do fiador.',
+                'comprador.email.email' => 'Confira o seu e-mail.',
+                'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
+                'aceite_interesse.accepted' => 'Confirme que o inquilino autorizou a análise.',
             ]);
         }
         if (PedidoFichaService::PRODUTOS[$produto] === 'bens') {

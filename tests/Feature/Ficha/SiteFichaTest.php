@@ -341,3 +341,58 @@ it('pesquisa qualificada: o formulário pede a pessoa, a finalidade, a cidade e 
         ->and(\App\Support\Ficha\PrecosVitrine::documento(\App\Support\Ficha\DocumentosFicha::buscar('pesquisa-qualificada')))
         ->toBe(['base' => 29.9, 'execucao' => 0.0, 'ufs' => []]);
 });
+
+it('posso-alugar fechado: pedir dá 404 e a vitrine segue Em breve', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
+    $this->get(FICHA_HOST.'/produtos/posso-alugar/pedir')->assertNotFound();
+    $this->postJson(FICHA_HOST.'/produtos/posso-alugar/cotar', [])->assertNotFound();
+    $this->get(FICHA_HOST.'/produtos/posso-alugar')->assertOk()->assertSee('Esta ficha ainda não pode ser pedida');
+    expect(collect(ProdutosFicha::todos())->firstWhere('slug', 'posso-alugar')['disponivel'])->toBeFalse()
+        ->and(PrecosVitrine::todos())->not->toHaveKey('posso-alugar');
+});
+
+it('posso-alugar aberto ao admin da Ficha e, com o portão em todos, a qualquer visitante', function () {
+    config(['app.papel' => 'ficha', 'app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
+    $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
+    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar/pedir')->assertOk();
+    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar')->assertOk()->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir este relatório');
+
+    auth()->logout();
+    config(['app.ficha_posso_alugar' => 'todos']);
+    $this->get(FICHA_HOST.'/produtos/posso-alugar/pedir')->assertOk();
+    expect(PrecosVitrine::todos()['posso-alugar'])->toMatchArray(['base' => 29.0, 'fiador' => 39.0]);
+    $this->get(FICHA_HOST.'/')->assertOk()->assertSee('value="posso-alugar"', false);
+});
+
+it('formulário mostra inquilino, aluguel, aceite e fiador opcional', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
+    $html = $this->get(FICHA_HOST.'/produtos/posso-alugar/pedir?uf=MS')->assertOk()
+        ->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[nome]"', false)->assertSee('name="aluguel"', false)
+        ->assertSee('name="uf"', false)->assertSee('O inquilino autorizou esta análise para fins de locação.')
+        ->assertSee('Fiador (opcional)')->assertSee('name="fiador[documento]"', false)->assertSee('name="fiador[nascimento]"', false)
+        ->assertSee('name="fiador[imovel][matricula]"', false)->assertSee('name="fiador[imovel][uf]"', false)
+        ->assertDontSee('name="vendedor[nome]"', false)->assertDontSee('name="imovel[matricula]"', false)->getContent();
+    expect($html)->not->toContain('—');
+});
+
+it('o formulário do posso-comprar não muda com o partial', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/produtos/posso-comprar/pedir')->assertOk()
+        ->assertSee('name="imovel[matricula]"', false)->assertSee('name="imovel[cartorio]"', false)->assertSee('name="imovel[municipio]"', false)
+        ->assertSee('name="imovel[uf]"', false)->assertSee('name="vendedor[nome]"', false)->assertDontSee('name="fiador[documento]"', false)
+        ->assertDontSee('name="aluguel"', false);
+});
+
+it('posso-alugar valida o inquilino, o aceite e o fiador incompleto', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
+    $this->postJson(FICHA_HOST.'/produtos/posso-alugar/pagar', ['pessoa' => ['documento' => '', 'nome' => ''], 'uf' => 'XX', 'aluguel' => 0,
+        'fiador' => ['documento' => '11144477735', 'nome' => '', 'imovel' => ['matricula' => '', 'cartorio' => '', 'municipio' => '', 'uf' => '']]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['pessoa.documento', 'pessoa.nome', 'uf', 'aluguel', 'aceite_interesse',
+            'fiador.nome', 'fiador.imovel.matricula', 'fiador.imovel.uf']);
+});
+
+it('posso-alugar aceita o aluguel escrito como no Brasil', function (string $aluguel) {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
+    $this->postJson(FICHA_HOST.'/produtos/posso-alugar/cotar', ['pessoa' => ['documento' => '52998224725', 'nome' => 'PEDRO INQUILINO'], 'uf' => 'MS', 'aluguel' => $aluguel])
+        ->assertJsonMissingValidationErrors('aluguel');
+})->with(['2.500,00', '2500,5', '2500.50', '2500']);

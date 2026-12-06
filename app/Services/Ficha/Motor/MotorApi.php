@@ -257,9 +257,11 @@ class MotorApi implements MotorRelatorios
                 : array_filter(['imovel' => $pedido['imovel'], 'solicitante' => $pedido['solicitante'] ?? null])];
         }
 
-        return ($pedido['tipo'] ?? null) === 'bens'
-            ? ['relatorio-bens', array_diff_key(FormatoBens::de($pedido), ['tipo' => 1, 'tipo_pessoa' => 1])]
-            : ['relatorio-imovel', $pedido];
+        return match ($pedido['tipo'] ?? null) {
+            'bens' => ['relatorio-bens', array_diff_key(FormatoBens::de($pedido), ['tipo' => 1, 'tipo_pessoa' => 1])],
+            'locacao' => ['relatorio-inquilino', FormatoLocacao::de($pedido)],
+            default => ['relatorio-imovel', $pedido],
+        };
     }
 
     /** O documento da API (`matricula`, `inteiro-teor`, `pesquisa-previa`), ou `null` para relatório. */

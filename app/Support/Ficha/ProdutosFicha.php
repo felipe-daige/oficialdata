@@ -9,7 +9,7 @@ namespace App\Support\Ficha;
  * (leilão ficou fora do lançamento). `disponivel` diz se o motor da OficialData já entrega o
  * produto hoje, não se ele já pode ser comprado pela Ficha (a compra entra no plano 2).
  * Texto lido pelo cliente: português simples, sem travessão e sem prometer o que falta. Prazo só
- * entra com fonte (tabela do ONR ou medição nossa): a duração do R2 e do R4 nunca foi medida. A
+ * entra com fonte (tabela do ONR ou medição nossa): a duração do R2 nunca foi medida; o R4 levou ~2,4 min. A
  * pesquisa prévia é INDÍCIO, jamais propriedade (docs/produtos/busca-de-bens/README.md).
  */
 final class ProdutosFicha
@@ -52,11 +52,11 @@ final class ProdutosFicha
                 'pergunta' => 'O inquilino é confiável e o fiador tem mesmo um imóvel?',
                 'recebe' => [
                     'Processos, protestos e crédito do inquilino',
-                    'Confirmação, no cartório, de imóvel em nome do fiador',
+                    'Com fiador: a matrícula do imóvel dele, conferida no cartório',
                     'Uma sugestão de garantia para o contrato',
                 ],
-                'prazo' => 'Depende das fontes consultadas. A confirmação do imóvel do fiador pode levar até 5 dias úteis.',
-                'disponivel' => false,
+                'prazo' => 'Costuma sair em minutos. A matrícula do fiador depende do cartório.',
+                'disponivel' => self::possoAlugar(),
             ],
             [
                 'slug' => 'pronto-para-anunciar',
@@ -96,6 +96,17 @@ final class ProdutosFicha
                 'disponivel' => false,
             ],
         ];
+    }
+
+    /**
+     * Portão da vitrine do Posso alugar? (`app.ficha_posso_alugar`): `todos` abre; `admin` mostra só ao
+     * admin logado na Ficha, para o Felipe testar antes. A venda em si é gateada pela API da OficialData.
+     */
+    public static function possoAlugar(): bool
+    {
+        $portao = config('app.ficha_posso_alugar', 'admin');
+
+        return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
     }
 
     /** @return array{slug: string, nome: string, pergunta: string, recebe: list<string>, prazo: string, disponivel: bool}|null */

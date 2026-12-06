@@ -6,6 +6,9 @@
     $slug = $produto['slug'];
     $vende = $preco !== null;
     $bens = $slug === 'imoveis-da-pessoa';
+    // Posso alugar?: sem fiador não há cartório; o fiador soma o preço dele e a matrícula do imóvel que oferece.
+    $aluga = $vende && isset($preco['fiador']);
+    $linhaAluga = $aluga ? PrecosVitrine::brl($preco['base']).' do inquilino. Com fiador, + '.PrecosVitrine::brl($preco['fiador']).' e a taxa do cartório' : '';
     $pedir = MarcaFicha::url('/produtos/'.$slug.'/pedir');
     $reais = fn (float $v) => 'R$ '.number_format($v, 2, ',', '.');
     $icones = ['verde' => 'certo-circulo', 'amarelo' => 'triangulo', 'info' => 'info', 'livro' => 'livro'];
@@ -28,7 +31,7 @@
                             </select>
                             <button class="fi-botao fi-botao--cheio" type="submit"><span data-preco="botao">{{ $pagina['acao'] }}</span>@include('ficha.partials.icone', ['nome' => 'seta'])</button>
                         </div>
-                        <p class="fi-cta__preco" aria-live="polite"><strong data-preco="cta-total">A partir de {{ PrecosVitrine::brl($preco['base']) }}</strong><span data-preco="linha">{{ PrecosVitrine::brl($preco['base']) }} da ficha + {{ $bens ? 'busca e taxa do cartório por estado' : 'taxa do cartório' }}</span>@if ($bens)<a href="#preco">Mais estados?</a>@endif</p>
+                        <p class="fi-cta__preco" aria-live="polite"><strong data-preco="cta-total">A partir de {{ PrecosVitrine::brl($preco['base']) }}</strong><span data-preco="linha">{{ $aluga ? $linhaAluga : PrecosVitrine::brl($preco['base']).' da ficha + '.($bens ? 'busca e taxa do cartório por estado' : 'taxa do cartório') }}</span>@if ($bens)<a href="#preco">Mais estados?</a>@endif</p>
                     </form>
                     <ul class="fi-selos">
                         @foreach (['Preço na hora', 'Sem criar conta', 'Pix só no fim'] as $selo)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $selo }}</span></li>@endforeach
@@ -131,7 +134,7 @@
             <form class="fi-largura fi-custa__grade" method="GET" action="{{ $pedir }}">
                 <div>
                     <h2 id="titulo-preco">Quanto custa</h2>
-                    <p class="fi-hero__apoio">A ficha tem preço fechado. A taxa do cartório é a que a lei fixa em cada estado, e aparece separada antes do Pix.</p>
+                    <p class="fi-hero__apoio">{{ $aluga ? 'A ficha tem preço fechado. Com fiador, a taxa do cartório da matrícula dele é a que a lei fixa no estado, e aparece separada antes do Pix.' : 'A ficha tem preço fechado. A taxa do cartório é a que a lei fixa em cada estado, e aparece separada antes do Pix.' }}</p>
                     @if ($bens && $preco['ufs'] !== [])
                         <fieldset class="fi-chips">
                             <legend>Estados da busca</legend>
@@ -158,11 +161,17 @@
                     <dl aria-live="polite">
                         <div><dt>Ficha</dt><dd>{{ $reais($preco['base']) }}</dd><dd class="fi-recibo__nota">{{ $pagina['nota_base'] }}</dd></div>
                         @if ($bens)<div><dt data-preco="busca-rotulo">Busca por estado</dt><dd data-preco="busca">por estado</dd><dd class="fi-recibo__nota">Nos cartórios de cada estado marcado</dd></div>@endif
-                        <div><dt data-preco="taxa-rotulo">Taxa do cartório</dt><dd data-preco="taxa">por estado</dd><dd class="fi-recibo__nota">Fixada por lei, repassada sem margem</dd></div>
-                        <div class="fi-recibo__total"><dt>Total</dt><dd data-preco="total">{{ PrecosVitrine::brl($preco['base']) }} + cartório</dd></div>
+                        @if ($aluga)
+                            <div><dt>Fiador, opcional</dt><dd>+ {{ $reais($preco['fiador']) }}</dd><dd class="fi-recibo__nota">A pessoa e a matrícula do imóvel dele, lida</dd></div>
+                            <div><dt>Taxa do cartório</dt><dd>só com fiador</dd><dd class="fi-recibo__nota">Fixada por lei, repassada sem margem</dd></div>
+                            <div class="fi-recibo__total"><dt>Total</dt><dd data-preco="total">{{ PrecosVitrine::brl($preco['base']) }} sem fiador</dd></div>
+                        @else
+                            <div><dt data-preco="taxa-rotulo">Taxa do cartório</dt><dd data-preco="taxa">por estado</dd><dd class="fi-recibo__nota">Fixada por lei, repassada sem margem</dd></div>
+                            <div class="fi-recibo__total"><dt>Total</dt><dd data-preco="total">{{ PrecosVitrine::brl($preco['base']) }} + cartório</dd></div>
+                        @endif
                     </dl>
                     <button class="fi-botao fi-botao--cheio" type="submit">Pedir este relatório</button>
-                    <p class="fi-recibo__aviso">{{ $bens ? 'O valor exato aparece antes do Pix.' : 'Usamos a maior taxa medida no estado. O valor exato do seu cartório aparece antes do Pix.' }}</p>
+                    <p class="fi-recibo__aviso">{{ $bens || $aluga ? 'O valor exato aparece antes do Pix.' : 'Usamos a maior taxa medida no estado. O valor exato do seu cartório aparece antes do Pix.' }}</p>
                 </div>
             </form>
         </section>
@@ -190,7 +199,7 @@
             <h2 id="titulo-outros">Outras fichas</h2>
             <ul class="fi-outras">
                 @foreach ($outros as $outro)
-                    <li><a href="{{ MarcaFicha::url('/produtos/'.$outro['slug']) }}"><span>{{ PaginaFicha::de($outro['slug'])['momento'] }}</span><strong>{{ $outro['nome'] }}</strong><span class="fi-outras__preco">{{ isset($precos[$outro['slug']]) ? PrecosVitrine::brl($precos[$outro['slug']]['base']).' + '.($outro['slug'] === 'imoveis-da-pessoa' ? 'por estado' : 'cartório') : ($outro['disponivel'] ? '' : 'Em breve') }}</span></a></li>
+                    <li><a href="{{ MarcaFicha::url('/produtos/'.$outro['slug']) }}"><span>{{ PaginaFicha::de($outro['slug'])['momento'] }}</span><strong>{{ $outro['nome'] }}</strong><span class="fi-outras__preco">{{ isset($precos[$outro['slug']]) ? PrecosVitrine::brl($precos[$outro['slug']]['base']).(isset($precos[$outro['slug']]['fiador']) ? ' sem fiador' : ' + '.($outro['slug'] === 'imoveis-da-pessoa' ? 'por estado' : 'cartório')) : ($outro['disponivel'] ? '' : 'Em breve') }}</span></a></li>
                 @endforeach
             </ul>
         </div>
@@ -198,7 +207,7 @@
 
     @if ($vende)
         <div class="fi-barra">
-            <p><span data-preco="barra-rotulo">A partir de</span><strong data-preco="total">{{ PrecosVitrine::brl($preco['base']) }} + cartório</strong></p>
+            <p><span data-preco="barra-rotulo">A partir de</span><strong data-preco="total">{{ PrecosVitrine::brl($preco['base']) }} {{ $aluga ? 'sem fiador' : '+ cartório' }}</strong></p>
             <a class="fi-botao" href="{{ $pedir }}" data-pedir>{{ $pagina['verbo'] }}</a>
         </div>
         @include('ficha.partials.precos', ['precos' => [$slug => $preco + ['acao' => $pagina['acao']]]])

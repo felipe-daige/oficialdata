@@ -92,6 +92,8 @@ return [
     'ficha_url' => env('FICHA_URL', ''),
     // Venda separada da vitrine: liga o site sem abrir a compra (docs/produtos/ficha-do-imovel.md).
     'ficha_compra' => (bool) env('FICHA_COMPRA', false),
+    // Posso alugar? (R4 com fiador pela API): `admin` = só o admin logado na Ficha vê e pede; `todos` abre a vitrine.
+    'ficha_posso_alugar' => env('FICHA_POSSO_ALUGAR', 'admin'),
     // Freios contra robô no formulário público da Ficha (pedidos com Pix por dia, cotações por minuto).
     'ficha_teto_pedidos_dia' => (int) env('FICHA_TETO_PEDIDOS_DIA', 50),
     'ficha_teto_cotacoes_minuto' => (int) env('FICHA_TETO_COTACOES_MINUTO', 60),

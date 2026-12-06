@@ -40,6 +40,8 @@ class AreaFicha
         'Patrimônio' => 'Pesquisando nos cartórios',
         'Aprofundamento' => 'Aprofundando o que apareceu',
         'Montagem' => 'Montando o PDF',
+        'Crédito e certidões' => 'Consultando crédito e certidões',
+        'Processos' => 'Consultando processos',
     ];
 
     private const ROTULO_BENS = [
@@ -94,7 +96,7 @@ class AreaFicha
         $doc = $modo === 'documento' ? DocumentosFicha::doProduto($produto) : null;
         // Pesquisa prévia avulsa: é por pessoa e estado, como a busca de bens.
         $porPessoa = $bens || isset($d['pessoa']);
-        $r = $this->relatorio($p, $bens);
+        $r = $this->relatorio($p, $modo);
         $temPdf = filled($p->pdf());
         $estado = match (true) {
             $p->status === FichaPedido::AGUARDANDO_PAGAMENTO => 'pix',
@@ -133,19 +135,21 @@ class AreaFicha
                 default => 'encerradas',
             },
             'ficha' => $nomeCertidao ?? ProdutosFicha::nomeDe($produto) ?? 'Ficha',
-            'icone' => ['compra' => 'casa', 'anunciar' => 'chave', 'bens' => 'lupa'][$modo] ?? 'documento',
+            'icone' => ['compra' => 'casa', 'anunciar' => 'chave', 'bens' => 'lupa', 'locacao' => 'perfil'][$modo] ?? 'documento',
             'bens' => $bens,
             'modo' => $modo,
             'titulo' => match (true) {
+                $modo === 'locacao' => 'Locação em '.$uf,
                 $qual !== null => 'Pesquisa em '.$cidade,
                 $porPessoa => ($bens ? 'Busca em ' : 'Pesquisa em ').$uf,
                 $matricula !== null => 'Matrícula '.$matricula,
                 default => (string) $nomeCertidao,
             },
             'cidade' => $cidade,
-            'onde' => $qual !== null ? ($n = count((array) ($qual['cartorios'] ?? []))).' '.($n === 1 ? 'cartório' : 'cartórios').' de registro de imóveis de '.$cidade
+            'onde' => $modo === 'locacao' ? (isset($d['fiador']) || data_get($d, 'motor.resultado.fiador') !== null ? 'Inquilino e fiador' : 'Inquilino')
+                : ($qual !== null ? ($n = count((array) ($qual['cartorios'] ?? []))).' '.($n === 1 ? 'cartório' : 'cartórios').' de registro de imóveis de '.$cidade
                 : ($porPessoa ? 'Busca por CPF ou CNPJ, '.max(1, count((array) ($d['ufs'] ?? [$uf]))).' '.(count((array) ($d['ufs'] ?? [$uf])) <= 1 ? 'estado' : 'estados')
-                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade)),
+                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade))),
             'data' => $this->dia($p->created_at),
             'pedidoEm' => $p->created_at?->timezone(self::FUSO)->format('d/m/Y'),
             'meu' => $meu,
@@ -324,11 +328,11 @@ class AreaFicha
      *
      * @return array{etapa: ?string, pronto: bool, semaforo: ?string, gatilhos: list<array<string, mixed>>, termometro: array<string, mixed>, iptu_negativa: bool, paginas: ?int, concluido: ?CarbonInterface, rotulos: array<string, string>}
      */
-    private function relatorio(FichaPedido $p, bool $bens): array
+    private function relatorio(FichaPedido $p, string $modo): array
     {
         $r = $p->relatorio;
         $m = (array) data_get($p->dados, 'motor', []);
-        $rotulos = ($r ?? new RelatorioPedido(['tipo' => $bens ? 'bens' : 'imovel']))->rotulosEtapas();
+        $rotulos = ($r ?? new RelatorioPedido(['tipo' => ['bens' => 'bens', 'locacao' => 'inquilino'][$modo] ?? 'imovel']))->rotulosEtapas();
 
         return $r !== null ? [
             'etapa' => $r->etapa, 'pronto' => $r->pronto(), 'semaforo' => $r->semaforo,
@@ -340,6 +344,8 @@ class AreaFicha
             'gatilhos' => array_values((array) data_get($m, 'resultado.gatilhos', [])), 'termometro' => (array) data_get($m, 'resultado.termometro', []),
             'iptu_negativa' => (bool) data_get($m, 'resultado.iptu_negativa'),
             'paginas' => data_get($m, 'resultado.paginas') ? (int) data_get($m, 'resultado.paginas') : null, 'concluido' => $p->avisado_pronto_em, 'rotulos' => $rotulos,
+            // Posso alugar?: o veredito do inquilino, o parecer do fiador e a garantia sugerida.
+            'rotulo' => data_get($m, 'resultado.rotulo'), 'fiador' => (array) data_get($m, 'resultado.fiador', []), 'garantia' => data_get($m, 'resultado.garantia'),
         ];
     }
 
@@ -465,6 +471,10 @@ class AreaFicha
             ]);
         }
 
+        if ($modo === 'locacao') {
+            return $this->prontoLocacao($c, $r);
+        }
+
         $cor = (string) $r['semaforo'];
         // Sem nome conferido, o motivo traz o documento no lugar: na tela ele não aparece.
         $gatilhos = array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => self::semDocumento((string) ($g['texto'] ?? ''))], $r['gatilhos']);
@@ -494,6 +504,45 @@ class AreaFicha
             'mais' => max(0, $n - 5),
             'tituloFazer' => $anuncia ? 'Antes de anunciar, tenha em mãos' : ($cor === RelatorioPedido::SEMAFORO_VERMELHO ? 'Antes de qualquer pagamento' : 'Antes de assinar, peça'),
             'fazer' => $cor === RelatorioPedido::SEMAFORO_VERMELHO && ! $anuncia ? array_merge([self::ADVOGADO], $lista) : $lista,
+        ]);
+    }
+
+    /**
+     * Posso alugar? pronto: o veredito do inquilino, os motivos dele, o parecer do fiador e a garantia.
+     *
+     * @param  array<string, mixed>  $c
+     * @param  array<string, mixed>  $r  AreaFicha::relatorio()
+     */
+    private function prontoLocacao(array $c, array $r): array
+    {
+        $cores = [RelatorioPedido::SEMAFORO_VERDE, RelatorioPedido::SEMAFORO_AMARELO, RelatorioPedido::SEMAFORO_VERMELHO];
+        $tom = fn ($cor) => in_array($cor, $cores, true) ? $cor : 'amarelo';
+        $cor = (string) $r['semaforo'];
+        $selo = ['verde' => 'Verde', 'amarelo' => 'Amarelo', 'vermelho' => 'Vermelho'][$cor] ?? 'Pronta';
+        $rotulo = filled($r['rotulo'] ?? null) ? (string) $r['rotulo'] : $selo;
+        $motivos = array_map(fn ($g) => ['tom' => $tom($g['cor'] ?? null), 'texto' => self::semDocumento((string) ($g['texto'] ?? ''))], $r['gatilhos']);
+        $fiador = (array) ($r['fiador'] ?? []);
+        if ($fiador !== []) {
+            $motivos[] = ['tom' => $tom($fiador['cor'] ?? null), 'texto' => (string) ($fiador['rotulo'] ?? 'Fiador')];
+            foreach ((array) ($fiador['gatilhos'] ?? []) as $g) {
+                $motivos[] = ['tom' => $tom($g['cor'] ?? null), 'texto' => 'Fiador: '.self::semDocumento((string) ($g['texto'] ?? ''))];
+            }
+        }
+
+        return array_merge($c, [
+            'tom' => in_array($cor, $cores, true) ? $cor : 'info',
+            'selo' => $selo,
+            'carimbo' => $rotulo,
+            'nota' => $rotulo,
+            'resumo' => filled($r['garantia'] ?? null) ? (string) $r['garantia'] : match ($cor) {
+                RelatorioPedido::SEMAFORO_VERDE => 'Nada que desaconselhe a locação nas bases consultadas.',
+                RelatorioPedido::SEMAFORO_VERMELHO => 'Há risco alto para a locação. Veja os motivos no PDF.',
+                default => 'Há pontos que pedem atenção antes de assinar. Veja os motivos no PDF.',
+            },
+            'motivos' => array_slice($motivos, 0, 6),
+            'mais' => max(0, count($motivos) - 6),
+            'tituloFazer' => '',
+            'fazer' => [],
         ]);
     }
 

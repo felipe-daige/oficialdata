@@ -183,6 +183,8 @@ html[data-theme="dark"] .fi-tema__lua, html:not([data-theme="dark"]) .fi-tema__s
 .fi-cta .fi-botao--cheio .fi-icone { width: 20px; height: 20px; transition: transform .15s ease; }
 .fi-cta .fi-botao--cheio:hover .fi-icone { transform: translateX(3px); }
 .fi-cta__modos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; min-width: 0; margin: 0; padding: 4px; border: 0; border-radius: 12px; background: var(--fi-neutro); }
+/* Quatro fichas (Posso alugar? aberto): duas por linha acima do celular estreito. */
+@media (min-width: 381px) { .fi-cta__modos:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .fi-cta__modos label { position: relative; cursor: pointer; }
 .fi-cta__modos input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .fi-cta__modos span { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: 0 .5rem; border-radius: 9px; font-size: .9375rem; font-weight: 700; white-space: nowrap; color: var(--fi-tinta-suave); }

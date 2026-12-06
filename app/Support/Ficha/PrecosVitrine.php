@@ -18,7 +18,12 @@ final class PrecosVitrine
     /** Estado já escolhido quando a página abre. */
     public const UF_PADRAO = 'SP';
 
-    /** @return array<string, array{base: float, ufs: array<string, array{taxa: float, busca: float}>}> slug => preço */
+    /**
+     * Posso alugar?: `base` é o inquilino pessoa física; com fiador soma `fiador` e a matrícula do imóvel
+     * dele (`ufs`). Só aparece com o portão da vitrine aberto para quem olha.
+     *
+     * @return array<string, array{base: float, fiador?: float, ufs: array<string, array{taxa: float, busca: float}>}> slug => preço
+     */
     public static function todos(): array
     {
         $matricula = self::matriculaPorUf();
@@ -27,7 +32,8 @@ final class PrecosVitrine
             'posso-comprar' => ['base' => (float) config('relatorios.imovel.precos.base'), 'ufs' => $matricula],
             'pronto-para-anunciar' => ['base' => (float) config('relatorios.imovel.precos.anunciar'), 'ufs' => $matricula],
             'imoveis-da-pessoa' => ['base' => (float) config('relatorios.bens.precos.base'), 'ufs' => self::buscaPorUf()],
-        ];
+        ] + (ProdutosFicha::possoAlugar() ? ['posso-alugar' => ['base' => (float) config('relatorios.inquilino.precos.PF'),
+            'fiador' => (float) config('relatorios.inquilino.precos.fiador'), 'ufs' => $matricula]] : []);
     }
 
     /**

@@ -181,6 +181,8 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 
 @media (prefers-reduced-motion:no-preference){.a-carimbo[data-anim="a"]{animation:carimbo-a .5s cubic-bezier(.2,1.5,.45,1) both}.a-carimbo[data-anim="b"]{animation:carimbo-b .5s cubic-bezier(.2,1.5,.45,1) both}@keyframes carimbo-a{from{opacity:0;transform:rotate(-7deg) scale(1.6)}}@keyframes carimbo-b{from{opacity:0;transform:rotate(-7deg) scale(1.6)}}}
 @media (max-width:1280px){.a-aovivo{grid-template-columns:minmax(0,1fr)}.a-aovivo .a-doc{order:-1}}
+/* Quatro fichas (Posso alugar? aberto): duas por linha, nunca três e uma sozinha. */
+@media (min-width:1181px){.a-tipos:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1180px){.a .a-nova{grid-template-columns:minmax(0,1fr) 340px;gap:28px}.a-tipos{grid-template-columns:minmax(0,1fr)}.a-dupla{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:860px){
 .a-app{display:block;min-height:100vh;padding-bottom:84px}.a-rail{display:none}.a h1{font-size:28px}
