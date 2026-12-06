@@ -2324,3 +2324,5 @@ tags: [backlog]
 - 05/12/2026 — CTA de pedido restaurado na abertura da Ficha do Imóvel.
 
 - 05/12/2026 — Restaurada a abertura original da Ficha antes do catálogo.
+
+- 06/12/2026 — PGE-SP Dívida Ativa: removidas repetições imediatas no caminho próprio após o incidente do lote 1268.

@@ -77,11 +77,16 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
         $gasto = 0.0;
 
         try {
-            $formulario = $cliente->get($pagina)->body();
+            $respostaFormulario = $cliente->get($pagina);
         } catch (\Throwable $e) {
             return $this->falha('A Dívida Ativa de SP não respondeu: '.$e->getMessage(), $gasto);
         }
 
+        if (! $respostaFormulario->successful()) {
+            return $this->falha("A Dívida Ativa de SP não abriu o formulário (HTTP {$respostaFormulario->status()}).", $gasto);
+        }
+
+        $formulario = $respostaFormulario->body();
         $acao = $this->acao($formulario, $base);
         $estado = $this->viewState($formulario);
 
@@ -442,7 +447,7 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
 
     private function cliente(CookieJar $jar, string $pagina): PendingRequest
     {
-        return Http::timeout((int) config('consultas.providers.pge_sp.timeout', 60))
+        return Http::timeout((int) config('consultas.providers.pge_sp.timeout', 20))
             ->withHeaders([
                 // UA de navegador: sem ele o WAF da origem já respondeu 451 (2026-10-01).
                 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',

@@ -234,3 +234,16 @@ it('registry: a chave da fonte não muda com o caminho', function () {
 
     expect(app(FonteRegistry::class)->get('pge_sp_divida_ativa'))->toBeInstanceOf(PgeSpDividaAtivaFonte::class);
 });
+
+it('informa o bloqueio HTTP no formulário sem comprar captcha', function () {
+    Http::fake(['*' => Http::response('Acesso bloqueado', 451)]);
+    $captcha = Mockery::mock(RecaptchaV2Cascata::class);
+    $captcha->shouldNotReceive('resolver');
+
+    $resposta = (new PgeSpDividaAtivaProvider($captcha))->consultar('x', ['cnpj' => '11222333000181']);
+
+    expect($resposta->status)->toBe('retry')
+        ->and($resposta->mensagem)->toContain('HTTP 451')
+        ->and($resposta->price)->toBe(0.0);
+    Http::assertSentCount(1);
+});

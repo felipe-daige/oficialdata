@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-06
 owner: OficialData
 tags: [provedor, evidencias, pge-sp]
 ---
@@ -22,3 +22,5 @@ não autoriza afirmar que o serviço nunca foi testado.
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+06/12/2026 — Lote 1268: 15 respostas HTTP 200 sem resultado reconhecido e três timeouts na Dívida Ativa. Verificação posterior: GET com os cabeçalhos do provider no container de produção retornou HTTP 451 sem ViewState. Sem documento ou compra de CAPTCHA nessa verificação.
