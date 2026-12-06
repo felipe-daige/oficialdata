@@ -29,11 +29,10 @@ it('perfil do cliente mostra detalhamento do score quando há consulta', functio
         'resultado_dados' => ['situacao_cadastral' => 'ATIVA', 'cnd_federal' => ['status' => 'Negativa']],
     ]);
 
-    $resp = $this->actingAs($user)->get("/app/cliente/{$cliente->id}");
-    $resp->assertOk();
-    $resp->assertSee('Score de Risco');
-    $resp->assertSee('Situação Cadastral');
-    $resp->assertSee('Peso efetivo:');
+    // Perfil executivo em seções (18/10/2026): situação no resumo, score na aba Cadastro. O rótulo
+    // "Peso efetivo" saiu do detalhamento em 21/11/2026.
+    $this->actingAs($user)->get("/app/cliente/{$cliente->id}")->assertOk()->assertSee('Situação cadastral');
+    $this->get("/app/cliente/{$cliente->id}?secao=cadastro")->assertOk()->assertSee('Score de risco');
 });
 
 it('view do cliente lista produtos e CFOPs', function () {
@@ -136,8 +135,9 @@ it('view do cliente lista produtos e CFOPs', function () {
 
     $response = $this->actingAs($user)
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
-        ->get('/app/cliente/'.$clienteId);
+        ->get('/app/cliente/'.$clienteId.'?secao=fiscal');
 
+    // Produtos e CFOPs moram na aba Fiscal do perfil executivo.
     $response->assertOk()
         ->assertSee('Principais Produtos')
         ->assertSee('PRODUTO PRINCIPAL')

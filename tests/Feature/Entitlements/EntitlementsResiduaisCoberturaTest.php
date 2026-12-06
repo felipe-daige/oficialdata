@@ -66,8 +66,9 @@ it('formats por plano batem com o seeder (free → enterprise)', function () {
     $svc = app(EntitlementService::class);
 
     expect($svc->exportFormats(User::factory()->create()))->toBe([])
-        ->and($svc->exportFormats(coberturaComPlano(User::factory()->create(), 'essencial')))->toBe(['csv'])
-        ->and($svc->exportFormats(coberturaComPlano(User::factory()->create(), 'profissional')))->toBe(['csv', 'excel'])
+        // Escada de 14/10/2026: o Essencial já exporta Excel; a API entra do Profissional para cima.
+        ->and($svc->exportFormats(coberturaComPlano(User::factory()->create(), 'essencial')))->toBe(['csv', 'excel'])
+        ->and($svc->exportFormats(coberturaComPlano(User::factory()->create(), 'profissional')))->toBe(['csv', 'excel', 'api'])
         ->and($svc->exportFormats(coberturaComPlano(User::factory()->create(), 'escritorio')))->toBe(['csv', 'excel', 'api'])
         ->and($svc->exportFormats(coberturaComPlano(User::factory()->create(), 'corporativo')))->toBe(['csv', 'excel', 'api'])
         ->and($svc->exportFormats(coberturaComPlano(User::factory()->create(), 'enterprise')))->toBe(['csv', 'excel', 'api']);
@@ -87,8 +88,9 @@ it('PDF (gate :export genérico) é liberado já no Essencial', function () {
 
 // ---- Gate fino aplicado em TODAS as rotas de export XLSX (não só BI) ----
 
-it('Essencial (sem excel) recebe 403 em toda rota de export XLSX', function (string $metodo, string $rota) {
-    $user = coberturaComPlano(User::factory()->create(), 'essencial');
+// Desde 14/10/2026 nenhum plano pago da escada fica sem Excel: quem não exporta é o Gratuito.
+it('Gratuito (sem excel) recebe 403 em toda rota de export XLSX', function (string $metodo, string $rota) {
+    $user = User::factory()->create();
 
     $resp = $metodo === 'post'
         ? actingAs($user)->post($rota)
@@ -331,12 +333,14 @@ it('view do Resumo Fiscal mostra tudo sem paywall pro plano pago', function () {
     $resp->assertDontSee('data-paywall="1"', false);
 });
 
-it('sidebar mantém links reais e marca com cadeado pro Free', function () {
+it('sidebar mantém links reais pro Free, sem cadeado no menu', function () {
+    // O cadeado saiu do menu em 01/10/2026 (sidebar por visão): o Free abre a tela e encontra o
+    // paywall nela (teste "telas dedicadas abrem em paywall" abaixo).
     $resp = actingAs(User::factory()->create())->get('/app/dashboard')->assertOk();
 
     $resp->assertSee('href="/app/bi/catalogo-itens"', false);
     $resp->assertSee('href="/app/bi/cruzamentos"', false);
-    $resp->assertSee('data-lock-pill', false);
+    $resp->assertDontSee('data-lock-pill', false);
 });
 
 it('sidebar sem cadeado pro plano pago', function () {

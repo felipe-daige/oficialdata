@@ -15,6 +15,12 @@ use Illuminate\Support\Facades\RateLimiter;
 
 use function Pest\Laravel\actingAs;
 
+beforeEach(function () {
+    // Skynet e robôs prontos como em produção: o phpunit trava os dois desligados (05/12/2026).
+    ligarSkynetTeste();
+    ligarRpaTeste();
+});
+
 /*
  * Conversa 29 (23/11/2026): "quero encontrar o cpf de uma pessoa, só tenho uma parte" e, em seguida,
  * "NOEMIA DE ARAÚJO SILVA, inscrita no CPF sob o nº ***.964.921-**". A Clara abriu o roteiro com sete

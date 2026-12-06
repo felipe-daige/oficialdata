@@ -96,7 +96,7 @@ test('kit completo contrata todas as candidatas disponiveis sem perder fontes no
         // `tjdft_pje_segundo_grau`, `tjac_esaj_segundo_grau`, `tjrj_eproc_segundo_grau`,
         // `trf4_processos_segundo_grau` e `trf6_eproc_processos`. Os vazios de 02/11 nesses 2º graus
         // eram de amostragem — o CPF de controle não tinha recurso.
-        expect($chaves)->toEqualCanonicalizing(['tjgo_projudi_processos', 'tjmt_processos', 'trf1_pje_primeiro_grau', 'trf1_pje_segundo_grau',
+        $fechada = ['tjgo_projudi_processos', 'tjmt_processos', 'trf1_pje_primeiro_grau', 'trf1_pje_segundo_grau',
             'tjdft_pje_segundo_grau', 'tjac_esaj_segundo_grau', 'tjrj_eproc_segundo_grau',
             'trf4_processos_segundo_grau', 'trf6_eproc_processos', 'tjmg_eproc_segundo_grau', 'tjac_eproc_segundo_grau',
             'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
@@ -114,7 +114,18 @@ test('kit completo contrata todas as candidatas disponiveis sem perder fontes no
             'tjap_pje_primeiro_grau', 'tjap_pje_segundo_grau', 'tjma_pje_primeiro_grau', 'tjma_pje_segundo_grau',
             'tjro_pje_segundo_grau', 'tjpe_pje_primeiro_grau', 'tjpe_pje_segundo_grau',
             // 15/11/2026: TRF5 pelo PJe 1.x, só 2º grau, CPF em laço fechado 3/3.
-            'trf5_pje_segundo_grau']);
+            'trf5_pje_segundo_grau',
+            // 21/11/2026: TJPR pelo eproc, CPF em laço fechado nos dois graus (2 autos e 1 auto).
+            'tjpr_eproc_primeiro_grau', 'tjpr_eproc_segundo_grau'];
+        // A lista fechada é o TETO: nada entra em PF fora dela. Quem entra de fato depende de a
+        // fonte estar pronta (URL do robô, sessão, captcha), e o `app-test` não tem o ambiente de
+        // produção; por isso a igualdade é contra as fechadas prontas AQUI, com piso de quantidade
+        // para a lista vazia não passar calada.
+        $registro = app(\App\Services\Consultas\FonteRegistry::class);
+        $prontasAqui = array_values(array_filter($fechada, fn (string $c) => (bool) $registro->get($c)?->pronta()));
+        expect(array_diff($chaves, $fechada))->toBe([])
+            ->and($chaves)->toEqualCanonicalizing($prontasAqui)
+            ->and(count($prontasAqui))->toBeGreaterThanOrEqual(15);
     } else {
         expect(count($chaves))->toBeGreaterThanOrEqual(30);
     }

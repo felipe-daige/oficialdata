@@ -229,14 +229,14 @@ it('é a própria cnd_estadual por outro caminho: só GO e só liberada', functi
         ->and($fonte->aplicavelPara(['documento' => '', 'uf' => 'GO']))->toBeFalse();
 });
 
-it('o gate nasce FECHADO no config do repositório', function () {
-    // A linha existe comentada em `config/advocacia.php`: medir contrato não abre venda.
-    // O `toContain` do RS prova que a lista FOI lida — sem ele, uma lista vazia passaria o teste
-    // sem provar nada (memory [[feedback-assercao-que-nao-pode-falhar]]).
+it('o gate de GO e BA está ABERTO no config do repositório desde 10/11/2026', function () {
+    // Abertas com ato real antes do gate (PDF negativo no CNPJ da casa, R$ 0 de origem). Fechar de
+    // volta é comentar a linha em `config/advocacia.php`. O `toContain` do RS prova que a lista FOI
+    // lida (memory [[feedback-assercao-que-nao-pode-falhar]]).
     expect(config('advocacia.fontes_publicas_liberadas'))
         ->toContain('cnd_estadual_direta_rs')
-        ->not->toContain('cnd_estadual_direta_go')
-        ->not->toContain('cnd_estadual_direta_ba');
+        ->toContain('cnd_estadual_direta_go')
+        ->toContain('cnd_estadual_direta_ba');
 })->skip(fn () => env('ADVOCACIA_FONTES_PUBLICAS_LIBERADAS') !== null && env('ADVOCACIA_FONTES_PUBLICAS_LIBERADAS') !== '',
     'a env desta máquina soma gates próprios');
 

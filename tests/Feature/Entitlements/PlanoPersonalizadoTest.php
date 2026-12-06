@@ -104,12 +104,16 @@ test('todas as fontes de tabela ficam gratuitas, na tela e na API, sem tocar no 
     $catalogo = app(CatalogoFontesAvulsas::class);
     $chaves = array_values(array_filter(
         array_keys((array) config('advocacia.catalogo_fontes')),
-        fn (string $chave) => ! \App\Support\Consultas\AcordoComercial::ehRepasse($chave),
+        // Fora: repasse de cartório e fonte com custo de terceiro em parte das UFs (CND estadual e
+        // o apelido administrativo dela), que a cortesia também não zera.
+        fn (string $chave) => ! \App\Support\Consultas\AcordoComercial::ehRepasse($chave)
+            && ! \App\Support\Consultas\AcordoComercial::ehCustoParcialPorUf(
+                $chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE ? 'cnd_estadual' : $chave),
     ));
     expect($chaves)->not->toBeEmpty();
     foreach ($chaves as $chave) {
-        expect($catalogo->precoDe($chave, [], $this->clientePlano->id))->toBe(0.0);
-        expect($catalogo->precoDe($chave, ['canal' => 'api'], $this->clientePlano->id))->toBe(0.0);
+        expect($catalogo->precoDe($chave, [], $this->clientePlano->id))->toBe(0.0, "tela: {$chave}");
+        expect($catalogo->precoDe($chave, ['canal' => 'api'], $this->clientePlano->id))->toBe(0.0, "api: {$chave}");
     }
     $orcamento = $catalogo->precificar($chaves, $this->clientePlano->id);
     expect($orcamento['total'])->toBe(0.0)

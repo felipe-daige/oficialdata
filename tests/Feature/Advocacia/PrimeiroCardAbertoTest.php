@@ -56,10 +56,12 @@ it('abre o primeiro card de fonte e mantem os demais retraidos', function () {
         // ...e o rótulo do toggle vira "Ocultar detalhes" nele (contrato do `x-card-retratil`).
         ->and($html)->toContain('Ocultar detalhes');
 
-    // Ordem do presenter (ORDEM): CEIS vem antes do TJSP, então é o CEIS que abre.
-    $posCeis = strpos($html, 'CEIS');
-    $posTjsp = strpos($html, 'TJSP');
-    expect($posCeis)->toBeLessThan($posTjsp);
+    // Ordem do presenter (ORDEM): CEIS vem antes do TJSP. O detalhe é um mosaico de duas colunas
+    // (pares numa, ímpares na outra), então o HTML sai por coluna: a ordem de leitura é a
+    // `--consulta-mosaic-order` de cada card, não a posição no documento.
+    preg_match_all('/data-fonte-chave="([a-z_0-9]+)"[^>]*--consulta-mosaic-order: (\d+)/', $html, $m, PREG_SET_ORDER);
+    $ordem = collect($m)->mapWithKeys(fn ($a) => [$a[1] => (int) $a[2]]);
+    expect($ordem->get('ceis'))->toBeLessThan($ordem->get('tjsp_primeiro_grau'));
 });
 
 it('a pagina do resultado tem a ancora de scroll para os resultados', function () {

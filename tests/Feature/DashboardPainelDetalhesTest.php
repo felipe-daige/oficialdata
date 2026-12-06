@@ -42,7 +42,7 @@ it('exibe a movimentação em português, não a chave de classificação', func
     ]);
 
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertSee('Petição Juntada')
         ->assertDontSee('peticao juntada');
@@ -84,14 +84,15 @@ it('agrupa a mesma parte vigiada em vários tribunais numa linha só', function 
         ]);
     }
 
-    $html = $this->actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
+    $html = $this->actingAs($user)->get('/app/dashboard?painel=1')->assertOk()->getContent();
 
     // Uma linha para a parte — não três — e os tribunais dentro do expansível.
     expect(substr_count($html, 'ACME Comércio LTDA'))->toBe(1)
         ->and($html)->toContain('3 tribunais/graus')
-        ->and($html)->toContain('TJSP — 1º grau')
-        ->and($html)->toContain('TJSP — 2º grau')
-        ->and($html)->toContain('TJRJ — 1º grau');
+        // Sem travessão em texto da tela (21/11/2026).
+        ->and($html)->toContain('TJSP - 1º grau')
+        ->and($html)->toContain('TJSP - 2º grau')
+        ->and($html)->toContain('TJRJ - 1º grau');
 });
 
 // ------------------------------------------------------------------ matrícula clicável
@@ -120,7 +121,7 @@ it('leva a matrícula para o resultado da consulta que a pediu', function () {
     ]);
 
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertSee('href="'.route('app.consulta.lote.show', $lote->id).'"', false);
 });
@@ -143,7 +144,7 @@ it('não vira link quando o pedido não tem lote vinculado', function () {
     ]);
 
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertSee('Matrícula 48210')
         ->assertDontSee('Abrir o resultado da consulta');
@@ -168,17 +169,18 @@ it('nomeia a consulta avulsa pelas fontes em vez do literal Consulta', function 
         'fontes_selecionadas' => ['registradores_matricula', 'cnd_federal'],
     ]);
 
+    // A atividade recente chega pelo bloco adiado (`/app/dashboard/atividade`, 27/10/2026).
     $this->actingAs($user)
-        ->get('/app/dashboard')
+        ->get('/app/dashboard/atividade')
         ->assertOk()
-        ->assertSee(e(config('consultas.fonte_nome.registradores_matricula').' +1 - ACME Comércio LTDA'), false);
+        ->assertSee(e(\App\Support\NomeFonte::de('registradores_matricula').' +1 - ACME Comércio LTDA'), false);
 });
 
 // ------------------------------------------------------------------ layout do cockpit
 
 it('põe o filtro logo acima do que ele filtra, com atalhos fora da região', function () {
     $html = $this->actingAs(usuarioDaVisao('contador'))
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->getContent();
 
@@ -196,7 +198,7 @@ it('põe o filtro logo acima do que ele filtra, com atalhos fora da região', fu
 
 it('mostra o aviso de base desatualizada como card do design system', function () {
     $html = $this->actingAs(usuarioDaVisao('contador'))
-        ->get('/app/dashboard')
+        ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->getContent();
 

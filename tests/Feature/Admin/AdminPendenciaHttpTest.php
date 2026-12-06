@@ -102,7 +102,7 @@ it('nav admin mostra aba pendencias e badge de vencidas', function () {
     novaPendencia($a, ['titulo' => 'pend no badge', 'lembrar_em' => now()->subDay()]);
     $html = actingAs($a)->get('/app/admin/pendencias')->assertOk()->getContent();
     expect($html)->toContain('/app/admin/pendencias');   // aba presente
-    expect($html)->toContain('background-color:#dc2626'); // badge de vencida (hex inline: compatibilidade Tailwind v4)
+    expect($html)->toMatch('/admin-tabs__count" style="background-color: #dc2626/'); // badge de vencida (hex inline: compatibilidade Tailwind v4)
 });
 
 it('move tarefas entre etapas e mantém a trilha de conclusão', function () {

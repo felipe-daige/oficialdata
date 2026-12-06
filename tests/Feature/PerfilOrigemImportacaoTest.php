@@ -57,7 +57,7 @@ it('perfil do participante oferece o mesmo atalho na célula de origem', functio
         ->assertOk()
         ->assertSee('origem-participante.txt')
         ->assertSee('Ver resultado da importação')
-        ->assertSee('Resumo Operacional')
+        ->assertSee('Resumo operacional')
         ->assertSee('Valor utilizado')
         ->assertSee('data-assinatura-ativa="false"', false)
         ->assertDontSee('Saldo disponível')
@@ -98,7 +98,7 @@ it('perfil do participante mantém a assinatura ativa no mesmo fluxo vertical', 
         ->assertOk()
         ->assertSee('data-assinatura-ativa="true"', false)
         ->assertSee('Assinatura Ativa')
-        ->assertSee('Resumo Operacional')
+        ->assertSee('Resumo operacional')
         ->assertDontSee('perfil-grid', false)
         ->assertDontSee('Saldo disponível')
         ->assertDontSee('>Estatísticas<', false);

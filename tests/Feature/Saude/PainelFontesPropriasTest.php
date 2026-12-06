@@ -90,6 +90,9 @@ it('fora da venda vence a prova recente', function () {
 });
 
 it('suspensão à mão aparece como suspensa, com o motivo', function () {
+    // A certidão cível do TJTO precisa estar ligada para a suspensão manual ser o que manda; o
+    // phpunit trava as capacidades do TJTO desligadas (05/12/2026), e aí o painel diria "desligada".
+    config(['consultas.providers.tjto_certidoes.capacidades.1.civel' => ['PF' => true, 'PJ' => true]]);
     $linha = IntegracaoStatus::create(['chave' => 'certidao_tjto_civel_1g', 'nome' => 'TJTO', 'grupo' => 'consultas',
         'status' => 'operacional', 'origem' => 'auto']);
     app(App\Services\Admin\IntegracaoStatusEditor::class)->definir($linha, 'fora', 'Exige login gov.br.', 0,

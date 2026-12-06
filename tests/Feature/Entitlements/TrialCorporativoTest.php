@@ -13,8 +13,14 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->seed(SubscriptionPlanSeeder::class);
-    $this->usuario = User::factory()->create(['credits' => 0]);
-    app(SaldoService::class)->grantTrial($this->usuario, config('trial.saldo_reais'), now()->addDays(30));
+    // Trial LEGADO (anterior a 30/09/2026): o grantTrial não concede mais saldo, mas quem já tinha
+    // conserva saldo e vencimento originais. O estado é gravado direto, como ficou no banco.
+    $this->usuario = User::factory()->create(['credits' => 20.0]);
+    $this->usuario->forceFill([
+        'trial_used' => true, 'trial_started_at' => now(), 'trial_expires_at' => now()->addDays(30),
+        'trial_credits_granted' => 20.0, 'trial_credits_remaining' => 20.0, 'trial_credits_expired' => 0,
+        'trial_source' => 'landing_signup',
+    ])->save();
     $this->usuario->refresh();
     $this->permissoes = app(EntitlementService::class);
 });
@@ -28,7 +34,9 @@ it('oferece limites e preços do Corporativo com apenas o saldo inicial, sem ass
         ->and($this->usuario->fresh()->credits)->toBe(20.0)
         ->and(AccountSubscription::count())->toBe(0);
 
-    app(SaldoService::class)->grantTrial($this->usuario->fresh(), 20, now()->addDays(30));
+    // Conceder de novo é recusado: trial com saldo só existe para quem já tinha.
+    expect(fn () => app(SaldoService::class)->grantTrial($this->usuario->fresh(), 20, now()->addDays(30)))
+        ->toThrow(\LogicException::class);
     expect($this->usuario->fresh()->credits)->toBe(20.0);
 });
 
@@ -50,7 +58,9 @@ it('preserva a assinatura contratada ao terminar o trial', function () {
 
 it('admin estende por anos sem conceder saldo novamente', function () {
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->usuario->forceFill(['credits' => 0, 'trial_credits_remaining' => 0, 'trial_expires_at' => now()->subDay()])->save();
+    // Trial ainda vigente: REABRIR um trial vencido exige o formulário aprovado em Pedidos de trial
+    // (AdminAcaoService::atualizarTrial); estender o vigente, não.
+    $this->usuario->forceFill(['credits' => 0, 'trial_credits_remaining' => 0])->save();
     $fim = now()->addYears(5)->startOfMinute();
     $dados = array_merge($this->usuario->only([
         'trial_used', 'trial_started_at', 'trial_credits_granted', 'trial_credits_remaining', 'trial_credits_expired', 'trial_source',
@@ -64,15 +74,17 @@ it('admin estende por anos sem conceder saldo novamente', function () {
     $this->assertDatabaseHas('admin_action_logs', ['target_user_id' => $u->id, 'acao' => 'trial_editar']);
 });
 
-it('permite criar e usar API durante trial liberado e bloqueia token ao vencer', function () {
+it('permite criar e usar API durante trial liberado, e o token sobrevive ao fim do trial', function () {
     $conta = app(AccountService::class)->ensureForOwner($this->usuario)->account;
     liberarApiTeste($this->usuario);
     $emitido = app(TokenApiService::class)->emitir($conta->fresh(), $this->usuario, 'ERP', ['consultas:pesquisa-previa-bens']);
     $this->actingAs($this->usuario)->get('/app/apis/tokens')->assertOk();
-    $this->get('/app/planos')->assertOk()->assertSee('Período de teste até')->assertSee('para experimentar');
+    $this->get('/app/planos')->assertOk()->assertSee('Período de teste até')->assertSee('Benefícios do trial vigente até a data indicada');
     $this->withToken($emitido['texto'])->getJson('/v1/token')->assertOk();
+    // Desde 16/10/2026 a API abre SÓ pela liberação manual da conta, com ou sem plano: o fim do
+    // trial não derruba o token; retirar a liberação, sim.
     $this->travelTo($this->usuario->trial_expires_at);
-    $this->withToken($emitido['texto'])->getJson('/v1/token')->assertForbidden();
+    $this->withToken($emitido['texto'])->getJson('/v1/token')->assertOk();
     expect($conta->tokens()->count())->toBe(1);
 });
 
@@ -105,8 +117,9 @@ it('não vende nada ao custo nem de graça pelo Corporativo emprestado do trial'
 
     assinarPlanoTeste($this->usuario, 'escritorio');
     $u = $this->usuario->fresh();
+    // A varredura do próximo processo cabe na franquia de processos do Escritório (por processo desde 01/10/2026).
     expect(\App\Support\Consultas\PrecoFontePorPlanoResolver::paraUsuario('tjmg_pje_processos', $id))->toBe(0.3)
-        ->and($varredura->porVarreduraDaFonte($u, 'tjmg_pje_processos'))->toBe(0.3);
+        ->and($varredura->porVarreduraDaFonte($u, 'tjmg_pje_processos'))->toBe(0.0);
 
     assinarPlanoTeste($this->usuario, 'enterprise');
     $u = $this->usuario->fresh();

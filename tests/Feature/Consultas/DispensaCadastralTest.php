@@ -117,11 +117,20 @@ it('🔴 dados_receita.tambem_leem cobre exatamente quem depende de razão socia
     Carbon::setTestNow(Carbon::parse('2026-11-06 14:00:00', 'America/Sao_Paulo'));
     // O TJMS (portal eproc) recusa com a sessão gov.br caída, e o `app-test` não tem sessão.
     \App\Services\Rpa\SessaoEprocGovbr::registrarViva('tjms', '2099-01-01T00:00:00-03:00');
+    // As capacidades PJ do TJTO vêm de env e nascem desligadas no `phpunit.xml`; medir exige ligá-las,
+    // senão as certidões declaradas ficam fora da medição e o teste acusa a lista.
+    foreach ([1, 2] as $grau) {
+        foreach ((array) config("consultas.providers.tjto_certidoes.capacidades.{$grau}") as $tipo => $_) {
+            config()->set("consultas.providers.tjto_certidoes.capacidades.{$grau}.{$tipo}.PJ", true);
+        }
+    }
 
     $pracas = [['SP', 'SAO PAULO', '3550308'], ['MG', 'BELO HORIZONTE', '3106200'],
         ['RJ', 'RIO DE JANEIRO', '3304557'], ['RS', 'PORTO ALEGRE', '4314902'],
         ['BA', 'SALVADOR', '2927408'], ['SC', 'FLORIANOPOLIS', '4205407'],
-        ['GO', 'GOIANIA', '5208707']];
+        ['GO', 'GOIANIA', '5208707'],
+        // TO: as certidões do TJTO só se aplicam lá, e sem esta praça nunca eram medidas.
+        ['TO', 'PALMAS', '1721000']];
 
     $alvoCheio = fn (string $uf, string $municipio, string $codigo) => [
         'tipo_pessoa' => 'PJ', 'documento' => '50069090000145', 'cnpj' => '50069090000145',
@@ -183,6 +192,12 @@ it('🔴 dados_receita.tambem_leem cobre exatamente quem depende de razão socia
         // Quem depende de município/endereço/abertura é do SELO (`fontes`) e não se repete aqui.
         $extra = array_values(array_intersect($depende, ['razao_social', 'uf']));
         if ($extra === [] || array_intersect($depende, ['municipio', 'endereco', 'abertura']) !== []) {
+            continue;
+        }
+        // Já declarada no selo: a praça medida pode não exigir o município (a CEAT direta só
+        // mede SP, onde o município escolhe o TRT, com o egresso de pé), mas o selo já segura a
+        // cadastral para ela.
+        if (array_key_exists($fonte->chave(), (array) config('dados_receita.fontes', []))) {
             continue;
         }
         $medido[$fonte->chave()] = $extra;

@@ -87,7 +87,8 @@ test('o medidor soma as unidades de duas linhas do ledger, pelo eixo certo', fun
 test('só a célula que a reserva GRAVOU no ledger aparece no medidor', function () {
     $user = assinanteComContaFranquia('essencial');
     $plano = $user->subscription->plan;
-    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['certidoes_inclusas_mes' => 1])]);
+    // Escada de ordinárias (09/10/2026): a certidão sai do balde único das consultas.
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 1])]);
     $user = $user->fresh();
 
     // Certidão pesa 1 SEMPRE (`EixoFranquia::unidades()` não depende do custo do provedor — só a
@@ -99,7 +100,7 @@ test('só a célula que a reserva GRAVOU no ledger aparece no medidor', function
     ]);
 
     expect($gravadas)->toBe(1)
-        ->and(FranquiaConsumo::paraUsuario($user->id)['certidoes']['usado'])->toBe(1);
+        ->and(FranquiaConsumo::paraUsuario($user->id)['consultas']['usado'])->toBe(1);
 });
 
 test('o ciclo e o da assinatura, nao o mes do calendario', function () {
@@ -187,7 +188,9 @@ test('certidão de robô não mostra rótulo de peso; certidão cara pesa como c
     config()->set('advocacia.custo_provedor_ciclo.certidao_tjsc', 0.66);
     config()->set('consultas.fonte_etapa.certidao_stj', 'certidoes_judiciais');
     config()->set('advocacia.custo_provedor.certidao_stj', 0.0);
-    $user = usuarioNoPlano('essencial');
+    // Peso por custo só fora da escada de ordinárias: plano legado de topo. Na escada (09/10/2026)
+    // toda chamada vale 1 (`EixoFranquia::unidades`), conferido no fim.
+    $user = usuarioNoPlano('enterprise');
 
     $fontes = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos('PJ', $user->id))
         ->flatMap(fn ($g) => $g['fontes'] ?? []);
@@ -200,6 +203,11 @@ test('certidão de robô não mostra rótulo de peso; certidão cara pesa como c
         ->and($robo)->not->toBeNull('certidao_stj não apareceu no catálogo PJ')
         ->and($robo['peso'])->toBe(1)
         ->and($robo['peso_label'] ?? null)->toBeNull();
+
+    $escada = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos('PJ', usuarioNoPlano('essencial')->id))
+        ->flatMap(fn ($g) => $g['fontes'] ?? []);
+    expect($escada->firstWhere('chave', 'certidao_tjsc')['peso'])->toBe(1)
+        ->and($escada->firstWhere('chave', 'certidao_tjsc')['peso_label'] ?? null)->toBeNull();
 });
 
 test('renova_em de ciclo iniciado dia 31 não transborda para o mês seguinte', function () {

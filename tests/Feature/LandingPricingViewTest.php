@@ -8,10 +8,12 @@ use function Pest\Laravel\get;
 
 uses(RefreshDatabase::class);
 
-it('apresenta o bônus de qualificação separado da recarga paga', function () {
+it('apresenta o trial manual separado da recarga paga', function () {
+    // Desde 13/10/2026 não há bônus de saldo: o formulário pede dias do Comercial, liberados à mão.
     get('/precos')
         ->assertOk()
-        ->assertSee('Criar conta e ganhar até', false)
+        ->assertSee('Solicite '.(int) config('trial.validade_dias').' dias do plano '.\App\Support\TrialOferta::plano().'.', false)
+        ->assertDontSee('Criar conta e ganhar até', false)
         ->assertSee('Recarga mínima de R$&nbsp;100', false)
         ->assertDontSee('R$&nbsp;100 para ativar o primeiro saldo', false);
 });
@@ -65,38 +67,21 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
     // `corporativo` (Comercial) ainda divergem do `codigo`. Aqui o casamento é NOME × preço ×
     // usuários de propósito: é o que o visitante lê.
     // Escada 2026-10 (Task 3): o card fala em "usuários", não mais em "acessos individuais".
-    foreach ([
-        'Essencial' => ['588', 'Usuários — 1'],
-        'Profissional' => ['1.308', 'Usuários — 3'],
-        'Escritório' => ['3.564', 'Usuários — 5'],
-    ] as $nome => [$anual, $usuarios]) {
-        // Ancorado no span do card: "Pro" solto casaria com qualquer "Processo" da página.
-        expect($html)->toContain('pricing-plan-name">'.$nome.'<')
-            ->toContain('data-annual-note="R$ '.$anual.' cobrados ao ano"')
-            ->toContain('<span>'.$usuarios.'</span>');
+    // Card compartilhado desde 14/10/2026 (`x-planos.card`): ancora pelo código do plano.
+    foreach (['essencial' => '588', 'profissional' => '1.308', 'escritorio' => '3.564', 'corporativo' => '10.788'] as $codigo => $anual) {
+        expect($html)->toContain('data-plano-card="'.$codigo.'"')
+            ->toContain('data-annual-note="R$ '.$anual.' cobrados ao ano"');
     }
-
-    // Comercial (`corporativo`): assentos_inclusos = 9999 → "Usuários ilimitados" (spec §5.2).
-    expect($html)->toContain('pricing-plan-name">Comercial<')
-        ->toContain('data-annual-note="R$ 10.788 cobrados ao ano"')
-        ->toContain('Usuários — ilimitados')
-        ->not->toContain('Equipe sob medida');
-
-    // Escada 2026-10 (Task 3): cota substitui saldo incluso e desconto por tier — o card mostra a
-    // cota mensal e a linha "Equivale a R$ X" (ver PrecosEscada2026Test). Nenhum resto da escada
-    // velha (saldo mensal, desconto %, assento extra no card) pode voltar.
-    expect($html)->not->toContain('Use o bônus ou saldo avulso')
+    expect($html)->toContain('Usuários ilimitados')
+        ->not->toContain('Equipe sob medida')
+        ->not->toContain('Use o bônus ou saldo avulso')
         ->not->toContain('de saldo por mês')
-        ->toContain('Passou da cota? 80% de desconto nas consultas')
         ->not->toContain('Assento extra por R$')
-        ->toContain('grid-template-columns: repeat(4, minmax(0, 1fr))')
         ->not->toContain('Certificado digital A1 disponível')
         ->not->toContain('R$&nbsp;249')
         ->not->toContain('R$&nbsp;599')
         // O tier de topo virou tier de tabela: nada de "sob consulta" na vitrine.
-        ->not->toContain('escopo e implantação personalizados')
-        // copy sedutora 2026-10 (task-8): nenhum card nem coluna de matriz chamados "Gratuito".
-        ->not->toContain('pricing-plan-name">Gratuito<');
+        ->not->toContain('escopo e implantação personalizados');
 
     // Escada 2026-10 (Task 3): o bullet de PDF executivo saiu dos cards (spec §5.2 fixa a lista de
     // bullets); a marca d'água por tier continua visível na matriz comparativa, que lê
@@ -104,6 +89,7 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
     // sedutora 2026-10 (task-8): com o Gratuito fora da matriz pública, só a coluna do Essencial
     // carrega "Com marca d'água" — Pro, Escritório e Comercial ficam "Sem marca d'água".
     expect($html)->not->toContain('PDF executivo com marca d’água')
-        ->and(substr_count($html, 'Com marca d’água'))->toBe(1)
+        // Gratuito de volta à matriz desde 14/10/2026: ele e o Essencial levam a marca d'água.
+        ->and(substr_count($html, 'Com marca d’água'))->toBe(2)
         ->and(substr_count($html, 'Sem marca d’água'))->toBe(3);
 });

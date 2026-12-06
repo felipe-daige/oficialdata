@@ -57,6 +57,10 @@ it('lê o caminho que de fato roda, não o provider declarado pela fonte', funct
     // as duas do RI Digital declaram `infosimples` e rodam em robô NOSSO desde 19/10/2026, e a
     // `cnd_estadual` é uma chave só que, pelo canal API, sai por SEFAZ nossa em MG e por revenda
     // no Pará.
+    //
+    // Produção liga o protocolo direto dos dois e o robô; o phpunit trava ambos desligados (05/12/2026).
+    config(['consultas.registradores.direta.protocolo' => ['matricula' => true, 'certidao' => true]]);
+    ligarRpaTeste();
     expect(ProcedenciaFonte::deFonte('registradores_certidao')['externo'])->toBeFalse()
         ->and(ProcedenciaFonte::deFonte('registradores_matricula')['externo'])->toBeFalse();
 

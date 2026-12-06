@@ -221,7 +221,8 @@ it('menu tem grupos discretos e mantém destinos da conta no rodapé', function 
     expect($nav)->toContain('sidebar__block-heading')->toContain('Organização')->not->toContain('href="/app/status"')
         ->not->toContain('href="/app/apis"')->not->toContain('href="/app/minha-empresa"')
         ->not->toContain('href="/app/bens"');
-    foreach (['/app/status', \App\Support\Marca::temHostApi() ? \App\Support\Api\PortalApi::url('/entrar') : '/app/apis', '/app/minha-empresa'] as $rota) {
+    // A API saiu do rodapé em 18/10/2026: vive no portal próprio (PortalApi), fora da sidebar.
+    foreach (['/app/status', '/app/minha-empresa'] as $rota) {
         expect(substr($sidebar, strpos($sidebar, 'sidebar__user-menu')))->toContain('href="'.$rota.'"');
     }
 });
@@ -533,7 +534,8 @@ it('renderiza a sidebar como pegada + painel e preserva o controle do drawer mob
 it('dá um ícone a cada visão na faixa da sidebar, e nenhum no header', function () {
     $user = User::factory()->trialAtivo()->create();
 
-    $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
+    // O seletor no header só existe no painel (`?painel=1`); `/app/dashboard` é o Início desde 12/10/2026.
+    $html = actingAs($user)->get('/app/dashboard?painel=1')->assertOk()->getContent();
     $sidebar = sidebarHtml($html);
 
     // 3 visões = 3 ícones dentro do <aside>.
@@ -689,7 +691,7 @@ it('a ficha do cliente leva aos participantes dele', function () {
 });
 
 it('mostra exatamente os destinos diários de cada visão na ordem', function () {
-    config(['busca_bens.publica' => true, 'relatorios.liberado_para' => 'todos']);
+    config(['busca_bens.publica' => true, 'busca_bens.acervo_publico' => true, 'relatorios.liberado_para' => 'todos']);
     // Link direto = href; grupo flyout = alvo do popover (o gatilho é botão, não navega).
     $topo = ['/app/dashboard', '/app/assistente', 'sidebar-grupo-consultas', '/app/investigacao', 'sidebar-grupo-relatorios'];
     $organizacao = ['/app/mensagens', '/app/tarefas', '/app/perfil/equipe', '/app/clientes', '/app/participantes', '/app/arquivos'];

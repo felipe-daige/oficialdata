@@ -16,36 +16,34 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
         ->toBe(array_sum(array_column($grupos, 'total')))
         ->toBeGreaterThanOrEqual(\App\Support\Landing\ResumoFontesPublicas::totalDisponivel());
 
+    // Home reorganizada em 05/12/2026 (formulário e catálogo de consultas na própria página): o
+    // selo "300+ fontes no catálogo" e os cartões de alerta da demonstração saíram.
     $this->get('/inicio')
         ->assertOk()
         ->assertSee('Consulte uma vez.', false)
         ->assertSee('Acompanhe o que muda.', false)
-        ->assertSee('300+ fontes no catálogo')
         ->assertSee('CPF e CNPJ')
-        ->assertSee('Movimentação nova')
         ->assertDontSee('grupos de informação')
         ->assertDontSee('operações em uma plataforma')
         ->assertSee('data-home-orbita', false)
-        ->assertSee('Do resultado ao dossiê.')
         ->assertSee('Sua análise')
+        ->assertSee('Catálogo de consultas')
         ->assertDontSee('data-deck-toggle', false)
-        ->assertSee('Certidão perto de vencer')
-        ->assertSee('Nova ação contra a parte')
         ->assertDontSee('od-target-dossier', false)
         ->assertDontSee('Motivos do alerta', false);
 
 });
 
 it('apresenta a camada operacional para contadores e advogados sem se vender como ERP genérico', function () {
+    // Desde 05/12/2026 o bloco é "Para quem a OficialData foi feita?" com as ferramentas do dia a dia.
     $this->get('/inicio')
         ->assertOk()
-        ->assertSee('Uma conta para a rotina inteira.')
+        ->assertSee('Para quem a OficialData foi feita?')
         ->assertSee('Contabilidade')
         ->assertSee('Advocacia')
+        ->assertSee('Ferramentas para o dia a dia')
         ->assertSee('Rotina do escritório')
-        ->assertSee('Clientes, tarefas, conversas da equipe, agenda e arquivos.')
         ->assertSee('Relatórios e dossiês')
         ->assertSee('Preciso ser advogado para usar?')
-        ->assertDontSee('ERP completo')
-        ->assertSee('Em desenvolvimento');
+        ->assertDontSee('ERP completo');
 });

@@ -312,7 +312,9 @@ it('status=validadas retorna apenas XML com validacao preenchida', function () {
         ->assertOk();
 
     $response->assertSee('3333');
-    $response->assertDontSee('1111');
+    // `1111` sozinho casa com o SVG do ícone de lua do tema ("0 1111.2 3"): procura o número fora
+    // de dígito vizinho e de atributo `d`.
+    expect(preg_match('/(?<![\d.])1111(?![\d.])/', preg_replace('/\sd="[^"]*"/', '', $response->getContent())))->toBe(0);
     $response->assertDontSee('4444');
 });
 

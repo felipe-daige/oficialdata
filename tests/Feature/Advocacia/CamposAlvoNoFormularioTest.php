@@ -295,7 +295,9 @@ it('monta o payload dos alvos a partir de CAMPOS_ALVO, sem lista paralela', func
     expect($construtor)->toContain('CAMPOS_ALVO.forEach');
 
     // E a lista paralela não pode voltar: nenhum campo de alvo hardcoded dentro do construtor.
-    foreach (collect(config('advocacia.requisitos_alvo'))->flatten()->unique() as $campo) {
+    // `uf` é também dado da PESSOA (lido antes do laço, desde 05/09/2026); o laço o reescreve com o
+    // mesmo valor quando a fonte o pede como campo de alvo.
+    foreach (collect(config('advocacia.requisitos_alvo'))->flatten()->unique()->reject(fn ($c) => $c === 'uf') as $campo) {
         test()->assertStringNotContainsString(
             "{$campo}: (a.dadosPf",
             $construtor,
@@ -322,6 +324,8 @@ it('preview de preço e executar mandam o MESMO payload de alvo', function () {
     $corpoPreview = substr($js, (int) strpos($js, "fetch('/app/consulta/nova/fontes/calcular-custo'"), 700);
     expect($corpoPreview)->toContain('dados_pf');
 
-    $executar = substr($js, (int) strpos($js, "btnExecutar.addEventListener('click'"), 700);
+    // O handler cresceu (limite de fontes, pendências e Pix vêm antes): lê o corpo inteiro dele.
+    $ini = (int) strpos($js, "btnExecutar.addEventListener('click'");
+    $executar = substr($js, $ini, (int) strpos($js, 'enviarConsulta(fontes, participanteIds, clienteIds, dadosPf);', $ini) - $ini);
     expect($executar)->toContain('montarAlvosPayload()');
 });

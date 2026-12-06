@@ -39,7 +39,8 @@ it('bi-executivo mostra a seção Dossiês quando $dossies é passado', function
 
     expect($html)->toContain('Dossiês')
         ->and($html)->toContain('ACME ANEXO LTDA')
-        ->and($html)->toContain('Empresa BI');
+        // O cabeçalho do dossiê escreve o nome em caixa alta.
+        ->and($html)->toContain('EMPRESA BI');
 });
 
 it('bi-executivo sem $dossies não mostra a seção', function () {

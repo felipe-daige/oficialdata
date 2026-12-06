@@ -56,6 +56,8 @@ it('aprova o trial de integrador: 15 dias do plano Integrador', function () {
 });
 
 it('o trial de integrador compra a taxa de cartório e o preço de assinante da API, e abre a porta', function () {
+    // CNDT pelo robô próprio, como em produção: o default do código é a revenda.
+    config(['consultas.cndt_provider' => 'rpa_cndt']);
     [$dono, $admin, $q] = pedidoDeTrialIntegrador();
     $antes = FaixaPrecoApi::de('cndt', $dono->id);
 

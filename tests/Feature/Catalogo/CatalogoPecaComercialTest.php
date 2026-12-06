@@ -258,9 +258,14 @@ it('com preço continua imprimindo o preço de tabela', function () {
  */
 function apisAbertasNaPeca(): array
 {
-    return collect(app(\App\Services\Api\CatalogoApisProprias::class)->publicas())
-        ->filter(fn ($spec) => $spec->integravel() && $spec->chaveFonte() !== null)
-        ->mapWithKeys(fn ($spec) => [$spec->chaveFonte() => $spec->slug()])
+    // Uma chave de fonte pode ter várias specs (a CND estadual tem a unificada e uma por UF): o slug
+    // é o da spec CANÔNICA da chave (`canonicas()`), nunca a última do laço.
+    $apis = app(\App\Services\Api\CatalogoApisProprias::class);
+    $publicas = $apis->publicas();
+
+    return collect($apis->canonicas())
+        ->filter(fn ($spec) => $spec->integravel() && isset($publicas[$spec->slug()]))
+        ->map(fn ($spec) => $spec->slug())
         ->all();
 }
 

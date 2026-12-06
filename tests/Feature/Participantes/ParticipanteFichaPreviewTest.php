@@ -20,7 +20,8 @@ it('ficha mostra bloco de movimentacoes e botao de dossie', function () {
     ]);
     criarNotaEfd($user, $p, 'saida', '2026-01-10', 500);
 
-    $this->actingAs($user)->get("/app/participante/{$p->id}")
+    // Perfil executivo em seções (18/10/2026): o relacionamento fiscal mora na aba Fiscal.
+    $this->actingAs($user)->get("/app/participante/{$p->id}?secao=fiscal")
         ->assertOk()
         ->assertSee('Relacionamento &amp; Movimentação Fiscal', false)
         ->assertSee("/app/participante/{$p->id}/dossie", false);

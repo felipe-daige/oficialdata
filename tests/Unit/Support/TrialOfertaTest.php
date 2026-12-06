@@ -2,24 +2,24 @@
 
 use App\Support\TrialOferta;
 
-/** Desde 2026-09-30 a oferta pública é o bônus de qualificação: "até" o teto, sem Corporativo. */
-it('monta a oferta a partir do config, nunca de número escrito à mão', function () {
-    config(['bonus_qualificacao.valor_formulario' => 10.0, 'bonus_qualificacao.teto_atendimento' => 40.0, 'bonus_qualificacao.validade_dias' => 30]);
-
-    expect(TrialOferta::maximo())->toBe(50.0)
-        ->and(TrialOferta::valorEPrazo())->toBe("até R$\u{A0}50,00 de saldo grátis por 30 dias");
+/**
+ * Desde 13/10/2026 a oferta pública é o PEDIDO de trial do Comercial, aprovado à mão, sem saldo
+ * (config/trial.php). O texto sai do config, nunca de número escrito à mão.
+ */
+it('oferece o trial do plano, sem saldo, sujeito à aprovação', function () {
+    expect(TrialOferta::maximo())->toBe(0.0)
+        ->and(TrialOferta::valorEPrazo())->toBe('trial do plano '.TrialOferta::plano().' de 7 dias, sujeito à aprovação do administrador');
 });
 
 it('acompanha uma mudança de config sem tocar em blade', function () {
-    config(['bonus_qualificacao.valor_formulario' => 5.0, 'bonus_qualificacao.teto_atendimento' => 20.0, 'bonus_qualificacao.validade_dias' => 15]);
+    config(['trial.validade_dias' => 15]);
 
-    expect(TrialOferta::valorEPrazo())->toBe("até R$\u{A0}25,00 de saldo grátis por 15 dias");
+    expect(TrialOferta::valorEPrazo())->toContain(' de 15 dias,');
 });
 
 it('não promete Corporativo nem saldo no cadastro', function () {
-    config(['bonus_qualificacao.valor_formulario' => 10.0, 'bonus_qualificacao.teto_atendimento' => 40.0, 'bonus_qualificacao.validade_dias' => 30]);
-
     expect(TrialOferta::comCondicao())
-        ->toBe("conta grátis e até R$\u{A0}50,00 de saldo grátis por 30 dias para testar em casos reais")
-        ->not->toContain('Corporativo');
+        ->toBe('conta grátis e solicite o '.TrialOferta::valorEPrazo())
+        ->not->toContain('Corporativo')
+        ->not->toContain('R$');
 });

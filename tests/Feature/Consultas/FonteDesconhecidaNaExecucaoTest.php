@@ -144,6 +144,9 @@ it('reteste escopado não grava INDISPONIVEL: a pendência é dona do valor e da
         etapas: ['Preparando consulta'],
         precosVenda: ['fonte_que_este_processo_nao_conhece' => 1.0],
         somenteFontes: ['fonte_que_este_processo_nao_conhece'],
+        // Desde 14/10/2026 quem decide é "a pendência é dona do valor?", não `somenteFontes`: todo
+        // lote à la carte também o preenche.
+        retesteDePendencia: true,
     );
 
     $r = ConsultaResultado::where('consulta_lote_id', $loteId)->first();

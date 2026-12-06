@@ -101,7 +101,9 @@ it('o preview relê o município do CADASTRO e avisa antes do débito', function
         ->and($resumo['cnd_municipal']['detalhes'][0])->toContain('Maceió/AL')
         // Aviso, nunca gate: a célula não roda e não entra no total, mas a CNDT continua vendida.
         ->and($resumo['cndt']['aplicaveis'])->toBe(1)
-        ->and((float) $resposta->json('custo_total_reais'))->toBe(1.0);
+        // Só a CNDT entra no total, pelo preço de tabela do Gratuito (não um valor fixo).
+        ->and((float) $resposta->json('custo_total_reais'))
+        ->toBe((float) app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe('cndt', [], $user->id));
 });
 
 it('seleção inteiramente fora de cobertura devolve 422 COM o motivo — não um erro mudo', function () {

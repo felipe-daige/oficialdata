@@ -28,9 +28,10 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 dataset('planos de cobrança dos relatórios', [
     'Gratuito' => ['free', 0, 0, 0],
-    'Essencial' => ['essencial', 10, 0, 0],
-    'Profissional' => ['profissional', 20, 0, 0],
-    'Escritório' => ['escritorio', 40, 0, 0],
+    // Um desconto só por plano desde 14/10/2026: 15/30/50/80%.
+    'Essencial' => ['essencial', 15, 0, 0],
+    'Profissional' => ['profissional', 30, 0, 0],
+    'Escritório' => ['escritorio', 50, 0, 0],
     'Comercial' => ['corporativo', 80, 1, 0],
     'Empresarial' => ['empresarial', 80, 1, 1],
     'Parceiro' => ['parceiro_brasil_salomao', 80, 1, 1],
@@ -65,7 +66,8 @@ test('orçamento, pedido e débito dos cinco relatórios seguem o plano da conta
 
     // Disponibilidade fixa; sem consultas externas. Os preços/descontos e débitos são reais.
     $cat = Mockery::mock(CatalogoFontesAvulsas::class);
-    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cadastro', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida']);
+    // A pesquisa prévia entra na lista: o preço por UF do relatório de bens só existe com ela disponível.
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cadastro', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida', 'pesquisa_previa_bens']);
     $cat->shouldReceive('aceitaTipo')->andReturnTrue();
     $cat->shouldReceive('fonteDe')->andReturnNull();
     app()->instance(CatalogoFontesAvulsas::class, $cat);
@@ -117,7 +119,15 @@ test('orçamento, pedido e débito dos cinco relatórios seguem o plano da conta
 
     // Repasse integral; acordos explicitamente ao custo preservam a isenção da taxa.
     $bens = app(App\Services\Relatorios\PrecoRelatorioBens::class)->precificar($owner, 'PJ', ['SP']);
-    $taxaPesquisa = in_array($codigo, ['empresarial', 'parceiro_brasil_salomao'], true) ? 0.0 : 15.0;
+    // Taxa da prévia pelo degrau do plano (`planos.onr.taxas_por_degrau`, 09/11/2026): Essencial 6,
+    // Profissional 4, Escritório para cima 2,90 (o trial empresta o Comercial); sem plano, a tabela.
+    $taxaPesquisa = match ($codigo) {
+        'empresarial', 'parceiro_brasil_salomao' => 0.0,
+        'essencial' => 6.0,
+        'profissional' => 4.0,
+        'escritorio', 'corporativo', 'trial_empresarial_admin' => 2.9,
+        default => 15.0,
+    };
     expect($bens['base_total'])->toBe($desconto === 80 ? 11.77 : round(49 * (1 - $desconto / 100), 2))
         ->and($bens['emolumentos'])->toBe(7.62)
         ->and($bens['taxas_pesquisa'])->toBe($taxaPesquisa)
@@ -348,11 +358,14 @@ test('trial não zera cadências pagas fora das combinações incluídas', funct
 
 test('vitrines públicas e autenticada usam o mesmo card e cotas atuais', function () {
     $user = contaEscadaOrdinarias('free');
-    foreach (['/', '/precos', '/app/planos'] as $url) {
+    // A home tem card próprio desde 05/12/2026 (`partials/home/planos`), com as mesmas cotas.
+    $this->get('/')->assertOk()->assertSee('data-home-planos', false)->assertSee('data-home-plano="essencial"', false)
+        ->assertDontSee('480 certidões');
+    foreach (['/precos', '/app/planos'] as $url) {
         $response = $url === '/app/planos' ? $this->actingAs($user)->get($url) : $this->get($url);
         $response->assertOk()->assertSee('data-plano-card="essencial"', false)
             ->assertSee('data-plano-card="empresarial"', false)
-            ->assertSee('od-plan-card__quota-per', false)->assertSee('de partes por semana')
+            ->assertSee('od-plan-card__quota-per', false)->assertSee('Monitoramento semanal de partes')
             ->assertSee('data-cota-mensal="480"', false)->assertDontSee('480 certidões');
     }
 });
@@ -379,11 +392,14 @@ test('opção semanal mostra as vagas da conta incluindo membros e excluindo can
         VigilanciaParte::create(['user_id' => $id, 'cliente_id' => $cliente, 'tribunal' => $inclusa ? '8.26' : '8.13', 'grau' => $grau, 'status' => $status, 'frequencia_dias' => 7, 'inclusa_plano' => $inclusa]);
     }
     $html = $this->actingAs($user)->get('/app/vigilancia')->assertOk()->getContent();
-    // Resumo da carteira, cartão semanal e "Sua seleção" da contratação.
-    expect(substr_count($html, '1 de 3 vagas disponíveis'))->toBe(3)
-        ->and($html)->toContain('data-cota-partes-painel', 'data-cota-partes-semanal', 'Semanal · a cada 7 dias');
+    // Resumo da carteira e topo da escolha de frequência. Desde os cartões enxutos (27/10/2026) o
+    // contador fica no topo da seção, não dentro do cartão semanal.
+    expect(substr_count($html, '1 de 3 vagas disponíveis'))->toBe(2)
+        ->and($html)->toContain('data-cota-partes-painel', 'data-cota-partes-semanal');
     preg_match('/data-cadencia-opcao="7".*?<\/label>/s', $html, $semanal);
-    expect($semanal[0])->toContain('data-cota-partes-semanal', '1 de 3 vagas disponíveis');
+    expect($semanal[0])->toContain('vig-frequencia__nome">Semanal<');
+    preg_match('/id="vig-bloco-frequencia".*?<div class="vig-frequencias"/s', $html, $topo);
+    expect($topo[0])->toContain('data-cota-partes-semanal', '1 de 3 vagas disponíveis');
     preg_match('/data-cadencia-opcao="1".*?<\/label>/s', $html, $diaria);
     expect($diaria[0])->not->toContain('data-cota-partes-semanal');
 });

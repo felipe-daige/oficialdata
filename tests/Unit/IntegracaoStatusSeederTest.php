@@ -56,7 +56,11 @@ it('classifica a fonte na família do catálogo, e em "outras" quando nenhuma a 
 it('semeia as 4 integrações de plataforma (lista fixa, não derivada)', function () {
     (new IntegracaoStatusSeeder)->run();
 
-    expect(IntegracaoStatus::query()->grupo('plataforma')->count())->toBe(4);
+    // As camadas do mapa ONR (`semearTecnicas`, uma por observação de `onr_mapa`) também moram no
+    // grupo plataforma, mas vêm do config: a lista FIXA continua com 4.
+    $camadas = count((array) config('onr_mapa.observacoes.onr_mapa', []));
+    expect(IntegracaoStatus::query()->grupo('plataforma')->where('chave', 'not like', 'onr_mapa_%')->count())->toBe(4)
+        ->and(IntegracaoStatus::query()->grupo('plataforma')->count())->toBe(4 + $camadas);
     expect(IntegracaoStatus::where('chave', 'whatsapp')->value('nome'))->toBe('WhatsApp');
     expect(IntegracaoStatus::where('chave', 'mensageria_email')->value('nome'))->toBe('Mensageria / E-mail');
 });

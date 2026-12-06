@@ -28,6 +28,9 @@ it('usuário autenticado não-admin vê a página de status', function () {
 it('banner geral verde quando tudo operacional', function () {
     (new IntegracaoStatusSeeder)->run();
     config()->set('advocacia.grupos', []);
+    // Camadas do mapa ONR nascem em manutenção pelo interruptor `onr_mapa.ativo` (desligado no
+    // phpunit): fora do que estes banners medem.
+    IntegracaoStatus::where('chave', 'like', 'onr_mapa_%')->delete();
 
     $html = actingAs(User::factory()->create())
         ->get('/app/status')->assertOk()->getContent();
@@ -40,6 +43,9 @@ it('banner geral verde quando tudo operacional', function () {
 it('banner geral reporta problemas com a cor do pior status', function () {
     (new IntegracaoStatusSeeder)->run();
     config()->set('advocacia.grupos', []);
+    // Camadas do mapa ONR nascem em manutenção pelo interruptor `onr_mapa.ativo` (desligado no
+    // phpunit): fora do que estes banners medem.
+    IntegracaoStatus::where('chave', 'like', 'onr_mapa_%')->delete();
     IntegracaoStatus::where('chave', 'cnd_federal')->update(['status' => 'fora']);
     IntegracaoStatus::where('chave', 'sintegra')->update(['status' => 'degradado']);
 
@@ -55,6 +61,9 @@ it('banner geral reporta problemas com a cor do pior status', function () {
 it('banner geral singulariza 1 serviço com problema', function () {
     (new IntegracaoStatusSeeder)->run();
     config()->set('advocacia.grupos', []);
+    // Camadas do mapa ONR nascem em manutenção pelo interruptor `onr_mapa.ativo` (desligado no
+    // phpunit): fora do que estes banners medem.
+    IntegracaoStatus::where('chave', 'like', 'onr_mapa_%')->delete();
     IntegracaoStatus::where('chave', 'sintegra')->update(['status' => 'manutencao']);
 
     $html = actingAs(User::factory()->create())

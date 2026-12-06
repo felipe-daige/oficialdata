@@ -106,7 +106,12 @@ function dcpfOpenAi(): void
     RateLimiter::clear(PoliticaUso::chaveMensagens(1));
 }
 
-beforeEach(fn () => config(['cache.default' => 'array']));
+beforeEach(function () {
+    // Skynet e robôs prontos como em produção: o phpunit trava os dois desligados (05/12/2026).
+    ligarSkynetTeste();
+    ligarRpaTeste();
+    config(['cache.default' => 'array']);
+});
 
 it('prepara a busca com o nome e a máscara que a pessoa escreveu, sem buscar nem cobrar', function () {
     $falsa = dcpfDescoberta();
