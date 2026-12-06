@@ -208,7 +208,9 @@ it('permite registrar um custo manual no ledger e abate do saldo estimado', func
         'provedor' => 'infosimples',
         'custo_reais' => 25.50,
         'descricao' => 'Consumo avulso no portal',
-        'data' => now()->toDateString(),
+        // O dia do formulário é o de São Paulo (a validação também): em UTC, das 21h à meia-noite,
+        // "hoje" já seria amanhã e a data cairia no futuro.
+        'data' => now('America/Sao_Paulo')->toDateString(),
     ]);
 
     $r->assertRedirect();
@@ -274,7 +276,7 @@ it('exibe tabela de quanto já foi gasto por provedor e extrato recente', functi
 });
 
 it('restringe lançamentos ao admin e valida provedor, precisão e descrição', function () {
-    $dados = ['provedor' => 'infosimples', 'custo_reais' => 10, 'descricao' => 'Taxa', 'data' => now()->toDateString()];
+    $dados = ['provedor' => 'infosimples', 'custo_reais' => 10, 'descricao' => 'Taxa', 'data' => now('America/Sao_Paulo')->toDateString()];
     $comum = User::factory()->create(['is_admin' => false]);
     app(AccountService::class)->ensureForOwner($comum);
     $this->actingAs($comum)->post('/app/admin/provedores/custo', $dados)->assertForbidden();
