@@ -19,6 +19,12 @@ class ParecerFiador
     /** Ônus que tiram o imóvel da garantia. Cláusula de impenhorabilidade: o credor não penhora. */
     public const ONUS_VERMELHO = [...SemaforoImovel::ONUS_VERMELHO, 'impenhorabilidade'];
 
+    /**
+     * Linha fixa do PDF para fiador PF: a outorga do cônjuge (CC art. 1.647, III; Súmula 332 do STJ)
+     * vale mesmo quando o cônjuge não é dono, e a base não diz o estado civil. Não muda a cor.
+     */
+    public const AVISO_CONJUGE = 'Fiador casado: a fiança só vale com a autorização do cônjuge, salvo no regime de separação absoluta de bens (Código Civil, art. 1.647, III).';
+
     /** @return array{cor: string, rotulo: string, gatilhos: list<array{cor: string, texto: string}>} */
     public function avaliar(array $f): array
     {

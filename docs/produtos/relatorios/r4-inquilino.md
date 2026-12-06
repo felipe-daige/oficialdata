@@ -68,7 +68,10 @@ Produto "Posso alugar?". PR A, na tela da OficialData. API e Ficha do Imóvel fi
   situação cadastral da base entra no parecer da pessoa. A pessoa do fiador passa pelo mesmo `ParecerLocacao` do inquilino, com os textos no
   papel de fiador.
 - **Sugestão de garantia** (`SugestaoGarantia`): uma frase pela combinação dos dois pareceres.
-  🟡 Copy à espera do ok do Felipe no PR A.
+  Copy entrou com o merge do PR A (06/12/2026).
+- **Aviso do cônjuge** (`ParecerFiador::AVISO_CONJUGE`, Felipe 06/12/2026): fiador PF leva no PDF a
+  linha fixa da autorização do cônjuge (CC art. 1.647, III), porque a base não diz o estado civil.
+  Não muda a cor do parecer; PJ não leva.
 - **PDF:** seção "Fiador" com imóvel, donos, ônus, quem precisa assinar e a pessoa em forma curta,
   caixa "Sugestão de garantia" sob o parecer, matrícula anexa ao fim **sem o requerente**. Sem
   telefone, e-mail, endereço ou profissão do fiador. `achados.fiador` e `achados.garantia` só
@@ -307,6 +310,7 @@ pronto depois do restart). Suíte de Relatórios: 145 testes / 588 asserções.
 
 ## Log
 
+- 2026-12-06 — aviso fixo da autorização do cônjuge no PDF do fiador PF.
 - 2026-10-07 — spec escrita para execução, depois das fontes de crédito da Sollos.
 - 2026-12-06 — fiador opcional na tela (PR A, só admin): matrícula + leitura, parecer próprio, sugestão de garantia e matrícula anexa; ver "Fiador opcional".
 

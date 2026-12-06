@@ -98,6 +98,16 @@ it('PDF com fiador mostra imóvel conferido, ônus, quem assina e a sugestão', 
         ->not->toContain('PROFISSAO SECRETA')->not->toContain('—');
 });
 
+it('fiador pessoa física leva o aviso da autorização do cônjuge; PJ não', function () {
+    $dados = app(MontarRelatorioInquilino::class)->dados(fiadorPedidoMontado());
+    $aviso = 'Fiador casado: a fiança só vale com a autorização do cônjuge, salvo no regime de separação absoluta de bens (Código Civil, art. 1.647, III).';
+
+    expect(App\Services\Relatorios\ParecerFiador::AVISO_CONJUGE)->toBe($aviso)
+        ->and(view('reports.relatorio.inquilino', $dados)->render())->toContain($aviso);
+    $dados['fiador']['tipo_pessoa'] = 'PJ';
+    expect(view('reports.relatorio.inquilino', $dados)->render())->not->toContain('autorização do cônjuge');
+});
+
 it('sem fiador o PDF não tem a seção', function () {
     $dados = app(MontarRelatorioInquilino::class)->dados(fiadorPedidoMontado(false));
     $html = view('reports.relatorio.inquilino', $dados)->render();

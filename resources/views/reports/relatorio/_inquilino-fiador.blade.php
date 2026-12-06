@@ -26,6 +26,7 @@
 @if($f['assinam'] !== [])<tr><td>Precisa assinar a fiança</td><td>{{ implode(', ', $f['assinam']) }}, também dono do imóvel</td></tr>@endif
 <tr><td>Ônus em vigor</td><td>@if($f['onus'] !== []){{ implode('; ', array_map(fn ($o) => $o['tipo'].' ('.$o['ato'].')', $f['onus'])) }}@elseif($f['leitura_concluida'])Nenhum na leitura da matrícula @else Sem leitura da matrícula @endif</td></tr>
 </tbody></table>
+@if($f['tipo_pessoa'] === 'PF')<p class="nota">{{ \App\Services\Relatorios\ParecerFiador::AVISO_CONJUGE }}</p>@endif
 @if($f['documento_path'])<p class="nota">Leitura automática da matrícula, sem fé pública: a matrícula vai anexa ao fim deste relatório. Só a certidão de inteiro teor tem fé pública.</p>@endif
 
 <h3>Crédito, dívidas e processos do fiador</h3>
