@@ -61,6 +61,7 @@ export class ServicoSp {
       || u.username || u.password || u.search || u.hash || Number(u.port) < 1024 || u.pathname !== '/' || !isAbsolute(this.perfil())
       || !isAbsolute(this.saida())) return { estado: 'RPA_NAO_CONFIGURADO' };
     this.preparando = (async () => {
+      if (this.fd) await this.soltar();
       const perfil = await realpath(this.perfil());this.trava = join(perfil, 'oficialdata-sp-operacao.lock');
       if (!await this.verificarPerfil(perfil, u.port)) throw Error('PERFIL_CDP_DIVERGENTE');
       this.fd = await open(this.trava, 'wx', 0o600);
@@ -75,6 +76,10 @@ export class ServicoSp {
     let plano;
     try { plano = planoSp(corpo?.documento); }
     catch { return { estado: 'FALHA', codigo: 'ALVO_NAO_HOMOLOGADO', recuperavel: false }; }
+    if (!this.browser?.connected && !this.bloqueado && !this.ocupado) {
+      await this.preparar();
+      await this.preparando;
+    }
     if (this.bloqueado) return { estado: 'FALHA', codigo: 'CONFERIR_ATO_ANTERIOR', recuperavel: false };
     if (this.ocupado) return { estado: 'FALHA', codigo: 'SESSAO_OCUPADA', recuperavel: false };
     if (!this.browser?.connected) return { estado: 'FALHA', codigo: 'AGUARDANDO_HUMANO', recuperavel: false };
