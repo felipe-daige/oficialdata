@@ -2329,3 +2329,5 @@ tags: [backlog]
 - 06/12/2026 — PGE-SP Dívida Ativa: removidas repetições imediatas no caminho próprio após o incidente do lote 1268.
 
 - Certidão Única SIDEB — busca por PGE-SP e elegibilidade do piloto alinhadas; pendente emissão pela vitrine em dia útil.
+
+- 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.

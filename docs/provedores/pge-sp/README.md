@@ -37,3 +37,5 @@ Providers declarados no registry: `infosimples`, `pge_sp`.
 - [x] 06/12/2026 — Dívida Ativa própria passa a uma execução por ciclo, com diagnóstico HTTP na abertura do formulário.
 
 - 2026-12-06 — Certidão Única SIDEB localizada no catálogo por PGE-SP na chave estadual existente. Piloto limitado aos dois CNPJs medidos. Suíte local com 10 testes aprovados, sem nova emissão externa.
+
+- 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
