@@ -185,3 +185,5 @@ preço é o MESMO nos dois (R$ 1,00) para que a superfície escolhida não vire 
 ## Uso no R3 — 13/10/2026
 
 O PDF de Busca de Bens reaproveita apenas `enderecos` da ficha `investigativa_cpf` do próprio pedido PF, sem repetir `/cpf3`. Endereços permanecem vínculos cadastrais, não matrículas ou propriedade. Anexo patrimonial de sócio continua sem endereços privados. Normalizador, cobrança, gates e transporte inalterados. Teste local no [ledger](smokes.md); composição em [R3](../../produtos/relatorios/r3-busca-de-bens.md).
+
+- 06/12/2026 — As cinco especificações investigativas passam a aceitar a conta parceira da Ficha na API. A permissão por fonte continua necessária.

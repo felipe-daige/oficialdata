@@ -80,3 +80,5 @@ Leitura do histórico da ponte (`PonteClient::historico`, grátis — nenhuma ch
 ## Captcha anti-flood — 13/11/2026
 
 Durante a varredura de prova de CPF, 10 perguntas `/nome` em 56 s (05:16:51–05:17:47 UTC, dentro do teto da ponte) levaram o bot a responder `⚠️ Muitas consultas em pouco tempo. Resolva o captcha para continuar.` com botões numéricos. As duas perguntas seguintes ouviram `⏳ Verificação pendente…` (desafio expirado, sem botões) e `🔐 Verificação pendente. Resolva o captcha…` (com botões); o Felipe resolveu o último no app. Leitura do histórico pela ponte (grátis): a mensagem do desafio resolvido **sumiu** do chat; a do desafio expirado ficou. Esse é o sinal que o vigia usa para liberar. Consumo: 13 mensagens do plano naquela rodada, sem custo avulso. Trava, aviso e liberação implementados no mesmo dia (`VerificacaoSkynet`, `skynet:verificacao`); 7 testes em `tests/Feature/Provedores/VerificacaoSkynetTest.php`.
+
+- 06/12/2026 — Teste sintético de acesso da conta parceira à especificação investigativa e isolamento de outra conta. Sem chamada à origem.

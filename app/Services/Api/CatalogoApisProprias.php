@@ -314,13 +314,14 @@ class CatalogoApisProprias
      */
     public function roteavel(EspecificacaoApi $spec): bool
     {
-        return $spec->integravel() || $this->somenteAdmin($spec);
+        return $spec->integravel() || $spec instanceof EspecificacaoSkynetBase || $this->somenteAdmin($spec);
     }
 
     /** Esta conta pode chamar a API? Fora de admin, API `somenteAdmin` é "em breve" e responde 404. */
     public function abertaPara(EspecificacaoApi $spec, ?\App\Models\Account $conta): bool
     {
         return $spec->integravel()
+            || ($spec instanceof EspecificacaoSkynetBase && ContaFicha::parceira($conta))
             || ($this->somenteAdmin($spec) && (bool) ($conta?->owner?->is_admin ?? false));
     }
 

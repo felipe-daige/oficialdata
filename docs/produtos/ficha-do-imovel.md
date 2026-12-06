@@ -486,3 +486,5 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 - 2026-12-01: site da Ficha (marca por host, seis produtos, certidões, 404 próprio), desligado em
   produção. Testes: `tests/Unit/Ficha`, `tests/Feature/Ficha`.
+
+- 06/12/2026 — Conta parceira da Ficha reconhecida nas três listas de relatórios. Consultas comuns pela API têm tarifa interna zero. A composição de fichas e avulsos ainda depende de integração ao checkout e à entrega.
