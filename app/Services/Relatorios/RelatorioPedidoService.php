@@ -449,7 +449,8 @@ class RelatorioPedidoService
     /** O que a tela mostra sobre um pedido — sem caminho de arquivo. */
     public function paraTela(RelatorioPedido $pedido): array
     {
-        $matricula = $pedido->tipo === 'imovel' && isset($pedido->composicao['documento_tardio'])
+        $matricula = ($pedido->tipo === 'imovel' && isset($pedido->composicao['documento_tardio']))
+            || ($pedido->tipo === 'inquilino' && (isset($pedido->composicao['documento_tardio']) || data_get($pedido->composicao, 'fiador.documento_tardio') !== null))
             ? app(ReconciliacaoRelatorioImovel::class)->documento($pedido) : null;
         $etapas = [];
         $ordem = array_keys(RelatorioPedido::ETAPAS);

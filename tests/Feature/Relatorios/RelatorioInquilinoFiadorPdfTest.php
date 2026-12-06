@@ -171,3 +171,36 @@ it('leitura por regra cita o fiador', function () {
         ->and(app(LeituraRelatorio::class)->porRegra(['tipo' => 'inquilino', 'alvo' => ['nome' => 'Fulano'],
             'parecer' => ['cor' => 'verde', 'rotulo' => 'Aprovar', 'gatilhos' => []]]))->not->toContain('Fiador:');
 });
+
+if (! function_exists('fiadorQuod')) {
+    /** Troca o cadastro do bureau gravado no lote da pessoa do fiador. */
+    function fiadorQuod(RelatorioPedido $pedido, array $quod): void
+    {
+        $r = ConsultaResultado::whereIn('consulta_lote_id', $pedido->lotesDa(ExecutarFiadorLocacao::LOTES_PESSOA))->firstOrFail();
+        $dados = (array) $r->resultado_dados;
+        $dados['cadastro_quod'] = array_merge((array) ($dados['cadastro_quod'] ?? []), $quod);
+        $r->update(['resultado_dados' => $dados]);
+    }
+}
+
+it('o fiador é conferido na matrícula pelo nome que a base dá ao CPF, não pelo digitado', function () {
+    $pedido = fiadorPedidoMontado();
+    MatriculaLeitura::find(data_get($pedido->composicao, 'fiador.leitura_id'))->update(['leitura' => ['imovel' => ['matricula' => '555'],
+        'proprietarios_atuais' => [['nome' => 'JOAO FIADOR DA SILVA', 'ato' => 'R.2']], 'cadeia' => [], 'onus_vigentes' => [], 'onus_cancelados' => []]]);
+    fiadorQuod($pedido, ['nome' => 'PEDRO OUTRO NOME']);
+
+    $fiador = app(MontarRelatorioInquilino::class)->dados($pedido->fresh())['fiador'];
+
+    expect($fiador['parecer']['cor'])->toBe('vermelho')
+        ->and(collect($fiador['parecer']['gatilhos'])->pluck('texto')->implode(' '))->toContain('não consta como dono atual');
+});
+
+it('CPF do fiador irregular na base acende o parecer do fiador', function () {
+    $pedido = fiadorPedidoMontado();
+    fiadorQuod($pedido, ['nome' => 'JOAO FIADOR DA SILVA', 'situacao_origem' => 'CANCELADA']);
+
+    $fiador = app(MontarRelatorioInquilino::class)->dados($pedido->fresh())['fiador'];
+
+    expect($fiador['parecer']['cor'])->toBe('vermelho')
+        ->and(collect($fiador['parecer']['gatilhos'])->pluck('texto')->implode(' '))->toContain('Fiador: Situação cadastral irregular');
+});

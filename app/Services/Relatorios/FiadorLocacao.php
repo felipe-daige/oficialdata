@@ -20,6 +20,8 @@ class FiadorLocacao
 {
     public const PORTAO = 'O relatório com fiador ainda não está à venda.';
 
+    public const INDISPONIVEL = 'A matrícula do cartório está fora do ar agora. Peça o relatório sem fiador ou tente de novo mais tarde.';
+
     public function __construct(private PedidoRelatorioImovel $imovel, private FonteRegistry $registry) {}
 
     /** Aberto a todos: o que a API e a Ficha perguntam. */
@@ -99,6 +101,10 @@ class FiadorLocacao
     {
         if (! $isento && ExigeDeposito::bloqueada('registradores_matricula', (int) $owner->id)) {
             return ExigeDeposito::MOTIVO;
+        }
+        // Fonte pausada ou com o breaker aberto: o lote a excluiria e o cliente pagaria sem ato.
+        if (! in_array('registradores_matricula', app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis(), true)) {
+            return self::INDISPONIVEL;
         }
         $fonte = $this->registry->get('registradores_matricula');
         if (! $fonte instanceof RegistradoresMatriculaFonte) {

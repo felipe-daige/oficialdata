@@ -4,6 +4,8 @@ namespace App\Services\Relatorios;
 
 use App\Models\CartorioDocumentoPedido;
 use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
 use App\Models\ProvedorCusto;
 use App\Models\RelatorioPedido;
 
@@ -49,10 +51,21 @@ class PagamentoCartorioRelatorio
             if ($intencoes->contains('consulta_lote_id', $id)) {
                 continue;
             }
+            if ($this->nuncaSaiu($id)) {
+                continue;
+            }
             $dados = \App\Jobs\Relatorios\GerarRelatorioJob::dadosDosLotes([$id]);
             $meta = data_get($dados, '_fontes_meta.registradores_matricula',
                 data_get($dados, '_fontes_meta.registradores_matricula_direta', []));
             $bloco = $dados['registradores_matricula'] ?? $dados['registradores_matricula_direta'] ?? [];
+            // Carimbada fora do ar pelo motor (`nao_aplicavel`, sem código nem custo da origem):
+            // a fonte não foi chamada.
+            if (($meta['status'] ?? null) === 'nao_aplicavel' && ($meta['billable'] ?? null) !== true
+                && empty($meta['codigo']) && (float) ($meta['custo'] ?? 0) <= 0
+                && ($bloco['status_consulta'] ?? null) !== 'EM_EMISSAO'
+                && blank(data_get($bloco, 'identificadores.numero_pedido')) && blank($bloco['numero_pedido'] ?? null)) {
+                continue;
+            }
             if (($meta['billable'] ?? null) !== false || ($meta['status'] ?? null) !== 'fatal'
                 || ($bloco['status_consulta'] ?? null) === 'EM_EMISSAO'
                 || filled(data_get($bloco, 'identificadores.numero_pedido')) || filled($bloco['numero_pedido'] ?? null)) {
@@ -61,5 +74,27 @@ class PagamentoCartorioRelatorio
         }
 
         return true;
+    }
+
+    /**
+     * A matrícula nunca foi pedida neste lote: a matriz a excluiu na abertura (`_fontes_excluidas`)
+     * ou ela não está nas fontes do lote. Sem intenção, protocolo e custo (checados antes), não
+     * há como ter havido pagamento.
+     */
+    private function nuncaSaiu(int $id): bool
+    {
+        $chaves = ['registradores_matricula', 'registradores_matricula_direta'];
+        $fontes = ConsultaLote::whereKey($id)->value('fontes_selecionadas');
+        $fontes = is_string($fontes) ? json_decode($fontes, true) : $fontes;
+        if (is_array($fontes) && array_intersect($chaves, $fontes) === []) {
+            return true;
+        }
+        foreach (ConsultaResultado::where('consulta_lote_id', $id)->get(['resultado_dados']) as $r) {
+            if (array_intersect($chaves, array_keys((array) data_get($r->resultado_dados, '_fontes_excluidas', []))) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

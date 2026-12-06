@@ -143,3 +143,12 @@ it('segundo clique com outro fiador devolve o pedido aberto sem novo débito', f
         ->and((float) $dono->fresh()->credits)->toBe(409.05);
     Bus::assertDispatchedTimes(GerarRelatorioJob::class, 1);
 });
+
+it('matrícula fora do catálogo recusa o fiador antes de cobrar', function () {
+    FiadorTeste::catalogo(sem: ['registradores_matricula']);
+    $admin = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    expect(fn () => app(App\Services\Relatorios\RelatorioPedidoService::class)->abrir($admin, $admin, FiadorTeste::pedido(FiadorTeste::fiador())))
+        ->toThrow(RuntimeException::class, App\Services\Relatorios\FiadorLocacao::INDISPONIVEL);
+    expect(App\Models\RelatorioPedido::count())->toBe(0)->and((float) $admin->fresh()->credits)->toBe(500.0);
+});

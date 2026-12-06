@@ -733,7 +733,9 @@ window.initRelatorios = function () {
     if (blocoFiador) blocoFiador.addEventListener('input', function (ev) {
         if (ev.target && ev.target.id) limparErroCampo(ev.target.id);
         orcamentoSeq++; pagar.disabled = true; clearTimeout(timerOrcamento);
-        timerOrcamento = setTimeout(function () { if (tipoAtual && documentoOrcado) orcar(false); }, 400);
+        // `tipoAtual` (e não `documentoOrcado`): um orçamento recusado zera o segundo, e corrigir o
+        // fiador tem de refazer o preço sem obrigar a identificar o alvo de novo.
+        timerOrcamento = setTimeout(function () { if (tipoAtual) orcar(false); }, 400);
     });
     extrasBens.addEventListener('input', function () { orcamentoSeq++; documentoOrcado = null; pagar.disabled = true; clearTimeout(timerOrcamento); timerOrcamento = setTimeout(function () { if (tipoAtual) orcar(false); }, 250); });
     function selecionarBens(todas) {

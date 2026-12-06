@@ -8,6 +8,7 @@ use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Cartorio\LeituraMatriculaService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -63,7 +64,8 @@ class ExecutarFiadorLocacao
 
         $imovel = (array) $fiador['imovel'];
         $uf = (string) $imovel['uf'];
-        $fontes = [];
+        // A identificação (Quod) vai junto: o preço já a cobra e o PDF confere o fiador pelo nome dela.
+        $fontes = [$uf => $this->composicao->identificacao($fiador['tipo_pessoa'])];
         foreach ([$this->composicao->principal($fiador['tipo_pessoa'], [$uf]), $this->composicao->processos($fiador['tipo_pessoa'], [$uf])] as $mapa) {
             foreach ($mapa as $ufMapa => $lista) {
                 $fontes[$ufMapa] = array_values(array_unique(array_merge($fontes[$ufMapa] ?? [], $lista)));
@@ -123,7 +125,7 @@ class ExecutarFiadorLocacao
 
         if ($this->pagamento->naoFoiPagoNosLotes($ids)) {
             $this->pedidos->estornarParcial($pedido, self::MOTIVO_MATRICULA,
-                round((float) data_get($pedido->composicao, 'opcoes.fiador.emolumento', 0) + LeituraMatriculaService::preco(), 2),
+                round((float) data_get($pedido->composicao, 'opcoes.fiador.emolumento', 0) + $this->valorLeitura($pedido), 2),
                 'o cartório não entregou a matrícula do imóvel do fiador (o relatório segue sem ela)');
             $this->gravar($pedido->refresh(), ['estado' => self::ESTADO_SEM_MATRICULA, 'mensagem' => $bloco['mensagem'] ?? null]);
 
@@ -154,11 +156,54 @@ class ExecutarFiadorLocacao
             $leitura->update(['consulta_resultado_id' => (int) $doc['resultado_id']]);
         }
         if ($leitura === null || ! $leitura->concluida()) {
-            $this->pedidos->estornarParcial($pedido, self::MOTIVO_LEITURA, LeituraMatriculaService::preco(),
+            $this->pedidos->estornarParcial($pedido, self::MOTIVO_LEITURA, $this->valorLeitura($pedido),
                 'leitura da matrícula do fiador não saiu com segurança (o relatório segue sem ela)');
             $pedido->refresh();
         }
         $this->gravar($pedido, ['estado' => self::ESTADO_PRONTO, 'leitura_id' => $leitura?->id]);
+    }
+
+    /**
+     * Fiador "em conferência" num R4 já entregue (`relatorios:reconciliar-cartorio`). Só evidência
+     * local, nunca chama provedor: não pagamento comprovado devolve matrícula e leitura; matrícula
+     * que chegou depois fica para baixar no pedido e devolve só a leitura, que não foi feita.
+     */
+    public function reconciliar(RelatorioPedido $pedido): string
+    {
+        return DB::transaction(function () use ($pedido) {
+            $linha = RelatorioPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+            if ($linha->status !== RelatorioPedido::STATUS_PRONTO || data_get($linha->composicao, 'fiador.estado') !== self::ESTADO_CONFERENCIA
+                || data_get($linha->composicao, 'fiador.reconciliado_em') !== null) {
+                return 'sem_pendencia';
+            }
+            if ($this->pagamento->naoFoiPagoNosLotes($linha->lotesDa(self::LOTES_MATRICULA))) {
+                $this->pedidos->estornarParcial($linha, self::MOTIVO_MATRICULA,
+                    round((float) data_get($linha->composicao, 'opcoes.fiador.emolumento', 0) + $this->valorLeitura($linha), 2),
+                    'o cartório não entregou a matrícula do imóvel do fiador');
+                $this->gravar($linha->refresh(), ['reconciliacao' => 'nao_pago', 'reconciliado_em' => now()->toIso8601String()]);
+
+                return 'fiador_nao_pago';
+            }
+            if (($doc = app(ReconciliacaoRelatorioImovel::class)->documento($linha)) !== null) {
+                $this->pedidos->estornarParcial($linha, self::MOTIVO_LEITURA, $this->valorLeitura($linha),
+                    'a matrícula do fiador chegou depois do relatório, sem leitura');
+                $this->gravar($linha->refresh(), ['reconciliacao' => 'documento_entregue', 'reconciliado_em' => now()->toIso8601String(), 'documento_tardio' => $doc]);
+
+                return 'fiador_documento_entregue';
+            }
+
+            return 'aguardando_evidencia';
+        });
+    }
+
+    /** A leitura dentro do preço do fiador, com o desconto do plano que o pedido levou (nosso ÷ bruto). */
+    public function valorLeitura(RelatorioPedido $pedido): float
+    {
+        $bruto = (float) data_get($pedido->composicao, 'preco.bruto', 0);
+        $nosso = (float) data_get($pedido->composicao, 'preco.nosso', 0);
+        $fator = $bruto > 0 && $nosso > 0 ? min(1.0, $nosso / $bruto) : 1.0;
+
+        return round(LeituraMatriculaService::preco() * $fator, 2);
     }
 
     private function estourou(RelatorioPedido $pedido): bool

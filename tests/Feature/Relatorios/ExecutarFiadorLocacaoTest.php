@@ -204,3 +204,53 @@ it('falha antes da matrícula do fiador devolve tudo', function () {
 
     expect((float) $dono->fresh()->credits)->toBe(90.95);
 });
+
+it('a pessoa do fiador leva a identificação que o preço já cobra', function () {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = FiadorTeste::pedidoR4($dono);
+
+    app(ExecutarFiadorLocacao::class)->iniciar($pedido);
+    $pessoa = App\Models\ConsultaLote::find($pedido->fresh()->lotesDa(ExecutarFiadorLocacao::LOTES_PESSOA)[0]);
+
+    expect($pessoa->fontes_selecionadas)->toContain('cadastro_quod');
+});
+
+it('matrícula excluída na abertura do lote é prova de não pagamento', function () {
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $lote = App\Models\ConsultaLote::create(['user_id' => $dono->id, 'status' => App\Models\ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1,
+        'creditos_cobrados' => 0, 'tab_id' => 'fiador-x-'.uniqid(), 'fontes_selecionadas' => []]);
+    App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => App\Models\ConsultaResultado::STATUS_PENDENTE, 'consultado_em' => now(),
+        'resultado_dados' => ['_fontes_excluidas' => ['registradores_matricula' => ['motivo' => 'fora_cobertura', 'detalhe' => 'x', 'campos' => []]]]]);
+    $pedido = fiadorEmDocumento($dono, $lote);
+
+    expect(app(ExecutarFiadorLocacao::class)->avancar($pedido))->toBeTrue();
+
+    expect(fiadorEstado($pedido))->toBe('sem_matricula')
+        ->and((float) data_get($pedido->fresh()->composicao, 'estornos_ufs.fiador_matricula'))->toBe(37.85);
+});
+
+it('matrícula carimbada fora do ar na execução é prova de não pagamento', function () {
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $lote = FiadorTeste::loteMatricula($dono, ['status_consulta' => 'INDISPONIVEL', 'mensagem' => 'fora do ar'],
+        ['status' => 'nao_aplicavel', 'billable' => null, 'codigo' => null, 'custo' => 0]);
+    $pedido = fiadorEmDocumento($dono, $lote);
+
+    expect(app(ExecutarFiadorLocacao::class)->avancar($pedido))->toBeTrue();
+
+    expect(fiadorEstado($pedido))->toBe('sem_matricula')
+        ->and((float) $dono->fresh()->credits)->toBe(37.85);
+});
+
+it('a leitura devolvida segue o desconto do plano', function () {
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $lote = FiadorTeste::loteMatricula($dono, ['status_consulta' => 'INDISPONIVEL'], ['billable' => false, 'status' => 'fatal']);
+    $pedido = fiadorEmDocumento($dono, $lote);
+    $comp = (array) $pedido->composicao;
+    $comp['preco'] = ['bruto' => 68.0, 'fiador_bruto' => 39.0, 'nosso' => 13.6, 'emolumentos' => FiadorTeste::EMOLUMENTO, 'total' => 36.55];
+    $pedido->update(['composicao' => $comp, 'preco_cobrado' => 36.55]);
+
+    app(ExecutarFiadorLocacao::class)->avancar($pedido->fresh());
+
+    // 22,95 de cartório + 14,90 × (13,60 / 68,00) da leitura.
+    expect((float) data_get($pedido->fresh()->composicao, 'estornos_ufs.fiador_matricula'))->toBe(25.93);
+});

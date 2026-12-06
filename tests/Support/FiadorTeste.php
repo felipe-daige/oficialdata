@@ -31,14 +31,16 @@ final class FiadorTeste
     public const EMOLUMENTO = 22.95;
 
     /** Catálogo do R4 com as fontes medidas no ar em 2026-10-07 (o mesmo de `relInqCatalogo`). */
-    public static function catalogo(): void
+    /** @param  list<string>  $sem  chaves fora do ar no catálogo */
+    public static function catalogo(array $sem = []): void
     {
-        $disponiveis = ['cadastro', 'cadastro_pf', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida',
+        $disponiveis = ['registradores_matricula', 'cadastro', 'cadastro_pf', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida',
             'protestos_resumo', 'protestos', 'cadin_nacional', 'pgfn_devedores', 'cndt', 'investigativa_cpf', 'participacao_societaria',
             'certidao_tjsp_civel', 'certidao_tjsp_falencias', 'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
             'certidao_tjms_falencia', 'tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau'];
         $soPf = ['cadastro_pf', 'credito_score_pf', 'renda_presumida', 'investigativa_cpf'];
         $soPj = ['cadastro', 'credito_score_pj', 'certidao_tjsp_falencias', 'certidao_tjms_falencia'];
+        $disponiveis = array_values(array_diff($disponiveis, $sem));
         $cat = Mockery::mock(CatalogoFontesAvulsas::class);
         $cat->shouldReceive('chavesDisponiveis')->andReturn($disponiveis);
         $cat->shouldReceive('aceitaTipo')->andReturnUsing(fn ($chave, $tipo) => ! ($tipo === 'PJ' && in_array($chave, $soPf, true)) && ! ($tipo === 'PF' && in_array($chave, $soPj, true)));

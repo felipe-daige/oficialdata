@@ -271,13 +271,19 @@ class MontarRelatorioInquilino
         $nome = (string) ($entrada['nome'] ?? '');
 
         $resultados = GerarRelatorioJob::dadosDosLotes($pedido->lotesDa(ExecutarFiadorLocacao::LOTES_PESSOA), $pedido);
-        $fatos = $this->fatosPessoa($resultados, [(array) data_get($comp, 'fiador.fontes', [])], $tipoPessoa, $nome);
-        $pessoa = $this->parecer->avaliar($this->fatosParecer($fatos, $tipoPessoa, $aluguel, null) + ['papel' => 'fiador']);
+        // O nome digitado não prova quem é o dono: a matrícula é conferida pelo nome que a base dá
+        // ao CPF/CNPJ do fiador, e a situação cadastral dela entra no parecer da pessoa.
+        $quod = (array) ($this->leitor->bloco($resultados, 'cadastro_quod') ?? []);
+        $nomeBase = trim((string) ($quod['nome'] ?? ''));
+        $situacao = (string) ($quod['situacao_origem'] ?? '');
+        $irregular = $this->leitor->situacaoCadastralIrregular($situacao) ? mb_strtolower($situacao) : null;
+        $fatos = $this->fatosPessoa($resultados, [(array) data_get($comp, 'fiador.fontes', [])], $tipoPessoa, $nomeBase !== '' ? $nomeBase : $nome);
+        $pessoa = $this->parecer->avaliar($this->fatosParecer($fatos, $tipoPessoa, $aluguel, $irregular) + ['papel' => 'fiador']);
 
         $leitura = ($id = data_get($comp, 'fiador.leitura_id')) ? MatriculaLeitura::find($id) : null;
         $lida = $leitura?->concluida() ? (array) $leitura->leitura : null;
         $conferencia = $lida !== null
-            ? $this->conferencia->conferir([['documento' => (string) $entrada['documento'], 'nome' => $nome]], (array) ($lida['proprietarios_atuais'] ?? []))
+            ? $this->conferencia->conferir([['documento' => (string) $entrada['documento'], 'nome' => $nomeBase !== '' ? $nomeBase : $nome]], (array) ($lida['proprietarios_atuais'] ?? []))
             : null;
         $onus = $lida !== null ? (array) ($lida['onus_vigentes'] ?? []) : [];
 

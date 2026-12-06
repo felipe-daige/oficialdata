@@ -29,8 +29,7 @@ Log: 13/10/2026 — Correções solicitadas pelo usuário aplicadas transversalm
 
 ## Fiador opcional — 06/12/2026
 
-Produto "Posso alugar?" (plano: `docs/superpowers/plans/2026-12-05-posso-alugar-fiador.md`, local).
-PR A, na tela da OficialData. API e Ficha do Imóvel ficam para o PR B, depois de 1 pedido real pago.
+Produto "Posso alugar?". PR A, na tela da OficialData. API e Ficha do Imóvel ficam para o PR B, depois de 1 pedido real pago.
 
 - **Preço:** R$ 39 a mais no Gratuito (`relatorios.inquilino.precos.fiador`), com o desconto do plano e
   piso no custo das fontes do fiador, **mais o emolumento** da matrícula do imóvel dele, cotado antes
@@ -42,20 +41,31 @@ PR A, na tela da OficialData. API e Ficha do Imóvel ficam para o PR B, depois d
 - **Entrada:** CPF/CNPJ (não pode ser o inquilino), nome, nascimento opcional, e o imóvel do fiador:
   matrícula, número do cartório, município e UF. `FiadorLocacao::normalizar` grava em
   `composicao.opcoes.fiador` com o emolumento cobrado. Mesmo bloqueio da matrícula avulsa
-  (primeiro depósito, cotação, duplicata da conta PJ).
+  (primeiro depósito, cotação, duplicata da conta PJ) e recusa sem cobrar quando a matrícula está
+  fora do catálogo (pausa ou breaker): "A matrícula do cartório está fora do ar agora.
 - **Execução** (`ExecutarFiadorLocacao`): abre a visualização da matrícula (lotes
   `fiador_matricula`) e as consultas da pessoa (lotes `fiador`), fora das `ETAPAS`, então nada do
-  fiador entra nos dados do inquilino. Estados em `composicao.fiador`:
+  fiador entra nos dados do inquilino. A pessoa do fiador leva a identificação (Quod), que o preço
+  já cobrava. Estados em `composicao.fiador`:
   `documento → leitura → pronto | sem_matricula | conferencia`. A montagem espera o fiador até
   `relatorios.inquilino.fiador.timeout_documento_min` (60 min) e segue sem ele depois disso.
 - **Estornos:** matrícula não entregue e sem prova de pagamento devolve emolumento + leitura;
-  pagamento incerto fica **em conferência**, sem devolver; leitura que falha devolve só a leitura;
-  falha total devolve tudo, menos o emolumento que pode ter sido pago.
+  matrícula que nunca saiu daqui (excluída na abertura do lote ou carimbada fora do ar) conta como
+  não paga. Pagamento incerto fica **em conferência**, sem devolver; leitura que falha devolve só
+  a leitura. A leitura devolvida segue o desconto do plano (R$ 14,90 × nosso ÷ bruto). Falha total
+  devolve tudo, menos o emolumento que pode ter sido pago.
+- **Saída da conferência:** `relatorios:reconciliar-cartorio` (a cada 5 min, só evidência local)
+  cobre o R4. Fiador em conferência num R4 entregue: não pagamento comprovado devolve matrícula e
+  leitura; matrícula que chega depois fica para baixar no pedido ("Baixar matrícula do cartório") e
+  devolve a leitura, que não foi feita. R4 que falhou com o emolumento em conferência segue a regra
+  do R2. Reembolso manual comprovado (`registrarReembolso`) ainda é só do R2.
 - **Parecer do fiador** (`ParecerFiador`, regra, sem IA): vermelho quando ele não consta como dono,
   com penhora, indisponibilidade ou impenhorabilidade em vigor, óbito do titular, venda depois de
   constrição ou pessoa vermelha; amarelo com hipoteca/alienação fiduciária, usufruto, cônjuge ou
   outro dono que precisa assinar a fiança, leitura não concluída, matrícula ausente ou pessoa
-  amarela. A pessoa do fiador passa pelo mesmo `ParecerLocacao` do inquilino, com os textos no
+  amarela; ônus sem regra própria (ação averbada, servidão, cláusulas, "outro") é amarelo. O fiador
+  é conferido na matrícula pelo nome que a base dá ao CPF/CNPJ dele, nunca só pelo digitado, e a
+  situação cadastral da base entra no parecer da pessoa. A pessoa do fiador passa pelo mesmo `ParecerLocacao` do inquilino, com os textos no
   papel de fiador.
 - **Sugestão de garantia** (`SugestaoGarantia`): uma frase pela combinação dos dois pareceres.
   🟡 Copy à espera do ok do Felipe no PR A.

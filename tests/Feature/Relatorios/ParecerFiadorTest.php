@@ -73,7 +73,9 @@ it('cada gatilho amarelo acende sozinho', function (array $troca, string $texto)
     'consolidação fiduciária' => [['alertas_leitura' => [['codigo' => 'consolidacao_fiduciaria', 'texto' => 'Propriedade consolidada no credor.']]], 'Propriedade consolidada no credor.'],
     'leitura não concluída' => [['leitura_status' => 'ilegivel'], 'Não conseguimos ler a matrícula com segurança; confira o PDF anexo.'],
     'sem matrícula' => [['estado' => 'sem_matricula'], 'O cartório não entregou a matrícula do imóvel do fiador; o valor dela foi devolvido.'],
-    'em conferência' => [['estado' => 'conferencia'], 'A matrícula do imóvel do fiador ainda não chegou; nossa equipe confere e envia.'],
+    'em conferência' => [['estado' => 'conferencia'], 'A matrícula do imóvel do fiador ainda não chegou: se o cartório entregar, ela fica disponível no pedido; se não, o valor dela volta ao seu saldo.'],
+    'ação averbada' => [['onus_vigentes' => [['tipo' => 'acao_averbada', 'ato' => 'Av.9']]], 'Ação averbada em vigor (Av.9): confira o impacto na garantia.'],
+    'ônus sem tipo conhecido' => [['onus_vigentes' => [['tipo' => 'outro', 'ato' => 'Av.10']]], 'Outro em vigor (Av.10): confira o impacto na garantia.'],
     'pessoa amarela' => [fn () => ['pessoa' => (new ParecerLocacao)->avaliar(FiadorTeste::fatos(['papel' => 'fiador', 'renda' => null]))],
         'Fiador: A base não estimou a renda do fiador: peça comprovante de renda'],
 ]);

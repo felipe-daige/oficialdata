@@ -29,7 +29,7 @@ class ParecerFiador
         if ($estado === ExecutarFiadorLocacao::ESTADO_SEM_MATRICULA) {
             $amarelo[] = 'O cartório não entregou a matrícula do imóvel do fiador; o valor dela foi devolvido.';
         } elseif ($estado !== ExecutarFiadorLocacao::ESTADO_PRONTO) {
-            $amarelo[] = 'A matrícula do imóvel do fiador ainda não chegou; nossa equipe confere e envia.';
+            $amarelo[] = 'A matrícula do imóvel do fiador ainda não chegou: se o cartório entregar, ela fica disponível no pedido; se não, o valor dela volta ao seu saldo.';
         } elseif (($f['leitura_status'] ?? null) !== LeituraMatricula::STATUS_CONCLUIDA) {
             $amarelo[] = 'Não conseguimos ler a matrícula com segurança; confira o PDF anexo.';
         } else {
@@ -90,6 +90,9 @@ class ParecerFiador
                 $amarelo[] = $rotulo.': outra pessoa tem o direito de usar o imóvel.';
             } elseif (in_array($tipo, SemaforoImovel::ONUS_AMARELO, true)) {
                 $amarelo[] = $rotulo.': o imóvel já garante outra dívida.';
+            } else {
+                // Ação averbada, servidão, cláusulas e o que a leitura não tipou: nunca "sem ônus".
+                $amarelo[] = $rotulo.': confira o impacto na garantia.';
             }
         }
 
