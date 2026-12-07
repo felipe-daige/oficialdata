@@ -1,11 +1,34 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Pesquisa prévia em vários estados do mesmo documento — 07/12/2026
+
+- [x] Caso real: Caio (conta 681, API) pediu BA, SE, SP e RJ do mesmo CNPJ em 03/12 e 04/12; a BA
+  saiu e as outras três voltaram como erro (`202`, "refaça a busca") depois de 180 s. Marvin (620)
+  repetiu o padrão em 07/12 (pedidos 44 a 50): em cada CNPJ, a 1ª UF passava e as seguintes caíam.
+  Em 03/12 o motivo foi `SEM_SALDO` do caixa ONR (já resolvido); em 04/12 e 07/12, `DUPLICATA_NA_ORIGEM`
+  citando o protocolo da 1ª UF.
+- [x] Causa: `ReconciliacaoPesquisaPrevia::duplicataNaOrigem` comparava só o documento (a listagem do
+  PNB não traz a UF). Agora o protocolo da listagem é casado com `pesquisa_previa_pedidos`: nosso e de
+  outra UF não bloqueia; nosso da mesma UF ou que não é nosso continua bloqueando.
+- [x] Duplicata real não espera mais: o job encerra o pedido (`FALHA`, `PesquisaPreviaService::encerrar`)
+  e o provider responde `fatal` na hora, com o motivo e sem o protocolo alheio, e estorno.
+- [x] Fila da conta: pedido recusado por saldo ou duplicata passa a vez ao próximo (antes só a
+  varredura de 1 min o acordava). Recusa geral (trava, manutenção) não passa.
+- [x] Sem teto para quem espera a vez: pedido `enfileirado` que nunca rodou (`tentativas = 0`) não é
+  devolvido aos 180 s; o card vira acompanhamento (`na_fila`), a entrega tardia entrega quando sair ou,
+  vencido `prazo_devolucao_minutos` (60), tira da fila e devolve. Pedido que já tentou e foi recusado
+  segue devolvido na hora. A prévia nacional usa o mesmo motor e a mesma trava, então também deixa
+  de perder estados; a entrega tardia não manda mais e-mail por estado da nacional, do relatório nem
+  de parceiro (mesma regra de `AvisoConsultaConcluidaService`).
+- [ ] Prova em produção (R$ 0): `duplicataNaOrigem('00860705000189', 'SE')` deve voltar `null`
+  depois do deploy. Pedido real multi-UF só com cliente ou OK do Felipe.
 
 ## Produtos novos "Em breve" — 30/11/2026
 

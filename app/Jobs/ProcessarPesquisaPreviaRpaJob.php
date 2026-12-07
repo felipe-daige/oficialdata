@@ -76,7 +76,23 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
         $porta = $servico->podeProtocolar($pedido);
 
         if (! $porta['pode']) {
-            $this->adiar($pedido, (string) $porta['codigo'], (string) $porta['motivo']);
+            $codigo = (string) $porta['codigo'];
+
+            // 🔴 Duplicata não passa esperando 10 min: a janela da trava é de dias. Adiar só
+            // segurava o cliente até a tela desistir (180 s) com a mensagem genérica "refaça a
+            // busca". Encerra na hora, com o motivo, se nada foi ao portal.
+            if ($codigo === 'DUPLICATA_NA_ORIGEM' && ! $pedido->tocouOPortal()) {
+                $servico->encerrar($pedido, $codigo, (string) $porta['motivo']);
+            } else {
+                $this->adiar($pedido, $codigo, (string) $porta['motivo']);
+            }
+
+            // Motivo do PEDIDO (o saldo que não cobre este pode cobrir o próximo; a duplicata é
+            // deste documento): a conta passa a vez. Motivo GERAL (trava, manutenção) barraria o
+            // próximo do mesmo jeito, e cada volta gastaria uma tentativa dele.
+            if (in_array($codigo, ['DUPLICATA_NA_ORIGEM', 'SEM_SALDO'], true)) {
+                $this->chamarProximo($pedido);
+            }
 
             return;
         }

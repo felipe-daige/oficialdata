@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 07/12/2026 — Pesquisa prévia em vários estados do mesmo CPF/CNPJ deixa de ser barrada como duplicata, e quem espera a vez na fila do ONR vira acompanhamento em vez de erro ([ONR](provedores/onr/README.md#pesquisa-prévia-em-vários-estados-do-mesmo-documento--07122026)).
 - [x] 06/12/2026 — Busca por nome na [Clara](produtos/assistente-ia/README.md) com ficha exclusiva para localizar o CPF.
 - [ ] 06/12/2026 — [R4 com fiador](produtos/relatorios/r4-inquilino.md#fiador-opcional--06122026) na tela, só admin (PR A); falta 1 pedido real pago do Felipe, depois API e Ficha do Imóvel (PR B).
 - [x] 05/12/2026 — Margens de desktop ajustadas nas duas primeiras seções da [home](produtos/landing.md).

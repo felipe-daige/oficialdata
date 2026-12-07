@@ -120,6 +120,9 @@ it('adia (sem falhar) quando o portal está em manutenção', function () {
 it('não protocola quando o saldo livre já está prometido a outros pedidos', function () {
     config()->set('rpa.onr.permitir_protocolo', true);
     config()->set('rpa.onr.cobertura_por_uf.RJ.valor', 122.39);
+    // O pedido barrado passa a vez ao próximo da conta (o "outro" abaixo); com a fila síncrona ele
+    // protocolaria aqui dentro. O que este teste prova é que ESTE não protocola.
+    Queue::fake();
 
     // R$ 99 no portal, R$ 95 já reservados por um pedido em voo.
     pedidoDeTeste(['uf' => 'SP', 'valor_orcado' => 95.00, 'idempotency_key' => 'outro']);
@@ -155,4 +158,46 @@ it('processa o resultado do container e o mapeia (trava liberada)', function () 
         ->and($r->ocorrencias[0]->matricula)->toBe('173267');
 
     Http::assertSent(fn ($req) => str_contains($req->url(), '/onr/pnb/pesquisa'));
+});
+
+/**
+ * 🔴 Duplicata não se resolve esperando 10 min (a janela é de dias), e a tela desistia aos 180 s com
+ * a mensagem genérica "refaça a busca". Encerra na hora, com o motivo, e a conta segue a fila.
+ */
+it('duplicata na origem encerra o pedido na hora e passa a vez ao próximo da conta', function () {
+    config()->set('rpa.onr.permitir_protocolo', true);
+    Queue::fake();
+    Http::fake();
+    $this->mock(\App\Services\Rpa\SaldoOnr::class, fn ($m) => $m->shouldReceive('disponivel')->andReturn(500.0));
+    $this->mock(\App\Services\Rpa\ReconciliacaoPesquisaPrevia::class, fn ($m) => $m
+        ->shouldReceive('duplicataNaOrigem')->andReturn(['protocolo' => 'PB261200013423', 'status' => 'Respondido']));
+
+    $pedido = pedidoDeTeste(['valor_orcado' => 7.62, 'enfileirado_em' => now()->subMinute()]);
+    $proximo = pedidoDeTeste(['valor_orcado' => 7.62, 'uf' => 'RJ', 'enfileirado_em' => now()]);
+
+    (new ProcessarPesquisaPreviaRpaJob($pedido->id))->handle(app(PesquisaPreviaService::class));
+
+    $pedido->refresh();
+    expect($pedido->estado)->toBe(PesquisaPreviaPedido::FALHA)
+        ->and($pedido->erro['codigo'])->toBe('DUPLICATA_NA_ORIGEM');
+    Http::assertNothingSent();
+    Queue::assertPushed(ProcessarPesquisaPreviaRpaJob::class, fn ($job) => $job->pedidoId === $proximo->id);
+    Queue::assertNotPushed(ProcessarPesquisaPreviaRpaJob::class, fn ($job) => $job->pedidoId === $pedido->id);
+});
+
+/** Saldo que não cobre ESTE pedido pode cobrir o próximo (SP R$ 7,62 atrás de RJ R$ 122,39). */
+it('pedido adiado por saldo passa a vez ao próximo da conta', function () {
+    config()->set('rpa.onr.permitir_protocolo', true);
+    config()->set('rpa.onr.cobertura_por_uf.RJ.valor', 122.39);
+    Queue::fake();
+    Http::fake(['rpa:3000/onr/pnb/saldo' => Http::response(['estado' => 'SUCESSO', 'saldo' => 99.64], 200)]);
+
+    $pedido = pedidoDeTeste(['uf' => 'RJ', 'valor_orcado' => 122.39, 'enfileirado_em' => now()->subMinute()]);
+    $proximo = pedidoDeTeste(['uf' => 'SP', 'valor_orcado' => 7.62, 'enfileirado_em' => now()]);
+
+    (new ProcessarPesquisaPreviaRpaJob($pedido->id))->handle(app(PesquisaPreviaService::class));
+
+    expect($pedido->refresh()->erro['codigo'])->toBe('SEM_SALDO')
+        ->and($pedido->estado)->toBe(PesquisaPreviaPedido::ENFILEIRADO);
+    Queue::assertPushed(ProcessarPesquisaPreviaRpaJob::class, fn ($job) => $job->pedidoId === $proximo->id);
 });
