@@ -29,7 +29,8 @@ final class DocumentosFicha
             ['quem-foi-dono', 'Quem foi dono antes', 'A lista de donos do imóvel ao longo dos anos. O cartório informa o valor e você aprova antes de pagar.', 'cadeia', 'cadeia', 'registradores_cadeia_dominial', 'O cartório informa o valor em até 3 dias úteis.'],
             ['pesquisa-qualificada', 'Pesquisa qualificada', 'Confirma, nos cartórios que você escolher, os imóveis registrados em nome da pessoa.', 'qualificada', 'qualificada', null, 'Os cartórios respondem em até 5 dias úteis.'],
             ['outras-certidoes', 'Outras certidões do imóvel', 'Vintenária, pacto antenupcial, convenção de condomínio e as demais do registro de imóveis.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
-            ['certidao-iptu', 'Certidão de IPTU', 'Os débitos de IPTU do imóvel, nas cidades atendidas.', null, 'imovel', null, 'Depende da prefeitura.'],
+            // Da prefeitura, não do cartório (07/12/2026): R$ 7,90 fechado, em `api.relatorios.preco_certidao_iptu`.
+            ['certidao-iptu', 'Certidão de IPTU', 'Se o imóvel tem IPTU em atraso. A prefeitura emite, nas cidades atendidas.', 'certidao-iptu', 'iptu', null, 'Costuma sair em minutos.'],
         ];
 
         return array_map(fn (array $l) => [
@@ -39,8 +40,14 @@ final class DocumentosFicha
             'descricao' => $l[2],
             'doc' => $l[3],
             'campos' => $l[4],
-            // A qualificada tem taxa decidida (29,90 por pedido, 01/12/2026) fora de `planos.onr.taxas`.
-            'taxa' => $l[0] === 'pesquisa-qualificada' ? 29.90 : ($l[5] !== null ? (float) config('planos.onr.taxas.'.$l[5]) : null),
+            // A qualificada tem taxa decidida (29,90 por pedido, 01/12/2026) fora de `planos.onr.taxas`; o IPTU, preço fechado.
+            'taxa' => match (true) {
+                $l[0] === 'pesquisa-qualificada' => 29.90,
+                $l[4] === 'iptu' => (float) config('api.relatorios.preco_certidao_iptu', 7.90),
+                default => $l[5] !== null ? (float) config('planos.onr.taxas.'.$l[5]) : null,
+            },
+            // Sem cartório, o preço não leva "+ cartório" em lugar nenhum.
+            'cartorio' => $l[4] !== 'iptu',
             'disponivel' => $l[3] !== null,
             'prazo' => $l[6],
             'tipos' => $l[4] === 'certidao' ? self::tiposDe($l[0]) : [],

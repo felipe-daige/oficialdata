@@ -44,7 +44,16 @@ O select de município é preenchido por `ListarMunicipiosHandler.ashx`, que dev
 - 🔴 **Logradouro só por nome EXATO.** "ALFREDO PUJOL" também traz "RUA DOUTOR ALFREDO PUJOL
   FILHO", e um logradouro inexistente ainda devolve vizinhos parecidos. Chutar a linha mais próxima
   entregaria o AVCB de outro imóvel. Sem nome exato, o desfecho é `erro_participante` (estorna),
-  nunca nada consta. A comparação ignora acento, caixa e o tipo, inclusive abreviado ("AV", "R.").
+  nunca nada consta. A comparação ignora acento e caixa.
+- 🔴 **O tipo da via conta (07/12/2026).** Medido em Itapecerica da Serra: a base tem "RUA AVENIDA
+  QUINZE DE NOVEMBRO" e "RUA QUINZE DE NOVEMBRO", e "Avenida Quinze de Novembro, 100" trazia a CLCB da
+  RUA (outro imóvel) porque o tipo era descartado. Com tipo digitado, só via do mesmo tipo (abreviação
+  vale: "AV", "R.") ou via cujo nome começa pelo tipo digitado ("RUA AVENIDA ..."). Sem tipo e com Rua e
+  Avenida de mesmo nome: `fatal` com estorno listando as opções, sem captcha.
+- **Sugestões.** Sem via aceita, a mensagem traz até 3 nomes da mesma cidade com semelhança de 60% ou
+  mais (`similar_text`), da própria lista da origem, sem chamada a mais. Medido em Guarujá: "Miguel
+  Estéfno" sugere "AVENIDA MIGUEL ESTÉFANO" (97%); "Marjory da Silva Prado" sugere "AVENIDA MARJORI
+  PRADO" (74%).
 - **O bairro não muda nada:** o mesmo código em dois bairros devolve o mesmo detalhe.
 - Mais de um código para o mesmo nome: tenta até `max_candidatos` (cada detalhe é um GET grátis).
   Só "nenhum registro" em todos afirma o nada consta.
@@ -69,8 +78,8 @@ Mesma origem e mesmo provider (`bombeiros_sp`), outra ENTRADA: o endereço do im
 (`imovel_logradouro`, `imovel_numero`, `imovel_cidade`), para PF e PJ, em vez da sede lida da
 consulta cadastral. Cidade fora de SP é recusada antes de chamar (`foraDeCobertura`, sem cobrar).
 Classe `AvcbImovelFonte` (estende `PmSpLicencaBombeirosFonte`), API `avcb-imovel-sp`
-(`EspecificacaoAvcbImovel`). Nasceu fechada: abre depois da prova real com os endereços da tabela
-acima (RUA ALFREDO PUJOL, 930 vigente; RUA QUE NAO EXISTE XYZ). Testes:
+(`EspecificacaoAvcbImovel`). Aberta em 07/12/2026 depois da prova real (RUA ALFREDO PUJOL, 930
+vigente; RUA QUE NAO EXISTE XYZ com estorno); ver [smokes](smokes.md). Testes:
 `tests/Unit/Advocacia/AvcbImovelFonteTest.php`, `tests/Feature/Consultas/AvcbImovelCamposTest.php`,
 `tests/Feature/Api/EspecificacaoAvcbImovelTest.php`.
 

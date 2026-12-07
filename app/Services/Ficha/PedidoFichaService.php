@@ -507,7 +507,7 @@ class PedidoFichaService
         $apagados = 0;
         FichaPedido::whereIn('status', [FichaPedido::PRONTO, FichaPedido::ATENCAO, FichaPedido::EXPIRADO])
             ->where('created_at', '<', now()->subMonthsNoOverflow(self::MESES_DADOS))
-            ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->fiador')->orWhereNotNull('dados->motor->resultado->gatilhos')
+            ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->fiador')->orWhereNotNull('dados->proprietario')->orWhereNotNull('dados->motor->resultado->gatilhos')
                 ->orWhereNotNull('dados->certidao->campos'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
@@ -515,7 +515,8 @@ class PedidoFichaService
                     // Os motivos do semáforo podem citar o vendedor pelo nome.
                     // Os campos da certidão por tipo podem ter CPF e nome de terceiros (propriedade, pacto).
                     // Posso alugar?: o inquilino fica em `pessoa`, o fiador em `fiador`, e os motivos do fiador citam o nome dele.
-                    unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['motor']['resultado']['gatilhos'],
+                    // Certidão de IPTU: o dono do imóvel fica em `proprietario`.
+                    unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['proprietario'], $dados['motor']['resultado']['gatilhos'],
                         $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos']);
                     $p->update(['dados' => $dados]);
                     $apagados++;
@@ -744,6 +745,21 @@ class PedidoFichaService
             }
 
             return $pedido;
+        }
+        if ($doc['campos'] === 'iptu') {
+            // A cidade vem da lista da API (`es:vila-velha`, rótulo "Vila Velha/ES"); o dono fica em `proprietario`,
+            // que a retenção apaga.
+            $prefeitura = strtolower($texto('iptu.prefeitura'));
+            $cidade = collect($this->motor->opcoes()['cidades_iptu'])->firstWhere('valor', $prefeitura) ?? [];
+            [$municipio, $uf] = array_pad(explode('/', (string) preg_replace('/\s*\(.*\)$/', '', (string) ($cidade['rotulo'] ?? $cidade['label'] ?? '')), 2), 2, '');
+            $dono = Documento::normalizar($texto('proprietario.documento'));
+            if (! Documento::valido($dono)) {
+                throw new RuntimeException('Confira o CPF ou CNPJ do dono do imóvel.');
+            }
+
+            return ['tipo' => 'documento', 'documento' => $doc['slug'],
+                'iptu' => ['prefeitura' => $prefeitura, 'inscricao' => $texto('iptu.inscricao'), 'municipio' => trim($municipio), 'uf' => strtoupper(trim($uf))],
+                'proprietario' => ['documento' => $dono, 'nome' => $texto('proprietario.nome')]];
         }
         if ($doc['campos'] === 'pessoa') {
             return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => strtoupper($texto('uf')),

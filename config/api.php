@@ -213,6 +213,9 @@ return [
         // ou HTTP nosso. Custo nosso de nó, proxy residencial (TJES, TJGO) ou captcha (TJGO), sem
         // revenda: CJF, TJES, TRF3, TJDFT (API pública do NUCER), TJGO, TJRS e TJTO.
         'rpa_cjf', 'rpa_tjes', 'rpa_trf3', 'tjdft_certidoes', 'tjgo_certidoes', 'tjrs_certidoes', 'tjto_certidoes',
+        // AVCB do imóvel (07/12/2026): Via Fácil da PM-SP lido por HTTP nosso, custo só do captcha
+        // de imagem (R$ 0,01 medido). Origem pública, sem revenda.
+        'bombeiros_sp',
     ],
 
     /*
@@ -662,6 +665,9 @@ return [
         'isentas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_ISENTAS', ''))))),
         'marca_ficha' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_MARCA_FICHA', ''))))),
         'isentas_teto_dia' => (float) env('API_RELATORIOS_ISENTAS_TETO_DIA', 500),
+        // Certidão de IPTU avulsa pela API de documentos (a Ficha do Imóvel), Felipe, 07/12/2026: R$ 7,90
+        // fechado, sem desconto de plano. A prefeitura não cobra; o custo nosso é o captcha (até R$ 0,04).
+        'preco_certidao_iptu' => 7.90,
     ],
 
 ];

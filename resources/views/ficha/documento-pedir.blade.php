@@ -10,12 +10,14 @@
     $pessoa = $doc['campos'] === 'pessoa';
     $certidao = $doc['campos'] === 'certidao';
     $qualificada = $doc['campos'] === 'qualificada';
+    // Certidão de IPTU: da prefeitura, preço fechado, sem linha de cartório no recibo.
+    $iptu = $doc['campos'] === 'iptu';
     // Certidão por tipo e pesquisa qualificada: sem estimativa do cartório (o robô cota os cartórios escolhidos).
     $recibo = ['base' => $estimativa['base'], 'ufs' => $estimativa['ufs'], 'execucao' => $estimativa['execucao'], 'desconto' => $desconto, 'bens' => false,
         'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento',
         'campoUf' => $pessoa || $qualificada ? 'uf' : ($certidao ? 'certidao[uf]' : 'imovel[uf]'), 'semEstimativa' => $certidao || $qualificada || $orcamento,
         'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : ($qualificada ? 'Cotado nos cartórios escolhidos' : null),
-        'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null];
+        'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null, 'semCartorio' => $iptu];
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.
     $aVenda = array_filter(DocumentosFicha::todos(), fn ($d) => $d['disponivel'] && ($d['campos'] === 'certidao') === $certidao);

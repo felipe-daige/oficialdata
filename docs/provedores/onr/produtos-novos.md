@@ -11,8 +11,8 @@ tags: [provedor, onr, catalogo, precos]
 > contrato em `docs/plataforma/api/README.md`). A de usucapião leva os documentos: cada um sobe antes em `POST /v1/anexos`
 > (o mesmo guardado da tela, `AnexosOnr`) e a cotação recebe os códigos em `campos.anexos`. A pesquisa nacional abriu na API
 > em 06/12 (PR #203; orçamento na hora, um lote da prévia por estado; `f4-f5-multi-uf-e-qualificada.md`). Seguem em breve na API
-> a pesquisa qualificada (a resposta dos cartórios ainda é lida à mão) e o e-Protocolo. O monitor registral abriu na API em
-> 06/12 (cotação no robô, pedido com a versão e um GET do pedido até o fim; seção do monitor abaixo).
+> a pesquisa qualificada (a resposta dos cartórios ainda é lida à mão). O monitor registral abriu na API em 06/12 e o
+> e-Protocolo em 07/12 (título em `POST /v1/anexos`, cotação no robô, pedido com a versão e um GET do pedido até o fim).
 > Provadas em produção no mesmo dia até o preço, sem pedido: ônus em Dourados/MS (R$ 57,57 + R$ 4,90) e usucapião com
 > documento de teste em Florianópolis/SC (R$ 105,59 + R$ 4,90): **R$ 0** (`smokes.md`). O orçamento da nacional foi
 > provado em 06/12 (MS e SP, R$ 2,90 + R$ 16,90 + R$ 7,62), sem pedido: **R$ 0**. O do monitor também, em 06/12
@@ -384,6 +384,8 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-07: e-Protocolo na API pública (Felipe): título por `POST /v1/anexos`, prenotação cotada no robô, confirmação com a versão pela regra da tela e a situação no cartório pelo GET do pedido.
+- 2026-12-07: certidão por orçamento (F2b) medida até o valor, R$ 0: o cartório informa em até 24 h úteis (Dourados levou ~10 h), o cliente tem 3 dias para pagar, e o valor só aparece no carrinho depois de "Gerar Pagamento" (R$ 25,11 na propriedade de Dourados); pagar é "Concluir" + forma de pagamento + "Concluir pedido" (não medido). Novo pedido `P26120220977D` aguardando o cartório. Detalhe em `smokes.md`.
 - 2026-12-06: e-Protocolo acompanhado depois do protocolo: listagem do ONR medida e lida pelo robô a cada 3 h (R$ 0); exigências e custas seguem com a equipe.
 - 2026-12-06: monitor registral na API pública, com a mesma cotação, confirmação e acompanhamento da tela.
 - 2026-12-05: as treze certidões por tipo (sem a de usucapião) na API pública: cotação R$ 0 no robô, confirmação com a

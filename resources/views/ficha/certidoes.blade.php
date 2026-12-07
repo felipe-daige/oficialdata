@@ -18,7 +18,7 @@
                         <span>{{ $d['descricao'] }}</span>
                         <span class="fi-avulsas__prazo">{{ $d['prazo'] }}</span>
                         <div class="fi-avulsas__acao">
-                            @if ($d['taxa'] !== null)<span class="fi-avulsas__preco">{{ PrecosVitrine::brl($d['taxa']) }} + cartório</span>@endif
+                            @if ($d['taxa'] !== null)<span class="fi-avulsas__preco">{{ PrecosVitrine::brl($d['taxa']) }}{{ $d['cartorio'] ? ' + cartório' : '' }}</span>@endif
                             @if ($d['disponivel'] && $venda)
                                 <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/documentos/'.$d['slug'].'/pedir') }}">Pedir</a>
                             @elseif (! $d['disponivel'])
