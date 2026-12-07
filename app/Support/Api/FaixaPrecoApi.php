@@ -66,10 +66,13 @@ final class FaixaPrecoApi
      */
     public static function escada(string $chaveFonte, array $alvo = []): array
     {
-        $escada = (array) config('api.faixas_volume.'.self::baseDe($chaveFonte, $alvo), []);
+        $base = self::baseDe($chaveFonte, $alvo);
+        $escada = (array) config('api.faixas_volume.'.$base, []);
 
+        // A Padrão é o avulso canônico do canal (`api.faixa_propria_avulsa` / `api.preco_revenda_avulsa`),
+        // que a config já deriva desta tabela: uma fonte só em runtime.
         return [
-            'padrao' => (float) ($escada['padrao'] ?? 0),
+            'padrao' => (float) config($base === 'base_066' ? 'api.preco_revenda_avulsa' : 'api.faixa_propria_avulsa', $escada['padrao'] ?? 0),
             'volume' => (float) ($escada['volume'] ?? 0),
             'atacado' => (float) ($escada['atacado'] ?? 0),
         ];
