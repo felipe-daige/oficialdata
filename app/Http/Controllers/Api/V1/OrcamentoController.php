@@ -158,9 +158,34 @@ class OrcamentoController extends Controller
                 'piso_minimo_aplicado' => $explicacao['piso_minimo_aplicado'],
             ],
             'cota' => $explicacao['cota'],
+            // Desconto por volume no mês (07/12/2026): onde a conta está, para o integrador prever o
+            // preço dos próximos pedidos. `null` = fonte fora das faixas. Fotografia: não ocupa posição.
+            'volume_mensal' => $preco === null ? null : $this->volumeMensal((int) $userId, (string) $chaveFonte),
             // Invariante 7: o que não foi medido é `null`, e a doc escreve "não medido".
             'limites' => $spec->limites(),
         ]], $request);
+    }
+
+    /** @return array{contador: string, no_mes: int, faixa: string, proxima_faixa_em: int|null}|null */
+    private function volumeMensal(int $userId, string $chaveFonte): ?array
+    {
+        $eixo = match (true) {
+            in_array($chaveFonte, \App\Support\Consultas\PrecoOnr::FONTES_COM_TAXA, true) => \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO,
+            $this->fontes->publicadaNaApi($chaveFonte) && \App\Support\Api\FaixaPrecoApi::contaNoVolume($chaveFonte) => \App\Support\Consultas\EixoFranquia::VOLUME_API,
+            default => null,
+        };
+        $dono = $eixo === null ? null : \App\Models\User::find($userId);
+        if ($dono === null) {
+            return null;
+        }
+        $noMes = app(\App\Services\Consultas\VolumeMensal::class)->noMes($dono, $eixo);
+
+        return [
+            'contador' => $eixo === \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO ? 'cartorio' : 'consultas',
+            'no_mes' => $noMes,
+            'faixa' => \App\Services\Consultas\VolumeMensal::faixa($eixo, $noMes + 1),
+            'proxima_faixa_em' => \App\Services\Consultas\VolumeMensal::proximaFaixaEm($eixo, $noMes + 1),
+        ];
     }
 
     /**

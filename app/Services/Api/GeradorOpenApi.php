@@ -631,6 +631,17 @@ class GeradorOpenApi
                             'piso_minimo_aplicado' => ['type' => 'boolean', 'description' => 'O mínimo do canal elevou o preço ou foi cobrado na parte de serviço ao custo. A cota coberta remove esse piso.'],
                         ],
                     ],
+                    'volume_mensal' => [
+                        'type' => ['object', 'null'],
+                        'description' => 'Desconto por volume no mês: quantos pedidos pagos a conta já fez neste mês (contados desde o dia 1º, horário de Brasília), em qual faixa está o próximo e em que número começa a faixa seguinte. O preço acima já é o da faixa. null quando a consulta tem preço fixo, fora das faixas. Fotografia: orçar não conta.',
+                        'required' => ['contador', 'no_mes', 'faixa', 'proxima_faixa_em'],
+                        'properties' => [
+                            'contador' => ['type' => 'string', 'enum' => ['cartorio', 'consultas'], 'description' => 'cartorio = atos de cartório (plataforma e API somadas); consultas = chamadas das demais APIs.'],
+                            'no_mes' => ['type' => 'integer', 'minimum' => 0],
+                            'faixa' => ['type' => 'string', 'enum' => ['padrao', 'volume', 'atacado']],
+                            'proxima_faixa_em' => ['type' => ['integer', 'null'], 'description' => 'Número do pedido em que a faixa seguinte começa; null na faixa Atacado.'],
+                        ],
+                    ],
                     'cota' => [
                         'type' => ['object', 'null'],
                         'description' => 'Fotografia sem reserva. null quando a consulta está indisponível.',

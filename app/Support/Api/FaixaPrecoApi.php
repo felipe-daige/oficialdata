@@ -87,7 +87,7 @@ final class FaixaPrecoApi
     {
         // Fonte sensível tem piso próprio acima da faixa (`advocacia.fontes_sensiveis`): não é
         // precificada pela escada, então não ocupa posição nela.
-        if (array_key_exists($chaveFonte, (array) config('api.precos_por_fonte', []))
+        if (config("api.precos_por_fonte.{$chaveFonte}") !== null
             || in_array($chaveFonte, \App\Support\Consultas\PrecoOnr::FONTES_COM_TAXA, true)
             || in_array($chaveFonte, (array) config('advocacia.fontes_sensiveis', []), true)) {
             return false;
