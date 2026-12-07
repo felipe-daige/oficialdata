@@ -157,10 +157,15 @@ it('confirmar recusa sem debitar', function (Closure $ajuste) {
 
 // Felipe, 03/12/2026: "o sistema não pode travar por 1 pedido". A vaga é do envio ainda sem protocolo,
 // que leva minutos; a emissão no cartório, que leva dias, não segura ninguém.
-it('o modo vigiado conta só o envio sem protocolo: emissão não trava o próximo cliente', function () {
-    config(['consultas.registradores.certidoes_tipo.limite_pedidos' => 1]);
+it('o modo vigiado conta só o envio TRAVADO sem protocolo: emissão não trava o próximo cliente', function () {
+    config(['consultas.registradores.certidoes_tipo.limite_pedidos' => 1, 'consultas.registradores.certidoes_tipo.travado_minutos' => 30]);
     $u = ctDono();
     $a = ctConfirmado($u);
+    // Desde 07/12/2026 só envio parado conta (fila normal do robô não é pane): o de A parou há 31 min.
+    $c = (array) $a->fresh()->correlacao;
+    $c['confirmado_em'] = now()->subMinutes(31)->toIso8601String();
+    $a->fresh()->update(['correlacao' => $c]);
+    $a = $a->fresh();
     $b = ctCotada($u, ['cartorio' => 2]);
     expect(fn () => app(T::class)->confirmar($b, $u, $b->correlacao['versao']))->toThrow(ValidationException::class)
         ->and(ctDebitos($u))->toBe(-97.47);

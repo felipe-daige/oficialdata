@@ -7,6 +7,13 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Freio das certidões por tipo e da qualificada conta só os travados — 07/12/2026
+
+- [x] Decisão do Felipe: o limite de envios pagos sem protocolo (`limite_pedidos`, 10) conta só o envio
+  TRAVADO (sem protocolo há mais de `travado_minutos`, 30, ou em conferência humana), não a fila normal
+  do robô. Antes, uma rajada de 11 pedidos recusava o 11º sem defeito nenhum. `App\Support\Consultas\FreioEnvioOnr`;
+  testes `FreioEnvioOnrTest` e `PesquisaQualificadaTest`.
+
 ## Pesquisa prévia em vários estados do mesmo documento — 07/12/2026
 
 - [x] Caso real: Caio (conta 681, API) pediu BA, SE, SP e RJ do mesmo CNPJ em 03/12 e 04/12; a BA

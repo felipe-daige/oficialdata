@@ -479,6 +479,10 @@ return [
     | lote de 300 alvos enfileira 6 horas de robô na frente do advogado que clicou depois. Passou do
     | teto: `429` com `Retry-After`, nada cobrado, e a mesma `Idempotency-Key` volta a valer.
     |
+    | 🔴 Desde 07/12/2026 o teto NÃO recusa (decisão do Felipe): passou dele, a consulta é aceita e
+    | cobrada e o lote espera a vez da conta (`App\Services\Api\VagaApiConta`); quem espera volta ao fim
+    | da fila, então os outros clientes seguem passando na frente.
+    |
     | `janela_minutos`: lote mais velho que isto não conta — travado não pode prender a conta para
     | sempre (os da API fecham em minutos: pesquisa prévia ~2, matrícula ~5).
     */

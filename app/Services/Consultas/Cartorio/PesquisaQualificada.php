@@ -235,7 +235,9 @@ class PesquisaQualificada
             $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
             $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
             $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados([self::TIPO], self::ENVIANDO, 'qualif_conferencia_humana',
+                (int) config('consultas.registradores.qualificada.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'A pesquisa qualificada está temporariamente indisponível. Nada foi cobrado.');
             $ctx = (array) $p->alvo_contexto;
             $emolumento = round((float) $ctx['preco']['emolumento'], 2);
@@ -361,7 +363,9 @@ class PesquisaQualificada
             // Freio, não fila: conta só o envio pago ainda SEM protocolo. O protocolado espera os cartórios por até
             // 5 dias úteis e não segura vaga (mesma regra das certidões por tipo, 03/12/2026).
             $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados([self::TIPO], self::ENVIANDO, 'qualif_conferencia_humana',
+                (int) config('consultas.registradores.qualificada.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'A pesquisa qualificada está temporariamente indisponível. Nada foi cobrado.');
 
             $ctx = (array) $p->alvo_contexto;

@@ -208,7 +208,7 @@
   -H "Content-Type: application/json" \
   -d '{"cpf_cnpj": "CPF ou CNPJ consultado"}'</div>
         <p class="g-nota">Todas as consultas seguem esse padrão; muda o endereço e os campos de cada uma. Campos, respostas e códigos de cada consulta estão em {{ $base }}/docs.</p>
-        <p class="g-nota">Limites: {{ $limites['por_token'] }} requisições por minuto por token e {{ $limites['em_voo_conta'] }} consultas em andamento ao mesmo tempo por conta. Acima disso a API responde HTTP 429, sem cobrar; repita depois do tempo indicado.</p>
+        <p class="g-nota">Limites: {{ $limites['por_token'] }} requisições por minuto por token e {{ $limites['em_voo_conta'] }} consultas em execução ao mesmo tempo por conta. Acima das requisições por minuto a API responde HTTP 429; acima das consultas em execução, a consulta é aceita e espera a vez, sem erro.</p>
     </div>
 
     {{-- Cobrança e dúvidas: a regra é a da tabela de códigos do guia web (/guia). --}}

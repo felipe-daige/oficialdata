@@ -96,7 +96,27 @@ class DesfechoLoteResolver
             return max($this->janelaMinutos(), (int) config('api.busca_nacional.janela_lote_minutos', 90), $fatias * $porFatia + 10) * ($naFrente + 1);
         }
 
+        // Lote da API que esperou a vez da conta (`VagaApiConta`): a janela conta da chegada, então
+        // cresce com quem estava na frente. Sem isto, quem espera seria devolvido por esperar.
+        $espera = $lote->resultado_resumo['api_espera'] ?? null;
+        if (is_array($espera)) {
+            return max($this->janelaMinutos(), self::janelaEsperaApi((int) ($espera['posicao'] ?? 1)));
+        }
+
         return $this->janelaMinutos();
+    }
+
+    /**
+     * Minutos que um lote da API na posição `$posicao` da espera pode levar desde a chegada: uma
+     * janela normal por "onda" de `api.em_voo.por_conta` lotes na frente, mais a dele.
+     */
+    public static function janelaEsperaApi(int $posicao): int
+    {
+        $janela = max(1, (int) config('consultas.lote.stale_minutos', 20));
+        $onda = max(1, (int) config('api.em_voo.por_conta', 5));
+
+        // Posição 1 = o primeiro da espera: só a onda que está rodando na frente dele.
+        return $janela * (intdiv(max(0, $posicao - 1), $onda) + 2);
     }
 
     /**

@@ -197,7 +197,9 @@ class CertidaoRiTipoPedido
             $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
             $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
             $limite = (int) config('consultas.registradores.certidoes_tipo.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::whereIn('tipo', self::tipos())->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados(self::tipos(), self::ENVIANDO, 'ctipo_conferencia_humana',
+                (int) config('consultas.registradores.certidoes_tipo.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'As certidões do imóvel estão temporariamente indisponíveis. Nada foi cobrado.');
             $ctx = (array) $p->alvo_contexto;
             $emolumento = round((float) $ctx['preco']['emolumento'], 2);
@@ -354,7 +356,9 @@ class CertidaoRiTipoPedido
             // humana). Com muitos em dúvida ao mesmo tempo o defeito é nosso ou do portal, e a venda para.
             // A emissão no cartório leva dias e não segura vaga (Felipe, 03/12/2026).
             $limite = (int) config('consultas.registradores.certidoes_tipo.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::whereIn('tipo', self::tipos())->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados(self::tipos(), self::ENVIANDO, 'ctipo_conferencia_humana',
+                (int) config('consultas.registradores.certidoes_tipo.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'As certidões do imóvel estão temporariamente indisponíveis. Nada foi cobrado.');
 
             $ctx = (array) $p->alvo_contexto;
