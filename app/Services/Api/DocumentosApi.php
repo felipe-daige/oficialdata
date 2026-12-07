@@ -39,12 +39,18 @@ use RuntimeException;
 class DocumentosApi
 {
     /** Documento da rota => chave da fonte. */
-    public const DOCS = ['pesquisa-previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula', 'inteiro-teor' => 'registradores_certidao'];
+    public const DOCS = ['pesquisa-previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula', 'inteiro-teor' => 'registradores_certidao',
+        'certidao-iptu' => self::IPTU];
+
+    /** Certidão de débitos do imóvel na prefeitura: sem cartório, preço fechado e falha sempre devolvida. */
+    public const IPTU = 'cnd_imovel_municipal';
 
     private const SEM_COTACAO = 'Não conseguimos cotar o cartório agora. Tente de novo em instantes.';
 
     /** Finalidade LGPD do cadastro de quem pede matrícula ou inteiro teor: é o titular pedindo para si. */
     private const FINALIDADE_SOLICITANTE = 'Solicitante do documento do imóvel';
+
+    private const FINALIDADE_IPTU = 'Proprietário do imóvel da certidão de IPTU';
 
     public function __construct(
         private FonteRegistry $fontes,
@@ -401,16 +407,18 @@ class DocumentosApi
             $preco = $this->preco($chave, $emolumento);
 
             $previa = $chave === 'pesquisa_previa_bens';
-            $pessoa = $previa ? ['documento' => $alvo['documento'], 'nome' => $alvo['nome']] : (array) ($dados['solicitante'] ?? []);
+            // IPTU: a pessoa do lote é o proprietário, que algumas prefeituras pedem junto da inscrição.
+            $iptu = $chave === self::IPTU;
+            $pessoa = $previa ? ['documento' => $alvo['documento'], 'nome' => $alvo['nome']] : (array) ($dados[$iptu ? 'proprietario' : 'solicitante'] ?? []);
             $documento = Documento::normalizar((string) ($pessoa['documento'] ?? ''));
             if (! Documento::valido($documento)) {
-                throw new RuntimeException('Confira o CPF ou CNPJ de quem pede o documento.');
+                throw new RuntimeException($iptu ? 'Confira o CPF ou CNPJ do proprietário do imóvel.' : 'Confira o CPF ou CNPJ de quem pede o documento.');
             }
             $tipoPessoa = strlen($documento) === 11 ? 'PF' : 'PJ';
-            $finalidade = $previa ? (string) $dados['finalidade'] : self::FINALIDADE_SOLICITANTE;
+            $finalidade = $previa ? (string) $dados['finalidade'] : ($iptu ? self::FINALIDADE_IPTU : self::FINALIDADE_SOLICITANTE);
             $nome = trim((string) ($pessoa['nome'] ?? ''));
             $ref = $this->alvos->resolver($conta->owner, $documento, $tipoPessoa, $nome !== '' ? $nome : null, $finalidade);
-            $uf = $previa ? $alvo['uf'] : $alvo['imovel_uf'];
+            $uf = $previa ? $alvo['uf'] : ($iptu ? $alvo['uf_imovel'] : $alvo['imovel_uf']);
 
             return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipoPessoa, $finalidade,
                 array_merge($this->alvoPessoa($ref, $documento, $tipoPessoa, $nome, $uf), $alvo), [$chave], 'doc-'.$referencia,
@@ -493,18 +501,21 @@ class DocumentosApi
 
         $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)
             && $this->lotes->fechados([$lote->id]);
-        // O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é caminho.
+        // O comprovante da prévia é impresso depois do fechamento: entregue sem arquivo ainda é caminho. O PDF da
+        // prefeitura é arquivado no próprio job: IPTU fechado sem arquivo não emitiu.
+        $iptu = $chave === self::IPTU;
         $aCaminho = ! $fechado || ($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente'])
-            || ($bloco !== [] && ($meta['status'] ?? null) === 'sucesso');
+            || (! $iptu && $bloco !== [] && ($meta['status'] ?? null) === 'sucesso');
         if ($aCaminho) {
             return $saida;
         }
 
-        $conferir = $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
+        // A prefeitura não cobra: IPTU que não saiu volta inteiro, sem conferência.
+        $conferir = ! $iptu && $this->cartorioPodeTerCobrado($lote, $chaves, $bloco, $meta);
         $motivo = trim((string) ($bloco['mensagem'] ?? ''));
 
         return array_merge($saida, ['status' => 'falhou', 'prazo' => null, 'em_conferencia' => $conferir, 'devolvido' => $conferir ? 0.0 : $preco,
-            'motivo' => $motivo !== '' ? $motivo : 'O cartório não entregou o documento.']);
+            'motivo' => $motivo !== '' ? $motivo : ($iptu ? 'A prefeitura não emitiu a certidão.' : 'O cartório não entregou o documento.')]);
     }
 
     /**
@@ -568,6 +579,14 @@ class DocumentosApi
                 'nome' => (string) ($dados['nome'] ?? ''), 'uf' => strtoupper((string) ($dados['uf'] ?? ''))];
         }
         $imovel = (array) ($dados['imovel'] ?? []);
+        if ($this->chave($doc) === self::IPTU) {
+            // A cidade é a chave do mapa das prefeituras (`es:vila-velha`), escolhida na lista publicada.
+            $prefeitura = strtolower(trim((string) ($imovel['prefeitura'] ?? '')));
+            $municipio = (array) (config('consultas.cnd_imovel_municipal.municipios')[$prefeitura] ?? []);
+
+            return $base + ['imovel_prefeitura' => $prefeitura, 'inscricao_imobiliaria' => trim((string) ($imovel['inscricao'] ?? '')),
+                'municipio_imovel' => (string) ($municipio['nome'] ?? ''), 'uf_imovel' => strtoupper((string) ($municipio['uf'] ?? ''))];
+        }
 
         return $base + [
             'imovel_matricula' => (string) ($imovel['matricula'] ?? ''),
@@ -580,6 +599,11 @@ class DocumentosApi
     /** @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float} */
     public function preco(string $chave, float $emolumento): array
     {
+        if ($chave === self::IPTU) {
+            $taxa = round((float) config('api.relatorios.preco_certidao_iptu', 7.90), 2);
+
+            return ['taxa' => $taxa, 'execucao' => 0.0, 'nosso' => $taxa, 'emolumento' => 0.0, 'total' => $taxa, 'desconto_sobre' => 0.0, 'piso' => $taxa];
+        }
         $execucao = $chave === 'pesquisa_previa_bens' ? 0.0 : (float) $this->comercial->valor('custo_api_repasse_cartorio', 0.48);
         $d = PrecoOnr::detalhar($chave, $emolumento, $execucao, ['user_id' => 0]);
         $taxa = round((float) $d['taxa_servico'], 2);
@@ -604,6 +628,9 @@ class DocumentosApi
     /** Cartório deste alvo; `null` quando não deu para cotar (desconhecido nunca é grátis). */
     private function emolumento(string $chave, array $alvo): ?float
     {
+        if ($chave === self::IPTU) {
+            return 0.0;
+        }
         $valor = $chave === 'pesquisa_previa_bens'
             ? config('rpa.onr.cobertura_por_uf.'.$alvo['uf'].'.valor')
             : (($fonte = $this->fontes->get($chave)) instanceof \App\Services\Consultas\Contracts\FonteContextoPedido
@@ -619,10 +646,17 @@ class DocumentosApi
             return 'O limite diário de cartório desta conta foi atingido.';
         }
         $fonte = $this->fontes->get($chave);
-        if (! in_array($chave, $this->catalogo->chavesDisponiveis(), true) || ! $fonte instanceof \App\Services\Consultas\Contracts\FonteVendaBloqueada) {
+        if (! in_array($chave, $this->catalogo->chavesDisponiveis(), true)) {
             return 'Este documento não está à venda agora.';
         }
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteVendaBloqueada) {
+            return $fonte->motivoVendaBloqueada($alvo);
+        }
+        // IPTU: sem caixa de cartório; vende quando a prefeitura atende e a inscrição serve para ela.
+        if ($chave === self::IPTU && $fonte instanceof \App\Services\Consultas\Contracts\Fonte) {
+            return $fonte->pronta() && $fonte->aplicavelPara($alvo) ? null : $fonte->motivoIndisponivel($alvo);
+        }
 
-        return $fonte->motivoVendaBloqueada($alvo);
+        return 'Este documento não está à venda agora.';
     }
 }

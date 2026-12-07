@@ -291,6 +291,16 @@ class DocumentosApiController extends Controller
     private function validar(Request $request, string $doc, bool $pedido): array
     {
         $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0']] : [];
+        if ($doc === 'certidao-iptu') {
+            // A cidade é uma da lista de `/v1/relatorios/opcoes` (`cidades_iptu`); o proprietário vai junto porque
+            // algumas prefeituras só acham o imóvel pelo par inscrição + CPF ou CNPJ do dono.
+            return $request->validate($comum + [
+                'imovel.prefeitura' => ['required', Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
+                'imovel.inscricao' => ['required', 'string', 'max:40'],
+                'proprietario.documento' => ['required', 'string', 'max:20'],
+                'proprietario.nome' => ['nullable', 'string', 'max:200'],
+            ]);
+        }
 
         return $request->validate($comum + ($doc === 'pesquisa-previa' ? [
             'documento' => ['required', 'string', 'max:20'],

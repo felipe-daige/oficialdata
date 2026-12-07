@@ -203,8 +203,8 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
         ->assertSee('href="'.$this->h.'/documentos/certidao-onus/pedir"', false)
         ->assertSee('href="'.$this->h.'/documentos/outras-certidoes/pedir"', false)
         ->assertSee('Certidão de ônus e alienações')->assertSee('+ cartório')
-        // O que ainda não está à venda não aparece como pedido.
-        ->assertDontSee('href="'.$this->h.'/documentos/certidao-iptu/pedir"', false)
+        // A certidão de IPTU é da prefeitura: preço fechado, sem cartório.
+        ->assertSee('href="'.$this->h.'/documentos/certidao-iptu/pedir"', false)->assertSee('R$ 7,90, sem taxa de cartório')
         ->getContent();
     // O item do menu acende nesta tela e no formulário do documento, que logado fica na área.
     $aceso = '#href="'.preg_quote($this->h, '#').'/app/certidoes"\s+aria-current="page"#';
