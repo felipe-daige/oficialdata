@@ -17,6 +17,8 @@
             <a href="#docs-1">Por CPF ou CNPJ</a>
         </nav>
     @endif
+    <div class="a-doc-catalogo">
+    <div>
     @foreach ([['Do imóvel', $doImovel, 'documento'], ['Por CPF ou CNPJ', $porPessoa, 'lupa']] as [$grupo, $lista, $icone])
         @if ($lista->isNotEmpty())
             <section class="a-docs-grupo" aria-labelledby="docs-{{ $loop->index }}">
@@ -27,20 +29,26 @@
                             <a data-resumo="resumo-{{ $d['slug'] }}" class="a-vazio__item" href="{{ MarcaFicha::url('/documentos/'.$d['slug'].'/pedir') }}">
                                 @include('ficha.partials.icone', ['nome' => $icones[$d['slug']] ?? $icone])
                                 <span><strong>{{ $d['nome'] }}</strong><span>{{ $d['descricao'] }}</span></span>
-                                @if ($d['taxa'] !== null)<em>{{ AreaFicha::brl((float) $d['taxa']) }} + cartório</em>@endif
                             </a>
                             <template id="resumo-{{ $d['slug'] }}">
                                 <section class="a-doc-resumo">
                                     @include('ficha.partials.icone', ['nome' => $icones[$d['slug']] ?? $icone, 'classe' => 'a-doc-emblema'])
+                                    <h2 class="a-doc-nome">{{ $d['nome'] }}</h2>
                                     @if ($d['slug'] === 'inteiro-teor')<strong class="a-doc-fe">Com fé pública</strong>@endif
-                                    <h3>O que você recebe</h3>
                                     <p>{{ $d['descricao'] }}</p>
+                                    <h3>O que você recebe</h3>
                                     @if ($d['slug'] === 'inteiro-teor')
+                                        <ul class="a-doc-beneficios">
+                                            <li>Reprodução completa da matrícula</li>
+                                            <li>Certidão emitida pelo cartório, com fé pública</li>
+                                        </ul>
                                         <div class="a-doc-comparacao">
                                             @include('ficha.partials.icone', ['nome' => 'livro'])
                                             <div><strong>Diferença para a matrícula de consulta</strong>
                                             <p>A matrícula de consulta serve para leitura. O inteiro teor é a certidão completa emitida pelo cartório, com fé pública.</p></div>
                                         </div>
+                                    @else
+                                        <p>{{ $d['nome'] }}</p>
                                     @endif
                                     <p><strong>Prazo</strong><br>{{ $d['prazo'] }}</p>
                                     @if ($d['taxa'] !== null)<p><strong>Valor</strong><br>{{ AreaFicha::brl((float) $d['taxa']) }} + cartório. Confira o total antes de confirmar.</p>@endif
@@ -53,6 +61,9 @@
             </section>
         @endif
     @endforeach
+    </div>
+    <div class="a-doc-detalhe" data-doc-detalhe></div>
+    </div>
     <dialog data-form-painel class="pedido-painel" aria-labelledby="pedido-titulo">
         <header><button type="button" autofocus>Voltar às certidões</button><h2 id="pedido-titulo"></h2></header>
     </dialog>
