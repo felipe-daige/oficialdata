@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, origem, prefeituras]
 ---
@@ -118,6 +118,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 ## Log
 
+- 2026-12-07: API do IPTU publica `documento_oficial` (sem ele não há PDF) e o bloco ganhou `status_consulta`; cliente da API (conta 165) recebia as certidões emitidas sem PDF e o app dele as marcava como não concluídas.
 - 2026-12-07: seção de retomada no doc de cobertura (42 cidades, 31,9%; próximos: Tributos Web com o CNPJ da Caixa, São Bernardo, Santo André, Ribeirão Preto).
 - 2026-12-01: Mauá aberta (`thema_grp`, GRP da Thema, captcha de imagem); 42 cidades, 28,3 mi, 31,9% do Sudeste.
 - 2026-12-01: Vitória aberta (`vitoria_tributario`, inscrição fiscal, sem captcha); 41 cidades, 27,9 mi, 31,4% do Sudeste.

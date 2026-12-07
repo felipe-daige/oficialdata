@@ -40,7 +40,7 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
 
     public function parametros(): array
     {
-        return [
+        return $this->comDocumentoOficial([
             [
                 'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
@@ -88,12 +88,12 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                     .'`municipio` uma cidade dela.',
                 'exemplo' => 24,
             ],
-        ];
+        ], 'o PDF da certidão emitido pelo tribunal');
     }
 
     public function camposResposta(): array
     {
-        return [
+        return $this->comDocumentoUrl([
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Negativa`, `Positiva`, `Em andamento` ou `Indeterminada`. É o veredito lido do título do PDF, não um campo da origem.'],
             ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` somente quando o PDF liberado diz NEGATIVA. Pedido ainda em análise devolve `false`, ver a nota sobre 2 dias úteis.'],
             ['caminho' => 'numero_solicitacao', 'tipo' => 'string', 'descricao' => 'Protocolo no RUPE (ex.: `202608270035507109`). É por ele que o andamento é consultado, e ele existe mesmo antes de a certidão sair.', 'nulo' => true],
@@ -102,7 +102,7 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
             ['caminho' => 'emissao_data', 'tipo' => 'date', 'descricao' => 'Data de liberação, em ISO-8601.', 'nulo' => true],
             ['caminho' => 'data_validade', 'tipo' => 'date', 'descricao' => 'Validade declarada pelo tribunal, em ISO-8601.', 'nulo' => true],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e para laudo, já com protocolo e prazo quando o pedido está em análise.'],
-        ];
+        ]);
     }
 
     public function exemploRequisicao(): array

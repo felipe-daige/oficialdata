@@ -35,4 +35,5 @@ imóvel digitado, PF e PJ, API `avcb-imovel-sp`; aberta em 07/12/2026 depois da 
 
 ## Log
 
+- 2026-12-07 — AVCB por faixa: número sem registro próprio lê a lista da via (GET grátis) e aceita licença cujo complemento abrange o número; sem licença, cita até 3 vizinhas do mesmo lado. Caso real: AVCB 769422 em "1082, complemento 1090". [Regra](bombeiros-sp.md#regras).
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.

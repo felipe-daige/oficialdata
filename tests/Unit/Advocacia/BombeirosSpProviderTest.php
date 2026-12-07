@@ -324,3 +324,141 @@ it('provider: rua não localizada sugere os nomes parecidos da base', function (
     'grafia popular' => ['Avenida Miguel Estéfno', 'logradouros-miguel-estefno-guaruja.html', 'AVENIDA MIGUEL ESTÉFANO'],
     'nome longo' => ['Avenida Marjory da Silva Prado', 'logradouros-marjory-da-silva-prado-guaruja.html', 'AVENIDA MARJORI PRADO'],
 ]);
+
+/*
+ * Licença registrada com FAIXA de números (07/12/2026, caso real de cliente). O Via Fácil guarda o
+ * imóvel por um número e o resto da fachada no complemento: "AVENIDA DOUTOR LINO DE MORAES LEME,
+ * 1082, complemento 1090". A busca exata por 1086 responde "Nenhum registro", e o cliente que tem
+ * AVCB recebia "não consta". O detalhe com número VAZIO lista todas as licenças da via (GET sem
+ * captcha, medido), e é dali que sai a faixa. Fixture real colhida em 07/12/2026.
+ */
+function fakeBombeirosLino(?Closure $lista = null): void
+{
+    $lista ??= fn (string $html) => $html;
+
+    Http::fake(function ($request) use ($lista) {
+        $url = urldecode($request->url());
+        if (str_contains($url, 'PesquisarLogradouroHandler.ashx')) {
+            return Http::response(paginaBombeiros('logradouros-lino-de-moraes-leme.html'), 200);
+        }
+        if ($request->method() === 'POST') {
+            return Http::response(paginaBombeiros('post-ok.html'), 200);
+        }
+        if (str_contains($url, 'codigoLogradouro=')) {
+            return Http::response(preg_match('/[?&]numero=(&|$)/', $url) === 1
+                ? $lista(paginaBombeiros('detalhe-lista-lino-de-moraes-leme.html'))
+                : paginaBombeiros('detalhe-nenhum.html'), 200);
+        }
+
+        return Http::response(paginaBombeiros('formulario.html'), 200);
+    });
+}
+
+function paramsLino(string $numero): array
+{
+    return ['endereco' => 'Avenida Doutor Lino de Moraes Leme', 'municipio' => 'São Paulo', 'numero' => $numero];
+}
+
+it('provider: número dentro da faixa registrada no complemento acha a licença', function (string $numero) {
+    fakeBombeirosLino();
+
+    $resp = (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar('x', paramsLino($numero));
+
+    expect($resp->status)->toBe('sucesso')
+        ->and($resp->price)->toBe(0.01)
+        ->and($resp->raw['data'][0])->toMatchArray([
+            'tipo_licenca' => 'AVCB',
+            'numero_licensa' => 'Nº 769422',
+            'situacao' => 'AVCB Vigente',
+            'endereco' => 'AVENIDA DOUTOR LINO DE MORAES LEME, 1082',
+            'complemento' => '1090',
+        ])
+        ->and($resp->raw['data'][0]['abrangencia'])->toContain('nº 1082')
+        ->and($resp->raw['data'][0]['abrangencia'])->toContain('1090')
+        ->and($resp->raw['data'][0]['abrangencia'])->toContain("nº {$numero}");
+    Http::assertSent(fn ($r) => preg_match('/[?&]numero=(&|$)/', urldecode($r->url())) === 1);
+})->with(['1084', '1086', '1088', '1090']);
+
+it('provider: número do outro lado da via não herda a faixa', function () {
+    fakeBombeirosLino();
+
+    $resp = (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar('x', paramsLino('1085'));
+
+    expect($resp->status)->toBe('nao_encontrado');
+});
+
+it('provider: sem licença no número, a resposta cita as licenças vizinhas do mesmo lado', function () {
+    fakeBombeirosLino();
+
+    $resp = (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar('x', paramsLino('1138'));
+
+    expect($resp->status)->toBe('nao_encontrado')
+        ->and($resp->raw['code'])->toBe(612)
+        ->and($resp->mensagem)->toContain('Nenhuma licença')
+        ->and($resp->mensagem)->toContain('1132')
+        ->and($resp->mensagem)->not->toContain('1159')
+        ->and($resp->raw['code_message'])->toBe($resp->mensagem);
+});
+
+it('provider: lista da via que não responde mantém o nada consta do número', function () {
+    fakeBombeiros(detalhes: 'detalhe-nenhum.html');
+
+    $resp = (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar('x', paramsPujol('931'));
+
+    expect($resp->status)->toBe('nao_encontrado')
+        ->and($resp->mensagem)->toBe('Nenhuma licença AVCB/CLCB/TAACB emitida pelo Via Fácil Bombeiros para este endereço.');
+});
+
+it('provider: complemento só abrange o que escreve', function (int $base, string $complemento, int $pedido, bool $esperado) {
+    expect(BombeirosSpProvider::complementoAbrange($base, $complemento, $pedido))->toBe($esperado);
+})->with([
+    'número da licença' => [1082, 'N/D', 1082, true],
+    'faixa implícita' => [1082, '1090', 1086, true],
+    'faixa invertida' => [372, '360', 364, true],
+    'outro lado da via' => [1082, '1090', 1085, false],
+    'fora da faixa' => [1082, '1090', 1092, false],
+    'faixa longa demais' => [100, '900', 500, false],
+    'faixa longa, ponta vale' => [100, '900', 900, true],
+    'faixa escrita' => [75, '85 ao 91', 87, true],
+    'faixa escrita não cobre o vão' => [75, '85 ao 91', 79, false],
+    'lista' => [692, '698/700/702/704/710', 704, true],
+    'lista não é faixa' => [692, '698/700/702/704/710', 706, false],
+    '"e" é só o número' => [1190, 'e 1192', 1192, true],
+    'CEP não é número' => [2165, '04378-400', 400, false],
+    'outra rua' => [236, 'Rua Lacedemônia, 440', 440, false],
+    'texto' => [290, 'CASA 01', 1, false],
+    'bairro' => [1061, 'VILA PAULISTA', 1061, true],
+]);
+
+it('contrato: a faixa e as vizinhas chegam à mensagem do bloco do avcb_imovel', function () {
+    fakeBombeirosLino();
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\AvcbImovelFonte;
+    $alvo = ['imovel_logradouro' => 'Avenida Doutor Lino de Moraes Leme', 'imovel_cidade' => 'São Paulo'];
+
+    $faixa = (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar($fonte->slug(), $fonte->params($alvo + ['imovel_numero' => '1086']));
+    $blocoFaixa = $fonte->normalizar($faixa->raw, $faixa->status)['avcb_imovel'];
+
+    $nada = (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar($fonte->slug(), $fonte->params($alvo + ['imovel_numero' => '1138']));
+    $blocoNada = $fonte->normalizar($nada->raw, $nada->status)['avcb_imovel'];
+
+    expect($blocoFaixa['identificadores'])->toBe(['numero_licenca' => '769422', 'tipo_licenca' => 'AVCB'])
+        ->and($blocoFaixa['mensagem'])->toBe('Licença do Corpo de Bombeiros neste endereço: AVCB Vigente. '
+            .'Licença registrada no nº 1082 (complemento: 1090), que abrange o nº 1086.')
+        ->and($blocoNada['status_consulta'])->toBe('NAO_ENCONTRADO')
+        ->and($blocoNada['mensagem'])->toContain('nos nº 1132 (CLCB Vigente)');
+});
+
+it('provider: duas licenças no mesmo número vizinho aparecem como um número só', function () {
+    // Medido na Av. Santa Catarina (07/12/2026): o nº 779 tem duas CLCB, e a frase repetia o número.
+    fakeBombeirosLino(function (string $html) {
+        $partes = explode('id="divCorpoDetalhe"', $html);
+        $bloco1132 = collect($partes)->first(fn ($p) => str_contains($p, 'LINO DE MORAES LEME, 1132<'));
+
+        return $html.'<div id="divCorpoDetalhe"'.$bloco1132;
+    });
+
+    $resp = (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar('x', paramsLino('1138'));
+
+    expect(substr_count($resp->mensagem, '1132'))->toBe(1)
+        ->and($resp->mensagem)->toContain('nos nº 1132 (CLCB Vigente), 1094 (AVCB Vigente) e 1082 (AVCB Vigente)');
+});
