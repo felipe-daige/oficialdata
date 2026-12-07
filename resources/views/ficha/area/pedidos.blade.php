@@ -2,7 +2,7 @@
 @php
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Ficha\PrecosVitrine;
-    $grupos = ['producao' => 'Em produção', 'prontas' => 'Prontas', 'encerradas' => 'Encerradas'];
+    $grupos = ['producao' => 'Em produção', 'prontas' => 'Prontos', 'encerradas' => 'Encerrados'];
     $porGrupo = collect($cartoes)->groupBy('grupo');
     $busca = fn (array $c) => mb_strtolower($c['titulo'].' '.$c['cidade'].' '.$c['ficha'].' '.$c['quem'].' '.$c['id']);
 @endphp
@@ -10,16 +10,18 @@
 @section('conteudo')
     @if (session('status'))<p class="a-aviso" role="status">{{ session('status') }}</p>@endif
 
-
+    <header class="a-cab a-relatorios-cab">
+        <h1>{{ $cartoes === [] ? 'Relatórios e certidões' : 'Acompanhar pedidos' }}</h1>
+    </header>
+    @if ($cartoes !== [])
+        <details class="a-criar-relatorio">
+            <summary class="a-btn">Criar relatório</summary>
+    @endif
         @php $precos = PrecosVitrine::todos(); @endphp
         <div class="a-vazio a-catalogo-relatorios">
-            <header>
-                <h1>Relatórios e certidões</h1>
-                <p>@if ($cartoes === [])Você ainda não tem relatórios ou certidões. @endif Comece pela pergunta que você tem.</p>
-            </header>
-            <h2>Criar relatório</h2>
+            <h2>O que você quer verificar?</h2>
             <ul aria-label="Criar relatório">
-                @foreach ([['posso-comprar', 'casa', 'Posso comprar?', 'Confere o imóvel e quem vende, antes do sinal.', ' + cartório'], ['pronto-para-anunciar', 'chave', 'Pronto para anunciar', 'Mostra o que pode travar a venda do seu imóvel.', ' + cartório'], ['imoveis-da-pessoa', 'lupa', 'Quais imóveis essa pessoa tem?', 'Procura o CPF ou CNPJ nos cartórios.', ' + por estado']] as [$slug, $icone, $nome, $texto, $mais])
+                @foreach ([['posso-comprar', 'casa', 'Posso comprar?', 'Confere o imóvel e quem vende, antes do sinal.', ' + cartório'], ['pronto-para-anunciar', 'chave', 'Meu imóvel está pronto para anunciar?', 'Mostra o que pode travar a venda do seu imóvel.', ' + cartório'], ['imoveis-da-pessoa', 'lupa', 'Quais imóveis essa pessoa tem?', 'Procura o CPF ou CNPJ nos cartórios.', ' + por estado']] as [$slug, $icone, $nome, $texto, $mais])
                     <li>
                         <a data-relatorio class="a-vazio__item" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">
                             @include('ficha.partials.icone', ['nome' => $icone])
@@ -29,15 +31,12 @@
                     </li>
                 @endforeach
             </ul>
-            <p class="a-fina">Já sabe qual documento precisa? <a class="a-link" href="{{ MarcaFicha::url('/app/certidoes') }}">Pedir certidão</a> avulsa, fora do relatório.</p>
+            <p class="a-fina">Já sabe qual documento precisa? <a class="a-link" href="{{ MarcaFicha::url('/app/certidoes') }}">Pedir certidão avulsa</a>.</p>
             @if ($cartoes === [])<p class="a-fina">Pediu com outro e-mail? Entre com ele, ou abra o link que chegou na mensagem do pedido.</p>@endif
         </div>
     @if ($cartoes !== [])
+        </details>
         <div class="a-fichario" id="a-fichario" data-aberto="{{ $aberto ? 'true' : 'false' }}">
-            <header class="a-cab">
-                <div><h2>Acompanhamento</h2><p class="a-cab__apoio">Consulte o andamento e abra os documentos prontos.</p></div>
-
-            </header>
             <div class="a-lista">
                 <div class="a-filtros-relatorios">
                 @if ($equipe)
@@ -49,12 +48,24 @@
                 <label class="a-busca" data-js hidden><span class="a-sr">Buscar pedido</span>@include('ficha.partials.icone', ['nome' => 'lupa'])<input id="a-busca" type="search" placeholder="{{ $equipe ? 'Matrícula, cidade ou quem pediu' : 'Matrícula ou cidade' }}" autocomplete="off"></label>
                 </div>
 
-                @foreach ($porGrupo->get('espera', []) as $c)
-                    <a class="a-urgente" href="{{ $c['url'] }}" data-item data-busca="{{ $busca($c) }}" data-meu="{{ $c['meu'] ? '1' : '0' }}" @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
-                        <span><strong>{{ $c['nota'] }}</strong><span>{{ $c['titulo'] }}{{ $c['cidade'] ? ', '.$c['cidade'] : '' }}. {{ $c['prazo'] }}</span></span>
-                        <span class="a-urgente__acao">Pagar</span>
-                    </a>
-                @endforeach
+                @if ($porGrupo->has('espera'))
+                    <section data-grupo>
+                        <h2>{{ $porGrupo['espera']->contains('estado', 'orcado') ? 'Pagamentos e aprovações' : 'Aguardando pagamento' }} <span data-conta>{{ $porGrupo['espera']->count() }}</span></h2>
+                        <ul class="a-pendencias">
+                            @foreach ($porGrupo['espera'] as $c)
+                                <li data-busca="{{ $busca($c) }}" data-meu="{{ $c['meu'] ? '1' : '0' }}">
+                                    <a class="a-urgente" href="{{ $c['url'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
+                                        <span><strong>{{ $c['titulo'] ?: $c['ficha'] }}</strong>
+                                            <span>{{ $c['cidade'] ? $c['cidade'].' · ' : '' }}{{ $c['data'] }}</span>
+                                            <span>{{ $c['ficha'] }} · {{ $c['nota'] }}. {{ $c['prazo'] ?? '' }}</span>
+                                        </span>
+                                        <span class="a-urgente__acao">{{ $c['estado'] === 'orcado' ? 'Ver orçamento' : 'Pagar' }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
 
                 @foreach ($grupos as $chave => $nome)
                     @if ($porGrupo->has($chave))
@@ -66,8 +77,8 @@
                                         <a class="a-item" href="{{ $c['url'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
                                             <span class="a-item__marca"><span class="a-selo a-tom-{{ $c['tom'] }} @if ($c['estado'] === 'pronto') a-selo--pronto @endif">{{ $c['selo'] }}</span></span>
                                             <span class="a-item__texto">
-                                                <span class="a-item__tipo">{{ $c['ficha'] }}</span>
                                                 <span class="a-item__linha"><strong>{{ $c['titulo'] }}</strong>@if ($c['cidade'])<span class="a-item__cidade">{{ $c['cidade'] }}</span>@endif</span>
+                                                <span class="a-item__tipo">{{ $c['ficha'] }}</span>
                                                 <span class="a-item__nota">@include('ficha.partials.icone', ['nome' => $c['icone']])<span>{{ $c['nota'] }}</span></span>
                                             </span>
                                             <span class="a-item__lado">
@@ -84,6 +95,7 @@
                     @endif
                 @endforeach
                 <p class="a-nada" hidden>Nenhum pedido com esse texto. <button type="button" class="a-link" data-limpar>Ver todos</button></p>
+                <a class="a-link a-historico-completo" href="{{ MarcaFicha::url('/app/historico') }}">Ver histórico completo</a>
             </div>
 
             <div class="a-detalhe" id="a-detalhe">

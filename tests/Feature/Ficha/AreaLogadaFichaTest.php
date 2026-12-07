@@ -69,7 +69,7 @@ it('o Pix pendente vira a faixa do topo da lista, com o prazo', function () {
     $u = alfConta();
     alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
 
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('a-urgente', false)->assertSee('Falta um Pix de R$ 133,51')
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('a-urgente', false)->assertSee('Falta um Pix de R$ 133,51')->assertSee('Aguardando pagamento')
         ->assertSee('Vale até amanhã')->assertSee('data-aberto="false"', false)->assertSee('<span aria-hidden="true">1</span>', false);
 });
 
@@ -91,8 +91,9 @@ it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha p
 });
 
 it('sem pedidos, a área oferece as três fichas com o preço', function () {
-    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Comece pela pergunta que você tem.')
-        ->assertSee('href="'.$this->h.'/produtos/posso-comprar/pedir"', false)->assertSee('R$ 129 + cartório');
+    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('O que você quer verificar?')
+        ->assertSee('href="'.$this->h.'/produtos/posso-comprar/pedir"', false)->assertSee('R$ 129 + cartório')
+        ->assertDontSee('Acompanhar pedidos');
 });
 
 it('com pedido de colega, a lista oferece o filtro Só os meus e mostra quem pediu', function () {
@@ -220,7 +221,7 @@ it('abre o formulário da conta no painel com a cotação específica do documen
 
 it('certidões avulsas: pedidos, com ou sem pedido, levam a elas', function () {
     $u = alfConta();
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Comece pela pergunta que você tem.')
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('O que você quer verificar?')
         ->assertSee('href="'.$this->h.'/app/certidoes"', false)->assertSee('Pedir certidão');
     alfPedido($u);
     $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Pedir certidão');
@@ -242,7 +243,7 @@ it('oferece criar relatório em painel mesmo quando a conta já tem pedidos', fu
     $u = alfConta();
     alfPedido($u);
     $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()
-        ->assertSee('Criar relatório')->assertSee('data-relatorio', false)->assertSee('Acompanhamento');
+        ->assertSee('Criar relatório')->assertSee('data-relatorio', false)->assertSee('Acompanhar pedidos')->assertSee('Ver histórico completo');
     $this->get($this->h.'/produtos/posso-comprar/pedir?painel=1')->assertOk()
         ->assertSee('pedido-incorporado')->assertDontSee('class="a a-app"', false);
 });

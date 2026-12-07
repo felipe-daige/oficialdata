@@ -29,7 +29,7 @@
         var seg = fichario.querySelectorAll('[data-meus]');
         var filtrar = function () {
             var q = (busca.value || '').trim().toLowerCase(), algum = false;
-            fichario.querySelectorAll('.a-urgente, .a-lista li[data-busca]').forEach(function (e) {
+            fichario.querySelectorAll('.a-lista li[data-busca]').forEach(function (e) {
                 var ok = (!meus || e.dataset.meu === '1') && (!q || e.dataset.busca.indexOf(q) !== -1);
                 e.hidden = !ok;
                 if (ok) algum = true;
@@ -50,30 +50,22 @@
         seg.forEach(function (b) { b.addEventListener('click', function () { escolher(b.dataset.meus === '1'); }); });
         fichario.querySelector('[data-limpar]').addEventListener('click', function () { busca.value = ''; escolher(false); busca.focus(); });
 
-        var painel = document.createElement('dialog');
-        painel.className = 'pedido-painel pedido-painel--detalhe';
-        painel.setAttribute('aria-label', 'Detalhes do pedido');
-        if (painel.showModal) {
-            fichario.append(painel);
-            fichario.classList.add('a-fichario--painel');
-            painel.append(document.getElementById('a-detalhe'));
-            if (fichario.dataset.aberto === 'true') painel.showModal();
-            painel.addEventListener('cancel', function (event) {
-                event.preventDefault();
-                if (history.state && history.state.ficha) history.back();
-                else window.location.assign(painel.querySelector('.a-voltar').href);
-            });
-        }
+        var listaUrl = fichario.querySelector('.a-voltar').pathname;
+        var tituloLista = document.title;
+        var retorno = null;
+        var requisicao = 0;
         // Abrir um pedido troca só a ficha; o endereço muda para o do pedido (o mesmo link do e-mail).
         var abrir = function (url, empilhar) {
+            var versao = ++requisicao;
             fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
                 .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
                 .then(function (html) {
+                    if (versao !== requisicao) return;
                     var doc = new DOMParser().parseFromString(html, 'text/html'), novo = doc.getElementById('a-detalhe');
                     if (!novo) { window.location.assign(url); return; }
                     document.getElementById('a-detalhe').replaceWith(document.adoptNode(novo));
                     fichario.dataset.aberto = 'true';
-                    if (painel.showModal && !painel.open) painel.showModal();
+
                     fichario.querySelectorAll('[data-item]').forEach(function (a) {
                         if (a.href === url) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
                     });
@@ -82,17 +74,39 @@
                     document.title = doc.title;
                     ligarFicha();
                     if (window.FichaPedido) window.FichaPedido.iniciar();
-                    if (!fichario.querySelector('.a-lista').getClientRects().length) window.scrollTo(0, 0);
+                    if (!fichario.querySelector('.a-lista').getClientRects().length) {
+                        fichario.querySelector('.a-voltar').focus();
+                        window.scrollTo(0, 0);
+                    }
                 })
-                .catch(function () { window.location.assign(url); });
+                .catch(function () { if (versao === requisicao) window.location.assign(url); });
         };
         fichario.addEventListener('click', function (e) {
+            if (e.target.closest('.a-voltar') && retorno && history.state?.ficha && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                history.back();
+                return;
+            }
             var a = e.target.closest('a[data-item]');
             if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
             e.preventDefault();
+            if (location.pathname === listaUrl) retorno = { link: a, y: window.scrollY };
             abrir(a.href, true);
         });
-        window.addEventListener('popstate', function () { if (location.pathname !== fichario.dataset.caminho) window.location.reload(); });
+        window.addEventListener('popstate', function () {
+            if (location.pathname === fichario.dataset.caminho) return;
+            ++requisicao;
+            if (location.pathname === listaUrl && retorno) {
+                fichario.dataset.aberto = 'false';
+                fichario.dataset.caminho = listaUrl;
+                document.title = tituloLista;
+                retorno.link.focus({ preventScroll: true });
+                window.scrollTo(0, retorno.y);
+                retorno = null;
+            } else {
+                window.location.reload();
+            }
+        });
     }
     ligarFicha();
 

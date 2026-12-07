@@ -337,10 +337,16 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 .pedido-incorporado .a-nova { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 760px) { .pedido-painel { width: 100vw; } }
 
-.a .a-fichario--painel { grid-template-columns: minmax(0, 1fr); }
-.a-fichario--painel .pedido-painel--detalhe[open] { display: block; overflow-y: auto; padding: 20px; box-sizing: border-box; }
-.pedido-painel--detalhe .a-detalhe { position: static; }
-.pedido-painel--detalhe .a-voltar { display: inline-flex; align-items: center; min-height: 44px; }
+.a-criar-relatorio { margin: -8px 0 24px; }
+.a-criar-relatorio summary { width: fit-content; cursor: pointer; }
+.a-criar-relatorio .a-catalogo-relatorios { margin-top: 20px; }
+.a-lista .a-pendencias { display: grid; gap: 8px; border: 0; background: transparent; }
+.a-pendencias .a-urgente { margin-top: 0; }
+.a-historico-completo { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; }
+.a-lista .a-item__lado { display: grid; }
+@media (max-width: 1120px) {
+    .a-tela:has(.a-fichario[data-aberto="true"]) > :is(.a-relatorios-cab, .a-criar-relatorio) { display: none; }
+}
 
 .a-filtros-relatorios { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .a-filtros-relatorios .a-busca { order: -1; flex: 1 1 18rem; }

@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 07/12/2026 — Relatórios abre o catálogo na primeira visita sem pedidos e prioriza acompanhamento, pendências e histórico para quem já pediu.
 - [x] 07/12/2026 — Em Certidões e pesquisas, cada opção explica sua finalidade, o resultado, o prazo e a composição do valor antes do pedido.
 
 - [x] 07/12/2026 — Certidões avulsas da Ficha com seleção e detalhe lado a lado no desktop.
