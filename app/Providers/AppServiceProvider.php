@@ -59,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
         // receberiam objetos diferentes e todo gasto entraria no ledger sem origem — justamente o
         // eixo que separa o custo da VENDA do custo da varredura horária.
         $this->app->singleton(\App\Services\Provedores\RegistroCustoProvedor::class);
+        // Contagem do volume do mês memorizada só dentro da requisição/job: `scoped`, nunca
+        // `singleton`, senão o worker longo cobraria pela posição de horas atrás.
+        $this->app->scoped(\App\Services\Consultas\VolumeMensal::class);
 
         // ── Memos de request (todos medidos em 2026-08-29, abrindo o canvas da investigação 20,
         // 135 nós). Nenhum guarda dado de usuário: os três leem configuração ou estado global, e é

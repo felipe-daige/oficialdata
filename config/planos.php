@@ -1,5 +1,19 @@
 <?php
 
+// Desconto por VOLUME no cartório (Felipe, 07/12/2026), no lugar do plano Integrador: taxa por ato,
+// marginal, pela posição do ato no mês da conta inteira (tela e API somadas, mês de São Paulo).
+// Padrão 1 a 10, Volume 11 a 50, Atacado 51 em diante. A Padrão É o preço cheio de hoje
+// (`onr.taxas` lê daqui: um número só). Cadeia = 1,5× o inteiro teor em cada faixa.
+// Contador: `App\Services\Consultas\VolumeMensal`. Spec: docs/superpowers/specs/2026-12-07-faixas-volume-cartorio-design.md.
+$faixasVolumeCartorio = [
+    'divisas' => ['padrao' => 10, 'volume' => 50],
+    'taxas' => [
+        'padrao' => ['pesquisa_previa_bens' => 29.90, 'registradores_matricula' => 29.90, 'registradores_certidao' => 39.90, 'registradores_cadeia_dominial' => 59.90],
+        'volume' => ['pesquisa_previa_bens' => 14.90, 'registradores_matricula' => 14.90, 'registradores_certidao' => 19.90, 'registradores_cadeia_dominial' => 29.90],
+        'atacado' => ['pesquisa_previa_bens' => 4.90, 'registradores_matricula' => 4.90, 'registradores_certidao' => 7.90, 'registradores_cadeia_dominial' => 11.90],
+    ],
+];
+
 return [
     // ONR: desconto apenas na taxa de serviço; emolumento e execução não usam cotas.
     // Reajuste de 2026-10-14 (15/20/25 → 30/30/40), ainda abaixo do varejo: pesquisa prévia R$ 99,90
@@ -14,7 +28,9 @@ return [
     // fixo; o orçamento real de Taquaritinga (R$ 153,96) + 59,90 dá R$ 213,86. Ela NÃO entra em
     // `PrecoOnr::FONTES` (textos e cotação das três seguem iguais); ver `PrecoOnr::FONTES_COM_TAXA`.
     'onr' => [
-        'taxas' => ['pesquisa_previa_bens' => 29.90, 'registradores_matricula' => 29.90, 'registradores_certidao' => 39.90, 'registradores_cadeia_dominial' => 59.90],
+        // Faixa Padrão das faixas de volume (07/12/2026): o preço cheio, na tela e na API.
+        'taxas' => $faixasVolumeCartorio['taxas']['padrao'],
+        'faixas_volume' => $faixasVolumeCartorio,
         // Taxa por degrau da escada, tela e API, SEMPRE — o cartório é extraordinário desde
         // 31/10/2026 e não gasta cota ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}).
         // Vale o maior degrau cuja cota o plano alcança (`EscadaPlanos::degrauCartorio`). Soma-se o

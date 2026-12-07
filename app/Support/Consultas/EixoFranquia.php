@@ -35,6 +35,16 @@ final class EixoFranquia
     /** Planos investigativos (2026-10-14): fontes de etapa `credito` (score, Quod, renda). */
     public const CREDITO = 'credito';
 
+    /**
+     * Desconto por VOLUME no mês (Felipe, 07/12/2026): não são cotas, são contadores. Uma linha por
+     * cobrança no ledger, estornada junto com ela; a posição decide a faixa (Padrão, Volume,
+     * Atacado) em {@see \App\Services\Consultas\VolumeMensal}. 🔴 Ficam FORA de {@see TODOS}: lá só
+     * entra o que o plano inclui, e somar volume como cota usada esgotaria a franquia do cliente.
+     */
+    public const VOLUME_CARTORIO = 'volume_cartorio';
+
+    public const VOLUME_API = 'volume_api';
+
     /** Todos os eixos com cota, na ordem em que a tela os mostra. */
     public const TODOS = [self::CONSULTAS, self::CERTIDOES, self::PROTESTO_DIVIDA, self::LOCALIZACAO, self::CREDITO];
 
