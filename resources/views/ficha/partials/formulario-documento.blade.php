@@ -74,6 +74,23 @@
                         <div class="a-cartorios" id="qualificada-lista"></div>
                     </div>
                 </section>
+            @elseif ($iptu)
+                <section class="a-bloco">
+                    <h2>O imóvel</h2>
+                    <p>A inscrição está no carnê do IPTU. Quando a prefeitura pede outro número, a lista diz qual.</p>
+                    <div class="a-grade">
+                        <label class="a-campo">Cidade do imóvel<select name="iptu[prefeitura]" required><option value="">Escolha</option>@foreach ($cidadesIptu as $cidade)<option value="{{ $cidade['valor'] }}">{{ $cidade['rotulo'] ?? $cidade['label'] ?? $cidade['valor'] }}</option>@endforeach</select></label>
+                        <label class="a-campo">Inscrição do imóvel, como no carnê<input name="iptu[inscricao]" required></label>
+                    </div>
+                </section>
+                <section class="a-bloco">
+                    <h2>O dono do imóvel</h2>
+                    <p>Como está no carnê. Algumas prefeituras só acham o imóvel com o CPF ou CNPJ do dono.</p>
+                    <div class="a-grade">
+                        <label class="a-campo">Nome do dono<input name="proprietario[nome]" autocomplete="off"></label>
+                        <label class="a-campo">CPF ou CNPJ do dono<input name="proprietario[documento]" autocomplete="off" required></label>
+                    </div>
+                </section>
             @elseif (! $pessoa)
                 <section class="a-bloco">
                     <h2>O imóvel</h2>
@@ -130,6 +147,6 @@
             </div>
             <button class="a-btn a-btn--cheio" type="button" id="ficha-cotar">Ver o valor exato</button>
             <button class="a-btn a-btn--cheio" type="submit" id="ficha-pagar" hidden>{{ $orcamento ? 'Pedir o orçamento (grátis)' : ($conta ? 'Pedir o documento' : 'Gerar o Pix') }}</button>
-            <p class="a-fina" id="recibo-nota">{{ $orcamento ? 'O cartório informa o valor em até 3 dias úteis. Nada é cobrado antes da sua aprovação.' : 'O valor exato vem do cartório antes de você pagar.' }}</p>
+            <p class="a-fina" id="recibo-nota">{{ $orcamento ? 'O cartório informa o valor em até 3 dias úteis. Nada é cobrado antes da sua aprovação.' : ($iptu ? 'Preço fechado. A prefeitura não cobra taxa.' : 'O valor exato vem do cartório antes de você pagar.') }}</p>
         </aside>
     </form>

@@ -95,7 +95,9 @@ class CompraFichaController extends Controller
             'privado' => true,
             'conta' => $conta,
             // Conta sem CPF ou CNPJ: pede quem é o solicitante do documento.
-            'pedeSolicitante' => $conta !== null && $doc['campos'] !== 'pessoa' && ! ($dono?->cnpj ?: $dono?->cpf),
+            'pedeSolicitante' => $conta !== null && ! in_array($doc['campos'], ['pessoa', 'iptu'], true) && ! ($dono?->cnpj ?: $dono?->cpf),
+            // Certidão de IPTU: as cidades que a API atende, como no IPTU do Posso comprar?.
+            'cidadesIptu' => $doc['campos'] === 'iptu' ? $this->motor->opcoes()['cidades_iptu'] : [],
             // Cadeia dominial: sem preço antes do pedido; o botão pede o orçamento ao cartório.
             'orcamento' => $doc['campos'] === 'cadeia',
             // Certidão por tipo: as formas de pedir e os campos de cada uma, e os estados com cartório no rol.
@@ -374,6 +376,14 @@ class CompraFichaController extends Controller
                 'solicitante.documento' => 'nullable|string|max:20',
                 'solicitante.nome' => 'nullable|string|max:200',
             ] + $comum, $mensagens + ['certidao.uf.in' => 'Escolha o estado do cartório.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+        }
+        if ($doc !== null && $doc['campos'] === 'iptu') {
+            return $request->validate([
+                'iptu.prefeitura' => ['required', Rule::in(array_column($this->motor->opcoes()['cidades_iptu'], 'valor'))],
+                'iptu.inscricao' => 'required|string|max:40',
+                'proprietario.documento' => 'required|string|max:20',
+                'proprietario.nome' => 'nullable|string|max:200',
+            ] + $comum, $mensagens + ['iptu.prefeitura.in' => 'Escolha a cidade do imóvel na lista.']);
         }
         if ($doc !== null && $doc['campos'] === 'qualificada') {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);

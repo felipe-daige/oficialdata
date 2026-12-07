@@ -5,7 +5,7 @@
     use App\Support\Ficha\MarcaFicha;
     $icones = ['matricula' => 'livro', 'inteiro-teor' => 'certificado', 'certidao-onus' => 'balanca',
         'certidao-propriedade' => 'casa', 'quem-foi-dono' => 'perfil', 'outras-certidoes' => 'pasta',
-        'pesquisa-previa' => 'lupa', 'pesquisa-qualificada' => 'lupa-lista'];
+        'pesquisa-previa' => 'lupa', 'pesquisa-qualificada' => 'lupa-lista', 'certidao-iptu' => 'dinheiro'];
     $finalidades = [
         'matricula' => 'Para consultar o conteúdo da matrícula.',
         'inteiro-teor' => 'Para apresentar a matrícula completa com fé pública.',
@@ -15,6 +15,7 @@
         'outras-certidoes' => 'Para pedir vintenária, convenção de condomínio e outras certidões.',
         'pesquisa-previa' => 'Para localizar cartórios pelo CPF ou CNPJ.',
         'pesquisa-qualificada' => 'Para confirmar imóveis nos cartórios escolhidos.',
+        'certidao-iptu' => 'Para saber se o IPTU do imóvel está em dia.',
     ];
     [$porPessoa, $doImovel] = collect($documentos)->partition(fn (array $d) => in_array($d['campos'], ['pessoa', 'qualificada'], true));
 @endphp
@@ -61,7 +62,9 @@
                                     @endif
                                     <dl class="a-doc-condicoes">
                                         <div><dt>Prazo</dt><dd>{{ $d['prazo'] }}</dd></div>
-                                        @if ($d['taxa'] !== null)
+                                        @if ($d['taxa'] !== null && ! $d['cartorio'])
+                                            <div><dt>Valor</dt><dd>{{ AreaFicha::brl((float) $d['taxa']) }}, sem taxa de cartório. A prefeitura não cobra.</dd></div>
+                                        @elseif ($d['taxa'] !== null)
                                             <div><dt>Valor</dt><dd>Taxa base de {{ AreaFicha::brl((float) $d['taxa']) }} + cartório.
                                                 @if ($d['campos'] === 'cadeia')
                                                     Você aprova o orçamento após a resposta do cartório.

@@ -770,3 +770,55 @@ it('Posso alugar? com a matrícula do fiador em conferência: avisa o admin uma 
     Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => $n->pedido->id === $q->id && str_contains($n->motivo, 'chegou depois do PDF'));
     expect(collect(Notification::sent($this->admin, PedidoFichaAtencaoAdmin::class))->filter(fn ($n) => $n->pedido->id === $q->id)->count())->toBe(1);
 });
+
+/* Certidão de IPTU avulsa (07/12/2026): da prefeitura, R$ 7,90 fechado, sem cartório. */
+
+function motorIptuDados(array $s = []): array
+{
+    return array_replace_recursive(['iptu' => ['prefeitura' => 'es:vila-velha', 'inscricao' => '01.02.0003.0004.001'],
+        'proprietario' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA']], $s);
+}
+
+function motorIptuOrcamento(): void
+{
+    Illuminate\Support\Facades\Cache::put('ficha-motor-opcoes', ['cidades_iptu' => [['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES']], 'precos_por_uf' => []], 60);
+    motorApi(['orcamento' => ['taxa' => 7.9, 'execucao' => 0.0, 'nosso' => 7.9, 'emolumento' => 0.0, 'total' => 7.9, 'desconto_sobre' => 0.0,
+        'piso' => 7.9, 'liberado' => true, 'motivo' => null],
+        'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 7.9, 'em_conferencia' => false, 'prazo' => null, 'documento_url' => null]]);
+}
+
+it('certidão de IPTU: o formulário pede a cidade da lista, a inscrição e o dono, sem cartório', function () {
+    motorIptuOrcamento();
+    $html = $this->get('https://fichadoimovel.com.br/documentos/certidao-iptu/pedir')->assertOk()
+        ->assertSee('name="iptu[prefeitura]"', false)->assertSee('<option value="es:vila-velha">Vila Velha/ES</option>', false)
+        ->assertSee('name="iptu[inscricao]"', false)->assertSee('name="proprietario[documento]"', false)
+        ->assertDontSee('name="imovel[matricula]"', false)->assertSee('&quot;semCartorio&quot;:true', false)->getContent();
+    expect($html)->not->toContain('—');
+});
+
+it('certidão de IPTU: cota e paga pela tela; o pedido vai à API com a inscrição e o dono', function () {
+    motorIptuOrcamento();
+    $h = 'https://fichadoimovel.com.br';
+
+    $this->postJson($h.'/documentos/certidao-iptu/cotar', motorIptuDados(['iptu' => ['prefeitura' => 'sp:inventada']]))->assertStatus(422);
+    $this->postJson($h.'/documentos/certidao-iptu/cotar', motorIptuDados(['proprietario' => ['documento' => '123']]))->assertStatus(422)
+        ->assertJson(['erro' => 'Confira o CPF ou CNPJ do dono do imóvel.']);
+    $this->postJson($h.'/documentos/certidao-iptu/cotar', motorIptuDados())->assertOk()
+        ->assertJson(['nosso' => 'R$ 7,90', 'cartorio' => 'R$ 0,00', 'total' => 'R$ 7,90', 'pix' => 'R$ 7,90']);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/certidao-iptu') && $r['imovel']['prefeitura'] === 'es:vila-velha'
+        && $r['imovel']['inscricao'] === '01.02.0003.0004.001' && $r['proprietario']['documento'] === '11144477735');
+
+    $this->postJson($h.'/documentos/certidao-iptu/pagar', motorIptuDados() + ['aceite_termos' => '1',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk();
+    $p = FichaPedido::firstOrFail();
+    expect($p->produto)->toBe('documento-certidao-iptu')->and($p->valor)->toBe(7.9)->and((float) $p->emolumento)->toBe(0.0)
+        ->and($p->dados['iptu'])->toMatchArray(['prefeitura' => 'es:vila-velha', 'municipio' => 'Vila Velha', 'uf' => 'ES'])
+        ->and($p->descricao())->toBe('IPTU, inscrição 01.02.0003.0004.001, Vila Velha, ES');
+
+    motorPagar($p);
+    expect($p->fresh()->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao-iptu') && $r['referencia'] === 'ficha-'.$p->id
+        && (float) $r['emolumento_max'] === 0.0 && $r['proprietario']['nome'] === 'MARIA DA SILVA' && ! isset($r['solicitante']));
+    $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Inscrição 01.02.0003.0004.001')->assertSee('A prefeitura está emitindo a certidão')
+        ->assertDontSee('Taxa do cartório');
+});
