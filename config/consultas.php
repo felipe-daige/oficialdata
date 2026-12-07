@@ -2899,6 +2899,9 @@ return [
             'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_SOMENTE_ADMIN', true),
             // Envios pagos ainda sem protocolo ao mesmo tempo; a emissão no cartório não conta. -1 = sem limite.
             'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_LIMITE', 10),
+            // Desde 07/12/2026 o limite conta só os TRAVADOS: sem protocolo há mais que isto, ou em
+            // conferência humana. A fila normal do robô (minutos por pedido) não segura vaga.
+            'travado_minutos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_TRAVADO_MINUTOS', 30),
             'validade_cotacao_minutos' => 60,
             // Trava POR PRODUTO dentro da família aberta: chave aqui fica "Em breve", fora da tela e sem
             // cotação. Quesitos e negativa de penhor (03/12/2026) nascem fechadas até o OK do Felipe;
@@ -2928,6 +2931,7 @@ return [
             'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_SOMENTE_ADMIN', true),
             // Envios pagos ainda sem protocolo ao mesmo tempo; o protocolado não conta. -1 = sem limite.
             'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_LIMITE', 10),
+            'travado_minutos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_TRAVADO_MINUTOS', 30),
             'validade_cotacao_minutos' => 60,
         ],
         'direta' => [
