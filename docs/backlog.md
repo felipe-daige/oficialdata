@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 07/12/2026 — [Analytics do admin](produtos/admin/README.md) com receita e lucro bruto do dia por origem.
 - [x] 07/12/2026 — [Relatórios da Ficha](produtos/ficha-do-imovel.md) priorizam o acompanhamento para contas com pedidos.
 - [x] 07/12/2026 — Catálogo autenticado da [Ficha do Imóvel](produtos/ficha-do-imovel.md) orienta a escolha de certidões e pesquisas.
 - [x] 07/12/2026 — Área autenticada da [Ficha do Imóvel](produtos/ficha-do-imovel.md) em `/app/*`, incluindo `/app/certidoes`.
