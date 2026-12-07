@@ -263,7 +263,11 @@ class BombeirosSpProvider implements ConsultaProvider
             $vizinhas = array_merge($vizinhas, $this->vizinhas($licencas, $pedido));
         }
 
-        $mensagem = 'Nenhuma licença AVCB/CLCB/TAACB emitida pelo Via Fácil Bombeiros para este endereço.';
+        // 🔴 "vigente", nunca "emitida": a consulta pública só mostrou licença vigente (75 de 75 nas
+        // duas vias medidas em 07/12/2026), então "nenhum registro" não prova que o imóvel nunca teve
+        // AVCB. Um cliente com AVCB leu "nenhuma licença emitida" como erro nosso.
+        $mensagem = 'Nenhuma licença AVCB/CLCB/TAACB vigente para este endereço na consulta pública do Corpo de '
+            .'Bombeiros. A consulta lista licenças vigentes: licença vencida pode não aparecer.';
         if ($vizinhas !== []) {
             $mensagem .= ' No mesmo lado da via há licença registrada '.$this->listaVizinhas($vizinhas)
                 .'. Se o imóvel ocupa mais de um número ou fica na esquina, consulte pelo número (ou pela rua) '
