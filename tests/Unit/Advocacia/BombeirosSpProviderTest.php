@@ -140,8 +140,15 @@ it('provider: logradouro sem correspondência exata na base dos Bombeiros é err
         'endereco' => 'RUA QUE NAO EXISTE', 'municipio' => 'SAO PAULO', 'numero' => '10',
     ]);
 
-    expect($resp->status)->toBe('erro_participante')
-        ->and($resp->billable)->toBeFalse();
+    // 07/12/2026: era `erro_participante`, que NÃO estorna, enquanto a frase prometia "o valor volta
+    // ao seu saldo". Com o endereço DIGITADO (`avcb_imovel`) o nome errado é o caso comum: `fatal`
+    // com a origem tendo respondido devolve o valor, não vota no breaker e não retenta (repetir dá
+    // o mesmo "não localizado").
+    expect($resp->status)->toBe('fatal')
+        ->and($resp->billable)->toBeFalse()
+        ->and($resp->origemRespondeu)->toBeTrue()
+        ->and($resp->semRetentativa)->toBeTrue()
+        ->and($resp->mensagem)->toContain('O valor volta ao seu saldo');
     Http::assertNotSent(fn ($r) => str_contains($r->url(), 'codigoLogradouro='));
 });
 

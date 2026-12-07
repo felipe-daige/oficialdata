@@ -82,6 +82,35 @@ test('AVCB do imóvel: cidade fora de SP fica fora de cobertura', function () {
         ->and($fonte->aplicavelPara(alvoAvcbImovel(['imovel_cidade' => 'Boa Vista'])))->toBeFalse();
 });
 
+test('AVCB do imóvel: cidade não reconhecida é nomeada na recusa', function () {
+    // "Embu" é "Embu das Artes" no IBGE: dizer só "fora de SP" mandaria o usuário embora.
+    expect((new AvcbImovelFonte)->foraDeCobertura(alvoAvcbImovel(['imovel_cidade' => 'Embu'])))
+        ->toContain('"Embu"')
+        ->toContain('Confira a grafia');
+});
+
+test('AVCB do imóvel: número fora do formato é recusado antes de cobrar', function (string $numero) {
+    $fonte = new AvcbImovelFonte;
+    $alvo = alvoAvcbImovel(['imovel_numero' => $numero]);
+
+    expect($fonte->recusaDefinitiva($alvo))->toContain('Número do imóvel')
+        ->and($fonte->aplicavelPara($alvo))->toBeFalse();
+})->with(['s/n', '930A', '1234567']);
+
+test('AVCB do imóvel: logradouro fora do formato é recusado antes de cobrar', function (string $logradouro) {
+    $fonte = new AvcbImovelFonte;
+    $alvo = alvoAvcbImovel(['imovel_logradouro' => $logradouro]);
+
+    expect($fonte->recusaDefinitiva($alvo))->toContain('Logradouro do imóvel')
+        ->and($fonte->aplicavelPara($alvo))->toBeFalse();
+})->with(['Rua <script>', str_repeat('a', 121)]);
+
+test('AVCB do imóvel: endereço válido não é recusado', function () {
+    expect((new AvcbImovelFonte)->recusaDefinitiva(alvoAvcbImovel(['imovel_logradouro' => 'Rua 25 de Março'])))->toBeNull()
+        // Vazio é "falta dado" (a matriz nomeia o campo), não recusa de formato.
+        ->and((new AvcbImovelFonte)->recusaDefinitiva(alvoAvcbImovel(['imovel_numero' => ''])))->toBeNull();
+});
+
 test('AVCB do imóvel: resultado fica sob a chave própria', function () {
     $bloco = (new AvcbImovelFonte)->normalizar(['data' => [[
         'endereco' => 'Rua Alfredo Pujol, 930',

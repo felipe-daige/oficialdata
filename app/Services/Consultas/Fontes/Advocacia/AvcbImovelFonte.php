@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteCoberturaAlvo;
+use App\Services\Consultas\Contracts\FonteRecusaDefinitiva;
 use App\Support\MunicipiosIbge;
 
 /**
@@ -16,13 +17,16 @@ use App\Support\MunicipiosIbge;
  * Por que irmã e não a mesma fonte com campos opcionais: a mãe roda em kits e pacotes de CNPJ, e
  * campo opcional por tipo de pessoa não existe na tela. Ler os campos do cadastro aqui também está
  * fora de questão: `logradouro`, `numero_endereco` e `municipio` são reescritos pelo cadastro da
- * Receita no job, e a rua do imóvel iria com a cidade da sede. Desenho:
- * `docs/superpowers/specs/2026-12-07-avcb-por-endereco-design.md` (local).
+ * Receita no job, e a rua do imóvel iria com a cidade da sede. Contrato da origem e desfechos:
+ * `docs/provedores/bombeiros-sp/bombeiros-sp.md`.
  *
  * Continua sendo fonte de DADO: ausência de AVCB não é irregularidade por si.
  */
-final class AvcbImovelFonte extends PmSpLicencaBombeirosFonte implements FonteCoberturaAlvo
+final class AvcbImovelFonte extends PmSpLicencaBombeirosFonte implements FonteCoberturaAlvo, FonteRecusaDefinitiva
 {
+    /** Logradouro: letras, dígitos ("Rua 25 de Março"), espaço e a pontuação de endereço. */
+    private const FORMATO_LOGRADOURO = "/^[\\pL\\d\\s.'\\-\\/ºª°]{1,120}$/u";
+
     public function chave(): string
     {
         return 'avcb_imovel';
@@ -54,16 +58,45 @@ final class AvcbImovelFonte extends PmSpLicencaBombeirosFonte implements FonteCo
 
     public function foraDeCobertura(array $alvo): ?string
     {
-        if ($this->cidadeDigitada($alvo) === '' || $this->municipio($alvo) !== '') {
+        $cidade = $this->cidadeDigitada($alvo);
+        if ($cidade === '' || $this->municipio($alvo) !== '') {
             return null;
         }
 
-        return 'O AVCB é consultado no Corpo de Bombeiros do estado de São Paulo. Só municípios de SP.';
+        return "Não achamos \"{$cidade}\" entre os municípios do estado de São Paulo. Confira a grafia "
+            .'(o nome oficial, por exemplo "Embu das Artes"): o AVCB é consultado no Corpo de Bombeiros de SP.';
+    }
+
+    /**
+     * Formato do endereço, conferido ANTES de cobrar em todo caminho (tela, API, reconsulta). Na
+     * tela o POST já barra; na API os parâmetros só chegam aparados, e "s/n" iria à origem gastar o
+     * captcha para voltar sem resultado. Campo vazio não é recusa: é "falta dado", da matriz.
+     */
+    public function recusaDefinitiva(array $alvo): ?string
+    {
+        $numero = $this->numero($alvo);
+        if ($numero !== '' && preg_match('/^\d{1,6}$/', $numero) !== 1) {
+            return 'Número do imóvel: informe só dígitos, até 6 (sem letra, complemento ou "s/n").';
+        }
+
+        $logradouro = $this->logradouro($alvo);
+        if ($logradouro !== '' && preg_match(self::FORMATO_LOGRADOURO, $logradouro) !== 1) {
+            return 'Logradouro do imóvel: use só o nome da rua (letras, números e pontuação de endereço), '
+                .'até 120 caracteres.';
+        }
+
+        return null;
+    }
+
+    public function aplicavelPara(array $alvo): bool
+    {
+        return $this->recusaDefinitiva($alvo) === null && parent::aplicavelPara($alvo);
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return $this->foraDeCobertura($alvo)
+        return $this->recusaDefinitiva($alvo)
+            ?? $this->foraDeCobertura($alvo)
             ?? 'O AVCB do imóvel é consultado pelo endereço: informe logradouro, número e município '
                 .'do imóvel (estado de São Paulo).';
     }

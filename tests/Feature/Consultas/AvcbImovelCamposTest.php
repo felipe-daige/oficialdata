@@ -91,3 +91,35 @@ it('PF sem endereço do imóvel vira falta dado com os rótulos da tela', functi
         ->and($exclusao['detalhe'])->toContain('Número do imóvel')
         ->and($exclusao['detalhe'])->toContain('Município do imóvel (SP)');
 });
+
+it('o endereço do imóvel fica no contexto do alvo para a reconsulta', function () {
+    $user = User::factory()->create();
+    $lote = \App\Models\ConsultaLote::create(['user_id' => $user->id, 'status' => 'processando', 'total_participantes' => 1]);
+    $cliente = \App\Models\Cliente::create([
+        'user_id' => $user->id, 'documento' => '11444777000161', 'razao_social' => 'ALVO LTDA', 'ativo' => true,
+    ]);
+
+    app(\App\Services\Consultas\Persistencia\PersistenciaCnpj::class)->gravarContextoAlvo($lote->id, 'cliente', $cliente->id, [
+        'documento' => '11444777000161', 'tipo_pessoa' => 'PJ',
+        'imovel_logradouro' => 'Rua Alfredo Pujol', 'imovel_numero' => '930', 'imovel_cidade' => 'São Paulo',
+    ]);
+
+    $contexto = \App\Models\ConsultaResultado::where('consulta_lote_id', $lote->id)
+        ->where('cliente_id', $cliente->id)
+        ->value('resultado_dados')['_alvo_contexto'];
+
+    expect($contexto)->toMatchArray([
+        'imovel_logradouro' => 'Rua Alfredo Pujol', 'imovel_numero' => '930', 'imovel_cidade' => 'São Paulo',
+    ]);
+});
+
+it('consultar novamente e o rascunho da tela devolvem os campos do imóvel', function () {
+    $reconsulta = (string) file_get_contents(app_path('Services/Consultas/ReconsultaPelaTela.php'));
+    $tela = (string) file_get_contents(public_path('js/consulta-fontes.js'));
+    preg_match('/var CAMPOS_RASCUNHO = \[(.*?)\];/s', $tela, $rascunho);
+
+    foreach (['imovel_logradouro', 'imovel_numero', 'imovel_cidade'] as $campo) {
+        expect($reconsulta)->toContain("'{$campo}'")
+            ->and($rascunho[1] ?? '')->toContain("'{$campo}'");
+    }
+});
