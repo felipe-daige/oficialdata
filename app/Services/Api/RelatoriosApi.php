@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\CaixaOnr;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\Relatorios\FiadorLocacao;
 use App\Services\Relatorios\PedidoRelatorioImovel;
@@ -144,8 +145,11 @@ class RelatoriosApi
 
             return $fiador !== null ? app(FiadorLocacao::class)->bloqueio($conta->owner, $fiador, $this->isenta($conta)) : null;
         }
-        $fonte = $this->fontes->get('registradores_matricula');
-        if (config('relatorios.imovel.liberado_para') !== 'todos' || ! $fonte instanceof RegistradoresMatriculaFonte) {
+        // O kit da escritura pede a certidão de inteiro teor: a duplicata e o caixa são os dela.
+        $escritura = ($dados['modo'] ?? null) === 'escritura';
+        $fonte = $this->fontes->get($escritura ? 'registradores_certidao' : 'registradores_matricula');
+        $classe = $escritura ? RegistradoresCertidaoFonte::class : RegistradoresMatriculaFonte::class;
+        if (config('relatorios.imovel.liberado_para') !== 'todos' || ! $fonte instanceof $classe) {
             return 'O relatório do imóvel não está à venda agora.';
         }
 
