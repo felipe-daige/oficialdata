@@ -27,8 +27,9 @@ tags: [provedor, origem, onr]
   segue devolvido na hora. A prévia nacional usa o mesmo motor e a mesma trava, então também deixa
   de perder estados; a entrega tardia não manda mais e-mail por estado da nacional, do relatório nem
   de parceiro (mesma regra de `AvisoConsultaConcluidaService`).
-- [ ] Prova em produção (R$ 0): `duplicataNaOrigem('00860705000189', 'SE')` deve voltar `null`
-  depois do deploy. Pedido real multi-UF só com cliente ou OK do Felipe.
+- [x] Prova em produção, 07/12/2026: R$ 0, `duplicataNaOrigem` libera SE/SP/RJ do Caio e RS/MG do Marvin,
+  e segue barrando a UF do próprio protocolo; pago, SP + ES + RR do CNPJ da casa pela API, os três
+  respondidos (R$ 24,68, [smokes](smokes.md#2026-12-07-pesquisa-prévia-em-três-estados-do-mesmo-cnpj-pela-api-r-2468)).
 
 ## Produtos novos "Em breve" — 30/11/2026
 
