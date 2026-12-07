@@ -192,3 +192,35 @@ it('com a certidão de IPTU negativa, o item do IPTU sai da lista da tela, como 
     'compra, não negativa' => ['posso-comprar', ['iptu_negativa' => false], true],
     'relatório antigo, sem a marca' => ['posso-comprar', [], true],
 ]);
+
+it('certidões avulsas: a área lista os documentos à venda e cada um abre o pedido com a conta', function () {
+    $u = alfConta();
+    $html = $this->actingAs($u)->get($this->h.'/conta/documentos')->assertOk()
+        ->assertSee('Certidões avulsas')
+        ->assertSee('href="'.$this->h.'/documentos/matricula/pedir"', false)
+        ->assertSee('href="'.$this->h.'/documentos/inteiro-teor/pedir"', false)
+        ->assertSee('href="'.$this->h.'/documentos/certidao-onus/pedir"', false)
+        ->assertSee('href="'.$this->h.'/documentos/outras-certidoes/pedir"', false)
+        ->assertSee('Certidão de ônus e alienações')->assertSee('+ cartório')
+        // O que ainda não está à venda não aparece como pedido.
+        ->assertDontSee('href="'.$this->h.'/documentos/certidao-iptu/pedir"', false)
+        ->getContent();
+    // O item do menu acende nesta tela e no formulário do documento, que logado fica na área.
+    $aceso = '#href="'.preg_quote($this->h, '#').'/conta/documentos"\s+aria-current="page"#';
+    expect($html)->not->toContain('—')->toMatch($aceso)
+        ->and($this->actingAs($u)->get($this->h.'/documentos/certidao-onus/pedir')->assertOk()->getContent())->toMatch($aceso);
+});
+
+it('certidões avulsas: pedidos, com ou sem pedido, levam a elas', function () {
+    $u = alfConta();
+    $this->actingAs($u)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Comece pela pergunta que você tem.')
+        ->assertSee('href="'.$this->h.'/conta/documentos"', false)->assertSee('Pedir certidão');
+    alfPedido($u);
+    $this->actingAs($u)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Pedir certidão');
+});
+
+it('certidões avulsas: sem login vai a entrar, e com a venda desligada não existe', function () {
+    $this->get($this->h.'/conta/documentos')->assertRedirect();
+    config(['app.ficha_compra' => false]);
+    $this->actingAs(alfConta())->get($this->h.'/conta/documentos')->assertNotFound();
+});

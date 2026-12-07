@@ -5,6 +5,7 @@
     $m = app(AreaFicha::class)->menu(auth()->user());
     $itens = [
         ['pedidos', '/conta/pedidos', 'lista', 'Pedidos', 'Pedidos'],
+        ['documentos', '/conta/documentos', 'documento', 'Certidões avulsas', 'Certidões'],
         ['plano', '/conta/plano', 'cartao', 'Plano e crédito', 'Plano'],
         ['equipe', '/conta/equipe', 'equipe', 'Equipe', 'Equipe'],
         ['perfil', '/conta/perfil', 'perfil', 'Meu perfil', 'Perfil'],
@@ -61,7 +62,9 @@
     </div>
 </header>
 <nav class="a-nav-cel" aria-label="Minha conta, atalhos">
+    {{-- A barra de baixo tem cinco lugares: as certidões entram pelo botão no topo de Pedidos. --}}
     @foreach ($itens as [$chave, $rota, $icone, $longo, $curto])
+        @continue($chave === 'documentos')
         <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave) aria-current="page" @endif>
             @include('ficha.partials.icone', ['nome' => $icone]){{ $curto }}
             @if ($chave === 'pedidos' && $esperando)<span class="a-conta"><span aria-hidden="true">{{ $m['esperando'] }}</span><span class="a-sr">, {{ $esperando }}</span></span>@endif

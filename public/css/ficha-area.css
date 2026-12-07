@@ -304,3 +304,14 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 .a-cartorios label:has(input:focus-visible){outline:3px solid var(--foco);outline-offset:2px}
 .a-cartorios label:has(input:disabled){opacity:.55;cursor:not-allowed}
 .a-cartorios input{flex:none;width:18px;height:18px;accent-color:#092518}
+
+/* Certidões avulsas na conta (07/12/2026): botão leve no topo de Pedidos e os cartões do estado vazio, por grupo. */
+.a-btn--leve{min-height:44px;padding:0 16px;border:1px solid var(--pauta);background:var(--folha);font-weight:700}
+.a a.a-btn--leve{color:var(--titulo)}.a-btn--leve:hover{border-color:var(--verde);background:var(--faixa)}
+.a-btn--leve .fi-icone{width:20px;height:20px}
+.a-fichario > .a-cab .a-btn--leve{margin-left:auto}
+.a-cab__apoio{max-width:70ch;margin-top:6px;color:var(--suave)}
+.a-docs-grupo + .a-docs-grupo{margin-top:28px}
+.a-docs-grupo h2{margin:0 0 14px;font-size:18px;color:var(--titulo)}
+.a-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:16px;margin:0;padding:0;list-style:none}
+@media (max-width: 760px){.a-docs{grid-template-columns:1fr;gap:12px}}

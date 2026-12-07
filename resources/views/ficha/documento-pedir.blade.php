@@ -2,7 +2,7 @@
     Pedido de documento avulso (matrícula, inteiro teor, pesquisa prévia). Mesma casca e mesmo recibo da nova
     ficha (ficha-compra.js): estimativa pela taxa e pelo cartório do estado, valor exato pela cotação.
 --}}
-@extends('ficha.layout', $conta ? ['area' => 'nova'] : ['estiloArea' => true])
+@extends('ficha.layout', $conta ? ['area' => 'documentos'] : ['estiloArea' => true])
 @php
     use App\Support\Ficha\DocumentosFicha;
     use App\Support\Ficha\MarcaFicha;
