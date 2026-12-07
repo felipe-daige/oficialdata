@@ -35,7 +35,6 @@ class RestringeHostFicha
         'criar-conta',
         'senha',
         'senha/*',
-        'sair',
         'conta',
         'conta/*',
         'planos',
@@ -77,6 +76,13 @@ class RestringeHostFicha
         }
 
         $caminho = $request->path() === '/' ? '' : ltrim($request->path(), '/');
+
+        if ($request->is('app', 'app/*')) {
+            $rota = Route::getRoutes()->match($request);
+            abort_unless($rota->getDomain() === MarcaFicha::dominio() && $rota->named('ficha.*'), 404);
+
+            return $next($request);
+        }
 
         foreach ([...self::PERMITIDO, ...($papelFicha ? self::PERMITIDO_PAPEL_FICHA : [])] as $padrao) {
             if ($caminho === $padrao || ($padrao !== '' && fnmatch($padrao, $caminho))) {

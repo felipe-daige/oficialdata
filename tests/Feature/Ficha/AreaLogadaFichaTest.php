@@ -69,7 +69,7 @@ it('o Pix pendente vira a faixa do topo da lista, com o prazo', function () {
     $u = alfConta();
     alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
 
-    $this->actingAs($u)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('a-urgente', false)->assertSee('Falta um Pix de R$ 133,51')
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('a-urgente', false)->assertSee('Falta um Pix de R$ 133,51')
         ->assertSee('Vale até amanhã')->assertSee('data-aberto="false"', false)->assertSee('<span aria-hidden="true">1</span>', false);
 });
 
@@ -91,7 +91,7 @@ it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha p
 });
 
 it('sem pedidos, a área oferece as três fichas com o preço', function () {
-    $this->actingAs(alfConta())->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Comece pela pergunta que você tem.')
+    $this->actingAs(alfConta())->get($this->h.'/app/pedidos')->assertOk()->assertSee('Comece pela pergunta que você tem.')
         ->assertSee('href="'.$this->h.'/produtos/posso-comprar/pedir"', false)->assertSee('R$ 129 + cartório');
 });
 
@@ -100,10 +100,10 @@ it('com pedido de colega, a lista oferece o filtro Só os meus e mostra quem ped
     $colega = User::factory()->create(['origem_cadastro' => 'ficha', 'name' => 'Bruno', 'sobrenome' => 'Reis']);
     alfPedido($dono, FichaPedido::PRONTO, ['autor_user_id' => $colega->id]);
 
-    $this->actingAs($dono)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Só os meus')->assertSee('Pedido por Bruno Reis')->assertSee('>BR<', false);
+    $this->actingAs($dono)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Só os meus')->assertSee('Pedido por Bruno Reis')->assertSee('>BR<', false);
     $sozinha = alfConta(['email' => 'so@exemplo.com']);
     alfPedido($sozinha);
-    $this->actingAs($sozinha)->get($this->h.'/conta/pedidos')->assertOk()->assertDontSee('Só os meus');
+    $this->actingAs($sozinha)->get($this->h.'/app/pedidos')->assertOk()->assertDontSee('Só os meus');
 });
 
 it('Plano e crédito diz o que o crédito ainda paga e liga cada ficha da régua ao extrato', function () {
@@ -114,7 +114,7 @@ it('Plano e crédito diz o que o crédito ainda paga e liga cada ficha da régua
     $debito = SaldoTransacao::create(['user_id' => $u->id, 'amount' => -133.51, 'balance_after' => 65.49, 'type' => 'relatorio', 'valor_campanha' => 109.65,
         'description' => 'Relatório · 111.444.777-35', 'source_type' => RelatorioPedido::class, 'source_id' => $r->id]);
 
-    $this->actingAs($u)->get($this->h.'/conta/plano')->assertOk()
+    $this->actingAs($u)->get($this->h.'/app/plano')->assertOk()
         ->assertSeeInOrder(['Crédito do plano</h2>', 'R$ 89,35', 'Saldo da conta</h2>', 'R$ 40,00'], false)->assertSee('<mark>1 Pronto para anunciar</mark>', false)
         ->assertSee('data-mov="'.$debito->id.'"', false)->assertSee('Matrícula 48213, Campinas, SP')
         ->assertSee('- R$ 109,65')->assertSee('- R$ 23,86')->assertSee('+ R$ 199,00')->assertSee('O mês começou com R$ 199,00.')
@@ -127,7 +127,7 @@ it('Equipe mostra quanto cada pessoa pediu no mês, sem contar o Pix que venceu'
     alfPedido($dono);
     alfPedido($dono, FichaPedido::EXPIRADO);
 
-    $this->actingAs($dono)->get($this->h.'/conta/equipe')->assertOk()->assertSee('você pediu 1 ficha, R$ 133,51.')
+    $this->actingAs($dono)->get($this->h.'/app/equipe')->assertOk()->assertSee('você pediu 1 ficha, R$ 133,51.')
         ->assertSee('R$ 133,51</strong> em 1 ficha neste mês', false)->assertSee('dono da conta');
 });
 
@@ -195,7 +195,7 @@ it('com a certidão de IPTU negativa, o item do IPTU sai da lista da tela, como 
 
 it('certidões avulsas: a área lista os documentos à venda e cada um abre o pedido com a conta', function () {
     $u = alfConta();
-    $html = $this->actingAs($u)->get($this->h.'/conta/documentos')->assertOk()
+    $html = $this->actingAs($u)->get($this->h.'/app/certidoes')->assertOk()
         ->assertSee('Certidões avulsas')
         ->assertSee('href="'.$this->h.'/documentos/matricula/pedir"', false)
         ->assertSee('href="'.$this->h.'/documentos/inteiro-teor/pedir"', false)
@@ -206,21 +206,26 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
         ->assertDontSee('href="'.$this->h.'/documentos/certidao-iptu/pedir"', false)
         ->getContent();
     // O item do menu acende nesta tela e no formulário do documento, que logado fica na área.
-    $aceso = '#href="'.preg_quote($this->h, '#').'/conta/documentos"\s+aria-current="page"#';
+    $aceso = '#href="'.preg_quote($this->h, '#').'/app/certidoes"\s+aria-current="page"#';
     expect($html)->not->toContain('—')->toMatch($aceso)
         ->and($this->actingAs($u)->get($this->h.'/documentos/certidao-onus/pedir')->assertOk()->getContent())->toMatch($aceso);
 });
 
 it('certidões avulsas: pedidos, com ou sem pedido, levam a elas', function () {
     $u = alfConta();
-    $this->actingAs($u)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Comece pela pergunta que você tem.')
-        ->assertSee('href="'.$this->h.'/conta/documentos"', false)->assertSee('Pedir certidão');
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Comece pela pergunta que você tem.')
+        ->assertSee('href="'.$this->h.'/app/certidoes"', false)->assertSee('Pedir certidão');
     alfPedido($u);
-    $this->actingAs($u)->get($this->h.'/conta/pedidos')->assertOk()->assertSee('Pedir certidão');
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Pedir certidão');
 });
 
 it('certidões avulsas: sem login vai a entrar, e com a venda desligada não existe', function () {
-    $this->get($this->h.'/conta/documentos')->assertRedirect();
+    $this->get($this->h.'/app/certidoes')->assertRedirect();
     config(['app.ficha_compra' => false]);
-    $this->actingAs(alfConta())->get($this->h.'/conta/documentos')->assertNotFound();
+    $this->actingAs(alfConta())->get($this->h.'/app/certidoes')->assertNotFound();
+});
+
+it('redireciona os links antigos da conta para a área autenticada', function () {
+    $this->get($this->h.'/conta/documentos')->assertMovedPermanently()->assertRedirect($this->h.'/app/certidoes');
+    $this->get($this->h.'/conta/admin/pedidos?page=2')->assertMovedPermanently()->assertRedirect($this->h.'/app/admin/pedidos?page=2');
 });

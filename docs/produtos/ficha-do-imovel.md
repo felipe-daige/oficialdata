@@ -213,7 +213,7 @@ CSS em `public/css/ficha-area.css`, JS em `public/js/ficha-area.js`. O que cada 
 O layout centraliza o conteúdo de todas as abas em até 72 rem, com 16 px de margem lateral no celular.
 Novas abas usam o mesmo contêiner. Cada tela organiza suas colunas dentro dele.
 
-- **Pedidos** (`/conta/pedidos`): fichário, lista à esquerda e ficha aberta à direita. Pix pendente é a
+- **Pedidos** (`/app/pedidos`): fichário, lista à esquerda e ficha aberta à direita. Pix pendente é a
   faixa limão do topo (a única coisa limão da lista); depois Em produção, Prontas e Encerradas. Busca e
   "Só os meus" (só aparece com pedido de colega) filtram no navegador.
 - **Ficha aberta = `/pedidos/{token}`**, o mesmo link do e-mail. Quem é da conta do pedido vê dentro da
@@ -241,8 +241,8 @@ Novas abas usam o mesmo contêiner. Cada tela organiza suas colunas dentro dele.
   meses apaga também os motivos, que podem citar o vendedor pelo nome.
 - **Na tela, CPF e CNPJ de terceiro não aparecem** (`semDocumento`). O nome do vendedor pode aparecer num
   motivo, como no PDF que o mesmo link baixa.
-- **Meu perfil** (`/conta/perfil`): nome e sobrenome da própria pessoa, e-mail de acesso e link para trocar a senha. O nome no rodapé do menu (no topo no celular) abre o perfil e mostra embaixo o plano vigente do titular ou “Sem assinatura”. O menu mostra o saldo da conta mesmo quando zerado e discrimina o crédito do plano.
-- **Admin** (`/conta/admin/pedidos`): mesma casca, item "Todos os pedidos" só para admin no papel ficha. Busca exata por número do pedido ou matrícula, contagens por situação dentro da busca e páginas de 25 pedidos.
+- **Meu perfil** (`/app/perfil`): nome e sobrenome da própria pessoa, e-mail de acesso e link para trocar a senha. O nome no rodapé do menu (no topo no celular) abre o perfil e mostra embaixo o plano vigente do titular ou “Sem assinatura”. O menu mostra o saldo da conta mesmo quando zerado e discrimina o crédito do plano.
+- **Admin** (`/app/admin/pedidos`): mesma casca, item "Todos os pedidos" só para admin no papel ficha. Busca exata por número do pedido ou matrícula, contagens por situação dentro da busca e páginas de 25 pedidos.
 
 ## Como ligar
 
@@ -280,7 +280,7 @@ para outra VPS, com o mesmo código e os relatórios só pela API da OficialData
 - a agenda é `routes/console_ficha.php`, e nada da OficialData roda contra o banco dela;
 - toda referência no Asaas leva `ficha:` (`PrefixoReferencia`): a conta do Asaas é a mesma e os ids dos
   dois bancos repetem;
-- admin (`is_admin`) entra com senha e tem "Todos os pedidos" (`/conta/admin/pedidos`).
+- admin (`is_admin`) entra com senha e tem "Todos os pedidos" (`/app/admin/pedidos`).
 
 - os relatórios saem pela API (`MotorApi`, o único ponto que fala com ela, `OFICIALDATA_API_URL` e
   `OFICIALDATA_API_TOKEN`): a Ficha debita o cliente no banco dela e manda o pedido com a referência
@@ -383,13 +383,13 @@ para gastar em qualquer produto. Valores em `config('planos.ficha')`, linhas em 
   proration. Cancelar para de cobrar; plano e crédito seguem até o fim do mês pago.
 - Cada marca assina só os próprios planos: conta da Ficha não assina a OficialData e vice-versa.
 - O crédito do plano não entra no orçamento de campanha do painel do analista.
-- Telas: `/planos` (vitrine e assinatura, com ou sem login) e `/conta/plano` (crédito, vencimento,
+- Telas: `/planos` (vitrine e assinatura, com ou sem login) e `/app/plano` (crédito, vencimento,
   saldo, troca e cancelamento), atrás de `FICHA_COMPRA`.
 - A página de planos mostra os usuários de cada plano desde que a equipe existe.
 
 ## Equipe (02/12/2026)
 
-O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha`,
+O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 `EquipeFichaController`). Mesma estrutura da OficialData (`accounts`, `account_members`,
 `account_invitations`, assentos do plano em `AccountService`), com regras mais curtas:
 
@@ -413,6 +413,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- [x] 07/12/2026 — Área da conta em `/app/*`, com certidões avulsas em `/app/certidoes` e redirecionamento dos links antigos.
 
 - 2026-12-07: certidões avulsas dentro da conta (Felipe: "em /conta/pedidos também consiga emitir as certidões
   da ONR de maneira avulsa"): tela `/conta/documentos` ("Certidões avulsas" no menu lateral; no celular, pelo

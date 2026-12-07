@@ -63,26 +63,37 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::post('/senha/{nonce}', [AreaFichaController::class, 'salvarSenha'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('senha.salvar');
     Route::get('/entrar/{nonce}', [AreaFichaController::class, 'link'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.link');
     Route::post('/entrar/{nonce}', [AreaFichaController::class, 'confirmar'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.confirmar');
-    Route::post('/sair', [AreaFichaController::class, 'sair'])->name('sair');
-    Route::get('/conta/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
+    Route::post('/app/sair', [AreaFichaController::class, 'sair'])->name('sair');
+    Route::get('/app/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
     // Certidões avulsas da ONR pedidas de dentro da conta: a lista; o pedido é o `documento.pedir`, com a conta.
-    Route::get('/conta/documentos', [AreaFichaController::class, 'documentos'])->name('conta.documentos');
-    Route::get('/conta/perfil', [AreaFichaController::class, 'perfil'])->name('conta.perfil');
-    Route::post('/conta/perfil', [AreaFichaController::class, 'salvarPerfil'])->name('conta.perfil.salvar');
-    Route::get('/conta/admin/pedidos', [AreaFichaController::class, 'todosPedidos'])->name('conta.admin.pedidos');
+    Route::get('/app/certidoes', [AreaFichaController::class, 'documentos'])->name('conta.documentos');
+    Route::get('/app/perfil', [AreaFichaController::class, 'perfil'])->name('conta.perfil');
+    Route::post('/app/perfil', [AreaFichaController::class, 'salvarPerfil'])->name('conta.perfil.salvar');
+    Route::get('/app/admin/pedidos', [AreaFichaController::class, 'todosPedidos'])->name('conta.admin.pedidos');
 
     // Assinatura mensal (crédito + desconto). Também atrás de FICHA_COMPRA.
     $planos = implode('|', \App\Services\Ficha\AssinaturaFicha::PLANOS);
     Route::get('/planos', [PlanoFichaController::class, 'planos'])->name('planos');
     Route::post('/planos/{plano}/assinar', [PlanoFichaController::class, 'assinar'])->where('plano', $planos)->middleware('throttle:5,10,ficha-assinar')->name('planos.assinar');
-    Route::get('/conta/plano', [PlanoFichaController::class, 'meuPlano'])->name('conta.plano');
-    Route::post('/conta/plano/cancelar', [PlanoFichaController::class, 'cancelar'])->middleware('throttle:5,10,ficha-cancelar')->name('conta.plano.cancelar');
+    Route::get('/app/plano', [PlanoFichaController::class, 'meuPlano'])->name('conta.plano');
+    Route::post('/app/plano/cancelar', [PlanoFichaController::class, 'cancelar'])->middleware('throttle:5,10,ficha-cancelar')->name('conta.plano.cancelar');
     // Equipe do plano: o dono convida pelo e-mail, o colega entra pelo link. Também atrás de FICHA_COMPRA.
-    Route::get('/conta/equipe', [EquipeFichaController::class, 'equipe'])->name('conta.equipe');
-    Route::post('/conta/equipe/convidar', [EquipeFichaController::class, 'convidar'])->middleware('throttle:10,10,ficha-convidar')->name('conta.equipe.convidar');
-    Route::post('/conta/equipe/convites/{convite}/cancelar', [EquipeFichaController::class, 'cancelarConvite'])->whereNumber('convite')->name('conta.equipe.convite.cancelar');
-    Route::post('/conta/equipe/membros/{membro}/remover', [EquipeFichaController::class, 'remover'])->whereNumber('membro')->name('conta.equipe.membro.remover');
+    Route::get('/app/equipe', [EquipeFichaController::class, 'equipe'])->name('conta.equipe');
+    Route::post('/app/equipe/convidar', [EquipeFichaController::class, 'convidar'])->middleware('throttle:10,10,ficha-convidar')->name('conta.equipe.convidar');
+    Route::post('/app/equipe/convites/{convite}/cancelar', [EquipeFichaController::class, 'cancelarConvite'])->whereNumber('convite')->name('conta.equipe.convite.cancelar');
+    Route::post('/app/equipe/membros/{membro}/remover', [EquipeFichaController::class, 'remover'])->whereNumber('membro')->name('conta.equipe.membro.remover');
     Route::get('/convite/{token}', [EquipeFichaController::class, 'convite'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1,ficha-convite')->name('convite');
     Route::post('/convite/{token}', [EquipeFichaController::class, 'aceitar'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1,ficha-convite-aceitar')->name('convite.aceitar');
-    Route::redirect('/conta', '/conta/pedidos');
+    Route::get('/app', fn () => redirect()->route('ficha.conta.pedidos'))->name('app');
+    foreach ([
+        '/conta' => 'pedidos',
+        '/conta/pedidos' => 'pedidos',
+        '/conta/documentos' => 'documentos',
+        '/conta/perfil' => 'perfil',
+        '/conta/plano' => 'plano',
+        '/conta/equipe' => 'equipe',
+        '/conta/admin/pedidos' => 'admin.pedidos',
+    ] as $antigo => $destino) {
+        Route::get($antigo, fn () => redirect()->route('ficha.conta.'.$destino, request()->query(), 301));
+    }
 });

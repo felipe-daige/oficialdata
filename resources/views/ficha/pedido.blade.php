@@ -8,7 +8,7 @@
             <a class="a-marca" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.logo')<small>{{ MarcaFicha::ASSINATURA }}</small></a>
             @include('ficha.partials.tema')
             @if (config('app.ficha_compra'))
-                <a class="a-topo-av__entrar" href="{{ MarcaFicha::url($logado ? '/conta/pedidos' : '/entrar') }}">{{ $logado ? 'Minha conta' : 'Entrar' }}</a>
+                <a class="a-topo-av__entrar" href="{{ MarcaFicha::url($logado ? '/app/pedidos' : '/entrar') }}">{{ $logado ? 'Minha conta' : 'Entrar' }}</a>
             @endif
         </header>
         <div class="a-avulso__miolo">

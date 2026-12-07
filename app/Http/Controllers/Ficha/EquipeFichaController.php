@@ -113,7 +113,7 @@ class EquipeFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/conta/pedidos'))->with('status', 'Você entrou na equipe. Os pedidos da conta aparecem aqui.');
+        return redirect()->to(MarcaFicha::url('/app/pedidos'))->with('status', 'Você entrou na equipe. Os pedidos da conta aparecem aqui.');
     }
 
     /** @param  \Closure(User): string  $fazer */
@@ -134,7 +134,7 @@ class EquipeFichaController extends Controller
             $aviso = $e->getMessage();
         }
 
-        return redirect()->to(MarcaFicha::url('/conta/equipe'))->with('status', $aviso);
+        return redirect()->to(MarcaFicha::url('/app/equipe'))->with('status', $aviso);
     }
 
     private function conviteInvalido(?string $motivo = null): Response

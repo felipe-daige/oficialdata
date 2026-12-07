@@ -104,7 +104,7 @@ class PlanoFichaController extends Controller
             $aviso = 'Não conseguimos cancelar agora. Tente de novo em instantes.';
         }
 
-        return redirect()->to(MarcaFicha::url('/conta/plano'))->with('status', $aviso);
+        return redirect()->to(MarcaFicha::url('/app/plano'))->with('status', $aviso);
     }
 
     private function conta(): ?User

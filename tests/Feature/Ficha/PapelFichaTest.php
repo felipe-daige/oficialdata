@@ -51,19 +51,19 @@ it('no papel ficha o admin entra e vê os pedidos de todos; o cliente não vê e
         'status' => FichaPedido::ATENCAO, 'motivo_atencao' => 'O relatório falhou.', 'valor' => 173.10,
         'dados' => ['imovel' => ['matricula' => '777', 'municipio' => 'Campinas', 'uf' => 'SP']]]);
 
-    $this->get($this->h.'/conta/admin/pedidos')->assertRedirect($this->h.'/entrar');
-    $this->actingAs($cliente)->get($this->h.'/conta/admin/pedidos')->assertNotFound();
-    $this->get($this->h.'/conta/pedidos')->assertDontSee('/conta/admin/pedidos', false);
+    $this->get($this->h.'/app/admin/pedidos')->assertRedirect($this->h.'/entrar');
+    $this->actingAs($cliente)->get($this->h.'/app/admin/pedidos')->assertNotFound();
+    $this->get($this->h.'/app/pedidos')->assertDontSee('/app/admin/pedidos', false);
     auth()->logout();
 
-    $this->post($this->h.'/entrar', ['email' => 'chefe@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/conta/pedidos');
+    $this->post($this->h.'/entrar', ['email' => 'chefe@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/pedidos');
     $this->assertAuthenticatedAs($admin);
-    $this->get($this->h.'/conta/pedidos')->assertSee('href="'.$this->h.'/conta/admin/pedidos"', false);
-    $r = $this->get($this->h.'/conta/admin/pedidos')->assertOk()->assertSee('Matrícula 777')->assertSee('ana@exemplo.com')->assertSee('O relatório falhou.');
+    $this->get($this->h.'/app/pedidos')->assertSee('href="'.$this->h.'/app/admin/pedidos"', false);
+    $r = $this->get($this->h.'/app/admin/pedidos')->assertOk()->assertSee('Matrícula 777')->assertSee('ana@exemplo.com')->assertSee('O relatório falhou.');
     expect($r->getContent())->not->toContain('—');
 
     config(['app.papel' => 'oficialdata']);
-    $this->get($this->h.'/conta/admin/pedidos')->assertRedirect($this->h.'/entrar');
+    $this->get($this->h.'/app/admin/pedidos')->assertRedirect($this->h.'/entrar');
 });
 
 it('a agenda do papel ficha é exatamente a lista dela', function () {
@@ -87,7 +87,7 @@ it('a agenda do papel ficha é exatamente a lista dela', function () {
 });
 
 it('o perfil altera apenas o nome da pessoa autenticada e mostra saldo mesmo zerado', function () {
-    $url = $this->h.'/conta/perfil';
+    $url = $this->h.'/app/perfil';
     $u = papelConta(['name' => 'Ana', 'sobrenome' => 'Melo', 'credits' => 0, 'credito_campanha_restante' => 0]);
     $outro = papelConta(['name' => 'Pedro']);
     $this->get($url)->assertRedirect($this->h.'/entrar');
@@ -106,7 +106,7 @@ it('o perfil altera apenas o nome da pessoa autenticada e mostra saldo mesmo zer
 
 it('o admin filtra por número, matrícula e situação e pagina os resultados', function () {
     $u = papelConta(['is_admin' => true]);
-    $url = $this->h.'/conta/admin/pedidos';
+    $url = $this->h.'/app/admin/pedidos';
     foreach (range(1, 27) as $n) {
         $pedido = FichaPedido::create(['token' => Illuminate\Support\Str::random(40), 'produto' => 'posso-comprar', 'user_id' => $u->id,
             'status' => $n === 27 ? FichaPedido::ATENCAO : FichaPedido::PRONTO, 'valor' => 99,

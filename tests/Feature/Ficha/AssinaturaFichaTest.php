@@ -209,14 +209,14 @@ it('visitante assina: cria a conta da Ficha e vai para a fatura do Asaas', funct
 });
 
 it('Meu plano pede login, mostra o crédito e cancela no fim do período', function () {
-    $this->get($this->h.'/conta/plano')->assertRedirect($this->h.'/entrar');
+    $this->get($this->h.'/app/plano')->assertRedirect($this->h.'/entrar');
 
     $u = planoFichaConta();
     $sub = planoFichaAtivo($u);
     planoFichaConceder($sub, primeira: true);
-    $this->actingAs($u)->get($this->h.'/conta/plano')->assertOk()->assertSee('Corretor')->assertSee('R$ 199,00')->assertSee('Cancelar');
+    $this->actingAs($u)->get($this->h.'/app/plano')->assertOk()->assertSee('Corretor')->assertSee('R$ 199,00')->assertSee('Cancelar');
 
-    $this->actingAs($u)->post($this->h.'/conta/plano/cancelar')->assertRedirect($this->h.'/conta/plano');
+    $this->actingAs($u)->post($this->h.'/app/plano/cancelar')->assertRedirect($this->h.'/app/plano');
     expect($sub->fresh()->cancelamentoAgendado())->toBeTrue();
 });
 

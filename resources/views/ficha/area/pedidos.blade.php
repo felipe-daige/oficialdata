@@ -28,14 +28,14 @@
                     </li>
                 @endforeach
             </ul>
-            <p class="a-fina">Já sabe qual documento precisa? <a class="a-link" href="{{ MarcaFicha::url('/conta/documentos') }}">Pedir certidão</a> avulsa, fora do relatório.</p>
+            <p class="a-fina">Já sabe qual documento precisa? <a class="a-link" href="{{ MarcaFicha::url('/app/certidoes') }}">Pedir certidão</a> avulsa, fora do relatório.</p>
             <p class="a-fina">Pediu com outro e-mail? Entre com ele, ou abra o link que chegou na mensagem do pedido.</p>
         </div>
     @else
         <div class="a-fichario" id="a-fichario" data-aberto="{{ $aberto ? 'true' : 'false' }}">
             <header class="a-cab">
                 <h1>Pedidos</h1>
-                <a class="a-btn a-btn--leve" href="{{ MarcaFicha::url('/conta/documentos') }}">@include('ficha.partials.icone', ['nome' => 'documento'])Pedir certidão</a>
+                <a class="a-btn a-btn--leve" href="{{ MarcaFicha::url('/app/certidoes') }}">@include('ficha.partials.icone', ['nome' => 'documento'])Pedir certidão</a>
                 @if ($equipe)
                     <div class="a-seg" role="group" aria-label="De quem" data-js hidden>
                         <button type="button" aria-pressed="true" data-meus="0">Da equipe</button>
@@ -83,7 +83,7 @@
             </div>
 
             <div class="a-detalhe" id="a-detalhe">
-                <a class="a-voltar" href="{{ MarcaFicha::url('/conta/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Pedidos</a>
+                <a class="a-voltar" href="{{ MarcaFicha::url('/app/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Pedidos</a>
                 @if ($sel)
                     @include('ficha.area.ficha', ['c' => $sel])
                 @endif
