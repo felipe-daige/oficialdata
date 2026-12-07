@@ -285,6 +285,9 @@ class OrcamentoCadeiaDominial
             $lote = ConsultaLote::findOrFail($p->consulta_lote_id);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Cadeia dominial: orçamento #'.$p->id.' aprovado', $lote,
                 parcelaSemCortesia: $parcela), 'Não foi possível debitar o saldo.');
+            // Volume do mês (07/12/2026): o ato pago ocupa uma posição no contador do cartório.
+            $c['volume_registro_id'] = app(\App\Services\Consultas\VolumeMensal::class)
+                ->registrar($dono, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, Fonte::CHAVE, 'pedido:'.$p->id, (int) $lote->id);
             $lote->update(['creditos_cobrados' => $total]);
             $ctx = (array) $p->alvo_contexto;
             $ctx['preco'] = ['total' => $total, 'emolumento' => (float) $o['emolumento'], 'servico' => (float) $o['taxa']];
@@ -343,6 +346,8 @@ class OrcamentoCadeiaDominial
             if ($total > 0 && ! $ja && $p->user && ! isset($p->correlacao['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', 'Cadeia dominial: pedido #'.$p->id.' não pago ao cartório', $p);
             }
+            // Volume do mês (07/12/2026): o ato devolvido libera a posição.
+            app(\App\Services\Consultas\FranquiaCota::class)->estornarRegistro(((array) $p->correlacao)['volume_registro_id'] ?? null);
             $c = (array) $p->correlacao;
             $c['quitacao'] = ['estado' => 'RECUSADO_SEM_ATO', 'motivo' => $motivo, 'em' => now()->toIso8601String()];
             $p->update(['correlacao' => $c]);

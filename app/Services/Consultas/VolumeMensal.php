@@ -84,14 +84,13 @@ final class VolumeMensal
     /** Grava a cobrança no ledger e devolve o id da linha, para o estorno. */
     public function registrar(User $user, string $eixo, string $fonte, string $alvo, ?int $loteId): ?int
     {
-        $conta = $user->accountOwner()->ownedAccount;
-        if ($conta === null) {
-            return null;
-        }
-        unset($this->memoria[$conta->id.'|'.$eixo]);
+        // Quem paga sem `Account` ainda (conta antiga, que nunca passou pelo middleware) ganha a dela
+        // aqui, como no resto do sistema: sem conta a cobrança não ocuparia posição nenhuma.
+        $accountId = (int) app(\App\Services\Accounts\AccountService::class)->ensureForOwner($user->accountOwner())->account_id;
+        unset($this->memoria[$accountId.'|'.$eixo]);
 
         return FranquiaConsumoRegistro::create([
-            'account_id' => $conta->id,
+            'account_id' => $accountId,
             'eixo' => $eixo,
             'unidades' => 1,
             'fonte_chave' => mb_substr($fonte, 0, 120),

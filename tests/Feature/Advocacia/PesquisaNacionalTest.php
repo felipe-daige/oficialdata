@@ -192,3 +192,13 @@ it('tela: lista o preço por estado e o pedido com o andamento de cada um', func
         ->assertSee('Pesquisa prévia nacional')->assertSee('Rio de Janeiro')->assertDontSee('Maranhão')
         ->assertSee('#'.$p->id)->assertSee(route('app.consulta.lote.show', $p->correlacao['lotes']['RJ']), false);
 });
+
+// Desconto por volume no mês (07/12/2026): a taxa do pedido é UM ato no contador, por mais estados que tenha.
+it('volume: o pedido nacional ocupa uma posição só', function () {
+    $u = pnDono();
+    $p = app(N::class)->confirmar($u, pnDados($u));
+
+    expect(\App\Models\FranquiaConsumoRegistro::where('eixo', \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO)
+        ->where('alvo_chave', 'pedido:'.$p->id)->count())->toBe(1)
+        ->and($p->fresh()->correlacao['volume_registro_id'] ?? null)->toBeInt();
+});

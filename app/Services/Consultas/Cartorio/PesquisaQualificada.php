@@ -377,6 +377,9 @@ class PesquisaQualificada
             ]);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Pesquisa qualificada #'.$p->id, $lote,
                 parcelaSemCortesia: $emolumento), 'Não foi possível debitar o saldo.');
+            // Volume do mês (07/12/2026): o ato pago ocupa uma posição no contador do cartório.
+            $c['volume_registro_id'] = app(\App\Services\Consultas\VolumeMensal::class)
+                ->registrar($dono, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, self::TIPO, 'pedido:'.$p->id, (int) $lote->id);
             ConsultaResultado::create([
                 'consulta_lote_id' => $lote->id, 'participante_id' => $p->participante_id, 'cliente_id' => $p->cliente_id,
                 'alvo_tipo' => 'participante', 'alvo_documento' => $p->alvo_documento,
@@ -425,6 +428,8 @@ class PesquisaQualificada
             if ($total > 0 && ! $ja && $p->user && ! isset($c['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', 'Pesquisa qualificada #'.$p->id.' não enviada ao ONR', $p);
             }
+            // Volume do mês (07/12/2026): o ato devolvido libera a posição.
+            app(\App\Services\Consultas\FranquiaCota::class)->estornarRegistro($c['volume_registro_id'] ?? null);
             $c['qualif_estornado'] = true;
             $c['qualif_motivo'] = Str::limit($motivo, 300);
             $c['reconciliar_em'] = null;

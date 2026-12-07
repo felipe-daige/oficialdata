@@ -374,6 +374,9 @@ class CertidaoRiTipoPedido
             ]);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', self::nome($p).' #'.$p->id, $lote,
                 parcelaSemCortesia: $emolumento), 'Não foi possível debitar o saldo.');
+            // Volume do mês (07/12/2026): o ato pago ocupa uma posição no contador do cartório.
+            $c['volume_registro_id'] = app(\App\Services\Consultas\VolumeMensal::class)
+                ->registrar($dono, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, (string) $p->tipo, 'pedido:'.$p->id, (int) $lote->id);
             ConsultaResultado::create([
                 'consulta_lote_id' => $lote->id, 'cliente_id' => $p->cliente_id, 'participante_id' => $p->participante_id,
                 'alvo_tipo' => $p->alvo_tipo ?: 'cliente', 'alvo_documento' => $p->alvo_documento,
@@ -428,6 +431,8 @@ class CertidaoRiTipoPedido
             if ($total > 0 && ! $ja && $p->user && ! isset($c['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', self::nome($p).' #'.$p->id.' não enviada ao cartório', $p);
             }
+            // Volume do mês (07/12/2026): o ato devolvido libera a posição.
+            app(\App\Services\Consultas\FranquiaCota::class)->estornarRegistro($c['volume_registro_id'] ?? null);
             $c['ctipo_estornado'] = true;
             $c['ctipo_motivo'] = Str::limit($motivo, 300);
             $c['reconciliar_em'] = null;

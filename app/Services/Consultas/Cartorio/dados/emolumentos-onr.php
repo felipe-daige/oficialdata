@@ -11,87 +11,87 @@ return [
             'municipios' => [
                 'ACRELÂNDIA' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ASSIS BRASIL' => [
                     'visualizacao' => 10.08,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BRASILÉIA' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BUJARI' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CAPIXABA' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CRUZEIRO DO SUL' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'EPITACIOLÂNDIA' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FEIJÓ' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JORDÃO' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MÂNCIO LIMA' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MANOEL URBANO' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MARECHAL THAUMATURGO' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PLÁCIDO DE CASTRO' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PORTO ACRE' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PORTO WALTER' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'RIO BRANCO' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'RODRIGUES ALVES' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SENA MADUREIRA' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SENADOR GUIOMARD' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TARAUACÁ' => [
                     'visualizacao' => 10.01,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'XAPURI' => [
                     'visualizacao' => 9.6,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
             ],
         ],
@@ -111,7 +111,7 @@ return [
                     'certidao' => 116.76,
                 ],
                 'ATALAIA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 116.76,
                 ],
                 'BATALHA' => [
@@ -123,7 +123,7 @@ return [
                     'certidao' => 112.3,
                 ],
                 'BOCA DA MATA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 112.3,
                 ],
                 'BRANQUINHA' => [
@@ -135,7 +135,7 @@ return [
                     'certidao' => 116.76,
                 ],
                 'CAJUEIRO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 116.76,
                 ],
                 'CAMPO ALEGRE' => [
@@ -159,7 +159,7 @@ return [
                     'certidao' => 116.76,
                 ],
                 'DELMIRO GOUVEIA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 117.92,
                 ],
                 'DOIS RIACHOS' => [
@@ -231,7 +231,7 @@ return [
                     'certidao' => 116.76,
                 ],
                 'MARIBONDO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 112.3,
                 ],
                 'MATA GRANDE' => [
@@ -243,7 +243,7 @@ return [
                     'certidao' => 112.3,
                 ],
                 'MESSIAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 114.08,
                 ],
                 'MONTEIROPOLIS' => [
@@ -295,7 +295,7 @@ return [
                     'certidao' => 116.76,
                 ],
                 'PILAR' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 116.76,
                 ],
                 'PINDOBA' => [
@@ -307,7 +307,7 @@ return [
                     'certidao' => 116.76,
                 ],
                 'POCO DAS TRINCHEIRAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 117.92,
                 ],
                 'PORTO CALVO' => [
@@ -359,7 +359,7 @@ return [
                     'certidao' => 116.76,
                 ],
                 'SATUBA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 112.3,
                 ],
                 'SENADOR RUI PALMEIRA' => [
@@ -379,11 +379,11 @@ return [
                     'certidao' => 116.76,
                 ],
                 'UNIAO DOS PALMARES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 117.92,
                 ],
                 'VICOSA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 116.76,
                 ],
             ],
@@ -456,7 +456,7 @@ return [
                     'certidao' => 148.02,
                 ],
                 'CARAUARI' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 148.02,
                 ],
                 'CAREIRO' => [
@@ -576,7 +576,7 @@ return [
                     'certidao' => 148.02,
                 ],
                 'PAUINI' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 148.02,
                 ],
                 'PRESIDENTE FIGUEIREDO' => [
@@ -584,7 +584,7 @@ return [
                     'certidao' => 142.44,
                 ],
                 'RIO PRETO DA EVA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 144.67,
                 ],
                 'SANTA ISABEL DO RIO NEGRO' => [
@@ -600,7 +600,7 @@ return [
                     'certidao' => 148.02,
                 ],
                 'SAO PAULO DE OLIVENCA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.44,
                 ],
                 'SAO SEBASTIAO DO UATUMA' => [
@@ -624,7 +624,7 @@ return [
                     'certidao' => 148.02,
                 ],
                 'TONANTINS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 149.56,
                 ],
                 'UARINI' => [
@@ -645,19 +645,19 @@ return [
             'medido_em' => '2026-09-25',
             'municipios' => [
                 'AMAPÁ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'CALÇOENE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'FERREIRA GOMES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'ITAUBAL' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'LARANJAL DO JARI' => [
@@ -665,43 +665,43 @@ return [
                     'certidao' => 91.47,
                 ],
                 'MACAPÁ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'MAZAGÃO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'OIAPOQUE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'PEDRA BRANCA DO AMAPARI' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'PORTO GRANDE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'PRACUÚBA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'SANTANA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'SERRA DO NAVIO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'TARTARUGALZINHO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
                 'VITÓRIA DO JARI' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 91.47,
                 ],
             ],
@@ -898,7 +898,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'CAPELA DO ALTO ALEGRE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'CAPIM GROSSO' => [
@@ -918,7 +918,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'CASTRO ALVES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'CATU' => [
@@ -1038,7 +1038,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'GAVIÃO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'GENTIO DO OURO' => [
@@ -1106,7 +1106,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'IGUAÍ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'ILHÉUS' => [
@@ -1158,7 +1158,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'ITAETÉ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'ITAGI' => [
@@ -1254,11 +1254,11 @@ return [
                     'certidao' => 118.78,
                 ],
                 'JAGUARARI' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'JAGUARIPE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'JEQUIÉ' => [
@@ -1438,7 +1438,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'OLIVEIRA DOS BREJINHOS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'PALMAS DE MONTE ALTO' => [
@@ -1446,7 +1446,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'PALMEIRAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'PARAMIRIM' => [
@@ -1466,7 +1466,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'PE DE SERRA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'PIATA' => [
@@ -1506,7 +1506,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'POTIRAGUA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'PRADO' => [
@@ -1526,7 +1526,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'QUIXABEIRA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 121.65,
                 ],
                 'REMANSO' => [
@@ -1598,7 +1598,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'SANTA RITA DE CASSIA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'SANTA TERESINHA' => [
@@ -1606,7 +1606,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'SANTALUZ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'SANTANA' => [
@@ -1630,7 +1630,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'SAO DOMINGOS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'SÃO FELIPE' => [
@@ -1662,7 +1662,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'SAPEAÇU' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'SATIRO DIAS' => [
@@ -1706,7 +1706,7 @@ return [
                     'certidao' => 118.78,
                 ],
                 'SOBRADINHO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 118.78,
                 ],
                 'SOUTO SOARES' => [
@@ -1819,744 +1819,744 @@ return [
             'medido_em' => '2026-09-25',
             'municipios' => [
                 'ABAIARA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'ACARAPE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ACARAU' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ACOPIARA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'AIUABA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ALCÂNTARAS' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ALTANEIRA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ALTO SANTO' => [
                     'visualizacao' => 12.54,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'AMONTADA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ANTONINA DO NORTE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'APUIARÉS' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'AQUIRAZ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ARACATI' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'ARACOIABA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'ARARENDÁ' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'ARARIPE' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ARATUBA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ARNEIROZ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ASSARE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'AURORA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BAIXIO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'BANABUIÚ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BARBALHA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BARREIRA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BARRO' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BARROQUINHA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BATURITÉ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BEBERIBE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BELA CRUZ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BOA VIAGEM' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BREJO SANTO' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CAMOCIM' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CAMPOS SALES' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CANINDÉ' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CAPISTRANO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CARIDADE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CARIRE' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CARIRIAÇU' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CARIÚS' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CARNAUBAL' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CASCAVEL' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CATARINA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CATUNDA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CAUCAIA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CEDRO' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CHAVAL' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CHORO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CHOROZINHO' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'COREAÚ' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CRATEÚS' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CRATO' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CROATA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CRUZ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'DEPUTADO IRAPUAN PINHEIRO' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ERERE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'EUSÉBIO' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FARIAS BRITO' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FORQUILHA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FORTALEZA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FORTIM' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FRECHEIRINHA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GENERAL SAMPAIO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'GRAÇA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'GRANJA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GRANJEIRO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'GROAÍRAS' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'GUAIÚBA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'GUARACIABA DO NORTE' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GUARAMIRANGA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'HIDROLÂNDIA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'HORIZONTE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IBARETAMA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'IBIAPINA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IBICUITINGA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'ICAPUI' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ICÓ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IGUATU' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'INDEPENDENCIA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IPAPORANGA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IPAUMIRIM' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IPU' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IPUEIRAS' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'IRACEMA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IRAUÇUBA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ITAIÇABA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ITAITINGA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ITAPAJÉ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ITAPIPOCA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ITAPIUNA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'ITAREMA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ITATIRA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'JAGUARETAMA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'JAGUARIBARA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'JAGUARIBE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JAGUARUANA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JARDIM' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JATI' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JIJOCA DE JERICOACOARA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JUAZEIRO DO NORTE' => [
                     'visualizacao' => 12.43,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JUCÁS' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LAVRAS DA MANGABEIRA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LIMOEIRO DO NORTE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MADALENA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MARACANAÚ' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MARANGUAPE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MARCO' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MARTINÓPOLE' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'MASSAPE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MAURITI' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MERUOCA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MILAGRES' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'MILHÃ' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'MIRAÍMA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'MISSÃO VELHA' => [
                     'visualizacao' => 12.65,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MOMBAÇA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MONSENHOR TABOSA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'MORADA NOVA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MORAÚJO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'MORRINHOS' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MUCAMBO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'MULUNGU' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'NOVA OLINDA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'NOVA RUSSAS' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'NOVO ORIENTE' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'OCARA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'ORÓS' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PACAJUS' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PACATUBA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PACOTI' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PACUJÁ' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PALHANO' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PALMÁCIA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PARACURU' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PARAIPABA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PARAMBU' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PARAMOTI' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'PEDRA BRANCA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PENAFORTE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PENTECOSTE' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PEREIRO' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PINDORETAMA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PIQUET CARNEIRO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'PIRES FERREIRA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PORANGA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PORTEIRAS' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'POTENGI' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'POTIRETAMA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'QUITERIANÓPOLIS' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'QUIXADÁ' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'QUIXELÔ' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'QUIXERAMOBIM' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'QUIXERE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'REDENÇÃO' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'RERIUTABA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'RUSSAS' => [
                     'visualizacao' => 12.54,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SABOEIRO' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SALITRE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTA QUITÉRIA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTANA DO ACARAÚ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTANA DO CARIRI' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SÃO BENEDITO' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SÃO GONÇALO DO AMARANTE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SÃO JOÃO DO JAGUARIBE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SÃO LUÍS DO CURU' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'SENADOR POMPEU' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SENADOR SA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'SOBRAL - 02º OFICIO DA 1º ZONA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SOBRAL - 04º OFICIO DA 2º ZONA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SOLONOPOLE' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TABULEIRO DO NORTE' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TAMBORIL' => [
                     'visualizacao' => 12.83,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TARRAFAS' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TAUA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TEJUÇUOCA' => [
                     'visualizacao' => 12.54,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TIANGUÁ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TRAIRI' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TURURU' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'UBAJARA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'UMARI' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'UMIRIM' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'URUBURETAMA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'URUOCA' => [
                     'visualizacao' => 12.75,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'VARJOTA' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'VARZEA ALEGRE' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'VIÇOSA DO CEARÁ' => [
                     'visualizacao' => 12.22,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
             ],
         ],
@@ -2986,11 +2986,11 @@ return [
                     'certidao' => 139.93,
                 ],
                 'ARAGARCAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 135.29,
                 ],
                 'ARAGOIANIA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 139.93,
                 ],
                 'ARENOPOLIS' => [
@@ -3006,7 +3006,7 @@ return [
                     'certidao' => 138.07,
                 ],
                 'AVELINOPOLIS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 137.61,
                 ],
                 'BALIZA' => [
@@ -3294,7 +3294,7 @@ return [
                     'certidao' => 139.35,
                 ],
                 'GUARANI DE GOIÁS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 135.29,
                 ],
                 'GUARINOS' => [
@@ -3876,839 +3876,839 @@ return [
             'municipios' => [
                 'AÇAILÂNDIA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'AFONSO CUNHA' => [
                     'visualizacao' => 35.66,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ÁGUA DOCE DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ALCÂNTARA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ALDEIAS ALTAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ALTAMIRA DO MARANHÃO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ALTO ALEGRE DO MARANHÃO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ALTO ALEGRE DO PINDARÉ' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ALTO PARNAIBA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'AMAPÁ DO MARANHÃO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'AMARANTE DO MARANHÃO' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ANAJATUBA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ANAPURUS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'APICUM-ACU' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ARAGUANA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ARAIOSES' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ARAME' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ARARI' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'AXIXA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BACABAL' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BACABEIRA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BACURI' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BALSAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BARAO DE GRAJAU' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BARRA DO CORDA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BARREIRINHAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BELA VISTA DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BENEDITO LEITE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BEQUIMAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BERNARDO DO MEARIM' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BOA VISTA DO GURUPI' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BOM JARDIM' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BOM JESUS DAS SELVAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BOM LUGAR' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BREJO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BREJO DE AREIA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BURITI' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BURITI BRAVO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BURITICUPU' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BURITIRANA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CACHOEIRA GRANDE' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CAJAPIO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CAJARI' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CAMPESTRE DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CANDIDO MENDES' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CANTANHEDE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CAPINZAL DO NORTE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CAROLINA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CARUTAPERA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CAXIAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CEDRAL' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'CENTRO DO GUILHERME' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CENTRO NOVO DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CHAPADINHA' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CIDELANDIA' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CODO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'COELHO NETO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'COLINAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CONCEICAO DO LAGO-ACU' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'COROATA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CURURUPU' => [
                     'visualizacao' => 34.57,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'DAVINOPOLIS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'DOM PEDRO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'DUQUE BACELAR' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ESPERANTINOPOLIS' => [
                     'visualizacao' => 34.57,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ESTREITO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FEIRA NOVA DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FERNANDO FALCAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FORMOSA DA SERRA NEGRA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FORTALEZA DOS NOGUEIRAS' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'FORTUNA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GODOFREDO VIANA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'GONCALVES DIAS' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'GOVERNADOR ARCHER' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GOVERNADOR EDISON LOBAO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'GOVERNADOR EUGENIO BARROS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GOVERNADOR LUIZ ROCHA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GOVERNADOR NEWTON BELLO' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GOVERNADOR NUNES FREIRE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GRACA ARANHA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GRAJAU' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'GUIMARAES' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'HUMBERTO DE CAMPOS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ICATU' => [
                     'visualizacao' => 35.66,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IGARAPE DO MEIO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IGARAPE GRANDE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'IMPERATRIZ' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'ITAIPAVA DO GRAJAU' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ITAPECURU MIRIM' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ITINGA DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JATOBA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JENIPAPO DOS VIEIRAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JOAO LISBOA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JOSELANDIA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'JUNCO DO MARANHAO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'LAGO DA PEDRA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LAGO DO JUNCO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LAGO DOS RODRIGUES' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LAGO VERDE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LAGOA DO MATO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LAGOA GRANDE DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LAJEADO NOVO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LIMA CAMPOS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'LORETO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MAGALHAES DE ALMEIDA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MARACACUME' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MARAJA DO SENA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MARANHAOZINHO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MATA ROMA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MATINHA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MATOES' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MATOES DO NORTE' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MILAGRES DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MIRADOR' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MIRANDA DO NORTE' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'MIRINZAL' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'MONCAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MONTES ALTOS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MORROS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'NINA RODRIGUES' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'NOVA COLINAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'NOVA IORQUE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'NOVA OLINDA DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'OLHO DAGUA DAS CUNHAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'OLINDA NOVA DO MARANHÃO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PACO DO LUMIAR' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PALMEIRANDIA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PARAIBANO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PARNARAMA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PASSAGEM FRANCA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PASTOS BONS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PAULINO NEVES' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'PAULO RAMOS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PEDREIRAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PEDRO DO ROSARIO' => [
                     'visualizacao' => 35.66,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PENALVA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'PERI MIRIM' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PERITORO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PINDARÉ-MIRIM' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PINHEIRO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PIO XII' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PIRAPEMAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'POCAO DE PEDRAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PORTO FRANCO' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PRESIDENTE DUTRA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PRESIDENTE JUSCELINO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PRESIDENTE MEDICI' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'PRESIDENTE SARNEY' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PRESIDENTE VARGAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PRIMEIRA CRUZ' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'RAPOSA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'RIACHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'RIBAMAR FIQUENE' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ROSARIO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAMBAIBA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTA FILOMENA DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTA HELENA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTA INES' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTA LUZIA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTA LUZIA DO PARUA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTA QUITERIA DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTA RITA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTANA DO MARANHAO' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'SANTO AMARO DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SANTO ANTONIO DOS LOPES' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO BENEDITO DO RIO PRETO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO BENTO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO BERNARDO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO DOMINGOS DO AZEITAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO DOMINGOS DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO FELIX DE BALSAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO FRANCISCO DO BREJAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO FRANCISCO DO MARANHAO' => [
                     'visualizacao' => 35.66,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO JOAO BATISTA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO JOAO DO CARU' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO JOAO DO PARAISO' => [
                     'visualizacao' => 35.66,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO JOAO DO SOTER' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO JOAO DOS PATOS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO JOSE DE RIBAMAR' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO JOSE DOS BASILIOS' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'SÃO LUÍS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO LUIS GONZAGA DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO MATEUS DO MARANHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO PEDRO DA AGUA BRANCA' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO PEDRO DOS CRENTES' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO RAIMUNDO DAS MANGABEIRAS' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO VICENTE FERRER' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'SATUBINHA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SENADOR ALEXANDRE COSTA' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SENADOR LA ROCQUE' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SITIO NOVO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SUCUPIRA DO NORTE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SUCUPIRA DO RIACHAO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TASSO FRAGOSO' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TIMBIRAS' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TIMON' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TRIZIDELA DO VALE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TUFILANDIA' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'TUNTUM' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TURIACU' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TURILANDIA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'TUTOIA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'URBANO SANTOS' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'VARGEM GRANDE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'VIANA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'VILA NOVA DOS MARTIRIOS' => [
                     'visualizacao' => 35.48,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'VITORIA DO MEARIM' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'VITORINO FREIRE' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'ZE DOCA' => [
                     'visualizacao' => 33.96,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
             ],
         ],
@@ -6234,7 +6234,7 @@ return [
                     'certidao' => 74.95,
                 ],
                 'COMODORO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 74.95,
                 ],
                 'COTRIGUAÇU' => [
@@ -6559,7 +6559,7 @@ return [
                     'certidao' => 64.75,
                 ],
                 'CAMETA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 67.92,
                 ],
                 'CANAÃ DOS CARAJÁS' => [
@@ -6595,7 +6595,7 @@ return [
                     'certidao' => 67.99,
                 ],
                 'CURRALINHO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 64.75,
                 ],
                 'CURUÇA' => [
@@ -6667,7 +6667,7 @@ return [
                     'certidao' => 67.36,
                 ],
                 'LIMOEIRO DO AJURU' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 67.92,
                 ],
                 'MÃE DO RIO' => [
@@ -6679,7 +6679,7 @@ return [
                     'certidao' => 67.92,
                 ],
                 'MARACANÃ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 64.75,
                 ],
                 'MARAPANIM' => [
@@ -6699,7 +6699,7 @@ return [
                     'certidao' => 64.75,
                 ],
                 'MOCAJUBA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 64.75,
                 ],
                 'MOJU' => [
@@ -6707,7 +6707,7 @@ return [
                     'certidao' => 67.99,
                 ],
                 'MONTE ALEGRE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 67.99,
                 ],
                 'MUANA' => [
@@ -6715,7 +6715,7 @@ return [
                     'certidao' => 64.75,
                 ],
                 'NOVA TIMBOTEUA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 64.75,
                 ],
                 'NOVO PROGRESSO' => [
@@ -6735,7 +6735,7 @@ return [
                     'certidao' => 64.75,
                 ],
                 'ORIXIMINA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 64.75,
                 ],
                 'OUREM' => [
@@ -6871,7 +6871,7 @@ return [
                     'certidao' => 64.75,
                 ],
                 'SENADOR JOSÉ PORFIRIO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 67.99,
                 ],
                 'SOURE' => [
@@ -6932,7 +6932,7 @@ return [
                     'certidao' => 173.8,
                 ],
                 'ALAGOA GRANDE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 177.35,
                 ],
                 'ALAGOA NOVA' => [
@@ -6940,7 +6940,7 @@ return [
                     'certidao' => 173.8,
                 ],
                 'ALAGOINHA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'ALHANDRA' => [
@@ -6992,7 +6992,7 @@ return [
                     'certidao' => 180.9,
                 ],
                 'BREJO DO CRUZ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'CAAPORA' => [
@@ -7000,7 +7000,7 @@ return [
                     'certidao' => 180.9,
                 ],
                 'CABACEIRAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'CABEDELO' => [
@@ -7028,7 +7028,7 @@ return [
                     'certidao' => 179.48,
                 ],
                 'CONCEICAO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'COREMAS' => [
@@ -7108,7 +7108,7 @@ return [
                     'certidao' => 173.8,
                 ],
                 'PEDRAS DE FOGO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'PIANCÓ' => [
@@ -7124,7 +7124,7 @@ return [
                     'certidao' => 173.8,
                 ],
                 'PILÕES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'PIRPIRITUBA' => [
@@ -7156,7 +7156,7 @@ return [
                     'certidao' => 173.8,
                 ],
                 'RIO TINTO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'SANTA LUZIA' => [
@@ -7168,7 +7168,7 @@ return [
                     'certidao' => 180.9,
                 ],
                 'SANTANA DOS GARROTES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 182.49,
                 ],
                 'SÃO BENTO' => [
@@ -7184,7 +7184,7 @@ return [
                     'certidao' => 178.06,
                 ],
                 'SAO JOSE DE PIRANHAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'SAO MAMEDE' => [
@@ -7196,7 +7196,7 @@ return [
                     'certidao' => 173.8,
                 ],
                 'SERRA BRANCA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'SERRARIA' => [
@@ -7208,7 +7208,7 @@ return [
                     'certidao' => 173.8,
                 ],
                 'SOLEDADE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 173.8,
                 ],
                 'SOUSA' => [
@@ -7253,7 +7253,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'AGRESTINA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'AGUA PRETA' => [
@@ -7265,7 +7265,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'ALAGOINHA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'ALIANÇA' => [
@@ -7273,7 +7273,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'ALTINHO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'AMARAJI' => [
@@ -7285,7 +7285,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'ARAÇOIABA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'ARARIPINA' => [
@@ -7297,7 +7297,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'BARRA DE GUABIRABA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'BARREIROS' => [
@@ -7317,7 +7317,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'BETÂNIA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.77,
                 ],
                 'BEZERROS' => [
@@ -7333,7 +7333,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'BOM JARDIM' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.64,
                 ],
                 'BONITO' => [
@@ -7345,7 +7345,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'BREJINHO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'BREJO DA MADRE DE DEUS' => [
@@ -7373,11 +7373,11 @@ return [
                     'certidao' => 62.52,
                 ],
                 'CAETES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'CALÇADO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'CALUMBI' => [
@@ -7429,7 +7429,7 @@ return [
                     'certidao' => 60.08,
                 ],
                 'CEDRO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'CHA DE ALEGRIA' => [
@@ -7449,11 +7449,11 @@ return [
                     'certidao' => 62.52,
                 ],
                 'CORTÊS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'CUMARU' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'CUPIRA' => [
@@ -7505,7 +7505,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'GLÓRIA DO GOITÁ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'GOIANA' => [
@@ -7529,7 +7529,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'IBIRAJUBA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'IGARASSU' => [
@@ -7549,7 +7549,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'INGAZEIRA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'IPOJUCA' => [
@@ -7573,7 +7573,7 @@ return [
                     'certidao' => 60.08,
                 ],
                 'ITAPETIM' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'ITAPISSUMA' => [
@@ -7589,15 +7589,15 @@ return [
                     'certidao' => 62.52,
                 ],
                 'JAQUEIRA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'JATAÚBA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 61.06,
                 ],
                 'JATOBÁ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 63.08,
                 ],
                 'JOÃO ALFREDO' => [
@@ -7609,7 +7609,7 @@ return [
                     'certidao' => 60.08,
                 ],
                 'JUCATI' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 63.08,
                 ],
                 'JUPI' => [
@@ -7617,7 +7617,7 @@ return [
                     'certidao' => 63.08,
                 ],
                 'JUREMA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'LAGOA DE ITAENGA' => [
@@ -7633,7 +7633,7 @@ return [
                     'certidao' => 60.08,
                 ],
                 'LAGOA DOS GATOS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'LAGOA GRANDE' => [
@@ -7661,7 +7661,7 @@ return [
                     'certidao' => 60.08,
                 ],
                 'MARAIAL' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'MIRANDIBA' => [
@@ -7709,11 +7709,11 @@ return [
                     'certidao' => 62.03,
                 ],
                 'PARANATAMA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'PARNAMIRIM' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'PASSIRA' => [
@@ -7729,7 +7729,7 @@ return [
                     'certidao' => 61.06,
                 ],
                 'PEDRA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'PESQUEIRA' => [
@@ -7745,7 +7745,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'POÇÃO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'POMBOS' => [
@@ -7753,11 +7753,11 @@ return [
                     'certidao' => 62.52,
                 ],
                 'PRIMAVERA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'QUIPAPÁ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'QUIXABA' => [
@@ -7769,7 +7769,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'RIACHO DAS ALMAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'RIBEIRAO' => [
@@ -7801,12 +7801,12 @@ return [
                     'certidao' => 60.08,
                 ],
                 'SANTA CRUZ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'SANTA CRUZ DA BAIXA VERDE' => [
-                    'visualizacao' => NULL,
-                    'certidao' => NULL,
+                    'visualizacao' => null,
+                    'certidao' => null,
                 ],
                 'SANTA CRUZ DO CAPIBARIBE' => [
                     'visualizacao' => 18.02,
@@ -7825,11 +7825,11 @@ return [
                     'certidao' => 62.52,
                 ],
                 'SANTA TEREZINHA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'SAO BENEDITO DO SUL' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'SÃO BENTO DO UNA' => [
@@ -7837,7 +7837,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'SÃO CAETANO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 63.08,
                 ],
                 'SÃO JOÃO' => [
@@ -7845,7 +7845,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'SAO JOAQUIM DO MONTE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.08,
                 ],
                 'SÃO JOSÉ DA COROA GRANDE' => [
@@ -7865,7 +7865,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'SÃO VICENTE FERRER' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 63.08,
                 ],
                 'SERRA TALHADA' => [
@@ -7873,7 +7873,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'SERRITA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'SERTÂNIA' => [
@@ -7933,7 +7933,7 @@ return [
                     'certidao' => 62.52,
                 ],
                 'TRINDADE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 62.52,
                 ],
                 'TRIUNFO' => [
@@ -8022,7 +8022,7 @@ return [
                     'certidao' => 51.98,
                 ],
                 'ARRAIAL' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 51.98,
                 ],
                 'AVELINO LOPES' => [
@@ -8074,7 +8074,7 @@ return [
                     'certidao' => 51.98,
                 ],
                 'BOQUEIRÃO DO PIAUÍ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 51.98,
                 ],
                 'BRASILEIRA' => [
@@ -8142,7 +8142,7 @@ return [
                     'certidao' => 51.98,
                 ],
                 'CRISTALANDIA DO PIAUI' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 51.98,
                 ],
                 'CRISTINO CASTRO' => [
@@ -8178,7 +8178,7 @@ return [
                     'certidao' => 51.98,
                 ],
                 'ELESBAO VELOSO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 51.98,
                 ],
                 'ELISEU MARTINS' => [
@@ -8238,7 +8238,7 @@ return [
                     'certidao' => 51.98,
                 ],
                 'JAICOS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 51.98,
                 ],
                 'JERUMENHA' => [
@@ -8298,12 +8298,12 @@ return [
                     'certidao' => 53.97,
                 ],
                 'MIGUEL LEAO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 51.98,
                 ],
                 'MONSENHOR GIL' => [
                     'visualizacao' => 31.5,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MONSENHOR HIPOLITO' => [
                     'visualizacao' => 31.5,
@@ -8322,7 +8322,7 @@ return [
                     'certidao' => 51.98,
                 ],
                 'NOSSA SENHORA DOS REMEDIOS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 51.98,
                 ],
                 'NOVO ORIENTE DO PIAUI' => [
@@ -9665,7 +9665,7 @@ return [
                     'certidao' => 149.84,
                 ],
                 'AREZ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'BAÍA FORMOSA' => [
@@ -9677,7 +9677,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'BARCELONA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'BENTO FERNANDES' => [
@@ -9685,7 +9685,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'BOA SAÚDE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'BODÓ' => [
@@ -9717,7 +9717,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'CAMPO REDONDO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'CANGUARETAMA' => [
@@ -9725,11 +9725,11 @@ return [
                     'certidao' => 143.64,
                 ],
                 'CARAÚBAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'CARNAÚBA DOS DANTAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'CARNAUBAIS' => [
@@ -9745,7 +9745,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'CORONEL EZEQUIEL' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'CORONEL JOÃO PESSOA' => [
@@ -9757,7 +9757,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'CURRAIS NOVOS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'DOUTOR SEVERIANO' => [
@@ -9785,7 +9785,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'FERNANDO PEDROZA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'FLORÂNIA' => [
@@ -9793,7 +9793,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'FRANCISCO DANTAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'FRUTUOSO GOMES' => [
@@ -9801,7 +9801,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'GALINHOS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'GOIANINHA' => [
@@ -9833,7 +9833,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'ITAÚ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'JAÇANÃ' => [
@@ -9849,7 +9849,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'JAPI' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'JARDIM DE ANGICOS' => [
@@ -9857,7 +9857,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'JARDIM DE PIRANHAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'JARDIM DO SERIDÓ' => [
@@ -9869,11 +9869,11 @@ return [
                     'certidao' => 143.64,
                 ],
                 'JOÃO DIAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'JOSÉ DA PENHA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'JUCURUTU' => [
@@ -9881,7 +9881,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'JUNDIÁ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'LAGOA D ANTA' => [
@@ -9889,11 +9889,11 @@ return [
                     'certidao' => 143.64,
                 ],
                 'LAGOA DE PEDRAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'LAGOA DE VELHOS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 149.84,
                 ],
                 'LAGOA NOVA' => [
@@ -9905,11 +9905,11 @@ return [
                     'certidao' => 142.7,
                 ],
                 'LAJES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'LAJES PINTADAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'LUCRÉCIA' => [
@@ -9917,7 +9917,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'LUIS GOMES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'MACAÍBA' => [
@@ -9925,15 +9925,15 @@ return [
                     'certidao' => 143.64,
                 ],
                 'MACAU' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'MAJOR SALES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'MARCELINO VIEIRA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'MARTINS' => [
@@ -9945,7 +9945,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'MESSIAS TARGINO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.45,
                 ],
                 'MONTANHAS' => [
@@ -9985,15 +9985,15 @@ return [
                     'certidao' => 143.64,
                 ],
                 'OLHO D ÁGUA DO BORGES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'OURO BRANCO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'PARANÁ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'PARAÚ' => [
@@ -10037,11 +10037,11 @@ return [
                     'certidao' => 143.64,
                 ],
                 'PEDRO AVELINO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'PEDRO VELHO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'PENDÊNCIAS' => [
@@ -10049,11 +10049,11 @@ return [
                     'certidao' => 142.7,
                 ],
                 'PILÕES' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'POÇO BRANCO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'PORTALEGRE' => [
@@ -10061,7 +10061,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'PORTO DO MANGUE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'PUREZA' => [
@@ -10073,7 +10073,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'RAFAEL GODEIRO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'RIACHO DA CRUZ' => [
@@ -10129,7 +10129,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'SÃO FERNANDO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'SÃO FRANCISCO DO OESTE' => [
@@ -10169,7 +10169,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'SÃO PEDRO' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'SÃO RAFAEL' => [
@@ -10177,7 +10177,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'SÃO TOMÉ' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'SÃO VICENTE' => [
@@ -10193,7 +10193,7 @@ return [
                     'certidao' => 142.7,
                 ],
                 'SERRA CAIADA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 143.64,
                 ],
                 'SERRA DE SÃO BENTO' => [
@@ -10253,7 +10253,7 @@ return [
                     'certidao' => 143.64,
                 ],
                 'TIMBAÚBA DOS BATISTAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 142.7,
                 ],
                 'TOUROS' => [
@@ -10400,35 +10400,35 @@ return [
             'municipios' => [
                 'ALTO ALEGRE' => [
                     'visualizacao' => 10.69,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BOA VISTA' => [
                     'visualizacao' => 10.69,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'BONFIM' => [
                     'visualizacao' => 10.29,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'CARACARAI' => [
                     'visualizacao' => 10.8,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'MUCAJAI' => [
                     'visualizacao' => 10.69,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'PACARAIMA' => [
                     'visualizacao' => 10.8,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'RORAINOPOLIS' => [
                     'visualizacao' => 10.69,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
                 'SAO LUIZ' => [
                     'visualizacao' => 10.69,
-                    'certidao' => NULL,
+                    'certidao' => null,
                 ],
             ],
         ],
@@ -10968,7 +10968,7 @@ return [
                     'certidao' => 82.38,
                 ],
                 'PAVERAMA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 83.07,
                 ],
                 'PEDRO OSÓRIO' => [
@@ -11934,7 +11934,7 @@ return [
                     'certidao' => 76.42,
                 ],
                 'SIMÃO DIAS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 76.42,
                 ],
                 'TOBIAS BARRETO' => [
@@ -11942,7 +11942,7 @@ return [
                     'certidao' => 76.42,
                 ],
                 'UMBAÚBA' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 76.42,
                 ],
             ],
@@ -13184,7 +13184,7 @@ return [
                     'certidao' => 60.59,
                 ],
                 'BURITI DO TOCANTINS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 59.01,
                 ],
                 'CACHOEIRINHA' => [
@@ -13460,7 +13460,7 @@ return [
                     'certidao' => 60.59,
                 ],
                 'PIRAQUE' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.59,
                 ],
                 'PIUM' => [
@@ -13596,7 +13596,7 @@ return [
                     'certidao' => 60.59,
                 ],
                 'TOCANTINOPOLIS' => [
-                    'visualizacao' => NULL,
+                    'visualizacao' => null,
                     'certidao' => 60.59,
                 ],
                 'TUPIRAMA' => [

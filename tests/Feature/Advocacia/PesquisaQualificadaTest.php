@@ -300,3 +300,13 @@ it('depois da fase de envio, só com prova do robô o valor volta', function () 
         ->and(app(Q::class)->estornarSemAto($p->fresh(), 'NAO_ENVIADO', comProva: true))->toBeTrue()
         ->and($p->fresh()->estado)->toBe(CertidaoPedido::FALHOU);
 });
+
+// Desconto por volume no mês (07/12/2026): a qualificada confirmada ocupa uma posição no contador do cartório.
+it('volume: confirmar a qualificada registra a posição', function () {
+    $u = pqDono();
+    $p = pqCotada($u);
+    $a = app(Q::class)->confirmar($p, $u, $p->correlacao['versao']);
+
+    expect(\App\Models\FranquiaConsumoRegistro::find($a->correlacao['volume_registro_id'] ?? 0)?->eixo)
+        ->toBe(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO);
+});
