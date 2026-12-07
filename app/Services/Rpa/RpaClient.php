@@ -97,6 +97,24 @@ class RpaClient
     ];
 
     /**
+     * 🔴 Recusa de "ocupado": o nó atende um pedido por vez e recusa o segundo ANTES de fazer
+     * qualquer coisa (sem navegar, sem captcha, sem custo). Não é falha: é fila. `chamar()` espera a
+     * vez e repete, até `rpa.ocupado.espera_maxima_segundos` (07/12/2026, depois do caso Caio: três
+     * certidões do TJES pedidas juntas faziam a terceira voltar como erro ao cliente).
+     *
+     * Robô novo que recuse por ocupado entra AQUI; o teste "todo código de ocupado que um robô
+     * devolve está na lista" varre `docker/` e fica vermelho se faltar.
+     */
+    public const CODIGOS_OCUPADO = [
+        'TJES_OCUPADO',
+        'WAF_OCUPADO',
+        'SIGEF_OCUPADO',
+        'SESSAO_OCUPADA',
+        'VISAO_SC_OCUPADA',
+        'OPERACAO_AL_OCUPADA',
+    ];
+
+    /**
      * Estados de MEIO de conversa que a rota devolve de propósito e o chamador sabe continuar.
      *
      * 🔴 Fora do `EstadoLeitura` porque não são leitura: não há veredito ainda. Sem esta lista o
@@ -1740,15 +1758,29 @@ class RpaClient
             return $this->falha('RPA_NAO_CONFIGURADO', 'RPA_TOKEN ausente, o container recusaria a chamada.');
         }
 
-        try {
-            $resposta = $metodo === 'get'
-                ? $this->http($timeout, $rota)->get($rota)
-                : $this->http($timeout, $rota)->post($rota, $corpo);
-        } catch (\Throwable $e) {
-            // Conexão recusada é o container fora do ar — situação operacional, não resultado.
-            Log::warning('RPA inalcançável', ['rota' => $rota, 'erro' => $e->getMessage()]);
+        // Nó ocupado com outro pedido: espera a vez em vez de devolver erro (ver `CODIGOS_OCUPADO`).
+        $prazo = microtime(true) + max(0, (int) config('rpa.ocupado.espera_maxima_segundos', 90));
+        $intervaloMs = max(0, (int) config('rpa.ocupado.intervalo_ms', 3000));
 
-            return $this->falha('RPA_INALCANCAVEL', $e->getMessage());
+        while (true) {
+            try {
+                $resposta = $metodo === 'get'
+                    ? $this->http($timeout, $rota)->get($rota)
+                    : $this->http($timeout, $rota)->post($rota, $corpo);
+            } catch (\Throwable $e) {
+                // Conexão recusada é o container fora do ar — situação operacional, não resultado.
+                Log::warning('RPA inalcançável', ['rota' => $rota, 'erro' => $e->getMessage()]);
+
+                return $this->falha('RPA_INALCANCAVEL', $e->getMessage());
+            }
+
+            $ocupado = in_array(((array) $resposta->json())['codigo'] ?? null, self::CODIGOS_OCUPADO, true);
+
+            if (! $ocupado || microtime(true) >= $prazo) {
+                break;
+            }
+
+            usleep($intervaloMs * 1000);
         }
 
         $json = $resposta->json();

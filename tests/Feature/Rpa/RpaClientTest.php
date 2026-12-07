@@ -469,3 +469,75 @@ it('imóvel na Central de Certidões do DUC manda o SQL para a rota da Central',
         && str_ends_with($req->url(), '/duc/imovel/central')
         && $req['sql'] === '00904701662');
 });
+
+/*
+ * 🔴 Fila, não recusa (07/12/2026, depois do caso Caio). Os nós de TJES, SIGEF, SEFAZ-PE/SP e
+ * SEFAZ-SC atendem um pedido por vez e recusam o segundo com `*_OCUPADO` ANTES de fazer qualquer
+ * coisa. Três certidões do TJES pedidas juntas (1º grau, cível e criminal de 2º grau) faziam a
+ * terceira voltar como erro ao cliente. Recusa antes de agir não custa nada: o cliente espera a vez.
+ */
+it('robô ocupado: espera a vez e repete a mesma chamada', function () {
+    config()->set('rpa.ocupado.intervalo_ms', 0);
+    Http::fake(['*/tjes/certidao' => Http::sequence()
+        ->push(['estado' => 'FALHA', 'codigo' => 'TJES_OCUPADO'], 409)
+        ->push(['estado' => 'FALHA', 'codigo' => 'TJES_OCUPADO'], 409)
+        ->push(['estado' => 'SUCESSO', 'numero' => 'ABC123'], 200)]);
+
+    $r = app(RpaClient::class)->tjesCertidao('63112970000107', 'EMPRESA TESTE');
+
+    expect($r['estado'])->toBe('SUCESSO')->and($r['numero'])->toBe('ABC123');
+    Http::assertSentCount(3);
+});
+
+it('robô ocupado além do prazo de espera: devolve a recusa', function () {
+    config()->set('rpa.ocupado.intervalo_ms', 0);
+    config()->set('rpa.ocupado.espera_maxima_segundos', 0);
+    Http::fake(['*/tjes/certidao' => Http::response(['estado' => 'FALHA', 'codigo' => 'TJES_OCUPADO'], 409)]);
+
+    $r = app(RpaClient::class)->tjesCertidao('63112970000107', 'EMPRESA TESTE');
+
+    expect($r['estado'])->toBe('FALHA')->and($r['codigo'])->toBe('TJES_OCUPADO');
+    Http::assertSentCount(1);
+});
+
+it('só repete a recusa de ocupado: outra falha volta na hora', function () {
+    config()->set('rpa.ocupado.intervalo_ms', 0);
+    Http::fake(['*/tjes/certidao' => Http::response(['estado' => 'FALHA', 'codigo' => 'CAPTCHA_VISIVEL'], 409)]);
+
+    $r = app(RpaClient::class)->tjesCertidao('63112970000107', 'EMPRESA TESTE');
+
+    expect($r['codigo'])->toBe('CAPTCHA_VISIVEL');
+    Http::assertSentCount(1);
+});
+
+/*
+ * Guarda contra a volta do defeito: robô novo que recuse por "ocupado" precisa estar na lista que o
+ * cliente espera, senão a recusa chega ao cliente como erro.
+ */
+it('todo código de ocupado que um robô devolve está na lista de espera do cliente', function () {
+    $raiz = base_path('docker');
+    expect(is_dir($raiz))->toBeTrue();
+
+    $achados = [];
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($raiz, FilesystemIterator::SKIP_DOTS));
+    foreach ($it as $arquivo) {
+        $caminho = $arquivo->getPathname();
+        if (str_contains($caminho, 'node_modules') || ! preg_match('/\.(m?js)$/', $caminho)) {
+            continue;
+        }
+        preg_match_all("/['\"]([A-Z][A-Z_]*_OCUPAD[OA])['\"]/", (string) file_get_contents($caminho), $m);
+        foreach ($m[1] as $codigo) {
+            $achados[$codigo] = $caminho;
+        }
+    }
+
+    // Não são fila: esperar não resolve. `DISPLAY_SP_JA_OCUPADO` é tela X presa de outro processo
+    // (estado inconsistente do nó); `MANTER_SP_ADIADO_OCUPADO` é log do keep-alive, nunca volta ao Laravel.
+    $naoSaoFila = ['DISPLAY_SP_JA_OCUPADO', 'MANTER_SP_ADIADO_OCUPADO'];
+    $achados = array_diff_key($achados, array_flip($naoSaoFila));
+
+    expect($achados)->not->toBe([]);
+    foreach ($achados as $codigo => $caminho) {
+        expect(RpaClient::CODIGOS_OCUPADO)->toContain($codigo);
+    }
+});
