@@ -132,6 +132,9 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'consultas.registradores.certidoes_tipo.fechadas' => []]);
     // Pesquisa nacional: API aberta junto com a tela (05/12/2026).
     config(['consultas.registradores.previa_nacional.habilitado' => true, 'consultas.registradores.previa_nacional.somente_admin' => false]);
+    // CND estadual AP (07/12/2026): o `pronta()` exige o endereço do atendente, que o `.env` de
+    // produção tem e o CI não.
+    config(['rpa.sefaz_ap.base_url' => 'http://rpa:3018']);
     // Monitor registral: API aberta junto com a tela (06/12/2026).
     config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
     // e-Protocolo: API aberta junto com a tela (07/12/2026).
@@ -172,10 +175,13 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-iptu',
         // A UNIFICADA: a UF é parâmetro, a cobertura é derivada do resolver (MG e RS).
         'cnd-estadual',
-        // Caminho NOSSO, faixa própria R$ 0,33 / R$ 0,19. As outras 11 UFs de caminho próprio
+        // Caminho NOSSO, faixa própria R$ 0,33 / R$ 0,19. As outras 10 UFs de caminho próprio
         // existem, respondem 404 ao cliente e aparecem na asserção de `somenteAdmin()` abaixo.
         'cnd-estadual-mg',
         'cnd-estadual-rs',
+        // 07/12/2026: AP, com PDF próprio emitido em 02/11 e atendente de pé. Aberta por ordem do
+        // Felipe com a revenda sem saldo; volume sustentado não medido.
+        'cnd-estadual-ap',
         // 🔴 BA, GO e MS abriram na NOITE de 10/11/2026, e a ordem aqui é a do registro no catálogo,
         // não a de abertura. Cada uma teve ato real ANTES do gate, no CNPJ da casa e R$ 0 de origem:
         // BA negativa 20265672231 (2,68 s), GO negativa 77624428 e MS negativa 210059/2026 — esta

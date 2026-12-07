@@ -964,9 +964,11 @@ $fontesPublicasValidadas = [
     // datacenter é reprovada ANTES da certidão, e os R$ 0,02 do token de reCAPTCHA foram gastos à toa.
     // Confirma a exigência de saída residencial; repetir do mesmo IP só queima token.
     // 'cnd_estadual_direta_pr',
-    // AP: Chromium/ATF, PDF negativo original conferido; implantação e demais desfechos pendentes.
-    // docs/provedores/sefaz-ap/README.md. Abertura das novas UFs continua conjunta.
-    // 'cnd_estadual_direta_ap',
+    // AP: ABERTA em 07/12/2026 por ordem do Felipe, com a InfoSimples sem saldo desde 02/12 (as UFs
+    // da revenda falhavam e estornavam). PDF negativo original conferido em 02/11, qualquer CNPJ,
+    // atendente `rpa:3018`; o `pronta()` também exige `rpa.sefaz_ap.base_url`, e o gate abre a API
+    // `cnd-estadual-ap` junto. Volume sustentado não medido. docs/provedores/sefaz-ap/README.md
+    'cnd_estadual_direta_ap',
     // PE: negativa de dívida ativa, inválida para licitação; só CNPJ próprio medido.
     // Provider/rota preparados; sessão contínua/terceiros pendentes. Abertura conjunta.
     // 'cnd_estadual_direta_pe',

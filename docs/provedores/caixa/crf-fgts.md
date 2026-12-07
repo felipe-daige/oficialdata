@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-06
+atualizado: 2026-12-07
 owner: OficialData
 tags: [rpa, crf-fgts, caixa, certidao, caminho-direto, custo-zero, proxy]
 ---
@@ -13,6 +13,11 @@ troca, por `consultas.crf_fgts_provider` (`infosimples` | `rpa_crf_fgts`), como 
 
 ## Estado
 
+- [ ] 🔴 **2026-12-07 — reteste grátis, sem alvo, com a InfoSimples sem saldo:** o ISP BR
+  (`200.234.132.153`, ativo até 05/01/2027 com renovação automática) e o IP direto da VPS recebem
+  da Azion o certificado PADRÃO dela (`CN=azion.com`), não o da Caixa: `ERR_TLS_CERT_ALTNAME_INVALID`
+  nos dois, com DNS conferido em 1.1.1.1/8.8.8.8. Nem chega à página do `403`. Segue valendo: só a
+  faixa UK passou. Religar = 1 IP ISP do Reino Unido.
 - [ ] 🔴 **2026-11-06,21h — o Azion recusa TAMBÉM o IP direto da VPS, e isso corrige a leitura de
   19h.** Mesma varredura, par honesto, com controle direto no mesmo contêiner: pelo ISP BR o Azion
   devolveu `403` citando *"Your IP **200.234.132.153**"* e **direto** devolveu `403` citando *"Your
