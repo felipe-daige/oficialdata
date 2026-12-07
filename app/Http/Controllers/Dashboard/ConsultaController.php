@@ -1942,6 +1942,11 @@ class ConsultaController extends Controller
             // fechou depois cai aqui, antes de cobrar) e a inscrição como está no carnê.
             'dados_pf.*.imovel_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
             'dados_pf.*.inscricao_imobiliaria' => ['nullable', 'string', 'max:40', 'regex:/^[\pL\d.\s\-–—\/]+$/u'],
+            // AVCB do imóvel: endereço DIGITADO. O número vai à busca da PM como está: letra ou
+            // "s/n" não acha nada e custa o captcha, então só dígitos.
+            'dados_pf.*.imovel_logradouro' => ['nullable', 'string', 'max:120', 'regex:/^[\pL\d\s.\'\-\/ºª°]+$/u'],
+            'dados_pf.*.imovel_numero' => ['nullable', 'string', 'max:6', 'regex:/^\d{1,6}$/'],
+            'dados_pf.*.imovel_cidade' => ['nullable', 'string', 'max:80', self::REGEX_MUNICIPIO],
             'dados_pf.*.cnd_estadual_ufs' => 'sometimes|array|min:1|max:27',
             'dados_pf.*.cnd_estadual_ufs.*' => ['required', 'string', \App\Support\Uf::regra()],
             // UUID da parcela SIGEF. Vem do dossiê de bens (nunca digitado) e é o que torna o
@@ -3813,6 +3818,11 @@ class ConsultaController extends Controller
             // fechou depois cai aqui, antes de cobrar) e a inscrição como está no carnê.
             'dados_pf.*.imovel_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
             'dados_pf.*.inscricao_imobiliaria' => ['nullable', 'string', 'max:40', 'regex:/^[\pL\d.\s\-–—\/]+$/u'],
+            // AVCB do imóvel: endereço DIGITADO. O número vai à busca da PM como está: letra ou
+            // "s/n" não acha nada e custa o captcha, então só dígitos.
+            'dados_pf.*.imovel_logradouro' => ['nullable', 'string', 'max:120', 'regex:/^[\pL\d\s.\'\-\/ºª°]+$/u'],
+            'dados_pf.*.imovel_numero' => ['nullable', 'string', 'max:6', 'regex:/^\d{1,6}$/'],
+            'dados_pf.*.imovel_cidade' => ['nullable', 'string', 'max:80', self::REGEX_MUNICIPIO],
             'dados_pf.*.titulo_eleitoral' => ['nullable', 'string', 'max:20', 'regex:/^[\d\s.\-]*$/'],
             // Atestado de antecedentes da SSP-SP: gênero (a origem só tem os dois valores) e o
             // DOCUMENTO DE IDENTIDADE, em um dos dois ramos — RG + dígito + expedição, ou a data de
@@ -4120,6 +4130,11 @@ class ConsultaController extends Controller
                 // digitada; quem normaliza por sistema é `InscricaoImobiliaria`, dentro da fonte.
                 'imovel_prefeitura' => strtolower(trim((string) ($dadosPf['imovel_prefeitura'] ?? ''))),
                 'inscricao_imobiliaria' => trim(preg_replace('/\s+/', ' ', (string) ($dadosPf['inscricao_imobiliaria'] ?? '')) ?? ''),
+                // AVCB do imóvel: chaves PRÓPRIAS, nunca `logradouro`/`municipio`, que o cadastro da
+                // Receita reescreve no job com a sede (ver `AvcbImovelFonte`).
+                'imovel_logradouro' => trim(preg_replace('/\s+/', ' ', (string) ($dadosPf['imovel_logradouro'] ?? '')) ?? ''),
+                'imovel_numero' => trim((string) ($dadosPf['imovel_numero'] ?? '')),
+                'imovel_cidade' => trim((string) ($dadosPf['imovel_cidade'] ?? '')),
                 // CIB e NIRF são alfanuméricos na origem; o CAR carrega hífens que fazem parte da
                 // grafia — nenhum dos três pode ser reduzido a dígitos como o SQL.
                 'cib' => trim((string) ($dadosPf['cib'] ?? '')),
