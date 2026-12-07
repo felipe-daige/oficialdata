@@ -94,6 +94,14 @@ export class ServicoSp {
           iniciou = true;
           await writeFile(join(dir, 'ato-iniciado.json'), JSON.stringify(dados), { flag: 'wx', mode: 0o600 });
         } });
+        if (r.positiva) {
+          await writeFile(join(dir, 'resultado.json'), JSON.stringify({ resultado_origem: 'Positiva',
+            documento_base_origem: r.documento_base_origem, data_consulta_origem: r.data_consulta_origem }), { mode: 0o600 });
+          await unlink(marcador);await page.close().catch(() => {});page = null;
+          return { estado: 'POSITIVA', certidao_emitida: false, resultado_origem: 'Positiva',
+            motivo_origem: 'DEBITOS_VINCULADOS', documento_base_origem: r.documento_base_origem,
+            data_consulta_origem: r.data_consulta_origem, origem_respondeu: true, cliques_emitir: 1, cliques_baixar: 0 };
+        }
         await writeFile(join(dir, 'documento-original.pdf'), r.bytes, { flag: 'wx', mode: 0o600 });
         await writeFile(join(dir, 'resultado.json'), JSON.stringify({ sha256: r.sha256,
           documento_base_origem: r.documento_base_origem, data_emissao_origem: r.data_emissao_origem }), { mode: 0o600 });

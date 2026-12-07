@@ -1,6 +1,6 @@
 ---
 status: congelado
-atualizado: 2026-11-23
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -2452,3 +2452,17 @@ Sem emissão, sem login e sem tocar o SIDEB (domingo, fora da janela).
 para o IP do operador, como em `ferramentas/login-humano-vnc.sh`), conferir o SIDEB autenticado e
 emitir a Certidão Única do alvo do lote 1268. Rollback: restaurar a unit `.bak`, `daemon-reload`,
 reiniciar só o atendente.
+
+### 07/12/2026: Certidão Única consultada, resultado positiva
+
+Login humano por certificado no `:95`. A consulta saiu às 18h59 (a sessão das 14h20 já tinha
+caído pelo teto de 1 h) e o SIDEB respondeu `CertidaoEmitida?...&resultado=Positiva`: com débito
+vinculado ele não emite certidão nem oferece "Baixar eCND", e "Ver Débitos" só abre com procuração
+(MGP). O robô tratava qualquer retorno sem "Certidão emitida com sucesso" como indeterminado e
+travava SP com `ato-a-conferir.json`.
+
+Desde então `capturarSp` reconhece a positiva quando URL (`resultado`, `cnpj` = base do alvo,
+`dataHora`) e texto da origem concordam, e o serviço devolve `estado: POSITIVA`,
+`certidao_emitida: false`, `motivo_origem: DEBITOS_VINCULADOS`, sem PDF e sem `idConsultaPGE`;
+o marcador sai e o pedido fica `CONCLUIDO`. O Laravel (`SefazSpCertidaoProvider`) ainda só
+entende `SUCESSO` com PDF negativo: `POSITIVA` cai em `retry` sem veredito. Gate segue fechado.
