@@ -48,6 +48,8 @@
         codigo: function (v) { return String(v).replace(/[^a-zA-Z0-9.\-\/]/g, '').toUpperCase(); },
         // Nome de município: letras, espaço, hífen e apóstrofo. Dígito aqui é erro de digitação.
         municipio: function (v) { return String(v).replace(/[^a-zA-ZÀ-ÿ\s'\-]/g, '').replace(/\s{2,}/g, ' '); },
+        // Logradouro do imóvel (AVCB): letras, dígitos ("Rua 25 de Março"), ponto, hífen, barra e º.
+        logradouro: function (v) { return String(v).replace(/[^a-zA-ZÀ-ÿ0-9\s.'\-\/ºª°]/g, '').replace(/\s{2,}/g, ' '); },
         // Nome de pessoa: igual ao município mais o ponto (`Jr.`). Dígito num nome é sempre erro —
         // em geral um documento colado no campo errado.
         nome: function (v) { return String(v).replace(/[^a-zA-ZÀ-ÿ\s'\-\.]/g, '').replace(/\s{2,}/g, ' '); },
@@ -210,6 +212,10 @@
         // porque cada prefeitura tem o seu formato e a fonte normaliza por sistema.
         { chave: 'imovel_prefeitura', label: 'Cidade do imóvel', controle: 'lista' },
         { chave: 'inscricao_imobiliaria', label: 'Inscrição imobiliária (carnê do IPTU)', maxLength: 40, placeholder: 'Como no carnê do IPTU' },
+        // AVCB do imóvel: endereço DIGITADO (nunca o da Receita, que é a sede), só municípios de SP.
+        { chave: 'imovel_logradouro', label: 'Logradouro do imóvel', maxLength: 120, placeholder: 'Rua Alfredo Pujol', mascara: 'logradouro', largura: 'sm:col-span-2' },
+        { chave: 'imovel_numero', label: 'Número do imóvel', inputMode: 'numeric', maxLength: 6, placeholder: '930', mascara: 'digitos' },
+        { chave: 'imovel_cidade', label: 'Município do imóvel (SP)', maxLength: 80, placeholder: 'São Paulo', mascara: 'municipio' },
         // Certidão de Obra (CNO). O par vem SEMPRE do cliente — não derivamos nenhum dos dois do
         // SQL, da matrícula ou do CNPJ do incorporador.
         { chave: 'cno', label: 'CNO da obra', inputMode: 'numeric', maxLength: 16, placeholder: '00.000.00000/00', mascara: 'cno', valida: 'cno' },

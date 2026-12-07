@@ -96,10 +96,13 @@ class BombeirosSpProvider implements ConsultaProvider
         $candidatos = $this->candidatos($lista, $logradouro, $municipio);
 
         if ($candidatos === []) {
-            return new RespostaProvider('erro_participante', 200, ['_motivo' => 'logradouro_nao_localizado'],
+            // `fatal` com a origem tendo respondido, e não `erro_participante`: este NÃO estorna, e a
+            // frase promete o valor de volta. Com o endereço digitado (`avcb_imovel`) o nome errado é
+            // o caso comum; repetir dá o mesmo "não localizado", então também não retenta.
+            return new RespostaProvider('fatal', 200, ['_motivo' => 'logradouro_nao_localizado'],
                 "O logradouro \"{$logradouro}\" não foi localizado em {$municipio} na base do Corpo de Bombeiros. "
                 .'Confira o endereço do alvo. O valor volta ao seu saldo.',
-                billable: false, price: 0.0, origemRespondeu: true);
+                billable: false, price: 0.0, origemRespondeu: true, semRetentativa: true);
         }
 
         $tentativas = max(1, (int) config('consultas.providers.bombeiros_sp.tentativas_captcha', 3));

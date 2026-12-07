@@ -253,6 +253,7 @@ return [
         'ccc_ie',
         'jucesp_nire_socio',
         'pm_sp_licenca_bombeiros',
+        'avcb_imovel',
     ],
     'custo_max_ordinaria' => 0.10,
     'reserva_ordinaria' => 0.05,

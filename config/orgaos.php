@@ -1190,6 +1190,7 @@ return [
         'jucesp_nire_socio_direta' => 'jucesp',
         'anvisa_empresa' => 'anvisa',
         'pm_sp_licenca_bombeiros' => 'bombeiros_sp',
+        'avcb_imovel' => 'bombeiros_sp',
 
         // Auditoria de 28/11/2026 (Guia das APIs): fontes de tribunal que o catálogo e a API
         // mostravam SEM logo, embora a marca do tribunal já morasse aqui. `LogosFontesTest` trava.

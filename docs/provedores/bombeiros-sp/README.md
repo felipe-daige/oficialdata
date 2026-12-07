@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, origem, bombeiros-sp]
 ---
@@ -23,6 +23,9 @@ ser revenda, caminho próprio ou serviço assistido. Confira as substituições 
 concluir quem executa a consulta.
 
 Providers declarados no registry: `bombeiros_sp`.
+
+Chaves: `pm_sp_licenca_bombeiros` (endereço da sede pelo CNPJ) e `avcb_imovel` (endereço do
+imóvel digitado, PF e PJ, API `avcb-imovel-sp`; fechada até a prova real, 07/12/2026).
 
 ## Próximos passos e manutenção
 

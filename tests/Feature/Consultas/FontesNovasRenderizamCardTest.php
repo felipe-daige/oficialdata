@@ -136,6 +136,12 @@ dataset('fontes_novas', [
         'ocupacao' => 'Serviço profissional (D - 1)', 'bairro' => 'ITAIM BIBI',
         'endereco' => 'AVENIDA ENGENHEIRO LUIZ CARLOS BERRINI, 1376',
     ]]], 'AVCB Vigente'],
+    // Irmã por endereço digitado do imóvel (07/12/2026): mesmo envelope, chave própria.
+    'AVCB do imóvel' => ['avcb_imovel', ['data' => [[
+        'numero_licensa' => 'Nº 830671', 'tipo_licenca' => 'AVCB', 'situacao' => 'AVCB Vigente',
+        'ocupacao' => 'Residencial (A - 1)', 'bairro' => 'VILA MARIANA',
+        'endereco' => 'RUA ALFREDO PUJOL, 930',
+    ]]], 'AVCB Vigente'],
     // Áreas contaminadas da CETESB (DataGEO). O raw aqui é o do PROVIDER (JSON do WFS já
     // achatado), não o envelope InfoSimples — a origem é pública e gratuita.
     'CETESB áreas contaminadas' => ['cetesb_areas_contaminadas', [

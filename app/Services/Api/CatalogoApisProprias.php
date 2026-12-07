@@ -105,6 +105,8 @@ class CatalogoApisProprias
         // Ambiental: leitura estruturada de portal público, sem documento emitido.
         EspecificacaoCetesbLicenciamento::class,
         EspecificacaoCetesbAreasContaminadas::class,
+        // AVCB pelo endereço do imóvel (07/12/2026): fechada até a prova real.
+        EspecificacaoAvcbImovel::class,
         EspecificacaoSiamProcessos::class,
 
         // Rural: SICAR lido por nós (2026-10-20). `integravel()` de cada uma segue o provider da

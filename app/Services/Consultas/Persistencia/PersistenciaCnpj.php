@@ -125,6 +125,9 @@ class PersistenciaCnpj
             // Endereço do imóvel (AVCB da PM-SP): vem do cadastro no lote, então sem gravar aqui a
             // reconsulta da fonte cairia em INDISPONÍVEL.
             'logradouro', 'numero_endereco',
+            // Endereço DIGITADO do imóvel (`avcb_imovel`): sem gravar aqui, o reteste de um captcha
+            // recusado rodaria sem endereço e cairia em INDISPONÍVEL.
+            'imovel_logradouro', 'imovel_numero', 'imovel_cidade',
             // Identificadores de IMÓVEL. Ficaram de fora até 2026-08-21, quando o lote #354
             // (`registradores_matricula`, `605` de timeout) mostrou o preço: o resultado guardava
             // só `documento/nome/uf` do alvo, então "Pode pedir de novo quando quiser" significava

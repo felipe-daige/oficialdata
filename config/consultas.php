@@ -3688,6 +3688,8 @@ return [
         'jucesp_nire_socio_direta' => 'cadastrais',
         'anvisa_empresa' => 'cadastrais',
         'pm_sp_licenca_bombeiros' => 'cadastrais',
+        // Etapa do IMÓVEL: não depende do cadastro, o endereço é digitado (como a CND da obra).
+        'avcb_imovel' => 'imoveis',
         'sivisa_sp' => 'cadastrais',
         'car_demonstrativo' => 'cadastrais',
         'onr_mapa_registro' => 'cadastrais',
@@ -4279,6 +4281,7 @@ return [
         'jucesp_nire_socio_direta' => 'JUCESP: Empresas do sócio (busca inversa)',
         'anvisa_empresa' => 'ANVISA: Autorização de Funcionamento (AFE)',
         'pm_sp_licenca_bombeiros' => 'Bombeiros SP: AVCB/CLCB do endereço',
+        'avcb_imovel' => 'Bombeiros SP: AVCB/CLCB do imóvel',
         'sivisa_sp' => 'SIVISA-SP: Licença sanitária estadual',
         'car_demonstrativo' => 'CAR: Demonstrativo (Reserva Legal e APP)',
         // O nome diz a ENTRADA, não só a saída: a fonte só aceita `car` e CAR é Cadastro
@@ -5344,6 +5347,7 @@ return [
         'jucesp_nire_socio' => (float) env('CONSULTA_CREDITOS_JUCESP_NIRE_SOCIO', 1.00),
         'anvisa_empresa' => (float) env('CONSULTA_CREDITOS_ANVISA_EMPRESA', 1.00),
         'pm_sp_licenca_bombeiros' => (float) env('CONSULTA_CREDITOS_PM_SP_LICENCA_BOMBEIROS', 1.00),
+        'avcb_imovel' => (float) env('CONSULTA_CREDITOS_PM_SP_LICENCA_BOMBEIROS', 1.00),
         'sivisa_sp' => (float) env('CONSULTA_CREDITOS_SIVISA_SP', 1.00),
         'car_demonstrativo' => (float) env('CONSULTA_CREDITOS_CAR_DEMONSTRATIVO', 1.00),
         'onr_mapa_registro' => (float) env('CONSULTA_CREDITOS_ONR_MAPA_REGISTRO', 1.00),

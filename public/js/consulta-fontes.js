@@ -313,7 +313,8 @@
         // município a cada F5 era o custo; o cartório vai por ORDINAL e errar ali custa emolumento.
         var CAMPOS_RASCUNHO = ['imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
             'municipio', 'uf', 'comarca', 'municipio_sede', 'uf_sede', 'nire', 'cno', 'car', 'cib',
-            'nirf', 'codigo_imovel', 'sql', 'parcela_codigo', 'imovel_prefeitura', 'inscricao_imobiliaria'];
+            'nirf', 'codigo_imovel', 'sql', 'parcela_codigo', 'imovel_prefeitura', 'inscricao_imobiliaria',
+            'imovel_logradouro', 'imovel_numero', 'imovel_cidade'];
         var RASCUNHO_DADOS_TTL = 24 * 60 * 60 * 1000;
 
         function guardarDadosDoPiloto() {

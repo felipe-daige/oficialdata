@@ -105,7 +105,8 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
     // +15 na leva 3 (TJBA certidões 11, TJBA PJe 2, TJMT processos 1, PGE-SP 1);
     // -3 em 23/11/2026: TJMS cível, falência e inventários saíram do e-SAJ para o portal eproc.
     // 91 conferido em 05/12/2026, depois da separação por grau de 01/12 (TJMT processos: geral, 1º e 2º grau).
-    expect(count($fontes))->toBe(91);
+    // +1 em 07/12/2026: `avcb_imovel`, irmã por endereço digitado, no mesmo alvo do Bombeiros SP.
+    expect(count($fontes))->toBe(92);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -495,7 +496,7 @@ it('portas de certidão: cada alvo conhece as fontes do seu portal', function ()
         ->and($mapa['http_saj_tjal'])->toHaveCount(3)->not->toContain('certidao_tjsp_civel_direta')
         ->and($mapa['http_stj_certidao'])->toBe(['certidao_stj_direta'])
         ->and($mapa['http_cnj_improbidade'])->toBe(['improbidade'])
-        ->and($mapa['http_bombeiros_sp'])->toBe(['pm_sp_licenca_bombeiros'])
+        ->and($mapa['http_bombeiros_sp'])->toBe(['pm_sp_licenca_bombeiros', 'avcb_imovel'])
         ->and($mapa['http_cadin_sp'])->toBe(['pref_sp_cadin'])
         ->and($mapa['http_tjrs_certidao'])->toHaveCount(11);
 });
