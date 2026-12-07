@@ -81,7 +81,7 @@ class EspecificacaoCertidaoIptu extends EspecificacaoApiBase
 
     public function parametros(): array
     {
-        return [
+        return $this->comDocumentoOficial([
             [
                 'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
@@ -92,12 +92,12 @@ class EspecificacaoCertidaoIptu extends EspecificacaoApiBase
             ],
             $this->parametroCidade(),
             $this->parametroInscricao(),
-        ];
+        ], 'o PDF da certidão emitido pela prefeitura');
     }
 
     public function camposResposta(): array
     {
-        return [
+        return $this->comDocumentoUrl([
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => 'Negativa, Positiva com efeito de negativa ou Positiva, lido do documento. NAO_ENCONTRADA quando a prefeitura não conhece a inscrição.'],
             ['caminho' => 'emitida', 'tipo' => 'boolean', 'descricao' => 'Se a prefeitura emitiu documento. Há prefeitura que, com débito, recusa a emissão em vez de emitir positiva: aí volta `Positiva` com `emitida` falso e a frase dela em `mensagem`.'],
             ['caminho' => 'inscricao_imobiliaria', 'tipo' => 'string', 'descricao' => 'A inscrição como foi informada.'],
@@ -109,7 +109,7 @@ class EspecificacaoCertidaoIptu extends EspecificacaoApiBase
             ['caminho' => 'municipio', 'tipo' => 'string', 'descricao' => 'Município que emitiu.'],
             ['caminho' => 'uf', 'tipo' => 'string(2)', 'descricao' => 'UF do município.'],
             ['caminho' => 'consultado_em', 'tipo' => 'datetime', 'descricao' => 'Quando nós consultamos a prefeitura, em ISO-8601.'],
-        ];
+        ]);
     }
 
     public function exemploRequisicao(): array
@@ -118,6 +118,7 @@ class EspecificacaoCertidaoIptu extends EspecificacaoApiBase
             'cpf_cnpj' => '12345678000190',
             'imovel_prefeitura' => 'mg:belo-horizonte',
             'inscricao_imobiliaria' => '122085 005 0018',
+            'documento_oficial' => true,
         ];
     }
 
@@ -135,6 +136,7 @@ class EspecificacaoCertidaoIptu extends EspecificacaoApiBase
             'municipio' => 'Belo Horizonte',
             'uf' => 'MG',
             'consultado_em' => '2026-11-28T10:14:02-03:00',
+            'documento_url' => 'https://api.oficialdata.com.br/v1/consultas/4711/documento',
         ];
     }
 

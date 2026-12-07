@@ -70,7 +70,7 @@ it('a cidade da rota vence a do corpo', function () {
 
     expect(CamposDeAlvo::daRequisicao($request, $spec))
         ->toMatchArray(['imovel_prefeitura' => 'mg:belo-horizonte', 'inscricao_imobiliaria' => '122085 005 0018'])
-        ->and(array_column($spec->parametros(), 'nome'))->toBe(['cpf_cnpj', 'inscricao_imobiliaria']);
+        ->and(array_column($spec->parametros(), 'nome'))->toBe(['cpf_cnpj', 'inscricao_imobiliaria', 'documento_oficial']);
 });
 
 it('cidade que pede o código do imóvel diz isso no endpoint e na lista do geral', function () {
@@ -101,7 +101,7 @@ it('o geral representa a fonte e pede a cidade', function () {
     $geral = app(CatalogoApisProprias::class)->canonicas()['cnd_imovel_municipal'];
 
     expect($geral->slug())->toBe('certidao-iptu')
-        ->and(array_column($geral->parametros(), 'nome'))->toBe(['cpf_cnpj', 'imovel_prefeitura', 'inscricao_imobiliaria']);
+        ->and(array_column($geral->parametros(), 'nome'))->toBe(['cpf_cnpj', 'imovel_prefeitura', 'inscricao_imobiliaria', 'documento_oficial']);
 });
 
 it('preço da faixa própria, com a taxa do PDF da prefeitura', function () {

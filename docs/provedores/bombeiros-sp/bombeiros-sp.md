@@ -57,6 +57,21 @@ O select de município é preenchido por `ListarMunicipiosHandler.ashx`, que dev
 - **O bairro não muda nada:** o mesmo código em dois bairros devolve o mesmo detalhe.
 - Mais de um código para o mesmo nome: tenta até `max_candidatos` (cada detalhe é um GET grátis).
   Só "nenhum registro" em todos afirma o nada consta.
+- 🔴 **Licença guardada por FAIXA (07/12/2026, caso real de cliente).** O Via Fácil registra a
+  fachada por um número e o resto no complemento: "AVENIDA DOUTOR LINO DE MORAES LEME, 1082,
+  complemento 1090" (AVCB 769422). A busca exata por 1084, 1086, 1088 ou 1090 responde "Nenhum
+  registro", e o cliente que tinha AVCB recebia "não consta". O detalhe com **número vazio** lista
+  todas as licenças da via (GET grátis, sem captcha; 24 na Lino de Moraes Leme, 51 na Av. Santa
+  Catarina). Quando o número exato não tem registro, o provider lê essa lista e aceita a licença cujo
+  complemento ABRANGE o número (`complementoAbrange`): número solto é a outra ponta da fachada, só do
+  mesmo lado da via e até 50 números; "85 ao 91" é faixa escrita; lista ("698/700/702") e "e 1192"
+  valem só aqueles números; CEP, outra rua, bairro e texto não abrangem nada. O bloco diz em que
+  número a licença está ("registrada no nº 1082 (complemento: 1090), que abrange o nº 1086").
+- **Sem licença no número, a mensagem cita até 3 licenças do mesmo lado a até 100 números**
+  ("nos nº 1132 (CLCB Vigente), 1094 (AVCB Vigente) e 1082 (AVCB Vigente)") e sugere consultar
+  pelo número ou pela rua da licença, porque imóvel de esquina costuma estar registrado pela outra
+  rua. Segue `nao_encontrado` (cobrado: a consulta foi feita). Falha ao ler a lista não muda o nada
+  consta do número.
 
 ## Desfechos medidos (2026-10-01)
 
@@ -85,6 +100,5 @@ vigente; RUA QUE NAO EXISTE XYZ com estorno); ver [smokes](smokes.md). Testes:
 
 ## Código e testes
 
-`App\Services\Consultas\Providers\BombeirosSpProvider` · `tests/Unit/Advocacia/BombeirosSpProviderTest.php`
-(14 testes). As fixtures reais estão em `tests/Fixtures/BombeirosSp/`. O `TwoCaptcha::resolverImagem`
+`App\Services\Consultas\Providers\BombeirosSpProvider` · `tests/Unit/Advocacia/BombeirosSpProviderTest.php`. As fixtures reais estão em `tests/Fixtures/BombeirosSp/`. O `TwoCaptcha::resolverImagem`
 ganhou `min`/`max` (→ `minLength`/`maxLength`).
