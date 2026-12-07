@@ -51,9 +51,9 @@ interface MotorRelatorios
     /**
      * `devolvido` nulo = a devolução já caiu direto no saldo do cliente. `etapa` e `resultado` (cor do
      * semáforo, motivos, termômetro da busca, páginas) só vêm de fora: com o relatório no mesmo banco a
-     * área lê dele.
+     * área lê dele. `devolvido_cartorio`: a parte do devolvido que é cartório, que volta inteira.
      *
-     * @return array{status: ?string, motivo: ?string, em_conferencia: bool, devolvido: ?float, preco: float, etapa?: ?string, resultado?: ?array<string, mixed>}
+     * @return array{status: ?string, motivo: ?string, em_conferencia: bool, devolvido: ?float, devolvido_cartorio?: ?float, preco: float, etapa?: ?string, resultado?: ?array<string, mixed>}
      */
     public function situacao(FichaPedido $pedido): array;
 

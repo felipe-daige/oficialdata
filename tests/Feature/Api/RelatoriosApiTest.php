@@ -295,6 +295,35 @@ it('status do inquilino avisa a matrícula do fiador em conferência e, depois, 
         ->toMatchArray(['fiador_em_conferencia' => false, 'fiador_documento_tardio' => true]);
 });
 
+it('o status separa a parte do cartório do que voltou', function () {
+    r4Api();
+    [, , $t] = contaRelatorios();
+    $id = (int) $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(), hRelatorios($t))->json('data.0.protocolo');
+    $p = RelatorioPedido::find($id);
+    $emol = (float) data_get($p->composicao, 'opcoes.fiador.emolumento');
+    expect($emol)->toBeGreaterThan(0);
+
+    // Matrícula do fiador não entregue: volta o emolumento dela e a leitura; só o emolumento é cartório.
+    $p->update(['composicao' => array_merge((array) $p->composicao, ['estornos_ufs' => ['fiador_matricula' => round($emol + 25, 2)]])]);
+    expect($this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0'))
+        ->toMatchArray(['devolvido' => round($emol + 25, 2), 'devolvido_cartorio' => $emol]);
+
+    // Só a leitura: nada de cartório.
+    $p->update(['composicao' => array_merge((array) $p->composicao, ['estornos_ufs' => ['fiador_leitura' => 25]])]);
+    expect($this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->json('data.0.devolvido_cartorio'))->toEqual(0);
+
+    // R2: o reembolso do cartório comprovado é cartório; a leitura e a cobertura não.
+    $r2 = (int) $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['referencia' => 'ficha-9']), hRelatorios($t))->json('data.0.protocolo');
+    $q = RelatorioPedido::find($r2);
+    $q->update(['composicao' => array_merge((array) $q->composicao, ['estornos_ufs' => ['cartorio_reembolso_ab12' => 7.62, 'leitura' => 25], 'estornos_parciais' => ['cobertura' => 3]])]);
+    expect($this->getJson("/v1/relatorios/{$r2}", hRelatorios($t))->json('data.0'))->toMatchArray(['devolvido' => 35.62, 'devolvido_cartorio' => 7.62]);
+
+    // Estorno total: volta o emolumento inteiro do pedido.
+    $q->update(['estornado_em' => now()]);
+    expect($this->getJson("/v1/relatorios/{$r2}", hRelatorios($t))->json('data.0.devolvido_cartorio'))
+        ->toEqual(round((float) data_get($q->composicao, 'preco.emolumento'), 2));
+});
+
 it('conta fora da lista recebe 403 no inquilino', function () {
     r4Api('todos');
     [, , $t] = contaRelatorios(isenta: false, saldo: 500, listada: false);
