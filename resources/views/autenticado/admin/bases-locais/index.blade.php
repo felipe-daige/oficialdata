@@ -60,7 +60,7 @@ Bases públicas carregadas no nosso banco e consultadas sem custo de provedor. C
                         <dd class="text-gray-900">{{ $b['publicada'] ? number_format((int) $b['publicada']->linhas, 0, ',', '.') : '-' }}</dd>
 
                         <dt class="text-gray-500">Tamanho</dt>
-                        <dd class="text-gray-900">{{ $b['tamanho'] !== null ? number_format($b['tamanho'] / 1073741824, 1, ',', '.').' GB' : '-' }}</dd>
+                        <dd class="text-gray-900">{{ $b['tamanho'] === null ? '-' : ($b['tamanho'] >= 1073741824 ? number_format($b['tamanho'] / 1073741824, 1, ',', '.').' GB' : number_format($b['tamanho'] / 1048576, 1, ',', '.').' MB') }}</dd>
 
                         <dt class="text-gray-500">Próxima execução</dt>
                         <dd class="text-gray-900">{{ $b['proxima']->format('d/m/Y H:i') }}</dd>
@@ -105,7 +105,7 @@ Bases públicas carregadas no nosso banco e consultadas sem custo de provedor. C
                             <ul class="mt-2 space-y-1">
                                 @foreach($b['historico'] as $c)
                                     <li class="text-gray-700">
-                                        {{ $b['chave'] === 'pgfn' ? \App\Services\Pgfn\DevedoresPgfn::posicao($c->trimestre) : $c->competencia }}
+                                        {{ $c->versao_rotulo ?? '-' }}
                                         · {{ $c->iniciada_em?->format('d/m/Y H:i') }}
                                         @if($c->erro)
                                             · <span style="color:#b91c1c">falhou</span>

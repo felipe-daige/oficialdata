@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, catalogo, icij]
 ---
@@ -16,7 +16,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [icij_offshore_leaks](../../../app/Services/Consultas/Fontes/Advocacia/IcijOffshoreLeaksFonte.php) | `infosimples` | Terceiro | sim | sim / sim | — |
+| [icij_offshore_leaks](../../../app/Services/Consultas/Fontes/Advocacia/IcijOffshoreLeaksFonte.php) | `infosimples` ou `listas_publicas` (`CONSULTAS_ICIJ_OFFSHORE_LEAKS_PROVIDER`) | Terceiro ou base própria | sim | sim / sim | — |
 
 ## Evidência e regras compartilhadas
 

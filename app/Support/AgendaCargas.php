@@ -29,6 +29,13 @@ final class AgendaCargas
         'rfb_cnpj_indexavel' => '0 3 16 * *',
         // PGFN é trimestral e sem data fixa (06/2026 saiu em 23/07): todo mês, no-op se já publicado.
         'pgfn' => '0 5 28 * *',
+        // Listas públicas: download pequeno e no-op quando o arquivo não mudou (hash no ledger). OFAC
+        // muda quase todo dia útil; ONU e MTE, menos. O ICIJ (73 MB, muda raramente) vai uma vez
+        // por semana. Fora das cargas da RFB/PGFN (3h a 5h).
+        'lista_ofac' => '10 6 * * *',
+        'lista_onu' => '20 6 * * *',
+        'lista_mte_escravo' => '30 6 * * *',
+        'lista_icij' => '40 6 * * 0',
     ];
 
     public static function cron(string $base): string

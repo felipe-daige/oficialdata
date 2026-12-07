@@ -73,7 +73,8 @@ class PedidosCarga
             }
 
             $def = $this->painel->definicao($base);
-            $opcoes = ! empty($pedido['forcar']) ? ['--forcar' => true] : [];
+            // `argumentos`: comando compartilhado por várias bases (`listas:sync {lista}`).
+            $opcoes = (array) ($def['argumentos'] ?? []) + (! empty($pedido['forcar']) ? ['--forcar' => true] : []);
             $inicio = now();
 
             try {

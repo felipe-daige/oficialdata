@@ -88,7 +88,7 @@ o resto = **zero**.
 | `sefaz_mg_protesto` | ✅ **NO AR 2026-10-01** pelo SIARE (`siare_mg`), sem captcha: [`rpa/siare-mg-protesto.md`](../../provedores/sefaz-mg/siare-mg-protesto.md) | O alerta de `CAPTCHA=1` era da tela irmã (NCM). A do protesto vem com o bloco de captcha vazio |
 | `ibama_debitos` (SICAFI) | Sem reCAPTCHA nas páginas estáticas checadas | Confirmar no POST real — checagem estática não roda JS |
 | `ibama_regularidade` (CTF) | Idem | Idem |
-| `sit_trabalho_escravo` | **Não é API/portal de consulta** — é PDF/XLS/CSV do MTE, ~2×/ano | Motor NOVO (ingestão + índice), mas tecnicamente simples: sem captcha, sem anti-bot |
+| `sit_trabalho_escravo` | **Não é API/portal de consulta** — é PDF/XLS/CSV do MTE, ~2×/ano | ✅ Código pronto em 07/12/2026: provider `listas_publicas`, ligar por `.env` ([listas-publicas.md](listas-publicas.md)) |
 | `tce_sp_apenados` | Portal público (`tce.sp.gov.br/pesquisa-relacao-apenados`), sem indício de captcha na doc | Não confirmado ao vivo (bloqueio de rede do ambiente de teste) |
 | `mandado_prisao` (BNMP/CNJ) | Infra CARA já existe e roda em produção (`RecaptchaV2Cascata` + sessão + arquivamento, do motor de Improbidade) | Contrato do BNMP é outro (SPA Angular + API JSON, busca por estado/município/órgão, não claramente por CPF) — precisa de Fase 0 dedicada, igual à que gerou `cnj-improbidade.md` |
 
@@ -97,9 +97,9 @@ o resto = **zero**.
 | Slug | Por quê |
 |---|---|
 | `ibama_autuacoes` / `ibama_embargos` | Portal NOVO (lançado 2026) com **reCAPTCHA Enterprise confirmado no HTML** — exige RPA de browser completo (`docker/rpa`, molde `cnd-federal`) |
-| `ofac_sancoes` | Sem API de consulta viva — só arquivo em lote (SDN list), match por NOME (fuzzy), não CPF/CNPJ. Mudança de MODELO, não só de fornecedor |
-| `onu_sancoes` | Mesma classe de problema, pior: atualização irregular (por resolução do Conselho, sem cronograma fixo) |
-| `icij_offshore_leaks` | Mesmo problema + dado relacional maior (entities/officers/intermediaries) + licença **CC BY-SA/ODbL** com cláusula share-alike — precisa parecer jurídico antes de indexar num produto pago |
+| `ofac_sancoes` | Sem API de consulta viva — só arquivo em lote (SDN list), match por NOME (fuzzy), não CPF/CNPJ. ✅ Código pronto em 07/12/2026 com a busca por nome no mesmo modelo da revenda ([listas-publicas.md](listas-publicas.md)) |
+| `onu_sancoes` | Mesma classe de problema, pior: atualização irregular (por resolução do Conselho, sem cronograma fixo). ✅ Código pronto em 07/12/2026, carga diária no-op quando não muda ([listas-publicas.md](listas-publicas.md)) |
+| `icij_offshore_leaks` | Mesmo problema + dado relacional maior (entities/officers/intermediaries) + licença **CC BY-SA/ODbL** com cláusula share-alike — precisa parecer jurídico antes de indexar num produto pago. Código e carga prontos em 07/12/2026, **desligado** até essa decisão ([listas-publicas.md](listas-publicas.md)) |
 
 ### ⛔ NÃO VIÁVEL AGORA
 

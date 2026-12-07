@@ -2,11 +2,14 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Fontes\Concerns\UsaListaPublicaLocal;
 use App\Services\Consultas\Fontes\FonteListaInfoSimples;
 
 /** Cadastro de empregadores submetendo trabalhadores a condições análogas à escravidão. */
 class SitTrabalhoEscravoFonte extends FonteListaInfoSimples
 {
+    use UsaListaPublicaLocal;
+
     public function chave(): string
     {
         return 'sit_trabalho_escravo';
@@ -15,11 +18,6 @@ class SitTrabalhoEscravoFonte extends FonteListaInfoSimples
     public function slug(): string
     {
         return 'sit/trabalho-escravo';
-    }
-
-    public function pronta(): bool
-    {
-        return parent::pronta() && $this->validadaParaPublico();
     }
 
     public function aceitaPessoa(): array
@@ -84,6 +82,8 @@ class SitTrabalhoEscravoFonte extends FonteListaInfoSimples
             'inclusao_data',
             'lista_data',
             'nome',
+            // Só na base local: o texto da nota de rodapé de quem entrou por ordem judicial.
+            'observacao',
             'site_origem',
             'trabalhadores_envolvidos',
             'uf',
