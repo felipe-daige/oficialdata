@@ -192,3 +192,81 @@ it('renderiza os gráficos com a tabela de dados por semana', function () {
         ->assertSee('parcial', false)
         ->assertSee('agrupar=dia', false);
 });
+
+it('separa receita de caixa e margem diária por origem sem multiplicar débitos pelas chamadas', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-07 14:00:00', 'UTC'));
+    $cliente = User::factory()->create();
+    $interno = User::factory()->create(['is_admin' => true]);
+    $lote = fn ($origem, $dono, $tab = null) => DB::table('consulta_lotes')->insertGetId([
+        'user_id' => $dono->id, 'status' => 'concluido', 'total_participantes' => 1, 'origem' => $origem, 'tab_id' => $tab,
+    ]);
+    $movimento = fn ($tipo, $valor, $bonus, $fonte, $id, $em = null) => DB::table('credit_transactions')->insert([
+        'user_id' => $cliente->id, 'type' => $tipo, 'amount' => $valor, 'valor_promocional' => $bonus,
+        'balance_after' => 200, 'source_type' => $fonte, 'source_id' => $id, 'created_at' => $em ?? now(),
+    ]);
+    $custo = fn ($origem, $id, $valor, $em = null) => DB::table('provedor_custos')->insert([
+        'provedor' => 'teste', 'slug' => 'teste', 'origem' => $origem, 'consulta_lote_id' => $id,
+        'custo_reais' => $valor, 'created_at' => $em ?? now(),
+    ]);
+    pagamentoAnalytics($cliente, 'approved', 100, 'recarga');
+    pagamentoAnalytics($cliente, 'approved', 49, 'subscription');
+    DB::table('mercado_pago_payments')->where('user_id', $cliente->id)->where('tipo', 'subscription')
+        ->update(['created_at' => now()->subDays(3), 'gateway' => 'asaas', 'payload' => json_encode(['paymentDate' => '2026-12-07'])]);
+    DB::table('mercado_pago_payments')->where('user_id', $cliente->id)->where('tipo', 'recarga')
+        ->update(['created_at' => now()->subDay(), 'credited_at' => now()]);
+    pagamentoAnalytics($cliente, 'pending', 777);
+    $movimento('purchase', 100, 0, null, null);
+    $api = $lote('api', $cliente);
+    $movimento('consulta_lote', -20, -5, \App\Models\ConsultaLote::class, $api, '2026-12-07 03:00:00');
+    $movimento('consulta_refund', 4, 1, \App\Models\ConsultaLote::class, $api);
+    $movimento('consulta_lote', -900, 0, \App\Models\ConsultaLote::class, $api, '2026-12-07 02:59:59');
+    $custo('consulta', $api, 2.25);
+    $custo('consulta', $api, 1.25);
+    $custo('consulta', $api, 100, '2026-12-08 03:00:00');
+    $custo('consulta', $lote('api', $interno), 300);
+    $custo('manual', null, 200);
+    $custo('monitoramento', null, 3);
+    $movimento('monitoramento_processo_refund', 2, 0, null, null);
+    $movimento('consulta_lote', -10, -10, \App\Models\Investigacao::class, $api);
+    $custo('investigacao', null, 1);
+    $consulta = $lote('consulta', $cliente);
+    $movimento('consulta_lote', -10, 0, \App\Models\ConsultaLote::class, $consulta);
+
+    foreach ([false, true] as $viaApi) {
+        $comp = ['medicoes_operacionais' => [['registrado_em' => now()->toIso8601String(), 'ia_texto' => ['custo_reais' => 0.5]]]];
+        if ($viaApi) {
+            $comp['referencia_parceiro'] = 'parceiro-123';
+        }
+        $pedido = DB::table('relatorio_pedidos')->insertGetId([
+            'user_id' => $cliente->id, 'tipo_pessoa' => 'PF', 'documento' => '123', 'finalidade' => 'teste',
+            'composicao' => json_encode($comp), 'updated_at' => now(),
+        ]);
+        $movimento('relatorio', -8, 0, \App\Models\RelatorioPedido::class, $pedido);
+        $custo('consulta', $lote('relatorio', $cliente, "relatorio-$pedido-principal"), 2);
+    }
+
+    $hoje = app(AdminAnalyticsService::class)->executivo(90)['hoje'];
+    expect($hoje['data'])->toBe('07/12/2026')
+        ->and($hoje['planos'])->toBe(49.0)->and($hoje['depositos'])->toBe(100.0)
+        ->and($hoje['linhas']['API']['margem'])->toBe(14.0)
+        ->and($hoje['linhas']['Investigação']['margem'])->toBe(-1.0)
+        ->and($hoje['linhas']['Processos']['margem'])->toBe(-5.0)
+        ->and($hoje['linhas']['Relatórios']['margem'])->toBe(5.5)
+        ->and($hoje['linhas']['Consultas']['margem'])->toBe(10.0)
+        ->and($hoje['total'])->toMatchArray(['consumo' => 36.0, 'custo' => 12.5, 'margem' => 23.5, 'pendencias' => 0]);
+});
+
+it('indica apuração parcial quando falta rateio ou custo de chamada faturada', function () {
+    $cliente = User::factory()->create();
+    $lote = DB::table('consulta_lotes')->insertGetId(['user_id' => $cliente->id, 'status' => 'concluido', 'total_participantes' => 1, 'origem' => 'investigacao']);
+    DB::table('credit_transactions')->insert(['user_id' => $cliente->id, 'type' => 'consulta_lote', 'amount' => -80,
+        'balance_after' => 20, 'created_at' => now()]);
+    DB::table('consulta_resultados')->insert(['consulta_lote_id' => $lote, 'updated_at' => now(),
+        'resultado_dados' => json_encode(['_fontes_meta' => ['fonte' => ['billable' => true]]])]);
+
+    $hoje = app(AdminAnalyticsService::class)->executivo(7)['hoje'];
+    expect($hoje['total']['consumo'])->toBe(0.0)
+        ->and($hoje['total']['pendencias'])->toBe(2)
+        ->and($hoje['linhas']['Investigação']['pendencias'])->toBe(1)
+        ->and($hoje['linhas']['Origem não identificada']['pendencias'])->toBe(1);
+});

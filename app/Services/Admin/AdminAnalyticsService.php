@@ -57,6 +57,7 @@ class AdminAnalyticsService
         $mrr = $this->auditoria->mrr();
 
         return [
+            'hoje' => (new MargemDiariaService($this->auditoria))->apurar($fim->toImmutable()),
             'dias' => $dias,
             'agrupar' => $agrupar,
             'agrupamentos' => $agrupamentos,

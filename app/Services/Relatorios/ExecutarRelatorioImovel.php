@@ -126,7 +126,8 @@ class ExecutarRelatorioImovel
             $owner = User::findOrFail($pedido->user_id);
             $leitura = null;
             try {
-                $leitura = app(LeituraMatriculaService::class)->pedir($owner, null, 'relatorio', (string) $comp['documento']['path']);
+                $leitura = app(LeituraMatriculaService::class)->pedir($owner, null, 'relatorio', (string) $comp['documento']['path'],
+                    relatorioViaApi: isset($pedido->composicao['referencia_parceiro']));
             } catch (\Throwable $e) {
                 Log::warning('relatorio imovel: leitura não pôde ser pedida', ['pedido' => $pedido->id, 'erro' => $e->getMessage()]);
             }
