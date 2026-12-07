@@ -54,7 +54,9 @@
 </head>
 <body class="fi">
     <a class="fi-pular" href="#conteudo">Pular para o conteúdo</a>
-    @if ($area ?? null)
+    @if ($painel ?? false)
+        <main id="conteudo">@yield('conteudo')</main>
+    @elseif ($area ?? null)
     {{-- Área logada: menu lateral escuro no computador, barra embaixo no celular. `$area` é a aba atual. --}}
     <div class="a a-app">
         @include('ficha.partials.area-menu', ['aba' => $area])

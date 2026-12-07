@@ -2338,3 +2338,4 @@ tags: [backlog]
 - 06/12/2026 — PGE-SP Dívida Ativa: ids JSF do gatilho e do "Consultar" lidos da página (portal renumerou; causa do lote 1268). Provado com captcha real e lote reprocessado (Positiva, 7 CDAs).
 
 - [x] 2026-12-07 — Certidões avulsas em duas colunas no desktop e com atalhos por grupo no celular.
+- [x] 2026-12-07 — Pedido de certidão no painel lateral da conta, em tela cheia no celular.

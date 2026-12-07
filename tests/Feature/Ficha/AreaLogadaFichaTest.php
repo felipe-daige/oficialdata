@@ -211,6 +211,13 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
         ->and($this->actingAs($u)->get($this->h.'/documentos/certidao-onus/pedir')->assertOk()->getContent())->toMatch($aceso);
 });
 
+it('abre o formulário da conta no painel com a cotação específica do documento', function () {
+    $this->actingAs(alfConta())->get($this->h.'/documentos/certidao-onus/pedir?painel=1')
+        ->assertOk()->assertSee('pedido-incorporado')->assertSee('id="ficha-form"', false)
+        ->assertSee('/documentos/certidao-onus/cotar')->assertSee('js/ficha-certidao.js')
+        ->assertDontSee('aria-label="Qual documento"', false)->assertDontSee('class="a a-app"', false);
+});
+
 it('certidões avulsas: pedidos, com ou sem pedido, levam a elas', function () {
     $u = alfConta();
     $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Comece pela pergunta que você tem.')
