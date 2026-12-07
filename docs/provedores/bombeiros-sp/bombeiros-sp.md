@@ -72,6 +72,9 @@ O select de município é preenchido por `ListarMunicipiosHandler.ashx`, que dev
   pelo número ou pela rua da licença, porque imóvel de esquina costuma estar registrado pela outra
   rua. Segue `nao_encontrado` (cobrado: a consulta foi feita). Falha ao ler a lista não muda o nada
   consta do número.
+- 🔴 **A consulta pública lista licenças VIGENTES** (medido 07/12/2026: 75 de 75 nas duas vias, nenhuma
+  vencida). Por isso o nada consta diz "nenhuma licença vigente", nunca "nenhuma licença emitida": um
+  AVCB vencido não aparece, e o cliente que tem o documento leria a frase antiga como erro nosso.
 
 ## Desfechos medidos (2026-10-01)
 

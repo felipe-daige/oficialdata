@@ -130,7 +130,11 @@ it('provider: "Nenhum registro encontrado" é nada consta (612)', function () {
 
     expect($resp->status)->toBe('nao_encontrado')
         ->and($resp->raw['code'])->toBe(612)
-        ->and($resp->billable)->toBeFalse();
+        ->and($resp->billable)->toBeFalse()
+        // 🔴 "vigente", nunca "emitida": as 75 licenças das duas vias medidas em 07/12/2026 eram
+        // todas vigentes, então "nenhum registro" não prova que o imóvel nunca teve licença.
+        ->and($resp->mensagem)->toContain('vigente')
+        ->and($resp->mensagem)->not->toContain('emitida');
 });
 
 it('provider: logradouro sem correspondência exata na base dos Bombeiros é erro do alvo, não nada consta', function () {
@@ -406,7 +410,8 @@ it('provider: lista da via que não responde mantém o nada consta do número', 
     $resp = (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar('x', paramsPujol('931'));
 
     expect($resp->status)->toBe('nao_encontrado')
-        ->and($resp->mensagem)->toBe('Nenhuma licença AVCB/CLCB/TAACB emitida pelo Via Fácil Bombeiros para este endereço.');
+        ->and($resp->mensagem)->toBe('Nenhuma licença AVCB/CLCB/TAACB vigente para este endereço na consulta pública do '
+            .'Corpo de Bombeiros. A consulta lista licenças vigentes: licença vencida pode não aparecer.');
 });
 
 it('provider: complemento só abrange o que escreve', function (int $base, string $complemento, int $pedido, bool $esperado) {
