@@ -1,12 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-07
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
 
+- [x] 07/12/2026: **`avcb-imovel-sp` aberta** (pedido do cliente da conta 165): AVCB/CLCB do Corpo de Bombeiros de SP pelo endereço digitado do imóvel (`imovel_logradouro`, `imovel_numero`, `imovel_cidade`), PF e PJ, caminho próprio `bombeiros_sp`. Prova pelo driver em produção: Alfredo Pujol 930 vigente (R$ 0,01) e rua inexistente com estorno. Formato do endereço conferido antes de cobrar (`FonteRecusaDefinitiva`). [Bombeiros SP](../../provedores/bombeiros-sp/smokes.md). Teste: `EspecificacaoAvcbImovelTest`, `CatalogoApisPropriasTest`.
 - [x] 06/12/2026: **Monitor Registral na API** (Felipe): `POST /v1/orcamento/monitor-registral` (`imovel_uf` entre as 15 do formulário do ONR, `imovel_municipio`, `imovel_cartorio`, `imovel_matricula`) abre a cotação no robô (R$ 0, `canal = api`); `GET /v1/consultas/monitor-registral/{pedido}` mostra `cotando`, `cotada` (emolumento, taxa, total, período, `versao`, `vence_em` em 60 min), `vencida`, `falhou`, `enviando`, `monitorando` e `encerrado` (`motivo`: `ocorrencia`, `prazo`, `cancelado`); `POST /v1/consultas/monitor-registral` com `pedido` + `versao` confirma pela regra da tela (débito único, lote de origem `api`, preço do canal API). Pedido da tela não aparece na API. Sem webhook. Abre com a tela. Testes: `MonitorRegistralApiTest`.
 - [x] 05/12/2026 — **Pesquisa Prévia Nacional na API** (Felipe): `POST /v1/orcamento/pesquisa-previa-nacional` (taxa uma vez, valor de cada estado, total e `versao`, R$ 0), `POST /v1/consultas/pesquisa-previa-nacional` (`cpf_cnpj`, `nome` para CPF, `ufs` opcional, `versao`; débito único pela regra da tela, preço do canal API, um lote da prévia por estado) e `GET /v1/consultas/pesquisa-previa-nacional/{pedido}` (situação e protocolo de cada estado; o resultado sai pelo GET comum da prévia). Abre com a tela. Sem webhook. Contrato em `docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md`. Testes: `PesquisaNacionalApiTest`.
 - [x] 05/12/2026 — **Certidão para usucapião na API** (Felipe): a 14ª certidão por tipo, com os documentos do cliente. `POST /v1/anexos` (multipart, campo `arquivo`, PDF ou JPG até 20 MB, escopo da usucapião, R$ 0) guarda pelo mesmo `AnexosOnr` da tela, na pasta da conta, e devolve `anexo`; a cotação leva `campos.anexos` = `{caixa: anexo}` (dez caixas da tela, pelo menos uma) e o resto do fluxo é o das outras treze. Código de outra conta, caixa inventada ou anexos vazios dão `422` sem abrir cotação. `EspecificacaoOnrCertidaoEmBreve` saiu (não sobrou certidão em breve). Testes: `CertidaoUsucapiaoApiTest`.

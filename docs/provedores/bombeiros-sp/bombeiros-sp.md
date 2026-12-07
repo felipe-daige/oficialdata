@@ -69,8 +69,8 @@ Mesma origem e mesmo provider (`bombeiros_sp`), outra ENTRADA: o endereço do im
 (`imovel_logradouro`, `imovel_numero`, `imovel_cidade`), para PF e PJ, em vez da sede lida da
 consulta cadastral. Cidade fora de SP é recusada antes de chamar (`foraDeCobertura`, sem cobrar).
 Classe `AvcbImovelFonte` (estende `PmSpLicencaBombeirosFonte`), API `avcb-imovel-sp`
-(`EspecificacaoAvcbImovel`). Nasceu fechada: abre depois da prova real com os endereços da tabela
-acima (RUA ALFREDO PUJOL, 930 vigente; RUA QUE NAO EXISTE XYZ). Testes:
+(`EspecificacaoAvcbImovel`). Aberta em 07/12/2026 depois da prova real (RUA ALFREDO PUJOL, 930
+vigente; RUA QUE NAO EXISTE XYZ com estorno); ver [smokes](smokes.md). Testes:
 `tests/Unit/Advocacia/AvcbImovelFonteTest.php`, `tests/Feature/Consultas/AvcbImovelCamposTest.php`,
 `tests/Feature/Api/EspecificacaoAvcbImovelTest.php`.
 

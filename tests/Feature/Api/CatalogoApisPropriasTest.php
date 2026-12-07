@@ -197,6 +197,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'cnd-estadual-to',
         // 23/11/2026: por nome, com resultado (Shell, 6 áreas) e sem, R$ 0 (DataGEO).
         'areas-contaminadas-sp',
+        // 07/12/2026: AVCB pelo endereço do imóvel, provado R$ 0,01 (Alfredo Pujol 930 vigente; rua inexistente estorna).
+        'avcb-imovel-sp',
         // Abertas em 21/11/2026 pela medição de produção (60 dias) + smoke R$ 0 no CNPJ da casa.
         'siam-processos-mg',
         'car-imovel',

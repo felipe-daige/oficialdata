@@ -213,6 +213,9 @@ return [
         // ou HTTP nosso. Custo nosso de nó, proxy residencial (TJES, TJGO) ou captcha (TJGO), sem
         // revenda: CJF, TJES, TRF3, TJDFT (API pública do NUCER), TJGO, TJRS e TJTO.
         'rpa_cjf', 'rpa_tjes', 'rpa_trf3', 'tjdft_certidoes', 'tjgo_certidoes', 'tjrs_certidoes', 'tjto_certidoes',
+        // AVCB do imóvel (07/12/2026): Via Fácil da PM-SP lido por HTTP nosso, custo só do captcha
+        // de imagem (R$ 0,01 medido). Origem pública, sem revenda.
+        'bombeiros_sp',
     ],
 
     /*
