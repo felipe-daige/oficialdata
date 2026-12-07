@@ -209,6 +209,19 @@ class AreaFichaController extends Controller
         return $this->tela('ficha.area.pedidos', ['titulo' => 'Pedidos | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
     }
 
+    /** Certidões avulsas: os documentos à venda, cada um levando ao pedido que já conhece a conta. */
+    public function documentos(): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+
+        return $this->tela('ficha.area.documentos', ['titulo' => 'Certidões avulsas | '.MarcaFicha::NOME,
+            'documentos' => array_values(array_filter(\App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => $d['disponivel']))]);
+    }
+
     public function perfil(): Response
     {
         $this->exigir();

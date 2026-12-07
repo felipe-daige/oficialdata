@@ -414,6 +414,11 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-07: certidões avulsas dentro da conta (Felipe: "em /conta/pedidos também consiga emitir as certidões
+  da ONR de maneira avulsa"): tela `/conta/documentos` ("Certidões avulsas" no menu lateral; no celular, pelo
+  botão "Pedir certidão" no topo de Pedidos e no estado vazio), com os documentos à venda em dois grupos (do
+  imóvel; por CPF ou CNPJ). Cada um abre o formulário de documento que já existia, que logado fica na área e
+  usa crédito, saldo e desconto do plano.
 - 2026-12-07: **Posso alugar? aberto a todos** (Felipe: "pode abrir pra todos e arrumar a landing page"):
   `FICHA_POSSO_ALUGAR=todos` no `.env.ficha`. Com a ficha aberta, o início fala de compra e de locação
   (título, apoio, catálogo, passos, "Como ler", card dos corretores levando ao Posso alugar?, dúvida sobre
