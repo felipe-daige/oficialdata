@@ -60,6 +60,12 @@ apagado ao fim), autorizados pelo Felipe. Captcha total R$ 0,05 no driver + R$ 0
 | endpoint 1309 | Avenida Quinze de Novembro, 100, Itapecerica da Serra | `200` NAO_ENCONTRADO |
 | endpoint | Rua Alfredo Pujol, s/n, São Paulo | `602` recusado antes de cobrar (número só dígitos) |
 
+Pela TELA, ponta a ponta (sessão temporária da conta 1, apagada ao fim): alvo CNPJ da casa, card
+"Bombeiros SP: AVCB/CLCB do imóvel", janela "Preencher dados" com os três campos e o aviso "Falta
+preencher", "Av Miguel Estéfano, 1001, Guarujá", Consultar agora: lote 1310, AVCB 731296 vigente, R$ 0
+(cota), endereço digitado no contexto (a sede em Dourados/MS não interferiu). Card conferido em claro e
+escuro (desktop) e, no lote 1305, também no celular.
+
 Rodada anterior do mesmo dia (antes do #253), também medida: Paulista 1578 sem licença; Av. Paulista 1313
 AVCB 761079; Eduardo Roberto Daher 1135 (Itapecerica) sem licença; Puglisi 300 (Guarujá) sem licença.
 
