@@ -341,3 +341,13 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 .a-fichario--painel .pedido-painel--detalhe[open] { display: block; overflow-y: auto; padding: 20px; box-sizing: border-box; }
 .pedido-painel--detalhe .a-detalhe { position: static; }
 .pedido-painel--detalhe .a-voltar { display: inline-flex; align-items: center; min-height: 44px; }
+
+.a-filtros-relatorios { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.a-filtros-relatorios .a-busca { order: -1; flex: 1 1 18rem; }
+.a-item__tipo { color: var(--suave); font-size: 14px; font-weight: 600; }
+.a-lista .a-item__linha strong { white-space: normal; overflow-wrap: anywhere; }
+.a-lista .a-item { padding-block: 16px; }
+.a-lista [data-grupo] h2 { align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--pauta); }
+@media (max-width: 760px) {
+    .a-filtros-relatorios .a-busca { flex-basis: 100%; }
+}

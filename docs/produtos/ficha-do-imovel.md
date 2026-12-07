@@ -523,3 +523,5 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 - [x] 2026-12-07 — Pedido de certidão no painel lateral da conta, em tela cheia no celular.
 
 - [x] 2026-12-07 — Clique no fundo fecha o painel de certidões e o detalhe em Pedidos.
+
+- [x] 2026-12-07 — Relatórios e certidões reúne a busca, o filtro de equipe e os documentos por situação em /app/pedidos.
