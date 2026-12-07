@@ -83,7 +83,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   recusa. Formulário com **mapa dos estados** (`ficha/partials/mapa-escritura`): só acende a UF que o motor
   publica acesa em `escritura_ufs` (`GET /v1/relatorios/opcoes`); apagada diz "em breve" e é recusada no
   servidor. A UF acende só se a cível do TJ sai com nome, CPF e nascimento: SP, AL, RS, BA e GO ficam
-  apagadas enquanto o formulário não pedir gênero, RG ou mãe (decisão pendente do Felipe, LGPD). A página
+  apagadas: o formulário pede só nome, CPF e nascimento (Felipe, 07/12/2026: não pedir gênero, RG ou mãe). A página
   do produto também só oferece UF acesa. Nascimento obrigatório para vendedor PF. A leitura da matrícula
   só confere vendedor × dono, sem custo a mais; o kit não tem semáforo. A área mostra as etapas Cartório,
   Conferência, Certidões do vendedor e Montagem e, pronto, "N de M documentos emitidos" com onde pedir o
