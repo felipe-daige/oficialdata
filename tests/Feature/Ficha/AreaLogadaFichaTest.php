@@ -246,3 +246,19 @@ it('oferece criar relatório em painel mesmo quando a conta já tem pedidos', fu
     $this->get($this->h.'/produtos/posso-comprar/pedir?painel=1')->assertOk()
         ->assertSee('pedido-incorporado')->assertDontSee('class="a a-app"', false);
 });
+
+it('pagina o histórico da conta do mais recente para o mais antigo', function () {
+    $url = $this->h.'/app/historico';
+    $this->get($url)->assertRedirect();
+    $user = alfConta();
+    $this->actingAs($user)->get($url)->assertOk()->assertSee('Nenhum pedido na conta ainda.');
+    $outro = alfPedido(alfConta(['email' => 'outra@exemplo.com']));
+    $antigo = alfPedido($user);
+    for ($i = 0; $i < 20; $i++) {
+        $recente = alfPedido($user);
+    }
+    $this->get($url)->assertOk()->assertSee($recente->token)->assertDontSee($antigo->token)
+        ->assertDontSee($outro->token)->assertSee('Mais antigos');
+    $this->get($url.'?page=2')->assertOk()->assertSee($antigo->token)->assertDontSee($recente->token)
+        ->assertDontSee($outro->token)->assertSee('Mais recentes');
+});

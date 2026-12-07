@@ -1042,6 +1042,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- 07/12/2026 — Ficha do Imóvel: histórico paginado dos pedidos da conta.
+
 - [x] 05/12/2026 — Ficha do Imóvel · redesign do catálogo da home.
 
 - [x] 01/12/2026 — Encerramento do Guia das APIs revisado nas versões com e sem preço.

@@ -209,6 +209,23 @@ class AreaFichaController extends Controller
         return $this->tela('ficha.area.pedidos', ['titulo' => 'Relatórios e certidões | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
     }
 
+    public function historico(AreaFicha $area): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+
+        $pedidos = FichaPedido::with(['autor', 'relatorio', 'pagamento'])
+            ->where('user_id', $user->accountOwner()->id)
+            ->latest('id')
+            ->simplePaginate(20)
+            ->through(fn (FichaPedido $pedido) => $area->cartao($pedido, $user));
+
+        return $this->tela('ficha.area.historico', ['titulo' => 'Histórico de pedidos | '.MarcaFicha::NOME, 'pedidos' => $pedidos]);
+    }
+
     /** Certidões avulsas: os documentos à venda, cada um levando ao pedido que já conhece a conta. */
     public function documentos(): Response
     {
