@@ -98,6 +98,7 @@ class EspecificacaoCertidaoIptu extends EspecificacaoApiBase
     public function camposResposta(): array
     {
         return $this->comDocumentoUrl([
+            ['caminho' => 'status_consulta', 'tipo' => 'string', 'descricao' => 'Estado da CONSULTA, igual ao das outras APIs do imóvel: `SUCESSO` quando a prefeitura respondeu (com certidão ou com recusa), `NAO_ENCONTRADO` quando ela não conhece a inscrição, `INDISPONIVEL` fora da cobertura. O veredito do imóvel é `status`.'],
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => 'Negativa, Positiva com efeito de negativa ou Positiva, lido do documento. NAO_ENCONTRADA quando a prefeitura não conhece a inscrição.'],
             ['caminho' => 'emitida', 'tipo' => 'boolean', 'descricao' => 'Se a prefeitura emitiu documento. Há prefeitura que, com débito, recusa a emissão em vez de emitir positiva: aí volta `Positiva` com `emitida` falso e a frase dela em `mensagem`.'],
             ['caminho' => 'inscricao_imobiliaria', 'tipo' => 'string', 'descricao' => 'A inscrição como foi informada.'],
@@ -125,6 +126,7 @@ class EspecificacaoCertidaoIptu extends EspecificacaoApiBase
     public function exemploResposta(): array
     {
         return [
+            'status_consulta' => 'SUCESSO',
             'status' => 'Negativa',
             'emitida' => true,
             'inscricao_imobiliaria' => '122085 005 0018',

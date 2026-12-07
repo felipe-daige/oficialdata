@@ -167,6 +167,9 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
             $tipo = $raw['status'] ?? null;
 
             return $this->bloco([
+                // Estado da CONSULTA, como matrícula, inteiro teor e AVCB devolvem: a prefeitura
+                // respondeu, com documento ou com recusa. O veredito do imóvel é `status`.
+                'status_consulta' => 'SUCESSO',
                 // Emitida sem tipo legível no PDF fica INDETERMINADO: "Negativa" por suposição
                 // venderia uma regularidade que o documento talvez não afirme.
                 'status' => $tipo ?? 'INDETERMINADO',
@@ -190,6 +193,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
             return $this->bloco([
                 // 🔴 NÃO é Negativa: a prefeitura disse que não conhece a inscrição, não que o
                 // imóvel está quite.
+                'status_consulta' => 'NAO_ENCONTRADO',
                 'status' => 'NAO_ENCONTRADA',
                 'inscricao_imobiliaria' => $inscricao,
                 'municipio' => $municipio,
@@ -202,6 +206,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
 
         if ($status === 'nao_aplicavel') {
             return $this->bloco([
+                'status_consulta' => 'INDISPONIVEL',
                 'status' => 'INDISPONIVEL',
                 'mensagem' => $raw['_motivo'] ?? $this->motivoIndisponivel([]),
             ]);
