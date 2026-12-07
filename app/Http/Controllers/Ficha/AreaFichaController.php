@@ -36,7 +36,7 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
-            return redirect()->to(MarcaFicha::url('/app/pedidos'));
+            return redirect()->to(MarcaFicha::url('/app/relatorios'));
         }
 
         return $this->tela('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME]);
@@ -53,7 +53,7 @@ class AreaFichaController extends Controller
             Auth::login($resultado);
             $request->session()->regenerate();
 
-            return redirect()->to(MarcaFicha::url('/app/pedidos'));
+            return redirect()->to(MarcaFicha::url('/app/relatorios'));
         }
         if ($resultado === 'confirmar') {
             return $voltar->with('status', 'Confirme o seu e-mail para entrar. Enviamos um link para '.mb_strtolower(trim($dados['email'])).'.');
@@ -67,7 +67,7 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
-            return redirect()->to(MarcaFicha::url('/app/pedidos'));
+            return redirect()->to(MarcaFicha::url('/app/relatorios'));
         }
 
         return $this->tela('ficha.criar-conta', ['titulo' => 'Criar conta | '.MarcaFicha::NOME]);
@@ -141,7 +141,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app/pedidos'))->with('status', 'Senha salva. Da próxima vez, entre com o seu e-mail e esta senha.');
+        return redirect()->to(MarcaFicha::url('/app/relatorios'))->with('status', 'Senha salva. Da próxima vez, entre com o seu e-mail e esta senha.');
     }
 
     /** Link de confirmação do e-mail: abrir só mostra o botão. */
@@ -149,7 +149,7 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
-            return redirect()->to(MarcaFicha::url('/app/pedidos'));
+            return redirect()->to(MarcaFicha::url('/app/relatorios'));
         }
         $user = $request->hasValidSignature() ? $this->login->quem($nonce, LoginFicha::CONFIRMAR) : null;
         if ($user === null) {
@@ -172,7 +172,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app/pedidos'));
+        return redirect()->to(MarcaFicha::url('/app/relatorios'));
     }
 
     private function linkInvalido(): Response

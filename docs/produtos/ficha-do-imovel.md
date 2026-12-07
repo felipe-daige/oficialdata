@@ -213,7 +213,7 @@ CSS em `public/css/ficha-area.css`, JS em `public/js/ficha-area.js`. O que cada 
 O layout centraliza o conteúdo de todas as abas em até 72 rem, com 16 px de margem lateral no celular.
 Novas abas usam o mesmo contêiner. Cada tela organiza suas colunas dentro dele.
 
-- **Pedidos** (`/app/pedidos`): fichário, lista à esquerda e ficha aberta à direita. Pix pendente é a
+- **Relatórios e certidões** (`/app/relatorios`): fichário, lista à esquerda e ficha aberta à direita. Pix pendente é a
   faixa limão do topo (a única coisa limão da lista); depois Em produção, Prontas e Encerradas. Busca e
   "Só os meus" (só aparece com pedido de colega) filtram no navegador.
 - **Ficha aberta = `/pedidos/{token}`**, o mesmo link do e-mail. Quem é da conta do pedido vê dentro da
@@ -525,3 +525,6 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 - [x] 2026-12-07 — Clique no fundo fecha o painel de certidões e o detalhe em Pedidos.
 
 - [x] 2026-12-07 — Relatórios e certidões reúne a busca, o filtro de equipe e os documentos por situação em /app/pedidos.
+
+- [x] 2026-12-07 — /app/relatorios abre o formulário de criação em painel e recebe os links antigos de /app/pedidos.
+- [x] Certidões avulsas têm ícones próprios e resumo antes do formulário, com comparação entre matrícula de consulta e inteiro teor.

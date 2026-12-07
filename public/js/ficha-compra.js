@@ -8,6 +8,13 @@
 
     var form = $('ficha-form');
     if (form) {
+        const tipos = form.closest('.pedido-incorporado') && form.querySelector('.a-tipos');
+        if (tipos) tipos.addEventListener('click', function (event) {
+            const link = event.target.closest('a');
+            if (!link || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+            event.preventDefault();
+            window.location.replace(link.href);
+        });
         var erro = $('ficha-erro'), cotar = $('ficha-cotar'), pagar = $('ficha-pagar');
         var linhas = $('recibo-linhas'), situacao = $('recibo-situacao'), nota = $('recibo-nota');
         var r = JSON.parse(form.dataset.recibo || '{}');

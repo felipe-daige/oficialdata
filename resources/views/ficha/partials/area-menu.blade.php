@@ -4,7 +4,7 @@
     use App\Support\Ficha\MarcaFicha;
     $m = app(AreaFicha::class)->menu(auth()->user());
     $itens = [
-        ['pedidos', '/app/pedidos', 'lista', 'Relatórios e certidões', 'Relatórios'],
+        ['pedidos', '/app/relatorios', 'lista', 'Relatórios e certidões', 'Relatórios'],
         ['documentos', '/app/certidoes', 'documento', 'Certidões avulsas', 'Certidões'],
         ['plano', '/app/plano', 'cartao', 'Plano e crédito', 'Plano'],
         ['equipe', '/app/equipe', 'equipe', 'Equipe', 'Equipe'],
@@ -23,7 +23,7 @@
         </a>
         @include('ficha.partials.tema')
     </div>
-    <a class="a-btn" href="{{ $nova }}" @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+    <a class="a-btn" href="{{ $nova }}" @if ($aba === 'pedidos') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
     <nav class="a-nav" aria-label="Minha conta">
         @foreach ($itens as [$chave, $rota, $icone, $longo])
             @continue($chave === 'perfil')
@@ -70,5 +70,5 @@
             @if ($chave === 'pedidos' && $esperando)<span class="a-conta"><span aria-hidden="true">{{ $m['esperando'] }}</span><span class="a-sr">, {{ $esperando }}</span></span>@endif
         </a>
     @endforeach
-    <a class="a-nav-cel__nova" href="{{ $nova }}" @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+    <a class="a-nav-cel__nova" href="{{ $nova }}" @if ($aba === 'pedidos') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
 </nav>
