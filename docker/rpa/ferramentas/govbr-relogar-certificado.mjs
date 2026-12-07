@@ -248,8 +248,15 @@ const entrarPeloCertificadoUmaVez = async ({
         // morto estoura o teto. Isso é o desfecho FELIZ — sai do laço e lê onde a aba parou.
         // Esperar os 9 ladrilhos PINTADOS (decode), como em src/jucer/desafio.js.
         await f.avaliar(`(async()=>{for(let k=0;k<50;k++){const t=[...document.querySelectorAll(".task-image")];const u=t.map(e=>(getComputedStyle(e.querySelector(".image")||e).backgroundImage.match(/url\\("?([^")]+)"?\\)/)||[])[1]);if(t.length===9&&u.every(x=>x&&/^https?:/.test(x))){await Promise.all(u.map(x=>{const i=new Image();i.src=x;return i.decode().catch(()=>0)}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true}await new Promise(r=>setTimeout(r,300))}return false})()`);
-        const geo = await f.avaliar(`(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),novo:R(document.querySelector(".refresh.button,.refresh")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>(getComputedStyle(e).backgroundImage.match(/imgs\\.hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||"").join("|")}})()`);
-        if (!geo?.grade || geo.tiles?.length !== 9) { resultado.motivo = `desafio de formato inesperado (${geo?.tiles?.length ?? 0} ladrilhos)`; await guardar('formato', await print()); return resultado; }
+        // Elemento presente mas sem tamanho (a grade recarregando depois de "outro desafio") é nulo, não um retângulo de
+        // largura 0, que derrubava o print ("Cannot take screenshot with 0 width", PDPJ em 07/12/2026). Relê até ~5 s.
+        const lerGeo = () => f.avaliar(`(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();if(!(r.width>=1&&r.height>=1))return null;return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),novo:R(document.querySelector(".refresh.button,.refresh")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>(getComputedStyle(e).backgroundImage.match(/imgs\\.hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||"").join("|")}})()`);
+        let geo = await lerGeo();
+        for (let k = 0; k < 10 && !(geo?.grade && geo.tiles?.length === 9 && geo.tiles.every(Boolean)); k++) {
+          await dormir(500);
+          geo = await lerGeo();
+        }
+        if (!geo?.grade || geo.tiles?.length !== 9 || !geo.tiles.every(Boolean)) { resultado.motivo = `desafio de formato inesperado (${geo?.tiles?.length ?? 0} ladrilhos)`; await guardar('formato', await print()); return resultado; }
         if (geo.assin === assinaturaAnterior) { resultado.motivo = 'rodada não avançou'; await guardar('parado', await print()); return resultado; }
         assinaturaAnterior = geo.assin;
         resultado.rodadas = rodada;

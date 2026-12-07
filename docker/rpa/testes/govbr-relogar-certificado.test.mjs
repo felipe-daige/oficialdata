@@ -77,10 +77,35 @@ test('nenhum caminho usa a API HTTP /json/*: ela é 404 em Chrome sem a porta de
 test('a leitura do desafio (geo) é JavaScript válido', async () => {
   const { readFile } = await import('node:fs/promises');
   const fonte = await readFile(new URL('../ferramentas/govbr-relogar-certificado.mjs', import.meta.url), 'utf8');
-  const m = fonte.match(/const geo = await f\.avaliar\(`([\s\S]*?)`\);/);
+  const m = fonte.match(GEO);
   assert.ok(m, 'expressão geo não encontrada');
   const js = (0, eval)('`' + m[1] + '`');
   assert.doesNotThrow(() => new Function(js));
+});
+
+const GEO = /const lerGeo = \(\) => f\.avaliar\(`([\s\S]*?)`\);/;
+
+// 07/12/2026: depois de pedir outro desafio, o relogin do PDPJ fotografou a grade ainda recarregando e caiu em
+// "Cannot take screenshot with 0 width". Elemento presente mas sem tamanho é "ainda não apareceu", não um retângulo.
+test('a leitura do desafio devolve nulo para elemento ainda sem tamanho, e o retângulo quando já tem', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const fonte = await readFile(new URL('../ferramentas/govbr-relogar-certificado.mjs', import.meta.url), 'utf8');
+  const js = (0, eval)('`' + fonte.match(GEO)[1] + '`');
+  const caixa = (w, h = w) => ({ getBoundingClientRect: () => ({ x: 1, y: 2, width: w, height: h }), innerText: 'barcos' });
+  const ler = (gradeW, refW) => {
+    const doc = {
+      querySelector: (sel) => ({ '.prompt-text': caixa(10), '.task-grid': caixa(gradeW), '.challenge-example .image-wrapper': caixa(refW),
+        '.button-submit': caixa(20), '.refresh.button,.refresh': caixa(20) })[sel] ?? null,
+      querySelectorAll: (sel) => (sel === '.task-image' ? Array.from({ length: 9 }, () => caixa(50)) : []),
+    };
+    return new Function('document', 'getComputedStyle', `return ${js}`)(doc, () => ({ backgroundImage: '' }));
+  };
+  const recarregando = ler(0, 0);
+  assert.equal(recarregando.grade, null);
+  assert.equal(recarregando.ref, null);
+  const pronta = ler(300, 100);
+  assert.deepEqual(pronta.grade, { x: 1, y: 2, w: 300, h: 300 });
+  assert.equal(pronta.tiles.length, 9);
 });
 
 test('captcha recusado pelo gov.br: nova volta com as rodadas que sobraram, sem estourar a reserva', async () => {
