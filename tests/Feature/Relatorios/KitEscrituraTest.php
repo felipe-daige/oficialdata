@@ -1,6 +1,12 @@
 <?php
 
+use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\User;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte;
 use App\Services\Relatorios\ComposicaoImovel;
+use App\Services\Relatorios\PedidoRelatorioImovel;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -13,6 +19,31 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 require_once __DIR__.'/../../Support/RelatorioImovelHelpers.php';
 
 const KIT_NUCLEO_SP = ['registradores_certidao', 'certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos'];
+
+if (! function_exists('kitFontes')) {
+    /** Fontes do cartório falsas: inteiro teor cotado em `$inteiro`; ônus cotado em `$onus` (null = sem cotação). */
+    function kitFontes(?float $inteiro = 76.98, ?float $onus = null, ?string $bloqueio = null): void
+    {
+        $certidao = Mockery::mock(RegistradoresCertidaoFonte::class);
+        $certidao->shouldReceive('contextoPedido')->andReturn($inteiro === null ? [] : ['preco' => ['emolumento' => $inteiro]]);
+        $certidao->shouldReceive('motivoVendaBloqueada')->andReturn($bloqueio);
+        $tipo = Mockery::mock(App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte::class);
+        $tipo->shouldReceive('contextoPedido')->andReturn($onus === null ? [] : ['preco' => ['emolumento' => $onus]]);
+        $original = app(FonteRegistry::class);
+        $reg = Mockery::mock(FonteRegistry::class);
+        $reg->shouldReceive('get')->andReturnUsing(fn ($c) => match ($c) {
+            'registradores_certidao' => $certidao,
+            'registradores_certidao_onus' => $tipo,
+            default => $original->get($c),
+        });
+        app()->instance(FonteRegistry::class, $reg);
+    }
+
+    function kitDados(array $sobrepor = []): array
+    {
+        return r2Dados(array_replace(['modo' => 'escritura', 'imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'São Paulo', 'uf' => 'SP']], $sobrepor));
+    }
+}
 
 beforeEach(function () {
     Storage::fake('local');
@@ -68,4 +99,90 @@ it('o kit não consulta donos anteriores no custo do pedido', function () {
     $todas = app(ComposicaoImovel::class)->todasDoPedido([['tipo_pessoa' => 'PF']], 'SP', false, 'escritura');
 
     expect($todas)->toBe(['certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos']);
+});
+
+// ── Task 2: orçamento e pedido ───────────────────────────────────────────────────────────────
+
+it('kit cobra 99 mais o inteiro teor cotado', function () {
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    $orc = app(PedidoRelatorioImovel::class)->orcar($dono, kitDados());
+
+    expect($orc['preco']['total'])->toBe(175.98)->and($orc['preco']['emolumento'])->toBe(76.98)
+        ->and($orc['preco']['nosso'])->toBe(99.0)->and($orc['onus'])->toBeFalse();
+});
+
+it('segundo vendedor soma 29', function () {
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    $orc = app(PedidoRelatorioImovel::class)->orcar($dono, kitDados(['vendedores' => [
+        ['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA'], ['documento' => R2_CPF2, 'nome' => 'JOAO DA SILVA'],
+    ]]));
+
+    expect($orc['preco']['total'])->toBe(204.98);
+});
+
+it('estado apagado recusa antes de cobrar', function () {
+    Bus::fake([GerarRelatorioJob::class]);
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    expect(fn () => app(PedidoRelatorioImovel::class)->abrir($dono, $dono, kitDados(['imovel' => ['matricula' => '1', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']])))
+        ->toThrow(RuntimeException::class, 'Ainda não emitimos o kit da escritura neste estado.');
+    expect((float) $dono->fresh()->credits)->toBe(500.0);
+});
+
+it('vendedor empresa recusa enquanto a CND Federal estiver fora', function () {
+    Bus::fake([GerarRelatorioJob::class]);
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    expect(fn () => app(PedidoRelatorioImovel::class)->abrir($dono, $dono, kitDados(['vendedores' => [['documento' => R2_CNPJ, 'nome' => 'EMPRESA VENDEDORA LTDA']]])))
+        ->toThrow(RuntimeException::class, 'Vendedor empresa ainda não entra no kit da escritura.');
+    expect((float) $dono->fresh()->credits)->toBe(500.0);
+});
+
+it('ônus liberado sem cotação fica fora do pedido e do preço', function () {
+    r2Catalogo([...KIT_NUCLEO_SP, 'registradores_certidao_onus']);
+    kitFontes(76.98, null);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    $orc = app(PedidoRelatorioImovel::class)->orcar($dono, kitDados());
+
+    expect($orc['onus'])->toBeFalse()->and($orc['preco']['total'])->toBe(175.98);
+});
+
+it('ônus cotado soma ao cartório', function () {
+    r2Catalogo([...KIT_NUCLEO_SP, 'registradores_certidao_onus']);
+    kitFontes(76.98, 40.00);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    $orc = app(PedidoRelatorioImovel::class)->orcar($dono, kitDados());
+
+    expect($orc['onus'])->toBeTrue()->and($orc['preco']['emolumento'])->toBe(116.98)->and($orc['preco']['total'])->toBe(215.98);
+});
+
+it('venda bloqueada do inteiro teor não debita', function () {
+    Bus::fake([GerarRelatorioJob::class]);
+    kitFontes(76.98, null, 'Esta certidão já foi pedida nesta plataforma.');
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    expect(fn () => app(PedidoRelatorioImovel::class)->abrir($dono, $dono, kitDados()))
+        ->toThrow(RuntimeException::class, 'já foi pedida');
+    expect((float) $dono->fresh()->credits)->toBe(500.0);
+});
+
+it('kit aberto grava o modo, o ônus e a finalidade da escritura, e debita uma vez', function () {
+    Bus::fake([GerarRelatorioJob::class]);
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    $pedido = app(PedidoRelatorioImovel::class)->abrir($dono, $dono, kitDados());
+
+    expect(data_get($pedido->composicao, 'opcoes.modo'))->toBe('escritura')
+        ->and(data_get($pedido->composicao, 'opcoes.onus'))->toBeFalse()
+        ->and($pedido->finalidade)->toBe('Documentos para a escritura de compra e venda de imóvel')
+        ->and((float) $dono->fresh()->credits)->toBe(324.02);
 });

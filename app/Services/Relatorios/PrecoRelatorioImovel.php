@@ -23,10 +23,13 @@ class PrecoRelatorioImovel
     public function precificar(User $owner, array $vendedores, string $ufImovel, bool $comPrefeitura, float $emolumento, string $modo = 'compra'): array
     {
         $qtd = max(1, count($vendedores));
-        $bruto = $modo === 'anunciar'
-            ? round((float) config('relatorios.imovel.precos.anunciar', 59.00), 2)
-            : round((float) config('relatorios.imovel.precos.base', 129.00)
-                + (float) config('relatorios.imovel.precos.vendedor_extra', 29.00) * ($qtd - 1), 2);
+        $extras = (float) config('relatorios.imovel.precos.vendedor_extra', 29.00) * ($qtd - 1);
+        $bruto = match ($modo) {
+            'anunciar' => round((float) config('relatorios.imovel.precos.anunciar', 59.00), 2),
+            // Kit da escritura (Felipe, 07/12/2026): R$ 99 + R$ 29 por vendedor extra, mais o cartório.
+            'escritura' => round((float) config('relatorios.imovel.precos.escritura', 99.00) + $extras, 2),
+            default => round((float) config('relatorios.imovel.precos.base', 129.00) + $extras, 2),
+        };
         $custo = CustoRelatorio::somar($this->composicao->todasDoPedido($vendedores ?: [['tipo_pessoa' => 'PF']], $ufImovel, $comPrefeitura, $modo));
 
         $regra = 'tabela';
