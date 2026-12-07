@@ -14,8 +14,8 @@
         @php $precos = PrecosVitrine::todos(); @endphp
         <div class="a-vazio">
             <header>
-                <h1>Comece pela pergunta que você tem.</h1>
-                <p>Seus pedidos vão ficar aqui, com o andamento e o PDF.</p>
+                <h1>Relatórios e certidões</h1>
+                <p>Você ainda não tem relatórios ou certidões. Comece pela pergunta que você tem.</p>
             </header>
             <ul>
                 @foreach ([['posso-comprar', 'casa', 'Posso comprar?', 'Confere o imóvel e quem vende, antes do sinal.', ' + cartório'], ['pronto-para-anunciar', 'chave', 'Pronto para anunciar', 'Mostra o que pode travar a venda do seu imóvel.', ' + cartório'], ['imoveis-da-pessoa', 'lupa', 'Quais imóveis essa pessoa tem?', 'Procura o CPF ou CNPJ nos cartórios.', ' + por estado']] as [$slug, $icone, $nome, $texto, $mais])
@@ -34,17 +34,19 @@
     @else
         <div class="a-fichario" id="a-fichario" data-aberto="{{ $aberto ? 'true' : 'false' }}">
             <header class="a-cab">
-                <h1>Pedidos</h1>
+                <div><h1>Relatórios e certidões</h1><p class="a-cab__apoio">Consulte o andamento e abra os documentos prontos.</p></div>
                 <a class="a-btn a-btn--leve" href="{{ MarcaFicha::url('/app/certidoes') }}">@include('ficha.partials.icone', ['nome' => 'documento'])Pedir certidão</a>
+            </header>
+            <div class="a-lista">
+                <div class="a-filtros-relatorios">
                 @if ($equipe)
                     <div class="a-seg" role="group" aria-label="De quem" data-js hidden>
                         <button type="button" aria-pressed="true" data-meus="0">Da equipe</button>
                         <button type="button" aria-pressed="false" data-meus="1">Só os meus</button>
                     </div>
                 @endif
-            </header>
-            <div class="a-lista">
                 <label class="a-busca" data-js hidden><span class="a-sr">Buscar pedido</span>@include('ficha.partials.icone', ['nome' => 'lupa'])<input id="a-busca" type="search" placeholder="{{ $equipe ? 'Matrícula, cidade ou quem pediu' : 'Matrícula ou cidade' }}" autocomplete="off"></label>
+                </div>
 
                 @foreach ($porGrupo->get('espera', []) as $c)
                     <a class="a-urgente" href="{{ $c['url'] }}" data-item data-busca="{{ $busca($c) }}" data-meu="{{ $c['meu'] ? '1' : '0' }}" @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
@@ -63,8 +65,9 @@
                                         <a class="a-item" href="{{ $c['url'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
                                             <span class="a-item__marca"><span class="a-selo a-tom-{{ $c['tom'] }} @if ($c['estado'] === 'pronto') a-selo--pronto @endif">{{ $c['selo'] }}</span></span>
                                             <span class="a-item__texto">
+                                                <span class="a-item__tipo">{{ $c['ficha'] }}</span>
                                                 <span class="a-item__linha"><strong>{{ $c['titulo'] }}</strong>@if ($c['cidade'])<span class="a-item__cidade">{{ $c['cidade'] }}</span>@endif</span>
-                                                <span class="a-item__nota">@include('ficha.partials.icone', ['nome' => $c['icone']])<span><span class="a-sr">{{ $c['ficha'] }}. </span>{{ $c['nota'] }}</span></span>
+                                                <span class="a-item__nota">@include('ficha.partials.icone', ['nome' => $c['icone']])<span>{{ $c['nota'] }}</span></span>
                                             </span>
                                             <span class="a-item__lado">
                                                 <span>{{ $c['data'] }}</span>
@@ -83,7 +86,7 @@
             </div>
 
             <div class="a-detalhe" id="a-detalhe">
-                <a class="a-voltar" href="{{ MarcaFicha::url('/app/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Pedidos</a>
+                <a class="a-voltar" href="{{ MarcaFicha::url('/app/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Voltar à lista</a>
                 @if ($sel)
                     @include('ficha.area.ficha', ['c' => $sel])
                 @endif

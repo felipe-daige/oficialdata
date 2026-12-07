@@ -206,7 +206,7 @@ class AreaFichaController extends Controller
         }
 
         // Os pedidos da conta: com equipe, o dono e os colegas veem todos, com quem pediu.
-        return $this->tela('ficha.area.pedidos', ['titulo' => 'Pedidos | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
+        return $this->tela('ficha.area.pedidos', ['titulo' => 'Relatórios e certidões | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
     }
 
     /** Certidões avulsas: os documentos à venda, cada um levando ao pedido que já conhece a conta. */
