@@ -39,7 +39,7 @@ it('cada produto tem página e slug desconhecido dá 404', function () {
 });
 
 it('com a venda ligada, o início mostra os quatro planos e cada um abre a assinatura dele', function () {
-    config(['app.ficha_compra' => true]);
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     $this->get(FICHA_HOST.'/')->assertOk()
         ->assertSeeTextInOrder(['Antes de dar o sinal, confira o imóvel e o vendedor.', 'Estado do imóvel', 'Conferir este imóvel', 'A partir de R$ 129', 'O que você pode consultar?', 'Relatórios do imóvel e do vendedor', 'Ideal para quem vai comprar, vender ou anunciar.', 'Consultas e certidões avulsas', 'Ideal para quem já sabe qual documento precisa.', 'Pesquisa qualificada', 'Em breve', 'Certidão de IPTU', 'Do preço ao PDF', 'Para quem a Ficha do Imóvel foi feita?', 'Advogados', 'Pague por mês', 'Conferir um imóvel'])
@@ -362,6 +362,35 @@ it('posso-alugar aberto ao admin da Ficha e, com o portão em todos, a qualquer 
     $this->get(FICHA_HOST.'/produtos/posso-alugar/pedir')->assertOk();
     expect(PrecosVitrine::todos()['posso-alugar'])->toMatchArray(['base' => 29.0, 'fiador' => 39.0]);
     $this->get(FICHA_HOST.'/')->assertOk()->assertSee('value="posso-alugar"', false);
+});
+
+it('com o posso-alugar aberto, o início fala de compra e de locação', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()
+        ->assertSee('<meta name="description" content="Matrícula explicada, dívidas e processos do vendedor, análise do inquilino, IPTU e certidões do imóvel, em português simples.">', false)
+        ->assertSeeTextInOrder(['Antes de comprar ou alugar, confira o imóvel e quem assina.',
+            'Matrícula explicada, pendências do vendedor, crédito do inquilino e IPTU onde atendido.',
+            'Investigue um imóvel, confira o vendedor ou o inquilino, ou peça um documento do registro de imóveis.',
+            'Relatórios do imóvel e das pessoas', 'Ideal para quem vai comprar, alugar, vender ou anunciar.',
+            'a taxa do cartório, quando houver,', 'Na locação, basta o CPF ou CNPJ do inquilino.',
+            'Algo para esclarecer ou negociar antes de assinar.',
+            'Corretores e imobiliárias', 'Confira o inquilino e o fiador antes de fechar a locação.',
+            'O inquilino precisa autorizar?', 'Vai comprar ou alugar? Confira antes.', 'Escolher a ficha'])
+        ->assertDontSee('Antes de dar o sinal')->assertDontSee('Conferir um imóvel')->getContent();
+    // Catálogo e "Para quem": o card de corretores leva à locação.
+    expect($html)->not->toContain('—')
+        ->and(substr_count($html, 'href="'.FICHA_HOST.'/produtos/posso-alugar"'))->toBe(2);
+});
+
+it('o exemplo do topo acende para toda ficha que tem um, inclusive a de locação', function () {
+    // Os exemplos ficam empilhados e escondidos; só o CSS acende o da escolha marcada.
+    config(['app.ficha_posso_alugar' => 'todos']);
+    $css = file_get_contents(public_path('css/ficha.css'));
+    foreach (collect(ProdutosFicha::todos())->where('disponivel', true) as $p) {
+        if (isset(\App\Support\Ficha\PaginaFicha::todas()[$p['slug']]['exemplo'])) {
+            expect($css)->toContain('.fi-hero:has(input[value="'.$p['slug'].'"]:checked) [data-exemplo="'.$p['slug'].'"]');
+        }
+    }
 });
 
 it('formulário mostra inquilino, aluguel, aceite e fiador opcional', function () {

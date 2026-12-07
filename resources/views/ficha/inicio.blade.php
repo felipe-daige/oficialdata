@@ -5,6 +5,8 @@
     use App\Support\Ficha\PrecosVitrine;
     $venda = (bool) config('app.ficha_compra');
     [$abertas, $emBreve] = collect($produtos)->partition('disponivel');
+    // Com o Posso alugar? aberto, a home fala de compra e de locação; fechado, só de compra.
+    $aluga = $abertas->contains('slug', 'posso-alugar');
     $brl = fn (float $v) => PrecosVitrine::brl($v);
     $marca = '<span class="fi-catalogo__marca" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.5 6.2 2.2 2.2 4.8-4.8"/></svg></span>';
 @endphp
@@ -13,8 +15,13 @@
     <section class="fi-hero" id="topo">
         <div class="fi-largura fi-hero__grade">
             <div class="fi-hero__texto">
-                <h1>Antes de dar o sinal, confira o imóvel e o vendedor.</h1>
-                <p class="fi-hero__apoio">Matrícula explicada, processos, protestos e dívidas do vendedor, e IPTU onde atendido. Tudo num PDF com sinal verde, amarelo ou vermelho.</p>
+                @if ($aluga)
+                    <h1>Antes de comprar ou alugar, confira o imóvel e quem assina.</h1>
+                    <p class="fi-hero__apoio">Matrícula explicada, pendências do vendedor, crédito do inquilino e IPTU onde atendido. Tudo num PDF com sinal verde, amarelo ou vermelho.</p>
+                @else
+                    <h1>Antes de dar o sinal, confira o imóvel e o vendedor.</h1>
+                    <p class="fi-hero__apoio">Matrícula explicada, processos, protestos e dívidas do vendedor, e IPTU onde atendido. Tudo num PDF com sinal verde, amarelo ou vermelho.</p>
+                @endif
                 <form class="fi-cta" method="GET" action="{{ MarcaFicha::url('/') }}" data-inicio>
                     <fieldset class="fi-cta__modos">
                         <legend class="fi-sr">O que você vai fazer?</legend>
@@ -42,7 +49,7 @@
                     @foreach ($venda ? ['Preço na hora', 'Sem criar conta', 'Pix só no fim'] : ['Relatório em PDF', 'Valor antes do Pix'] as $selo)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $selo }}</span></li>@endforeach
                 </ul>
             </div>
-            {{-- As três ficam empilhadas na mesma célula: trocar a escolha não muda a altura. Só CSS. --}}
+            {{-- Os exemplos ficam empilhados na mesma célula: trocar a escolha não muda a altura. Só CSS. --}}
             <div class="fi-exemplos">
                 @foreach ($abertas as $p)
                     <div data-exemplo="{{ $p['slug'] }}">@include('ficha.partials.exemplo', ['e' => $paginas[$p['slug']]['exemplo'], 'nome' => $p['nome']])</div>
@@ -54,14 +61,14 @@
     <section class="fi-secao fi-oferta" id="fichas" aria-labelledby="titulo-fichas">
         <div class="fi-largura">
             <h2 id="titulo-fichas">O que você pode consultar?</h2>
-            <p class="fi-secao__apoio">Investigue um imóvel, confira o vendedor ou peça um documento do registro de imóveis.</p>
+            <p class="fi-secao__apoio">{{ $aluga ? 'Investigue um imóvel, confira o vendedor ou o inquilino, ou peça um documento do registro de imóveis.' : 'Investigue um imóvel, confira o vendedor ou peça um documento do registro de imóveis.' }}</p>
             @unless ($venda)<p class="fi-secao__nota">Os pedidos ainda não estão abertos.</p>@endunless
             @php($emBreveDocs = collect($documentos)->reject(fn ($d) => $d['disponivel']))
             {{-- Mesmo desenho do "Você poderá consultar" da OficialData, nas cores da Ficha. Aqui os itens são links. --}}
             <div class="fi-catalogo">
                 <article>
-                    <div class="fi-catalogo__cab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7 M5 9v12h14V9 M9 21v-8h6v8"/></svg><h3>Relatórios do imóvel e do vendedor</h3></div>
-                    <p class="fi-catalogo__uso">Ideal para quem vai comprar, vender ou anunciar.</p>
+                    <div class="fi-catalogo__cab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7 M5 9v12h14V9 M9 21v-8h6v8"/></svg><h3>{{ $aluga ? 'Relatórios do imóvel e das pessoas' : 'Relatórios do imóvel e do vendedor' }}</h3></div>
+                    <p class="fi-catalogo__uso">{{ $aluga ? 'Ideal para quem vai comprar, alugar, vender ou anunciar.' : 'Ideal para quem vai comprar, vender ou anunciar.' }}</p>
                     <ul>@foreach ($abertas as $p)
                         <li>{!! $marca !!}<a class="fi-catalogo__item" href="{{ MarcaFicha::url('/produtos/'.$p['slug']) }}"><span class="fi-catalogo__nome">{{ $p['nome'] }}</span><span>{{ $paginas[$p['slug']]['resumo_card'] }}</span></a></li>
                     @endforeach</ul>
@@ -96,8 +103,13 @@
             <div>
                 <h2 id="titulo-como">Do preço ao PDF, em três passos.</h2>
                 <ol class="fi-degraus">
-                    <li><h3>Escolha a ficha e o estado</h3><p>O valor da ficha e a taxa do cartório aparecem na hora, sem cadastro.</p></li>
-                    <li><h3>Informe os dados e pague por Pix</h3><p>O número da matrícula está na cópia que o vendedor ou a imobiliária tem. O valor exato aparece antes do pagamento.</p></li>
+                    @if ($aluga)
+                        <li><h3>Escolha a ficha e o estado</h3><p>O valor da ficha e a taxa do cartório, quando houver, aparecem na hora, sem cadastro.</p></li>
+                        <li><h3>Informe os dados e pague por Pix</h3><p>Na compra, o número da matrícula está na cópia que o vendedor ou a imobiliária tem. Na locação, basta o CPF ou CNPJ do inquilino. O valor exato aparece antes do pagamento.</p></li>
+                    @else
+                        <li><h3>Escolha a ficha e o estado</h3><p>O valor da ficha e a taxa do cartório aparecem na hora, sem cadastro.</p></li>
+                        <li><h3>Informe os dados e pague por Pix</h3><p>O número da matrícula está na cópia que o vendedor ou a imobiliária tem. O valor exato aparece antes do pagamento.</p></li>
+                    @endif
                     <li><h3>Receba a ficha em PDF</h3><p>Acompanhe cada etapa pelo link que chega no seu e-mail.</p></li>
                 </ol>
             </div>
@@ -105,7 +117,7 @@
                 <h3>Como ler o resultado</h3>
                 <ul>
                     <li class="fi-tom--verde"><em>Verde</em><span>Nada encontrado que atrapalhe o negócio.</span></li>
-                    <li class="fi-tom--amarelo"><em>Amarelo</em><span>Algo para esclarecer ou negociar antes do sinal.</span></li>
+                    <li class="fi-tom--amarelo"><em>Amarelo</em><span>Algo para esclarecer ou negociar antes {{ $aluga ? 'de assinar' : 'do sinal' }}.</span></li>
                     <li class="fi-tom--vermelho"><em>Vermelho</em><span>Algo sério. Fale com um advogado antes de seguir.</span></li>
                 </ul>
             </div>
@@ -119,7 +131,9 @@
                 @foreach ([
                     ['compradores', 'Quem vai comprar', 'Confira o imóvel e o vendedor antes de dar o sinal.', 'posso-comprar'],
                     ['vendedores', 'Quem vai vender', 'Descubra quais pendências resolver antes de anunciar.', 'pronto-para-anunciar'],
-                    ['corretores', 'Corretores e imobiliárias', 'Oriente o proprietário sobre o que precisa regularizar para a venda.', 'pronto-para-anunciar'],
+                    /* "Quem vai vender" já leva ao Pronto para anunciar; com a locação aberta, o card dos corretores leva a ela. */
+                    $aluga ? ['corretores', 'Corretores e imobiliárias', 'Confira o inquilino e o fiador antes de fechar a locação.', 'posso-alugar']
+                        : ['corretores', 'Corretores e imobiliárias', 'Oriente o proprietário sobre o que precisa regularizar para a venda.', 'pronto-para-anunciar'],
                     ['advogados', 'Advogados', 'Pesquise bens por CPF ou CNPJ e localize indícios de imóveis ligados à pessoa ou empresa.', 'imoveis-da-pessoa'],
                 ] as [$imagem, $tituloPublico, $texto, $slug])
                     <li><a href="{{ MarcaFicha::url('/produtos/'.$slug) }}">
@@ -168,6 +182,9 @@
                 <details><summary>Quanto tempo leva?@include('ficha.partials.icone', ['nome' => 'mais'])</summary><p>Depende do cartório e das fontes consultadas. Você acompanha pelo link e recebe um e-mail quando a ficha fica pronta.</p></details>
                 <details><summary>A ficha serve para a escritura?@include('ficha.partials.icone', ['nome' => 'mais'])</summary><p>A ficha é para decidir. A matrícula dela não tem fé pública. Para a escritura, o cartório pede a certidão de inteiro teor.</p></details>
                 <details><summary>E se o imóvel tiver mais de um dono?@include('ficha.partials.icone', ['nome' => 'mais'])</summary><p>O pedido confere um vendedor. Se a matrícula mostrar outro dono, a ficha avisa, porque a venda precisa da assinatura de todos.</p></details>
+                @if ($aluga)
+                    <details><summary>O inquilino precisa autorizar?@include('ficha.partials.icone', ['nome' => 'mais'])</summary><p>Sim. No pedido você confirma que o inquilino autorizou a análise para fins de locação. Sem essa confirmação, o pedido não segue.</p></details>
+                @endif
             </div>
         </div>
     </section>
@@ -175,8 +192,13 @@
     <section class="fi-hero fi-final" aria-labelledby="titulo-final">
         <div class="fi-largura">
             @if ($venda)
-                <div><h2 id="titulo-final">Vai dar o sinal? Confira antes.</h2><p class="fi-hero__apoio">Escolha a ficha, informe o imóvel e veja o valor. Você só paga se quiser seguir.</p></div>
-                <a class="fi-botao fi-botao--limao" href="#topo">Conferir um imóvel @include('ficha.partials.icone', ['nome' => 'seta'])</a>
+                @if ($aluga)
+                    <div><h2 id="titulo-final">Vai comprar ou alugar? Confira antes.</h2><p class="fi-hero__apoio">Escolha a ficha, informe os dados e veja o valor. Você só paga se quiser seguir.</p></div>
+                    <a class="fi-botao fi-botao--limao" href="#topo">Escolher a ficha @include('ficha.partials.icone', ['nome' => 'seta'])</a>
+                @else
+                    <div><h2 id="titulo-final">Vai dar o sinal? Confira antes.</h2><p class="fi-hero__apoio">Escolha a ficha, informe o imóvel e veja o valor. Você só paga se quiser seguir.</p></div>
+                    <a class="fi-botao fi-botao--limao" href="#topo">Conferir um imóvel @include('ficha.partials.icone', ['nome' => 'seta'])</a>
+                @endif
             @else
                 <div><h2 id="titulo-final">Conta profissional, em breve</h2><p class="fi-hero__apoio">Uma proposta para imobiliárias e profissionais que fazem consultas com frequência.</p></div>
             @endif

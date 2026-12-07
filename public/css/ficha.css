@@ -235,6 +235,7 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 .fi-exemplos { display: grid; align-items: center; min-width: 0; }
 .fi-exemplos > div { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
 .fi-hero:has(input[value="posso-comprar"]:checked) [data-exemplo="posso-comprar"],
+.fi-hero:has(input[value="posso-alugar"]:checked) [data-exemplo="posso-alugar"],
 .fi-hero:has(input[value="pronto-para-anunciar"]:checked) [data-exemplo="pronto-para-anunciar"],
 .fi-hero:has(input[value="imoveis-da-pessoa"]:checked) [data-exemplo="imoveis-da-pessoa"] { visibility: visible; }
 

@@ -37,7 +37,7 @@ class SiteFichaController extends Controller
 
         return view('ficha.inicio', [
             'titulo' => MarcaFicha::NOME.': confira o imóvel antes de fechar negócio',
-            'descricao' => 'Matrícula explicada, dívidas e processos do vendedor, IPTU e certidões do imóvel, em português simples.',
+            'descricao' => 'Matrícula explicada, dívidas e processos do vendedor, '.(ProdutosFicha::possoAlugar() ? 'análise do inquilino, ' : '').'IPTU e certidões do imóvel, em português simples.',
             'canonical' => MarcaFicha::url('/'),
             'produtos' => ProdutosFicha::todos(),
             'documentos' => \App\Support\Ficha\DocumentosFicha::todos(),
