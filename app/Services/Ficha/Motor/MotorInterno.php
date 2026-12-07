@@ -31,8 +31,8 @@ class MotorInterno implements MotorRelatorios
         if (($pedido['tipo'] ?? null) === 'documento') {
             throw new RuntimeException('Este documento ainda não está à venda.');
         }
-        // Posso alugar? só sai pela API de relatórios (papel ficha).
-        if (($pedido['tipo'] ?? null) === 'locacao') {
+        // Posso alugar? e o kit da escritura só saem pela API de relatórios (papel ficha).
+        if (($pedido['tipo'] ?? null) === 'locacao' || ($pedido['modo'] ?? null) === 'escritura') {
             throw new RuntimeException('Este relatório ainda não está à venda.');
         }
         if (($pedido['tipo'] ?? null) === 'bens') {
@@ -54,7 +54,7 @@ class MotorInterno implements MotorRelatorios
 
     public function vende(array $pedido, array $preco): bool
     {
-        if (in_array($pedido['tipo'] ?? null, ['documento', 'locacao'], true)) {
+        if (in_array($pedido['tipo'] ?? null, ['documento', 'locacao'], true) || ($pedido['modo'] ?? null) === 'escritura') {
             return false;
         }
         // Sem o R2 liberado para todos, todo pedido pago bateria no 403 do `abrir`.
@@ -102,6 +102,7 @@ class MotorInterno implements MotorRelatorios
 
     public function opcoes(): array
     {
-        return ['cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(), 'precos_por_uf' => app(ComposicaoBens::class)->precosPorUf(new User)];
+        return ['cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(), 'precos_por_uf' => app(ComposicaoBens::class)->precosPorUf(new User),
+            'escritura_ufs' => app(\App\Services\Relatorios\ComposicaoImovel::class)->mapaEscritura()];
     }
 }

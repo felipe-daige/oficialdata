@@ -41,7 +41,8 @@ use RuntimeException;
 class PedidoFichaService
 {
     /** Produtos vendidos pela Ficha => modo do relatório. */
-    public const PRODUTOS = ['posso-comprar' => 'compra', 'pronto-para-anunciar' => 'anunciar', 'imoveis-da-pessoa' => 'bens', 'posso-alugar' => 'locacao'];
+    public const PRODUTOS = ['posso-comprar' => 'compra', 'pronto-para-anunciar' => 'anunciar', 'imoveis-da-pessoa' => 'bens', 'posso-alugar' => 'locacao',
+        'kit-da-escritura' => 'escritura'];
 
     /** Horas até o Pix não pago expirar e até o pedido pago parado gerar aviso. */
     public const HORAS_EXPIRA = 24;
@@ -704,6 +705,7 @@ class PedidoFichaService
             'bens' => $this->dadosBens($dados),
             'locacao' => $this->dadosLocacao($dados),
             'documento' => $this->dadosDocumento($dados, $produto, $conta, $comSolicitante),
+            'escritura' => $this->dadosKit($dados),
             default => $this->dadosR2($dados, $modo),
         };
     }
@@ -830,6 +832,29 @@ class PedidoFichaService
                 'finalidade' => (string) config('relatorios.inquilino.finalidade_padrao')],
             'fiador' => $fiador,
         ], fn ($v) => $v !== null);
+    }
+
+    /**
+     * Kit da escritura: o imóvel e até 4 vendedores (o cônjuge entra como vendedor), cada um com a UF
+     * do domicílio quando ela difere da do imóvel.
+     */
+    private function dadosKit(array $dados): array
+    {
+        $texto = fn (string $chave) => trim((string) data_get($dados, $chave, ''));
+        $vendedores = [];
+        foreach (array_values((array) ($dados['vendedores'] ?? [])) as $i => $v) {
+            $vendedores[] = ['documento' => Documento::normalizar($texto("vendedores.{$i}.documento")), 'nome' => $texto("vendedores.{$i}.nome"),
+                'nascimento' => $texto("vendedores.{$i}.nascimento") ?: null, 'uf' => strtoupper($texto("vendedores.{$i}.uf")) ?: null];
+        }
+
+        return [
+            'modo' => 'escritura',
+            'imovel' => ['matricula' => $texto('imovel.matricula'), 'cartorio' => $texto('imovel.cartorio'),
+                'municipio' => $texto('imovel.municipio'), 'uf' => strtoupper($texto('imovel.uf'))],
+            'vendedores' => $vendedores,
+            'iptu_prefeitura' => $texto('iptu_prefeitura') ?: null,
+            'iptu_inscricao' => $texto('iptu_inscricao') ?: null,
+        ];
     }
 
     /** Só os campos do R2: nada mais do pedido público chega ao motor. */

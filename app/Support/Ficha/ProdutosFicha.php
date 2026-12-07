@@ -44,7 +44,7 @@ final class ProdutosFicha
                     'Certidão de IPTU, nas cidades atendidas',
                 ],
                 'prazo' => 'As certidões do cartório têm prazo publicado de até 5 dias úteis.',
-                'disponivel' => false,
+                'disponivel' => self::kitEscritura(),
             ],
             [
                 'slug' => 'posso-alugar',
@@ -105,6 +105,14 @@ final class ProdutosFicha
     public static function possoAlugar(): bool
     {
         $portao = config('app.ficha_posso_alugar', 'admin');
+
+        return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
+    }
+
+    /** Kit da escritura: portão `app.ficha_kit_escritura`, como o do Posso alugar?. */
+    public static function kitEscritura(): bool
+    {
+        $portao = config('app.ficha_kit_escritura', 'admin');
 
         return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
     }
