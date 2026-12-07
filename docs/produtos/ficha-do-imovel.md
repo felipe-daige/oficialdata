@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-07
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -68,7 +68,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   (`api.relatorios.isentas`): a OficialData não cobra a Ficha, e o cartório sai do caixa dela com o
   teto diário. Matrícula do fiador em conferência: o admin recebe um aviso, o pedido segue acompanhado
   até a OficialData conciliar e avisa de novo se o valor voltar (devolver pelo Asaas) ou se a matrícula
-  chegar tarde (mandar ao comprador pelo e-mail). Nenhum pedido pago ainda.
+  chegar tarde (mandar ao comprador pelo e-mail). Portão em `todos` desde 07/12/2026. Nenhum pedido pago ainda.
 - [x] Compra avulsa do "Posso comprar?", atrás de `FICHA_COMPRA` (separada da vitrine): formulário,
   cotação, Pix e acompanhamento por token de 40 caracteres, sem login (`CompraFichaController`,
   `PedidoFichaService`, `CompradorFicha`, tabela `ficha_pedidos`, `ficha:conferir-pedidos` a cada
@@ -414,6 +414,11 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-07: **Posso alugar? aberto a todos** (Felipe: "pode abrir pra todos e arrumar a landing page"):
+  `FICHA_POSSO_ALUGAR=todos` no `.env.ficha`. Com a ficha aberta, o início fala de compra e de locação
+  (título, apoio, catálogo, passos, "Como ler", card dos corretores levando ao Posso alugar?, dúvida sobre
+  a autorização do inquilino e chamada final); fechada, volta ao texto só de compra. O exemplo do topo
+  do Posso alugar? não acendia ao marcar "Vou alugar" (faltava a regra no `ficha.css`).
 - 2026-12-06: Posso alugar? com fiador opcional pela API, atrás de `FICHA_POSSO_ALUGAR` (padrão `admin`).
 
 - 2026-12-05: termos, privacidade e "Conheça a OficialData" da Ficha davam 404 (rodapé, entrar, criar conta, planos e pagamento); agora levam à OficialData. Testes da trava de certidões fixam o padrão em vez de herdar o `.env` da OficialData.
