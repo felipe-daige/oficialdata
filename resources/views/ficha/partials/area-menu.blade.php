@@ -5,8 +5,8 @@
     $m = app(AreaFicha::class)->menu(auth()->user());
     $itens = [
         ['pedidos', '/app/relatorios', 'lista', 'Relatórios e certidões', 'Relatórios'],
-        ['historico', '/app/historico', 'lista', 'Histórico de pedidos', 'Histórico'],
         ['documentos', '/app/certidoes', 'documento', 'Certidões avulsas', 'Certidões'],
+        ['historico', '/app/historico', 'historico', 'Histórico de pedidos', 'Histórico'],
         ['plano', '/app/plano', 'cartao', 'Plano e crédito', 'Plano'],
         ['equipe', '/app/equipe', 'equipe', 'Equipe', 'Equipe'],
         ['perfil', '/app/perfil', 'perfil', 'Meu perfil', 'Perfil'],
