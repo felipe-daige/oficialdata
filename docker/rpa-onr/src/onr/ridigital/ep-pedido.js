@@ -41,6 +41,22 @@ export const PASTA_EP = '/dados/app/private/rpa/ridigital/ep';
 export const urlPaginaEP = (uf) => `https://ridigital.org.br/eProtocolo/frm_cadastro_contrato.aspx?UF=${UFS_CERTIDAO[uf][0]}&convenio=0&xml=0&idc=&r=&agb=&req=0`;
 export const epPermitido = () => process.env.RPA_ONR_EP_PERMITIR === 'true';
 
+/** Cadastro da conta no RI Digital: a página 1 do e-Protocolo não puxa o telefone dele para o apresentante (07/12/2026). */
+export const URL_CADASTRO_ONR = 'https://ridigital.org.br/Auth/frmMinhaConta.aspx?from=menu&cadastro=1&conta=1';
+
+/** R$ 0, só leitura: DDD e telefone (ou celular) do cadastro da conta, só dígitos; `null` se o cadastro não tiver. */
+export async function telefoneDaConta(page) {
+  await page.goto(URL_CADASTRO_ONR, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  if (caiuNoLogin(page.url())) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'cadastro da conta mandou para o login');
+  const t = await page.evaluate(() => {
+    const v = (sel) => document.querySelector(sel)?.value ?? '';
+    return v('#txtTelefone') ? { ddd: v('#txtDDDTel'), numero: v('#txtTelefone') } : { ddd: v('#txtDDDCel'), numero: v('#txtCelular') };
+  });
+  const ddd = String(t?.ddd ?? '').replace(/\D/g, '');
+  const numero = String(t?.numero ?? '').replace(/\D/g, '');
+  return /^\d{2,3}$/.test(ddd) && /^\d{8,9}$/.test(numero) ? { ddd, numero } : null;
+}
+
 const CHAVE = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const PROTOCOLO = /^[A-Z]{0,3}\d{5,15}[A-Z]?$/;
 const ARQUIVO = /^anexos-onr\/\d{1,10}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/;
@@ -171,7 +187,7 @@ export async function enviarTituloEP(page, envio, anexo, { diretorioBase = '/dad
  * R$ 0: preenche a página 1, passa pelo envio do título e para na confirmação, lendo a prenotação. Passar da página 1
  * já cria o protocolo em rascunho no ONR (sem custo): por isso só roda com título e partes reais do cliente.
  */
-export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 'sem-chave', soPagina1 = false } = {}) {
+export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 'sem-chave', soPagina1 = false, telefone = null } = {}) {
   const v = validarAlvoEP(alvo);
   const token = String(alvo?.captcha_token ?? '');
   if (!v || token.length < 20) return { estado: 'PEDIDO_INVALIDO' };
@@ -179,6 +195,8 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
   const aoDialogo = async (d) => { avisos.push(String(d.message?.() ?? '').slice(0, 300)); await d.dismiss?.().catch?.(() => {}); };
   page.on('dialog', aoDialogo);
   try {
+    const fone = telefone ? await telefone(page) : null;
+    if (telefone && !fone) return { estado: 'DADOS_RECUSADOS', mensagem: 'o cadastro da conta no RI Digital está sem telefone, e o e-Protocolo exige' };
     await page.goto(urlPaginaEP(v.uf), { waitUntil: 'domcontentloaded', timeout: 60000 });
     if (caiuNoLogin(page.url())) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'e-Protocolo mandou para o login');
     const comarcas = await page.$$eval('#dpdcomarca option', (os) => os.map((o) => [o.value, o.textContent.trim()])).catch(() => null);
@@ -208,6 +226,13 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
       for (const p of d.outorgados) { $('#txtCPFOutorgado').val(p.documento); $('#txtNomeOutorgado').val(p.nome); window.AddOutorgado(); }
       const apresentante = document.querySelector('#rbApresentanteUsuario');
       if (apresentante) apresentante.click(); else faltou.push('#rbApresentanteUsuario');
+      // O apresentante vem do cadastro, menos o telefone: copiado só quando a página o deixa vazio.
+      if (d.fone) {
+        for (const [sel, valor] of [['#txt_ddd', d.fone.ddd], ['#txt_telefone', d.fone.numero]]) {
+          const e = document.querySelector(sel);
+          if (!e) faltou.push(sel); else if (!e.value) pos(sel, valor);
+        }
+      }
       const nf = document.querySelector('input[name="opcoes-nota-fiscal"][value="carrega-login"]');
       if (nf) nf.click(); else faltou.push('nota fiscal');
       if (d.tabeliao) {
@@ -219,7 +244,7 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
     }, { cartorio: alvoCartorio[0][0], servico: v.servico, tipo: v.tipo_documento, data: v.data_titulo, livro: v.livro, folhas: v.folhas,
       outorgantes: v.outorgantes.map((p) => ({ documento: mascara(p.documento), nome: p.nome })),
       outorgados: v.outorgados.map((p) => ({ documento: mascara(p.documento), nome: p.nome })),
-      tabeliao: v.tabeliao ? { ...v.tabeliao, ufId: String(UFS_CERTIDAO[v.tabeliao.uf][0]) } : null });
+      tabeliao: v.tabeliao ? { ...v.tabeliao, ufId: String(UFS_CERTIDAO[v.tabeliao.uf][0]) } : null, fone });
     if (r1.faltou.length) throw layout(`página 1 do e-Protocolo sem: ${r1.faltou.join(', ')}`);
     if ((r1.outorgantes.match(/\|/g) ?? []).length !== v.outorgantes.length || (r1.outorgados.match(/\|/g) ?? []).length !== v.outorgados.length) {
       return { estado: 'DADOS_RECUSADOS', mensagem: avisos.join(' · ').slice(0, 200) || 'partes recusadas pela página' };
@@ -323,7 +348,7 @@ export async function estadoGuardadoEP(chave, ler) {
 /** Deps reais: cotação e clique na mesma página; ato só com portão, autorização e intenção gravada. */
 export const pedirEP = (page, alvo, { valorMaximo = null } = {}) => executarPedidoEP(alvo, {
   ...estadoPedidosVm(RAIZ_EP), permitir: epPermitido(), teto: config.onr.tetoEmolumento, dia: diaDeHoje(), valorMaximo,
-  preparar: (a) => prazoVm(() => prepararEP(page, a, { chave: String(a.chave_idempotencia) }), 200000),
+  preparar: (a) => prazoVm(() => prepararEP(page, a, { chave: String(a.chave_idempotencia), telefone: telefoneDaConta }), 200000),
   protocolar: (a, cotacao, _chave, registrar) => prazoVm(() => protocolarEP(page, a, cotacao, { registrar }), 120000),
 });
 

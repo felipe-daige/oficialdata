@@ -1668,3 +1668,12 @@ Contêiner temporário da imagem do robô com a sessão guardada só para leitur
 botão "Filtrar". `CE/DefaultCE.aspx` cai em `CE/ListagemPesquisasCE.aspx` ("Listagem de pedidos Pesquisa Qualificada", `Grid` vazio,
 "0 Itens", ajuda com as cinco situações). Imagem `rpa-20261207-onr-j-amd64` (390 testes): `listarCE` sem protocolo e com `9999999`
 (inexistente), ~7 s cada, `SUCESSO` com lista vazia. Nenhum pedido, nenhum débito: **R$ 0**.
+
+## 2026-12-07: e-Protocolo pela API, prova do orçamento, achou o telefone que faltava, R$ 0
+
+Depois do deploy do PR #251, conta 1, token temporário com escopo único `consultas:protocolo-eletronico`, revogado ao fim.
+`POST /v1/anexos` com PDF de uma página "TESTE TECNICO - NAO PROTOCOLAR" (605 bytes): `200`, R$ 0. `POST /v1/orcamento/protocolo-eletronico`
+(1º RI de Florianópolis/SC, exame e cálculo, instrumento particular): `202`, R$ 0, pedido 191. Em ~2 min, `falhou`: "O ONR não aceitou os
+dados do título: O Campo DDD do Telefone é de preenchimento obrigatório. O Campo Telefone é de preenchimento obrigatório." A página 1 voltou
+sem criar rascunho (tela guardada em `rpa/ridigital/ep/`). O cadastro da conta tem telefone (`txtDDDTel`/`txtTelefone`, lido só para conferir),
+mas a página 1 não o puxa. PDF de teste apagado, saldo da conta 1 igual, nenhum lote: **R$ 0** (só o captcha da página 1).
