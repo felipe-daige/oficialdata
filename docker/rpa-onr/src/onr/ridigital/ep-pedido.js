@@ -226,13 +226,6 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
       for (const p of d.outorgados) { $('#txtCPFOutorgado').val(p.documento); $('#txtNomeOutorgado').val(p.nome); window.AddOutorgado(); }
       const apresentante = document.querySelector('#rbApresentanteUsuario');
       if (apresentante) apresentante.click(); else faltou.push('#rbApresentanteUsuario');
-      // O apresentante vem do cadastro, menos o telefone: copiado só quando a página o deixa vazio.
-      if (d.fone) {
-        for (const [sel, valor] of [['#txt_ddd', d.fone.ddd], ['#txt_telefone', d.fone.numero]]) {
-          const e = document.querySelector(sel);
-          if (!e) faltou.push(sel); else if (!e.value) pos(sel, valor);
-        }
-      }
       const nf = document.querySelector('input[name="opcoes-nota-fiscal"][value="carrega-login"]');
       if (nf) nf.click(); else faltou.push('nota fiscal');
       if (d.tabeliao) {
@@ -244,10 +237,29 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
     }, { cartorio: alvoCartorio[0][0], servico: v.servico, tipo: v.tipo_documento, data: v.data_titulo, livro: v.livro, folhas: v.folhas,
       outorgantes: v.outorgantes.map((p) => ({ documento: mascara(p.documento), nome: p.nome })),
       outorgados: v.outorgados.map((p) => ({ documento: mascara(p.documento), nome: p.nome })),
-      tabeliao: v.tabeliao ? { ...v.tabeliao, ufId: String(UFS_CERTIDAO[v.tabeliao.uf][0]) } : null, fone });
+      tabeliao: v.tabeliao ? { ...v.tabeliao, ufId: String(UFS_CERTIDAO[v.tabeliao.uf][0]) } : null });
     if (r1.faltou.length) throw layout(`página 1 do e-Protocolo sem: ${r1.faltou.join(', ')}`);
     if ((r1.outorgantes.match(/\|/g) ?? []).length !== v.outorgantes.length || (r1.outorgados.match(/\|/g) ?? []).length !== v.outorgados.length) {
       return { estado: 'DADOS_RECUSADOS', mensagem: avisos.join(' · ').slice(0, 200) || 'partes recusadas pela página' };
+    }
+    // O apresentante vem do cadastro, menos o telefone. `dadosApresentante` (o clique no "próprio usuário") preenche os campos
+    // DEPOIS do clique e apagava o telefone posto junto (prova da API, 07/12/2026): espera o e-mail aparecer, põe o telefone se
+    // estiver vazio e confere que ficou.
+    if (fone) {
+      for (let i = 0; i < 10; i++) {
+        const email = await page.$$eval('#txt_email', (es) => es.map((e) => e.value).filter(Boolean)).catch(() => []);
+        if (email.length) break;
+        await new Promise((ok) => setTimeout(ok, 500));
+      }
+      await new Promise((ok) => setTimeout(ok, 500));
+      const ficou = await page.evaluate((f) => {
+        for (const [sel, valor] of [['#txt_ddd', f.ddd], ['#txt_telefone', f.numero]]) {
+          const e = document.querySelector(sel);
+          if (e && !e.value) { e.value = valor; e.dispatchEvent(new Event('change', { bubbles: true })); }
+        }
+        return { ddd: document.querySelector('#txt_ddd')?.value ?? '', numero: document.querySelector('#txt_telefone')?.value ?? '' };
+      }, fone);
+      if (!ficou?.ddd || !ficou?.numero) throw layout('página 1 do e-Protocolo não guardou o telefone do apresentante');
     }
     // Medição R$ 0: a página 1 preenchida e conferida, SEM o "Prosseguir" (que cria o rascunho no ONR).
     if (soPagina1) return { estado: 'PAGINA1_OK', cartorio: alvoCartorio[0][1], outorgantes: r1.outorgantes, outorgados: r1.outorgados };

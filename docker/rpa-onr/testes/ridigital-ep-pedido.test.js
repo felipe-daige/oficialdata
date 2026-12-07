@@ -50,7 +50,7 @@ test('protocolo só quando inequívoco', () => {
   assert.equal(lerProtocoloEP('<p>Protocolo Eletrônico de Título</p>'), null);
 });
 
-function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], cartorios = [['1861', '01º'], ['1862', '02º']], aceita = true } = {}) {
+function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], cartorios = [['1861', '01º'], ['1862', '02º']], aceita = true, telefoneApagado = false } = {}) {
   const telas = [
     `<script>$('#file_upload').uploadifive({ 'uploadScript': '../FlashUpload/X.aspx', 'onUploadComplete': function (file, data) { document.getElementById('hidIDAnexo').value = data; } });</script>`,
     '<h2>Confirmação</h2><p>Prenotação R$ 45,30</p><input type="submit" id="btnConcluir" value="Concluir" />',
@@ -65,6 +65,11 @@ function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], c
     waitForNavigation: async () => { url = 'https://ridigital.org.br/eProtocolo/proxima.aspx'; return null; },
     $$eval: async (sel) => (sel === '#dpdcomarca option' ? comarcas : sel === '#dpd_cartorios option' ? cartorios : [['btnProsseguir2', 'Prosseguir']].map(([i]) => i)),
     evaluate: async (_fn, arg) => {
+      // Telefone do apresentante, posto DEPOIS de a página preencher o resto: devolve o que ficou nos campos.
+      if (arg && typeof arg === 'object' && 'ddd' in arg && 'numero' in arg) {
+        chamadas.fone = arg;
+        return telefoneApagado ? { ddd: '', numero: '' } : { ddd: arg.ddd, numero: arg.numero };
+      }
       if (arg && typeof arg === 'object' && !Array.isArray(arg) && 'cartorio' in arg) {
         chamadas.valores = arg;
         return { faltou: [], outorgantes: arg.outorgantes.map((p) => `CPF;${p.documento};${p.nome};|`).join(''), outorgados: aceita ? arg.outorgados.map(() => 'x|').join('') : '' };
@@ -139,7 +144,15 @@ test('preparo: o telefone do cadastro da conta vai para o apresentante', async (
   const p = paginaEP();
   const r = await prepararEP(p, escritura(), { enviar: async () => '987654', telefone: async () => ({ ddd: '67', numero: '999990000' }) });
   assert.equal(r.estado, 'SUCESSO');
-  assert.deepEqual(p.chamadas.valores.fone, { ddd: '67', numero: '999990000' });
+  assert.deepEqual(p.chamadas.fone, { ddd: '67', numero: '999990000' });
+  assert.equal(p.chamadas.valores.fone, undefined);
+});
+
+test('preparo: telefone que a página apaga de novo para antes do "Prosseguir" (07/12/2026, prova da API)', async () => {
+  const p = paginaEP({ telefoneApagado: true });
+  await assert.rejects(prepararEP(p, escritura(), { enviar: async () => '987654', telefone: async () => ({ ddd: '67', numero: '999990000' }) }),
+    /telefone/);
+  assert.deepEqual(p.chamadas.click, []);
 });
 
 test('preparo: cadastro da conta sem telefone recusa antes do "Prosseguir", sem rascunho', async () => {
