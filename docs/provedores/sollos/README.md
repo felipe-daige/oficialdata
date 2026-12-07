@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-11
+atualizado: 2026-12-07
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
