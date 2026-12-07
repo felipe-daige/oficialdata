@@ -26,12 +26,21 @@ class ConferirQualificadasCommand extends Command
 
     public function handle(PesquisaQualificadaRobo $robo, Q $pedidos): int
     {
-        CertidaoPedido::where('tipo', Q::TIPO)->whereIn('estado', [Q::COTANDO, Q::ENVIANDO])->orderBy('id')
+        CertidaoPedido::where('tipo', Q::TIPO)->whereIn('estado', [Q::COTANDO, Q::ENVIANDO, Q::AGUARDA])->orderBy('id')
             ->each(function (CertidaoPedido $p) use ($robo, $pedidos) {
                 $c = (array) $p->correlacao;
                 if ($p->estado === Q::COTANDO) {
                     if ($p->created_at->lte(now()->subMinutes(Q::COTACAO_SEM_RESPOSTA_MIN))) {
                         $pedidos->falharCotacao($p, 'A cotação não respondeu. Nada foi cobrado; tente de novo.');
+                    }
+
+                    return;
+                }
+                if ($p->estado === Q::AGUARDA) {
+                    // Situação no ONR (07/12/2026). Reagenda já ao despachar: com a fila cheia, a mesma leitura não sai duas vezes.
+                    if (! ($c['qualif_final'] ?? false) && ($p->proxima_verificacao_em === null || $p->proxima_verificacao_em->isPast())) {
+                        $p->update(['proxima_verificacao_em' => now()->addMinutes(30)]);
+                        AndarPesquisaQualificadaJob::dispatch($p->id, 'acompanhar');
                     }
 
                     return;

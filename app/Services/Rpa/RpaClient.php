@@ -446,6 +446,12 @@ class RpaClient
         return $this->chamar('post', '/onr/ce/estado', ['chave_idempotencia' => $chave], 30);
     }
 
+    /** Pesquisa qualificada depois do envio: a listagem do ONR filtrada pelo protocolo, R$ 0, só leitura. */
+    public function riCeListagem(?string $protocolo = null): array
+    {
+        return $this->chamar('post', '/onr/ce/listagem', ['protocolo' => $protocolo], 120);
+    }
+
     /** Intenção durável do MESMO ato, por chave; não abre navegador nem faz pedido. */
     public function riCertidaoEstado(string $chave): array
     {
