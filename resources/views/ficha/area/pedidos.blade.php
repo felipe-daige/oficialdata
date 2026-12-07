@@ -10,17 +10,18 @@
 @section('conteudo')
     @if (session('status'))<p class="a-aviso" role="status">{{ session('status') }}</p>@endif
 
-    @if ($cartoes === [])
+
         @php $precos = PrecosVitrine::todos(); @endphp
-        <div class="a-vazio">
+        <div class="a-vazio a-catalogo-relatorios">
             <header>
                 <h1>Relatórios e certidões</h1>
-                <p>Você ainda não tem relatórios ou certidões. Comece pela pergunta que você tem.</p>
+                <p>@if ($cartoes === [])Você ainda não tem relatórios ou certidões. @endif Comece pela pergunta que você tem.</p>
             </header>
-            <ul>
+            <h2>Criar relatório</h2>
+            <ul aria-label="Criar relatório">
                 @foreach ([['posso-comprar', 'casa', 'Posso comprar?', 'Confere o imóvel e quem vende, antes do sinal.', ' + cartório'], ['pronto-para-anunciar', 'chave', 'Pronto para anunciar', 'Mostra o que pode travar a venda do seu imóvel.', ' + cartório'], ['imoveis-da-pessoa', 'lupa', 'Quais imóveis essa pessoa tem?', 'Procura o CPF ou CNPJ nos cartórios.', ' + por estado']] as [$slug, $icone, $nome, $texto, $mais])
                     <li>
-                        <a class="a-vazio__item" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">
+                        <a data-relatorio class="a-vazio__item" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">
                             @include('ficha.partials.icone', ['nome' => $icone])
                             <span><strong>{{ $nome }}</strong><span>{{ $texto }}</span></span>
                             <em>{{ PrecosVitrine::brl($precos[$slug]['base']) }}{{ $mais }}</em>
@@ -29,13 +30,13 @@
                 @endforeach
             </ul>
             <p class="a-fina">Já sabe qual documento precisa? <a class="a-link" href="{{ MarcaFicha::url('/app/certidoes') }}">Pedir certidão</a> avulsa, fora do relatório.</p>
-            <p class="a-fina">Pediu com outro e-mail? Entre com ele, ou abra o link que chegou na mensagem do pedido.</p>
+            @if ($cartoes === [])<p class="a-fina">Pediu com outro e-mail? Entre com ele, ou abra o link que chegou na mensagem do pedido.</p>@endif
         </div>
-    @else
+    @if ($cartoes !== [])
         <div class="a-fichario" id="a-fichario" data-aberto="{{ $aberto ? 'true' : 'false' }}">
             <header class="a-cab">
-                <div><h1>Relatórios e certidões</h1><p class="a-cab__apoio">Consulte o andamento e abra os documentos prontos.</p></div>
-                <a class="a-btn a-btn--leve" href="{{ MarcaFicha::url('/app/certidoes') }}">@include('ficha.partials.icone', ['nome' => 'documento'])Pedir certidão</a>
+                <div><h2>Acompanhamento</h2><p class="a-cab__apoio">Consulte o andamento e abra os documentos prontos.</p></div>
+
             </header>
             <div class="a-lista">
                 <div class="a-filtros-relatorios">
@@ -86,16 +87,20 @@
             </div>
 
             <div class="a-detalhe" id="a-detalhe">
-                <a class="a-voltar" href="{{ MarcaFicha::url('/app/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Voltar à lista</a>
+                <a class="a-voltar" href="{{ MarcaFicha::url('/app/relatorios') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Voltar à lista</a>
                 @if ($sel)
                     @include('ficha.area.ficha', ['c' => $sel])
                 @endif
             </div>
         </div>
     @endif
+    <dialog class="pedido-painel" data-form-painel aria-labelledby="relatorio-titulo">
+        <header><button type="button" autofocus>Voltar aos relatórios</button><h2 id="relatorio-titulo"></h2></header>
+    </dialog>
 @endsection
 
 @push('scripts')
+    <script src="{{ MarcaFicha::url('js/ficha-painel.js') }}?v={{ filemtime(public_path('js/ficha-painel.js')) }}" defer></script>
     <script src="{{ MarcaFicha::url('js/ficha-compra.js') }}?v={{ filemtime(public_path('js/ficha-compra.js')) }}" defer></script>
     <script src="{{ MarcaFicha::url('js/ficha-area.js') }}?v={{ filemtime(public_path('js/ficha-area.js')) }}" defer></script>
 @endpush

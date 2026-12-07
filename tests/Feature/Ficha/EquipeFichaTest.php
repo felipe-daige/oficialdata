@@ -59,7 +59,7 @@ function equipeConvidar($test, User $dono, string $email = 'corretor@exemplo.com
 function equipeAceitar($test, string $url, string $nome = 'Bruno Corretor'): User
 {
     Auth::logout();
-    $test->post($url, ['nome' => $nome, 'password' => 'segredo123', 'password_confirmation' => 'segredo123', 'aceite_termos' => '1'])->assertRedirect('https://fichadoimovel.com.br/app/pedidos');
+    $test->post($url, ['nome' => $nome, 'password' => 'segredo123', 'password_confirmation' => 'segredo123', 'aceite_termos' => '1'])->assertRedirect('https://fichadoimovel.com.br/app/relatorios');
 
     return User::whereRaw('lower(email) = ?', [AccountInvitation::latest('id')->value('email')])->firstOrFail();
 }
@@ -156,8 +156,8 @@ it('o colega pede com o crédito e o saldo do dono; o pedido é da conta e guard
         ->and((float) $dono->fresh()->credito_campanha_restante)->toBe(395.8);
 
     // Os dois veem o pedido; o dono vê quem pediu.
-    $this->actingAs($dono)->get($this->h.'/app/pedidos')->assertSee('Matrícula 555')->assertSee('Pedido por Bruno Corretor');
-    $this->actingAs($colega)->get($this->h.'/app/pedidos')->assertSee('Matrícula 555')->assertDontSee('Pedido por');
+    $this->actingAs($dono)->get($this->h.'/app/relatorios')->assertSee('Matrícula 555')->assertSee('Pedido por Bruno Corretor');
+    $this->actingAs($colega)->get($this->h.'/app/relatorios')->assertSee('Matrícula 555')->assertDontSee('Pedido por');
 });
 
 it('o colega não convida, não assina nem cancela o plano', function () {

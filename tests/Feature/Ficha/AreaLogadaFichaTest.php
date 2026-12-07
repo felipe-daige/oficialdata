@@ -69,7 +69,7 @@ it('o Pix pendente vira a faixa do topo da lista, com o prazo', function () {
     $u = alfConta();
     alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
 
-    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('a-urgente', false)->assertSee('Falta um Pix de R$ 133,51')
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('a-urgente', false)->assertSee('Falta um Pix de R$ 133,51')
         ->assertSee('Vale até amanhã')->assertSee('data-aberto="false"', false)->assertSee('<span aria-hidden="true">1</span>', false);
 });
 
@@ -91,7 +91,7 @@ it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha p
 });
 
 it('sem pedidos, a área oferece as três fichas com o preço', function () {
-    $this->actingAs(alfConta())->get($this->h.'/app/pedidos')->assertOk()->assertSee('Comece pela pergunta que você tem.')
+    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Comece pela pergunta que você tem.')
         ->assertSee('href="'.$this->h.'/produtos/posso-comprar/pedir"', false)->assertSee('R$ 129 + cartório');
 });
 
@@ -100,10 +100,10 @@ it('com pedido de colega, a lista oferece o filtro Só os meus e mostra quem ped
     $colega = User::factory()->create(['origem_cadastro' => 'ficha', 'name' => 'Bruno', 'sobrenome' => 'Reis']);
     alfPedido($dono, FichaPedido::PRONTO, ['autor_user_id' => $colega->id]);
 
-    $this->actingAs($dono)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Só os meus')->assertSee('Pedido por Bruno Reis')->assertSee('>BR<', false);
+    $this->actingAs($dono)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Só os meus')->assertSee('Pedido por Bruno Reis')->assertSee('>BR<', false);
     $sozinha = alfConta(['email' => 'so@exemplo.com']);
     alfPedido($sozinha);
-    $this->actingAs($sozinha)->get($this->h.'/app/pedidos')->assertOk()->assertDontSee('Só os meus');
+    $this->actingAs($sozinha)->get($this->h.'/app/relatorios')->assertOk()->assertDontSee('Só os meus');
 });
 
 it('Plano e crédito diz o que o crédito ainda paga e liga cada ficha da régua ao extrato', function () {
@@ -196,7 +196,7 @@ it('com a certidão de IPTU negativa, o item do IPTU sai da lista da tela, como 
 it('certidões avulsas: a área lista os documentos à venda e cada um abre o pedido com a conta', function () {
     $u = alfConta();
     $html = $this->actingAs($u)->get($this->h.'/app/certidoes')->assertOk()
-        ->assertSee('Certidões avulsas')
+        ->assertSee('Certidões avulsas')->assertSee('resumo-inteiro-teor')->assertSee('Diferença para a matrícula de consulta')->assertSee('Solicitar certidão')
         ->assertSee('href="'.$this->h.'/documentos/matricula/pedir"', false)
         ->assertSee('href="'.$this->h.'/documentos/inteiro-teor/pedir"', false)
         ->assertSee('href="'.$this->h.'/documentos/certidao-onus/pedir"', false)
@@ -220,10 +220,10 @@ it('abre o formulário da conta no painel com a cotação específica do documen
 
 it('certidões avulsas: pedidos, com ou sem pedido, levam a elas', function () {
     $u = alfConta();
-    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Comece pela pergunta que você tem.')
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Comece pela pergunta que você tem.')
         ->assertSee('href="'.$this->h.'/app/certidoes"', false)->assertSee('Pedir certidão');
     alfPedido($u);
-    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Pedir certidão');
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Pedir certidão');
 });
 
 it('certidões avulsas: sem login vai a entrar, e com a venda desligada não existe', function () {
@@ -233,8 +233,18 @@ it('certidões avulsas: sem login vai a entrar, e com a venda desligada não exi
 });
 
 it('redireciona os links antigos da conta para a área autenticada', function () {
+    $this->get($this->h.'/app/pedidos')->assertMovedPermanently()->assertRedirect($this->h.'/app/relatorios');
     $this->get($this->h.'/conta/documentos')->assertMovedPermanently()->assertRedirect($this->h.'/app/certidoes');
     $this->get($this->h.'/conta/admin/pedidos?page=2')->assertMovedPermanently()->assertRedirect($this->h.'/app/admin/pedidos?page=2');
+});
+
+it('oferece criar relatório em painel mesmo quando a conta já tem pedidos', function () {
+    $u = alfConta();
+    alfPedido($u);
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()
+        ->assertSee('Criar relatório')->assertSee('data-relatorio', false)->assertSee('Acompanhamento');
+    $this->get($this->h.'/produtos/posso-comprar/pedir?painel=1')->assertOk()
+        ->assertSee('pedido-incorporado')->assertDontSee('class="a a-app"', false);
 });
 
 it('pagina o histórico da conta do mais recente para o mais antigo', function () {

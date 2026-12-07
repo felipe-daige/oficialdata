@@ -64,7 +64,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::get('/entrar/{nonce}', [AreaFichaController::class, 'link'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.link');
     Route::post('/entrar/{nonce}', [AreaFichaController::class, 'confirmar'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.confirmar');
     Route::post('/app/sair', [AreaFichaController::class, 'sair'])->name('sair');
-    Route::get('/app/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
+    Route::get('/app/relatorios', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
     Route::get('/app/historico', [AreaFichaController::class, 'historico'])->name('conta.historico');
     // Certidões avulsas da ONR pedidas de dentro da conta: a lista; o pedido é o `documento.pedir`, com a conta.
     Route::get('/app/certidoes', [AreaFichaController::class, 'documentos'])->name('conta.documentos');
@@ -87,6 +87,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::post('/convite/{token}', [EquipeFichaController::class, 'aceitar'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1,ficha-convite-aceitar')->name('convite.aceitar');
     Route::get('/app', fn () => redirect()->route('ficha.conta.pedidos'))->name('app');
     foreach ([
+        '/app/pedidos' => 'pedidos',
         '/conta' => 'pedidos',
         '/conta/pedidos' => 'pedidos',
         '/conta/documentos' => 'documentos',

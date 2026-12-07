@@ -351,3 +351,23 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 @media (max-width: 760px) {
     .a-filtros-relatorios .a-busca { flex-basis: 100%; }
 }
+
+.a-catalogo-relatorios { margin-bottom: 32px; text-align: start; }
+.a-catalogo-relatorios h1 { max-width: none; margin: 0; font-size: clamp(1.8rem, 3vw, 2.5rem); }
+.a-catalogo-relatorios h2 { margin: 24px 0 12px; font-size: 20px; }
+.a-catalogo-relatorios ul { margin: 0 0 16px; }
+.a-catalogo-relatorios .a-fina { margin-inline: 0; }
+
+.a-doc-resumo { overflow-y: auto; padding: clamp(20px, 4vw, 42px); display: grid; align-content: start; gap: 18px; color: var(--tinta); }
+.a-doc-resumo :is(h3, p) { margin: 0; }
+.a-doc-resumo h3 { color: var(--titulo); font-size: 22px; }
+.a-doc-resumo .a-doc-emblema { width: 80px; height: 80px; padding: 16px; background: var(--faixa); border-radius: 18px; color: var(--verde); }
+.a-doc-fe { justify-self: start; padding: 5px 12px; border-radius: 20px; background: var(--verde-f); color: var(--verde); }
+.a-doc-comparacao { display: flex; align-items: start; gap: 14px; padding: 18px; border: 1px solid var(--pauta); border-radius: 12px; background: var(--faixa); }
+.a-doc-comparacao .fi-icone { flex: none; color: var(--verde); }
+.a .a-doc-resumo .a-btn { background: var(--acao); color: var(--acao-t); min-height: 48px; }
+.a .a-docs [aria-expanded="true"] { border-color: var(--verde); background: var(--faixa); }
+@media (min-width: 1100px) {
+    .a-tela:has(.a-docs):has(.pedido-painel[open]) { margin-right: min(640px, 52vw); }
+    .a-tela:has(.pedido-painel[open]) .a-docs { grid-template-columns: minmax(0, 1fr); }
+}
