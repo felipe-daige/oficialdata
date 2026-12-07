@@ -533,7 +533,7 @@ class PedidoFichaService
         $status = $s['status'];
         $antes = (float) $p->devolvido;
         if ($s['devolvido'] !== null && $s['devolvido'] > 0) {
-            $this->devolver($p, $this->naProporcao($p, $s['devolvido'], $s['preco']), 'Devolução do relatório');
+            $this->devolver($p, $this->naProporcao($p, $s['devolvido'], $s['preco'], $s['devolvido_cartorio'] ?? null), 'Devolução do relatório');
         }
         // Posso alugar?: o PDF promete resposta pelo e-mail do pedido; quem responde é o admin.
         if (($s['fiador_conferencia'] ?? false) && ! $jaEmConferencia) {
@@ -593,17 +593,23 @@ class PedidoFichaService
     /**
      * O que volta ao cliente quando a OficialData devolveria `$devolvido` de `$preco`. O cartório é o mesmo
      * dos dois lados; o relatório, o cliente pode ter pago com desconto do plano. Então a parte do
-     * relatório volta na proporção do que ele pagou, e o que passa dela (cartório) volta inteiro.
+     * relatório volta na proporção do que ele pagou, e o cartório volta inteiro.
+     *
+     * `$cartorio`: quanto do devolvido a OficialData diz ser cartório. Sem ele (API antiga), supõe que
+     * o serviço volta primeiro, o que encolhia o cartório devolvido antes do serviço inteiro (o
+     * reembolso do cartório e a matrícula do fiador), na proporção do desconto.
      */
-    private function naProporcao(FichaPedido $p, float $devolvido, float $preco): float
+    private function naProporcao(FichaPedido $p, float $devolvido, float $preco, ?float $cartorio = null): float
     {
         $relatorioLa = round($preco - $p->emolumento, 2);
         if ($relatorioLa <= 0 || $devolvido >= $preco) {
             return $devolvido >= $preco ? $p->valor : min($devolvido, $p->valor);
         }
         $relatorioAqui = round($p->valor - $p->emolumento, 2);
+        $cartorio = $cartorio === null ? max(0.0, $devolvido - $relatorioLa) : min(max(0.0, $cartorio), $devolvido);
+        $servico = min(round($devolvido - $cartorio, 2), $relatorioLa);
 
-        return round(min($devolvido, $relatorioLa) * $relatorioAqui / $relatorioLa + max(0.0, $devolvido - $relatorioLa), 2);
+        return round(min($p->valor, $cartorio + $servico * $relatorioAqui / $relatorioLa), 2);
     }
 
     /** Aviso único ao admin de pedido parado, sem mudar o que o comprador vê. */

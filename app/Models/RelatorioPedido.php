@@ -179,4 +179,28 @@ class RelatorioPedido extends Model
             : round(array_sum((array) data_get($this->composicao, 'estornos_ufs', []))
                 + array_sum((array) data_get($this->composicao, 'estornos_parciais', [])), 2);
     }
+
+    /**
+     * Quanto do devolvido é emolumento de cartório (repasse sem margem). O parceiro devolve essa parte
+     * inteira ao cliente dele; só o resto leva a proporção do desconto que ele deu (`PedidoFichaService`).
+     * Reembolso comprovado do cartório (R2) e a matrícula do fiador não entregue (R4, até o emolumento
+     * dela) são cartório; leitura, cobertura e demais estornos são serviço.
+     */
+    public function devolvidoCartorio(): float
+    {
+        $emolumento = (float) data_get($this->composicao, 'preco.emolumento', data_get($this->composicao, 'preco.emolumentos', 0));
+        if ($this->estornado_em !== null) {
+            return round(min($emolumento, (float) $this->preco_cobrado), 2);
+        }
+        $cartorio = 0.0;
+        foreach ((array) data_get($this->composicao, 'estornos_ufs', []) as $motivo => $valor) {
+            if (str_starts_with((string) $motivo, 'cartorio_reembolso_')) {
+                $cartorio += (float) $valor;
+            } elseif ($motivo === \App\Services\Relatorios\ExecutarFiadorLocacao::MOTIVO_MATRICULA) {
+                $cartorio += min((float) $valor, (float) data_get($this->composicao, 'opcoes.fiador.emolumento', 0));
+            }
+        }
+
+        return round(min($cartorio, $this->devolvido()), 2);
+    }
 }

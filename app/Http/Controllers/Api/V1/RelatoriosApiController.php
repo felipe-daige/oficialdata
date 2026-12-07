@@ -113,6 +113,8 @@ class RelatoriosApiController extends Controller
             'preco' => round((float) $p->preco_cobrado, 2),
             // Quanto do preço voltou; na conta isenta, quanto voltaria. É a base da devolução do parceiro.
             'devolvido' => $p->devolvido(),
+            // A parte do devolvido que é cartório: volta inteira ao cliente do parceiro, sem a proporção do desconto.
+            'devolvido_cartorio' => $p->devolvidoCartorio(),
             'em_conferencia' => $p->estornado_em === null && data_get($p->composicao, 'estorno_reconciliacao') !== null,
             // R4 entregue com a matrícula do fiador em conferência; depois, se ela chegou tarde (fica no pedido daqui).
             'fiador_em_conferencia' => data_get($p->composicao, 'fiador.estado') === ExecutarFiadorLocacao::ESTADO_CONFERENCIA
