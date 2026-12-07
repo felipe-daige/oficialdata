@@ -14,6 +14,7 @@
         'certo' => '<path d="M20 6 9 17l-5-5"/>',
         'certo-circulo' => '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
         'alerta' => '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+        'historico' => '<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
         'relogio' => '<circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/>',
         'dinheiro' => '<circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/>',
         'lista' => '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
