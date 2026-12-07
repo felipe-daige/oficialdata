@@ -28,6 +28,9 @@ class ComposicaoImovel
     /** Kit da escritura: o núcleo do vendedor além da certidão cível do TJ da UF. */
     public const ESCRITURA_VENDEDOR = ['certidao_trf', 'cndt', 'protestos'];
 
+    /** O que o kit pede de cada vendedor, além do CPF: é o que a cível do TJ pode exigir para acender a UF. */
+    public const DADOS_VENDEDOR_KIT = ['nome', 'birthdate'];
+
     /** O que o mapa do kit mostra por estado, na ordem da pasta. Texto lido pelo cliente. */
     public const ROTULOS_ESCRITURA = [
         'inteiro_teor' => 'Certidão de inteiro teor da matrícula',
@@ -98,12 +101,12 @@ class ComposicaoImovel
     {
         $ufImovel = strtoupper($ufImovel);
         $mapa = [$ufImovel => array_values(array_unique(array_merge(
-            $this->essencial->certidoesTj($ufImovel, $tipoPessoa)['civel'] ?? [],
+            $this->civelEscritura($ufImovel, $tipoPessoa),
             $this->filtrar($this->nucleoVendedor($tipoPessoa), $tipoPessoa),
         )))];
         $ufDom = $ufDomicilio !== null ? strtoupper(trim($ufDomicilio)) : '';
         if ($ufDom !== '' && $ufDom !== $ufImovel && in_array($ufDom, ComposicaoEssencial::UFS, true) && $this->escrituraAcesa($ufDom, $tipoPessoa)) {
-            $mapa[$ufDom] = $this->essencial->certidoesTj($ufDom, $tipoPessoa)['civel'] ?? [];
+            $mapa[$ufDom] = $this->civelEscritura($ufDom, $tipoPessoa);
         }
 
         return array_filter($mapa);
@@ -123,7 +126,7 @@ class ComposicaoImovel
     {
         $uf = strtoupper($uf);
         if (! in_array('registradores_certidao', $this->imovelEscritura(), true)
-            || ($this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? []) === []) {
+            || $this->civelEscritura($uf, $tipoPessoa) === []) {
             return false;
         }
         $exigidas = $this->nucleoVendedor($tipoPessoa);
@@ -152,7 +155,7 @@ class ComposicaoImovel
             $tem = [
                 'inteiro_teor' => in_array('registradores_certidao', $imovel, true),
                 'onus' => in_array('registradores_certidao_onus', $imovel, true),
-                'tj' => ($this->essencial->certidoesTj($uf, 'PF')['civel'] ?? []) !== [],
+                'tj' => $this->civelEscritura($uf, 'PF') !== [],
                 'trf' => in_array('certidao_trf', $federais, true),
                 'cndt' => in_array('cndt', $federais, true),
                 'protestos' => in_array('protestos', $federais, true),
@@ -170,6 +173,29 @@ class ComposicaoImovel
     }
 
     /** @return list<string> */
+    /**
+     * Certidões cíveis do TJ da UF que saem com o que o kit pede do vendedor (nome, CPF e nascimento).
+     * A do TJSP, por exemplo, exige gênero e RG ou CIN: sem esses campos no pedido a origem recusa, e
+     * a recusa é cobrada. Fica fora, e o estado só acende quando o formulário pedir esses dados.
+     *
+     * @return list<string>
+     */
+    private function civelEscritura(string $uf, string $tipoPessoa): array
+    {
+        $civel = $this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? [];
+        if ($tipoPessoa !== 'PF') {
+            return $civel;
+        }
+
+        return array_values(array_filter($civel, function (string $chave) {
+            $exigidos = array_merge((array) config("advocacia.requisitos_alvo.{$chave}", []), (array) config("advocacia.requisitos_pf.{$chave}", []));
+            $grupos = (array) config("advocacia.requisitos_pf_alternativos.{$chave}", []);
+
+            return array_diff($exigidos, self::DADOS_VENDEDOR_KIT) === []
+                && ($grupos === [] || collect($grupos)->contains(fn ($g) => array_diff((array) $g, self::DADOS_VENDEDOR_KIT) === []));
+        }));
+    }
+
     private function nucleoVendedor(string $tipoPessoa): array
     {
         return array_merge(self::ESCRITURA_VENDEDOR, $tipoPessoa === 'PJ' ? ['cnd_federal'] : []);

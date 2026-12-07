@@ -351,6 +351,8 @@ it('inquilino sem aceite, sem aluguel ou com fiador incompleto responde 422 sem 
 /** Núcleo do kit disponível em SP e a certidão de inteiro teor cotada em `$inteiro`. */
 function kitApi(float $inteiro = 76.98, ?string $bloqueio = null): void
 {
+    // SP aceso de laboratório: em produção a cível do TJSP exige gênero e RG, que o kit não pede.
+    config(['advocacia.requisitos_pf.certidao_tjsp_civel' => ['nome'], 'advocacia.requisitos_pf_alternativos.certidao_tjsp_civel' => []]);
     $cat = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
     $cat->shouldReceive('chavesDisponiveis')->andReturn(['registradores_certidao', 'certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos']);
     $cat->shouldReceive('aceitaTipo')->andReturn(true);

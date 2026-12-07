@@ -120,6 +120,10 @@ if (! function_exists('kitFontes')) {
 beforeEach(function () {
     Storage::fake('local');
     config()->set('relatorios.imovel.liberado_para', 'admin');
+    // SP como estado aceso de laboratório: em produção a cível do TJSP exige gênero e RG, e SP fica
+    // apagado (teste próprio no fim deste arquivo, com as exigências reais).
+    config()->set('advocacia.requisitos_pf.certidao_tjsp_civel', ['nome']);
+    config()->set('advocacia.requisitos_pf_alternativos.certidao_tjsp_civel', []);
     r2Catalogo(KIT_NUCLEO_SP);
 });
 
@@ -410,4 +414,24 @@ it('capa diz que não é análise de risco e não tem travessão', function () {
     expect($html)->toContain('Este kit reúne documentos. Não é análise de risco.')
         ->and($html)->toContain('não é certidão do tabelionato de protestos')
         ->and($html)->not->toContain('—');
+});
+
+// ── Dados do vendedor: o estado só acende se a cível do TJ sai com o que o kit pede ──────────
+
+it('estado com cível do TJ que exige RG ou gênero fica apagado; o que sai com nome e CPF acende', function () {
+    // Exigências reais do TJSP (config/advocacia.php): gênero e RG ou CIN. O kit pede só nome, CPF e nascimento.
+    config()->set('advocacia.requisitos_pf.certidao_tjsp_civel', ['nome', 'genero']);
+    config()->set('advocacia.requisitos_pf_alternativos.certidao_tjsp_civel', [['rg'], ['cin_expedicao']]);
+    config()->set('advocacia.requisitos_pf.certidao_tjgo_civel_1g_pf', ['nome', 'nome_mae', 'birthdate']);
+    r2Catalogo([...KIT_NUCLEO_SP, 'certidao_tjrj_civel', 'certidao_tjgo_civel_1g_pf']);
+    $composicao = app(ComposicaoImovel::class);
+    $mapa = $composicao->mapaEscritura();
+
+    expect($mapa['SP']['acesa'])->toBeFalse()
+        ->and($mapa['SP']['nao_vem_agora'])->toContain('Certidão cível do Tribunal de Justiça')
+        ->and($mapa['GO']['acesa'])->toBeFalse()
+        ->and($mapa['RJ']['acesa'])->toBeTrue()
+        ->and($composicao->vendedorEscritura('PF', 'RJ', 'SP'))->toBe(['RJ' => ['certidao_tjrj_civel', 'certidao_trf', 'cndt', 'protestos']])
+        ->and(fn () => app(PedidoRelatorioImovel::class)->orcar(User::factory()->create(), kitDados()))
+        ->toThrow(RuntimeException::class, 'Ainda não emitimos o kit da escritura neste estado.');
 });

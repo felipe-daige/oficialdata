@@ -76,6 +76,9 @@ Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura
 - **`escritura_ufs`** em `opcoes`: por UF, `acesa`, `vem[]` e `nao_vem_agora[]` (rótulos prontos para a
   tela). UF acesa é a que tem inteiro teor, a certidão cível do TJ, Justiça Federal, CNDT e protestos
   disponíveis hoje; acende sozinha quando a cobertura chega. É de onde a Ficha desenha o mapa.
+  A cível do TJ só conta se sair com nome, CPF e nascimento do vendedor (`DADOS_VENDEDOR_KIT`): a do
+  TJSP exige gênero e RG ou CIN, e AL, RS, BA e GO pedem outros dados, então esses estados ficam
+  apagados até o pedido levar esses campos.
 - UF apagada: `422` "Ainda não emitimos o kit da escritura neste estado.". Vendedor CNPJ, enquanto a CND
   federal não estiver disponível: `422` "Vendedor empresa ainda não entra no kit da escritura.".
 - Duplicata e caixa do ONR são as da certidão de inteiro teor (`motivoVendaBloqueada` da
