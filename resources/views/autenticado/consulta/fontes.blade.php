@@ -1432,7 +1432,8 @@
     // Certidão de IPTU do imóvel: a cidade é escolhida numa lista com só as abertas, e o valor é a
     // chave do mapa (`mg:belo-horizonte`). Cidade fora da lista não chega a ser cobrada.
     if ((new \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte)->pronta()) {
-        $opcoesEscopo['imovel_prefeitura'] = \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura();
+        // União das cidades da certidão de IPTU e da situação fiscal do imóvel (07/12/2026).
+        $opcoesEscopo['imovel_prefeitura'] = \App\Support\Consultas\CidadesImovel::opcoes();
     }
 
     // Município → comarca competente, para o campo já nascer preenchido também quando a cidade do

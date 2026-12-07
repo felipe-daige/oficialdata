@@ -118,6 +118,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cnd_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cnd_municipal_direta` | [prefeituras](prefeituras/catalogo-operacional.md) | `webcidadao` | fora da vitrine |
 | `cnd_imovel_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `prefeitura_imovel` | vitrine (Registro de imóveis) |
+| `situacao_fiscal_imovel` | [prefeituras](prefeituras/prescon.md) | `prefeitura_situacao` (`prescon`) | fechada até a prova (Registro de imóveis) |
 | `cadastro` | [receita-federal](receita-federal/catalogo-operacional.md) | `minhareceita` | PJ |
 | `cadastro_pf` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF |
 | `cafir_imovel` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |

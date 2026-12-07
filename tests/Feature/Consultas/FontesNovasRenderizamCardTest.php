@@ -142,6 +142,12 @@ dataset('fontes_novas', [
         'ocupacao' => 'Residencial (A - 1)', 'bairro' => 'VILA MARIANA',
         'endereco' => 'RUA ALFREDO PUJOL, 930',
     ]]], 'AVCB Vigente'],
+    // Situação fiscal do imóvel (07/12/2026): raw do driver Prescon (Itapecerica), sem fé pública.
+    'Situação fiscal do imóvel' => ['situacao_fiscal_imovel', [
+        'municipio' => 'Itapecerica da Serra', 'uf' => 'SP', 'inscricao' => '22212.22.73.0001.00.000',
+        'iptu_em_aberto' => [['exercicio' => '2026', 'tributo' => '406 - IPTU', 'total' => 13627.38]],
+        'total_iptu' => 13627.38, 'divida_ativa' => [], 'total_divida' => 0.0, 'tem_debito' => true,
+    ], 'R$ 13.627,38'],
     // Áreas contaminadas da CETESB (DataGEO). O raw aqui é o do PROVIDER (JSON do WFS já
     // achatado), não o envelope InfoSimples — a origem é pública e gratuita.
     'CETESB áreas contaminadas' => ['cetesb_areas_contaminadas', [

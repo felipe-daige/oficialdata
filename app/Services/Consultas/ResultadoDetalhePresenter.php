@@ -590,6 +590,8 @@ class ResultadoDetalhePresenter
         'anvisa_empresa',
         'pm_sp_licenca_bombeiros',
         'avcb_imovel',
+        // Situação fiscal do imóvel (07/12/2026): dado, não certidão.
+        'situacao_fiscal_imovel',
         'sivisa_sp',
         // Imóvel: registro, ambiental e patrimônio da União (2026-07-30).
         'car_demonstrativo',
@@ -680,6 +682,7 @@ class ResultadoDetalhePresenter
         'anvisa_empresa' => 'ANVISA',
         'pm_sp_licenca_bombeiros' => 'AVCB',
         'avcb_imovel' => 'AVCB',
+        'situacao_fiscal_imovel' => 'IPTU',
         'sivisa_sp' => 'SIVISA',
         'car_demonstrativo' => 'CAR-DEM',
         'onr_mapa_registro' => 'RI',
@@ -2221,6 +2224,7 @@ class ResultadoDetalhePresenter
                 'anvisa_empresa',
                 'pm_sp_licenca_bombeiros',
                 'avcb_imovel',
+                'situacao_fiscal_imovel',
                 'sivisa_sp',
                 'car_demonstrativo',
                 'onr_mapa_registro',
@@ -3853,6 +3857,9 @@ class ResultadoDetalhePresenter
      * a informação mais cara de errar estava na tipografia mais apagada da tela.
      */
     private const NOTA_FONTE_DADOS = [
+        'situacao_fiscal_imovel' => 'Consulta à situação do imóvel na prefeitura: mostra o que está em aberto, mas não '
+            .'é certidão (não tem número, validade nem fé pública). Para escritura ou financiamento, peça a '
+            .'certidão de débitos do imóvel.',
         'registradores_matricula' => 'Este PDF é uma VISUALIZAÇÃO: serve para conferir o teor da '
             .'matrícula (proprietário, ônus, penhoras, cadeia de atos), mas sai carimbado "para '
             .'simples consulta" e NÃO tem fé pública. Para escritura, financiamento, processo '
@@ -7043,6 +7050,12 @@ class ResultadoDetalhePresenter
                     ? $this->simNao($dados['possui_autorizacao_ativa'])
                     : null,
             ),
+            // Situação fiscal do imóvel (07/12/2026): chaves próprias, para não herdar o rótulo
+            // "Situação cadastral" da linha genérica `situacao`.
+            $this->item('Inscrição do imóvel', $identificadores['inscricao_imobiliaria'] ?? null),
+            $this->item('Situação fiscal', $dados['situacao_fiscal'] ?? null),
+            $this->item('IPTU em aberto', $dados['total_iptu_em_aberto'] ?? null),
+            $this->item('Dívida ativa', $dados['total_divida_ativa'] ?? null),
             $this->item('Licença nº', $identificadores['numero_licenca'] ?? null),
             $this->item('Tipo de licença', $identificadores['tipo_licenca'] ?? null),
             $this->item('Ocupação', $dados['ocupacao'] ?? null),
@@ -7357,6 +7370,9 @@ class ResultadoDetalhePresenter
             // SPU: um alvo pode ocupar vários imóveis da União — cada linha é um deles.
             'imoveis' => 'Imóveis da União',
             'representantes' => 'Representantes',
+            // Situação fiscal do imóvel: uma linha por exercício/tributo em aberto.
+            'iptu_em_aberto' => 'IPTU em aberto',
+            'divida_ativa' => 'Débitos em dívida ativa',
         ] as $campo => $titulo) {
             // A Pesquisa Prévia também usa `imoveis`, com outro significado (matrículas de cartório,
             // não bens da União) e já renderizada acima com rótulos próprios. Sem este desvio o

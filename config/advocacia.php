@@ -1956,6 +1956,8 @@ return [
         // `consultas.cnd_imovel_municipal.municipios`), nunca digitada — cidade fora da cobertura
         // não chega a ser cobrada. A inscrição é a do carnê, no formato de cada prefeitura.
         'cnd_imovel_municipal' => ['imovel_prefeitura', 'inscricao_imobiliaria'],
+        // Situação fiscal do imóvel: mesma entrada da certidão, cobertura própria (07/12/2026).
+        'situacao_fiscal_imovel' => ['imovel_prefeitura', 'inscricao_imobiliaria'],
         // AVCB do imóvel: o endereço é DIGITADO, nunca o da Receita (o cadastro reescreve
         // `logradouro`/`municipio` com a sede). Cidade fora de SP cai em `foraDeCobertura`.
         'avcb_imovel' => ['imovel_logradouro', 'imovel_numero', 'imovel_cidade'],
@@ -2604,6 +2606,7 @@ return [
         'cnd_municipal_direta' => 'municipal',
         'cnd_estadual_direta_mg' => 'estadual',
         'cnd_imovel_municipal' => 'municipal',
+        'situacao_fiscal_imovel' => 'municipal',
 
         // Societária e licenças. Junta Comercial é órgão ESTADUAL (executa o registro do comércio
         // sob supervisão federal do DREI); vigilância sanitária e bombeiros também são estaduais.
@@ -4283,6 +4286,13 @@ return [
             'documentos_label' => 'CPF/CNPJ + imóvel',
             'descricao' => 'Certidão de débitos de IPTU do imóvel, emitida pela prefeitura pela inscrição imobiliária.',
             'especificidades' => [['rotulo' => 'Exige inscrição', 'peso' => 3, 'texto' => 'Exige a inscrição imobiliária do carnê do IPTU; as cidades atendidas estão na lista do campo.']],
+        ],
+        // Irmã SEM fé pública da linha acima (07/12/2026): o que está em aberto, sem documento.
+        'situacao_fiscal_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + imóvel',
+            'descricao' => 'IPTU do ano em aberto e débitos em dívida ativa do imóvel, pela inscrição imobiliária.',
+            'especificidades' => [['rotulo' => 'Não é certidão', 'peso' => 3, 'texto' => 'Mostra o que está em aberto na prefeitura, sem número, validade ou fé pública. Para o documento, use a certidão de débitos do imóvel. Exige a inscrição do carnê do IPTU; as cidades atendidas estão na lista do campo.']],
         ],
 
         // F9 — dados societários da JUCESP: somente catálogo até confirmar contrato/login.
@@ -7226,6 +7236,7 @@ return [
         // municipal da pessoa. Sem esta linha a etapa `imoveis` a põe na categoria `simples`
         // (R$ 2,99). Origem gratuita; custo nosso ~R$ 0,01 de captcha.
         'cnd_imovel_municipal' => 4.90,
+        'situacao_fiscal_imovel' => 2.99,
         // TJES: mesmo preço único das demais certidões de tribunal (decisão de 2026-09-18).
         'certidao_tjes' => 1.00,
         'certidao_tjes_civel_2g' => 1.00,
@@ -7775,6 +7786,8 @@ return [
         // 2Captcha (formulário e desafio da F5, ~R$ 0,02); BH = 2 tokens reCAPTCHA no CapSolver
         // (emissão e autenticação, ~R$ 0,04); Tributos Web = 1 imagem no CapSolver.
         'cnd_imovel_municipal' => 0.04,
+        // Situação fiscal do imóvel: Prescon sem captcha, R$ 0 de origem.
+        'situacao_fiscal_imovel' => 0.00,
         'certidao_tjgo_civel_1g_pf' => 0.03,
         'certidao_tjgo_criminal_1g_pf' => 0.03,
 
@@ -9557,6 +9570,7 @@ return [
         'onr_mapa_registro' => 'cartorio do imovel registro de imoveis rural fazenda',
         'pref_sp_valor_referencia' => 'itbi valor venal imovel prefeitura sao paulo transmissao',
         'cnd_imovel_municipal' => 'iptu certidao negativa debitos imovel prefeitura inscricao imobiliaria carne',
+        'situacao_fiscal_imovel' => 'iptu em aberto divida ativa debitos imovel prefeitura situacao fiscal inscricao imobiliaria carne',
         'spu_dados_imoveis' => 'terreno de marinha uniao foro laudemio praia imovel publico',
         'spu_certidao_imoveis' => 'terreno de marinha uniao foro laudemio certidao imovel publico',
 
@@ -9976,6 +9990,8 @@ return [
                 'pref_sp_valor_referencia',
                 // Certidão de débitos de IPTU do imóvel, pela inscrição, nas cidades da lista.
                 'cnd_imovel_municipal',
+                // Situação fiscal do imóvel (sem fé pública), mesma entrada, cobertura própria.
+                'situacao_fiscal_imovel',
                 // AVCB pelo endereço digitado do imóvel (SP). A do CNPJ segue em licenças.
                 'avcb_imovel',
                 // Entra pelo MESMO SQL do `pref_sp_valor_referencia` — o campo já existe na tela.
