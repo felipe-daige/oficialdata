@@ -40,6 +40,29 @@ Resultado: tela (`fontes_publicas_liberadas`) e API `avcb-imovel-sp` abertas (PR
 | 1305 | RUA ALFREDO PUJOL, 930, São Paulo | `200`, `SUCESSO`: AVCB 830671, AVCB Vigente, Residencial (A - 1) | R$ 0 (cota da conta); captcha R$ 0,01 |
 | 1306 | RUA QUE NAO EXISTE XYZ, 1, São Paulo | `601`, `billable: false`: logradouro não localizado, valor devolvido | R$ 0 |
 
+## 2026-12-07 (tarde): tipo da via e sugestões, depois do deploy aa7637f1 (PR #253)
+
+Driver em produção (sem lote) e endpoint com token temporário da conta 1 (só `consultas:avcb-imovel-sp`,
+apagado ao fim), autorizados pelo Felipe. Captcha total R$ 0,05 no driver + R$ 0,02 no endpoint.
+
+| Caminho | Endereço | Desfecho |
+|---|---|---|
+| driver | Avenida Quinze de Novembro, 100, Itapecerica da Serra | `nao_encontrado` (busca a via "RUA AVENIDA QUINZE DE NOVEMBRO"; antes trazia a CLCB da RUA) |
+| driver | Rua Quinze de Novembro, 100, Itapecerica da Serra | CLCB 1292777, vigente |
+| driver | Quinze de Novembro (sem tipo), 100, Itapecerica da Serra | CLCB 1292777 (único nome exato) |
+| driver | Avenida Miguel Estéfno, 1001, Guarujá | `fatal`, R$ 0, sugere AVENIDA MIGUEL ESTÉFANO; RUA INÁCIO MIGUEL ESTÉFANO |
+| driver | Avenida Marjory da Silva Prado, 1100, Guarujá | `fatal`, R$ 0, sugere AVENIDA MARJORI PRADO (1ª de 3) |
+| driver | Av Miguel Estéfano, 1001, guaruja | AVCB 731296, vigente |
+| driver | R. Alfredo Pujol, 930, São Paulo | AVCB 830671, vigente |
+| driver | Rua das Flores, 10, Rio de Janeiro | recusado antes de cobrar (fora de SP) |
+| endpoint 1307 | Avenida Miguel Estéfano, 1001, Guarujá | `200` SUCESSO, AVCB 731296 |
+| endpoint 1308 | Avenida Miguel Estéfno, 1001, Guarujá | `601`, sugestões na mensagem, R$ 0 |
+| endpoint 1309 | Avenida Quinze de Novembro, 100, Itapecerica da Serra | `200` NAO_ENCONTRADO |
+| endpoint | Rua Alfredo Pujol, s/n, São Paulo | `602` recusado antes de cobrar (número só dígitos) |
+
+Rodada anterior do mesmo dia (antes do #253), também medida: Paulista 1578 sem licença; Av. Paulista 1313
+AVCB 761079; Eduardo Roberto Daher 1135 (Itapecerica) sem licença; Puglisi 300 (Guarujá) sem licença.
+
 ## Novas medições
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
