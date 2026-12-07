@@ -13,8 +13,9 @@ if docker exec "$container" test -f /estado/infra-sessoes/ccc-central-adotado; t
   alvos=jucees,jucese,jucemg,pdpjprocessos,pdpjseeu
 fi
 # O transportador central reúne os produtores isolados mantendo os horários originais.
+# 07/12/2026 (Felipe): a JUCEMG saiu (sem fonte à venda; o relogin dela gastava o teto mensal dos relogins).
 if docker exec "$container" test -f /estado/infra-sessoes/espelho-central-adotado; then
-  alvos=jucemg,pdpjprocessos,pdpjseeu
+  alvos=pdpjprocessos,pdpjseeu
   espelho=/estado/govbr-manter/espelho-principal.json
 fi
 # Adoção explícita: somente arquivo privado instalado depois de validar a cópia fechada.

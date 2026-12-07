@@ -87,9 +87,10 @@ class JuntasSessaoVigia
      * Alvos que o keep-alive deixou de manter DE PROPÓSITO (06/12/2026): JUCEES e JUCESE não estão à venda e dependem de
      * login humano diário (decisão do Felipe: paradas até alguém querer vender); o `ccc` virou o atendente do `rpa-1`,
      * que reabre a própria sessão e é vigiado por `ccc_atendente`. Ficam no catálogo para o histórico e saem da
-     * vigilância: o silêncio deles não é queda nem gera lembrete.
+     * vigilância: o silêncio deles não é queda nem gera lembrete. JUCEMG saiu em 07/12/2026 (Felipe): sem fonte à venda,
+     * e o relogin dela gastava o teto mensal dos relogins que as fontes vendidas usam.
      */
-    public const FORA_DA_VIGILANCIA = ['jucees', 'jucese', 'ccc'];
+    public const FORA_DA_VIGILANCIA = ['jucees', 'jucese', 'jucemg', 'ccc'];
 
     /** Falha técnica persistente pede intervenção, sem afirmar que a sessão expirou. */
     public const FALHA_MINUTOS = 20;

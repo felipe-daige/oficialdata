@@ -320,8 +320,14 @@ const entrarPeloCertificadoUmaVez = async ({
 // Mês civil de São Paulo (UTC−3 fixo desde o fim do horário de verão, 2019): o teto vira no dia 1º.
 const mesSp = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 7);
 
-/** Teto MENSAL de gasto (Felipe, 18/11/2026: R$ 15/mês; antes R$ 2 no total desde que ligou). */
-export const freioRelogin = (livro, agora, { tetoBrl = 15, intervaloMin = 30, porDia = 6, reservaBrl = MAXIMO_RODADAS * CUSTO_RODADA_BRL, grupo = null } = {}) => {
+/**
+ * Teto MENSAL de gasto, UM SÓ para todos os relogins (PDPJ, TJTO, MTE, SIGEF, certidões eproc...). Felipe, 07/12/2026:
+ * R$ 40/mês (novembro gastou R$ 14,96 dos R$ 15 de 18/11/2026; antes, R$ 2 no total desde que ligou).
+ * `RPA_RELOGIN_TETO_BRL` no processo ainda sobrepõe.
+ */
+export const TETO_MENSAL_BRL = 40;
+
+export const freioRelogin = (livro, agora, { tetoBrl = TETO_MENSAL_BRL, intervaloMin = 30, porDia = 6, reservaBrl = MAXIMO_RODADAS * CUSTO_RODADA_BRL, grupo = null } = {}) => {
   const mes = mesSp(agora);
   const gasto = livro.filter((l) => mesSp(Date.parse(l.ts)) === mes).reduce((s, l) => s + (Number(l.custoBrl) || 0), 0);
   // O gasto é um só para todos; ritmo e limite diário contam por navegador (`grupo`), porque cada
@@ -335,7 +341,7 @@ export const freioRelogin = (livro, agora, { tetoBrl = 15, intervaloMin = 30, po
 };
 
 /** Relogin com freio e livro, pronto para o keep-alive: `(page, rotulo) => resultado`. */
-export const criarReloginComFreio = ({ dir, chave2c, grupo = null, tetoBrl = Number(process.env.RPA_RELOGIN_TETO_BRL) || 15, agora = () => Date.now(), entrar = entrarPeloCertificado }) => {
+export const criarReloginComFreio = ({ dir, chave2c, grupo = null, tetoBrl = Number(process.env.RPA_RELOGIN_TETO_BRL) || TETO_MENSAL_BRL, agora = () => Date.now(), entrar = entrarPeloCertificado }) => {
   const arquivo = `${dir}/relogin-livro.jsonl`;
   const lerLivro = async () => (await readFile(arquivo, 'utf8').catch(() => '')).split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const anotar = (linha) => appendFile(arquivo, `${JSON.stringify({ ts: new Date(agora()).toISOString(), ...linha })}\n`);

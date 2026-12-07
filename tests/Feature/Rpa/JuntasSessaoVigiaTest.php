@@ -69,13 +69,13 @@ it('queda avisa os admins UMA vez por episodio, e volta a avisar depois de recup
 
 it('Chrome morto conta como queda — as sessoes morreram com ele', function () use ($relatar) {
     $admin = User::factory()->create(['is_admin' => true]);
-    $relatar(['jucern' => ['estado' => 'SEM_CHROME'], 'jucemg' => ['estado' => 'SEM_CHROME']]);
-    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->juntas === ['jucern', 'jucemg']);
+    $relatar(['jucern' => ['estado' => 'SEM_CHROME'], 'jucep' => ['estado' => 'SEM_CHROME']]);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->juntas === ['jucern', 'jucep']);
 });
 
 it('WAF, erro de rede e leitura travada nao sao queda', function () use ($relatar) {
     User::factory()->create(['is_admin' => true]);
-    $relatar(['jucern' => ['estado' => 'BLOQUEADO'], 'jucemg' => ['estado' => 'ERRO_REDE']]);
+    $relatar(['jucern' => ['estado' => 'BLOQUEADO'], 'jucep' => ['estado' => 'ERRO_REDE']]);
     $relatar(['jucern' => ['estado' => 'TRAVADA']]);
     Notification::assertNothingSent();
 });
@@ -128,14 +128,14 @@ it('o CCC é vigiado pelo atendente: processo parado avisa o admin com o passo d
 it('alvos que o keep-alive deixou de manter de propósito não acusam silêncio nem avisam (06/12/2026)', function () {
     Notification::fake();
     User::factory()->create(['is_admin' => true]);
-    foreach (['jucees', 'jucese', 'ccc', 'jucemg'] as $alvo) {
+    foreach (['jucees', 'jucese', 'jucemg', 'ccc', 'pdpjprocessos'] as $alvo) {
         Cache::forever('rpa:juntas:estado:'.$alvo, ['estado' => 'VIVO', 'em' => now()->subDays(30)->toIso8601String()]);
     }
 
     $problemas = app(\App\Services\Rpa\JuntasSessaoVigia::class)->verificar();
 
-    expect($problemas)->not->toHaveKeys(['jucees', 'jucese', 'ccc'])
-        ->and($problemas['jucemg'] ?? null)->toBe('silencio');
+    expect($problemas)->not->toHaveKeys(['jucees', 'jucese', 'jucemg', 'ccc'])
+        ->and($problemas['pdpjprocessos'] ?? null)->toBe('silencio');
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
 });
 
@@ -215,8 +215,8 @@ it('inspecao sem aviso nao envia nem consome deduplicacao', function () use ($re
 });
 
 it('sem destinatario nao consome aviso e tenta novamente quando um admin existe', function () use ($relatar) {
-    $relatar(['jucemg' => ['estado' => 'CAIU']]);
-    expect(Cache::has('rpa:juntas:incidente:jucemg'))->toBeFalse();
+    $relatar(['jucep' => ['estado' => 'CAIU']]);
+    expect(Cache::has('rpa:juntas:incidente:jucep'))->toBeFalse();
     User::factory()->create(['is_admin' => true]);
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
@@ -226,8 +226,8 @@ it('falha ao enfileirar nao consome deduplicacao e a proxima verificacao tenta d
     $admin = User::factory()->create(['is_admin' => true]);
     Notification::shouldReceive('send')->once()->andThrow(new \RuntimeException('fila simulada indisponivel'));
     $vigia = app(\App\Services\Rpa\JuntasSessaoVigia::class);
-    $vigia->registrar(['jucemg' => ['estado' => 'CAIU']]);
-    expect(Cache::has('rpa:juntas:incidente:jucemg'))->toBeFalse();
+    $vigia->registrar(['jucep' => ['estado' => 'CAIU']]);
+    expect(Cache::has('rpa:juntas:incidente:jucep'))->toBeFalse();
     Notification::fake();
     $vigia->verificar();
     Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->motivo === 'caiu');
@@ -564,8 +564,8 @@ it('aviso de queda diz o ultimo sinal bom em horario de Sao Paulo e o passo do c
 });
 
 it('aviso de recuperacao diz quanto tempo ficou fora', function () {
-    Cache::forever('rpa:juntas:ultima_queda:jucemg', ['desde' => '2026-10-17T12:00:00+00:00', 'ate' => '2026-10-17T12:42:00+00:00', 'motivo' => 'caiu', 'minutos' => 42]);
-    $html = (new JuntaSessaoCaiuAdmin(['jucemg'], 'recuperou'))->toMail(new User)->render();
+    Cache::forever('rpa:juntas:ultima_queda:pdpjprocessos', ['desde' => '2026-10-17T12:00:00+00:00', 'ate' => '2026-10-17T12:42:00+00:00', 'motivo' => 'caiu', 'minutos' => 42]);
+    $html = (new JuntaSessaoCaiuAdmin(['pdpjprocessos'], 'recuperou'))->toMail(new User)->render();
 
     expect((string) $html)->toContain('42 min');
 });
