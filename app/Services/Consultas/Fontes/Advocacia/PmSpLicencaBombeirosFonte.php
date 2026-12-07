@@ -84,18 +84,18 @@ class PmSpLicencaBombeirosFonte extends FonteDadosInfoSimples
      * busca da PM. A minhareceita separa `descricao_tipo_de_logradouro` de `logradouro`, e o cadastro
      * já entrega os dois juntos no alvo.
      */
-    private function logradouro(array $alvo): string
+    protected function logradouro(array $alvo): string
     {
         return trim((string) ($alvo['logradouro'] ?? ''));
     }
 
     /** Município sem a UF: o cadastro entrega "SAO PAULO", o painel ecoa "SAO PAULO / SP". */
-    private function municipio(array $alvo): string
+    protected function municipio(array $alvo): string
     {
         return trim((string) ($alvo['municipio'] ?? ''));
     }
 
-    private function numero(array $alvo): string
+    protected function numero(array $alvo): string
     {
         return trim((string) ($alvo['numero_endereco'] ?? ''));
     }

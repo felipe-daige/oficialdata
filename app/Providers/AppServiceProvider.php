@@ -275,6 +275,8 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\AnvisaEmpresaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\PmSpLicencaBombeirosFonte,
+            // Irmã pelo endereço DIGITADO do imóvel (PF e PJ), mesmo provider `bombeiros_sp`.
+            new \App\Services\Consultas\Fontes\Advocacia\AvcbImovelFonte,
             // Vigilância sanitária estadual (sem credencial, mas exige município do cadastro).
             new \App\Services\Consultas\Fontes\Advocacia\SivisaSpFonte,
             // Imóvel: registro, ambiental e patrimônio da União (contratos da doc pública 2026-07-30).

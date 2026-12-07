@@ -589,6 +589,7 @@ class ResultadoDetalhePresenter
         'jucesp_nire_socio_direta',
         'anvisa_empresa',
         'pm_sp_licenca_bombeiros',
+        'avcb_imovel',
         'sivisa_sp',
         // Imóvel: registro, ambiental e patrimônio da União (2026-07-30).
         'car_demonstrativo',
@@ -678,6 +679,7 @@ class ResultadoDetalhePresenter
         'jucesp_nire_socio_direta' => 'JUCESP-SÓC',
         'anvisa_empresa' => 'ANVISA',
         'pm_sp_licenca_bombeiros' => 'AVCB',
+        'avcb_imovel' => 'AVCB',
         'sivisa_sp' => 'SIVISA',
         'car_demonstrativo' => 'CAR-DEM',
         'onr_mapa_registro' => 'RI',
@@ -2218,6 +2220,7 @@ class ResultadoDetalhePresenter
                 'jucesp_nire_socio_direta',
                 'anvisa_empresa',
                 'pm_sp_licenca_bombeiros',
+                'avcb_imovel',
                 'sivisa_sp',
                 'car_demonstrativo',
                 'onr_mapa_registro',

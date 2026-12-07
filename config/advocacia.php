@@ -1952,6 +1952,9 @@ return [
         // `consultas.cnd_imovel_municipal.municipios`), nunca digitada — cidade fora da cobertura
         // não chega a ser cobrada. A inscrição é a do carnê, no formato de cada prefeitura.
         'cnd_imovel_municipal' => ['imovel_prefeitura', 'inscricao_imobiliaria'],
+        // AVCB do imóvel: o endereço é DIGITADO, nunca o da Receita (o cadastro reescreve
+        // `logradouro`/`municipio` com a sede). Cidade fora de SP cai em `foraDeCobertura`.
+        'avcb_imovel' => ['imovel_logradouro', 'imovel_numero', 'imovel_cidade'],
         // A SVMA emite a certidão ambiental sobre o IMÓVEL: o SP156 exige IPTU ou matrícula no
         // requerimento, e é por eles que o endereço é identificado. Sem o SQL o pedido é recusado
         // no balcão — depois de o cliente já ter pago a taxa da prefeitura.
@@ -2057,6 +2060,9 @@ return [
         'sql' => 'SQL do imóvel',
         'imovel_prefeitura' => 'Cidade do imóvel',
         'inscricao_imobiliaria' => 'Inscrição imobiliária (carnê do IPTU)',
+        'imovel_logradouro' => 'Logradouro do imóvel',
+        'imovel_numero' => 'Número do imóvel',
+        'imovel_cidade' => 'Município do imóvel (SP)',
         'cno' => 'CNO da obra',
         'afericao' => 'Aferição da obra',
         'cib' => 'CIB do imóvel rural',
@@ -2604,6 +2610,7 @@ return [
         'jucesp_nire_socio' => 'estadual',
         'anvisa_empresa' => 'federal',
         'pm_sp_licenca_bombeiros' => 'estadual',
+        'avcb_imovel' => 'estadual',
         'sivisa_sp' => 'estadual',
     ],
 
@@ -3873,6 +3880,18 @@ return [
                 'peso' => 3,
                 'texto' => 'A licença é do imóvel, não do CNPJ. O endereço vem da consulta '
                     .'cadastral, inclua o cadastro no mesmo lote. A exigência de AVCB depende da '
+                    .'ocupação e da área, então a ausência de licença não é, por si, irregularidade.',
+            ]],
+        ],
+        // Irmã pelo endereço DIGITADO do imóvel (07/12/2026): a de cima lê a sede do CNPJ.
+        'avcb_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'AVCB/CLCB do Corpo de Bombeiros pelo endereço do imóvel.',
+            'especificidades' => [[
+                'rotulo' => 'Endereço do imóvel',
+                'peso' => 3,
+                'texto' => 'Informe logradouro, número e município do imóvel, em qualquer cidade do '
+                    .'estado de São Paulo. A licença é do imóvel: a exigência de AVCB depende da '
                     .'ocupação e da área, então a ausência de licença não é, por si, irregularidade.',
             ]],
         ],
@@ -7847,6 +7866,7 @@ return [
         'pge_sp_divida_ativa' => 0.06,
         'pref_sp_cadin' => 0.06,
         'pm_sp_licenca_bombeiros' => 0.06,
+        'avcb_imovel' => 0.06,
         'cndt' => 0.06,
     ],
 
@@ -9628,6 +9648,7 @@ return [
         'participacao_societaria' => 'socio quadro societario qsa empresas do socio participacao',
         'anvisa_empresa' => 'afe autorizacao de funcionamento vigilancia sanitaria anvisa alvara',
         'pm_sp_licenca_bombeiros' => 'avcb clcb bombeiros incendio vistoria alvara do corpo de bombeiros',
+        'avcb_imovel' => 'avcb clcb bombeiros incendio vistoria alvara do corpo de bombeiros imovel endereco predio condominio',
         'sivisa_sp' => 'vigilancia sanitaria licenca sanitaria alvara sanitario sao paulo',
         'inpi_marcas_titular' => 'marca registrada propriedade industrial patente inpi',
 
@@ -9951,6 +9972,8 @@ return [
                 'pref_sp_valor_referencia',
                 // Certidão de débitos de IPTU do imóvel, pela inscrição, nas cidades da lista.
                 'cnd_imovel_municipal',
+                // AVCB pelo endereço digitado do imóvel (SP). A do CNPJ segue em licenças.
+                'avcb_imovel',
                 // Entra pelo MESMO SQL do `pref_sp_valor_referencia` — o campo já existe na tela.
                 // Fica aqui, e não no grupo `ambiental`, porque a pergunta é sobre o IMÓVEL (o lote
                 // é atingido?), não sobre quem o consulta.
