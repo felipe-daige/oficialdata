@@ -876,6 +876,14 @@ return [
         'base_url' => env('RPA_TRF6_BASE_URL', 'http://rpa-cjf:3000'),
     ],
 
+    // Nó que atende um pedido por vez e recusa o segundo com `*_OCUPADO` ANTES de agir: o `RpaClient`
+    // espera a vez e repete (`RpaClient::CODIGOS_OCUPADO`), em vez de devolver erro ao cliente
+    // (07/12/2026). A espera soma ao timeout da chamada: 90 s + 180 s do TJES cabe nos 300 s do worker.
+    'ocupado' => [
+        'espera_maxima_segundos' => (int) env('RPA_OCUPADO_ESPERA_MAXIMA_SEGUNDOS', 90),
+        'intervalo_ms' => (int) env('RPA_OCUPADO_INTERVALO_MS', 3000),
+    ],
+
     'tjes' => [
         // Certidão Negativa de Nada Consta do TJES — `POST /tjes/certidao`. Gratuita e SEM captcha;
         // o custo é banda do proxy residencial. Medido em 2026-11-05: 1ª instância 40–45 s (a
