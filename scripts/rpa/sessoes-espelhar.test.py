@@ -58,7 +58,7 @@ if '-i' in a:sys.stdin.read()
             log = Path(tmp, 'chamadas')
             for modo, alvos in [('legado','jucees,jucese,jucemg,ccc,pdpjprocessos,pdpjseeu'),
                                 ('ccc','jucees,jucese,jucemg,pdpjprocessos,pdpjseeu'),
-                                ('central','jucemg,pdpjprocessos,pdpjseeu')]:
+                                ('central','pdpjprocessos,pdpjseeu')]:
                 env = {**os.environ, 'PATH': tmp+os.pathsep+os.environ['PATH'],
                        'MODO': modo, 'ATIVO': '0', 'LOG_DOCKER': str(log)}
                 log.write_text('')

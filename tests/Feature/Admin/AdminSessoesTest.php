@@ -44,7 +44,7 @@ it('atendente parado aparece em precisa de voce com a hora exata, o passo e a fo
 
 it('sessao que nunca relatou aparece como sem sinal, nunca verde', function () {
     $this->actingAs($this->admin)->get('/app/admin/sessoes')->assertOk()
-        ->assertSee('Juntas comerciais (JUCEMG; ES e SE paradas)')
+        ->assertSee('Juntas comerciais (paradas de propósito)')
         ->assertSee('sem sinal')
         ->assertSee('Nada pendente');
 });

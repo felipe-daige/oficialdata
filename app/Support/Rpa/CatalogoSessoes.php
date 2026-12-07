@@ -176,10 +176,11 @@ final class CatalogoSessoes
             // `inventario-chromes.mjs` só lê o `/proc` do `rpa-1`. Lacuna conhecida, registrada em
             // docs/plataforma/rpa/organizacao-da-frota.md §9.3.
             // 06/12/2026 (Felipe): JUCEES e JUCESE paradas de propósito, sem fonte à venda e com login humano diário
-            // (teto de 16h41); os contêineres delas pararam no reboot de 09/11. Só JUCEMG segue vigiada.
+            // (teto de 16h41); os contêineres delas pararam no reboot de 09/11. 07/12/2026: JUCEMG também, fora do
+            // keep-alive e do relogin (gastava o teto mensal dos relogins). Nenhuma junta é vigiada.
             'juntas' => [
-                'nome' => 'Juntas comerciais (JUCEMG; ES e SE paradas)', 'conta' => 'gov.br', 'chrome' => null, 'modo' => 'encadeado_govbr',
-                'sinais' => ['jucemg'],
+                'nome' => 'Juntas comerciais (paradas de propósito)', 'conta' => 'gov.br', 'chrome' => null, 'modo' => 'encadeado_govbr',
+                'sinais' => [],
                 'mantem' => '`govbr-manter.mjs` a cada 5 min', 'teto' => 'fixo: JUCEMG 10 h, Sigfácil (JUCEES/JUCESE) 16h41',
                 // JUCEMG medida TRÊS vezes e o teto é fixo em ~10h03: 9h52 (login 04/11 04h15 →
                 // queda 14h07), 10h03 (login 05/11 01h09 → queda 11h12) e 10h02m58s (login 05/11
@@ -188,7 +189,7 @@ final class CatalogoSessoes
                 'religa_sozinho' => false, 'experimental' => false,
                 'recuperar' => [
                     'silencio' => 'Keep-alive parado: `scripts/rpa/govbr-manter-seguro.sh` (o religador do host faz isso sozinho em até 2 min). Sem `--relogar`, que usa 2Captcha pago.',
-                    '*' => 'JUCEMG no Chrome `govbr-recuperacao` do `rpa-1` (VNC no display dele, login gov.br, depois `login-humano-vnc.sh encadear --rotulo govbr-recuperacao --alvos jucemg`). JUCEES e JUCESE estão paradas de propósito desde 06/12/2026; religar é subir o contêiner `rpa-humano-jucees` e logar no VNC do display :94 dele, só com OK do Felipe, como o relogin automático (`--relogar`).',
+                    '*' => 'Paradas de propósito (JUCEES e JUCESE desde 06/12/2026, JUCEMG desde 07/12/2026), só com OK do Felipe para religar. JUCEMG: voltar `jucemg` aos alvos de `scripts/rpa/govbr-manter-seguro.sh`, logar no Chrome `govbr-recuperacao` e `login-humano-vnc.sh encadear --rotulo govbr-recuperacao --alvos jucemg`. JUCEES e JUCESE: subir o contêiner `rpa-humano-jucees` e logar no VNC do display :94 dele.',
                 ],
             ],
             // Corrigido em 03/11/2026: o keep-alive do PDPJ roda no Chrome `govbr-recuperacao`
