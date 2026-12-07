@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, evidencias, onr]
 ---
@@ -1624,6 +1624,26 @@ pago), robô de produção parado. Só GET e o botão "Filtrar" da listagem.
   `SUCESSO` com lista vazia; o filtro aceitou a data inicial 01/01/2022.
 - Depois de cada leitura, a listagem do monitor pelo robô de produção respondeu `SUCESSO`: sessão intacta. Nenhum pedido,
   nenhum débito: **R$ 0**.
+
+## 2026-12-07: pesquisa prévia em três estados do mesmo CNPJ pela API, R$ 24,68
+
+Prova da correção do PR #228 (trava de duplicata por UF), com OK do Felipe para as três UFs mais
+baratas. Alvo: CNPJ da casa (63.112.970/0001-07), sem pedido nos 5 dias anteriores. Caminho igual ao
+do cliente: token temporário da conta 1 (id 61, revogado no fim), três `POST
+/v1/consultas/pesquisa-previa-bens` com 2 s entre eles, acompanhamento por `GET /v1/consultas/{protocolo}`.
+Horários de Brasília.
+
+| UF | lote | pedido | protocolo ONR | POST | respondido | duração da fonte | emolumento | resultado |
+|---|---|---|---|---|---|---|---|---|
+| SP | 1284 | 54 | PB261200026176 | 06:56:20 | 06:57:17 | 59,9 s | R$ 7,62 | nada consta |
+| ES | 1285 | 55 | PB261200026177 | 06:56:23 | 06:57:29 | 69,8 s | R$ 8,10 | nada consta |
+| RR | 1286 | 56 | PB261200026178 | 06:56:26 | 06:58:17 | 59,9 s | R$ 8,96 | nada consta |
+
+- ES e RR passaram pela trava com o protocolo de SP vivo na listagem: antes da correção, a 2ª UF em
+  diante caía em `DUPLICATA_NA_ORIGEM` (Caio, lotes 1262 a 1264; Marvin, pedidos 44 a 50).
+- RR esperou um worker da API livre (pedido criado 56 s depois do POST) e fechou em 111 s do POST,
+  dentro da espera de 180 s: o caminho de acompanhamento da fila (`na_fila`) não foi exercitado aqui.
+- Caixa do ONR: R$ 301,27 antes, R$ 24,68 de emolumento. Nenhuma falha, nenhum estorno.
 
 ## 2026-12-07: certidão por orçamento (F2b), resposta do cartório e valor lidos, R$ 0
 
