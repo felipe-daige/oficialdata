@@ -4,8 +4,8 @@ use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\EspecificacaoAvcbImovel;
 
 /**
- * API do AVCB pelo endereço do imóvel (07/12/2026). Nasce FECHADA: abre só depois da prova real
- * pelo driver em produção, no PR seguinte.
+ * API do AVCB pelo endereço do imóvel (07/12/2026). Aberta depois da prova real pelo driver em
+ * produção: RUA ALFREDO PUJOL, 930 (AVCB 830671 vigente) e rua inexistente (estorno), R$ 0,01.
  */
 it('os parâmetros publicados cobrem os requisitos da fonte', function () {
     $spec = app(EspecificacaoAvcbImovel::class);
@@ -17,13 +17,14 @@ it('os parâmetros publicados cobrem os requisitos da fonte', function () {
         ->and(collect($spec->parametros())->every(fn ($p) => $p['obrigatorio'] === true))->toBeTrue();
 });
 
-it('nasce fechada e registrada no catálogo', function () {
+it('aberta e registrada no catálogo, com a fonte liberada na tela', function () {
     $catalogo = app(CatalogoApisProprias::class);
     $spec = $catalogo->porSlug('avcb-imovel-sp');
 
     expect($spec)->toBeInstanceOf(EspecificacaoAvcbImovel::class)
-        ->and($spec->integravel())->toBeFalse()
-        ->and($catalogo->roteavel($spec))->toBeFalse();
+        ->and($spec->integravel())->toBeTrue()
+        ->and($catalogo->roteavel($spec))->toBeTrue()
+        ->and(config('advocacia.fontes_publicas_liberadas'))->toContain('avcb_imovel');
 });
 
 it('o texto lido pelo cliente não tem travessão', function () {

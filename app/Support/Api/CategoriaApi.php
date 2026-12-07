@@ -40,6 +40,13 @@ class CategoriaApi
     private const DESTAQUE_EXTRA = ['certidao-iptu', EspecificacaoBuscaProcessualNacional::SLUG];
 
     /**
+     * APIs do grupo de imóveis que NÃO entram no destaque da documentação, e a seção onde ficam. O
+     * destaque é curadoria (RI Digital, IPTU e busca); o AVCB do imóvel fica em licenças, ao lado do
+     * AVCB por CNPJ (07/12/2026). Só a vitrine: no guia de preços ele segue na área do imóvel.
+     */
+    private const FORA_DO_DESTAQUE = ['avcb-imovel-sp' => 'societaria_licencas'];
+
+    /**
      * Fechadas que o card mostra como "Beta" (Felipe, 02/12/2026: só o desenho). A porta continua
      * fechada e o filtro segue contando como em desenvolvimento.
      */
@@ -89,6 +96,7 @@ class CategoriaApi
         foreach ($specs as $slug => $spec) {
             $grupo = match (true) {
                 $vitrine && in_array($slug, self::DESTAQUE_EXTRA, true) => self::DESTAQUE,
+                $vitrine && isset(self::FORA_DO_DESTAQUE[$slug]) => self::FORA_DO_DESTAQUE[$slug],
                 // Um card de IPTU no destaque: os endpoints por cidade vão para as certidões fiscais.
                 $vitrine && $spec instanceof EspecificacaoCertidaoIptuPorCidade => 'fiscal',
                 default => self::chaveGrupoDe($spec),

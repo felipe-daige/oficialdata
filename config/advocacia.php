@@ -985,6 +985,10 @@ $fontesPublicasValidadas = [
     // (nº 273801/2026) e Belo Horizonte (regular, índice com letra, positiva e autenticação).
     // docs/provedores/prefeituras/smokes.md
     'cnd_imovel_municipal',
+    // AVCB pelo endereço DIGITADO do imóvel (07/12/2026), provado pelo driver em produção: RUA
+    // ALFREDO PUJOL, 930 (AVCB 830671 vigente, R$ 0,01) e rua inexistente (estorno, R$ 0).
+    // docs/provedores/bombeiros-sp/smokes.md
+    'avcb_imovel',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é

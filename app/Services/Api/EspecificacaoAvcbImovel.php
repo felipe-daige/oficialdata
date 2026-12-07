@@ -10,11 +10,17 @@ namespace App\Services\Api;
  * administra imóveis, o imóvel quase nunca é a sede. Contrato da origem:
  * `docs/provedores/bombeiros-sp/bombeiros-sp.md`.
  *
- * 🔴 Nasce FECHADA (`integravel()` herdado = `false`). Abre no PR seguinte, depois da prova real pelo
- * driver em produção com endereço vigente e endereço inexistente.
+ * Aberta em 07/12/2026 depois da prova real pelo driver em produção: RUA ALFREDO PUJOL, 930, São
+ * Paulo (AVCB 830671 vigente, 16,6 s, captcha R$ 0,01) e rua inexistente (`fatal` com estorno, sem
+ * captcha, R$ 0). `docs/provedores/bombeiros-sp/smokes.md`.
  */
 class EspecificacaoAvcbImovel extends EspecificacaoApiBase
 {
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     public function slug(): string
     {
         return 'avcb-imovel-sp';

@@ -25,7 +25,7 @@ concluir quem executa a consulta.
 Providers declarados no registry: `bombeiros_sp`.
 
 Chaves: `pm_sp_licenca_bombeiros` (endereço da sede pelo CNPJ) e `avcb_imovel` (endereço do
-imóvel digitado, PF e PJ, API `avcb-imovel-sp`; fechada até a prova real, 07/12/2026).
+imóvel digitado, PF e PJ, API `avcb-imovel-sp`; aberta em 07/12/2026 depois da prova real, ver [smokes](smokes.md)).
 
 ## Próximos passos e manutenção
 

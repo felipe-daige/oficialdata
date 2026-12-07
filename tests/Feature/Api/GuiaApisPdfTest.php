@@ -85,10 +85,13 @@ it('diz o preço padrão da área uma vez e marca só o que foge dele', function
     // Na área do imóvel, o cartório (emolumento) nunca é "padrão"; a certidão de IPTU, preço fixo,
     // é quem dá o padrão da área desde 29/11/2026.
     $imovel = collect($dados['secoes']['imoveis_registro']['grupos'])->flatMap(fn ($g) => $g['apis']);
-    [$iptu, $cartorio] = $imovel->partition(fn ($a) => str_starts_with($a['slug'], 'certidao-iptu'));
-    expect($cartorio->every(fn ($a) => $a['no_padrao'] === false))->toBeTrue()
-        ->and($iptu)->not->toBeEmpty()
-        ->and($iptu->every(fn ($a) => $a['no_padrao'] === true))->toBeTrue();
+    // Cartório = fonte do ONR. O resto da área (IPTU e, desde 07/12/2026, o AVCB do imóvel) tem preço fixo.
+    $doOnr = fn ($a) => config('orgaos.por_fonte.'.app(\App\Services\Api\CatalogoApisProprias::class)->porSlug($a['slug'])?->chaveFonte()) === 'onr';
+    [$cartorio, $precoFixo] = $imovel->partition($doOnr);
+    expect($cartorio)->not->toBeEmpty()
+        ->and($cartorio->every(fn ($a) => $a['no_padrao'] === false))->toBeTrue()
+        ->and($precoFixo->pluck('slug'))->toContain('certidao-iptu', 'avcb-imovel-sp')
+        ->and($precoFixo->every(fn ($a) => $a['no_padrao'] === true))->toBeTrue();
 
     foreach (CatalogoGuiaApis::faixas(CatalogoGuiaApis::secoes()) as $faixa) {
         expect($faixa['avulso'])->toBeGreaterThan(0)->and($faixa['assinante'])->toBeGreaterThan(0);

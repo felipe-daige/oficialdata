@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, evidencias, bombeiros-sp]
 ---
@@ -17,6 +17,19 @@ consulta externa, emissão, protocolo ou débito. Essa verificação não é smo
 As provas existentes permanecem nos contratos específicos deste diretório ou no ledger do
 intermediário. Não há smoke positivo novo nesta reorganização; ausência de ledger próprio
 não autoriza afirmar que o serviço nunca foi testado.
+
+## 2026-12-07: `avcb_imovel` (endereço digitado), prova antes de abrir
+
+Driver em produção (`AvcbImovelFonte::params()` + `BombeirosSpProvider::consultar()`, app-1, sem
+lote e sem cobrança de cliente), autorizado pelo Felipe:
+
+| Endereço | Desfecho | Tempo | Custo |
+|---|---|---|---|
+| RUA ALFREDO PUJOL, 930, São Paulo | `sucesso`: AVCB 830671, AVCB Vigente, Residencial (A - 1), Santana | 16,6 s | captcha R$ 0,01 |
+| RUA QUE NAO EXISTE XYZ, 1, São Paulo | `fatal`, origem respondeu, sem retentativa: "logradouro não localizado", valor devolvido | 0,4 s | R$ 0 (não chega ao captcha) |
+
+Resultado: tela (`fontes_publicas_liberadas`) e API `avcb-imovel-sp` abertas. Falta prova pelo
+endpoint depois do deploy.
 
 ## Novas medições
 
