@@ -9,9 +9,13 @@
     use App\Support\Ficha\PrecosVitrine;
     $slug = $produto['slug'];
     $tipos = [['posso-comprar', 'Posso comprar?', 'Antes de dar o sinal'], ['pronto-para-anunciar', 'Pronto para anunciar', 'Antes de pôr à venda'], ['imoveis-da-pessoa', 'Quais imóveis essa pessoa tem?', 'Por CPF ou CNPJ']];
+    if (\App\Support\Ficha\ProdutosFicha::possoAlugar()) {
+        array_splice($tipos, 1, 0, [['posso-alugar', 'Posso alugar?', 'Inquilino e fiador']]);
+    }
     // Só um estado vindo da vitrine vale para a matrícula; dois ou mais é endereço montado à mão.
     $ufInicial = count($ufsEscolhidas) === 1 ? $ufsEscolhidas[0] : '';
-    $recibo = ['base' => $preco['base'], 'ufs' => $preco['ufs'], 'desconto' => $desconto, 'bens' => $bens, 'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo];
+    $recibo = ['base' => $preco['base'], 'ufs' => $preco['ufs'], 'desconto' => $desconto, 'bens' => $bens, 'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo]
+        + ($locacao ? ['locacao' => true, 'fiador' => $preco['fiador']] : []);
 @endphp
 
 @section('conteudo')
@@ -31,16 +35,36 @@
                 @endforeach
             </nav>
 
-            @if (! $bens)
+            @if ($locacao)
+                <section class="a-bloco">
+                    <h2>O inquilino</h2>
+                    <div class="a-grade">
+                        <label class="a-campo">Nome completo<input name="pessoa[nome]" autocomplete="off" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" autocomplete="off" required></label>
+                        <label class="a-campo">Estado do imóvel alugado<select name="uf" required><option value="">Escolha</option>@foreach ($ufs as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
+                        <label class="a-campo">Aluguel mensal, em reais<input name="aluguel" inputmode="decimal" placeholder="Ex.: 2500" required></label>
+                    </div>
+                </section>
+                <details class="a-bloco a-bloco--fecha" id="ficha-fiador">
+                    <summary><h2>Fiador (opcional)</h2><span>+ {{ PrecosVitrine::brl($preco['fiador']) }} e a taxa do cartório</span></summary>
+                    <p>Conferimos o fiador como o inquilino e lemos a matrícula do imóvel que ele oferece como garantia.</p>
+                    <div class="a-grade">
+                        <label class="a-campo">Nome completo<input name="fiador[nome]" autocomplete="off"></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="fiador[documento]" autocomplete="off"></label>
+                        <label class="a-campo">Nascimento, se pessoa física<input type="date" name="fiador[nascimento]"></label>
+                    </div>
+                    <h3>O imóvel do fiador</h3>
+                    <div class="a-grade">
+                        @include('ficha.partials.imovel-campos', ['prefixo' => 'fiador[imovel]', 'ufInicial' => ''])
+                    </div>
+                </details>
+            @elseif (! $bens)
                 <section class="a-bloco">
                     <h2>O imóvel</h2>
                     <p>Os números estão na matrícula. O vendedor ou a imobiliária tem uma cópia.</p>
                     <div class="a-aovivo">
                         <div>
-                            <label class="a-campo">Número da matrícula<input name="imovel[matricula]" inputmode="numeric" data-doc="mat" required></label>
-                            <label class="a-campo">Número do cartório<input name="imovel[cartorio]" inputmode="numeric" placeholder="Ex.: 2" data-doc="cart" required></label>
-                            <label class="a-campo">Cidade do cartório<input name="imovel[municipio]" data-doc="cid" required></label>
-                            <label class="a-campo">Estado<select name="imovel[uf]" data-doc="uf" required><option value="">Escolha</option>@foreach ($ufs as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
+                            @include('ficha.partials.imovel-campos', ['prefixo' => 'imovel', 'aovivo' => true])
                         </div>
                         <figure class="a-doc" aria-hidden="true">
                             <div class="a-datilo">

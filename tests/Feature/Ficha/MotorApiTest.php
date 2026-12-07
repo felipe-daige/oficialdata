@@ -648,3 +648,114 @@ it('qualificada pela tela: cotar exige pessoa, finalidade, cidade e cartórios; 
         'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk();
     expect(FichaPedido::sole()->dados['cotacao'])->toBe(78);
 });
+
+/* Posso alugar? (R4 com fiador): o corpo da API de relatórios, tipo inquilino. */
+
+function motorLocacao(array $s = [], bool $comFiador = true): array
+{
+    $d = array_replace_recursive(['pessoa' => ['documento' => '529.982.247-25', 'nome' => 'PEDRO INQUILINO'], 'uf' => 'ms', 'aluguel' => '2500', 'aceite_interesse' => '1',
+        'fiador' => ['documento' => '111.444.777-35', 'nome' => 'JOAO FIADOR', 'nascimento' => '1970-01-01',
+            'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'ms']],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+    if (! $comFiador) {
+        unset($d['fiador']);
+    }
+
+    return $d;
+}
+
+function motorOrcamentoLocacao(): void
+{
+    motorApi(['orcamento' => ['nosso' => 68.0, 'emolumento' => 22.95, 'total' => 90.95, 'desconto_sobre' => 68.0, 'piso' => 30.0, 'liberado' => true, 'motivo' => null]]);
+}
+
+it('posso-alugar cota inquilino e fiador pelo motor e o Pix cobre o total', function () {
+    motorOrcamentoLocacao();
+    expect($this->svc->cotar(motorLocacao(), 'posso-alugar'))->toMatchArray(['nosso' => 68.0, 'emolumento' => 22.95, 'total' => 90.95, 'pix' => 90.95]);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/relatorio-inquilino' && $r['documento'] === '52998224725'
+        && $r['fiador']['imovel']['matricula'] === '555');
+
+    $p = $this->svc->criar(motorLocacao(), '10.0.0.1', 'teste', 'posso-alugar');
+    expect($p->valor)->toBe(90.95)->and((float) $p->emolumento)->toBe(22.95)->and($p->produto)->toBe('posso-alugar')
+        ->and($p->dados['tipo'])->toBe('locacao')->and($p->dados['pessoa']['documento'])->toBe('52998224725')
+        ->and($p->dados['fiador']['imovel']['uf'])->toBe('MS')->and($p->descricao())->toBe('Locação em MS, com fiador');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v3/payments') && (float) $r['value'] === 90.95);
+});
+
+it('MotorApi manda relatorio-inquilino com o corpo do FormatoLocacao', function () {
+    motorOrcamentoLocacao();
+    $p = $this->svc->criar(motorLocacao(), '10.0.0.1', 'teste', 'posso-alugar');
+    motorPagar($p);
+
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->fresh()->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/relatorios/relatorio-inquilino') && $r['documento'] === '52998224725'
+        && $r['nome'] === 'PEDRO INQUILINO' && $r['uf'] === 'MS' && (float) $r['aluguel'] === 2500.0 && $r['aceite'] === true
+        && $r['finalidade'] === config('relatorios.inquilino.finalidade_padrao')
+        // jsonb reordena as chaves: compara o conteúdo.
+        && $r['fiador'] == ['documento' => '11144477735', 'nome' => 'JOAO FIADOR', 'nascimento' => '1970-01-01',
+            'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']]
+        && ! isset($r['pessoa']) && ! isset($r['tipo']) && $r['referencia'] === 'ficha-'.$p->id && $r['marca'] === 'ficha' && (float) $r['emolumento_max'] === 22.95);
+});
+
+it('posso-alugar sem fiador manda só o inquilino', function () {
+    motorApi(['orcamento' => ['nosso' => 29.0, 'emolumento' => 0.0, 'total' => 29.0, 'desconto_sobre' => 29.0, 'piso' => 10.0, 'liberado' => true, 'motivo' => null]]);
+    $p = $this->svc->criar(motorLocacao([], false), '10.0.0.1', 'teste', 'posso-alugar');
+    motorPagar($p);
+
+    expect($p->descricao())->toBe('Locação em MS');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/relatorios/relatorio-inquilino') && ! array_key_exists('fiador', $r->data()));
+});
+
+it('Posso alugar? pronto: a área mostra o veredito do inquilino, o fiador e a garantia', function () {
+    motorOrcamentoLocacao();
+    $p = $this->svc->criar(motorLocacao(), '10.0.0.1', 'teste', 'posso-alugar');
+    motorPagar($p);
+    motorApi(['status' => ['status' => 'processando', 'etapa' => 'principal'] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Consultando crédito e certidões');
+
+    motorApi(['status' => ['status' => 'pronto', 'etapa' => 'montagem', 'documento_url' => '/v1/relatorios/900/documento', 'documento_expira_em' => now()->addMonths(6)->toIso8601String(),
+        'resultado' => ['semaforo' => 'amarelo', 'rotulo' => 'Aprovado com ressalvas', 'gatilhos' => [['cor' => 'amarelo', 'texto' => '1 protesto de R$ 870.']],
+            'fiador' => ['cor' => 'vermelho', 'rotulo' => 'Fiador não serve como garantia', 'gatilhos' => [['cor' => 'vermelho', 'texto' => 'Penhora em vigor (Av.3): o imóvel não serve de garantia como está.']]],
+            'garantia' => 'O fiador não serve como garantia como está: peça outro fiador, seguro-fiança ou caução.', 'paginas' => 12]] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $html = $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()
+        ->assertSee('Aprovado com ressalvas')->assertSee('1 protesto de R$ 870.')->assertSee('Fiador não serve como garantia')
+        ->assertSee('Penhora em vigor (Av.3)')->assertSee('peça outro fiador, seguro-fiança ou caução')->assertSee('PDF de 12 páginas')
+        ->assertDontSee('Antes de assinar, peça')->assertDontSee('Matrícula ,')->getContent();
+    expect($html)->not->toContain('—');
+});
+
+it('Posso alugar? com a matrícula do fiador em conferência: avisa o admin uma vez, segue acompanhando e avisa a devolução e a matrícula tardia', function () {
+    motorOrcamentoLocacao();
+    $p = $this->svc->criar(motorLocacao(), '10.0.0.1', 'teste', 'posso-alugar');
+    motorPagar($p);
+    $pronto = ['status' => 'pronto', 'etapa' => 'montagem', 'documento_url' => '/v1/relatorios/900/documento', 'documento_expira_em' => now()->addMonths(6)->toIso8601String(),
+        'preco' => 90.95, 'resultado' => ['semaforo' => 'verde', 'rotulo' => 'Aprovar', 'gatilhos' => [], 'paginas' => 10]];
+    motorApi(['status' => $pronto + ['fiador_em_conferencia' => true] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->status)->toBe(FichaPedido::PRONTO);
+    Notification::assertSentTimes(PedidoFichaAtencaoAdmin::class, 1);
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => str_contains($n->motivo, 'matrícula do imóvel do fiador ficou em conferência'));
+
+    // Passou a semana da devolução tardia: o pedido em conferência segue acompanhado. Cartório não pago: volta a matrícula e a leitura.
+    $this->travel(10)->days();
+    Illuminate\Support\Facades\Cache::forget('ficha-devolucao-tardia');
+    motorApi(['status' => $pronto + ['fiador_em_conferencia' => false, 'devolvido' => 32.85] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect((float) $p->fresh()->devolvido)->toBe(32.85);
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => str_contains($n->motivo, 'devolva pelo Asaas') && str_contains($n->motivo, 'R$ 32,85'));
+
+    // Outro pedido: a matrícula chegou depois do PDF.
+    Illuminate\Support\Facades\Cache::forget('ficha-devolucao-tardia');
+    $q = FichaPedido::create(['token' => Illuminate\Support\Str::random(40), 'produto' => 'posso-alugar', 'user_id' => $p->user_id, 'status' => FichaPedido::PRONTO,
+        'valor' => 90.95, 'emolumento' => 22.95, 'protocolo_oficialdata' => 900, 'pago_em' => now()->subDays(10), 'avisado_pronto_em' => now()->subDays(10),
+        'dados' => ['tipo' => 'locacao', 'uf' => 'MS', 'motor' => ['fiador_conferencia' => true]]]);
+    motorApi(['status' => $pronto + ['fiador_em_conferencia' => false, 'fiador_documento_tardio' => true, 'devolvido' => 0] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => $n->pedido->id === $q->id && str_contains($n->motivo, 'chegou depois do PDF'));
+    expect(collect(Notification::sent($this->admin, PedidoFichaAtencaoAdmin::class))->filter(fn ($n) => $n->pedido->id === $q->id)->count())->toBe(1);
+});

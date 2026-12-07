@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-04
+atualizado: 2026-12-06
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -27,14 +27,18 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 | Rota | O que faz | Cobra |
 |---|---|---|
 | `GET /v1/relatorios/opcoes` | cidades com IPTU e preço por estado da busca de bens | não |
-| `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
-| `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
-| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`) | não |
+| `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
+| `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
+| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
 | `GET /v1/relatorios/{protocolo}/documento` | o PDF arquivado | não |
 
 Imóvel: `modo` (`compra` ou `anunciar`), `imovel{matricula,cartorio,municipio,uf}`,
 `vendedores[]{documento,nome,nascimento?}`, `iptu_prefeitura?`, `iptu_inscricao?`.
-Bens: `documento`, `nome`, `finalidade`, `ufs[]`. No pedido, também `referencia`, `emolumento_max` (recusa se o
+Bens: `documento`, `nome`, `finalidade`, `ufs[]`.
+Inquilino (R4, "Posso alugar?"): `documento`, `nome?`, `uf`, `aluguel`, `aceite` (só no pedido), `finalidade?`
+(padrão `relatorios.inquilino.finalidade_padrao`) e `fiador?{documento,nome,nascimento?,imovel{matricula,cartorio,municipio,uf}}`.
+Com fiador, `emolumento` é o da matrícula do imóvel dele e `nosso` já soma os R$ 39 do fiador; no `resultado`,
+`semaforo` e `gatilhos` continuam os do inquilino. No pedido, também `referencia`, `emolumento_max` (recusa se o
 cartório subiu depois que o cliente pagou) e, se liberada, `marca`.
 
 O desconto do plano do parceiro vale só sobre `desconto_sobre` e nunca abaixo de `piso`: preço ao cliente =
@@ -53,6 +57,10 @@ dado inválido, venda travada ou teto do dia.
   `devolvido`.
 - A marca entra na mesma transação que abre o pedido, antes de o job sair.
 - Travas de sempre (caixa do ONR, duplicata, liberação) valem para todos e aparecem no orçamento.
+- **Fiador:** portão `relatorios.inquilino.fiador.liberado_para`. Com `admin`, só admin e a conta isenta
+  (a Ficha) pedem com fiador; as outras recebem `422` "O relatório com fiador ainda não está à venda.".
+  O PDF do R4 com `marca` leva a marca e o número da Ficha, e o fiador em conferência fala do e-mail do
+  pedido em vez de saldo.
 
 ## Documentos do ONR (03/12/2026)
 
@@ -144,6 +152,8 @@ do rol da cidade, até 30).
 
 ## Log
 
+- 2026-12-06: `relatorio-inquilino` (R4 com fiador opcional) para a conta isenta da Ficha, que passa pelo
+  portão do fiador antes do público. Nenhum pedido real pela API ainda.
 - 2026-12-04: pesquisa qualificada para parceiro isento (cotação assíncrona, confirmação sem débito; resposta dos
   cartórios sem leitura ainda). Nenhum pedido real.
 

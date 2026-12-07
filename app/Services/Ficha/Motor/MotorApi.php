@@ -151,6 +151,8 @@ class MotorApi implements MotorRelatorios
         $d = (array) $this->http()->get($this->base($pedido).$pedido->protocolo_oficialdata)->throw()->json('data.0');
 
         return ['status' => $d['status'] ?? null, 'motivo' => $d['motivo'] ?? null, 'em_conferencia' => (bool) ($d['em_conferencia'] ?? false),
+            // Posso alugar?: a matrícula do fiador em conferência e, depois, se ela chegou tarde.
+            'fiador_conferencia' => (bool) ($d['fiador_em_conferencia'] ?? false), 'fiador_tardio' => (bool) ($d['fiador_documento_tardio'] ?? false),
             'devolvido' => (float) ($d['devolvido'] ?? 0), 'preco' => (float) ($d['preco'] ?? 0),
             'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null,
             // Cadeia orçada: o preço ao cliente já com o desconto do plano do dono, mais a versão e o prazo.
@@ -257,9 +259,11 @@ class MotorApi implements MotorRelatorios
                 : array_filter(['imovel' => $pedido['imovel'], 'solicitante' => $pedido['solicitante'] ?? null])];
         }
 
-        return ($pedido['tipo'] ?? null) === 'bens'
-            ? ['relatorio-bens', array_diff_key(FormatoBens::de($pedido), ['tipo' => 1, 'tipo_pessoa' => 1])]
-            : ['relatorio-imovel', $pedido];
+        return match ($pedido['tipo'] ?? null) {
+            'bens' => ['relatorio-bens', array_diff_key(FormatoBens::de($pedido), ['tipo' => 1, 'tipo_pessoa' => 1])],
+            'locacao' => ['relatorio-inquilino', FormatoLocacao::de($pedido)],
+            default => ['relatorio-imovel', $pedido],
+        };
     }
 
     /** O documento da API (`matricula`, `inteiro-teor`, `pesquisa-previa`), ou `null` para relatório. */

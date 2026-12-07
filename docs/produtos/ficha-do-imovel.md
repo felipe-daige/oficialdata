@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-05
+atualizado: 2026-12-06
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -52,8 +52,23 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   `bootstrap/app.php`). Ícone próprio embutido na página.
 - [x] `noindex` até `FICHA_INDEXAR=true`.
 - [x] Visual da LP v1 do Felipe e redesenho do início, das seis fichas e das telas de conta (03/12/2026): ver "Visual" abaixo.
-- [ ] Textos dos produtos para o Felipe aprovar. Prazo só com fonte: a duração do R2 e do R4 nunca
-  foi medida.
+- [ ] Textos dos produtos para o Felipe aprovar. Prazo só com fonte: a duração do R2 nunca foi
+  medida; o R4 levou ~2,4 min.
+- [x] "Posso alugar?" (06/12/2026, Felipe: "fazer via api mesmo a fichadoimovel com a oficialdata"): o
+  R4 do inquilino, com fiador opcional, pela API (`relatorio-inquilino`, [relatorios.md](../plataforma/api/relatorios.md)).
+  Só no papel ficha (`MotorApi`; o `MotorInterno` recusa). Formulário: inquilino (nome, CPF ou CNPJ),
+  estado do imóvel alugado, aluguel e a declaração "O inquilino autorizou esta análise para fins de
+  locação."; "Fiador (opcional)" com nome, CPF ou CNPJ, nascimento e a matrícula do imóvel dele
+  (partial `ficha/partials/imovel-campos`, o mesmo do Posso comprar?). Preço de vitrine: R$ 29 do
+  inquilino PF; com fiador, + R$ 39 e a taxa do cartório da matrícula (`PrecosVitrine`). A área mostra
+  o veredito do inquilino, o parecer do fiador e a garantia sugerida. Retenção de 6 meses apaga o
+  inquilino (`pessoa`), o `fiador` e os motivos do fiador. Portão `FICHA_POSSO_ALUGAR` no ambiente da
+  instalação da Ficha: `admin` (padrão) mostra e vende só ao admin logado na Ficha; `todos` abre a
+  vitrine. Fechado, a página fica "Em breve" e pedir, cotar e pagar dão 404. A conta parceira é isenta
+  (`api.relatorios.isentas`): a OficialData não cobra a Ficha, e o cartório sai do caixa dela com o
+  teto diário. Matrícula do fiador em conferência: o admin recebe um aviso, o pedido segue acompanhado
+  até a OficialData conciliar e avisa de novo se o valor voltar (devolver pelo Asaas) ou se a matrícula
+  chegar tarde (mandar ao comprador pelo e-mail). Nenhum pedido pago ainda.
 - [x] Compra avulsa do "Posso comprar?", atrás de `FICHA_COMPRA` (separada da vitrine): formulário,
   cotação, Pix e acompanhamento por token de 40 caracteres, sem login (`CompraFichaController`,
   `PedidoFichaService`, `CompradorFicha`, tabela `ficha_pedidos`, `ficha:conferir-pedidos` a cada
@@ -398,6 +413,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 2026-12-06: Posso alugar? com fiador opcional pela API, atrás de `FICHA_POSSO_ALUGAR` (padrão `admin`).
 
 - 2026-12-05: termos, privacidade e "Conheça a OficialData" da Ficha davam 404 (rodapé, entrar, criar conta, planos e pagamento); agora levam à OficialData. Testes da trava de certidões fixam o padrão em vez de herdar o `.env` da OficialData.
 

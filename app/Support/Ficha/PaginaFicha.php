@@ -220,7 +220,16 @@ final class PaginaFicha
                 ],
             ],
             'posso-alugar' => [
+                'resumo_card' => 'Confira o inquilino e, se houver, o fiador e o imóvel dele.',
                 'momento' => 'Para quem vai alugar',
+                'escolha' => ['Vou alugar', 'perfil'],
+                'verbo' => 'Conferir',
+                'acao' => 'Conferir o inquilino',
+                'rotulo_uf' => 'Estado do imóvel alugado',
+                'nota_base' => 'Preço para inquilino pessoa física',
+                'em_maos' => 'nome e CPF ou CNPJ do inquilino e o valor do aluguel; do fiador, se houver, o CPF, a data de nascimento e a matrícula do imóvel dele.',
+                'passo1' => 'Informe o inquilino e o fiador',
+                'passo4' => 'Com o sinal do inquilino, o parecer do fiador e a garantia sugerida.',
                 'lead' => 'Antes de entregar as chaves, saiba se o inquilino é confiável e se o fiador tem mesmo um imóvel.',
                 'alternativa' => ['Enquanto isso, a ficha Quais imóveis essa pessoa tem? mostra em quais cartórios o CPF do fiador aparece.', 'Ver a busca por CPF ou CNPJ', 'imoveis-da-pessoa'],
                 'fontes' => ['Tribunais', 'Cartórios de protesto', 'Registro de Imóveis'],
@@ -246,8 +255,9 @@ final class PaginaFicha
                     ],
                 ],
                 'faq' => [
-                    ['Quando a ficha fica pronta?', 'Ainda sem data. A busca por CPF ou CNPJ já ajuda a conferir o fiador.'],
-                    ['O que é a sugestão de garantia?', 'Com base no que for encontrado, a ficha vai indicar a garantia que faz mais sentido para o contrato.'],
+                    ['Quanto tempo leva?', 'Sem fiador, costuma sair em minutos. Com fiador, a matrícula do imóvel dele depende do cartório; se ela não chegar em uma hora, a ficha sai sem ela e o valor da matrícula volta.'],
+                    ['O inquilino precisa autorizar?', 'Sim. Ao pedir, você declara que o inquilino autorizou a análise para fins de locação.'],
+                    ['O que é a sugestão de garantia?', 'Com base no que foi encontrado no inquilino e no fiador, a ficha indica a garantia que faz mais sentido para o contrato.'],
                 ],
             ],
             'vigia-ate-a-escritura' => [

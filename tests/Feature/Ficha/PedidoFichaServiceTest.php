@@ -487,3 +487,11 @@ it('no papel oficialdata a cadeia dominial recusa antes de pedir o orçamento', 
         ->toThrow(RuntimeException::class, 'Este documento ainda não está à venda.');
     expect(App\Models\FichaPedido::count())->toBe(0);
 });
+
+it('no papel oficialdata o Posso alugar? recusa antes do Pix', function () {
+    $dados = ['pessoa' => ['documento' => '529.982.247-25', 'nome' => 'PEDRO'], 'uf' => 'MS', 'aluguel' => 2500,
+        'comprador' => fichaDados()['comprador']];
+    expect(fn () => app(PedidoFichaService::class)->criar($dados, null, null, 'posso-alugar'))->toThrow(RuntimeException::class, 'Este relatório ainda não está à venda.');
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/v3/payments'));
+    expect(FichaPedido::count())->toBe(0);
+});

@@ -9,9 +9,11 @@ use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\CaixaOnr;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
+use App\Services\Relatorios\FiadorLocacao;
 use App\Services\Relatorios\PedidoRelatorioImovel;
 use App\Services\Relatorios\RelatorioPedidoService;
 use App\Services\Rpa\SaldoOnr;
+use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
 use App\Support\Reports\MarcaPdf;
 use Illuminate\Support\Facades\Cache;
@@ -19,7 +21,8 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Relatórios vendidos pela API (docs/plataforma/api/relatorios.md): R2 (compra e anunciar) e R3 (bens).
+ * Relatórios vendidos pela API (docs/plataforma/api/relatorios.md): R2 (compra e anunciar), R3 (bens) e
+ * R4 (inquilino, com fiador opcional: o "Posso alugar?" da Ficha).
  *
  * 🔴 Conta em `api.relatorios.isentas` não paga nada (decisão do Felipe, 03/12/2026, para a Ficha do
  * Imóvel), e o cartório sai do NOSSO caixa. Sem débito não há saldo que limite um token vazado: o
@@ -72,9 +75,11 @@ class RelatoriosApi
 
             return DB::transaction(function () use ($conta, $owner, $tipo, $dados, $referencia, $marca) {
                 $isenta = $this->isenta($conta);
-                $pedido = $tipo === 'bens'
-                    ? $this->bens->abrir($owner, $owner, $this->dadosBens($dados), $isenta, $referencia)
-                    : $this->imovel->abrir($owner, $owner, $dados, $isenta, $referencia);
+                $pedido = match ($tipo) {
+                    'bens' => $this->bens->abrir($owner, $owner, $this->dadosBens($dados), $isenta, $referencia),
+                    'inquilino' => $this->bens->abrir($owner, $owner, $this->dadosInquilino($dados), $isenta, $referencia),
+                    default => $this->imovel->abrir($owner, $owner, $dados, $isenta, $referencia),
+                };
                 if ($marca === MarcaPdf::FICHA) {
                     $pedido->update(['composicao' => ['marca' => MarcaPdf::FICHA,
                         'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)] + (array) $pedido->composicao]);
@@ -101,6 +106,15 @@ class RelatoriosApi
             return ['nosso' => round((float) $p['total'] - $emolumento, 2), 'emolumento' => $emolumento, 'total' => (float) $p['total'],
                 'desconto_sobre' => (float) $p['base_total'], 'piso' => round((float) $p['custo_estimado'] - $emolumento, 2)];
         }
+        if ($tipo === 'inquilino') {
+            $d = $this->dadosInquilino($dados);
+            $fiador = $this->fiador($owner, $d);
+            $p = $this->bens->precificar($owner, $d['tipo_pessoa'], $d['ufs'], null, 'inquilino',
+                fiador: $fiador, emolumentoFiador: $fiador !== null ? app(FiadorLocacao::class)->emolumento($fiador) : 0.0);
+
+            return ['nosso' => (float) $p['nosso'], 'emolumento' => (float) $p['emolumentos'], 'total' => (float) $p['total'],
+                'desconto_sobre' => (float) $p['nosso'], 'piso' => round((float) $p['custo_estimado'], 2)];
+        }
         $p = $this->imovel->orcar($owner, $dados)['preco'];
 
         return ['nosso' => (float) $p['nosso'], 'emolumento' => (float) $p['emolumento'], 'total' => (float) $p['total'],
@@ -118,6 +132,18 @@ class RelatoriosApi
                 || ! in_array('pesquisa_previa_bens', $this->catalogo->chavesDisponiveis(), true) || ! $this->onr->comporta($emolumento)
                 ? CaixaOnr::MENSAGEM : null;
         }
+        if ($tipo === 'inquilino') {
+            if (config('relatorios.inquilino.liberado_para') !== 'todos' || config('relatorios.liberado_para') !== 'todos') {
+                return 'O relatório do inquilino não está à venda agora.';
+            }
+            $d = $this->dadosInquilino($dados);
+            if (! $this->isenta($conta) && ExigeDeposito::algumaBloqueada((array) config('relatorios.inquilino.composicao.credito.'.$d['tipo_pessoa'], []), (int) $conta->owner_user_id)) {
+                return ExigeDeposito::MOTIVO;
+            }
+            $fiador = $this->fiador($conta->owner, $d);
+
+            return $fiador !== null ? app(FiadorLocacao::class)->bloqueio($conta->owner, $fiador, $this->isenta($conta)) : null;
+        }
         $fonte = $this->fontes->get('registradores_matricula');
         if (config('relatorios.imovel.liberado_para') !== 'todos' || ! $fonte instanceof RegistradoresMatriculaFonte) {
             return 'O relatório do imóvel não está à venda agora.';
@@ -131,6 +157,32 @@ class RelatoriosApi
         return (float) RelatorioPedido::where('user_id', $conta->owner_user_id)->where('composicao->isento', true)
             ->where('created_at', '>=', now('America/Sao_Paulo')->startOfDay()->utc())->get(['id', 'composicao'])
             ->sum(fn (RelatorioPedido $p) => (float) (data_get($p->composicao, 'preco.emolumentos') ?? data_get($p->composicao, 'preco.emolumento') ?? 0));
+    }
+
+    /**
+     * Corpo da API → entrada do `RelatorioPedidoService::abrir` (`tipo = inquilino`), com o fiador cru:
+     * o `abrir` normaliza e recusa do mesmo jeito que a tela.
+     *
+     * @return array<string, mixed>
+     */
+    private function dadosInquilino(array $dados): array
+    {
+        $documento = Documento::normalizar((string) $dados['documento']);
+        if (! in_array(strlen($documento), [11, 14], true) || ! Documento::valido($documento)) {
+            throw new RuntimeException('Confira o CPF ou CNPJ do inquilino.');
+        }
+        $fiador = (array) ($dados['fiador'] ?? []);
+
+        return ['tipo' => 'inquilino', 'documento' => $documento, 'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ',
+            'nome' => $dados['nome'] ?? null, 'ufs' => [strtoupper((string) $dados['uf'])], 'aluguel' => (float) $dados['aluguel'],
+            'finalidade' => (string) ($dados['finalidade'] ?? config('relatorios.inquilino.finalidade_padrao')),
+            'fiador' => trim((string) ($fiador['documento'] ?? '')) !== '' ? $fiador : null];
+    }
+
+    /** O fiador normalizado (portão, CPF, o próprio inquilino), ou null sem fiador. */
+    private function fiador(User $owner, array $inquilino): ?array
+    {
+        return $inquilino['fiador'] !== null ? app(FiadorLocacao::class)->normalizar($inquilino['fiador'], $inquilino['documento'], $owner) : null;
     }
 
     /** @return array<string, mixed> o formato do `RelatorioPedidoService::abrir` */

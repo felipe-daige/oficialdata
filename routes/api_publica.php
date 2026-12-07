@@ -221,9 +221,9 @@ Route::prefix('v1')
         | listada e token de todas as APIs. A idempotência é a `referencia` do parceiro, gravada no pedido.
         */
         Route::controller(\App\Http\Controllers\Api\V1\RelatoriosApiController::class)->name('relatorios.')->group(function () {
-            Route::post('/orcamento/relatorio-{tipo}', 'orcar')->where('tipo', 'imovel|bens')->name('orcar');
+            Route::post('/orcamento/relatorio-{tipo}', 'orcar')->where('tipo', 'imovel|bens|inquilino')->name('orcar');
             Route::get('/relatorios/opcoes', 'opcoes')->name('opcoes');
-            Route::post('/relatorios/relatorio-{tipo}', 'pedir')->where('tipo', 'imovel|bens')->name('pedir');
+            Route::post('/relatorios/relatorio-{tipo}', 'pedir')->where('tipo', 'imovel|bens|inquilino')->name('pedir');
             Route::get('/relatorios/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
             Route::get('/relatorios/{protocolo}/documento', 'documento')->where('protocolo', '[0-9]+')->name('documento');
         });

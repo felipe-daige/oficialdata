@@ -46,6 +46,10 @@ class FichaPedido extends Model
         if (($d['tipo'] ?? null) === 'bens') {
             return 'Busca em '.implode(', ', (array) ($d['ufs'] ?? []));
         }
+        // Sem nome: a descrição fica no extrato depois que a retenção apaga o inquilino e o fiador.
+        if (($d['tipo'] ?? null) === 'locacao') {
+            return 'Locação em '.($d['uf'] ?? '').(isset($d['fiador']) ? ', com fiador' : '');
+        }
         if (($d['tipo'] ?? null) === 'documento' && isset($d['certidao'])) {
             $c = (array) $d['certidao'];
 

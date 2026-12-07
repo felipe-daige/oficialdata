@@ -29,7 +29,9 @@ Log: 13/10/2026 — Correções solicitadas pelo usuário aplicadas transversalm
 
 ## Fiador opcional — 06/12/2026
 
-Produto "Posso alugar?". PR A, na tela da OficialData. API e Ficha do Imóvel ficam para o PR B, depois de 1 pedido real pago.
+Produto "Posso alugar?". Na tela da OficialData (PR A) e pela API `relatorio-inquilino`
+([contrato](../../plataforma/api/relatorios.md)), que a Ficha do Imóvel usa sem custo (conta isenta). Admin e a
+conta isenta passam pelo portão do fiador antes do público.
 
 - **Preço:** R$ 39 a mais no Gratuito (`relatorios.inquilino.precos.fiador`), com o desconto do plano e
   piso no custo das fontes do fiador, **mais o emolumento** da matrícula do imóvel dele, cotado antes
@@ -68,7 +70,10 @@ Produto "Posso alugar?". PR A, na tela da OficialData. API e Ficha do Imóvel fi
   situação cadastral da base entra no parecer da pessoa. A pessoa do fiador passa pelo mesmo `ParecerLocacao` do inquilino, com os textos no
   papel de fiador.
 - **Sugestão de garantia** (`SugestaoGarantia`): uma frase pela combinação dos dois pareceres.
-  🟡 Copy à espera do ok do Felipe no PR A.
+  Copy entrou com o merge do PR A (06/12/2026).
+- **Aviso do cônjuge** (`ParecerFiador::AVISO_CONJUGE`, Felipe 06/12/2026): fiador PF leva no PDF a
+  linha fixa da autorização do cônjuge (CC art. 1.647, III), porque a base não diz o estado civil.
+  Não muda a cor do parecer; PJ não leva.
 - **PDF:** seção "Fiador" com imóvel, donos, ônus, quem precisa assinar e a pessoa em forma curta,
   caixa "Sugestão de garantia" sob o parecer, matrícula anexa ao fim **sem o requerente**. Sem
   telefone, e-mail, endereço ou profissão do fiador. `achados.fiador` e `achados.garantia` só
@@ -139,7 +144,9 @@ Uma versão. `relatorio_pedidos.tipo = 'inquilino'`.
 | Fontes | `cadastro_quod` → `cadastro_pf` (com o nascimento do Quod) | `cadastro` (RFB, grátis) + `cadastro_quod` |
 | Entrega | nome oficial, situação do CPF, nascimento, óbito | razão social, situação, abertura, capital, QSA |
 
-CPF sem data confirmável: mesmo fluxo `aguardando_dados` do R1. CPF/CNPJ inexistente: estorno total.
+CPF sem data confirmável: mesmo fluxo `aguardando_dados` do R1, menos no pedido de parceiro pela API
+(`composicao.referencia_parceiro`): ele não tem tela para responder, então segue sem a data confirmada.
+CPF/CNPJ inexistente: estorno total.
 
 ### 4.2 Crédito e restrições (etapa 2)
 
@@ -273,9 +280,8 @@ verdes).
 ## 12. Fora de escopo
 
 - Monitoramento do inquilino durante o contrato (adicional futuro: avisar negativação/despejo novo).
-- Fiador pela API e pela Ficha do Imóvel (PR B, depois do primeiro pedido real pago).
 - SCR Bacen (exige autorização formal do titular — decisão pendente).
-- Landing pública e API `/v1`.
+- Landing pública.
 
 ## 13. Estado da implementação (2026-10-08)
 
@@ -307,6 +313,9 @@ pronto depois do restart). Suíte de Relatórios: 145 testes / 588 asserções.
 
 ## Log
 
+- 2026-12-06 — API `relatorio-inquilino` com fiador; PDF do R4 com a marca e o número da Ficha.
+- 2026-12-06: "Posso alugar?" na Ficha do Imóvel pela API (portão `FICHA_POSSO_ALUGAR`); pedido de parceiro sem a data de nascimento confirmada segue em vez de esperar.
+- 2026-12-06 — aviso fixo da autorização do cônjuge no PDF do fiador PF.
 - 2026-10-07 — spec escrita para execução, depois das fontes de crédito da Sollos.
 - 2026-12-06 — fiador opcional na tela (PR A, só admin): matrícula + leitura, parecer próprio, sugestão de garantia e matrícula anexa; ver "Fiador opcional".
 

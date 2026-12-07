@@ -20,8 +20,25 @@
         return selects[0] && selects[0].value ? [selects[0].value] : [];
     };
 
+    var levar = function (ufs, bens) {
+        todos('[data-pedir]').forEach(function (a) {
+            a.href = a.href.split('?')[0] + (ufs.length ? '?' + ufs.map(function (u) { return (bens ? 'ufs[]=' : 'uf=') + u; }).join('&') : '');
+        });
+    };
+
     function pintar() {
         var p = precos[slug()], ufs = escolhidas(), bens = slug() === 'imoveis-da-pessoa';
+        // Posso alugar?: sem fiador não há cartório; o estado escolhido é o do imóvel alugado e só vai ao pedido.
+        if (p.fiador !== undefined) {
+            por('botao', p.acao);
+            if (p.rotulo_uf) por('rotulo-uf', p.rotulo_uf);
+            por('cta-total', 'A partir de ' + brl(p.base, 0));
+            por('linha', brl(p.base, 0) + ' do inquilino. Com fiador, + ' + brl(p.fiador, 0) + ' e a taxa do cartório');
+            por('total', brl(p.base, 0) + ' sem fiador');
+            por('barra-rotulo', 'A partir de');
+            levar(ufs, false);
+            return;
+        }
         var medidas = ufs.filter(function (u) { return p.ufs[u]; }), n = medidas.length;
         var completo = n > 0 && n === ufs.length;
         var taxa = medidas.reduce(function (s, u) { return s + p.ufs[u].taxa; }, 0);
@@ -42,9 +59,7 @@
         por('busca', completo ? brl(busca, 2) : 'por estado');
         por('total', completo ? brl(total, 2) : brl(p.base, 0) + ' + cartório');
         por('barra-rotulo', !completo ? 'A partir de' : n > 1 ? 'Total, ' + n + ' estados' : 'Total em ' + medidas[0]);
-        todos('[data-pedir]').forEach(function (a) {
-            a.href = a.href.split('?')[0] + (ufs.length ? '?' + ufs.map(function (u) { return (bens ? 'ufs[]=' : 'uf=') + u; }).join('&') : '');
-        });
+        levar(ufs, bens);
     }
 
     selects.forEach(function (s) {

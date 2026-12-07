@@ -13,7 +13,7 @@
 @include('reports.relatorio._editorial-fecho', ['hashEditorial' => $hashDoc])
 @endsection
 @section('rodape_identidade')
-{{ $pedido->tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$pedido->documento" /> · Pedido #{{ $pedido->id }}
+{{ $pedido->tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$pedido->documento" /> · Pedido #{{ ($marcaPdf ?? null)?->pedido ?? $pedido->id }}
 @endsection
 @section('conteudo')
 @php
