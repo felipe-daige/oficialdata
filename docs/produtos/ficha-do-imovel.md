@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 07/12/2026 — Histórico de pedidos da conta em `/app/historico`, com paginação cronológica e acesso pelo menu.
+
 - [x] 05/12/2026: marca nova (logo "Pingo", favicon, banner de compartilhamento, slogan "Antes da chave, a ficha." e PDF).
 
 - [x] 05/12/2026 — Catálogo da home reorganizado em dois cartões e uma faixa de próximos serviços.
