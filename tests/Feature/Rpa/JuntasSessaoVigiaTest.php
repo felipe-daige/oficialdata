@@ -584,3 +584,11 @@ it('sessao caida relembra uma vez por dia, nao a cada 6 h', function () use ($re
     $relatar(['jucern' => ['estado' => 'CAIU']]);
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 2);
 });
+
+it('o saldo do 2Captcha, lido de hora em hora, não acusa silêncio entre uma leitura e outra (07/12/2026)', function () {
+    Storage::disk('local')->put('rpa/solver/status.json', json_encode(['ts' => now()->subMinutes(50)->toIso8601String(), 'ok' => true, 'saldo' => 12.5]));
+    expect(app(\App\Services\Rpa\JuntasSessaoVigia::class)->verificar(false))->not->toHaveKey('solver_2captcha');
+
+    Storage::disk('local')->put('rpa/solver/status.json', json_encode(['ts' => now()->subMinutes(150)->toIso8601String(), 'ok' => true, 'saldo' => 12.5]));
+    expect(app(\App\Services\Rpa\JuntasSessaoVigia::class)->verificar(false)['solver_2captcha'] ?? null)->toBe('processo_parado');
+});
