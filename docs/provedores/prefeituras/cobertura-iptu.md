@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-07
 owner: Claude
 tags: [prefeituras, iptu, cobertura, sudeste, censo]
 ---
@@ -14,7 +14,119 @@ maior cobertura possível, Sudeste primeiro. A fila anda por **habitantes ganhos
 driver de sistema compartilhado abre todas as cidades dele; cidade com sistema próprio custa um
 robô inteiro. Cidade só abre com emissão real ([smokes](smokes.md)).
 
-## Onde estamos (29/11/2026)
+## Retomada: onde paramos e o próximo passo (07/12/2026)
+
+Ponto de entrada para continuar a construção das integrações de IPTU. Conferido na `main` em
+07/12/2026: **42 cidades abertas no mapa, as 42 provadas na API** (`api.cnd_imovel_cidades_provadas`),
+**28,3 mi hab., 31,9% do Sudeste**. Drivers no roteador `prefeitura_imovel`: `tributos_web`,
+`pbh_cnd_online`, `sp_certidao_anonima`, `rio_certidao_fiscal`, `betha_cidadao_web`, `conam_cidadao`,
+`ecidade_matricula`, `cetil_cidadao`, `campinas_certidoes_web`, `siap_egov`, `dsf_siat`,
+`vitoria_tributario`, `thema_grp`.
+
+### Próximos passos, em ordem
+
+1. **As 5 do Tributos Web com o documento do dono** (Mogi das Cruzes, Itaquaquecetuba, Cariacica,
+   Sertãozinho, Cubatão; 1,9 mi). Driver pronto (manda o CPF/CNPJ do alvo no campo `{p}cnpj`).
+   Faltava um imóvel com dono conhecido. **Ideia nova:** imóvel da Caixa em venda direta já é da Caixa,
+   então o dono é o CNPJ público dela (`00.360.305/0001-04`). Medido em São Bernardo (item 2): o
+   CNPJ da Caixa passou da conferência de dono nos 2 imóveis da Caixa testados. Custa captcha de
+   imagem (~R$ 0,01 por tentativa). O Felipe aprovou até R$ 0,20 para esse teste em 07/12/2026, ainda
+   não gasto; confirmar com ele antes de gastar na retomada. Prova pelo alvo do endpoint (método abaixo),
+   com a inscrição do anúncio e `cpf_cnpj` = CNPJ da Caixa.
+2. **São Bernardo do Campo** (843 mil). Sem captcha. `https://servicosfinancas.saobernardo.sp.gov.br/servico-financas3/certidaoNegativaDebitos/formularioCertidao`,
+   POST `emitirCertidao` com `_csrf`, requerente (`requerenteCpf`, `requerenteNome`, `requerenteEmail`,
+   `requerenteDdd`, `requerenteTelefone`), `radioTipoCertidao=i`, `radioTipoPessoaImobiliario=pj|pf`,
+   `certidaoImobiliario{PJ|PF}Documento` (documento do DONO), inscrição em 4 partes de 3 dígitos
+   (`...InscricaoZona`, `Quadra`, `Unidade`, `SubUnidade`; número de 10 dígitos do anúncio ganha zeros à
+   esquerda), `...Tipo` (`Completa` ou `IPTU`) e `...Justificativa` (`Compra / Venda`…).
+   - **Requerente:** decisão do Felipe em 01/12/2026: a identidade da CASA já configurada em produção,
+     nunca dado do usuário: `advocacia.requerimento.signatario_nome`, `signatario_cpf`, `telefone` e
+     `advocacia.email_solicitante`. Nenhum número entra no repositório.
+   - **Medido em 01/12/2026:** documento errado → aviso "ERROR CPF/CNPJ NAO CONFERE COM CADASTRO";
+     CNPJ da Caixa + imóveis da Caixa (`002.076.016.071`, `003.048.043.000`) → HTTP 500
+     "WebServiceException: Could not send Message" **depois** da conferência, nas 2 tentativas. Repetir
+     antes de escrever o driver; sem uma certidão emitida, não abre.
+3. **Santo André** (784 mil). `https://www.santoandre.sp.gov.br/PortalServico/` abre com um aviso de
+   LGPD (`frmLGPD.aspx`, botão "Concordo"). O Felipe autorizou aceitar em 01/12/2026, mas o
+   classificador de permissões do Claude Code barrou o aceite automático duas vezes. Precisa de regra
+   de permissão ou do Felipe rodando o aceite. Depois: `Certidoes/frmMenuCertidoes.aspx`, ainda não lida.
+4. **Ribeirão Preto** (735 mil). `https://www.ribeiraopreto.sp.gov.br/egtpr/portal/emissao-certidao`
+   (GeneXus): código do imóvel (até 7 dígitos), tipo `CNP` = Negativa de IPTU. O Turnstile é só da
+   certidão de empresa. O evento `EGT1080_MAIN.EMITIRCERTIDAOIMOVEL` só roda por AJAX, com a URL cifrada
+   pela chave da página (`GX_AJAX_KEY`); envio completo com `_EventName` não dispara. Precisa de robô com
+   navegador (Chrome do rpa) ou reproduzir a cifra do GeneXus. Códigos públicos: 394762, 309464, 383249.
+5. **São Gonçalo** (960 mil). Driver `siap_egov` pronto, no mapa com `ativo => false`. Captcha de imagem.
+   Os 9 imóveis de anúncio testados tinham débito; falta ver uma certidão emitida.
+6. **Nova Iguaçu** (843 mil). `https://parcelamento.novaiguacu.rj.gov.br/certidao-negativa-de-debitos-inicio`,
+   sem captcha. API JSON `certidao-negativa-de-debitos-consultar` (`{tipo: "2", busca}`); o registro é
+   a inscrição de 6 dígitos + 2 (ex. `92683900`). 5 imóveis de anúncio achados, todos com `debito: null`,
+   e a tela não libera "Gerar Certidão" nesse caso. Parado (Felipe, 01/12/2026). 🔴 A resposta traz
+   CPF/CNPJ e nome do dono: nunca guardar.
+7. **Osasco** (761 mil) tem script anti-robô de 821 KB e o app não carrega por HTTP; **Duque de Caxias**
+   (866 mil) é app Vue sem link de certidão achado. Os dois pedem navegador ou outra porta.
+
+Fora, com motivo: **Suzano** (login e imóvel vinculado ao usuário); **Guarulhos** (conta no portal);
+**Fiorilli** (pede o documento do dono, item 1 pode destravar); **E&L** (GWT, navegador). Cidades
+pequenas fechadas do Betha (49), Conam (6) e Cetil (5) esperam número público sem débito: imóvel de
+leilão quase sempre tem dívida.
+
+### Como provar e abrir uma cidade
+
+1. Worktree própria (`scripts/agente/nova-tarefa claude <tarefa>`), driver com testes (fixtures reais
+   sem dado de dono), linha no mapa `consultas.cnd_imovel_municipal.municipios`.
+2. Prova real com a classe do PR **antes** do merge: copiar o arquivo do driver para o `/tmp` do
+   `oficialdata-app-1` (nunca para pasta montada) e chamar `consultar()` pelo `php artisan tinker`.
+   Apagar do `/tmp` depois: certidão traz o nome do dono.
+3. Cidade só entra em `api.cnd_imovel_cidades_provadas` com certidão emitida. Depois do merge e do
+   `puxar`, provar pelo alvo do endpoint com o script abaixo (no tinker do `oficialdata-app-1`, `CASOS` =
+   base64 de `{"uf:cidade": {"linha": {...linha do mapa...}, "inscricoes": ["..."]}}`). Não persiste e
+   não cobra saldo; só o captcha, quando houver, com OK do Felipe.
+4. Registrar em [smokes](smokes.md), no contrato do sistema e nesta página.
+
+```php
+// Prova pelo alvo do endpoint certidao-iptu-{cidade}. Não persiste, não cobra saldo.
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+$casos = json_decode(base64_decode(getenv('CASOS')), true);
+$saida = [];
+foreach ($casos as $chave => $c) {
+    $mapa = config('consultas.cnd_imovel_municipal.municipios');
+    $mapa[$chave] = array_merge($c['linha'], ['ativo' => true]);
+    config()->set('consultas.cnd_imovel_municipal.municipios', $mapa);
+    config()->set('api.cnd_imovel_cidades_provadas', [$chave]);
+    app()->forgetInstance(App\Services\Api\CatalogoApisProprias::class);
+    $slug = 'certidao-iptu-'.Str::slug($c['linha']['nome']);
+    $spec = app(App\Services\Api\CatalogoApisProprias::class)->porSlug($slug);
+    foreach ($c['inscricoes'] as $insc) {
+        $req = Request::create('/v1/consultas/'.$slug, 'POST', ['cpf_cnpj' => '63112970000107', 'inscricao_imobiliaria' => $insc]);
+        $alvo = App\Support\Api\CamposDeAlvo::daRequisicao($req, $spec);
+        $fonte = app(App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::class);
+        $linha = ['chave' => $chave, 'slug' => $slug, 'integravel' => $spec?->integravel(), 'inscricao' => $insc, 'aplicavel' => $fonte->aplicavelPara($alvo)];
+        if (! $linha['aplicavel']) { $saida[] = $linha + ['motivo' => $fonte->motivoIndisponivel($alvo)]; break; }
+        $t = microtime(true);
+        $r = app(App\Services\Consultas\Providers\PrefeituraImovelProvider::class)->consultar($fonte->slugPara($alvo), $fonte->params($alvo));
+        $raw = (array) $r->raw;
+        unset($raw['certidao_pdf_base64'], $raw['certidao_texto']);
+        $saida[] = $linha + ['segundos' => round(microtime(true) - $t, 1), 'status' => $r->status, 'mensagem' => $r->mensagem, 'raw' => $raw];
+        if ($r->status !== 'nao_encontrado') { break; }
+    }
+}
+echo json_encode($saida, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+```
+
+`cpf_cnpj` no exemplo é o CNPJ da casa. Nas cidades que exigem o documento do dono, trocar pelo do
+dono (no teste, o CNPJ da Caixa para imóvel da Caixa).
+
+**Achar número de imóvel:** o buscador lê os anúncios do leilaoimovel.com.br (`site:leilaoimovel.com.br
+{cidade} Caixa "Inscrição imobiliária"`); o site bloqueia curl e o WebFetch (403). Editais de leilão
+da Justiça Federal (trf2.jus.br) trazem inscrições do RJ e do ES.
+
+**Lições que custaram tempo:** comparar a suíte com a `main` nome a nome, nunca só pela contagem; a
+frase de recusa da prefeitura só vira "débito" quando diz débito (Sorocaba e Mauá dizem o mesmo para
+inexistente); a sondagem nunca imprime nem guarda nome ou documento de dono; o Pint vai só nos arquivos
+tocados (no diretório inteiro ele reformata arquivos de outras áreas).
+
+## Onde estamos (01/12/2026)
 
 Sudeste: 1.668 municípios, 89 mi hab. Abertas: São Paulo, Rio de Janeiro, Campinas, Sorocaba, Mauá, Vitória, Niterói, Jacareí, Nilópolis, Japeri, Montes Claros, Araruama, Belo Horizonte, Vila Velha,
 20 cidades do Betha (30/11/2026: Divinópolis, Ibirité, Atibaia, Varginha, Resende, Araras, Barbacena,

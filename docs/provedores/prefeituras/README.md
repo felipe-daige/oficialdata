@@ -28,7 +28,7 @@ tags: [provedor, origem, prefeituras]
 - [Siap e-Gov (GeoSiap)](siap-egov.md): certidão de débitos do imóvel pela inscrição (Jacareí, Nilópolis, Japeri; São Gonçalo fechada), HTTP puro, captcha de imagem só em São Gonçalo.
 - [e-Cidade, certidão do imóvel por matrícula](ecidade-imovel.md): certidão conjunta do imóvel em Niterói, HTTP puro sem captcha.
 - [Betha Cidadão Web](betha-cidadao-web.md): certidão negativa de imóvel pela inscrição no servidor único da Betha (69 prefeituras do Sudeste), HTTP puro, relatório assíncrono, sem captcha na maioria.
-- [Cobertura e fila do Sudeste](cobertura-iptu.md): censo das 500 maiores cidades (sistema de cada prefeitura) e a ordem de abertura por habitantes ganhos por robô.
+- [Cobertura e fila do Sudeste](cobertura-iptu.md), **com a seção [Retomada](cobertura-iptu.md#retomada-onde-paramos-e-o-próximo-passo-07122026)**: estado, próximos passos e o método para abrir uma cidade: censo das 500 maiores cidades (sistema de cada prefeitura) e a ordem de abertura por habitantes ganhos por robô.
 
 ## Contrato e autoridade
 
@@ -118,6 +118,7 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 ## Log
 
+- 2026-12-07: seção de retomada no doc de cobertura (42 cidades, 31,9%; próximos: Tributos Web com o CNPJ da Caixa, São Bernardo, Santo André, Ribeirão Preto).
 - 2026-12-01: Mauá aberta (`thema_grp`, GRP da Thema, captcha de imagem); 42 cidades, 28,3 mi, 31,9% do Sudeste.
 - 2026-12-01: Vitória aberta (`vitoria_tributario`, inscrição fiscal, sem captcha); 41 cidades, 27,9 mi, 31,4% do Sudeste.
 - 2026-12-01: Sorocaba aberta (`dsf_siat`, portal SIAT da DSF, sem captcha); 40 cidades, 27,6 mi, 31,0% do Sudeste.
