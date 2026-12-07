@@ -2339,3 +2339,5 @@ tags: [backlog]
 
 - [x] 2026-12-07 — Certidões avulsas em duas colunas no desktop e com atalhos por grupo no celular.
 - [x] 2026-12-07 — Pedido de certidão no painel lateral da conta, em tela cheia no celular.
+
+- [x] 2026-12-07 — Clique no fundo fecha o painel de certidões e o detalhe em Pedidos.

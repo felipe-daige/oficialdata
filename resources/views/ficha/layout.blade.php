@@ -149,6 +149,9 @@
             });
         });
     </script>
+    @if (in_array($area ?? null, ['pedidos', 'documentos'], true))
+        <script src="{{ MarcaFicha::url('js/ficha-fundo-painel.js') }}?v={{ filemtime(public_path('js/ficha-fundo-painel.js')) }}" defer></script>
+    @endif
     @stack('scripts')
 </body>
 </html>
