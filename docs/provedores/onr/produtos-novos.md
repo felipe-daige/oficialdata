@@ -384,6 +384,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-07: e-Protocolo: a 1ª cotação real (prova R$ 0 pela API) parou no "Prosseguir" da página 1 com "O Campo DDD do Telefone é de preenchimento obrigatório": a página puxa do cadastro da conta nome, e-mail e endereço do apresentante, não o telefone (`txt_ddd`, `txt_telefone`). O robô passa a ler o telefone do cadastro (`Auth/frmMinhaConta.aspx`, `telefoneDaConta`) e copiá-lo quando vazio; cadastro sem telefone recusa antes do "Prosseguir". Imagem `rpa-20261207-onr-k-amd64`. Até aqui nenhum e-Protocolo, da tela ou da API, passaria da página 1.
 - 2026-12-07: pesquisa qualificada acompanhada depois do envio: listagem `CE/ListagemPesquisasCE.aspx` medida (R$ 0) e lida pelo robô a cada 3 h; detalhe na [F5](f4-f5-multi-uf-e-qualificada.md).
 - 2026-12-07: e-Protocolo na API pública (Felipe): título por `POST /v1/anexos`, prenotação cotada no robô, confirmação com a versão pela regra da tela e a situação no cartório pelo GET do pedido.
 - 2026-12-07: certidão por orçamento (F2b) medida até o valor, R$ 0: o cartório informa em até 24 h úteis (Dourados levou ~10 h), o cliente tem 3 dias para pagar, e o valor só aparece no carrinho depois de "Gerar Pagamento" (R$ 25,11 na propriedade de Dourados); pagar é "Concluir" + forma de pagamento + "Concluir pedido" (não medido). Novo pedido `P26120220977D` aguardando o cartório. Detalhe em `smokes.md`.

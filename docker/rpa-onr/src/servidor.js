@@ -61,7 +61,7 @@ import { cePermitido, prepararCE } from './onr/ridigital/ce-formulario.js';
 import { estadoCE, pedirCE, rotaPedidoCE } from './onr/ridigital/ce-pedido.js';
 import { listarCE } from './onr/ridigital/ce-listagem.js';
 import { estadoMR, listarMR, mrPermitido, pedirMR, prepararMR } from './onr/ridigital/mr-pedido.js';
-import { epPermitido, estadoEP, listarEP, pedirEP, prepararEP } from './onr/ridigital/ep-pedido.js';
+import { epPermitido, estadoEP, listarEP, pedirEP, prepararEP, telefoneDaConta } from './onr/ridigital/ep-pedido.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { certidaoTiposPermitida, estadoTipo, lerIntencaoTipo, pedirCertidaoTipo, pedirOrcamentoTipo, prepararCertidaoTipo, rotaOrcamentoTipo,
   rotaPedidoTipo, rotaPreparoTipo } from './onr/ridigital/certidao-tipos.js';
@@ -493,7 +493,7 @@ const rotas = {
   'POST /onr/ep/preparar': async (corpo, req) => emFila(contaOnr(), 'ri-ep-preparar', () =>
     seNaoAbandonada(req, 'ri-ep-preparar', () => comPagina(async (page) => {
       await restaurarSessao(page);
-      const p = await prazoVm(() => prepararEP(page, corpo, { chave: String(corpo.chave_idempotencia ?? 'cotacao') }), 200000);
+      const p = await prazoVm(() => prepararEP(page, corpo, { chave: String(corpo.chave_idempotencia ?? 'cotacao'), telefone: telefoneDaConta }), 200000);
       const { botao, ...resto } = p;
       return { ...resto, pedido_permitido: epPermitido() };
     }))),
