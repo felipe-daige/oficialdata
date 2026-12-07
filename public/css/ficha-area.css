@@ -368,6 +368,10 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 .a .a-doc-resumo .a-btn { background: var(--acao); color: var(--acao-t); min-height: 48px; }
 .a .a-docs [aria-expanded="true"] { border-color: var(--verde); background: var(--faixa); }
 .a-doc-detalhe, .pedido-painel .a-doc-nome { display: none; }
+.a-doc-condicoes { display: grid; gap: 14px; width: 100%; margin: 0; padding-block: 16px; border-block: 1px solid var(--pauta); }
+.a-doc-condicoes dt { font-weight: 700; color: var(--titulo); }
+.a-doc-condicoes dd { margin: 4px 0 0; }
+.a-docs a:focus-visible, .a-doc-resumo button:focus-visible { outline: 3px solid var(--verde); outline-offset: 3px; }
 .a-doc-beneficios { list-style: none; margin: 0; padding: 0; }
 .a-doc-beneficios li { margin-block: 6px; }
 .a-doc-beneficios li::before { content: '✓'; margin-right: 10px; color: var(--verde); }
@@ -383,11 +387,12 @@ html:has(.a-app) { scrollbar-gutter: stable; }
     .a .a-docs [aria-current="true"] { border-color: var(--verde); background: var(--verde-f); }
     .a-doc-detalhe:not(:empty) { display: flex; border: 1px solid var(--pauta); border-radius: 18px; background: var(--folha); }
     .a-doc-detalhe .a-doc-resumo { width: 100%; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(20px, 2vw, 36px); }
-    .a-doc-detalhe .a-doc-emblema { width: clamp(72px, 7vw, 115px); height: auto; margin: 0 20px 16px 0; }
-    .a .a-doc-detalhe .a-doc-nome { color: var(--titulo); font-size: clamp(24px, 2.4vw, 40px); line-height: 1.12; margin: 8px 0 12px; }
+    .a-doc-detalhe .a-doc-emblema { width: 56px; height: 56px; padding: 10px; margin: 0; }
+    .a .a-doc-detalhe .a-doc-nome { color: var(--titulo); font-size: clamp(24px, 2.4vw, 40px); line-height: 1.12; margin: 0; }
     .a-doc-fe { display: inline-block; margin-bottom: 8px; }
-    .a-doc-detalhe h3 { clear: both; padding-top: 24px; }
-    .a-doc-detalhe .a-doc-comparacao, .a-doc-detalhe p + p, .a-doc-detalhe .a-doc-comparacao + p { margin-top: 16px; }
+    .a-docs [aria-current="true"]::after { width: 7px; height: 13px; border-width: 0 2px 2px 0; }
+    .a-doc-detalhe { align-self: start; }
+    .a-doc-detalhe .a-doc-resumo { gap: 14px; }
     .a .a-doc-detalhe .a-btn { width: 100%; min-height: 56px; margin-top: auto; background: #087542; color: white; }
-    .a-doc-detalhe p:last-of-type { margin-bottom: 24px; }
+    .a-doc-detalhe .a-doc-comparacao p { margin: 4px 0 0; }
 }
