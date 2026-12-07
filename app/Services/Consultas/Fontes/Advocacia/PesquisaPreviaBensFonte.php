@@ -458,10 +458,15 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
             'previsao_entrega_em' => $previsao,
             // Lido pela tela E pela API: sem "tela", sem emoji, e sem afirmar o pagamento — depois de
             // um timeout no pagar ele fica sem confirmação até a origem provar (lote 889).
-            'mensagem' => 'Pedido protocolado no serviço de registro de imóveis'
-                .($protocolo !== '' ? ' sob o protocolo '.$protocolo : '')
-                .'. A varredura dos cartórios do estado costuma responder em poucos minutos, mas '
-                .'desta vez está levando mais tempo. Não é preciso fazer nada: o resultado aparece '
+            // Sem protocolo = ainda na fila da conta, atrás de outros pedidos (vários estados pedidos
+            // juntos): não afirmar um protocolo que não existe.
+            'mensagem' => ($protocolo !== ''
+                ? 'Pedido protocolado no serviço de registro de imóveis sob o protocolo '.$protocolo
+                    .'. A varredura dos cartórios do estado costuma responder em poucos minutos, mas '
+                    .'desta vez está levando mais tempo.'
+                : 'Pedido aceito e na fila do serviço de registro de imóveis, atrás de outros pedidos. '
+                    .'Os pedidos saem um de cada vez, e este sai na vez dele.')
+                .' Não é preciso fazer nada: o resultado aparece '
                 .'aqui assim que chegar, com aviso por e-mail. Não peça de novo, porque cada pedido '
                 .'é um emolumento novo de cartório. Se a resposta não vier no prazo, o valor volta '
                 .'integralmente para o seu saldo.',

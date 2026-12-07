@@ -187,6 +187,21 @@ class PesquisaPreviaService
     }
 
     /**
+     * Encerra como FALHA o pedido que não pode sair, sem ter tocado o portal. A condição vai no
+     * próprio UPDATE, como em `desistir()`: entre ler e gravar, ninguém pode ter protocolado.
+     */
+    public function encerrar(PesquisaPreviaPedido $pedido, string $codigo, string $motivo): bool
+    {
+        return PesquisaPreviaPedido::whereKey($pedido->id)
+            ->where('estado', PesquisaPreviaPedido::ENFILEIRADO)
+            ->whereNull('protocolo')
+            ->update([
+                'estado' => PesquisaPreviaPedido::FALHA,
+                'erro' => json_encode(['codigo' => $codigo, 'mensagem' => $motivo]),
+            ]) === 1;
+    }
+
+    /**
      * Grava o que o robô criou no portal. Se o cliente foi devolvido enquanto ele criava, guarda os
      * números e mantém a falha: criar é grátis, pagar não.
      *

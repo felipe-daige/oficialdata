@@ -128,6 +128,11 @@ class RpaOnrProvider implements ConsultaProvider, ProviderReconferivel
                 billable: true, price: (float) ($pedido->valor_orcado ?? 0),
             ),
 
+            // Encerrado sem ir ao portal (duplicata, desistência): responde NA HORA, com o motivo.
+            // Até 07/12/2026 caía no `default` como `retry`, e a tela esperava os 180 s inteiros
+            // para devolver com a mensagem genérica "refaça a busca" (Caio, lotes 1262-1264).
+            PesquisaPreviaPedido::FALHA => $this->falha($pedido),
+
             // Aceito e em processamento. `retry` faz o motor conferir de novo em vez de encerrar —
             // e o cliente não é cobrado por resposta que ainda não chegou.
             //
@@ -141,6 +146,12 @@ class RpaOnrProvider implements ConsultaProvider, ProviderReconferivel
                     'protocolo' => $pedido->protocolo,
                     'estado' => $pedido->estado,
                     'tocou_origem' => $pedido->tocouOPortal(),
+                    // 🔴 Só ESPERANDO A VEZ na fila da conta (nunca rodou, nada recusou). A espera de
+                    // tela não devolve este: ele sai quando os pedidos à frente terminarem, e o card
+                    // vira acompanhamento. Sem isto, quatro UFs pedidas juntas faziam a última
+                    // estourar os 180 s só por esperar as outras, e voltar como erro.
+                    'na_fila' => $pedido->estado === PesquisaPreviaPedido::ENFILEIRADO
+                        && (int) $pedido->tentativas === 0,
                     'pago_em' => $pedido->pago_em?->toIso8601String(),
                     'criado_em' => $pedido->created_at?->toIso8601String(),
                     'valor_orcado' => (float) ($pedido->valor_orcado ?? 0),
@@ -149,5 +160,37 @@ class RpaOnrProvider implements ConsultaProvider, ProviderReconferivel
                 billable: false, price: 0.0,
             ),
         };
+    }
+
+    /**
+     * Pedido que acabou sem tocar o portal: nenhum emolumento saiu, o valor volta ao cliente.
+     *
+     * A mensagem é do CLIENTE e não leva o protocolo que bloqueou: ele pode ser de outra conta, e
+     * dizer o número contaria a um cliente que outro pesquisou o mesmo documento.
+     */
+    private function falha(PesquisaPreviaPedido $pedido): RespostaProvider
+    {
+        $codigo = (string) (((array) ($pedido->erro ?? []))['codigo'] ?? '');
+
+        return new RespostaProvider(
+            'fatal', 409,
+            ['pedido_id' => $pedido->id, 'codigo' => $codigo, 'tocou_origem' => false],
+            self::mensagemFalha($codigo),
+            billable: false, price: 0.0,
+            // Quem recusou fomos nós, lendo a origem: não é queda da fonte e não vota no breaker.
+            origemRespondeu: true,
+            semRetentativa: true,
+        );
+    }
+
+    /** Texto lido na tela, na API e no e-mail: por isso mora num lugar só. */
+    public static function mensagemFalha(?string $codigo): string
+    {
+        return $codigo === 'DUPLICATA_NA_ORIGEM'
+            ? 'Já existe uma Pesquisa Prévia deste documento neste estado, feita nos últimos dias. '
+                .'Para não pagar o emolumento do cartório duas vezes, o pedido não foi refeito, e o '
+                .'valor volta integralmente para o seu saldo.'
+            : 'A Pesquisa Prévia não chegou a ser pedida ao serviço de registro de imóveis, e o valor '
+                .'volta integralmente para o seu saldo. Pode refazer a busca.';
     }
 }

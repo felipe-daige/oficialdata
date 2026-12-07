@@ -2197,7 +2197,10 @@ class ProcessarConsultaJob implements ShouldQueue
 
         // Nada protocolado: o dinheiro volta, então o pedido sai da fila junto. Se ele chegou à origem
         // neste último instante, vale o estado real, e não a devolução.
-        if ($resp->status === 'retry' && ($resp->raw['tocou_origem'] ?? false) !== true) {
+        // 🔴 Pedido só ESPERANDO A VEZ (`na_fila`) não é devolvido: a fila é o desenho, não a falha.
+        // Ele vira acompanhamento e a entrega tardia o entrega (ou devolve, vencido o prazo).
+        if ($resp->status === 'retry' && ($resp->raw['tocou_origem'] ?? false) !== true
+            && ($resp->raw['na_fila'] ?? false) !== true) {
             $resp = $provider->desistir($resp->raw) ?? $resp;
 
             if ($resp->status !== 'retry') {
@@ -2209,12 +2212,16 @@ class ProcessarConsultaJob implements ShouldQueue
     }
 
     /**
-     * Teto estourado: decide entre entregar depois (pedido pago na origem) e devolver o dinheiro
-     * (nada protocolado). A diferença é `tocou_origem`, que o provider grava no `raw`.
+     * Teto estourado: decide entre entregar depois (pedido pago na origem, ou só esperando a vez
+     * na fila da conta) e devolver o dinheiro (nada protocolado e nada mais por vir). A diferença é
+     * `tocou_origem` / `na_fila`, que o provider grava no `raw`.
      */
     private function degradarParaAcompanhamento(Fonte $fonte, RespostaProvider $resp): RespostaProvider
     {
-        if (($resp->raw['tocou_origem'] ?? false) !== true) {
+        $pago = ($resp->raw['tocou_origem'] ?? false) === true;
+        $naFila = ! $pago && ($resp->raw['na_fila'] ?? false) === true;
+
+        if (! $pago && ! $naFila) {
             return $resp; // `retry` = falha estornável; ver ResultadoFonte::ehFalhaEstornavel
         }
 
@@ -2231,6 +2238,7 @@ class ProcessarConsultaJob implements ShouldQueue
             'lote' => $this->loteId,
             'protocolo' => $resp->raw['protocolo'] ?? null,
             'pedido' => $resp->raw['pedido_id'] ?? null,
+            'na_fila' => $naFila,
         ]);
 
         return new RespostaProvider(
@@ -2248,9 +2256,9 @@ class ProcessarConsultaJob implements ShouldQueue
             $resp->mensagem,
             // O emolumento JÁ saiu do nosso saldo no portal: a consulta é faturada mesmo sem o
             // resultado em mãos. Marcar `billable: false` aqui apagaria da saúde/consumo um ato
-            // que custou dinheiro de verdade.
-            billable: true,
-            price: (float) ($resp->raw['valor_orcado'] ?? 0),
+            // que custou dinheiro de verdade. Na fila, ainda não saiu nada.
+            billable: $pago,
+            price: $pago ? (float) ($resp->raw['valor_orcado'] ?? 0) : 0.0,
         );
     }
 

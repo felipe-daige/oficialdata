@@ -28,6 +28,35 @@ class EntregaPesquisaPrevia
     {
         $devolvida = (($linha->resultado_dados['pesquisa_previa_bens'] ?? [])['devolvido_em'] ?? null) !== null;
 
+        // Card que virou acompanhamento com o pedido ainda ESPERANDO A VEZ na fila da conta.
+        if ($pedido->estado === PesquisaPreviaPedido::ENFILEIRADO) {
+            if ($devolvida || ! $this->venceu($pedido)) {
+                return 'aguardando';
+            }
+
+            // 🔴 Tira da fila ANTES de devolver: senão o job ainda pagaria o emolumento de um pedido
+            // já devolvido. Se o job o pegou entre ler e gravar, ele segue pelo caminho normal.
+            if (! $this->servico->desistir($pedido)) {
+                return 'aguardando';
+            }
+
+            $this->devolver($pedido->refresh(), $linha, $this->saldo);
+
+            return 'devolvido';
+        }
+
+        // Encerrado sem tocar o portal (duplicata, recusa): nada mais vai chegar. Devolve uma vez,
+        // na hora, com o motivo.
+        if ($pedido->estado === PesquisaPreviaPedido::FALHA && ! $pedido->tocouOPortal()) {
+            if (! $devolvida) {
+                $this->devolver($pedido, $linha, $this->saldo);
+
+                return 'devolvido';
+            }
+
+            return 'aguardando';
+        }
+
         // Pago e sem payload: busca o resultado. Leitura grátis — é o passo que faltava.
         if (in_array($pedido->estado, [PesquisaPreviaPedido::CRIADO, PesquisaPreviaPedido::PAGO], true)) {
             $pedido = $this->servico->buscarResultado($pedido);
@@ -114,9 +143,14 @@ class EntregaPesquisaPrevia
             'devolvido_em' => now()->toIso8601String(),
             'valor_devolvido' => $valor,
             // Sem culpar o ONR: no lote 889 ele respondeu, e quem não trouxe o resultado a tempo fomos nós.
-            'mensagem' => 'O resultado do pedido '.$pedido->protocolo.' não foi entregue dentro do prazo. '
-                .'O valor voltou integralmente para o seu saldo. O pedido segue registrado do nosso '
-                .'lado: se a resposta chegar depois, ela aparece aqui sem custo.',
+            // Sem protocolo, o pedido nunca chegou ao portal: nada virá depois, e o motivo é o dele.
+            'mensagem' => $pedido->tocouOPortal()
+                ? 'O resultado do pedido '.$pedido->protocolo.' não foi entregue dentro do prazo. '
+                    .'O valor voltou integralmente para o seu saldo. O pedido segue registrado do nosso '
+                    .'lado: se a resposta chegar depois, ela aparece aqui sem custo.'
+                : \App\Services\Consultas\Providers\RpaOnrProvider::mensagemFalha(
+                    ((array) ($pedido->erro ?? []))['codigo'] ?? null,
+                ),
         ]);
 
         if ($valor > 0 && $lote?->user !== null) {
@@ -125,7 +159,8 @@ class EntregaPesquisaPrevia
                 $valor,
                 type: 'consulta_refund',
                 description: 'Estorno de R$ '.number_format($valor, 2, ',', '.')
-                    .", Pesquisa Prévia sem resposta do ONR no lote #{$lote->id}",
+                    .($pedido->tocouOPortal() ? ', Pesquisa Prévia sem resposta do ONR' : ', Pesquisa Prévia não feita')
+                    ." no lote #{$lote->id}",
                 source: $lote,
             );
         }
@@ -186,6 +221,18 @@ class EntregaPesquisaPrevia
      */
     private function avisar(PesquisaPreviaPedido $pedido, ConsultaResultado $linha, bool $pronta, array $bloco = []): void
     {
+        // Mesma regra de `AvisoConsultaConcluidaService`: lote que é ETAPA de algo maior (um estado da
+        // pesquisa nacional, uma parte do relatório, documento de parceiro) não manda e-mail próprio.
+        // Com a fila virando acompanhamento (07/12/2026), uma nacional de 26 estados mandaria um
+        // e-mail por estado.
+        if (in_array($linha->lote?->origem, [
+            \App\Models\ConsultaLote::ORIGEM_PREVIA_NACIONAL,
+            \App\Models\ConsultaLote::ORIGEM_RELATORIO,
+            \App\Models\ConsultaLote::ORIGEM_PARCEIRO,
+        ], true)) {
+            return;
+        }
+
         try {
             // Quem pediu, não o dono da conta: num assento os dois são pessoas diferentes.
             \App\Support\Mail\DestinatarioConsulta::doLote($linha->consulta_lote_id, $pedido->user)

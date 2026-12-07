@@ -176,7 +176,12 @@ it('estourou a espera sem nada protocolado: falha estornável', function () {
     [$loteId, $participanteId, $userId] = montarLoteParticipante();
     $user = User::find($userId);
 
-    $pedido = pedidoDoAlvo($user, $participanteId, ['estado' => PesquisaPreviaPedido::ENFILEIRADO]);
+    // Já tentou e foi recusado (saldo do ONR): não está só esperando a vez.
+    $pedido = pedidoDoAlvo($user, $participanteId, [
+        'estado' => PesquisaPreviaPedido::ENFILEIRADO,
+        'tentativas' => 1,
+        'erro' => ['codigo' => 'SEM_SALDO', 'mensagem' => 'sem saldo'],
+    ]);
 
     rodarLote($loteId, $participanteId, $userId);
 
@@ -186,6 +191,53 @@ it('estourou a espera sem nada protocolado: falha estornável', function () {
 
     // Devolveu ao cliente, saiu da fila: senão o pedido reserva caixa e ainda pode ser pago.
     expect($pedido->refresh()->estado)->toBe(PesquisaPreviaPedido::FALHA);
+});
+
+/**
+ * 🔴 Vários estados pedidos juntos (Caio: BA, SE, SP e RJ pela API): a conta do ONR faz um de cada
+ * vez, e o último esperava a vez além dos 180 s da tela e voltava como ERRO. Esperar a vez não é
+ * falha: o card vira acompanhamento, o valor fica, e o pedido segue na fila.
+ */
+it('estourou a espera com o pedido só esperando a vez na fila: acompanhamento, sem estorno', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = User::find($userId);
+
+    $pedido = pedidoDoAlvo($user, $participanteId, ['estado' => PesquisaPreviaPedido::ENFILEIRADO, 'tentativas' => 0]);
+
+    rodarLote($loteId, $participanteId, $userId);
+
+    $bloco = blocoDoLote($loteId);
+
+    expect($bloco['status_consulta'])->toBe('EM_EMISSAO')
+        ->and($bloco['pedido_id'])->toBe($pedido->id)
+        ->and((float) $bloco['preco_cobrado'])->toBe(12.19)
+        ->and($bloco['identificadores']['numero_pedido'])->toBeNull()
+        ->and($bloco['mensagem'])->toContain('na fila')
+        ->and($bloco['mensagem'])->not->toContain('protocolado')
+        ->and((float) Cache::get("consulta_estorno:{$loteId}:participante:{$participanteId}", 0))->toBe(0.0)
+        ->and($pedido->refresh()->estado)->toBe(PesquisaPreviaPedido::ENFILEIRADO);
+});
+
+/** Duplicata de verdade (mesma UF): erro claro na hora, sem esperar a tela inteira. */
+it('pedido encerrado por duplicata responde na hora, com o motivo e estorno', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = User::find($userId);
+    config()->set('rpa.onr.espera_tela_segundos', 30);
+
+    pedidoDoAlvo($user, $participanteId, [
+        'estado' => PesquisaPreviaPedido::FALHA,
+        'erro' => ['codigo' => 'DUPLICATA_NA_ORIGEM', 'mensagem' => 'protocolo PB1'],
+    ]);
+    // A idempotência só reaproveita pedido vivo: um FALHA faria pedido novo. Este teste mede a
+    // leitura do desfecho, então o provider lê direto a linha.
+    $r = app(RpaOnrProvider::class)->reconferir(['pedido_id' => PesquisaPreviaPedido::first()->id]);
+
+    expect($r->status)->toBe('fatal')
+        ->and($r->mensagem)->toContain('duas vezes')
+        ->and($r->mensagem)->not->toContain('PB1')
+        ->and($r->semRetentativa)->toBeTrue()
+        ->and($r->origemRespondeu)->toBeTrue()
+        ->and($r->billable)->toBeFalse();
 });
 
 /** Reperguntar não pode custar: uma espera de 3 min a cada 3 s viraria dezenas de emolumentos. */
@@ -374,4 +426,93 @@ it('pedido encalhado além do prazo devolve o valor ao cliente', function () {
         ->and((float) $estorno->amount)->toBe(12.19);
 
     Notification::assertSentTo($user, PesquisaPreviaProntaNotification::class);
+});
+
+/** Card de acompanhamento de um pedido que ainda esperava a vez (sem protocolo). */
+function cardNaFila(int $loteId, int $participanteId, int $pedidoId): void
+{
+    ConsultaResultado::create([
+        'consulta_lote_id' => $loteId,
+        'participante_id' => $participanteId,
+        'status' => 'sucesso',
+        'resultado_dados' => ['pesquisa_previa_bens' => [
+            'status_consulta' => 'EM_EMISSAO',
+            'pedido_id' => $pedidoId,
+            'preco_cobrado' => 12.19,
+        ]],
+    ]);
+}
+
+it('pedido que esperava a vez e venceu o prazo sai da fila ANTES de devolver o valor', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = User::find($userId);
+    Notification::fake();
+    config()->set('rpa.onr.prazo_devolucao_minutos', 60);
+
+    $pedido = pedidoDoAlvo($user, $participanteId, ['estado' => PesquisaPreviaPedido::ENFILEIRADO, 'tentativas' => 0]);
+    $pedido->forceFill(['created_at' => now()->subHours(2)])->save();
+    cardNaFila($loteId, $participanteId, $pedido->id);
+
+    $this->artisan('rpa:pesquisa-previa-entregar')->assertSuccessful();
+
+    // Fora da fila: o job que viesse depois não pode pagar um pedido já devolvido.
+    expect($pedido->refresh()->estado)->toBe(PesquisaPreviaPedido::FALHA)
+        ->and(blocoDoLote($loteId)['status_consulta'])->toBe('INDISPONIVEL')
+        ->and(blocoDoLote($loteId)['mensagem'])->toContain('não chegou a ser pedida')
+        ->and((float) DB::table('credit_transactions')->where('user_id', $user->id)
+            ->where('type', 'consulta_refund')->value('amount'))->toBe(12.19);
+});
+
+it('pedido que espera a vez dentro do prazo segue aguardando, sem estorno', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = User::find($userId);
+    config()->set('rpa.onr.prazo_devolucao_minutos', 60);
+
+    $pedido = pedidoDoAlvo($user, $participanteId, ['estado' => PesquisaPreviaPedido::ENFILEIRADO, 'tentativas' => 0]);
+    cardNaFila($loteId, $participanteId, $pedido->id);
+
+    $this->artisan('rpa:pesquisa-previa-entregar')->assertSuccessful();
+
+    expect($pedido->refresh()->estado)->toBe(PesquisaPreviaPedido::ENFILEIRADO)
+        ->and(blocoDoLote($loteId)['status_consulta'])->toBe('EM_EMISSAO')
+        ->and(DB::table('credit_transactions')->where('user_id', $user->id)->where('type', 'consulta_refund')->exists())->toBeFalse();
+});
+
+it('pedido da fila encerrado por duplicata devolve na hora, com o motivo e uma vez só', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = User::find($userId);
+    Notification::fake();
+
+    $pedido = pedidoDoAlvo($user, $participanteId, [
+        'estado' => PesquisaPreviaPedido::FALHA,
+        'tentativas' => 1,
+        'erro' => ['codigo' => 'DUPLICATA_NA_ORIGEM', 'mensagem' => 'protocolo PB1'],
+    ]);
+    cardNaFila($loteId, $participanteId, $pedido->id);
+
+    $this->artisan('rpa:pesquisa-previa-entregar')->assertSuccessful();
+    $this->artisan('rpa:pesquisa-previa-entregar')->assertSuccessful();
+
+    expect(blocoDoLote($loteId)['status_consulta'])->toBe('INDISPONIVEL')
+        ->and(blocoDoLote($loteId)['mensagem'])->toContain('duas vezes')
+        ->and(DB::table('credit_transactions')->where('user_id', $user->id)->where('type', 'consulta_refund')->count())->toBe(1);
+});
+
+it('estado da pesquisa nacional não manda e-mail próprio na entrega tardia', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = User::find($userId);
+    Notification::fake();
+    \App\Models\ConsultaLote::whereKey($loteId)->update(['origem' => \App\Models\ConsultaLote::ORIGEM_PREVIA_NACIONAL]);
+
+    $pedido = pedidoDoAlvo($user, $participanteId, [
+        'estado' => PesquisaPreviaPedido::FALHA,
+        'tentativas' => 1,
+        'erro' => ['codigo' => 'DUPLICATA_NA_ORIGEM', 'mensagem' => 'protocolo PB1'],
+    ]);
+    cardNaFila($loteId, $participanteId, $pedido->id);
+
+    $this->artisan('rpa:pesquisa-previa-entregar')->assertSuccessful();
+
+    expect(blocoDoLote($loteId)['status_consulta'])->toBe('INDISPONIVEL');
+    Notification::assertNothingSent();
 });
