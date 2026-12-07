@@ -54,8 +54,11 @@ class ExecutarRelatorioImovel
     {
         $comp = (array) ($pedido->composicao ?? []);
         $opcoes = (array) ($comp['opcoes'] ?? []);
+        $modo = (string) ($opcoes['modo'] ?? 'compra');
+        $escritura = $modo === 'escritura';
+        $chave = $escritura ? 'registradores_certidao' : 'registradores_matricula';
 
-        if (! empty($opcoes['acervo']['path'])) {
+        if (! $escritura && ! empty($opcoes['acervo']['path'])) {
             $comp['documento'] = ['path' => $opcoes['acervo']['path'], 'resultado_id' => (int) $opcoes['acervo']['resultado_id'], 'origem' => 'acervo'];
             $pedido->update(['composicao' => $comp]);
             $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL);
@@ -68,7 +71,13 @@ class ExecutarRelatorioImovel
             $imovel = (array) ($opcoes['imovel'] ?? []);
             $vendedor = (array) (($opcoes['vendedores'] ?? [])[0] ?? []);
             $alvo = $this->pedidos->alvoPessoa($pedido, $vendedor, (string) $imovel['uf'], $this->pedidos->alvoImovel($imovel) + ['user_id' => $pedido->user_id]);
-            $this->lotes->abrir($pedido, $alvo, ['registradores_matricula'], RelatorioPedido::ETAPA_IDENTIFICACAO);
+            $fontes = $escritura ? array_values(array_filter(['registradores_certidao', ! empty($opcoes['onus']) ? 'registradores_certidao_onus' : null]))
+                : ['registradores_matricula'];
+            $this->lotes->abrir($pedido, $alvo, $fontes, RelatorioPedido::ETAPA_IDENTIFICACAO);
+            // Kit: as certidões do vendedor e o IPTU não dependem da matrícula; saem já, em paralelo.
+            if ($escritura) {
+                $this->abrirPessoas($pedido->fresh(), $modo, ['consultar' => [], 'sem_documento' => []]);
+            }
             $this->esperar($pedido, 30);
 
             return;
@@ -76,7 +85,10 @@ class ExecutarRelatorioImovel
 
         $resultado = ConsultaResultado::whereIn('consulta_lote_id', $ids)->latest('id')->first();
         $documento = $resultado !== null ? LeituraMatriculaService::documentoDoResultado($resultado) : null;
-        if ($documento !== null) {
+        $onus = (array) data_get($resultado?->resultado_dados, 'registradores_certidao_onus', []);
+        $onusAcaminho = $escritura && ! empty($opcoes['onus'])
+            && (($onus['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($onus['comprovante_pendente']));
+        if ($documento !== null && (! $onusAcaminho || $this->escrituraEstourou($pedido))) {
             $comp['documento'] = ['path' => $documento['path'], 'resultado_id' => (int) $resultado->id, 'origem' => 'pedido'];
             $pedido->update(['composicao' => $comp]);
             $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL);
@@ -84,11 +96,18 @@ class ExecutarRelatorioImovel
             return;
         }
 
-        $bloco = (array) data_get($resultado?->resultado_dados, 'registradores_matricula', []);
+        $bloco = (array) data_get($resultado?->resultado_dados, $chave, []);
         $aCaminho = ($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente']);
         $loteFechado = $this->lotes->fechados($ids);
         $teto = max(1, (int) config('relatorios.imovel.timeout_documento_min', 60));
-        $estourou = $pedido->etapa_iniciada_em?->lt(now()->subMinutes($teto)) ?? false;
+        $estourou = $escritura ? $this->escrituraEstourou($pedido) : ($pedido->etapa_iniciada_em?->lt(now()->subMinutes($teto)) ?? false);
+        // Kit: o inteiro teor leva horas (duas etapas no portal) e o lote fecha em emissão. Enquanto
+        // estiver a caminho e dentro do teto, é espera normal, não conferência.
+        if ($escritura && ($aCaminho || $onusAcaminho) && ! $estourou) {
+            $this->esperar($pedido, 300);
+
+            return;
+        }
 
         $semPagamento = app(PagamentoCartorioRelatorio::class)->naoFoiPago($pedido);
         if (($estourou || $loteFechado) && ! $semPagamento) {
@@ -102,8 +121,9 @@ class ExecutarRelatorioImovel
         if ($semPagamento && ($estourou || ($loteFechado && ! $aCaminho))) {
             $pedido->update([
                 'status' => RelatorioPedido::STATUS_FALHOU,
-                'erro' => 'O cartório não entregou a matrícula'.(filled($bloco['mensagem'] ?? null) ? ': '.$bloco['mensagem'] : '.')
-                    .' Sem a matrícula não há relatório; o valor foi devolvido ao seu saldo.',
+                'erro' => ($escritura ? 'O cartório não entregou a certidão de inteiro teor' : 'O cartório não entregou a matrícula')
+                    .(filled($bloco['mensagem'] ?? null) ? ': '.$bloco['mensagem'] : '.')
+                    .($escritura ? ' Sem ela não há kit' : ' Sem a matrícula não há relatório').'; o valor foi devolvido ao seu saldo.',
                 'concluido_em' => now(),
             ]);
             $this->relatorios->estornarTotal($pedido, 'matrícula não entregue');
@@ -161,9 +181,32 @@ class ExecutarRelatorioImovel
 
         $conf = $this->conferencia->conferir($vendedores, (array) ($dadosLeitura['proprietarios_atuais'] ?? []));
         $modo = (string) ($opcoes['modo'] ?? 'compra');
-        // Pronto para anunciar não consulta donos anteriores.
-        $donos = $modo === 'anunciar' ? ['consultar' => [], 'sem_documento' => []]
+        // Pronto para anunciar e o kit não consultam donos anteriores (o kit já abriu as pessoas).
+        $donos = in_array($modo, ['anunciar', 'escritura'], true) ? ['consultar' => [], 'sem_documento' => []]
             : $this->composicao->donosAnteriores($dadosLeitura, array_column($vendedores, 'documento'));
+
+        if ($modo !== 'escritura') {
+            $this->abrirPessoas($pedido, $modo, $donos);
+        }
+
+        $comp = (array) $pedido->fresh()->composicao;
+        $comp['conferencia'] = $conf;
+        $pedido->update(['composicao' => $comp]);
+
+        $this->avancar($pedido, RelatorioPedido::ETAPA_PROCESSOS);
+    }
+
+    /**
+     * Abre os lotes das pessoas (vendedores e donos anteriores) e o da prefeitura, e grava no pedido.
+     * No R2 roda depois da leitura (os donos anteriores saem dela); no kit, junto do inteiro teor.
+     *
+     * @param  array{consultar: list<array<string,mixed>>, sem_documento: list<array<string,mixed>>}  $donos
+     */
+    private function abrirPessoas(RelatorioPedido $pedido, string $modo, array $donos): void
+    {
+        $opcoes = (array) data_get($pedido->composicao, 'opcoes', []);
+        $vendedores = (array) ($opcoes['vendedores'] ?? []);
+        $uf = (string) data_get($opcoes, 'imovel.uf');
 
         $pessoas = [];
         foreach ($vendedores as $i => $v) {
@@ -202,13 +245,10 @@ class ExecutarRelatorioImovel
         }
 
         $comp = (array) $pedido->composicao;
-        $comp['conferencia'] = $conf;
         $comp['donos_sem_documento'] = $donos['sem_documento'];
         $comp['pessoas'] = $pessoas;
         $comp['prefeitura_lotes'] = $prefeitura;
         $pedido->update(['composicao' => $comp]);
-
-        $this->avancar($pedido, RelatorioPedido::ETAPA_PROCESSOS);
     }
 
     // ── 4.4 a 4.6 Espera ───────────────────────────────────────────────────────────────────────
@@ -221,6 +261,14 @@ class ExecutarRelatorioImovel
             return;
         }
         $this->avancar($pedido, RelatorioPedido::ETAPA_MONTAGEM);
+    }
+
+    /** Kit: passou o teto de espera do inteiro teor (`relatorios.imovel.escritura.timeout_documento_horas`). */
+    private function escrituraEstourou(RelatorioPedido $pedido): bool
+    {
+        $horas = max(1, (int) config('relatorios.imovel.escritura.timeout_documento_horas', 72));
+
+        return $pedido->etapa_iniciada_em?->lt(now()->subHours($horas)) ?? false;
     }
 
     private function esperar(RelatorioPedido $pedido, ?int $segundos = null): void
