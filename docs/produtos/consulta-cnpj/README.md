@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-12-07
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Ordem da consulta avulsa
+
+- [ ] 07/12/2026 — Implementar o [plano para escolher consultas antes dos alvos](plano-consultas-antes-dos-alvos.md), com os cinco atalhos na seleção de fontes.
 
 ## "CPF pelo nome" não se oferece a alvo que já é CPF: 26/11/2026
 
