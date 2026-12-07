@@ -518,3 +518,5 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 - 2026-12-01: site da Ficha (marca por host, seis produtos, certidões, 404 próprio), desligado em
   produção. Testes: `tests/Unit/Ficha`, `tests/Feature/Ficha`.
+
+- [x] 2026-12-07 — Certidões avulsas em duas colunas no desktop e com atalhos por grupo no celular.

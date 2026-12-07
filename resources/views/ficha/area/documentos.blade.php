@@ -7,7 +7,13 @@
 @endphp
 
 @section('conteudo')
-    <header class="a-cab"><div><h1>Certidões avulsas</h1><p class="a-cab__apoio">Quando você já sabe qual documento precisa, fora do relatório. O valor exato, com o cartório e o desconto do seu plano, aparece antes de pagar.</p></div></header>
+    <header class="a-cab"><div><h1>Certidões avulsas</h1><p class="a-cab__apoio">Confira o valor do cartório e o desconto do seu plano antes de pagar.</p></div></header>
+    @if ($doImovel->isNotEmpty() && $porPessoa->isNotEmpty())
+        <nav class="a-docs-atalhos" aria-label="Grupos de certidões">
+            <a href="#docs-0">Do imóvel</a>
+            <a href="#docs-1">Por CPF ou CNPJ</a>
+        </nav>
+    @endif
     @foreach ([['Do imóvel', $doImovel, 'documento'], ['Por CPF ou CNPJ', $porPessoa, 'lupa']] as [$grupo, $lista, $icone])
         @if ($lista->isNotEmpty())
             <section class="a-docs-grupo" aria-labelledby="docs-{{ $loop->index }}">
