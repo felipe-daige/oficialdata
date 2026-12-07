@@ -8,8 +8,10 @@ use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte;
+use App\Services\Relatorios\CoberturaRelatorio;
 use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\ExecutarRelatorioImovel;
+use App\Services\Relatorios\MontarRelatorioEscritura;
 use App\Services\Relatorios\PagamentoCartorioRelatorio;
 use App\Services\Relatorios\PedidoRelatorioImovel;
 use Carbon\CarbonImmutable;
@@ -67,6 +69,46 @@ if (! function_exists('kitFontes')) {
             'consultado_em' => now()]);
 
         return $lote;
+    }
+
+    /**
+     * Kit pronto para montar: inteiro teor arquivado e um lote do vendedor com `$vendedor` (chave => bloco|null;
+     * null = a fonte não respondeu). `$opcoesVendedor` sobrepõe o vendedor das opções (ex.: `uf` do domicílio).
+     */
+    function kitParaMontar(User $dono, array $vendedor, array $opcoesVendedor = []): RelatorioPedido
+    {
+        $pdf = fn (string $nome) => tap("comprovantes/{$dono->id}/2026/12/{$nome}-".uniqid().'.pdf', fn ($p) => Storage::disk('local')->put($p, '%PDF-1.4 '.$nome));
+        $inteiro = $pdf('inteiro-teor');
+        $docLote = kitLoteDocumento($dono, ['status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $inteiro]);
+        $dados = ['_fontes_meta' => []];
+        foreach ($vendedor as $chave => $bloco) {
+            if ($bloco === null) {
+                $dados['_fontes_meta'][$chave] = ['status' => 'fatal', 'billable' => false];
+                $dados['_fontes_erros'][$chave] = ['mensagem' => 'Fora do ar'];
+
+                continue;
+            }
+            $dados[$chave] = $bloco + ($chave === 'protestos' ? [] : ['comprovante_arquivo' => $pdf($chave)]);
+            $dados['_fontes_meta'][$chave] = ['status' => 'nao_encontrado'];
+        }
+        $loteV = ConsultaLote::create(['user_id' => $dono->id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+            'tab_id' => 'kit-v-'.uniqid(), 'fontes_selecionadas' => array_keys($vendedor)]);
+        ConsultaResultado::create(['consulta_lote_id' => $loteV->id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'alvo_documento' => R2_CPF,
+            'resultado_dados' => $dados, 'consultado_em' => now()]);
+        $vendedorOpcoes = array_replace(['documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'nome' => 'MARIA DA SILVA', 'uf' => null], $opcoesVendedor);
+        $imovel = ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'São Paulo', 'uf' => 'SP'];
+        $cobertura = app(CoberturaRelatorio::class)->planejar('imovel', 'PF', ['SP'], 'SP', R2_CPF, ['vendedores' => [$vendedorOpcoes], 'imovel' => $imovel, 'modo' => 'escritura']);
+
+        return kitPedido($dono, RelatorioPedido::ETAPA_MONTAGEM, ['identificacao' => [$docLote->id], 'processos' => [$loteV->id]], [
+            'documento' => ['path' => $inteiro, 'resultado_id' => 1, 'fonte' => 'registradores_certidao'],
+            'conferencia' => ['vendedores' => [['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA', 'resultado' => 'confere', 'por' => 'CPF']], 'nao_informados' => []],
+            'pessoas' => [['papel' => 'vendedor', 'indice' => 0, 'documento' => R2_CPF, 'nome' => 'MARIA DA SILVA', 'tipo_pessoa' => 'PF',
+                'fontes' => ['SP' => array_keys($vendedor)], 'lotes' => [$loteV->id]]],
+            'prefeitura_lotes' => ['fontes' => [], 'lotes' => []],
+            'cobertura_prometida' => $cobertura,
+            'preco' => ['nosso' => 99.0, 'emolumento' => 76.98, 'total' => 175.98],
+            'opcoes' => ['vendedores' => [$vendedorOpcoes]],
+        ]);
     }
 
     function kitDados(array $sobrepor = []): array
@@ -310,4 +352,62 @@ it('pagamento do inteiro teor é reconhecido pelo ledger', function () {
     $pedido = kitPedido($dono, RelatorioPedido::ETAPA_IDENTIFICACAO, ['identificacao' => [$lote->id]]);
 
     expect(app(PagamentoCartorioRelatorio::class)->naoFoiPago($pedido))->toBeFalse();
+});
+
+// ── Task 4: a pasta em PDF ───────────────────────────────────────────────────────────────────
+
+it('pasta junta inteiro teor sem requerente, certidões na ordem e marca protestos como consulta', function () {
+    $sem = Mockery::mock(App\Services\Consultas\Cartorio\DocumentoSemRequerente::class);
+    $sem->shouldReceive('paraEntrega')->once()->with(Mockery::any(), 'registradores_certidao')->andReturnNull();
+    app()->instance(App\Services\Consultas\Cartorio\DocumentoSemRequerente::class, $sem);
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = kitParaMontar($dono, ['certidao_tjsp_civel' => ['status_consulta' => 'SUCESSO'], 'certidao_trf' => ['status_consulta' => 'SUCESSO'],
+        'cndt' => ['status_consulta' => 'SUCESSO'], 'protestos' => ['status_consulta' => 'SUCESSO', 'registros' => []]]);
+
+    $docs = app(MontarRelatorioEscritura::class)->documentos($pedido);
+    app(MontarRelatorioEscritura::class)->gerar($pedido);
+    $pedido->refresh();
+
+    expect(array_column($docs, 'chave'))->toBe(['registradores_certidao', 'certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos'])
+        ->and($docs[4]['documento'])->toBe('Consulta nacional de protestos')->and($docs[4]['path'])->toBeNull()
+        ->and($docs[4]['resultado'])->toBe('Nada consta')
+        ->and(array_column($docs, 'emitida'))->toBe([true, true, true, true, true])
+        ->and($pedido->status)->toBe(RelatorioPedido::STATUS_PRONTO)
+        ->and($pedido->semaforo)->toBeNull()
+        ->and($pedido->arquivo_path)->toContain('kit-escritura-')
+        ->and(data_get($pedido->achados, 'documentos.0.documento'))->toBe('Certidão de inteiro teor da matrícula');
+});
+
+it('certidão que não saiu vira linha não emitida e a compensação devolve o bloco', function () {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = kitParaMontar($dono, ['certidao_tjsp_civel' => ['status_consulta' => 'SUCESSO'], 'certidao_trf' => ['status_consulta' => 'SUCESSO'],
+        'cndt' => null, 'protestos' => ['status_consulta' => 'SUCESSO', 'registros' => []]]);
+
+    $docs = collect(app(MontarRelatorioEscritura::class)->documentos($pedido))->keyBy('chave');
+    app(MontarRelatorioEscritura::class)->gerar($pedido);
+
+    expect($docs['cndt']['emitida'])->toBeFalse()->and($docs['cndt']['orientacao'])->toContain('Peça')
+        ->and($pedido->fresh()->devolvido())->toBeGreaterThan(0.0);
+});
+
+it('domicílio em estado apagado orienta pedir no TJ de lá', function () {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = kitParaMontar($dono, ['certidao_tjsp_civel' => ['status_consulta' => 'SUCESSO'], 'certidao_trf' => ['status_consulta' => 'SUCESSO'],
+        'cndt' => ['status_consulta' => 'SUCESSO'], 'protestos' => ['status_consulta' => 'SUCESSO', 'registros' => []]], ['uf' => 'MS']);
+
+    $linha = collect(app(MontarRelatorioEscritura::class)->documentos($pedido))->firstWhere('orientacao', 'Peça no Tribunal de Justiça de MS.');
+
+    expect($linha)->not->toBeNull()->and($linha['emitida'])->toBeFalse();
+});
+
+it('capa diz que não é análise de risco e não tem travessão', function () {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = kitParaMontar($dono, ['certidao_tjsp_civel' => ['status_consulta' => 'SUCESSO'], 'certidao_trf' => ['status_consulta' => 'SUCESSO'],
+        'cndt' => ['status_consulta' => 'SUCESSO'], 'protestos' => ['status_consulta' => 'SUCESSO', 'registros' => []]]);
+
+    $html = view('reports.relatorio.escritura', app(MontarRelatorioEscritura::class)->dados($pedido))->render();
+
+    expect($html)->toContain('Este kit reúne documentos. Não é análise de risco.')
+        ->and($html)->toContain('não é certidão do tabelionato de protestos')
+        ->and($html)->not->toContain('—');
 });

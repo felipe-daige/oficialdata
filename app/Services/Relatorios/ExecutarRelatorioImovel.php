@@ -43,7 +43,9 @@ class ExecutarRelatorioImovel
             RelatorioPedido::ETAPA_IDENTIFICACAO => $this->documento($pedido),
             RelatorioPedido::ETAPA_PRINCIPAL => $this->leitura($pedido),
             RelatorioPedido::ETAPA_PROCESSOS => $this->esperarPessoas($pedido),
-            RelatorioPedido::ETAPA_MONTAGEM => app(MontarRelatorioImovel::class)->gerar($pedido),
+            RelatorioPedido::ETAPA_MONTAGEM => data_get($pedido->composicao, 'opcoes.modo') === 'escritura'
+                ? app(MontarRelatorioEscritura::class)->gerar($pedido)
+                : app(MontarRelatorioImovel::class)->gerar($pedido),
             default => null,
         };
     }

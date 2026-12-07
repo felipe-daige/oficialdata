@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Services\Relatorios;
+
+use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\RelatorioPedido;
+use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
+use App\Support\Documento;
+use App\Support\NomeFonte;
+use App\Support\PdfReport;
+use App\Support\Reports\AnexosPdf;
+use App\Support\Reports\ParecerPdf;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * A pasta do Kit da escritura: capa com o checklist dos documentos e os PDFs juntados na ordem
+ * dela. Reúne documentos, não analisa risco (isso é o "Posso comprar?"). O inteiro teor e o ônus
+ * entram sem os dados do requerente. Protestos é CONSULTA à base nacional, não certidão do
+ * tabelionato, e a capa diz isso.
+ */
+class MontarRelatorioEscritura
+{
+    public const AVISO = 'Este kit reúne documentos. Não é análise de risco.';
+
+    /** Documentos de cartório que passam pelo `DocumentoSemRequerente` antes de entrar na pasta. */
+    private const DO_CARTORIO = ['registradores_certidao', 'registradores_certidao_onus'];
+
+    public function __construct(private LeitorResultados $leitor) {}
+
+    public function gerar(RelatorioPedido $pedido): void
+    {
+        $inicio = MedicaoRelatorio::iniciar();
+        $dados = $this->dados($pedido);
+
+        $anexos = [];
+        $copias = [];
+        foreach ($dados['documentos'] as $d) {
+            if (($caminho = AnexosPdf::caminho($d['path'], (int) $pedido->user_id)) === null) {
+                continue;
+            }
+            if (! in_array($d['chave'], self::DO_CARTORIO, true)) {
+                $anexos[] = $caminho;
+
+                continue;
+            }
+            // Sem a cópia limpa, o documento do cartório fica fora: nunca vai com o requerente.
+            $copia = app(DocumentoSemRequerente::class)->paraEntrega($caminho, $d['chave']);
+            if ($copia !== null) {
+                $anexos[] = $copia;
+                $copias[] = [$copia, $caminho];
+            }
+        }
+        $paginasAnexas = array_sum(array_map(fn ($c) => (int) (AnexosPdf::paginas($c) ?? 0), $anexos));
+        try {
+            $bytes = AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.escritura', $dados, $paginasAnexas), $anexos);
+        } finally {
+            foreach ($copias as [$copia, $original]) {
+                DocumentoSemRequerente::descartar($copia, $original);
+            }
+        }
+
+        $path = "arquivos/{$pedido->user_id}/kit-escritura-{$pedido->id}.pdf";
+        if (! Storage::disk('local')->put($path, $bytes)) {
+            throw new \RuntimeException('Não foi possível arquivar o kit da escritura.');
+        }
+
+        $pedido->update([
+            'status' => RelatorioPedido::STATUS_PRONTO,
+            'semaforo' => null,
+            'achados' => ['documentos' => array_map(fn ($d) => array_diff_key($d, ['path' => 1]), $dados['documentos']), 'conferencia' => $dados['conferencia']],
+            'arquivo_path' => $path,
+            'hash_doc' => $dados['hashDoc'],
+            'paginas' => AnexosPdf::contar($bytes) ?: null,
+            'concluido_em' => now(),
+            'erro' => null,
+        ]);
+        MedicaoRelatorio::registrar($pedido, $inicio, ['medicao' => ['solicitada' => false]]);
+        app(RetencaoRelatorio::class)->registrar($pedido);
+        app(CoberturaRelatorio::class)->compensar($pedido);
+
+        Log::info('relatorio: kit da escritura pronto', ['pedido' => $pedido->id]);
+    }
+
+    /** O payload da capa. Público para teste. */
+    public function dados(RelatorioPedido $pedido): array
+    {
+        $comp = (array) ($pedido->composicao ?? []);
+
+        return [
+            'comCapa' => false,
+            'pedido' => $pedido,
+            'imovel' => (array) data_get($comp, 'opcoes.imovel', []),
+            'vendedores' => (array) data_get($comp, 'opcoes.vendedores', []),
+            'conferencia' => (array) ($comp['conferencia'] ?? []),
+            'documentos' => $this->documentos($pedido),
+            'aviso' => self::AVISO,
+            // O layout pinta a régua com a cor do resumo; o kit não tem semáforo, usa o azul da marca.
+            'corResumo' => '#1e4679',
+            'hashDoc' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
+            'emitidoEm' => \App\Support\HoraBr::agora(),
+            'marcaDagua' => false,
+            'marcaPdf' => \App\Support\Reports\MarcaPdf::de($pedido),
+        ];
+    }
+
+    /**
+     * O checklist, na ordem da pasta: inteiro teor, ônus, por vendedor (TJ, Justiça Federal, CNDT,
+     * protestos, e a cível do domicílio quando o estado de lá ainda não está no kit), IPTU.
+     *
+     * @return list<array{chave: string, documento: string, orgao: string, pessoa: ?string, emissao: ?string, resultado: string, emitida: bool, orientacao: ?string, path: ?string}>
+     */
+    public function documentos(RelatorioPedido $pedido): array
+    {
+        $comp = (array) ($pedido->composicao ?? []);
+        $opcoes = (array) ($comp['opcoes'] ?? []);
+        $ufImovel = strtoupper((string) data_get($opcoes, 'imovel.uf'));
+        $rotulos = ComposicaoImovel::ROTULOS_ESCRITURA;
+
+        $linhas = [];
+        $dadosDoc = GerarRelatorioJob::dadosDosLotes($pedido->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO));
+        $inteiro = $this->linha('registradores_certidao', $rotulos['inteiro_teor'], 'Registro de Imóveis', null, $dadosDoc);
+        // O inteiro teor validado na espera (`composicao.documento`) é o que vai na pasta.
+        $inteiro['path'] = (string) data_get($comp, 'documento.path') ?: $inteiro['path'];
+        $inteiro['emitida'] = $inteiro['path'] !== null && $inteiro['path'] !== '';
+        $inteiro['resultado'] = $inteiro['emitida'] ? 'Com fé pública' : 'Não emitida';
+        $linhas[] = $inteiro;
+        if (! empty($opcoes['onus'])) {
+            $linhas[] = $this->linha('registradores_certidao_onus', $rotulos['onus'], 'Registro de Imóveis', null, $dadosDoc);
+        }
+
+        foreach ((array) ($comp['pessoas'] ?? []) as $p) {
+            if (($p['papel'] ?? '') !== 'vendedor') {
+                continue;
+            }
+            $dados = GerarRelatorioJob::dadosDosLotes((array) ($p['lotes'] ?? []));
+            $nome = trim((string) ($p['nome'] ?? '')) ?: (Documento::formatar((string) $p['documento']) ?? (string) $p['documento']);
+            foreach ((array) ($p['fontes'] ?? []) as $uf => $chaves) {
+                foreach ((array) $chaves as $chave) {
+                    [$documento, $orgao] = $this->rotuloEOrgao((string) $chave, (string) $uf);
+                    $linhas[] = $this->linha((string) $chave, $documento, $orgao, $nome, $dados);
+                }
+            }
+            $ufDom = strtoupper(trim((string) data_get($opcoes, 'vendedores.'.((int) ($p['indice'] ?? 0)).'.uf', '')));
+            if ($ufDom !== '' && $ufDom !== $ufImovel && ! array_key_exists($ufDom, (array) ($p['fontes'] ?? []))) {
+                $linhas[] = ['chave' => 'tj_domicilio', 'documento' => "Certidão cível do Tribunal de Justiça de {$ufDom} (domicílio)",
+                    'orgao' => "Tribunal de Justiça de {$ufDom}", 'pessoa' => $nome, 'emissao' => null, 'resultado' => 'Não incluída',
+                    'emitida' => false, 'orientacao' => "Peça no Tribunal de Justiça de {$ufDom}.", 'path' => null];
+            }
+        }
+
+        $pl = (array) ($comp['prefeitura_lotes'] ?? []);
+        if (in_array('cnd_imovel_municipal', (array) ($pl['fontes'] ?? []), true)) {
+            $municipio = (string) data_get($opcoes, 'imovel.municipio');
+            $linhas[] = $this->linha('cnd_imovel_municipal', 'Certidão de IPTU', 'Prefeitura'.($municipio !== '' ? " de {$municipio}" : ''), null,
+                GerarRelatorioJob::dadosDosLotes((array) ($pl['lotes'] ?? [])));
+        }
+
+        return $linhas;
+    }
+
+    /** @return array{chave: string, documento: string, orgao: string, pessoa: ?string, emissao: ?string, resultado: string, emitida: bool, orientacao: ?string, path: ?string} */
+    private function linha(string $chave, string $documento, string $orgao, ?string $pessoa, array $dados): array
+    {
+        $situacao = $this->leitor->situacao($dados, $chave);
+        $bloco = $this->leitor->bloco($dados, $chave) ?? [];
+        $respondeu = in_array($situacao, [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA, LeitorResultados::INDETERMINADA], true);
+        if ($chave === 'protestos') {
+            $titulos = count($this->leitor->registros($dados, $chave));
+            $resultado = match ($situacao) {
+                LeitorResultados::NEGATIVA => 'Nada consta',
+                LeitorResultados::POSITIVA => $titulos > 0 ? $titulos.($titulos === 1 ? ' título protestado' : ' títulos protestados') : 'Consta protesto',
+                LeitorResultados::INDETERMINADA => 'Indeterminada',
+                default => 'Não consultada',
+            };
+
+            return ['chave' => $chave, 'documento' => $documento, 'orgao' => $orgao, 'pessoa' => $pessoa, 'emissao' => $this->emissao($bloco),
+                'resultado' => $resultado, 'emitida' => $respondeu, 'orientacao' => $respondeu ? null : 'Peça no tabelionato de protestos da cidade.', 'path' => null];
+        }
+        $path = $this->leitor->comprovante($dados, $chave);
+        $emitida = $path !== null && $respondeu;
+
+        return ['chave' => $chave, 'documento' => $documento, 'orgao' => $orgao, 'pessoa' => $pessoa, 'emissao' => $this->emissao($bloco),
+            'resultado' => ! $emitida ? 'Não emitida' : match ($situacao) {
+                LeitorResultados::NEGATIVA => 'Negativa',
+                LeitorResultados::POSITIVA => 'Positiva',
+                default => 'Indeterminada',
+            },
+            'emitida' => $emitida, 'orientacao' => $emitida ? null : "Peça em {$orgao}.", 'path' => $emitida ? $path : null];
+    }
+
+    /** @return array{0: string, 1: string} documento e órgão da linha do vendedor */
+    private function rotuloEOrgao(string $chave, string $uf): array
+    {
+        $rotulos = ComposicaoImovel::ROTULOS_ESCRITURA;
+
+        return match ($chave) {
+            'certidao_trf' => [$rotulos['trf'], 'Justiça Federal'],
+            'cndt' => [$rotulos['cndt'], 'Tribunal Superior do Trabalho'],
+            'protestos' => [$rotulos['protestos'], 'Base nacional de protestos'],
+            'cnd_federal' => [NomeFonte::de($chave), 'Receita Federal e PGFN'],
+            default => [NomeFonte::de($chave), "Tribunal de Justiça de {$uf}"],
+        };
+    }
+
+    private function emissao(array $bloco): ?string
+    {
+        foreach (['data_emissao', 'emitida_em', 'data_consulta'] as $campo) {
+            if (filled($bloco[$campo] ?? null)) {
+                return (string) $bloco[$campo];
+            }
+        }
+
+        return null;
+    }
+}
