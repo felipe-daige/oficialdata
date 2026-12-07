@@ -53,6 +53,11 @@ class PqRoboFalso extends RpaClient
     {
         return $this->responder('riCeEstado', ['chave_idempotencia' => $chave]);
     }
+
+    public function riCeListagem(?string $protocolo = null): array
+    {
+        return $this->responder('riCeListagem', ['protocolo' => $protocolo]);
+    }
 }
 
 beforeEach(function () {
@@ -487,4 +492,85 @@ it('conferência humana tem saída: protocolo achado ou nada enviado', function 
 
     expect($a->fresh()->estado)->toBe(Q::AGUARDA)->and($a->fresh()->correlacao['numero_pedido'])->toBe('888777')->and(pqrRefunds($u))->toBe(0)
         ->and($b->fresh()->estado)->toBe(CertidaoPedido::FALHOU)->and(pqrRefunds($v))->toBe(1);
+});
+
+/** Pedido enviado e protocolado no ONR com o número `987654`. */
+function pqrProtocolado(User $u, PqRoboFalso $robo): CertidaoPedido
+{
+    $p = pqrConfirmado($u);
+    app(PesquisaQualificadaRobo::class)->enviar($p);
+
+    return $p->fresh();
+}
+
+function pqrLinha(string $status, bool $resposta = false): array
+{
+    return ['estado' => 'SUCESSO', 'pedidos' => [['protocolo' => '987654', 'data' => '07/12/2026', 'status' => $status, 'valor_total' => 7.62, 'resposta' => $resposta]]];
+}
+
+it('depois do envio, o acompanhamento lê a situação na listagem do ONR até todos os cartórios responderem', function () {
+    $robo = pqrRobo(['riCePedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => '987654', 'saldo_depois' => 192.38], 'riCeListagem' => pqrLinha('Processando')]);
+    $p = pqrProtocolado(pqrDono(), $robo);
+    expect($p->proxima_verificacao_em)->not->toBeNull();
+
+    app(PesquisaQualificadaRobo::class)->acompanhar($p);
+    expect($robo->chamadas['riCeListagem'][0]['protocolo'])->toBe('987654')
+        ->and($p->fresh()->correlacao['status_onr'])->toBe('Processando')
+        ->and(Q::rotulo($p->fresh()))->toBe('Os cartórios estão buscando');
+
+    $robo->respostas['riCeListagem'] = pqrLinha('Com Respostas', true);
+    app(PesquisaQualificadaRobo::class)->acompanhar($p->fresh());
+    expect(Q::rotulo($p->fresh()))->toBe('Parte dos cartórios respondeu')->and($p->fresh()->correlacao['qualif_resposta'])->toBeTrue();
+
+    $robo->respostas['riCeListagem'] = pqrLinha('Disponível', true);
+    app(PesquisaQualificadaRobo::class)->acompanhar($p->fresh());
+    $f = $p->fresh();
+    expect(Q::rotulo($f))->toBe('Todos os cartórios responderam')->and($f->correlacao['qualif_final'])->toBeTrue()
+        ->and($f->proxima_verificacao_em)->toBeNull();
+    Notification::assertSentTo(User::where('is_admin', true)->first(), PesquisaQualificadaAdmin::class, fn ($n) => $n->evento === 'situacao');
+
+    app(PesquisaQualificadaRobo::class)->acompanhar($f);
+    expect(count($robo->chamadas['riCeListagem']))->toBe(3);
+});
+
+it('sem ocorrências em nenhum cartório também encerra o acompanhamento', function () {
+    $robo = pqrRobo(['riCePedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => '987654', 'saldo_depois' => 192.38], 'riCeListagem' => pqrLinha('Sem Ocorrências')]);
+    $p = pqrProtocolado(pqrDono(), $robo);
+
+    app(PesquisaQualificadaRobo::class)->acompanhar($p);
+    expect(Q::rotulo($p->fresh()))->toBe('Nenhum cartório encontrou ocorrência')->and($p->fresh()->correlacao['qualif_final'])->toBeTrue();
+});
+
+it('listagem fora do ar ou sem a linha não muda nada e tenta de novo mais tarde', function () {
+    $robo = pqrRobo(['riCePedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => '987654', 'saldo_depois' => 192.38], 'riCeListagem' => ['estado' => 'FALHA']]);
+    $p = pqrProtocolado(pqrDono(), $robo);
+    $p->update(['proxima_verificacao_em' => now()->subMinute()]);
+
+    app(PesquisaQualificadaRobo::class)->acompanhar($p);
+    expect($p->fresh()->correlacao['status_onr'] ?? null)->toBeNull()
+        ->and($p->fresh()->proxima_verificacao_em->between(now()->addMinutes(50), now()->addMinutes(70)))->toBeTrue();
+
+    $robo->respostas['riCeListagem'] = ['estado' => 'SUCESSO', 'pedidos' => []];
+    app(PesquisaQualificadaRobo::class)->acompanhar($p->fresh());
+    expect($p->fresh()->proxima_verificacao_em->between(now()->addHours(2), now()->addHours(4)))->toBeTrue();
+});
+
+it('o vigia despacha o acompanhamento só quando vence, e nunca para pesquisa encerrada', function () {
+    $robo = pqrRobo(['riCePedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => '987654', 'saldo_depois' => 192.38]]);
+    $p = pqrProtocolado(pqrDono(), $robo);
+    Queue::fake();
+
+    $p->update(['proxima_verificacao_em' => now()->addHour()]);
+    $this->artisan('onr:conferir-qualificadas')->assertSuccessful();
+    Queue::assertNotPushed(AndarPesquisaQualificadaJob::class, fn ($j) => $j->passo === 'acompanhar');
+
+    $p->update(['proxima_verificacao_em' => now()->subMinute()]);
+    $this->artisan('onr:conferir-qualificadas')->assertSuccessful();
+    Queue::assertPushed(AndarPesquisaQualificadaJob::class, fn ($j) => $j->passo === 'acompanhar' && $j->pedidoId === $p->id);
+    expect($p->fresh()->proxima_verificacao_em->isFuture())->toBeTrue();
+
+    Queue::fake();
+    $p->update(['proxima_verificacao_em' => now()->subMinute(), 'correlacao' => ['qualif_final' => true] + (array) $p->fresh()->correlacao]);
+    $this->artisan('onr:conferir-qualificadas')->assertSuccessful();
+    Queue::assertNotPushed(AndarPesquisaQualificadaJob::class, fn ($j) => $j->passo === 'acompanhar');
 });

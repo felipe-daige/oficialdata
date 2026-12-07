@@ -1641,3 +1641,10 @@ temporário com a sessão guardada só para leitura:
   `8ac94c26-42bc-4422-abc6-4be7700c205e`, pela rota `/onr/certidao-tipo/orcamento` com autorização de valor máximo R$ 0. O robô gravou
   `PROTOCOLADO`; o `RpaClient` respondeu `FALHA` porque a rota não está em `ESTADOS_INTERMEDIARIOS` (sem uso pelo sistema ainda).
   Saldo do ONR igual antes e depois: **R$ 0**.
+
+## 2026-12-07: pesquisa qualificada, listagem lida ao vivo, R$ 0
+
+Contêiner temporário da imagem do robô com a sessão guardada só para leitura (sem certificado, sem login, sem portão pago). Só GET e o
+botão "Filtrar". `CE/DefaultCE.aspx` cai em `CE/ListagemPesquisasCE.aspx` ("Listagem de pedidos Pesquisa Qualificada", `Grid` vazio,
+"0 Itens", ajuda com as cinco situações). Imagem `rpa-20261207-onr-j-amd64` (390 testes): `listarCE` sem protocolo e com `9999999`
+(inexistente), ~7 s cada, `SUCESSO` com lista vazia. Nenhum pedido, nenhum débito: **R$ 0**.
