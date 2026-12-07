@@ -504,3 +504,12 @@ mais uma palavra errada de propósito (grátis). Inscrições de anúncios da Ca
 Alvo `certidao-iptu-maua`, nada persistido, sem saldo; captcha dentro do teto de R$ 0,20 autorizado para Mauá.
 
 - `12.147.002`: **Negativa** nº 20489/2026, validade 01/03/2027, 9,1 s.
+
+## 2026-12-07: situação fiscal do imóvel, Prescon (Itapecerica da Serra), pelo driver
+
+`PresconSituacaoProvider` carregado da worktree em `/tmp` do app-1, sem lote e sem cobrança, R$ 0
+(sem captcha). TLS estrito com o intermediário do `CadeiaIncompleta`.
+
+- `22212.22.73.0001.00.000`: `sucesso`, IPTU 2026 em aberto (406 - IPTU, R$ 13.627,38), dívida ativa
+  "Não existem débitos pendentes", 0,8 s.
+- `23431.54.17.0001.00.000`: `nao_encontrado` ("O Nº da Inscrição Imobiliária está incorreta"), 0,4 s.

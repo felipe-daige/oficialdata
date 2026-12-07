@@ -107,6 +107,8 @@ class CatalogoApisProprias
         EspecificacaoCetesbAreasContaminadas::class,
         // AVCB pelo endereço do imóvel (07/12/2026): fechada até a prova real.
         EspecificacaoAvcbImovel::class,
+        // Situação fiscal do imóvel (07/12/2026): fechada até a prova real.
+        EspecificacaoSituacaoFiscalImovel::class,
         EspecificacaoSiamProcessos::class,
 
         // Rural: SICAR lido por nós (2026-10-20). `integravel()` de cada uma segue o provider da

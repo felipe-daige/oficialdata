@@ -216,6 +216,8 @@ return [
         // AVCB do imóvel (07/12/2026): Via Fácil da PM-SP lido por HTTP nosso, custo só do captcha
         // de imagem (R$ 0,01 medido). Origem pública, sem revenda.
         'bombeiros_sp',
+        // Situação fiscal do imóvel (07/12/2026): portal da prefeitura lido por HTTP nosso, R$ 0.
+        'prefeitura_situacao',
     ],
 
     /*

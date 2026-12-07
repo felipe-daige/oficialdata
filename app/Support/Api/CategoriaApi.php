@@ -44,7 +44,11 @@ class CategoriaApi
      * destaque é curadoria (RI Digital, IPTU e busca); o AVCB do imóvel fica em licenças, ao lado do
      * AVCB por CNPJ (07/12/2026). Só a vitrine: no guia de preços ele segue na área do imóvel.
      */
-    private const FORA_DO_DESTAQUE = ['avcb-imovel-sp' => 'societaria_licencas'];
+    private const FORA_DO_DESTAQUE = [
+        'avcb-imovel-sp' => 'societaria_licencas',
+        // Situação fiscal do imóvel: junto das certidões fiscais e dos endpoints de IPTU por cidade.
+        'situacao-fiscal-imovel' => 'fiscal',
+    ];
 
     /**
      * Fechadas que o card mostra como "Beta" (Felipe, 02/12/2026: só o desenho). A porta continua

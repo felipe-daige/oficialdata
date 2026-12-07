@@ -14,6 +14,8 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
  * numa lista fechada (só as abertas) e inscrição do carnê. Cidade fora da lista nunca é cobrada.
  */
 beforeEach(function () {
+    // A lista da tela é a união com a situação fiscal do imóvel (07/12/2026); aqui se mede só a certidão.
+    config()->set('consultas.situacao_fiscal_imovel.municipios', []);
     config()->set('advocacia.fontes_publicas_liberadas', ['cnd_imovel_municipal']);
     config()->set('consultas.cnd_imovel_municipal.municipios', [
         'es:vila-velha' => ['nome' => 'Vila Velha', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => 'https://tributacao.vv.test/tbw'],
