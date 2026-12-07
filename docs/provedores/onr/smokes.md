@@ -1624,3 +1624,20 @@ pago), robô de produção parado. Só GET e o botão "Filtrar" da listagem.
   `SUCESSO` com lista vazia; o filtro aceitou a data inicial 01/01/2022.
 - Depois de cada leitura, a listagem do monitor pelo robô de produção respondeu `SUCESSO`: sessão intacta. Nenhum pedido,
   nenhum débito: **R$ 0**.
+
+## 2026-12-07: certidão por orçamento (F2b), resposta do cartório e valor lidos, R$ 0
+
+Pedido de 03/12 (`P26120127133D` / item `S26120129658D`, propriedade por CNPJ da casa, 1º RI de Dourados/MS), lido em contêiner
+temporário com a sessão guardada só para leitura:
+
+- `CertidaoDigital/ComunicacaoCertidoes.aspx?IDSolicitacao=...`: 03/12 01:41 "Pedido realizado" e "Informar valor dos emolumentos"
+  ("o cartório irá informar as custas em até 24 horas"); 03/12 11:55 "Aguardando pagamento": "Você terá até 3 (três) dias [...] para
+  escolher a opção de pagamento. Se não pago até o 3º dia, o pedido será cancelado". `DetalhesSolicitacao.aspx` não mostra valor.
+- Valor: só depois de **um clique em "Gerar Pagamento"** (`Grid$_ctlN$bt_gerarPagamento` na `lstPedidos.aspx`), que abre o carrinho
+  `CertidaoDigital/lstSolicitacoes.aspx` com o item e o valor (**R$ 25,11**) e o botão `btnConcluir`. Segundo o manual público
+  (`Downloads/SAEC_CertidaoDigital.pdf`, p. 24 a 26), o pagamento só acontece depois: "Concluir", escolher a forma ("Saldo em crédito"
+  debita na hora) e "Concluir pedido". Parado antes do "Concluir": o pedido seguiu "Aguardando Pagamento" e o saldo do ONR, R$ 276,59.
+- Novo pedido de orçamento (OK do Felipe, 07/12 07h02 BRT): `P26120220977D` / `S26120236168D`, mesmo alvo, lote interno 1287, chave
+  `8ac94c26-42bc-4422-abc6-4be7700c205e`, pela rota `/onr/certidao-tipo/orcamento` com autorização de valor máximo R$ 0. O robô gravou
+  `PROTOCOLADO`; o `RpaClient` respondeu `FALHA` porque a rota não está em `ESTADOS_INTERMEDIARIOS` (sem uso pelo sistema ainda).
+  Saldo do ONR igual antes e depois: **R$ 0**.

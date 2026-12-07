@@ -384,6 +384,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-07: certidão por orçamento (F2b) medida até o valor, R$ 0: o cartório informa em até 24 h úteis (Dourados levou ~10 h), o cliente tem 3 dias para pagar, e o valor só aparece no carrinho depois de "Gerar Pagamento" (R$ 25,11 na propriedade de Dourados); pagar é "Concluir" + forma de pagamento + "Concluir pedido" (não medido). Novo pedido `P26120220977D` aguardando o cartório. Detalhe em `smokes.md`.
 - 2026-12-06: e-Protocolo acompanhado depois do protocolo: listagem do ONR medida e lida pelo robô a cada 3 h (R$ 0); exigências e custas seguem com a equipe.
 - 2026-12-06: monitor registral na API pública, com a mesma cotação, confirmação e acompanhamento da tela.
 - 2026-12-05: as treze certidões por tipo (sem a de usucapião) na API pública: cotação R$ 0 no robô, confirmação com a
