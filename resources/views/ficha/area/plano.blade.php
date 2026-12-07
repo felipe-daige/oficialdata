@@ -89,7 +89,7 @@
                                 <details class="a-mais">
                                     <summary>Cancelar a assinatura</summary>
                                     <p>Nada mais é cobrado. O plano e o crédito seguem até {{ $data($resumo['renova_em']) ?? 'o fim do mês já pago' }}.</p>
-                                    <form method="POST" action="{{ MarcaFicha::url('/conta/plano/cancelar') }}">@csrf<button class="a-btn a-btn--linha" type="submit">Confirmar o cancelamento</button></form>
+                                    <form method="POST" action="{{ MarcaFicha::url('/app/plano/cancelar') }}">@csrf<button class="a-btn a-btn--linha" type="submit">Confirmar o cancelamento</button></form>
                                 </details>
                             @endunless
                         @endunless

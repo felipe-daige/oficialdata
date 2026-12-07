@@ -1,4 +1,4 @@
-<a class="a-perfil-link" href="{{ \App\Support\Ficha\MarcaFicha::url('/conta/perfil') }}"
+<a class="a-perfil-link" href="{{ \App\Support\Ficha\MarcaFicha::url('/app/perfil') }}"
    @if ($aba === 'perfil') aria-current="page" @endif>
     <span class="a-avatar" aria-hidden="true">{{ $m['iniciais'] }}</span>
     <span class="a-perfil-link__texto">

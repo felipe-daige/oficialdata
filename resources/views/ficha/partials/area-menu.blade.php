@@ -4,11 +4,11 @@
     use App\Support\Ficha\MarcaFicha;
     $m = app(AreaFicha::class)->menu(auth()->user());
     $itens = [
-        ['pedidos', '/conta/pedidos', 'lista', 'Pedidos', 'Pedidos'],
-        ['documentos', '/conta/documentos', 'documento', 'Certidões avulsas', 'Certidões'],
-        ['plano', '/conta/plano', 'cartao', 'Plano e crédito', 'Plano'],
-        ['equipe', '/conta/equipe', 'equipe', 'Equipe', 'Equipe'],
-        ['perfil', '/conta/perfil', 'perfil', 'Meu perfil', 'Perfil'],
+        ['pedidos', '/app/pedidos', 'lista', 'Pedidos', 'Pedidos'],
+        ['documentos', '/app/certidoes', 'documento', 'Certidões avulsas', 'Certidões'],
+        ['plano', '/app/plano', 'cartao', 'Plano e crédito', 'Plano'],
+        ['equipe', '/app/equipe', 'equipe', 'Equipe', 'Equipe'],
+        ['perfil', '/app/perfil', 'perfil', 'Meu perfil', 'Perfil'],
     ];
     // Admin só existe na instalação própria da Ficha (papel ficha): os pedidos de todas as contas.
     $admin = app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user());
@@ -33,11 +33,11 @@
             </a>
         @endforeach
         @if ($admin)
-            <a href="{{ MarcaFicha::url('/conta/admin/pedidos') }}" @if ($aba === 'admin') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'escudo'])Todos os pedidos</a>
+            <a href="{{ MarcaFicha::url('/app/admin/pedidos') }}" @if ($aba === 'admin') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'escudo'])Todos os pedidos</a>
         @endif
     </nav>
     <div class="a-rail__pe">
-        <a class="a-credito" href="{{ MarcaFicha::url('/conta/plano') }}">
+        <a class="a-credito" href="{{ MarcaFicha::url('/app/plano') }}">
             <span class="a-saldo-titulo">@include('ficha.partials.icone', ['nome' => 'dinheiro'])Saldo da conta</span>
             <strong>{{ AreaFicha::brl($m['saldo']) }}</strong>
             @if ($m['plano'] || $m['credito'] > 0)
@@ -47,18 +47,18 @@
         </a>
         <div class="a-quem">
             @include('ficha.partials.perfil-menu')
-            <form class="a-sair" method="POST" action="{{ MarcaFicha::url('/sair') }}">@csrf<button class="a-icone" type="submit" aria-label="Sair" title="Sair">@include('ficha.partials.icone', ['nome' => 'sair'])</button></form>
+            <form class="a-sair" method="POST" action="{{ MarcaFicha::url('/app/sair') }}">@csrf<button class="a-icone" type="submit" aria-label="Sair" title="Sair">@include('ficha.partials.icone', ['nome' => 'sair'])</button></form>
         </div>
     </div>
 </aside>
 <header class="a-topo-cel">
     <a class="a-marca" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.logo')</a>
-    @if ($admin)<a class="a-icone" href="{{ MarcaFicha::url('/conta/admin/pedidos') }}" aria-label="Todos os pedidos" title="Todos os pedidos">@include('ficha.partials.icone', ['nome' => 'escudo'])</a>@endif
+    @if ($admin)<a class="a-icone" href="{{ MarcaFicha::url('/app/admin/pedidos') }}" aria-label="Todos os pedidos" title="Todos os pedidos">@include('ficha.partials.icone', ['nome' => 'escudo'])</a>@endif
     @include('ficha.partials.tema')
-    <form class="a-sair" method="POST" action="{{ MarcaFicha::url('/sair') }}">@csrf<button class="a-icone" type="submit" aria-label="Sair" title="Sair">@include('ficha.partials.icone', ['nome' => 'sair'])</button></form>
+    <form class="a-sair" method="POST" action="{{ MarcaFicha::url('/app/sair') }}">@csrf<button class="a-icone" type="submit" aria-label="Sair" title="Sair">@include('ficha.partials.icone', ['nome' => 'sair'])</button></form>
     <div class="a-conta-cel">
         @include('ficha.partials.perfil-menu')
-        <a class="a-saldo-cel" href="{{ MarcaFicha::url('/conta/plano') }}"><span>Saldo da conta</span><strong>{{ AreaFicha::brl($m['saldo']) }}</strong></a>
+        <a class="a-saldo-cel" href="{{ MarcaFicha::url('/app/plano') }}"><span>Saldo da conta</span><strong>{{ AreaFicha::brl($m['saldo']) }}</strong></a>
     </div>
 </header>
 <nav class="a-nav-cel" aria-label="Minha conta, atalhos">

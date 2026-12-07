@@ -26,12 +26,12 @@ class AssinaturaFichaNotification extends Notification implements ShouldQueue
         if ($this->tipo !== 'paga') {
             return EmailFicha::montar('Mensalidade do plano '.$this->plano.' em aberto', 'Não recebemos a mensalidade',
                 'A mensalidade do plano '.$this->plano.' venceu sem pagamento. Pague a fatura que o Asaas mandou para continuar recebendo o crédito do mês.',
-                'Ver meu plano', MarcaFicha::url('/conta/plano'));
+                'Ver meu plano', MarcaFicha::url('/app/plano'));
         }
 
         return EmailFicha::montar('Plano '.$this->plano.' confirmado', 'Recebemos a mensalidade',
             'Recebemos R$ '.number_format($this->valor, 2, ',', '.').' do plano '.$this->plano.'. O crédito do mês já está na sua conta.'
             .($this->proximaRenovacao !== null ? ' Próxima mensalidade: '.$this->proximaRenovacao.'.' : ''),
-            'Ver meu plano', MarcaFicha::url('/conta/plano'));
+            'Ver meu plano', MarcaFicha::url('/app/plano'));
     }
 }

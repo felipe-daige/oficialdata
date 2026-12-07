@@ -7,7 +7,7 @@
     <div class="a-perfil">
         <section class="a-painel-conta">
             <h2>Dados pessoais</h2>
-            <form action="{{ MarcaFicha::url('/conta/perfil') }}" method="POST" class="a-perfil-form">
+            <form action="{{ MarcaFicha::url('/app/perfil') }}" method="POST" class="a-perfil-form">
                 @csrf
                 <div class="a-perfil-campos">
                     @foreach (['nome' => ['Nome', $user->name], 'sobrenome' => ['Sobrenome', $user->sobrenome]] as $campo => [$rotulo, $valor])

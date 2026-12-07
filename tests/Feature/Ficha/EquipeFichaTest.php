@@ -43,7 +43,7 @@ function equipeDono(string $plano = 'ficha_imobiliaria', string $email = 'imob@e
 function equipeConvidar($test, User $dono, string $email = 'corretor@exemplo.com'): ?string
 {
     $url = null;
-    $test->actingAs($dono)->post('https://fichadoimovel.com.br/conta/equipe/convidar', ['email' => $email]);
+    $test->actingAs($dono)->post('https://fichadoimovel.com.br/app/equipe/convidar', ['email' => $email]);
     Notification::assertSentOnDemand(ConviteEquipeFichaNotification::class, function ($n, $canais, $quem) use ($email, &$url) {
         if (($quem->routes['mail'] ?? null) === $email) {
             $url = $n->url;
@@ -59,7 +59,7 @@ function equipeConvidar($test, User $dono, string $email = 'corretor@exemplo.com
 function equipeAceitar($test, string $url, string $nome = 'Bruno Corretor'): User
 {
     Auth::logout();
-    $test->post($url, ['nome' => $nome, 'password' => 'segredo123', 'password_confirmation' => 'segredo123', 'aceite_termos' => '1'])->assertRedirect('https://fichadoimovel.com.br/conta/pedidos');
+    $test->post($url, ['nome' => $nome, 'password' => 'segredo123', 'password_confirmation' => 'segredo123', 'aceite_termos' => '1'])->assertRedirect('https://fichadoimovel.com.br/app/pedidos');
 
     return User::whereRaw('lower(email) = ?', [AccountInvitation::latest('id')->value('email')])->firstOrFail();
 }
@@ -101,13 +101,13 @@ beforeEach(function () {
 
 it('o dono convida pelo e-mail e o colega entra na equipe, já com a senha dele', function () {
     $dono = equipeDono();
-    $this->actingAs($dono)->get($this->h.'/conta/equipe')->assertOk()
+    $this->actingAs($dono)->get($this->h.'/app/equipe')->assertOk()
         ->assertSee('1 de 3 usuários')->assertSee('name="email"', false)->assertDontSee('—');
 
     $url = equipeConvidar($this, $dono);
     expect($url)->toStartWith($this->h.'/convite/')
         ->and(AccountInvitation::where('email', 'corretor@exemplo.com')->whereNull('aceito_em')->count())->toBe(1);
-    $this->get($this->h.'/conta/equipe')->assertSee('corretor@exemplo.com')->assertSee('2 de 3 usuários');
+    $this->get($this->h.'/app/equipe')->assertSee('corretor@exemplo.com')->assertSee('2 de 3 usuários');
 
     Auth::logout();
     $tela = $this->get($url)->assertOk()->assertSee('Imobiliária Centro')->assertSee('name="nome"', false)
@@ -156,21 +156,21 @@ it('o colega pede com o crédito e o saldo do dono; o pedido é da conta e guard
         ->and((float) $dono->fresh()->credito_campanha_restante)->toBe(395.8);
 
     // Os dois veem o pedido; o dono vê quem pediu.
-    $this->actingAs($dono)->get($this->h.'/conta/pedidos')->assertSee('Matrícula 555')->assertSee('Pedido por Bruno Corretor');
-    $this->actingAs($colega)->get($this->h.'/conta/pedidos')->assertSee('Matrícula 555')->assertDontSee('Pedido por');
+    $this->actingAs($dono)->get($this->h.'/app/pedidos')->assertSee('Matrícula 555')->assertSee('Pedido por Bruno Corretor');
+    $this->actingAs($colega)->get($this->h.'/app/pedidos')->assertSee('Matrícula 555')->assertDontSee('Pedido por');
 });
 
 it('o colega não convida, não assina nem cancela o plano', function () {
     $dono = equipeDono();
     $colega = equipeAceitar($this, equipeConvidar($this, $dono));
 
-    $this->actingAs($colega)->get($this->h.'/conta/equipe')->assertOk()
+    $this->actingAs($colega)->get($this->h.'/app/equipe')->assertOk()
         ->assertSeeInOrder(['Meu perfil,', 'Bruno Corretor', 'Plano Imobiliária'])
         ->assertSee('imob@exemplo.com')->assertDontSee('name="email"', false);
-    $this->post($this->h.'/conta/equipe/convidar', ['email' => 'outro@exemplo.com'])->assertSessionHas('status', 'Só o dono da conta convida e remove pessoas da equipe.');
+    $this->post($this->h.'/app/equipe/convidar', ['email' => 'outro@exemplo.com'])->assertSessionHas('status', 'Só o dono da conta convida e remove pessoas da equipe.');
     expect(AccountInvitation::where('email', 'outro@exemplo.com')->exists())->toBeFalse();
 
-    $this->get($this->h.'/conta/plano')->assertOk()->assertSee('O plano é do dono da conta')->assertDontSee('Cancelar a assinatura');
+    $this->get($this->h.'/app/plano')->assertOk()->assertSee('O plano é do dono da conta')->assertDontSee('Cancelar a assinatura');
     $this->postJson($this->h.'/planos/ficha_rede/assinar', ['aceite_termos' => '1'])->assertStatus(422)
         ->assertJson(['erro' => 'Só o dono da conta assina, troca ou cancela o plano.']);
     expect(fn () => app(AssinaturaFicha::class)->cancelar($colega))->toThrow(RuntimeException::class, 'Só o dono da conta');
@@ -182,12 +182,12 @@ it('o convite respeita os usuários do plano, e o pendente ocupa lugar', functio
     equipeConvidar($this, $dono, 'a@exemplo.com');
     equipeConvidar($this, $dono, 'b@exemplo.com');
 
-    $this->post($this->h.'/conta/equipe/convidar', ['email' => 'c@exemplo.com'])
+    $this->post($this->h.'/app/equipe/convidar', ['email' => 'c@exemplo.com'])
         ->assertSessionHas('status', 'Os 3 usuários do seu plano estão em uso. Remova alguém ou troque de plano.');
     expect(AccountInvitation::count())->toBe(2);
 
     $corretor = equipeDono('ficha_corretor', 'solo@exemplo.com');
-    $this->actingAs($corretor)->get($this->h.'/conta/equipe')->assertSee('Seu plano tem 1 usuário')->assertSee('Imobiliária')
+    $this->actingAs($corretor)->get($this->h.'/app/equipe')->assertSee('Seu plano tem 1 usuário')->assertSee('Imobiliária')
         ->assertDontSee('name="email"', false);
 });
 
@@ -198,10 +198,10 @@ it('não convida e-mail que já tem conta própria, na Ficha ou na OficialData',
     User::factory()->create(['email' => 'cliente@oficial.com']);
 
     foreach (['comprador@exemplo.com', 'Cliente@Oficial.com'] as $email) {
-        $this->actingAs($dono)->post($this->h.'/conta/equipe/convidar', ['email' => $email])
+        $this->actingAs($dono)->post($this->h.'/app/equipe/convidar', ['email' => $email])
             ->assertSessionHas('status', 'Este e-mail já tem uma conta própria. Convide outro e-mail.');
     }
-    $this->post($this->h.'/conta/equipe/convidar', ['email' => 'imob@exemplo.com'])
+    $this->post($this->h.'/app/equipe/convidar', ['email' => 'imob@exemplo.com'])
         ->assertSessionHas('status', 'Este e-mail já está na equipe.');
     expect(AccountInvitation::count())->toBe(0);
 });
@@ -212,15 +212,15 @@ it('o dono cancela o convite e remove o colega; o colega volta a ter só a próp
     $colega = equipeAceitar($this, equipeConvidar($this, $dono));
 
     $convite = AccountInvitation::where('email', 'pendente@exemplo.com')->firstOrFail();
-    $this->actingAs($dono)->post($this->h.'/conta/equipe/convites/'.$convite->id.'/cancelar')->assertRedirect($this->h.'/conta/equipe');
+    $this->actingAs($dono)->post($this->h.'/app/equipe/convites/'.$convite->id.'/cancelar')->assertRedirect($this->h.'/app/equipe');
     expect($convite->fresh()->revogado_em)->not->toBeNull();
     Auth::logout();
     $this->get($pendente)->assertSee('Este convite venceu, foi cancelado ou já foi usado');
 
     $membro = AccountMember::where('user_id', $colega->id)->firstOrFail();
     $donoMembro = AccountMember::where('user_id', $dono->id)->firstOrFail();
-    $this->actingAs($dono)->post($this->h.'/conta/equipe/membros/'.$donoMembro->id.'/remover')->assertSessionHas('status', 'O dono não sai da própria conta.');
-    $this->post($this->h.'/conta/equipe/membros/'.$membro->id.'/remover')->assertRedirect($this->h.'/conta/equipe');
+    $this->actingAs($dono)->post($this->h.'/app/equipe/membros/'.$donoMembro->id.'/remover')->assertSessionHas('status', 'O dono não sai da própria conta.');
+    $this->post($this->h.'/app/equipe/membros/'.$membro->id.'/remover')->assertRedirect($this->h.'/app/equipe');
 
     expect(AccountMember::where('user_id', $colega->id)->exists())->toBeFalse()
         ->and($colega->fresh()->accountOwner()->id)->toBe($colega->id);
@@ -228,7 +228,7 @@ it('o dono cancela o convite e remove o colega; o colega volta a ter só a próp
     // Outro dono não mexe na equipe alheia.
     $outro = User::factory()->create(['origem_cadastro' => 'ficha', 'email' => 'outro@exemplo.com']);
     app(AccountService::class)->ensureForOwner($outro);
-    $this->actingAs($outro)->post($this->h.'/conta/equipe/membros/'.$donoMembro->id.'/remover')->assertNotFound();
+    $this->actingAs($outro)->post($this->h.'/app/equipe/membros/'.$donoMembro->id.'/remover')->assertNotFound();
 });
 
 it('o convite só abre com a venda ligada', function () {
@@ -237,7 +237,7 @@ it('o convite só abre com a venda ligada', function () {
     Auth::logout();
 
     $this->get($url)->assertNotFound();
-    $this->get($this->h.'/conta/equipe')->assertNotFound();
+    $this->get($this->h.'/app/equipe')->assertNotFound();
 });
 
 it('o aviso de pronto vai para quem pediu; se a pessoa saiu da equipe, vai para o dono', function () {

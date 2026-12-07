@@ -4,7 +4,7 @@
     use App\Support\Ficha\AreaFicha;
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Ficha\ProdutosFicha;
-    $url = MarcaFicha::url('/conta/admin/pedidos');
+    $url = MarcaFicha::url('/app/admin/pedidos');
     $filtros = ['' => 'Todos', FichaPedido::ATENCAO => 'Precisam de atenção'] + FichaPedido::ROTULOS;
 @endphp
 

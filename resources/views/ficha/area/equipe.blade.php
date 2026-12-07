@@ -36,7 +36,7 @@
                     @endif
                 </span>
                 @if ($equipe['dono'] && ! $m->isOwner())
-                    <form method="POST" action="{{ MarcaFicha::url('/conta/equipe/membros/'.$m->id.'/remover') }}">@csrf<button class="a-link" type="submit" aria-label="Remover {{ $nome($m->user) }} da equipe">Remover</button></form>
+                    <form method="POST" action="{{ MarcaFicha::url('/app/equipe/membros/'.$m->id.'/remover') }}">@csrf<button class="a-link" type="submit" aria-label="Remover {{ $nome($m->user) }} da equipe">Remover</button></form>
                 @else
                     <span></span>
                 @endif
@@ -48,7 +48,7 @@
                 <span><strong>{{ $c->email }}</strong><span>Convite enviado, vale até {{ $data($c->expira_em) }}</span></span>
                 <span class="a-uso"><span>Ainda não entrou</span></span>
                 @if ($equipe['dono'])
-                    <form method="POST" action="{{ MarcaFicha::url('/conta/equipe/convites/'.$c->id.'/cancelar') }}">@csrf<button class="a-link" type="submit" aria-label="Cancelar o convite de {{ $c->email }}">Cancelar</button></form>
+                    <form method="POST" action="{{ MarcaFicha::url('/app/equipe/convites/'.$c->id.'/cancelar') }}">@csrf<button class="a-link" type="submit" aria-label="Cancelar o convite de {{ $c->email }}">Cancelar</button></form>
                 @else
                     <span></span>
                 @endif
@@ -76,7 +76,7 @@
             <div>
                 <h2>Chamar alguém</h2>
                 <p><strong>{{ $equipe['usados'] }} de {{ $equipe['assentos'] }} usuários</strong> do plano em uso. A pessoa recebe um link, cria a senha e entra. O convite vale por {{ \App\Services\Ficha\EquipeFicha::DIAS_CONVITE }} dias e ocupa um usuário até ser aceito ou cancelado.</p>
-                <form class="a-convidar" method="POST" action="{{ MarcaFicha::url('/conta/equipe/convidar') }}">
+                <form class="a-convidar" method="POST" action="{{ MarcaFicha::url('/app/equipe/convidar') }}">
                     @csrf
                     <label class="a-campo">E-mail de quem vai entrar<input type="email" name="email" value="{{ old('email') }}" autocomplete="off" required></label>
                     <button class="a-btn" type="submit">Enviar convite</button>
