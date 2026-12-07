@@ -67,23 +67,36 @@ const EVIDENCIA = '/estado/govbr-manter/relogin';
 
 export const RELOGAVEIS = Object.freeze(Object.keys(ENTRADAS));
 
+/**
+ * Resposta do 2Captcha que não é JSON (página de erro HTML, medida em 07/12/2026 no relogin do CCC e do JUCEMG): vira
+ * `ERROR_RESPOSTA_INVALIDA`, que a rodada trata como "não resolveu" e pede outro desafio, em vez do erro de leitura cru
+ * derrubar o login inteiro.
+ */
+const lerResposta = async (resposta) => {
+  try { return await resposta.json(); } catch { throw new Error(`2captcha ERROR_RESPOSTA_INVALIDA (HTTP ${resposta?.status ?? '?'})`); }
+};
+
+/** Falha do solver que pede outro desafio em vez de encerrar o relogin. */
+export const solverPodeTentarDeNovo = (erro) => /UNSOLVABLE|RESPOSTA_INVALIDA/.test(String(erro?.message ?? ''));
+
 /** O 2Captcha só CLASSIFICA a grade: devolve os índices 1..9 a clicar. Não recebe credencial,
  *  não vê o certificado e não toca no token — quem clica é a aba. */
 export const classificar = async (chave2c, gradeB64, instrucao, referenciaB64, buscar = fetch) => {
   const task = { type: 'GridTask', body: gradeB64, rows: 3, columns: 3, comment: instrucao };
   if (referenciaB64) task.imgInstructions = referenciaB64;
-  const r = await (await buscar('https://api.2captcha.com/createTask', {
+  const r = await lerResposta(await buscar('https://api.2captcha.com/createTask', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ clientKey: chave2c, task }), signal: AbortSignal.timeout(30000),
-  })).json();
+  }));
   if (r.errorId) throw new Error(`2captcha createTask ${r.errorCode}`);
   const limite = Date.now() + 90000;
   while (Date.now() < limite) {
     await dormir(2000);
-    const s = await (await buscar('https://api.2captcha.com/getTaskResult', {
+    // Uma consulta ilegível no meio da espera não perde a tarefa já paga: a próxima consulta tenta de novo.
+    const s = await lerResposta(await buscar('https://api.2captcha.com/getTaskResult', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ clientKey: chave2c, taskId: r.taskId }), signal: AbortSignal.timeout(30000),
-    })).json();
+    })).catch((e) => (solverPodeTentarDeNovo(e) ? { status: 'processing' } : Promise.reject(e)));
     if (s.errorId) throw new Error(`2captcha ${s.errorCode}`);
     if (s.status === 'ready') return (s.solution?.click ?? []).map(Number).filter((n) => n >= 1 && n <= 9);
   }
@@ -252,8 +265,8 @@ const entrarPeloCertificadoUmaVez = async ({
         // 1ª rodada): pede outro desafio pelo botão de recarregar do hCaptcha e segue para a próxima rodada.
         let cliques;
         try { cliques = await classificarGrade(chave2c, grade, geo.instrucao.trim(), ref); } catch (e) {
-          if (!/UNSOLVABLE/.test(e.message) || !geo.novo) throw e;
-          log(`rodada ${rodada}: solver não resolveu; pedindo outro desafio`);
+          if (!solverPodeTentarDeNovo(e) || !geo.novo) throw e;
+          log(`rodada ${rodada}: solver não resolveu (${e.message}); pedindo outro desafio`);
           await clicar(off.x + geo.novo.x + geo.novo.w / 2, off.y + geo.novo.y + geo.novo.h / 2);
           await dormir(2500);
           continue;

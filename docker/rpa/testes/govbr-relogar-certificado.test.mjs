@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { vistoriar, classificar, relogar, RELOGAVEIS } from '../ferramentas/govbr-relogar-certificado.mjs';
+import { vistoriar, classificar, relogar, RELOGAVEIS, solverPodeTentarDeNovo } from '../ferramentas/govbr-relogar-certificado.mjs';
 
 test('vistoria recusa antes de qualquer gasto e diz exatamente o que falta', () => {
   assert.deepEqual(vistoriar({ alvo: 'jucees', perfil: '/p', chave2c: 'k' }),
@@ -100,4 +100,35 @@ test('outro erro não repete a volta', async () => {
   let n = 0;
   const r = await entrarPeloCertificado({ entrarUmaVez: async () => { n++; return { ok: false, rodadas: 1, custoEstimadoBrl: 0.02, motivo: 'gov.br não liberou' }; } });
   assert.equal(n, 1); assert.equal(r.ok, false);
+});
+
+// 07/12/2026: o 2Captcha devolveu uma página HTML no meio do relogin do CCC e do JUCEMG ("Unexpected token '<'"), e o
+// erro de leitura derrubava o login inteiro em vez de só pedir outro desafio.
+const html = { status: 502, json: async () => { throw new SyntaxError('Unexpected token \'<\', "<!DOCTYPE "... is not valid JSON'); } };
+
+test('solver: página no lugar da resposta ao criar a tarefa vira falha recuperável, não erro de leitura', async () => {
+  const buscar = async () => html;
+  await assert.rejects(classificar('CHAVE', 'G', 'barcos', null, buscar), (e) => {
+    assert.match(e.message, /RESPOSTA_INVALIDA/);
+    assert.match(e.message, /HTTP 502/);
+    assert.equal(solverPodeTentarDeNovo(e), true);
+    return true;
+  });
+});
+
+test('solver: página no meio da espera não perde a tarefa já paga; a consulta seguinte responde', async () => {
+  let consultas = 0;
+  const buscar = async (url) => {
+    if (/createTask/.test(url)) return { json: async () => ({ taskId: 7 }) };
+    consultas++;
+    return consultas === 1 ? html : { json: async () => ({ status: 'ready', solution: { click: [2, 4] } }) };
+  };
+  assert.deepEqual(await classificar('CHAVE', 'G', 'barcos', null, buscar), [2, 4]);
+  assert.equal(consultas, 2);
+});
+
+test('solver: só "não resolveu" e resposta inválida pedem outro desafio; o resto encerra', () => {
+  assert.equal(solverPodeTentarDeNovo(new Error('2captcha ERROR_CAPTCHA_UNSOLVABLE')), true);
+  assert.equal(solverPodeTentarDeNovo(new Error('2captcha createTask ERROR_ZERO_BALANCE')), false);
+  assert.equal(solverPodeTentarDeNovo(new Error('2captcha sem resposta em 90 s')), false);
 });
