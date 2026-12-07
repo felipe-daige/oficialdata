@@ -236,3 +236,19 @@ it('redireciona os links antigos da conta para a área autenticada', function ()
     $this->get($this->h.'/conta/documentos')->assertMovedPermanently()->assertRedirect($this->h.'/app/certidoes');
     $this->get($this->h.'/conta/admin/pedidos?page=2')->assertMovedPermanently()->assertRedirect($this->h.'/app/admin/pedidos?page=2');
 });
+
+it('pagina o histórico da conta do mais recente para o mais antigo', function () {
+    $url = $this->h.'/app/historico';
+    $this->get($url)->assertRedirect();
+    $user = alfConta();
+    $this->actingAs($user)->get($url)->assertOk()->assertSee('Nenhum pedido na conta ainda.');
+    $outro = alfPedido(alfConta(['email' => 'outra@exemplo.com']));
+    $antigo = alfPedido($user);
+    for ($i = 0; $i < 20; $i++) {
+        $recente = alfPedido($user);
+    }
+    $this->get($url)->assertOk()->assertSee($recente->token)->assertDontSee($antigo->token)
+        ->assertDontSee($outro->token)->assertSee('Mais antigos');
+    $this->get($url.'?page=2')->assertOk()->assertSee($antigo->token)->assertDontSee($recente->token)
+        ->assertDontSee($outro->token)->assertSee('Mais recentes');
+});
