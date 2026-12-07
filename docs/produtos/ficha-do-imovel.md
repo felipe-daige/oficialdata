@@ -414,6 +414,9 @@ O dono do plano põe colegas na conta pelo e-mail (`/conta/equipe`, `EquipeFicha
 
 ## Log
 
+- 2026-12-07: devolução ao assinante corrigida (antes de o primeiro assinar): o cartório devolvido volta
+  inteiro e só o serviço leva a proporção do desconto do plano (`PedidoFichaService::naProporcao`, com o
+  `devolvido_cartorio` da API). Antes, com 20% de desconto, voltavam 80% do emolumento pago.
 - 2026-12-07: **Posso alugar? aberto a todos** (Felipe: "pode abrir pra todos e arrumar a landing page"):
   `FICHA_POSSO_ALUGAR=todos` no `.env.ficha`. Com a ficha aberta, o início fala de compra e de locação
   (título, apoio, catálogo, passos, "Como ler", card dos corretores levando ao Posso alugar?, dúvida sobre

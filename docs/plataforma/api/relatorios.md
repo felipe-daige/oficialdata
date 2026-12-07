@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-07
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -29,7 +29,7 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 | `GET /v1/relatorios/opcoes` | cidades com IPTU e preço por estado da busca de bens | não |
 | `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
 | `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
-| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
+| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
 | `GET /v1/relatorios/{protocolo}/documento` | o PDF arquivado | não |
 
 Imóvel: `modo` (`compra` ou `anunciar`), `imovel{matricula,cartorio,municipio,uf}`,
@@ -54,7 +54,10 @@ dado inválido, venda travada ou teto do dia.
   os clientes do parceiro usam a mesma conta, e a guarda antiga daria a um o relatório do outro.
 - **Todo estorno de relatório passa por `RelatorioPedidoService::devolver`**, que não credita conta
   isenta. `preco_cobrado` e o que voltou continuam registrados: o parceiro devolve ao cliente dele por
-  `devolvido`.
+  `devolvido`. `devolvido_cartorio` é a parte dele que é cartório (reembolso comprovado do cartório no
+  imóvel, matrícula do fiador não entregue até o emolumento dela, ou o emolumento inteiro no estorno
+  total): o parceiro que deu desconto devolve essa parte inteira e só o resto na proporção do desconto
+  (`RelatorioPedido::devolvidoCartorio`).
 - A marca entra na mesma transação que abre o pedido, antes de o job sair.
 - Travas de sempre (caixa do ONR, duplicata, liberação) valem para todos e aparecem no orçamento.
 - **Fiador:** portão `relatorios.inquilino.fiador.liberado_para`. Com `admin`, só admin e a conta isenta
@@ -152,6 +155,8 @@ do rol da cidade, até 30).
 
 ## Log
 
+- 2026-12-07: `devolvido_cartorio` no status. A Ficha aplicava o desconto do plano também ao cartório
+  devolvido: o assinante com 20% de desconto recebia 80% do emolumento que pagou inteiro.
 - 2026-12-06: `relatorio-inquilino` (R4 com fiador opcional) para a conta isenta da Ficha, que passa pelo
   portão do fiador antes do público. Nenhum pedido real pela API ainda.
 - 2026-12-04: pesquisa qualificada para parceiro isento (cotação assíncrona, confirmação sem débito; resposta dos

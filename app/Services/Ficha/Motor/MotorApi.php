@@ -154,6 +154,8 @@ class MotorApi implements MotorRelatorios
             // Posso alugar?: a matrícula do fiador em conferência e, depois, se ela chegou tarde.
             'fiador_conferencia' => (bool) ($d['fiador_em_conferencia'] ?? false), 'fiador_tardio' => (bool) ($d['fiador_documento_tardio'] ?? false),
             'devolvido' => (float) ($d['devolvido'] ?? 0), 'preco' => (float) ($d['preco'] ?? 0),
+            // A parte do devolvido que é cartório (volta inteira); nula na API antiga, que não a separava.
+            'devolvido_cartorio' => isset($d['devolvido_cartorio']) ? (float) $d['devolvido_cartorio'] : null,
             'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null,
             // Cadeia orçada: o preço ao cliente já com o desconto do plano do dono, mais a versão e o prazo.
             'orcamento' => is_array($d['orcamento'] ?? null) ? $this->comDesconto($pedido->user, $d['orcamento'])

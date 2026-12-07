@@ -238,6 +238,17 @@ it('com desconto do plano, a devolução parcial é proporcional ao que o client
     expect($p->fresh()->devolvido)->toBe(147.3);
 });
 
+it('com desconto do plano, o cartório que volta volta inteiro, e só o serviço leva a proporção', function () {
+    $p = motorPedido();
+    FichaPedido::whereKey($p->id)->update(['valor' => 147.3]);
+    // Voltaram o cartório (44,10) e a leitura (25) juntos: a OficialData diz qual parte é cartório.
+    motorApi(['status' => ['status' => 'falhou', 'devolvido' => 69.1, 'devolvido_cartorio' => 44.1, 'em_conferencia' => false] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    // 44,10 inteiro + 25 x 103,20/129 = 64,10. Sem a separação saíam 55,28: o assinante perdia 20% do cartório.
+    expect($p->fresh()->devolvido)->toBe(64.1);
+});
+
 it('devolução que chega depois de pronto também vai para o cliente, uma vez', function () {
     $p = motorPedido();
     $pronto = ['status' => 'pronto', 'documento_url' => '/x'] + $GLOBALS['motor']['status'];
