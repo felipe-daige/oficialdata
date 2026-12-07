@@ -509,7 +509,7 @@ class PedidoFichaService
         FichaPedido::whereIn('status', [FichaPedido::PRONTO, FichaPedido::ATENCAO, FichaPedido::EXPIRADO])
             ->where('created_at', '<', now()->subMonthsNoOverflow(self::MESES_DADOS))
             ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->fiador')->orWhereNotNull('dados->proprietario')->orWhereNotNull('dados->motor->resultado->gatilhos')
-                ->orWhereNotNull('dados->certidao->campos'))
+                ->orWhereNotNull('dados->certidao->campos')->orWhereNotNull('dados->motor->resultado->documentos'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
                     $dados = (array) $p->dados;
@@ -517,8 +517,9 @@ class PedidoFichaService
                     // Os campos da certidão por tipo podem ter CPF e nome de terceiros (propriedade, pacto).
                     // Posso alugar?: o inquilino fica em `pessoa`, o fiador em `fiador`, e os motivos do fiador citam o nome dele.
                     // Certidão de IPTU: o dono do imóvel fica em `proprietario`.
+                    // Kit da escritura: a lista de documentos diz de quem é cada certidão do vendedor.
                     unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['proprietario'], $dados['motor']['resultado']['gatilhos'],
-                        $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos']);
+                        $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos'], $dados['motor']['resultado']['documentos']);
                     $p->update(['dados' => $dados]);
                     $apagados++;
                 }

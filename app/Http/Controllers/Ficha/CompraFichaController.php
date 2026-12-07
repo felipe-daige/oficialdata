@@ -37,6 +37,7 @@ class CompraFichaController extends Controller
 
         $bens = PedidoFichaService::PRODUTOS[$produto] === 'bens';
         $locacao = PedidoFichaService::PRODUTOS[$produto] === 'locacao';
+        $escritura = PedidoFichaService::PRODUTOS[$produto] === 'escritura';
         $opcoes = $this->motor->opcoes();
         $conta = $this->conta();
         // Estimativa do recibo antes da cotação: preço de vitrine, desconto do plano, crédito e saldo.
@@ -46,13 +47,20 @@ class CompraFichaController extends Controller
         return $this->semCache(response()->view('ficha.pedir', [
             'bens' => $bens,
             'locacao' => $locacao,
+            'escritura' => $escritura,
+            // Kit: o mapa que o motor publica (por UF: acesa, o que vem e o que não vem agora).
+            'mapaEscritura' => (array) ($opcoes['escritura_ufs'] ?? []),
             'preco' => \App\Support\Ficha\PrecosVitrine::todos()[$produto],
             'desconto' => $plano ? (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) : 0,
             'credito' => (float) ($resumo['credito'] ?? 0),
             'saldo' => (float) ($resumo['saldo'] ?? 0),
             'finalidadeMin' => (int) config('advocacia.sensivel.finalidade_min', 10),
             'titulo' => 'Pedir: '.$item['nome'].' | '.MarcaFicha::NOME,
-            'descricao' => $locacao ? 'Informe o inquilino e, se houver, o fiador, veja o preço e pague no Pix.' : 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
+            'descricao' => match (true) {
+                $locacao => 'Informe o inquilino e, se houver, o fiador, veja o preço e pague no Pix.',
+                $escritura => 'Escolha o estado, informe o imóvel e quem vende, veja o preço e pague no Pix.',
+                default => 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
+            },
             'canonical' => MarcaFicha::url('/produtos/'.$produto),
             'privado' => true,
             'produto' => $item,
@@ -62,6 +70,7 @@ class CompraFichaController extends Controller
             'textoInteresse' => match (true) {
                 $locacao => self::ACEITE_LOCACAO,
                 $this->anuncia($produto) => 'Sou o dono ou tenho autorização para anunciar este imóvel, e vou usar o relatório só para isso.',
+                $escritura => 'Tenho interesse real na compra deste imóvel e vou usar os documentos só para isso.',
                 default => 'Tenho interesse real na compra deste imóvel e vou usar o relatório só para isso.',
             },
             'ufs' => ComposicaoEssencial::UFS,

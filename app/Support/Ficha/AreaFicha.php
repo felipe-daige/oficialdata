@@ -42,6 +42,9 @@ class AreaFicha
         'Montagem' => 'Montando o PDF',
         'Crédito e certidões' => 'Consultando crédito e certidões',
         'Processos' => 'Consultando processos',
+        'Cartório' => 'Aguardando o cartório',
+        'Conferência' => 'Conferindo se o vendedor é o dono',
+        'Certidões do vendedor' => 'Emitindo as certidões do vendedor',
     ];
 
     private const ROTULO_BENS = [
@@ -140,7 +143,7 @@ class AreaFicha
                 default => 'encerradas',
             },
             'ficha' => $nomeCertidao ?? ProdutosFicha::nomeDe($produto) ?? 'Ficha',
-            'icone' => ['compra' => 'casa', 'anunciar' => 'chave', 'bens' => 'lupa', 'locacao' => 'perfil'][$modo] ?? 'documento',
+            'icone' => ['compra' => 'casa', 'anunciar' => 'chave', 'bens' => 'lupa', 'locacao' => 'perfil', 'escritura' => 'pasta'][$modo] ?? 'documento',
             'bens' => $bens,
             'modo' => $modo,
             'titulo' => match (true) {
@@ -339,13 +342,15 @@ class AreaFicha
     {
         $r = $p->relatorio;
         $m = (array) data_get($p->dados, 'motor', []);
-        $rotulos = ($r ?? new RelatorioPedido(['tipo' => ['bens' => 'bens', 'locacao' => 'inquilino'][$modo] ?? 'imovel']))->rotulosEtapas();
+        $rotulos = ($r ?? new RelatorioPedido(['tipo' => ['bens' => 'bens', 'locacao' => 'inquilino'][$modo] ?? 'imovel',
+            'composicao' => ['opcoes' => ['modo' => $modo]]]))->rotulosEtapas();
 
         return $r !== null ? [
             'etapa' => $r->etapa, 'pronto' => $r->pronto(), 'semaforo' => $r->semaforo,
             'gatilhos' => array_values((array) data_get($r->achados, 'semaforo.gatilhos', [])), 'termometro' => (array) data_get($r->achados, 'termometro', []),
             'iptu_negativa' => (bool) data_get($r->achados, 'iptu_negativa'),
             'paginas' => $r->paginas ? (int) $r->paginas : null, 'concluido' => $r->concluido_em, 'rotulos' => $rotulos,
+            'documentos' => array_values((array) data_get($r->achados, 'documentos', [])),
         ] : [
             'etapa' => $m['etapa'] ?? null, 'pronto' => $p->status === FichaPedido::PRONTO, 'semaforo' => data_get($m, 'resultado.semaforo'),
             'gatilhos' => array_values((array) data_get($m, 'resultado.gatilhos', [])), 'termometro' => (array) data_get($m, 'resultado.termometro', []),
@@ -353,6 +358,8 @@ class AreaFicha
             'paginas' => data_get($m, 'resultado.paginas') ? (int) data_get($m, 'resultado.paginas') : null, 'concluido' => $p->avisado_pronto_em, 'rotulos' => $rotulos,
             // Posso alugar?: o veredito do inquilino, o parecer do fiador e a garantia sugerida.
             'rotulo' => data_get($m, 'resultado.rotulo'), 'fiador' => (array) data_get($m, 'resultado.fiador', []), 'garantia' => data_get($m, 'resultado.garantia'),
+            // Kit da escritura: a lista do que saiu e do que faltou, com onde pedir.
+            'documentos' => array_values((array) data_get($m, 'resultado.documentos', [])),
         ];
     }
 
@@ -484,6 +491,10 @@ class AreaFicha
             return $this->prontoLocacao($c, $r);
         }
 
+        if ($modo === 'escritura') {
+            return $this->prontoKit($c, $r);
+        }
+
         $cor = (string) $r['semaforo'];
         // Sem nome conferido, o motivo traz o documento no lugar: na tela ele não aparece.
         $gatilhos = array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => self::semDocumento((string) ($g['texto'] ?? ''))], $r['gatilhos']);
@@ -550,6 +561,40 @@ class AreaFicha
             },
             'motivos' => array_slice($motivos, 0, 6),
             'mais' => max(0, count($motivos) - 6),
+            'tituloFazer' => '',
+            'fazer' => [],
+        ]);
+    }
+
+    /**
+     * Kit da escritura pronto: sem semáforo (não é parecer). Diz quantos documentos saíram e, para
+     * cada um que faltou, onde pedir.
+     *
+     * @param  array<string, mixed>  $c
+     * @param  array<string, mixed>  $r  AreaFicha::relatorio()
+     */
+    private function prontoKit(array $c, array $r): array
+    {
+        $docs = array_map(fn ($d) => (array) $d, (array) ($r['documentos'] ?? []));
+        $total = count($docs);
+        $faltam = array_values(array_filter($docs, fn ($d) => empty($d['emitida'])));
+        $saiu = $total - count($faltam);
+        $conta = $total > 0 ? $saiu.' de '.$total.' '.($total === 1 ? 'documento emitido' : 'documentos emitidos') : 'Kit pronto';
+        $motivos = array_map(fn ($d) => ['tom' => 'amarelo', 'texto' => self::semDocumento(trim(
+            ($d['documento'] ?? 'Documento').(filled($d['pessoa'] ?? null) ? ' de '.$d['pessoa'] : '').' não saiu.'
+            .(filled($d['orientacao'] ?? null) ? ' '.$d['orientacao'] : '')
+        ))], $faltam);
+
+        return array_merge($c, [
+            'tom' => $faltam === [] ? 'verde' : 'info',
+            'selo' => 'Pronto',
+            'carimbo' => 'Pronto',
+            'nota' => $conta,
+            'paginas' => $r['paginas'] ? 'PDF de '.$r['paginas'].' páginas' : 'PDF do kit',
+            'resumo' => $faltam === [] ? $conta.'. Todos estão no PDF, na ordem em que o cartório de notas pede.'
+                : $conta.'. Os que faltaram estão abaixo, com onde pedir.',
+            'motivos' => array_slice($motivos, 0, 8),
+            'mais' => max(0, count($motivos) - 8),
             'tituloFazer' => '',
             'fazer' => [],
         ]);
