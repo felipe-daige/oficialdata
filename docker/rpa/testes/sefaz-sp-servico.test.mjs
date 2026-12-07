@@ -208,3 +208,60 @@ test('reconecta o navegador dedicado antes da captura e preserva o marcador de a
   await (await import('node:fs/promises')).writeFile(join(f.dir, 'atos', 'ato-a-conferir.json'), '{}');
   assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'CONFERIR_ATO_ANTERIOR');
 });
+
+// 07/12/2026, lote 1268: com débito vinculado o SIDEB volta `resultado=Positiva`, sem PDF.
+const TEXTO_POSITIVA = 'Resultado: Não foi possível emitir a Certidão Negativa de Débitos\npara o CNPJ 63112970\n'
+  + 'Existem débitos vinculados ao documento pesquisado';
+function paginaEmissor(urlRetorno, textoRetorno) {
+  let url = 'about:blank', avaliacoes = 0;const cliques = [];
+  const page = {
+    on: () => {}, off: () => {}, url: () => url,
+    goto: async u => { url = u; }, select: async () => {}, type: async () => {},
+    waitForNavigation: async () => { url = urlRetorno; },
+    click: async seletor => { cliques.push(seletor); },
+    evaluate: async (fn, ...args) => {
+      avaliacoes++;
+      if (avaliacoes === 1) return { form: true, autenticado: true, cnpj: true, alvo_vazio: true, csrf: true, sem_captcha_visivel: true };
+      if (avaliacoes === 2) return true;
+      globalThis.document = { body: { innerText: textoRetorno } };
+      try { return fn(...args); } finally { delete globalThis.document; }
+    },
+    target: () => assert.fail('Positiva não abre CDP de download'),
+  };
+  return { page, cliques };
+}
+const URL_POSITIVA = `${ORIGEM}${RAIZ}/EmitirECND/CertidaoEmitida?cnpj=63112970&dataHora=07%2F12%2F2026%2018%3A59%3A17&resultado=Positiva&idConsultaPGE=2754658`;
+
+test('SIDEB positiva vira resposta da origem, sem download e sem identificador PGE', async () => {
+  const { capturarSp } = await import('../src/sefaz-sp/ato.mjs');
+  const { page, cliques } = paginaEmissor(URL_POSITIVA, TEXTO_POSITIVA);let marcas = 0;
+  const r = await capturarSp(page, CNPJ, { marcarInicio: async () => { marcas++; } });
+  assert.deepEqual(r, { positiva: true, documento_base_origem: '63112970', data_consulta_origem: '07/12/2026 18:59:17',
+    cliques_emitir: 1, cliques_baixar: 0 });
+  assert.deepEqual(cliques, ['#btnEmitir']);assert.equal(marcas, 1);
+  assert.ok(!JSON.stringify(r).includes('2754658'));
+});
+
+test('positiva sem o texto da origem ou de outro alvo continua indeterminada', async () => {
+  const { capturarSp } = await import('../src/sefaz-sp/ato.mjs');
+  for (const [url, texto] of [[URL_POSITIVA, 'Página qualquer'],
+    [URL_POSITIVA.replace('cnpj=63112970', 'cnpj=18236120'), TEXTO_POSITIVA],
+    [URL_POSITIVA.replace(/dataHora=[^&]+/, 'dataHora=ontem'), TEXTO_POSITIVA]]) {
+    const { page } = paginaEmissor(url, texto);
+    await assert.rejects(capturarSp(page, CNPJ, { marcarInicio: async () => {} }), /RESULTADO_NAO_CONFERIDO/);
+  }
+});
+
+test('positiva solta o marcador, fecha a aba e não bloqueia o próximo pedido', async t => {
+  let atos = 0;
+  const f = await fixture(t, async (_p, documento, opts) => {
+    atos++;await opts.marcarInicio({ documento });
+    return { positiva: true, documento_base_origem: '63112970', data_consulta_origem: '07/12/2026 18:59:17', cliques_emitir: 1, cliques_baixar: 0 };
+  });
+  await f.s.preparar();await f.s.preparando;
+  const r = await f.s.consultar({ documento: CNPJ });
+  assert.equal(r.estado, 'POSITIVA');assert.equal(r.certidao_emitida, false);assert.equal(r.motivo_origem, 'DEBITOS_VINCULADOS');
+  assert.equal(r.pdf_base64, undefined);assert.equal(f.fechadas(), 1);
+  await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
+  assert.equal((await f.s.consultar({ documento: CNPJ })).estado, 'POSITIVA');assert.equal(atos, 2);
+});

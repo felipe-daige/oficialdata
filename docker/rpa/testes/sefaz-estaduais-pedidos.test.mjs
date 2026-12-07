@@ -119,3 +119,11 @@ test('DF isolado serializa lote local, mantém alvo por pedido e bloqueia duplic
   const estado = await (await fetch(url + '/estado', { headers })).json();
   assert.equal(estado.df.estado, 'SEM_SESSAO');assert.equal(estado.sp, undefined);assert.equal(estado.gate_aberto, false);
 });
+
+test('SP positiva conclui a reserva; replay não emite de novo', async t => {
+  const f = await fixture(t);const corpo = pedido();
+  assert.equal((await f.registrar('SP', corpo, async () => ({ estado: 'POSITIVA' }))).estado, 'POSITIVA');
+  const [arquivo] = await readdir(f.dir);
+  assert.equal(JSON.parse(await readFile(`${f.dir}/${arquivo}`, 'utf8')).estado, 'CONCLUIDO');
+  assert.equal((await f.registrar('SP', corpo, () => assert.fail('Não emitir'))).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
+});

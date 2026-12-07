@@ -23,6 +23,17 @@ export function conferirDownload(href, base, origem = ORIGEM) {
   return { data_emissao_origem: u.searchParams.get('dataEmissao'), documento_base_origem: base };
 }
 
+/** Positiva só com URL, alvo, data e texto da origem coerentes; o idConsultaPGE não sai daqui. */
+export async function conferirPositiva(page, retorno, base) {
+  const dataHora = retorno.get('dataHora') ?? '';
+  const texto = await page.evaluate(() => document.body?.innerText ?? '');
+  if (retorno.get('cnpj') !== base || !/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/.test(dataHora)
+    || !texto.includes('Não foi possível emitir a Certidão Negativa') || !texto.includes(base)
+    || !/débitos vinculados/i.test(texto)) throw Error('RESULTADO_NAO_CONFERIDO');
+  return { positiva: true, documento_base_origem: base, data_consulta_origem: dataHora,
+    cliques_emitir: 1, cliques_baixar: 0 };
+}
+
 export async function capturarSp(page, documento, { marcarInicio, timeout = 60000, origem = ORIGEM } = {}) {
   const plano = planoSp(documento);
   if (typeof marcarInicio !== 'function') throw Error('MARCADOR_OBRIGATORIO');
@@ -50,6 +61,10 @@ export async function capturarSp(page, documento, { marcarInicio, timeout = 6000
     await marcarInicio({ ...plano, instante: new Date().toISOString() });
     await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout }), page.click('#btnEmitir')]);
     if (page.url().split('?')[0] !== `${origem}${RAIZ}/EmitirECND/CertidaoEmitida`) throw Error('RETORNO_NAO_CONFERIDO');
+    // Com débito vinculado o SIDEB não emite: volta `resultado=Positiva` e não há PDF para baixar
+    // (medido em 07/12/2026 no lote 1268). É resposta da origem, não ato a conferir.
+    const retorno = new URL(page.url()).searchParams;
+    if (retorno.get('resultado') === 'Positiva') return conferirPositiva(page, retorno, plano.documento_base);
     const conferir = await page.evaluate(base => {
       const t = document.body.innerText;
       if (!t.includes('Certidão emitida com sucesso') || !t.includes(base)) return false;
