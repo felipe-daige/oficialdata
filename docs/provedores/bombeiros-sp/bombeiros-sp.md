@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-01
+atualizado: 2026-12-07
 owner: OficialData
 tags: [bombeiros, avcb, pm-sp, captcha-imagem, http-direto, caminho-proprio]
 ---
@@ -62,6 +62,17 @@ O select de município é preenchido por `ListarMunicipiosHandler.ashx`, que dev
 ⚠️ **O OCR erra bastante aqui** (linhas cruzando as letras): cerca de metade das tentativas, mesmo com
 `minLength`/`maxLength` = 4. Por isso `tentativas_captcha` = 4 e a consulta leva de 6 a 18 s.
 Melhoria possível: testar o CapSolver neste captcha.
+
+## Chave irmã `avcb_imovel` (07/12/2026)
+
+Mesma origem e mesmo provider (`bombeiros_sp`), outra ENTRADA: o endereço do imóvel vem digitado
+(`imovel_logradouro`, `imovel_numero`, `imovel_cidade`), para PF e PJ, em vez da sede lida da
+consulta cadastral. Cidade fora de SP é recusada antes de chamar (`foraDeCobertura`, sem cobrar).
+Classe `AvcbImovelFonte` (estende `PmSpLicencaBombeirosFonte`), API `avcb-imovel-sp`
+(`EspecificacaoAvcbImovel`). Nasceu fechada: abre depois da prova real com os endereços da tabela
+acima (RUA ALFREDO PUJOL, 930 vigente; RUA QUE NAO EXISTE XYZ). Testes:
+`tests/Unit/Advocacia/AvcbImovelFonteTest.php`, `tests/Feature/Consultas/AvcbImovelCamposTest.php`,
+`tests/Feature/Api/EspecificacaoAvcbImovelTest.php`.
 
 ## Código e testes
 

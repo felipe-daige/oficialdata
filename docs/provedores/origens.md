@@ -29,7 +29,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 |---|---|---|
 | [anvisa](anvisa/README.md) | 1 | [Catálogo](anvisa/catalogo-operacional.md) |
 | [banco-central](banco-central/README.md) | 1 | [Catálogo](banco-central/catalogo-operacional.md) |
-| [bombeiros-sp](bombeiros-sp/README.md) | 1 | [Catálogo](bombeiros-sp/catalogo-operacional.md) |
+| [bombeiros-sp](bombeiros-sp/README.md) | 2 | [Catálogo](bombeiros-sp/catalogo-operacional.md) |
 | [cade](cade/README.md) | 1 | [Catálogo](cade/catalogo-operacional.md) |
 | [caixa](caixa/README.md) | 1 | [Catálogo](caixa/catalogo-operacional.md) |
 | [carf](carf/README.md) | 1 | [Catálogo](carf/catalogo-operacional.md) |
@@ -285,6 +285,7 @@ por associação. “Gate não” não foi alterado por causa desta auditoria.
 |---|---|---|---|---|---|
 | [`bcb_valores_receber`](banco-central/README.md) | `bcb_svr` | T1 | token de desafio amarrado à operação, recriado quando necessário; **P/HP** | rede, desafio/contrato e resposta recusada | G=sim; V=PF/PJ; 2026-10-14 11:21:18 nao_encontrado | HP `http_bcb_svr` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; Sem renovação persistente: não se aplica; solver não testado externamente |
 | [`pm_sp_licenca_bombeiros`](bombeiros-sp/README.md) | `bombeiros_sp` | C1 | jar/contexto por operação e desafio; sem keep-alive humano; **P/HP** | rede, CAPTCHA recusado, formulário e resposta desconhecida no uso | G=sim; V=PJ; sem registro 30d | HP `http_bombeiros_sp` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; Sem ensaio externo nesta auditoria: solver/emissão proibidos; confirmar pelo ledger |
+| [`avcb_imovel`](bombeiros-sp/README.md) | `bombeiros_sp` | C1 | igual à `pm_sp_licenca_bombeiros` (mesmo provider); entrada digitada | idem | G=não (fechada até a prova, 07/12/2026); V=PF/PJ ao abrir | sem prova própria ainda; abre com RUA ALFREDO PUJOL, 930 e RUA QUE NAO EXISTE XYZ |
 | [`crf_fgts`](caixa/README.md) | `rpa_crf_fgts` | C1/B2 | contexto público temporário, desafio automático ou solver conforme alvo; **P** | rede, navegador, seletor/contrato, CAPTCHA e documento/PDF no uso | G=sim; V=PF/PJ; 2026-10-15 00:28:57 erro_participante | Sem canário periódico próprio; container saudável não comprova integração; não emitir para testar |
 | [`cetesb_areas_contaminadas`](cetesb/README.md) | `datageo` | N0 | não se aplica; **P/HP** | rede/HTTP e contrato no uso; entrada/schema, silêncio, lembretes e recuperação por alvo | G=sim; V=PF/PJ; sem registro 30d; entrada/schema VIVO HTTP200 em16/10 10:10 UTC (agendado) | Consulta integral, filtros e paginação não retestados; HP prova entrada/schema, sem sessão |
 | [`cetesb_licenciamento`](cetesb/README.md) | `cetesb` | N0 | não se aplica; **P** | rede/HTTP e contrato no uso | G=sim; V=PJ; sem registro 30d | ✅ 24/11: migrada para a API pública do e-CETESB e venda reaberta (smoke da fonte R$ 0 + OK do Felipe); base só desde 03/2023, aviso no card e no resultado. Histórico: ASP legado em 404 e venda suspensa à mão de 20/10 a 24/11 (ver `cetesb/cetesb.md`); Sem canário periódico independente; consultar ledger antes de declarar saúde atual |

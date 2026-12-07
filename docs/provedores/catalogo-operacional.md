@@ -23,6 +23,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `anvisa_empresa` | [anvisa](anvisa/catalogo-operacional.md) | `infosimples` | PJ |
 | `bcb_valores_receber` | [banco-central](banco-central/catalogo-operacional.md) | `bcb_svr` | PF, PJ |
 | `pm_sp_licenca_bombeiros` | [bombeiros-sp](bombeiros-sp/catalogo-operacional.md) | `bombeiros_sp` | PJ |
+| `avcb_imovel` | [bombeiros-sp](bombeiros-sp/catalogo-operacional.md) | `bombeiros_sp` | fechada até a prova (PF, PJ ao abrir) |
 | `cade_processos` | [cade](cade/catalogo-operacional.md) | `infosimples` | fora da vitrine |
 | `crf_fgts` | [caixa](caixa/catalogo-operacional.md) | `rpa_crf_fgts` | PF, PJ |
 | `carf_processo` | [carf](carf/catalogo-operacional.md) | `infosimples` | PF, PJ |

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, catalogo, bombeiros-sp]
 ---
@@ -17,6 +17,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
 | [pm_sp_licenca_bombeiros](../../../app/Services/Consultas/Fontes/Advocacia/PmSpLicencaBombeirosFonte.php) | `bombeiros_sp` | Próprio | sim | fora da vitrine / sim | — |
+| [avcb_imovel](../../../app/Services/Consultas/Fontes/Advocacia/AvcbImovelFonte.php) (07/12/2026) | `bombeiros_sp` | Próprio | não (fechada até a prova) | sim / sim, quando abrir | irmã da linha acima; endereço digitado |
 
 ## Evidência e regras compartilhadas
 
