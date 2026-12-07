@@ -263,6 +263,9 @@ class JuntasSessaoVigia
                 $datajud = CanariosHttpPublicos::ehDataJud($junta);
                 $silencioMinutos = $publico ? CanariosHttpPublicos::INTERVALO_MINUTOS + self::SILENCIO_MINUTOS : match ($junta) {
                     'onr' => 80, // manutenção horária
+                    // Saldo lido de hora em hora (`rpa:saldo-solver`); quem acusa o processo parado é o batimento de 2 h.
+                    // Com os 20 min padrão o painel ficava em "problema" uns 40 min de cada hora (07/12/2026).
+                    'solver_2captcha' => 130,
                     'eproc_tjsp', 'eproc_tjsc', 'eproc_tjms' => 35, // manutenção a cada 20 min
                     default => self::SILENCIO_MINUTOS,
                 };
