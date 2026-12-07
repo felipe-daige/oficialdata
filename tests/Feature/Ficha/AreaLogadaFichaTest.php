@@ -196,7 +196,7 @@ it('com a certidão de IPTU negativa, o item do IPTU sai da lista da tela, como 
 it('certidões avulsas: a área lista os documentos à venda e cada um abre o pedido com a conta', function () {
     $u = alfConta();
     $html = $this->actingAs($u)->get($this->h.'/app/certidoes')->assertOk()
-        ->assertSee('Certidões avulsas')->assertSee('resumo-inteiro-teor')->assertSee('Diferença para a matrícula de consulta')->assertSee('Solicitar certidão')
+        ->assertSee('Certidões e pesquisas')->assertSee('resumo-inteiro-teor')->assertSee('Diferença para a matrícula de consulta')->assertSee('Solicitar certidão')
         ->assertSee('href="'.$this->h.'/documentos/matricula/pedir"', false)
         ->assertSee('href="'.$this->h.'/documentos/inteiro-teor/pedir"', false)
         ->assertSee('href="'.$this->h.'/documentos/certidao-onus/pedir"', false)

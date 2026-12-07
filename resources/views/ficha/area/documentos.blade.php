@@ -6,11 +6,21 @@
     $icones = ['matricula' => 'livro', 'inteiro-teor' => 'certificado', 'certidao-onus' => 'balanca',
         'certidao-propriedade' => 'casa', 'quem-foi-dono' => 'perfil', 'outras-certidoes' => 'pasta',
         'pesquisa-previa' => 'lupa', 'pesquisa-qualificada' => 'lupa-lista'];
+    $finalidades = [
+        'matricula' => 'Para consultar o conteúdo da matrícula.',
+        'inteiro-teor' => 'Para apresentar a matrícula completa com fé pública.',
+        'certidao-onus' => 'Para verificar garantias e restrições registradas.',
+        'certidao-propriedade' => 'Para comprovar propriedade em um cartório.',
+        'quem-foi-dono' => 'Para conhecer o histórico de proprietários.',
+        'outras-certidoes' => 'Para pedir vintenária, convenção de condomínio e outras certidões.',
+        'pesquisa-previa' => 'Para localizar cartórios pelo CPF ou CNPJ.',
+        'pesquisa-qualificada' => 'Para confirmar imóveis nos cartórios escolhidos.',
+    ];
     [$porPessoa, $doImovel] = collect($documentos)->partition(fn (array $d) => in_array($d['campos'], ['pessoa', 'qualificada'], true));
 @endphp
 
 @section('conteudo')
-    <header class="a-cab"><div><h1>Certidões avulsas</h1><p class="a-cab__apoio">Confira o valor do cartório e o desconto do seu plano antes de pagar.</p></div></header>
+    <header class="a-cab"><div><h1>Certidões e pesquisas</h1><p class="a-cab__apoio">Escolha o documento para ver o prazo e conferir o valor antes de confirmar.</p></div></header>
     @if ($doImovel->isNotEmpty() && $porPessoa->isNotEmpty())
         <nav class="a-docs-atalhos" aria-label="Grupos de certidões">
             <a href="#docs-0">Do imóvel</a>
@@ -28,14 +38,13 @@
                         <li>
                             <a data-resumo="resumo-{{ $d['slug'] }}" class="a-vazio__item" href="{{ MarcaFicha::url('/documentos/'.$d['slug'].'/pedir') }}">
                                 @include('ficha.partials.icone', ['nome' => $icones[$d['slug']] ?? $icone])
-                                <span><strong>{{ $d['nome'] }}</strong><span>{{ $d['descricao'] }}</span></span>
+                                <span><strong>{{ $d['nome'] }}</strong><span>{{ $finalidades[$d['slug']] ?? $d['descricao'] }}</span></span>
                             </a>
                             <template id="resumo-{{ $d['slug'] }}">
                                 <section class="a-doc-resumo">
                                     @include('ficha.partials.icone', ['nome' => $icones[$d['slug']] ?? $icone, 'classe' => 'a-doc-emblema'])
                                     <h2 class="a-doc-nome">{{ $d['nome'] }}</h2>
                                     @if ($d['slug'] === 'inteiro-teor')<strong class="a-doc-fe">Com fé pública</strong>@endif
-                                    <p>{{ $d['descricao'] }}</p>
                                     <h3>O que você recebe</h3>
                                     @if ($d['slug'] === 'inteiro-teor')
                                         <ul class="a-doc-beneficios">
@@ -48,10 +57,22 @@
                                             <p>A matrícula de consulta serve para leitura. O inteiro teor é a certidão completa emitida pelo cartório, com fé pública.</p></div>
                                         </div>
                                     @else
-                                        <p>{{ $d['nome'] }}</p>
+                                        <p>{{ $d['descricao'] }}</p>
                                     @endif
-                                    <p><strong>Prazo</strong><br>{{ $d['prazo'] }}</p>
-                                    @if ($d['taxa'] !== null)<p><strong>Valor</strong><br>{{ AreaFicha::brl((float) $d['taxa']) }} + cartório. Confira o total antes de confirmar.</p>@endif
+                                    <dl class="a-doc-condicoes">
+                                        <div><dt>Prazo</dt><dd>{{ $d['prazo'] }}</dd></div>
+                                        @if ($d['taxa'] !== null)
+                                            <div><dt>Valor</dt><dd>Taxa base de {{ AreaFicha::brl((float) $d['taxa']) }} + cartório.
+                                                @if ($d['campos'] === 'cadeia')
+                                                    Você aprova o orçamento após a resposta do cartório.
+                                                @elseif ($d['campos'] === 'qualificada')
+                                                    Cada cartório escolhido cobra sua parte.
+                                                @else
+                                                    Confira o total e o desconto do seu plano na cotação.
+                                                @endif
+                                            </dd></div>
+                                        @endif
+                                    </dl>
                                     <button type="button" class="a-btn a-btn--cheio" data-solicitar>{{ str_starts_with($d['slug'], 'pesquisa') ? 'Solicitar pesquisa' : ($d['slug'] === 'inteiro-teor' || str_starts_with($d['slug'], 'certidao') ? 'Solicitar certidão' : 'Solicitar documento') }}</button>
                                 </section>
                             </template>

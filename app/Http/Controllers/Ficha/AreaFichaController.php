@@ -235,7 +235,7 @@ class AreaFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/entrar'));
         }
 
-        return $this->tela('ficha.area.documentos', ['titulo' => 'Certidões avulsas | '.MarcaFicha::NOME,
+        return $this->tela('ficha.area.documentos', ['titulo' => 'Certidões e pesquisas | '.MarcaFicha::NOME,
             'documentos' => array_values(array_filter(\App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => $d['disponivel']))]);
     }
 

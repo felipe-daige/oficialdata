@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 07/12/2026 — Em Certidões e pesquisas, cada opção explica sua finalidade, o resultado, o prazo e a composição do valor antes do pedido.
+
 - [x] 07/12/2026 — Certidões avulsas da Ficha com seleção e detalhe lado a lado no desktop.
 
 - [x] 07/12/2026 — Histórico de pedidos da conta em `/app/historico`, com paginação cronológica. Na sidebar, o histórico tem ícone de relógio com seta e fica logo acima de Plano e crédito.
