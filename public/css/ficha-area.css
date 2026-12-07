@@ -325,3 +325,14 @@ html:has(.a-app) { scrollbar-gutter: stable; }
     .a-docs-atalhos { display: flex; gap: 8px; margin-bottom: 20px; }
     .a-docs-atalhos a { flex: 1; padding: 12px 6px; text-align: center; border: 1px solid var(--pauta); border-radius: 8px; color: var(--titulo); background: var(--folha); }
 }
+
+.pedido-painel { margin: 0 0 0 auto; width: min(640px, 52vw); height: 100dvh; max-height: 100%; max-width: 100%; padding: 0; border: 0; background: var(--folha); color: var(--titulo); }
+.pedido-painel[open] { display: flex; flex-direction: column; }
+.pedido-painel::backdrop { background: rgb(0 0 0 / 25%); }
+.pedido-painel header { padding: 16px 24px; border-bottom: 1px solid var(--pauta); }
+.pedido-painel button { color: var(--verde); background: var(--folha); padding: 10px; cursor: pointer; }
+.pedido-painel h2 { margin: 8px 0 0; }
+.pedido-painel iframe { border: 0; flex: 1; width: 100%; }
+.pedido-incorporado { padding: 16px; }
+.pedido-incorporado .a-nova { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 760px) { .pedido-painel { width: 100vw; } }

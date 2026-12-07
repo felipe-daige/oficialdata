@@ -520,3 +520,4 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   produção. Testes: `tests/Unit/Ficha`, `tests/Feature/Ficha`.
 
 - [x] 2026-12-07 — Certidões avulsas em duas colunas no desktop e com atalhos por grupo no celular.
+- [x] 2026-12-07 — Pedido de certidão no painel lateral da conta, em tela cheia no celular.

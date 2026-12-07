@@ -32,4 +32,10 @@
             </section>
         @endif
     @endforeach
+    <dialog class="pedido-painel" aria-labelledby="pedido-titulo">
+        <header><button type="button" autofocus>Voltar às certidões</button><h2 id="pedido-titulo"></h2></header>
+    </dialog>
 @endsection
+@push('scripts')
+    <script src="{{ MarcaFicha::url('js/ficha-painel.js') }}?v={{ filemtime(public_path('js/ficha-painel.js')) }}" defer></script>
+@endpush

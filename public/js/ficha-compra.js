@@ -136,8 +136,8 @@
         });
         form.addEventListener('submit', function (e) {
             e.preventDefault();
-            if (!cotado) return;
-            enviar(form.dataset.pagar, pagar, 'Enviando...').then(function (x) { window.location.assign(x.url); }).catch(function (x) { mostrarErro(x.message); });
+            if (!cotado || pagar.disabled) return;
+            enviar(form.dataset.pagar, pagar, 'Enviando...').then(function (x) { (form.closest('.pedido-incorporado') ? window.parent : window).location.assign(x.url); }).catch(function (x) { mostrarErro(x.message); });
         });
 
         // A matrícula de exemplo acende o campo que a pessoa preenche.
