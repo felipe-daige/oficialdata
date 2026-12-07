@@ -1,16 +1,27 @@
 (() => {
-    const painel = document.querySelector('.pedido-painel');
+    const painel = document.querySelector('[data-form-painel]');
     if (!painel || !painel.showModal) return;
-    const links = document.querySelectorAll('.a-docs a');
+    const links = document.querySelectorAll('.a-docs a, [data-relatorio]');
     function mostrar(link) {
-        const nome = link.querySelector('strong').textContent;
+        const nome = link.dataset.relatorio !== undefined ? 'Novo relatório' : link.querySelector('strong').textContent;
         painel.querySelector('h2').textContent = nome;
         const frame = document.createElement('iframe');
         frame.title = nome;
         const destino = new URL(link.href);
         destino.searchParams.set('painel', '1');
         frame.src = destino;
-        painel.append(frame);
+        const resumo = document.getElementById(link.dataset.resumo);
+        if (resumo) {
+            const conteudo = resumo.content.cloneNode(true);
+            conteudo.querySelector('[data-solicitar]').addEventListener('click', () => {
+                painel.querySelector('.a-doc-resumo').replaceWith(frame);
+                frame.focus();
+            });
+            painel.append(conteudo);
+            link.setAttribute('aria-expanded', 'true');
+        } else {
+            painel.append(frame);
+        }
         painel.showModal();
     }
     for (const link of links) {
@@ -27,7 +38,8 @@
     window.addEventListener('popstate', sincronizar);
     function sincronizar() {
         if (painel.open) painel.close();
-        painel.querySelector('iframe')?.remove();
+        painel.querySelector('iframe, .a-doc-resumo')?.remove();
+        links.forEach(link => link.removeAttribute('aria-expanded'));
         const link = Array.from(links).find(item => item.href === history.state?.pedido);
         if (link) mostrar(link);
     }

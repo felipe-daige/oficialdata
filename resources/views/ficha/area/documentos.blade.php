@@ -3,6 +3,9 @@
 @php
     use App\Support\Ficha\AreaFicha;
     use App\Support\Ficha\MarcaFicha;
+    $icones = ['matricula' => 'livro', 'inteiro-teor' => 'certificado', 'certidao-onus' => 'balanca',
+        'certidao-propriedade' => 'casa', 'quem-foi-dono' => 'perfil', 'outras-certidoes' => 'pasta',
+        'pesquisa-previa' => 'lupa', 'pesquisa-qualificada' => 'lupa-lista'];
     [$porPessoa, $doImovel] = collect($documentos)->partition(fn (array $d) => in_array($d['campos'], ['pessoa', 'qualificada'], true));
 @endphp
 
@@ -21,18 +24,36 @@
                 <ul class="a-docs">
                     @foreach ($lista as $d)
                         <li>
-                            <a class="a-vazio__item" href="{{ MarcaFicha::url('/documentos/'.$d['slug'].'/pedir') }}">
-                                @include('ficha.partials.icone', ['nome' => $icone])
+                            <a data-resumo="resumo-{{ $d['slug'] }}" class="a-vazio__item" href="{{ MarcaFicha::url('/documentos/'.$d['slug'].'/pedir') }}">
+                                @include('ficha.partials.icone', ['nome' => $icones[$d['slug']] ?? $icone])
                                 <span><strong>{{ $d['nome'] }}</strong><span>{{ $d['descricao'] }}</span></span>
                                 @if ($d['taxa'] !== null)<em>{{ AreaFicha::brl((float) $d['taxa']) }} + cartório</em>@endif
                             </a>
+                            <template id="resumo-{{ $d['slug'] }}">
+                                <section class="a-doc-resumo">
+                                    @include('ficha.partials.icone', ['nome' => $icones[$d['slug']] ?? $icone, 'classe' => 'a-doc-emblema'])
+                                    @if ($d['slug'] === 'inteiro-teor')<strong class="a-doc-fe">Com fé pública</strong>@endif
+                                    <h3>O que você recebe</h3>
+                                    <p>{{ $d['descricao'] }}</p>
+                                    @if ($d['slug'] === 'inteiro-teor')
+                                        <div class="a-doc-comparacao">
+                                            @include('ficha.partials.icone', ['nome' => 'livro'])
+                                            <div><strong>Diferença para a matrícula de consulta</strong>
+                                            <p>A matrícula de consulta serve para leitura. O inteiro teor é a certidão completa emitida pelo cartório, com fé pública.</p></div>
+                                        </div>
+                                    @endif
+                                    <p><strong>Prazo</strong><br>{{ $d['prazo'] }}</p>
+                                    @if ($d['taxa'] !== null)<p><strong>Valor</strong><br>{{ AreaFicha::brl((float) $d['taxa']) }} + cartório. Confira o total antes de confirmar.</p>@endif
+                                    <button type="button" class="a-btn a-btn--cheio" data-solicitar>{{ str_starts_with($d['slug'], 'pesquisa') ? 'Solicitar pesquisa' : ($d['slug'] === 'inteiro-teor' || str_starts_with($d['slug'], 'certidao') ? 'Solicitar certidão' : 'Solicitar documento') }}</button>
+                                </section>
+                            </template>
                         </li>
                     @endforeach
                 </ul>
             </section>
         @endif
     @endforeach
-    <dialog class="pedido-painel" aria-labelledby="pedido-titulo">
+    <dialog data-form-painel class="pedido-painel" aria-labelledby="pedido-titulo">
         <header><button type="button" autofocus>Voltar às certidões</button><h2 id="pedido-titulo"></h2></header>
     </dialog>
 @endsection

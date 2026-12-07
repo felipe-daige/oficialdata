@@ -7,6 +7,7 @@
 @php
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Ficha\PrecosVitrine;
+    $painel = $conta && request()->boolean('painel');
     $slug = $produto['slug'];
     $tipos = [['posso-comprar', 'Posso comprar?', 'Antes de dar o sinal'], ['pronto-para-anunciar', 'Pronto para anunciar', 'Antes de pôr à venda'], ['imoveis-da-pessoa', 'Quais imóveis essa pessoa tem?', 'Por CPF ou CNPJ']];
     if (\App\Support\Ficha\ProdutosFicha::possoAlugar()) {
@@ -19,7 +20,9 @@
 @endphp
 
 @section('conteudo')
-    @if ($conta)
+    @if ($painel)
+        <div class="a pedido-incorporado">
+    @elseif ($conta)
         <header class="a-cab"><h1>Nova ficha</h1></header>
     @else
         <div class="a a--site"><div class="a-tela">
@@ -31,7 +34,7 @@
             @endunless
             <nav class="a-tipos" aria-label="Qual ficha">
                 @foreach ($tipos as [$s, $nome, $texto])
-                    <a href="{{ MarcaFicha::url('/produtos/'.$s.'/pedir') }}" @if ($s === $slug) aria-current="page" @endif><strong>{{ $nome }}</strong><span>{{ $texto }}</span></a>
+                    <a href="{{ MarcaFicha::url('/produtos/'.$s.'/pedir') }}{{ $painel ? '?painel=1' : '' }}" @if ($s === $slug) aria-current="page" @endif><strong>{{ $nome }}</strong><span>{{ $texto }}</span></a>
                 @endforeach
             </nav>
 
@@ -135,6 +138,7 @@
             <p class="a-fina" id="recibo-nota">O valor exato vem do cartório antes de você pagar.</p>
         </aside>
     </form>
+    @if ($painel)</div>@endif
     @unless ($conta)</div></div>@endunless
 @endsection
 

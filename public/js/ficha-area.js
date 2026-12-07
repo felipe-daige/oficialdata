@@ -23,6 +23,7 @@
 
     var fichario = document.getElementById('a-fichario');
     if (fichario) {
+        fichario.dataset.caminho = location.pathname;
         fichario.querySelectorAll('[data-js]').forEach(function (e) { e.hidden = false; });
         var busca = document.getElementById('a-busca'), meus = false;
         var seg = fichario.querySelectorAll('[data-meus]');
@@ -76,6 +77,7 @@
                     fichario.querySelectorAll('[data-item]').forEach(function (a) {
                         if (a.href === url) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
                     });
+                    fichario.dataset.caminho = new URL(url).pathname;
                     if (empilhar) history.pushState({ ficha: url }, '', url);
                     document.title = doc.title;
                     ligarFicha();
@@ -90,7 +92,7 @@
             e.preventDefault();
             abrir(a.href, true);
         });
-        window.addEventListener('popstate', function () { window.location.reload(); });
+        window.addEventListener('popstate', function () { if (location.pathname !== fichario.dataset.caminho) window.location.reload(); });
     }
     ligarFicha();
 

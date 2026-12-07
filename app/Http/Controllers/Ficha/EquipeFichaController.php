@@ -113,7 +113,7 @@ class EquipeFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app/pedidos'))->with('status', 'Você entrou na equipe. Os pedidos da conta aparecem aqui.');
+        return redirect()->to(MarcaFicha::url('/app/relatorios'))->with('status', 'Você entrou na equipe. Os pedidos da conta aparecem aqui.');
     }
 
     /** @param  \Closure(User): string  $fazer */
