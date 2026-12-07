@@ -148,6 +148,13 @@ class ExecutarLoteAvulsoService
                 ? ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => [], 'cota_onr' => [], 'cota_onr_taxa' => []]
                 : $this->aplicarFranquia($user, $precosPorAlvo, $semCota, $alvosPorChave);
 
+        // Desconto por VOLUME no mês (07/12/2026): cada célula paga ganha a posição dela no mês da
+        // conta e é repreçada nessa faixa. A posição viaja no alvo do job e vira linha no ledger.
+        ['precos_por_alvo' => $precosPorAlvo, 'posicoes' => $posicoesVolume, 'registros' => $registrosVolume] =
+            $buscaNacional
+                ? ['precos_por_alvo' => $precosPorAlvo, 'posicoes' => [], 'registros' => []]
+                : $this->aplicarVolume($user, $precosPorAlvo, $celulasCobertas, $alvosPorChave);
+
         $custoTotal = round(array_sum(array_column($precosPorAlvo, 'total')), 2);
 
         if (isset($opcoes['total_confirmado']) && (int) round($custoTotal * 100) !== (int) round($opcoes['total_confirmado'] * 100)) {
@@ -269,6 +276,13 @@ class ExecutarLoteAvulsoService
             // levar a última unidade entre a cotação gratuita e a gravação do consumo.
             $this->franquia->reservar($user, $lote->id, $celulasCobertas);
 
+            // Volume do mês: uma linha por célula paga, com a chave do alvo e a fonte VENDIDA, para o
+            // estorno por fonte que já existe (`FecharLoteService`) marcar a linha junto.
+            foreach ($registrosVolume as $registro) {
+                app(\App\Services\Consultas\VolumeMensal::class)
+                    ->registrar($user, $registro['eixo'], $registro['fonte'], $registro['alvo'], (int) $lote->id);
+            }
+
             // Busca nacional coberta pela cota: UMA linha, de 1 unidade. Se a unidade sumiu sob a
             // trava (não deveria: a cotação rodou na mesma transação), aborta — o `catch` abaixo
             // estorna e marca o lote em erro. Nunca busca a R$ 0 sem unidade gravada.
@@ -363,6 +377,7 @@ class ExecutarLoteAvulsoService
                 $precosPorAlvo,
                 $cotaOnr,
                 $cotaOnrTaxa,
+                $posicoesVolume,
                 $modo,
             ) {
                 $chaveAlvo = Matriz::chaveDe($alvo);
@@ -374,6 +389,10 @@ class ExecutarLoteAvulsoService
                 if (($cotaOnr[$chaveAlvo] ?? []) !== []) {
                     $alvo['_cota_onr'] = $cotaOnr[$chaveAlvo];
                     $alvo['_cota_onr_taxa'] = $cotaOnrTaxa[$chaveAlvo] ?? [];
+                }
+                // Posição de volume congelada: o job e a conferência assíncrona repreçam na mesma faixa.
+                if (($posicoesVolume[$chaveAlvo] ?? []) !== []) {
+                    $alvo['_posicao_volume'] = $posicoesVolume[$chaveAlvo];
                 }
 
                 return new ProcessarConsultaJob(
@@ -649,6 +668,77 @@ class ExecutarLoteAvulsoService
             'cota_onr' => $cotaOnr,
             'cota_onr_taxa' => $cotaOnrTaxa,
         ];
+    }
+
+    /**
+     * Posição de volume de cada célula paga (Felipe, 07/12/2026): cartório (tela e API) no contador
+     * `volume_cartorio`, demais consultas da API no `volume_api`. As posições seguem a ordem das
+     * células a partir do próximo número livre da conta, então um lote que atravessa a divisa cobra
+     * cada célula na sua faixa. Célula coberta pela cota e de preço zero não ocupa posição.
+     *
+     * @param  array<string, array<string, mixed>>  $precosPorAlvo
+     * @param  list<array{alvo: string, fonte: string}>  $cobertas
+     * @param  array<string, array<string, mixed>>  $alvos
+     * @return array{precos_por_alvo: array<string, array<string, mixed>>, posicoes: array<string, array<string, int>>, registros: list<array{alvo: string, fonte: string, eixo: string}>}
+     */
+    public function aplicarVolume(User $user, array $precosPorAlvo, array $cobertas, array $alvos): array
+    {
+        $coberta = [];
+        foreach ($cobertas as $c) {
+            $coberta[$c['alvo'].'|'.$c['fonte']] = true;
+        }
+        $volume = app(\App\Services\Consultas\VolumeMensal::class);
+        $proxima = [];
+        $posicoes = [];
+        $registros = [];
+
+        foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
+            $alvo = $alvos[$chaveAlvo] ?? [];
+            $mudou = false;
+            foreach ($precoAlvo['precos'] as $fonte => $valor) {
+                $fonte = (string) $fonte;
+                if ((float) $valor <= 0 || isset($coberta[$chaveAlvo.'|'.$fonte])) {
+                    continue;
+                }
+                $eixo = $this->eixoDeVolume($fonte, $alvo);
+                if ($eixo === null) {
+                    continue;
+                }
+                $proxima[$eixo] ??= $volume->proximaPosicao($user, $eixo);
+                $posicao = $proxima[$eixo]++;
+                $posicoes[$chaveAlvo][$fonte] = $posicao;
+                $registros[] = ['alvo' => (string) $chaveAlvo, 'fonte' => $fonte, 'eixo' => $eixo];
+
+                $repreco = $this->catalogo->precificar([$fonte], (int) $user->id, ['_posicao_volume' => [$fonte => $posicao]] + $alvo);
+                if (isset($repreco['precos'][$fonte])) {
+                    $precoAlvo['precos'][$fonte] = round((float) $repreco['precos'][$fonte], 2);
+                    if (isset($precoAlvo['condicoes'][$fonte], $repreco['condicoes'][$fonte])) {
+                        $precoAlvo['condicoes'][$fonte] = $repreco['condicoes'][$fonte];
+                    }
+                    $mudou = true;
+                }
+            }
+            if ($mudou) {
+                $precoAlvo['total'] = round(array_sum($precoAlvo['precos']), 2);
+                $precosPorAlvo[$chaveAlvo] = $precoAlvo;
+            }
+        }
+
+        return ['precos_por_alvo' => $precosPorAlvo, 'posicoes' => $posicoes, 'registros' => $registros];
+    }
+
+    /** Contador de volume da célula, ou `null` quando ela fica fora das faixas. */
+    private function eixoDeVolume(string $fonte, array $alvo): ?string
+    {
+        if (in_array($fonte, \App\Support\Consultas\PrecoOnr::FONTES_COM_TAXA, true)) {
+            return \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO;
+        }
+
+        return ($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API
+            && $this->catalogo->publicadaNaApi($fonte)
+            && \App\Support\Api\FaixaPrecoApi::contaNoVolume($fonte)
+                ? \App\Support\Consultas\EixoFranquia::VOLUME_API
+                : null;
     }
 
     /**
