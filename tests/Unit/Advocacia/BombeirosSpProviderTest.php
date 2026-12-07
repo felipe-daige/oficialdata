@@ -251,3 +251,76 @@ it('registry: a chave da fonte não muda com o caminho', function () {
 
     expect(app(FonteRegistry::class)->get('pm_sp_licenca_bombeiros'))->toBeInstanceOf(PmSpLicencaBombeirosFonte::class);
 });
+
+// ── Logradouro: tipo da via e sugestões (07/12/2026) ─────────────────────────
+// Medido em produção: em Itapecerica da Serra a base tem "RUA AVENIDA QUINZE DE NOVEMBRO" e "RUA
+// QUINZE DE NOVEMBRO". "Avenida Quinze de Novembro, 100" trazia a CLCB da RUA (outro imóvel), porque
+// o tipo era descartado dos dois lados. E nome com grafia diferente da base ("Estéfno" x "ESTÉFANO")
+// voltava "não localizado" sem dizer o que existe.
+
+function paramsItapecerica(string $endereco): array
+{
+    return ['endereco' => $endereco, 'municipio' => 'Itapecerica da Serra', 'numero' => '100'];
+}
+
+it('provider: tipo digitado diferente não pega a via de outro tipo', function () {
+    fakeBombeiros(logradouros: 'logradouros-quinze-novembro-itapecerica.html');
+
+    $resp = (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar('x', paramsItapecerica('Avenida Quinze de Novembro'));
+
+    expect($resp->status)->toBe('sucesso');
+    Http::assertSent(fn ($r) => str_contains($r->url(), 'codigoLogradouro=10088943'));
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'codigoLogradouro=10089475'));
+});
+
+it('provider: tipo digitado igual pega só a via daquele tipo', function () {
+    fakeBombeiros(logradouros: 'logradouros-quinze-novembro-itapecerica.html');
+
+    (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar('x', paramsItapecerica('Rua Quinze de Novembro'));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), 'codigoLogradouro=10089475'));
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'codigoLogradouro=10088943'));
+});
+
+it('provider: tipo abreviado equivale ao tipo por extenso', function () {
+    fakeBombeiros(logradouros: 'logradouros-quinze-novembro-itapecerica.html');
+
+    (new BombeirosSpProvider(ocrBombeiros('7FD6')))->consultar('x', paramsItapecerica('Av. Quinze de Novembro'));
+
+    Http::assertSent(fn ($r) => str_contains($r->url(), 'codigoLogradouro=10088943'));
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'codigoLogradouro=10089475'));
+});
+
+it('provider: nome sem tipo em vias de tipos diferentes não adivinha', function () {
+    fakeBombeiros(logradouros: 'logradouros-ambiguo-sintetico.html');
+    $ocr = Mockery::mock(TwoCaptcha::class);
+    $ocr->shouldNotReceive('resolverImagem');
+
+    $resp = (new BombeirosSpProvider($ocr))->consultar('x', ['endereco' => 'DAS FLORES', 'municipio' => 'SAO PAULO', 'numero' => '10']);
+
+    expect($resp->status)->toBe('fatal')
+        ->and($resp->origemRespondeu)->toBeTrue()
+        ->and($resp->semRetentativa)->toBeTrue()
+        ->and($resp->price)->toBe(0.0)
+        ->and($resp->mensagem)->toContain('RUA DAS FLORES')
+        ->and($resp->mensagem)->toContain('AVENIDA DAS FLORES')
+        ->and($resp->raw['_sugestoes'])->toBe(['RUA DAS FLORES', 'AVENIDA DAS FLORES']);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'codigoLogradouro='));
+});
+
+it('provider: rua não localizada sugere os nomes parecidos da base', function (string $endereco, string $lista, string $esperado) {
+    fakeBombeiros(logradouros: $lista);
+    $ocr = Mockery::mock(TwoCaptcha::class);
+    $ocr->shouldNotReceive('resolverImagem');
+
+    $resp = (new BombeirosSpProvider($ocr))->consultar('x', ['endereco' => $endereco, 'municipio' => 'Guarujá', 'numero' => '1001']);
+
+    expect($resp->status)->toBe('fatal')
+        ->and($resp->raw['_sugestoes'][0] ?? null)->toBe($esperado)
+        ->and(count($resp->raw['_sugestoes']))->toBeLessThanOrEqual(3)
+        ->and($resp->mensagem)->toContain($esperado)
+        ->and($resp->mensagem)->toContain('O valor volta ao seu saldo');
+})->with([
+    'grafia popular' => ['Avenida Miguel Estéfno', 'logradouros-miguel-estefno-guaruja.html', 'AVENIDA MIGUEL ESTÉFANO'],
+    'nome longo' => ['Avenida Marjory da Silva Prado', 'logradouros-marjory-da-silva-prado-guaruja.html', 'AVENIDA MARJORI PRADO'],
+]);
