@@ -49,6 +49,20 @@
         seg.forEach(function (b) { b.addEventListener('click', function () { escolher(b.dataset.meus === '1'); }); });
         fichario.querySelector('[data-limpar]').addEventListener('click', function () { busca.value = ''; escolher(false); busca.focus(); });
 
+        var painel = document.createElement('dialog');
+        painel.className = 'pedido-painel pedido-painel--detalhe';
+        painel.setAttribute('aria-label', 'Detalhes do pedido');
+        if (painel.showModal) {
+            fichario.append(painel);
+            fichario.classList.add('a-fichario--painel');
+            painel.append(document.getElementById('a-detalhe'));
+            if (fichario.dataset.aberto === 'true') painel.showModal();
+            painel.addEventListener('cancel', function (event) {
+                event.preventDefault();
+                if (history.state && history.state.ficha) history.back();
+                else window.location.assign(painel.querySelector('.a-voltar').href);
+            });
+        }
         // Abrir um pedido troca só a ficha; o endereço muda para o do pedido (o mesmo link do e-mail).
         var abrir = function (url, empilhar) {
             fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
@@ -58,6 +72,7 @@
                     if (!novo) { window.location.assign(url); return; }
                     document.getElementById('a-detalhe').replaceWith(document.adoptNode(novo));
                     fichario.dataset.aberto = 'true';
+                    if (painel.showModal && !painel.open) painel.showModal();
                     fichario.querySelectorAll('[data-item]').forEach(function (a) {
                         if (a.href === url) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
                     });
