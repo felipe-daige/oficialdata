@@ -384,6 +384,7 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-07: e-Protocolo, 2ª prova R$ 0 (pedido 192, imagem onr-k): o mesmo erro do telefone. `dadosApresentante` (o clique em "próprio usuário") preenche o apresentante DEPOIS do clique e apagava o telefone posto junto. O robô agora espera o e-mail aparecer, põe o telefone se vazio e confere que ficou (senão para antes do "Prosseguir"); conferido ao vivo com `soPagina1` (telefone ainda preenchido 3 s depois). Imagem `rpa-20261207-onr-l-amd64`.
 - 2026-12-07: e-Protocolo: a 1ª cotação real (prova R$ 0 pela API) parou no "Prosseguir" da página 1 com "O Campo DDD do Telefone é de preenchimento obrigatório": a página puxa do cadastro da conta nome, e-mail e endereço do apresentante, não o telefone (`txt_ddd`, `txt_telefone`). O robô passa a ler o telefone do cadastro (`Auth/frmMinhaConta.aspx`, `telefoneDaConta`) e copiá-lo quando vazio; cadastro sem telefone recusa antes do "Prosseguir". Imagem `rpa-20261207-onr-k-amd64`. Até aqui nenhum e-Protocolo, da tela ou da API, passaria da página 1.
 - 2026-12-07: pesquisa qualificada acompanhada depois do envio: listagem `CE/ListagemPesquisasCE.aspx` medida (R$ 0) e lida pelo robô a cada 3 h; detalhe na [F5](f4-f5-multi-uf-e-qualificada.md).
 - 2026-12-07: e-Protocolo na API pública (Felipe): título por `POST /v1/anexos`, prenotação cotada no robô, confirmação com a versão pela regra da tela e a situação no cartório pelo GET do pedido.
