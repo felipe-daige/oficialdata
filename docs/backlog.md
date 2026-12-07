@@ -1042,6 +1042,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 07/12/2026 — Certidões avulsas da Ficha com seleção e detalhe lado a lado no desktop.
+
 - 07/12/2026 — Ficha do Imóvel: histórico paginado dos pedidos da conta.
 
 - [x] 05/12/2026 — Ficha do Imóvel · redesign do catálogo da home.

@@ -367,7 +367,27 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 .a-doc-comparacao .fi-icone { flex: none; color: var(--verde); }
 .a .a-doc-resumo .a-btn { background: var(--acao); color: var(--acao-t); min-height: 48px; }
 .a .a-docs [aria-expanded="true"] { border-color: var(--verde); background: var(--faixa); }
-@media (min-width: 1100px) {
-    .a-tela:has(.a-docs):has(.pedido-painel[open]) { margin-right: min(640px, 52vw); }
-    .a-tela:has(.pedido-painel[open]) .a-docs { grid-template-columns: minmax(0, 1fr); }
+.a-doc-detalhe, .pedido-painel .a-doc-nome { display: none; }
+.a-doc-beneficios { list-style: none; margin: 0; padding: 0; }
+.a-doc-beneficios li { margin-block: 6px; }
+.a-doc-beneficios li::before { content: '✓'; margin-right: 10px; color: var(--verde); }
+@media (min-width: 1000px) {
+    .a-main > .a-tela:has(.a-doc-catalogo) { max-width: 84rem; margin-block-start: 0; }
+    .a-tela:has(.a-doc-catalogo) > .a-cab { border: 0; padding: 0; }
+    .a-doc-catalogo:has(.a-doc-detalhe:not(:empty)) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(16px, 2vw, 32px); }
+    .a-doc-catalogo .a-docs { grid-template-columns: 1fr; gap: 9px; }
+    .a-docs-grupo h2 { padding: 0; background: transparent; font-size: 24px; }
+    .a .a-docs .a-vazio__item { align-items: center; padding: 12px 18px; border-radius: 12px; }
+    .a-docs .a-vazio__item strong { margin-bottom: 2px; }
+    .a-docs .fi-icone { padding: 6px; background: transparent; }
+    .a .a-docs [aria-current="true"] { border-color: var(--verde); background: var(--verde-f); }
+    .a-doc-detalhe:not(:empty) { display: flex; border: 1px solid var(--pauta); border-radius: 18px; background: var(--folha); }
+    .a-doc-detalhe .a-doc-resumo { width: 100%; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(20px, 2vw, 36px); }
+    .a-doc-detalhe .a-doc-emblema { width: clamp(72px, 7vw, 115px); height: auto; margin: 0 20px 16px 0; }
+    .a .a-doc-detalhe .a-doc-nome { color: var(--titulo); font-size: clamp(24px, 2.4vw, 40px); line-height: 1.12; margin: 8px 0 12px; }
+    .a-doc-fe { display: inline-block; margin-bottom: 8px; }
+    .a-doc-detalhe h3 { clear: both; padding-top: 24px; }
+    .a-doc-detalhe .a-doc-comparacao, .a-doc-detalhe p + p, .a-doc-detalhe .a-doc-comparacao + p { margin-top: 16px; }
+    .a .a-doc-detalhe .a-btn { width: 100%; min-height: 56px; margin-top: auto; background: #087542; color: white; }
+    .a-doc-detalhe p:last-of-type { margin-bottom: 24px; }
 }
