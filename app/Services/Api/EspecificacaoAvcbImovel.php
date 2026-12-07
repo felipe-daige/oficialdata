@@ -146,13 +146,16 @@ class EspecificacaoAvcbImovel extends EspecificacaoApiBase
                 ],
             ],
             [
-                'titulo' => 'Nome do logradouro exato',
+                'titulo' => 'Nome e tipo do logradouro exatos',
                 'nivel' => 'aviso',
                 'paragrafos' => [
-                    'A busca é pelo nome do logradouro, sem o tipo; acento e caixa não importam. O nome '
-                        .'precisa ser o exato: "Alfredo Pujol" não é "Doutor Alfredo Pujol Filho". Nome '
-                        .'incompleto ou com erro não devolve o vizinho mais parecido: volta sem resultado e '
-                        .'o valor é devolvido.',
+                    'O nome precisa ser o da base do Corpo de Bombeiros; acento e caixa não importam. '
+                        .'"Alfredo Pujol" não é "Doutor Alfredo Pujol Filho". Nome com grafia diferente volta '
+                        .'sem resultado, com o valor devolvido e até 3 nomes parecidos da base na mensagem '
+                        .'(por exemplo "AVENIDA MIGUEL ESTÉFANO" para "Avenida Miguel Estéfno").',
+                    'Informe o tipo (Rua, Avenida, Alameda...): só vias daquele tipo são aceitas, e a '
+                        .'abreviação vale ("Av."). Sem o tipo, se a cidade tiver Rua e Avenida com o mesmo '
+                        .'nome, a resposta lista as duas e não cobra, em vez de trazer a licença de outro imóvel.',
                 ],
             ],
             [

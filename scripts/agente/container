@@ -61,6 +61,7 @@ services:
       - $WT/resources:/var/www/html/resources
       - $WT/tests:/var/www/html/tests
       - $WT/docs:/var/www/html/docs:ro
+      - $WT/docker:/var/www/html/docker:ro
       - $WT/docker-compose.yml:/var/www/html/docker-compose.yml:ro
       - $WT/public/js:/var/www/html/public/js
       - $WT/public/css:/var/www/html/public/css

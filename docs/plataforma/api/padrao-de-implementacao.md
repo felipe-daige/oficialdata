@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-29
+atualizado: 2026-12-07
 owner: OficialData
 tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 ---
@@ -841,6 +841,24 @@ RAM é dobrar o problema.
 | Medir vazão em `dispatchSync` ou em teste | Fila, throttle e mutex são justamente o que o teste não tem. Número de carga sai de produção |
 | Abrir `integravel()` das 13 specs restantes antes do 9.1 | Cada `integravel()` é uma porta que cobra. Abrir 13 antes de UMA atravessar é multiplicar um caminho não exercido |
 
+## Fila, não recusa; chave com tudo o que muda o resultado (07/12/2026)
+
+Lição do caso Caio (conta 681): pesquisa prévia de BA, SE, SP e RJ do mesmo CNPJ pela API; a BA
+saiu e as outras três voltaram como erro. Duas falhas do mesmo tipo, e as duas viram regra:
+
+1. **Toda trava de duplicidade ou reaproveitamento usa TODOS os parâmetros que mudam o resultado.**
+   A da pesquisa prévia comparava só o documento e a 1ª UF barrava as outras por 5 dias. Antes de
+   criar uma chave (idempotência local, reuso de certidão, "já existe pedido", cache), listar os
+   parâmetros da spec que mudam a resposta (UF, município, comarca, cartório, matrícula, grau, tipo,
+   período) e pôr cada um na chave. Teste obrigatório: **mesmo documento, parâmetro diferente, não
+   colide**; e o mesmo parâmetro colide. Reuso de certidão vigente só aceita fonte federal sem
+   parâmetro territorial (`CertidaoVigenteReuso::territorial`).
+2. **Recurso ocupado é fila, não erro.** Pedido que só espera a vez (robô de uma vaga, sessão única
+   por conta) espera: nó que recusa com `*_OCUPADO` antes de agir é repetido pelo `RpaClient`
+   (`CODIGOS_OCUPADO`, guarda em `RpaClientTest` que varre `docker/`); pedido da pesquisa prévia que
+   espera a vez na fila do ONR vira acompanhamento, não devolução aos 180 s (`na_fila`). Teto que
+   devolve erro só existe com decisão escrita do Felipe e publicado na doc da API.
+
 ## Checklist de um endpoint novo
 
 **Porta**
@@ -884,6 +902,8 @@ RAM é dobrar o problema.
 
 **Testes**
 - [ ] Os oito da Fase 8, e o do motor não é opcional
+- [ ] Trava de duplicidade/reuso: mesmo documento com parâmetro diferente não colide (§ Fila, não recusa)
+- [ ] Dois pedidos juntos do mesmo recurso: o segundo espera a vez, não volta erro
 
 ## O que NÃO fazer
 
@@ -954,6 +974,10 @@ Nenhuma. As decisões que bloqueavam a primeira venda estão fechadas — o que 
 tocaram é justamente o que só a origem real exercita.
 
 ## Log
+
+- **2026-12-07 (fila, não recusa)** — trava da pesquisa prévia passou a olhar a UF (PR #228, provado
+  pago em SP/ES/RR); robôs que recusam por ocupado passam a ser esperados no `RpaClient`; reuso de
+  certidão recusa fonte territorial. Regra na seção "Fila, não recusa".
 
 - **2026-11-11 (a primeira API com várias fontes)** — `POST /v1/consultas/busca-processual-nacional`:
   `chaveFonte() = null` + `EspecificacaoMultiFonte`, controllers próprios (o laço genérico pula a

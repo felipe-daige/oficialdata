@@ -32,8 +32,9 @@ use Illuminate\Support\Str;
  * 🔴 **Logradouro só por correspondência EXATA do nome.** A busca é por "contém": "ALFREDO PUJOL"
  * devolve também "RUA DOUTOR ALFREDO PUJOL FILHO", e um logradouro inexistente ainda devolve
  * vizinhos parecidos. Chutar a linha mais próxima entregaria o AVCB de OUTRO imóvel. Sem nome exato
- * → `erro_participante` (o endereço do alvo não está na base deles), nunca nada consta. O bairro não
- * muda o resultado (medido): o mesmo código em dois bairros devolve o mesmo detalhe.
+ * → `fatal` com estorno e até 3 nomes parecidos da base como sugestão, nunca nada consta. O TIPO da
+ * via também conta desde 07/12/2026 (ver `avaliarLogradouros`). O bairro não muda o resultado
+ * (medido): o mesmo código em dois bairros devolve o mesmo detalhe.
  *
  * `price` = tentativas de OCR × `custo_captcha`, em R$ — nunca o preço de venda.
  */
@@ -44,6 +45,18 @@ class BombeirosSpProvider implements ConsultaProvider
     private const CAPTCHA_ERRADO = 'diferente do texto gerado pelo sistema';
 
     private const NADA_CONSTA = 'Nenhum registro encontrado';
+
+    /** Abreviação do tipo → tipo por extenso, para "Av." e "AVENIDA" serem a mesma via. */
+    private const TIPO_CANONICO = [
+        'R' => 'RUA', 'AV' => 'AVENIDA', 'AVN' => 'AVENIDA', 'AL' => 'ALAMEDA', 'PC' => 'PRACA',
+        'PCA' => 'PRACA', 'TV' => 'TRAVESSA', 'TRV' => 'TRAVESSA', 'EST' => 'ESTRADA', 'ESTR' => 'ESTRADA',
+        'ROD' => 'RODOVIA', 'VLA' => 'VIELA', 'LGO' => 'LARGO', 'LG' => 'LARGO', 'VD' => 'VIADUTO',
+        'PQ' => 'PARQUE', 'PSG' => 'PASSAGEM', 'VL' => 'VILA', 'AC' => 'ACESSO', 'CAM' => 'CAMINHO',
+        'JD' => 'JARDIM',
+    ];
+
+    /** Semelhança mínima (similar_text, %) para um nome da base virar sugestão. Medido: 74-97 parecidos, até 50 não. */
+    private const SEMELHANCA_SUGESTAO = 60;
 
     /** Tipos de logradouro (e abreviações) que não fazem parte do NOME. */
     private const TIPOS = [
@@ -93,15 +106,24 @@ class BombeirosSpProvider implements ConsultaProvider
             return $this->falha('O Via Fácil Bombeiros não respondeu: '.$e->getMessage(), 0.0);
         }
 
-        $candidatos = $this->candidatos($lista, $logradouro, $municipio);
+        ['candidatos' => $candidatos, 'sugestoes' => $sugestoes, 'ambiguo' => $ambiguo]
+            = $this->avaliarLogradouros($lista, $logradouro, $municipio);
 
         if ($candidatos === []) {
             // `fatal` com a origem tendo respondido, e não `erro_participante`: este NÃO estorna, e a
             // frase promete o valor de volta. Com o endereço digitado (`avcb_imovel`) o nome errado é
-            // o caso comum; repetir dá o mesmo "não localizado", então também não retenta.
-            return new RespostaProvider('fatal', 200, ['_motivo' => 'logradouro_nao_localizado'],
-                "O logradouro \"{$logradouro}\" não foi localizado em {$municipio} na base do Corpo de Bombeiros. "
-                .'Confira o endereço do alvo. O valor volta ao seu saldo.',
+            // o caso comum; repetir dá o mesmo "não localizado", então também não retenta. As
+            // sugestões saem da MESMA lista que a origem devolveu (sem chamada nem captcha a mais).
+            $frase = $ambiguo
+                ? "Há mais de uma via chamada \"{$logradouro}\" em {$municipio} na base do Corpo de Bombeiros: "
+                    .implode('; ', $sugestoes).'. Informe o tipo (Rua, Avenida...) para não trazermos a licença de outro imóvel.'
+                : "O logradouro \"{$logradouro}\" não foi localizado em {$municipio} na base do Corpo de Bombeiros."
+                    .($sugestoes !== [] ? ' Nomes parecidos na base: '.implode('; ', $sugestoes).'.' : '')
+                    .' Confira o endereço do alvo.';
+
+            return new RespostaProvider('fatal', 200,
+                ['_motivo' => $ambiguo ? 'logradouro_ambiguo' : 'logradouro_nao_localizado', '_sugestoes' => $sugestoes],
+                $frase.' O valor volta ao seu saldo.',
                 billable: false, price: 0.0, origemRespondeu: true, semRetentativa: true);
         }
 
@@ -204,39 +226,119 @@ class BombeirosSpProvider implements ConsultaProvider
     }
 
     /**
-     * Linhas da lista cujo NOME (e município) batem exatamente com o pedido; uma por código.
+     * Lê a lista de logradouros da origem e decide quais vias atendem o pedido.
      *
-     * @return list<array{codigo_logradouro: string, codigo_municipio: string, municipio: string, bairro: string, endereco: string}>
+     * 🔴 O TIPO conta (07/12/2026). Em Itapecerica da Serra a base tem "RUA AVENIDA QUINZE DE
+     * NOVEMBRO" e "RUA QUINZE DE NOVEMBRO": descartar o tipo dos dois lados levava "Avenida Quinze de
+     * Novembro, 100" à CLCB da RUA, outro imóvel. Com tipo digitado, só via do mesmo tipo (abreviação
+     * equivale ao extenso), ou a via cujo NOME começa pelo tipo digitado ("RUA AVENIDA ..."). Sem tipo,
+     * nome igual em vias de tipos diferentes é ambíguo: devolve as opções, nunca adivinha.
+     *
+     * Sem via aceita, sugere até 3 nomes parecidos da mesma cidade, da própria lista (a busca da origem
+     * já devolve os vizinhos por palavra).
+     *
+     * @return array{candidatos: list<array{codigo_logradouro: string, codigo_municipio: string, municipio: string, bairro: string, endereco: string}>, sugestoes: list<string>, ambiguo: bool}
      */
-    private function candidatos(string $lista, string $logradouro, string $municipio): array
+    private function avaliarLogradouros(string $lista, string $logradouro, string $municipio): array
     {
         preg_match_all(
-            "/SelecionarEnderecoPesquisaPublica\('(\d+)',\s*'(\d+)',\s*'([^']*)',\s*'([^']*)',\s*'([^']*)'/",
+            "/SelecionarEnderecoPesquisaPublica\\('(\\d+)',\\s*'(\\d+)',\\s*'([^']*)',\\s*'([^']*)',\\s*'([^']*)'/",
             $lista, $linhas, PREG_SET_ORDER,
         );
 
-        $nomePedido = $this->nomeSemTipo($logradouro);
+        [$tipoPedido, $nomePedido] = $this->partes($logradouro);
         $municipioPedido = $this->ascii($municipio);
-        $porCodigo = [];
+        $aceitas = [];
+        $daCidade = [];
 
         foreach ($linhas as [, $codLog, $codMun, $mun, $bairro, $endereco]) {
             $endereco = html_entity_decode($endereco, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $mun = html_entity_decode($mun, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-            if ($this->nomeSemTipo($endereco) !== $nomePedido || $this->ascii($mun) !== $municipioPedido) {
+            if ($this->ascii($mun) !== $municipioPedido) {
                 continue;
             }
 
-            $porCodigo[$codLog] ??= [
-                'codigo_logradouro' => $codLog,
-                'codigo_municipio' => $codMun,
-                'municipio' => $mun,
-                'bairro' => html_entity_decode($bairro, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-                'endereco' => $endereco,
+            $daCidade[$endereco] ??= $this->partes($endereco)[1];
+            [$tipoBase, $nomeBase] = $this->partes($endereco);
+            $aceita = $tipoPedido === null
+                ? $nomeBase === $nomePedido
+                : ($nomeBase === $nomePedido && ($tipoBase === null || $tipoBase === $tipoPedido))
+                    || $nomeBase === $tipoPedido.' '.$nomePedido;
+
+            if ($aceita) {
+                $aceitas[$codLog] ??= [
+                    'codigo_logradouro' => $codLog,
+                    'codigo_municipio' => $codMun,
+                    'municipio' => $mun,
+                    'bairro' => html_entity_decode($bairro, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'endereco' => $endereco,
+                    'tipo' => $tipoBase,
+                ];
+            }
+        }
+
+        $tipos = array_unique(array_map(fn ($via) => $via['tipo'], $aceitas));
+        if ($tipoPedido === null && count($tipos) > 1) {
+            return [
+                'candidatos' => [],
+                'sugestoes' => array_values(array_unique(array_map(fn ($via) => $via['endereco'], $aceitas))),
+                'ambiguo' => true,
             ];
         }
 
-        return array_values(array_slice($porCodigo, 0, max(1, (int) config('consultas.providers.bombeiros_sp.max_candidatos', 3))));
+        if ($aceitas !== []) {
+            $vias = array_map(function ($via) {
+                unset($via['tipo']);
+
+                return $via;
+            }, array_values($aceitas));
+
+            return [
+                'candidatos' => array_slice($vias, 0, max(1, (int) config('consultas.providers.bombeiros_sp.max_candidatos', 3))),
+                'sugestoes' => [],
+                'ambiguo' => false,
+            ];
+        }
+
+        return ['candidatos' => [], 'sugestoes' => $this->parecidos($daCidade, $nomePedido), 'ambiguo' => false];
+    }
+
+    /**
+     * @param  array<string, string>  $daCidade  endereço da base → nome sem tipo, na ordem da origem
+     * @return list<string>
+     */
+    private function parecidos(array $daCidade, string $nomePedido): array
+    {
+        $notas = [];
+        $ordem = 0;
+        foreach ($daCidade as $endereco => $nome) {
+            similar_text($nomePedido, $nome, $pct);
+            if ($pct >= self::SEMELHANCA_SUGESTAO) {
+                $notas[] = [$pct, $ordem, $endereco];
+            }
+            $ordem++;
+        }
+        usort($notas, fn ($a, $b) => [$b[0], $a[1]] <=> [$a[0], $b[1]]);
+
+        return array_slice(array_map(fn ($n) => $n[2], $notas), 0, 3);
+    }
+
+    /**
+     * Tipo (por extenso) e nome de um logradouro, sem acento e em caixa alta. Só a PRIMEIRA palavra é
+     * tipo: em "RUA AVENIDA QUINZE DE NOVEMBRO" o nome da via é "AVENIDA QUINZE DE NOVEMBRO".
+     *
+     * @return array{0: ?string, 1: string}
+     */
+    private function partes(string $logradouro): array
+    {
+        $palavras = explode(' ', $this->ascii($logradouro));
+        if (count($palavras) > 1 && in_array($palavras[0], self::TIPOS, true)) {
+            $tipo = array_shift($palavras);
+
+            return [self::TIPO_CANONICO[$tipo] ?? $tipo, implode(' ', $palavras)];
+        }
+
+        return [null, implode(' ', $palavras)];
     }
 
     /** @return array<string, string>|null */

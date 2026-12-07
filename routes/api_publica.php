@@ -143,10 +143,21 @@ Route::prefix('v1')
             Route::get('/orcamento/cotacoes/{id}', [\App\Http\Controllers\Api\V1\CertidoesRiTipoApiController::class, 'cotacao'])
                 ->where('id', '[0-9]+')->name('orcamento.certidoes-tipo.cotacao');
         }
-        if (isset($certidoesTipo[\App\Http\Controllers\Api\V1\AnexosApiController::SLUG])) {
-            // Documentos da usucapião: sobem antes da cotação e voltam um código (R$ 0).
-            Route::post('/anexos', [\App\Http\Controllers\Api\V1\AnexosApiController::class, 'guardar'])
-                ->middleware('api.escopo:'.\App\Http\Controllers\Api\V1\AnexosApiController::SLUG)->name('anexos');
+        // e-Protocolo (07/12/2026): título em `POST /v1/anexos`, cotação no robô (R$ 0), pedido com a versão e um GET até o fim.
+        $eprot = $catalogoRotas->porSlug(\App\Http\Controllers\Api\V1\EProtocoloApiController::SLUG);
+        $eprotAberto = $eprot !== null && $catalogoRotas->roteavel($eprot);
+        if ($eprotAberto) {
+            $slugEp = $eprot->slug();
+            $ctrlEp = \App\Http\Controllers\Api\V1\EProtocoloApiController::class;
+            Route::post("/orcamento/{$slugEp}", [$ctrlEp, 'orcar'])->middleware("api.escopo:{$slugEp}")->name("orcamento.{$slugEp}");
+            Route::post("/consultas/{$slugEp}", [$ctrlEp, 'pedir'])->middleware("api.escopo:{$slugEp}")->name("consultas.{$slugEp}");
+            Route::get("/consultas/{$slugEp}/{id}", [$ctrlEp, 'ver'])
+                ->where('id', '[0-9]+')->middleware("api.escopo:{$slugEp}")->name("consultas.{$slugEp}.ver");
+        }
+        if (isset($certidoesTipo[\App\Http\Controllers\Api\V1\AnexosApiController::SLUG]) || $eprotAberto) {
+            // Documentos da usucapião e título do e-Protocolo: sobem antes da cotação e voltam um código (R$ 0). O escopo é
+            // conferido no controller (vale o de qualquer API aberta que recebe documento).
+            Route::post('/anexos', [\App\Http\Controllers\Api\V1\AnexosApiController::class, 'guardar'])->name('anexos');
         }
 
         foreach ($integraveis as $slugApi) {
