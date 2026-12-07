@@ -83,6 +83,14 @@ class JuntasSessaoVigia
     /** Keep-alive roda a cada 5 min; 20 sem relato = ele parou. */
     public const SILENCIO_MINUTOS = 20;
 
+    /**
+     * Alvos que o keep-alive deixou de manter DE PROPÓSITO (06/12/2026): JUCEES e JUCESE não estão à venda e dependem de
+     * login humano diário (decisão do Felipe: paradas até alguém querer vender); o `ccc` virou o atendente do `rpa-1`,
+     * que reabre a própria sessão e é vigiado por `ccc_atendente`. Ficam no catálogo para o histórico e saem da
+     * vigilância: o silêncio deles não é queda nem gera lembrete.
+     */
+    public const FORA_DA_VIGILANCIA = ['jucees', 'jucese', 'ccc'];
+
     /** Falha técnica persistente pede intervenção, sem afirmar que a sessão expirou. */
     public const FALHA_MINUTOS = 20;
 
@@ -233,6 +241,9 @@ class JuntasSessaoVigia
         try {
             $fontesPublicas = CanariosHttpPublicos::fontesPorAlvo(app(\App\Services\Consultas\FonteRegistry::class));
             foreach (self::catalogo() as $junta => $_) {
+                if (in_array($junta, self::FORA_DA_VIGILANCIA, true)) {
+                    continue;
+                }
                 if (str_starts_with($junta, 'http_') && (! config('rpa.canario.ativo', true) || ($fontesPublicas[$junta] ?? []) === [])) {
                     continue; // provider próprio deixou de ser selecionado; isto não é recuperação.
                 }
@@ -465,8 +476,9 @@ class JuntasSessaoVigia
         if (in_array('mte_certidao_debitos_direta', $liberadas, true)) {
             $mapa['mte_certidao_debitos'] = ['mte', 'mte_atendente'];
         }
-        // CCC não tem revenda nem caminho condicionado pela lista de fontes públicas.
-        $mapa['ccc_ie'] = ['ccc', 'ccc_atendente'];
+        // CCC não tem revenda nem caminho condicionado pela lista de fontes públicas. Só o atendente (06/12/2026): o
+        // sinal `ccc` do keep-alive não existe mais e, mudo, deixava a fonte fora com o atendente funcionando.
+        $mapa['ccc_ie'] = ['ccc_atendente'];
         foreach (['sigef_parcelas' => 'sigef', 'sigef_detalhes_parcela' => 'sigef.detalhes'] as $fonte => $cfg) {
             if (config($cfg.'.provider') === ($fonte === 'sigef_parcelas' ? 'rpa_sigef_parcelas' : 'rpa_sigef_detalhes')
                 && config($cfg.'.habilitado', false)) {

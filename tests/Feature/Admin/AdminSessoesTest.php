@@ -44,7 +44,7 @@ it('atendente parado aparece em precisa de voce com a hora exata, o passo e a fo
 
 it('sessao que nunca relatou aparece como sem sinal, nunca verde', function () {
     $this->actingAs($this->admin)->get('/app/admin/sessoes')->assertOk()
-        ->assertSee('Juntas comerciais (JUCEES, JUCESE, JUCEMG)')
+        ->assertSee('Juntas comerciais (JUCEMG; ES e SE paradas)')
         ->assertSee('sem sinal')
         ->assertSee('Nada pendente');
 });
@@ -83,4 +83,3 @@ it('sessoes e logins e item proprio da sidebar, com contagem, e a aba continua a
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/sessoes'))->toBe('sessoes')
         ->and($sidebar[0])->toContain('Sessões e logins')->toContain('href="/app/admin/sessoes"');
 });
-

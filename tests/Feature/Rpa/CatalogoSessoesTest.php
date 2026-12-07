@@ -30,6 +30,14 @@ it('todo sinal que tira fonte da venda pertence a uma sessao', function () {
     }
 });
 
+it('o painel vigia só o que o keep-alive mantém: JUCEMG nas juntas e o atendente no CCC (06/12/2026)', function () {
+    $sessoes = CatalogoSessoes::sessoes();
+
+    expect($sessoes['juntas']['sinais'])->toBe(['jucemg'])
+        ->and($sessoes['ccc']['sinais'])->toBe(['ccc_atendente'])
+        ->and(collect($sessoes)->pluck('sinais')->flatten()->intersect(JuntasSessaoVigia::FORA_DA_VIGILANCIA)->values()->all())->toBe([]);
+});
+
 it('toda sessao tem passo padrao e aponta para Chrome conhecido', function () {
     foreach (CatalogoSessoes::sessoes() as $chave => $sessao) {
         expect($sessao['recuperar'])->toHaveKey('*');

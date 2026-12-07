@@ -31,21 +31,21 @@ $relatar = function (array $alvos, string $token = 'segredo-rpa') {
 };
 
 it('recusa relato sem o token do RPA', function () use ($relatar) {
-    $relatar(['jucees' => ['estado' => 'CAIU']], 'errado')->assertStatus(401);
+    $relatar(['jucern' => ['estado' => 'CAIU']], 'errado')->assertStatus(401);
     config(['rpa.token' => '']);
     // Token vazio no config nunca autentica ninguém — nem quem mandar vazio.
-    $relatar(['jucees' => ['estado' => 'CAIU']], '')->assertStatus(401);
+    $relatar(['jucern' => ['estado' => 'CAIU']], '')->assertStatus(401);
     Notification::assertNothingSent();
 });
 
 it('recusa junta fora do catalogo e estado inventado', function () use ($relatar) {
     $relatar(['jucexx' => ['estado' => 'VIVO']])->assertStatus(422);
-    $relatar(['jucees' => ['estado' => 'MAIS_OU_MENOS']])->assertStatus(422);
+    $relatar(['jucern' => ['estado' => 'MAIS_OU_MENOS']])->assertStatus(422);
 });
 
 it('VIVO nao acorda ninguem', function () use ($relatar) {
     User::factory()->create(['is_admin' => true]);
-    $relatar(['jucees' => ['estado' => 'VIVO'], 'jucemg' => ['estado' => 'VIVO', 'reentrou' => true]])->assertOk();
+    $relatar(['jucern' => ['estado' => 'VIVO'], 'jucemg' => ['estado' => 'VIVO', 'reentrou' => true]])->assertOk();
     Notification::assertNothingSent();
 });
 
@@ -53,36 +53,36 @@ it('queda avisa os admins UMA vez por episodio, e volta a avisar depois de recup
     $admin = User::factory()->create(['is_admin' => true]);
     User::factory()->create(['is_admin' => false]);
 
-    $relatar(['jucees' => ['estado' => 'VIVO']]);
-    $relatar(['jucees' => ['estado' => 'CAIU']])->assertOk();
-    $relatar(['jucees' => ['estado' => 'CAIU']])->assertOk();
+    $relatar(['jucern' => ['estado' => 'VIVO']]);
+    $relatar(['jucern' => ['estado' => 'CAIU']])->assertOk();
+    $relatar(['jucern' => ['estado' => 'CAIU']])->assertOk();
 
-    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->juntas === ['jucees'] && $n->motivo === 'caiu');
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->juntas === ['jucern'] && $n->motivo === 'caiu');
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
 
     // Recuperou (login humano novo) e caiu de novo: é outro episódio, avisa de novo.
-    $relatar(['jucees' => ['estado' => 'VIVO']]);
-    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    $relatar(['jucern' => ['estado' => 'VIVO']]);
+    $relatar(['jucern' => ['estado' => 'CAIU']]);
     Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->motivo === 'recuperou');
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 3);
 });
 
 it('Chrome morto conta como queda — as sessoes morreram com ele', function () use ($relatar) {
     $admin = User::factory()->create(['is_admin' => true]);
-    $relatar(['jucees' => ['estado' => 'SEM_CHROME'], 'jucemg' => ['estado' => 'SEM_CHROME']]);
-    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->juntas === ['jucees', 'jucemg']);
+    $relatar(['jucern' => ['estado' => 'SEM_CHROME'], 'jucemg' => ['estado' => 'SEM_CHROME']]);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->juntas === ['jucern', 'jucemg']);
 });
 
 it('WAF, erro de rede e leitura travada nao sao queda', function () use ($relatar) {
     User::factory()->create(['is_admin' => true]);
-    $relatar(['jucees' => ['estado' => 'BLOQUEADO'], 'jucemg' => ['estado' => 'ERRO_REDE']]);
-    $relatar(['jucees' => ['estado' => 'TRAVADA']]);
+    $relatar(['jucern' => ['estado' => 'BLOQUEADO'], 'jucemg' => ['estado' => 'ERRO_REDE']]);
+    $relatar(['jucern' => ['estado' => 'TRAVADA']]);
     Notification::assertNothingSent();
 });
 
 it('o vigia avisa quando o keep-alive para de relatar', function () use ($relatar) {
     $admin = User::factory()->create(['is_admin' => true]);
-    $relatar(['jucees' => ['estado' => 'VIVO']]);
+    $relatar(['jucern' => ['estado' => 'VIVO']]);
 
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(0);
     Notification::assertNothingSent();
@@ -102,28 +102,41 @@ it('sem keep-alive ligado nunca, o vigia fica quieto', function () {
 });
 
 it('o aviso diz o que fazer, no e-mail e no Telegram', function () {
-    $n = new JuntaSessaoCaiuAdmin(['jucees', 'jucemg'], 'caiu');
+    $n = new JuntaSessaoCaiuAdmin(['jucern', 'jucemg'], 'caiu');
     $mail = $n->toMail(new User);
     $telegram = (string) $n->toTelegram(new User);
 
-    expect($mail->subject)->toContain('JUCEES')->toContain('JUCEMG');
+    expect($mail->subject)->toContain('JUCERN')->toContain('JUCEMG');
     expect(implode(' ', $mail->introLines))->toContain('login-humano-vnc.sh');
-    expect($telegram)->toContain('JUCEES')->toContain('login');
+    expect($telegram)->toContain('JUCERN')->toContain('login');
 });
 
-it('o CCC entra na mesma vigilância: queda avisa o admin com o passo do atendente', function () {
+it('o CCC é vigiado pelo atendente: processo parado avisa o admin com o passo do atendente', function () {
     \Illuminate\Support\Facades\Notification::fake();
     $admin = \App\Models\User::factory()->create(['is_admin' => true]);
+    // Desde 19/11/2026 o CCC é o atendente do `rpa-1`, que reabre a própria sessão; o sinal `ccc` do keep-alive
+    // deixou de existir (06/12/2026) e não é mais vigiado.
+    Cache::forever('rpa:juntas:estado:ccc_atendente', ['estado' => 'PROCESSO_PARADO', 'em' => now()->toIso8601String()]);
 
-    $caidas = app(\App\Services\Rpa\JuntasSessaoVigia::class)->registrar(['ccc' => ['estado' => 'CAIU']]);
+    $problemas = app(\App\Services\Rpa\JuntasSessaoVigia::class)->verificar();
 
-    expect($caidas)->toBe(['ccc']);
-    // 🔴 A instrução do CCC mudou em 03 e 05/11/2026 (sidecar + pausa humana) e esta asserção
-    // ficou presa no texto velho do `encadear`, que o catálogo não tem mais. O que importa provar é
-    // que o aviso carrega o PASSO vigente — hoje, conferir a pausa humana antes de refazer login.
+    expect($problemas['ccc_atendente'] ?? null)->toBe('processo_parado');
     \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\JuntaSessaoCaiuAdmin::class,
-        fn ($n) => str_contains($n->toMail($admin)->render(), 'intervencao-humana.json')
-            && str_contains($n->toMail($admin)->render(), 'retomar-humano'));
+        fn ($n) => str_contains($n->toMail($admin)->render(), 'ccc-atendente.sh'));
+});
+
+it('alvos que o keep-alive deixou de manter de propósito não acusam silêncio nem avisam (06/12/2026)', function () {
+    Notification::fake();
+    User::factory()->create(['is_admin' => true]);
+    foreach (['jucees', 'jucese', 'ccc', 'jucemg'] as $alvo) {
+        Cache::forever('rpa:juntas:estado:'.$alvo, ['estado' => 'VIVO', 'em' => now()->subDays(30)->toIso8601String()]);
+    }
+
+    $problemas = app(\App\Services\Rpa\JuntasSessaoVigia::class)->verificar();
+
+    expect($problemas)->not->toHaveKeys(['jucees', 'jucese', 'ccc'])
+        ->and($problemas['jucemg'] ?? null)->toBe('silencio');
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
 });
 
 it('inclui os dois servicos PDPJ sem criar resultado comercial', function () use ($relatar) {
@@ -167,7 +180,7 @@ it('falha tecnica persistente avisa sem chamar WAF ou contrato desconhecido de s
 it('falhas prolongadas recebem lembrete uma vez por dia e nao somem em sete dias', function () use ($relatar) {
     // Era a cada 6 h até 2026-10-20: 12 sessões paradas viravam 12 avisos por ciclo e o do TJTO se perdeu.
     $admin = User::factory()->create(['is_admin' => true]);
-    $relatar(['jucees' => ['estado' => 'VIVO']]);
+    $relatar(['jucern' => ['estado' => 'VIVO']]);
     $this->travel(21)->minutes();
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
     $this->travel(1439)->minutes();
@@ -179,7 +192,7 @@ it('falhas prolongadas recebem lembrete uma vez por dia e nao somem em sete dias
     $this->travel(8)->days();
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 3);
-    expect(Cache::get('rpa:juntas:estado:jucees')['estado'])->toBe('VIVO');
+    expect(Cache::get('rpa:juntas:estado:jucern')['estado'])->toBe('VIVO');
 });
 
 it('inscricao inicial que nunca termina tambem fica em silencio', function () use ($relatar) {
@@ -202,8 +215,8 @@ it('inspecao sem aviso nao envia nem consome deduplicacao', function () use ($re
 });
 
 it('sem destinatario nao consome aviso e tenta novamente quando um admin existe', function () use ($relatar) {
-    $relatar(['ccc' => ['estado' => 'CAIU']]);
-    expect(Cache::has('rpa:juntas:incidente:ccc'))->toBeFalse();
+    $relatar(['jucemg' => ['estado' => 'CAIU']]);
+    expect(Cache::has('rpa:juntas:incidente:jucemg'))->toBeFalse();
     User::factory()->create(['is_admin' => true]);
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
@@ -213,8 +226,8 @@ it('falha ao enfileirar nao consome deduplicacao e a proxima verificacao tenta d
     $admin = User::factory()->create(['is_admin' => true]);
     Notification::shouldReceive('send')->once()->andThrow(new \RuntimeException('fila simulada indisponivel'));
     $vigia = app(\App\Services\Rpa\JuntasSessaoVigia::class);
-    $vigia->registrar(['ccc' => ['estado' => 'CAIU']]);
-    expect(Cache::has('rpa:juntas:incidente:ccc'))->toBeFalse();
+    $vigia->registrar(['jucemg' => ['estado' => 'CAIU']]);
+    expect(Cache::has('rpa:juntas:incidente:jucemg'))->toBeFalse();
     Notification::fake();
     $vigia->verificar();
     Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->motivo === 'caiu');
@@ -472,24 +485,24 @@ it('vigia nao bloqueia SIGEF quando o provider selecionado e a revenda', functio
  */
 it('guarda o ultimo sinal bom e nao o move enquanto o alvo esta caido', function () use ($relatar) {
     User::factory()->create(['is_admin' => true]);
-    $relatar(['jucees' => ['estado' => 'VIVO']]);
-    $vivo = Cache::get('rpa:juntas:estado:jucees')['vivo_em'];
+    $relatar(['jucern' => ['estado' => 'VIVO']]);
+    $vivo = Cache::get('rpa:juntas:estado:jucern')['vivo_em'];
     $this->travel(7)->minutes();
-    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    $relatar(['jucern' => ['estado' => 'CAIU']]);
 
     expect($vivo)->not->toBeNull()
-        ->and(Cache::get('rpa:juntas:estado:jucees')['vivo_em'])->toBe($vivo)
-        ->and(Cache::get('rpa:juntas:incidente:jucees')['desde'])->toBe($vivo);
+        ->and(Cache::get('rpa:juntas:estado:jucern')['vivo_em'])->toBe($vivo)
+        ->and(Cache::get('rpa:juntas:incidente:jucern')['desde'])->toBe($vivo);
 });
 
 it('recuperacao grava a ultima queda com a duracao', function () use ($relatar) {
     User::factory()->create(['is_admin' => true]);
-    $relatar(['jucees' => ['estado' => 'VIVO']]);
-    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    $relatar(['jucern' => ['estado' => 'VIVO']]);
+    $relatar(['jucern' => ['estado' => 'CAIU']]);
     $this->travel(42)->minutes();
-    $relatar(['jucees' => ['estado' => 'VIVO']]);
+    $relatar(['jucern' => ['estado' => 'VIVO']]);
 
-    $queda = Cache::get('rpa:juntas:ultima_queda:jucees');
+    $queda = Cache::get('rpa:juntas:ultima_queda:jucern');
     expect($queda['motivo'])->toBe('caiu')
         ->and($queda['minutos'])->toBe(42)
         ->and($queda['ate'])->not->toBeNull();
@@ -510,15 +523,15 @@ it('mapaVenda liga TJTO aos sinais do atendente e do grau', function () {
     $mapa = app(\App\Services\Rpa\JuntasSessaoVigia::class)->mapaVenda();
 
     expect($mapa['tjto_eproc_primeiro_grau'])->toBe(['tjto_atendente', 'tjto_1g'])
-        ->and($mapa['ccc_ie'])->toBe(['ccc', 'ccc_atendente'])
+        ->and($mapa['ccc_ie'])->toBe(['ccc_atendente'])
         ->and($mapa)->not->toHaveKey('tjto_eproc_segundo_grau');
 });
 
 it('estados nao inscreve alvo que nunca relatou', function () use ($relatar) {
-    $relatar(['jucees' => ['estado' => 'VIVO']]);
+    $relatar(['jucern' => ['estado' => 'VIVO']]);
     $estados = app(\App\Services\Rpa\JuntasSessaoVigia::class)->estados();
 
-    expect($estados)->toHaveKey('jucees')->not->toHaveKey('jucetins');
+    expect($estados)->toHaveKey('jucern')->not->toHaveKey('jucetins');
 });
 
 it('MTE sem conexao ao Chrome e sem_chrome, nao sessao viva', function () {
@@ -551,23 +564,23 @@ it('aviso de queda diz o ultimo sinal bom em horario de Sao Paulo e o passo do c
 });
 
 it('aviso de recuperacao diz quanto tempo ficou fora', function () {
-    Cache::forever('rpa:juntas:ultima_queda:jucees', ['desde' => '2026-10-17T12:00:00+00:00', 'ate' => '2026-10-17T12:42:00+00:00', 'motivo' => 'caiu', 'minutos' => 42]);
-    $html = (new JuntaSessaoCaiuAdmin(['jucees'], 'recuperou'))->toMail(new User)->render();
+    Cache::forever('rpa:juntas:ultima_queda:jucemg', ['desde' => '2026-10-17T12:00:00+00:00', 'ate' => '2026-10-17T12:42:00+00:00', 'motivo' => 'caiu', 'minutos' => 42]);
+    $html = (new JuntaSessaoCaiuAdmin(['jucemg'], 'recuperou'))->toMail(new User)->render();
 
     expect((string) $html)->toContain('42 min');
 });
 
 it('sessao caida relembra uma vez por dia, nao a cada 6 h', function () use ($relatar) {
     User::factory()->create(['is_admin' => true]);
-    $relatar(['jucees' => ['estado' => 'VIVO']]);
-    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    $relatar(['jucern' => ['estado' => 'VIVO']]);
+    $relatar(['jucern' => ['estado' => 'CAIU']]);
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
 
     $this->travel(361)->minutes();
-    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    $relatar(['jucern' => ['estado' => 'CAIU']]);
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
 
     $this->travel(1080)->minutes();
-    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    $relatar(['jucern' => ['estado' => 'CAIU']]);
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 2);
 });
