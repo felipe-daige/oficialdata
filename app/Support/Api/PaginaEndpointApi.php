@@ -120,7 +120,7 @@ final class PaginaEndpointApi
             'limites' => $this->limites($spec, $limites),
             'exemplos' => $this->cards($spec, $limites, $baseApi, $campos['arvore'], $aceito, $precoExemplo, $par),
             'codigos' => $this->cardDeCodigos($campos['arvore'], $aceito, $precoExemplo),
-            'indice' => $this->indice($coberturaTribunais !== null, $detalhes !== [], $preco['lista'] !== []),
+            'indice' => $this->indice($coberturaTribunais !== null, $detalhes !== [], $preco['lista'] !== [], $preco['volume'] !== null),
         ];
     }
 
@@ -429,9 +429,10 @@ final class PaginaEndpointApi
             // Desconto por volume no mês (07/12/2026): as três faixas, com as divisas do contador.
             $d = $par['divisas'];
             $de = $par['contador'] === 'cartorio' ? 'atos' : 'chamadas';
-            $topo[] = ['rotulo' => 'Padrão', 'valor' => self::reais($par['escada']['padrao']), 'nota' => "1 a {$d['padrao']} {$de} no mês"];
-            $topo[] = ['rotulo' => 'Volume', 'valor' => self::reais($par['escada']['volume']), 'nota' => ($d['padrao'] + 1)." a {$d['volume']} {$de}"];
-            $topo[] = ['rotulo' => 'Atacado', 'valor' => self::reais($par['escada']['atacado']), 'nota' => 'a partir de '.($d['volume'] + 1).' '.$de];
+            $n = fn (int $v): string => number_format($v, 0, ',', '.');
+            $topo[] = ['rotulo' => 'Padrão', 'valor' => self::reais($par['escada']['padrao']), 'nota' => '1 a '.$n($d['padrao'])." {$de} no mês"];
+            $topo[] = ['rotulo' => 'Volume', 'valor' => self::reais($par['escada']['volume']), 'nota' => $n($d['padrao'] + 1).' a '.$n($d['volume'])." {$de}"];
+            $topo[] = ['rotulo' => 'Atacado', 'valor' => self::reais($par['escada']['atacado']), 'nota' => 'a partir de '.$n($d['volume'] + 1).' '.$de];
         } elseif ($par !== null) {
             $topo[] = ['rotulo' => 'Preço', 'valor' => self::reais($par['avulso']), 'nota' => 'por '.$unidade.', preço fixo'];
         } elseif ($validos === []) {
@@ -458,6 +459,7 @@ final class PaginaEndpointApi
             $unidade !== 'consulta' => 'Preço por '.$unidade.' consultada. O valor exato vem do orçamento, que não cobra.',
             $validos === [] => 'Preço ainda não publicado para esta API. O orçamento informa preço e disponibilidade, sem cobrar.',
             $lista !== [] => 'O preço varia por UF. O valor exato da sua conta vem do orçamento, que não cobra.',
+            $par !== null && $par['escada'] !== null => 'Preço por chamada pelo canal API, pela faixa de volume da sua conta no mês. O valor exato vem do orçamento, que não cobra.',
             default => 'Preço único por consulta pelo canal API. O valor exato da sua conta vem do orçamento, que não cobra.',
         };
 
@@ -495,10 +497,12 @@ final class PaginaEndpointApi
     }
 
     /**
-     * O bloco "Preço por volume no mês" (Felipe, 07/12/2026: "deixar bem claro isso na documentação"):
-     * a regra em linguagem de cliente, o link para a página de preços e, logado, a faixa da conta.
+     * A seção "Desconto por volume" de todo endpoint com faixa (Felipe, 07 e 08/12/2026: "em TODOS os
+     * endpoints uma seção na área de preços dedicada a explicar"): a tabela regressiva com o preço
+     * DESTE endpoint, quanto sai no mês em três volumes, as regras e, logado, a faixa da conta.
+     * Os números saem da mesma escada que cobra (`PrecoVitrineApi`, `VolumeMensal`).
      *
-     * @return array{titulo: string, regra: string, link: string, conta: ?string}|null
+     * @return array<string, mixed>|null
      */
     private function volume(?array $par, ?User $conta): ?array
     {
@@ -506,27 +510,64 @@ final class PaginaEndpointApi
             return null;
         }
         $cartorio = $par['contador'] === 'cartorio';
-        // O contador do cartório soma tela e API; o das demais consultas (`volume_api`) só o canal API.
-        $regra = 'Só o que passa de cada faixa fica mais barato. A contagem soma toda a sua conta, '
-            .($cartorio ? 'na plataforma e na API, com todos os produtos de cartório' : 'só as chamadas pela API')
-            .', e recomeça no dia 1º, horário de Brasília.'
-            .($cartorio ? ' Emolumento do cartório à parte.' : '');
+        $eixo = $cartorio ? EixoFranquia::VOLUME_CARTORIO : EixoFranquia::VOLUME_API;
+        $d = $par['divisas'];
+        $n = fn (int $v): string => number_format($v, 0, ',', '.');
+        $nomes = ['padrao' => 'Padrão', 'volume' => 'Volume', 'atacado' => 'Atacado'];
 
         $linha = null;
+        $atual = null;
         if ($conta !== null) {
-            $eixo = $cartorio ? EixoFranquia::VOLUME_CARTORIO : EixoFranquia::VOLUME_API;
             $noMes = app(VolumeMensal::class)->noMes($conta, $eixo);
             $posicao = $noMes + 1;
-            $nomes = ['padrao' => 'Padrão', 'volume' => 'Volume', 'atacado' => 'Atacado'];
-            $faixa = VolumeMensal::faixa($eixo, $posicao);
+            $atual = VolumeMensal::faixa($eixo, $posicao);
             $proxima = VolumeMensal::proximaFaixaEm($eixo, $posicao);
             $unidade = $cartorio ? ($noMes === 1 ? 'ato de cartório' : 'atos de cartório') : ($noMes === 1 ? 'chamada' : 'chamadas');
-            $seguinte = $faixa === 'padrao' ? 'Volume' : 'Atacado';
-            $linha = "{$noMes} {$unidade} neste mês: o próximo sai na faixa {$nomes[$faixa]}. "
-                .($proxima === null ? 'Você já está na faixa mais barata.' : "{$seguinte} a partir do {$proxima}º.");
+            $seguinte = $atual === 'padrao' ? 'Volume' : 'Atacado';
+            $linha = "{$n($noMes)} {$unidade} neste mês: o próximo sai na faixa {$nomes[$atual]}. "
+                .($proxima === null ? 'Você já está na faixa mais barata.' : "{$seguinte} a partir do {$n($proxima)}º.");
         }
 
-        return ['titulo' => 'Preço por volume no mês', 'regra' => $regra, 'link' => Marca::urlApi('/precos-por-volume'), 'conta' => $linha];
+        $quantidades = [
+            'padrao' => '1 a '.$n($d['padrao']),
+            'volume' => $n($d['padrao'] + 1).' a '.$n($d['volume']),
+            'atacado' => $n($d['volume'] + 1).' em diante',
+        ];
+        $faixas = [];
+        foreach ($nomes as $chave => $nome) {
+            $faixas[] = ['nome' => $nome, 'quantidade' => $quantidades[$chave], 'preco' => self::reais($par['escada'][$chave]), 'atual' => $chave === $atual];
+        }
+
+        $unidadePlural = $cartorio ? 'atos' : 'chamadas';
+        $exemplos = [];
+        foreach ($cartorio ? [$d['padrao'], 30, 100] : [$d['padrao'], $d['volume'], 10000] as $qtd) {
+            $total = VolumeMensal::totalNoMes($eixo, $par['escada'], $qtd);
+            $exemplos[] = ['quantidade' => $n($qtd).' '.$unidadePlural, 'total' => self::reais($total), 'media' => self::reais($total / $qtd)];
+        }
+
+        $regras = [
+            $cartorio
+                ? 'Soma toda a sua conta (todos os usuários e tokens), na plataforma e na API, com todos os produtos de cartório.'
+                : 'Soma toda a sua conta (todos os usuários e tokens), só as chamadas pela API. Cartório tem contador próprio.',
+            'Só o que passa de cada faixa fica mais barato. O que já foi cobrado não muda de preço quando a conta sobe de faixa.',
+            'Recomeça no dia 1º, à meia-noite de Brasília.',
+            'Estorno não conta e libera a posição. Orçamento e acompanhamento também não contam.',
+        ];
+        if ($cartorio) {
+            $regras[] = 'Emolumento do cartório à parte, pela tabela do estado. A faixa vale só para a nossa taxa.';
+        }
+
+        return [
+            'titulo' => 'Desconto por volume',
+            'coluna' => $cartorio ? 'Atos no mês' : 'Chamadas no mês',
+            'preco_coluna' => $cartorio ? 'Taxa por pedido' : 'Preço por chamada',
+            'faixas' => $faixas,
+            'exemplos' => $exemplos,
+            'exemplo_nota' => $cartorio ? 'Só a taxa, sem o emolumento.' : null,
+            'regras' => $regras,
+            'link' => Marca::urlApi('/precos-por-volume'),
+            'conta' => $linha,
+        ];
     }
 
     // ── limites ─────────────────────────────────────────────────────────────────────────────
@@ -660,13 +701,13 @@ final class PaginaEndpointApi
     // ── índice ──────────────────────────────────────────────────────────────────────────────
 
     /** @return list<array{id: string, rotulo: string, sub: bool}> */
-    private function indice(bool $cobertura, bool $detalhes, bool $porUf): array
+    private function indice(bool $cobertura, bool $detalhes, bool $porUf, bool $volume = false): array
     {
         $subs = [
             'como-funciona' => array_filter([$cobertura ? ['cobertura', 'Cobertura'] : null, $detalhes ? ['detalhes', 'Detalhes'] : null]),
             'requisicao' => [['cabecalhos', 'Cabeçalhos'], ['corpo', 'Corpo']],
             'resposta' => [['acompanhar', 'Acompanhar'], ['retorno', 'Retorno']],
-            'preco' => $porUf ? [['por-uf', 'Por UF']] : [],
+            'preco' => array_values(array_filter([$volume ? ['volume', 'Desconto por volume'] : null, $porUf ? ['por-uf', 'Por UF'] : null])),
         ];
 
         $indice = [];
