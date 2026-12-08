@@ -79,7 +79,11 @@ class PresconSituacaoProvider implements ConsultaProvider
                     billable: false, price: 0.0, origemRespondeu: true);
             }
 
-            $iptu = $this->linhas($html3);
+            $regiaoIptu = $this->regiaoDebitos($html3);
+            if ($regiaoIptu !== null && $this->paginado($regiaoIptu)) {
+                return $this->falha('A prefeitura listou o IPTU em mais de uma página, que ainda não lemos.', $params);
+            }
+            $iptu = $regiaoIptu === null ? null : $this->debitosIptu($regiaoIptu);
             if ($iptu === null) {
                 return $this->falha('A página de IPTU da prefeitura veio num formato que não reconhecemos.', $params);
             }
@@ -89,8 +93,11 @@ class PresconSituacaoProvider implements ConsultaProvider
                 return $this->falha('A consulta de dívida ativa da prefeitura não respondeu.', $params);
             }
             $html25 = (string) $pagina25->body();
-            $divida = str_contains(html_entity_decode($html25), self::SEM_DIVIDA) ? [] : $this->linhas($html25);
-            if ($divida === null || ($divida === [] && ! str_contains(html_entity_decode($html25), self::SEM_DIVIDA))) {
+            if ($this->paginado($html25)) {
+                return $this->falha('A prefeitura listou a dívida ativa em mais de uma página, que ainda não lemos.', $params);
+            }
+            $divida = $this->dividaAtiva($html25);
+            if ($divida === null) {
                 return $this->falha('A página de dívida ativa da prefeitura veio num formato que não reconhecemos.', $params);
             }
         } catch (\Throwable $e) {
@@ -194,26 +201,112 @@ class PresconSituacaoProvider implements ConsultaProvider
             return null;
         }
 
+        return $this->linhasPorColuna($html, 'EXERCICIO', ['DES_TRIBUTO', 'TRIBUTO'], ['TOTAL', 'VALOR_TOTAL', 'VLR_TOTAL']);
+    }
+
+    /**
+     * O quadro "Selecione o(s) Débito(s)" da página 3, achado pelo título da região. A página tem
+     * outro relatório ("Parcelas") que fica vazio com o mesmo "dados não encontrados": ler a página
+     * inteira confundiria os dois.
+     */
+    private function regiaoDebitos(string $html): ?string
+    {
+        foreach (preg_split('/(?=<div class="rounded-corner-region")/', $html) ?: [] as $parte) {
+            if (preg_match('/class="rc-title">(.*?)<\/div>/su', $parte, $titulo) === 1
+                && preg_match('/d[ée]bito/iu', html_entity_decode(strip_tags($titulo[1]), ENT_QUOTES | ENT_HTML5)) === 1) {
+                return $parte;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * IPTU em aberto: as linhas do quadro de débitos, ou lista vazia quando o relatório diz "dados
+     * não encontrados" (relatório clássico do APEX sem linhas não desenha nem o cabeçalho).
+     *
+     * @return list<array{exercicio: string, tributo: string, total: float}>|null
+     */
+    private function debitosIptu(string $regiao): ?array
+    {
+        $linhas = $this->linhas($regiao);
+        if ($linhas !== null) {
+            return $linhas;
+        }
+
+        return str_contains($regiao, 'class="nodatafound"') ? [] : null;
+    }
+
+    /**
+     * Dívida ativa (página 25, relatório INTERATIVO). Débito listado vale mais que a frase de "sem
+     * débitos": só a frase, sem tabela, dá lista vazia. As colunas do relatório interativo vêm com id
+     * interno (`C<número>`), então são achadas pelo título; sem exercício e total, `null` (retry).
+     *
+     * @return list<array{exercicio: string, tributo: string, total: float}>|null
+     */
+    private function dividaAtiva(string $html): ?array
+    {
+        if (preg_match('/<table[^>]*class="[^"]*a-IRR-table[^"]*"[^>]*>(.*?)<\/table>/su', $html, $tabela) === 1) {
+            $colunas = [];
+            preg_match_all('/<th\b[^>]*\bid="([^"]+)"[^>]*>(.*?)<\/th>/su', $tabela[1], $ths, PREG_SET_ORDER);
+            foreach ($ths as $th) {
+                $colunas[$th[1]] = mb_strtolower(trim(html_entity_decode(strip_tags($th[2]), ENT_QUOTES | ENT_HTML5)));
+            }
+            $achar = fn (string $re): array => array_keys(array_filter($colunas, fn (string $r) => preg_match($re, $r) === 1));
+            $exercicio = $achar('/exerc/u')[0] ?? null;
+            $total = $achar('/\btotal\b/u')[0] ?? null;
+            if ($exercicio === null || $total === null) {
+                return null;
+            }
+            $linhas = $this->linhasPorColuna($tabela[1], $exercicio, $achar('/tribut|receita|natureza|descri/u'), [$total]);
+            if ($linhas !== []) {
+                return $linhas;
+            }
+        }
+
+        $classico = $this->linhas($html);
+        if ($classico !== null && $classico !== []) {
+            return $classico;
+        }
+
+        return str_contains(html_entity_decode($html), self::SEM_DIVIDA) ? [] : null;
+    }
+
+    /** Relatório com próxima página: ler só a primeira daria total pela metade. */
+    private function paginado(string $html): bool
+    {
+        return str_contains($html, 'data-pagination=')
+            || str_contains($html, 'apex.widget.report.paginate')
+            || preg_match('/class="pagination"[^>]*>\s*<a\b/', $html) === 1;
+    }
+
+    /**
+     * @param  list<string>  $tributo  ids de coluna candidatos, na ordem
+     * @param  list<string>  $total
+     * @return list<array{exercicio: string, tributo: string, total: float}>
+     */
+    private function linhasPorColuna(string $html, string $exercicio, array $tributo, array $total): array
+    {
         $linhas = [];
         preg_match_all('/<tr[^>]*>(.*?)<\/tr>/s', $html, $trs);
         foreach ($trs[1] as $tr) {
-            if (! str_contains($tr, 'headers="EXERCICIO"')) {
+            if (preg_match('/<td[^>]*headers="(?:[^"]*\s)?'.preg_quote($exercicio, '/').'(?:\s[^"]*)?"/', $tr) !== 1) {
                 continue;
             }
             $celula = function (array $nomes) use ($tr): string {
                 foreach ($nomes as $nome) {
-                    if (preg_match('/<td[^>]*headers="'.$nome.'"[^>]*>(.*?)<\/td>/su', $tr, $m) === 1) {
+                    if (preg_match('/<td[^>]*headers="(?:[^"]*\s)?'.preg_quote($nome, '/').'(?:\s[^"]*)?"[^>]*>(.*?)<\/td>/su', $tr, $m) === 1) {
                         return trim(html_entity_decode(strip_tags($m[1]), ENT_QUOTES | ENT_HTML5));
                     }
                 }
 
                 return '';
             };
-            $total = $celula(['TOTAL', 'VALOR_TOTAL', 'VLR_TOTAL']);
+            $valor = $celula($total);
             $linhas[] = [
-                'exercicio' => $celula(['EXERCICIO']),
-                'tributo' => $celula(['DES_TRIBUTO', 'TRIBUTO']),
-                'total' => (float) str_replace(['.', ','], ['', '.'], preg_replace('/[^\d.,]/', '', $total) ?? '0'),
+                'exercicio' => $celula([$exercicio]),
+                'tributo' => $celula($tributo),
+                'total' => (float) str_replace(['.', ','], ['', '.'], preg_replace('/[^\d.,]/', '', $valor) ?? '0'),
             ];
         }
 

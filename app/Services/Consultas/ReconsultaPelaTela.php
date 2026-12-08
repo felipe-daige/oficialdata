@@ -53,6 +53,7 @@ class ReconsultaPelaTela
         'parcela_codigo', 'cno', 'afericao', 'nire', 'registro', 'placa',
         'nome_busca', 'telefone', 'email',
         'imovel_logradouro', 'imovel_numero', 'imovel_cidade',
+        'imovel_prefeitura', 'inscricao_imobiliaria',
     ];
 
     /**

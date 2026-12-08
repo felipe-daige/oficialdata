@@ -125,3 +125,63 @@ it('nome, CPF e endereço do dono nunca saem do driver', function () {
         ->not->toContain('000.000.000-00')
         ->not->toContain('RUA EXEMPLO');
 });
+
+/*
+ * Casos-limite (08/12/2026). `iptu-sem` e `iptu-paginado` saem da página real (o quadro de débitos
+ * vazio fica igual ao quadro "Parcelas" da mesma página). As de dívida ativa COM débito são
+ * SINTÉTICAS, no padrão do relatório interativo do APEX (colunas `C<id>`): nenhuma foi vista ainda
+ * na origem, e por isso o leitor só aceita quando acha as colunas de exercício e de total.
+ */
+it('imóvel sem IPTU em aberto e sem dívida ativa sai "sem débito", não retry', function () {
+    fakePrescon(posLogin: 'iptu-sem.html');
+
+    $resp = (new PresconSituacaoProvider)->consultar('x', paramsPrescon());
+
+    expect($resp->status)->toBe('sucesso')
+        ->and($resp->raw['iptu_em_aberto'])->toBe([])
+        ->and($resp->raw['total_iptu'])->toBe(0.0)
+        ->and($resp->raw['divida_ativa'])->toBe([])
+        ->and($resp->raw['tem_debito'])->toBeFalse();
+});
+
+it('lê a dívida ativa do relatório interativo pelos títulos das colunas', function () {
+    fakePrescon(divida: 'divida-com.html');
+
+    $resp = (new PresconSituacaoProvider)->consultar('x', paramsPrescon());
+
+    expect($resp->status)->toBe('sucesso')
+        ->and($resp->raw['divida_ativa'])->toBe([
+            ['exercicio' => '2023', 'tributo' => '406 - IPTU', 'total' => 1234.56],
+            ['exercicio' => '2024', 'tributo' => '406 - IPTU', 'total' => 2000.0],
+        ])
+        ->and($resp->raw['total_divida'])->toBe(3234.56)
+        ->and($resp->raw['tem_debito'])->toBeTrue();
+});
+
+it('débito listado vale mais que a mensagem de "sem débitos" que sobrou no HTML', function () {
+    fakePrescon(posLogin: 'iptu-sem.html', divida: 'divida-com-msg-oculta.html');
+
+    $resp = (new PresconSituacaoProvider)->consultar('x', paramsPrescon());
+
+    expect($resp->status)->toBe('sucesso')
+        ->and($resp->raw['divida_ativa'])->toHaveCount(2)
+        ->and($resp->raw['tem_debito'])->toBeTrue();
+});
+
+it('lista com mais de uma página é retry, nunca total pela metade', function (string $posLogin, string $divida) {
+    fakePrescon(posLogin: $posLogin, divida: $divida);
+
+    $resp = (new PresconSituacaoProvider)->consultar('x', paramsPrescon());
+
+    expect($resp->status)->toBe('retry')
+        ->and($resp->raw)->not->toHaveKey('tem_debito');
+})->with([
+    'IPTU' => ['iptu-paginado.html', 'divida-sem.html'],
+    'dívida ativa' => ['iptu.html', 'divida-paginada.html'],
+]);
+
+it('dívida ativa listada em colunas que não sabemos ler é retry', function () {
+    fakePrescon(divida: 'divida-colunas.html');
+
+    expect((new PresconSituacaoProvider)->consultar('x', paramsPrescon())->status)->toBe('retry');
+});

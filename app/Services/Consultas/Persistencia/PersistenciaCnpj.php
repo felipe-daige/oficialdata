@@ -128,6 +128,10 @@ class PersistenciaCnpj
             // Endereço DIGITADO do imóvel (`avcb_imovel`): sem gravar aqui, o reteste de um captcha
             // recusado rodaria sem endereço e cairia em INDISPONÍVEL.
             'imovel_logradouro', 'imovel_numero', 'imovel_cidade',
+            // Cidade (chave da lista) e inscrição do IPTU: certidão de IPTU e situação fiscal do
+            // imóvel. Fora daqui até 08/12/2026, o "Consultar novamente" voltava sem os dois e a nova
+            // tentativa depois de a prefeitura cair rodava sem inscrição (INDISPONÍVEL).
+            'imovel_prefeitura', 'inscricao_imobiliaria',
             // Identificadores de IMÓVEL. Ficaram de fora até 2026-08-21, quando o lote #354
             // (`registradores_matricula`, `605` de timeout) mostrou o preço: o resultado guardava
             // só `documento/nome/uf` do alvo, então "Pode pedir de novo quando quiser" significava

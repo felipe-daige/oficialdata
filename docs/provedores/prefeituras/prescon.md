@@ -25,9 +25,18 @@ e dívida ativa, sem fé pública). Classe `App\Services\Consultas\Providers\Pre
   ocultos vão com o checksum do `data-for` quando houver (`P0_TIP_CANAL_CIDADAO`).
 - 🔴 O rádio `P101_TIPO_INSCRICAO` chega SEM opções do servidor (a lista não carrega): no navegador
   o envio falha ("Erro no código PLSQL"). Mandar `I` direto no `p_json` funciona.
-- Página 3: relatório com `td headers="EXERCICIO|DES_TRIBUTO|...|TOTAL"` (IPTU do ano em aberto).
-- `GET f?p=1679:25:<sessão>:::25`: "Consulta Débitos em Dívida Ativa"; sem débito diz
-  "Não existem débitos pendentes!". Formato desconhecido = `retry`, nunca "sem débitos".
+- Página 3: relatório clássico com `td headers="EXERCICIO|DES_TRIBUTO|...|TOTAL"` (IPTU em aberto),
+  na região de título "Selecione o(s) Débito(s)...". O leitor lê só essa região: a página tem
+  outro relatório ("Parcelas") e um cabeçalho com paginação própria. Sem débito, o relatório não
+  desenha cabeçalho e mostra `<span class="nodatafound">dados não encontrados</span>` (igual ao
+  quadro "Parcelas" vazio da página real): lista vazia, não formato desconhecido.
+- `GET f?p=1679:25:<sessão>:::25`: "Consulta Débitos em Dívida Ativa", relatório INTERATIVO
+  (`a-IRR-table`); sem débito diz "Não existem débitos pendentes!". As colunas do interativo vêm
+  com id interno (`C<número>`): o leitor acha exercício, tributo e total pelo título da coluna, e
+  linha listada vale mais que a frase de "sem débitos". Sem coluna de exercício ou de total, ou
+  formato desconhecido = `retry`, nunca "sem débitos".
+- Relatório com próxima página (`apex.widget.report.paginate`, `data-pagination=`) = `retry`: ler
+  só a primeira daria total pela metade.
 - Inscrição inválida: volta à 101 com "O Nº da Inscrição Imobiliária está incorreta."
 - Inscrição sem os 18 dígitos nem sai da máquina: a fonte recusa antes de cobrar
   (`SituacaoFiscalImovelFonte::recusaDefinitiva`, desde 08/12/2026; antes ia à fila e gastava cota).
@@ -43,6 +52,8 @@ tela (lote 1331) e pelo endpoint (protocolos 1332 a 1334) em 08/12/2026.
 
 ## Pendente
 
-- Débito em dívida ativa real ainda não visto: o leitor da tabela da página 25 usa os mesmos
-  `headers` da página 3; se o formato for outro, a consulta dá `retry` até o leitor ser ajustado.
+- 🔴 Dois formatos ainda NÃO vistos na origem, só nas fixtures derivadas (`iptu-sem.html`, e as
+  `divida-com*.html` sintéticas no padrão do APEX): imóvel sem IPTU em aberto e débito em dívida
+  ativa. Se a origem vier diferente, a consulta dá `retry` (nunca "sem débitos") até o leitor ser
+  ajustado. Falta prova real com uma inscrição de cada caso.
 - Certidão de verdade em Itapecerica não existe online (pedido manual com documento).
