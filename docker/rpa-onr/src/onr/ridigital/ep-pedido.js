@@ -304,7 +304,9 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
     await page.evaluate(([campo, valor]) => { const e = document.getElementById(campo) ?? document.getElementsByName(campo)[0]; if (e) e.value = valor; }, [envio.campo, id]);
     const avancar = botaoAvancarEP(html);
     if (!avancar) { await guardar(chave, 'pagina2', html, avisos); throw layout('página 2 do e-Protocolo sem um único botão de avançar'); }
-    await comNavegacao(page, () => page.click(`#${avancar}`), 60000);
+    // O "Avançar" fica num <span style="display: none">: o site o aciona por script depois do envio
+    // (`$("#btnConfirmar").trigger("click")`), e clique de mouse em elemento escondido falha. Mesmo caminho do site.
+    await comNavegacao(page, () => page.evaluate(({ botao }) => { const b = document.getElementById(botao); if (!b) return false; b.click(); return true; }, { botao: avancar }), 60000);
     html = await page.content();
     let conf;
     try { conf = lerConfirmacaoEP(html); } catch (e) { await guardar(chave, 'pagina3', html, avisos); throw e; }
