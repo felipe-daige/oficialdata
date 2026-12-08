@@ -566,3 +566,17 @@ produção: 1 captcha do formulário e 2 da F5 (2Captcha, ~R$ 0,03). Recusa por 
 Os links "extrato de débitos" e "Dívida Ativa" da recusa levam ao login do SenhaWeb: sem login não
 há valores.
 
+## 2026-12-08: situação fiscal do imóvel em São Paulo, pelo endpoint (b4a53da6)
+
+Conta da casa (cota), token temporário `consultas:situacao-fiscal-imovel` apagado ao fim. Robô da
+certidão anônima, 2Captcha (~R$ 0,05 por consulta; o custo não entra em `provedor_custos`, lacuna
+que vem da certidão de SP).
+
+| Protocolo | SQL | Desfecho | Tempo |
+|---|---|---|---|
+| - | `001.071.0393-2` (dígito errado) | `602` antes de cobrar | - |
+| 1340 | `073.021.0210-4` (edital de leilão judicial) | `SUCESSO`, "Com débitos em aberto", totais `null`, `valores_debitos` com o aviso | 37 s |
+| 1341 | `001.071.0393-1` (anúncio público) | `SUCESSO`, "Sem débitos em aberto", R$ 0,00 | 69 s |
+
+Contexto do alvo com cidade e inscrição; nenhum PDF guardado pela situação. Card conferido claro e
+escuro, computador e celular (lote 1340).
