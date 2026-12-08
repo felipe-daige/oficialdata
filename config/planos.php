@@ -310,6 +310,11 @@ return [
     // Gratuito, sem cota ordinária — o que o plano vende é a TAXA de atacado do cartório, válida na
     // tela e na API, somada ao emolumento, com a execução por nossa conta.
     //
+    // 🔴 FORA DA VENDA desde 07/12/2026 (Felipe): a mensalidade ficava menor que o desconto que ela
+    // liberava a partir de poucos atos. No lugar entrou o desconto por volume no mês
+    // (`onr.faixas_volume` e `api.faixas_volume`). O plano fica inativo no catálogo e esta config
+    // segue só para a assinatura existente (conta 140), até a fase 2 apagar o código.
+    //
     // Novas assinaturas: R$ 197/mês, sem crédito de volta. Taxas iguais às do Escritório e
     // inferiores às do Profissional (4/5/7). Cartório não consome cota em nenhum dos planos.
     // O avulso da API é a âncora: desde 25/11/2026 (Felipe) é a taxa da tela do Gratuito,

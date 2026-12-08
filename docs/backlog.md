@@ -2351,3 +2351,5 @@ tags: [backlog]
 - [x] 2026-12-07 — Relatórios e certidões reúne a busca, o filtro de equipe e os documentos por situação em /app/pedidos.
 
 - [x] 2026-12-07 — /app/relatorios abre o formulário de criação em painel e recebe os links antigos de /app/pedidos.
+
+- [ ] 2026-12-07 — Fase 2 do desconto por volume: decidir a conta 140 (Caio, Integrador R$ 97), liberar a API dela à mão se seguir, e apagar o código do plano Integrador (`docs/plataforma/api/README.md`, 07/12/2026).

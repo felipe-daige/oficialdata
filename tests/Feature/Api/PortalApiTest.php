@@ -77,7 +77,8 @@ it('a documentação do portal mantém referência guia e contratos dentro do lo
     $this->get('https://api.oficialdata.com.br/documentacao')->assertOk()
         ->assertSee('href="https://api.oficialdata.com.br/documentacao/guia"', false)
         ->assertSee('href="https://api.oficialdata.com.br/documentacao/visualizacao-matricula"', false)
-        ->assertSee('Assinante');
+        // Desde 07/12/2026 o índice mostra a escada de volume (Padrão e Atacado), não o assinante.
+        ->assertSee('Atacado')->assertDontSee('Assinante');
     $this->get('https://api.oficialdata.com.br/documentacao/nao-existe')->assertNotFound();
     // Documentação pública e API Bearer continuam independentes da sessão do painel.
     $this->get('https://api.oficialdata.com.br/docs')->assertOk()->assertDontSee('portal-sidebar', false);
