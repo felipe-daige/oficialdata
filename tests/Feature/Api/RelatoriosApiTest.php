@@ -8,6 +8,8 @@ use App\Services\Accounts\AccountService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Api\TokenApiService;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte;
+use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\SaldoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -342,4 +344,101 @@ it('inquilino sem aceite, sem aluguel ou com fiador incompleto responde 422 sem 
     $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(['fiador' => ['documento' => Tests\Support\FiadorTeste::FIADOR, 'nome' => 'JOAO']]), hRelatorios($t))->assertStatus(422);
     $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(['documento' => '12345678900']), hRelatorios($t))->assertStatus(422);
     expect(RelatorioPedido::count())->toBe(0);
+});
+
+/* Kit da escritura pela API (modo=escritura do relatório do imóvel). Cartório e catálogo falsos. */
+
+/** Núcleo do kit disponível em SP e a certidão de inteiro teor cotada em `$inteiro`. */
+function kitApi(float $inteiro = 76.98, ?string $bloqueio = null): void
+{
+    // SP aceso de laboratório: em produção a cível do TJSP exige gênero e RG, que o kit não pede.
+    config(['advocacia.requisitos_pf.certidao_tjsp_civel' => ['nome'], 'advocacia.requisitos_pf_alternativos.certidao_tjsp_civel' => []]);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['registradores_certidao', 'certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos']);
+    $cat->shouldReceive('aceitaTipo')->andReturn(true);
+    $cat->shouldReceive('fonteDe')->andReturn(null);
+    $cat->shouldReceive('precificar')->andReturnUsing(fn () => ['precos' => [], 'total' => 0.0, 'bruto' => 0.0, 'desconto_reais' => 0.0, 'kit' => null]);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+    $certidao = Mockery::mock(RegistradoresCertidaoFonte::class);
+    $certidao->shouldReceive('contextoPedido')->andReturn(['preco' => ['emolumento' => $inteiro]]);
+    $certidao->shouldReceive('motivoVendaBloqueada')->andReturn($bloqueio);
+    $onus = Mockery::mock(RegistradoresCertidaoTipoFonte::class);
+    $onus->shouldReceive('contextoPedido')->andReturn([]);
+    $registry = Mockery::mock(FonteRegistry::class)->makePartial();
+    $registry->shouldReceive('get')->with('registradores_certidao')->andReturn($certidao);
+    $registry->shouldReceive('get')->with('registradores_certidao_onus')->andReturn($onus);
+    app()->instance(FonteRegistry::class, $registry);
+}
+
+function corpoKit(array $s = []): array
+{
+    return corpoImovel(array_replace(['modo' => 'escritura', 'referencia' => 'ficha-kit-1',
+        'imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'São Paulo', 'uf' => 'SP']], $s));
+}
+
+it('orçamento do kit responde 99 mais cartório', function () {
+    kitApi();
+    [, , $t] = contaRelatorios();
+
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoKit(), hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.nosso', 99.0)->assertJsonPath('data.0.emolumento', 76.98)
+        ->assertJsonPath('data.0.total', 175.98)->assertJsonPath('data.0.liberado', true);
+    // O vendedor pode dizer onde mora: a API aceita a UF do domicílio dele.
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoKit(['vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'uf' => 'RJ']]]), hRelatorios($t))
+        ->assertOk();
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoKit(['vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'uf' => 'XX']]]), hRelatorios($t))
+        ->assertStatus(422);
+});
+
+it('kit em estado apagado responde 422 com a frase', function () {
+    kitApi();
+    [, , $t] = contaRelatorios();
+
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoKit(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']]), hRelatorios($t))
+        ->assertStatus(422)->assertJsonPath('errors.0', 'Ainda não emitimos o kit da escritura neste estado.');
+    $this->postJson('/v1/relatorios/relatorio-imovel', corpoKit(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']]), hRelatorios($t))
+        ->assertStatus(422);
+    expect(RelatorioPedido::count())->toBe(0);
+});
+
+it('bloqueio do kit vem da certidão de inteiro teor, não da matrícula', function () {
+    kitApi(bloqueio: 'Este cartório já tem um pedido em andamento.');
+    [, , $t] = contaRelatorios();
+
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoKit(), hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.liberado', false)->assertJsonPath('data.0.motivo', 'Este cartório já tem um pedido em andamento.');
+});
+
+it('opções trazem o mapa do kit', function () {
+    kitApi();
+    [, , $t] = contaRelatorios();
+    $r = $this->getJson('/v1/relatorios/opcoes', hRelatorios($t))->assertOk();
+
+    expect($r->json('data.0.escritura_ufs.SP.acesa'))->toBeTrue()
+        ->and($r->json('data.0.escritura_ufs.MS.acesa'))->toBeFalse()
+        ->and($r->json('data.0.escritura_ufs.SP.vem'))->toContain('Certidão de inteiro teor da matrícula');
+});
+
+it('kit pronto traz a lista de documentos sem caminho de arquivo', function () {
+    kitApi();
+    [, , $t] = contaRelatorios();
+    $id = (int) $this->postJson('/v1/relatorios/relatorio-imovel', corpoKit(), hRelatorios($t))->assertStatus(202)->json('data.0.protocolo');
+    $p = RelatorioPedido::find($id);
+    expect(data_get($p->composicao, 'opcoes.modo'))->toBe('escritura');
+    $p->update(['status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'arquivos/1/kit-escritura-1.pdf', 'semaforo' => null, 'paginas' => 9, 'achados' => [
+        'documentos' => [
+            ['chave' => 'registradores_certidao', 'documento' => 'Certidão de inteiro teor da matrícula', 'orgao' => '4º Registro de Imóveis de São Paulo/SP',
+                'pessoa' => null, 'emissao' => '07/12/2026', 'resultado' => 'Com fé pública', 'emitida' => true, 'orientacao' => null, 'path' => 'comprovantes/1/x.pdf'],
+            ['chave' => 'protestos', 'documento' => 'Consulta nacional de protestos', 'orgao' => 'CENPROT', 'pessoa' => 'MARIA DA SILVA',
+                'emissao' => '07/12/2026', 'resultado' => 'Nada consta', 'emitida' => true, 'orientacao' => null],
+        ],
+        'conferencia' => null,
+    ]]);
+
+    $resultado = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado');
+    expect($resultado['documentos'])->toHaveCount(2)
+        ->and($resultado['documentos'][0]['documento'])->toBe('Certidão de inteiro teor da matrícula')
+        ->and($resultado['documentos'][0])->not->toHaveKey('path')
+        ->and($resultado)->not->toHaveKey('semaforo')
+        ->and($resultado['paginas'])->toBe(9);
 });

@@ -93,6 +93,17 @@ return [
             'vendedor_extra' => (float) env('RELATORIOS_IMOVEL_VENDEDOR_EXTRA', 29.00),
             // "Pronto para anunciar": versão leve, sem extra por dono (Felipe, 01/12/2026).
             'anunciar' => (float) env('RELATORIOS_IMOVEL_ANUNCIAR_PRECO', 59.00),
+            // Kit da escritura (Felipe, 07/12/2026): R$ 99 + cartório; vendedor extra pelo `vendedor_extra`.
+            'escritura' => (float) env('RELATORIOS_IMOVEL_ESCRITURA_PRECO', 99.00),
+        ],
+        // Kit da escritura: o inteiro teor leva ~4 h úteis no portal. Enquanto estiver em emissão, o
+        // pedido espera até este teto antes de ir para a conferência.
+        'escritura' => [
+            'timeout_documento_horas' => (int) env('RELATORIOS_IMOVEL_ESCRITURA_TIMEOUT_HORAS', 72),
+            // Ônus no kit: desligado até existir devolução do emolumento do ônus por ato (ônus recusado
+            // sem pagar, custo pago fora do teto da compensação e conferência). Sem esta chave, o kit
+            // passaria a vender o ônus sozinho no dia em que o catálogo o liberasse.
+            'onus' => false,
         ],
         'vendedores_extra_max' => 3,
         'donos_anteriores_anos' => 5,
@@ -102,6 +113,7 @@ return [
         'finalidade_padrao' => 'Análise para compra de imóvel (due diligence imobiliária)',
         // Modo `anunciar`: quem pede é o dono (ou autorizado), não um comprador.
         'finalidade_anunciar' => 'Análise para anunciar imóvel à venda',
+        'finalidade_escritura' => 'Documentos para a escritura de compra e venda de imóvel',
         // Certidões que a escritura e o banco pedem do vendedor e que a composição do R1 Essencial
         // só traz para PJ: estadual (dívida ativa do estado alcança a venda, CTN art. 185),
         // criminal federal e CEAT do TRT da UF do imóvel. Rodam no lote da UF do imóvel.

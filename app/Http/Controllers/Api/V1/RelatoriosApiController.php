@@ -9,6 +9,7 @@ use App\Services\Api\RelatoriosApi;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
 use App\Services\Relatorios\ComposicaoBens;
 use App\Services\Relatorios\ComposicaoEssencial;
+use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\ExecutarFiadorLocacao;
 use App\Support\Api\EscoposApi;
 use App\Support\Api\RespostaApi;
@@ -92,12 +93,16 @@ class RelatoriosApiController extends Controller
         return Storage::disk('local')->response($p->arquivo_path, "relatorio-{$p->id}.pdf", ['Content-Type' => 'application/pdf']);
     }
 
-    /** O que o parceiro precisa para montar o formulário dele: cidades com IPTU e preço por estado. */
-    public function opcoes(Request $request, ComposicaoBens $bens): JsonResponse
+    /**
+     * O que o parceiro precisa para montar o formulário dele: cidades com IPTU, preço por estado e o
+     * mapa do kit da escritura (por UF: acesa, o que vem e o que não vem agora).
+     */
+    public function opcoes(Request $request, ComposicaoBens $bens, ComposicaoImovel $imovel): JsonResponse
     {
         return $this->porta($request) ?? RespostaApi::sucessoSemCobranca([[
             'cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
             'precos_por_uf' => $bens->precosPorUf($this->conta()->owner),
+            'escritura_ufs' => $imovel->mapaEscritura(),
         ]], $request);
     }
 
@@ -137,6 +142,9 @@ class RelatoriosApiController extends Controller
                 'garantia' => $p->tipo === 'inquilino' ? data_get($p->achados, 'garantia') : null,
                 'termometro' => data_get($p->achados, 'termometro'),
                 'iptu_negativa' => data_get($p->achados, 'iptu_negativa'),
+                // Kit da escritura: o checklist da capa. O caminho do arquivo no disco nunca sai daqui.
+                'documentos' => data_get($p->composicao, 'opcoes.modo') === 'escritura'
+                    ? array_values(array_map(fn ($d) => array_diff_key((array) $d, ['path' => true]), (array) data_get($p->achados, 'documentos', []))) : null,
                 'paginas' => $p->paginas,
             ], fn ($v) => $v !== null) : null,
         ];
@@ -207,7 +215,7 @@ class RelatoriosApiController extends Controller
             'ufs' => ['required', 'array', 'min:1', 'max:27'],
             'ufs.*' => ['required', Rule::in(ComposicaoEssencial::UFS)],
         ] : [
-            'modo' => ['required', Rule::in(['compra', 'anunciar'])],
+            'modo' => ['required', Rule::in(ComposicaoImovel::MODOS)],
             'imovel.matricula' => ['required', 'string', 'max:30'],
             'imovel.cartorio' => ['required', 'string', 'max:10'],
             'imovel.municipio' => ['required', 'string', 'max:100'],
@@ -216,6 +224,8 @@ class RelatoriosApiController extends Controller
             'vendedores.*.documento' => ['required', 'string', 'max:20'],
             'vendedores.*.nome' => ['required', 'string', 'min:3', 'max:200'],
             'vendedores.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            // Kit da escritura: UF do domicílio, quando difere da do imóvel (certidão cível do TJ de lá).
+            'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
             'iptu_prefeitura' => ['nullable', 'string', 'max:60'],
             'iptu_inscricao' => ['nullable', 'string', 'max:40'],
         ]));

@@ -7,7 +7,7 @@ tags: [plataforma, api, relatorios, ficha-do-imovel]
 
 # Relatórios pela API
 
-Os relatórios prontos (R2 "Posso comprar?", R2 "Pronto para anunciar" e R3 "Busca de bens") para
+Os relatórios prontos (R2 "Posso comprar?", R2 "Pronto para anunciar", Kit da escritura e R3 "Busca de bens") para
 parceiro. Nasceu para a Ficha do Imóvel, que passa a ter banco e servidor próprios e só fala com a
 OficialData por aqui. Código: `RelatoriosApiController`, `RelatoriosApi`, `config/api.php` (`relatorios`).
 
@@ -26,14 +26,15 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 
 | Rota | O que faz | Cobra |
 |---|---|---|
-| `GET /v1/relatorios/opcoes` | cidades com IPTU e preço por estado da busca de bens | não |
+| `GET /v1/relatorios/opcoes` | cidades com IPTU, preço por estado da busca de bens e `escritura_ufs` (mapa do kit da escritura) | não |
 | `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
 | `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
-| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
+| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
 | `GET /v1/relatorios/{protocolo}/documento` | o PDF arquivado | não |
 
-Imóvel: `modo` (`compra` ou `anunciar`), `imovel{matricula,cartorio,municipio,uf}`,
-`vendedores[]{documento,nome,nascimento?}`, `iptu_prefeitura?`, `iptu_inscricao?`.
+Imóvel: `modo` (`compra`, `anunciar` ou `escritura`), `imovel{matricula,cartorio,municipio,uf}`,
+`vendedores[]{documento,nome,nascimento?,uf?}`, `iptu_prefeitura?`, `iptu_inscricao?`. `uf` do vendedor é o
+domicílio dele e só pesa no kit da escritura.
 Bens: `documento`, `nome`, `finalidade`, `ufs[]`.
 Inquilino (R4, "Posso alugar?"): `documento`, `nome?`, `uf`, `aluguel`, `aceite` (só no pedido), `finalidade?`
 (padrão `relatorios.inquilino.finalidade_padrao`) e `fiador?{documento,nome,nascimento?,imovel{matricula,cartorio,municipio,uf}}`.
@@ -64,6 +65,34 @@ dado inválido, venda travada ou teto do dia.
   (a Ficha) pedem com fiador; as outras recebem `422` "O relatório com fiador ainda não está à venda.".
   O PDF do R4 com `marca` leva a marca e o número da Ficha, e o fiador em conferência fala do e-mail do
   pedido em vez de saldo.
+
+## Kit da escritura (07/12/2026)
+
+`modo=escritura` no relatório do imóvel: a pasta de documentos para levar ao tabelião, sem análise de
+risco. R$ 99 (`relatorios.imovel.precos.escritura`) + R$ 29 por vendedor extra (até 4) + o emolumento da
+certidão de inteiro teor, cotado pela `registradores_certidao`. O ônus fica fora mesmo liberado no catálogo
+enquanto `relatorios.imovel.escritura.onus` estiver `false`: falta devolver o emolumento do ônus por ato.
+Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura`, `mapaEscritura`).
+
+- **`escritura_ufs`** em `opcoes`: por UF, `acesa`, `vem[]` e `nao_vem_agora[]` (rótulos prontos para a
+  tela). UF acesa é a que tem inteiro teor, a certidão cível do TJ, Justiça Federal, CNDT e protestos
+  disponíveis hoje; acende sozinha quando a cobertura chega. É de onde a Ficha desenha o mapa.
+  A cível do TJ só conta se sair com nome, CPF e nascimento do vendedor (`DADOS_VENDEDOR_KIT`): a do
+  TJSP exige gênero e RG ou CIN, e AL, RS, BA e GO pedem outros dados, então esses estados ficam
+  apagados até o pedido levar esses campos.
+- UF apagada: `422` "Ainda não emitimos o kit da escritura neste estado.". Vendedor CNPJ, enquanto a CND
+  federal não estiver disponível: `422` "Vendedor empresa ainda não entra no kit da escritura.".
+- Duplicata e caixa do ONR são as da certidão de inteiro teor (`motivoVendaBloqueada` da
+  `registradores_certidao`), no orçamento e no pedido.
+- Pronto: `resultado.documentos[]` com `chave`, `documento`, `orgao`, `pessoa`, `emissao`, `resultado`,
+  `emitida` e `orientacao` (onde pedir o que não saiu). O caminho do arquivo no disco nunca sai.
+  `emitida` só é verdadeiro com o PDF na pasta: certidão que respondeu mas cujo arquivo sumiu sai "Não
+  emitida" e o bloco dela é compensado (`composicao.sem_pdf`). Sem o inteiro teor na pasta (arquivo ou
+  cópia sem o requerente) não sai kit: o job tenta de novo e, na falha definitiva, devolve tudo.
+  A leitura da matrícula no kit não é cobrada, então leitura que falha não gera devolução.
+- Prazo: o inteiro teor leva horas úteis; enquanto está em emissão o kit espera, até 72 h
+  (`relatorios.imovel.escritura.timeout_documento_horas`). Depois, como no R2: cartório pago fica em
+  conferência (`em_conferencia`); recusa sem pagamento falha e devolve tudo.
 
 ## Documentos do ONR (03/12/2026)
 
@@ -164,6 +193,8 @@ do rol da cidade, até 30).
 
 ## Log
 
+- 2026-12-07: kit da escritura (`modo=escritura`, `vendedores[].uf`, `escritura_ufs` em `opcoes`,
+  `resultado.documentos`). Nenhum pedido real ainda: o primeiro pago é do Felipe.
 - 2026-12-07: `certidao-iptu` nos documentos, para a Ficha vender a certidão de IPTU avulsa a R$ 7,90.
 
 - 2026-12-07: `devolvido_cartorio` no status. A Ficha aplicava o desconto do plano também ao cartório

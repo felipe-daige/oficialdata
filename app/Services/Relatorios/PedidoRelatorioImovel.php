@@ -25,6 +25,12 @@ use Illuminate\Support\Facades\DB;
  */
 class PedidoRelatorioImovel
 {
+    public const SEM_COTACAO_ESCRITURA = 'Não conseguimos cotar a certidão de inteiro teor deste cartório. Confira o número do cartório, o município e a UF.';
+
+    public const ESTADO_FORA_ESCRITURA = 'Ainda não emitimos o kit da escritura neste estado.';
+
+    public const PJ_FORA_ESCRITURA = 'Vendedor empresa ainda não entra no kit da escritura.';
+
     public const SEM_COTACAO = 'Não conseguimos cotar a matrícula deste cartório. Confira o número do cartório, o município e a UF, ou use uma matrícula que você já comprou.';
 
     public function __construct(
@@ -82,7 +88,8 @@ class PedidoRelatorioImovel
         $acervo = null;
         $imovel = array_map(fn ($v) => trim((string) $v), (array) ($dados['imovel'] ?? []));
 
-        if (! empty($dados['acervo_resultado_id'])) {
+        // O kit pede inteiro teor novo: a escritura exige certidão recente, então o acervo não entra.
+        if (! empty($dados['acervo_resultado_id']) && $modo !== 'escritura') {
             $resultado = ConsultaResultado::with('lote')->find((int) $dados['acervo_resultado_id']);
             $doc = $resultado !== null && (int) $resultado->lote?->user_id === (int) $owner->id
                 ? LeituraMatriculaService::documentoDoResultado($resultado) : null;
@@ -109,15 +116,34 @@ class PedidoRelatorioImovel
         if (! in_array($imovel['uf'] ?? '', ComposicaoEssencial::UFS, true)) {
             throw new \RuntimeException('Informe a UF do imóvel.');
         }
+        if ($modo === 'escritura') {
+            if (! $this->composicao->escrituraAcesa($imovel['uf'], 'PF')) {
+                throw new \RuntimeException(self::ESTADO_FORA_ESCRITURA);
+            }
+            foreach ($vendedores as $v) {
+                if ($v['tipo_pessoa'] === 'PJ' && ! $this->composicao->escrituraAcesa($imovel['uf'], 'PJ')) {
+                    throw new \RuntimeException(self::PJ_FORA_ESCRITURA);
+                }
+            }
+        }
 
         $sql = preg_replace('/\D/', '', (string) ($dados['sql'] ?? '')) ?: null;
         // O SQL só é pedido na tela para imóvel em São Paulo capital: informado = imóvel na capital.
-        $prefeitura = $sql !== null && $this->composicao->prefeitura($imovel['uf'], 'São Paulo', $sql) !== [];
+        // O bloco da prefeitura de SP (pelo SQL) é análise do R2; o kit leva só a certidão de IPTU.
+        $prefeitura = $modo !== 'escritura' && $sql !== null && $this->composicao->prefeitura($imovel['uf'], 'São Paulo', $sql) !== [];
         // Antes do débito: inscrição fora do formato da cidade escolhida recusa o pedido inteiro.
         $iptu = $this->iptu($dados, $imovel['uf'], $sql);
 
         $emolumento = 0.0;
-        if ($acervo === null) {
+        $onus = false;
+        if ($modo === 'escritura') {
+            $cartorio = $this->emolumentoEscritura($imovel);
+            if ($cartorio === null) {
+                throw new \RuntimeException(self::SEM_COTACAO_ESCRITURA);
+            }
+            $onus = $cartorio['onus'] !== null;
+            $emolumento = round($cartorio['inteiro_teor'] + (float) $cartorio['onus'], 2);
+        } elseif ($acervo === null) {
             $emolumento = $this->emolumento($imovel);
             if ($emolumento === null) {
                 throw new \RuntimeException(self::SEM_COTACAO);
@@ -126,6 +152,7 @@ class PedidoRelatorioImovel
 
         return [
             'modo' => $modo,
+            'onus' => $onus,
             'vendedores' => $vendedores,
             'imovel' => $imovel,
             'sql' => $sql,
@@ -164,11 +191,14 @@ class PedidoRelatorioImovel
         }
 
         if ($orc['acervo'] === null) {
-            if (! $isento && ExigeDeposito::bloqueada('registradores_matricula', (int) $owner->id)) {
+            $chaveDocumento = $orc['modo'] === 'escritura' ? 'registradores_certidao' : 'registradores_matricula';
+            if (! $isento && ExigeDeposito::bloqueada($chaveDocumento, (int) $owner->id)) {
                 throw new \RuntimeException(ExigeDeposito::MOTIVO);
             }
             // Duplicata na nossa conta PJ (pode ser de OUTRO cliente) e caixa do ONR: antes do débito.
-            $motivo = $this->fonteMatricula()?->motivoVendaBloqueada($this->alvoImovel($orc['imovel']) + ['user_id' => $owner->id]);
+            $fonteDocumento = $orc['modo'] === 'escritura' ? $this->registry->get('registradores_certidao') : $this->fonteMatricula();
+            $motivo = $fonteDocumento !== null && method_exists($fonteDocumento, 'motivoVendaBloqueada')
+                ? $fonteDocumento->motivoVendaBloqueada($this->alvoImovel($orc['imovel']) + ['user_id' => $owner->id]) : null;
             if ($motivo !== null) {
                 throw new \RuntimeException($motivo);
             }
@@ -179,7 +209,11 @@ class PedidoRelatorioImovel
             throw new \RuntimeException('saldo_insuficiente');
         }
 
-        $finalidade = (string) config($orc['modo'] === 'anunciar' ? 'relatorios.imovel.finalidade_anunciar' : 'relatorios.imovel.finalidade_padrao');
+        $finalidade = (string) config(match ($orc['modo']) {
+            'anunciar' => 'relatorios.imovel.finalidade_anunciar',
+            'escritura' => 'relatorios.imovel.finalidade_escritura',
+            default => 'relatorios.imovel.finalidade_padrao',
+        });
         $pedido = DB::transaction(function () use ($owner, $ator, $orc, $primeiro, $preco, $finalidade, $isento, $referencia) {
             $pedido = RelatorioPedido::create([
                 'user_id' => $owner->id,
@@ -198,6 +232,7 @@ class PedidoRelatorioImovel
                     'nascimento_iso' => $primeiro['nascimento']]),
                 'composicao' => RelatorioPedidoService::marcasParceiro($isento, $referencia) + ['cobertura_prometida' => $orc['cobertura_prometida'], 'preco' => $preco, 'opcoes' => [
                     'modo' => $orc['modo'],
+                    'onus' => $orc['onus'],
                     'imovel' => $orc['imovel'],
                     'sql' => $orc['sql'],
                     'prefeitura' => $orc['prefeitura'],
@@ -212,7 +247,7 @@ class PedidoRelatorioImovel
             ]);
 
             $debito = $isento ? null : $this->saldo->debitar($owner, $preco['total'], RelatorioPedidoService::TIPO_LANCAMENTO,
-                ($orc['modo'] === 'anunciar' ? 'Relatório Pronto para anunciar' : 'Relatório Compra de imóvel').' · matrícula '.$orc['imovel']['matricula'].' · '.$pedido->documentoFormatado()
+                self::rotulo($orc['modo']).' · matrícula '.$orc['imovel']['matricula'].' · '.$pedido->documentoFormatado()
                 .($preco['emolumento'] > 0 ? ' · inclui emolumento R$ '.number_format($preco['emolumento'], 2, ',', '.') : ''),
                 // 🔴 Crédito de campanha (o do plano da Ficha) nunca paga o cartório.
                 parcelaSemCortesia: (float) $preco['emolumento']);
@@ -310,6 +345,51 @@ class PedidoRelatorioImovel
         $valor = $fonte->contextoPedido($this->alvoImovel($imovel))['preco']['emolumento'] ?? null;
 
         return $valor === null ? null : round((float) $valor, 2);
+    }
+
+    /** O nome do pedido no extrato. */
+    public static function rotulo(string $modo): string
+    {
+        return match ($modo) {
+            'anunciar' => 'Relatório Pronto para anunciar',
+            'escritura' => 'Kit da escritura',
+            default => 'Relatório Compra de imóvel',
+        };
+    }
+
+    /**
+     * Kit da escritura: emolumento cotado do inteiro teor e, se o catálogo libera o ônus, do ônus.
+     * Ônus sem cotação fica fora do pedido (`onus = null`): rodar sem cotar pagaria cartório sem cobrar.
+     *
+     * @return array{inteiro_teor: float, onus: ?float}|null null sem cotação do inteiro teor
+     */
+    public function emolumentoEscritura(array $imovel): ?array
+    {
+        $alvo = $this->alvoImovel($imovel);
+        $inteiro = $this->emolumentoDe('registradores_certidao', $alvo);
+        if ($inteiro === null) {
+            return null;
+        }
+        $onus = in_array('registradores_certidao_onus', $this->composicao->imovelEscritura(), true)
+            ? $this->emolumentoDe('registradores_certidao_onus', $alvo) : null;
+
+        return ['inteiro_teor' => $inteiro, 'onus' => $onus];
+    }
+
+    private function emolumentoDe(string $chave, array $alvo): ?float
+    {
+        $fonte = $this->registry->get($chave);
+        if ($fonte === null || ! method_exists($fonte, 'contextoPedido')) {
+            return null;
+        }
+        try {
+            $valor = $fonte->contextoPedido($alvo)['preco']['emolumento'] ?? null;
+        } catch (\Throwable $e) {
+            report($e);
+            $valor = null;
+        }
+
+        return $valor === null || (float) $valor <= 0 ? null : round((float) $valor, 2);
     }
 
     /** @return array<string,string> os 4 campos que a `registradores_matricula` lê do alvo */
