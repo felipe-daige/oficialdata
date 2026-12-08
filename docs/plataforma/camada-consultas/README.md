@@ -1,9 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-08
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
+
+## Cota diária de consultas — 08/12/2026
+
+A escada ganha cota de consultas POR DIA (10/25/75/175), excedente de R$ 0,50 na tela, revenda pelo
+preço do Gratuito e atos de cartório sem taxa no Escritório (3) e no Comercial (8), atrás da flag
+`planos.cota_diaria.ativa`, desligada. Contrato, grade e passos para ligar: [cota-diaria.md](cota-diaria.md).
+
+Log: 08/12/2026 — Implementado atrás da flag, com vigia `planos:vigiar-cota-diaria`.
 
 ## Dompdf que falha deixa o worker sem `pcre.jit` — 30/11/2026
 
