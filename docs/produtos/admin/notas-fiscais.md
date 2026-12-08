@@ -87,4 +87,4 @@ próprio cliente, retenções federais acima do limite.
 ## Log
 
 - 08/12/2026 — Tela implementada (PR claude/notas-fiscais-admin): lista de pagamentos com a nota, emissão com conferência do tomador, notas emitidas com PDF/XML e cancelamento.
-- 08/12/2026 — Desenho aprovado pelo Felipe (opção A: só emitir). Nota nº 1 emitida à mão para a Prognum (matriz), Asaas `inv_000025344157`.
+- 08/12/2026 — Desenho aprovado pelo Felipe (opção A: só emitir). Nota nº 1 emitida à mão para um cliente (matriz), Asaas `inv_000025344157`.

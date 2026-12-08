@@ -49,24 +49,24 @@ it('monta o taxes da nota a partir do config', function () {
 });
 
 it('avisa filial baixada e sugere a matriz', function () {
-    Http::fake(['minhareceita.org/36153963000253' => Http::response([
-        'razao_social' => 'PROGNUM INFORMATICA LTDA',
+    Http::fake(['minhareceita.org/11222333000262' => Http::response([
+        'razao_social' => 'EMPRESA FICTICIA LTDA',
         'descricao_situacao_cadastral' => 'BAIXADA',
-        'logradouro' => 'VICTOR CIVITA',
+        'logradouro' => 'RUA DAS FLORES',
         'numero' => '66',
-        'bairro' => 'BARRA DA TIJUCA',
-        'cep' => '22775040',
+        'bairro' => 'CENTRO',
+        'cep' => '01001000',
         'municipio' => 'RIO DE JANEIRO',
         'uf' => 'RJ',
     ])]);
 
-    $r = app(ConferenciaTomador::class)->conferir('36.153.963/0002-53');
+    $r = app(ConferenciaTomador::class)->conferir('11.222.333/0002-62');
 
     expect($r['tipo'])->toBe('cnpj')
         ->and($r['valido'])->toBeTrue()
         ->and($r['ativa'])->toBeFalse()
-        ->and($r['razao_social'])->toBe('PROGNUM INFORMATICA LTDA')
-        ->and($r['matriz_sugerida'])->toBe('36153963000172')
+        ->and($r['razao_social'])->toBe('EMPRESA FICTICIA LTDA')
+        ->and($r['matriz_sugerida'])->toBe('11222333000181')
         ->and($r['aviso'])->toContain('baixad');
 });
 
@@ -109,9 +109,9 @@ function pagamentoNfse(array $sobre = []): MercadoPagoPayment
  *
  * @param  array<string, list<array<string, mixed>>>  $notas
  */
-function fakeAsaasNfse(array $notas = [], ?Closure $criarNota = null): void
+function fakeAsaasNfse(array $notas = [], ?Closure $criarNota = null, array $tomadores = []): void
 {
-    Http::fake(function (\Illuminate\Http\Client\Request $r) use ($notas, $criarNota) {
+    Http::fake(function (\Illuminate\Http\Client\Request $r) use ($notas, $criarNota, $tomadores) {
         $url = parse_url($r->url());
         $caminho = $url['path'] ?? '';
         parse_str($url['query'] ?? '', $q);
@@ -122,9 +122,12 @@ function fakeAsaasNfse(array $notas = [], ?Closure $criarNota = null): void
                 'hasMore' => false,
             ]),
             $r->method() === 'GET' && $caminho === '/v3/customers/cus_pagador' => Http::response([
-                'id' => 'cus_pagador', 'name' => 'FILIAL BAIXADA LTDA', 'cpfCnpj' => '36153963000253', 'email' => 'pagador@exemplo.com',
+                'id' => 'cus_pagador', 'name' => 'FILIAL BAIXADA LTDA', 'cpfCnpj' => '11222333000262', 'email' => 'pagador@exemplo.com',
             ]),
-            $r->method() === 'GET' && $caminho === '/v3/customers' => Http::response(['data' => []]),
+            // Por documento o Asaas acha o cliente do CHECKOUT de outra conta: a nota não pode usá-lo.
+            $r->method() === 'GET' && $caminho === '/v3/customers' => Http::response(['data' => isset($q['externalReference'])
+                ? ($tomadores[$q['externalReference']] ?? [])
+                : [['id' => 'cus_checkout_outro', 'cpfCnpj' => $q['cpfCnpj'] ?? '', 'externalReference' => 'user:77']]]),
             $r->method() === 'POST' && $caminho === '/v3/customers' => Http::response(['id' => 'cus_novo'] + $r->data()),
             $r->method() === 'POST' && $caminho === '/v3/invoices' => $criarNota
                 ? $criarNota($r)
@@ -140,10 +143,10 @@ function fakeAsaasNfse(array $notas = [], ?Closure $criarNota = null): void
 function dadosEmissao(array $sobre = []): array
 {
     return array_replace([
-        'documento' => '36153963000172',
+        'documento' => '11222333000181',
         'nome' => 'MATRIZ ATIVA LTDA',
         'email' => 'financeiro@exemplo.com',
-        'endereco' => ['logradouro' => 'Rua Quinze de Novembro', 'numero' => '90', 'complemento' => 'Sala 1401', 'bairro' => 'Centro', 'cep' => '24020125'],
+        'endereco' => ['logradouro' => 'Rua das Acacias', 'numero' => '90', 'complemento' => 'Sala 1401', 'bairro' => 'Centro', 'cep' => '01002000'],
         'valor' => 100.0,
         'descricao' => config('nfse.descricao_padrao'),
         'observacoes' => 'Referente ao pagamento de R$ 100,00.',
@@ -159,7 +162,8 @@ it('emite para outro CNPJ sem mexer no cliente do pagamento', function () {
 
     expect($nota['status'])->toBe('SYNCHRONIZED');
     Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/customers')
-        && $r['cpfCnpj'] === '36153963000172' && $r['notificationDisabled'] === true);
+        && $r['cpfCnpj'] === '11222333000181' && $r['notificationDisabled'] === true
+        && $r['externalReference'] === 'nfse:tomador:11222333000181');
     Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/invoices')
         && $r['customer'] === 'cus_novo'
         && $r['externalReference'] === 'pagamento:'.$p->id
@@ -174,7 +178,7 @@ it('emite para o próprio pagador sem criar cliente', function () {
     $p = pagamentoNfse();
     fakeAsaasNfse();
 
-    app(EmissorNfse::class)->emitir($p, dadosEmissao(['documento' => '36.153.963/0002-53']), User::factory()->create(['is_admin' => true]));
+    app(EmissorNfse::class)->emitir($p, dadosEmissao(['documento' => '11.222.333/0002-62']), User::factory()->create(['is_admin' => true]));
 
     Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/invoices') && $r['customer'] === 'cus_pagador');
     Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/customers'));
@@ -268,7 +272,7 @@ it('abre o formulário com o tomador do pagamento', function () {
         ->get('/app/admin/notas-fiscais/emitir/'.$p->id)
         ->assertOk()
         ->assertSee('FILIAL BAIXADA LTDA')
-        ->assertSee('36.153.963/0002-53')
+        ->assertSee('11.222.333/0002-62')
         ->assertSee('01.05.01');
 });
 
@@ -276,7 +280,7 @@ it('confere o tomador pela tela', function () {
     Http::fake(['minhareceita.org/*' => Http::response(['razao_social' => 'X LTDA', 'descricao_situacao_cadastral' => 'ATIVA'])]);
 
     $this->actingAs(User::factory()->create(['is_admin' => true]))
-        ->postJson('/app/admin/notas-fiscais/conferir', ['documento' => '36153963000172'])
+        ->postJson('/app/admin/notas-fiscais/conferir', ['documento' => '11222333000181'])
         ->assertOk()
         ->assertJson(['ativa' => true, 'razao_social' => 'X LTDA']);
 });
@@ -303,4 +307,50 @@ it('recusa valor acima do pago', function () {
 
 it('tem o item no menu Comercial', function () {
     expect(\App\Support\AdminNav::grupos()['comercial']['filhos'])->toHaveKey('notas-fiscais');
+});
+
+it('reusa o tomador criado antes para nota', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse(tomadores: ['nfse:tomador:11222333000181' => [['id' => 'cus_tomador', 'externalReference' => 'nfse:tomador:11222333000181']]]);
+
+    app(EmissorNfse::class)->emitir($p, dadosEmissao(), User::factory()->create(['is_admin' => true]));
+
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/invoices') && $r['customer'] === 'cus_tomador');
+    Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/customers'));
+});
+
+it('checkout não usa cliente criado para nota fiscal', function () {
+    Http::fake(['*/v3/customers*' => Http::response(['data' => [
+        ['id' => 'cus_nfse', 'externalReference' => 'nfse:tomador:11222333000181'],
+        ['id' => 'cus_checkout', 'externalReference' => 'user:5'],
+    ]])]);
+
+    expect((new \App\Services\Asaas\AsaasClient('producao'))->clientePorDocumento('11222333000181')['id'])->toBe('cus_checkout');
+});
+
+it('recusa emissão enquanto outra do mesmo pagamento está em andamento', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse();
+    \Illuminate\Support\Facades\Cache::lock('nfse:pagamento:'.$p->id, 120)->get();
+
+    expect(fn () => app(EmissorNfse::class)->emitir($p, dadosEmissao(), User::factory()->create(['is_admin' => true])))
+        ->toThrow(EmissaoRecusada::class, 'em andamento');
+    Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/invoices'));
+});
+
+it('acha o pagador em pagamento de assinatura', function () {
+    // A cobrança de assinatura guarda a cobrança do Asaas direto no payload, sem o envelope `cobranca`.
+    $p = pagamentoNfse(['tipo' => 'subscription', 'payload' => ['id' => 'pay_ass', 'customer' => 'cus_pagador', 'value' => 100]]);
+    fakeAsaasNfse();
+
+    expect(app(EmissorNfse::class)->tomadorDoPagamento($p)['customer_id'])->toBe('cus_pagador');
+});
+
+it('ignora nota de outro pagamento se o filtro do Asaas falhar', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse(['pagamento:'.$p->id => [['id' => 'inv_outra', 'status' => 'AUTHORIZED', 'number' => '7', 'externalReference' => 'pagamento:999']]]);
+
+    $nota = app(EmissorNfse::class)->emitir($p, dadosEmissao(), User::factory()->create(['is_admin' => true]));
+
+    expect($nota['id'])->toBe('inv_1');
 });

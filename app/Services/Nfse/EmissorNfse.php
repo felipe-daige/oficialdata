@@ -6,9 +6,11 @@ use App\Models\MercadoPagoPayment;
 use App\Models\User;
 use App\Services\Admin\AdminAcaoService;
 use App\Services\Asaas\AsaasClient;
+use App\Services\Asaas\PrefixoReferencia;
 use App\Support\Documento;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * NFS-e sob pedido, uma por pagamento Asaas aprovado (docs/produtos/admin/notas-fiscais.md).
@@ -85,8 +87,10 @@ class EmissorNfse
     public function notaAtiva(MercadoPagoPayment $p): ?array
     {
         foreach ([$this->referencia($p), 'deposito:'.$p->id] as $referencia) {
-            $ativa = collect((array) ($this->asaas->notas(['externalReference' => $referencia])['data'] ?? []))
-                ->first(fn (array $n) => ! $this->inativa($n));
+            // Confere a referência de novo aqui: se o Asaas ignorar o filtro (já ignora em outra
+            // listagem), qualquer nota ativa bloquearia todos os pagamentos.
+            $ativa = collect((array) ($this->asaas->notas(['externalReference' => $referencia, 'limit' => 100])['data'] ?? []))
+                ->first(fn (array $n) => ($n['externalReference'] ?? null) === $referencia && ! $this->inativa($n));
             if ($ativa !== null) {
                 return $ativa;
             }
@@ -98,7 +102,8 @@ class EmissorNfse
     /** @return array{customer_id: ?string, nome: ?string, documento: ?string, email: ?string} */
     public function tomadorDoPagamento(MercadoPagoPayment $p): array
     {
-        $id = $p->payload['cobranca']['customer'] ?? null;
+        // Depósito guarda `{cobranca: …}`; cobrança de assinatura guarda a cobrança direto no payload.
+        $id = $p->payload['cobranca']['customer'] ?? $p->payload['customer'] ?? null;
         $cliente = is_string($id) && $id !== '' ? $this->asaas->cliente($id) : [];
 
         return [
@@ -125,6 +130,26 @@ class EmissorNfse
             throw new EmissaoRecusada('O valor da nota precisa ser maior que zero e até o valor pago.');
         }
 
+        // Dois envios ao mesmo tempo (duplo clique, aba duplicada) passariam os dois pela checagem de
+        // nota ativa antes de qualquer um criar a nota: o lock serializa por pagamento.
+        $lock = Cache::lock('nfse:pagamento:'.$p->id, 120);
+        if (! $lock->get()) {
+            throw new EmissaoRecusada('Já há uma emissão em andamento para este pagamento. Aguarde e recarregue.');
+        }
+
+        try {
+            return $this->emitirTravado($p, $dados, $admin, $valor);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    private function emitirTravado(MercadoPagoPayment $p, array $dados, User $admin, float $valor): array
+    {
         try {
             if ($existente = $this->notaAtiva($p)) {
                 throw new EmissaoRecusada('Este pagamento já tem a nota nº '.($existente['number'] ?? $existente['id']).'.');
@@ -194,7 +219,10 @@ class EmissorNfse
             return $pagador['customer_id'];
         }
 
-        $existente = $this->asaas->clientePorDocumento($documento);
+        // Só reusa tomador criado PARA NOTA. O cliente de checkout de outra conta com o mesmo
+        // documento não serve: a nota sairia com o nome e o e-mail dele, não os digitados.
+        $referencia = PrefixoReferencia::NFSE.'tomador:'.$documento;
+        $existente = $this->asaas->clientePorReferencia($referencia);
         if ($existente !== null) {
             return (string) $existente['id'];
         }
@@ -210,7 +238,7 @@ class EmissorNfse
             'addressNumber' => $endereco['numero'] ?? null,
             'complement' => $endereco['complemento'] ?? null,
             'province' => $endereco['bairro'] ?? null,
-            'externalReference' => 'nfse:tomador',
+            'externalReference' => $referencia,
             // A nota é entregue por nós; aviso automático do Asaas mandaria e-mail sem contexto.
             'notificationDisabled' => true,
         ], fn ($v) => $v !== null && $v !== ''))['id'];

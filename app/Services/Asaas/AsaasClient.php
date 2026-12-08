@@ -110,7 +110,13 @@ class AsaasClient
         // 🔴 O da Ficha fica de fora: lá qualquer visitante digita o CPF de outra pessoa com o próprio
         // e-mail, e o Asaas lista o mais novo primeiro. Sem o filtro, a fatura da conta da OficialData
         // iria para o e-mail do visitante.
-        return collect($r['data'] ?? [])->first(fn (array $c) => ! str_starts_with((string) ($c['externalReference'] ?? ''), PrefixoReferencia::FICHA));
+        // O tomador de nota fiscal (`nfse:`) também fica de fora: é cadastro do admin, sem aviso
+        // automático, com o nome digitado na nota. Cobrança de cliente nunca pode cair nele.
+        return collect($r['data'] ?? [])->first(function (array $c) {
+            $referencia = (string) ($c['externalReference'] ?? '');
+
+            return ! str_starts_with($referencia, PrefixoReferencia::FICHA) && ! str_starts_with($referencia, PrefixoReferencia::NFSE);
+        });
     }
 
     /**
