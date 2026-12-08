@@ -134,6 +134,12 @@ class RelatorioPedido extends Model
         foreach (array_keys(self::ETAPAS) as $etapa) {
             $ids = array_merge($ids, $this->lotesDa($etapa));
         }
+        // Vigia: as rodadas, a final e a matrícula da véspera (`vigia-*`) também são lotes do pedido.
+        foreach (array_keys((array) ($this->lotes ?? [])) as $etapa) {
+            if (str_starts_with((string) $etapa, 'vigia-')) {
+                $ids = array_merge($ids, $this->lotesDa((string) $etapa));
+            }
+        }
 
         return array_values(array_unique($ids));
     }

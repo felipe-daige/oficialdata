@@ -12,9 +12,11 @@ use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\ExecutarRelatorioImovel;
 use App\Services\Relatorios\LoteRelatorio;
+use App\Services\Relatorios\MontarRelatorioVigia;
 use App\Services\Relatorios\PedidoRelatorioImovel;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Storage;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -118,6 +120,38 @@ if (! function_exists('vigiaLotesFila')) {
         }
 
         return $pedido->fresh();
+    }
+}
+
+if (! function_exists('vigiaNaVespera')) {
+    /** Vigia iniciado em 08/12 com a matrícula do início arquivada e a base de atos com R-3. */
+    function vigiaNaVespera(User $dono, array $opcoes = []): RelatorioPedido
+    {
+        $pedido = vigiaIniciado($dono, vigiaRodadaDados([VIGIA_PROC_A]), $opcoes);
+        $inicio = "comprovantes/{$dono->id}/2026/12/matricula-inicio.pdf";
+        Storage::disk('local')->put($inicio, '%PDF-1.4 matricula inicio');
+        $comp = (array) $pedido->composicao;
+        $comp['documento'] = ['path' => $inicio, 'resultado_id' => 1, 'origem' => 'pedido'];
+        $comp['vigia']['base']['atos'] = ['R-3' => 'transmissao'];
+        $comp['vigia']['vistos']['atos'] = ['R-3' => 'transmissao'];
+        $pedido->update(['composicao' => $comp]);
+
+        return $pedido->fresh();
+    }
+
+    function vigiaMatriculaDados(User $dono): array
+    {
+        $path = "comprovantes/{$dono->id}/2026/12/matricula-vespera.pdf";
+        Storage::disk('local')->put($path, '%PDF-1.4 matricula vespera');
+
+        return ['registradores_matricula' => ['status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $path]];
+    }
+
+    function vigiaSemRequerente(): void
+    {
+        $sem = Mockery::mock(App\Services\Consultas\Cartorio\DocumentoSemRequerente::class);
+        $sem->shouldReceive('paraEntrega')->andReturnUsing(fn ($caminho) => $caminho);
+        app()->instance(App\Services\Consultas\Cartorio\DocumentoSemRequerente::class, $sem);
     }
 }
 
@@ -358,4 +392,142 @@ it('relatorios:vigiar acorda só o que venceu', function () {
 
     Bus::assertDispatchedTimes(GerarRelatorioJob::class, 1);
     Bus::assertDispatched(GerarRelatorioJob::class, fn ($j) => $j->pedidoId === $vencido->id);
+});
+
+// ── Task 5: véspera e relatório final ───────────────────────────────────────────────────────
+
+it('véspera com 7 dias de folga: pede a matrícula, ato novo vira alerta, PDF final pronto', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Storage::fake('local');
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    vigiaMatricula(30.00);
+    vigiaSemRequerente();
+    r2Leitor('concluida', ['proprietarios_atuais' => [], 'cadeia' => [['ato' => 'R-3'], ['ato' => 'R-4']],
+        'onus_vigentes' => [['ato' => 'AV-5']], 'onus_cancelados' => []]);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaNaVespera($dono);
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A]), vigiaMatriculaDados($dono)]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 10:01'));
+    $pedido = vigiaPassar($pedido, 8);
+
+    $v = (array) data_get($pedido->composicao, 'vigia');
+    $matricula = array_values(array_filter($v['alertas'], fn ($a) => $a['tipo'] === 'matricula'));
+    expect($pedido->status)->toBe(RelatorioPedido::STATUS_PRONTO)
+        ->and($pedido->arquivo_path)->toContain('vigia-escritura-')
+        ->and(Storage::disk('local')->exists($pedido->arquivo_path))->toBeTrue()
+        ->and(array_column($matricula, 'texto'))->toBe(['Matrícula: ato novo R-4 (transmissão) desde a primeira consulta.', 'Matrícula: ato novo AV-5 (ônus) desde a primeira consulta.'])
+        ->and($v['matricula']['situacao'])->toBe('ok')
+        ->and(end($v['rodadas']))->toMatchArray(['final' => true, 'situacao' => 'ok'])
+        ->and(data_get($pedido->achados, 'vigia.alertas'))->toHaveCount(2)
+        ->and((float) $dono->fresh()->credits)->toBe(0.0);
+    Bus::assertDispatched(EnviarAvisoWhatsappJob::class, fn ($j) => $j->aviso->chave === 'vigia-'.$pedido->id.'-final' && $j->aviso->arquivoPath === $pedido->arquivo_path);
+});
+
+it('sem folga de 7 dias: nenhuma matrícula na véspera, o relatório diz que vale a do início', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Storage::fake('local');
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    vigiaMatricula(30.00);
+    vigiaSemRequerente();
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaNaVespera($dono, ['escritura_em' => '2026-12-14', 'matricula_vespera' => false, 'emolumento_vespera' => 0.0]);
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-11 10:01'));
+    $pedido = vigiaPassar($pedido, 6);
+
+    expect($pedido->status)->toBe(RelatorioPedido::STATUS_PRONTO)
+        ->and(array_keys((array) $pedido->lotes))->not->toContain('vigia-matricula')
+        ->and(data_get($pedido->composicao, 'vigia.matricula.situacao'))->toBe('sem_vespera')
+        ->and(app(MontarRelatorioVigia::class)->dados($pedido)['matricula']['texto'])->toContain('vale a matrícula do início');
+});
+
+it('matrícula da véspera bloqueada por pedido vigente devolve o emolumento dela', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Storage::fake('local');
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    vigiaMatricula(30.00, ['Esta matrícula já foi pedida nesta plataforma em 20/12/2026.']);
+    vigiaSemRequerente();
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaNaVespera($dono);
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 10:01'));
+    $pedido = vigiaPassar($pedido, 6);
+
+    expect($pedido->status)->toBe(RelatorioPedido::STATUS_PRONTO)
+        ->and(data_get($pedido->composicao, 'vigia.matricula.situacao'))->toBe('bloqueada')
+        ->and((float) $dono->fresh()->credits)->toBe(30.0)
+        ->and($pedido->devolvidoCartorio())->toBe(30.0)
+        ->and(app(MontarRelatorioVigia::class)->dados($pedido)['matricula']['texto'])->toContain('voltou ao seu saldo');
+});
+
+it('cotação da véspera menor devolve a diferença', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Storage::fake('local');
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    vigiaMatricula(27.50);
+    vigiaSemRequerente();
+    r2Leitor('concluida', ['proprietarios_atuais' => [], 'cadeia' => [['ato' => 'R-3']], 'onus_vigentes' => [], 'onus_cancelados' => []]);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaNaVespera($dono);
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A]), vigiaMatriculaDados($dono)]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 10:01'));
+    $pedido = vigiaPassar($pedido, 8);
+
+    expect($pedido->status)->toBe(RelatorioPedido::STATUS_PRONTO)
+        ->and((float) $dono->fresh()->credits)->toBe(2.5)
+        ->and(data_get($pedido->composicao, 'vigia.alertas'))->toBe([]);
+});
+
+it('suporte cancela antes da véspera: emolumento da véspera volta e sai o PDF do que houve', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Storage::fake('local');
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    vigiaSemRequerente();
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaNaVespera($dono);
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 12:00'));
+    $this->artisan('relatorios:vigia', ['pedido' => $pedido->id, '--cancelar' => true])->assertSuccessful();
+
+    $pedido->refresh();
+    expect($pedido->status)->toBe(RelatorioPedido::STATUS_PRONTO)
+        ->and(data_get($pedido->composicao, 'vigia.encerrado_em'))->not->toBeNull()
+        ->and((float) $dono->fresh()->credits)->toBe(30.0)
+        ->and(app(MontarRelatorioVigia::class)->dados($pedido)['matricula']['texto'])->toContain('encerrado antes da véspera');
+});
+
+it('suporte troca a data para perto demais: a matrícula da véspera sai do plano e o emolumento volta', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Storage::fake('local');
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaNaVespera($dono);
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-09 12:00'));
+    $this->artisan('relatorios:vigia', ['pedido' => $pedido->id, '--escritura' => '2026-12-14'])->assertSuccessful();
+
+    $pedido->refresh();
+    $v = (array) data_get($pedido->composicao, 'vigia');
+    expect($v['escritura_em'])->toBe('2026-12-14')
+        ->and(data_get($pedido->composicao, 'opcoes.escritura_em'))->toBe('2026-12-14')
+        ->and(data_get($pedido->composicao, 'opcoes.matricula_vespera'))->toBeFalse()
+        ->and(CarbonImmutable::parse($v['vespera_em'])->setTimezone('America/Sao_Paulo')->format('Y-m-d H:i'))->toBe('2026-12-11 07:00')
+        ->and($v['proxima_rodada'])->toBeNull()
+        ->and((float) $dono->fresh()->credits)->toBe(30.0)
+        ->and($pedido->status)->toBe(RelatorioPedido::STATUS_VIGIANDO);
+});
+
+it('os lotes das rodadas contam como lotes do pedido', function () {
+    $pedido = new RelatorioPedido(['lotes' => ['processos' => [3], 'vigia-r1' => [7], 'vigia-final' => [9], 'vigia-matricula' => [11]]]);
+    expect($pedido->todosLotes())->toBe([3, 7, 9, 11]);
 });

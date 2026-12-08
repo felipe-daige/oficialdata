@@ -4,13 +4,19 @@ namespace App\Services\Relatorios;
 
 use App\Jobs\EnviarAvisoWhatsappJob;
 use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\ConsultaResultado;
 use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Services\Cartorio\LeituraMatriculaService;
+use App\Services\Consultas\FonteRegistry;
 use App\Support\Relatorios\AgendaVigia;
 use App\Support\Relatorios\TextoVigia;
 use App\Support\Whatsapp\AvisoWhatsapp;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 /**
  * Vigia até a escritura (modo `vigia` do relatório do imóvel; spec local 2026-12-08-vigia-escritura-design.md).
@@ -28,6 +34,11 @@ use Illuminate\Support\Facades\Cache;
 class VigiaImovel
 {
     private const TZ = 'America/Sao_Paulo';
+
+    /** Motivos de estorno da matrícula da véspera: `cartorio_reembolso_*` volta inteiro ao cliente do parceiro. */
+    public const ESTORNO_VESPERA = 'cartorio_reembolso_vigia_vespera';
+
+    public const ESTORNO_DIFERENCA = 'cartorio_reembolso_vigia_diferenca';
 
     public function __construct(
         private ChavesVigia $chaves,
@@ -102,6 +113,15 @@ class VigiaImovel
                     return;
                 }
                 $this->apurar($pedido);
+                if (! empty($v['aberta']['final'])) {
+                    $this->esperar($pedido, 5);
+                }
+
+                return;
+            }
+
+            if (CarbonImmutable::parse((string) $v['vespera_em'])->lte(now())) {
+                $this->vespera($pedido);
 
                 return;
             }
@@ -111,6 +131,197 @@ class VigiaImovel
                 $this->abrirRodada($pedido, count((array) ($v['rodadas'] ?? [])));
             }
         });
+    }
+
+    /**
+     * Véspera: rodada final e matrícula de novo (fora da janela do cartório); com as duas resolvidas,
+     * o relatório final.
+     */
+    private function vespera(RelatorioPedido $pedido): void
+    {
+        $v = (array) data_get($pedido->composicao, 'vigia', []);
+        if (! collect((array) ($v['rodadas'] ?? []))->contains(fn ($r) => ! empty($r['final']))) {
+            $this->abrirRodada($pedido, count((array) ($v['rodadas'] ?? [])), final: true);
+            $this->pedirMatriculaDaVespera($pedido->fresh());
+
+            return;
+        }
+        if (in_array(data_get($v, 'matricula.situacao'), ['pedida', 'lendo'], true)) {
+            $this->acompanharMatricula($pedido);
+
+            return;
+        }
+
+        app(MontarRelatorioVigia::class)->gerar($pedido);
+        $this->avisarFinal($pedido->fresh());
+    }
+
+    private function pedirMatriculaDaVespera(RelatorioPedido $pedido): void
+    {
+        $opcoes = (array) data_get($pedido->composicao, 'opcoes', []);
+        if (empty($opcoes['matricula_vespera'])) {
+            $this->gravarMatricula($pedido, ['situacao' => 'sem_vespera']);
+
+            return;
+        }
+        $imovel = (array) $opcoes['imovel'];
+        $alvoImovel = $this->pedidos->alvoImovel($imovel) + ['user_id' => $pedido->user_id];
+        $cobrado = (float) ($opcoes['emolumento_vespera'] ?? 0);
+
+        // Outro pedido vigente da mesma matrícula (pode ser de outro cliente): o cartório recusaria.
+        $fonte = app(FonteRegistry::class)->get('registradores_matricula');
+        $motivo = $fonte !== null && method_exists($fonte, 'motivoVendaBloqueada') ? $fonte->motivoVendaBloqueada($alvoImovel) : null;
+        if ($motivo !== null) {
+            $this->pedidos->estornarParcial($pedido, self::ESTORNO_VESPERA, $cobrado, 'matrícula da véspera recusada pelo cartório (pedido vigente)');
+            $this->gravarMatricula($pedido, ['situacao' => 'bloqueada']);
+
+            return;
+        }
+        $cotado = $this->pedidos->emolumento($imovel);
+        if ($cotado !== null && $cotado < $cobrado) {
+            $this->pedidos->estornarParcial($pedido, self::ESTORNO_DIFERENCA, round($cobrado - $cotado, 2), 'matrícula da véspera saiu mais barata no cartório');
+        }
+
+        $vendedor = (array) (($opcoes['vendedores'] ?? [])[0] ?? []);
+        $this->lotes->abrir($pedido->fresh(), $this->pedidos->alvoPessoa($pedido, $vendedor, (string) $imovel['uf'], $alvoImovel), ['registradores_matricula'], 'vigia-matricula');
+        $this->gravarMatricula($pedido, ['situacao' => 'pedida', 'pedida_em' => now()->toIso8601String()]);
+    }
+
+    /** A matrícula da véspera: espera o cartório, lê e compara os atos com tudo que já apareceu. */
+    private function acompanharMatricula(RelatorioPedido $pedido): void
+    {
+        $comp = (array) $pedido->composicao;
+        $m = (array) data_get($comp, 'vigia.matricula', []);
+
+        if ($m['situacao'] === 'pedida') {
+            $ids = $pedido->lotesDa('vigia-matricula');
+            $resultado = ConsultaResultado::whereIn('consulta_lote_id', $ids)->latest('id')->first();
+            $documento = $resultado !== null ? LeituraMatriculaService::documentoDoResultado($resultado) : null;
+            if ($documento !== null) {
+                $leitura = null;
+                try {
+                    $leitura = app(LeituraMatriculaService::class)->pedir(User::findOrFail($pedido->user_id), null, 'relatorio', $documento['path'],
+                        relatorioViaApi: isset($comp['referencia_parceiro']));
+                } catch (\Throwable $e) {
+                    Log::warning('vigia: leitura da matrícula da véspera não pôde ser pedida', ['pedido' => $pedido->id, 'erro' => $e->getMessage()]);
+                }
+                $this->gravarMatricula($pedido, ['situacao' => 'lendo', 'path' => $documento['path'], 'resultado_id' => (int) $resultado->id, 'leitura_id' => $leitura?->id]);
+                $this->esperar($pedido, 30);
+
+                return;
+            }
+
+            $bloco = (array) data_get($resultado?->resultado_dados, 'registradores_matricula', []);
+            $aCaminho = ($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente']);
+            $teto = max(1, (int) config('relatorios.imovel.timeout_documento_min', 60));
+            $estourou = CarbonImmutable::parse((string) ($m['pedida_em'] ?? now()))->lt(now()->subMinutes($teto));
+            if (! $estourou && ($aCaminho || ! $this->lotes->fechados($ids))) {
+                $this->esperar($pedido, 120);
+
+                return;
+            }
+            if (app(PagamentoCartorioRelatorio::class)->naoFoiPagoNosLotes($ids)) {
+                $jaDevolvido = (float) data_get($comp, 'estornos_ufs.'.self::ESTORNO_DIFERENCA, 0);
+                $this->pedidos->estornarParcial($pedido, self::ESTORNO_VESPERA, round((float) data_get($comp, 'opcoes.emolumento_vespera', 0) - $jaDevolvido, 2),
+                    'o cartório não entregou a matrícula da véspera');
+                $this->gravarMatricula($pedido, ['situacao' => 'nao_entregue']);
+            } else {
+                // Pago e sem documento: fica em conferência, como no R2; o relatório final diz isso.
+                $this->gravarMatricula($pedido, ['situacao' => 'conferencia']);
+            }
+            $this->esperar($pedido, 5);
+
+            return;
+        }
+
+        $leitura = ! empty($m['leitura_id']) ? MatriculaLeitura::find($m['leitura_id']) : null;
+        if ($leitura !== null && $leitura->emAndamento() && ! $leitura->updated_at?->lt(now()->subMinutes(15))) {
+            $this->esperar($pedido, 30);
+
+            return;
+        }
+        if ($leitura?->concluida()) {
+            $v = (array) $comp['vigia'];
+            $novos = [];
+            foreach ($this->chaves->atos((array) $leitura->leitura) as $ato => $tipo) {
+                if (! isset($v['vistos']['atos'][$ato])) {
+                    $novos[] = ['tipo' => 'matricula', 'dados' => ['ato' => $ato, 'tipo_ato' => $tipo]];
+                    $v['vistos']['atos'][$ato] = $tipo;
+                }
+            }
+            $criados = $this->registrarAlertas($v, $novos);
+            $v['matricula'] = array_merge($m, ['situacao' => 'ok', 'atos_novos' => count($novos), 'conferida_em' => now()->toIso8601String()]);
+            $comp['vigia'] = $v;
+            $pedido->update(['composicao' => $comp]);
+            $this->avisar($pedido, $criados);
+        } else {
+            $this->gravarMatricula($pedido, ['situacao' => 'ok_sem_leitura', 'conferida_em' => now()->toIso8601String()]);
+        }
+        $this->esperar($pedido, 5);
+    }
+
+    /** Suporte: encerra antes da véspera e entrega o relatório do que houve. */
+    public function encerrar(RelatorioPedido $pedido): void
+    {
+        $pedido = $pedido->fresh();
+        if ($pedido->status !== RelatorioPedido::STATUS_VIGIANDO || data_get($pedido->composicao, 'vigia.matricula') !== null) {
+            throw new RuntimeException('Este vigia não está em andamento antes da véspera.');
+        }
+        if (! empty(data_get($pedido->composicao, 'opcoes.matricula_vespera'))) {
+            $this->pedidos->estornarParcial($pedido, self::ESTORNO_VESPERA, (float) data_get($pedido->composicao, 'opcoes.emolumento_vespera', 0),
+                'acompanhamento encerrado antes da véspera');
+        }
+        $this->gravarMatricula($pedido, ['situacao' => 'encerrado']);
+        $comp = (array) $pedido->fresh()->composicao;
+        $comp['vigia']['encerrado_em'] = now()->toIso8601String();
+        $pedido->update(['composicao' => $comp]);
+
+        app(MontarRelatorioVigia::class)->gerar($pedido->fresh());
+        $this->avisarFinal($pedido->fresh());
+    }
+
+    /** Suporte: nova data da escritura, até 60 dias do início. Sem folga de 7 dias, a matrícula da véspera sai e o valor volta. */
+    public function reprogramar(RelatorioPedido $pedido, string $data): void
+    {
+        $pedido = $pedido->fresh();
+        $comp = (array) $pedido->composicao;
+        $v = (array) ($comp['vigia'] ?? []);
+        if ($pedido->status !== RelatorioPedido::STATUS_VIGIANDO || isset($v['matricula'])) {
+            throw new RuntimeException('Este vigia não está em andamento antes da véspera.');
+        }
+        $inicio = CarbonImmutable::parse((string) $v['inicio_em']);
+        $dia = preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) ? CarbonImmutable::createFromFormat('!Y-m-d', $data, self::TZ) : null;
+        $min = CarbonImmutable::now(self::TZ)->startOfDay()->addDay();
+        $max = AgendaVigia::limites($inicio)['max'];
+        if ($dia === null || $dia->format('Y-m-d') !== $data || $dia->lt($min) || $dia->gt($max)) {
+            throw new RuntimeException('A data da escritura precisa estar entre '.$min->format('d/m/Y').' e '.$max->format('d/m/Y').'.');
+        }
+
+        $vespera = AgendaVigia::vespera($dia);
+        $antes = ! empty($comp['opcoes']['matricula_vespera']);
+        $agora = $antes && AgendaVigia::matriculaNaVespera($inicio, $dia);
+        if ($antes && ! $agora) {
+            $this->pedidos->estornarParcial($pedido, self::ESTORNO_VESPERA, (float) ($comp['opcoes']['emolumento_vespera'] ?? 0),
+                'escritura antecipada: sem matrícula na véspera');
+            $comp = (array) $pedido->fresh()->composicao;
+            $v = (array) $comp['vigia'];
+        }
+        $ultima = CarbonImmutable::parse((string) (end($v['rodadas'])['data'] ?? $v['inicio_em']));
+        $comp['opcoes']['escritura_em'] = $data;
+        $comp['opcoes']['matricula_vespera'] = $agora;
+        $v['escritura_em'] = $data;
+        $v['vespera_em'] = $vespera->toIso8601String();
+        $v['proxima_rodada'] = AgendaVigia::proximaRodada($ultima, $vespera)?->toIso8601String();
+        $comp['vigia'] = $v;
+        $pedido->update(['composicao' => $comp]);
+    }
+
+    /** @param  array<string, mixed>  $dados */
+    private function gravarMatricula(RelatorioPedido $pedido, array $dados): void
+    {
+        $comp = (array) $pedido->fresh()->composicao;
+        $comp['vigia']['matricula'] = array_merge((array) ($comp['vigia']['matricula'] ?? []), $dados);
+        $pedido->update(['composicao' => $comp]);
     }
 
     /** Abre os lotes de uma rodada, um por vendedor e UF, com as fontes do vigia. */
@@ -221,6 +432,17 @@ class VigiaImovel
             EnviarAvisoWhatsappJob::dispatch((int) $pedido->user_id, (string) $telefone,
                 new AvisoWhatsapp('vigia-'.$pedido->id.'-'.$a['id'], TextoVigia::whatsapp($pedido, $a)));
         }
+    }
+
+    /** WhatsApp do relatório final, com o PDF (a matrícula dentro dele já vai sem o requerente). */
+    private function avisarFinal(RelatorioPedido $pedido): void
+    {
+        $telefone = data_get($pedido->composicao, 'opcoes.aviso.telefone');
+        if (! filled($telefone) || ! $pedido->pronto()) {
+            return;
+        }
+        EnviarAvisoWhatsappJob::dispatch((int) $pedido->user_id, (string) $telefone, new AvisoWhatsapp('vigia-'.$pedido->id.'-final',
+            TextoVigia::final($pedido), arquivoPath: $pedido->arquivo_path, nomeArquivo: 'vigia-ate-a-escritura.pdf'));
     }
 
     private function esperar(RelatorioPedido $pedido, int $segundos): void

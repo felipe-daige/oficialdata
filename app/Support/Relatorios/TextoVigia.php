@@ -52,6 +52,20 @@ class TextoVigia
         ]);
     }
 
+    public static function final(RelatorioPedido $pedido): string
+    {
+        $imovel = (array) data_get($pedido->composicao, 'opcoes.imovel', []);
+        $n = count((array) data_get($pedido->composicao, 'vigia.alertas', []));
+
+        return implode("\n", [
+            'Vigia até a escritura: relatório final',
+            'Imóvel: matrícula '.($imovel['matricula'] ?? '').', cartório '.($imovel['cartorio'] ?? '').' de '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''),
+            $n === 0 ? 'Nenhuma novidade no acompanhamento.' : ($n === 1 ? '1 aviso no acompanhamento.' : $n.' avisos no acompanhamento.'),
+            'O relatório está no PDF desta mensagem.',
+            self::assinatura($pedido),
+        ]);
+    }
+
     public static function assinatura(RelatorioPedido $pedido): string
     {
         return data_get($pedido->composicao, 'marca') === MarcaPdf::FICHA ? 'Ficha do Imóvel' : 'OficialData';
