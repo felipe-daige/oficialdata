@@ -39,7 +39,7 @@ final class PropostaComercialPdf
         'armazenamento' => 'Usuários e armazenamento',
         'parceria' => 'Brasil Salomão: condições exclusivas',
         'guia' => 'Consultas oficiais no seu sistema e de onde vêm os dados',
-        'guia-precos' => 'Quanto custa e como contratar a API',
+        'guia-volume' => 'Desconto por volume: preço por uso',
         'guia-catalogo' => 'Todas as consultas, por área e por órgão',
         'guia-imoveis' => 'Registro de imóveis em detalhe',
         'guia-cobertura' => 'Cobertura de cartório por estado',

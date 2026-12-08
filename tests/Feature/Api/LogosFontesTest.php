@@ -10,12 +10,12 @@ use App\Services\Api\CatalogoApisProprias;
  */
 
 /**
- * APIs abertas multi-origem (ou de prefeitura sem marca no acervo): o guia mostra a placa com as
- * iniciais. A certidão de IPTU (geral e por cidade, 29/11/2026) segue a `cnd-municipal-direta`.
+ * APIs abertas multi-origem: o guia mostra a placa com as iniciais, porque não há uma marca só.
+ * A certidão de IPTU geral (29/11/2026) segue a `cnd-municipal-direta`; `situacao-fiscal-imovel`
+ * (07/12/2026) é uma prefeitura por cidade, como ela. A de IPTU POR CIDADE leva o brasão da
+ * prefeitura desde 08/12/2026 (Felipe: "várias fontes sem a logo oficial"), do acervo de CND.
  */
-// `situacao-fiscal-imovel` (07/12/2026): uma prefeitura por cidade, como a `certidao-iptu`.
 const APIS_SEM_LOGO_DE_PROPOSITO = ['cnd-estadual', 'cnd-municipal-direta', 'certidao-iptu', 'situacao-fiscal-imovel'];
-const PREFIXOS_SEM_LOGO_DE_PROPOSITO = ['certidao-iptu-'];
 
 it('toda marca aponta para um arquivo de logo que existe, com a versão de PDF', function () {
     $faltam = [];
@@ -47,8 +47,7 @@ it('todo vínculo de fonte aponta para uma marca que existe', function () {
 it('toda API aberta tem a logo do órgão, também no PDF', function () {
     $semLogo = [];
     foreach (app(CatalogoApisProprias::class)->publicas() as $spec) {
-        if (! $spec->integravel() || in_array($spec->slug(), APIS_SEM_LOGO_DE_PROPOSITO, true)
-            || collect(PREFIXOS_SEM_LOGO_DE_PROPOSITO)->contains(fn ($p) => str_starts_with($spec->slug(), $p))) {
+        if (! $spec->integravel() || in_array($spec->slug(), APIS_SEM_LOGO_DE_PROPOSITO, true)) {
             continue;
         }
         $logo = $spec->orgao()['logo'];
@@ -58,4 +57,23 @@ it('toda API aberta tem a logo do órgão, também no PDF', function () {
     }
 
     expect($semLogo)->toBe([]);
+});
+
+it('o brasão de todo município do acervo existe, com a versão de PDF e a procedência', function () {
+    $acervo = json_decode((string) file_get_contents(resource_path('data/marcas-cnd.json')), true)['municipios'];
+    $faltam = [];
+    foreach ($acervo as $chave => $marca) {
+        if (! is_file(public_path($marca['logo']))) {
+            $faltam[] = "{$chave}: arquivo";
+        }
+        if (! is_file(public_path('images/orgaos/pdf/'.pathinfo($marca['logo'], PATHINFO_FILENAME).'.jpg'))) {
+            $faltam[] = "{$chave}: sem versão de PDF";
+        }
+        // Origem pública registrada: Wikimedia Commons ou o site oficial da prefeitura.
+        if (! str_starts_with((string) ($marca['referencia_url'] ?? ''), 'https://') || strlen((string) ($marca['sha256'] ?? '')) !== 64) {
+            $faltam[] = "{$chave}: procedência";
+        }
+    }
+
+    expect($faltam)->toBe([]);
 });

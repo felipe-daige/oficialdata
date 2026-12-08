@@ -62,6 +62,28 @@ final class MarcaCnd
         return null;
     }
 
+    /**
+     * Brasão da prefeitura pela cidade e UF, do mesmo acervo (`resources/data/marcas-cnd.json`).
+     * Usado pela certidão de IPTU por cidade (08/12/2026), que é uma prefeitura só.
+     *
+     * @return array{nome?: string, logo?: string, logo_fundo?: string}|null
+     */
+    public static function municipio(string $uf, string $cidade): ?array
+    {
+        $uf = Uf::normalizar($uf);
+        if ($uf === '' || trim($cidade) === '') {
+            return null;
+        }
+        $catalogo = self::$catalogo ??= json_decode(
+            file_get_contents(resource_path('data/marcas-cnd.json')),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        return self::apresentar($catalogo['municipios'][strtolower($uf).':'.Str::slug($cidade)] ?? null);
+    }
+
     private static function texto(mixed $valor): string
     {
         return is_string($valor) ? trim($valor) : '';

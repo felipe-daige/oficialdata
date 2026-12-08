@@ -51,6 +51,11 @@ Conferido também em Relatórios e Investigação reais (render da branch + Chro
   com o brasão do estado, por falta de marca própria baixável (WAF ou marca = brasão): TJES, TJGO,
   TJMA, TJMT, TJPA, TJPB, TJPE, TJPI, TJTO. Sem marca de propósito: CND estadual/municipal
   multi-origem, bureaus privados, CCC e registro de imóveis na tela (`MarcaOrgaoCoberturaTest`).
+- **Brasão de prefeitura (08/12/2026):** a certidão de IPTU por cidade leva o brasão do acervo
+  `resources/data/marcas-cnd.json` (`MarcaCnd::municipio`), com procedência do Wikimedia Commons
+  (Wikidata P94 pelo código IBGE) e sha256. Todo município do acervo tem a versão `orgaos/pdf/`;
+  `LogosFontesTest` acusa brasão sem ela e IPTU por cidade aberto sem brasão. Multi-origem
+  (CND estadual unificada, CND municipal, IPTU geral, situação fiscal) segue com a placa.
 - **Logo novo:** sem miniatura ele funciona (original). Para gerar: PNG/JPG com Pillow no host
   (`thumbnail` pela regra acima, WEBP q90, só se ficar < 80% do original); SVG rasterizado no Chrome
   do `oficialdata-rpa-1` (`img.decode()` + canvas, perfil em `/tmp`, saída copiada com `docker cp`

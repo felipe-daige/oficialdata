@@ -17,7 +17,9 @@
                         <td>
                             {{ $api['nome_curto'] }}<br><span class="slug">{{ $api['slug'] }}</span>
                             @if($comPrecos && ! $api['no_padrao'] && $api['avulso'] !== null)
-                                <div class="pr"><span class="av">{{ $api['a_partir'] ? 'desde ' : '' }}{{ $reais($api['avulso']) }}</span>@if($api['atacado'] !== null)<span class="in">{{ $reais($api['atacado']) }}</span>@endif @if($api['emolumento'])<span class="em">+ emolumento</span>@endif</div>
+                                {{-- Preço fixo (protestos) sai uma vez, com o aviso: o mesmo valor duas vezes parecia faixa (08/12/2026). --}}
+                                @php $fixo = $api['atacado'] !== null && ! $api['emolumento'] && abs((float) $api['atacado'] - (float) $api['avulso']) < 0.005; @endphp
+                                <div class="pr"><span class="av">{{ $api['a_partir'] ? "desde\u{00A0}" : '' }}{{ $reais($api['avulso']) }}</span>@if($fixo)<span class="em">preço fixo</span>@elseif($api['atacado'] !== null)<span class="in">{{ $reais($api['atacado']) }}</span>@endif @if($api['emolumento'])<span class="em">+ emolumento</span>@endif</div>
                             @endif
                         </td>
                     @endforeach

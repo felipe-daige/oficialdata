@@ -244,12 +244,30 @@ final class MateriaisComerciais
      */
     public function gerar(string $versao): string
     {
+        // O guia sai SEMPRE em par (Felipe, 08/12/2026): com preço de um dia e sem preço de outro
+        // listavam APIs diferentes (208 contra 184). As duas renderizam antes de gravar qualquer uma.
+        if (in_array($versao, ['guia_com_preco', 'guia_sem_preco'], true)) {
+            $par = [
+                'guia_com_preco' => [$this->guia->render(true), GuiaApisPdf::arquivo(true)],
+                'guia_sem_preco' => [$this->guia->render(false), GuiaApisPdf::arquivo(false)],
+            ];
+            foreach ($par as [$pdf, $arquivo]) {
+                $this->gravar($pdf, $arquivo);
+            }
+
+            return 'propostas-api/'.$par[$versao][1];
+        }
+
         [$pdf, $arquivo] = match ($versao) {
             'proposta' => [$this->proposta->render(false), PropostaComercialPdf::arquivo(false)],
             'proposta_bs' => [$this->proposta->render(true), PropostaComercialPdf::arquivo(true)],
-            'guia_com_preco' => [$this->guia->render(true), GuiaApisPdf::arquivo(true)],
-            'guia_sem_preco' => [$this->guia->render(false), GuiaApisPdf::arquivo(false)],
         };
+
+        return $this->gravar($pdf, $arquivo);
+    }
+
+    private function gravar(string $pdf, string $arquivo): string
+    {
         $relativo = 'propostas-api/'.$arquivo;
         $destino = $this->raiz().'/'.$relativo;
         File::ensureDirectoryExists(dirname($destino));
