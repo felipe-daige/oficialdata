@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { acharEnvioEP, botaoAvancarEP, executarPedidoEP, lerConfirmacaoEP, lerProtocoloEP, prepararEP, validarAlvoEP, URL_CADASTRO_ONR, telefoneDaConta } from '../src/onr/ridigital/ep-pedido.js';
+import { acharEnvioEP, botaoAvancarEP, executarPedidoEP, prosseguirComAnexoEP, lerConfirmacaoEP, lerProtocoloEP, prepararEP, validarAlvoEP, URL_CADASTRO_ONR, telefoneDaConta } from '../src/onr/ridigital/ep-pedido.js';
 
 const CHAVE = '00000000-0000-4000-8000-0000000000e1';
 const ANEXO = { arquivo: 'anexos-onr/7/0b6f2c1e-4c3a-4f7e-9a2b-1c2d3e4f5a6b.pdf', sha256: 'a'.repeat(64) };
@@ -72,6 +72,23 @@ const PAGINA2_REAL = `<script>
 <input type="submit" name="btnCancelar" value=" Cancelar " onclick="return confirm('Tem certeza?');" id="btnCancelar" class="button_generic_form">
 <span id="spConfirmar" style="display: none;"><input type="submit" name="btnConfirmar" value=" Avançar " id="btnConfirmar" class="button_generic_form"></span>`;
 
+// 08/12/2026 (6ª prova): o "Avançar" escondido é o postback que REGISTRA o anexo. A página 2 volta com a grade e um "Prosseguir"
+// visível, que é o que leva à confirmação.
+const PAGINA2_COM_ANEXO = `<script>var modelo = "<input type='submit' value='submit' />";</script>
+<div id="pnlGrid"><table id="Grid"><tr class="titulo"><td>Descrição</td><td>Assinatura ICP-Brasil</td><td>Extrato</td><td>Excluir</td></tr>
+<tr class="clsLinhaListPedidos1"><td>titulo</td><td>NÃO</td><td></td><td><input type="image" name="Grid:_ctl2:btnExcluir" id="Grid__ctl2_btnExcluir" src="../images/excluir.gif"></td></tr></table>
+<span id="lblTotalArquivos">1 item novo</span></div>
+<div id="divBoleto"><input type="button" name="prosseguirBoleto" value="   Prosseguir   " id="prosseguirBoleto" class="button_generic_form"></div>
+<input type="submit" name="btnCancelar" value=" Cancelar " onclick="return confirm('Tem certeza?');" id="btnCancelar" class="botaoOutlined">
+<input type="submit" name="btnProsseguir" value="  Prosseguir  " id="btnProsseguir" class="button_generic_form">
+<span id="spConfirmar" style="display: none;"><input type="submit" name="btnConfirmar" value=" Avançar " id="btnConfirmar" class="button_generic_form"></span>`;
+
+test('página 2 com o anexo registrado: segue pelo "Prosseguir" do formulário; sem item na grade, nulo', () => {
+  assert.equal(prosseguirComAnexoEP(PAGINA2_COM_ANEXO), 'btnProsseguir');
+  assert.equal(prosseguirComAnexoEP(PAGINA2_COM_ANEXO.replace('1 item novo', '')), null);
+  assert.equal(prosseguirComAnexoEP(PAGINA2_REAL), null);
+});
+
 test('página 2 real: acha o envio com `+=` e o campo certo, não o "= 0" do caminho de erro', () => {
   assert.deepEqual(acharEnvioEP(PAGINA2_REAL), { script: '../FlashUpload/Uploadify.aspx', campo: 'hidIDAnexo' });
 });
@@ -100,6 +117,7 @@ function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], c
   dialogo = null } = {}) {
   const telas = [
     PAGINA2_REAL,
+    PAGINA2_COM_ANEXO,
     '<h2>Confirmação</h2><p>Prenotação R$ 45,30</p><input type="submit" id="btnConcluir" value="Concluir" />',
   ];
   const chamadas = { click: [], cliqueScript: [], valores: null };
@@ -145,7 +163,7 @@ test('preparo: página 1 preenchida pelo catálogo, título enviado e parada na 
   assert.deepEqual(envios[0].envio, { script: '../FlashUpload/Uploadify.aspx', campo: 'hidIDAnexo' });
   // 08/12/2026 (5ª prova): o "Avançar" mora num <span style="display: none"> e o clique de mouse falha ("Node is either not clickable");
   // o site o aciona por script (`$("#btnConfirmar").trigger("click")`), e o robô faz o mesmo.
-  assert.deepEqual(p.chamadas.click, ['#bt_prosseguir']);
+  assert.deepEqual(p.chamadas.click, ['#bt_prosseguir', '#btnProsseguir']);
   assert.deepEqual(p.chamadas.cliqueScript, ['btnConfirmar']);
   assert.equal((await prepararEP(paginaEP(), alvo({ municipio: 'Lages' }))).estado, 'CIDADE_INDISPONIVEL');
   assert.equal((await prepararEP(paginaEP(), alvo({ cartorio: 7 }))).estado, 'CARTORIO_INDISPONIVEL');

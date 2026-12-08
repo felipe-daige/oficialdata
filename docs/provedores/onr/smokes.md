@@ -1691,3 +1691,5 @@ Florianópolis/SC, exame e cálculo, instrumento particular).
   de avançar diferentes do suposto); tela guardada em `rpa/ridigital/ep/`. Nenhum título foi enviado, nada debitado, saldo da conta 1 igual.
 - **5ª (08/12, pedido 196, imagem onr-m):** o título de teste subiu ao rascunho do ONR (id numérico devolvido por `Uploadify.aspx`); o
   clique de mouse no "Avançar" escondido falhou antes de sair da página 2. Nada enviado ao cartório, nada debitado.
+- **6ª (08/12, pedido 197, imagem onr-n):** título registrado no rascunho (grade com "1 item novo"); o robô esperava a confirmação e
+  encontrou a página 2 de novo, com um "Prosseguir" visível. Parou ali. Nada enviado ao cartório, nada debitado.

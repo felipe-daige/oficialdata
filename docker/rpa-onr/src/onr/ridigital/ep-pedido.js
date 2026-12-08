@@ -154,6 +154,18 @@ export function botaoAvancarEP(html) {
   return candidatos.length === 1 ? candidatos[0].id : null;
 }
 
+/**
+ * Página 2 depois do postback que registra o anexo (6ª prova, 08/12/2026): a grade mostra "N item(ns) novo(s)" e aparece um
+ * "Prosseguir" submit, que leva à confirmação. Sem item registrado, nulo: o robô não sai da página 2 sem título.
+ */
+export function prosseguirComAnexoEP(html) {
+  const h = String(html ?? '').replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
+  if (!/id="lblTotalArquivos"[^>]*>\s*[1-9]\d*\s+ite(?:m|ns)\b/i.test(h)) return null;
+  const botao = [...h.matchAll(/<input\b[^>]*>/gi)].map(([b]) => b)
+    .filter((b) => /\btype="submit"/i.test(b) && /\bvalue="\s*Prosseguir\s*"/i.test(b));
+  return botao.length === 1 ? (botao[0].match(/\bid="([\w$:]+)"/)?.[1] ?? null) : null;
+}
+
 /** Créditos do ONR que não cobrem a prenotação: o ONR avisa num alerta no "Prosseguir" da página 1 (07/12/2026). */
 const SEM_SALDO = /saldo insuficiente/i;
 
@@ -308,6 +320,13 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
     // (`$("#btnConfirmar").trigger("click")`), e clique de mouse em elemento escondido falha. Mesmo caminho do site.
     await comNavegacao(page, () => page.evaluate(({ botao }) => { const b = document.getElementById(botao); if (!b) return false; b.click(); return true; }, { botao: avancar }), 60000);
     html = await page.content();
+    // Esse "Avançar" só registra o anexo: a página 2 volta com a grade e o "Prosseguir" visível que leva à confirmação.
+    // Sem a grade, segue para a leitura da confirmação, que guarda a tela e para se não for ela.
+    const prosseguir = prosseguirComAnexoEP(html);
+    if (prosseguir) {
+      await comNavegacao(page, () => page.click(`#${prosseguir}`), 60000);
+      html = await page.content();
+    }
     let conf;
     try { conf = lerConfirmacaoEP(html); } catch (e) { await guardar(chave, 'pagina3', html, avisos); throw e; }
     await guardar(chave, 'confirmacao', html, avisos);
