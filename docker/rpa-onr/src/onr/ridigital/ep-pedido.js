@@ -21,8 +21,8 @@ import { prazoVm } from './vm-prazo.js';
  * (a casa, pré-preenchido), nota fiscal (dados do login) e o tabelionato (escritura pública). O campo de matrícula está
  * escondido nesta versão.
  *
- * 🔴 Páginas 3 e 4 (confirmação com a prenotação, protocolo) NUNCA foram vistas; a 2 (anexar) foi vista em 08/12/2026 numa prova
- * R$ 0 e o envio e o botão de avançar seguem o que ela mostrou. Só um título real mostra o resto
+ * 🔴 A página 4 (o que vem depois do clique pago) NUNCA foi vista. A 2 (anexar) e a 3 (confirmação, `frm_contrato_taxa.aspx`)
+ * foram vistas em 08/12/2026 em provas R$ 0, e o robô segue o que elas mostraram. Só um protocolo real mostra o resto
  * (Felipe, 04/12/2026: "robô direto, se der algum problema nós consertamos"). Por isso cada uma é DETECTADA com guarda:
  * elemento esperado ausente = `layout(...)` com a tela guardada, ANTES de qualquer clique que pague. O único clique pago é
  * o "Concluir/Confirmar" da confirmação, atrás de portão + autorização + intenção durável, como os outros atos.
@@ -169,16 +169,21 @@ export function prosseguirComAnexoEP(html) {
 /** Créditos do ONR que não cobrem a prenotação: o ONR avisa num alerta no "Prosseguir" da página 1 (07/12/2026). */
 const SEM_SALDO = /saldo insuficiente/i;
 
-/** Confirmação: o maior valor em R$ da tela (a prenotação) e o botão que paga, conferidos. Formato não medido. */
+/**
+ * Confirmação (`frm_contrato_taxa.aspx`, medida em 08/12/2026): o valor é o `lblValorTotal` (prenotação + ISS), NUNCA "o maior R$
+ * da tela", porque o saldo de créditos aparece na mesma página e é maior. O botão que paga é o "Prosseguir" (ou um "Concluir/
+ * Confirmar/Finalizar"), único entre os submits. Qualquer peça ausente = tela não reconhecida, sem clique.
+ */
 export function lerConfirmacaoEP(html) {
-  const h = String(html ?? '');
-  const t = texto(h);
-  const botao = [...h.matchAll(/<input\b[^>]*type="(?:submit|button)"[^>]*>/gi)].map((m) => m[0])
-    .find((b) => /value="\s*(Concluir|Confirmar|Finalizar)[^"]*"/i.test(b) && !/Cancelar|Voltar/i.test(b));
-  const id = botao?.match(/\bid="([\w$:]+)"/)?.[1] ?? null;
-  const valores = [...t.matchAll(/R\$\s*([\d.]+,\d{2})/g)].map((m) => reais(`R$ ${m[1]}`)).filter(Number.isFinite);
-  if (!/confirm/i.test(t) || !id || valores.length === 0) throw layout('confirmação do e-Protocolo não reconhecida');
-  return { valor: Math.max(...valores), botao: id };
+  const h = String(html ?? '').replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
+  const naTaxa = /frm_contrato_taxa\.aspx/i.test(h) && /Confirme abaixo as informa/i.test(h);
+  const total = h.match(/id="lblValorTotal"[^>]*>\s*(R\$\s*[\d.]+,\d{2})\s*</i)?.[1];
+  const valor = total ? reais(total) : NaN;
+  const botoes = [...h.matchAll(/<input\b[^>]*>/gi)].map(([b]) => b)
+    .filter((b) => /\btype="submit"/i.test(b) && /\bvalue="\s*(Prosseguir|Concluir|Confirmar|Finalizar)[^"]*"/i.test(b));
+  const id = botoes.length === 1 ? (botoes[0].match(/\bid="([\w$:]+)"/)?.[1] ?? null) : null;
+  if (!naTaxa || !id || !Number.isFinite(valor) || !(valor > 0)) throw layout('confirmação do e-Protocolo não reconhecida');
+  return { valor, botao: id };
 }
 
 /** Protocolo/número da prenotação na tela depois do clique pago, só quando inequívoco. */
@@ -221,7 +226,7 @@ export async function enviarTituloEP(page, envio, anexo, { diretorioBase = '/dad
  * R$ 0: preenche a página 1, passa pelo envio do título e para na confirmação, lendo a prenotação. Passar da página 1
  * já cria o protocolo em rascunho no ONR (sem custo): por isso só roda com título e partes reais do cliente.
  */
-export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 'sem-chave', soPagina1 = false, telefone = null } = {}) {
+export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 'sem-chave', soPagina1 = false, telefone = null, pausaMs = 500 } = {}) {
   const v = validarAlvoEP(alvo);
   const token = String(alvo?.captcha_token ?? '');
   if (!v || token.length < 20) return { estado: 'PEDIDO_INVALIDO' };
@@ -244,10 +249,12 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
     await page.evaluate(([comarca, ufId]) => { document.querySelector('#dpdcomarca').value = comarca; window.MontaComboCartorio(comarca, ufId); },
       [cidades[0], UFS_CERTIDAO[v.uf][0]]);
     let cartorios = [];
-    for (let i = 0; i < 20 && cartorios.length === 0; i++) {
-      await new Promise((ok) => setTimeout(ok, 500));
+    for (let i = 0; i < 40 && cartorios.length === 0; i++) {
+      await new Promise((ok) => setTimeout(ok, pausaMs));
       cartorios = await page.$$eval('#dpd_cartorios option', (os) => os.map((o) => [o.value, o.textContent.trim()]).filter(([x]) => x)).catch(() => []);
     }
+    // 08/12/2026: lista vazia é o ONR lento (a prova seguinte passou no mesmo cartório), não "cartório não recebe".
+    if (cartorios.length === 0) throw new FalhaRpa(CODIGO.TIMEOUT, 'a lista de cartórios do e-Protocolo não carregou', { recuperavel: true });
     const alvoCartorio = cartorios.filter(([, nome]) => Number(nome.match(/^(\d{1,2})\s*[º°]/)?.[1]) === v.cartorio);
     if (alvoCartorio.length !== 1) return { estado: 'CARTORIO_INDISPONIVEL' };
     const r1 = await page.evaluate((d) => {
@@ -339,7 +346,19 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
 /** O clique pago na confirmação que o `prepararEP` deixou na tela. Depois dele, toda dúvida é AMBIGUO. */
 export async function protocolarEP(page, alvo, cotacao, { registrar = async () => {} } = {}) {
   const rotulo = await page.$eval(`#${cotacao.botao}`, (el) => (el.value || el.textContent || '').trim()).catch(() => null);
-  if (!/^(Concluir|Confirmar|Finalizar)/i.test(rotulo ?? '')) throw antes('a tela não é a confirmação do e-Protocolo');
+  if (!/\/eProtocolo\/frm_contrato_taxa\.aspx/i.test(page.url()) || !/^(Prosseguir|Concluir|Confirmar|Finalizar)/i.test(rotulo ?? '')) {
+    throw antes('a tela não é a confirmação do e-Protocolo');
+  }
+  // "Deseja a certidão do inteiro teor do registro?" vem marcado "Sim" e o cartório a cobra depois, à parte: só com pedido expresso.
+  const escolha = alvo?.inteiro_teor === true ? '1' : '2';
+  const ficou = await page.evaluate(({ valor }) => {
+    const s = document.querySelector('#dpdCertIntTeor');
+    if (!s) return null;
+    s.value = valor;
+    s.dispatchEvent(new Event('change', { bubbles: true }));
+    return s.value;
+  }, { valor: escolha });
+  if (ficou !== null && ficou !== escolha) throw antes('não deu para escolher a certidão de inteiro teor');
   await comNavegacao(page, () => page.click(`#${cotacao.botao}`), 90000);
   const html = await page.content();
   const protocolo = lerProtocoloEP(html);
@@ -356,7 +375,7 @@ export async function executarPedidoEP(alvo, d) {
   if (!CHAVE.test(chave) || !v || !Number.isFinite(autorizado) || !(autorizado > 0)) return { estado: 'PEDIDO_INVALIDO' };
   const limite = Number.isFinite(d.valorMaximo) ? Math.min(autorizado, d.valorMaximo) : autorizado;
   const identidade = sha([v.uf, semCapital(v.municipio), v.cartorio, v.servico, v.tipo_documento, v.data_titulo, v.anexo.sha256,
-    v.outorgantes, v.outorgados]);
+    v.outorgantes, v.outorgados, alvo?.inteiro_teor === true]);
   const existente = await d.ler(chave);
   if (existente) {
     if (existente.identidade !== identidade) return { estado: 'CHAVE_DIVERGENTE' };
