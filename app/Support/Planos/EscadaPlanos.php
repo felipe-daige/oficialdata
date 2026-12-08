@@ -145,21 +145,39 @@ final class EscadaPlanos
         if (($caps['escada_ordinarias'] ?? false) !== true) {
             return null;
         }
-        $degraus = array_keys((array) config('planos.onr.taxas_por_degrau', []));
+        $degraus = array_keys(self::taxasPorDegrau());
         if (array_key_exists('cartorio_na_cota', $caps)) {
             return $caps['cartorio_na_cota'] ? (end($degraus) ?: null) : null;
         }
 
-        $cota = (int) ($caps['consultas_inclusas_mes'] ?? 0);
+        // Cota diária (08/12/2026): o degrau sai da cota POR DIA, contra a de cada plano da escada.
+        $diaria = self::diaria($caps);
+        $cota = (int) ($diaria ? $caps['consultas_inclusas_dia'] : ($caps['consultas_inclusas_mes'] ?? 0));
         $degrau = null;
         foreach ($degraus as $codigo) {
-            $minimo = config("planos.escada.{$codigo}.consultas");
+            $minimo = $diaria ? config("planos.cota_diaria.escada.{$codigo}.consultas_dia") : config("planos.escada.{$codigo}.consultas");
             if ($minimo !== null && $cota >= (int) $minimo) {
                 $degrau = $codigo;
             }
         }
 
         return $degrau;
+    }
+
+    /**
+     * Taxas de cartório por degrau: `planos.onr.taxas_por_degrau` e, com a cota diária, o degrau
+     * próprio do Comercial (`planos.cota_diaria.taxas_cartorio_corporativo`). Fonte única para quem
+     * lê a tabela (preço, texto de guia, vitrine).
+     *
+     * @return array<string, array<string, float>>
+     */
+    public static function taxasPorDegrau(): array
+    {
+        $taxas = (array) config('planos.onr.taxas_por_degrau', []);
+
+        return self::cotaDiaria()
+            ? $taxas + ['corporativo' => (array) config('planos.cota_diaria.taxas_cartorio_corporativo', [])]
+            : $taxas;
     }
 
     public static function ordinaria(string $chave): bool
