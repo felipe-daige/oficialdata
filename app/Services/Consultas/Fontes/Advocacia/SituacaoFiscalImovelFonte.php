@@ -4,6 +4,8 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteCoberturaAlvo;
+use App\Services\Consultas\Contracts\FonteRecusaDefinitiva;
+use App\Services\Consultas\Providers\PresconSituacaoProvider;
 
 /**
  * Situação fiscal do IMÓVEL (07/12/2026): IPTU do exercício em aberto e débitos em dívida ativa,
@@ -14,12 +16,14 @@ use App\Services\Consultas\Contracts\FonteCoberturaAlvo;
  * Mesma entrada da certidão (cidade numa lista fechada + inscrição) e cobertura PRÓPRIA, no mapa
  * `consultas.situacao_fiscal_imovel.municipios`: há cidade com situação e sem certidão online
  * (Itapecerica da Serra, onde a certidão é pedido manual) e o contrário. Cidade escolhida fora
- * deste mapa é recusada antes de cobrar (`foraDeCobertura`).
+ * deste mapa é recusada antes de cobrar (`foraDeCobertura`), e a inscrição fora do formato do
+ * sistema da prefeitura também (`recusaDefinitiva`): sem isso ela ia à fila, voltava "não
+ * encontrada" sem tocar a origem e gastava a cota (protocolo 1334, 08/12/2026).
  *
  * Provider roteador `prefeitura_situacao`, que escolhe o driver pelo `sistema` da linha do mapa.
  * Contrato dos drivers: `docs/provedores/prefeituras/README.md`.
  */
-class SituacaoFiscalImovelFonte implements Fonte, FonteCoberturaAlvo
+class SituacaoFiscalImovelFonte implements Fonte, FonteCoberturaAlvo, FonteRecusaDefinitiva
 {
     public function chave(): string
     {
@@ -78,7 +82,28 @@ class SituacaoFiscalImovelFonte implements Fonte, FonteCoberturaAlvo
 
     public function aplicavelPara(array $alvo): bool
     {
-        return $this->municipioDoAlvo($alvo) !== null && $this->inscricao($alvo) !== '';
+        return $this->municipioDoAlvo($alvo) !== null && $this->inscricao($alvo) !== ''
+            && $this->recusaDefinitiva($alvo) === null;
+    }
+
+    /**
+     * Inscrição que o sistema da prefeitura não aceita, dita antes de cobrar. Só fala quando a cidade
+     * está no mapa e há inscrição: cidade fora é `foraDeCobertura`, inscrição vazia é falta de dado.
+     */
+    public function recusaDefinitiva(array $alvo): ?string
+    {
+        $municipio = $this->municipioDoAlvo($alvo);
+        $inscricao = $this->inscricao($alvo);
+        if ($municipio === null || $inscricao === '') {
+            return null;
+        }
+
+        return match ($municipio['sistema']) {
+            'prescon' => PresconSituacaoProvider::mascarar($inscricao) === null
+                ? "A inscrição imobiliária de {$municipio['nome']} tem 18 dígitos (99999.99.99.9999.99.999). Confira o número no carnê do IPTU."
+                : null,
+            default => null,
+        };
     }
 
     public function foraDeCobertura(array $alvo): ?string
@@ -96,6 +121,7 @@ class SituacaoFiscalImovelFonte implements Fonte, FonteCoberturaAlvo
     public function motivoIndisponivel(array $alvo): string
     {
         return $this->foraDeCobertura($alvo)
+            ?? $this->recusaDefinitiva($alvo)
             ?? 'A situação fiscal do imóvel precisa da cidade (na lista) e da inscrição imobiliária do carnê do IPTU.';
     }
 
