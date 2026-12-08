@@ -319,6 +319,8 @@ return [
         ],
         // Mensalidade do Comercial com a cota diária (era R$ 899): lida pelo seeder.
         'mensal_corporativo' => 59900,
+        // Vigia `planos:vigiar-cota-diaria`: avisa (não bloqueia) a conta que passa disso no dia.
+        'alarme' => ['unidades_caras_dia' => 50, 'dias_cota_cheia' => 5],
         // Degrau de cartório PRÓPRIO do Comercial (até aqui ele herdava o do Escritório). Fica fora de
         // `onr.taxas_por_degrau` de propósito: lá ele valeria também com a flag desligada.
         // `EscadaPlanos::taxasPorDegrau()` junta os dois.
