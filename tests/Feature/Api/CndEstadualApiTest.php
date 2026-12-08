@@ -301,7 +301,7 @@ it('orçamento recusa UF fechada desconhecida ausente alvo não homologado e PE 
     expect(ConsultaLote::count())->toBe(0)->and(app(SaldoService::class)->getBalance($owner))->toBe($saldo);
     Http::assertNothingSent();
 })->with([['PB', '63112970000107'], ['ES', '63112970000107'], ['', '63112970000107'],
-    ['SP', '63112970000107'], ['PE', '63112970000107'], ['PB', '19131243000197'],
+    ['SP', '63112970000107'], ['PE', '63112970000107'], ['PB', '12345678909'],
     ['AP', '63112970000107'], ['GO', '63112970000107'], ['BA', '63112970000107'],
     ['MS', '63112970000107'], ['MT', '63112970000107'], ['MA', '63112970000107'],
     ['MG', '63112970000107'], ['RS', '63112970000107']]);

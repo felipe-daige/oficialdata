@@ -31,11 +31,6 @@ class CndEstadualDiretaDfFonte extends CndEstadualDiretaPortalFonteBase implemen
         return parent::pronta() && trim((string) config('rpa.sefaz_df.base_url', '')) !== '';
     }
 
-    public function aplicavelPara(array $alvo): bool
-    {
-        return parent::aplicavelPara($alvo) && in_array($this->documento($alvo), ['63112970000107', '44230464000160'], true);
-    }
-
     public function motivoSemReteste(): string
     {
         return 'DF não entregou documento conferível; não repetimos. Confira o ato anterior. O valor não entregue será devolvido.';

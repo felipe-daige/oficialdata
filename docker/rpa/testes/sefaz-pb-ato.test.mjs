@@ -13,7 +13,9 @@ test('PB separa captcha nativo do único POST ATF e recusa posts de outra funç�
     assert.equal(classificarRequisicaoPb(url, 'POST'), 'BLOQUEAR');
   assert.equal(classificarRequisicaoPb(FORMULARIO_PB, 'DELETE'), 'BLOQUEAR');
   assert.equal(planoPb('44.230.464/0001-60').documento, '44230464000160');
-  assert.throws(() => planoPb('19131243000197'));
+  // Qualquer CNPJ desde 08/12/2026; formato inválido continua recusado antes de abrir o Chrome.
+  assert.equal(planoPb('19131243000197').documento, '19131243000197');
+  assert.throws(() => planoPb('123'), /ALVO_PB_INVALIDO/);assert.throws(() => planoPb('11111111111111'), /ALVO_PB_INVALIDO/);
 });
 
 test('guarda limita submissões concorrentes, captura antes do viewer e não exporta captcha', async () => {

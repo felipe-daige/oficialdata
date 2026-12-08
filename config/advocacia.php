@@ -975,9 +975,16 @@ $fontesPublicasValidadas = [
     // SP: original SFP/PGE e datas pareadas com a origem; implantação/terceiros/TTL pendentes.
     // docs/provedores/sefaz-sp/README.md. Abertura conjunta, gate fechado.
     // 'cnd_estadual_direta_sp',
-    // PB: ponte própria/PDFs dos dois alvos/fila/API medidos; capacidade e abertura pendentes.
-    // docs/provedores/sefaz-pb/README.md. Abertura conjunta, gate fechado.
-    // 'cnd_estadual_direta_pb',
+    // PB, DF e AM: ABERTAS em 08/12/2026 por ordem do Felipe, com a InfoSimples sem saldo. Até aqui
+    // aceitavam só os dois CNPJs do piloto (casa e Brasil Salomão), no Laravel e no robô; a trava saiu
+    // das três camadas. O parser de cada uma só aceita negativa do PRÓPRIO alvo: outro desfecho
+    // (positiva, cadastro na UF, formulário novo) vira `retry` sem veredito e com estorno. Só CNPJ.
+    // `pronta()` exige `rpa.sefaz_<uf>.base_url` (PB `rpa:3019`, DF `rpa-cjf:3020`, AM
+    // `rpa-cjf:3021`), e o gate abre a API `cnd-estadual-<uf>` junto. Volume sustentado não medido.
+    // docs/provedores/sefaz-pb/README.md · sefaz-df/README.md · sefaz-am/README.md
+    'cnd_estadual_direta_pb',
+    'cnd_estadual_direta_df',
+    'cnd_estadual_direta_am',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

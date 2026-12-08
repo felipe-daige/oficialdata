@@ -99,7 +99,8 @@ it('preserva chave preço gate UF e nenhum envio com serviço vazio ou alvo não
     config()->set('rpa.sefaz_pb.base_url', '');
     expect($resolver->efetiva($vendida, $alvo))->toBeInstanceOf(CndEstadualFonte::class)
         ->and(app(SefazPbCertidaoProvider::class)->consultar('', ['documento' => $alvo['cnpj']])->status)->toBe('retry');
-    foreach (['19131243000197', '12345678909', 'AA112970000107'] as $doc) {
+    // Desde 08/12/2026 qualquer CNPJ numérico segue para o robô; CPF, CNPJ alfanumérico e lixo não.
+    foreach (['12345678909', 'AA112970000107', '123'] as $doc) {
         expect(app(SefazPbCertidaoProvider::class)->consultar('', ['documento' => $doc])->status)->toBe('fatal');
     }
     Http::assertNothingSent();

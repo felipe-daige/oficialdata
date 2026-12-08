@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-08
 owner: OficialData
 tags: [rpa, crf-fgts, caixa, certidao, caminho-direto, custo-zero, proxy]
 ---
@@ -13,11 +13,15 @@ troca, por `consultas.crf_fgts_provider` (`infosimples` | `rpa_crf_fgts`), como 
 
 ## Estado
 
-- [ ] 🔴 **2026-12-07 — reteste grátis, sem alvo, com a InfoSimples sem saldo:** o ISP BR
-  (`200.234.132.153`, ativo até 05/01/2027 com renovação automática) e o IP direto da VPS recebem
-  da Azion o certificado PADRÃO dela (`CN=azion.com`), não o da Caixa: `ERR_TLS_CERT_ALTNAME_INVALID`
-  nos dois, com DNS conferido em 1.1.1.1/8.8.8.8. Nem chega à página do `403`. Segue valendo: só a
-  faixa UK passou. Religar = 1 IP ISP do Reino Unido.
+- [ ] 🔴 **2026-12-08: o portal da CRF está FORA DO AR PARA TODOS desde 01/12, não é bloqueio do
+  nosso IP.** Corrige a leitura de 07/12. `consulta-crf.caixa.gov.br` responde `404` na raiz e na
+  página da consulta a partir de 12 nós do check-host.net (Brasil, Reino Unido, EUA, Europa, Ásia),
+  e devolve o certificado padrão da Azion (`CN=azion.com`) pelo ISP BR e pelo IP da VPS; nos mesmos
+  servidores da Azion, `www.caixa.gov.br` responde com o certificado certo pelos dois caminhos.
+  Notícias e a resposta da Caixa no Reclame Aqui (04/12) descrevem a mesma pane desde 01/12. Então
+  nem a revenda nem um IP inglês emitiriam agora. O ISP BR **não está reprovado nem aprovado**: o
+  `403` de 06/11 era outra coisa (bloqueio por IP com o site no ar) e precisa ser remedido quando o
+  portal voltar, antes de comprar IP no Reino Unido. Última CRF entregue pela revenda: 07/11.
 - [ ] 🔴 **2026-11-06,21h — o Azion recusa TAMBÉM o IP direto da VPS, e isso corrige a leitura de
   19h.** Mesma varredura, par honesto, com controle direto no mesmo contêiner: pelo ISP BR o Azion
   devolveu `403` citando *"Your IP **200.234.132.153**"* e **direto** devolveu `403` citando *"Your
