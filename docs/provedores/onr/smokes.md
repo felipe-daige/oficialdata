@@ -1693,3 +1693,8 @@ Florianópolis/SC, exame e cálculo, instrumento particular).
   clique de mouse no "Avançar" escondido falhou antes de sair da página 2. Nada enviado ao cartório, nada debitado.
 - **6ª (08/12, pedido 197, imagem onr-n):** título registrado no rascunho (grade com "1 item novo"); o robô esperava a confirmação e
   encontrou a página 2 de novo, com um "Prosseguir" visível. Parou ali. Nada enviado ao cartório, nada debitado.
+- **7ª (08/12, pedido 198, imagem onr-o):** a lista de cartórios do ONR demorou e veio vazia; o robô respondeu "cartório não recebe
+  protocolo eletrônico" (errado: era lentidão). Nada enviado.
+- **8ª (08/12, pedido 199, imagem onr-o):** chegou à confirmação (`frm_contrato_taxa.aspx?cod=17090833`): "Emolumentos do Cartório
+  (prenotação) + ISS: R$ 65,14", ISS R$ 2,55, "Valor Total: R$ 65,14", inteiro teor marcado "Sim" por padrão, botão "Prosseguir".
+  O robô não reconheceu a tela (esperava "Concluir") e parou ANTES de qualquer clique pago. Nada debitado (créditos seguiram R$ 317,86).
