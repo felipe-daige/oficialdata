@@ -106,6 +106,11 @@ Custo ~R$ 0,02 por emissão.
 SP **não emite certidão positiva** pela internet: a recusa é a resposta. "SQL ascendente" é o
 lote de origem (antes de desdobro ou unificação).
 
+A tela de recusa tem dois links, "extrato de débitos" (`lnkExtratoDebito`) e "Dívida Ativa"
+(`lnkDividaAtiva`), ambos `__doPostBack`. Medido em 08/12/2026: os dois levam ao login do SenhaWeb
+(`senhawebsts.prefeitura.sp.gov.br`, com "Entrar com gov.br"). Sem login dá para saber SE há débito
+(a recusa), mas não os valores; valores só pelo DUC logado (`frm014`).
+
 ## Não medido
 
 - Se o cookie de confiança da F5 dura entre sessões (economizaria um captcha).
