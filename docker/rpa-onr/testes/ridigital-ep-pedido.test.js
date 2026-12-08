@@ -70,7 +70,7 @@ const PAGINA2_REAL = `<script>
 <div id="divBoleto"><input type="button" name="prosseguirBoleto" value="   Prosseguir   " id="prosseguirBoleto" class="button_generic_form"></div>
 <input name="hidIDAnexo" type="hidden" id="hidIDAnexo">
 <input type="submit" name="btnCancelar" value=" Cancelar " onclick="return confirm('Tem certeza?');" id="btnCancelar" class="button_generic_form">
-<input type="submit" name="btnConfirmar" value=" Avançar " id="btnConfirmar" class="button_generic_form">`;
+<span id="spConfirmar" style="display: none;"><input type="submit" name="btnConfirmar" value=" Avançar " id="btnConfirmar" class="button_generic_form"></span>`;
 
 test('página 2 real: acha o envio com `+=` e o campo certo, não o "= 0" do caminho de erro', () => {
   assert.deepEqual(acharEnvioEP(PAGINA2_REAL), { script: '../FlashUpload/Uploadify.aspx', campo: 'hidIDAnexo' });
@@ -102,7 +102,7 @@ function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], c
     PAGINA2_REAL,
     '<h2>Confirmação</h2><p>Prenotação R$ 45,30</p><input type="submit" id="btnConcluir" value="Concluir" />',
   ];
-  const chamadas = { click: [], valores: null };
+  const chamadas = { click: [], cliqueScript: [], valores: null };
   let url = 'about:blank';
   return {
     chamadas,
@@ -117,6 +117,8 @@ function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], c
         chamadas.fone = arg;
         return telefoneApagado ? { ddd: '', numero: '' } : { ddd: arg.ddd, numero: arg.numero };
       }
+      // Clique por script no botão escondido, como o próprio site faz depois do envio.
+      if (arg && typeof arg === 'object' && 'botao' in arg) { chamadas.cliqueScript.push(arg.botao); return true; }
       if (arg && typeof arg === 'object' && !Array.isArray(arg) && 'cartorio' in arg) {
         chamadas.valores = arg;
         return { faltou: [], outorgantes: arg.outorgantes.map((p) => `CPF;${p.documento};${p.nome};|`).join(''), outorgados: aceita ? arg.outorgados.map(() => 'x|').join('') : '' };
@@ -141,7 +143,10 @@ test('preparo: página 1 preenchida pelo catálogo, título enviado e parada na 
   assert.equal(p.chamadas.valores.cartorio, '1861');
   assert.equal(p.chamadas.valores.tabeliao.ufId, '24');
   assert.deepEqual(envios[0].envio, { script: '../FlashUpload/Uploadify.aspx', campo: 'hidIDAnexo' });
-  assert.deepEqual(p.chamadas.click, ['#bt_prosseguir', '#btnConfirmar']);
+  // 08/12/2026 (5ª prova): o "Avançar" mora num <span style="display: none"> e o clique de mouse falha ("Node is either not clickable");
+  // o site o aciona por script (`$("#btnConfirmar").trigger("click")`), e o robô faz o mesmo.
+  assert.deepEqual(p.chamadas.click, ['#bt_prosseguir']);
+  assert.deepEqual(p.chamadas.cliqueScript, ['btnConfirmar']);
   assert.equal((await prepararEP(paginaEP(), alvo({ municipio: 'Lages' }))).estado, 'CIDADE_INDISPONIVEL');
   assert.equal((await prepararEP(paginaEP(), alvo({ cartorio: 7 }))).estado, 'CARTORIO_INDISPONIVEL');
   assert.equal((await prepararEP(paginaEP({ aceita: false }), escritura())).estado, 'DADOS_RECUSADOS');

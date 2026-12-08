@@ -1689,3 +1689,5 @@ Florianópolis/SC, exame e cálculo, instrumento particular).
 - **4ª (08/12, pedido 195, créditos R$ 317,86):** passou da página 1 e abriu a página 2 (`frm_cadastro_contrato_upload.aspx?idc=17090413`),
   o que cria um rascunho no ONR, sem custo e fora da listagem. O robô parou ali com `LAYOUT_DESCONHECIDO` (formato do envio e dois botões
   de avançar diferentes do suposto); tela guardada em `rpa/ridigital/ep/`. Nenhum título foi enviado, nada debitado, saldo da conta 1 igual.
+- **5ª (08/12, pedido 196, imagem onr-m):** o título de teste subiu ao rascunho do ONR (id numérico devolvido por `Uploadify.aspx`); o
+  clique de mouse no "Avançar" escondido falhou antes de sair da página 2. Nada enviado ao cartório, nada debitado.
