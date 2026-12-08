@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-08
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -40,7 +40,9 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 ## Decisões do Felipe (01/12/2026)
 
 - Seis produtos e uma loja de certidões no lançamento; leilão ficou fora. Lista e textos:
-  `App\Support\Ficha\ProdutosFicha`.
+  `App\Support\Ficha\ProdutosFicha`. O catálogo "O que você quer verificar?" da área (`/app/relatorios`)
+  e o seletor do formulário de pedido derivam dessa lista (`ProdutosFicha::catalogoArea()`): produto novo
+  aparece sozinho, à venda com preço ou "Em breve" sem pedido, respeitando os portões (08/12/2026).
 - Compra avulsa fácil (Pix ou cartão) e assinatura em pacote de pedidos. A taxa do cartório nunca
   entra no pacote. Conta criada pelo e-mail, sem senha na compra: proposta nossa no desenho que ele
   aprovou, não pedido dele.
@@ -437,6 +439,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 08/12/2026: a área mostra todo relatório do catálogo (Felipe: "precisa deixar bem amostra esses kits, consultas, relatorios e tudo mais que formos desenvolvendo"): Posso alugar? e Kit da escritura (portão) entram, Vigia aparece "Em breve"; a lista fixa de três saiu.
 - [x] 07/12/2026: Kit da escritura construído atrás do portão `FICHA_KIT_ESCRITURA=admin`: mapa dos estados, até 4 vendedores, área com a lista dos documentos emitidos.
 - [x] 07/12/2026: Certidão de IPTU deixa o "Em breve" e entra à venda nos documentos avulsos, a R$ 7,90 fechado.
 - [x] 07/12/2026 — Área da conta em `/app/*`, com certidões avulsas em `/app/certidoes` e redirecionamento dos links antigos.

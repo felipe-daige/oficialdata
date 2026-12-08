@@ -300,3 +300,37 @@ it('kit pronto diz quantos documentos saíram e onde pedir o que faltou, sem sem
         ->assertDontSee('Antes de assinar, peça')->assertDontSee('Amarelo')->getContent();
     expect($html)->not->toContain('—')->not->toContain('11144477735');
 });
+
+/* Catálogo "Criar relatório" da área: segue os mesmos portões da vitrine (Posso alugar?, Kit da escritura). */
+
+it('catálogo da área mostra o Posso alugar? aberto e o kit só ao admin', function () {
+    config(['app.papel' => 'ficha', 'app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'admin']);
+    $cliente = alfConta();
+    $admin = alfConta(['email' => 'admin@exemplo.com', 'is_admin' => true]);
+
+    $this->actingAs($cliente)->get($this->h.'/app/relatorios')->assertOk()
+        ->assertSee('/produtos/posso-alugar/pedir', false)->assertDontSee('/produtos/kit-da-escritura/pedir', false);
+    $html = $this->actingAs($admin)->get($this->h.'/app/relatorios')->assertOk()
+        ->assertSee('/produtos/posso-alugar/pedir', false)->assertSee('/produtos/kit-da-escritura/pedir', false)
+        ->assertSee('Kit da escritura')->getContent();
+    expect($html)->not->toContain('—');
+});
+
+it('todo relatório do catálogo aparece na área: disponível com link de pedido, o resto como em breve', function () {
+    config(['app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'todos']);
+    $u = alfConta();
+    $this->actingAs($u);
+    $html = $this->get($this->h.'/app/relatorios')->assertOk()->getContent();
+    $produtos = App\Support\Ficha\ProdutosFicha::todos();
+
+    foreach ($produtos as $p) {
+        expect($html)->toContain($p['nome']);
+        $p['disponivel']
+            ? expect($html)->toContain('/produtos/'.$p['slug'].'/pedir')
+            : expect($html)->toMatch('#href="[^"]*/produtos/'.$p['slug'].'"[^>]*>(?:(?!</a>).)*Em breve#s');
+    }
+    $pedir = $this->get($this->h.'/produtos/posso-comprar/pedir')->assertOk()->getContent();
+    foreach (array_filter($produtos, fn ($p) => $p['disponivel']) as $p) {
+        expect($pedir)->toContain('/produtos/'.$p['slug'].'/pedir');
+    }
+});
