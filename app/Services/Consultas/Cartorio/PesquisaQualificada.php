@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\SaldoService;
 use App\Support\AccountContext;
 use App\Support\Consultas\ExigeDeposito;
+use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
 use App\Support\PapelParticipante;
@@ -42,7 +43,7 @@ class PesquisaQualificada
     public const TIPO = 'registradores_pesquisa_qualificada';
 
     /** Decisão de 01/12/2026: a mesma taxa da pesquisa prévia, uma vez por pedido. */
-    private const TAXA_DE = 'pesquisa_previa_bens';
+    public const TAXA_DE = 'pesquisa_previa_bens';
 
     public const COTANDO = 'qualif_cotando';
 
@@ -123,19 +124,25 @@ class PesquisaQualificada
         return null;
     }
 
-    /** @param  array{documento?: mixed, uf?: mixed, municipio?: mixed, cartorios?: mixed}  $dados */
-    public function pedirCotacao(User $ator, array $dados): CertidaoPedido
+    /**
+     * `canal = api` (API pública, 08/12/2026): preço do canal API e lote de origem `api`. O canal entra no escopo: a
+     * cotação da tela não é devolvida ao orçamento da API (o GET da API só enxerga os pedidos dela), e vice-versa.
+     *
+     * @param  array{documento?: mixed, uf?: mixed, municipio?: mixed, cartorios?: mixed}  $dados
+     */
+    public function pedirCotacao(User $ator, array $dados, ?string $canal = null): CertidaoPedido
     {
         $this->exigir(self::habilitadaPara($ator), 'A pesquisa qualificada ainda não está disponível.');
+        $canal = $canal === MargemOnrResolver::CANAL_API ? $canal : null;
         $dono = $ator->accountOwner();
         [$documento, $uf, $municipio, $pedidos] = $this->validados($dono, $dados);
 
-        $escopo = hash('sha256', json_encode([$dono->id, $documento, $uf, Str::slug($municipio), $pedidos]));
+        $escopo = hash('sha256', json_encode(array_merge([$dono->id, $documento, $uf, Str::slug($municipio), $pedidos], $canal ? [$canal] : [])));
         // Participante nunca nasce órfão: o dono padrão é a empresa própria (docs/plataforma/identidade).
         $empresa = app(GarantirEmpresaPropria::class)->execute($dono);
         $this->exigir($empresa !== null, 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir a pesquisa.');
 
-        return DB::transaction(function () use ($ator, $dono, $documento, $uf, $municipio, $pedidos, $escopo, $empresa) {
+        return DB::transaction(function () use ($ator, $dono, $documento, $uf, $municipio, $pedidos, $escopo, $empresa, $canal) {
             User::whereKey($dono->id)->lockForUpdate()->firstOrFail();
             $mesmos = CertidaoPedido::where('user_id', $dono->id)->where('tipo', self::TIPO)
                 ->where('correlacao->qualif_escopo', $escopo)->lockForUpdate()->get();
@@ -171,8 +178,8 @@ class PesquisaQualificada
                 'alvo_tipo' => 'participante', 'alvo_documento' => $documento, 'tipo' => self::TIPO,
                 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
                 'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorios' => $pedidos, 'finalidade' => '2'],
-                'correlacao' => ['qualif_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(),
-                    'solicitado_por' => $ator->id],
+                'correlacao' => array_filter(['qualif_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(),
+                    'solicitado_por' => $ator->id, 'canal' => $canal], fn ($v) => $v !== null),
                 'solicitado_em' => now(),
             ]);
             DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($novo->id, 'cotar'));
@@ -325,8 +332,9 @@ class PesquisaQualificada
             $ctx['cotacao'] = ['total' => $total, 'cartorios' => $porOrdinal->map(fn ($c) => [
                 'numero' => (int) $c['numero'], 'nome' => (string) ($c['nome'] ?? ''), 'total' => round((float) ($c['total'] ?? 0), 2),
             ])->values()->all()];
-            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira.
-            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $total, 0.0, ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id]);
+            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira. API pública: o preço do canal.
+            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $total, 0.0, ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id]
+                + (self::doCanalApi($p) ? ['canal' => MargemOnrResolver::CANAL_API] : []));
             $ctx['cotada_em'] = now()->toIso8601String();
             $c = (array) $p->correlacao;
             $c['versao'] = (string) Str::uuid();
@@ -380,7 +388,8 @@ class PesquisaQualificada
                 'user_id' => $dono->id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
                 // Já concluído: o `consultas:expirar-travados` fecharia (e estornaria) lote em processamento.
                 'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
-                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [self::TIPO], 'origem' => 'web',
+                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [self::TIPO],
+                'origem' => self::doCanalApi($p) ? 'api' : 'web',
             ]);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Pesquisa qualificada #'.$p->id, $lote,
                 parcelaSemCortesia: $emolumento), 'Não foi possível debitar o saldo.');
@@ -633,12 +642,23 @@ class PesquisaQualificada
         };
     }
 
+    /** Pedido aberto pela API pública (`correlacao.canal = api`). */
+    public static function doCanalApi(CertidaoPedido $p): bool
+    {
+        return ($p->correlacao['canal'] ?? null) === MargemOnrResolver::CANAL_API;
+    }
+
+    /** Minutos em que a cotação vale para ser confirmada. */
+    public static function validadeMinutos(): int
+    {
+        return (int) config('consultas.registradores.qualificada.validade_cotacao_minutos', 60);
+    }
+
     public function vencida(CertidaoPedido $p): bool
     {
         $em = ((array) $p->alvo_contexto)['cotada_em'] ?? null;
 
-        return $em === null || Carbon::parse($em)
-            ->addMinutes((int) config('consultas.registradores.qualificada.validade_cotacao_minutos', 60))->isPast();
+        return $em === null || Carbon::parse($em)->addMinutes(self::validadeMinutos())->isPast();
     }
 
     private function atualizarCard(CertidaoPedido $p, string $status, string $mensagem): void

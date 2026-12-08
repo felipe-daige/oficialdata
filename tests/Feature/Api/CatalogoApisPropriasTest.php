@@ -136,6 +136,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
     config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
     // e-Protocolo: API aberta junto com a tela (07/12/2026).
     config(['consultas.registradores.eprotocolo.habilitado' => true, 'consultas.registradores.eprotocolo.somente_admin' => false]);
+    // Pesquisa qualificada: API aberta junto com a tela (08/12/2026).
+    config(['consultas.registradores.qualificada.habilitado' => true, 'consultas.registradores.qualificada.somente_admin' => false]);
 
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
@@ -149,6 +151,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         // Cadeia dominial (ONR), aberta em 24/11/2026 (PR #26) sem entrar nesta lista: o teste
         // falhava na main desde então. Conferido em 29/11/2026.
         'certidao-cadeia-dominial',
+        // Pesquisa qualificada (08/12/2026): cotação dos cartórios no robô, pedido com a versão e a situação das respostas pelo GET.
+        'pesquisa-qualificada',
         // Monitor registral (06/12/2026): cotação no robô, pedido com a versão e um GET do pedido até o fim.
         'monitor-registral',
         // e-Protocolo (07/12/2026): título em /v1/anexos, prenotação cotada no robô e a situação no cartório pelo GET do pedido.

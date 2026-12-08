@@ -1698,3 +1698,5 @@ Florianópolis/SC, exame e cálculo, instrumento particular).
 - **8ª (08/12, pedido 199, imagem onr-o):** chegou à confirmação (`frm_contrato_taxa.aspx?cod=17090833`): "Emolumentos do Cartório
   (prenotação) + ISS: R$ 65,14", ISS R$ 2,55, "Valor Total: R$ 65,14", inteiro teor marcado "Sim" por padrão, botão "Prosseguir".
   O robô não reconheceu a tela (esperava "Concluir") e parou ANTES de qualquer clique pago. Nada debitado (créditos seguiram R$ 317,86).
+- **9ª (08/12, pedido 200, imagem onr-p):** **cotada** em ~52 s: prenotação + ISS R$ 65,14, taxa R$ 7,90, total R$ 73,04, `billable`
+  false, validade 1 h. Pedido NÃO feito (título de teste). Créditos do ONR seguiram R$ 317,86; saldo da conta 1 igual (R$ 264,34).
