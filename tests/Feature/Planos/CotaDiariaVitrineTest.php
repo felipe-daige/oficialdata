@@ -112,3 +112,11 @@ test('home, dúvidas e a tela de planos logada não falam em ordinária com a fl
     }
     expect(preg_match('/ordin[aá]ri/iu', $texto($this->actingAs($user)->get('/app/planos')->assertOk()->getContent())))->toBe(0, '/app/planos');
 });
+
+test('o card diário mantém os relatórios incluídos do plano', function () {
+    $cols = colunasDiarias();
+    $caps = (array) $cols['corporativo']['plano']->capabilities;
+
+    expect((int) ($caps['relatorios_essencial_inclusos_mes'] ?? 0))->toBeGreaterThan(0)
+        ->and(textoDaColuna($cols['corporativo']))->toContain('Relatório Essencial');
+});

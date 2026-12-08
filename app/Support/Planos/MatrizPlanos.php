@@ -75,6 +75,11 @@ class MatrizPlanos
                 $itens[] = ['Cartório sem taxa', $cartorio.'/dia'];
             }
             $itens[] = ['Partes · semanal', $caps['partes_inclusas'].' '.((int) $caps['partes_inclusas'] === 1 ? 'busca automática' : 'buscas automáticas')];
+            foreach (['essencial' => 'Relatório Essencial', 'completo' => 'Relatório Completo'] as $tipo => $rotulo) {
+                if (($qtd = (int) ($caps['relatorios_'.$tipo.'_inclusos_mes'] ?? 0)) > 0) {
+                    $itens[] = [$rotulo, $qtd.'/mês'];
+                }
+            }
             $itens[] = ['Desconto em relatórios', (int) ($caps['desconto_relatorios_pct'] ?? 0).'% de desconto'];
         } elseif ($caps['escada_ordinarias'] ?? false) {
             if (($processos = (int) ($caps['processos_monitorados_inclusos'] ?? 0)) > 0) {
