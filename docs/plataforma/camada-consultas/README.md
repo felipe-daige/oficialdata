@@ -9,7 +9,7 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 
 A escada ganha cota de consultas POR DIA (10/25/75/175), excedente de R$ 0,50 na tela, revenda pelo
 preço do Gratuito e atos de cartório sem taxa no Escritório (3) e no Comercial (8), atrás da flag
-`planos.cota_diaria.ativa`, desligada. Contrato, grade e passos para ligar: [cota-diaria.md](cota-diaria.md).
+`planos.cota_diaria.ativa`, ligada em produção em 08/12/2026. Contrato, grade e passos para ligar: [cota-diaria.md](cota-diaria.md).
 
 Log: 08/12/2026 — Implementado atrás da flag, com vigia `planos:vigiar-cota-diaria`.
 
