@@ -143,6 +143,16 @@ Route::prefix('v1')
             Route::get('/orcamento/cotacoes/{id}', [\App\Http\Controllers\Api\V1\CertidoesRiTipoApiController::class, 'cotacao'])
                 ->where('id', '[0-9]+')->name('orcamento.certidoes-tipo.cotacao');
         }
+        // Pesquisa qualificada (08/12/2026): cotação dos cartórios no robô (R$ 0), pedido com a versão e um GET até as respostas.
+        $qualif = $catalogoRotas->porSlug(\App\Http\Controllers\Api\V1\PesquisaQualificadaApiController::SLUG);
+        if ($qualif !== null && $catalogoRotas->roteavel($qualif)) {
+            $slugQ = $qualif->slug();
+            $ctrlQ = \App\Http\Controllers\Api\V1\PesquisaQualificadaApiController::class;
+            Route::post("/orcamento/{$slugQ}", [$ctrlQ, 'orcar'])->middleware("api.escopo:{$slugQ}")->name("orcamento.{$slugQ}");
+            Route::post("/consultas/{$slugQ}", [$ctrlQ, 'pedir'])->middleware("api.escopo:{$slugQ}")->name("consultas.{$slugQ}");
+            Route::get("/consultas/{$slugQ}/{id}", [$ctrlQ, 'ver'])
+                ->where('id', '[0-9]+')->middleware("api.escopo:{$slugQ}")->name("consultas.{$slugQ}.ver");
+        }
         // e-Protocolo (07/12/2026): título em `POST /v1/anexos`, cotação no robô (R$ 0), pedido com a versão e um GET até o fim.
         $eprot = $catalogoRotas->porSlug(\App\Http\Controllers\Api\V1\EProtocoloApiController::SLUG);
         $eprotAberto = $eprot !== null && $catalogoRotas->roteavel($eprot);
