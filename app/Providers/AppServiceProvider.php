@@ -407,6 +407,8 @@ class AppServiceProvider extends ServiceProvider
             // Certidão de débitos do IMÓVEL (IPTU) pela inscrição, no Tributos Web da prefeitura.
             // Desligada até a primeira emissão real (`advocacia.fontes_publicas_liberadas`).
             new \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte,
+            // Irmã sem fé pública: IPTU em aberto e dívida ativa pela inscrição (07/12/2026).
+            new \App\Services\Consultas\Fontes\Advocacia\SituacaoFiscalImovelFonte,
             // CND estadual de MG emitida DIRETO no CDT da SEFAZ-MG, com certificado A1 por mTLS.
             // Caminho de EXECUÇÃO da `cnd_estadual`, não produto novo — quem escolhe é a UF do
             // alvo, no ProcessarConsultaJob. Instanciada e exercida antes de entrar nesta lista

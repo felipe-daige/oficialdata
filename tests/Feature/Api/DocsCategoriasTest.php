@@ -131,6 +131,11 @@ it('o destaque da documentação tem só RI Digital, um card de IPTU e a busca n
         expect(config('orgaos.por_fonte.'.$spec->chaveFonte()))->toBe('onr', $slug);
     }
 
+    // O AVCB do imóvel está no grupo de imóveis da tela, mas o destaque é curadoria (RI Digital,
+    // IPTU e busca): na documentação ele fica em licenças, ao lado do AVCB por CNPJ (07/12/2026).
+    expect($slugs)->not->toContain('avcb-imovel-sp')
+        ->and(array_keys($secoes['societaria_licencas']['specs'] ?? []))->toContain('avcb-imovel-sp');
+
     // Saíram do destaque, não da documentação: as cidades estão em outra seção, e a busca não se repete.
     expect(array_keys($secoes['fiscal']['specs']))->toContain('certidao-iptu-belo-horizonte')
         ->and(array_keys($secoes['processual']['specs']))->not->toContain('busca-processual-nacional');

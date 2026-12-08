@@ -226,6 +226,11 @@ return [
         // ou HTTP nosso. Custo nosso de nó, proxy residencial (TJES, TJGO) ou captcha (TJGO), sem
         // revenda: CJF, TJES, TRF3, TJDFT (API pública do NUCER), TJGO, TJRS e TJTO.
         'rpa_cjf', 'rpa_tjes', 'rpa_trf3', 'tjdft_certidoes', 'tjgo_certidoes', 'tjrs_certidoes', 'tjto_certidoes',
+        // AVCB do imóvel (07/12/2026): Via Fácil da PM-SP lido por HTTP nosso, custo só do captcha
+        // de imagem (R$ 0,01 medido). Origem pública, sem revenda.
+        'bombeiros_sp',
+        // Situação fiscal do imóvel (07/12/2026): portal da prefeitura lido por HTTP nosso, R$ 0.
+        'prefeitura_situacao',
     ],
 
     /*
@@ -488,6 +493,10 @@ return [
     | lote de 300 alvos enfileira 6 horas de robô na frente do advogado que clicou depois. Passou do
     | teto: `429` com `Retry-After`, nada cobrado, e a mesma `Idempotency-Key` volta a valer.
     |
+    | 🔴 Desde 07/12/2026 o teto NÃO recusa (decisão do Felipe): passou dele, a consulta é aceita e
+    | cobrada e o lote espera a vez da conta (`App\Services\Api\VagaApiConta`); quem espera volta ao fim
+    | da fila, então os outros clientes seguem passando na frente.
+    |
     | `janela_minutos`: lote mais velho que isto não conta — travado não pode prender a conta para
     | sempre (os da API fecham em minutos: pesquisa prévia ~2, matrícula ~5).
     */
@@ -674,6 +683,9 @@ return [
         'isentas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_ISENTAS', ''))))),
         'marca_ficha' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_MARCA_FICHA', ''))))),
         'isentas_teto_dia' => (float) env('API_RELATORIOS_ISENTAS_TETO_DIA', 500),
+        // Certidão de IPTU avulsa pela API de documentos (a Ficha do Imóvel), Felipe, 07/12/2026: R$ 7,90
+        // fechado, sem desconto de plano. A prefeitura não cobra; o custo nosso é o captcha (até R$ 0,04).
+        'preco_certidao_iptu' => 7.90,
     ],
 
 ];

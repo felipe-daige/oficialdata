@@ -32,8 +32,9 @@ use Illuminate\Support\Str;
  * 🔴 **Logradouro só por correspondência EXATA do nome.** A busca é por "contém": "ALFREDO PUJOL"
  * devolve também "RUA DOUTOR ALFREDO PUJOL FILHO", e um logradouro inexistente ainda devolve
  * vizinhos parecidos. Chutar a linha mais próxima entregaria o AVCB de OUTRO imóvel. Sem nome exato
- * → `erro_participante` (o endereço do alvo não está na base deles), nunca nada consta. O bairro não
- * muda o resultado (medido): o mesmo código em dois bairros devolve o mesmo detalhe.
+ * → `fatal` com estorno e até 3 nomes parecidos da base como sugestão, nunca nada consta. O TIPO da
+ * via também conta desde 07/12/2026 (ver `avaliarLogradouros`). O bairro não muda o resultado
+ * (medido): o mesmo código em dois bairros devolve o mesmo detalhe.
  *
  * `price` = tentativas de OCR × `custo_captcha`, em R$ — nunca o preço de venda.
  */
@@ -44,6 +45,18 @@ class BombeirosSpProvider implements ConsultaProvider
     private const CAPTCHA_ERRADO = 'diferente do texto gerado pelo sistema';
 
     private const NADA_CONSTA = 'Nenhum registro encontrado';
+
+    /** Abreviação do tipo → tipo por extenso, para "Av." e "AVENIDA" serem a mesma via. */
+    private const TIPO_CANONICO = [
+        'R' => 'RUA', 'AV' => 'AVENIDA', 'AVN' => 'AVENIDA', 'AL' => 'ALAMEDA', 'PC' => 'PRACA',
+        'PCA' => 'PRACA', 'TV' => 'TRAVESSA', 'TRV' => 'TRAVESSA', 'EST' => 'ESTRADA', 'ESTR' => 'ESTRADA',
+        'ROD' => 'RODOVIA', 'VLA' => 'VIELA', 'LGO' => 'LARGO', 'LG' => 'LARGO', 'VD' => 'VIADUTO',
+        'PQ' => 'PARQUE', 'PSG' => 'PASSAGEM', 'VL' => 'VILA', 'AC' => 'ACESSO', 'CAM' => 'CAMINHO',
+        'JD' => 'JARDIM',
+    ];
+
+    /** Semelhança mínima (similar_text, %) para um nome da base virar sugestão. Medido: 74-97 parecidos, até 50 não. */
+    private const SEMELHANCA_SUGESTAO = 60;
 
     /** Tipos de logradouro (e abreviações) que não fazem parte do NOME. */
     private const TIPOS = [
@@ -93,15 +106,24 @@ class BombeirosSpProvider implements ConsultaProvider
             return $this->falha('O Via Fácil Bombeiros não respondeu: '.$e->getMessage(), 0.0);
         }
 
-        $candidatos = $this->candidatos($lista, $logradouro, $municipio);
+        ['candidatos' => $candidatos, 'sugestoes' => $sugestoes, 'ambiguo' => $ambiguo]
+            = $this->avaliarLogradouros($lista, $logradouro, $municipio);
 
         if ($candidatos === []) {
             // `fatal` com a origem tendo respondido, e não `erro_participante`: este NÃO estorna, e a
             // frase promete o valor de volta. Com o endereço digitado (`avcb_imovel`) o nome errado é
-            // o caso comum; repetir dá o mesmo "não localizado", então também não retenta.
-            return new RespostaProvider('fatal', 200, ['_motivo' => 'logradouro_nao_localizado'],
-                "O logradouro \"{$logradouro}\" não foi localizado em {$municipio} na base do Corpo de Bombeiros. "
-                .'Confira o endereço do alvo. O valor volta ao seu saldo.',
+            // o caso comum; repetir dá o mesmo "não localizado", então também não retenta. As
+            // sugestões saem da MESMA lista que a origem devolveu (sem chamada nem captcha a mais).
+            $frase = $ambiguo
+                ? "Há mais de uma via chamada \"{$logradouro}\" em {$municipio} na base do Corpo de Bombeiros: "
+                    .implode('; ', $sugestoes).'. Informe o tipo (Rua, Avenida...) para não trazermos a licença de outro imóvel.'
+                : "O logradouro \"{$logradouro}\" não foi localizado em {$municipio} na base do Corpo de Bombeiros."
+                    .($sugestoes !== [] ? ' Nomes parecidos na base: '.implode('; ', $sugestoes).'.' : '')
+                    .' Confira o endereço do alvo.';
+
+            return new RespostaProvider('fatal', 200,
+                ['_motivo' => $ambiguo ? 'logradouro_ambiguo' : 'logradouro_nao_localizado', '_sugestoes' => $sugestoes],
+                $frase.' O valor volta ao seu saldo.',
                 billable: false, price: 0.0, origemRespondeu: true, semRetentativa: true);
         }
 
@@ -197,46 +219,301 @@ class BombeirosSpProvider implements ConsultaProvider
             $this->coletarPagina('Licença do Corpo de Bombeiros: nenhum registro', 'GET', $url, $publicavel, $detalhe);
         }
 
-        $mensagem = 'Nenhuma licença AVCB/CLCB/TAACB emitida pelo Via Fácil Bombeiros para este endereço.';
+        // Número sem registro próprio: a licença pode estar guardada por outro número da mesma
+        // fachada, com o resto no complemento ("1082, complemento 1090"). O detalhe com número VAZIO
+        // lista todas as licenças da via (GET sem captcha, medido em 07/12/2026). Falha aqui não
+        // muda nada: o nada consta do número já foi lido.
+        $vizinhas = [];
+        $pedido = (int) $numero;
+        foreach ($candidatos as $candidato) {
+            try {
+                $lista = $cliente->get($url, [
+                    'codigoLogradouro' => $candidato['codigo_logradouro'],
+                    'codigoMunicipio' => $candidato['codigo_municipio'],
+                    'endereco' => $candidato['endereco'],
+                    'bairro' => $candidato['bairro'],
+                    'numero' => '',
+                    'tipo' => '',
+                ]);
+            } catch (\Throwable) {
+                continue;
+            }
+
+            if ($lista->status() !== 200) {
+                continue;
+            }
+
+            $licencas = $this->licencasDaVia($lista->body());
+
+            foreach ($licencas as $licenca) {
+                $base = $this->numeroDaLicenca($licenca);
+                if ($base === null || ! self::complementoAbrange($base, (string) ($licenca['complemento'] ?? ''), $pedido)) {
+                    continue;
+                }
+
+                $licenca['abrangencia'] = "Licença registrada no nº {$base} (complemento: {$licenca['complemento']}), "
+                    ."que abrange o nº {$pedido}.";
+                $this->coletarPagina('Licença do Corpo de Bombeiros: licenças da via', 'GET', $url,
+                    ['logradouro' => $candidato['endereco'], 'numero' => '', 'municipio' => $candidato['municipio']], $lista);
+
+                return new RespostaProvider('sucesso', 200, $this->envelope(200, [$licenca]),
+                    billable: false, price: round($gasto, 4), paginas: $this->paginasColetadas(), origemRespondeu: true);
+            }
+
+            $vizinhas = array_merge($vizinhas, $this->vizinhas($licencas, $pedido));
+        }
+
+        // 🔴 "vigente", nunca "emitida": a consulta pública só mostrou licença vigente (75 de 75 nas
+        // duas vias medidas em 07/12/2026), então "nenhum registro" não prova que o imóvel nunca teve
+        // AVCB. Um cliente com AVCB leu "nenhuma licença emitida" como erro nosso.
+        $mensagem = 'Nenhuma licença AVCB/CLCB/TAACB vigente para este endereço na consulta pública do Corpo de '
+            .'Bombeiros. A consulta lista licenças vigentes: licença vencida pode não aparecer.';
+        if ($vizinhas !== []) {
+            $mensagem .= ' No mesmo lado da via há licença registrada '.$this->listaVizinhas($vizinhas)
+                .'. Se o imóvel ocupa mais de um número ou fica na esquina, consulte pelo número (ou pela rua) '
+                .'em que a licença foi registrada.';
+        }
 
         return new RespostaProvider('nao_encontrado', 200, $this->envelope(612, [], $mensagem), $mensagem,
             billable: false, price: round($gasto, 4), paginas: $this->paginasColetadas(), origemRespondeu: true);
     }
 
+    /** Maior distância entre o número da licença e o do complemento para ler os dois como faixa. */
+    private const FAIXA_MAXIMA = 50;
+
+    /** Distância máxima para uma licença da via ser citada como vizinha. */
+    private const DISTANCIA_VIZINHA = 100;
+
     /**
-     * Linhas da lista cujo NOME (e município) batem exatamente com o pedido; uma por código.
+     * A licença registrada no nº `$base`, com este complemento, cobre o nº `$pedido`?
      *
-     * @return list<array{codigo_logradouro: string, codigo_municipio: string, municipio: string, bairro: string, endereco: string}>
+     * 🔴 Só o que o complemento ESCREVE. Número solto ("1090") é a outra ponta da fachada: faixa do
+     * mesmo lado da via (mesma paridade), até {@see FAIXA_MAXIMA}. "85 ao 91" é faixa escrita; lista
+     * ("698/700/702") e "e 1192" são só aqueles números. Texto, CEP, outra rua e bairro não abrangem
+     * nada além do próprio número: chutar faixa entregaria a licença de OUTRO imóvel.
      */
-    private function candidatos(string $lista, string $logradouro, string $municipio): array
+    public static function complementoAbrange(int $base, string $complemento, int $pedido): bool
+    {
+        if ($pedido === $base) {
+            return true;
+        }
+
+        $texto = trim(mb_strtolower(Str::ascii($complemento)));
+        if ($texto === '' || preg_match('/^\d{5}-?\d{3}$/', $texto) === 1) {
+            return false;
+        }
+
+        $conector = '(?:\/|,|;|-|\be\b|\ba\b|\bao\b|\bate\b)';
+        if (preg_match('/^(?:(?:e|a|ao|ate)\s+)?\d{1,5}(?:\s*'.$conector.'\s*\d{1,5})*$/', $texto) !== 1) {
+            return false;
+        }
+
+        $mesmoLado = fn (int $a, int $b) => $a % 2 === $b % 2;
+        $faixa = function (int $de, int $ate) use ($pedido, $mesmoLado): bool {
+            [$min, $max] = [min($de, $ate), max($de, $ate)];
+
+            return $max - $min <= self::FAIXA_MAXIMA && $mesmoLado($min, $max) && $mesmoLado($pedido, $min)
+                && $pedido >= $min && $pedido <= $max;
+        };
+
+        // Um número só: a outra ponta da fachada, salvo quando vem com "e" (é só aquele número).
+        if (preg_match('/^(e\s+)?(?:(?:a|ao|ate)\s+)?(\d{1,5})$/', $texto, $um) === 1) {
+            $outro = (int) $um[2];
+
+            return $pedido === $outro || ($um[1] === '' && $faixa($base, $outro));
+        }
+
+        foreach (preg_split('/\s*(?:\/|,|;|\be\b)\s*/', $texto) ?: [] as $trecho) {
+            if (preg_match('/^(\d{1,5})\s*(?:-|\ba\b|\bao\b|\bate\b)\s*(\d{1,5})$/', $trecho, $par) === 1) {
+                if ((int) $par[1] === $pedido || (int) $par[2] === $pedido || $faixa((int) $par[1], (int) $par[2])) {
+                    return true;
+                }
+            } elseif (ctype_digit($trecho) && (int) $trecho === $pedido) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Todas as licenças da página de detalhe (a lista da via traz um bloco por licença).
+     *
+     * @return list<array<string, string>>
+     */
+    private function licencasDaVia(string $pagina): array
+    {
+        $licencas = [];
+        foreach (array_slice(explode('id="divCorpoDetalhe"', $pagina), 1) as $bloco) {
+            if (($licenca = $this->licenca($bloco)) !== null) {
+                $licencas[] = $licenca;
+            }
+        }
+
+        return $licencas;
+    }
+
+    /** "AVENIDA ..., 1082" → 1082. */
+    private function numeroDaLicenca(array $licenca): ?int
+    {
+        return preg_match('/,\s*(\d{1,6})\s*$/', (string) ($licenca['endereco'] ?? ''), $m) === 1 ? (int) $m[1] : null;
+    }
+
+    /**
+     * Licenças do mesmo lado da via, perto do número pedido.
+     *
+     * @param  list<array<string, string>>  $licencas
+     * @return list<array{numero: int, distancia: int, situacao: string}>
+     */
+    private function vizinhas(array $licencas, int $pedido): array
+    {
+        $vizinhas = [];
+        foreach ($licencas as $licenca) {
+            $numero = $this->numeroDaLicenca($licenca);
+            if ($numero === null || $numero === 0 || $numero % 2 !== $pedido % 2 || abs($numero - $pedido) > self::DISTANCIA_VIZINHA) {
+                continue;
+            }
+
+            $vizinhas[] = ['numero' => $numero, 'distancia' => abs($numero - $pedido), 'situacao' => (string) ($licenca['situacao'] ?? '')];
+        }
+
+        return $vizinhas;
+    }
+
+    /** As 3 mais próximas, em texto: "no nº 1132 (AVCB Vigente)" ou "nos nº 1132 (...), 1094 (...) e 1082 (...)". */
+    private function listaVizinhas(array $vizinhas): string
+    {
+        // Um número com duas licenças (Av. Santa Catarina, 779) é UM vizinho, não dois.
+        $porNumero = [];
+        foreach ($vizinhas as $vizinha) {
+            $porNumero[$vizinha['numero']] ??= $vizinha;
+        }
+        $vizinhas = array_values($porNumero);
+        usort($vizinhas, fn ($a, $b) => [$a['distancia'], $a['numero']] <=> [$b['distancia'], $b['numero']]);
+        $itens = array_map(
+            fn ($v) => $v['numero'].($v['situacao'] !== '' ? " ({$v['situacao']})" : ''),
+            array_slice($vizinhas, 0, 3),
+        );
+
+        $ultimo = array_pop($itens);
+
+        return ($itens === [] ? 'no nº ' : 'nos nº '.implode(', ', $itens).' e ').$ultimo;
+    }
+
+    /**
+     * Lê a lista de logradouros da origem e decide quais vias atendem o pedido.
+     *
+     * 🔴 O TIPO conta (07/12/2026). Em Itapecerica da Serra a base tem "RUA AVENIDA QUINZE DE
+     * NOVEMBRO" e "RUA QUINZE DE NOVEMBRO": descartar o tipo dos dois lados levava "Avenida Quinze de
+     * Novembro, 100" à CLCB da RUA, outro imóvel. Com tipo digitado, só via do mesmo tipo (abreviação
+     * equivale ao extenso), ou a via cujo NOME começa pelo tipo digitado ("RUA AVENIDA ..."). Sem tipo,
+     * nome igual em vias de tipos diferentes é ambíguo: devolve as opções, nunca adivinha.
+     *
+     * Sem via aceita, sugere até 3 nomes parecidos da mesma cidade, da própria lista (a busca da origem
+     * já devolve os vizinhos por palavra).
+     *
+     * @return array{candidatos: list<array{codigo_logradouro: string, codigo_municipio: string, municipio: string, bairro: string, endereco: string}>, sugestoes: list<string>, ambiguo: bool}
+     */
+    private function avaliarLogradouros(string $lista, string $logradouro, string $municipio): array
     {
         preg_match_all(
-            "/SelecionarEnderecoPesquisaPublica\('(\d+)',\s*'(\d+)',\s*'([^']*)',\s*'([^']*)',\s*'([^']*)'/",
+            "/SelecionarEnderecoPesquisaPublica\\('(\\d+)',\\s*'(\\d+)',\\s*'([^']*)',\\s*'([^']*)',\\s*'([^']*)'/",
             $lista, $linhas, PREG_SET_ORDER,
         );
 
-        $nomePedido = $this->nomeSemTipo($logradouro);
+        [$tipoPedido, $nomePedido] = $this->partes($logradouro);
         $municipioPedido = $this->ascii($municipio);
-        $porCodigo = [];
+        $aceitas = [];
+        $daCidade = [];
 
         foreach ($linhas as [, $codLog, $codMun, $mun, $bairro, $endereco]) {
             $endereco = html_entity_decode($endereco, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $mun = html_entity_decode($mun, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-            if ($this->nomeSemTipo($endereco) !== $nomePedido || $this->ascii($mun) !== $municipioPedido) {
+            if ($this->ascii($mun) !== $municipioPedido) {
                 continue;
             }
 
-            $porCodigo[$codLog] ??= [
-                'codigo_logradouro' => $codLog,
-                'codigo_municipio' => $codMun,
-                'municipio' => $mun,
-                'bairro' => html_entity_decode($bairro, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-                'endereco' => $endereco,
+            $daCidade[$endereco] ??= $this->partes($endereco)[1];
+            [$tipoBase, $nomeBase] = $this->partes($endereco);
+            $aceita = $tipoPedido === null
+                ? $nomeBase === $nomePedido
+                : ($nomeBase === $nomePedido && ($tipoBase === null || $tipoBase === $tipoPedido))
+                    || $nomeBase === $tipoPedido.' '.$nomePedido;
+
+            if ($aceita) {
+                $aceitas[$codLog] ??= [
+                    'codigo_logradouro' => $codLog,
+                    'codigo_municipio' => $codMun,
+                    'municipio' => $mun,
+                    'bairro' => html_entity_decode($bairro, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'endereco' => $endereco,
+                    'tipo' => $tipoBase,
+                ];
+            }
+        }
+
+        $tipos = array_unique(array_map(fn ($via) => $via['tipo'], $aceitas));
+        if ($tipoPedido === null && count($tipos) > 1) {
+            return [
+                'candidatos' => [],
+                'sugestoes' => array_values(array_unique(array_map(fn ($via) => $via['endereco'], $aceitas))),
+                'ambiguo' => true,
             ];
         }
 
-        return array_values(array_slice($porCodigo, 0, max(1, (int) config('consultas.providers.bombeiros_sp.max_candidatos', 3))));
+        if ($aceitas !== []) {
+            $vias = array_map(function ($via) {
+                unset($via['tipo']);
+
+                return $via;
+            }, array_values($aceitas));
+
+            return [
+                'candidatos' => array_slice($vias, 0, max(1, (int) config('consultas.providers.bombeiros_sp.max_candidatos', 3))),
+                'sugestoes' => [],
+                'ambiguo' => false,
+            ];
+        }
+
+        return ['candidatos' => [], 'sugestoes' => $this->parecidos($daCidade, $nomePedido), 'ambiguo' => false];
+    }
+
+    /**
+     * @param  array<string, string>  $daCidade  endereço da base → nome sem tipo, na ordem da origem
+     * @return list<string>
+     */
+    private function parecidos(array $daCidade, string $nomePedido): array
+    {
+        $notas = [];
+        $ordem = 0;
+        foreach ($daCidade as $endereco => $nome) {
+            similar_text($nomePedido, $nome, $pct);
+            if ($pct >= self::SEMELHANCA_SUGESTAO) {
+                $notas[] = [$pct, $ordem, $endereco];
+            }
+            $ordem++;
+        }
+        usort($notas, fn ($a, $b) => [$b[0], $a[1]] <=> [$a[0], $b[1]]);
+
+        return array_slice(array_map(fn ($n) => $n[2], $notas), 0, 3);
+    }
+
+    /**
+     * Tipo (por extenso) e nome de um logradouro, sem acento e em caixa alta. Só a PRIMEIRA palavra é
+     * tipo: em "RUA AVENIDA QUINZE DE NOVEMBRO" o nome da via é "AVENIDA QUINZE DE NOVEMBRO".
+     *
+     * @return array{0: ?string, 1: string}
+     */
+    private function partes(string $logradouro): array
+    {
+        $palavras = explode(' ', $this->ascii($logradouro));
+        if (count($palavras) > 1 && in_array($palavras[0], self::TIPOS, true)) {
+            $tipo = array_shift($palavras);
+
+            return [self::TIPO_CANONICO[$tipo] ?? $tipo, implode(' ', $palavras)];
+        }
+
+        return [null, implode(' ', $palavras)];
     }
 
     /** @return array<string, string>|null */

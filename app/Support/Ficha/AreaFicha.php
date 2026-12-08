@@ -120,6 +120,11 @@ class AreaFicha
         $cartorio = trim((string) ($cert['cartorio'] ?? data_get($d, 'imovel.cartorio')));
         $nomeCertidao = $cert !== null ? (\App\Support\Onr\CertidoesRiTipo::produto((string) ($cert['chave'] ?? ''))['nome'] ?? null) : null;
         $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : data_get($d, 'imovel.matricula');
+        // Certidão de IPTU: da prefeitura, pela inscrição.
+        $iptu = isset($d['iptu']) ? (array) $d['iptu'] : null;
+        if ($iptu !== null) {
+            [$uf, $cidade] = [(string) ($iptu['uf'] ?? ''), trim(($iptu['municipio'] ?? '').', '.($iptu['uf'] ?? ''), ', ')];
+        }
 
         $c = [
             'id' => $p->id,
@@ -141,15 +146,17 @@ class AreaFicha
             'titulo' => match (true) {
                 $modo === 'locacao' => 'Locação em '.$uf,
                 $qual !== null => 'Pesquisa em '.$cidade,
+                $iptu !== null => 'Inscrição '.($iptu['inscricao'] ?? ''),
                 $porPessoa => ($bens ? 'Busca em ' : 'Pesquisa em ').$uf,
                 $matricula !== null => 'Matrícula '.$matricula,
                 default => (string) $nomeCertidao,
             },
             'cidade' => $cidade,
-            'onde' => $modo === 'locacao' ? (isset($d['fiador']) || data_get($d, 'motor.resultado.fiador') !== null ? 'Inquilino e fiador' : 'Inquilino')
+            'prefeitura' => $iptu !== null,
+            'onde' => $iptu !== null ? 'Prefeitura de '.$cidade : ($modo === 'locacao' ? (isset($d['fiador']) || data_get($d, 'motor.resultado.fiador') !== null ? 'Inquilino e fiador' : 'Inquilino')
                 : ($qual !== null ? ($n = count((array) ($qual['cartorios'] ?? []))).' '.($n === 1 ? 'cartório' : 'cartórios').' de registro de imóveis de '.$cidade
                 : ($porPessoa ? 'Busca por CPF ou CNPJ, '.max(1, count((array) ($d['ufs'] ?? [$uf]))).' '.(count((array) ($d['ufs'] ?? [$uf])) <= 1 ? 'estado' : 'estados')
-                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade))),
+                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade)))),
             'data' => $this->dia($p->created_at),
             'pedidoEm' => $p->created_at?->timezone(self::FUSO)->format('d/m/Y'),
             'meu' => $meu,
@@ -371,8 +378,10 @@ class AreaFicha
      */
     private function documentoEmProducao(array $c): array
     {
-        return array_merge($c, ['tom' => 'info', 'selo' => '1 de 2', 'nota' => 'O cartório está preparando o documento', 'etapas' => [
-            ['n' => 1, 'nome' => 'Pedido ao cartório', 'estado' => 'agora', 'texto' => 'O cartório está preparando o documento'],
+        $agora = $c['prefeitura'] ? 'A prefeitura está emitindo a certidão' : 'O cartório está preparando o documento';
+
+        return array_merge($c, ['tom' => 'info', 'selo' => '1 de 2', 'nota' => $agora, 'etapas' => [
+            ['n' => 1, 'nome' => $c['prefeitura'] ? 'Pedido à prefeitura' : 'Pedido ao cartório', 'estado' => 'agora', 'texto' => $agora],
             ['n' => 2, 'nome' => 'Documento pronto', 'estado' => 'depois', 'texto' => 'Depois'],
         ]]);
     }
@@ -390,10 +399,10 @@ class AreaFicha
             'tom' => 'verde', 'selo' => 'Pronto', 'carimbo' => 'Pronto', 'nota' => 'Pronto para baixar',
             'pronta' => 'pronto em '.(($p->avisado_pronto_em ?? $p->updated_at)?->timezone(self::FUSO)->format('d/m/Y')),
             'ate' => $expira?->timezone(self::FUSO)->format('d/m/Y'),
-            'paginas' => 'PDF do cartório',
+            'paginas' => $c['prefeitura'] ? 'PDF da prefeitura' : 'PDF do cartório',
             'pdf' => MarcaFicha::url('/pedidos/'.$p->token.'/documento'),
             'feitos' => [], 'motivos' => [], 'mais' => 0,
-            'resumo' => 'O documento do cartório está pronto.',
+            'resumo' => $c['prefeitura'] ? 'A certidão da prefeitura está pronta.' : 'O documento do cartório está pronto.',
             'tituloFazer' => '', 'fazer' => [],
         ]);
     }
@@ -598,6 +607,7 @@ class AreaFicha
             ($d['tipo'] ?? null) === 'bens' => implode(', ', (array) ($d['ufs'] ?? [])),
             isset($d['pessoa']) => (string) ($d['uf'] ?? ''),
             isset($d['certidao']) => (string) ($d['certidao']['campos']['matricula'] ?? $d['certidao']['uf'] ?? ''),
+            isset($d['iptu']) => (string) ($d['iptu']['inscricao'] ?? ''),
             default => (string) data_get($d, 'imovel.matricula'),
         };
     }

@@ -42,7 +42,7 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['Antes de dar o sinal, confira o imóvel e o vendedor.', 'Estado do imóvel', 'Conferir este imóvel', 'A partir de R$ 129', 'O que você pode consultar?', 'Relatórios do imóvel e do vendedor', 'Ideal para quem vai comprar, vender ou anunciar.', 'Consultas e certidões avulsas', 'Ideal para quem já sabe qual documento precisa.', 'Pesquisa qualificada', 'Em breve', 'Certidão de IPTU', 'Do preço ao PDF', 'Para quem a Ficha do Imóvel foi feita?', 'Advogados', 'Pague por mês', 'Conferir um imóvel'])
+        ->assertSeeTextInOrder(['Antes de dar o sinal, confira o imóvel e o vendedor.', 'Estado do imóvel', 'Conferir este imóvel', 'A partir de R$ 129', 'O que você pode consultar?', 'Relatórios do imóvel e do vendedor', 'Ideal para quem vai comprar, vender ou anunciar.', 'Consultas e certidões avulsas', 'Ideal para quem já sabe qual documento precisa.', 'Pesquisa qualificada', 'Certidão de IPTU', 'Em breve', 'Do preço ao PDF', 'Para quem a Ficha do Imóvel foi feita?', 'Advogados', 'Pague por mês', 'Conferir um imóvel'])
         ->assertDontSee('@include', false)
         ->assertSee('id="planos"', false)
         ->assertSeeInOrder(['>Entrada<', 'R$ 99', 'R$ 129', '10% de desconto', '1 usuário',
@@ -240,8 +240,9 @@ it('documentos avulsos: os à venda com Pedir e os outros em breve, sem botão e
         ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-onus/pedir"', false)->assertSee('href="'.FICHA_HOST.'/documentos/outras-certidoes/pedir"', false)
         ->assertSee('href="'.FICHA_HOST.'/documentos/quem-foi-dono/pedir"', false)
         ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-qualificada/pedir"', false)
-        ->assertSee('Certidão de IPTU')->assertSee('Em breve')
-        ->assertDontSee('/documentos/certidao-iptu/pedir', false);
+        // A certidão de IPTU é da prefeitura: preço fechado, sem "+ cartório".
+        ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-iptu/pedir"', false)
+        ->assertSeeInOrder(['Certidão de IPTU', 'R$ 7,90</span>'], false)->assertDontSee('R$ 7,90 + cartório');
     expect($r->getContent())->not->toContain('—');
 
     config(['app.ficha_compra' => false]);
@@ -256,7 +257,8 @@ it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve nã
     $this->get(FICHA_HOST.'/documentos/pesquisa-previa/pedir')->assertOk()
         ->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[finalidade]"', false)->assertSee('name="uf"', false)
         ->assertDontSee('name="imovel[matricula]"', false);
-    $this->get(FICHA_HOST.'/documentos/certidao-iptu/pedir')->assertNotFound();
+    // A certidão de IPTU é da prefeitura: cidade da lista e inscrição, sem matrícula.
+    $this->get(FICHA_HOST.'/documentos/certidao-iptu/pedir')->assertOk()->assertSee('name="iptu[inscricao]"', false)->assertDontSee('name="imovel[matricula]"', false);
     $this->get(FICHA_HOST.'/documentos/qualquer/pedir')->assertNotFound();
 
     config(['app.ficha_compra' => false]);

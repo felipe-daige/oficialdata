@@ -59,8 +59,9 @@ import { quitarCadeia, quitarComGuardas } from './onr/ridigital/cadeia-quitar.js
 import { medirCE } from './onr/ridigital/ce-medir.js';
 import { cePermitido, prepararCE } from './onr/ridigital/ce-formulario.js';
 import { estadoCE, pedirCE, rotaPedidoCE } from './onr/ridigital/ce-pedido.js';
+import { listarCE } from './onr/ridigital/ce-listagem.js';
 import { estadoMR, listarMR, mrPermitido, pedirMR, prepararMR } from './onr/ridigital/mr-pedido.js';
-import { epPermitido, estadoEP, listarEP, pedirEP, prepararEP } from './onr/ridigital/ep-pedido.js';
+import { epPermitido, estadoEP, listarEP, pedirEP, prepararEP, telefoneDaConta } from './onr/ridigital/ep-pedido.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { certidaoTiposPermitida, estadoTipo, lerIntencaoTipo, pedirCertidaoTipo, pedirOrcamentoTipo, prepararCertidaoTipo, rotaOrcamentoTipo,
   rotaPedidoTipo, rotaPreparoTipo } from './onr/ridigital/certidao-tipos.js';
@@ -456,6 +457,12 @@ const rotas = {
     }),
   }),
   // Leitura local da intenção da pesquisa qualificada: é ASSIM que se confere um pedido, nunca re-postando.
+  // Pesquisa qualificada depois do envio (07/12/2026): a listagem do ONR, R$ 0, só leitura.
+  'POST /onr/ce/listagem': async (corpo, req) => emFila(contaOnr(), 'ri-ce-listagem', () =>
+    seNaoAbandonada(req, 'ri-ce-listagem', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return prazoVm(() => listarCE(page, { protocolo: corpo.protocolo ?? null }), 70000);
+    }))),
   'POST /onr/ce/estado': async (corpo) => (await estadoCE(String(corpo.chave_idempotencia ?? ''))) ?? { estado: 'PEDIDO_INVALIDO' },
 
   // Monitor Registral: preparo até a confirmação (R$ 0), o "Concluir Pedido" atrás de portão + autorização, e a
@@ -486,7 +493,7 @@ const rotas = {
   'POST /onr/ep/preparar': async (corpo, req) => emFila(contaOnr(), 'ri-ep-preparar', () =>
     seNaoAbandonada(req, 'ri-ep-preparar', () => comPagina(async (page) => {
       await restaurarSessao(page);
-      const p = await prazoVm(() => prepararEP(page, corpo, { chave: String(corpo.chave_idempotencia ?? 'cotacao') }), 200000);
+      const p = await prazoVm(() => prepararEP(page, corpo, { chave: String(corpo.chave_idempotencia ?? 'cotacao'), telefone: telefoneDaConta }), 200000);
       const { botao, ...resto } = p;
       return { ...resto, pedido_permitido: epPermitido() };
     }))),

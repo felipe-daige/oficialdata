@@ -59,6 +59,9 @@ class PesquisaQualificada
     /** Prazo que o portal declara para o cartório com ocorrência responder. */
     public const PRAZO_DIAS_UTEIS = 5;
 
+    /** Intervalo entre leituras da listagem do ONR depois do envio (07/12/2026). */
+    public const ACOMPANHAR_A_CADA_HORAS = 3;
+
     private const MAX_CARTORIOS = 30;
 
     /** Cotação sem resposta além disto é dada como falha (o job morreu). */
@@ -232,7 +235,9 @@ class PesquisaQualificada
             $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
             $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
             $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados([self::TIPO], self::ENVIANDO, 'qualif_conferencia_humana',
+                (int) config('consultas.registradores.qualificada.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'A pesquisa qualificada está temporariamente indisponível. Nada foi cobrado.');
             $ctx = (array) $p->alvo_contexto;
             $emolumento = round((float) $ctx['preco']['emolumento'], 2);
@@ -358,7 +363,9 @@ class PesquisaQualificada
             // Freio, não fila: conta só o envio pago ainda SEM protocolo. O protocolado espera os cartórios por até
             // 5 dias úteis e não segura vaga (mesma regra das certidões por tipo, 03/12/2026).
             $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados([self::TIPO], self::ENVIANDO, 'qualif_conferencia_humana',
+                (int) config('consultas.registradores.qualificada.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'A pesquisa qualificada está temporariamente indisponível. Nada foi cobrado.');
 
             $ctx = (array) $p->alvo_contexto;
@@ -478,7 +485,7 @@ class PesquisaQualificada
                 $c['qualif_custo_registrado'] = true;
             }
             $c['reconciliar_em'] = null;
-            $p->update(['estado' => self::AGUARDA, 'correlacao' => $c, 'erro' => null]);
+            $p->update(['estado' => self::AGUARDA, 'correlacao' => $c, 'erro' => null, 'proxima_verificacao_em' => now()->addHour()]);
             $this->atualizarCard($p, 'EM_EMISSAO', 'Pedido feito no ONR, protocolo '.$protocolo.'. Os cartórios respondem em até '
                 .self::PRAZO_DIAS_UTEIS.' dias úteis.');
         });
@@ -547,6 +554,63 @@ class PesquisaQualificada
     }
 
     /** Em que pé está o pedido, como o cliente lê. */
+    /**
+     * Uma linha da listagem do ONR para o protocolo (situações da ajuda da tela, 07/12/2026). Grava a situação, agenda a
+     * próxima leitura e encerra o acompanhamento quando todos os cartórios responderam ou nenhum achou ocorrência. Ler a
+     * resposta de cada cartório segue com a equipe ("Visualizar Resposta" ainda não visto com pedido real).
+     *
+     * @param  array{status?: mixed, resposta?: mixed}  $linha
+     * @return bool `true` quando a situação mudou
+     */
+    public function atualizarStatus(CertidaoPedido $pedido, array $linha): bool
+    {
+        return DB::transaction(function () use ($pedido, $linha) {
+            $p = $this->travar($pedido);
+            $c = (array) $p->correlacao;
+            if ($p->estado !== self::AGUARDA || ($c['qualif_final'] ?? false)) {
+                return false;
+            }
+            $status = Str::limit(trim((string) preg_replace('/\s+/u', ' ', (string) ($linha['status'] ?? ''))), 60, '');
+            $mudou = $status !== '' && $status !== ($c['status_onr'] ?? null);
+            if ($status !== '') {
+                $c['status_onr'] = $status;
+            }
+            $c['status_em'] = now()->toIso8601String();
+            $c['qualif_resposta'] = (bool) ($linha['resposta'] ?? false);
+            $final = in_array(self::situacao($status), ['disponivel', 'sem_ocorrencias'], true);
+            if ($final) {
+                $c['qualif_final'] = true;
+            }
+            $p->update(['correlacao' => $c, 'proxima_verificacao_em' => $final ? null : now()->addHours(self::ACOMPANHAR_A_CADA_HORAS),
+                'concluido_em' => $final ? now() : $p->concluido_em]);
+            if ($mudou) {
+                $this->atualizarCard($p, $final ? 'CONCLUIDO' : 'EM_EMISSAO', match (self::situacao($status)) {
+                    'disponivel' => 'Todos os cartórios responderam. A equipe confere as respostas e envia o resultado.',
+                    'sem_ocorrencias' => 'Nenhum cartório encontrou ocorrência para este CPF ou CNPJ.',
+                    'com_respostas' => 'Parte dos cartórios já respondeu; os outros têm até '.self::PRAZO_DIAS_UTEIS.' dias úteis.',
+                    default => 'Os cartórios estão buscando. Respondem em até '.self::PRAZO_DIAS_UTEIS.' dias úteis.',
+                });
+            }
+
+            return $mudou;
+        });
+    }
+
+    /** A situação do ONR em poucas famílias: `processando`, `com_respostas`, `disponivel`, `sem_ocorrencias`, `nao_enviado` ou `andamento`. */
+    public static function situacao(?string $status): string
+    {
+        $s = mb_strtolower((string) $status);
+
+        return match (true) {
+            str_contains($s, 'sem ocorr') => 'sem_ocorrencias',
+            str_contains($s, 'com resposta') => 'com_respostas',
+            str_contains($s, 'dispon') => 'disponivel',
+            str_contains($s, 'process') => 'processando',
+            str_contains($s, 'não enviado') || str_contains($s, 'nao enviado') => 'nao_enviado',
+            default => 'andamento',
+        };
+    }
+
     public static function rotulo(CertidaoPedido $p): string
     {
         $c = (array) $p->correlacao;
@@ -556,7 +620,13 @@ class PesquisaQualificada
             $p->estado === self::COTADA => 'Aguardando sua confirmação',
             $p->estado === self::ENVIANDO && ($c['qualif_conferencia_humana'] ?? false) => 'Envio em conferência pela equipe',
             $p->estado === self::ENVIANDO => 'Enviando ao ONR',
-            $p->estado === self::AGUARDA => 'Aguardando os cartórios',
+            $p->estado === self::AGUARDA => match (self::situacao($c['status_onr'] ?? null)) {
+                'processando' => 'Os cartórios estão buscando',
+                'com_respostas' => 'Parte dos cartórios respondeu',
+                'disponivel' => 'Todos os cartórios responderam',
+                'sem_ocorrencias' => 'Nenhum cartório encontrou ocorrência',
+                default => 'Aguardando os cartórios',
+            },
             $p->estado === self::CANCELADA => 'Cancelado sem cobrança',
             ($c['qualif_estornado'] ?? false) => 'Não enviado, valor devolvido',
             default => 'Não foi possível cotar, nada cobrado',

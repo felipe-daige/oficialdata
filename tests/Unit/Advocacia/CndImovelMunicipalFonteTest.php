@@ -869,3 +869,29 @@ it('Siap e-Gov: três cidades sem captcha abertas, São Gonçalo fechada até a 
     ])
         ->and(array_column($mapa, 'base_url'))->each->toMatch('#^https://[a-z.]+/[a-z]+/websis$#');
 });
+
+/*
+ * 🔴 `status_consulta` como nas outras APIs do imóvel (07/12/2026). Matrícula, inteiro teor e AVCB
+ * devolvem `status_consulta`; o IPTU não, e o app de um integrador (conta 165) que lê esse campo
+ * marcava as 7 certidões emitidas como "A OficialData não concluiu a solicitação".
+ */
+it('o bloco do IPTU diz o estado da consulta como as outras APIs do imóvel', function () {
+    $fonte = new CndImovelMunicipalFonte;
+    $base = ['inscricao' => '0123456', 'municipio' => 'Vila Velha', 'uf' => 'ES'];
+
+    $emitida = $fonte->normalizar($base + ['emitida' => true, 'status' => 'Negativa'])['cnd_imovel_municipal'];
+    $recusada = $fonte->normalizar($base + ['emitida' => false, 'status' => 'Positiva', 'mensagem' => 'Existem débitos.'])['cnd_imovel_municipal'];
+    $naoAchou = $fonte->normalizar($base, 'nao_encontrado')['cnd_imovel_municipal'];
+    $fora = $fonte->normalizar(['_motivo' => 'Fora da cobertura.'], 'nao_aplicavel')['cnd_imovel_municipal'];
+
+    expect($emitida['status_consulta'])->toBe('SUCESSO')
+        ->and($recusada['status_consulta'])->toBe('SUCESSO')
+        ->and($naoAchou['status_consulta'])->toBe('NAO_ENCONTRADO')
+        ->and($fora['status_consulta'])->toBe('INDISPONIVEL');
+
+    $card = collect(app(\App\Services\Consultas\ResultadoDetalhePresenter::class)->blocos(new \App\Models\ConsultaResultado([
+        'resultado_dados' => ['cnd_imovel_municipal' => $emitida],
+    ])))->keyBy('chave')['cnd_imovel_municipal'];
+
+    expect(collect($card['itens'])->pluck('valor')->all())->not->toContain('SUCESSO');
+});

@@ -692,8 +692,8 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
           <tbody>
             <tr><td>Requisições por token</td><td class="num">{{ $rateLimit }} / min</td><td><code>429</code> com <code>Retry-After</code></td></tr>
             <tr><td>Requisições por conta (todos os tokens somados)</td><td class="num">{{ $rateLimitConta }} / min</td><td><code>429</code> com <code>Retry-After</code></td></tr>
-            <tr><td>Consultas em andamento por conta</td><td class="num">{{ $emVooConta }}</td><td><code>429</code> com <code>Retry-After</code>, nada cobrado</td></tr>
-            <tr><td>Consultas em andamento, total da API</td><td class="num">{{ $emVooGlobal }}</td><td><code>429</code> com <code>Retry-After</code>, nada cobrado</td></tr>
+            <tr><td>Consultas em execução por conta</td><td class="num">{{ $emVooConta }}</td><td>As seguintes são aceitas e esperam a vez, sem erro</td></tr>
+            <tr><td>Consultas em execução, total da API</td><td class="num">{{ $emVooGlobal }}</td><td>As seguintes são aceitas e esperam a vez, sem erro</td></tr>
             <tr><td>Pesquisa Prévia, por conta</td><td class="num">~{{ $tetoHora }} / hora</td><td>Atendidas em ordem, uma por vez</td></tr>
             <tr><td>Tokens vivos por conta</td><td class="num">{{ $maxTokens }}</td><td>Revogue os que não usa</td></tr>
             <tr><td>Validade do token</td><td class="num">{{ $validadeDias }} dias</td><td>Máximo por emissão</td></tr>
@@ -709,10 +709,10 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
           chamadas passam enfileiradas, uma a uma.
         </p>
         <p>
-          Por isso a API aceita até <strong>{{ $emVooConta }} consultas em andamento</strong> por conta.
-          A partir daí responde <code>429</code> com <code>Retry-After</code>, sem cobrar e sem criar
-          protocolo: espere uma concluir e repita os <strong>mesmos dados</strong>
-, essa recusa não fica gravada como resposta do pedido. Para lotes grandes, envie em ondas de {{ $emVooConta }}.
+          Por isso cada conta tem até <strong>{{ $emVooConta }} consultas em execução</strong> ao mesmo
+          tempo. As seguintes são aceitas normalmente, com protocolo e cobrança, e esperam a vez: o
+          acompanhamento responde <code>processando</code> até chegar a vez delas. Nada é recusado por
+          volume; envie todas e acompanhe cada protocolo.
           Se o seu volume for maior de forma sustentada, fale conosco
           antes de contratar: ampliar a capacidade é operacional do nosso lado e
           <strong>não muda uma linha da sua integração</strong>.

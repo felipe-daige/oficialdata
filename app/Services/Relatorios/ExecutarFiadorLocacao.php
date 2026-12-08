@@ -142,7 +142,8 @@ class ExecutarFiadorLocacao
         $doc = (array) data_get($pedido->composicao, 'fiador.documento', []);
         $leitura = null;
         try {
-            $leitura = app(LeituraMatriculaService::class)->pedir(User::findOrFail($pedido->user_id), null, 'relatorio', (string) $doc['path']);
+            $leitura = app(LeituraMatriculaService::class)->pedir(User::findOrFail($pedido->user_id), null, 'relatorio', (string) $doc['path'],
+                relatorioViaApi: isset($pedido->composicao['referencia_parceiro']));
         } catch (\Throwable $e) {
             Log::warning('relatorio inquilino: leitura da matrícula do fiador não pôde ser pedida', ['pedido' => $pedido->id, 'erro' => $e->getMessage()]);
         }

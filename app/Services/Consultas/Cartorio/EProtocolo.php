@@ -12,6 +12,7 @@ use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\SaldoService;
 use App\Support\Consultas\ExigeDeposito;
+use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
 use App\Support\Onr\AnexosOnr;
@@ -68,9 +69,9 @@ class EProtocolo
         'MG' => 11, 'MS' => 12, 'MT' => 13, 'PA' => 14, 'PB' => 15, 'PE' => 16, 'PI' => 17, 'PR' => 18, 'RJ' => 19, 'RN' => 20, 'RO' => 21,
         'RR' => 22, 'RS' => 23, 'SC' => 24, 'SE' => 25, 'SP' => 26, 'TO' => 27];
 
-    private const TAXA_DE = PrecoOnr::CADEIA;
+    public const TAXA_DE = PrecoOnr::CADEIA;
 
-    private const VALIDADE_COTACAO_MIN = 60;
+    public const VALIDADE_COTACAO_MIN = 60;
 
     public static function habilitadaPara(?User $ator): bool
     {
@@ -87,8 +88,10 @@ class EProtocolo
     }
 
     /** @param  array<string, mixed>  $dados */
-    public function pedirCotacao(User $ator, array $dados): CertidaoPedido
+    public function pedirCotacao(User $ator, array $dados, ?string $canal = null): CertidaoPedido
     {
+        // `canal = api` (API pública, 07/12/2026): preço do canal API e lote de origem `api`.
+        $canal = $canal === MargemOnrResolver::CANAL_API ? $canal : null;
         $this->exigir(self::habilitadaPara($ator), 'O protocolo eletrônico ainda não está disponível.');
         $dono = $ator->accountOwner();
         $this->exigir(! ExigeDeposito::bloqueada('registradores_certidao', $dono->id), ExigeDeposito::MOTIVO);
@@ -127,14 +130,15 @@ class EProtocolo
         $documentoEmpresa = Documento::normalizar((string) ($empresa?->documento ?? ''));
         $this->exigir($empresa !== null && $documentoEmpresa !== '', 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir.');
 
-        return DB::transaction(function () use ($dono, $ator, $uf, $municipio, $cartorio, $servico, $tipo, $dataTitulo, $livro, $folhas, $outorgantes, $outorgados, $tabeliao, $anexo, $empresa, $documentoEmpresa) {
+        return DB::transaction(function () use ($dono, $ator, $uf, $municipio, $cartorio, $servico, $tipo, $dataTitulo, $livro, $folhas, $outorgantes, $outorgados, $tabeliao, $anexo, $empresa, $documentoEmpresa, $canal) {
             $p = CertidaoPedido::create([
                 'user_id' => $dono->id, 'cliente_id' => $empresa->id, 'alvo_tipo' => 'cliente', 'alvo_documento' => $documentoEmpresa,
                 'tipo' => self::TIPO, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
                 'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorio' => $cartorio, 'servico' => $servico, 'tipo_documento' => $tipo,
                     'data_titulo' => $dataTitulo, 'livro' => $livro, 'folhas' => $folhas, 'outorgantes' => $outorgantes, 'outorgados' => $outorgados,
                     'tabeliao' => $tabeliao, 'anexo' => $anexo],
-                'correlacao' => ['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $ator->id],
+                'correlacao' => array_filter(['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $ator->id, 'canal' => $canal],
+                    fn ($v) => $v !== null),
                 'solicitado_em' => now(),
             ]);
             DB::afterCommit(fn () => \App\Jobs\AndarEProtocoloJob::dispatch($p->id, 'cotar'));
@@ -163,7 +167,8 @@ class EProtocolo
             }
             $ctx = (array) $p->alvo_contexto;
             $ctx['cotacao'] = ['valor' => $valor];
-            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $valor, 0.0, ['user_id' => $p->user_id]);
+            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $valor, 0.0,
+                ['user_id' => $p->user_id] + (self::doCanalApi($p) ? ['canal' => MargemOnrResolver::CANAL_API] : []));
             $ctx['cotada_em'] = now()->toIso8601String();
             $c = (array) $p->correlacao;
             $c['versao'] = (string) Str::uuid();
@@ -211,7 +216,8 @@ class EProtocolo
             $lote = ConsultaLote::create([
                 'user_id' => $dono->id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
                 'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
-                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [self::TIPO], 'origem' => 'web',
+                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [self::TIPO],
+                'origem' => self::doCanalApi($p) ? 'api' : 'web',
             ]);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Protocolo eletrônico #'.$p->id, $lote, parcelaSemCortesia: $valor),
                 'Não foi possível debitar o saldo.');
@@ -231,6 +237,11 @@ class EProtocolo
 
             return $p;
         });
+    }
+
+    public static function doCanalApi(CertidaoPedido $p): bool
+    {
+        return ($p->correlacao['canal'] ?? null) === MargemOnrResolver::CANAL_API;
     }
 
     public function cancelar(CertidaoPedido $pedido): void

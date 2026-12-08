@@ -134,6 +134,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
     config(['consultas.registradores.previa_nacional.habilitado' => true, 'consultas.registradores.previa_nacional.somente_admin' => false]);
     // Monitor registral: API aberta junto com a tela (06/12/2026).
     config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
+    // e-Protocolo: API aberta junto com a tela (07/12/2026).
+    config(['consultas.registradores.eprotocolo.habilitado' => true, 'consultas.registradores.eprotocolo.somente_admin' => false]);
 
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
@@ -149,6 +151,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-cadeia-dominial',
         // Monitor registral (06/12/2026): cotação no robô, pedido com a versão e um GET do pedido até o fim.
         'monitor-registral',
+        // e-Protocolo (07/12/2026): título em /v1/anexos, prenotação cotada no robô e a situação no cartório pelo GET do pedido.
+        'protocolo-eletronico',
         // Pesquisa prévia nacional (05/12/2026): orçamento na hora, um lote da prévia por estado.
         'pesquisa-previa-nacional',
         // Abertas em 2026-11-09, cada uma com smoke pago autorizado no alvo próprio e desfecho
@@ -197,6 +201,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'cnd-estadual-to',
         // 23/11/2026: por nome, com resultado (Shell, 6 áreas) e sem, R$ 0 (DataGEO).
         'areas-contaminadas-sp',
+        // 07/12/2026: AVCB pelo endereço do imóvel, provado R$ 0,01 (Alfredo Pujol 930 vigente; rua inexistente estorna).
+        'avcb-imovel-sp',
         // Abertas em 21/11/2026 pela medição de produção (60 dias) + smoke R$ 0 no CNPJ da casa.
         'siam-processos-mg',
         'car-imovel',

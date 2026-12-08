@@ -1940,7 +1940,7 @@ class ConsultaController extends Controller
             'dados_pf.*.comarca' => ['nullable', 'string', 'max:80', \App\Support\ComarcaTjmg::regra()],
             // Certidão de IPTU do imóvel: cidade só da LISTA das abertas (rascunho com cidade que
             // fechou depois cai aqui, antes de cobrar) e a inscrição como está no carnê.
-            'dados_pf.*.imovel_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
+            'dados_pf.*.imovel_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(\App\Support\Consultas\CidadesImovel::valores())],
             'dados_pf.*.inscricao_imobiliaria' => ['nullable', 'string', 'max:40', 'regex:/^[\pL\d.\s\-–—\/]+$/u'],
             // AVCB do imóvel: endereço DIGITADO. O número vai à busca da PM como está: letra ou
             // "s/n" não acha nada e custa o captcha, então só dígitos.
@@ -3820,7 +3820,7 @@ class ConsultaController extends Controller
             'dados_pf.*.comarca' => ['nullable', 'string', 'max:80', \App\Support\ComarcaTjmg::regra()],
             // Certidão de IPTU do imóvel: cidade só da LISTA das abertas (rascunho com cidade que
             // fechou depois cai aqui, antes de cobrar) e a inscrição como está no carnê.
-            'dados_pf.*.imovel_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(array_column(\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura(), 'valor'))],
+            'dados_pf.*.imovel_prefeitura' => ['nullable', 'string', 'max:60', \Illuminate\Validation\Rule::in(\App\Support\Consultas\CidadesImovel::valores())],
             'dados_pf.*.inscricao_imobiliaria' => ['nullable', 'string', 'max:40', 'regex:/^[\pL\d.\s\-–—\/]+$/u'],
             // AVCB do imóvel: endereço DIGITADO. O número vai à busca da PM como está: letra ou
             // "s/n" não acha nada e custa o captcha, então só dígitos.

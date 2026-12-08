@@ -182,11 +182,31 @@ it('confirmar recusa sem debitar', function (Closure $ajuste) {
     }],
 ]);
 
-it('o modo vigiado barra o segundo pedido pago em voo', function () {
+/*
+ * 🔴 Desde 07/12/2026 o freio conta só envio TRAVADO (decisão do Felipe): uma rajada normal não é pane.
+ */
+it('rajada normal passa: pedido recém-enviado não segura vaga', function () {
     config(['consultas.registradores.qualificada.limite_pedidos' => 1]);
     $u = pqDono();
     $a = pqCotada($u, ['cartorios' => [1]], [1]);
     app(Q::class)->confirmar($a, $u, $a->correlacao['versao']);
+    $b = pqCotada($u, ['cartorios' => [3]], [3]);
+
+    expect(app(Q::class)->confirmar($b, $u, $b->correlacao['versao'])->estado)->toBe(Q::ENVIANDO);
+});
+
+it('o freio barra quando há envio travado: parado além do tempo ou em conferência humana', function (string $travado) {
+    config(['consultas.registradores.qualificada.limite_pedidos' => 1, 'consultas.registradores.qualificada.travado_minutos' => 30]);
+    $u = pqDono();
+    $a = pqCotada($u, ['cartorios' => [1]], [1]);
+    $a = app(Q::class)->confirmar($a, $u, $a->correlacao['versao']);
+    $c = (array) $a->fresh()->correlacao;
+    if ($travado === 'parado') {
+        $c['confirmado_em'] = now()->subMinutes(31)->toIso8601String();
+    } else {
+        $c['qualif_conferencia_humana'] = true;
+    }
+    $a->fresh()->update(['correlacao' => $c]);
     $b = pqCotada($u, ['cartorios' => [3]], [3]);
 
     expect(fn () => app(Q::class)->confirmar($b, $u, $b->correlacao['versao']))->toThrow(ValidationException::class)
@@ -194,7 +214,7 @@ it('o modo vigiado barra o segundo pedido pago em voo', function () {
 
     config(['consultas.registradores.qualificada.limite_pedidos' => -1]);
     expect(app(Q::class)->confirmar($b->fresh(), $u, $b->correlacao['versao'])->estado)->toBe(Q::ENVIANDO);
-});
+})->with(['parado', 'conferencia']);
 
 it('pedido protocolado esperando os cartórios não segura vaga: o freio conta só o envio sem protocolo', function () {
     config(['consultas.registradores.qualificada.limite_pedidos' => 1]);

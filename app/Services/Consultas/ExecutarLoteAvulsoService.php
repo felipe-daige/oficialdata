@@ -470,6 +470,20 @@ class ExecutarLoteAvulsoService
 
             $ciclosMonitoramento = $recorrencia['ciclos'] ?? [];
 
+            // API acima do teto da conta (`api.em_voo`, 07/12/2026): aceita, cobrada e NA ESPERA. O job
+            // só roda quando a conta tiver vez (`VagaApiConta::tomar`), sem devolver erro ao cliente.
+            if ($modo === 'api' && is_int($opcoes['espera_vaga_api'] ?? null)) {
+                app(\App\Services\Api\VagaApiConta::class)->marcarEspera($lote, $opcoes['espera_vaga_api']);
+                foreach ($jobs as $job) {
+                    if ($job instanceof ProcessarConsultaJob) {
+                        $job->esperaVagaApi = true;
+                        $job->posicaoEsperaApi = $opcoes['espera_vaga_api'];
+                        // Esperar a vez não é tentativa; exceção de verdade segue com teto.
+                        $job->maxExceptions = 3;
+                    }
+                }
+            }
+
             $batch = Bus::batch($jobs)
                 ->name("consulta-avulsa-{$lote->id}")
                 ->then(function () use ($lote, $ciclosMonitoramento) {

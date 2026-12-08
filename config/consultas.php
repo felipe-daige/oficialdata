@@ -2899,6 +2899,9 @@ return [
             'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_SOMENTE_ADMIN', true),
             // Envios pagos ainda sem protocolo ao mesmo tempo; a emissão no cartório não conta. -1 = sem limite.
             'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_LIMITE', 10),
+            // Desde 07/12/2026 o limite conta só os TRAVADOS: sem protocolo há mais que isto, ou em
+            // conferência humana. A fila normal do robô (minutos por pedido) não segura vaga.
+            'travado_minutos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_TRAVADO_MINUTOS', 30),
             'validade_cotacao_minutos' => 60,
             // Trava POR PRODUTO dentro da família aberta: chave aqui fica "Em breve", fora da tela e sem
             // cotação. Quesitos e negativa de penhor (03/12/2026) nascem fechadas até o OK do Felipe;
@@ -2928,6 +2931,7 @@ return [
             'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_SOMENTE_ADMIN', true),
             // Envios pagos ainda sem protocolo ao mesmo tempo; o protocolado não conta. -1 = sem limite.
             'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_LIMITE', 10),
+            'travado_minutos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_TRAVADO_MINUTOS', 30),
             'validade_cotacao_minutos' => 60,
         ],
         'direta' => [
@@ -3635,6 +3639,7 @@ return [
         'cetesb_areas_contaminadas' => 'ambiental',
         'cnd_municipal_direta' => 'certidoes_estaduais',
         'cnd_imovel_municipal' => 'imoveis',
+        'situacao_fiscal_imovel' => 'imoveis',
         'cnd_estadual_direta_mg' => 'certidoes_estaduais',
         'geosampa_melhoramento_viario' => 'imoveis',
         'geosampa_tombamento' => 'imoveis',
@@ -3996,6 +4001,7 @@ return [
         // comprador qual fornecedor respondeu o pedido dele, que é informação nossa, não dele.
         'cnd_municipal_direta' => 'CND Municipal',
         'cnd_imovel_municipal' => 'Certidão de débitos do imóvel (IPTU)',
+        'situacao_fiscal_imovel' => 'Situação fiscal do imóvel (IPTU em aberto e dívida ativa)',
         // Mesmo nome da `cnd_estadual`, pelo mesmo motivo do par municipal: é o MESMO produto, e
         // o rótulo aparece na barra de progresso e no histórico. Dizer "(SEFAZ direta)" ali contaria
         // ao comprador qual caminho respondeu o pedido dele — informação nossa, não dele.
@@ -4581,6 +4587,18 @@ return [
      * - Guarapari roda versão antiga (`/tb/`, `execobj=ServicoCertidaoNegativaContrib`) e precisa
      *   de medição própria antes de entrar.
      */
+    /*
+     * Situação fiscal do imóvel (07/12/2026): IPTU em aberto e dívida ativa pela inscrição, SEM fé
+     * pública. Mapa próprio, porque a cobertura difere da certidão. Linha nova = cidade provada.
+     */
+    'situacao_fiscal_imovel' => [
+        'municipios' => [
+            // Prescon (Oracle APEX), sem captcha; provado em 07/12/2026 pelo driver.
+            'sp:itapecerica-da-serra' => ['nome' => 'Itapecerica da Serra', 'uf' => 'SP', 'sistema' => 'prescon', 'app' => '1679',
+                'base_url' => env('PRESCON_ITAPECERICA_BASE_URL', 'https://itapecericadaserra.presconinformatica.com.br/ords/pmis/')],
+        ],
+    ],
+
     'cnd_imovel_municipal' => [
         'municipios' => [
             'es:vila-velha' => ['nome' => 'Vila Velha', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_VILA_VELHA', 'https://tributacao.vilavelha.es.gov.br/tbw')],
@@ -5209,6 +5227,7 @@ return [
         // Igual ao preço da tela (`advocacia.precos`, 26/11/2026): é o que o retry cobra quando o lote
         // não gravou o preço por alvo. Este valor sozinho NÃO define o preço da vitrine.
         'cnd_imovel_municipal' => (float) env('CONSULTA_CREDITOS_CND_IMOVEL_MUNICIPAL', 4.90),
+        'situacao_fiscal_imovel' => (float) env('CONSULTA_CREDITOS_SITUACAO_FISCAL_IMOVEL', 2.99),
         // Origem GRATUITA e SEM custo nosso por chamada (não há captcha nem provedor): o
         // certificado A1 já está pago e o portal do CDT não cobra. O preço acompanha a
         // `cnd_estadual` porque para quem compra é a MESMA certidão — só muda por onde ela sai.

@@ -116,6 +116,9 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   + execução de R$ 0,48 na matrícula e no inteiro teor + cartório; o plano desconta só a taxa. Quem pede a matrícula ou a
   certidão é o dono da conta ou, sem documento na conta, quem preenche o formulário (o Pix usa o mesmo documento).
   No papel `oficialdata` o documento recusa antes do Pix.
+- [x] Certidão de IPTU avulsa à venda (07/12/2026, Felipe: "pode por por 7,90"): `/documentos/certidao-iptu/pedir`,
+  cidade da lista da API, inscrição do carnê e o dono do imóvel (`proprietario`, que a retenção apaga). Preço fechado,
+  sem cartório nem desconto de plano; o recibo e os cartões não falam em cartório. Sai pela prefeitura em minutos.
 - [x] Certidões por tipo do RI Digital (F2, 03/12/2026): ônus e alienações, propriedade e "Outras certidões do imóvel"
   (as demais abertas em `CertidoesRiTipo`; quesitos e negativa de penhor seguem fechadas). R$ 39,90 + cartório, sem
   execução. O formulário pede estado, cidade e cartório (rol do ONR lido no próprio código, `/documentos/cartorios/{uf}`),
@@ -421,6 +424,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 07/12/2026: Certidão de IPTU deixa o "Em breve" e entra à venda nos documentos avulsos, a R$ 7,90 fechado.
 - [x] 07/12/2026 — Área da conta em `/app/*`, com certidões avulsas em `/app/certidoes` e redirecionamento dos links antigos.
 
 - 2026-12-07: certidões avulsas dentro da conta (Felipe: "em /conta/pedidos também consiga emitir as certidões

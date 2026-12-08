@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 07/12/2026 — [Analytics do admin](produtos/admin/README.md) com receita e lucro bruto do dia por origem.
 - [x] 07/12/2026 — [Relatórios da Ficha](produtos/ficha-do-imovel.md) priorizam o acompanhamento para contas com pedidos.
 - [x] 07/12/2026 — Catálogo autenticado da [Ficha do Imóvel](produtos/ficha-do-imovel.md) orienta a escolha de certidões e pesquisas.
 - [x] 07/12/2026 — Área autenticada da [Ficha do Imóvel](produtos/ficha-do-imovel.md) em `/app/*`, incluindo `/app/certidoes`.
@@ -65,6 +66,7 @@ tags: [backlog]
 - [x] 2026-11-24: PDF da Pesquisa Prévia com milhares de matrículas estourava 256 MB no dompdf e derrubava os workers (lote 1174); tabela limitada a 300 linhas com aviso do total ([registro](provedores/onr/README.md#log)).
 - [ ] 2026-11-24: Instagram lote 01: próximo post é o 08; faltam legendas, refazer o 12 e conferir promessas já no ar; peças da Aivra aguardam aprovação ([registro](comercial/criativos/instagram/lote-2026-11.md)).
 - [x] 2026-11-24: lote cobrado que não cria NENHUMA linha em `consulta_resultados` volta inteiro no fechamento (`FecharLoteService::nemComecou`), e o job à la carte que chegar depois não roda (`ProcessarConsultaJob::loteExpirouSemComecar`); teste `EstornoLoteQueNaoComecouTest`. Sem retroativo: o lote 1167 (R$ 69,58) fica como está por decisão do Felipe. Falta o lote com VÁRIOS alvos em que só um não começou; registro na [campanha da busca nacional](plataforma/api/busca-processual-nacional.md).
+- [ ] 2026-12-07: SIDEB SP: robô devolve `POSITIVA` (débito vinculado, sem PDF); falta o `SefazSpCertidaoProvider` virar veredito Positiva em vez de `retry` ([registro](provedores/sefaz-sp/README.md#07122026-certidão-única-consultada-resultado-positiva)).
 - [x] 2026-11-23: CND estadual SP própria desligada (nó `rpa-sp-autonomia` sem `--init` travado por 242 zumbis desde 19/11; timers `sp-monitor-dedicado` e `sefaz-sp-manter` desabilitados); revenda segue vendendo; retomada no [registro](provedores/sefaz-sp/README.md#para-retomar).
 - [x] 2026-11-23: TJSP 1º grau saía INDETERMINADO para todo vazio desde 11/11 (Colégio Recursal consultado com campos do 1º grau); corrigido, e abertas as APIs `processos-tjsp-primeiro-grau`, `processos-tjam-primeiro-grau` e `areas-contaminadas-sp` ([registro](provedores/tjsp/README.md)).
 - [x] 2026-11-24: TJSP 2º grau por número: inexistente saía `retry` (ausência escrita no mesmo campo das recusas); corrigido e API `processos-tjsp-segundo-grau` aberta ([registro](provedores/tjsp/README.md)).

@@ -23,7 +23,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `anvisa_empresa` | [anvisa](anvisa/catalogo-operacional.md) | `infosimples` | PJ |
 | `bcb_valores_receber` | [banco-central](banco-central/catalogo-operacional.md) | `bcb_svr` | PF, PJ |
 | `pm_sp_licenca_bombeiros` | [bombeiros-sp](bombeiros-sp/catalogo-operacional.md) | `bombeiros_sp` | PJ |
-| `avcb_imovel` | [bombeiros-sp](bombeiros-sp/catalogo-operacional.md) | `bombeiros_sp` | fechada até a prova (PF, PJ ao abrir) |
+| `avcb_imovel` | [bombeiros-sp](bombeiros-sp/catalogo-operacional.md) | `bombeiros_sp` | PF, PJ |
 | `cade_processos` | [cade](cade/catalogo-operacional.md) | `infosimples` | fora da vitrine |
 | `crf_fgts` | [caixa](caixa/catalogo-operacional.md) | `rpa_crf_fgts` | PF, PJ |
 | `carf_processo` | [carf](carf/catalogo-operacional.md) | `infosimples` | PF, PJ |
@@ -118,6 +118,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cnd_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cnd_municipal_direta` | [prefeituras](prefeituras/catalogo-operacional.md) | `webcidadao` | fora da vitrine |
 | `cnd_imovel_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `prefeitura_imovel` | vitrine (Registro de imóveis) |
+| `situacao_fiscal_imovel` | [prefeituras](prefeituras/prescon.md) | `prefeitura_situacao` (`prescon`) | fechada até a prova (Registro de imóveis) |
 | `cadastro` | [receita-federal](receita-federal/catalogo-operacional.md) | `minhareceita` | PJ |
 | `cadastro_pf` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF |
 | `cafir_imovel` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |

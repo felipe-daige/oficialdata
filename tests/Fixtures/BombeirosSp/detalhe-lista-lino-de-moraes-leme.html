@@ -1,0 +1,1522 @@
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head id="Head1"><title>
+	Via Fácil - Bombeiros
+</title><link rel="stylesheet" href="../Styles/estilo.css" type="text/css" media="all" /><meta content="IE=EDGE" http-equiv="X-UA-Compatible" /><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><meta charset="UTF-8" />
+
+    <style type="text/css">
+        .captcha input {
+            clear: both;
+            width: 185px;
+            margin: 0 auto;
+        }
+
+        .btnPesquisar {
+            margin-left: 70px;
+        }
+
+        .detalhesAVCB {
+            font-size: 12px;
+            clear: both;
+            text-align: left;
+            width: 100%;
+            padding: 0px;
+            margin-top: 7px;
+            margin-right: 0;
+            margin-bottom: 7px;
+            margin-left: 0;
+        }
+
+        .labelDetalhes {
+            font-size: 12px;
+            display: block;
+            float: left;
+            width: 130px;
+            text-align: left;
+        }
+
+        .buscaLogradouro {
+            font-size: 12px;
+        }
+
+            .buscaLogradouro p {
+                padding: 7px;
+            }
+
+        /* GRID HTML */
+        div.grid {
+            overflow: scroll;
+            overflow-x: hidden;
+            height: 230px;
+            border: 1px solid #fff;
+            display: block;
+        }
+
+        .grid table {
+            border: 1px solid black;
+            border-collapse: collapse;
+            width: 96.6%;
+        }
+
+            .grid table th {
+                background-color: #CD0000;
+                color: #FFF;
+                font-weight: bold;
+                height: 12px;
+                text-align: center;
+                padding: 4px;
+            }
+
+            .grid table tr.linhaPar, table tr.linhaPar {
+                background-color: #E8E8E8;
+            }
+
+            .grid table tr.linhaImpar, table tr.linhaImpar {
+                background-color: #FFFFFF;
+            }
+
+            .grid table tr td {
+                height: 12px;
+                padding: 2px;
+                font-size: 10px;
+                text-align: left;
+                white-space: normal;
+            }
+
+        .linhaDestaque {
+            font-weight: bold;
+            height: 14px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #8B0000;
+            background-color: #9C9C9C;
+        }
+
+        /* FIM GRID HTML */
+
+        /* MAPA */
+        .infowindow {
+            width: auto;
+            min-height: 200px;
+            height: auto;
+            overflow: hidden;
+        }
+
+        /* FIM DO MAPA */
+
+        /* Lock Screen-related CSS Classes */
+        .LockOff {
+            visibility: hidden;
+            display: none;
+            position: absolute;
+            top: -100px;
+            left: -100px;
+        }
+
+        .LockBackground {
+            position: absolute;
+            top: 0px;
+            left: 0px;
+            visibility: visible;
+            display: block;
+            width: 109%;
+            height: 95%;
+            z-index: 999;
+            padding-top: 20%;
+            background: #a6a6a6 url(/Styles/blitzer/images/ui-bg_dots-small_65_a6a6a6_2x2.png) 50% 50% repeat;
+            opacity: .40;
+            filter: alpha(Opacity=40);
+        }
+
+        .LockPane {
+            z-index: 1000;
+            position: absolute;
+            top: 0px;
+            left: 0px;
+            padding-top: 25%;
+            visibility: visible;
+            display: block;
+            text-align: center;
+            width: 100%;
+        }
+
+            .LockPane div {
+                width: 20%;
+                background-color: #6B6A6A;
+                color: White;
+                font-size: large;
+                border: dotted 1px White;
+                padding: 9px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+        .botaoOutroLogradouro {
+            float: left;
+            margin-left: 5px;
+        }
+
+        .botaoOutroLogradouros {
+            float: right;
+            margin-right: 45px;
+        }
+    </style>
+
+    <script src="/sgsci/Scripts/jquery-1.5.2.min.js" type="text/javascript"></script>
+    <script src="/sgsci/Scripts/jquery.maskMoney.0.2.js" type="text/javascript"></script>
+    <script src="/sgsci/Scripts/SolicitacaoPT.js" type="text/javascript"></script>
+    <script type="text/javascript">
+
+        function criarGridPesquisaAVCB() {
+            var logradouro = $("#LogradouroPesquisa").val();
+            var municipio = $("#MunicipioPesquisaSelecionado").val();
+            var url = $('#hPesquisarLogradouroHandler').val();
+            url = url + "?Logradouro=" + encodeURI(logradouro) + "&Municipio=" + municipio + "&PesquisaPublica=true";
+
+            //envia os dados p/ pesquisa
+            $.get(url, function (data) {
+                $('#gridPesquisa').html(data);
+                $("#informacaoLocalizarProximo").show();
+                $("#btnSelecaoLogradouroProximo").show();
+                $("body").css("cursor", "default");
+                $("#btnPesquisarLogradouro").removeAttr('disabled');
+            });
+        }
+
+        $(function () {
+            $('#MunicipioPesquisa').change(function () {
+                $('#MunicipioPesquisaSelecionado').val($("#MunicipioPesquisa option:selected").text());
+                $('#MunicipioPesquisaSelecionadoCodigo').val($("#MunicipioPesquisa option:selected").val());
+            });
+
+            $("#rdList tr td").css({ backgroundColor: "white", border: "0" });
+            $("#rdList tr").css({ backgroundColor: "white", border: "0" });
+        });
+
+        function validaBusca() {
+            var isValid = false;
+
+            if ($('#MunicipioPesquisa').val() != ' - Selecione - ' &&
+                    $('#txtLogradouroPesquisa').val() != '') {
+                isValid = true;
+            }
+
+            if ($('#MunicipioPesquisa').val().toLowerCase().indexOf("selecione") >= 0 ||
+                $('#MunicipioPesquisa').val() == '') {
+                isValid = false;
+            }
+
+            if (!isValid) {
+                alert('Preencha os campos Município e Logradouro.');
+            }
+
+            $("#hdnTipoLicenca").val($("input:radio:checked").val());
+
+            return isValid;
+        }
+
+        function SelecionarEnderecoPesquisaPublica(codigoLogradouro, codigoMunicipio, municipio, bairro, endereco, maiorNumeroLogradouro) {
+            var numero = $('#NumeroPesquisa').val();
+            var tipo = $("#hdnTipoLicenca").val();
+            var url = $('#hEnderecoPesquisaPublica').val() + "?codigoLogradouro=" + codigoLogradouro + "&codigoMunicipio=" + codigoMunicipio + "&endereco=" + endereco + "&bairro=" + bairro + "&numero=" + numero + "&tipo=" + tipo;
+
+            skm_LockScreen('Processando requisi&ccedil;&atilde;o. Por favor, aguarde.');
+            location.href = url;
+        }
+
+        function skm_LockScreen(str) {
+            scroll(0, 0);
+            var back = document.getElementById('skm_LockBackground');
+            var pane = document.getElementById('skm_LockPane');
+            var text = document.getElementById('skm_LockPaneText');
+
+            if (back)
+                back.className = 'LockBackground';
+            if (pane)
+                pane.className = 'LockPane';
+            if (text)
+                text.innerHTML = str;
+        }
+
+        function travarTela() {
+            skm_LockScreen('Processando requisi&ccedil;&atilde;o. Por favor, aguarde.');
+        }
+
+        function selecionarLicenca(numero, tipolicenca, idlogradouro) {
+            if (tipolicenca == 'AVCB') selecionarAVCB(numero, idlogradouro);
+            if (tipolicenca == 'TAACB') selecionarTAACB(numero, idlogradouro);
+            if (tipolicenca == 'CLCB') selecionarCLCB(numero);
+        }
+
+        function selecionarTAACB(numero, idLogradouro) {
+            location.href = $('#hEnderecoPesquisaPublica').val() + '?TAACB=' + numero + '&IdLogradouro=' + idLogradouro;
+        }
+
+        function selecionarAVCB(numero, idLogradouro) {
+            location.href = $('#hEnderecoPesquisaPublica').val() + '?AVCB=' + numero + '&IdLogradouro=' + idLogradouro;
+        }
+
+        function selecionarCLCB(numero) {
+            location.href = $('#hEnderecoPesquisaPublica').val() + '?CLCB=' + numero;
+        }
+    </script>
+
+    
+
+
+</head>
+
+<body class="resetBody">
+
+    <form method="post" action="./PesquisarAVCBLogradouro.aspx?codigoLogradouro=10229989&amp;codigoMunicipio=3550308&amp;endereco=AVENIDA+DOUTOR+LINO+DE+MORAES+LEME&amp;bairro=CAMPO+BELO&amp;numero=&amp;tipo=" id="form1" class="formPesquisaAvcb">
+<div class="aspNetHidden">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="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" />
+</div>
+
+<script type="text/javascript">
+//<![CDATA[
+var theForm = document.forms['form1'];
+if (!theForm) {
+    theForm = document.form1;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+//]]>
+</script>
+
+
+<script src="/sgsci/WebResource.axd?d=pynGkmcFUV13He1Qd6_TZBMdcDgzE70UnU8IM7iurXFYJaUYU9MZJztUgLQmC_eXf_AeFLIdfN2Nl3N-_2S7Xw2&amp;t=639190725332169432" type="text/javascript"></script>
+
+
+<script src="/sgsci/ScriptResource.axd?d=uHIkleVeDJf4xS50Krz-yAok9IWtmMlO8gE8V3G6Utq6W0VvlbaKORju2Ef-QYwzD249jnEry_1gN9GzIvjXWuC5YUqbImOZoO_4eBILD9paL5VYYEUJLcW_ceXEoKBuPKLhikJVSfWfzbntHJVH1tYg_KVTCsYPVP24Kfso8uc1&amp;t=ffffffffbec1863d" type="text/javascript"></script>
+<script src="/sgsci/ScriptResource.axd?d=Jw6tUGWnA15YEa3ai3FadHKpcs6J9g-EtUZqbhRXN2H11lvSkEToYFPoHnWoiMFxZe5tBSPQoZl_kzuBvoi37p6s0Onam4P4SrESwLENRX3MMqI2vuxvX-kLEjGLBc2MdnNmEg_T_1uVXnGoQH73xYFZ4hJZeDvkQsUWsDhHT4c1&amp;t=ffffffffbec1863d" type="text/javascript"></script>
+<script src="../Scripts/jquery-ui-1.8.14.custom.min.js" type="text/javascript"></script>
+<script src="../Scripts/jquery.maskedinput-1.2.2.js" type="text/javascript"></script>
+<script src="../Scripts/jquery.alphanumeric.pack.js" type="text/javascript"></script>
+<script src="../Scripts/jquery.price_format.1.3.js" type="text/javascript"></script>
+<script src="../Scripts/FEntrada.js" type="text/javascript"></script>
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="BA0465D2" />
+	<input type="hidden" name="__VIEWSTATEENCRYPTED" id="__VIEWSTATEENCRYPTED" value="" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="u58cd1iRr0hrUzeD4l+XltRc6aaWltt5jmRX+N5KbTka6nRszVRhp6A/USDtgt4aFiSmcOHuDEdipfdWygpYLa77kRqrxaNEbF2PNHbX+CuBCVvxOQ3K3ZyQBAr9I9cktHjFyzhX6UBQKtQvcsIhdjLvUXWQ0EWw5LetiG12O/eqdHHIvH8Qtf8iw1k1g12OZ+BA90lHD5jQybWfHJ2TgWFEet0JR59jRIVg64l1lPj/M2Rxw0XAxYytUSiyIfspeMzICaWXTRb2qbd2VuVtvg==" />
+</div>
+        <script type="text/javascript">
+//<![CDATA[
+Sys.WebForms.PageRequestManager._initialize('ScriptManager', 'form1', [], [], [], 90, '');
+//]]>
+</script>
+
+        <script src="../Scripts/jquery.maxlength-min.js" type="text/javascript"></script>
+        <script src="../Scripts/jquery.tools.min.js" type="text/javascript"></script>
+        <script src="/sgsci/Scripts/PesquisarLogradouroSolicitacao.js" type="text/javascript"></script>
+        <div>
+            <img src="../Imagens/titulo.gif" height="100" alt="Banner" />
+        </div>
+        <br />
+        <br />
+        <div id="content">
+            <div class="titulo" style="text-align: center">
+                <br />
+                Consulta Licenças AVCB/CLCB/TAACB por Endereço<br />
+            </div>
+            
+            
+
+            
+            <div id="pnlMapa">
+	
+                <hr />
+                <div id="mapa" style="display: none; width: 737px; height: 548px;"></div>
+            
+</div>
+            
+
+            
+            <div id="pnlDetalhe">
+	
+                <hr />
+                
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">AVCB</label>
+                                <b>
+                                    Nº 718093
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">AVCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 918</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">AVCB</label>
+                                <b>
+                                    Nº 769422
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">AVCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 1082</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">1090</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Servi&#231;o profissional (D - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">AVCB</label>
+                                <b>
+                                    Nº 839654
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">AVCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 1159</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">1167</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Local de reuni&#227;o de P&#250;blico (F - 8)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">AVCB</label>
+                                <b>
+                                    Nº 700843
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">AVCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 883</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Servi&#231;o profissional (D - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">AVCB</label>
+                                <b>
+                                    Nº 729861
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">AVCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 75</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">85 ao 91</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Educacional e cultura f&#237;sica (E - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">AVCB</label>
+                                <b>
+                                    Nº 742712
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">AVCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 1023</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Ind&#250;stria (I - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">AVCB</label>
+                                <b>
+                                    Nº 689788
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">AVCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 1094</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Ind&#250;stria (I - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1263079
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 127</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1263078
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 333</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1432223
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 27</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">33</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Educacional e cultura f&#237;sica (E - 3)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1534666
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 0</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Educacional e cultura f&#237;sica (E - 2)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1638497
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 1061</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">VILA PAULISTA</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1434731
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 999</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Educacional e cultura f&#237;sica (E - 3)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1484393
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 280</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 2)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1511035
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 171</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">175</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 2)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1192754
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 372</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">360 </label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1276964
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 1101</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Servi&#231;o de sa&#250;de e institucional (H - 6)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1303510
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 255</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Servi&#231;o profissional (D - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1404997
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 290</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">CASA 01</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1429320
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 348</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 2)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1515781
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 150</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Local de reuni&#227;o de P&#250;blico (F - 8)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1556105
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 314</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1556103
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 300</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Comercial (C - 1)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                        <div id="divCorpoDetalhe" style="width: 100%;">
+                            <div class="detalhesAVCB" style="float: left; width: 100%;">
+                                DETALHES DO
+                                <label id="lblDescricao">CLCB</label>
+                                <b>
+                                    Nº 1631802
+                                </b>
+                            </div>
+                            <div style="width: 100%; float: left;">
+                                <div style="float: left; width: 100%;">
+                                    <label class="labelDetalhes">
+                                        Situação:</label><b><span style="color: #990000"><label id="lblSituacao">CLCB Vigente</label>
+                                        </span></b>
+                                </div>
+
+                            </div>
+                            <div id="divMostrarDetalhe" style="width: 100%;">
+
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Endereço:</label><b><label id="lblLogradouro">AVENIDA DOUTOR LINO DE MORAES LEME, 1132</label>
+                                        </b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Complemento:</label><label id="lblComplemento">N/D</label>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Município:</label><b><label id="lblMunicipio">SAO PAULO</label></b>
+                                </p>
+                                <p class="sideduplo detalhesAVCB" style="float: left; width: 50%;">
+                                    <label class="labelDetalhes">
+                                        Bairro:</label><b><label id="lblBairro">CAMPO BELO</label></b>
+                                </p>
+
+                                <p class="detalhesAVCB" style="margin-top: 7px; margin-bottom: 7px;">
+                                    <label class="pesq1 labelDetalhes">
+                                        Ocupação:</label><b><label id="lblOcupacao" style="word-wrap:break-word;" width="200">Local de reuni&#227;o de P&#250;blico (F - 8)</label></b>
+                                </p>
+
+                                <br />
+                            </div>
+                            <hr style="float: left; width: 100%" />
+                        </div>
+                    
+                <p class="detalhesAVCB" style="padding-top: 8px;">
+                    <label>
+                        Data/Hora da Consulta:</label>
+                    <b>Esta consulta foi realizada em
+                            07/12/2026
+                        às
+                            17:44h</b>
+                </p>
+                <br clear="all" />
+                <hr />
+                <center>
+                    <input name="btnVoltar" type="button" id="btnVoltar" value="Voltar" onclick="javascript: history.back();" style="margin-right: 50px;" />
+                    <input type="submit" name="btnTelaInicial3" value="Tela de Busca Inicial" id="btnTelaInicial3" /></center>
+            
+</div>
+            
+
+            
+            
+            
+
+            
+            
+            
+
+            
+            
+            
+
+            
+            
+            
+            
+            
+            
+        </div>
+
+        <input type="hidden" id="hListarMunicipios" value="/sgsci/AjaxHandlers/ListarMunicipiosHandler.ashx" />
+        <input type="hidden" id="hPesquisarLogradouroHandler" value="/sgsci/AjaxHandlers/PesquisarLogradouroHandler.ashx" />
+        <input type="hidden" id="hEnderecoPesquisaPublica" value="/sgsci/Publico/PesquisarAVCBLogradouro.aspx" />
+
+        <input type="hidden" name="LogradouroPesquisa" id="LogradouroPesquisa" />
+        <input type="hidden" name="NumeroPesquisa" id="NumeroPesquisa" />
+        <input type="hidden" name="MunicipioPesquisaSelecionado" id="MunicipioPesquisaSelecionado" />
+        <input type="hidden" name="MunicipioPesquisaSelecionadoCodigo" id="MunicipioPesquisaSelecionadoCodigo" />
+        <input type="hidden" name="CheckRadio" id="CheckRadio" />
+        <input name="hdnTipoLicenca" type="hidden" id="hdnTipoLicenca" />
+
+        
+        <script type="text/javascript">
+            $(function () {
+                setTimeout(function () {
+                    $('#MunicipioPesquisa').val('3550308');
+                    $('#MunicipioPesquisaSelecionado').val('SAO PAULO');
+                    $('#MunicipioPesquisaSelecionadoCodigo').val('3550308');
+                }, 1000);
+            });
+        </script>
+
+        </form>
+
+    
+    <div id='skm_LockBackground' class='LockOff'>
+    </div>
+    <div id='skm_LockPane' class='LockOff'>
+        <div id='skm_LockPaneText'>
+            &nbsp;
+        </div>
+    </div>
+</body>
+</html>

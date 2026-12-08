@@ -1324,3 +1324,9 @@ as duas**. Não repetir a frase "64 min de silêncio bastam" como se fosse mecan
 
 - 06/12/2026 — SIDEB: reconexão ao Chrome dedicado antes da emissão quando o transporte cai. Teste local cobre perda de conexão e ato anterior pendente. Monitor de autonomia parado desde 23/11; login atual não comprovado.
 - 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
+- 07/12/2026, 18h59 — Certidão Única do alvo do lote 1268 com login humano por certificado no Chrome
+  `:95` (VNC só para o IP do operador, fechado depois). Origem respondeu `resultado=Positiva`
+  ("débitos vinculados ao documento pesquisado"), sem PDF a baixar; R$ 0. O robô esperava PDF e
+  devolveu `RESULTADO_INDETERMINADO_SEM_REPETICAO`, deixando `ato-a-conferir.json`; conferido à mão
+  e arquivado na pasta do ato. "Ver Débitos" exige procuração (MGP). Sessão das 14h20 caiu antes
+  das 18h54, como o teto de 1 h previa. Corrigido no robô: positiva vira `estado: POSITIVA`.

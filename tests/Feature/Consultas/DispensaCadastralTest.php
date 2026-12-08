@@ -69,13 +69,17 @@ it('dispensa na tela onde o alvo NÃO é o assunto da consulta', function (strin
     // do usuário ao lado da matrícula de um terceiro (lotes #971 e #1060). A API já dispensava
     // desde 2026-10-16; isto alinha a tela.
     'registradores_matricula', 'registradores_certidao',
+    // 07/12/2026 (Felipe): o AVCB do imóvel é endereçado pelo endereço DIGITADO; o assunto é o
+    // imóvel e o card cadastral descrevia a empresa do usuário (lote 1310).
+    'avcb_imovel',
 ]);
 
 it('volta a rodar quando o alvo-veículo vem acompanhado de uma fonte do próprio alvo', function () {
     // A dispensa é da SELEÇÃO, não da fonte: pedir a matrícula E a CNDT do alvo é perguntar sobre o
     // alvo também, e aí o card volta a ter assunto.
     expect(cadastralRoda(['titular_telefone', 'cndt']))->toBeTrue()
-        ->and(cadastralRoda(['registradores_matricula', 'cndt']))->toBeTrue();
+        ->and(cadastralRoda(['registradores_matricula', 'cndt']))->toBeTrue()
+        ->and(cadastralRoda(['avcb_imovel', 'cndt']))->toBeTrue();
 });
 
 it('dispensa na API toda fonte que não lê nada do cadastro', function (string $chave) {

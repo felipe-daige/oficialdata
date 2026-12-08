@@ -31,7 +31,7 @@ function contaApiEstadual(bool $admin = true): array
     return [$owner, $token];
 }
 
-function executarJobEstadualApi(int $loteId): void
+function executarJobEstadualApi(int $loteId, bool $fechar = true): void
 {
     $job = null;
     Bus::assertBatched(function ($batch) use ($loteId, &$job) {
@@ -44,7 +44,9 @@ function executarJobEstadualApi(int $loteId): void
     });
     app(Illuminate\Pipeline\Pipeline::class)->send($job)->through($job->middleware())
         ->then(fn ($j) => app()->call([$j, 'handle']));
-    app(FecharLoteService::class)->fechar($loteId);
+    if ($fechar) {
+        app(FecharLoteService::class)->fechar($loteId);
+    }
 }
 
 /** Só o container de teste admite a spec: não altera gate/configuração de produção. */
@@ -517,7 +519,7 @@ it('restrição MG RS permanece resposta cobrada sem PDF e não vira negativa', 
     Http::assertSentCount($uf === 'MG' ? 1 : 2);
 })->with(['MG', 'RS']);
 
-it('lote local de vinte intenções estaduais respeita cinco em voo e devolve pressão sem débito extra', function (string $uf) {
+it('lote local de vinte e quatro intenções estaduais roda cinco de cada vez e a sexta espera a vez sem erro', function (string $uf) {
     admitirIntegradorEstadualNoTeste($uf);
     if (in_array($uf, ['GO', 'BA', 'MT'], true)) {
         origemCincoUfsLocal($uf);
@@ -540,26 +542,36 @@ it('lote local de vinte intenções estaduais respeita cinco em voo e devolve pr
                 ->postJson('/v1/consultas/cnd-estadual', $payload)->assertStatus(202);
             $ondaIds[] = (int) $r->json('data.0.protocolo');
         }
-        $antesRecusa = app(SaldoService::class)->getBalance($owner->fresh());
-        $adiada = (string) Str::uuid();
-        $this->withToken($token)->withHeader('Idempotency-Key', $adiada)
-            ->postJson('/v1/consultas/cnd-estadual', $payload)->assertStatus(429)
-            ->assertHeader('Retry-After', '30')->assertJsonPath('header.billable', false);
-        expect(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($antesRecusa);
+        // 🔴 A sexta não é recusada desde 07/12/2026: é aceita, cobrada e espera a vez da conta.
+        Auth::forgetGuards();
+        $antesSexta = app(SaldoService::class)->getBalance($owner->fresh());
+        $sexta = (int) $this->withToken($token)->withHeader('Idempotency-Key', (string) Str::uuid())
+            ->postJson('/v1/consultas/cnd-estadual', $payload)->assertStatus(202)
+            ->assertJsonPath('header.billable', true)->json('data.0.protocolo');
+        expect(round($antesSexta - app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe($preco);
+        $enviadasAntes = count(Http::recorded());
+        // Só o job, sem fechar o lote (em produção quem fecha é o batch, quando o job TERMINA).
+        executarJobEstadualApi($sexta, fechar: false);
+        // Sem vez ainda: o job volta à fila sem chamar a origem.
+        expect(count(Http::recorded()))->toBe($enviadasAntes);
         foreach ($ondaIds as $id) {
             executarJobEstadualApi($id);
             Auth::forgetGuards();
             $status = $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()->assertJsonPath('code', 200);
             $this->withToken($token)->get($status->json('data.0.documento_url'))->assertOk()->assertDownload();
         }
-        $protocolos = [...$protocolos, ...$ondaIds];
+        // Abriu a vaga: a sexta roda e entrega no mesmo protocolo.
+        executarJobEstadualApi($sexta);
+        Auth::forgetGuards();
+        $this->withToken($token)->getJson('/v1/consultas/'.$sexta)->assertOk()->assertJsonPath('code', 200);
+        $protocolos = [...$protocolos, ...$ondaIds, $sexta];
         // Avança relógio virtual: polling/download também gastam o balde de requisições.
         $this->travel(61)->seconds();
     }
-    expect(array_unique($protocolos))->toHaveCount(20)
-        ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(20)
-        ->and(round($saldo - app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe(round(20 * $preco, 2));
-    Http::assertSentCount(20 * match ($uf) {
+    expect(array_unique($protocolos))->toHaveCount(24)
+        ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(24)
+        ->and(round($saldo - app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe(round(24 * $preco, 2));
+    Http::assertSentCount(24 * match ($uf) {
         'GO', 'MT' => 2,
         'BA' => 3,
         default => 1,

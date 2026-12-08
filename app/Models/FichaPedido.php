@@ -61,6 +61,9 @@ class FichaPedido extends Model
 
             return 'Pesquisa qualificada em '.($d['qualificada']['municipio'] ?? '').', '.($d['uf'] ?? '').', '.$n.' '.($n === 1 ? 'cartório' : 'cartórios');
         }
+        if (($d['tipo'] ?? null) === 'documento' && isset($d['iptu'])) {
+            return trim('IPTU, inscrição '.($d['iptu']['inscricao'] ?? '').', '.($d['iptu']['municipio'] ?? '').', '.($d['iptu']['uf'] ?? ''), ', ');
+        }
         if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa'])) {
             return 'Pesquisa em '.($d['uf'] ?? '');
         }

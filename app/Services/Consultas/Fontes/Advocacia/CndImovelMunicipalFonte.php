@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteCoberturaAlvo;
 use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
 use App\Support\Consultas\InscricaoImobiliaria;
 
@@ -32,7 +33,7 @@ use App\Support\Consultas\InscricaoImobiliaria;
  * Horizonte; Cariacica, São Paulo e Serra seguem `ativo=false`. Ainda sem entrada para o usuário
  * (fora da vitrine, sem campo de inscrição na tela, fora da API): a prevista é o R2.
  */
-class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
+class CndImovelMunicipalFonte implements Fonte, FonteCoberturaAlvo, FonteDocumentoOficialDaOrigem
 {
     public function chave(): string
     {
@@ -113,6 +114,21 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
         return $municipio !== null && $this->identificador($municipio, $this->inscricao($alvo)) !== null;
     }
 
+    /**
+     * Cidade escolhida na lista que esta certidão não cobre: desde 07/12/2026 a lista da tela é a
+     * união com a da situação fiscal do imóvel (`App\Support\Consultas\CidadesImovel`), então há
+     * cidade na lista sem certidão online (Itapecerica da Serra). Recusa antes de cobrar.
+     */
+    public function foraDeCobertura(array $alvo): ?string
+    {
+        if ($this->chavePrefeitura($alvo) === '' || $this->municipioDoAlvo($alvo) !== null) {
+            return null;
+        }
+
+        return 'A certidão de débitos do imóvel ainda não é emitida online nesta cidade. Para ela há a '
+            .'consulta da situação fiscal do imóvel (IPTU em aberto e dívida ativa).';
+    }
+
     public function motivoIndisponivel(array $alvo): string
     {
         if ($this->inscricao($alvo) === '') {
@@ -167,6 +183,9 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
             $tipo = $raw['status'] ?? null;
 
             return $this->bloco([
+                // Estado da CONSULTA, como matrícula, inteiro teor e AVCB devolvem: a prefeitura
+                // respondeu, com documento ou com recusa. O veredito do imóvel é `status`.
+                'status_consulta' => 'SUCESSO',
                 // Emitida sem tipo legível no PDF fica INDETERMINADO: "Negativa" por suposição
                 // venderia uma regularidade que o documento talvez não afirme.
                 'status' => $tipo ?? 'INDETERMINADO',
@@ -190,6 +209,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
             return $this->bloco([
                 // 🔴 NÃO é Negativa: a prefeitura disse que não conhece a inscrição, não que o
                 // imóvel está quite.
+                'status_consulta' => 'NAO_ENCONTRADO',
                 'status' => 'NAO_ENCONTRADA',
                 'inscricao_imobiliaria' => $inscricao,
                 'municipio' => $municipio,
@@ -202,6 +222,7 @@ class CndImovelMunicipalFonte implements Fonte, FonteDocumentoOficialDaOrigem
 
         if ($status === 'nao_aplicavel') {
             return $this->bloco([
+                'status_consulta' => 'INDISPONIVEL',
                 'status' => 'INDISPONIVEL',
                 'mensagem' => $raw['_motivo'] ?? $this->motivoIndisponivel([]),
             ]);

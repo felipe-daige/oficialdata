@@ -57,6 +57,19 @@
         };
         var estimar = function () {
             if (r.locacao) return estimarLocacao();
+            // Certidão de IPTU: preço fechado da prefeitura, sem cartório nem desconto.
+            if (r.semCartorio) {
+                var fechado = [[r.rotulo || 'Documento', brl(r.base)], ['Total', brl(r.base), true]];
+                if (r.conta) {
+                    var doCred = Math.min(r.credito, r.base), doSal = Math.min(r.saldo, r.base - doCred);
+                    if (doCred > 0) fechado.push(['Sai do crédito', brl(-doCred)]);
+                    if (doSal > 0) fechado.push(['Sai do saldo', brl(-doSal)]);
+                    fechado.push(['Falta no Pix', brl(Math.max(0, r.base - doCred - doSal)), true]);
+                }
+                pintar(fechado);
+                nota.textContent = 'Preço fechado. A prefeitura não cobra taxa.';
+                return;
+            }
             var ufs = r.bens ? Array.prototype.map.call(form.querySelectorAll('input[name="ufs[]"]:checked'), function (i) { return i.value; })
                 : [(form.querySelector('[name="' + (r.campoUf || 'imovel[uf]') + '"]') || {}).value].filter(Boolean);
             // Documento avulso: a execução entra na nossa parte, mas o desconto do plano é só sobre a taxa.
@@ -111,7 +124,7 @@
         };
         cotar.addEventListener('click', function () {
             var botao = this;
-            enviar(form.dataset.cotar, botao, 'Consultando o cartório...').then(function (p) {
+            enviar(form.dataset.cotar, botao, r.semCartorio ? 'Conferindo...' : 'Consultando o cartório...').then(function (p) {
                 if (!p.cotando) return p;
                 botao.disabled = true;
                 botao.textContent = 'Consultando o cartório...';
@@ -123,7 +136,7 @@
                 var nome = r.rotulo || 'Ficha';
                 var l = [[r.desconto > 0 ? nome + ', com o desconto do plano' : nome, p.nosso], [r.rotuloCartorio || 'Taxa do cartório', p.cartorio], ['Total', p.total, true]];
                 // Posso alugar? sem fiador: não há cartório.
-                if (r.locacao && p.cartorio === 'R$ 0,00') l.splice(1, 1);
+                if ((r.locacao || r.semCartorio) && p.cartorio === 'R$ 0,00') l.splice(1, 1);
                 if (r.conta) {
                     if (p.da_conta) l.push(['Sai do crédito e do saldo', '- ' + p.da_conta]);
                     l.push(['Falta no Pix', p.pix || 'R$ 0,00', true]);
@@ -131,15 +144,15 @@
                 pintar(l);
                 posCotacao(true);
                 pagar.textContent = p.pix ? 'Gerar o Pix de ' + p.pix : (r.pedir || 'Pedir a ficha');
-                var oPedido = r.rotulo ? 'o pedido vai ao cartório' : 'a ficha começa';
+                var oPedido = r.semCartorio ? 'o pedido vai à prefeitura' : r.rotulo ? 'o pedido vai ao cartório' : 'a ficha começa';
                 nota.textContent = !p.pix ? 'Sem Pix: ' + oPedido + ' agora.'
-                    : p.minimo ? 'O Pix mínimo é ' + p.pix + '. O que sobrar fica no saldo da conta.' : (r.rotulo ? 'O pedido vai ao cartório' : 'A ficha começa') + ' quando o Pix cair.';
+                    : p.minimo ? 'O Pix mínimo é ' + p.pix + '. O que sobrar fica no saldo da conta.' : oPedido.charAt(0).toUpperCase() + oPedido.slice(1) + ' quando o Pix cair.';
                 form.querySelector('[data-pos-cotacao] input').focus({ preventScroll: true });
             }).catch(function (e) { mostrarErro(e.message); });
         });
         // Mudou o imóvel, a pessoa ou os estados: o valor exato deixa de valer e volta a estimativa.
         form.addEventListener('input', function (e) {
-            if (/^(imovel|vendedor|iptu_|pessoa|ufs?|certidao|fiador)/.test(e.target.name || '')) { if (cotado && !r.orcamento) posCotacao(false); estimar(); }
+            if (/^(imovel|vendedor|iptu|proprietario|pessoa|ufs?|certidao|fiador)/.test(e.target.name || '')) { if (cotado && !r.orcamento) posCotacao(false); estimar(); }
         });
         form.addEventListener('submit', function (e) {
             e.preventDefault();

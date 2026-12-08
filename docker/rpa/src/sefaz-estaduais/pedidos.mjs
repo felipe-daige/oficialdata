@@ -28,7 +28,7 @@ export function criarRegistroPedidos(diretorio) {
     // Reserva nunca expira sozinha. Até falha antes do submit requer um novo pedido explícito.
     const resultado = await executar();
     await writeFile(arquivo, JSON.stringify({ ...dados, concluido_em: new Date().toISOString(),
-      estado: resultado?.estado === 'SUCESSO' ? 'CONCLUIDO' : 'CONFERIR_RESULTADO',
+      estado: ['SUCESSO', 'POSITIVA'].includes(resultado?.estado) ? 'CONCLUIDO' : 'CONFERIR_RESULTADO',
       sha256: /^[a-f0-9]{64}$/.test(resultado?.sha256 ?? '') ? resultado.sha256 : null }), { mode: 0o600 });
     return resultado;
   };

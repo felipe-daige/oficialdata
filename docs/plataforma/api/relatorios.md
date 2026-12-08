@@ -79,7 +79,16 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
 | `GET /v1/documentos/{protocolo}/arquivo` | o documento arquivado; matrícula e certidão sem o requerente | não |
 
 `{doc}`: `pesquisa-previa` (`documento`, `nome`, `uf`, `finalidade`), `matricula` e `inteiro-teor`
-(`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`).
+(`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`), e `certidao-iptu`
+(`imovel{prefeitura,inscricao}`, `proprietario{documento,nome?}`; `prefeitura` é um `valor` de `cidades_iptu`
+em `GET /v1/relatorios/opcoes`).
+
+- **Certidão de IPTU (07/12/2026):** é da prefeitura (`cnd_imovel_municipal`), não do cartório. Preço fechado de
+  R$ 7,90 (`api.relatorios.preco_certidao_iptu`, Felipe), `emolumento` 0, sem desconto de plano
+  (`desconto_sobre` 0). O proprietário é a pessoa do lote porque algumas prefeituras do Tributos Web só acham o
+  imóvel pelo par inscrição + CPF ou CNPJ do dono. Vende quando a fonte está aberta e a inscrição serve para a
+  cidade (`aplicavelPara`). Falhou, ou fechou sem o PDF da prefeitura: `devolvido = preco`, nunca em conferência
+  (a prefeitura não cobra; o nosso custo é o captcha, até R$ 0,04). O PDF baixa como veio da prefeitura.
 
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
   nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), execução
@@ -154,6 +163,8 @@ do rol da cidade, até 30).
   fica `processando`. Felipe, 04/12/2026: vende-se já e a entrega se decide no primeiro pedido real.
 
 ## Log
+
+- 2026-12-07: `certidao-iptu` nos documentos, para a Ficha vender a certidão de IPTU avulsa a R$ 7,90.
 
 - 2026-12-07: `devolvido_cartorio` no status. A Ficha aplicava o desconto do plano também ao cartório
   devolvido: o assinante com 20% de desconto recebia 80% do emolumento que pagou inteiro.

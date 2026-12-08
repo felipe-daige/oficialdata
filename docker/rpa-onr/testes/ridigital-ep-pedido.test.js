@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { acharEnvioEP, executarPedidoEP, lerConfirmacaoEP, lerProtocoloEP, prepararEP, validarAlvoEP } from '../src/onr/ridigital/ep-pedido.js';
+import { acharEnvioEP, executarPedidoEP, lerConfirmacaoEP, lerProtocoloEP, prepararEP, validarAlvoEP, URL_CADASTRO_ONR, telefoneDaConta } from '../src/onr/ridigital/ep-pedido.js';
 
 const CHAVE = '00000000-0000-4000-8000-0000000000e1';
 const ANEXO = { arquivo: 'anexos-onr/7/0b6f2c1e-4c3a-4f7e-9a2b-1c2d3e4f5a6b.pdf', sha256: 'a'.repeat(64) };
@@ -50,7 +50,7 @@ test('protocolo só quando inequívoco', () => {
   assert.equal(lerProtocoloEP('<p>Protocolo Eletrônico de Título</p>'), null);
 });
 
-function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], cartorios = [['1861', '01º'], ['1862', '02º']], aceita = true } = {}) {
+function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], cartorios = [['1861', '01º'], ['1862', '02º']], aceita = true, telefoneApagado = false } = {}) {
   const telas = [
     `<script>$('#file_upload').uploadifive({ 'uploadScript': '../FlashUpload/X.aspx', 'onUploadComplete': function (file, data) { document.getElementById('hidIDAnexo').value = data; } });</script>`,
     '<h2>Confirmação</h2><p>Prenotação R$ 45,30</p><input type="submit" id="btnConcluir" value="Concluir" />',
@@ -65,6 +65,11 @@ function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], c
     waitForNavigation: async () => { url = 'https://ridigital.org.br/eProtocolo/proxima.aspx'; return null; },
     $$eval: async (sel) => (sel === '#dpdcomarca option' ? comarcas : sel === '#dpd_cartorios option' ? cartorios : [['btnProsseguir2', 'Prosseguir']].map(([i]) => i)),
     evaluate: async (_fn, arg) => {
+      // Telefone do apresentante, posto DEPOIS de a página preencher o resto: devolve o que ficou nos campos.
+      if (arg && typeof arg === 'object' && 'ddd' in arg && 'numero' in arg) {
+        chamadas.fone = arg;
+        return telefoneApagado ? { ddd: '', numero: '' } : { ddd: arg.ddd, numero: arg.numero };
+      }
       if (arg && typeof arg === 'object' && !Array.isArray(arg) && 'cartorio' in arg) {
         chamadas.valores = arg;
         return { faltou: [], outorgantes: arg.outorgantes.map((p) => `CPF;${p.documento};${p.nome};|`).join(''), outorgados: aceita ? arg.outorgados.map(() => 'x|').join('') : '' };
@@ -131,4 +136,36 @@ test('medição da página 1 para antes do Prosseguir: nada é clicado', async (
   assert.equal(r.estado, 'PAGINA1_OK');
   assert.equal(r.cartorio, '01º');
   assert.deepEqual(p.chamadas.click, []);
+});
+
+// 07/12/2026: a prova R$ 0 pela API parou no "Prosseguir" com "O Campo DDD do Telefone é de preenchimento obrigatório": a
+// página 1 puxa nome, e-mail e endereço do cadastro da conta para o apresentante, mas não o telefone.
+test('preparo: o telefone do cadastro da conta vai para o apresentante', async () => {
+  const p = paginaEP();
+  const r = await prepararEP(p, escritura(), { enviar: async () => '987654', telefone: async () => ({ ddd: '67', numero: '999990000' }) });
+  assert.equal(r.estado, 'SUCESSO');
+  assert.deepEqual(p.chamadas.fone, { ddd: '67', numero: '999990000' });
+  assert.equal(p.chamadas.valores.fone, undefined);
+});
+
+test('preparo: telefone que a página apaga de novo para antes do "Prosseguir" (07/12/2026, prova da API)', async () => {
+  const p = paginaEP({ telefoneApagado: true });
+  await assert.rejects(prepararEP(p, escritura(), { enviar: async () => '987654', telefone: async () => ({ ddd: '67', numero: '999990000' }) }),
+    /telefone/);
+  assert.deepEqual(p.chamadas.click, []);
+});
+
+test('preparo: cadastro da conta sem telefone recusa antes do "Prosseguir", sem rascunho', async () => {
+  const p = paginaEP();
+  const r = await prepararEP(p, escritura(), { enviar: async () => '987654', telefone: async () => null });
+  assert.equal(r.estado, 'DADOS_RECUSADOS');
+  assert.match(r.mensagem, /telefone/);
+  assert.deepEqual(p.chamadas.click, []);
+});
+
+test('telefoneDaConta: lê DDD e número do cadastro, só dígitos; inválido é nulo; login é sessão caída', async () => {
+  const pagina = (valores, urlFinal = URL_CADASTRO_ONR) => ({ goto: async () => {}, url: () => urlFinal, evaluate: async () => valores });
+  assert.deepEqual(await telefoneDaConta(pagina({ ddd: '(67)', numero: '3421-0000' })), { ddd: '67', numero: '34210000' });
+  assert.equal(await telefoneDaConta(pagina({ ddd: '', numero: '' })), null);
+  await assert.rejects(telefoneDaConta(pagina({ ddd: '67', numero: '34210000' }, 'https://ridigital.org.br/Acesso.aspx')), /login|sess/i);
 });

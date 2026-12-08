@@ -7,6 +7,13 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Freio das certidões por tipo e da qualificada conta só os travados — 07/12/2026
+
+- [x] Decisão do Felipe: o limite de envios pagos sem protocolo (`limite_pedidos`, 10) conta só o envio
+  TRAVADO (sem protocolo há mais de `travado_minutos`, 30, ou em conferência humana), não a fila normal
+  do robô. Antes, uma rajada de 11 pedidos recusava o 11º sem defeito nenhum. `App\Support\Consultas\FreioEnvioOnr`;
+  testes `FreioEnvioOnrTest` e `PesquisaQualificadaTest`.
+
 ## Pesquisa prévia em vários estados do mesmo documento — 07/12/2026
 
 - [x] Caso real: Caio (conta 681, API) pediu BA, SE, SP e RJ do mesmo CNPJ em 03/12 e 04/12; a BA
@@ -27,8 +34,9 @@ tags: [provedor, origem, onr]
   segue devolvido na hora. A prévia nacional usa o mesmo motor e a mesma trava, então também deixa
   de perder estados; a entrega tardia não manda mais e-mail por estado da nacional, do relatório nem
   de parceiro (mesma regra de `AvisoConsultaConcluidaService`).
-- [ ] Prova em produção (R$ 0): `duplicataNaOrigem('00860705000189', 'SE')` deve voltar `null`
-  depois do deploy. Pedido real multi-UF só com cliente ou OK do Felipe.
+- [x] Prova em produção, 07/12/2026: R$ 0, `duplicataNaOrigem` libera SE/SP/RJ do Caio e RS/MG do Marvin,
+  e segue barrando a UF do próprio protocolo; pago, SP + ES + RR do CNPJ da casa pela API, os três
+  respondidos (R$ 24,68, [smokes](smokes.md#2026-12-07-pesquisa-prévia-em-três-estados-do-mesmo-cnpj-pela-api-r-2468)).
 
 ## Produtos novos "Em breve" — 30/11/2026
 
