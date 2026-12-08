@@ -217,3 +217,90 @@ it('cancela e registra o motivo', function () {
     $log = AdminActionLog::where('acao', 'nfse_cancelada')->first();
     expect($log)->not->toBeNull()->and($log->motivo)->toBe('Tomador errado na nota');
 });
+
+it('exige admin na tela', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => false]))
+        ->get('/app/admin/notas-fiscais')
+        ->assertForbidden();
+});
+
+it('lista pagamentos e mostra a nota emitida', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse(['deposito:'.$p->id => [[
+        'id' => 'inv_velha', 'status' => 'AUTHORIZED', 'number' => '1', 'value' => 100,
+        'effectiveDate' => '2026-12-08', 'externalReference' => 'deposito:'.$p->id,
+        'pdfUrl' => 'https://www.asaas.com/nota-1.pdf', 'customer' => 'cus_novo',
+    ]]]);
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->get('/app/admin/notas-fiscais')
+        ->assertOk()
+        ->assertSee('Cliente Pagador')
+        ->assertSee('nº 1')
+        ->assertSee('https://www.asaas.com/nota-1.pdf', false);
+});
+
+it('mostra aviso quando o Asaas está fora', function () {
+    pagamentoNfse();
+    Http::fake(['*' => Http::response(['errors' => []], 503)]);
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->get('/app/admin/notas-fiscais')
+        ->assertOk()
+        ->assertSee('notas indisponíveis')
+        ->assertSee('Cliente Pagador');
+});
+
+it('não abre emissão de pagamento não aprovado ou de outro gateway', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $pendente = pagamentoNfse(['status' => MercadoPagoPayment::STATUS_PENDING]);
+    $mp = pagamentoNfse(['gateway' => MercadoPagoPayment::GATEWAY_MERCADOPAGO, 'mp_payment_id' => 'mp_1']);
+
+    $this->actingAs($admin)->get('/app/admin/notas-fiscais/emitir/'.$pendente->id)->assertNotFound();
+    $this->actingAs($admin)->get('/app/admin/notas-fiscais/emitir/'.$mp->id)->assertNotFound();
+});
+
+it('abre o formulário com o tomador do pagamento', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse();
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->get('/app/admin/notas-fiscais/emitir/'.$p->id)
+        ->assertOk()
+        ->assertSee('FILIAL BAIXADA LTDA')
+        ->assertSee('36.153.963/0002-53')
+        ->assertSee('01.05.01');
+});
+
+it('confere o tomador pela tela', function () {
+    Http::fake(['minhareceita.org/*' => Http::response(['razao_social' => 'X LTDA', 'descricao_situacao_cadastral' => 'ATIVA'])]);
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->postJson('/app/admin/notas-fiscais/conferir', ['documento' => '36153963000172'])
+        ->assertOk()
+        ->assertJson(['ativa' => true, 'razao_social' => 'X LTDA']);
+});
+
+it('confirma emissão e volta com sucesso', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse();
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->post('/app/admin/notas-fiscais/emitir/'.$p->id, dadosEmissao())
+        ->assertRedirect('/app/admin/notas-fiscais')
+        ->assertSessionHas('sucesso', fn ($m) => str_contains($m, 'emitida'));
+});
+
+it('recusa valor acima do pago', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse();
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->post('/app/admin/notas-fiscais/emitir/'.$p->id, dadosEmissao(['valor' => 150]))
+        ->assertSessionHasErrors('valor');
+    Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/invoices'));
+});
+
+it('tem o item no menu Comercial', function () {
+    expect(\App\Support\AdminNav::grupos()['comercial']['filhos'])->toHaveKey('notas-fiscais');
+});

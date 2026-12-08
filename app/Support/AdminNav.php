@@ -47,6 +47,7 @@ final class AdminNav
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/qualificacoes', 'filhos' => [
                 'planos' => ['Planos', '/app/admin/planos'],
                 'acordos' => ['Acordos personalizados', '/app/admin/acordos'],
+                'notas-fiscais' => ['Notas fiscais', '/app/admin/notas-fiscais'],
                 'comparativo-planos' => ['Comparativo de planos', '/app/admin/comparativo-planos'],
                 'qualificacoes' => ['Pedidos de trial', '/app/admin/qualificacoes'],
                 'analista' => ['Analista de uso', '/app/admin/analista'],

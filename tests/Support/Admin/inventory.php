@@ -8,7 +8,7 @@ $familias = [
     'pendencias' => ['E07', 'E11'], 'fontes' => ['E12'], 'integracoes' => ['E12'], 'provedores' => ['E12'],
     'planos' => ['E13'], 'acordos' => ['E13'], 'kits' => ['E13'], 'comercial' => ['E13'], 'cadastro' => ['E13'],
     'novidades' => ['E15'], 'mapas' => ['E16'], 'armazenamento' => ['E16'], 'bases-locais' => ['E16'], 'auditoria' => ['E16'],
-    'fila-credito' => ['E07', 'E08'], 'bloqueios-cartorio' => ['E07'], 'remocoes-lgpd' => ['E18'], 'movimentacao-rotulos' => ['E07', 'E11'],
+    'fila-credito' => ['E07', 'E08'], 'bloqueios-cartorio' => ['E07'], 'remocoes-lgpd' => ['E18'], 'movimentacao-rotulos' => ['E07', 'E11'], 'notas-fiscais' => ['E13'],
     'operacao' => ['E07'], 'sistema' => ['E16'], 'busca' => ['E17', 'E19'], 'contexto' => ['E03', 'E04', 'E17'], 'impersonar' => ['E18'],
 ];
 $testesPorFamilia = [
@@ -21,7 +21,7 @@ $testesPorFamilia = [
     'kits' => ['ConsultaKitsTest'], 'comercial' => ['AdminComercialPanelTest', 'AdminComercialCartorioTest'], 'cadastro' => ['CadastroEnxutoTest'],
     'novidades' => ['AdminNovidadesTest'], 'mapas' => ['AdminMapasTest'], 'armazenamento' => ['AdminArmazenamentoTest'],
     'bases-locais' => ['AdminBasesLocaisTest'], 'auditoria' => ['AdminAuditoriaViewTest'], 'fila-credito' => ['FilaCreditoProvedorTest'],
-    'bloqueios-cartorio' => ['AdminBloqueiosCartorioTest'], 'remocoes-lgpd' => ['RemocaoSocioPublicoTest'], 'movimentacao-rotulos' => ['AdminRotulosTest'],
+    'bloqueios-cartorio' => ['AdminBloqueiosCartorioTest'], 'remocoes-lgpd' => ['RemocaoSocioPublicoTest'], 'movimentacao-rotulos' => ['AdminRotulosTest'], 'notas-fiscais' => ['AdminNotasFiscaisTest'],
     'impersonar' => ['ImpersonacaoFluxoTest', 'ImpersonacaoReadOnlyTest'],
 ];
 $todosTestes = [];
