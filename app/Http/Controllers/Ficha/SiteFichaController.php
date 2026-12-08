@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
 use App\Services\Ficha\AssinaturaFicha;
+use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\PedidoFichaService;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\PaginaFicha;
@@ -61,8 +62,13 @@ class SiteFichaController extends Controller
             'pagina' => PaginaFicha::de($slug),
             'precos' => $precos = self::precos(),
             'preco' => $preco = $precos[$slug] ?? null,
-            // A busca de bens só oferece estado com preço; os outros, os 27.
-            'ufs' => $slug === 'imoveis-da-pessoa' && ($preco['ufs'] ?? []) !== [] ? array_intersect_key(self::UFS, $preco['ufs']) : self::UFS,
+            // A busca de bens só oferece estado com preço; o kit, só estado aceso no mapa; os outros, os 27.
+            'ufs' => match (true) {
+                $slug === 'imoveis-da-pessoa' && ($preco['ufs'] ?? []) !== [] => array_intersect_key(self::UFS, $preco['ufs']),
+                $slug === 'kit-da-escritura' => array_intersect_key(self::UFS, array_filter(
+                    (array) (app(MotorRelatorios::class)->opcoes()['escritura_ufs'] ?? []), fn ($u) => (bool) ($u['acesa'] ?? false))),
+                default => self::UFS,
+            },
             'outros' => array_values(array_filter(ProdutosFicha::todos(), fn (array $p) => $p['slug'] !== $slug)),
         ]);
     }

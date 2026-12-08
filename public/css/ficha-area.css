@@ -402,3 +402,32 @@ html:has(.a-app) { scrollbar-gutter: stable; }
     .a .a-doc-detalhe .a-btn { width: 100%; min-height: 56px; margin-top: auto; background: #087542; color: white; }
     .a-doc-detalhe .a-doc-comparacao p { margin: 4px 0 0; }
 }
+/* Kit da escritura: o mapa dos estados (aceso clica, apagado em breve), a lista da UF e os vendedores. */
+.a-kit-mapa{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:16px}
+.a-mapa{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;overflow:visible}
+.a-mapa__estado{outline:none}
+.a-mapa__contorno{fill:var(--papel);stroke:var(--pauta);stroke-width:1.2;vector-effect:non-scaling-stroke;fill-rule:evenodd;stroke-dasharray:3 2}
+.a-mapa__estado[data-acesa="1"]{cursor:pointer}
+.a-mapa__estado[data-acesa="1"] .a-mapa__contorno{fill:var(--verde-f);stroke:var(--verde);stroke-dasharray:none}
+.a-mapa__estado[data-acesa="1"]:hover .a-mapa__contorno{stroke:var(--titulo);stroke-width:2.5}
+.a-mapa__estado[aria-checked="true"] .a-mapa__contorno{fill:var(--limao);stroke:var(--titulo);stroke-width:2.5}
+.a-mapa__estado:focus-visible .a-mapa__contorno{stroke:var(--foco);stroke-width:3}
+.a-mapa__rotulo text{fill:var(--suave);font-family:'Manrope',system-ui,sans-serif;font-size:17px;font-weight:700;pointer-events:none;user-select:none}
+.a-mapa__rotulo[data-acesa="1"] text{fill:var(--tinta)}
+.a-mapa__rotulo rect{fill:var(--folha);stroke:var(--pauta);vector-effect:non-scaling-stroke}
+.a-mapa__rotulo[data-acesa="1"]{cursor:pointer}.a-mapa__rotulo[data-acesa="1"] rect{fill:var(--verde-f);stroke:var(--verde)}
+.a-mapa__rotulo.a-mapa__rotulo--sel text{fill:#092518}.a-mapa__rotulo.a-mapa__rotulo--sel rect{fill:var(--limao);stroke:var(--titulo);stroke-width:2.5}
+.a-mapa__linha{fill:none;stroke:var(--suave);stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}
+.a-kit-ufs{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));margin-top:0}
+.a-kit-uf{display:grid;gap:14px}
+.a-kit-uf__lista{padding:16px;border:1px solid var(--pauta);border-radius:12px;background:var(--folha)}
+.a-kit-uf__lista h3{margin-bottom:8px}
+.a-kit-uf__rot{margin-top:10px;color:var(--suave);font-size:14px;font-weight:700}
+.a-kit-uf__vem li,.a-kit-uf__nao li{position:relative;padding:4px 0 4px 22px;font-size:15px}
+.a-kit-uf__vem li::before{content:"";position:absolute;left:2px;top:12px;width:10px;height:6px;border-left:2px solid var(--verde);border-bottom:2px solid var(--verde);transform:rotate(-45deg)}
+.a-kit-uf__nao li{color:var(--suave)}.a-kit-uf__nao li::before{content:"";position:absolute;left:3px;top:14px;width:10px;border-top:2px solid var(--suave)}
+.a-vendedor{margin:16px 0 0;padding:16px;border:1px solid var(--pauta);border-radius:12px}
+.a-vendedor legend{padding:0 6px;color:var(--titulo);font-weight:800}
+.a-vendedor .a-grade{margin-bottom:0}
+[data-kit-mais]{margin-top:16px}
+@media (max-width:600px){.a-mapa__rotulo text{font-size:24px}}

@@ -184,3 +184,49 @@ it('limita tentativas de pagar por IP', function () {
     }
     $this->postJson($this->h.'/produtos/posso-comprar/pagar', compraCorpo())->assertStatus(429);
 });
+
+/* Kit da escritura: mapa de estados, até 4 vendedores e portão próprio (FICHA_KIT_ESCRITURA). */
+
+function kitCorpo(array $s = []): array
+{
+    return array_replace(['imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Rio de Janeiro', 'uf' => 'RJ'],
+        'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01']],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '52998224725'], 'aceite_termos' => '1', 'aceite_interesse' => '1'], $s);
+}
+
+/** Mapa do kit vindo do motor: só o RJ aceso. */
+function kitMapa(): void
+{
+    $mapa = array_fill_keys(App\Services\Relatorios\ComposicaoEssencial::UFS, ['acesa' => false, 'vem' => [], 'nao_vem_agora' => []]);
+    $mapa['RJ']['acesa'] = true;
+    $motor = Mockery::mock(App\Services\Ficha\Motor\MotorRelatorios::class);
+    $motor->shouldReceive('opcoes')->andReturn(['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => $mapa]);
+    app()->instance(App\Services\Ficha\Motor\MotorRelatorios::class, $motor);
+}
+
+it('estado apagado é recusado no formulário do kit', function () {
+    config(['app.ficha_kit_escritura' => 'todos']);
+    kitMapa();
+    $this->mock(PedidoFichaService::class)->shouldReceive('cotar')->once()->andReturn(['nosso' => 99.0, 'emolumento' => 76.98, 'total' => 175.98]);
+
+    $this->postJson($this->h.'/produtos/kit-da-escritura/cotar', kitCorpo(['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']]))
+        ->assertStatus(422)->assertJsonValidationErrors(['imovel.uf' => 'Escolha um estado aceso no mapa.']);
+    $cinco = array_fill(0, 5, ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01']);
+    $this->postJson($this->h.'/produtos/kit-da-escritura/cotar', kitCorpo(['vendedores' => $cinco]))->assertStatus(422)->assertJsonValidationErrors('vendedores');
+    $this->postJson($this->h.'/produtos/kit-da-escritura/cotar', kitCorpo(['vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '']]]))
+        ->assertStatus(422)->assertJsonValidationErrors(['vendedores.0.nascimento' => 'Informe a data de nascimento de cada vendedor.']);
+    $this->postJson($this->h.'/produtos/kit-da-escritura/cotar', kitCorpo())->assertOk()->assertJsonPath('total', 'R$ 175,98');
+});
+
+it('portão admin esconde o kit de quem não é admin', function () {
+    config(['app.papel' => 'ficha', 'app.ficha_kit_escritura' => 'admin']);
+    $this->get($this->h.'/produtos/kit-da-escritura')->assertOk()->assertSee('Esta ficha ainda não pode ser pedida');
+    $this->get($this->h.'/produtos/kit-da-escritura/pedir')->assertNotFound();
+    $this->postJson($this->h.'/produtos/kit-da-escritura/cotar', kitCorpo())->assertNotFound();
+    expect(App\Support\Ficha\PrecosVitrine::todos())->not->toHaveKey('kit-da-escritura');
+
+    $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
+    $this->actingAs($admin)->get($this->h.'/produtos/kit-da-escritura')->assertOk()
+        ->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir este relatório');
+    expect(App\Support\Ficha\PrecosVitrine::todos()['kit-da-escritura'])->toMatchArray(['base' => 99.0, 'extra' => 29.0]);
+});

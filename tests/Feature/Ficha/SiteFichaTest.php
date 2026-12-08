@@ -434,3 +434,50 @@ it('posso-alugar: fiador preenchido sem o CPF ou CNPJ recusa em vez de seguir se
         'fiador' => ['documento' => '', 'nome' => 'JOAO FIADOR', 'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']]])
         ->assertUnprocessable()->assertJsonValidationErrors(['fiador.documento']);
 });
+
+/* Kit da escritura: mapa de estados, vendedores e página sem "Ainda sem data". */
+
+/** Mapa do kit vindo do motor: SP aceso, o resto apagado. */
+function kitMapaSite(): void
+{
+    $mapa = array_fill_keys(App\Services\Relatorios\ComposicaoEssencial::UFS, ['acesa' => false, 'vem' => [], 'nao_vem_agora' => ['Certidão cível do Tribunal de Justiça']]);
+    $mapa['SP'] = ['acesa' => true, 'vem' => ['Certidão de inteiro teor da matrícula', 'Consulta nacional de protestos'], 'nao_vem_agora' => ['Certidão de ônus']];
+    $motor = Mockery::mock(App\Services\Ficha\Motor\MotorRelatorios::class);
+    $motor->shouldReceive('opcoes')->andReturn(['cidades_iptu' => [['valor' => 'sp:campinas', 'rotulo' => 'Campinas/SP']], 'precos_por_uf' => [], 'escritura_ufs' => $mapa]);
+    app()->instance(App\Services\Ficha\Motor\MotorRelatorios::class, $motor);
+}
+
+it('admin vê o mapa do kit com SP aceso e MS em breve', function () {
+    config(['app.papel' => 'ficha', 'app.ficha_compra' => true, 'app.ficha_kit_escritura' => 'admin']);
+    kitMapaSite();
+    $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
+
+    $html = $this->actingAs($admin)->get(FICHA_HOST.'/produtos/kit-da-escritura/pedir')->assertOk()
+        ->assertSee('name="vendedores[0][nome]"', false)->assertSee('name="vendedores[0][uf]"', false)->assertDontSee('name="vendedor[nome]"', false)
+        ->assertSee('name="imovel[uf]"', false)->assertSee('Outro vendedor')->assertSee('cônjuge')
+        ->assertSee('Consulta nacional de protestos')->getContent();
+
+    expect($html)->toMatch('/data-mapa-uf="SP"[^>]*data-acesa="1"/')
+        ->and($html)->toMatch('/data-mapa-uf="MS"[^>]*aria-disabled="true"/')
+        ->and($html)->not->toMatch('/data-mapa-uf="SP"[^>]*aria-disabled/')
+        ->and($html)->not->toContain('—');
+});
+
+it('página do kit não diz mais ainda sem data', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_kit_escritura' => 'todos']);
+    $html = $this->get(FICHA_HOST.'/produtos/kit-da-escritura')->assertOk()
+        ->assertDontSee('Ainda sem data')->assertSee('em até 1 dia útil na maioria dos cartórios')
+        ->assertSee('cônjuge')->assertSee('consulta nacional de protestos')->assertSee('Pedir este relatório')
+        // Domicílio: só a cível do TJ de lá, e só se o estado está no mapa; PJ fora por enquanto.
+        ->assertDontSee('estaduais e federais também desse estado')->assertDontSee('CPF ou CNPJ de quem vende')
+        ->assertDontSee('no estado do imóvel e no de domicílio')->assertSee('quando esse estado já está no mapa')->getContent();
+    expect($html)->not->toContain('—')
+        ->and(collect(ProdutosFicha::todos())->firstWhere('slug', 'kit-da-escritura')['recebe'])->not->toContain('Certidão de ônus, onde o estado oferece');
+});
+
+it('página do kit só oferece estado aceso no mapa', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_kit_escritura' => 'todos']);
+    kitMapaSite();
+    $html = $this->get(FICHA_HOST.'/produtos/kit-da-escritura')->assertOk()->getContent();
+    expect($html)->toContain('<option value="SP"')->not->toContain('<option value="MS"');
+});

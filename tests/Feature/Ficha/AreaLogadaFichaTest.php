@@ -263,3 +263,40 @@ it('pagina o histórico da conta do mais recente para o mais antigo', function (
     $this->get($url.'?page=2')->assertOk()->assertSee($antigo->token)->assertDontSee($recente->token)
         ->assertDontSee($outro->token)->assertSee('Mais recentes');
 });
+
+/* Kit da escritura na área: a espera do cartório e a lista do que saiu. */
+
+function alfKit(User $u, string $status): FichaPedido
+{
+    return alfPedido($u, $status, ['produto' => 'kit-da-escritura', 'dados' => ['modo' => 'escritura',
+        'imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Rio de Janeiro', 'uf' => 'RJ'],
+        'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01', 'uf' => null]]]]);
+}
+
+it('área mostra o kit aguardando o cartório', function () {
+    $u = alfConta();
+    $p = alfKit($u, FichaPedido::EM_PRODUCAO);
+    alfRelatorio($p, ['status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa' => RelatorioPedido::ETAPA_IDENTIFICACAO, 'arquivo_path' => null,
+        'composicao' => ['opcoes' => ['modo' => 'escritura']]]);
+
+    $html = $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()
+        ->assertSee('Kit da escritura')->assertSee('Aguardando o cartório')->assertSee('Certidões do vendedor')
+        ->assertDontSee('Lendo e traduzindo os registros')->getContent();
+    expect($html)->not->toContain('—');
+});
+
+it('kit pronto diz quantos documentos saíram e onde pedir o que faltou, sem semáforo', function () {
+    $u = alfConta();
+    $p = alfKit($u, FichaPedido::PRONTO);
+    alfRelatorio($p, ['semaforo' => null, 'composicao' => ['opcoes' => ['modo' => 'escritura'], 'retencao' => ['expira_em' => '2027-06-03T12:00:00+00:00']],
+        'achados' => ['documentos' => [
+            ['chave' => 'registradores_certidao', 'documento' => 'Certidão de inteiro teor da matrícula', 'orgao' => '4º RI', 'pessoa' => null, 'emissao' => '07/12/2026', 'resultado' => 'Com fé pública', 'emitida' => true, 'orientacao' => null],
+            ['chave' => 'cndt', 'documento' => 'Certidão trabalhista (CNDT)', 'orgao' => 'TST', 'pessoa' => 'MARIA DA SILVA', 'emissao' => '07/12/2026', 'resultado' => 'Negativa', 'emitida' => true, 'orientacao' => null],
+            ['chave' => 'certidao_tjrj_civel', 'documento' => 'Certidão cível do Tribunal de Justiça', 'orgao' => 'TJRJ', 'pessoa' => 'MARIA DA SILVA', 'emissao' => null, 'resultado' => 'Não emitida', 'emitida' => false, 'orientacao' => 'Peça em TJRJ.'],
+        ]]]);
+
+    $html = $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()
+        ->assertSee('2 de 3 documentos emitidos')->assertSee('Certidão cível do Tribunal de Justiça')->assertSee('Peça em TJRJ.')
+        ->assertDontSee('Antes de assinar, peça')->assertDontSee('Amarelo')->getContent();
+    expect($html)->not->toContain('—')->not->toContain('11144477735');
+});

@@ -86,7 +86,8 @@ beforeEach(function () {
             str_contains($u, '/v1/documentos/900') => Http::response(motorResposta($m['status'])),
             str_contains($u, '/v1/documentos/') => Http::response($m['pedir'][1], $m['pedir'][0]),
             str_contains($u, '/v1/orcamento/') => Http::response(motorResposta($m['orcamento'])),
-            str_ends_with($u, '/v1/relatorios/opcoes') => Http::response(motorResposta(['cidades_iptu' => [['valor' => 'bh', 'rotulo' => 'Belo Horizonte']], 'precos_por_uf' => ['SP' => 37.52]])),
+            str_ends_with($u, '/v1/relatorios/opcoes') => Http::response(motorResposta(['cidades_iptu' => [['valor' => 'bh', 'rotulo' => 'Belo Horizonte']], 'precos_por_uf' => ['SP' => 37.52],
+                'escritura_ufs' => ['RJ' => ['acesa' => true, 'vem' => ['Certidão de inteiro teor da matrícula'], 'nao_vem_agora' => []]]])),
             str_contains($u, '/v1/relatorios/relatorio-') => Http::response($m['pedir'][1], $m['pedir'][0]),
             str_ends_with($u, '/documento') => Http::response('%PDF-1.4 ficha', 200, ['Content-Type' => 'application/pdf']),
             str_contains($u, '/v1/relatorios/900') => Http::response(motorResposta($m['status'])),
@@ -821,4 +822,28 @@ it('certidão de IPTU: cota e paga pela tela; o pedido vai à API com a inscriç
         && (float) $r['emolumento_max'] === 0.0 && $r['proprietario']['nome'] === 'MARIA DA SILVA' && ! isset($r['solicitante']));
     $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Inscrição 01.02.0003.0004.001')->assertSee('A prefeitura está emitindo a certidão')
         ->assertDontSee('Taxa do cartório');
+});
+
+/* Kit da escritura: o pedido vai ao motor como relatório do imóvel no modo escritura, com até 4 vendedores. */
+
+function kitFichaDados(array $s = []): array
+{
+    return array_replace_recursive(['imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Rio de Janeiro', 'uf' => 'RJ'],
+        'vendedores' => [['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01', 'uf' => ''],
+            ['documento' => '390.533.447-05', 'nome' => 'JOAO DA SILVA', 'nascimento' => '1968-05-02', 'uf' => 'sp']],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+it('kit pede ao motor modo escritura com os vendedores', function () {
+    motorApi(['orcamento' => ['nosso' => 128.0, 'emolumento' => 76.98, 'total' => 204.98, 'desconto_sobre' => 128.0, 'piso' => 9.0, 'liberado' => true, 'motivo' => null]]);
+
+    expect($this->svc->cotar(kitFichaDados(), 'kit-da-escritura'))->toMatchArray(['total' => 204.98, 'pix' => 204.98]);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/relatorio-imovel' && $r['modo'] === 'escritura'
+        && count($r['vendedores']) === 2 && $r['vendedores'][0] === ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01', 'uf' => null]
+        && $r['vendedores'][1]['uf'] === 'SP' && $r['imovel']['uf'] === 'RJ');
+
+    $p = $this->svc->criar(kitFichaDados(), '10.0.0.1', 'teste', 'kit-da-escritura');
+    motorPagar($p);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/relatorios/relatorio-imovel' && $r['modo'] === 'escritura' && count($r['vendedores']) === 2);
+    expect(app(App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['escritura_ufs']['RJ']['acesa'])->toBeTrue();
 });

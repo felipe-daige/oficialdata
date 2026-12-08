@@ -76,6 +76,19 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   teto diário. Matrícula do fiador em conferência: o admin recebe um aviso, o pedido segue acompanhado
   até a OficialData conciliar e avisa de novo se o valor voltar (devolver pelo Asaas) ou se a matrícula
   chegar tarde (mandar ao comprador pelo e-mail). Portão em `todos` desde 07/12/2026. Nenhum pedido pago ainda.
+- [x] **Kit da escritura** (07/12/2026), R$ 99 + cartório, R$ 29 por vendedor a mais (até 4): inteiro
+  teor com fé pública, certidões de cada vendedor (CNDT, cível do TJ, cível federal, consulta nacional de
+  protestos; no estado do imóvel e no de domicílio) e IPTU onde a prefeitura é atendida. Pedido pela API de
+  relatórios (`modo=escritura` do R2 na OficialData, `docs/plataforma/api/relatorios.md`); o `MotorInterno`
+  recusa. Formulário com **mapa dos estados** (`ficha/partials/mapa-escritura`): só acende a UF que o motor
+  publica acesa em `escritura_ufs` (`GET /v1/relatorios/opcoes`); apagada diz "em breve" e é recusada no
+  servidor. A UF acende só se a cível do TJ sai com nome, CPF e nascimento: SP, AL, RS, BA e GO ficam
+  apagadas: o formulário pede só nome, CPF e nascimento (Felipe, 07/12/2026: não pedir gênero, RG ou mãe). A página
+  do produto também só oferece UF acesa. Nascimento obrigatório para vendedor PF. A leitura da matrícula
+  só confere vendedor × dono, sem custo a mais; o kit não tem semáforo. A área mostra as etapas Cartório,
+  Conferência, Certidões do vendedor e Montagem e, pronto, "N de M documentos emitidos" com onde pedir o
+  que faltou. Retenção de 6 meses apaga os vendedores e a lista de documentos. Portão
+  `FICHA_KIT_ESCRITURA` (`admin` padrão, `todos` abre). Nenhum pedido pago ainda.
 - [x] Compra avulsa do "Posso comprar?", atrás de `FICHA_COMPRA` (separada da vitrine): formulário,
   cotação, Pix e acompanhamento por token de 40 caracteres, sem login (`CompraFichaController`,
   `PedidoFichaService`, `CompradorFicha`, tabela `ficha_pedidos`, `ficha:conferir-pedidos` a cada
@@ -424,6 +437,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 07/12/2026: Kit da escritura construído atrás do portão `FICHA_KIT_ESCRITURA=admin`: mapa dos estados, até 4 vendedores, área com a lista dos documentos emitidos.
 - [x] 07/12/2026: Certidão de IPTU deixa o "Em breve" e entra à venda nos documentos avulsos, a R$ 7,90 fechado.
 - [x] 07/12/2026 — Área da conta em `/app/*`, com certidões avulsas em `/app/certidoes` e redirecionamento dos links antigos.
 

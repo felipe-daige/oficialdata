@@ -61,6 +61,9 @@ class RelatorioPedido extends Model
         'imovel' => [self::ETAPA_IDENTIFICACAO => 'Matrícula', self::ETAPA_PRINCIPAL => 'Leitura', self::ETAPA_PROCESSOS => 'Vendedores e prefeitura', self::ETAPA_MONTAGEM => 'Montagem'],
     ];
 
+    /** Kit da escritura (imovel, modo escritura): o inteiro teor no cartório, a conferência e as certidões. */
+    public const ETAPAS_ESCRITURA = [self::ETAPA_IDENTIFICACAO => 'Cartório', self::ETAPA_PRINCIPAL => 'Conferência', self::ETAPA_PROCESSOS => 'Certidões do vendedor', self::ETAPA_MONTAGEM => 'Montagem'];
+
     public const SEMAFORO_VERDE = 'verde';
 
     public const SEMAFORO_AMARELO = 'amarelo';
@@ -132,6 +135,10 @@ class RelatorioPedido extends Model
     /** @return array<string, string> */
     public function rotulosEtapas(): array
     {
+        if ($this->tipo === 'imovel' && data_get($this->composicao, 'opcoes.modo') === 'escritura') {
+            return self::ETAPAS_ESCRITURA;
+        }
+
         return self::ETAPAS_POR_TIPO[$this->tipo] ?? self::ETAPAS;
     }
 

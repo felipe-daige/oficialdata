@@ -39,12 +39,12 @@ final class ProdutosFicha
                 'pergunta' => 'Quais documentos o cartório vai pedir, já emitidos?',
                 'recebe' => [
                     'Certidão de inteiro teor da matrícula, com fé pública',
-                    'Certidão de ônus, onde o estado oferece',
-                    'Certidões do vendedor pedidas na escritura',
+                    'Certidões do vendedor: trabalhista, cível estadual e federal, protestos',
+                    'Conferência de que quem vende é o dono da matrícula',
                     'Certidão de IPTU, nas cidades atendidas',
                 ],
-                'prazo' => 'As certidões do cartório têm prazo publicado de até 5 dias úteis.',
-                'disponivel' => false,
+                'prazo' => 'A certidão de inteiro teor sai em até 1 dia útil na maioria dos cartórios.',
+                'disponivel' => self::kitEscritura(),
             ],
             [
                 'slug' => 'posso-alugar',
@@ -105,6 +105,14 @@ final class ProdutosFicha
     public static function possoAlugar(): bool
     {
         $portao = config('app.ficha_posso_alugar', 'admin');
+
+        return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
+    }
+
+    /** Kit da escritura: portão `app.ficha_kit_escritura`, como o do Posso alugar?. */
+    public static function kitEscritura(): bool
+    {
+        $portao = config('app.ficha_kit_escritura', 'admin');
 
         return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
     }

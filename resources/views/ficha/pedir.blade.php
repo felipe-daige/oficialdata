@@ -13,10 +13,17 @@
     if (\App\Support\Ficha\ProdutosFicha::possoAlugar()) {
         array_splice($tipos, 1, 0, [['posso-alugar', 'Posso alugar?', 'Inquilino e fiador']]);
     }
+    if (\App\Support\Ficha\ProdutosFicha::kitEscritura()) {
+        array_splice($tipos, 1, 0, [['kit-da-escritura', 'Kit da escritura', 'Documentos para o tabelião']]);
+    }
     // Só um estado vindo da vitrine vale para a matrícula; dois ou mais é endereço montado à mão.
     $ufInicial = count($ufsEscolhidas) === 1 ? $ufsEscolhidas[0] : '';
     $recibo = ['base' => $preco['base'], 'ufs' => $preco['ufs'], 'desconto' => $desconto, 'bens' => $bens, 'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo]
-        + ($locacao ? ['locacao' => true, 'fiador' => $preco['fiador']] : []);
+        + ($locacao ? ['locacao' => true, 'fiador' => $preco['fiador']] : [])
+        + ($escritura ? ['kit' => true, 'extra' => $preco['extra'], 'rotulo' => 'Kit da escritura', 'pedir' => 'Pedir o kit'] : []);
+    // Kit: só um estado aceso vale como escolha inicial; os acesos viram atalhos ao lado do mapa.
+    $acesas = array_keys(array_filter($mapaEscritura, fn ($u) => (bool) ($u['acesa'] ?? false)));
+    $ufKit = in_array($ufInicial, $acesas, true) ? $ufInicial : '';
 @endphp
 
 @section('conteudo')
@@ -59,6 +66,63 @@
                     <h3>O imóvel do fiador</h3>
                     <div class="a-grade">
                         @include('ficha.partials.imovel-campos', ['prefixo' => 'fiador[imovel]', 'ufInicial' => ''])
+                    </div>
+                </details>
+            @elseif ($escritura)
+                <section class="a-bloco">
+                    <h2>Em qual estado fica o imóvel</h2>
+                    <p>Nos estados acesos o kit sai completo. Os outros acendem quando passarmos a emitir os documentos de lá.</p>
+                    <div class="a-kit-mapa">
+                        @include('ficha.partials.mapa-escritura', ['mapa' => $mapaEscritura, 'ufInicial' => $ufKit])
+                        <div class="a-kit-uf" aria-live="polite">
+                            @if ($acesas !== [])
+                                <div class="a-ufs a-kit-ufs" role="group" aria-label="Estados atendidos hoje">
+                                    @foreach ($acesas as $uf)<button type="button" data-kit-escolher="{{ $uf }}" aria-pressed="{{ $uf === $ufKit ? 'true' : 'false' }}"><strong>{{ $uf }}</strong></button>@endforeach
+                                </div>
+                            @else
+                                <p class="a-fina">Nenhum estado aceso agora. Volte em breve.</p>
+                            @endif
+                            <p class="a-fina" data-kit-vazio @if ($ufKit !== '') hidden @endif>Escolha um estado aceso para ver o que vem no kit.</p>
+                            <div class="a-kit-uf__lista" data-kit-lista @if ($ufKit === '') hidden @endif>
+                                <h3 data-kit-titulo>{{ $ufKit !== '' ? 'Imóvel em '.$ufKit : '' }}</h3>
+                                <p class="a-kit-uf__rot">Vem no kit</p>
+                                <ul class="a-kit-uf__vem" data-kit-vem>@foreach ($mapaEscritura[$ufKit]['vem'] ?? [] as $item)<li>{{ $item }}</li>@endforeach</ul>
+                                <p class="a-kit-uf__rot" data-kit-nao-rot>Ainda não vem</p>
+                                <ul class="a-kit-uf__nao" data-kit-nao>@foreach ($mapaEscritura[$ufKit]['nao_vem_agora'] ?? [] as $item)<li>{{ $item }}</li>@endforeach</ul>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="imovel[uf]" value="{{ $ufKit }}">
+                </section>
+                <section class="a-bloco">
+                    <h2>O imóvel</h2>
+                    <p>Os números estão na matrícula. O vendedor ou a imobiliária tem uma cópia.</p>
+                    <div class="a-grade">
+                        @include('ficha.partials.imovel-campos', ['prefixo' => 'imovel', 'semUf' => true])
+                    </div>
+                </section>
+                <section class="a-bloco" data-kit-vendedores data-max="4">
+                    <h2>Quem está vendendo</h2>
+                    <p>Casado ou em união estável? Inclua o cônjuge como outro vendedor. As certidões saem no nome e no CPF de cada um.</p>
+                    <div data-kit-lista-vendedores>
+                        <fieldset class="a-vendedor" data-vendedor>
+                            <legend>Vendedor <span data-n>1</span></legend>
+                            <div class="a-grade">
+                                <label class="a-campo">Nome completo<input name="vendedores[0][nome]" autocomplete="off" required></label>
+                                <label class="a-campo">CPF ou CNPJ<input name="vendedores[0][documento]" autocomplete="off" required></label>
+                                <label class="a-campo">Nascimento, se pessoa física<input type="date" name="vendedores[0][nascimento]"></label>
+                                <label class="a-campo">Mora em outro estado?<select name="vendedores[0][uf]"><option value="">Não</option>@foreach ($ufs as $uf)<option>{{ $uf }}</option>@endforeach</select></label>
+                            </div>
+                            <button type="button" class="a-link" data-remover hidden>Remover este vendedor</button>
+                        </fieldset>
+                    </div>
+                    <button type="button" class="a-btn a-btn--linha" data-kit-mais>+ Outro vendedor, {{ PrecosVitrine::brl($preco['extra']) }}</button>
+                </section>
+                <details class="a-bloco a-bloco--fecha">
+                    <summary><h2>Incluir o IPTU</h2><span>Opcional, não muda o preço</span></summary>
+                    <div class="a-grade">
+                        <label class="a-campo">Cidade atendida<select name="iptu_prefeitura"><option value="">Não incluir</option>@foreach ($cidadesIptu as $c)<option value="{{ $c['valor'] }}">{{ $c['rotulo'] ?? $c['label'] ?? $c['valor'] }}</option>@endforeach</select></label>
+                        <label class="a-campo">Inscrição do imóvel, como no carnê<input name="iptu_inscricao"></label>
                     </div>
                 </details>
             @elseif (! $bens)

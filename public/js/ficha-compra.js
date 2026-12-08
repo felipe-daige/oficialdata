@@ -72,13 +72,16 @@
             }
             var ufs = r.bens ? Array.prototype.map.call(form.querySelectorAll('input[name="ufs[]"]:checked'), function (i) { return i.value; })
                 : [(form.querySelector('[name="' + (r.campoUf || 'imovel[uf]') + '"]') || {}).value].filter(Boolean);
+            // Kit da escritura: cada vendedor além do primeiro soma `extra` à nossa parte.
+            var extras = r.kit ? Math.max(0, form.querySelectorAll('[data-vendedor]').length - 1) : 0;
             // Documento avulso: a execução entra na nossa parte, mas o desconto do plano é só sobre a taxa.
-            var base = r.base, exec = r.execucao || 0, desc = Math.round(base * r.desconto) / 100, busca = 0, taxa = 0, falta = false;
+            var base = r.base + extras * (r.extra || 0), exec = r.execucao || 0, desc = Math.round(base * r.desconto) / 100, busca = 0, taxa = 0, falta = false;
             ufs.forEach(function (u) { var p = r.ufs[u]; if (p) { busca += p.busca; taxa += p.taxa; } else falta = true; });
             // Certidão por tipo: o cartório só se sabe na cotação do robô.
             if (r.semEstimativa) falta = true;
             var nosso = base + exec - desc + busca, total = nosso + taxa;
-            var l = [[r.rotulo || 'Ficha', brl(base + exec)]];
+            var l = [[r.rotulo || 'Ficha', brl(base - extras * (r.extra || 0) + exec)]];
+            if (extras > 0) l.push([extras === 1 ? '1 vendedor a mais' : extras + ' vendedores a mais', brl(extras * r.extra)]);
             if (r.bens) l.push([ufs.length > 1 ? 'Busca em ' + ufs.length + ' estados' : 'Busca em ' + (ufs[0] || 'um estado'), brl(busca)]);
             if (desc > 0) l.push(['Desconto do plano, ' + r.desconto + '%', brl(-desc)]);
             l.push([r.rotuloCartorio || (ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório'), ufs.length && !falta ? brl(taxa) : (r.textoCartorio || (r.semEstimativa ? 'Cotada no cartório escolhido' : 'Escolha o estado'))]);
@@ -173,6 +176,81 @@
             campo.addEventListener('change', escrever);
             escrever();
         });
+        // Kit da escritura: o mapa escolhe a UF do imóvel (só estado aceso) e mostra o que vem no kit nela.
+        var mapa = form.querySelector('.a-mapa');
+        if (mapa) {
+            var noMapa = JSON.parse(mapa.dataset.escritura || '{}'), campoUf = form.querySelector('input[name="imovel[uf]"]');
+            var estados = Array.prototype.slice.call(mapa.querySelectorAll('[role="radio"][data-acesa="1"]'));
+            var listar = function (alvo, itens) {
+                alvo.textContent = '';
+                itens.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; alvo.appendChild(li); });
+            };
+            var escolher = function (uf, foco) {
+                var d = noMapa[uf];
+                if (!d || !d.acesa) return;
+                campoUf.value = uf;
+                estados.forEach(function (g) {
+                    var sim = g.dataset.mapaUf === uf;
+                    g.setAttribute('aria-checked', sim ? 'true' : 'false'); g.tabIndex = sim ? 0 : -1;
+                    if (sim && foco) g.focus();
+                });
+                mapa.querySelectorAll('[data-mapa-rotulo]').forEach(function (t) { t.classList.toggle('a-mapa__rotulo--sel', t.dataset.mapaRotulo === uf); });
+                form.querySelectorAll('[data-kit-escolher]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.kitEscolher === uf ? 'true' : 'false'); });
+                form.querySelector('[data-kit-vazio]').hidden = true;
+                form.querySelector('[data-kit-lista]').hidden = false;
+                form.querySelector('[data-kit-titulo]').textContent = 'Imóvel em ' + uf;
+                listar(form.querySelector('[data-kit-vem]'), d.vem || []);
+                listar(form.querySelector('[data-kit-nao]'), d.nao_vem_agora || []);
+                form.querySelector('[data-kit-nao-rot]').hidden = !(d.nao_vem_agora || []).length;
+                if (cotado) posCotacao(false);
+                estimar();
+            };
+            mapa.addEventListener('click', function (e) {
+                var g = e.target.closest('[data-mapa-uf], [data-mapa-rotulo]');
+                if (g) escolher(g.dataset.mapaUf || g.dataset.mapaRotulo, false);
+            });
+            // Teclado: setas andam entre os estados acesos; Enter ou espaço escolhe.
+            mapa.addEventListener('keydown', function (e) {
+                var i = estados.indexOf(document.activeElement);
+                if (i < 0) return;
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); escolher(estados[i].dataset.mapaUf, true); return; }
+                var passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                if (!passo) return;
+                e.preventDefault();
+                escolher(estados[(i + passo + estados.length) % estados.length].dataset.mapaUf, true);
+            });
+            form.querySelectorAll('[data-kit-escolher]').forEach(function (b) { b.addEventListener('click', function () { escolher(b.dataset.kitEscolher, false); }); });
+        }
+        // Kit da escritura: até 4 vendedores; o cônjuge entra como mais um.
+        var vendedores = form.querySelector('[data-kit-lista-vendedores]'), mais = form.querySelector('[data-kit-mais]');
+        if (vendedores && mais) {
+            var maximo = parseInt(form.querySelector('[data-kit-vendedores]').dataset.max, 10) || 4;
+            var renumerar = function () {
+                var todos = vendedores.querySelectorAll('[data-vendedor]');
+                todos.forEach(function (f, i) {
+                    f.querySelector('[data-n]').textContent = i + 1;
+                    f.querySelectorAll('[name]').forEach(function (c) { c.name = c.name.replace(/^vendedores\[\d+\]/, 'vendedores[' + i + ']'); });
+                    f.querySelector('[data-remover]').hidden = todos.length === 1;
+                });
+                mais.hidden = todos.length >= maximo;
+                if (cotado) posCotacao(false);
+                estimar();
+            };
+            mais.addEventListener('click', function () {
+                var novo = vendedores.querySelector('[data-vendedor]').cloneNode(true);
+                novo.querySelectorAll('input, select').forEach(function (c) { c.value = ''; });
+                vendedores.appendChild(novo);
+                renumerar();
+                novo.querySelector('input').focus();
+            });
+            vendedores.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-remover]');
+                if (!b) return;
+                b.closest('[data-vendedor]').remove();
+                renumerar();
+                mais.focus();
+            });
+        }
         estimar();
         // Cadeia dominial: não há valor antes do pedido. Os dados de quem pede aparecem já, e o botão pede o orçamento.
         if (r.orcamento) {

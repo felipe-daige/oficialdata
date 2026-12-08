@@ -37,6 +37,7 @@ class CompraFichaController extends Controller
 
         $bens = PedidoFichaService::PRODUTOS[$produto] === 'bens';
         $locacao = PedidoFichaService::PRODUTOS[$produto] === 'locacao';
+        $escritura = PedidoFichaService::PRODUTOS[$produto] === 'escritura';
         $opcoes = $this->motor->opcoes();
         $conta = $this->conta();
         // Estimativa do recibo antes da cotação: preço de vitrine, desconto do plano, crédito e saldo.
@@ -46,13 +47,20 @@ class CompraFichaController extends Controller
         return $this->semCache(response()->view('ficha.pedir', [
             'bens' => $bens,
             'locacao' => $locacao,
+            'escritura' => $escritura,
+            // Kit: o mapa que o motor publica (por UF: acesa, o que vem e o que não vem agora).
+            'mapaEscritura' => (array) ($opcoes['escritura_ufs'] ?? []),
             'preco' => \App\Support\Ficha\PrecosVitrine::todos()[$produto],
             'desconto' => $plano ? (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) : 0,
             'credito' => (float) ($resumo['credito'] ?? 0),
             'saldo' => (float) ($resumo['saldo'] ?? 0),
             'finalidadeMin' => (int) config('advocacia.sensivel.finalidade_min', 10),
             'titulo' => 'Pedir: '.$item['nome'].' | '.MarcaFicha::NOME,
-            'descricao' => $locacao ? 'Informe o inquilino e, se houver, o fiador, veja o preço e pague no Pix.' : 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
+            'descricao' => match (true) {
+                $locacao => 'Informe o inquilino e, se houver, o fiador, veja o preço e pague no Pix.',
+                $escritura => 'Escolha o estado, informe o imóvel e quem vende, veja o preço e pague no Pix.',
+                default => 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
+            },
             'canonical' => MarcaFicha::url('/produtos/'.$produto),
             'privado' => true,
             'produto' => $item,
@@ -62,6 +70,7 @@ class CompraFichaController extends Controller
             'textoInteresse' => match (true) {
                 $locacao => self::ACEITE_LOCACAO,
                 $this->anuncia($produto) => 'Sou o dono ou tenho autorização para anunciar este imóvel, e vou usar o relatório só para isso.',
+                $escritura => 'Tenho interesse real na compra deste imóvel e vou usar os documentos só para isso.',
                 default => 'Tenho interesse real na compra deste imóvel e vou usar o relatório só para isso.',
             },
             'ufs' => ComposicaoEssencial::UFS,
@@ -312,6 +321,24 @@ class CompraFichaController extends Controller
         return $produto ?? DocumentosFicha::doProduto($slug) ?? abort(404);
     }
 
+    /**
+     * Kit: como no R2, a data de nascimento do vendedor pessoa física vem no pedido (o motor para e
+     * pergunta quando a Receita não a confirma, e quem pediu sem login não tem onde responder).
+     *
+     * @return array<string, mixed>
+     */
+    private function nascimentoDosVendedores(Request $request): array
+    {
+        $regras = [];
+        foreach (array_keys((array) $request->input('vendedores', [])) as $i) {
+            if (strlen((string) preg_replace('/\D/', '', (string) $request->input("vendedores.{$i}.documento"))) === 11) {
+                $regras["vendedores.{$i}.nascimento"] = ['required', 'date_format:Y-m-d', 'before:today'];
+            }
+        }
+
+        return $regras;
+    }
+
     private function anuncia(string $produto): bool
     {
         return PedidoFichaService::modoDe($produto) === 'anunciar';
@@ -456,6 +483,34 @@ class CompraFichaController extends Controller
                 'comprador.email.email' => 'Confira o seu e-mail.',
                 'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
                 'aceite_interesse.accepted' => 'Confirme que o inquilino autorizou a análise.',
+            ]);
+        }
+        if (PedidoFichaService::PRODUTOS[$produto] === 'escritura') {
+            // Estado aceso = o mapa que o motor publica (`escritura_ufs`); o resto o motor recusa de novo.
+            $acesas = array_keys(array_filter((array) $this->motor->opcoes()['escritura_ufs'], fn ($u) => (bool) ($u['acesa'] ?? false)));
+
+            return $request->validate([
+                'imovel.matricula' => 'required|string|max:30',
+                'imovel.cartorio' => 'required|string|max:10',
+                'imovel.municipio' => 'required|string|max:100',
+                'imovel.uf' => ['required', Rule::in($acesas)],
+                'iptu_prefeitura' => ['nullable', 'string', 'max:60', 'required_with:iptu_inscricao', Rule::in(array_column($this->motor->opcoes()['cidades_iptu'], 'valor'))],
+                'iptu_inscricao' => 'nullable|string|max:40|required_with:iptu_prefeitura',
+                'vendedores' => 'required|array|min:1|max:4',
+                'vendedores.*.documento' => 'required|string|max:20',
+                'vendedores.*.nome' => 'required|string|min:3|max:200',
+                'vendedores.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+                'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
+            ] + $this->nascimentoDosVendedores($request) + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
+                'vendedores.*.nascimento.required' => 'Informe a data de nascimento de cada vendedor.',
+                'required' => 'Preencha todos os campos obrigatórios.',
+                'imovel.uf.in' => 'Escolha um estado aceso no mapa.',
+                'vendedores.max' => 'No máximo 4 vendedores por kit.',
+                'vendedores.*.uf.in' => 'Escolha o estado onde o vendedor mora.',
+                'required_with' => 'Para o IPTU, informe a cidade e a inscrição do carnê.',
+                'comprador.email.email' => 'Confira o seu e-mail.',
+                'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
+                'aceite_interesse.accepted' => 'Confirme o interesse na compra deste imóvel.',
             ]);
         }
         if (PedidoFichaService::PRODUTOS[$produto] === 'bens') {

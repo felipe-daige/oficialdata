@@ -217,7 +217,7 @@ class MotorApi implements MotorRelatorios
 
     public function opcoes(): array
     {
-        $vazio = ['cidades_iptu' => [], 'precos_por_uf' => []];
+        $vazio = ['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => []];
         $opcoes = Cache::get('ficha-motor-opcoes');
         if ($opcoes === null) {
             try {

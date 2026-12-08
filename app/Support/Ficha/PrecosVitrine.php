@@ -22,7 +22,7 @@ final class PrecosVitrine
      * Posso alugar?: `base` é o inquilino pessoa física; com fiador soma `fiador` e a matrícula do imóvel
      * dele (`ufs`). Só aparece com o portão da vitrine aberto para quem olha.
      *
-     * @return array<string, array{base: float, fiador?: float, ufs: array<string, array{taxa: float, busca: float}>}> slug => preço
+     * @return array<string, array{base: float, fiador?: float, extra?: float, ufs: array<string, array{taxa: float, busca: float}>}> slug => preço
      */
     public static function todos(): array
     {
@@ -33,7 +33,10 @@ final class PrecosVitrine
             'pronto-para-anunciar' => ['base' => (float) config('relatorios.imovel.precos.anunciar'), 'ufs' => $matricula],
             'imoveis-da-pessoa' => ['base' => (float) config('relatorios.bens.precos.base'), 'ufs' => self::buscaPorUf()],
         ] + (ProdutosFicha::possoAlugar() ? ['posso-alugar' => ['base' => (float) config('relatorios.inquilino.precos.PF'),
-            'fiador' => (float) config('relatorios.inquilino.precos.fiador'), 'ufs' => $matricula]] : []);
+            'fiador' => (float) config('relatorios.inquilino.precos.fiador'), 'ufs' => $matricula]] : [])
+            // Kit da escritura: o cartório é o da certidão de inteiro teor; `extra` por vendedor a mais.
+            + (ProdutosFicha::kitEscritura() ? ['kit-da-escritura' => ['base' => (float) config('relatorios.imovel.precos.escritura'),
+                'extra' => (float) config('relatorios.imovel.precos.vendedor_extra'), 'ufs' => self::cartorioPorUf('certidao')]] : []);
     }
 
     /**
