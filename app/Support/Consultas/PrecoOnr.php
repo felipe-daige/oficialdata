@@ -3,6 +3,7 @@
 namespace App\Support\Consultas;
 
 use App\Models\User;
+use App\Services\Consultas\VolumeMensal;
 use App\Services\Entitlements\EntitlementService;
 
 /** Taxas dos três produtos ONR; não altera as demais fontes de repasse. */
@@ -44,6 +45,13 @@ final class PrecoOnr
             return ['taxa' => $taxa, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'na_cota' => true, 'so_emolumento' => $taxa <= 0];
         }
 
+        // Condição aceita no débito, conservada para a conferência assíncrona. Desde as faixas de
+        // volume (07/12/2026) vale nos DOIS canais: recalcular depois do débito contaria o próprio
+        // ato e subiria de posição, e o estorno devolveria outro valor.
+        if (isset($alvo['_preco_onr'][$fonte])) {
+            return $alvo['_preco_onr'][$fonte];
+        }
+
         $userId = (int) ($alvo['user_id'] ?? 0);
         $regra = AcordoComercial::regra(AcordoComercial::para($userId), $fonte);
         if ($regra['modo'] === 'custo' || AcordoComercial::corporativoAssinado($userId)) {
@@ -80,20 +88,23 @@ final class PrecoOnr
         // não o transporte — um Escritório que integra não deve pagar a tabela do avulso. Antes de
         // 31/10 esta taxa só existia DENTRO da cota; o cartório virou extraordinário
         // ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}) e a taxa passou a valer sempre.
+        // Faixa de VOLUME do mês (Felipe, 07/12/2026): o preço cheio de quem não tem plano nem
+        // acordo, e teto para o degrau e o desconto de plano — cada um paga a MENOR.
+        $faixa = self::faixaDoAto($fonte, $alvo, $userId);
+
         $doPlano = self::taxaDoDegrau($fonte, $userId);
         if ($doPlano !== null) {
-            $explicacao['motivo'] = 'taxa_do_plano';
-            $explicacao['piso_minimo_aplicado'] = $doPlano < $piso;
+            $taxa = $faixa !== null ? min($doPlano, $faixa['taxa']) : $doPlano;
+            $explicacao['motivo'] = $faixa !== null && $faixa['taxa'] < $doPlano ? 'faixa_volume' : 'taxa_do_plano';
+            if ($explicacao['motivo'] === 'faixa_volume') {
+                $explicacao['volume'] = $faixa['volume'];
+            }
+            $explicacao['piso_minimo_aplicado'] = $taxa < $piso;
 
-            return ['taxa' => max($piso, $doPlano), 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'execucao_absorvida' => true];
+            return ['taxa' => max($piso, $taxa), 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'execucao_absorvida' => true];
         }
 
         if (($alvo['canal'] ?? null) === MargemOnrResolver::CANAL_API) {
-            // Condição aceita pelo servidor, conservada para a conferência assíncrona.
-            if (isset($alvo['_preco_onr'][$fonte])) {
-                return $alvo['_preco_onr'][$fonte];
-            }
-
             // Pedido anterior ao reajuste: não recalcular a condição já aceita.
             if (isset($alvo['_margem_onr_pct'])) {
                 return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'percentual_legado' => (float) $alvo['_margem_onr_pct']];
@@ -112,9 +123,8 @@ final class PrecoOnr
             $plano = $dono === null ? null : app(EntitlementService::class)->planoContratado($dono);
             if ($plano !== null && $plano->codigo !== \App\Models\SubscriptionPlan::CODIGO_FREE) {
                 $taxas = (array) config('api.onr_taxas', []);
-                $explicacao['piso_minimo_aplicado'] = (float) ($taxas[$fonte] ?? 0) < $piso;
 
-                return ['taxa' => max($piso, (float) ($taxas[$fonte] ?? 0)), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+                return self::menorComFaixa(['taxa' => (float) ($taxas[$fonte] ?? 0), 'cobertura_pct' => 0.0, 'operacional' => 0.0], $faixa, $piso, $explicacao);
             }
         }
 
@@ -122,7 +132,56 @@ final class PrecoOnr
         $user = $userId > 0 ? User::find($userId) : null;
         $margem = $user === null ? null : app(EntitlementService::class)->planoContratado($user->accountOwner())->capability('margem_avulsa');
 
-        return self::comDesconto($fonte, self::descontoDe($margem));
+        return self::menorComFaixa(self::comDesconto($fonte, self::descontoDe($margem)), $faixa, $piso, $explicacao);
+    }
+
+    /**
+     * Taxa da faixa de volume deste ato (Padrão, Volume, Atacado), pela posição no mês da conta.
+     * A posição vem congelada no alvo (`_posicao_volume`, posta no débito); sem ela, o próximo ato
+     * da conta (orçamento, vitrine logada); sem usuário, posição 1. `null` = fonte sem faixa.
+     *
+     * @return array{taxa: float, volume: array{contador: string, posicao: int, faixa: string}}|null
+     */
+    private static function faixaDoAto(string $fonte, array $alvo, int $userId): ?array
+    {
+        $posicao = $alvo['_posicao_volume'][$fonte] ?? null;
+        if (! is_numeric($posicao)) {
+            $user = $userId > 0 ? User::find($userId) : null;
+            $posicao = $user === null ? 1 : app(VolumeMensal::class)->proximaPosicao($user, EixoFranquia::VOLUME_CARTORIO);
+        }
+        $posicao = max(1, (int) $posicao);
+        $nome = VolumeMensal::faixa(EixoFranquia::VOLUME_CARTORIO, $posicao);
+        $taxa = self::taxaDaFaixa($fonte, $nome);
+
+        return $taxa === null ? null : ['taxa' => $taxa, 'volume' => ['contador' => 'cartorio', 'posicao' => $posicao, 'faixa' => $nome]];
+    }
+
+    /**
+     * Taxa de cartório de uma faixa de volume. A Padrão é `planos.onr.taxas` (o preço cheio, fonte
+     * única que a config já deriva da tabela das faixas); Volume e Atacado vêm de
+     * `planos.onr.faixas_volume.taxas`.
+     */
+    public static function taxaDaFaixa(string $fonte, string $faixa): ?float
+    {
+        $taxa = $faixa === 'padrao'
+            ? config("planos.onr.taxas.{$fonte}")
+            : config("planos.onr.faixas_volume.taxas.{$faixa}.{$fonte}");
+
+        return is_numeric($taxa) ? (float) $taxa : null;
+    }
+
+    /** A condição do plano ou a da faixa, a que der a MENOR taxa. Empate fica com a faixa. */
+    private static function menorComFaixa(array $condicao, ?array $faixa, float $piso, ?array &$explicacao): array
+    {
+        if ($faixa !== null && $faixa['taxa'] <= $condicao['taxa']) {
+            $condicao['taxa'] = $faixa['taxa'];
+            $explicacao['motivo'] = 'faixa_volume';
+            $explicacao['volume'] = $faixa['volume'];
+        }
+        $explicacao['piso_minimo_aplicado'] = $condicao['taxa'] < $piso;
+        $condicao['taxa'] = max($piso, $condicao['taxa']);
+
+        return $condicao;
     }
 
     /**

@@ -120,8 +120,10 @@ class BonusQualificacaoService
      */
     public function concluir(TrialQualificacao $q, User $admin, float $valor = 0, ?string $observacao = null, string $tipo = \App\Support\TrialOferta::MANUAL_COMERCIAL): float
     {
-        if (! \App\Support\TrialOferta::ehManual($tipo)) {
-            throw new BonusQualificacaoRecusado('Tipo de trial desconhecido.', 422);
+        if (! array_key_exists($tipo, \App\Support\TrialOferta::concessiveis())) {
+            throw new BonusQualificacaoRecusado(\App\Support\TrialOferta::ehManual($tipo)
+                ? 'Este trial saiu da concessão.'
+                : 'Tipo de trial desconhecido.', 422);
         }
         if (! $admin->is_admin) {
             throw new BonusQualificacaoRecusado('Somente o administrador pode aprovar o trial.', 403);

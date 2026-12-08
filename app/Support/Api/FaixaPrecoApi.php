@@ -4,6 +4,8 @@ namespace App\Support\Api;
 
 use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\VolumeMensal;
+use App\Support\Consultas\EixoFranquia;
 use LogicException;
 
 /**
@@ -42,7 +44,77 @@ final class FaixaPrecoApi
      */
     public static function de(string $chaveFonte, ?int $userId = null, array $alvo = []): float
     {
-        return self::faixa($chaveFonte, self::ehAssinanteIntegrador($userId), $alvo);
+        // Desconto por VOLUME no mês (Felipe, 07/12/2026): a posição da chamada na conta decide a
+        // faixa (Padrão, Volume, Atacado) dentro da escada da fonte.
+        $preco = self::escada($chaveFonte, $alvo)[VolumeMensal::faixa(EixoFranquia::VOLUME_API, self::posicaoDe($chaveFonte, $userId, $alvo))];
+
+        // Assinatura Integrador existente (fase 1, até a decisão sobre ela): paga a menor.
+        if (self::ehAssinanteIntegrador($userId)) {
+            $preco = min($preco, self::faixa($chaveFonte, true, $alvo));
+        }
+
+        return (float) $preco;
+    }
+
+    /**
+     * Escada de volume da fonte (Padrão, Volume, Atacado), sem comprador: a vitrine publica as três.
+     * Qual escada vale é a classificação interna de custo desta classe; o cliente lê "consultas de
+     * R$ 0,33" ou "de R$ 0,66", nunca o nome da escada.
+     *
+     * @param  array<string, mixed>  $alvo
+     * @return array{padrao: float, volume: float, atacado: float}
+     */
+    public static function escada(string $chaveFonte, array $alvo = []): array
+    {
+        return self::escadaDaBase(self::baseDe($chaveFonte, $alvo));
+    }
+
+    /**
+     * A escada de uma base de custo (`base_033` ou `base_066`), direto da config.
+     *
+     * @return array{padrao: float, volume: float, atacado: float}
+     */
+    public static function escadaDaBase(string $base): array
+    {
+        $escada = (array) config('api.faixas_volume.'.$base, []);
+
+        // A Padrão é o avulso canônico do canal (`api.faixa_propria_avulsa` / `api.preco_revenda_avulsa`),
+        // que a config já deriva desta tabela: uma fonte só em runtime.
+        return [
+            'padrao' => (float) config($base === 'base_066' ? 'api.preco_revenda_avulsa' : 'api.faixa_propria_avulsa', $escada['padrao'] ?? 0),
+            'volume' => (float) ($escada['volume'] ?? 0),
+            'atacado' => (float) ($escada['atacado'] ?? 0),
+        ];
+    }
+
+    /**
+     * A chamada desta fonte ocupa posição no volume do mês da API? Não: fonte com preço próprio
+     * (`api.precos_por_fonte`), cartório (faixa própria, em {@see \App\Support\Consultas\PrecoOnr}) e
+     * repasse com emolumento.
+     */
+    public static function contaNoVolume(string $chaveFonte): bool
+    {
+        // Fonte sensível tem piso próprio acima da faixa (`advocacia.fontes_sensiveis`): não é
+        // precificada pela escada, então não ocupa posição nela.
+        if (config("api.precos_por_fonte.{$chaveFonte}") !== null
+            || in_array($chaveFonte, \App\Support\Consultas\PrecoOnr::FONTES_COM_TAXA, true)
+            || in_array($chaveFonte, (array) config('advocacia.fontes_sensiveis', []), true)) {
+            return false;
+        }
+
+        return ! (app(FonteRegistry::class)->get($chaveFonte) instanceof \App\Services\Consultas\Contracts\FontePrecoDinamico);
+    }
+
+    /** Posição congelada no alvo, senão a próxima chamada da conta, senão 1 (vitrine). */
+    private static function posicaoDe(string $chaveFonte, ?int $userId, array $alvo): int
+    {
+        $posicao = $alvo['_posicao_volume'][$chaveFonte] ?? null;
+        if (is_numeric($posicao)) {
+            return max(1, (int) $posicao);
+        }
+        $user = $userId !== null && $userId > 0 ? \App\Models\User::find($userId) : null;
+
+        return $user === null ? 1 : app(VolumeMensal::class)->proximaPosicao($user, EixoFranquia::VOLUME_API);
     }
 
     /**
@@ -65,27 +137,38 @@ final class FaixaPrecoApi
     /** @param  array<string, mixed>  $alvo */
     private static function faixa(string $chaveFonte, bool $assinante, array $alvo = []): float
     {
-        $provider = self::providerDe($chaveFonte, $alvo);
+        $revenda = self::baseDe($chaveFonte, $alvo) === 'base_066';
 
+        return (float) match (true) {
+            $assinante && $revenda => config('api.preco_revenda', 0.39),
+            $assinante => config('api.faixa_propria', 0.19),
+            $revenda => config('api.preco_revenda_avulsa', 0.66),
+            default => config('api.faixa_propria_avulsa', 0.33),
+        };
+    }
+
+    /**
+     * Escada de custo da fonte: `base_033` (caminho nosso) ou `base_066` (provedor que fatura).
+     *
+     * @param  array<string, mixed>  $alvo
+     */
+    private static function baseDe(string $chaveFonte, array $alvo = []): string
+    {
         // 🔴 Chave que este canal nunca revende entra na faixa própria ANTES de olhar o provider:
         // ela declara `infosimples` e, ainda assim, pela API só roda caminho nosso (a recusa
         // defensiva de `CndEstadualApiIndisponivelFonte`). Ver `api.faixa_propria_chaves`.
         if (in_array($chaveFonte, (array) config('api.faixa_propria_chaves', []), true)) {
-            return (float) ($assinante
-                ? config('api.faixa_propria', 0.19)
-                : config('api.faixa_propria_avulsa', 0.33));
+            return 'base_033';
         }
 
+        $provider = self::providerDe($chaveFonte, $alvo);
+
         if (in_array($provider, (array) config('api.provedores_pagos', []), true)) {
-            return (float) ($assinante
-                ? config('api.preco_revenda', 0.39)
-                : config('api.preco_revenda_avulsa', 0.66));
+            return 'base_066';
         }
 
         if (in_array($provider, (array) config('api.provedores_proprios', []), true)) {
-            return (float) ($assinante
-                ? config('api.faixa_propria', 0.19)
-                : config('api.faixa_propria_avulsa', 0.33));
+            return 'base_033';
         }
 
         throw new LogicException(
@@ -215,7 +298,15 @@ final class FaixaPrecoApi
             ? (float) $declarado
             : (float) app(FonteRegistry::class)->get($chaveFonte)->custoCreditos();
 
-        return self::precoDe($chaveFonte) >= round($custo, 2);
+        // Desde as faixas de volume (07/12/2026) o pior caso é o preço MAIS BAIXO que a fonte pode
+        // sair: o Atacado da escada ou o degrau do assinante Integrador existente, elevado pelo preço
+        // próprio. É ele que tem de cobrir o custo, não o Padrão.
+        $menor = max(
+            min(self::escada($chaveFonte)['atacado'], self::faixa($chaveFonte, true)),
+            (float) config("api.precos_por_fonte.{$chaveFonte}", 0.0),
+        );
+
+        return round($menor, 2) >= round($custo, 2);
     }
 
     /**

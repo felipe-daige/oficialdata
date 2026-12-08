@@ -17,12 +17,12 @@ it('apresenta as três categorias com gratuito comum e benefícios próprios', f
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
-    expect($xpath->query('//*[@data-plano-aba]')->length)->toBe(3)
+    expect($xpath->query('//*[@data-plano-aba]')->length)->toBe(2)
         ->and($xpath->query('//*[@data-home-plano="free"]')->length)->toBe(1)
         ->and($xpath->query('//*[@data-plano-painel="juridico"]//article')->length)->toBe(4)
         ->and($xpath->query('//*[@data-plano-painel="investigativo"]//article')->length)->toBe(3)
-        // Integrador (2026-10-30): um card só na categoria.
-        ->and($xpath->query('//*[@data-plano-painel="integrador"]//article')->length)->toBe(1)
+        // Integrador fora da venda desde 07/12/2026 (desconto por volume no lugar).
+        ->and($xpath->query('//*[@data-plano-painel="integrador"]//article')->length)->toBe(0)
         ->and($xpath->query('//*[contains(@class,"od-home-offer--featured")]')->length)->toBe(1)
         ->and($html)->not->toContain('Mais escolhido');
 

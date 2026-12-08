@@ -16,8 +16,9 @@
             'somente_emolumentos' => 'A cota cobre o serviço; permanece o emolumento do cartório.',
             'taxa_na_cota' => 'A cota cobre o pedido com a taxa reduzida do plano; soma-se o emolumento do cartório.',
             'taxa_do_plano' => 'Aplica-se a taxa de cartório do plano, com a execução por nossa conta; soma-se o emolumento. O pedido não consome cota.',
-            'taxa_integrador' => 'Aplica-se a taxa de cartório do plano Integrador; soma-se o emolumento do cartório.',
+            'taxa_integrador' => 'Aplica-se a taxa de cartório de uma assinatura antiga da conta; soma-se o emolumento do cartório.',
             'emolumentos_e_servico' => 'O valor inclui emolumentos do cartório e a cobrança pelo serviço.',
+            'faixa_volume' => 'Aplica-se a taxa de cartório da faixa de volume do mês da conta (Padrão, Volume ou Atacado); soma-se o emolumento do cartório. O campo volume_mensal diz em que faixa a conta está.',
         ] as $motivoPreco => $descricaoPreco)
             <div>
                 <dt class="font-semibold text-gray-900"><code>{{ $motivoPreco }}</code></dt>

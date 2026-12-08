@@ -160,6 +160,11 @@ class PesquisaNacional
                     'confirmado_por' => $ator->id, 'canal' => $canal], fn ($v) => $v !== null),
             ]);
             $this->debitar($saldo, $dono, $precos['taxa'], 'Pesquisa prévia nacional #'.$p->id.': taxa do pedido', $p, 0.0);
+            // Volume do mês (07/12/2026): a taxa do pedido é um ato no contador do cartório.
+            if ((float) $precos['taxa'] > 0) {
+                $p->update(['correlacao' => [...(array) $p->correlacao, 'volume_registro_id' => app(\App\Services\Consultas\VolumeMensal::class)
+                    ->registrar($dono, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, self::TIPO, 'pedido:'.$p->id, null)]]);
+            }
             foreach ($ufs as $uf) {
                 $this->debitar($saldo, $dono, (float) $precos['ufs'][$uf], 'Pesquisa prévia nacional #'.$p->id.': '.Uf::nome($uf), $p,
                     (float) config('rpa.onr.cobertura_por_uf.'.$uf.'.valor', 0));
@@ -235,6 +240,7 @@ class PesquisaNacional
             if (count((array) $c['estornos']) === count((array) $ctx['ufs']) && ! isset($c['taxa_devolvida'])) {
                 $this->devolver($p, (float) $ctx['preco']['taxa'], 'Pesquisa prévia nacional #'.$p->id.': nenhum estado pesquisado, taxa devolvida');
                 $c['taxa_devolvida'] = (float) $ctx['preco']['taxa'];
+                app(\App\Services\Consultas\FranquiaCota::class)->estornarRegistro($c['volume_registro_id'] ?? null);
             }
             $fim = $pendente ? [] : ['estado' => self::CONCLUIDA, 'concluido_em' => now()];
             $p->update(['correlacao' => $c] + $fim);

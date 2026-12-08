@@ -79,7 +79,7 @@
                 <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{fonte}</code>: executa e debita. Responde <strong>202</strong> com protocolo.</li>
                 <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}</code>: o resultado. Não cobra e não chama a origem de novo.</li>
                 <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}/documento</code>: o arquivo, quando a fonte emite um.</li>
-                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{protocolo}/leitura</code>: opcional, só matrícula e inteiro teor: a IA lê o PDF e devolve os dados em JSON. Cobra à parte (R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}; R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }} no Integrador); acompanhe por <code class="font-mono bg-gray-100 rounded px-1">GET</code> no mesmo endereço.</li>
+                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{protocolo}/leitura</code>: opcional, só matrícula e inteiro teor: a IA lê o PDF e devolve os dados em JSON. Cobra à parte (R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}, preço fixo); acompanhe por <code class="font-mono bg-gray-100 rounded px-1">GET</code> no mesmo endereço.</li>
             </ol>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
                 Basta enviar o token e os dados no passo 2. Cada POST inicia uma nova consulta,
@@ -179,8 +179,8 @@
                     @foreach ($secao['specs'] as $slug => $spec)
                         @php
                             $aberta = $spec->integravel();
-                            // Avulso e assinante lado a lado; no cartório, a TAXA da requisição
-                            // (o emolumento é do cartório e sai no orçamento). 11/11/2026.
+                            // Do Padrão ao Atacado da escada de volume do mês (07/12/2026); no cartório,
+                            // a TAXA da requisição (o emolumento é do cartório e sai no orçamento).
                             $par = \App\Support\Api\PrecoVitrineApi::de($spec);
                             // 🔴 O teto só é exibido sem `$par`. `precos()` precifica UF por UF
                             // (a pesquisa prévia, 27 UFs, levava ~2,6 s) — calculá-lo sempre
@@ -263,8 +263,10 @@
                                 <p class="text-sm text-gray-900 tabular-nums leading-tight">
                                     @if ($par !== null)
                                         <span class="api-ref-preco">
-                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Avulso</span> {{ $moeda($par['avulso']) }}</span>
-                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Assinante</span> <strong>{{ $moeda($par['assinante']) }}</strong></span>
+                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Padrão</span> {{ $moeda($par['avulso']) }}</span>
+                                            @if ($par['escada'] !== null)
+                                                <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Atacado</span> <strong>{{ $moeda($par['atacado']) }}</strong></span>
+                                            @endif
                                             @if ($par['emolumento'])
                                                 <span class="api-ref-preco__nota">+ emolumento do cartório</span>
                                             @endif
@@ -274,8 +276,10 @@
                                             @unless (in_array($slug, \App\Support\Api\CategoriaApi::SELO_BETA_FECHADA, true))
                                                 <span class="api-ref-preco__nota">{{ $previsto['emolumento'] ? 'Preço previsto, a partir de' : 'Preço previsto' }}</span>
                                             @endunless
-                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Avulso</span> {{ $moeda($previsto['avulso']) }}</span>
-                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Assinante</span> <strong>{{ $moeda($previsto['assinante']) }}</strong></span>
+                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Padrão</span> {{ $moeda($previsto['avulso']) }}</span>
+                                            @if ($previsto['escada'] !== null)
+                                                <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Atacado</span> <strong>{{ $moeda($previsto['atacado']) }}</strong></span>
+                                            @endif
                                             @if ($previsto['emolumento'])
                                                 <span class="api-ref-preco__nota">+ emolumento do cartório</span>
                                             @endif
@@ -297,8 +301,11 @@
     </div>
 
     <p class="text-sm text-gray-500 mt-3 max-w-3xl leading-relaxed">
-        <strong>Avulso</strong> é o preço por requisição sem assinatura; <strong>Assinante</strong> é o do
-        plano Integrador, e vale também durante o período de teste. Acordos vigentes prevalecem.
+        Sem mensalidade, com desconto por volume no mês: <strong>Padrão</strong> é o preço do começo do
+        mês e <strong>Atacado</strong>, o da faixa mais barata. Só o que passa de cada faixa fica mais
+        barato, e a contagem recomeça no dia 1º. A regra completa está em
+        <a href="{{ \App\Support\Marca::urlApi('/precos-por-volume') }}" class="underline">Preços e desconto por volume</a>.
+        Acordos vigentes prevalecem.
         Nas APIs de cartório o valor é a nossa taxa por requisição: o emolumento do cartório é
         cobrado à parte, pelo valor da UF do alvo, que varia. O número que vale é sempre o do
         <code class="font-mono bg-gray-200 rounded px-1">POST /{{ $versao }}/orcamento/{fonte}</code>,

@@ -130,7 +130,7 @@ it('o lote da tela cobra emolumento + taxa do degrau, e NÃO reserva cota', func
     expect($r['custo_total'])->toBe($total)
         ->and((float) app(SaldoService::class)->getBalance($user->fresh()))->toBe(round($saldoAntes - $total, 2))
         // 🔴 Zero: é a prova de que o cartório virou extraordinário.
-        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(0);
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->whereNotIn('eixo', [EixoFranquia::VOLUME_CARTORIO, EixoFranquia::VOLUME_API])->count())->toBe(0);
 
     Bus::assertBatched(function ($batch) use ($total) {
         $job = $batch->jobs->first();
@@ -157,7 +157,7 @@ it('Essencial com a cota esgotada paga a taxa da tela com o desconto do plano', 
 
     // 23,36 de emolumento + 0,48 de execução + 25,42 (R$ 29,90 com 15% do Essencial).
     expect($r['custo_total'])->toBe(49.26)
-        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(0);
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->whereNotIn('eixo', [EixoFranquia::VOLUME_CARTORIO, EixoFranquia::VOLUME_API])->count())->toBe(0);
     Bus::assertBatched(fn ($batch) => ! array_key_exists('_cota_onr', $batch->jobs->first()->alvo));
 });
 
@@ -184,8 +184,8 @@ it('a cota do plano fica intacta: o preço do cartório não depende dela', func
 
     expect($cheia['custo_total'])->toBe(27.26)
         ->and($zerada['custo_total'])->toBe(27.26)
-        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $cheia['lote']->id)->count())->toBe(0)
-        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $zerada['lote']->id)->count())->toBe(0);
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $cheia['lote']->id)->whereNotIn('eixo', [EixoFranquia::VOLUME_CARTORIO, EixoFranquia::VOLUME_API])->count())->toBe(0)
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $zerada['lote']->id)->whereNotIn('eixo', [EixoFranquia::VOLUME_CARTORIO, EixoFranquia::VOLUME_API])->count())->toBe(0);
 });
 
 it('pela API o assinante paga a taxa do degrau, não a tabela do avulso', function () {
@@ -201,7 +201,7 @@ it('pela API o assinante paga a taxa do degrau, não a tabela do avulso', functi
     // 23,36 de emolumento + R$ 3,90 do Escritório. A tabela do avulso (R$ 15) não se aplica a quem
     // assina, e o piso de R$ 0,30 do canal já está coberto pela taxa.
     expect($r['custo_total'])->toBe(27.26)
-        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->count())->toBe(0);
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->whereNotIn('eixo', [EixoFranquia::VOLUME_CARTORIO, EixoFranquia::VOLUME_API])->count())->toBe(0);
 });
 
 it('aplicarFranquia cobre a ordinária e deixa o cartório fora, no mesmo lote', function () {

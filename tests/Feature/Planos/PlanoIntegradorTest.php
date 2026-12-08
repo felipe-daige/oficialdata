@@ -114,15 +114,16 @@ test('quem não assina o integrador não vê a taxa de atacado', function () {
         ->toBe((float) config('planos.onr.taxas.registradores_matricula'));
 });
 
-test('a vitrine ganha a terceira aba, com o integrador sozinho nela', function () {
+// 07/12/2026 (Felipe): o Integrador saiu da venda, trocado pelo desconto por volume no mês. A linha do
+// plano fica (a assinatura existente segue resolvendo por `codigo`), inativa: fora da vitrine e do
+// checkout (`CriarAssinaturaAsaas` só aceita plano ativo). Os testes de card abaixo leem a linha direto.
+test('o integrador sai da venda: inativo e fora da vitrine', function () {
     (new SubscriptionPlanSeeder)->run();
     $colunas = MatrizPlanos::colunas(SubscriptionPlan::allActive());
 
-    expect($colunas['integrador']['categoria'])->toBe('integrador')
-        ->and(array_keys(MatrizPlanos::daCategoria($colunas, 'integrador')))->toBe(['integrador'])
-        ->and(MatrizPlanos::categorias($colunas))->toBe([
-            'juridico' => 'Jurídico', 'investigativo' => 'Investigativo', 'integrador' => 'Integrador',
-        ]);
+    expect((bool) SubscriptionPlan::where('codigo', 'integrador')->value('is_active'))->toBeFalse()
+        ->and($colunas)->not->toHaveKey('integrador')
+        ->and(MatrizPlanos::categorias($colunas))->toBe(['juridico' => 'Jurídico', 'investigativo' => 'Investigativo']);
 });
 
 /**
@@ -133,7 +134,7 @@ test('a vitrine ganha a terceira aba, com o integrador sozinho nela', function (
  */
 test('o card do integrador tem linhas curtas, com o valor na frente', function () {
     (new SubscriptionPlanSeeder)->run();
-    $colunas = MatrizPlanos::colunas(SubscriptionPlan::allActive());
+    $colunas = MatrizPlanos::colunas(SubscriptionPlan::where('codigo', 'integrador')->get());
     $frases = collect(MatrizPlanos::itensCard($colunas['integrador']))
         ->map(fn ($i) => implode('', MatrizPlanos::fraseItem($i[0], (string) $i[1])))->all();
 
@@ -161,7 +162,7 @@ test('o card do integrador tem linhas curtas, com o valor na frente', function (
  */
 test('a cota do card anuncia a economia contra o avulso da API', function () {
     (new SubscriptionPlanSeeder)->run();
-    $colunas = MatrizPlanos::colunas(SubscriptionPlan::allActive());
+    $colunas = MatrizPlanos::colunas(SubscriptionPlan::where('codigo', 'integrador')->get());
 
     expect(MatrizPlanos::cotaCard($colunas['integrador']))->toBe([
         'numero' => '−86%', 'por' => '', 'rotulo' => 'na taxa de cartório',
@@ -177,7 +178,7 @@ test('a cota do card anuncia a economia contra o avulso da API', function () {
 test('a economia anunciada é verdade nas três fontes, e é a menor delas', function () {
     (new SubscriptionPlanSeeder)->run();
     $anunciado = (int) MatrizPlanos::cotaCard(
-        MatrizPlanos::colunas(SubscriptionPlan::allActive())['integrador']
+        MatrizPlanos::colunas(SubscriptionPlan::where('codigo', 'integrador')->get())['integrador']
     )['data'];
 
     $reais = array_map(
@@ -194,7 +195,7 @@ test('a economia anunciada é verdade nas três fontes, e é a menor delas', fun
 
 test('o card diz para quem é e resume o plano sem texto de Gratuito', function () {
     (new SubscriptionPlanSeeder)->run();
-    $coluna = MatrizPlanos::colunas(SubscriptionPlan::allActive())['integrador'];
+    $coluna = MatrizPlanos::colunas(SubscriptionPlan::where('codigo', 'integrador')->get())['integrador'];
 
     expect($coluna['publico'])->toBe('Para quem revende por API')
         ->and($coluna['resumo'])->toBe([
@@ -236,20 +237,11 @@ test('fora da categoria integrador a liberação manual continua sendo a porta',
  * "categoria": Jurídica, Investigativa. Ela é hardcoded, então categoria nova NÃO aparece lá só
  * por existir — foi assim que o Integrador ficou publicado em /precos e invisível na home.
  */
-test('a home publica a categoria do integrador com os rótulos dele', function () {
+test('a home não publica mais a categoria do integrador', function () {
     (new SubscriptionPlanSeeder)->run();
     $dados = \App\Support\Landing\HomeAoVivo::dados([], SubscriptionPlan::allActive());
 
-    expect(array_keys($dados['categorias_planos']))->toBe(['juridico', 'investigativo', 'integrador'])
-        ->and($dados['categorias_planos']['integrador']['nome'])->toBe('Integração')
-        ->and(array_keys($dados['categorias_planos']['integrador']['planos']))->toBe(['integrador']);
-
-    $card = $dados['categorias_planos']['integrador']['planos']['integrador'];
-    expect(collect($card['itens_home'])->map(fn ($f) => implode('', $f))->all())->toBe([
-        'R$ 2,90 na pesquisa prévia',
-        'R$ 3,90 na matrícula',
-        'R$ 4,90 no inteiro teor',
-    ])->and($card['cota_home']['numero'])->toBe('−86%');
+    expect(array_keys($dados['categorias_planos']))->toBe(['juridico', 'investigativo']);
 });
 
 test('o plano declara tokens de API, senão a matriz anuncia o contrário do que ele vende', function () {

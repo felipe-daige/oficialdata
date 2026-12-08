@@ -292,7 +292,7 @@ class CatalogoFontesAvulsas
         return $precos;
     }
 
-    private function publicadaNaApi(string $chave): bool
+    public function publicadaNaApi(string $chave): bool
     {
         self::$chavesApiMemo ??= array_values(array_filter(array_map(
             fn ($spec) => $spec->chaveFonte(),

@@ -65,16 +65,27 @@ tr { page-break-inside: avoid; }
     <p class="apoio">TJGO e demais APIs em preparação ainda não têm preço comercial definido.</p>
 </div>
 <h2>Registro de imóveis</h2>
-<p>Emolumento do cartório + custo de execução aplicável + taxa fixa por pedido.</p>
+<p>Emolumento do cartório + custo de execução aplicável + taxa por pedido, que cai com o volume do mês.</p>
+@php $dv = $escadaCartorio['divisas']; @endphp
 <table>
-    <thead><tr><th>Produto</th><th class="money">Taxa de serviço</th></tr></thead>
+    <thead><tr><th>Produto</th><th class="money">Padrão<br>1º ao {{ $dv['padrao'] }}º ato</th><th class="money">Volume<br>{{ $dv['padrao'] + 1 }}º ao {{ $dv['volume'] }}º</th><th class="money">Atacado<br>a partir do {{ $dv['volume'] + 1 }}º</th></tr></thead>
     <tbody>
-        @foreach (['pesquisa_previa_bens' => 'Pesquisa Prévia de Bens', 'registradores_matricula' => 'Visualização de Matrícula', 'registradores_certidao' => 'Certidão de Inteiro Teor'] as $chave => $nome)
-            <tr><td>{{ $nome }}</td><td class="money"><strong>{{ $reais($taxasOnr[$chave]) }}</strong></td></tr>
+        @foreach ($escadaCartorio['linhas'] as $linha)
+            <tr><td>{{ $linha['nome'] }}</td><td class="money"><strong>{{ $reais($linha['padrao']) }}</strong></td><td class="money">{{ $reais($linha['volume']) }}</td><td class="money">{{ $reais($linha['atacado']) }}</td></tr>
         @endforeach
     </tbody>
 </table>
-<p class="apoio">Taxas fixas, sem faixas de volume. Pedidos de cartório não consomem a cota do plano; com assinatura, a taxa cai para {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}. Orçamento e acompanhamento não geram nova cobrança.</p>
+@php $da = $escadaApi['divisas']; @endphp
+<h2>Demais consultas pela API</h2>
+<table>
+    <thead><tr><th>Chamadas no mês</th><th class="money">Consultas de {{ $reais($escadaApi['base_033']['padrao']) }}</th><th class="money">Consultas de {{ $reais($escadaApi['base_066']['padrao']) }}</th></tr></thead>
+    <tbody>
+        <tr><td>Padrão, 1 a {{ number_format($da['padrao'], 0, ',', '.') }}</td><td class="money">{{ $reais($escadaApi['base_033']['padrao']) }}</td><td class="money">{{ $reais($escadaApi['base_066']['padrao']) }}</td></tr>
+        <tr><td>Volume, {{ number_format($da['padrao'] + 1, 0, ',', '.') }} a {{ number_format($da['volume'], 0, ',', '.') }}</td><td class="money">{{ $reais($escadaApi['base_033']['volume']) }}</td><td class="money">{{ $reais($escadaApi['base_066']['volume']) }}</td></tr>
+        <tr><td>Atacado, a partir de {{ number_format($da['volume'] + 1, 0, ',', '.') }}</td><td class="money">{{ $reais($escadaApi['base_033']['atacado']) }}</td><td class="money">{{ $reais($escadaApi['base_066']['atacado']) }}</td></tr>
+    </tbody>
+</table>
+<p class="apoio">Sem mensalidade. Só o que passa de cada faixa fica mais barato; a contagem soma toda a conta e recomeça no dia 1º, horário de Brasília. Atos de cartório somam plataforma e API; as demais consultas contam só pela API. Pedidos de cartório não consomem a cota do plano; com assinatura, vale a menor entre a taxa do plano ({{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}) e a da faixa. Orçamento e acompanhamento não geram nova cobrança. Regra completa: {{ $urlPrecos }}</p>
 <p class="apoio"><strong>Confira antes de executar:</strong> o orçamento do alvo real informa preço e disponibilidade sem cobrar. Assinatura Corporativo e acordos vigentes podem alterar as condições da conta.</p>
 <div class="contact apoio">
     <strong>Documentação e integração</strong><br>

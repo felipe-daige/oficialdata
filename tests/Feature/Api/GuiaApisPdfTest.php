@@ -64,12 +64,12 @@ it('lê o preço da configuração, sem número digitado', function () {
     // A cadeia dominial tem taxa própria desde 26/11/2026; a linha dela sai da mesma config.
     config()->set('consultas.registradores.cadeia_dominial.habilitado', true);
     config()->set('planos.onr.taxas', ['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 31.11, 'registradores_certidao' => 33.33, 'registradores_cadeia_dominial' => 44.44]);
-    config()->set('planos.integradores.integrador.taxas', ['pesquisa_previa_bens' => 1.11, 'registradores_matricula' => 3.33, 'registradores_certidao' => 3.34, 'registradores_cadeia_dominial' => 4.44]);
+    config()->set('planos.onr.faixas_volume.taxas.atacado', ['pesquisa_previa_bens' => 1.11, 'registradores_matricula' => 3.33, 'registradores_certidao' => 3.34, 'registradores_cadeia_dominial' => 4.44]);
 
     $dados = app(GuiaApisPdf::class)->dados();
 
     expect($dados['taxas'])->toBe(['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 31.11, 'registradores_certidao' => 33.33, 'registradores_cadeia_dominial' => 44.44])
-        ->and(array_column($dados['integrador']['linhas'], 'plano'))->toBe([1.11, 3.33, 3.34]);
+        ->and(array_column($dados['volume']['linhas'], 'atacado'))->toBe([1.11, 3.33, 3.34, 4.44]);
 
     expect(textoDoGuiaApis())->toContain('R$ 31,11')->toContain('R$ 3,33')->toContain('R$ 44,44')->toContain('R$ 4,44');
 });
@@ -79,8 +79,8 @@ it('diz o preço padrão da área uma vez e marca só o que foge dele', function
     $dados = app(GuiaApisPdf::class)->dados();
     $maior = collect($dados['secoes'])->sortByDesc(fn ($s) => count($s['apis']))->first();
 
-    // A maior área (certidões judiciais) é toda de caminho próprio: R$ 0,33 avulso, R$ 0,19 Integrador.
-    expect($maior['padrao'])->toBe(['avulso' => (float) config('api.faixa_propria_avulsa'), 'assinante' => (float) config('api.faixa_propria')]);
+    // A maior área (certidões judiciais) é toda de consultas de R$ 0,33: Padrão 0,33, Atacado 0,19.
+    expect($maior['padrao'])->toBe(['avulso' => (float) config('api.faixa_propria_avulsa'), 'atacado' => (float) config('api.faixas_volume.base_033.atacado')]);
 
     // Na área do imóvel, o cartório (emolumento) nunca é "padrão"; a certidão de IPTU, preço fixo,
     // é quem dá o padrão da área desde 29/11/2026.
@@ -94,7 +94,7 @@ it('diz o preço padrão da área uma vez e marca só o que foge dele', function
         ->and($precoFixo->every(fn ($a) => $a['no_padrao'] === true))->toBeTrue();
 
     foreach (CatalogoGuiaApis::faixas(CatalogoGuiaApis::secoes()) as $faixa) {
-        expect($faixa['avulso'])->toBeGreaterThan(0)->and($faixa['assinante'])->toBeGreaterThan(0);
+        expect($faixa['avulso'])->toBeGreaterThan(0)->and($faixa['atacado'])->toBeGreaterThan(0);
     }
 });
 
@@ -102,6 +102,11 @@ it('diz o preço padrão da área uma vez e marca só o que foge dele', function
  * Felipe, 25/11/2026: material repassável sem travessão e sem citar a execução do cartório, com o
  * que é fixo separado do que é estimativa.
  */
+it('o guia troca o Integrador pelo desconto por volume', function () {
+    expect(textoDoGuiaApis())->not->toContain('Integrador')->not->toContain('Assinante')
+        ->toContain('Padrão')->toContain('Volume')->toContain('Atacado')->toContain('Desconto por volume');
+});
+
 it('não usa travessão nem cita a execução, e separa fixo de estimativa', function () {
     $texto = textoDoGuiaApis();
 
@@ -165,5 +170,5 @@ it('o desde do registro de imóveis não usa o preço da certidão de IPTU', fun
         ->and($cartorio)->not->toBeEmpty()
         ->and(textoDoGuiaApis())
         ->toContain('mais o emolumento do cartório desde '.$reais($cartorio->min('avulso')))
-        ->toContain('desde '.$reais($cartorio->pluck('assinante')->filter(fn ($v) => is_numeric($v))->min()).' '.$cartorio->count());
+        ->toContain('desde '.$reais($cartorio->pluck('atacado')->filter(fn ($v) => is_numeric($v))->min()).' '.$cartorio->count());
 });

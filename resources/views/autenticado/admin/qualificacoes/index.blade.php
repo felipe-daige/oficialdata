@@ -117,9 +117,9 @@ O formulário registra um pedido, sem liberar saldo ou trial. Analise as respost
                     </form>
                 @endif
                 @if(in_array($q->status, ['respondido', 'reuniao', 'whatsapp'], true))
-                    {{-- Um botão por tipo de trial (11/11/2026): Comercial ou Integrador. --}}
+                    {{-- Um botão por trial concedível (o de Integrador saiu em 07/12/2026). --}}
                     <div class="flex flex-wrap gap-2 items-center mt-2">
-                        @foreach (\App\Support\TrialOferta::manuais() as $tipoTrial => $ofertaTrial)
+                        @foreach (\App\Support\TrialOferta::concessiveis() as $tipoTrial => $ofertaTrial)
                             @php $nomeTrial = \App\Support\TrialOferta::planoNomeDe($tipoTrial); @endphp
                             <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/concluir" data-ac-confirm="Aprovar o trial do plano {{ $nomeTrial }} por {{ $ofertaTrial['dias'] }} dias, sem conceder saldo?">
                                 @csrf

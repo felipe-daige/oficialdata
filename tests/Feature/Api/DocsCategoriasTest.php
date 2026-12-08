@@ -159,6 +159,7 @@ it('busca processual nacional leva o selo Beta no card, sem abrir a porta (Felip
         // Só o desenho: a spec segue fechada e o filtro segue contando como em desenvolvimento.
         ->and($card[0])->toContain('data-api-estado="'.($spec->integravel() ? 'disponivel' : 'prevista').'"')
         // Com o preço dela, sem o rótulo "previsto" (o card se apresenta como Beta).
-        ->and(str_replace("\u{00A0}", ' ', $card[0]))->toContain('R$ 3,90')->toContain('R$ 2,90')
+        // Preço fixo desde 07/12/2026 (fora das faixas de volume): sai o segundo degrau de assinante.
+        ->and(str_replace("\u{00A0}", ' ', $card[0]))->toContain('R$ 3,90')->not->toContain('R$ 2,90')
         ->not->toContain('Preço a definir')->not->toContain('Preço previsto');
 });

@@ -230,3 +230,16 @@ it('I2: portão ligado com cache de rotas sem a tela não derruba o catálogo', 
     $card = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos(null, $u->id))->pluck('fontes')->flatten(1)->keyBy('chave')['registradores_cadeia_dominial'];
     expect($card['orcamento_disponivel'])->toBeFalse()->and($card['orcamento_url'])->toBeNull();
 });
+
+// Desconto por volume no mês (07/12/2026): a cadeia aprovada ocupa uma posição e o estorno sem ato a libera.
+it('volume: aprovar registra a posição e o estorno sem ato a libera', function () {
+    $u = quitarDono();
+    $p = quitarPedido($u);
+    $linha = \App\Models\FranquiaConsumoRegistro::find($p->correlacao['volume_registro_id'] ?? 0);
+    expect($linha?->eixo)->toBe(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO);
+
+    $this->rpa->shouldReceive('riCadeiaQuitar')->once()->andReturn(['estado' => 'RECUSADO_SEM_ATO', 'motivo' => 'VALOR_DIVERGENTE']);
+    app(CadeiaDominialRobo::class)->quitar($p);
+
+    expect($linha->fresh()->estornado_em)->not->toBeNull();
+});

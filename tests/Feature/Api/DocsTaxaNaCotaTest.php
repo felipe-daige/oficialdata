@@ -47,6 +47,9 @@ it('a vitrine de APIs diz que o cartório na cota paga emolumento e taxa reduzid
 it('o guia da API publica a taxa avulsa igual à da tela', function () {
     $html = $this->get('https://api.oficialdata.com.br/guia')->assertOk()->getContent();
 
-    expect($html)->toContain('R$ 29,90')->toContain('na Pesquisa Prévia')->toContain('R$ 39,90')
-        ->not->toContain('R$ 9,90')->not->toContain('R$ 14,90')->not->toContain('R$ 19,90');
+    // Desde 07/12/2026 a tabela é a escada de volume: a faixa Padrão é a taxa da tela; Volume e
+    // Atacado vêm depois. A tabela antiga da API (9,90 na prévia) continua fora.
+    expect($html)->toContain('R$ 29,90')->toContain('Pesquisa Prévia')->toContain('R$ 39,90')
+        ->toContain('R$ 14,90')->toContain('R$ 4,90')
+        ->not->toContain('R$ 9,90');
 });

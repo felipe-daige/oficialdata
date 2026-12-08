@@ -187,7 +187,7 @@ curl {{ $base }}/v1/token \
   <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: false, <span class="c-key">"price"</span>: 0.0, <span class="c-key">"api_version"</span>: <span class="c-str">"v1"</span>,
                <span class="c-key">"request_id"</span>: <span class="c-str">"9f2c…"</span> },
   <span class="c-key">"data"</span>: [{
-    <span class="c-key">"conta"</span>: <span class="c-str">"Parceiro Integrador LTDA"</span>,
+    <span class="c-key">"conta"</span>: <span class="c-str">"Parceiro Exemplo LTDA"</span>,
     <span class="c-key">"escopos"</span>: [<span class="c-str">"consultas:pesquisa-previa-bens"</span>, …],
     <span class="c-key">"expira_em"</span>: <span class="c-str">"2027-09-01T00:00:00-03:00"</span>
   }]
@@ -452,8 +452,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         </p>
         <p>
           <strong>Cobra à parte:</strong> R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}
-          por documento, ou R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }}
-          no plano Integrador. Pedir de novo o mesmo documento não cobra outra vez.
+          por documento, preço fixo. Pedir de novo o mesmo documento não cobra outra vez.
         </p>
 <pre><code>curl -X POST {{ $base }}/v1/consultas/4713/leitura \
   -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span></code></pre>
@@ -531,14 +530,27 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
     <section id="precos">
       <h2>Preços</h2>
       <p>
-        Fora da cota, a taxa é fixa por pedido: R$ {{ number_format($taxasOnr['pesquisa_previa_bens'], 2, ',', '.') }}
-        na Pesquisa Prévia, R$ {{ number_format($taxasOnr['registradores_matricula'], 2, ',', '.') }}
-        na Visualização e R$ {{ number_format($taxasOnr['registradores_certidao'], 2, ',', '.') }} no Inteiro Teor.
+        Sem mensalidade, com <strong>desconto por volume no mês</strong>: a taxa de cada pedido depende da
+        posição dele entre os atos de cartório da conta no mês (plataforma e API somadas). Só o que passa
+        de cada faixa fica mais barato, e a contagem recomeça no dia 1º, horário de Brasília. A regra
+        completa, com as consultas comuns, está em <a href="{{ $urlPrecos }}">Preços e desconto por volume</a>.
+      </p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Taxa por pedido</th><th class="num">Padrão<br><small>1º ao {{ $escadaCartorio['divisas']['padrao'] }}º</small></th><th class="num">Volume<br><small>{{ $escadaCartorio['divisas']['padrao'] + 1 }}º ao {{ $escadaCartorio['divisas']['volume'] }}º</small></th><th class="num">Atacado<br><small>a partir do {{ $escadaCartorio['divisas']['volume'] + 1 }}º</small></th></tr></thead>
+          <tbody>
+            @foreach ($escadaCartorio['linhas'] as $linha)
+              <tr><td>{{ $linha['nome'] }}</td><td class="num">R$ {{ number_format($linha['padrao'], 2, ',', '.') }}</td><td class="num">R$ {{ number_format($linha['volume'], 2, ',', '.') }}</td><td class="num">R$ {{ number_format($linha['atacado'], 2, ',', '.') }}</td></tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+      <p>
         Some o emolumento e o custo de execução aplicável. Pedidos de cartório <strong>não consomem a cota</strong>
-        do plano: com assinatura, paga-se o emolumento mais a taxa do seu plano, sem custo de execução, 
-        {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}
-        (pesquisa prévia, visualização e inteiro teor). Não há faixas de volume.
-        Acordos vigentes podem alterar o orçamento da conta. Orçamento e acompanhamento não cobram novamente.
+        do plano: com assinatura, paga-se o emolumento mais a menor entre a taxa do seu plano e a da faixa,
+        sem custo de execução ({{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}).
+        Acordos vigentes podem alterar o orçamento da conta. Orçamento e acompanhamento não cobram novamente,
+        e o orçamento devolve <code>volume_mensal</code> com a faixa da conta.
         O emolumento é fixado por lei estadual, e é por isso que a mesma consulta custa 16× mais no
         Rio de Janeiro que em São Paulo.
       </p>
@@ -550,7 +562,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
           <tbody>
             <tr><td>Visualização de Matrícula</td><td class="num">R$ {{ number_format($precoMatricula, 2, ',', '.') }}</td><td>Tabela do cartório</td></tr>
             <tr><td>Certidão de Inteiro Teor</td><td class="num">R$ {{ number_format($precoCertidao, 2, ',', '.') }}</td><td>Tabela do cartório</td></tr>
-            <tr><td>Leitura por IA (opcional, por documento)</td><td class="num">R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}</td><td>R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }} no plano Integrador</td></tr>
+            <tr><td>Leitura por IA (opcional, por documento)</td><td class="num">R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}</td><td>Preço fixo, fora das faixas</td></tr>
           </tbody>
         </table>
       </div>

@@ -6,7 +6,7 @@
     $headerLinksApi = $headerApi ? [
         ['rotulo' => 'Documentação', 'url' => \App\Support\Marca::urlApi('/docs'), 'ativo' => request()->is('docs', 'docs/*')],
         ['rotulo' => 'Guia', 'url' => \App\Support\Marca::urlApi('/guia'), 'ativo' => request()->is('guia')],
-        ['rotulo' => 'Preços em PDF', 'url' => \App\Support\Marca::urlApi('/docs/precos.pdf'), 'ativo' => false],
+        ['rotulo' => 'Preços', 'url' => \App\Support\Marca::urlApi('/precos-por-volume'), 'ativo' => request()->is('precos-por-volume')],
         ['rotulo' => 'OpenAPI', 'url' => \App\Support\Marca::urlApi('/openapi.json'), 'ativo' => false],
     ] : [];
 @endphp

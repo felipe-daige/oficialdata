@@ -20,7 +20,7 @@ use App\Support\PdfReport;
  * (`semPrecos` tira todo valor em R$ e as seções de contratação).
  *
  * 🔴 **Nenhum número na view**: a lista e os preços saem de {@see CatalogoGuiaApis} (catálogo de
- * specs + vitrine de preços), as taxas de cartório de `PrecoOnr`/`planos.integradores`, a cobertura
+ * specs + vitrine de preços), as taxas e as escadas de volume de `PrecoOnr`/`FaixaPrecoApi`, a cobertura
  * das specs do registro de imóveis.
  *
  * 🔴 **Custo = o que o CLIENTE paga** (emolumento + taxa). A execução do cartório não é citada
@@ -82,16 +82,16 @@ final class GuiaApisPdf
         foreach ($secoes as $chave => $secao) {
             $pares = [];
             foreach ($secao['apis'] as $api) {
-                if (! $api['emolumento'] && ! $api['a_partir'] && $api['avulso'] !== null && $api['assinante'] !== null) {
-                    $par = number_format((float) $api['avulso'], 2, '.', '').'|'.number_format((float) $api['assinante'], 2, '.', '');
+                if (! $api['emolumento'] && ! $api['a_partir'] && $api['avulso'] !== null && $api['atacado'] !== null) {
+                    $par = number_format((float) $api['avulso'], 2, '.', '').'|'.number_format((float) $api['atacado'], 2, '.', '');
                     $pares[$par] = ($pares[$par] ?? 0) + 1;
                 }
             }
             arsort($pares);
             $padrao = null;
             if ($pares !== []) {
-                [$avulso, $assinante] = array_map('floatval', explode('|', (string) array_key_first($pares)));
-                $padrao = ['avulso' => $avulso, 'assinante' => $assinante];
+                [$avulso, $atacado] = array_map('floatval', explode('|', (string) array_key_first($pares)));
+                $padrao = ['avulso' => $avulso, 'atacado' => $atacado];
             }
 
             $grupos = CatalogoGuiaApis::grupos($secao['apis']);
@@ -106,7 +106,7 @@ final class GuiaApisPdf
                     }
                     $api['no_padrao'] = $padrao !== null && ! $api['emolumento'] && ! $api['a_partir']
                         && abs((float) $api['avulso'] - $padrao['avulso']) < 0.005
-                        && abs((float) $api['assinante'] - $padrao['assinante']) < 0.005;
+                        && abs((float) $api['atacado'] - $padrao['atacado']) < 0.005;
                 }
                 unset($api);
             }
@@ -179,7 +179,7 @@ final class GuiaApisPdf
     }
 
     /**
-     * Capítulo do registro de imóveis: serviços, taxas, Integrador, cobertura por UF e limites.
+     * Capítulo do registro de imóveis: serviços, taxas, escadas de volume, cobertura por UF e limites.
      *
      * @return array<string, mixed>
      */
@@ -188,7 +188,6 @@ final class GuiaApisPdf
         $execucao = (float) app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48);
         $previaSpec = $this->catalogo->porSlug('pesquisa-previa-bens');
         $documentos = $this->precos->documentosOnr($execucao);
-        $comparativo = $this->precos->comparativo();
 
         $servicos = [];
         foreach (self::SERVICOS as $chave => $slug) {
@@ -214,11 +213,12 @@ final class GuiaApisPdf
             'email' => Marca::emailSuporte(),
             'servicos' => $servicos,
             'taxas' => PrecoOnr::taxasAvulsasApi() + [PrecoOnr::CADEIA => PrecoOnr::taxaAvulsaApi(PrecoOnr::CADEIA)],
-            'integrador' => [
-                'mensal' => $comparativo['mensal'],
-                'taxas' => (array) config('planos.integradores.integrador.taxas', []),
-                'desconto_minimo' => $comparativo['desconto_minimo'],
-                'linhas' => $comparativo['linhas'],
+            // Desconto por volume no mês (07/12/2026), no lugar do Integrador: as duas escadas.
+            'volume' => $this->precos->escadaCartorio(),
+            'volumeConsultas' => [
+                'divisas' => \App\Services\Consultas\VolumeMensal::divisas(\App\Support\Consultas\EixoFranquia::VOLUME_API),
+                'base_033' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'),
+                'base_066' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_066'),
             ],
             'cobertura' => $this->cobertura($previa, $documentos),
             'coberturaPrevia' => $previaSpec !== null && method_exists($previaSpec, 'cobertura') ? (array) $previaSpec->cobertura() : [],

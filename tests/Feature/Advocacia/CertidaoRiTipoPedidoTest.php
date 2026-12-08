@@ -275,3 +275,24 @@ it('aberta pela trava, a certidão por quesitos exige as perguntas e as leva ao 
         ->and(app(\App\Services\Consultas\FonteRegistry::class)->get('registradores_certidao_quesitos')->pronta())->toBeTrue();
     $this->actingAs($u)->get('/app/consultas/certidoes-imovel')->assertOk()->assertSee('Certidão por quesitos');
 });
+
+// Desconto por volume no mês (07/12/2026): a certidão por tipo cobra a taxa do inteiro teor na faixa da
+// conta, ocupa uma posição no contador do cartório ao confirmar e a libera no estorno.
+it('volume: cota na faixa da conta, registra ao confirmar e libera no estorno', function () {
+    $u = ctDono();
+    $volume = app(\App\Services\Consultas\VolumeMensal::class);
+    foreach (range(1, 60) as $i) {
+        $volume->registrar($u, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, 'registradores_matricula', "antes:{$i}", null);
+    }
+
+    $p = ctConfirmado($u);
+    $linha = \App\Models\FranquiaConsumoRegistro::find($p->correlacao['volume_registro_id'] ?? 0);
+
+    expect($p->alvo_contexto['preco']['taxa_servico'])->toBe(7.9)
+        ->and($linha?->eixo)->toBe(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO)
+        ->and($linha?->fonte_chave)->toBe('registradores_certidao_onus')
+        ->and($linha?->consulta_lote_id)->toBe($p->consulta_lote_id);
+
+    app(T::class)->estornarSemAto($p, 'x');
+    expect($linha->fresh()->estornado_em)->not->toBeNull();
+});

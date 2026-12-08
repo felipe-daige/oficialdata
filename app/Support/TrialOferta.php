@@ -35,6 +35,17 @@ final class TrialOferta
         ];
     }
 
+    /**
+     * Os trials que o admin ainda CONCEDE. O de integrador saiu em 07/12/2026, junto com o plano
+     * (desconto por volume no lugar); quem já o tinha segue lido por {@see manuais()} até vencer.
+     *
+     * @return array<string, array{plano: string, dias: int}>
+     */
+    public static function concessiveis(): array
+    {
+        return array_diff_key(self::manuais(), [self::MANUAL_INTEGRADOR => true]);
+    }
+
     public static function ehManual(?string $trialSource): bool
     {
         return $trialSource !== null && isset(self::manuais()[$trialSource]);

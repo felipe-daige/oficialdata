@@ -121,10 +121,9 @@ final class PrecoPrevistoOnr
     }
 
     /**
-     * Taxa da requisição na API: avulso e assinante Integrador. Cartório com o emolumento à parte; a
-     * consulta comum (CNIB) na faixa de caminho próprio.
-     *
-     * @return array{avulso: float, assinante: float, emolumento: bool}|null
+     * Escada de volume da requisição na API (07/12/2026): cartório pela família da taxa, com o
+     * emolumento à parte; a consulta comum (CNIB) na escada das consultas de caminho nosso.
+     * Mesmo formato de {@see \App\Support\Api\PrecoVitrineApi::de()}.
      */
     public static function paraApi(string $chave): ?array
     {
@@ -133,13 +132,9 @@ final class PrecoPrevistoOnr
         }
         $taxaDe = self::TAXA_DE[$chave][0];
         if ($taxaDe === null) {
-            return ['avulso' => (float) config('api.faixa_propria_avulsa', 0.33), 'assinante' => (float) config('api.faixa_propria', 0.19), 'emolumento' => false];
-        }
-        $assinante = config("planos.integradores.integrador.taxas.{$taxaDe}");
-        if (! is_numeric($assinante) || PrecoOnr::taxaAvulsaApi($taxaDe) <= 0) {
-            return null;
+            return \App\Support\Api\PrecoVitrineApi::daConsulta(\App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'));
         }
 
-        return ['avulso' => PrecoOnr::taxaAvulsaApi($taxaDe), 'assinante' => (float) $assinante, 'emolumento' => true];
+        return \App\Support\Api\PrecoVitrineApi::doCartorio($taxaDe);
     }
 }

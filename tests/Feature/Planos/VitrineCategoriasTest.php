@@ -13,8 +13,9 @@ test('colunas carregam a categoria e se separam', function () {
     expect($colunas['essencial']['categoria'])->toBe('juridico')
         ->and($colunas['investigacao_50']['categoria'])->toBe('investigativo')
         ->and(array_keys(MatrizPlanos::daCategoria($colunas, 'investigativo')))->toBe(['investigacao_50', 'investigacao_100', 'investigacao_ilimitado'])
-        ->and($colunas['integrador']['categoria'])->toBe('integrador')
-        ->and(MatrizPlanos::categorias($colunas))->toBe(['juridico' => 'Jurídico', 'investigativo' => 'Investigativo', 'integrador' => 'Integrador']);
+        // O Integrador saiu da venda em 07/12/2026 (desconto por volume no lugar): inativo, fora das colunas.
+        ->and($colunas)->not->toHaveKey('integrador')
+        ->and(MatrizPlanos::categorias($colunas))->toBe(['juridico' => 'Jurídico', 'investigativo' => 'Investigativo']);
 
     $soJuridico = MatrizPlanos::daCategoria($colunas, 'juridico');
     expect(MatrizPlanos::categorias($soJuridico))->toBe(['juridico' => 'Jurídico']);

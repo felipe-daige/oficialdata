@@ -182,6 +182,9 @@ class MonitorRegistral
             ]);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Monitor registral #'.$p->id, $lote, parcelaSemCortesia: $valor),
                 'Não foi possível debitar o saldo.');
+            // Volume do mês (07/12/2026): o ato pago ocupa uma posição no contador do cartório.
+            $c['volume_registro_id'] = app(\App\Services\Consultas\VolumeMensal::class)
+                ->registrar($dono, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, self::TIPO, 'pedido:'.$p->id, (int) $lote->id);
             ConsultaResultado::create([
                 'consulta_lote_id' => $lote->id, 'cliente_id' => $p->cliente_id, 'alvo_tipo' => 'cliente', 'alvo_documento' => $p->alvo_documento,
                 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
@@ -230,6 +233,8 @@ class MonitorRegistral
             if ($total > 0 && ! $ja && $p->user) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', 'Monitor registral #'.$p->id.' não enviado ao cartório', $p);
             }
+            // Volume do mês (07/12/2026): o ato devolvido libera a posição.
+            app(\App\Services\Consultas\FranquiaCota::class)->estornarRegistro($c['volume_registro_id'] ?? null);
             $c['mr_estornado'] = true;
             $c['mr_motivo'] = Str::limit($motivo, 300);
             $mensagem = 'Não foi possível enviar o pedido ao cartório e nada foi cobrado por ele. O valor voltou ao seu saldo.';
