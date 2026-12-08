@@ -203,6 +203,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'areas-contaminadas-sp',
         // 07/12/2026: AVCB pelo endereço do imóvel, provado R$ 0,01 (Alfredo Pujol 930 vigente; rua inexistente estorna).
         'avcb-imovel-sp',
+        // 07/12/2026: situação fiscal do imóvel em Itapecerica, provada R$ 0 (IPTU em aberto; inscrição inválida).
+        'situacao-fiscal-imovel',
         // Abertas em 21/11/2026 pela medição de produção (60 dias) + smoke R$ 0 no CNPJ da casa.
         'siam-processos-mg',
         'car-imovel',

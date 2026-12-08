@@ -513,3 +513,14 @@ Alvo `certidao-iptu-maua`, nada persistido, sem saldo; captcha dentro do teto de
 - `22212.22.73.0001.00.000`: `sucesso`, IPTU 2026 em aberto (406 - IPTU, R$ 13.627,38), dívida ativa
   "Não existem débitos pendentes", 0,8 s.
 - `23431.54.17.0001.00.000`: `nao_encontrado` ("O Nº da Inscrição Imobiliária está incorreta"), 0,4 s.
+
+## 2026-12-07: situação fiscal do imóvel pelo caminho completo, em produção (7204492f)
+
+Fonte `situacao_fiscal_imovel` → `ProviderResolver` (`prefeitura_situacao`) → driver `prescon`,
+sem lote, R$ 0. Depois do #266 (intermediário TLS versionado; antes dele, `ConnectionException`).
+
+- `22212.22.73.0001.00.000`: `SUCESSO`, "Com débitos em aberto", IPTU R$ 13.627,38, dívida ativa R$ 0,00, 1,4 s.
+- `23431.54.17.0001.00.000`: `NAO_ENCONTRADO`, 0,5 s.
+
+Resultado: tela e API `situacao-fiscal-imovel` abertas.
+

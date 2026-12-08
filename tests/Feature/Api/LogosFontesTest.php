@@ -13,7 +13,8 @@ use App\Services\Api\CatalogoApisProprias;
  * APIs abertas multi-origem (ou de prefeitura sem marca no acervo): o guia mostra a placa com as
  * iniciais. A certidão de IPTU (geral e por cidade, 29/11/2026) segue a `cnd-municipal-direta`.
  */
-const APIS_SEM_LOGO_DE_PROPOSITO = ['cnd-estadual', 'cnd-municipal-direta', 'certidao-iptu'];
+// `situacao-fiscal-imovel` (07/12/2026): uma prefeitura por cidade, como a `certidao-iptu`.
+const APIS_SEM_LOGO_DE_PROPOSITO = ['cnd-estadual', 'cnd-municipal-direta', 'certidao-iptu', 'situacao-fiscal-imovel'];
 const PREFIXOS_SEM_LOGO_DE_PROPOSITO = ['certidao-iptu-'];
 
 it('toda marca aponta para um arquivo de logo que existe, com a versão de PDF', function () {

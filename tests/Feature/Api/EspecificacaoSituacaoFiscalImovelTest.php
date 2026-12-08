@@ -16,13 +16,14 @@ it('publica os parâmetros da fonte, com a cidade só da cobertura da situação
         ->and($cidade['descricao'])->toContain('sp:itapecerica-da-serra');
 });
 
-it('nasce fechada, registrada e fora do destaque da documentação', function () {
+it('aberta, registrada, com a fonte liberada e fora do destaque da documentação', function () {
     $catalogo = app(CatalogoApisProprias::class);
     $spec = $catalogo->porSlug('situacao-fiscal-imovel');
 
     expect($spec)->toBeInstanceOf(EspecificacaoSituacaoFiscalImovel::class)
-        ->and($spec->integravel())->toBeFalse()
-        ->and($catalogo->roteavel($spec))->toBeFalse()
+        ->and($spec->integravel())->toBeTrue()
+        ->and($catalogo->roteavel($spec))->toBeTrue()
+        ->and(config('advocacia.fontes_publicas_liberadas'))->toContain('situacao_fiscal_imovel')
         ->and(array_keys(CategoriaApi::secoes(['situacao-fiscal-imovel' => $spec], vitrine: true)))->toBe(['fiscal']);
 });
 
