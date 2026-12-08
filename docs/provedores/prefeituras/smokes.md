@@ -524,3 +524,21 @@ sem lote, R$ 0. Depois do #266 (intermediário TLS versionado; antes dele, `Conn
 
 Resultado: tela e API `situacao-fiscal-imovel` abertas.
 
+## 2026-12-08: situação fiscal do imóvel pela tela e pelo endpoint, depois do deploy (34f3f6cb)
+
+Conta da casa (usuário 1, plano Comercial: R$ 0 na cota), R$ 0 de origem. Sessão de navegador e
+token (`consultas:situacao-fiscal-imovel`) temporários, apagados ao fim.
+
+| Canal | Lote/protocolo | Entrada | Desfecho |
+|---|---|---|---|
+| Tela | 1331 | Itapecerica, `22212.22.73.0001.00.000` | "Com débitos em aberto", IPTU R$ 13.627,38, dívida ativa R$ 0,00, 1,5 s; card conferido claro/escuro, desktop/celular |
+| API | 1332 | a mesma | `SUCESSO`, mesmos valores, 0,9 s |
+| API | 1333 | `23431.54.17.0001.00.000` | `NAO_ENCONTRADO`, 0,5 s |
+| API | - | `sp:sao-paulo` | `602` antes de cobrar: "ainda não é consultada nesta cidade" |
+| API | 1334 | `abc` | `NAO_ENCONTRADO` sem tocar a origem, mas gastou 1 da cota |
+| API | - | sem token | `401` |
+
+O 1334 virou correção: inscrição fora do formato passa a ser recusada antes de cobrar
+(`recusaDefinitiva`). No mesmo PR: "Exercício" com acento no card, e o exemplo público da API
+trocou esta inscrição real por uma fictícia.
+

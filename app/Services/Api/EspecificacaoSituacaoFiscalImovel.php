@@ -89,7 +89,7 @@ class EspecificacaoSituacaoFiscalImovel extends EspecificacaoApiBase
                 'tipo' => 'string',
                 'obrigatorio' => true,
                 'descricao' => 'Inscrição imobiliária como está no carnê do IPTU, com ou sem pontos.',
-                'exemplo' => '22212.22.73.0001.00.000',
+                'exemplo' => '12345.67.89.0001.00.000',
             ],
         ];
     }
@@ -110,19 +110,19 @@ class EspecificacaoSituacaoFiscalImovel extends EspecificacaoApiBase
 
     public function exemploRequisicao(): array
     {
-        return ['cpf_cnpj' => '12345678000190', 'imovel_prefeitura' => 'sp:itapecerica-da-serra', 'inscricao_imobiliaria' => '22212.22.73.0001.00.000'];
+        return ['cpf_cnpj' => '12345678000190', 'imovel_prefeitura' => 'sp:itapecerica-da-serra', 'inscricao_imobiliaria' => '12345.67.89.0001.00.000'];
     }
 
     public function exemploResposta(): array
     {
         return [
             'status_consulta' => 'SUCESSO',
-            'identificadores' => ['inscricao_imobiliaria' => '22212.22.73.0001.00.000'],
+            'identificadores' => ['inscricao_imobiliaria' => '12345.67.89.0001.00.000'],
             'dados' => [
                 'situacao_fiscal' => 'Com débitos em aberto',
-                'total_iptu_em_aberto' => 'R$ 13.627,38',
+                'total_iptu_em_aberto' => 'R$ 1.234,56',
                 'total_divida_ativa' => 'R$ 0,00',
-                'iptu_em_aberto' => [['exercicio' => '2026', 'tributo' => '406 - IPTU', 'total' => 'R$ 13.627,38']],
+                'iptu_em_aberto' => [['exercicio' => '2026', 'tributo' => '406 - IPTU', 'total' => 'R$ 1.234,56']],
             ],
             'mensagem' => 'Constam débitos do imóvel na Prefeitura de Itapecerica da Serra. Consulta à situação, não é certidão: não tem número, validade nem fé pública.',
         ];

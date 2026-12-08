@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-08
 owner: claude
 tags: [prefeitura, prescon, oracle-apex, iptu, divida-ativa, situacao-fiscal-imovel]
 ---
@@ -29,6 +29,8 @@ e dívida ativa, sem fé pública). Classe `App\Services\Consultas\Providers\Pre
 - `GET f?p=1679:25:<sessão>:::25`: "Consulta Débitos em Dívida Ativa"; sem débito diz
   "Não existem débitos pendentes!". Formato desconhecido = `retry`, nunca "sem débitos".
 - Inscrição inválida: volta à 101 com "O Nº da Inscrição Imobiliária está incorreta."
+- Inscrição sem os 18 dígitos nem sai da máquina: a fonte recusa antes de cobrar
+  (`SituacaoFiscalImovelFonte::recusaDefinitiva`, desde 08/12/2026; antes ia à fila e gastava cota).
 - TLS: a origem serve só a folha; o intermediário GlobalSign GCC R6 AlphaSSL CA 2025 vem de
   `CadeiaIncompleta` (`prescon`), verificação estrita.
 - 🔴 As páginas mostram nome, CPF e endereço de entrega do dono: o driver não devolve nada disso, e
@@ -36,7 +38,8 @@ e dívida ativa, sem fé pública). Classe `App\Services\Consultas\Providers\Pre
 
 ## Provas
 
-Ver [smokes](smokes.md), 07/12/2026. Aberta na tela e na API em 07/12/2026.
+Ver [smokes](smokes.md), 07/12 e 08/12/2026. Aberta na tela e na API em 07/12/2026; provada pela
+tela (lote 1331) e pelo endpoint (protocolos 1332 a 1334) em 08/12/2026.
 
 ## Pendente
 

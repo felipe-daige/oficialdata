@@ -8361,6 +8361,12 @@ class ResultadoDetalhePresenter
         return $linha !== '' ? $linha : null;
     }
 
+    /**
+     * Chave de registro sem acento (é o contrato da API) com o rótulo que a tela escreve. Situação
+     * fiscal do imóvel: `exercicio` saía "Exercicio" no card (08/12/2026).
+     */
+    private const ROTULOS_REGISTRO = ['exercicio' => 'Exercício'];
+
     private function textoRegistro(mixed $valor, int $nivel = 0): ?string
     {
         $simples = $this->texto($valor);
@@ -8379,7 +8385,7 @@ class ResultadoDetalhePresenter
 
             $partes[] = array_is_list($valor)
                 ? $texto
-                : ucfirst(str_replace('_', ' ', (string) $chave)).': '.$texto;
+                : (self::ROTULOS_REGISTRO[(string) $chave] ?? ucfirst(str_replace('_', ' ', (string) $chave))).': '.$texto;
         }
 
         // 🔴 No primeiro nível o separador é ' · ' porque é ele que a tela lê como fim de CAMPO

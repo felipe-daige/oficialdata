@@ -57,6 +57,25 @@ test('sem inscrição não é aplicável', function () {
         ->and((new SituacaoFiscalImovelFonte)->aplicavelPara(alvoSituacao()))->toBeTrue();
 });
 
+test('inscrição fora do formato da prefeitura é recusada antes de cobrar', function (string $inscricao) {
+    $fonte = new SituacaoFiscalImovelFonte;
+    $alvo = alvoSituacao(['inscricao_imobiliaria' => $inscricao]);
+
+    expect($fonte)->toBeInstanceOf(\App\Services\Consultas\Contracts\FonteRecusaDefinitiva::class)
+        ->and($fonte->recusaDefinitiva($alvo))->toContain('18 dígitos')->toContain('Itapecerica da Serra')
+        ->and($fonte->aplicavelPara($alvo))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo))->toContain('18 dígitos');
+})->with(['abc', '2221222730001', '22212.22.73.0001.00.0001']);
+
+test('a recusa de formato não fala por inscrição vazia, cidade fora do mapa nem inscrição boa', function () {
+    $fonte = new SituacaoFiscalImovelFonte;
+
+    expect($fonte->recusaDefinitiva(alvoSituacao()))->toBeNull()
+        ->and($fonte->recusaDefinitiva(alvoSituacao(['inscricao_imobiliaria' => '222122273000100000'])))->toBeNull()
+        ->and($fonte->recusaDefinitiva(alvoSituacao(['inscricao_imobiliaria' => ''])))->toBeNull()
+        ->and($fonte->recusaDefinitiva(alvoSituacao(['imovel_prefeitura' => 'mg:belo-horizonte', 'inscricao_imobiliaria' => 'abc'])))->toBeNull();
+});
+
 test('com débito vira dado com as duas listas e o aviso de que não é certidão', function () {
     $bloco = (new SituacaoFiscalImovelFonte)->normalizar([
         'municipio' => 'Itapecerica da Serra', 'uf' => 'SP', 'inscricao' => '22212.22.73.0001.00.000',
