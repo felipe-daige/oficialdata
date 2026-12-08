@@ -13,7 +13,7 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 /**
  * Notas fiscais de serviço emitidas pelo console, SOB PEDIDO (docs/produtos/admin/notas-fiscais.md).
  *
- * A primeira nota da empresa saiu à mão em 08/12/2026 (Jaime, Prognum): o CNPJ do pagamento era de
+ * A primeira nota da empresa saiu à mão em 08/12/2026: o CNPJ do pagamento era de
  * uma filial baixada e a nota foi para a matriz, num cliente Asaas novo, sem tocar no do pagador.
  * Estes testes prendem esse caminho e as travas contra nota em dobro.
  */
@@ -84,4 +84,136 @@ it('recusa documento inválido', function () {
 
     expect(app(ConferenciaTomador::class)->conferir('11111111111111')['valido'])->toBeFalse();
     Http::assertNothingSent();
+});
+
+function pagamentoNfse(array $sobre = []): MercadoPagoPayment
+{
+    return MercadoPagoPayment::create(array_replace([
+        'user_id' => User::factory()->create(['name' => 'Cliente Pagador'])->id,
+        'tipo' => 'avulso',
+        'gateway' => MercadoPagoPayment::GATEWAY_ASAAS,
+        'pacote' => 'custom',
+        'mp_payment_id' => 'pay_teste1',
+        'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+        'status' => MercadoPagoPayment::STATUS_APPROVED,
+        'payment_method' => 'credit_card',
+        'valor' => 100,
+        'creditos' => 100,
+        'credited_at' => now()->subDays(12),
+        'payload' => ['cobranca' => ['id' => 'pay_teste1', 'customer' => 'cus_pagador', 'value' => 100]],
+    ], $sobre));
+}
+
+/**
+ * Asaas simulado por método + caminho. `$notas` é o que `GET /v3/invoices` devolve por referência.
+ *
+ * @param  array<string, list<array<string, mixed>>>  $notas
+ */
+function fakeAsaasNfse(array $notas = [], ?Closure $criarNota = null): void
+{
+    Http::fake(function (\Illuminate\Http\Client\Request $r) use ($notas, $criarNota) {
+        $url = parse_url($r->url());
+        $caminho = $url['path'] ?? '';
+        parse_str($url['query'] ?? '', $q);
+
+        return match (true) {
+            $r->method() === 'GET' && $caminho === '/v3/invoices' => Http::response([
+                'data' => isset($q['externalReference']) ? ($notas[$q['externalReference']] ?? []) : array_merge(...array_values($notas ?: [[]])),
+                'hasMore' => false,
+            ]),
+            $r->method() === 'GET' && $caminho === '/v3/customers/cus_pagador' => Http::response([
+                'id' => 'cus_pagador', 'name' => 'FILIAL BAIXADA LTDA', 'cpfCnpj' => '36153963000253', 'email' => 'pagador@exemplo.com',
+            ]),
+            $r->method() === 'GET' && $caminho === '/v3/customers' => Http::response(['data' => []]),
+            $r->method() === 'POST' && $caminho === '/v3/customers' => Http::response(['id' => 'cus_novo'] + $r->data()),
+            $r->method() === 'POST' && $caminho === '/v3/invoices' => $criarNota
+                ? $criarNota($r)
+                : Http::response(['id' => 'inv_1', 'status' => 'SCHEDULED', 'number' => null]),
+            $r->method() === 'POST' && $caminho === '/v3/invoices/inv_1/authorize' => Http::response(['id' => 'inv_1', 'status' => 'SYNCHRONIZED']),
+            $r->method() === 'POST' && $caminho === '/v3/invoices/inv_1/cancel' => Http::response(['id' => 'inv_1', 'status' => 'PROCESSING_CANCELLATION']),
+            default => Http::response(['erro' => 'rota não simulada: '.$r->method().' '.$caminho], 599),
+        };
+    });
+}
+
+/** @return array<string, mixed> */
+function dadosEmissao(array $sobre = []): array
+{
+    return array_replace([
+        'documento' => '36153963000172',
+        'nome' => 'MATRIZ ATIVA LTDA',
+        'email' => 'financeiro@exemplo.com',
+        'endereco' => ['logradouro' => 'Rua Quinze de Novembro', 'numero' => '90', 'complemento' => 'Sala 1401', 'bairro' => 'Centro', 'cep' => '24020125'],
+        'valor' => 100.0,
+        'descricao' => config('nfse.descricao_padrao'),
+        'observacoes' => 'Referente ao pagamento de R$ 100,00.',
+    ], $sobre);
+}
+
+it('emite para outro CNPJ sem mexer no cliente do pagamento', function () {
+    $p = pagamentoNfse();
+    $admin = User::factory()->create(['is_admin' => true]);
+    fakeAsaasNfse();
+
+    $nota = app(EmissorNfse::class)->emitir($p, dadosEmissao(), $admin);
+
+    expect($nota['status'])->toBe('SYNCHRONIZED');
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/customers')
+        && $r['cpfCnpj'] === '36153963000172' && $r['notificationDisabled'] === true);
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/invoices')
+        && $r['customer'] === 'cus_novo'
+        && $r['externalReference'] === 'pagamento:'.$p->id
+        && $r['municipalServiceCode'] === '01.05.01'
+        && $r['taxes']['iss'] === 5
+        && (float) $r['value'] === 100.0);
+    Http::assertNotSent(fn ($r) => in_array($r->method(), ['PUT', 'POST'], true) && str_contains($r->url(), 'cus_pagador'));
+    expect(AdminActionLog::where('acao', 'nfse_emitida')->where('admin_user_id', $admin->id)->exists())->toBeTrue();
+});
+
+it('emite para o próprio pagador sem criar cliente', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse();
+
+    app(EmissorNfse::class)->emitir($p, dadosEmissao(['documento' => '36.153.963/0002-53']), User::factory()->create(['is_admin' => true]));
+
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/invoices') && $r['customer'] === 'cus_pagador');
+    Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/customers'));
+});
+
+it('recusa segunda nota para o mesmo pagamento', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse(['deposito:'.$p->id => [['id' => 'inv_velha', 'status' => 'AUTHORIZED', 'number' => '1', 'externalReference' => 'deposito:'.$p->id]]]);
+
+    expect(fn () => app(EmissorNfse::class)->emitir($p, dadosEmissao(), User::factory()->create(['is_admin' => true])))
+        ->toThrow(EmissaoRecusada::class, 'nº 1');
+    Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v3/invoices'));
+});
+
+it('nota cancelada não impede nova emissão', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse(['pagamento:'.$p->id => [['id' => 'inv_velha', 'status' => 'CANCELED', 'number' => '1', 'externalReference' => 'pagamento:'.$p->id]]]);
+
+    $nota = app(EmissorNfse::class)->emitir($p, dadosEmissao(), User::factory()->create(['is_admin' => true]));
+
+    expect($nota['id'])->toBe('inv_1');
+});
+
+it('mostra o motivo quando o Asaas recusa', function () {
+    $p = pagamentoNfse();
+    fakeAsaasNfse(criarNota: fn () => Http::response(['errors' => [['code' => 'failed', 'description' => 'A série da NF precisa ser informada.']]], 400));
+
+    expect(fn () => app(EmissorNfse::class)->emitir($p, dadosEmissao(), User::factory()->create(['is_admin' => true])))
+        ->toThrow(EmissaoRecusada::class, 'A série da NF precisa ser informada.');
+    expect(AdminActionLog::where('acao', 'nfse_emitida')->exists())->toBeFalse();
+});
+
+it('cancela e registra o motivo', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    fakeAsaasNfse();
+
+    $nota = app(EmissorNfse::class)->cancelar('inv_1', 'Tomador errado na nota', $admin);
+
+    expect($nota['status'])->toBe('PROCESSING_CANCELLATION');
+    $log = AdminActionLog::where('acao', 'nfse_cancelada')->first();
+    expect($log)->not->toBeNull()->and($log->motivo)->toBe('Tomador errado na nota');
 });

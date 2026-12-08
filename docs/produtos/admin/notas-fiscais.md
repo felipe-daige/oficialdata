@@ -13,7 +13,7 @@ pagamento a pagamento, e acompanhar as notas emitidas. Não emite nada sozinha.
 ## Por quê
 
 Até 08/12/2026 a OficialData (F. D. D. Servicos LTDA, CNPJ 63.112.970/0001-07, Dourados/MS) nunca
-tinha emitido nota fiscal. O Jaime (Prognum) pediu a do depósito de R$ 100 e a nota nº 1 foi
+tinha emitido nota fiscal. Um cliente pediu a do depósito de R$ 100 e a nota nº 1 foi
 emitida à mão pela API do Asaas. Decisão do Felipe: por ora, nota só para quem pedir, por uma tela,
 sem depender de sessão de terminal.
 
