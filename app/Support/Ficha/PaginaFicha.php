@@ -219,13 +219,13 @@ final class PaginaFicha
                     'linhas' => [
                         ['Matrícula atualizada, [[em certidão de inteiro teor]].', 'verde', 'Certidão de inteiro teor', 'O conteúdo completo da matrícula, com fé pública.'],
                         ['Prova de [[ônus sobre o imóvel]].', 'amarelo', 'Na certidão de inteiro teor', 'Ela traz todos os registros da matrícula, inclusive os ônus. A certidão de ônus à parte ainda não vem no kit.'],
-                        ['[[Certidões do vendedor]].', 'verde', 'Trabalhista, cível estadual e federal, protestos', 'Emitidas no nome e no CPF ou CNPJ de quem vende, no estado do imóvel e no de domicílio.'],
+                        ['[[Certidões do vendedor]].', 'verde', 'Trabalhista, cível estadual e federal, protestos', 'Emitidas no nome e no CPF de quem vende, no estado do imóvel. Quem mora em outro estado também tem a cível do TJ de lá, quando esse estado já está no mapa.'],
                         ['Situação do [[IPTU]].', 'verde', 'Certidão de IPTU', 'Nas cidades atendidas.'],
                     ],
                 ],
                 'faq' => [
                     ['Quando o kit fica pronto?', 'A certidão de inteiro teor sai em até 1 dia útil na maioria dos cartórios, e as certidões do vendedor costumam sair no mesmo dia. Se o cartório demorar mais de 3 dias, nossa equipe acompanha o pedido.'],
-                    ['Quais certidões do vendedor vêm?', 'Trabalhista (CNDT), cível do Tribunal de Justiça, cível da Justiça Federal e consulta nacional de protestos, no nome e no CPF ou CNPJ de cada vendedor. Quem mora em outro estado tem as certidões estaduais e federais também desse estado.'],
+                    ['Quais certidões do vendedor vêm?', 'Trabalhista (CNDT), cível do Tribunal de Justiça, cível da Justiça Federal e consulta nacional de protestos, no nome e no CPF de cada vendedor, no estado do imóvel. Quem mora em outro estado também tem a certidão cível do Tribunal de Justiça do estado onde mora, quando esse estado já está no mapa; senão, o kit diz onde pedir.'],
                     ['E o cônjuge do vendedor?', 'Se o vendedor for casado, o cônjuge também assina a escritura e o tabelião costuma pedir as certidões dele. Inclua o cônjuge como mais um vendedor, por '.PrecosVitrine::brl((float) config('relatorios.imovel.precos.vendedor_extra')).'.'],
                     ['Por que meu estado está apagado no mapa?', 'O estado acende quando todas as certidões do kit saem lá com nome, CPF e data de nascimento. Os outros acendem conforme a cobertura cresce.'],
                     ['E a certidão de ônus?', 'Por enquanto os ônus aparecem na própria certidão de inteiro teor, que mostra todos os registros da matrícula.'],

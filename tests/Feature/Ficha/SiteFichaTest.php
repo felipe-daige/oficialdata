@@ -467,7 +467,10 @@ it('página do kit não diz mais ainda sem data', function () {
     config(['app.ficha_compra' => true, 'app.ficha_kit_escritura' => 'todos']);
     $html = $this->get(FICHA_HOST.'/produtos/kit-da-escritura')->assertOk()
         ->assertDontSee('Ainda sem data')->assertSee('em até 1 dia útil na maioria dos cartórios')
-        ->assertSee('cônjuge')->assertSee('consulta nacional de protestos')->assertSee('Pedir este relatório')->getContent();
+        ->assertSee('cônjuge')->assertSee('consulta nacional de protestos')->assertSee('Pedir este relatório')
+        // Domicílio: só a cível do TJ de lá, e só se o estado está no mapa; PJ fora por enquanto.
+        ->assertDontSee('estaduais e federais também desse estado')->assertDontSee('CPF ou CNPJ de quem vende')
+        ->assertDontSee('no estado do imóvel e no de domicílio')->assertSee('quando esse estado já está no mapa')->getContent();
     expect($html)->not->toContain('—')
         ->and(collect(ProdutosFicha::todos())->firstWhere('slug', 'kit-da-escritura')['recebe'])->not->toContain('Certidão de ônus, onde o estado oferece');
 });
