@@ -115,7 +115,10 @@ class ComposicaoImovel
     /** @return list<string> documentos do imóvel no kit, já cortados pelo catálogo */
     public function imovelEscritura(): array
     {
-        return $this->filtrar(self::ESCRITURA_IMOVEL, 'PJ', aceitarQualquerTipo: true);
+        $fontes = $this->filtrar(self::ESCRITURA_IMOVEL, 'PJ', aceitarQualquerTipo: true);
+
+        // O ônus só entra com a chave ligada (`relatorios.imovel.escritura.onus`).
+        return config('relatorios.imovel.escritura.onus') ? $fontes : array_values(array_diff($fontes, ['registradores_certidao_onus']));
     }
 
     /**

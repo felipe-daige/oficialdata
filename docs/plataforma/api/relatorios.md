@@ -70,7 +70,8 @@ dado inválido, venda travada ou teto do dia.
 
 `modo=escritura` no relatório do imóvel: a pasta de documentos para levar ao tabelião, sem análise de
 risco. R$ 99 (`relatorios.imovel.precos.escritura`) + R$ 29 por vendedor extra (até 4) + o emolumento da
-certidão de inteiro teor (e o do ônus, quando ele entrar no catálogo), cotado pela `registradores_certidao`.
+certidão de inteiro teor, cotado pela `registradores_certidao`. O ônus fica fora mesmo liberado no catálogo
+enquanto `relatorios.imovel.escritura.onus` estiver `false`: falta devolver o emolumento do ônus por ato.
 Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura`, `mapaEscritura`).
 
 - **`escritura_ufs`** em `opcoes`: por UF, `acesa`, `vem[]` e `nao_vem_agora[]` (rótulos prontos para a
@@ -85,6 +86,10 @@ Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura
   `registradores_certidao`), no orçamento e no pedido.
 - Pronto: `resultado.documentos[]` com `chave`, `documento`, `orgao`, `pessoa`, `emissao`, `resultado`,
   `emitida` e `orientacao` (onde pedir o que não saiu). O caminho do arquivo no disco nunca sai.
+  `emitida` só é verdadeiro com o PDF na pasta: certidão que respondeu mas cujo arquivo sumiu sai "Não
+  emitida" e o bloco dela é compensado (`composicao.sem_pdf`). Sem o inteiro teor na pasta (arquivo ou
+  cópia sem o requerente) não sai kit: o job tenta de novo e, na falha definitiva, devolve tudo.
+  A leitura da matrícula no kit não é cobrada, então leitura que falha não gera devolução.
 - Prazo: o inteiro teor leva horas úteis; enquanto está em emissão o kit espera, até 72 h
   (`relatorios.imovel.escritura.timeout_documento_horas`). Depois, como no R2: cartório pago fica em
   conferência (`em_conferencia`); recusa sem pagamento falha e devolve tudo.

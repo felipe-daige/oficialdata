@@ -168,7 +168,8 @@ class ExecutarRelatorioImovel
             $comp['leitura_id'] = $leitura?->id;
             $pedido->update(['composicao' => $comp]);
 
-            if ($leitura === null || ! $leitura->concluida()) {
+            // O kit não cobra a leitura à parte: sem ela, não há o que devolver.
+            if (($leitura === null || ! $leitura->concluida()) && ($opcoes['modo'] ?? null) !== 'escritura') {
                 $this->pedidos->estornarParcial($pedido, self::MOTIVO_ESTORNO_LEITURA, LeituraMatriculaService::preco(),
                     'leitura da matrícula não saiu com segurança (o relatório segue sem ela)');
                 $comp = (array) $pedido->fresh()->composicao;

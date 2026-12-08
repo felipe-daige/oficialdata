@@ -26,6 +26,9 @@ class MontarRelatorioEscritura
     /** Documentos de cartório que passam pelo `DocumentoSemRequerente` antes de entrar na pasta. */
     private const DO_CARTORIO = ['registradores_certidao', 'registradores_certidao_onus'];
 
+    /** Dono do pedido: o PDF só conta se estiver no espaço dele (`AnexosPdf::caminho`). */
+    private int $dono = 0;
+
     public function __construct(private LeitorResultados $leitor) {}
 
     public function gerar(RelatorioPedido $pedido): void
@@ -35,21 +38,36 @@ class MontarRelatorioEscritura
 
         $anexos = [];
         $copias = [];
-        foreach ($dados['documentos'] as $d) {
-            if (($caminho = AnexosPdf::caminho($d['path'], (int) $pedido->user_id)) === null) {
-                continue;
-            }
-            if (! in_array($d['chave'], self::DO_CARTORIO, true)) {
-                $anexos[] = $caminho;
+        try {
+            foreach ($dados['documentos'] as $i => $d) {
+                $nucleo = $d['chave'] === 'registradores_certidao';
+                if (! $nucleo && (! $d['emitida'] || $d['path'] === null)) {
+                    continue;
+                }
+                $caminho = AnexosPdf::caminho($d['path'], (int) $pedido->user_id);
+                // Sem a cópia limpa, o documento do cartório fica fora: nunca vai com o requerente.
+                $copia = $caminho !== null && in_array($d['chave'], self::DO_CARTORIO, true)
+                    ? app(DocumentoSemRequerente::class)->paraEntrega($caminho, $d['chave']) : $caminho;
+                if ($copia === null) {
+                    // O inteiro teor é o kit: sem ele na pasta, não sai pasta (o job tenta de novo e, na
+                    // falha definitiva, devolve tudo). Os outros viram "não emitida" e entram na compensação.
+                    if ($nucleo) {
+                        throw new \RuntimeException('A certidão de inteiro teor não pôde entrar na pasta do kit (arquivo ou cópia sem o requerente).');
+                    }
+                    $dados['documentos'][$i] = self::naoEmitida($d);
 
-                continue;
-            }
-            // Sem a cópia limpa, o documento do cartório fica fora: nunca vai com o requerente.
-            $copia = app(DocumentoSemRequerente::class)->paraEntrega($caminho, $d['chave']);
-            if ($copia !== null) {
+                    continue;
+                }
                 $anexos[] = $copia;
-                $copias[] = [$copia, $caminho];
+                if ($copia !== $caminho) {
+                    $copias[] = [$copia, $caminho];
+                }
             }
+        } catch (\Throwable $e) {
+            foreach ($copias as [$copia, $original]) {
+                DocumentoSemRequerente::descartar($copia, $original);
+            }
+            throw $e;
         }
         $paginasAnexas = array_sum(array_map(fn ($c) => (int) (AnexosPdf::paginas($c) ?? 0), $anexos));
         try {
@@ -68,7 +86,7 @@ class MontarRelatorioEscritura
         $pedido->update([
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => null,
-            'achados' => ['documentos' => array_map(fn ($d) => array_diff_key($d, ['path' => 1]), $dados['documentos']), 'conferencia' => $dados['conferencia']],
+            'achados' => ['documentos' => array_map(fn ($d) => array_diff_key($d, ['path' => 1, 'alvo' => 1]), $dados['documentos']), 'conferencia' => $dados['conferencia']],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hashDoc'],
             'paginas' => AnexosPdf::contar($bytes) ?: null,
@@ -77,6 +95,11 @@ class MontarRelatorioEscritura
         ]);
         MedicaoRelatorio::registrar($pedido, $inicio, ['medicao' => ['solicitada' => false]]);
         app(RetencaoRelatorio::class)->registrar($pedido);
+        // Certidão do vendedor fora da pasta (não saiu, ou o arquivo sumiu) conta como bloco ausente.
+        $comp = (array) $pedido->fresh()->composicao;
+        $comp['sem_pdf'] = array_values(array_unique(array_map(fn ($d) => Documento::normalizar((string) $d['alvo']).'|'.$d['chave'],
+            array_filter($dados['documentos'], fn ($d) => ! $d['emitida'] && filled($d['alvo'] ?? null)))));
+        $pedido->update(['composicao' => $comp]);
         app(CoberturaRelatorio::class)->compensar($pedido);
 
         Log::info('relatorio: kit da escritura pronto', ['pedido' => $pedido->id]);
@@ -119,10 +142,11 @@ class MontarRelatorioEscritura
 
         $linhas = [];
         $dadosDoc = GerarRelatorioJob::dadosDosLotes($pedido->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO));
+        $this->dono = (int) $pedido->user_id;
         $inteiro = $this->linha('registradores_certidao', $rotulos['inteiro_teor'], 'Registro de Imóveis', null, $dadosDoc);
         // O inteiro teor validado na espera (`composicao.documento`) é o que vai na pasta.
         $inteiro['path'] = (string) data_get($comp, 'documento.path') ?: $inteiro['path'];
-        $inteiro['emitida'] = $inteiro['path'] !== null && $inteiro['path'] !== '';
+        $inteiro['emitida'] = AnexosPdf::caminho($inteiro['path'], $this->dono) !== null;
         $inteiro['resultado'] = $inteiro['emitida'] ? 'Com fé pública' : 'Não emitida';
         $linhas[] = $inteiro;
         if (! empty($opcoes['onus'])) {
@@ -138,7 +162,7 @@ class MontarRelatorioEscritura
             foreach ((array) ($p['fontes'] ?? []) as $uf => $chaves) {
                 foreach ((array) $chaves as $chave) {
                     [$documento, $orgao] = $this->rotuloEOrgao((string) $chave, (string) $uf);
-                    $linhas[] = $this->linha((string) $chave, $documento, $orgao, $nome, $dados);
+                    $linhas[] = $this->linha((string) $chave, $documento, $orgao, $nome, $dados) + ['alvo' => (string) $p['documento']];
                 }
             }
             $ufDom = strtoupper(trim((string) data_get($opcoes, 'vendedores.'.((int) ($p['indice'] ?? 0)).'.uf', '')));
@@ -174,13 +198,14 @@ class MontarRelatorioEscritura
                 default => 'Não consultada',
             };
 
-            return ['chave' => $chave, 'documento' => $documento, 'orgao' => $orgao, 'pessoa' => $pessoa, 'emissao' => $this->emissao($bloco),
+            return ['chave' => $chave, 'documento' => $documento, 'orgao' => $orgao, 'pessoa' => $pessoa, 'emissao' => self::emissao($bloco),
                 'resultado' => $resultado, 'emitida' => $respondeu, 'orientacao' => $respondeu ? null : 'Peça no tabelionato de protestos da cidade.', 'path' => null];
         }
         $path = $this->leitor->comprovante($dados, $chave);
-        $emitida = $path !== null && $respondeu;
+        // Emitida = respondeu E o PDF existe para entrar na pasta (arquivo excluído não conta).
+        $emitida = $path !== null && $respondeu && AnexosPdf::caminho($path, $this->dono) !== null;
 
-        return ['chave' => $chave, 'documento' => $documento, 'orgao' => $orgao, 'pessoa' => $pessoa, 'emissao' => $this->emissao($bloco),
+        return ['chave' => $chave, 'documento' => $documento, 'orgao' => $orgao, 'pessoa' => $pessoa, 'emissao' => self::emissao($bloco),
             'resultado' => ! $emitida ? 'Não emitida' : match ($situacao) {
                 LeitorResultados::NEGATIVA => 'Negativa',
                 LeitorResultados::POSITIVA => 'Positiva',
@@ -203,14 +228,34 @@ class MontarRelatorioEscritura
         };
     }
 
-    private function emissao(array $bloco): ?string
+    /** A data como a capa mostra: dd/mm/aaaa no fuso de São Paulo; formato que não é data passa como veio. */
+    private static function emissao(array $bloco): ?string
     {
         foreach (['data_emissao', 'emitida_em', 'data_consulta'] as $campo) {
-            if (filled($bloco[$campo] ?? null)) {
-                return (string) $bloco[$campo];
+            if (! filled($bloco[$campo] ?? null)) {
+                continue;
             }
+            $valor = trim((string) $bloco[$campo]);
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $valor)) {
+                return \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $valor)->format('d/m/Y');
+            }
+            if (preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/', $valor)) {
+                try {
+                    return \Carbon\CarbonImmutable::parse($valor)->timezone('America/Sao_Paulo')->format('d/m/Y');
+                } catch (\Throwable) {
+                    return $valor;
+                }
+            }
+
+            return $valor;
         }
 
         return null;
+    }
+
+    /** @param  array<string, mixed>  $d */
+    private static function naoEmitida(array $d): array
+    {
+        return array_replace($d, ['emitida' => false, 'resultado' => 'Não emitida', 'path' => null, 'orientacao' => "Peça em {$d['orgao']}."]);
     }
 }

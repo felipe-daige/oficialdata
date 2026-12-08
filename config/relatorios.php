@@ -100,6 +100,10 @@ return [
         // pedido espera até este teto antes de ir para a conferência.
         'escritura' => [
             'timeout_documento_horas' => (int) env('RELATORIOS_IMOVEL_ESCRITURA_TIMEOUT_HORAS', 72),
+            // Ônus no kit: desligado até existir devolução do emolumento do ônus por ato (ônus recusado
+            // sem pagar, custo pago fora do teto da compensação e conferência). Sem esta chave, o kit
+            // passaria a vender o ônus sozinho no dia em que o catálogo o liberasse.
+            'onus' => false,
         ],
         'vendedores_extra_max' => 3,
         'donos_anteriores_anos' => 5,
