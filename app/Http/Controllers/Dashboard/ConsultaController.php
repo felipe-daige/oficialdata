@@ -2263,6 +2263,10 @@ class ConsultaController extends Controller
             'pix_primeira_consulta_reais' => $estimado ? null : $this->pricingCatalogService->valorPixPrimeiraConsulta(
                 $user, (float) $custoTotal, (float) $this->saldoService->getBalance($user)
             ),
+            // Sem saldo a tela ainda mostra o preço e quanto falta (Luan, 08/12/2026: "não exibe o
+            // valor"). Recarga mínima e quem pode recarregar: só o dono põe saldo na conta.
+            'recarga_minima_reais' => $this->pricingCatalogService->getMinimumDeposit(),
+            'pode_recarregar' => $user->accountOwner()->id === $user->id,
             // Seleção sem custo passa pelo cap de gratuitas, não pelo saldo — devolvido aqui pra
             // a tela avisar ANTES do submit, em vez de o usuário levar 402 ao executar.
             'cap_gratuito' => $custoTotal <= 0 && $abatimentoPreconsultas <= 0
