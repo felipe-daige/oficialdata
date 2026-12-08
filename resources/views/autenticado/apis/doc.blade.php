@@ -230,13 +230,7 @@
                     @endforeach
                 </div>
                 @if ($preco['volume'] !== null)
-                    <div class="epd-volume" data-preco-volume>
-                        <h3 class="epd-h3" id="volume">{{ $preco['volume']['titulo'] }}</h3>
-                        @if ($preco['volume']['conta'] !== null)
-                            <p class="epd-volume__conta" data-preco-volume-conta><b>{{ $preco['volume']['conta'] }}</b></p>
-                        @endif
-                        <p class="epd-nota">{{ $preco['volume']['regra'] }} <a href="{{ $preco['volume']['link'] }}" target="_blank" rel="noopener">Como funciona o desconto por volume</a></p>
-                    </div>
+                    @include('autenticado.apis.partials.doc-volume', ['volume' => $preco['volume']])
                 @endif
 
                 @if ($preco['lista'] !== [])
