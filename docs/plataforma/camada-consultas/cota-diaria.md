@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-12-08
 owner: Felipe / Claude
 tags: [consultas, planos, cota, franquia, preco, cartorio]
@@ -10,7 +10,8 @@ tags: [consultas, planos, cota, franquia, preco, cartorio]
 Decisão do Felipe em 08/12/2026: a escada troca a cota mensal de fontes "ordinárias" por uma cota de
 consultas **por dia**, com excedente fixo. Tudo atrás da flag `planos.cota_diaria.ativa`
 (env `PLANOS_COTA_DIARIA`, padrão `false`): desligada, a escada mensal de 14/10/2026 segue intacta,
-inclusive os textos.
+inclusive os textos. **Ligada em produção em 08/12/2026.** A suíte trava a flag desligada
+(`phpunit.xml`); teste que a quer liga por `config()`.
 
 ## Grade
 
@@ -63,11 +64,12 @@ por dia. Planos Investigação: fora desta rodada.
 4. Conferir `/precos`, a home e `/app/planos` em claro e escuro.
 
 Assinante do Comercial a R$ 899 continua pagando o que contratou até alguém migrar a assinatura no
-Asaas; o seeder muda o preço da tabela, não a cobrança recorrente.
+Asaas; o seeder muda o preço da tabela, não a cobrança recorrente. Na virada (08/12/2026) não havia
+nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do Asaas.
 
 ## Pendências
 
-- [ ] Ligar a flag (Felipe).
+- [x] Ligar a flag (08/12/2026, pedido do Felipe).
 - [ ] Seção Brasil Salomão da proposta em PDF: a comparação "Escritório Especial 150 por mês x
       Escritório" perde sentido com 75 por dia.
 - [ ] Empresarial (480 por mês) e Parceiro (480 por mês, R$ 699) ficam abaixo do Comercial de
@@ -76,4 +78,6 @@ Asaas; o seeder muda o preço da tabela, não a cobrança recorrente.
 
 ## Log
 
-- 08/12/2026: implementado atrás da flag (PR `claude/planos-cota-diaria`), desligado.
+- 08/12/2026: implementado atrás da flag (PR #295), desligado.
+- 08/12/2026: merge, deploy e flag ligada; seeder gravou 10/25/75/175 e o Comercial a R$ 599.
+  Vigia `planos:vigiar-cota-diaria` agendado às 23:50. Backup do `.env` e dos planos em `/root`.

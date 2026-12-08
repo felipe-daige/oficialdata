@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 08/12/2026 — [Cota diária de consultas](plataforma/camada-consultas/cota-diaria.md) nos planos da escada, atrás da flag `PLANOS_COTA_DIARIA` (ligar é do Felipe).
+- [x] 08/12/2026 — [Cota diária de consultas](plataforma/camada-consultas/cota-diaria.md) nos planos da escada, ligada em produção em 08/12/2026.
 
 - [x] 07/12/2026 — [Analytics do admin](produtos/admin/README.md) com receita e lucro bruto do dia por origem.
 - [x] 07/12/2026 — [Relatórios da Ficha](produtos/ficha-do-imovel.md) priorizam o acompanhamento para contas com pedidos.
