@@ -47,3 +47,41 @@ it('monta o taxes da nota a partir do config', function () {
         ->and(config('nfse.servico.codigo'))->toBe('01.05.01')
         ->and(config('nfse.servico.codigo_federal'))->toBe('010501');
 });
+
+it('avisa filial baixada e sugere a matriz', function () {
+    Http::fake(['minhareceita.org/36153963000253' => Http::response([
+        'razao_social' => 'PROGNUM INFORMATICA LTDA',
+        'descricao_situacao_cadastral' => 'BAIXADA',
+        'logradouro' => 'VICTOR CIVITA',
+        'numero' => '66',
+        'bairro' => 'BARRA DA TIJUCA',
+        'cep' => '22775040',
+        'municipio' => 'RIO DE JANEIRO',
+        'uf' => 'RJ',
+    ])]);
+
+    $r = app(ConferenciaTomador::class)->conferir('36.153.963/0002-53');
+
+    expect($r['tipo'])->toBe('cnpj')
+        ->and($r['valido'])->toBeTrue()
+        ->and($r['ativa'])->toBeFalse()
+        ->and($r['razao_social'])->toBe('PROGNUM INFORMATICA LTDA')
+        ->and($r['matriz_sugerida'])->toBe('36153963000172')
+        ->and($r['aviso'])->toContain('baixad');
+});
+
+it('aceita CPF sem consultar a Receita', function () {
+    Http::fake();
+
+    $r = app(ConferenciaTomador::class)->conferir('52998224725');
+
+    expect($r['tipo'])->toBe('cpf')->and($r['valido'])->toBeTrue();
+    Http::assertNothingSent();
+});
+
+it('recusa documento inválido', function () {
+    Http::fake();
+
+    expect(app(ConferenciaTomador::class)->conferir('11111111111111')['valido'])->toBeFalse();
+    Http::assertNothingSent();
+});
