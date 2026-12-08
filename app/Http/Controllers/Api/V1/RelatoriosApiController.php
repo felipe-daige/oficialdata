@@ -103,6 +103,7 @@ class RelatoriosApiController extends Controller
             'cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
             'precos_por_uf' => $bens->precosPorUf($this->conta()->owner),
             'escritura_ufs' => $imovel->mapaEscritura(),
+            'vigia_ufs' => $imovel->mapaVigia(),
         ]], $request);
     }
 
@@ -126,6 +127,8 @@ class RelatoriosApiController extends Controller
                 && data_get($p->composicao, 'fiador.reconciliado_em') === null,
             'fiador_documento_tardio' => data_get($p->composicao, 'fiador.reconciliacao') === 'documento_entregue',
             'documento_url' => $p->pronto() ? "/v1/relatorios/{$p->id}/documento" : null,
+            // Vigia até a escritura: a agenda e os avisos em todo status (o vigia fica `vigiando` por semanas).
+            'vigia' => data_get($p->composicao, 'opcoes.modo') === 'vigia' ? self::vigia($p) : null,
             'documento_expira_em' => data_get($p->composicao, 'retencao.expira_em'),
             // O que o PDF concluiu, para o parceiro mostrar sem abrir o PDF. Os motivos podem citar
             // pelo nome as pessoas que o próprio parceiro informou.
@@ -147,6 +150,25 @@ class RelatoriosApiController extends Controller
                     ? array_values(array_map(fn ($d) => array_diff_key((array) $d, ['path' => true]), (array) data_get($p->achados, 'documentos', []))) : null,
                 'paginas' => $p->paginas,
             ], fn ($v) => $v !== null) : null,
+        ];
+    }
+
+    /** O vigia sem a base nem os vistos (que guardam número de processo por vendedor): só agenda, rodadas e avisos. */
+    private static function vigia(RelatorioPedido $p): array
+    {
+        $v = (array) data_get($p->composicao, 'vigia', []);
+
+        return [
+            'escritura_em' => $v['escritura_em'] ?? data_get($p->composicao, 'opcoes.escritura_em'),
+            'vespera_em' => $v['vespera_em'] ?? null,
+            'proxima_rodada' => $v['proxima_rodada'] ?? null,
+            'matricula_vespera' => (bool) data_get($p->composicao, 'opcoes.matricula_vespera', false),
+            'matricula_vespera_situacao' => data_get($v, 'matricula.situacao'),
+            'encerrado_em' => $v['encerrado_em'] ?? null,
+            'rodadas' => array_map(fn (array $r) => ['data' => $r['data'] ?? null, 'situacao' => $r['situacao'] ?? null,
+                'nao_conferidas' => array_values((array) ($r['nao_conferidas'] ?? []))], array_values((array) ($v['rodadas'] ?? []))),
+            'alertas' => array_map(fn (array $a) => ['id' => $a['id'] ?? null, 'tipo' => $a['tipo'] ?? null, 'vendedor' => $a['vendedor'] ?? null,
+                'texto' => $a['texto'] ?? null, 'data' => $a['data'] ?? null], array_values((array) ($v['alertas'] ?? []))),
         ];
     }
 
@@ -228,6 +250,10 @@ class RelatoriosApiController extends Controller
             'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
             'iptu_prefeitura' => ['nullable', 'string', 'max:60'],
             'iptu_inscricao' => ['nullable', 'string', 'max:40'],
+            // Vigia até a escritura: a data (AAAA-MM-DD, janela conferida no domínio) e o celular do aviso.
+            'escritura_em' => ['required_if:modo,vigia', 'nullable', 'date_format:Y-m-d'],
+            'aviso' => ['nullable', 'array'],
+            'aviso.telefone' => ['nullable', 'string', 'max:20'],
         ]));
     }
 }

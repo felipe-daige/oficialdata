@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-08
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -93,6 +93,35 @@ Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura
 - Prazo: o inteiro teor leva horas úteis; enquanto está em emissão o kit espera, até 72 h
   (`relatorios.imovel.escritura.timeout_documento_horas`). Depois, como no R2: cartório pago fica em
   conferência (`em_conferencia`); recusa sem pagamento falha e devolve tudo.
+
+## Vigia até a escritura (08/12/2026)
+
+`modo=vigia` no relatório do imóvel: acompanha o vendedor até a data da escritura. R$ 49
+(`relatorios.imovel.precos.vigia`) + R$ 19 por vendedor extra (`vigia_vendedor_extra`, até 4) + a matrícula
+cotada duas vezes (início e véspera), só o cartório. Desenho: `ComposicaoImovel::vendedorVigia`,
+`AgendaVigia`, `VigiaImovel`, `MontarRelatorioVigia`.
+
+- Pedido: `escritura_em` (AAAA-MM-DD, obrigatório no vigia; de hoje + 3 a hoje + 60 dias em São Paulo,
+  senão `422` "A data da escritura precisa estar entre ...") e `aviso.telefone` opcional (WhatsApp do
+  número da OficialData; inválido vira nulo). UF apagada: `422` "Ainda não vigiamos imóveis neste estado.".
+  `vigia_ufs` em `opcoes`: por UF, `acesa` (matrícula, processos do TJ por documento e protestos).
+- Início: matrícula lida pela IA e a primeira consulta do vendedor (processos do TJ da UF do imóvel e da
+  Justiça Federal da região, protestos) viram a base; o pedido fica `status: vigiando`, etapa `vigia`.
+- Rodada semanal (`relatorios:vigiar`, de hora em hora): processo (número CNJ) ou protesto que não estava
+  em nenhuma consulta anterior vira aviso, com WhatsApp na hora quando há telefone. Fonte que não responde
+  sai em `nao_conferidas`, nunca como "nada novo", e a rodada repete no dia seguinte (até 2 vezes). Rodada
+  a menos de 3 dias da véspera é pulada.
+- Véspera (último dia útil antes da escritura, 7h de São Paulo): rodada final e matrícula de novo,
+  comparada pelos atos (ato novo vira aviso). O cartório recusa a mesma matrícula por 7 dias
+  (`consultas.registradores.janela_bloqueio_dias`): sem essa folga a matrícula da véspera não é pedida nem
+  cobrada. Bloqueada por outro pedido vigente, não entregue sem pagamento, ou mais barata no dia: o
+  emolumento (ou a diferença) volta, com motivo `cartorio_reembolso_vigia_*` (sai em `devolvido_cartorio`).
+- `GET /v1/relatorios/{protocolo}` traz `vigia` em todo status: `escritura_em`, `vespera_em`,
+  `proxima_rodada`, `matricula_vespera`, `matricula_vespera_situacao`, `encerrado_em`,
+  `rodadas[]{data, situacao, nao_conferidas}` e `alertas[]{id, tipo, vendedor, texto, data}`, sem CPF/CNPJ.
+  Pronto: o PDF final (linha do tempo, avisos, matrícula juntada sem o requerente).
+- Suporte: `php artisan relatorios:vigia {pedido} --cancelar` (antes da véspera: devolve a matrícula da
+  véspera e entrega o PDF do que houve) e `--escritura=AAAA-MM-DD` (até 60 dias do início).
 
 ## Documentos do ONR (03/12/2026)
 
@@ -193,6 +222,7 @@ do rol da cidade, até 30).
 
 ## Log
 
+- 2026-12-08: vigia até a escritura (`modo=vigia`, `escritura_em`, `aviso.telefone`, `vigia_ufs`, bloco `vigia` no status). Portão da Ficha `FICHA_VIGIA=admin`; nenhum pedido real ainda.
 - 2026-12-07: kit da escritura (`modo=escritura`, `vendedores[].uf`, `escritura_ufs` em `opcoes`,
   `resultado.documentos`). Nenhum pedido real ainda: o primeiro pago é do Felipe.
 - 2026-12-07: `certidao-iptu` nos documentos, para a Ficha vender a certidão de IPTU avulsa a R$ 7,90.
