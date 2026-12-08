@@ -2483,3 +2483,7 @@ Produção precisa, no atendente 3018: `RPA_RELOGIN_AUTOMATICO=1`, `TWOCAPTCHA_K
 `RPA_SEFAZ_SP_RELOGIN_MODULO` e `RPA_SEFAZ_SP_CDP_MODULO` (caminhos em `ferramentas/` da release).
 Sem qualquer uma o serviço continua esperando o humano. Abrir para clientes = gate
 `cnd_estadual_direta_sp` + `RPA_SEFAZ_SP_BASE_URL`, depois de uma emissão real pelo caminho novo.
+
+Emissão real pelo caminho novo em 08/12/2026, 10h22: relogin automático e negativa em 77 s. O PDF
+mudou o formato da data para dia/mês; `CertidaoSpDocumento` aceita dia/mês ou mês/dia, desde que o
+instante case com o `dataEmissao` do link ([smokes](smokes.md)).

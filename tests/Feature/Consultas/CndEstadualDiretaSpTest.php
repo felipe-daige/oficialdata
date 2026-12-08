@@ -45,7 +45,7 @@ it('sem contexto pareado nunca deduz formato ou validade do original', function 
     $texto = file_get_contents(base_path('tests/Fixtures/SefazSp/negativa-original.txt'));
     foreach ([[], ['documento_base_origem' => '63112970'],
         [...contextoSpReal(), 'documento_base_origem' => '19131243'],
-        [...contextoSpReal(), 'data_emissao_origem' => '11/02/2026 01:24:10'],
+        [...contextoSpReal(), 'data_emissao_origem' => '12/02/2026 01:24:10'],
         [...contextoSpReal(), 'data_emissao_origem' => '31/02/2026 01:24:10'],
         [...contextoSpReal(), 'data_emissao_origem' => '02/11/2026 01:24:11']] as $contexto) {
         expect(CertidaoSpDocumento::deTexto($texto, '63112970000107', $contexto))->toBeNull();
@@ -56,7 +56,7 @@ it('recusa positiva outro alvo escopo incompleto e prazo ou data modificados', f
     $t = file_get_contents(base_path('tests/Fixtures/SefazSp/negativa-original.txt'));
     foreach ([str_replace('CERTIDÃO NEGATIVA', 'CERTIDÃO POSITIVA', $t),
         str_replace('63.112.970', '19.131.243', $t), str_replace('(PGE)', '(OUTRO)', $t),
-        str_replace('90 dias', '180 dias', $t), str_replace('11/02/2026', '02/11/2026', $t),
+        str_replace('90 dias', '180 dias', $t), str_replace('11/02/2026', '11/03/2026', $t),
         str_replace('não constam pendências', 'constam pendências', $t), 'Em processamento'] as $texto) {
         expect(CertidaoSpDocumento::deTexto($texto, '63112970000107', contextoSpReal()))->toBeNull();
     }
@@ -225,4 +225,31 @@ it('job grava a positiva de SP no lote sem pendência', function () {
     $dados = \App\Models\ConsultaResultado::where('consulta_lote_id', $lote)->firstOrFail()->resultado_dados;
     expect($dados['cnd_estadual']['status'])->toBe('Positiva')
         ->and(\App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
+});
+
+it('PDF de 12/2026 com data em dia/mês igual ao link vira negativa conferida', function () {
+    $pdf = file_get_contents(base_path('tests/Fixtures/SefazSp/negativa-2026-12-08.pdf'));
+    $sha = hash('sha256', $pdf);
+    expect($sha)->toBe('e32298e139f9bacbac78ac90f2e86103685780975c1cd653a0383aff2759a6a2');
+    $contexto = ['documento_base_origem' => '63112970', 'data_emissao_origem' => '08/12/2026 10:23:23'];
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response($contexto + [
+        'estado' => 'SUCESSO', 'origem_respondeu' => true, 'pdf_base64' => base64_encode($pdf), 'sha256' => $sha,
+    ])]);
+    $r = app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => '63112970000107']);
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['certidao_codigo'])->toBe('2509446744984')
+        ->and($r->raw['data_emissao'])->toBe('2026-12-08')
+        ->and($r->raw['data_validade'])->toBe('2027-03-08')
+        ->and($r->raw['data_pdf_formato'])->toBe('d/m/Y H:i:s')
+        ->and($r->raw['observacao_origem'])->not->toContain('mês/dia');
+    $bloco = (new CndEstadualDiretaSpFonte)->normalizar($r->raw)['cnd_estadual'];
+    expect($bloco['status'])->toBe('Negativa')->and($bloco['data_validade'])->toBe('2027-03-08');
+});
+
+it('PDF de 12/2026 não casa com link de outro instante nem com a leitura mês/dia', function () {
+    $texto = file_get_contents(base_path('tests/Fixtures/SefazSp/negativa-2026-12-08.txt'));
+    foreach (['08/12/2026 10:23:24', '09/12/2026 10:23:23', '08/11/2026 10:23:23'] as $origem) {
+        expect(CertidaoSpDocumento::deTexto($texto, '63112970000107',
+            ['documento_base_origem' => '63112970', 'data_emissao_origem' => $origem]))->toBeNull();
+    }
 });
