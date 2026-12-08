@@ -1677,3 +1677,19 @@ Depois do deploy do PR #251, conta 1, token temporário com escopo único `consu
 dados do título: O Campo DDD do Telefone é de preenchimento obrigatório. O Campo Telefone é de preenchimento obrigatório." A página 1 voltou
 sem criar rascunho (tela guardada em `rpa/ridigital/ep/`). O cadastro da conta tem telefone (`txtDDDTel`/`txtTelefone`, lido só para conferir),
 mas a página 1 não o puxa. PDF de teste apagado, saldo da conta 1 igual, nenhum lote: **R$ 0** (só o captcha da página 1).
+
+## 2026-12-07 e 08: e-Protocolo pela API, 3ª e 4ª provas do orçamento, R$ 0
+
+Mesmo roteiro das anteriores (conta 1, token de escopo único revogado ao fim, PDF "TESTE TECNICO - NAO PROTOCOLAR" apagado, 1º RI de
+Florianópolis/SC, exame e cálculo, instrumento particular).
+
+- **3ª (07/12, pedido 194, imagem onr-l):** página 1 passou com o telefone. No "Prosseguir" o ONR alertou "saldo insuficiente! É necessário
+  comprar mais R$ 47,28 de créditos" (créditos R$ 17,86) e voltou à listagem, sem rascunho. O e-Protocolo exige créditos que cubram a
+  prenotação ANTES da página 2.
+- **4ª (08/12, pedido 195, créditos R$ 317,86):** passou da página 1 e abriu a página 2 (`frm_cadastro_contrato_upload.aspx?idc=17090413`),
+  o que cria um rascunho no ONR, sem custo e fora da listagem. O robô parou ali com `LAYOUT_DESCONHECIDO` (formato do envio e dois botões
+  de avançar diferentes do suposto); tela guardada em `rpa/ridigital/ep/`. Nenhum título foi enviado, nada debitado, saldo da conta 1 igual.
+- **5ª (08/12, pedido 196, imagem onr-m):** o título de teste subiu ao rascunho do ONR (id numérico devolvido por `Uploadify.aspx`); o
+  clique de mouse no "Avançar" escondido falhou antes de sair da página 2. Nada enviado ao cartório, nada debitado.
+- **6ª (08/12, pedido 197, imagem onr-n):** título registrado no rascunho (grade com "1 item novo"); o robô esperava a confirmação e
+  encontrou a página 2 de novo, com um "Prosseguir" visível. Parou ali. Nada enviado ao cartório, nada debitado.

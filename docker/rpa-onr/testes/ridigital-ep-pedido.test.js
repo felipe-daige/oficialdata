@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { acharEnvioEP, executarPedidoEP, lerConfirmacaoEP, lerProtocoloEP, prepararEP, validarAlvoEP, URL_CADASTRO_ONR, telefoneDaConta } from '../src/onr/ridigital/ep-pedido.js';
+import { acharEnvioEP, botaoAvancarEP, executarPedidoEP, prosseguirComAnexoEP, lerConfirmacaoEP, lerProtocoloEP, prepararEP, validarAlvoEP, URL_CADASTRO_ONR, telefoneDaConta } from '../src/onr/ridigital/ep-pedido.js';
 
 const CHAVE = '00000000-0000-4000-8000-0000000000e1';
 const ANEXO = { arquivo: 'anexos-onr/7/0b6f2c1e-4c3a-4f7e-9a2b-1c2d3e4f5a6b.pdf', sha256: 'a'.repeat(64) };
@@ -37,6 +37,69 @@ test('página 2: acha o script de envio e o campo que recebe o id na configuraç
   assert.equal(acharEnvioEP('<p>sem envio</p>'), null);
 });
 
+// 08/12/2026: a página 2 REAL, vista pela 1ª vez na 4ª prova R$ 0 (pedido 195). O id do arquivo entra com `+=` (o campo junta
+// vários anexos separados por vírgula) e a tela tem DOIS "avançar": o submit do formulário e o "Prosseguir" do modal de boleto.
+const PAGINA2_REAL = `<script>
+        $('#file_upload').uploadifive({
+            'uploadScript': '../FlashUpload/Uploadify.aspx',
+            'fileType': tiposPermitidos,
+            'onUploadComplete': function (file, data) {
+
+                if (data.search("erro=") > -1) {
+                    $("#file_upload").uploadifive('cancel', '*');
+                    alert('Não foi possível importar o arquivo, tente novamente. Caso o problema persista, entre em contato com o ONR.');
+                    document.getElementById("hidIDAnexo").value = "0";
+                    return false;
+                }
+
+                for (var i = 0; i < arrayFiles.length; i++) {
+                    if (file.name == arrayFiles[i].name) {
+                        arrayFiles[i].idAnexo = data;
+                    }
+                }
+
+                if (document.getElementById("hidIDAnexo").value !== '') {
+                    document.getElementById("hidIDAnexo").value += ',';
+                }
+
+                document.getElementById("hidIDAnexo").value += data;
+            },
+        });
+        var modelo = "<input type='submit' value='submit' />";
+</script>
+<div id="divBoleto"><input type="button" name="prosseguirBoleto" value="   Prosseguir   " id="prosseguirBoleto" class="button_generic_form"></div>
+<input name="hidIDAnexo" type="hidden" id="hidIDAnexo">
+<input type="submit" name="btnCancelar" value=" Cancelar " onclick="return confirm('Tem certeza?');" id="btnCancelar" class="button_generic_form">
+<span id="spConfirmar" style="display: none;"><input type="submit" name="btnConfirmar" value=" Avançar " id="btnConfirmar" class="button_generic_form"></span>`;
+
+// 08/12/2026 (6ª prova): o "Avançar" escondido é o postback que REGISTRA o anexo. A página 2 volta com a grade e um "Prosseguir"
+// visível, que é o que leva à confirmação.
+const PAGINA2_COM_ANEXO = `<script>var modelo = "<input type='submit' value='submit' />";</script>
+<div id="pnlGrid"><table id="Grid"><tr class="titulo"><td>Descrição</td><td>Assinatura ICP-Brasil</td><td>Extrato</td><td>Excluir</td></tr>
+<tr class="clsLinhaListPedidos1"><td>titulo</td><td>NÃO</td><td></td><td><input type="image" name="Grid:_ctl2:btnExcluir" id="Grid__ctl2_btnExcluir" src="../images/excluir.gif"></td></tr></table>
+<span id="lblTotalArquivos">1 item novo</span></div>
+<div id="divBoleto"><input type="button" name="prosseguirBoleto" value="   Prosseguir   " id="prosseguirBoleto" class="button_generic_form"></div>
+<input type="submit" name="btnCancelar" value=" Cancelar " onclick="return confirm('Tem certeza?');" id="btnCancelar" class="botaoOutlined">
+<input type="submit" name="btnProsseguir" value="  Prosseguir  " id="btnProsseguir" class="button_generic_form">
+<span id="spConfirmar" style="display: none;"><input type="submit" name="btnConfirmar" value=" Avançar " id="btnConfirmar" class="button_generic_form"></span>`;
+
+test('página 2 com o anexo registrado: segue pelo "Prosseguir" do formulário; sem item na grade, nulo', () => {
+  assert.equal(prosseguirComAnexoEP(PAGINA2_COM_ANEXO), 'btnProsseguir');
+  assert.equal(prosseguirComAnexoEP(PAGINA2_COM_ANEXO.replace('1 item novo', '')), null);
+  assert.equal(prosseguirComAnexoEP(PAGINA2_REAL), null);
+});
+
+test('página 2 real: acha o envio com `+=` e o campo certo, não o "= 0" do caminho de erro', () => {
+  assert.deepEqual(acharEnvioEP(PAGINA2_REAL), { script: '../FlashUpload/Uploadify.aspx', campo: 'hidIDAnexo' });
+});
+
+test('página 2 real: avança pelo submit do formulário, não pelo "Prosseguir" do boleto; ambíguo devolve nulo', () => {
+  assert.equal(botaoAvancarEP(PAGINA2_REAL), 'btnConfirmar');
+  assert.equal(botaoAvancarEP('<input type="button" id="b1" value="Prosseguir">'), 'b1');
+  assert.equal(botaoAvancarEP('<input type="submit" id="a" value="Avançar"><input type="submit" id="b" value="Prosseguir">'), null);
+  assert.equal(botaoAvancarEP('<p>nada</p>'), null);
+});
+
 test('confirmação: maior valor em R$ e o botão de concluir; sem botão ou sem valor, para', () => {
   const html = `<h2>Confirmação</h2><p>Valor da prenotação: R$ 45,30</p><p>Taxa: R$ 1,20</p>
     <input type="submit" id="btnVoltar" value="Voltar" /><input type="submit" id="btnConcluir" value="Concluir Pedido" />`;
@@ -50,16 +113,18 @@ test('protocolo só quando inequívoco', () => {
   assert.equal(lerProtocoloEP('<p>Protocolo Eletrônico de Título</p>'), null);
 });
 
-function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], cartorios = [['1861', '01º'], ['1862', '02º']], aceita = true, telefoneApagado = false } = {}) {
+function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], cartorios = [['1861', '01º'], ['1862', '02º']], aceita = true, telefoneApagado = false,
+  dialogo = null } = {}) {
   const telas = [
-    `<script>$('#file_upload').uploadifive({ 'uploadScript': '../FlashUpload/X.aspx', 'onUploadComplete': function (file, data) { document.getElementById('hidIDAnexo').value = data; } });</script>`,
+    PAGINA2_REAL,
+    PAGINA2_COM_ANEXO,
     '<h2>Confirmação</h2><p>Prenotação R$ 45,30</p><input type="submit" id="btnConcluir" value="Concluir" />',
   ];
-  const chamadas = { click: [], valores: null };
+  const chamadas = { click: [], cliqueScript: [], valores: null };
   let url = 'about:blank';
   return {
     chamadas,
-    on: () => {}, off: () => {},
+    on: (_ev, fn) => { chamadas.aoDialogo = fn; }, off: () => {},
     goto: async (u) => { url = u; },
     url: () => url,
     waitForNavigation: async () => { url = 'https://ridigital.org.br/eProtocolo/proxima.aspx'; return null; },
@@ -70,13 +135,18 @@ function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], c
         chamadas.fone = arg;
         return telefoneApagado ? { ddd: '', numero: '' } : { ddd: arg.ddd, numero: arg.numero };
       }
+      // Clique por script no botão escondido, como o próprio site faz depois do envio.
+      if (arg && typeof arg === 'object' && 'botao' in arg) { chamadas.cliqueScript.push(arg.botao); return true; }
       if (arg && typeof arg === 'object' && !Array.isArray(arg) && 'cartorio' in arg) {
         chamadas.valores = arg;
         return { faltou: [], outorgantes: arg.outorgantes.map((p) => `CPF;${p.documento};${p.nome};|`).join(''), outorgados: aceita ? arg.outorgados.map(() => 'x|').join('') : '' };
       }
       return undefined;
     },
-    click: async (sel) => { chamadas.click.push(sel); },
+    click: async (sel) => {
+      chamadas.click.push(sel);
+      if (dialogo && sel === '#bt_prosseguir') { url = 'https://ridigital.org.br/eProtocolo/listagem_contratos.aspx'; await chamadas.aoDialogo?.({ message: () => dialogo, dismiss: async () => {} }); }
+    },
     content: async () => telas.shift() ?? '<p>?</p>',
   };
 }
@@ -90,12 +160,27 @@ test('preparo: página 1 preenchida pelo catálogo, título enviado e parada na 
   assert.equal(r.botao, 'btnConcluir');
   assert.equal(p.chamadas.valores.cartorio, '1861');
   assert.equal(p.chamadas.valores.tabeliao.ufId, '24');
-  assert.deepEqual(envios[0].envio, { script: '../FlashUpload/X.aspx', campo: 'hidIDAnexo' });
-  assert.deepEqual(p.chamadas.click, ['#bt_prosseguir', '#btnProsseguir2']);
+  assert.deepEqual(envios[0].envio, { script: '../FlashUpload/Uploadify.aspx', campo: 'hidIDAnexo' });
+  // 08/12/2026 (5ª prova): o "Avançar" mora num <span style="display: none"> e o clique de mouse falha ("Node is either not clickable");
+  // o site o aciona por script (`$("#btnConfirmar").trigger("click")`), e o robô faz o mesmo.
+  assert.deepEqual(p.chamadas.click, ['#bt_prosseguir', '#btnProsseguir']);
+  assert.deepEqual(p.chamadas.cliqueScript, ['btnConfirmar']);
   assert.equal((await prepararEP(paginaEP(), alvo({ municipio: 'Lages' }))).estado, 'CIDADE_INDISPONIVEL');
   assert.equal((await prepararEP(paginaEP(), alvo({ cartorio: 7 }))).estado, 'CARTORIO_INDISPONIVEL');
   assert.equal((await prepararEP(paginaEP({ aceita: false }), escritura())).estado, 'DADOS_RECUSADOS');
   assert.equal((await prepararEP(paginaEP(), alvo({ captcha_token: '' }))).estado, 'PEDIDO_INVALIDO');
+});
+
+// 07/12/2026: sem créditos que cubram a prenotação, o ONR avisa no "Prosseguir" da página 1 e volta para a listagem.
+test('preparo: saldo insuficiente no ONR vira falha nomeada, antes de qualquer envio de título', async () => {
+  const p = paginaEP({ dialogo: 'Não foi possível continuar, saldo insuficiente! É necessário comprar mais R$ 47,28 de créditos para prosseguir!' });
+  const envios = [];
+  await assert.rejects(prepararEP(p, escritura(), { enviar: async () => { envios.push(1); return '1'; } }), (e) => {
+    assert.match(e.message, /^SALDO_INSUFICIENTE: .*R\$ 47,28/);
+    assert.equal(e.recuperavel, false);
+    return true;
+  });
+  assert.equal(envios.length, 0);
 });
 
 function deps(mais = {}) {
