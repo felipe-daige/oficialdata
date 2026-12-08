@@ -506,8 +506,10 @@ final class PaginaEndpointApi
             return null;
         }
         $cartorio = $par['contador'] === 'cartorio';
-        $regra = 'Só o que passa de cada faixa fica mais barato. A contagem soma toda a sua conta, na plataforma e na API'
-            .($cartorio ? ', com todos os produtos de cartório' : '').', e recomeça no dia 1º, horário de Brasília.'
+        // O contador do cartório soma tela e API; o das demais consultas (`volume_api`) só o canal API.
+        $regra = 'Só o que passa de cada faixa fica mais barato. A contagem soma toda a sua conta, '
+            .($cartorio ? 'na plataforma e na API, com todos os produtos de cartório' : 'só as chamadas pela API')
+            .', e recomeça no dia 1º, horário de Brasília.'
             .($cartorio ? ' Emolumento do cartório à parte.' : '');
 
         $linha = null;

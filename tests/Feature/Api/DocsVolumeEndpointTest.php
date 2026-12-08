@@ -38,6 +38,15 @@ it('a página de uma consulta de R$ 0,66 mostra a escada dela e não diz revenda
         ->not->toContain('revenda')->not->toContain('Assinante');
 });
 
+it('a regra diz onde cada contador conta: cartório soma a tela, as consultas só a API', function () {
+    $cartorio = $this->get('https://api.oficialdata.com.br/docs/visualizacao-matricula')->assertOk()->getContent();
+    $consulta = $this->get('https://api.oficialdata.com.br/docs/certidao-tjmg-civel')->assertOk()->getContent();
+
+    expect($cartorio)->toContain('na plataforma e na API');
+    expect($consulta)->toContain('só as chamadas pela API')
+        ->not->toContain('na plataforma e na API');
+});
+
 it('o índice da documentação não fala mais em assinante', function () {
     $html = $this->get('https://api.oficialdata.com.br/docs')->assertOk()->getContent();
 
