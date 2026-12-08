@@ -109,7 +109,7 @@ class ComparativoEconomia
     {
         $caps = (array) $plano->capabilities;
         $restante = [
-            EixoFranquia::CONSULTAS => (int) ($caps['consultas_inclusas_mes'] ?? 0),
+            EixoFranquia::CONSULTAS => \App\Support\Planos\EscadaPlanos::cotaMensalEquivalente($caps),
             EixoFranquia::CERTIDOES => (int) ($caps['certidoes_inclusas_mes'] ?? 0),
             EixoFranquia::PROTESTO_DIVIDA => (int) ($caps['protesto_divida_inclusas_mes'] ?? 0),
             // Investigativos (2026-10-14): no mês, o Ilimitado rende no máximo o uso justo × 30.

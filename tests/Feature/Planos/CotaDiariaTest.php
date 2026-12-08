@@ -147,3 +147,19 @@ test('sem a flag a cota do Essencial segue mensal (15)', function () {
     expect(app(\App\Services\Consultas\FranquiaCota::class)->limite($user, 'consultas'))->toBe(15)
         ->and(app(\App\Services\Consultas\FranquiaCota::class)->restante($user, 'consultas'))->toBe(12);
 });
+
+test('cálculos de mês (economia do plano e valor da unidade) usam a cota do dia × 30', function () {
+    config(['planos.cota_diaria.ativa' => true]);
+    (new SubscriptionPlanSeeder)->run();
+    $user = contaCotaDiaria('corporativo');
+
+    expect(\App\Support\Planos\EscadaPlanos::cotaMensalEquivalente(capsDoPlano('corporativo')))->toBe(175 * 30)
+        ->and(round(\App\Support\Consultas\OrcamentoCustoConsulta::valorDaUnidade($user), 4))->toBe(round(599 / (175 * 30), 4));
+
+    // 200 consultas da cota num mês cabem na cota diária do Essencial (10 × 30): custo zero no plano.
+    \App\Models\ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 200,
+        'creditos_cobrados' => 0, 'fontes_selecionadas' => ['certidao_tjto_civel_1g'], 'tab_id' => 't']);
+    $planos = collect(app(\App\Services\Planos\ComparativoEconomia::class)->paraUsuario($user)['planos'])->keyBy('codigo');
+
+    expect((float) $planos['essencial']['consultas'])->toBe(0.0);
+});

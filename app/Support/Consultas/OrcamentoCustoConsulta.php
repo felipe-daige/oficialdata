@@ -109,7 +109,7 @@ final class OrcamentoCustoConsulta
         if (is_array($acordo) && is_numeric($acordo['mensalidade_centavos'] ?? null)) {
             $centavos = max($centavos, (int) $acordo['mensalidade_centavos']);
         }
-        $cota = (int) (EscadaPlanos::caps($dono)['consultas_inclusas_mes'] ?? 0);
+        $cota = EscadaPlanos::cotaMensalEquivalente(EscadaPlanos::caps($dono));
 
         return $centavos > 0 && $cota > 0
             ? $centavos / 100 / $cota

@@ -42,6 +42,16 @@ final class EscadaPlanos
         return self::cotaDiaria() && (int) ($caps['consultas_inclusas_dia'] ?? 0) > 0;
     }
 
+    /**
+     * Cota de consultas num mês de 30 dias: a do dia × 30 no plano de cota diária, a do mês no resto.
+     * Para conta que precisa de um número mensal (economia do plano, valor da unidade); é o teto,
+     * porque a cota do dia que sobra não passa para o dia seguinte.
+     */
+    public static function cotaMensalEquivalente(array $caps): int
+    {
+        return self::diaria($caps) ? (int) $caps['consultas_inclusas_dia'] * 30 : (int) ($caps['consultas_inclusas_mes'] ?? 0);
+    }
+
     /** A escada vende cota DIÁRIA de consultas (flag `planos.cota_diaria.ativa`, 08/12/2026)? */
     public static function cotaDiaria(): bool
     {

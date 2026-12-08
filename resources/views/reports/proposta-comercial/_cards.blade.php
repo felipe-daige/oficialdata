@@ -4,16 +4,19 @@
         foreach ($juridicos as $p) {
             if ($p['codigo'] === 'free') continue;
             $caps = $p['caps'];
+            $diaria = \App\Support\Planos\EscadaPlanos::diaria((array) $caps);
             $cards[] = [
                 'nome' => $p['nome'], 'preco' => $p['mensal'],
                 'destaque' => $p['codigo'] === 'escritorio',
                 'etiqueta' => $p['codigo'] === 'escritorio' ? 'PARA EQUIPES' : 'PLATAFORMA WEB',
-                'cota' => $caps['consultas_inclusas_mes'], 'unidade' => 'consultas ordinárias por mês',
+                'cota' => $diaria ? $caps['consultas_inclusas_dia'] : $caps['consultas_inclusas_mes'], 'unidade' => $diaria ? 'consultas gratuitas por dia' : 'consultas ordinárias por mês',
                 'beneficios' => [
                     $caps['oabs_monitoradas'].' '.($caps['oabs_monitoradas'] === 1 ? 'OAB monitorada' : 'OABs monitoradas'),
                     $caps['partes_inclusas'].' '.($caps['partes_inclusas'] === 1 ? 'combinação' : 'combinações').' de partes · semanal',
                     $p['assentos'] === 'Ilimitados' ? 'Usuários ilimitados' : $p['assentos'].' '.((string)$p['assentos']==='1' ? 'usuário' : 'usuários'),
-                    $caps['desconto_relatorios_pct'].'% em extras e relatórios elegíveis',
+                    $diaria ? \App\Support\Planos\MatrizPlanos::cobrancaConsultas((array) $caps).' além da cota' : $caps['desconto_relatorios_pct'].'% em extras e relatórios elegíveis',
+                    ...($diaria && (int) ($caps['cartorio_inclusos_dia'] ?? 0) > 0 ? [$caps['cartorio_inclusos_dia'].' atos de cartório por dia sem taxa'] : []),
+                    ...($diaria ? [$caps['desconto_relatorios_pct'].'% de desconto em relatórios'] : []),
                 ],
                 'nota' => ($caps['relatorios_essencial_inclusos_mes'] ?? 0) > 0 ? $caps['relatorios_essencial_inclusos_mes'].' relatório Essencial incluído por mês.' : 'Consultas e certidões na mesma cota.',
             ];
@@ -22,7 +25,7 @@
         $cards[] = [
             'nome' => 'Empresarial', 'preco' => $empresarial['mensalidade'],
             'destaque' => true, 'etiqueta' => 'OPERAÇÃO EMPRESARIAL · SOB CONSULTA',
-            'cota' => $empresarial['consultas'], 'unidade' => 'consultas ordinárias por mês',
+            'cota' => $empresarial['consultas'], 'unidade' => \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'consultas gratuitas por mês' : 'consultas ordinárias por mês',
             'beneficios' => [
                 $empresarial['oabs'].' OABs monitoradas',
                 $empresarial['partes'].' combinações de partes · semanal',

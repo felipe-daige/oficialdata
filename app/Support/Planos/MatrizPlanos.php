@@ -64,7 +64,19 @@ class MatrizPlanos
         if ($oabs > 0) {
             $itens[] = [($caps['oab_somente_alertas'] ?? false) ? 'Alertas por OAB' : 'Processos por OAB ilimitados', $oabs.' '.($oabs === 1 ? 'OAB' : 'OABs')];
         }
-        if ($caps['escada_ordinarias'] ?? false) {
+        if (EscadaPlanos::diaria($caps)) {
+            // Cota diária (08/12/2026): consultas por dia, excedente fixo, cartório sem taxa no topo.
+            if (($processos = (int) ($caps['processos_monitorados_inclusos'] ?? 0)) > 0) {
+                $itens[] = ['Processos acompanhados', (string) $processos];
+            }
+            $itens[] = ['Consultas gratuitas', $caps['consultas_inclusas_dia'].'/dia'];
+            $itens[] = ['Além da cota', self::cobrancaConsultas($caps)];
+            if (($cartorio = (int) ($caps['cartorio_inclusos_dia'] ?? 0)) > 0) {
+                $itens[] = ['Cartório sem taxa', $cartorio.'/dia'];
+            }
+            $itens[] = ['Partes · semanal', $caps['partes_inclusas'].' '.((int) $caps['partes_inclusas'] === 1 ? 'busca automática' : 'buscas automáticas')];
+            $itens[] = ['Desconto em relatórios', (int) ($caps['desconto_relatorios_pct'] ?? 0).'% de desconto'];
+        } elseif ($caps['escada_ordinarias'] ?? false) {
             if (($processos = (int) ($caps['processos_monitorados_inclusos'] ?? 0)) > 0) {
                 $itens[] = ['Processos acompanhados', (string) $processos];
             }
@@ -113,15 +125,26 @@ class MatrizPlanos
     public static function fraseItem(string $rotulo, string $valor): array
     {
         $porMes = fn (string $v): ?int => preg_match('/^(\d+)\/mês$/u', $v, $m) ? (int) $m[1] : null;
+        $porDia = fn (string $v): ?int => preg_match('/^(\d+)\/dia$/u', $v, $m) ? (int) $m[1] : null;
+        // Com a cota diária o texto ao cliente não fala em "ordinária" nem "extraordinária".
+        $diaria = EscadaPlanos::cotaDiaria();
 
         return match ($rotulo) {
+            'Consultas gratuitas' => $porDia($valor) !== null
+                ? ['', $porDia($valor).' consultas gratuitas', ' por dia']
+                : ['Consultas gratuitas: ', $valor, ''],
+            'Além da cota' => ['', $valor, ' além da cota do dia'],
+            'Cartório sem taxa' => $porDia($valor) !== null
+                ? ['', $porDia($valor).' atos de cartório', ' por dia sem taxa, só o emolumento']
+                : ['Cartório sem taxa: ', $valor, ''],
+            'Desconto em relatórios' => ['', $valor, ' nos relatórios'],
             'Processos por OAB ilimitados' => ['', $valor, ' com processos ilimitados'],
             'Alertas por OAB' => ['', $valor, ', só alertas'],
-            'Extras e relatórios' => ['', $valor, ' em consultas extraordinárias, excedentes e relatórios'],
+            'Extras e relatórios' => ['', $valor, $diaria ? ' em consultas pagas e relatórios' : ' em consultas extraordinárias, excedentes e relatórios'],
             'Demais relatórios' => ['', $valor, ' nos demais relatórios'],
             'Extraordinárias e excedentes' => preg_match('/^Custo \+ (R\$ [\d.,]+)/u', $valor, $c)
-                ? ['Consultas extraordinárias e excedentes a ', 'custo + '.$c[1], ' + impostos']
-                : ['Consultas extraordinárias e excedentes: ', $valor, ''],
+                ? [$diaria ? 'Consultas além da cota a ' : 'Consultas extraordinárias e excedentes a ', 'custo + '.$c[1], ' + impostos']
+                : [$diaria ? 'Consultas além da cota: ' : 'Consultas extraordinárias e excedentes: ', $valor, ''],
             'Consultas ordinárias' => $porMes($valor) !== null
                 ? ['', $porMes($valor).' consultas gratuitas', ' por mês']
                 : ['Consultas gratuitas: ', $valor, ''],
@@ -220,6 +243,11 @@ class MatrizPlanos
 
             return $n > 0 ? ['numero' => (string) $n, 'por' => '/mês', 'rotulo' => 'localizações gratuitas', 'nota' => 'e '.$creditoTxt, 'data' => (string) $n] : null;
         }
+        if (EscadaPlanos::diaria($caps)) {
+            $dia = (string) (int) $caps['consultas_inclusas_dia'];
+
+            return ['numero' => $dia, 'por' => '/dia', 'rotulo' => 'consultas gratuitas', 'nota' => 'todo dia, inclusive certidões, sem custo por consulta', 'data' => $dia];
+        }
         $n = $caps['consultas_inclusas_mes'] ?? null;
 
         return ($caps['escada_ordinarias'] ?? false) && $n !== null
@@ -237,6 +265,8 @@ class MatrizPlanos
         return [
             'codigo' => 'empresarial', 'nome' => $oferta['rotulo'], 'categoria' => 'juridico',
             'preco_mes' => $oferta['mensalidade'], 'preco_ano' => 0, 'is_recomendado' => false,
+            // Cota diária (08/12/2026): o Empresarial sai da tabela e vira proposta.
+            'sob_consulta' => EscadaPlanos::cotaDiaria(),
             'plano' => new SubscriptionPlan(['capabilities' => $caps]),
             'valores' => $base['valores'],
         ];
@@ -245,6 +275,9 @@ class MatrizPlanos
     /** Condição de consultas fora da cota, derivada das mesmas capabilities da cobrança. */
     public static function cobrancaConsultas(array $caps): string
     {
+        if (EscadaPlanos::diaria($caps)) {
+            return 'R$ '.number_format((float) ($caps['excedente_cota'] ?? 0), 2, ',', '.').' por consulta';
+        }
         if (isset($caps['extraordinarias_margem_centavos'])) {
             return 'Custo + R$ '.number_format($caps['extraordinarias_margem_centavos'] / 100, 2, ',', '.').' + impostos/taxas';
         }
@@ -295,9 +328,16 @@ class MatrizPlanos
             'O que o plano inclui' => [
                 ['oabs', 'Monitoramento por OAB', 'Todas as intimações das suas OABs, em todos os tribunais, no dia em que saem. Sem limite de processos.'],
                 ['partes', 'Monitoramento semanal de partes', 'Cada combinação conta um cliente, tribunal e grau. Fontes elegíveis; excedentes e verificações adicionais cobrados à parte.'],
-                ['franquia_consultas', 'Consultas ordinárias por mês (inclui certidões)', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. Fontes que custam mais caro na origem aparecem marcadas antes do clique.'],
-                ['relatorios_inclusos', 'Relatórios incluídos por mês', 'Uma UF, sem adicionais, nas composições elegíveis.'],
-                ['desconto_relatorios', 'Desconto em consultas extras e relatórios', 'Um percentual só: vale para consultas fora da cota e para relatórios além dos incluídos. Respeita o piso de custos, impostos e taxas; emolumentos à parte.'],
+                ...(EscadaPlanos::cotaDiaria() ? [
+                    ['franquia_consultas', 'Consultas gratuitas por dia (inclui certidões)', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. A cota renova todo dia à meia-noite. Além dela, R$ '.number_format((float) config('planos.cota_diaria.excedente', 0.5), 2, ',', '.').' por consulta; fontes de terceiros têm preço próprio, exibido antes do clique.'],
+                    ['cartorio_dia', 'Atos de cartório sem taxa por dia', 'Pesquisa prévia, matrícula e inteiro teor: você paga só o emolumento do cartório.'],
+                    ['relatorios_inclusos', 'Relatórios incluídos por mês', 'Uma UF, sem adicionais, nas composições elegíveis.'],
+                    ['desconto_relatorios', 'Desconto em relatórios', 'Vale para relatórios além dos incluídos. Respeita o piso de custos, impostos e taxas; emolumentos à parte.'],
+                ] : [
+                    ['franquia_consultas', 'Consultas ordinárias por mês (inclui certidões)', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. Fontes que custam mais caro na origem aparecem marcadas antes do clique.'],
+                    ['relatorios_inclusos', 'Relatórios incluídos por mês', 'Uma UF, sem adicionais, nas composições elegíveis.'],
+                    ['desconto_relatorios', 'Desconto em consultas extras e relatórios', 'Um percentual só: vale para consultas fora da cota e para relatórios além dos incluídos. Respeita o piso de custos, impostos e taxas; emolumentos à parte.'],
+                ]),
 
                 ['calculos', 'Cálculos judiciais', null],
                 ['reunioes', 'Reuniões com o nosso time', null],
@@ -410,9 +450,14 @@ class MatrizPlanos
                     'certidoes' => ($cert = $caps['certidoes_inclusas_mes'] ?? null) === null
                         ? false
                         : number_format((int) $cert, 0, ',', '.').'/mês',
-                    'franquia_consultas' => ($n = $caps['consultas_inclusas_mes'] ?? null) === null
-                        ? false
-                        : number_format((int) $n, 0, ',', '.').'/mês',
+                    'franquia_consultas' => EscadaPlanos::diaria($caps)
+                        ? number_format((int) $caps['consultas_inclusas_dia'], 0, ',', '.').'/dia'
+                        : (($n = $caps['consultas_inclusas_mes'] ?? null) === null
+                            ? false
+                            : number_format((int) $n, 0, ',', '.').'/mês'),
+                    'cartorio_dia' => EscadaPlanos::diaria($caps) && (int) ($caps['cartorio_inclusos_dia'] ?? 0) > 0
+                        ? (int) $caps['cartorio_inclusos_dia'].'/dia'
+                        : false,
                     'protesto_divida' => ($pd = $caps['protesto_divida_inclusas_mes'] ?? null) === null
                         ? false
                         : number_format((int) $pd, 0, ',', '.').'/mês',
@@ -512,6 +557,18 @@ class MatrizPlanos
                 'Cartório a '.implode(' / ', $taxas).' + emolumento',
                 'Consultas pela API, sem cota',
             ];
+        }
+        if (EscadaPlanos::diaria($caps)) {
+            $cartorio = (int) ($caps['cartorio_inclusos_dia'] ?? 0);
+
+            return array_values(array_filter([
+                $oabsN.' OABs com processos ilimitados',
+                $caps['consultas_inclusas_dia'].' consultas gratuitas por dia, incluindo certidões',
+                self::cobrancaConsultas($caps).' além da cota do dia',
+                $cartorio > 0 ? $cartorio.' atos de cartório por dia sem taxa, só o emolumento' : null,
+                $caps['partes_inclusas'].' combinações de partes com verificação semanal',
+                $caps['desconto_relatorios_pct'].'% de desconto em relatórios',
+            ]));
         }
         if ($caps['escada_ordinarias'] ?? false) {
             return [

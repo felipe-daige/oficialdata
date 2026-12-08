@@ -16,7 +16,8 @@
     // plano saem de `SubscriptionPlan::allActive()`, como na /precos — nunca de literal.
     $fmtN = fn ($n) => number_format((int) $n, 0, ',', '.');
     $planosPagos = \App\Models\SubscriptionPlan::allActive()
-        ->reject(fn ($p) => in_array($p->codigo, ['free', 'enterprise'], true))
+        // Só a escada jurídica: os planos Investigação têm outra cota e saíam como "0 consultas".
+        ->reject(fn ($p) => in_array($p->codigo, ['free', 'enterprise'], true) || $p->categoria() !== \App\Models\SubscriptionPlan::CATEGORIA_JURIDICO)
         ->values();
 @endphp
 # {{ $marca }}
@@ -35,11 +36,11 @@
 
 ## Modelo comercial
 
-- **Planos para advogados, imobiliárias e contadores**: processos, certidões e consultas num lugar só. Todo plano pago traz monitoramento de processos ilimitado pela sua OAB, cálculos judiciais ilimitados e cota única de consultas ordinárias e certidões, além de combinações semanais de monitoramento de partes. Integração por API a partir do Profissional. Preços e cobertura vigentes: [Preços]({{ $base }}/precos).
+- **Planos para advogados, imobiliárias e contadores**: processos, certidões e consultas num lugar só. Todo plano pago traz monitoramento de processos ilimitado pela sua OAB, cálculos judiciais ilimitados e {{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'cota diária de consultas e certidões' : 'cota única de consultas ordinárias e certidões' }}, além de combinações semanais de monitoramento de partes. Integração por API a partir do Profissional. Preços e cobertura vigentes: [Preços]({{ $base }}/precos).
 - **Gratuito**: sem mensalidade, paga só o que usar, consulta a partir de R$ {{ number_format(\App\Support\Planos\ValorAvulsoEquivalente::PRECO_CONSULTA, 2, ',', '.') }}.
 @foreach ($planosPagos as $p)
 @php($c = $p->capabilities ?? [])
-- **{{ $p->nome }}**, R$ {{ $fmtN($p->preco_mensal_centavos / 100) }}/mês: {{ $fmtN($c['oabs_monitoradas'] ?? 0) }} {{ (int) ($c['oabs_monitoradas'] ?? 0) === 1 ? 'OAB' : 'OABs' }}, {{ $fmtN($c['consultas_inclusas_mes'] ?? 0) }} consultas ordinárias/mês (incluindo certidões), {{ $fmtN($c['partes_inclusas'] ?? 0) }} combinações semanais de partes, {{ $p->assentos_inclusos >= 9999 ? 'usuários ilimitados' : $fmtN($p->assentos_inclusos).' '.((int) $p->assentos_inclusos === 1 ? 'usuário' : 'usuários') }}{{ ($c['reunioes'] ?? false) ? ' e reuniões ilimitadas com o time' : '' }}.
+- **{{ $p->nome }}**, R$ {{ $fmtN($p->preco_mensal_centavos / 100) }}/mês: {{ $fmtN($c['oabs_monitoradas'] ?? 0) }} {{ (int) ($c['oabs_monitoradas'] ?? 0) === 1 ? 'OAB' : 'OABs' }}, {{ \App\Support\Planos\EscadaPlanos::diaria($c) ? $fmtN($c['consultas_inclusas_dia']).' consultas gratuitas/dia' : $fmtN($c['consultas_inclusas_mes'] ?? 0).' consultas ordinárias/mês' }} (incluindo certidões), {{ $fmtN($c['partes_inclusas'] ?? 0) }} combinações semanais de partes, {{ $p->assentos_inclusos >= 9999 ? 'usuários ilimitados' : $fmtN($p->assentos_inclusos).' '.((int) $p->assentos_inclusos === 1 ? 'usuário' : 'usuários') }}{{ ($c['reunioes'] ?? false) ? ' e reuniões ilimitadas com o time' : '' }}.
 @endforeach
 - Fora da cota, o consumo é debitado do **saldo pré-pago em reais**, com o preço mostrado antes de executar.
 - Conta nova é **gratuita, sem cartão, sem saldo e sem trial automático**. Após responder o formulário, o administrador pode aprovar **trial do plano {{ \App\Support\TrialOferta::plano() }} de {{ $trialDias }} dias**, com os benefícios desse plano. O prazo começa na aprovação; nenhum saldo é concedido.

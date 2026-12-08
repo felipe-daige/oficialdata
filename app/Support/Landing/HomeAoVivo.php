@@ -44,7 +44,7 @@ final class HomeAoVivo
             ($coluna['categoria'] ?? 'juridico') === 'investigativo' => ['Extras e relatórios', 'Ferramenta de investigação', 'Equipe'],
             // Integrador: as três taxas; a economia contra o avulso vem de `cotaCard`.
             ($coluna['categoria'] ?? 'juridico') === \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR => ['Pesquisa prévia', 'Matrícula', 'Inteiro teor'],
-            default => ['Processos por OAB ilimitados', 'Processos acompanhados', 'Partes · semanal', 'Extras e relatórios', 'Extraordinárias e excedentes'],
+            default => ['Processos por OAB ilimitados', 'Processos acompanhados', 'Partes · semanal', 'Além da cota', 'Cartório sem taxa', 'Extras e relatórios', 'Extraordinárias e excedentes'],
         };
         $itens = collect(MatrizPlanos::itensCard($coluna))->keyBy(fn ($item) => $item[0]);
         $cota = MatrizPlanos::cotaCard($coluna);
@@ -87,13 +87,17 @@ final class HomeAoVivo
         if (! $coluna['is_free'] && ($coluna['categoria'] ?? 'juridico') === 'juridico') {
             $caps = (array) ($coluna['plano']->capabilities ?? []);
             $extras = $itens->get('Extras e relatórios');
+            $diaria = \App\Support\Planos\EscadaPlanos::diaria($caps);
             $juridico = [
-                'consultas' => isset($caps['consultas_inclusas_mes']) ? (int) $caps['consultas_inclusas_mes'] : null,
+                // Cota diária (08/12/2026): o número grande é do dia e o "extra" é o excedente fixo.
+                'diaria' => $diaria,
+                'por' => $diaria ? '/dia' : '/mês',
+                'consultas' => $diaria ? (int) $caps['consultas_inclusas_dia'] : (isset($caps['consultas_inclusas_mes']) ? (int) $caps['consultas_inclusas_mes'] : null),
                 'processos' => (int) ($caps['processos_monitorados_inclusos'] ?? 0),
                 'oabs' => (int) ($caps['oabs_monitoradas'] ?? 0),
                 'buscas' => (int) ($caps['partes_inclusas'] ?? 0),
-                'extras_label' => $extras !== null ? 'Extras e relatórios' : 'Consultas extras',
-                'extras_valor' => $extras[1] ?? $itens->get('Extraordinárias e excedentes')[1] ?? 'Conforme plano',
+                'extras_label' => $diaria ? 'Além da cota' : ($extras !== null ? 'Extras e relatórios' : 'Consultas extras'),
+                'extras_valor' => $diaria ? $itens->get('Além da cota')[1] : ($extras[1] ?? $itens->get('Extraordinárias e excedentes')[1] ?? 'Conforme plano'),
             ];
         }
 

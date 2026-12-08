@@ -10,7 +10,7 @@
     $itens = $itens ?? \App\Support\Planos\MatrizPlanos::itensCard($coluna);
     $cota = $vitrine ? \App\Support\Planos\MatrizPlanos::cotaCard($coluna) : null;
     if ($cota !== null) {
-        $itens = array_values(array_filter($itens, fn ($item) => $item[0] !== 'Consultas ordinárias'));
+        $itens = array_values(array_filter($itens, fn ($item) => ! in_array($item[0], ['Consultas ordinárias', 'Consultas gratuitas'], true)));
     }
 @endphp
 <article {{ $attributes->class(['od-plan-card', 'od-plan-card--featured' => $destaque]) }}
@@ -23,6 +23,8 @@
     <p class="od-plan-card__price">
         @if($codigo === 'free')
             <strong>R$&nbsp;0</strong><span>/mês</span>
+        @elseif($coluna['sob_consulta'] ?? false)
+            <strong>Sob consulta</strong>
         @elseif($ciclo === 'publico')
             <strong data-plan-price data-monthly="{{ $mensal }}" data-annual-monthly="{{ $anual / 12 }}">R$&nbsp;{{ number_format($mensal, 0, ',', '.') }}</strong><span>/mês</span>
         @elseif($ciclo === 'app')
@@ -33,6 +35,8 @@
     </p>
     @if($codigo === 'free')
         <p class="od-plan-card__note">Sem mensalidade · uso avulso pelo saldo</p>
+    @elseif($coluna['sob_consulta'] ?? false)
+        <p class="od-plan-card__note">Proposta para o volume da sua operação</p>
     @elseif($ciclo === 'publico')
         <p class="od-plan-card__note" data-plan-billing-note data-monthly-note="Cobrança mensal" data-annual-note="R$ {{ number_format($anual, 0, ',', '.') }} cobrados ao ano">Cobrança mensal</p>
     @elseif($ciclo === 'app')
