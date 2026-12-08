@@ -75,6 +75,16 @@ O regime real (Presumido ou Real) está pendente com o contador; o Simples só a
 Emissão automática, envio da nota ao cliente, nota sem pagamento (avulsa), pedido de nota pelo
 próprio cliente, retenções federais acima do limite.
 
+## Entregas
+
+- [x] Configuração fiscal e chamadas de NFS-e no `AsaasClient` (`config/nfse.php`).
+- [x] Conferência do tomador na Receita, com sugestão da matriz para filial não ativa (`ConferenciaTomador`).
+- [x] Emissor com trava de nota em dobro, cancelamento e `admin_action_logs` (`EmissorNfse`).
+- [x] Tela, rotas e item "Notas fiscais" no grupo Comercial.
+- [x] Pest: `AdminNotasFiscaisTest` (19 testes). Chromium headless 1440/390 px, claro e escuro, sem rolagem horizontal, com dados fictícios.
+- [ ] No ar: depende do merge e do `puxar` (rotas novas e `config/nfse.php` pedem `route:cache` e `config:cache`).
+
 ## Log
 
+- 08/12/2026 — Tela implementada (PR claude/notas-fiscais-admin): lista de pagamentos com a nota, emissão com conferência do tomador, notas emitidas com PDF/XML e cancelamento.
 - 08/12/2026 — Desenho aprovado pelo Felipe (opção A: só emitir). Nota nº 1 emitida à mão para a Prognum (matriz), Asaas `inv_000025344157`.

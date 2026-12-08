@@ -87,12 +87,12 @@ Nota fiscal do pagamento <strong>#{{ $pagamento->id }}</strong>, de {{ $pagament
                     <label class="block">
                         <span class="block text-sm text-gray-600 mb-1">Descrição do serviço</span>
                         <textarea name="descricao" required maxlength="2000" rows="3"
-                                  class="auth-control w-full border border-gray-300 rounded px-3 py-2 text-sm">{{ old('descricao', config('nfse.descricao_padrao')) }}</textarea>
+                                  class="w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">{{ old('descricao', config('nfse.descricao_padrao')) }}</textarea>
                     </label>
                     <label class="block">
                         <span class="block text-sm text-gray-600 mb-1">Observação</span>
                         <textarea name="observacoes" maxlength="1000" rows="2"
-                                  class="auth-control w-full border border-gray-300 rounded px-3 py-2 text-sm">{{ old('observacoes', $observacaoPadrao) }}</textarea>
+                                  class="w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">{{ old('observacoes', $observacaoPadrao) }}</textarea>
                     </label>
                 </fieldset>
 

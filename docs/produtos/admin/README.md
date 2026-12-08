@@ -1,9 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-12-07
+atualizado: 2026-12-08
 owner: Codex
 tags: [produtos, admin]
 ---
+
+- [x] 08/12/2026 — [Notas fiscais](notas-fiscais.md): emissão de NFS-e sob pedido por pagamento Asaas, com conferência do tomador e cancelamento (Comercial → Notas fiscais).
+
+Log 08/12/2026 — Tela de notas fiscais no console.
 
 - [x] 07/12/2026 — O Analytics mostra a receita de hoje (depósitos e planos aprovados) e o lucro bruto por origem, da meia-noite de Brasília até agora. A margem soma a parcela paga do consumo, líquida de estornos, e desconta os custos diretos no dia do lançamento, inclusive tentativas cobradas e IA medida dos relatórios. Contas internas, recargas, bônus e despesas fixas ficam fora da margem. A franquia gera custo quando acionada e nenhuma receita avulsa. Cada movimento aparece em uma só linha. O canal API prevalece quando identificado, inclusive em pedidos de relatório. Origem ausente fica discriminada e medições pendentes sinalizam resultado parcial. A receita diária usa a data do pagamento Asaas ou do crédito do depósito, com recurso à criação da cobrança nos registros antigos. Layout conferido com dados de exemplo em Chromium a 390 e 1440 px nos temas claro e escuro.
 

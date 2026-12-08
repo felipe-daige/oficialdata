@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-12-08
 owner: OficialData
 tags: [provedores, asaas, pagamentos, pix]
 ---
@@ -135,6 +135,30 @@ compras antigas, até ~2027-04-13.
 | Cobrança | `POST /v3/payments` · `GET /v3/payments/{id}` · `GET …/{id}/pixQrCode` · `GET …/{id}/identificationField` | `UNDEFINED` também tem QR Pix (`encodedImage`, `payload`); `GET` é a fonte de verdade do webhook; `BOLETO` traz `bankSlipUrl` (PDF) e `identificationField` dá a linha digitável de 47 dígitos (+ `nossoNumero`, `barCode`) — medido no sandbox em 2026-10-16 |
 | Cobrança pelo token | `POST /v3/payments` `{customer, billingType: CREDIT_CARD, value, dueDate, creditCardToken}` | sem CVV/holder/`remoteIp`; `CONFIRMED` na resposta; recusa = `400 errors[0].description`; token só do customer que o gerou ([recarga](recarga-automatica.md)) |
 | Webhook | `GET`/`POST /v3/webhooks` · `PUT /v3/webhooks/{id}` | `authToken` 32–255; 15 falhas seguidas pausam a fila |
+| NFS-e | `GET`/`POST /v3/invoices` · `POST …/{id}/authorize` · `POST …/{id}/cancel` · `GET /v3/customers/{id}` | ver seção NFS-e abaixo |
+
+## NFS-e (08/12/2026, produção)
+
+Emissão sob pedido pelo console: [`produtos/admin/notas-fiscais.md`](../../produtos/admin/notas-fiscais.md).
+Medido na conta de produção em 08/12/2026 (a nota nº 1 foi a primeira da empresa):
+
+- **Configuração fiscal uma vez só:** `POST /v3/fiscalInfo` é `multipart/form-data` (certificado em
+  `certificateFile` + `certificatePassword`). Dourados exige certificado A1 (`authenticationType`
+  `CERTIFICATE` em `GET /v3/fiscalInfo/municipalOptions`) e recusou sem `rpsSerie`/`rpsNumber`, com o
+  aviso "migre para o Portal Nacional". `POST /v3/fiscalInfo/nationalPortal` `{enabled: true}` liga
+  o Portal Nacional. `GET /v3/fiscalInfo` devolve 404 enquanto nada foi salvo.
+- **Códigos da Reforma** (obrigatórios desde 01/10/2026 para serviços em geral): listas em
+  `GET /v3/fiscalInfo/{nbsCodes,federalServiceCodes,taxSituationCodes,taxClassificationCodes,operationIndicatorCodes}`.
+  O filtro `codeDescription` funciona em `nbsCodes` e é ignorado em `federalServiceCodes`
+  (pagina tudo, 336 itens).
+- **Fora do Simples, PIS/COFINS são obrigatórios** (NT-007): `pisCofinsTaxStatus` +
+  `operationPis`/`operationCofins` maiores que zero em `STANDARD_TAXABLE_OPERATION`. `pis`, `cofins`,
+  `csll`, `inss`, `ir` em `taxes` são RETENÇÃO, não alíquota da operação.
+- **Agendar não é emitir:** `POST /v3/invoices` devolve `SCHEDULED` e a nota sai na `effectiveDate`;
+  `POST …/authorize` adianta (`SYNCHRONIZED` → `AUTHORIZED` em ~2 min, com `number`, `pdfUrl`,
+  `xmlUrl`). `municipalServiceCode` (`01.05.01`) é o campo das contas do Portal Nacional.
+- **Tomador = cliente da nota.** Com `payment`, o tomador é o cliente da cobrança; para outro
+  documento, a nota vai com `customer` de um cliente próprio (`notificationDisabled: true`).
 
 ## Segurança de saída (pagamento por API)
 
