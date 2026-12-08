@@ -9,10 +9,16 @@ use App\Services\Consultas\Fontes\Advocacia\SituacaoFiscalImovelFonte;
  * inscrição imobiliária, no sistema da prefeitura. Fonte `situacao_fiscal_imovel`, caminho próprio
  * por cidade (`prefeitura_situacao`). Irmã SEM fé pública da `certidao-iptu`.
  *
- * 🔴 Nasce FECHADA (`integravel()` herdado = `false`). Abre no PR seguinte, depois da prova real.
+ * Aberta em 07/12/2026 depois da prova real em produção (Itapecerica da Serra, R$ 0):
+ * `docs/provedores/prefeituras/smokes.md`.
  */
 class EspecificacaoSituacaoFiscalImovel extends EspecificacaoApiBase
 {
+    public function integravel(): bool
+    {
+        return true;
+    }
+
     public function slug(): string
     {
         return 'situacao-fiscal-imovel';

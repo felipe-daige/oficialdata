@@ -36,7 +36,7 @@ e dívida ativa, sem fé pública). Classe `App\Services\Consultas\Providers\Pre
 
 ## Provas
 
-Ver [smokes](smokes.md), 07/12/2026.
+Ver [smokes](smokes.md), 07/12/2026. Aberta na tela e na API em 07/12/2026.
 
 ## Pendente
 
