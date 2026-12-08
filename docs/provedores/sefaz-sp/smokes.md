@@ -1346,3 +1346,6 @@ as duas**. Não repetir a frase "64 min de silêncio bastam" como se fosse mecan
   R$ 0,04) e emitiu a negativa do CNPJ da casa em 77 s (nº 2509446744984, sha256 `e32298e1…`). O
   Laravel recusou o PDF: a data agora sai em dia/mês (`08/12/2026 10:23:23`, igual ao link); em 02/11
   saía em mês/dia. Leitor passa a aceitar os dois formatos quando casam com o instante do link.
+- 08/12/2026, 14h51 — Primeiro pedido por CPF ao atendente 3018 (release `397ade6b`, CPF do dono)
+  voltou `PEDIDO_INVALIDO` na fronteira, antes de qualquer ato: o registro de pedidos aceitava só 14
+  dígitos. Nada emitido, R$ 0. Conserto: CPF passa na fronteira só para SP.

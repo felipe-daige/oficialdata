@@ -127,3 +127,14 @@ test('SP positiva conclui a reserva; replay não emite de novo', async t => {
   assert.equal(JSON.parse(await readFile(`${f.dir}/${arquivo}`, 'utf8')).estado, 'CONCLUIDO');
   assert.equal((await f.registrar('SP', corpo, () => assert.fail('Não emitir'))).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
 });
+
+test('CPF passa na fronteira só para SP; demais UFs seguem só CNPJ', async t => {
+  const f = await fixture(t);let atos = 0;
+  const cpf = { pedido_id: randomUUID(), documento: '529.982.247-25' };
+  assert.equal((await f.registrar('SP', cpf, async () => { atos++;return { estado: 'SUCESSO' }; })).estado, 'SUCESSO');
+  for (const uf of ['PE', 'AP', 'PB']) {
+    assert.equal((await f.registrar(uf, { ...cpf, pedido_id: randomUUID() }, () => assert.fail('Não emitir'))).codigo, 'PEDIDO_INVALIDO');
+  }
+  assert.equal((await f.registrar('SP', { pedido_id: randomUUID(), documento: '1234567890' }, () => assert.fail('Não emitir'))).codigo, 'PEDIDO_INVALIDO');
+  assert.equal(atos, 1);
+});
