@@ -1700,3 +1700,15 @@ Florianópolis/SC, exame e cálculo, instrumento particular).
   O robô não reconheceu a tela (esperava "Concluir") e parou ANTES de qualquer clique pago. Nada debitado (créditos seguiram R$ 317,86).
 - **9ª (08/12, pedido 200, imagem onr-p):** **cotada** em ~52 s: prenotação + ISS R$ 65,14, taxa R$ 7,90, total R$ 73,04, `billable`
   false, validade 1 h. Pedido NÃO feito (título de teste). Créditos do ONR seguiram R$ 317,86; saldo da conta 1 igual (R$ 264,34).
+
+## 2026-12-08: pesquisa qualificada pela API, prova do orçamento, R$ 0
+
+Depois do deploy do PR #279, conta 1, token de escopo único `consultas:pesquisa-qualificada`, revogado ao fim. `POST /v1/orcamento/pesquisa-qualificada`
+com o CNPJ da casa, São Paulo/SP, cartório `[1]`: `202`, pedido 201; em menos de 1 minuto `cotada`: emolumento R$ 7,62, taxa R$ 2,90 (plano da conta 1),
+total R$ 10,52, `billable` false. Pedido não feito. Créditos do ONR seguiram R$ 317,86; saldo da conta 1 igual: **R$ 0**.
+
+## 2026-12-08: CNIB, conferência de relatório com captcha pago, ~R$ 0,30 (2Captcha)
+
+Autorizado pelo Felipe. Navegador do `rpa-onr`, `indisponibilidade.onr.org.br/home/validar`, código inventado `ABCDE12345`. O clique na caixa
+do reCAPTCHA Enterprise abriu desafio de imagens; 15 grades enviadas ao 2Captcha (`GridTask`, 3x3 dinâmica e 4x4), respostas aplicadas, e o
+Google serviu desafio novo a cada "Confirmar", sem token. Nenhuma chamada à CNIB saiu (sem token o formulário nem envia). Custo só do solver.

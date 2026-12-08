@@ -358,6 +358,17 @@ Por isso o card promete só **conferir o relatório que o vendedor emitiu**. Nã
 cliente para consultar por ele, e não contornar o acesso: se a consulta pública abrir, o contrato muda e aí
 a consulta de terceiro vale ser medida.
 
+**08/12/2026 (Felipe autorizou emitir o relatório da própria empresa e usar captcha pago):**
+- *Validar Relatório* (`/home/validar`, POST `/home/validarhashrecaptcha` com `hash` de 10 ou 40 caracteres e o token do
+  reCAPTCHA Enterprise): no navegador do `rpa-onr`, o clique na caixa abre o desafio de imagens; o 2Captcha (`GridTask`)
+  acerta as grades, mas o Google devolve desafio novo a cada resposta e nunca entrega o token (3x3 dinâmico e 4x4, 15 rodadas,
+  ~R$ 0,30). Com código inventado, sem token, nada chega à CNIB. Ainda não tentado: um dos Chromes confiáveis do gov.br.
+- *Consulta Pessoal* (o relatório da própria empresa): assinatura pelo componente **Lacuna Web PKI** (`GET /PersonalReportSignature`
+  devolve um token do Rest PKI em `autenticador.onr.org.br`; `signWithRestPki` assina no programa nativo da Lacuna, fora do
+  JavaScript; o formulário vai a `/PersonalReportSignature/AssinarDigital`). Emitir pelo robô exige instalar extensão e programa
+  nativo da Lacuna num Chrome com o certificado A1. Não feito.
+- Sem relatório verdadeiro e sem o token, o produto segue **em breve**.
+
 ## Fora desta leva
 
 No menu do site, sem card: acompanhamento registral, usucapião extrajudicial,
@@ -385,6 +396,8 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-08: CNIB medida com autorização do Felipe: conferência de relatório barrada pelo reCAPTCHA Enterprise (desafios sem fim no robô, ~R$ 0,30 no 2Captcha) e relatório próprio exige o Lacuna Web PKI; segue em breve (seção da CNIB).
+- 2026-12-08: pesquisa qualificada provada pela API em produção (pedido 201, CNPJ da casa, 1º RI de São Paulo): cotada R$ 7,62 + R$ 2,90 = R$ 10,52, sem pedido, **R$ 0**.
 - 2026-12-08: pesquisa qualificada aberta na API pública (`PesquisaQualificadaApiController`, `EspecificacaoPesquisaQualificada` sai do "em breve"): orçamento com `cpf_cnpj`, cidade e números dos cartórios, pedido com a versão, GET até `respondida`. Só fica fora da API a indisponibilidade de bens (CNIB).
 - 2026-12-08: e-Protocolo, 9ª prova R$ 0 (pedido 200, imagem onr-p): **cotada** pela API em ~52 s, prenotação R$ 65,14 + taxa R$ 7,90 = R$ 73,04, vale 1 h. Orçamento funciona ponta a ponta; o pedido (clique pago) segue sem prova, a página 4 só aparece com título real.
 - 2026-12-08: e-Protocolo, 8ª prova R$ 0 (pedido 199, imagem onr-o) chegou à CONFIRMAÇÃO (`frm_contrato_taxa.aspx`): prenotação + ISS R$ 65,14 (ISS R$ 2,55) no 1º RI de Florianópolis, botão que paga "Prosseguir" (`btnProsseguir`) e a pergunta "Deseja a certidão do inteiro teor do registro?" (`dpdCertIntTeor`) já marcada SIM. Robô: valor lido do `lblValorTotal` (o saldo de créditos aparece na mesma tela e é maior, "o maior R$" leria o saldo), clique pago aceita "Prosseguir" só nessa tela, inteiro teor "Não" salvo `inteiro_teor: true` (entra na identidade do pedido), e lista de cartórios vazia vira falha recuperável em vez de "cartório não recebe" (7ª prova, pedido 198, foi lentidão). A API ainda não expõe `inteiro_teor`. Imagem `rpa-20261208-onr-p-amd64`. Falta ver a página 4, só com protocolo pago.
