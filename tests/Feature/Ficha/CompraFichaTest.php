@@ -68,10 +68,11 @@ it('Pronto para anunciar tem botão, formulário com o dono e cotação própria
     $this->get($this->h.'/produtos/pronto-para-anunciar')->assertOk()->assertSee('href="'.$this->h.'/produtos/pronto-para-anunciar/pedir"', false);
     $this->get($this->h.'/produtos/pronto-para-anunciar/pedir')->assertOk()->assertSee('Quem é o dono')->assertDontSee('Quem está vendendo')
         ->assertSee('data-cotar="'.$this->h.'/produtos/pronto-para-anunciar/cotar"', false);
-    $this->get($this->h.'/produtos/kit-da-escritura/pedir')->assertNotFound();
-    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', compraCorpo())->assertNotFound();
+    // O mock antes de qualquer chamada ao controller: a rota guarda a instância dele entre as requisições do teste.
     $this->mock(PedidoFichaService::class)->shouldReceive('cotar')->once()->withArgs(fn ($d, $produto) => $produto === 'pronto-para-anunciar')
         ->andReturn(['nosso' => 59.0, 'emolumento' => 44.1, 'total' => 103.1]);
+    $this->get($this->h.'/produtos/kit-da-escritura/pedir')->assertNotFound();
+    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', compraCorpo())->assertNotFound();
     $this->postJson($this->h.'/produtos/pronto-para-anunciar/cotar', compraCorpo())->assertOk()->assertJson(['total' => 'R$ 103,10']);
 });
 
@@ -229,4 +230,49 @@ it('portão admin esconde o kit de quem não é admin', function () {
     $this->actingAs($admin)->get($this->h.'/produtos/kit-da-escritura')->assertOk()
         ->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir este relatório');
     expect(App\Support\Ficha\PrecosVitrine::todos()['kit-da-escritura'])->toMatchArray(['base' => 99.0, 'extra' => 29.0]);
+});
+
+/* Vigia até a escritura: estado aceso pelo mapa do motor (`vigia_ufs`), data da escritura e celular opcional. */
+
+function vigiaCorpoFicha(array $s = []): array
+{
+    return array_replace(['imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Belo Horizonte', 'uf' => 'MG'],
+        'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']], 'escritura_em' => now()->addDays(20)->format('Y-m-d'),
+        'aviso' => ['telefone' => '(67) 99984-4366'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '52998224725'], 'aceite_termos' => '1', 'aceite_interesse' => '1'], $s);
+}
+
+function vigiaMapaFicha(): void
+{
+    $vigia = array_fill_keys(App\Services\Relatorios\ComposicaoEssencial::UFS, ['acesa' => false]);
+    $vigia['MG']['acesa'] = true;
+    $motor = Mockery::mock(App\Services\Ficha\Motor\MotorRelatorios::class);
+    $motor->shouldReceive('opcoes')->andReturn(['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => [], 'vigia_ufs' => $vigia]);
+    app()->instance(App\Services\Ficha\Motor\MotorRelatorios::class, $motor);
+}
+
+it('portão admin esconde o vigia de quem não é admin', function () {
+    config(['app.papel' => 'ficha', 'app.ficha_vigia' => 'admin']);
+    vigiaMapaFicha();
+    $this->get($this->h.'/produtos/vigia-ate-a-escritura/pedir')->assertNotFound();
+    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha())->assertNotFound();
+    expect(App\Support\Ficha\PrecosVitrine::todos())->not->toHaveKey('vigia-ate-a-escritura');
+
+    $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
+    $this->actingAs($admin)->get($this->h.'/produtos/vigia-ate-a-escritura/pedir')->assertOk();
+    expect(App\Support\Ficha\PrecosVitrine::todos()['vigia-ate-a-escritura'])->toMatchArray(['base' => 49.0, 'extra' => 19.0]);
+});
+
+it('formulário do vigia recusa estado apagado, data ausente e mais de 4 vendedores', function () {
+    config(['app.ficha_vigia' => 'todos']);
+    vigiaMapaFicha();
+    $this->mock(PedidoFichaService::class)->shouldReceive('cotar')->once()->andReturn(['nosso' => 49.0, 'emolumento' => 60.0, 'total' => 109.0]);
+
+    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha(['imovel' => ['matricula' => '1', 'cartorio' => '1', 'municipio' => 'São Paulo', 'uf' => 'SP']]))
+        ->assertStatus(422)->assertJsonValidationErrors(['imovel.uf' => 'Escolha um estado aceso no mapa.']);
+    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha(['escritura_em' => '']))
+        ->assertStatus(422)->assertJsonValidationErrors('escritura_em');
+    $cinco = array_fill(0, 5, ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']);
+    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha(['vendedores' => $cinco]))->assertStatus(422)->assertJsonValidationErrors('vendedores');
+    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha())->assertOk()->assertJsonPath('total', 'R$ 109,00');
 });

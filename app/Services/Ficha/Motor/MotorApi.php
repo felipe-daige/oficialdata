@@ -157,6 +157,8 @@ class MotorApi implements MotorRelatorios
             // A parte do devolvido que é cartório (volta inteira); nula na API antiga, que não a separava.
             'devolvido_cartorio' => isset($d['devolvido_cartorio']) ? (float) $d['devolvido_cartorio'] : null,
             'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null,
+            // Vigia até a escritura: agenda, rodadas e avisos, em todo status.
+            'vigia' => is_array($d['vigia'] ?? null) ? $d['vigia'] : null,
             // Cadeia orçada: o preço ao cliente já com o desconto do plano do dono, mais a versão e o prazo.
             'orcamento' => is_array($d['orcamento'] ?? null) ? $this->comDesconto($pedido->user, $d['orcamento'])
                 + ['versao' => (string) $d['orcamento']['versao'], 'vence_em' => (string) $d['orcamento']['vence_em']] : null];
@@ -217,7 +219,7 @@ class MotorApi implements MotorRelatorios
 
     public function opcoes(): array
     {
-        $vazio = ['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => []];
+        $vazio = ['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => [], 'vigia_ufs' => []];
         $opcoes = Cache::get('ficha-motor-opcoes');
         if ($opcoes === null) {
             try {

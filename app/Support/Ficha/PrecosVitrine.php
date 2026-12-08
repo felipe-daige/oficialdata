@@ -36,7 +36,11 @@ final class PrecosVitrine
             'fiador' => (float) config('relatorios.inquilino.precos.fiador'), 'ufs' => $matricula]] : [])
             // Kit da escritura: o cartório é o da certidão de inteiro teor; `extra` por vendedor a mais.
             + (ProdutosFicha::kitEscritura() ? ['kit-da-escritura' => ['base' => (float) config('relatorios.imovel.precos.escritura'),
-                'extra' => (float) config('relatorios.imovel.precos.vendedor_extra'), 'ufs' => self::cartorioPorUf('certidao')]] : []);
+                'extra' => (float) config('relatorios.imovel.precos.vendedor_extra'), 'ufs' => self::cartorioPorUf('certidao')]] : [])
+            // Vigia: a matrícula do início e a da véspera, então o cartório vai em dobro na estimativa.
+            + (ProdutosFicha::vigia() ? ['vigia-ate-a-escritura' => ['base' => (float) config('relatorios.imovel.precos.vigia'),
+                'extra' => (float) config('relatorios.imovel.precos.vigia_vendedor_extra'),
+                'ufs' => array_map(fn (array $u) => array_map(fn ($v) => round((float) $v * 2, 2), $u), $matricula)]] : []);
     }
 
     /**
