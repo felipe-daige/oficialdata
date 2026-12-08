@@ -37,12 +37,13 @@ test('a página vende a escada ordinária com os mesmos cards da home', function
 
 test('ciclos mantêm os hooks de preço e de cadastro de cada plano', function () {
     $html = $this->get(route('precos'))->assertOk()->getContent();
-    // 4 jurídicos + 3 investigativos (2026-10-14) + 1 integrador (2026-10-30).
-    expect(substr_count($html, 'data-plan-price '))->toBe(8)
-        ->and(substr_count($html, 'data-annual-note='))->toBe(8);
-    foreach (['essencial', 'profissional', 'escritorio', 'corporativo', 'investigacao_50', 'investigacao_100', 'investigacao_ilimitado', 'integrador'] as $codigo) {
+    // 4 jurídicos + 3 investigativos (2026-10-14). O Integrador saiu da venda em 08/12/2026.
+    expect(substr_count($html, 'data-plan-price '))->toBe(7)
+        ->and(substr_count($html, 'data-annual-note='))->toBe(7);
+    foreach (['essencial', 'profissional', 'escritorio', 'corporativo', 'investigacao_50', 'investigacao_100', 'investigacao_ilimitado'] as $codigo) {
         expect($html)->toContain(route('signup', ['plano' => $codigo]));
     }
+    expect($html)->not->toContain(route('signup', ['plano' => 'integrador']));
 });
 
 test('o card lê a cota do banco, sem duplicá-la na view', function () {
