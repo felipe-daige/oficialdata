@@ -136,13 +136,17 @@ it('panorama lista só APIs abertas com os dois degraus de preço', function () 
     expect($r['total'])->toBe($apis->count())->and($apis->count())->toBeGreaterThan(5);
     $ppb = $apis->firstWhere('slug', 'pesquisa-previa-bens');
     expect($ppb)->not->toBeNull()
-        ->and($ppb['preco_avulso'])->toBe(29.90)->and($ppb['preco_integrador'])->toBe(2.90)->and($ppb['cartorio'])->toBeTrue();
+        ->and($ppb['preco_avulso'])->toBe(29.90)->and($ppb['preco_atacado'])->toBe(4.90)
+        ->and($ppb['faixas'])->toBe(['padrao' => 29.90, 'volume' => 14.90, 'atacado' => 4.90])->and($ppb['cartorio'])->toBeTrue()
+        ->and($ppb)->not->toHaveKey('preco_integrador');
     $catalogo = app(CatalogoApisProprias::class);
     foreach ($apis as $a) {
         expect($catalogo->porSlug($a['slug'])?->integravel())->toBeTrue("{$a['slug']} não é integrável");
     }
-    expect($r['conta'])->toHaveKeys(['acesso', 'token_ativo', 'plano_integrador', 'integrador'])
-        ->and($r['conta']['integrador']['mensal'])->toBe(197.0);
+    expect($r['conta'])->toHaveKeys(['acesso', 'token_ativo', 'volume_mensal'])->not->toHaveKey('integrador')
+        ->and($r['conta']['volume_mensal'])->toBe([
+            'cartorio' => ['no_mes' => 0, 'faixa' => 'padrao'], 'consultas' => ['no_mes' => 0, 'faixa' => 'padrao'],
+        ]);
 });
 
 it('detalhe de visualizacao-matricula traz parâmetros, caminho e taxas de cartório', function () {
@@ -151,7 +155,7 @@ it('detalhe de visualizacao-matricula traz parâmetros, caminho e taxas de cart�
     expect($r['api']['caminho'])->toBe('/v1/consultas/visualizacao-matricula')
         ->and($r['api']['metodo'])->toBe('POST')
         ->and($r['api']['cartorio']['taxa_avulsa'])->toBe(29.9)
-        ->and($r['api']['cartorio']['taxa_integrador'])->toBe(3.90)
+        ->and($r['api']['cartorio']['faixas'])->toBe(['padrao' => 29.9, 'volume' => 14.9, 'atacado' => 4.9])
         ->and($r['api']['parametros'])->not->toBeEmpty()
         ->and($r['api']['parametros'][0])->toHaveKeys(['nome', 'obrigatorio', 'descricao'])
         ->and($r['api']['doc_url'])->toStartWith('/apis/');
@@ -160,8 +164,9 @@ it('detalhe de visualizacao-matricula traz parâmetros, caminho e taxas de cart�
 it('detalhe de API de faixa própria usa FaixaPrecoApi', function () {
     $r = capiChamar('catalogo_apis', ['slug' => 'cndt']);
 
-    expect($r['api']['preco_avulso'])->toBe(FaixaPrecoApi::precoDoDegrau('cndt', false))
-        ->and($r['api']['preco_integrador'])->toBe(FaixaPrecoApi::precoDoDegrau('cndt', true))
+    expect($r['api']['preco_avulso'])->toBe(FaixaPrecoApi::escada('cndt')['padrao'])
+        ->and($r['api']['faixas'])->toBe(FaixaPrecoApi::escada('cndt'))
+        ->and($r['api']['preco_atacado'])->toBe(FaixaPrecoApi::escada('cndt')['atacado'])
         ->and($r['api']['cartorio'])->toBeNull();
 });
 
@@ -184,7 +189,7 @@ it('preço desta conta inclui o preço próprio da fonte', function () {
     $r = capiChamar('catalogo_apis', ['slug' => 'protestos']);
 
     expect($r['api']['preco_conta'])->toBe(FaixaPrecoApi::precoDe('protestos', false, 1))
-        ->and($r['api']['preco_conta'])->toBeGreaterThanOrEqual($r['api']['preco_integrador']);
+        ->and($r['api']['preco_conta'])->toBeGreaterThanOrEqual($r['api']['preco_atacado']);
 });
 
 // ---- ação pedir_acesso_api ---------------------------------------------------------------------
@@ -239,7 +244,9 @@ it('abrir_tela apis_tokens só sai com conta liberada', function () {
     $ator->ownedAccount()->first()->forceFill(['api_liberada_em' => now()])->save();
     expect(capiChamar('abrir_tela', ['tela' => 'apis_tokens'], $ator)['url'])->toBe('/app/apis/tokens');
     expect(capiChamar('abrir_tela', ['tela' => 'apis'], $ator)['url'])->toBe('/app/apis');
-    expect(capiChamar('abrir_tela', ['tela' => 'planos_integrador'], $ator)['url'])->toBe('/app/planos');
+    // Integrador fora da venda (07/12/2026): a Clara não oferece mais a tela de assinar.
+    expect(fn () => capiChamar('abrir_tela', ['tela' => 'planos_integrador'], $ator))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
 });
 
 it('turno com catalogo_apis classifica intenção api', function () {

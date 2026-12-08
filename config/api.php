@@ -447,10 +447,9 @@ return [
     | Na conta 79 (Gratuito), o acordo em modo "normal" mudou 313 preços (CND de R$ 4,90 para
     | R$ 0,40) e foi revertido. Ver `App\Support\AcessoApi::emPiloto()`.
     */
+    // 07/12/2026: piloto esvaziado junto com a saída do Integrador da venda (desconto por volume no
+    // lugar). A única entrada (NSIGHTS, conta 79, até 07/11) já estava vencida.
     'piloto_contas' => [
-        // NSIGHTS — o acesso já vem do depósito (R$ 1.000); a entrada só segurava a taxa até
-        // 07/11, prazo VENCIDO: hoje paga a tabela do canal, sem mexer em nada.
-        79 => '2026-11-07',
         // José Vitor (conta 86) — piloto de 14 dias após a 1ª consulta paga (2026-10-14), RETIRADO
         // em 2026-11-10 (Felipe): cancelou a assinatura e voltou à tabela do Gratuito. O formato
         // `['dias_apos_uso' => N, 'ate_maximo' => 'AAAA-MM-DD']` segue aceito ({@see AcessoApi::piloto()}).

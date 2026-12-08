@@ -403,7 +403,9 @@ class SubscriptionPlanSeeder extends Seeder
                 'frequencia_padrao_dias' => $free['frequencia_padrao_dias'], 'profundidade_auto_monitor' => $free['profundidade_auto_monitor'],
                 'assentos_inclusos' => (int) $o['assentos'], 'preco_assento_extra_centavos' => 3900,
                 // Sem saldo incluso, o rollover fica zerado.
-                'rollover_cap_multiplicador' => (float) $o['rollover'], 'is_active' => true,
+                // Fora da venda desde 07/12/2026 (Felipe): o desconto por volume no mês ocupa o lugar.
+                // Inativo = fora da vitrine e do checkout; a assinatura existente segue por `codigo`.
+                'rollover_cap_multiplicador' => (float) $o['rollover'], 'is_active' => false,
                 'capabilities' => array_replace($free['capabilities'], [
                     'categoria' => \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR,
                     // O plano É o acesso à API (2026-10-30): sem isto a matriz comparativa
