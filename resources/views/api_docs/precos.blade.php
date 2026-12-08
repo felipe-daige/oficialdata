@@ -55,13 +55,13 @@
       <h2>Cartório</h2>
       <p>
         Taxa por pedido, pela posição do ato no mês. O <strong>emolumento do cartório é à parte</strong>,
-        pela tabela do estado, e sai no orçamento. Todos os produtos do registro de imóveis contam no mesmo
-        contador.
+        pela tabela do estado, e sai no orçamento. As consultas do registro de imóveis têm três faixas de
+        taxa, por tipo de serviço, e todas contam no mesmo contador.
       </p>
       <div class="tw">
         <table>
           <thead><tr>
-            <th>Taxa por pedido</th>
+            <th>Taxa por pedido, por tipo</th>
             <th class="num">Padrão<br><small>1º ao {{ $dc['padrao'] }}º ato</small></th>
             <th class="num">Volume<br><small>{{ $dc['padrao'] + 1 }}º ao {{ $dc['volume'] }}º</small></th>
             <th class="num">Atacado<br><small>a partir do {{ $dc['volume'] + 1 }}º</small></th>
@@ -69,7 +69,7 @@
           <tbody>
             @foreach ($cartorio['linhas'] as $linha)
               <tr>
-                <td>{{ $linha['nome'] }}</td>
+                <td>{{ $linha['nome'] }}@if ($linha['resumo'] !== '')<br><small>{{ $linha['resumo'] }}</small>@endif</td>
                 <td class="num">{{ $reais($linha['padrao']) }}</td>
                 <td class="num">{{ $reais($linha['volume']) }}</td>
                 <td class="num">{{ $reais($linha['atacado']) }}</td>
@@ -78,10 +78,6 @@
           </tbody>
         </table>
       </div>
-      <p>
-        Pesquisas (prévia, nacional e qualificada) seguem a linha da Pesquisa Prévia; as certidões por tipo e o
-        monitor registral, a do Inteiro Teor; o protocolo eletrônico, a da Cadeia Dominial.
-      </p>
     </section>
 
     <section id="consultas">

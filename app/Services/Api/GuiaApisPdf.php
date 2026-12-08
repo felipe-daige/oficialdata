@@ -264,7 +264,7 @@ final class GuiaApisPdf
             'servicos' => $servicos,
             'taxas' => PrecoOnr::taxasAvulsasApi() + [PrecoOnr::CADEIA => PrecoOnr::taxaAvulsaApi(PrecoOnr::CADEIA)],
             // Desconto por volume no mês (07/12/2026), no lugar do Integrador: as duas escadas.
-            'volume' => $this->precos->escadaCartorio(),
+            'volume' => $this->precos->linhasPorTipo(),
             'volumeConsultas' => [
                 'divisas' => \App\Services\Consultas\VolumeMensal::divisas(\App\Support\Consultas\EixoFranquia::VOLUME_API),
                 'base_033' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'),

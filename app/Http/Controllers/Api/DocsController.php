@@ -148,7 +148,7 @@ class DocsController extends Controller
             'siteHost' => parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'oficialdata.com.br',
 
             'taxasOnr' => \App\Support\Consultas\PrecoOnr::taxasAvulsasApi(),
-            'escadaCartorio' => app(\App\Services\Api\PrecosCartorioApi::class)->escadaCartorio(),
+            'escadaCartorio' => app(\App\Services\Api\PrecosCartorioApi::class)->linhasPorTipo(),
             'urlPrecos' => Marca::urlApi('/precos-por-volume'),
             'ufs' => $ufs,
             // Os extremos pintam de verde e âmbar. Terços da lista ordenada, não faixa fixa em
@@ -190,18 +190,17 @@ class DocsController extends Controller
      */
     public function precos(): View
     {
-        $cartorio = app(\App\Services\Api\PrecosCartorioApi::class)->escadaCartorio();
+        // Três linhas por tipo de serviço, da mesma fonte que o guia e o PDF (08/12/2026).
+        $precosCartorio = app(\App\Services\Api\PrecosCartorioApi::class);
+        $cartorio = $precosCartorio->linhasPorTipo();
         $api = [
             'divisas' => \App\Services\Consultas\VolumeMensal::divisas(\App\Support\Consultas\EixoFranquia::VOLUME_API),
             'base_033' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'),
             'base_066' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_066'),
         ];
-        $matricula = collect($cartorio['linhas'])->firstWhere('chave', 'registradores_matricula');
-        $escadaMatricula = ['padrao' => $matricula['padrao'], 'volume' => $matricula['volume'], 'atacado' => $matricula['atacado']];
-
         $exemplosCartorio = [];
         foreach ([10, 30, 100] as $n) {
-            $exemplosCartorio[$n] = \App\Services\Consultas\VolumeMensal::totalNoMes(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, $escadaMatricula, $n);
+            $exemplosCartorio[$n] = $precosCartorio->totalNoMes('registradores_matricula', $n);
         }
         $exemplosApi = [];
         foreach ([500, 2000, 10000] as $n) {
@@ -212,7 +211,7 @@ class DocsController extends Controller
             'view' => 'api_docs.precos',
             'seo' => [
                 'title' => 'Preços e desconto por volume: '.Marca::nome(),
-                'description' => 'Sem mensalidade: cada pedido tem preço fixo, que cai com o volume do mês. '
+                'description' => 'Sem mensalidade: o preço de cada pedido cai com o volume do mês. '
                     .'Faixas Padrão, Volume e Atacado para o cartório e para as demais APIs.',
                 'canonical' => Marca::urlApi('/precos-por-volume'),
             ],
@@ -281,7 +280,7 @@ class DocsController extends Controller
             'documentosOnr' => $documentosOnr,
             'custoExecucaoOnr' => (float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
             // Desconto por volume no mês (07/12/2026): as duas escadas.
-            'escadaCartorio' => app(\App\Services\Api\PrecosCartorioApi::class)->escadaCartorio(),
+            'escadaCartorio' => app(\App\Services\Api\PrecosCartorioApi::class)->linhasPorTipo(),
             'escadaApi' => [
                 'divisas' => \App\Services\Consultas\VolumeMensal::divisas(\App\Support\Consultas\EixoFranquia::VOLUME_API),
                 'base_033' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'),

@@ -92,25 +92,15 @@
                         <td class="qt">{{ $faixa['total'] }}</td>
                     </tr>
                 @endforeach
-                {{-- Só o que paga emolumento: a área do imóvel também tem a certidão de IPTU (preço fixo,
-                     já contada na faixa acima), e com ela o "desde" saía R$ 0,33 para o cartório (30/11/2026). --}}
-                @php $cart = array_filter($secoes['imoveis_registro']['apis'] ?? [], fn ($a) => $a['emolumento']); @endphp
-                @if($cart !== [])
-                    <tr>
-                        <td><span class="semi">Registro de imóveis</span><div class="d">taxa do serviço, mais o emolumento do cartório</div></td>
-                        <td>{{ $desde(min(array_column($cart, 'avulso'))) }}</td>
-                        <td>{{ $desde(min(array_filter(array_column($cart, 'volume'), 'is_numeric'))) }}</td>
-                        <td class="ofer">{{ $desde(min(array_filter(array_column($cart, 'atacado'), 'is_numeric'))) }}</td>
-                        <td class="qt">{{ count($cart) }}</td>
-                    </tr>
-                @endif
+                {{-- O registro de imóveis sai da tabela de baixo, por tipo de serviço (08/12/2026): a linha
+                     "desde" aqui repetia o mesmo preço e empurrava a página. --}}
             </tbody>
         </table>
 
         @php $dv = $volume['divisas']; @endphp
         <table class="g-taxas a-faixas" style="margin-top:10px;">
             <thead><tr>
-                <th style="width:34%;"><div class="p" style="font-size:10.5pt;">Taxa de cartório</div><div class="m">atos no mês, plataforma e API somadas</div></th>
+                <th style="width:34%;"><div class="p" style="font-size:10.5pt;">Taxa de cartório, por tipo</div><div class="m">atos no mês, plataforma e API somadas</div></th>
                 <th style="width:16%;"><div class="p">Padrão</div><div class="m">1 a {{ $dv['padrao'] }}</div></th>
                 <th style="width:16%;"><div class="p">Volume</div><div class="m">{{ $dv['padrao'] + 1 }} a {{ $dv['volume'] }}</div></th>
                 <th class="ofer" style="width:16%;"><div class="p">Atacado</div><div class="m">a partir de {{ $dv['volume'] + 1 }}</div></th>
@@ -119,7 +109,7 @@
             <tbody>
                 @foreach($volume['linhas'] as $linha)
                     <tr>
-                        <td><span class="semi">{{ $linha['nome'] }}</span></td>
+                        <td><span class="semi">{{ $linha['nome'] }}</span>@if($linha['resumo'] !== '')<div class="d">{{ $linha['resumo'] }}</div>@endif</td>
                         <td>{{ $reais($linha['padrao']) }}</td>
                         <td>{{ $reais($linha['volume']) }}</td>
                         <td class="ofer">{{ $reais($linha['atacado']) }}</td>
@@ -154,11 +144,10 @@
             </tbody>
         </table>
 
-        <p class="g-nota" style="margin-top:10px;"><b style="color:#165b3a;">O que é fixo:</b> o preço de cada consulta e a taxa de cartório em cada faixa; os valores deste guia são exatos. <b style="color:#9a5b00;">O que varia:</b> só o emolumento do registro de imóveis, que cada cartório cobra pela tabela do estado; o orçamento mostra o valor exato.</p>
+        <p class="g-nota" style="margin-top:10px;"><b style="color:#165b3a;">O que é fixo:</b> o preço de cada consulta e a taxa de cartório em cada faixa; os valores deste guia são exatos. <b style="color:#9a5b00;">O que varia:</b> só o emolumento do registro de imóveis, que cada cartório cobra pela tabela do estado; o orçamento mostra o valor exato e a faixa da conta. Plano da plataforma ou acordo próprio também aparecem no orçamento.</p>
         @if($fixas !== [])
             <p class="g-nota"><b>Fora das faixas, com preço fixo:</b> @foreach($fixas as $f){{ implode(', ', $f['nomes']) }}, {{ $reais($f['avulso']) }} por consulta{{ $loop->last ? '.' : '; ' }}@endforeach</p>
         @endif
-        <p class="g-nota">Contas com plano da plataforma ou acordo próprio veem a sua condição no orçamento, que também diz em que faixa a conta está.</p>
     </div>
     @endif
 

@@ -160,17 +160,15 @@ it('recusa extensão que não seja PDF', function () {
         ->assertFailed();
 });
 
-/** O "desde" do registro de imóveis é a taxa de cartório: a certidão de IPTU tem a faixa dela. */
-it('o desde do registro de imóveis não usa o preço da certidão de IPTU', function () {
-    $apis = collect(app(GuiaApisPdf::class)->dados()['secoes']['imoveis_registro']['grupos'])->flatMap(fn ($g) => $g['apis']);
-    $cartorio = $apis->where('emolumento', true);
-    $reais = fn (float $v): string => 'R$ '.number_format($v, 2, ',', '.');
+/**
+ * A taxa do registro de imóveis sai só na tabela por tipo de serviço (08/12/2026); a linha "desde"
+ * da tabela de consultas repetia o preço e já saiu R$ 0,33 por causa da certidão de IPTU (30/11).
+ */
+it('o registro de imóveis aparece só na tabela por tipo, sem o preço da certidão de IPTU', function () {
+    $texto = textoDoGuiaApis();
 
-    expect($apis->contains(fn ($a) => str_starts_with($a['slug'], 'certidao-iptu')))->toBeTrue()
-        ->and($cartorio)->not->toBeEmpty()
-        ->and(textoDoGuiaApis())
-        ->toContain('mais o emolumento do cartório desde '.$reais($cartorio->min('avulso')))
-        ->toContain('desde '.$reais($cartorio->pluck('atacado')->filter(fn ($v) => is_numeric($v))->min()).' '.$cartorio->count());
+    expect($texto)->toContain('Taxa de cartório, por tipo')->toContain('Pesquisas e visualização')
+        ->not->toContain('desde R$ 0,33')->not->toContain('mais o emolumento do cartório desde');
 });
 
 /** HTML da view sem CSS: as asserções de layout olham a marcação, não o texto. */
