@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-14
+atualizado: 2026-12-08
 owner: Felipe
 tags: [plataforma, rpa, prefeitura-sp, duc, iptu, itbi, certidoes, imobiliaria]
 ---
@@ -118,6 +118,16 @@ legítima e a resposta é não.
 protocolo — acompanhada pelo `frm019`.
 
 ## 6. Pendências do recon
+
+> **08/12/2026, teste único autorizado pelo Felipe** (detalhe no [ledger](smokes.md)): login por
+> e-CNPJ pelo proxy ISP **brasileiro** (`200.234.132.153`), Chrome honesto, em contêiner descartável.
+> O login PASSOU (SenhaWeb leu o certificado, sessão gravada). A leitura do `frm014` com SQL de
+> TERCEIRO (`073.021.0210-4`, edital de leilão) derrubou a sessão: navegação de 45 s esgotada e volta
+> a `frm01_Inicio.aspx?ac=EXPIRADO`, sem desafio de imagem nem reset. Mesmo sintoma de outubro, agora
+> com IP brasileiro: cai a hipótese (a) do IP estrangeiro; sobra a (b), **SQL que não é do
+> logado**. Valores de débito por SQL de terceiro não saem do DUC por este caminho. Caminho legítimo
+> ainda não testado: a **delegação de acesso** do SenhaWeb (§3), em que o dono do imóvel autoriza
+> o nosso CNPJ.
 
 - **A26 (Certidão de Histórico de Contribuinte) ainda não casou** com nada daqui. A Informativa
   certifica *cadastro*, não *histórico*. Falta ler o `SAIBA MAIS` dela e a Certidão de Dados
