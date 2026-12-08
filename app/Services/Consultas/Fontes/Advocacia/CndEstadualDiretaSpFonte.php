@@ -44,14 +44,15 @@ class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
-        if ($status === 'sucesso' && (($raw['situacao'] ?? '') !== 'NEGATIVA'
-            || ($raw['data_conferida_com_origem'] ?? false) !== true)) {
+        $negativa = ($raw['situacao'] ?? '') === 'NEGATIVA' && ($raw['data_conferida_com_origem'] ?? false) === true;
+        $positiva = ($raw['situacao'] ?? '') === 'POSITIVA' && ($raw['resultado_conferido_com_origem'] ?? false) === true;
+        if ($status === 'sucesso' && ! $negativa && ! $positiva) {
             return [];
         }
 
         $bloco = parent::normalizar($raw, $status);
         if ($status === 'sucesso' && isset($bloco['cnd_estadual'])) {
-            foreach (['escopo', 'abrange_matriz_filiais', 'data_emissao_pdf_original', 'data_emissao_origem_original', 'data_pdf_formato', 'data_conferida_com_origem', 'validade_calculada', 'prazo_validade_dias'] as $campo) {
+            foreach (['escopo', 'abrange_matriz_filiais', 'data_consulta_origem', 'data_emissao_pdf_original', 'data_emissao_origem_original', 'data_pdf_formato', 'data_conferida_com_origem', 'validade_calculada', 'prazo_validade_dias'] as $campo) {
                 $bloco['cnd_estadual'][$campo] = $raw[$campo] ?? null;
             }
         }
@@ -71,6 +72,10 @@ class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     protected function frase(array $raw): string
     {
+        if (($raw['situacao'] ?? '') === 'POSITIVA') {
+            return 'Positiva: a SFP/PGE-SP não emitiu a certidão negativa porque há débitos tributários estaduais ou de dívida ativa vinculados ao CNPJ (matriz e filiais). O detalhe só abre para sócio, representante ou procurador.';
+        }
+
         return 'Certidão negativa de tributos estaduais da SFP e dívida ativa da PGE-SP, abrangendo matriz e filiais. '.($raw['observacao_origem'] ?? '');
     }
 }

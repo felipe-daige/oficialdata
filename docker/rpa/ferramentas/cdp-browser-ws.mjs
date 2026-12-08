@@ -15,8 +15,11 @@ const consentirPelaTela = async (perfil, pendente, tetoMs) => {
 };
 
 export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoMs = 180000, WebSocketImpl = globalThis.WebSocket,
-  consentir = process.env.RPA_CONSENTIMENTO_AUTOMATICO === '1' ? consentirPelaTela : null }) => {
-  const [rawPort, caminho] = (await readFile(join(perfil, 'DevToolsActivePort'), 'utf8')).trim().split('\n');
+  consentir = process.env.RPA_CONSENTIMENTO_AUTOMATICO === '1' ? consentirPelaTela : null, endpoint = null }) => {
+  // `endpoint` ({porta, caminho}): Chrome iniciado com porta fixa (o de SP, 9346) não grava
+  // `DevToolsActivePort` no perfil; quem chama lê o caminho do `/json/version` da própria porta.
+  const [rawPort, caminho] = endpoint ? [String(endpoint.porta), endpoint.caminho]
+    : (await readFile(join(perfil, 'DevToolsActivePort'), 'utf8')).trim().split('\n');
   const porta = Number(rawPort);
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || !/^\/devtools\/browser\/[A-Za-z0-9-]+$/.test(caminho ?? '')) {
     throw new Error('Endpoint CDP inválido no perfil.');
