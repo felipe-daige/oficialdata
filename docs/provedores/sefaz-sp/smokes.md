@@ -1341,3 +1341,8 @@ as duas**. Não repetir a frase "64 min de silêncio bastam" como se fosse mecan
   original baixado pelo link `BaixarCertidao` (`tipoCertidao=Negativa`). Diferença medida: no PDF de
   CPF a data sai em dia/mês (`08/12/2026 09:37:19`, igual ao `dataHora` da URL); no de CNPJ (02/11)
   saía em mês/dia. Suporte a CPF na fonte fica para depois, com essa data conferida.
+- 08/12/2026, 10h22 — Primeira emissão pelo caminho novo (#278 no ar): pedido ao atendente 3018 com a
+  sessão caída; o serviço relogou sozinho (livro `/estado/govbr-manter`, grupo `sefaz-sp`, 2 rodadas,
+  R$ 0,04) e emitiu a negativa do CNPJ da casa em 77 s (nº 2509446744984, sha256 `e32298e1…`). O
+  Laravel recusou o PDF: a data agora sai em dia/mês (`08/12/2026 10:23:23`, igual ao link); em 02/11
+  saía em mês/dia. Leitor passa a aceitar os dois formatos quando casam com o instante do link.
