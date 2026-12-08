@@ -95,6 +95,22 @@ return [
             'anunciar' => (float) env('RELATORIOS_IMOVEL_ANUNCIAR_PRECO', 59.00),
             // Kit da escritura (Felipe, 07/12/2026): R$ 99 + cartório; vendedor extra pelo `vendedor_extra`.
             'escritura' => (float) env('RELATORIOS_IMOVEL_ESCRITURA_PRECO', 99.00),
+            // Vigia até a escritura (Felipe, 07 e 08/12/2026): R$ 49 + R$ 19 por vendedor extra + a matrícula
+            // do início e a da véspera, só o cartório.
+            'vigia' => (float) env('RELATORIOS_IMOVEL_VIGIA_PRECO', 49.00),
+            'vigia_vendedor_extra' => (float) env('RELATORIOS_IMOVEL_VIGIA_VENDEDOR_EXTRA', 19.00),
+        ],
+        // Vigia: data da escritura de hoje + `dias_min` a hoje + `dias_max` (São Paulo); rodada a cada
+        // `intervalo_dias`, pulada se cair a menos de `folga_vespera_dias` da véspera (que já faz a final);
+        // véspera = último dia útil antes da escritura, às `hora_vespera`; rodada com fonte fora repete no
+        // dia seguinte até `repeticoes_falha` vezes.
+        'vigia' => [
+            'dias_min' => 3,
+            'dias_max' => 60,
+            'intervalo_dias' => 7,
+            'folga_vespera_dias' => 3,
+            'hora_vespera' => 7,
+            'repeticoes_falha' => 2,
         ],
         // Kit da escritura: o inteiro teor leva ~4 h úteis no portal. Enquanto estiver em emissão, o
         // pedido espera até este teto antes de ir para a conferência.
@@ -114,6 +130,7 @@ return [
         // Modo `anunciar`: quem pede é o dono (ou autorizado), não um comprador.
         'finalidade_anunciar' => 'Análise para anunciar imóvel à venda',
         'finalidade_escritura' => 'Documentos para a escritura de compra e venda de imóvel',
+        'finalidade_vigia' => 'Acompanhamento do vendedor até a escritura de compra e venda de imóvel',
         // Certidões que a escritura e o banco pedem do vendedor e que a composição do R1 Essencial
         // só traz para PJ: estadual (dívida ativa do estado alcança a venda, CTN art. 185),
         // criminal federal e CEAT do TRT da UF do imóvel. Rodam no lote da UF do imóvel.

@@ -20,7 +20,7 @@ class ComposicaoImovel
      * `compra` = R2 "Posso comprar?"; `anunciar` = "Pronto para anunciar", a versão leve: o dono leva
      * só processos e não há donos anteriores (Felipe, 01/12/2026).
      */
-    public const MODOS = ['compra', 'anunciar', 'escritura'];
+    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia'];
 
     /** Kit da escritura: documentos do imóvel (o ônus só quando o catálogo o libera). */
     public const ESCRITURA_IMOVEL = ['registradores_certidao', 'registradores_certidao_onus'];
@@ -55,6 +55,9 @@ class ComposicaoImovel
     {
         if ($modo === 'escritura') {
             return $this->vendedorEscritura($tipoPessoa, $ufImovel, $ufDomicilio);
+        }
+        if ($modo === 'vigia') {
+            return $this->vendedorVigia($tipoPessoa, $ufImovel);
         }
         if ($modo !== 'anunciar') {
             return $this->vendedor($tipoPessoa, $ufImovel, $ufDomicilio);
@@ -110,6 +113,45 @@ class ComposicaoImovel
         }
 
         return array_filter($mapa);
+    }
+
+    /**
+     * Vigia até a escritura, vendedor: só o que pode mudar entre o sinal e a escritura e alcançar o imóvel.
+     * Processos por documento no TJ da UF do imóvel e na Justiça Federal da região, mais protestos.
+     * Roda na base e em toda rodada semanal: cada fonte a mais multiplica o custo pelas rodadas.
+     *
+     * @return array<string, list<string>> UF => fontes
+     */
+    public function vendedorVigia(string $tipoPessoa, string $ufImovel): array
+    {
+        $uf = strtoupper($ufImovel);
+
+        return array_filter([$uf => $this->filtrar(array_merge(
+            $this->essencial->processosDaUf($uf, $tipoPessoa),
+            $this->essencial->processosFederais($uf, $tipoPessoa),
+            ['protestos'],
+        ), $tipoPessoa)]);
+    }
+
+    /** O vigia sai nesta UF? Matrícula, ao menos um processo do TJ por documento e protestos. */
+    public function vigiaAcesa(string $uf): bool
+    {
+        $uf = strtoupper($uf);
+
+        return $this->filtrar(['registradores_matricula'], 'PJ', aceitarQualquerTipo: true) !== []
+            && $this->filtrar($this->essencial->processosDaUf($uf, 'PF'), 'PF') !== []
+            && $this->filtrar(['protestos'], 'PF') !== [];
+    }
+
+    /** @return array<string, array{acesa: bool}> */
+    public function mapaVigia(): array
+    {
+        $saida = [];
+        foreach (ComposicaoEssencial::UFS as $uf) {
+            $saida[$uf] = ['acesa' => $this->vigiaAcesa($uf)];
+        }
+
+        return $saida;
     }
 
     /** @return list<string> documentos do imóvel no kit, já cortados pelo catálogo */
