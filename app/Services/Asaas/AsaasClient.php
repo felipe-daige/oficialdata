@@ -252,4 +252,46 @@ class AsaasClient
             ? $this->http()->post('/v3/webhooks', $dados)
             : $this->http()->put('/v3/webhooks/'.rawurlencode($id), $dados))->throw()->json();
     }
+
+    // ── Notas fiscais (NFS-e) ─────────────────────────────────────────────────────────────────
+    // Emitidas sob pedido pelo console: docs/produtos/admin/notas-fiscais.md. A configuração fiscal
+    // da conta (`/v3/fiscalInfo`, Portal Nacional) foi feita uma vez, em 08/12/2026.
+
+    /**
+     * @param  array<string, mixed>  $filtro  `externalReference`, `status`, `limit`, `offset`
+     * @return array<string, mixed> corpo paginado (`data`, `hasMore`, `totalCount`)
+     */
+    public function notas(array $filtro = []): array
+    {
+        return $this->http()->get('/v3/invoices', $filtro)->throw()->json();
+    }
+
+    /**
+     * Agenda a nota. Agendar não é emitir: quem emite na hora é {@see autorizarNota()}.
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    public function criarNota(array $dados): array
+    {
+        return $this->http()->post('/v3/invoices', $dados)->throw()->json();
+    }
+
+    /** @return array<string, mixed> */
+    public function autorizarNota(string $id): array
+    {
+        return $this->http()->post('/v3/invoices/'.rawurlencode($id).'/authorize')->throw()->json();
+    }
+
+    /** @return array<string, mixed> */
+    public function cancelarNota(string $id): array
+    {
+        return $this->http()->post('/v3/invoices/'.rawurlencode($id).'/cancel')->throw()->json();
+    }
+
+    /** @return array<string, mixed> */
+    public function cliente(string $id): array
+    {
+        return $this->http()->get('/v3/customers/'.rawurlencode($id))->throw()->json();
+    }
 }
