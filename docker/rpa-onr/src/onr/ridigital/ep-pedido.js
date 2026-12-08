@@ -21,7 +21,8 @@ import { prazoVm } from './vm-prazo.js';
  * (a casa, pré-preenchido), nota fiscal (dados do login) e o tabelionato (escritura pública). O campo de matrícula está
  * escondido nesta versão.
  *
- * 🔴 Páginas 2 a 4 (anexar, confirmação com a prenotação, protocolo) NUNCA foram vistas: só um título real as mostra
+ * 🔴 Páginas 3 e 4 (confirmação com a prenotação, protocolo) NUNCA foram vistas; a 2 (anexar) foi vista em 08/12/2026 numa prova
+ * R$ 0 e o envio e o botão de avançar seguem o que ela mostrou. Só um título real mostra o resto
  * (Felipe, 04/12/2026: "robô direto, se der algum problema nós consertamos"). Por isso cada uma é DETECTADA com guarda:
  * elemento esperado ausente = `layout(...)` com a tela guardada, ANTES de qualquer clique que pague. O único clique pago é
  * o "Concluir/Confirmar" da confirmação, atrás de portão + autorização + intenção durável, como os outros atos.
@@ -130,10 +131,31 @@ export function validarAlvoEP(a) {
 export function acharEnvioEP(html) {
   const h = String(html ?? '');
   const script = h.match(/['"]uploadScript['"]\s*:\s*['"]([^'"]+)['"]/)?.[1] ?? null;
-  const campo = h.match(/onUploadComplete['"]?\s*:\s*function\s*\([^)]*\)\s*\{[\s\S]{0,400}?getElementById\(\s*['"]([\w$:]+)['"]\s*\)\.value\s*=\s*data/)?.[1]
+  // 08/12/2026, página real: `.value += data` (o campo junta anexos por vírgula), ~750 caracteres depois do início do bloco,
+  // e antes dele um `.value = "0"` no caminho de erro, que não é o campo de sucesso.
+  const campo = h.match(/onUploadComplete['"]?\s*:\s*function\s*\([^)]*\)\s*\{[\s\S]{0,1500}?getElementById\(\s*['"]([\w$:]+)['"]\s*\)\.value\s*\+?=\s*data\b/)?.[1]
     ?? h.match(/onUploadComplete[\s\S]{0,400}?\$\(\s*['"]#([\w$:-]+)['"]\s*\)\.val\(\s*data\s*\)/)?.[1] ?? null;
   return script && campo ? { script, campo } : null;
 }
+
+/**
+ * O botão que sai da página 2. A tela real (08/12/2026) tem o submit "Avançar" do formulário E um "Prosseguir" type=button
+ * no modal de boleto, escondido: entre os que se parecem com "avançar", vale o submit. Mais de um candidato = nulo (para).
+ */
+export function botaoAvancarEP(html) {
+  const h = String(html ?? '').replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
+  const botoes = [...h.matchAll(/<input\b[^>]*>/gi)].map(([b]) => ({
+    id: b.match(/\bid="([\w$:]+)"/)?.[1] ?? null,
+    tipo: (b.match(/\btype="(\w+)"/i)?.[1] ?? '').toLowerCase(),
+    rotulo: (b.match(/\bvalue="([^"]*)"/)?.[1] ?? '').trim(),
+  })).filter((b) => b.id && /^(Prosseguir|Avançar|Continuar|Próximo)/i.test(b.rotulo));
+  const submits = botoes.filter((b) => b.tipo === 'submit');
+  const candidatos = submits.length > 0 ? submits : botoes;
+  return candidatos.length === 1 ? candidatos[0].id : null;
+}
+
+/** Créditos do ONR que não cobrem a prenotação: o ONR avisa num alerta no "Prosseguir" da página 1 (07/12/2026). */
+const SEM_SALDO = /saldo insuficiente/i;
 
 /** Confirmação: o maior valor em R$ da tela (a prenotação) e o botão que paga, conferidos. Formato não medido. */
 export function lerConfirmacaoEP(html) {
@@ -270,15 +292,19 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
       await guardar(chave, 'pagina1', html, avisos);
       return { estado: 'DADOS_RECUSADOS', mensagem: avisos.join(' · ').slice(0, 200) || 'o ONR não aceitou os dados da página 1' };
     }
+    const semSaldo = avisos.find((a) => SEM_SALDO.test(a));
+    if (semSaldo) {
+      await guardar(chave, 'pagina1', html, avisos);
+      throw new FalhaRpa(CODIGO.DESCONHECIDO, `SALDO_INSUFICIENTE: o ONR pediu mais créditos antes da página 2 (${semSaldo.slice(0, 200)})`);
+    }
     // Página 2: o envio do título. A partir daqui o rascunho existe no ONR (sem custo).
     const envio = acharEnvioEP(html);
     if (!envio) { await guardar(chave, 'pagina2', html, avisos); throw layout('página 2 do e-Protocolo sem o envio do título'); }
     const id = await enviar(page, envio, v.anexo);
     await page.evaluate(([campo, valor]) => { const e = document.getElementById(campo) ?? document.getElementsByName(campo)[0]; if (e) e.value = valor; }, [envio.campo, id]);
-    const avancar = await page.$$eval('input[type=submit], input[type=button], button', (bs) => bs.map((b) => [b.id, (b.value || b.textContent || '').trim()])
-      .filter(([bid, rotulo]) => bid && /^(Prosseguir|Avançar|Continuar|Próximo)/i.test(rotulo)).map(([bid]) => bid));
-    if (avancar.length !== 1) { await guardar(chave, 'pagina2', html, avisos); throw layout('página 2 do e-Protocolo sem um único botão de avançar'); }
-    await comNavegacao(page, () => page.click(`#${avancar[0]}`), 60000);
+    const avancar = botaoAvancarEP(html);
+    if (!avancar) { await guardar(chave, 'pagina2', html, avisos); throw layout('página 2 do e-Protocolo sem um único botão de avançar'); }
+    await comNavegacao(page, () => page.click(`#${avancar}`), 60000);
     html = await page.content();
     let conf;
     try { conf = lerConfirmacaoEP(html); } catch (e) { await guardar(chave, 'pagina3', html, avisos); throw e; }
