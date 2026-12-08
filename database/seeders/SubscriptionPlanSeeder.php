@@ -358,11 +358,19 @@ class SubscriptionPlanSeeder extends Seeder
             ],
         ];
         foreach ($planos as &$plano) {
-            $oferta = config('planos.escada.'.$plano['codigo']);
+            $oferta = \App\Support\Planos\EscadaPlanos::oferta($plano['codigo']);
             if (is_array($oferta)) {
                 $plano['capabilities'] = array_replace($plano['capabilities'], \App\Support\Planos\EscadaPlanos::capabilities($oferta));
                 // Mesmo % das extras e dos relatórios (`planos.escada.*.desconto`, 2026-10-14).
+                // ⚠️ Com a cota diária (08/12/2026) a CONSULTA ignora esta margem (revenda pelo preço
+                // do Gratuito, `CatalogoFontesAvulsas::regraComercial`), mas ela continua gravada:
+                // relatórios e a Ficha a leem e ficam fora desta mudança.
                 $plano['capabilities']['margem_avulsa'] = ['tipo' => 'desconto', 'valor' => (int) $oferta['desconto']];
+            }
+            // Comercial a R$ 599 com a cota diária (Felipe, 08/12/2026); R$ 899 sem ela.
+            if ($plano['codigo'] === 'corporativo' && \App\Support\Planos\EscadaPlanos::cotaDiaria()) {
+                $plano['preco_mensal_centavos'] = (int) config('planos.cota_diaria.mensal_corporativo', 59900);
+                $plano['preco_anual_centavos'] = $plano['preco_mensal_centavos'] * 12;
             }
         }
         unset($plano);

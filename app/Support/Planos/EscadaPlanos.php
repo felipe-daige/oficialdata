@@ -27,7 +27,33 @@ final class EscadaPlanos
             // Escada pública: `desconto` único (extras e relatórios). Ofertas de topo: só relatórios.
             'desconto_relatorios_pct' => (int) ($oferta['desconto'] ?? $oferta['desconto_relatorios']),
             'fontes_inclusas' => [],
-        ];
+        ] + (isset($oferta['consultas_dia']) ? [
+            // Cota DIÁRIA (08/12/2026): só a oferta que a traz, e o seeder só a junta com a flag
+            // ligada ({@see cotaDiaria}). Empresarial e Parceiro não têm `consultas_dia`: seguem mensais.
+            'consultas_inclusas_dia' => (int) $oferta['consultas_dia'],
+            'cartorio_inclusos_dia' => (int) ($oferta['cartorio_dia'] ?? 0),
+            'excedente_cota' => (float) config('planos.cota_diaria.excedente', 0.50),
+        ] : []);
+    }
+
+    /** A escada vende cota DIÁRIA de consultas (flag `planos.cota_diaria.ativa`, 08/12/2026)? */
+    public static function cotaDiaria(): bool
+    {
+        return (bool) config('planos.cota_diaria.ativa', false);
+    }
+
+    /**
+     * A oferta da escada para o seeder: `planos.escada.{codigo}` com a cota diária junta quando a
+     * flag está ligada. `null` = o código não é da escada.
+     */
+    public static function oferta(string $codigo): ?array
+    {
+        $oferta = config('planos.escada.'.$codigo);
+        if (! is_array($oferta)) {
+            return null;
+        }
+
+        return self::cotaDiaria() ? $oferta + (array) config('planos.cota_diaria.escada.'.$codigo, []) : $oferta;
     }
 
     public static function caps(User|int|null $user): array
