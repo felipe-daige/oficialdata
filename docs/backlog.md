@@ -2353,4 +2353,4 @@ tags: [backlog]
 
 - [x] 2026-12-07 — /app/relatorios abre o formulário de criação em painel e recebe os links antigos de /app/pedidos.
 
-- [ ] 2026-12-07: OFAC, ONU, ICIJ e lista suja do MTE em base própria (`listas:sync`, provider `listas_publicas`, R$ 0): código, carga real e testes prontos; falta DDL do ledger no `rfb`, primeira carga e `.env` de OFAC/ONU/MTE; ICIJ espera decisão de licença ([listas-publicas](plataforma/camada-consultas/listas-publicas.md)).
+- [ ] 2026-12-07: OFAC, ONU, ICIJ e lista suja do MTE em base própria (`listas:sync`, provider `listas_publicas`, R$ 0): código, carga real e testes prontos; falta DDL do ledger no `rfb`, primeira carga e `.env` das quatro (ICIJ liberado pelo Felipe em 08/12) ([listas-publicas](plataforma/camada-consultas/listas-publicas.md)).

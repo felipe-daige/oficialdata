@@ -125,7 +125,7 @@ it('ICIJ: os quatro tipos de nó do zip, com descrição, país, vazamento e lin
         ->and($linhas[0]['dados'])->toBe([
             'descricao' => 'EXEMPLO HOLDINGS LIMITED (Entidade offshore, British Virgin Islands)',
             'endereco_pais' => 'Brazil',
-            'origem' => 'Panama Papers',
+            'origem' => 'Panama Papers (ICIJ Offshore Leaks Database, licença ODbL)',
             'url' => 'https://offshoreleaks.icij.org/nodes/10000001',
             'tipo' => 'Entidade offshore',
         ])

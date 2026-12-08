@@ -100,7 +100,9 @@ class ImportadorIcij implements ImportadorLista
                     'dados' => array_filter([
                         'descricao' => $nome.' ('.$tipo.($jurisdicao !== '' ? ', '.$jurisdicao : '').')',
                         'endereco_pais' => trim((string) ($r['countries'] ?? '')) ?: null,
-                        'origem' => trim((string) ($r['sourceID'] ?? '')) ?: null,
+                        // A licença (ODbL no banco, CC BY-SA no conteúdo) exige atribuição em todo
+                        // resultado produzido a partir dele: vai junto do vazamento de origem.
+                        'origem' => trim(trim((string) ($r['sourceID'] ?? '')).' (ICIJ Offshore Leaks Database, licença ODbL)'),
                         'url' => 'https://offshoreleaks.icij.org/nodes/'.$id,
                         'tipo' => $tipo,
                     ], fn ($v) => $v !== null),

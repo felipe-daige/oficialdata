@@ -21,10 +21,11 @@ da revenda. A troca é por fonte e por `.env`, reversível sem deploy:
 URLs em `config/listas_publicas.php`. Quatro downloads sem credencial, medidos da VPS em
 07/12/2026 por IPv4.
 
-🔴 **ICIJ: licença antes de ligar.** O dado do Offshore Leaks é ODbL (banco) e CC BY-SA
-(conteúdo), com cláusula *share-alike*. O código e a carga estão prontos, mas trocar o provider do
-ICIJ espera a decisão do Felipe sobre a licença ([§ sanções](fontes-sancao-caminho-proprio.md)).
-OFAC (governo dos EUA), ONU e MTE (dado público brasileiro) não têm essa restrição.
+**ICIJ: licença.** O dado do Offshore Leaks é ODbL (banco) e CC BY-SA (conteúdo), com cláusula
+*share-alike* ([§ sanções](fontes-sancao-caminho-proprio.md)). **Decisão do Felipe em 08/12/2026:
+ligar junto com as outras três.** Cada resultado leva a atribuição no campo `origem`
+("Panama Papers (ICIJ Offshore Leaks Database, licença ODbL)"). OFAC (governo dos EUA), ONU e MTE
+(dado público brasileiro) não têm restrição desse tipo.
 
 ## Carga
 
@@ -62,7 +63,8 @@ A troca de versão do ICIJ ocupa duas tabelas por alguns minutos (~1,3 GB); disc
   "NOME PRINCIPAL (a.k.a. APELIDO)".
 - **ONU** (`ImportadorOnu`): `XMLReader` em fluxo; nome = `FIRST..FOURTH_NAME`; cada
   `*_ALIAS/ALIAS_NAME` vira linha do mesmo `DATAID`. Versão = `dateGenerated`.
-- **ICIJ** (`ImportadorIcij`): lê os quatro CSVs de nós direto do zip (`zip://`), sem extrair.
+- **ICIJ** (`ImportadorIcij`): lê os quatro CSVs de nós direto do zip (`zip://`), sem extrair, e
+  põe a atribuição da licença em `origem`.
 - **MTE** (`ImportadorTrabalhoEscravo` + `TextoCadastroEmpregadores`): `pdftotext -layout` e um leitor
   de colunas. A âncora é a linha com ID e CPF/CNPJ; nome e endereço quebram acima e abaixo dela e são
   juntados por coluna de caractere. Linha colada a duas âncoras vai para a que está mais
@@ -103,12 +105,13 @@ Depois do merge e do `puxar`:
 
 1. DDL do ledger à mão no `rfb` (a migration foi editada): `create table if not exists
    lista_publica_carga (...)`, igual ao `upListasPublicas()`;
-2. `php artisan listas:sync ofac onu mte_escravo` como `www-data` no `app-1` e conferir no painel;
+2. `php artisan listas:sync` (as quatro) como `www-data` no `app-1` e conferir no painel;
 3. buscas de conferência com nomes conhecidos de cada lista e um CPF/CNPJ do PDF;
-4. `.env` das três (não o ICIJ), `config:cache` em app, workers e scheduler, `queue:restart` e PID
+4. `.env` das quatro, `config:cache` em app, workers e scheduler, `queue:restart` e PID
    novo em todos os workers.
 
 ## Log
 
+- 2026-12-08: Felipe decide ligar o ICIJ também; atribuição da licença em cada resultado.
 - 2026-12-07: Código, carga e testes. Carga real das quatro listas num schema descartável do
   banco de teste: números acima. Nada ligado em produção.

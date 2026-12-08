@@ -99,7 +99,7 @@ o resto = **zero**.
 | `ibama_autuacoes` / `ibama_embargos` | Portal NOVO (lançado 2026) com **reCAPTCHA Enterprise confirmado no HTML** — exige RPA de browser completo (`docker/rpa`, molde `cnd-federal`) |
 | `ofac_sancoes` | Sem API de consulta viva — só arquivo em lote (SDN list), match por NOME (fuzzy), não CPF/CNPJ. ✅ Código pronto em 07/12/2026 com a busca por nome no mesmo modelo da revenda ([listas-publicas.md](listas-publicas.md)) |
 | `onu_sancoes` | Mesma classe de problema, pior: atualização irregular (por resolução do Conselho, sem cronograma fixo). ✅ Código pronto em 07/12/2026, carga diária no-op quando não muda ([listas-publicas.md](listas-publicas.md)) |
-| `icij_offshore_leaks` | Mesmo problema + dado relacional maior (entities/officers/intermediaries) + licença **CC BY-SA/ODbL** com cláusula share-alike — precisa parecer jurídico antes de indexar num produto pago. Código e carga prontos em 07/12/2026, **desligado** até essa decisão ([listas-publicas.md](listas-publicas.md)) |
+| `icij_offshore_leaks` | Mesmo problema + dado relacional maior (entities/officers/intermediaries) + licença **CC BY-SA/ODbL** com cláusula share-alike — precisa parecer jurídico antes de indexar num produto pago. Código e carga prontos em 07/12/2026; o Felipe decidiu ligar em 08/12/2026, com atribuição em cada resultado ([listas-publicas.md](listas-publicas.md)) |
 
 ### ⛔ NÃO VIÁVEL AGORA
 

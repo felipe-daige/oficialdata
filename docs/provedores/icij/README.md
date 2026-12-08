@@ -25,7 +25,7 @@ Providers declarados no registry: `infosimples`.
 
 **Base própria (`listas_publicas`, 07/12/2026):** `icij_offshore_leaks` também roda sobre o arquivo aberto da
 origem carregado no banco `rfb` por `listas:sync`, R$ 0, com o envelope da revenda. Troca por
-`.env` (`CONSULTAS_ICIJ_OFFSHORE_LEAKS_PROVIDER=listas_publicas`), reversível; padrão segue `infosimples`. Estado: NÃO ligar antes da decisão sobre a licença ODbL/CC BY-SA.
+`.env` (`CONSULTAS_ICIJ_OFFSHORE_LEAKS_PROVIDER=listas_publicas`), reversível; padrão segue `infosimples`. Estado: pronta para ligar (decisão do Felipe sobre a licença em 08/12/2026; atribuição em `origem`).
 Contrato, carga e busca: [listas públicas](../../plataforma/camada-consultas/listas-publicas.md).
 
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
