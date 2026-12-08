@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\EnviarAvisoWhatsappJob;
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
@@ -10,6 +11,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\ExecutarRelatorioImovel;
+use App\Services\Relatorios\LoteRelatorio;
 use App\Services\Relatorios\PedidoRelatorioImovel;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
@@ -61,6 +63,8 @@ if (! function_exists('vigiaLote')) {
         return array_filter([
             'tjmg_eproc_primeiro_grau' => ['status' => 'sucesso', 'registros' => array_map(fn ($n) => ['processo' => $n, 'classe' => 'Execução', 'distribuicao' => '01/12/2026'], $processos)],
             'trf6_eproc_processos' => $trfFora ? null : ['status' => 'sucesso', 'registros' => []],
+            'tjmg_eproc_segundo_grau' => ['status' => 'sucesso', 'registros' => []],
+            'trf6_eproc_segundo_grau' => ['status' => 'sucesso', 'registros' => []],
             'protestos' => ['status' => 'sucesso', 'registros' => $protestos],
         ]);
     }
@@ -76,6 +80,49 @@ if (! function_exists('vigiaLote')) {
                 'vendedores' => [['documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'nome' => 'MARIA DA SILVA', 'uf' => null]]]], $comp)]);
     }
 }
+
+if (! function_exists('vigiaLotesFila')) {
+    /** Lotes falsos: cada `abrir` cria um lote fechado com o próximo `resultado_dados` da fila. */
+    function vigiaLotesFila(User $dono, array $fila): void
+    {
+        $lotes = Mockery::mock(LoteRelatorio::class);
+        $lotes->shouldReceive('abrir')->andReturnUsing(function (RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa) use (&$fila, $dono) {
+            $id = vigiaLote($dono, (array) array_shift($fila), $fontes);
+            $l = (array) $pedido->lotes;
+            $l[$etapa][] = $id;
+            $pedido->update(['lotes' => $l]);
+
+            return ConsultaLote::find($id);
+        });
+        $lotes->shouldReceive('fechados')->andReturn(true);
+        app()->instance(LoteRelatorio::class, $lotes);
+    }
+
+    /** Vigia já com a base feita (pelo caminho real do início), a partir dos dados da rodada zero. */
+    function vigiaIniciado(User $dono, array $dadosBase, array $opcoes = []): RelatorioPedido
+    {
+        $lote = vigiaLote($dono, $dadosBase);
+        $pedido = vigiaPedido($dono, RelatorioPedido::ETAPA_MONTAGEM, ['opcoes' => $opcoes,
+            'pessoas' => [['papel' => 'vendedor', 'indice' => 0, 'nome' => 'MARIA DA SILVA', 'documento' => R2_CPF, 'tipo_pessoa' => 'PF',
+                'fontes' => ['MG' => ['tjmg_eproc_primeiro_grau', 'trf6_eproc_processos', 'protestos']], 'lotes' => [$lote]]]]);
+        app(ExecutarRelatorioImovel::class)->executar($pedido);
+
+        return $pedido->fresh();
+    }
+
+    /** Uma passada do job: abre a rodada; a segunda, com os lotes fechados, apura. */
+    function vigiaPassar(RelatorioPedido $pedido, int $vezes = 2): RelatorioPedido
+    {
+        for ($i = 0; $i < $vezes; $i++) {
+            app(ExecutarRelatorioImovel::class)->executar($pedido->fresh());
+        }
+
+        return $pedido->fresh();
+    }
+}
+
+const VIGIA_PROC_A = '5001234-56.2026.8.13.0024';
+const VIGIA_PROC_B = '5009999-11.2026.8.13.0024';
 
 const VIGIA_FONTES_MG = ['tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau', 'trf6_eproc_processos', 'trf6_eproc_segundo_grau',
     'protestos', 'cndt', 'certidao_trf', 'registradores_matricula'];
@@ -208,4 +255,107 @@ it('pedido vigiando segue com o vigia no job, e a falha do job não devolve o qu
 
     expect($pedido->fresh()->status)->toBe(RelatorioPedido::STATUS_VIGIANDO)
         ->and((float) $dono->fresh()->credits)->toBe(0.0);
+});
+
+it('processo que não estava na base vira um alerta, e só um', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaIniciado($dono, vigiaRodadaDados([VIGIA_PROC_A]), ['escritura_em' => '2027-01-29']);
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A, VIGIA_PROC_B]), vigiaRodadaDados([VIGIA_PROC_A, VIGIA_PROC_B])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $pedido = vigiaPassar($pedido);
+
+    $v = (array) data_get($pedido->composicao, 'vigia');
+    expect($v['alertas'])->toHaveCount(1)
+        ->and($v['alertas'][0])->toMatchArray(['id' => 'a1', 'tipo' => 'processo', 'vendedor' => 'MARIA DA SILVA'])
+        ->and($v['alertas'][0]['texto'])->toContain('não aparecia na primeira consulta', VIGIA_PROC_B, '01/12/2026')
+        ->and($v['alertas'][0]['texto'])->not->toContain(R2_CPF)->not->toContain('—')
+        ->and($v['rodadas'][1])->toMatchArray(['n' => 1, 'situacao' => 'ok', 'nao_conferidas' => []])
+        ->and(CarbonImmutable::parse($v['proxima_rodada'])->toDateString())->toBe('2026-12-22')
+        ->and($pedido->status)->toBe(RelatorioPedido::STATUS_VIGIANDO);
+    Bus::assertDispatchedTimes(EnviarAvisoWhatsappJob::class, 1);
+    Bus::assertDispatched(EnviarAvisoWhatsappJob::class, fn ($j) => $j->aviso->chave === 'vigia-'.$pedido->id.'-a1'
+        && $j->telefone === '67999844366' && $j->userId === $dono->id && ! str_contains($j->aviso->texto, R2_CPF));
+
+    // A semana seguinte traz os mesmos: nada novo, nenhum WhatsApp a mais.
+    $this->travelTo(CarbonImmutable::parse('2026-12-22 13:01'));
+    $pedido = vigiaPassar($pedido);
+    expect(data_get($pedido->composicao, 'vigia.alertas'))->toHaveCount(1);
+    Bus::assertDispatchedTimes(EnviarAvisoWhatsappJob::class, 1);
+});
+
+it('fonte fora da rodada: sem alerta, não conferida, repete amanhã até 2 vezes', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaIniciado($dono, vigiaRodadaDados([VIGIA_PROC_A]), ['escritura_em' => '2027-01-29']);
+
+    vigiaLotesFila($dono, array_fill(0, 3, vigiaRodadaDados([VIGIA_PROC_A], trfFora: true)));
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $pedido = vigiaPassar($pedido);
+    $v = (array) data_get($pedido->composicao, 'vigia');
+    expect($v['alertas'])->toBe([])
+        ->and(end($v['rodadas']))->toMatchArray(['situacao' => 'parcial', 'nao_conferidas' => ['trf6_eproc_processos']])
+        ->and($v['tentativas'])->toBe(1)
+        ->and(CarbonImmutable::parse($v['proxima_rodada'])->setTimezone('America/Sao_Paulo')->format('Y-m-d H:i'))->toBe('2026-12-16 07:00');
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-16 10:01'));
+    $pedido = vigiaPassar($pedido);
+    expect(data_get($pedido->composicao, 'vigia.tentativas'))->toBe(2);
+
+    // Esgotadas as repetições, volta à semana normal.
+    $this->travelTo(CarbonImmutable::parse('2026-12-17 10:01'));
+    $pedido = vigiaPassar($pedido);
+    $v = (array) data_get($pedido->composicao, 'vigia');
+    expect($v['tentativas'])->toBe(0)->and(CarbonImmutable::parse($v['proxima_rodada'])->toDateString())->toBe('2026-12-24')
+        ->and($v['alertas'])->toBe([]);
+    Bus::assertNotDispatched(EnviarAvisoWhatsappJob::class);
+});
+
+it('protesto novo e aumento de quantidade num cartório viram alerta; sem celular, sem WhatsApp', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $p1 = ['uf' => 'MG', 'cidade' => 'Belo Horizonte', 'data_protesto' => '2026-11-30', 'valor_protestado' => 100];
+    $p2 = ['uf' => 'MG', 'cidade' => 'Contagem', 'data_protesto' => '2026-12-12', 'valor_protestado' => 2500.75];
+    $pedido = vigiaIniciado($dono, vigiaRodadaDados([], [$p1]), ['aviso' => ['telefone' => null]]);
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([], [$p1, $p2])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $pedido = vigiaPassar($pedido);
+    $alertas = (array) data_get($pedido->composicao, 'vigia.alertas');
+    expect($alertas)->toHaveCount(1)->and($alertas[0]['tipo'])->toBe('protesto')
+        ->and($alertas[0]['texto'])->toContain('Contagem/MG', 'R$ 2.500,75', '12/12/2026');
+    Bus::assertNotDispatched(EnviarAvisoWhatsappJob::class);
+
+    // Só cartórios (sem datas): quantidade que sobe é protesto novo.
+    $cart = fn (int $q) => ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso', 'registros' => []], 'trf6_eproc_processos' => ['status' => 'sucesso', 'registros' => []],
+        'tjmg_eproc_segundo_grau' => ['status' => 'sucesso', 'registros' => []], 'trf6_eproc_segundo_grau' => ['status' => 'sucesso', 'registros' => []],
+        'protestos' => ['status' => 'sucesso', 'cartorios' => [['uf' => 'SP', 'cidade' => 'Campinas', 'quantidade' => $q]]]];
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    $outro = vigiaIniciado($dono, $cart(1));
+    vigiaLotesFila($dono, [$cart(2)]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $outro = vigiaPassar($outro);
+    expect(data_get($outro->composicao, 'vigia.alertas.0.texto'))->toContain('Campinas/SP', '2');
+});
+
+it('relatorios:vigiar acorda só o que venceu', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    Bus::fake([GerarRelatorioJob::class]);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $vigia = fn (string $proxima) => ['vigia' => ['proxima_rodada' => $proxima, 'vespera_em' => '2026-12-24T10:00:00+00:00', 'alertas' => []]];
+    $vencido = vigiaPedido($dono, RelatorioPedido::ETAPA_VIGIA, $vigia('2026-12-15T13:00:00+00:00'), RelatorioPedido::STATUS_VIGIANDO);
+    vigiaPedido($dono, RelatorioPedido::ETAPA_VIGIA, $vigia('2026-12-22T13:00:00+00:00'), RelatorioPedido::STATUS_VIGIANDO);
+    vigiaPedido($dono, RelatorioPedido::ETAPA_VIGIA, $vigia('2026-12-15T13:00:00+00:00'), RelatorioPedido::STATUS_PRONTO);
+
+    $this->artisan('relatorios:vigiar')->assertSuccessful();
+
+    Bus::assertDispatchedTimes(GerarRelatorioJob::class, 1);
+    Bus::assertDispatched(GerarRelatorioJob::class, fn ($j) => $j->pedidoId === $vencido->id);
 });

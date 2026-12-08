@@ -2,11 +2,15 @@
 
 namespace App\Services\Relatorios;
 
+use App\Jobs\EnviarAvisoWhatsappJob;
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
 use App\Support\Relatorios\AgendaVigia;
+use App\Support\Relatorios\TextoVigia;
+use App\Support\Whatsapp\AvisoWhatsapp;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Vigia até a escritura (modo `vigia` do relatório do imóvel; spec local 2026-12-08-vigia-escritura-design.md).
@@ -23,7 +27,14 @@ use Carbon\CarbonImmutable;
  */
 class VigiaImovel
 {
-    public function __construct(private ChavesVigia $chaves) {}
+    private const TZ = 'America/Sao_Paulo';
+
+    public function __construct(
+        private ChavesVigia $chaves,
+        private LoteRelatorio $lotes,
+        private ComposicaoImovel $composicao,
+        private PedidoRelatorioImovel $pedidos,
+    ) {}
 
     public function iniciar(RelatorioPedido $pedido): void
     {
@@ -68,8 +79,154 @@ class VigiaImovel
         ]);
     }
 
-    /** Rodadas semanais, véspera e relatório final. */
-    public function andar(RelatorioPedido $pedido): void {}
+    /**
+     * Rodadas semanais, véspera e relatório final. Um passo por chamada; quem acorda é o
+     * `relatorios:vigiar` (de hora em hora) e a própria espera dos lotes.
+     *
+     * 🔴 Trava por pedido: o job da espera e o da agenda podem chegar juntos, e duas rodadas abertas
+     * pagariam o protesto duas vezes.
+     */
+    public function andar(RelatorioPedido $pedido): void
+    {
+        Cache::lock('relatorio-vigia:'.$pedido->id, 300)->get(function () use ($pedido) {
+            $pedido = $pedido->fresh();
+            if ($pedido === null || $pedido->status !== RelatorioPedido::STATUS_VIGIANDO) {
+                return;
+            }
+            $v = (array) data_get($pedido->composicao, 'vigia', []);
+
+            if (! empty($v['aberta'])) {
+                if (! $this->lotes->fechados($pedido->lotesDa((string) $v['aberta']['etapa']))) {
+                    $this->esperar($pedido, 60);
+
+                    return;
+                }
+                $this->apurar($pedido);
+
+                return;
+            }
+
+            $proxima = $v['proxima_rodada'] ?? null;
+            if ($proxima !== null && CarbonImmutable::parse($proxima)->lte(now())) {
+                $this->abrirRodada($pedido, count((array) ($v['rodadas'] ?? [])));
+            }
+        });
+    }
+
+    /** Abre os lotes de uma rodada, um por vendedor e UF, com as fontes do vigia. */
+    private function abrirRodada(RelatorioPedido $pedido, int $n, bool $final = false): void
+    {
+        $opcoes = (array) data_get($pedido->composicao, 'opcoes', []);
+        $uf = (string) data_get($opcoes, 'imovel.uf');
+        $etapa = $final ? 'vigia-final' : 'vigia-r'.$n;
+
+        $pessoas = [];
+        foreach ((array) ($opcoes['vendedores'] ?? []) as $i => $vendedor) {
+            $mapa = $this->composicao->pessoa('vigia', (string) $vendedor['tipo_pessoa'], $uf);
+            $ids = [];
+            foreach ($mapa as $ufLote => $fontes) {
+                $ids[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $vendedor, (string) $ufLote), $fontes, $etapa)->id;
+                $pedido->refresh();
+            }
+            $pessoas[$i] = ['lotes' => $ids, 'fontes' => $this->fontesDe(['fontes' => $mapa])];
+        }
+
+        $comp = (array) $pedido->fresh()->composicao;
+        $comp['vigia']['aberta'] = ['n' => $n, 'etapa' => $etapa, 'final' => $final, 'pessoas' => $pessoas, 'aberta_em' => now()->toIso8601String()];
+        $pedido->update(['composicao' => $comp]);
+        $this->esperar($pedido, 60);
+    }
+
+    /** Compara a rodada fechada com tudo que já apareceu; o que é novo vira alerta (e WhatsApp). */
+    private function apurar(RelatorioPedido $pedido): void
+    {
+        $comp = (array) $pedido->composicao;
+        $v = (array) $comp['vigia'];
+        $aberta = (array) $v['aberta'];
+        $vendedores = (array) data_get($comp, 'opcoes.vendedores', []);
+
+        $novos = [];
+        $nao = [];
+        foreach ((array) $aberta['pessoas'] as $i => $p) {
+            $nome = (string) ($vendedores[$i]['nome'] ?? '');
+            $r = $this->consultaDaPessoa((array) $p['lotes'], (array) $p['fontes']);
+            $vistos = (array) ($v['vistos']['vendedores'][$i] ?? ['nome' => $nome, 'processos' => [], 'protestos' => []]);
+            foreach ($r['processos'] as $chave => $processo) {
+                if (! isset($vistos['processos'][$chave])) {
+                    $novos[] = ['tipo' => 'processo', 'vendedor' => $nome, 'dados' => $processo];
+                    $vistos['processos'][$chave] = $processo;
+                }
+            }
+            foreach ($r['protestos'] as $chave => $protesto) {
+                $antes = (int) ($vistos['protestos'][$chave]['quantidade'] ?? 0);
+                if ((int) $protesto['quantidade'] > $antes) {
+                    $novos[] = ['tipo' => 'protesto', 'vendedor' => $nome, 'dados' => $protesto + ['antes' => $antes]];
+                    $vistos['protestos'][$chave] = $protesto;
+                }
+            }
+            $v['vistos']['vendedores'][$i] = $vistos;
+            $nao = array_merge($nao, $r['nao_conferidas']);
+        }
+
+        $criados = $this->registrarAlertas($v, $novos);
+        $nao = array_values(array_unique($nao));
+        $v['rodadas'][] = ['n' => (int) $aberta['n'], 'data' => now()->toIso8601String(), 'situacao' => $nao === [] ? 'ok' : 'parcial',
+            'nao_conferidas' => $nao, 'final' => (bool) $aberta['final']];
+        unset($v['aberta']);
+
+        if (! $aberta['final']) {
+            $vespera = CarbonImmutable::parse((string) $v['vespera_em']);
+            if ($nao !== [] && (int) ($v['tentativas'] ?? 0) < (int) config('relatorios.imovel.vigia.repeticoes_falha', 2)) {
+                $v['tentativas'] = (int) ($v['tentativas'] ?? 0) + 1;
+                $amanha = CarbonImmutable::now(self::TZ)->addDay()->setTime((int) config('relatorios.imovel.vigia.hora_vespera', 7), 0)->utc();
+                $v['proxima_rodada'] = $amanha->lt($vespera) ? $amanha->toIso8601String() : null;
+            } else {
+                $v['tentativas'] = 0;
+                $v['proxima_rodada'] = AgendaVigia::proximaRodada(CarbonImmutable::now(), $vespera)?->toIso8601String();
+            }
+        }
+
+        $comp['vigia'] = $v;
+        $pedido->update(['composicao' => $comp]);
+        $this->avisar($pedido, $criados);
+    }
+
+    /**
+     * @param  array<string, mixed>  $v  o estado do vigia, alterado aqui
+     * @param  list<array{tipo: string, vendedor?: string, dados: array<string, mixed>}>  $novos
+     * @return list<array<string, mixed>> os alertas criados
+     */
+    private function registrarAlertas(array &$v, array $novos): array
+    {
+        $criados = [];
+        foreach ($novos as $novo) {
+            $v['seq'] = (int) ($v['seq'] ?? 0) + 1;
+            $alerta = ['id' => 'a'.$v['seq'], 'tipo' => $novo['tipo'], 'vendedor' => $novo['vendedor'] ?? null,
+                'texto' => TextoVigia::alerta($novo), 'data' => now()->toIso8601String()];
+            $v['alertas'][] = $alerta;
+            $criados[] = $alerta;
+        }
+
+        return $criados;
+    }
+
+    /** WhatsApp de cada alerta novo, se o pedido deu celular. A chave do aviso segura o envio repetido. */
+    private function avisar(RelatorioPedido $pedido, array $alertas): void
+    {
+        $telefone = data_get($pedido->composicao, 'opcoes.aviso.telefone');
+        if (! filled($telefone)) {
+            return;
+        }
+        foreach ($alertas as $a) {
+            EnviarAvisoWhatsappJob::dispatch((int) $pedido->user_id, (string) $telefone,
+                new AvisoWhatsapp('vigia-'.$pedido->id.'-'.$a['id'], TextoVigia::whatsapp($pedido, $a)));
+        }
+    }
+
+    private function esperar(RelatorioPedido $pedido, int $segundos): void
+    {
+        GerarRelatorioJob::dispatch($pedido->id)->delay(now()->addSeconds($segundos));
+    }
 
     /**
      * O que os lotes de uma pessoa trouxeram, já em chaves.
