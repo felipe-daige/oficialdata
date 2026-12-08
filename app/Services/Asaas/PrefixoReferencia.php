@@ -14,6 +14,12 @@ final class PrefixoReferencia
 {
     public const FICHA = 'ficha:';
 
+    /**
+     * Cliente criado só para ser TOMADOR de nota fiscal (`nfse:tomador:{doc}`). Fica fora da busca por
+     * documento do checkout: senão o próximo depósito de quem tem aquele CNPJ cairia nele.
+     */
+    public const NFSE = 'nfse:';
+
     public static function com(string $referencia): string
     {
         return self::atual().$referencia;

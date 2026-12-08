@@ -1714,6 +1714,20 @@ Route::middleware([
                 ->whereNumber('id')->name('liberar');
         });
 
+    // Painel admin — notas fiscais de serviço (NFS-e) emitidas SOB PEDIDO, uma por pagamento Asaas
+    // aprovado. As notas moram no Asaas; nada aqui emite sozinho. docs/produtos/admin/notas-fiscais.md
+    Route::prefix('app/admin/notas-fiscais')->name('app.admin.notas-fiscais.')
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
+            Route::get('/', [\App\Http\Controllers\Dashboard\AdminNotasFiscaisController::class, 'index'])->name('index');
+            Route::get('/emitir/{pagamento}', [\App\Http\Controllers\Dashboard\AdminNotasFiscaisController::class, 'emitir'])
+                ->whereNumber('pagamento')->name('emitir');
+            Route::post('/emitir/{pagamento}', [\App\Http\Controllers\Dashboard\AdminNotasFiscaisController::class, 'confirmar'])
+                ->whereNumber('pagamento')->name('confirmar');
+            Route::post('/conferir', [\App\Http\Controllers\Dashboard\AdminNotasFiscaisController::class, 'conferir'])->name('conferir');
+            Route::post('/{nota}/cancelar', [\App\Http\Controllers\Dashboard\AdminNotasFiscaisController::class, 'cancelar'])
+                ->where('nota', 'inv_[A-Za-z0-9]+')->name('cancelar');
+        });
+
     // Triagem dos rótulos de movimentação processual. É o que permite classificar vocabulário de
     // tribunal novo SEM deploy — docs/produtos/monitoramento-processos/filtro-movimentacoes.md
     Route::prefix('app/admin/movimentacao-rotulos')->name('app.admin.movimentacao-rotulos.')
