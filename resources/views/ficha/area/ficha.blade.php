@@ -65,6 +65,39 @@
             </footer>
             @break
 
+        @case('vigiando')
+            <section>
+                <p class="a-resumo">Vigiando até {{ $c['vigia']['ate'] }}.@if ($c['vigia']['proxima']) Próxima consulta em {{ $c['vigia']['proxima'] }}.@endif</p>
+                @if ($c['vigia']['alertas'] !== [])
+                    <ul class="a-motivos">
+                        @foreach ($c['vigia']['alertas'] as $a)
+                            <li><span data-tom="amarelo" aria-hidden="true"></span>{{ $a['data'] }}: {{ $a['texto'] }}</li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="a-ficha__aviso">Nenhuma novidade desde a primeira consulta.</p>
+                @endif
+            </section>
+            <section>
+                <h3>Consultas feitas</h3>
+                <ol class="a-etapas">
+                    @foreach ($c['vigia']['rodadas'] as $r)
+                        <li data-e="feita">
+                            <span class="a-etapas__no" aria-hidden="true">✓</span>
+                            <span><strong>{{ $r['rotulo'] }}, {{ $r['data'] }}</strong><span>{{ $r['nao'] !== '' ? $r['nao'] : 'Processos e protestos conferidos' }}</span></span>
+                        </li>
+                    @endforeach
+                    @if ($c['vigia']['vespera'])
+                        <li data-e="depois">
+                            <span class="a-etapas__no" aria-hidden="true">{{ count($c['vigia']['rodadas']) + 1 }}</span>
+                            <span><strong>Véspera, {{ $c['vigia']['vespera'] }}</strong><span>Matrícula de novo e o relatório final</span></span>
+                        </li>
+                    @endif
+                </ol>
+            </section>
+            <footer><p>Pode fechar esta página. Se aparecer algo, avisamos por e-mail e, se você informou o celular, pelo WhatsApp da OficialData.</p></footer>
+            @break
+
         @case('producao')
             <section>
                 <ol class="a-etapas">

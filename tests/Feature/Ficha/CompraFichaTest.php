@@ -259,7 +259,10 @@ it('portão admin esconde o vigia de quem não é admin', function () {
     expect(App\Support\Ficha\PrecosVitrine::todos())->not->toHaveKey('vigia-ate-a-escritura');
 
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
-    $this->actingAs($admin)->get($this->h.'/produtos/vigia-ate-a-escritura/pedir')->assertOk();
+    $html = $this->actingAs($admin)->get($this->h.'/produtos/vigia-ate-a-escritura/pedir')->assertOk()
+        ->assertSee('name="escritura_em"', false)->assertSee('name="aviso[telefone]"', false)->assertSee('data-kit-mais', false)
+        ->assertSee('WhatsApp da OficialData')->assertSee('data-mapa-uf="MG"', false)->getContent();
+    expect($html)->not->toContain('—')->and($html)->toMatch('/data-mapa-uf="MG"[^>]*data-acesa="1"/');
     expect(App\Support\Ficha\PrecosVitrine::todos()['vigia-ate-a-escritura'])->toMatchArray(['base' => 49.0, 'extra' => 19.0]);
 });
 

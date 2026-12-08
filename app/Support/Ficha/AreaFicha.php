@@ -44,6 +44,8 @@ class AreaFicha
         'Processos' => 'Consultando processos',
         'Cartório' => 'Aguardando o cartório',
         'Conferência' => 'Conferindo se o vendedor é o dono',
+        'Primeira consulta' => 'Consultando processos e protestos do vendedor',
+        'Começo da vigia' => 'Ligando o acompanhamento',
         'Certidões do vendedor' => 'Emitindo as certidões do vendedor',
     ];
 
@@ -105,6 +107,8 @@ class AreaFicha
             $p->status === FichaPedido::AGUARDANDO_PAGAMENTO => 'pix',
             $p->status === FichaPedido::AGUARDANDO_ORCAMENTO => 'orcamento',
             $p->status === FichaPedido::ORCADO => 'orcado',
+            // Vigia com a base feita: semanas em produção, com agenda e avisos (de `dados.motor.vigia`).
+            $modo === 'vigia' && $p->status === FichaPedido::EM_PRODUCAO && is_array(data_get($d, 'motor.vigia')) => 'vigiando',
             $p->status === FichaPedido::EM_PRODUCAO => 'producao',
             $p->status === FichaPedido::ATENCAO => 'atencao',
             $p->status === FichaPedido::EXPIRADO => 'expirado',
@@ -138,12 +142,12 @@ class AreaFicha
             'grupo' => match ($estado) {
                 'pix', 'orcado' => 'espera',
                 'orcamento' => 'producao',
-                'producao', 'atencao' => 'producao',
+                'producao', 'atencao', 'vigiando' => 'producao',
                 'pronto' => 'prontas',
                 default => 'encerradas',
             },
             'ficha' => $nomeCertidao ?? ProdutosFicha::nomeDe($produto) ?? 'Ficha',
-            'icone' => ['compra' => 'casa', 'anunciar' => 'chave', 'bens' => 'lupa', 'locacao' => 'perfil', 'escritura' => 'pasta'][$modo] ?? 'documento',
+            'icone' => ['compra' => 'casa', 'anunciar' => 'chave', 'bens' => 'lupa', 'locacao' => 'perfil', 'escritura' => 'pasta', 'vigia' => 'relogio'][$modo] ?? 'documento',
             'bens' => $bens,
             'modo' => $modo,
             'titulo' => match (true) {
@@ -177,6 +181,7 @@ class AreaFicha
             'orcamento' => array_merge($c, ['tom' => 'info', 'selo' => 'Esperando o cartório', 'nota' => 'O cartório informa o valor em até 3 dias úteis']),
             'orcado' => $this->orcado($c, $p),
             'producao' => $doc !== null ? $this->documentoEmProducao($c) : $this->emProducao($c, $r),
+            'vigiando' => $this->vigiando($c, (array) data_get($d, 'motor.vigia')),
             'pronto' => $doc !== null ? $this->documentoPronto($c, $p) : $this->pronto($c, $p, $r, $modo),
             'atencao' => array_merge($c, ['tom' => 'info', 'selo' => 'Em análise', 'nota' => 'Nossa equipe está cuidando do pedido']),
             'expirado' => array_merge($c, ['tom' => 'neutro', 'selo' => 'Expirou', 'nota' => $p->pagamento_id === null && $modo === 'documento'
@@ -495,6 +500,10 @@ class AreaFicha
             return $this->prontoKit($c, $r);
         }
 
+        if ($modo === 'vigia') {
+            return $this->prontoVigia($c, (array) data_get($p->dados, 'motor.vigia', []));
+        }
+
         $cor = (string) $r['semaforo'];
         // Sem nome conferido, o motivo traz o documento no lugar: na tela ele não aparece.
         $gatilhos = array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => self::semDocumento((string) ($g['texto'] ?? ''))], $r['gatilhos']);
@@ -598,6 +607,86 @@ class AreaFicha
             'tituloFazer' => '',
             'fazer' => [],
         ]);
+    }
+
+    /**
+     * Vigia acompanhando: até quando, a próxima consulta, os avisos e a linha do tempo das consultas.
+     *
+     * @param  array<string, mixed>  $c
+     * @param  array<string, mixed>  $v  `vigia` da API
+     */
+    private function vigiando(array $c, array $v): array
+    {
+        $alertas = $this->alertasVigia($v);
+        $n = count($alertas);
+        $ate = \App\Support\Relatorios\TextoVigia::data((string) ($v['escritura_em'] ?? ''));
+
+        return array_merge($c, [
+            'tom' => $n > 0 ? 'amarelo' : 'info',
+            'selo' => $n === 0 ? 'Vigiando' : ($n === 1 ? '1 aviso' : $n.' avisos'),
+            'nota' => 'Vigiando até '.$ate,
+            'vigia' => [
+                'ate' => $ate,
+                'proxima' => filled($v['proxima_rodada'] ?? null) ? $this->diaIso((string) $v['proxima_rodada']) : null,
+                'vespera' => filled($v['vespera_em'] ?? null) ? $this->diaIso((string) $v['vespera_em']) : null,
+                'alertas' => $alertas,
+                'rodadas' => array_map(fn (array $r, int $i) => [
+                    'data' => filled($r['data'] ?? null) ? $this->diaIso((string) $r['data']) : '',
+                    'rotulo' => $i === 0 ? 'Primeira consulta' : 'Consulta semanal',
+                    'nao' => $this->naoResponderam((array) ($r['nao_conferidas'] ?? [])),
+                ], array_values((array) ($v['rodadas'] ?? [])), array_keys(array_values((array) ($v['rodadas'] ?? [])))),
+            ],
+        ]);
+    }
+
+    /**
+     * Vigia pronto: o relatório final, com os avisos do acompanhamento.
+     *
+     * @param  array<string, mixed>  $c
+     * @param  array<string, mixed>  $v
+     */
+    private function prontoVigia(array $c, array $v): array
+    {
+        $alertas = $this->alertasVigia($v);
+        $n = count($alertas);
+        $conta = $n === 0 ? 'Nenhuma novidade no acompanhamento' : ($n === 1 ? '1 aviso no acompanhamento' : $n.' avisos no acompanhamento');
+
+        return array_merge($c, [
+            'tom' => $n > 0 ? 'amarelo' : 'verde',
+            'selo' => 'Pronto',
+            'carimbo' => 'Pronto',
+            'nota' => $conta,
+            'resumo' => $conta.'. O relatório final traz as consultas, os avisos e a matrícula.',
+            'motivos' => array_map(fn ($a) => ['tom' => 'amarelo', 'texto' => $a['texto']], array_slice($alertas, 0, 8)),
+            'mais' => max(0, $n - 8),
+            'tituloFazer' => '',
+            'fazer' => [],
+        ]);
+    }
+
+    /** @return list<array{data: string, texto: string}> */
+    private function alertasVigia(array $v): array
+    {
+        return array_values(array_map(fn ($a) => ['data' => filled($a['data'] ?? null) ? $this->diaIso((string) $a['data']) : '',
+            'texto' => self::semDocumento((string) ($a['texto'] ?? ''))], array_filter((array) ($v['alertas'] ?? []), 'is_array')));
+    }
+
+    /** "Protestos não respondeu", "TJMG / eproc e Protestos não responderam"; vazio quando tudo respondeu. */
+    private function naoResponderam(array $fontes): string
+    {
+        $nomes = array_values(array_unique(array_map(fn ($f) => $f === 'protestos' ? 'Protestos'
+            : trim(explode(':', \App\Support\NomeFonte::de((string) $f))[0]), $fontes)));
+        if ($nomes === []) {
+            return '';
+        }
+        $lista = count($nomes) === 1 ? $nomes[0] : implode(', ', array_slice($nomes, 0, -1)).' e '.end($nomes);
+
+        return $lista.(count($nomes) === 1 ? ' não respondeu' : ' não responderam').'; repetimos no dia seguinte.';
+    }
+
+    private function diaIso(string $iso): string
+    {
+        return \Carbon\CarbonImmutable::parse($iso)->setTimezone(self::FUSO)->format('d/m/Y');
     }
 
     /** @return list<array{0: string, 1: string}> rótulo e valor, para "Pagamento e dados do pedido" */
