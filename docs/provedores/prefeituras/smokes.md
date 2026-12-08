@@ -542,3 +542,27 @@ O 1334 virou correção: inscrição fora do formato passa a ser recusada antes 
 (`recusaDefinitiva`). No mesmo PR: "Exercício" com acento no card, e o exemplo público da API
 trocou esta inscrição real por uma fictícia.
 
+## 2026-12-08: situação fiscal depois do #272 (4136d546)
+
+Conta da casa, R$ 0 de origem; token e sessão temporários apagados ao fim.
+
+- API: `abc` e `2221222730001` → `602` antes de cobrar ("tem 18 dígitos"); sem inscrição e sem
+  cidade → `602` com o campo que falta; nenhuma das quatro gastou cota.
+- API 1335: cidade `SP:ITAPECERICA-DA-SERRA` e inscrição só em dígitos → `SUCESSO`, mesmos valores
+  (o leitor novo da página 3 lê a página real); o contexto do alvo guardou cidade e inscrição.
+- Tela 1336 e "Consultar novamente": volta com a fonte marcada, a cidade e a inscrição preenchidas.
+
+## 2026-12-08: dívida ativa real em Itapecerica, pelo driver
+
+Inscrição `23453.34.77.0313.00.000` (imóvel da Caixa, anúncio público de leilão), sem lote, R$ 0:
+`sucesso` em 1,2 s, IPTU 2026 em aberto R$ 13.714,74 e dívida ativa 2025 R$ 15.482,05 e 2024
+R$ 1.829,93 (coluna "Total"; conferida contra principal + correção + multa + juros + honorários).
+Primeira dívida ativa vista na origem; página guardada higienizada como fixture.
+
+## 2026-12-08: SP, links de extrato na recusa por débito
+
+SQL `073.021.0210-4` (edital de leilão judicial já usado em 28/11), robô de SP com o Chrome da
+produção: 1 captcha do formulário e 2 da F5 (2Captcha, ~R$ 0,03). Recusa por débito, como em 28/11.
+Os links "extrato de débitos" e "Dívida Ativa" da recusa levam ao login do SenhaWeb: sem login não
+há valores.
+

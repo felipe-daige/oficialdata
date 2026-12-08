@@ -185,3 +185,23 @@ it('dívida ativa listada em colunas que não sabemos ler é retry', function ()
 
     expect((new PresconSituacaoProvider)->consultar('x', paramsPrescon())->status)->toBe('retry');
 });
+
+/*
+ * Dívida ativa REAL (08/12/2026): página 25 colhida de um imóvel da Caixa em leilão público, com
+ * nome, endereço e sessão trocados por valores fictícios. Confirma o relatório interativo com ids
+ * fixos de coluna (`EXER_ANO_BASE`, `LANT_NOM_LANCTO`, `TOTAL`) e que o total é a coluna "Total"
+ * (principal + correção + multa + juros + honorários), não a "Valor Principal".
+ */
+it('lê a dívida ativa da página real da prefeitura', function () {
+    fakePrescon(divida: 'divida-real.html');
+
+    $resp = (new PresconSituacaoProvider)->consultar('x', paramsPrescon());
+
+    expect($resp->status)->toBe('sucesso')
+        ->and($resp->raw['divida_ativa'])->toBe([
+            ['exercicio' => '2025', 'tributo' => '406 - IPTU', 'total' => 15482.05],
+            ['exercicio' => '2024', 'tributo' => '406 - IPTU', 'total' => 1829.93],
+        ])
+        ->and($resp->raw['total_divida'])->toBe(17311.98);
+    expect(json_encode($resp->raw, JSON_UNESCAPED_UNICODE))->not->toContain('PROPRIETARIO EXEMPLO')->not->toContain('RUA EXEMPLO');
+});

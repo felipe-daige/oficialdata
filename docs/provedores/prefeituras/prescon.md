@@ -52,8 +52,12 @@ tela (lote 1331) e pelo endpoint (protocolos 1332 a 1334) em 08/12/2026.
 
 ## Pendente
 
-- 🔴 Dois formatos ainda NÃO vistos na origem, só nas fixtures derivadas (`iptu-sem.html`, e as
-  `divida-com*.html` sintéticas no padrão do APEX): imóvel sem IPTU em aberto e débito em dívida
-  ativa. Se a origem vier diferente, a consulta dá `retry` (nunca "sem débitos") até o leitor ser
-  ajustado. Falta prova real com uma inscrição de cada caso.
+- 🔴 Imóvel sem IPTU em aberto ainda NÃO visto na origem: só a fixture derivada `iptu-sem.html`
+  (o quadro de débitos vazio igual ao "Parcelas" vazio da página real). Se vier diferente, a
+  consulta dá `retry`, nunca "sem débitos".
+- ✅ Dívida ativa com débito vista em 08/12/2026 (imóvel da Caixa em leilão): relatório interativo
+  com ids fixos `EXER_ANO_BASE` (Exercício), `LANT_NOM_LANCTO` (Descrição), `VALOR_PRINCIPAL`,
+  `CORRECAO`, `MULTA`, `JUROS`, `HONORARIOS`, `TOTAL` e `FASE`; o total lido é a coluna "Total".
+  Página higienizada em `tests/Fixtures/Prescon/divida-real.html`. A coluna `FASE` ("Divida
+  Ativa" no caso visto) ainda não vai na resposta.
 - Certidão de verdade em Itapecerica não existe online (pedido manual com documento).
