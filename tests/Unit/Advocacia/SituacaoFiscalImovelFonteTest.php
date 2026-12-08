@@ -108,3 +108,54 @@ test('nasce fechada', function () {
 
     expect((new SituacaoFiscalImovelFonte)->pronta())->toBeFalse();
 });
+
+/*
+ * São Paulo (08/12/2026): situação pelo formulário anônimo da certidão. Sem login a prefeitura diz
+ * SE há débito, não quanto: "com débito" sai sem valores, nunca com R$ 0,00.
+ */
+function comSaoPaulo(): void
+{
+    config()->set('consultas.situacao_fiscal_imovel.municipios.sp:sao-paulo', [
+        'nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes',
+    ]);
+}
+
+test('SQL de São Paulo com dígito errado é recusado antes de cobrar; o certo passa', function () {
+    comSaoPaulo();
+    $fonte = new SituacaoFiscalImovelFonte;
+    $alvo = fn (string $sql) => alvoSituacao(['imovel_prefeitura' => 'sp:sao-paulo', 'inscricao_imobiliaria' => $sql]);
+
+    expect($fonte->recusaDefinitiva($alvo('001.071.0393-2')))->toContain('SQL')->toContain('São Paulo')
+        ->and($fonte->aplicavelPara($alvo('001.071.0393-2')))->toBeFalse()
+        ->and($fonte->recusaDefinitiva($alvo('001.071.0393-1')))->toBeNull()
+        ->and($fonte->aplicavelPara($alvo('001.071.0393-1')))->toBeTrue()
+        ->and($fonte->params($alvo('001.071.0393-1')))->toMatchArray([
+            'inscricao' => '001.071.0393-1', 'inscricao_informada' => '001.071.0393-1', 'sistema' => 'sp_certidao_anonima', 'municipio' => 'São Paulo',
+        ]);
+});
+
+test('com débito sem valores: situação, aviso de valores e nenhum R$ 0,00', function () {
+    $bloco = (new SituacaoFiscalImovelFonte)->normalizar([
+        'municipio' => 'São Paulo', 'uf' => 'SP', 'inscricao' => '001.071.0393-1', 'tem_debito' => true,
+        'valores_informados' => false, 'iptu_em_aberto' => [], 'divida_ativa' => [],
+        'mensagem_prefeitura' => 'Não foi possivel emitir a certidão para SQL informado.',
+    ], 'sucesso')['situacao_fiscal_imovel'];
+
+    expect($bloco['dados']['situacao_fiscal'])->toBe('Com débitos em aberto')
+        ->and($bloco['dados']['total_iptu_em_aberto'])->toBeNull()
+        ->and($bloco['dados']['total_divida_ativa'])->toBeNull()
+        ->and($bloco['dados']['valores_debitos'])->toContain('não informa os valores')
+        ->and($bloco['mensagem'])->toContain('São Paulo')->toContain('não é certidão')
+        ->and(json_encode($bloco, JSON_UNESCAPED_UNICODE))->not->toContain('R$ 0,00');
+});
+
+test('São Paulo sem débito (certidão negativa) mostra os totais zerados', function () {
+    $bloco = (new SituacaoFiscalImovelFonte)->normalizar([
+        'municipio' => 'São Paulo', 'uf' => 'SP', 'inscricao' => '001.071.0393-1', 'tem_debito' => false, 'valores_informados' => true,
+        'iptu_em_aberto' => [], 'divida_ativa' => [], 'total_iptu' => 0.0, 'total_divida' => 0.0,
+    ], 'sucesso')['situacao_fiscal_imovel'];
+
+    expect($bloco['dados']['situacao_fiscal'])->toBe('Sem débitos em aberto')
+        ->and($bloco['dados']['total_iptu_em_aberto'])->toBe('R$ 0,00')
+        ->and($bloco['dados'])->not->toHaveKey('valores_debitos');
+});

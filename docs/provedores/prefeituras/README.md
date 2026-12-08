@@ -25,6 +25,7 @@ tags: [provedor, origem, prefeituras]
 - [GRP da Thema](thema-grp.md): certidão negativa do imóvel pela inscrição em Mauá, HTTP puro com captcha de imagem.
 - [Vitória, sistema tributário](vitoria-tributario.md): certidão de débitos do imóvel pela inscrição fiscal, HTTP puro sem captcha.
 - [Portal SIAT (DSF)](dsf-siat.md): certidão negativa imobiliária pela inscrição em Sorocaba, HTTP puro sem captcha.
+- Situação fiscal do imóvel em São Paulo (08/12/2026): pelo robô da certidão anônima, diz SE há débito, sem valores; contrato em [sp-certidao-imovel](sp-certidao-imovel.md#situação-fiscal-do-imóvel-08122026).
 - [Prescon, Cidadão Online](prescon.md): situação fiscal do imóvel (IPTU em aberto e dívida ativa, sem fé pública) pela inscrição em Itapecerica da Serra, HTTP puro sem captcha (`situacao_fiscal_imovel`, 07/12/2026).
 - [Siap e-Gov (GeoSiap)](siap-egov.md): certidão de débitos do imóvel pela inscrição (Jacareí, Nilópolis, Japeri; São Gonçalo fechada), HTTP puro, captcha de imagem só em São Gonçalo.
 - [e-Cidade, certidão do imóvel por matrícula](ecidade-imovel.md): certidão conjunta do imóvel em Niterói, HTTP puro sem captcha.

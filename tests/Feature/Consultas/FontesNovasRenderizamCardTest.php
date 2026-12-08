@@ -149,6 +149,11 @@ dataset('fontes_novas', [
         'total_iptu' => 13627.38, 'divida_ativa' => [], 'total_divida' => 0.0, 'tem_debito' => true,
         // A linha inteira, com o rótulo acentuado: a chave da API é `exercicio`, a tela diz "Exercício".
     ], 'Exercício: 2026 · Tributo: 406 - IPTU · Total: R$ 13.627,38'],
+    // São Paulo sem login (08/12/2026): há débito, a prefeitura não diz quanto.
+    'Situação fiscal do imóvel em SP, sem valores' => ['situacao_fiscal_imovel', [
+        'municipio' => 'São Paulo', 'uf' => 'SP', 'inscricao' => '001.071.0393-1', 'tem_debito' => true,
+        'valores_informados' => false, 'iptu_em_aberto' => [], 'divida_ativa' => [],
+    ], '{"label":"Valores dos débitos","valor":"A prefeitura não informa os valores nesta consulta'],
     // Áreas contaminadas da CETESB (DataGEO). O raw aqui é o do PROVIDER (JSON do WFS já
     // achatado), não o envelope InfoSimples — a origem é pública e gratuita.
     'CETESB áreas contaminadas' => ['cetesb_areas_contaminadas', [

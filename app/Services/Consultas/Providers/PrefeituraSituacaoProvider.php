@@ -13,7 +13,10 @@ use App\Services\Consultas\Dto\RespostaProvider;
  */
 class PrefeituraSituacaoProvider implements ConsultaProvider
 {
-    public function __construct(private ?PresconSituacaoProvider $prescon = null) {}
+    public function __construct(
+        private ?PresconSituacaoProvider $prescon = null,
+        private ?SpSituacaoProvider $sp = null,
+    ) {}
 
     public function nome(): string
     {
@@ -24,6 +27,7 @@ class PrefeituraSituacaoProvider implements ConsultaProvider
     {
         $driver = match ((string) ($params['sistema'] ?? '')) {
             'prescon' => $this->prescon ??= app(PresconSituacaoProvider::class),
+            'sp_certidao_anonima' => $this->sp ??= app(SpSituacaoProvider::class),
             default => null,
         };
 

@@ -7056,6 +7056,8 @@ class ResultadoDetalhePresenter
             $this->item('Situação fiscal', $dados['situacao_fiscal'] ?? null),
             $this->item('IPTU em aberto', $dados['total_iptu_em_aberto'] ?? null),
             $this->item('Dívida ativa', $dados['total_divida_ativa'] ?? null),
+            // São Paulo sem login: há débito, mas a prefeitura não diz quanto.
+            $this->item('Valores dos débitos', $dados['valores_debitos'] ?? null),
             $this->item('Licença nº', $identificadores['numero_licenca'] ?? null),
             $this->item('Tipo de licença', $identificadores['tipo_licenca'] ?? null),
             $this->item('Ocupação', $dados['ocupacao'] ?? null),

@@ -6,6 +6,7 @@ use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteCoberturaAlvo;
 use App\Services\Consultas\Contracts\FonteRecusaDefinitiva;
 use App\Services\Consultas\Providers\PresconSituacaoProvider;
+use App\Support\Consultas\InscricaoImobiliaria;
 
 /**
  * Situação fiscal do IMÓVEL (07/12/2026): IPTU do exercício em aberto e débitos em dívida ativa,
@@ -56,6 +57,8 @@ class SituacaoFiscalImovelFonte implements Fonte, FonteCoberturaAlvo, FonteRecus
 
         return [
             'inscricao' => $this->inscricao($alvo),
+            // O driver de SP devolve a inscrição como foi digitada (o robô usa só os dígitos).
+            'inscricao_informada' => $this->inscricao($alvo),
             'sistema' => (string) ($municipio['sistema'] ?? ''),
             'base_url' => (string) ($municipio['base_url'] ?? ''),
             'app' => (string) ($municipio['app'] ?? ''),
@@ -102,6 +105,10 @@ class SituacaoFiscalImovelFonte implements Fonte, FonteCoberturaAlvo, FonteRecus
             'prescon' => PresconSituacaoProvider::mascarar($inscricao) === null
                 ? "A inscrição imobiliária de {$municipio['nome']} tem 18 dígitos (99999.99.99.9999.99.999). Confira o número no carnê do IPTU."
                 : null,
+            // O formulário de SP recusa dígito errado antes de emitir, e a recusa gastaria captcha.
+            'sp_certidao_anonima' => InscricaoImobiliaria::normalizar('sp_certidao_anonima', $inscricao) === null
+                ? "O SQL do imóvel de {$municipio['nome']} tem 11 dígitos, com o dígito verificador (000.000.0000-0), e este não confere. Confira no carnê do IPTU."
+                : null,
             default => null,
         };
     }
@@ -134,6 +141,29 @@ class SituacaoFiscalImovelFonte implements Fonte, FonteCoberturaAlvo, FonteRecus
             $divida = array_map(fn ($l) => $this->linha($l), (array) ($raw['divida_ativa'] ?? []));
             $temDebito = (bool) ($raw['tem_debito'] ?? ($iptu !== [] || $divida !== []));
             $onde = ($m = trim((string) ($raw['municipio'] ?? ''))) !== '' ? " na Prefeitura de {$m}" : '';
+            // São Paulo sem login: a prefeitura diz SE há débito, não quanto. Total desconhecido não
+            // vira R$ 0,00, que leria como "nada a pagar".
+            $semValores = ($raw['valores_informados'] ?? true) === false;
+            if ($semValores) {
+                return $this->bloco([
+                    'status_consulta' => 'SUCESSO',
+                    'identificadores' => array_filter(['inscricao_imobiliaria' => $inscricao]),
+                    'dados' => [
+                        'situacao_fiscal' => $temDebito ? 'Com débitos em aberto' : 'Sem débitos em aberto',
+                        'municipio' => trim((string) ($raw['municipio'] ?? '')) ?: null,
+                        'total_iptu_em_aberto' => null,
+                        'total_divida_ativa' => null,
+                        'valores_debitos' => 'A prefeitura não informa os valores nesta consulta: o extrato pede o login do dono do imóvel.',
+                        'iptu_em_aberto' => [],
+                        'divida_ativa' => [],
+                    ],
+                    'mensagem' => ($temDebito
+                            ? "Constam débitos do imóvel{$onde} (IPTU ou dívida ativa), sem os valores."
+                            : "Não constam débitos em aberto do imóvel{$onde}.")
+                        .' Consulta à situação, não é certidão: não tem número, validade nem fé pública.',
+                    'consultado_em' => now()->toIso8601String(),
+                ]);
+            }
 
             return $this->bloco([
                 'status_consulta' => 'SUCESSO',

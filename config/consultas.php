@@ -4596,6 +4596,10 @@ return [
             // Prescon (Oracle APEX), sem captcha; provado em 07/12/2026 pelo driver.
             'sp:itapecerica-da-serra' => ['nome' => 'Itapecerica da Serra', 'uf' => 'SP', 'sistema' => 'prescon', 'app' => '1679',
                 'base_url' => env('PRESCON_ITAPECERICA_BASE_URL', 'https://itapecericadaserra.presconinformatica.com.br/ords/pmis/')],
+            // São Paulo (08/12/2026): o mesmo robô e formulário anônimo da certidão de IPTU; diz SE há
+            // débito, não quanto (os extratos pedem login). Pausa junto com a certidão de SP.
+            'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima',
+                'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', true)],
         ],
     ],
 
