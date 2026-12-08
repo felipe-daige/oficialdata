@@ -172,3 +172,67 @@ it('o desde do registro de imóveis não usa o preço da certidão de IPTU', fun
         ->toContain('mais o emolumento do cartório desde '.$reais($cartorio->min('avulso')))
         ->toContain('desde '.$reais($cartorio->pluck('atacado')->filter(fn ($v) => is_numeric($v))->min()).' '.$cartorio->count());
 });
+
+/** HTML da view sem CSS: as asserções de layout olham a marcação, não o texto. */
+function htmlDoGuiaApis(bool $comPrecos = true): string
+{
+    return (string) preg_replace('#<(style|script)\b[^>]*>.*?</\1>#is', ' ', view('api_docs.guia-apis-pdf', app(GuiaApisPdf::class)->dados($comPrecos))->render());
+}
+
+/**
+ * Felipe, 08/12/2026: a tabela regressiva de preço por uso tem página própria no guia, com quanto
+ * sai no mês; o que tem preço fixo (protestos) fica fora das faixas, e não numa linha com o mesmo
+ * valor nas três colunas.
+ */
+it('a tabela regressiva tem página própria, com exemplos, e preço fixo fica fora das faixas', function () {
+    config(['api.precos_por_fonte' => ['protestos' => 4.49]]);
+    $texto = textoDoGuiaApis();
+
+    expect(htmlDoGuiaApis())->toMatch('/page-break-before:always;?"\s*>\s*<h2[^>]*id="guia-volume"/');
+    expect($texto)->toContain('Quanto sai no mês')->toContain('R$ 1.140,00')->toContain('R$ 2.060,00')
+        ->toContain('Consultas de R$ 0,33')->toContain('Consultas de R$ 0,66')
+        ->toContain('Fora das faixas')
+        ->not->toContain('R$ 4,49 R$ 4,49 R$ 4,49')
+        ->not->toContain('Cada pedido tem preço fixo')
+        ->not->toContain('Como contratar');
+});
+
+/** "desde R$" numa linha e "4,90" na outra (Felipe, 08/12/2026): o valor não quebra no meio. */
+it('valor em reais não quebra linha entre o R$ e o número', function () {
+    expect(htmlDoGuiaApis())->toContain("R$\u{00A0}")->not->toMatch('/R\$ [0-9]/')->not->toMatch('/desde R\$/');
+});
+
+/** O par entregue ao cliente e ao parceiro precisa ser o mesmo catálogo (Felipe, 08/12/2026). */
+it('com e sem preço listam as mesmas APIs, nos mesmos órgãos', function () {
+    $lista = fn (bool $p) => collect(app(GuiaApisPdf::class)->dados($p)['secoes'])
+        ->map(fn ($s) => collect($s['grupos'])->map(fn ($g) => [$g['nome'], array_column($g['apis'], 'slug')])->all())->all();
+
+    expect($lista(false))->toBe($lista(true));
+});
+
+/** Sem `--saida`, o comando grava o par do dia: a versão sem preço nunca fica de outro dia. */
+it('o comando sem saída grava o par com e sem preço', function () {
+    $com = storage_path('app/propostas-api/'.GuiaApisPdf::arquivo(true));
+    $sem = storage_path('app/propostas-api/'.GuiaApisPdf::arquivo(false));
+    @unlink($com);
+    @unlink($sem);
+
+    $this->artisan('api:guia-pdf')->assertSuccessful();
+
+    expect(file_get_contents($com))->toStartWith('%PDF')->and(file_get_contents($sem))->toStartWith('%PDF');
+    @unlink($com);
+    @unlink($sem);
+});
+
+/**
+ * Com brasão, as prefeituras do IPTU entravam uma a uma no mural da abertura e empurravam o resto
+ * para uma página quase vazia (08/12/2026). O mural fica com órgãos e tribunais; elas viram contagem.
+ */
+it('o mural da abertura conta as prefeituras numa frase, sem um brasão por cidade', function () {
+    $dados = app(GuiaApisPdf::class)->dados();
+    $siglas = array_column($dados['orgaos'], 'sigla');
+
+    expect(collect($siglas)->filter(fn ($s) => str_starts_with($s, 'Prefeitura de')))->toBeEmpty()
+        ->and($dados['prefeituras'])->toBeGreaterThan(1)
+        ->and(textoDoGuiaApis())->toContain('além de '.$dados['prefeituras'].' prefeituras');
+});

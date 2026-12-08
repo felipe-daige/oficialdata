@@ -237,3 +237,14 @@ it('publica a proposta comercial e os guias com e sem preço e rebaixa os materi
     $download = actingAs($this->marketing)->get('/app/marketing/materiais/baixar?arquivo='.urlencode('propostas-api/Proposta-Comercial-OficialData-2026-11-28.pdf'))->assertOk();
     expect($download->headers->get('content-disposition'))->toContain('Proposta comercial OficialData - 28-11-2026.pdf');
 });
+
+/** Com preço de um dia e sem preço de outro listavam APIs diferentes (Felipe, 08/12/2026): sai o par. */
+it('gerar um dos guias grava o par com e sem preço do mesmo momento', function (string $versao) {
+    $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+
+    actingAs($this->marketing)->post('/app/marketing/materiais/gerar', ['versao' => $versao])->assertRedirect('/app/marketing/materiais');
+
+    $atuais = app(App\Services\Marketing\MateriaisComerciais::class)->atuais();
+    expect($atuais['guia_apis_com_preco']['arquivo']['caminho'])->toBe('propostas-api/'.App\Services\Api\GuiaApisPdf::arquivo(true))
+        ->and($atuais['guia_apis_sem_preco']['arquivo']['caminho'])->toBe('propostas-api/'.App\Services\Api\GuiaApisPdf::arquivo(false));
+})->with(['guia_com_preco', 'guia_sem_preco']);

@@ -44,6 +44,31 @@ final class GuiaApisPdf
         private readonly PrecosCartorioApi $precos,
     ) {}
 
+    /**
+     * Quanto sai no mês em três volumes de cada contador, pela mesma escada que cobra.
+     *
+     * @return array{cartorio: list<array{rotulo: string, total: float, media: float}>, consultas: list<array{rotulo: string, total: float, media: float}>, base: string}
+     */
+    private function exemplosVolume(): array
+    {
+        $api = \App\Support\Consultas\EixoFranquia::VOLUME_API;
+        $escada = \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033');
+        $d = \App\Services\Consultas\VolumeMensal::divisas($api);
+        $base = number_format($escada['padrao'], 2, ',', '.');
+        $n = fn (int $v): string => number_format($v, 0, ',', '.');
+        $out = ['cartorio' => [], 'consultas' => [], 'base' => $base];
+        foreach ([10, 30, 100] as $atos) {
+            $total = $this->precos->totalNoMes('registradores_matricula', $atos);
+            $out['cartorio'][] = ['rotulo' => "{$atos} matrículas", 'total' => $total, 'media' => round($total / $atos, 2)];
+        }
+        foreach ([$d['padrao'], $d['volume'], 10000] as $chamadas) {
+            $total = \App\Services\Consultas\VolumeMensal::totalNoMes($api, $escada, $chamadas);
+            $out['consultas'][] = ['rotulo' => $n($chamadas).' consultas', 'total' => $total, 'media' => round($total / $chamadas, 2)];
+        }
+
+        return $out;
+    }
+
     /** @return array<string, mixed> */
     public function dados(bool $comPrecos = true): array
     {
@@ -54,6 +79,8 @@ final class GuiaApisPdf
             'secoes' => $this->comGrupos($secoes),
             'faixas' => $faixas,
             'orgaos' => $this->orgaos($secoes),
+            // Prefeituras (IPTU por cidade) contam numa frase: um brasão por cidade lotava o mural.
+            'prefeituras' => $this->prefeituras($secoes),
             'totalApis' => array_sum(array_map(fn ($s) => count($s['apis']), $secoes)),
         ];
     }
@@ -168,6 +195,9 @@ final class GuiaApisPdf
                 if ($logo === null) {
                     continue;
                 }
+                if (self::ehPrefeitura((string) $api['orgao'])) {
+                    continue;
+                }
                 $rotulo = (string) ($api['sigla'] ?? preg_replace('/ do Brasil$/u', '', (string) $api['orgao']));
                 $vistos[$rotulo] ??= ['sigla' => $rotulo, 'logo' => $logo];
             }
@@ -176,6 +206,26 @@ final class GuiaApisPdf
         usort($orgaos, fn ($a, $b) => strcoll($a['sigla'], $b['sigla']));
 
         return $orgaos;
+    }
+
+    /** @param  array<string, array{apis: list<array<string, mixed>>}>  $secoes */
+    private function prefeituras(array $secoes): int
+    {
+        $nomes = [];
+        foreach ($secoes as $secao) {
+            foreach ($secao['apis'] as $api) {
+                if (self::ehPrefeitura((string) $api['orgao'])) {
+                    $nomes[(string) $api['orgao']] = true;
+                }
+            }
+        }
+
+        return count($nomes);
+    }
+
+    private static function ehPrefeitura(string $orgao): bool
+    {
+        return str_starts_with($orgao, 'Prefeitura de ');
     }
 
     /**
@@ -220,6 +270,8 @@ final class GuiaApisPdf
                 'base_033' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'),
                 'base_066' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_066'),
             ],
+            // Página própria da tabela regressiva (Felipe, 08/12/2026): quanto sai no mês, marginal.
+            'exemplosVolume' => $this->exemplosVolume(),
             'cobertura' => $this->cobertura($previa, $documentos),
             'coberturaPrevia' => $previaSpec !== null && method_exists($previaSpec, 'cobertura') ? (array) $previaSpec->cobertura() : [],
             'limites' => [
