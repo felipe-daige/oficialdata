@@ -1,6 +1,6 @@
 ---
 status: congelado
-atualizado: 2026-12-07
+atualizado: 2026-12-08
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -2466,3 +2466,20 @@ Desde então `capturarSp` reconhece a positiva quando URL (`resultado`, `cnpj` =
 `certidao_emitida: false`, `motivo_origem: DEBITOS_VINCULADOS`, sem PDF e sem `idConsultaPGE`;
 o marcador sai e o pedido fica `CONCLUIDO`. O Laravel (`SefazSpCertidaoProvider`) ainda só
 entende `SUCESSO` com PDF negativo: `POSITIVA` cai em `retry` sem veredito. Gate segue fechado.
+
+### 08/12/2026: relogin automático e fonte própria pronta (gate fechado)
+
+O teste de relogin pelo e-CNPJ com o desafio classificado pelo 2Captcha passou no SIDEB (2 rodadas,
+R$ 0,04, ~46 s; [smokes](smokes.md)). Com isso:
+
+| Peça | O que faz |
+|---|---|
+| `src/sefaz-sp/relogin.mjs` | Abre `EmitirECND` numa aba própria, espera o Login Único e chama `criarReloginComFreio` (grupo `sefaz-sp`, livro e teto mensal compartilhados em `/estado/govbr-manter`). Sessão viva não gasta. Endpoint CDP lido do `/json/version` local (o Chrome de porta fixa não grava `DevToolsActivePort`) |
+| `servico.mjs` | Pedido que encontra a sessão caída (antes do marcador do ato) reloga uma vez e emite na mesma aba. Login recusado devolve `RELOGIN_FALHOU` sem marcador. Fora de dias úteis 06h–21h devolve `FORA_DO_HORARIO_ORIGEM` sem conectar |
+| `ato.mjs` | Fim do piloto de 3 CNPJs: qualquer CNPJ numérico com DV válido |
+| Laravel | `SefazSpCertidaoProvider` aceita CNPJ válido, transforma `POSITIVA` em veredito Positiva (sem PDF, R$ 0 de origem), repete `FORA_DO_HORARIO_ORIGEM`/`RELOGIN_FALHOU` e registra aviso no log quando o relogin falha; `RpaClient` deixa `POSITIVA` passar na rota SP |
+
+Produção precisa, no atendente 3018: `RPA_RELOGIN_AUTOMATICO=1`, `TWOCAPTCHA_KEY`,
+`RPA_SEFAZ_SP_RELOGIN_MODULO` e `RPA_SEFAZ_SP_CDP_MODULO` (caminhos em `ferramentas/` da release).
+Sem qualquer uma o serviço continua esperando o humano. Abrir para clientes = gate
+`cnd_estadual_direta_sp` + `RPA_SEFAZ_SP_BASE_URL`, depois de uma emissão real pelo caminho novo.

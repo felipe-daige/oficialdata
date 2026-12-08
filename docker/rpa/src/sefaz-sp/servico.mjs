@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { planoSp, capturarSp } from './ato.mjs';
 import { sondarBrowserSp } from './sonda.mjs';
 import { comExclusaoSp } from './exclusao.mjs';
+import { reloginSpDoAmbiente, dentroDoHorarioSp } from './relogin.mjs';
 
 export function processoSpConfere(argv, perfil, porta) {
   const endereco = argv.find(x => x.startsWith('--remote-debugging-address='));
@@ -30,8 +31,11 @@ export class ServicoSp {
     conectar = async browserURL => {
       const { default: puppeteer } = await import('puppeteer-core');
       return puppeteer.connect({ browserURL, defaultViewport: null, protocolTimeout: 20000 });
-    }, capturar = capturarSp, verificarPerfil = verificarProcesso, exclusao = comExclusaoSp } = {}) {
-    Object.assign(this, { perfil, saida, endpoint, conectar, capturar, verificarPerfil, exclusao });
+    }, capturar = capturarSp, verificarPerfil = verificarProcesso, exclusao = comExclusaoSp,
+    relogar, horario = dentroDoHorarioSp } = {}) {
+    Object.assign(this, { perfil, saida, endpoint, conectar, capturar, verificarPerfil, exclusao, horario });
+    // Sem as envs de produção (RPA_RELOGIN_AUTOMATICO, chave e módulos) fica nulo: espera o humano.
+    this.relogar = relogar === undefined ? reloginSpDoAmbiente(process.env, { endpoint, perfil }) : relogar;
     this.browser = null;this.preparando = null;this.ocupado = false;this.bloqueado = false;this.fd = null;
   }
   estado() {
@@ -76,6 +80,8 @@ export class ServicoSp {
     let plano;
     try { plano = planoSp(corpo?.documento); }
     catch { return { estado: 'FALHA', codigo: 'ALVO_NAO_HOMOLOGADO', recuperavel: false }; }
+    // Fora da janela a origem não atende: nem conecta, nem reloga, nem gasta captcha.
+    if (!this.horario(new Date())) return { estado: 'FALHA', codigo: 'FORA_DO_HORARIO_ORIGEM', recuperavel: true };
     if (!this.browser?.connected && !this.bloqueado && !this.ocupado) {
       await this.preparar();
       await this.preparando;
@@ -89,11 +95,25 @@ export class ServicoSp {
       const id = randomUUID(), dir = join(this.saida(), id), marcador = join(this.saida(), 'ato-a-conferir.json');
       try {
         await mkdir(dir, { mode: 0o700 });page = await this.browser.newPage();
-        const r = await this.capturar(page, plano.documento, { marcarInicio: async dados => {
+        const opcoes = { marcarInicio: async dados => {
           await writeFile(marcador, JSON.stringify({ id, documento: plano.documento }), { flag: 'wx', mode: 0o600 });
           iniciou = true;
           await writeFile(join(dir, 'ato-iniciado.json'), JSON.stringify(dados), { flag: 'wx', mode: 0o600 });
-        } });
+        } };
+        let r;
+        try { r = await this.capturar(page, plano.documento, opcoes); }
+        catch (e) {
+          // Sessão caída é descoberta ANTES do marcador (a entrada caiu no Login Único): nenhum ato
+          // começou, então relogar e tentar uma vez é seguro. Qualquer outra falha segue o caminho antigo.
+          if (iniciou || e?.message !== 'AGUARDANDO_HUMANO' || !this.relogar) throw e;
+          const login = await this.relogar().catch(erro => ({ ok: false, rodadas: 0, motivo: String(erro?.message ?? erro).slice(0, 160) }));
+          if (!login?.ok) {
+            await page.close().catch(() => {});page = null;
+            return { estado: 'FALHA', codigo: 'RELOGIN_FALHOU', motivo: login?.motivo ?? null,
+              rodadas: login?.rodadas ?? 0, solicitacao_iniciada: false, recuperavel: true };
+          }
+          r = await this.capturar(page, plano.documento, opcoes);
+        }
         if (r.positiva) {
           await writeFile(join(dir, 'resultado.json'), JSON.stringify({ resultado_origem: 'Positiva',
             documento_base_origem: r.documento_base_origem, data_consulta_origem: r.data_consulta_origem }), { mode: 0o600 });

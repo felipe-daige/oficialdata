@@ -105,7 +105,7 @@ it('preserva chave preço cota gate UF e recusa serviço vazio ou alvo não medi
     config()->set('rpa.sefaz_sp.base_url', '');
     expect($resolver->efetiva($fonte, $alvo))->toBeInstanceOf(CndEstadualFonte::class);
     expect(app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
-    foreach (['19131243000197', '12345678909', 'AA112970000107'] as $doc) {
+    foreach (['19131243000198', '12345678909', 'AA112970000107', '11111111111111'] as $doc) {
         expect(app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => $doc])->status)->toBe('fatal');
     }
     Http::assertNothingSent();
@@ -157,4 +157,72 @@ it('confere original SP do terceiro com CNPJ base e data pareada sem trocar alvo
         ->and($r->raw['abrange_matriz_filiais'])->toBeTrue();
     expect($provider->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
     Http::assertSentCount(2);
+});
+
+function envelopePositivaSp(array $troca = []): array
+{
+    return $troca + ['estado' => 'POSITIVA', 'certidao_emitida' => false, 'resultado_origem' => 'Positiva',
+        'motivo_origem' => 'DEBITOS_VINCULADOS', 'documento_base_origem' => '18236120',
+        'data_consulta_origem' => '07/12/2026 18:59:17', 'origem_respondeu' => true];
+}
+
+it('qualquer CNPJ válido de SP usa o SIDEB próprio, CPF e DV inválido não', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', [CndEstadualDiretaSpFonte::GATE]);
+    $resolver = app(CaminhoDiretoResolver::class);
+    foreach (['18236120000158', '19131243000197'] as $cnpj) {
+        expect($resolver->efetiva(new CndEstadualFonte, ['uf' => 'SP', 'cnpj' => $cnpj]))->toBeInstanceOf(CndEstadualDiretaSpFonte::class);
+    }
+    foreach (['19131243000198', '12345678909'] as $doc) {
+        expect((new CndEstadualDiretaSpFonte)->aplicavelPara(['uf' => 'SP', 'documento' => $doc]))->toBeFalse();
+    }
+});
+
+it('positiva do SIDEB vira veredito Positiva sem PDF e sem custo de origem', function () {
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response(envelopePositivaSp())]);
+    $r = app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => '18236120000158']);
+    expect($r->status)->toBe('sucesso')->and($r->billable)->toBeFalse()->and($r->price)->toBe(0.0)
+        ->and($r->raw['situacao'])->toBe('POSITIVA')->and($r->raw)->not->toHaveKey('certidao_pdf_base64');
+    $bloco = (new CndEstadualDiretaSpFonte)->normalizar($r->raw)['cnd_estadual'];
+    expect($bloco['status'])->toBe('Positiva')->and($bloco['uf'])->toBe('SP')
+        ->and($bloco['mensagem'])->toContain('débitos')->toContain('procurador')->not->toContain('—')
+        ->and($bloco['data_consulta_origem'])->toBe('07/12/2026 18:59:17')
+        ->and($bloco)->not->toHaveKey('comprovante_bytes_base64')->not->toHaveKey('data_validade');
+});
+
+it('positiva que não confere com o alvo não vira veredito', function (array $troca) {
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response(envelopePositivaSp($troca))]);
+    $r = app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => '18236120000158']);
+    expect($r->status)->toBe('retry')->and($r->raw['situacao'] ?? null)->toBeNull();
+    expect((new CndEstadualDiretaSpFonte)->normalizar(['situacao' => 'POSITIVA']))->toBe([]);
+})->with([
+    'outro alvo' => [['documento_base_origem' => '63112970']],
+    'sem data' => [['data_consulta_origem' => 'ontem']],
+    'certidão emitida' => [['certidao_emitida' => true]],
+]);
+
+it('fora do horário e relogin recusado repetem sem veredito e o relogin avisa no log', function () {
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::sequence()
+        ->push(['estado' => 'FALHA', 'codigo' => 'FORA_DO_HORARIO_ORIGEM', 'recuperavel' => true])
+        ->push(['estado' => 'FALHA', 'codigo' => 'RELOGIN_FALHOU', 'motivo' => 'FREIO_LIMITE_DIARIO', 'rodadas' => 0, 'recuperavel' => true])]);
+    \Illuminate\Support\Facades\Log::spy();
+    $provider = app(SefazSpCertidaoProvider::class);
+    $fora = $provider->consultar('', ['documento' => '18236120000158']);
+    expect($fora->status)->toBe('retry')->and($fora->mensagem)->toContain('6h às 21h');
+    $login = $provider->consultar('', ['documento' => '18236120000158']);
+    expect($login->status)->toBe('retry')->and($login->mensagem)->toContain('Fazenda de SP');
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->once()
+        ->withArgs(fn ($m, $c) => str_contains($m, 'relogin') && $c['motivo'] === 'FREIO_LIMITE_DIARIO');
+});
+
+it('job grava a positiva de SP no lote sem pendência', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', [CndEstadualDiretaSpFonte::GATE]);
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response(envelopePositivaSp())]);
+    [$lote, $participante, $user] = montarLoteParticipante();
+    \App\Jobs\ProcessarConsultaJob::dispatchSync(loteId: $lote, alvoTipo: 'participante',
+        alvoId: $participante, userId: $user, tabId: 'sp-positiva', consultasIncluidas: ['cnd_estadual'],
+        alvo: ['documento' => '18236120000158', 'cnpj' => '18236120000158', 'uf' => 'SP'],
+        etapas: ['Preparando consulta', 'Certidão estadual']);
+    $dados = \App\Models\ConsultaResultado::where('consulta_lote_id', $lote)->firstOrFail()->resultado_dados;
+    expect($dados['cnd_estadual']['status'])->toBe('Positiva')
+        ->and(\App\Models\ConsultaPendencia::where('fonte', 'cnd_estadual')->count())->toBe(0);
 });

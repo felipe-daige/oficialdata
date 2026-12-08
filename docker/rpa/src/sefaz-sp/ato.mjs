@@ -4,11 +4,17 @@ export const ORIGEM = 'https://www4.fazenda.sp.gov.br';
 export const RAIZ = '/SIDEB/CertidaoNegativaDebitos';
 export const CNPJ = '63112970000107';
 
+/** DV do CNPJ numérico; o SIDEB só recebe a base de 8 dígitos e não confere o resto. */
+export function cnpjValido(cnpj) {
+  if (!/^\d{14}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false;
+  const dv = n => { let s = 0, p = n - 7;for (let i = 0; i < n; i++) { s += Number(cnpj[i]) * p--;if (p < 2) p = 9; } const r = s % 11;return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(cnpj[12]) && dv(13) === Number(cnpj[13]);
+}
+
 export function planoSp(documento) {
   const cnpj = String(documento ?? '').replace(/[.\/-]/g, '');
-  // Os dois alvos originais e o documento autorizado para o atendimento do lote 1268.
-  if (![CNPJ, '44230464000160'].includes(cnpj)
-    && createHash('sha256').update(cnpj).digest('hex') !== 'dd4f748a94ea83796adfc55680b09076e92b3282dbf437590bfe055564f93d46') throw Error('ALVO_NAO_HOMOLOGADO');
+  // Piloto de 3 alvos até 08/12/2026; desde o relogin automático, qualquer CNPJ numérico válido.
+  if (!cnpjValido(cnpj)) throw Error('ALVO_NAO_HOMOLOGADO');
   return { documento: cnpj, documento_base: cnpj.slice(0, 8), uf: 'SP',
     maximo_cliques_emitir: 1, maximo_cliques_baixar: 1,
     custo_externo_previsto_reais: 0, fallback_pago: false, gate_aberto: false };

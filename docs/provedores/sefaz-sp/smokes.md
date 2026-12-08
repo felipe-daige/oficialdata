@@ -1330,3 +1330,14 @@ as duas**. Não repetir a frase "64 min de silêncio bastam" como se fosse mecan
   devolveu `RESULTADO_INDETERMINADO_SEM_REPETICAO`, deixando `ato-a-conferir.json`; conferido à mão
   e arquivado na pasta do ato. "Ver Débitos" exige procuração (MGP). Sessão das 14h20 caiu antes
   das 18h54, como o teto de 1 h previa. Corrigido no robô: positiva vira `estado: POSITIVA`.
+- 08/12/2026, 09h10 — Relogin automático no SIDEB pelo e-CNPJ: cópia de teste de
+  `ferramentas/govbr-relogar-certificado.mjs` com entrada `.../EmitirECND`, Chrome `:95` com a
+  sessão caída (sonda `AGUARDANDO_HUMANO`). Certificado escolhido pela política managed, hCaptcha
+  por GridTask do 2Captcha: 2 rodadas, R$ 0,04, ~46 s; sonda seguinte `FORMULARIO_AUTENTICADO`.
+  Sem emissão. Autorizado pelo Felipe.
+- 08/12/2026, 09h37 — Primeira emissão por CPF no SIDEB (caso de cliente do lote 1289, pedido do
+  Felipe), feita à mão no Chrome `:95` com a sessão do relogin automático das 09h10, um clique, R$ 0.
+  Formulário oferece `CNPJ Base` e `CPF` (campo `#cpf`, 11 dígitos). Resultado `Negativa`, PDF
+  original baixado pelo link `BaixarCertidao` (`tipoCertidao=Negativa`). Diferença medida: no PDF de
+  CPF a data sai em dia/mês (`08/12/2026 09:37:19`, igual ao `dataHora` da URL); no de CNPJ (02/11)
+  saía em mês/dia. Suporte a CPF na fonte fica para depois, com essa data conferida.
