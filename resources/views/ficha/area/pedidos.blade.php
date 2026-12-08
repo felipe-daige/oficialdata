@@ -1,7 +1,6 @@
 @extends('ficha.layout', ['area' => 'pedidos'])
 @php
     use App\Support\Ficha\MarcaFicha;
-    use App\Support\Ficha\PrecosVitrine;
     $grupos = ['producao' => 'Em produção', 'prontas' => 'Prontos', 'encerradas' => 'Encerrados'];
     $porGrupo = collect($cartoes)->groupBy('grupo');
     $busca = fn (array $c) => mb_strtolower($c['titulo'].' '.$c['cidade'].' '.$c['ficha'].' '.$c['quem'].' '.$c['id']);
@@ -17,16 +16,16 @@
         <details class="a-criar-relatorio">
             <summary class="a-btn">Criar relatório</summary>
     @endif
-        @php $precos = PrecosVitrine::todos(); @endphp
         <div class="a-vazio a-catalogo-relatorios">
             <h2>O que você quer verificar?</h2>
             <ul aria-label="Criar relatório">
-                @foreach ([['posso-comprar', 'casa', 'Posso comprar?', 'Confere o imóvel e quem vende, antes do sinal.', ' + cartório'], ['pronto-para-anunciar', 'chave', 'Meu imóvel está pronto para anunciar?', 'Mostra o que pode travar a venda do seu imóvel.', ' + cartório'], ['imoveis-da-pessoa', 'lupa', 'Quais imóveis essa pessoa tem?', 'Procura o CPF ou CNPJ nos cartórios.', ' + por estado']] as [$slug, $icone, $nome, $texto, $mais])
+                {{-- A lista é o catálogo da Ficha (ProdutosFicha): relatório novo aparece aqui sozinho. --}}
+                @foreach (\App\Support\Ficha\ProdutosFicha::catalogoArea() as $r)
                     <li>
-                        <a data-relatorio class="a-vazio__item" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">
-                            @include('ficha.partials.icone', ['nome' => $icone])
-                            <span><strong>{{ $nome }}</strong><span>{{ $texto }}</span></span>
-                            <em>{{ PrecosVitrine::brl($precos[$slug]['base']) }}{{ $mais }}</em>
+                        <a class="{{ $r['disponivel'] ? 'a-vazio__item' : 'a-vazio__item a-vazio__item--breve' }}" href="{{ $r['url'] }}" {!! $r['disponivel'] ? 'data-relatorio' : '' !!}>
+                            @include('ficha.partials.icone', ['nome' => $r['icone']])
+                            <span><strong>{{ $r['nome'] }}</strong><span>{{ $r['texto'] }}</span></span>
+                            <em>{{ $r['disponivel'] ? $r['preco'] : 'Em breve' }}</em>
                         </a>
                     </li>
                 @endforeach

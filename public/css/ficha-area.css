@@ -149,6 +149,10 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 .a-vazio__item strong { display: block; margin-bottom: 6px; font-size: 20px; line-height: 1.3; color: var(--titulo); }
 .a-vazio__item span span, .a-vazio .a-fina { color: var(--suave); }
 .a-vazio__item em { width: 100%; margin-top: auto; border-top: 1px solid var(--pauta); padding-top: 14px; font-style: normal; font-weight: 800; color: var(--titulo); }
+/* Relatório ainda não à venda: aparece no catálogo, apagado, com "Em breve" no lugar do preço. */
+.a .a-vazio__item--breve { border-style: dashed; }
+.a-vazio__item--breve .fi-icone { color: var(--suave); }
+.a-vazio__item--breve em { color: var(--suave); font-weight: 700; }
 .a-vazio .a-fina { max-width: 62ch; margin-inline: auto; }
 
 .a-plano-resumo, .a-extrato-plano { display: grid; gap: 20px; }

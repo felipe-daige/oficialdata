@@ -9,13 +9,9 @@
     use App\Support\Ficha\PrecosVitrine;
     $painel = $conta && request()->boolean('painel');
     $slug = $produto['slug'];
-    $tipos = [['posso-comprar', 'Posso comprar?', 'Antes de dar o sinal'], ['pronto-para-anunciar', 'Pronto para anunciar', 'Antes de pôr à venda'], ['imoveis-da-pessoa', 'Quais imóveis essa pessoa tem?', 'Por CPF ou CNPJ']];
-    if (\App\Support\Ficha\ProdutosFicha::possoAlugar()) {
-        array_splice($tipos, 1, 0, [['posso-alugar', 'Posso alugar?', 'Inquilino e fiador']]);
-    }
-    if (\App\Support\Ficha\ProdutosFicha::kitEscritura()) {
-        array_splice($tipos, 1, 0, [['kit-da-escritura', 'Kit da escritura', 'Documentos para o tabelião']]);
-    }
+    // Os relatórios à venda, na ordem do catálogo (ProdutosFicha): relatório novo entra aqui sozinho.
+    $tipos = array_values(array_map(fn ($p) => [$p['slug'], $p['nome'], $p['curto']],
+        array_filter(\App\Support\Ficha\ProdutosFicha::todos(), fn ($p) => $p['disponivel'])));
     // Só um estado vindo da vitrine vale para a matrícula; dois ou mais é endereço montado à mão.
     $ufInicial = count($ufsEscolhidas) === 1 ? $ufsEscolhidas[0] : '';
     $recibo = ['base' => $preco['base'], 'ufs' => $preco['ufs'], 'desconto' => $desconto, 'bens' => $bens, 'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo]

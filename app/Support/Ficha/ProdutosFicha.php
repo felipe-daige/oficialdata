@@ -22,6 +22,8 @@ final class ProdutosFicha
         return [
             [
                 'slug' => 'posso-comprar',
+                'curto' => 'Antes de dar o sinal',
+                'icone' => 'casa',
                 'nome' => 'Posso comprar?',
                 'pergunta' => 'Este imóvel e este vendedor são seguros para fechar negócio?',
                 'recebe' => [
@@ -35,6 +37,8 @@ final class ProdutosFicha
             ],
             [
                 'slug' => 'kit-da-escritura',
+                'curto' => 'Documentos para o tabelião',
+                'icone' => 'pasta',
                 'nome' => 'Kit da escritura',
                 'pergunta' => 'Quais documentos o cartório vai pedir, já emitidos?',
                 'recebe' => [
@@ -48,6 +52,8 @@ final class ProdutosFicha
             ],
             [
                 'slug' => 'posso-alugar',
+                'curto' => 'Inquilino e fiador',
+                'icone' => 'perfil',
                 'nome' => 'Posso alugar?',
                 'pergunta' => 'O inquilino é confiável e o fiador tem mesmo um imóvel?',
                 'recebe' => [
@@ -60,6 +66,8 @@ final class ProdutosFicha
             ],
             [
                 'slug' => 'pronto-para-anunciar',
+                'curto' => 'Antes de pôr à venda',
+                'icone' => 'chave',
                 'nome' => 'Pronto para anunciar',
                 'pergunta' => 'O imóvel tem algo que trave a venda?',
                 'recebe' => [
@@ -72,6 +80,8 @@ final class ProdutosFicha
             ],
             [
                 'slug' => 'imoveis-da-pessoa',
+                'curto' => 'Por CPF ou CNPJ',
+                'icone' => 'lupa',
                 'nome' => 'Quais imóveis essa pessoa tem?',
                 'pergunta' => 'Onde o CPF ou CNPJ dessa pessoa aparece em cartórios e cadastros de bens?',
                 'recebe' => [
@@ -85,6 +95,8 @@ final class ProdutosFicha
             ],
             [
                 'slug' => 'vigia-ate-a-escritura',
+                'curto' => 'Do sinal à escritura',
+                'icone' => 'relogio',
                 'nome' => 'Vigia até a escritura',
                 'pergunta' => 'E se aparecer um problema antes de eu assinar?',
                 'recebe' => [
@@ -102,6 +114,35 @@ final class ProdutosFicha
      * Portão da vitrine do Posso alugar? (`app.ficha_posso_alugar`): `todos` abre; `admin` mostra só ao
      * admin logado na Ficha, para o Felipe testar antes. A venda em si é gateada pela API da OficialData.
      */
+    /**
+     * Os relatórios como a área logada e o pedido os oferecem, na ordem do catálogo: o disponível
+     * leva ao pedido com o preço de vitrine; o resto aparece "Em breve" e leva à página do produto.
+     * Produto novo entra aqui sozinho ao ganhar a linha em `todos()`.
+     *
+     * @return list<array{slug: string, nome: string, curto: string, icone: string, texto: string, disponivel: bool, url: string, preco: ?string}>
+     */
+    public static function catalogoArea(): array
+    {
+        $precos = PrecosVitrine::todos();
+
+        return array_map(function (array $p) use ($precos) {
+            $base = $precos[$p['slug']]['base'] ?? null;
+            $mais = match (\App\Services\Ficha\PedidoFichaService::modoDe($p['slug'])) {
+                'bens' => ' + por estado',
+                'locacao' => ' sem fiador',
+                default => ' + cartório',
+            };
+
+            return [
+                'slug' => $p['slug'], 'nome' => $p['nome'], 'curto' => $p['curto'], 'icone' => $p['icone'],
+                'texto' => PaginaFicha::de($p['slug'])['resumo_card'] ?? $p['pergunta'],
+                'disponivel' => $p['disponivel'],
+                'url' => MarcaFicha::url('/produtos/'.$p['slug'].($p['disponivel'] ? '/pedir' : '')),
+                'preco' => $p['disponivel'] && $base !== null ? PrecosVitrine::brl((float) $base).$mais : null,
+            ];
+        }, self::todos());
+    }
+
     public static function possoAlugar(): bool
     {
         $portao = config('app.ficha_posso_alugar', 'admin');
