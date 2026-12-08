@@ -5,11 +5,9 @@ namespace App\Services\Api;
 /**
  * CND Estadual de São Paulo — um endpoint só desta UF.
  *
- * Gate `cnd_estadual_direta_sp` — **fechado**: o original do SIDEB consolidado (SFP + PGE) e as datas
- * foram pareados com a origem, mas implantação, alvo de terceiro e TTL seguem pendentes.
- *
- * ⚠️ SP é a UF de maior volume do catálogo e a que mais custa na revenda. É também a que a memória
- * de 06/11/2026 registra como parada por ROI — abrir o gate aqui é decisão comercial, não técnica.
+ * Gate `cnd_estadual_direta_sp` — **aberto em 08/12/2026** (Felipe): SIDEB consolidado (SFP + PGE),
+ * relogin automático no gov.br pelo e-CNPJ quando a sessão de 1 h cai, negativa e positiva conferidas
+ * com a origem. Só CNPJ; CPF segue pela revenda. Origem só em dias úteis, 06h às 21h.
  *
  * Desenho, preço, derivação de `integravel()` e por que a UF é fixada no servidor:
  * {@see EspecificacaoCndEstadualPorUfBase}. A fonte que roda aqui é
@@ -22,4 +20,13 @@ class EspecificacaoCndEstadualSp extends EspecificacaoCndEstadualPorUfBase
     protected const ORGAO = 'SFP/PGE-SP';
 
     protected const ESTADO = 'São Paulo';
+
+    /**
+     * Escrito, como MG, RS e MT: o que a casa vende, diz que vende. A derivação da base também daria
+     * `true` com o gate aberto e `rpa.sefaz_sp.base_url` preenchido.
+     */
+    public function integravel(): bool
+    {
+        return true;
+    }
 }

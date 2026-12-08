@@ -190,6 +190,7 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'cnd-estadual-go',
         'cnd-estadual-ms',
         'cnd-estadual-mt',
+        'cnd-estadual-sp',
         // 🔴 SETE das dez UFs sem caminho nosso, pela REVENDA e na faixa de revenda (R$ 0,66 /
         // R$ 0,39). O Felipe autorizou as DEZ em 10/11/2026; a sondagem paga do mesmo dia reprovou
         // três, e elas ficaram de fora — ES (`615`, API do provedor pausada), PR (`609`) e PI
@@ -407,10 +408,10 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
     // 🔴 O exemplo de `somenteAdmin()` era a `cndt`, que abriu em 10/11/2026. Agora é uma UF da
     // família da CND estadual cujo gate está fechado: a rota existe para admin provar o ato, e o
-    // cliente toma 404. SP é o caso mais caro de errar — maior volume do catálogo.
+    // cliente toma 404. SP era o exemplo até abrir em 08/12/2026; agora é MA.
     expect(app(CatalogoApisProprias::class)->porSlug('certidao-inteiro-teor')->somenteAdmin())->toBeFalse()
         ->and(app(CatalogoApisProprias::class)->porSlug('cndt')->somenteAdmin())->toBeFalse()
-        ->and(app(CatalogoApisProprias::class)->porSlug('cnd-estadual-sp')->somenteAdmin())->toBeTrue();
+        ->and(app(CatalogoApisProprias::class)->porSlug('cnd-estadual-ma')->somenteAdmin())->toBeTrue();
     expect(app(EspecificacaoPesquisaPreviaBens::class)->integravel())->toBeTrue();
 });
 

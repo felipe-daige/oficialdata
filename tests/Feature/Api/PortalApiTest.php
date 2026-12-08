@@ -471,14 +471,14 @@ it('chamadas contam somente pedidos da conta e conciliam estornos no total e na 
  * `cndt.md` dizia "aberta desde 16/10" e o código seguia `somenteAdmin()`. A regra testada não era
  * sobre a CNDT: é que a página de catálogo de uma API SEM porta ao cliente não publica os exemplos
  * executáveis (`data-aba-codigo="node"`), porque exemplo de chamada que devolve 404 é convite ao
- * erro. O exemplo passou para `cnd-estadual-sp`, uma das quinze UFs de gate fechado; e a CNDT entra
+ * erro. O exemplo passou para `cnd-estadual-ma` (SP abriu em 08/12/2026), uma das quinze UFs de gate fechado; e a CNDT entra
  * pelo lado oposto, provando que a página de uma API ABERTA publica os exemplos.
  */
 it('filtros inválidos não provocam consulta externa e o portal não publica exemplo de porta fechada', function () {
     $dono = donoPortalApi();
     $this->actingAs($dono)->getJson('https://api.oficialdata.com.br/chamadas?protocolo=errado')->assertUnprocessable();
 
-    $this->get('https://api.oficialdata.com.br/documentacao/cnd-estadual-sp')->assertOk()
+    $this->get('https://api.oficialdata.com.br/documentacao/cnd-estadual-ma')->assertOk()
         ->assertDontSee('data-aba-codigo="node"', false);
     $this->get('https://api.oficialdata.com.br/documentacao/cndt')->assertOk()
         ->assertSee('data-aba-codigo="node"', false);

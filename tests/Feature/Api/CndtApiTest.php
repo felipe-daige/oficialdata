@@ -163,7 +163,7 @@ it('a CNDT, aberta, publica a faixa própria; porta fechada segue sem preço', f
     $catalogo = app(CatalogoApisProprias::class);
 
     expect($catalogo->porSlug('cndt')->precos())->toBe(['BR' => (float) config('api.faixa_propria_avulsa')])
-        ->and($catalogo->porSlug('cnd-estadual-sp')->precos())->toBe(['SP' => null]);
+        ->and($catalogo->porSlug('cnd-estadual-ma')->precos())->toBe(['MA' => null]);
 });
 
 /*

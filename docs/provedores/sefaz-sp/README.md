@@ -1,11 +1,11 @@
 ---
-status: congelado
+status: em-andamento
 atualizado: 2026-12-08
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP: revenda no ar; caminho próprio DESLIGADO em 23/11 (gate fechado)
+# SEFAZ-SP: caminho próprio (SIDEB) ABERTO em 08/12/2026 para CNPJ; CPF pela revenda
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -2487,3 +2487,7 @@ Sem qualquer uma o serviço continua esperando o humano. Abrir para clientes = g
 Emissão real pelo caminho novo em 08/12/2026, 10h22: relogin automático e negativa em 77 s. O PDF
 mudou o formato da data para dia/mês; `CertidaoSpDocumento` aceita dia/mês ou mês/dia, desde que o
 instante case com o `dataEmissao` do link ([smokes](smokes.md)).
+
+**Aberto para clientes em 08/12/2026** (Felipe): gate `cnd_estadual_direta_sp` descomentado e
+`RPA_SEFAZ_SP_BASE_URL=http://rpa:3018` (já no `.env`). Endpoint `cnd-estadual-sp` na faixa própria.
+Só CNPJ; CPF de SP continua pela revenda. Fechar: comentar o gate, `route:cache` e reciclar workers.
