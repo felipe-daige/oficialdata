@@ -23,7 +23,8 @@ class FranquiaCota
     public function limite(User $user, string $eixo): ?int
     {
         return match ($eixo) {
-            EixoFranquia::CONSULTAS => $this->ent->consultasInclusasMes($user),
+            EixoFranquia::CONSULTAS => $this->ent->consultasInclusasDia($user) ?? $this->ent->consultasInclusasMes($user),
+            EixoFranquia::CARTORIO => $this->ent->cartorioInclusoDia($user),
             EixoFranquia::CERTIDOES => $this->ent->certidoesInclusasMes($user),
             EixoFranquia::PROTESTO_DIVIDA => $this->ent->protestoDividaInclusoMes($user),
             EixoFranquia::LOCALIZACAO => $this->ent->localizacaoInclusasMes($user),
@@ -45,8 +46,22 @@ class FranquiaCota
             return max(0, $teto - $this->usado($conta->id, $eixo, self::inicioDoDia()));
         }
         $limite = $this->limite($user, $eixo);
+        $desde = $this->janelaDiaria($user, $eixo) ? self::inicioDoDia() : self::inicioDoCiclo($user->accountOwner());
 
-        return $limite === null ? 0 : max(0, $limite - $this->usado($conta->id, $eixo, self::inicioDoCiclo($user->accountOwner())));
+        return $limite === null ? 0 : max(0, $limite - $this->usado($conta->id, $eixo, $desde));
+    }
+
+    /**
+     * A cota deste eixo zera à meia-noite de São Paulo (cota diária, 08/12/2026)? Cartório sempre;
+     * consultas quando o plano vende cota diária. O resto segue o ciclo da assinatura.
+     */
+    public function janelaDiaria(User $user, string $eixo): bool
+    {
+        return match ($eixo) {
+            EixoFranquia::CARTORIO => true,
+            EixoFranquia::CONSULTAS => $this->ent->consultasInclusasDia($user) !== null,
+            default => false,
+        };
     }
 
     /** Fotografia para orçamento; não aloca nem reserva unidades. */

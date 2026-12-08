@@ -121,7 +121,9 @@ final class EscadaPlanos
      */
     public static function cartorioNaCota(array $caps): bool
     {
-        return false;
+        // Cota diária (08/12/2026): o Escritório e o Comercial ganham atos de cartório por dia sem
+        // taxa, num eixo PRÓPRIO (`EixoFranquia::CARTORIO`), que não gasta as consultas.
+        return self::cotaDiaria() && (int) ($caps['cartorio_inclusos_dia'] ?? 0) > 0;
     }
 
     /**
