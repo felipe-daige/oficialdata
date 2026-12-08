@@ -7,7 +7,7 @@ namespace App\Services\Api;
  *
  * Gate `cnd_estadual_direta_sp` — **aberto em 08/12/2026** (Felipe): SIDEB consolidado (SFP + PGE),
  * relogin automático no gov.br pelo e-CNPJ quando a sessão de 1 h cai, negativa e positiva conferidas
- * com a origem. Só CNPJ; CPF segue pela revenda. Origem só em dias úteis, 06h às 21h.
+ * com a origem. CNPJ e CPF (desde 08/12/2026). Origem só em dias úteis, 06h às 21h.
  *
  * Desenho, preço, derivação de `integravel()` e por que a UF é fixada no servidor:
  * {@see EspecificacaoCndEstadualPorUfBase}. A fonte que roda aqui é

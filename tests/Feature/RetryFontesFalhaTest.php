@@ -444,6 +444,10 @@ it('fonte com timeout (retry) não é persistida como blob e vira retriável', f
     // A SEFAZ-SP só emite com login gov.br; sem a credencial o bloco sai INDISPONIVEL antes da chamada.
     config()->set('consultas.govbr.login_cpf', '52998224725');
     config()->set('consultas.govbr.login_senha', 'senha-de-teste');
+    // SP sai pelo SIDEB próprio desde 08/12/2026; este contrato é da revenda (código 610), então o
+    // gate `cnd_estadual_direta_sp` sai só aqui.
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff(
+        (array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_sp'])));
 
     // code 610 = retry → normalizar devolve [] → job marca _fontes_erro, sem persistir blob.
     \Illuminate\Support\Facades\Http::fake([

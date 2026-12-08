@@ -22,9 +22,10 @@ class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implemen
         return 'sefaz-sp/certidao-negativa';
     }
 
+    /** CPF entrou em 08/12/2026 (primeira emissão por CPF medida no SIDEB). */
     public function aceitaPessoa(): array
     {
-        return ['PJ'];
+        return ['PF', 'PJ'];
     }
 
     public function pronta(): bool
@@ -73,7 +74,10 @@ class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implemen
     protected function frase(array $raw): string
     {
         if (($raw['situacao'] ?? '') === 'POSITIVA') {
-            return 'Positiva: a SFP/PGE-SP não emitiu a certidão negativa porque há débitos tributários estaduais ou de dívida ativa vinculados ao CNPJ (matriz e filiais). O detalhe só abre para sócio, representante ou procurador.';
+            $cpf = strlen((string) ($raw['documento'] ?? '')) === 11;
+
+            return 'Positiva: a SFP/PGE-SP não emitiu a certidão negativa porque há débitos tributários estaduais ou de dívida ativa vinculados ao '
+                .($cpf ? 'CPF' : 'CNPJ (matriz e filiais)').'. O detalhe só abre para o titular, representante ou procurador.';
         }
 
         return 'Certidão negativa de tributos estaduais da SFP e dívida ativa da PGE-SP, abrangendo matriz e filiais. '.($raw['observacao_origem'] ?? '');

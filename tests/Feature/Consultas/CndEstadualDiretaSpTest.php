@@ -105,7 +105,7 @@ it('preserva chave preço cota gate UF e recusa serviço vazio ou alvo não medi
     config()->set('rpa.sefaz_sp.base_url', '');
     expect($resolver->efetiva($fonte, $alvo))->toBeInstanceOf(CndEstadualFonte::class);
     expect(app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => '63112970000107'])->status)->toBe('retry');
-    foreach (['19131243000198', '12345678909', 'AA112970000107', '11111111111111'] as $doc) {
+    foreach (['19131243000198', '12345678900', 'AA112970000107', '11111111111111', '11111111111'] as $doc) {
         expect(app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => $doc])->status)->toBe('fatal');
     }
     Http::assertNothingSent();
@@ -166,13 +166,13 @@ function envelopePositivaSp(array $troca = []): array
         'data_consulta_origem' => '07/12/2026 18:59:17', 'origem_respondeu' => true];
 }
 
-it('qualquer CNPJ válido de SP usa o SIDEB próprio, CPF e DV inválido não', function () {
+it('qualquer CNPJ ou CPF válido de SP usa o SIDEB próprio, DV inválido não', function () {
     config()->set('advocacia.fontes_publicas_liberadas', [CndEstadualDiretaSpFonte::GATE]);
     $resolver = app(CaminhoDiretoResolver::class);
-    foreach (['18236120000158', '19131243000197'] as $cnpj) {
+    foreach (['18236120000158', '19131243000197', '52998224725'] as $cnpj) {
         expect($resolver->efetiva(new CndEstadualFonte, ['uf' => 'SP', 'cnpj' => $cnpj]))->toBeInstanceOf(CndEstadualDiretaSpFonte::class);
     }
-    foreach (['19131243000198', '12345678909'] as $doc) {
+    foreach (['19131243000198', '12345678900'] as $doc) {
         expect((new CndEstadualDiretaSpFonte)->aplicavelPara(['uf' => 'SP', 'documento' => $doc]))->toBeFalse();
     }
 });
@@ -252,4 +252,38 @@ it('PDF de 12/2026 não casa com link de outro instante nem com a leitura mês/d
         expect(CertidaoSpDocumento::deTexto($texto, '63112970000107',
             ['documento_base_origem' => '63112970', 'data_emissao_origem' => $origem]))->toBeNull();
     }
+});
+
+/*
+ * CPF (08/12/2026). O texto vem da primeira emissão por CPF no SIDEB, com CPF e número da certidão
+ * trocados por fictícios: documento de terceiro não entra no repositório.
+ */
+function textoCpfSp(): string
+{
+    return file_get_contents(base_path('tests/Fixtures/SefazSp/negativa-cpf-ficticio.txt'));
+}
+
+it('CPF: confere a negativa pelo CPF inteiro e a data em dia/mês do link', function () {
+    $contexto = ['documento_base_origem' => '52998224725', 'data_emissao_origem' => '08/12/2026 09:37:19'];
+    $r = CertidaoSpDocumento::deTexto(textoCpfSp(), '52998224725', $contexto);
+    expect($r)->not->toBeNull()->and($r['situacao'])->toBe('NEGATIVA')
+        ->and($r['documento_base'])->toBe('52998224725')
+        ->and($r['certidao_codigo'])->toBe('ABCDEF1234567')
+        ->and($r['data_emissao'])->toBe('2026-12-08')->and($r['data_validade'])->toBe('2027-03-08')
+        ->and($r['data_pdf_formato'])->toBe('d/m/Y H:i:s');
+    foreach ([['documento_base_origem' => '52998224'] + $contexto, ['data_emissao_origem' => '08/12/2026 09:37:20'] + $contexto] as $errado) {
+        expect(CertidaoSpDocumento::deTexto(textoCpfSp(), '52998224725', $errado))->toBeNull();
+    }
+    expect(CertidaoSpDocumento::deTexto(textoCpfSp(), '11144477735', ['documento_base_origem' => '11144477735'] + $contexto))->toBeNull()
+        ->and(CertidaoSpDocumento::deTexto(textoCpfSp(), '52998224000180', ['documento_base_origem' => '52998224'] + $contexto))->toBeNull();
+});
+
+it('CPF: positiva vira veredito pelo CPF e a frase fala em CPF', function () {
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response(envelopePositivaSp(['documento_base_origem' => '52998224725']))]);
+    $r = app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => '52998224725', 'tipo' => 'cpf']);
+    expect($r->status)->toBe('sucesso')->and($r->raw['tipo_consulta'])->toBe('cpf')
+        ->and($r->raw['documento_base'])->toBe('52998224725');
+    $bloco = (new CndEstadualDiretaSpFonte)->normalizar($r->raw)['cnd_estadual'];
+    expect($bloco['status'])->toBe('Positiva')->and($bloco['mensagem'])->toContain('ao CPF')->not->toContain('CNPJ');
+    Http::assertSent(fn ($req) => $req['documento'] === '52998224725');
 });

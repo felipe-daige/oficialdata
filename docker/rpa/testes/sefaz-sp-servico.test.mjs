@@ -29,7 +29,11 @@ test('não conecta sem configuração local nem emite para alvo não homologado'
   assert.equal((await s.consultar({ documento: CNPJ })).codigo, 'AGUARDANDO_HUMANO');
   assert.equal((await s.consultar({ documento: '19131243000198' })).codigo, 'ALVO_NAO_HOMOLOGADO');
   assert.equal(planoSp('19131243000197').documento_base, '19131243');
-  for (const invalido of ['11111111111111', '63112970000108', '1234567890123', '12345678909']) assert.throws(() => planoSp(invalido));
+  for (const invalido of ['11111111111111', '63112970000108', '1234567890123', '12345678900', '11111111111']) assert.throws(() => planoSp(invalido));
+  // CPF desde 08/12/2026: os 11 dígitos vão ao campo #cpf.
+  assert.deepEqual((({ tipo, documento_base, campo }) => ({ tipo, documento_base, campo }))(planoSp('529.982.247-25')),
+    { tipo: 'CPF', documento_base: '52998224725', campo: '#cpf' });
+  assert.equal(planoSp(CNPJ).campo, '#cnpjBase');
   assert.throws(() => planoSp('AA112970000107'));
   assert.equal(planoSp('44.230.464/0001-60').documento_base, '44230464');
 });
@@ -216,10 +220,10 @@ test('reconecta o navegador dedicado antes da captura e preserva o marcador de a
 const TEXTO_POSITIVA = 'Resultado: Não foi possível emitir a Certidão Negativa de Débitos\npara o CNPJ 63112970\n'
   + 'Existem débitos vinculados ao documento pesquisado';
 function paginaEmissor(urlRetorno, textoRetorno) {
-  let url = 'about:blank', avaliacoes = 0;const cliques = [];
+  let url = 'about:blank', avaliacoes = 0;const cliques = [], selecoes = [], digitados = [];
   const page = {
-    on: () => {}, off: () => {}, url: () => url,
-    goto: async u => { url = u; }, select: async () => {}, type: async () => {},
+    on: () => {}, off: () => {}, url: () => url, waitForSelector: async () => {},
+    goto: async u => { url = u; }, select: async (_s, v) => { selecoes.push(v); }, type: async (c, v) => { digitados.push([c, v]); },
     waitForNavigation: async () => { url = urlRetorno; },
     click: async seletor => { cliques.push(seletor); },
     evaluate: async (fn, ...args) => {
@@ -231,7 +235,7 @@ function paginaEmissor(urlRetorno, textoRetorno) {
     },
     target: () => assert.fail('Positiva não abre CDP de download'),
   };
-  return { page, cliques };
+  return { page, cliques, selecoes, digitados };
 }
 const URL_POSITIVA = `${ORIGEM}${RAIZ}/EmitirECND/CertidaoEmitida?cnpj=63112970&dataHora=07%2F12%2F2026%2018%3A59%3A17&resultado=Positiva&idConsultaPGE=2754658`;
 
@@ -373,4 +377,19 @@ test('relogin SP não gasta com sessão viva nem fora do Login Único', async ()
       modulos, buscar: buscarVersao, esperaMs: 5, passoMs: 1 })();
     assert.equal(r.motivo, motivo);assert.equal(registro.relogins.length, 0);assert.equal(registro.fechadas, 1);
   }
+});
+
+test('CPF: escolhe o tipo CPF, digita os 11 dígitos e confere a positiva pelo CPF inteiro', async () => {
+  const { capturarSp } = await import('../src/sefaz-sp/ato.mjs');
+  const cpf = '52998224725';
+  const url = `${ORIGEM}${RAIZ}/EmitirECND/CertidaoEmitida?cnpj=${cpf}&dataHora=08%2F12%2F2026%2014%3A00%3A00&resultado=Positiva&idConsultaPGE=1`;
+  const texto = `Resultado: Não foi possível emitir a Certidão Negativa de Débitos\npara o CPF ${cpf}\nExistem débitos vinculados ao documento pesquisado`;
+  const { page, selecoes, digitados } = paginaEmissor(url, texto);
+  const r = await capturarSp(page, cpf, { marcarInicio: async () => {} });
+  assert.deepEqual(selecoes, ['CPF']);assert.deepEqual(digitados, [['#cpf', cpf]]);
+  assert.equal(r.positiva, true);assert.equal(r.documento_base_origem, cpf);
+  const { conferirDownload: conferir } = await import('../src/sefaz-sp/ato.mjs');
+  const link = `${ORIGEM}${RAIZ}/EmitirECND/BaixarCertidao?numeroDocumento=${cpf}&tipoCertidao=Negativa&dataEmissao=08%2F12%2F2026%2014%3A00%3A00&idConsultaPGE=9`;
+  assert.equal(conferir(link, cpf).documento_base_origem, cpf);
+  assert.throws(() => conferir(link, '52998224'), /DOWNLOAD_NAO_CONFERIDO/);
 });

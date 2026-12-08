@@ -11,11 +11,22 @@ export function cnpjValido(cnpj) {
   return dv(12) === Number(cnpj[12]) && dv(13) === Number(cnpj[13]);
 }
 
+export function cpfValido(cpf) {
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
+  const dv = n => { let s = 0;for (let i = 0; i < n; i++) s += Number(cpf[i]) * (n + 1 - i);const r = (s * 10) % 11;return r === 10 ? 0 : r; };
+  return dv(9) === Number(cpf[9]) && dv(10) === Number(cpf[10]);
+}
+
+/**
+ * CNPJ (só a base de 8 dígitos vai ao SIDEB) ou CPF (os 11). CPF entrou em 08/12/2026, depois da
+ * primeira emissão por CPF no SIDEB: o formulário tem `tipoDocumento=CPF` e o campo `#cpf`.
+ */
 export function planoSp(documento) {
-  const cnpj = String(documento ?? '').replace(/[.\/-]/g, '');
-  // Piloto de 3 alvos até 08/12/2026; desde o relogin automático, qualquer CNPJ numérico válido.
-  if (!cnpjValido(cnpj)) throw Error('ALVO_NAO_HOMOLOGADO');
-  return { documento: cnpj, documento_base: cnpj.slice(0, 8), uf: 'SP',
+  const doc = String(documento ?? '').replace(/[.\/-]/g, '');
+  const tipo = cnpjValido(doc) ? 'CNPJ' : cpfValido(doc) ? 'CPF' : null;
+  if (!tipo) throw Error('ALVO_NAO_HOMOLOGADO');
+  return { documento: doc, tipo, documento_base: tipo === 'CNPJ' ? doc.slice(0, 8) : doc,
+    campo: tipo === 'CNPJ' ? '#cnpjBase' : '#cpf', uf: 'SP',
     maximo_cliques_emitir: 1, maximo_cliques_baixar: 1,
     custo_externo_previsto_reais: 0, fallback_pago: false, gate_aberto: false };
 }
@@ -49,21 +60,25 @@ export async function capturarSp(page, documento, { marcarInicio, timeout = 6000
   try {
     await page.goto(`${origem}${RAIZ}/EmitirECND`, { waitUntil: 'domcontentloaded', timeout });
     if (page.url().split('?')[0] !== `${origem}${RAIZ}/EmitirECND`) throw Error('AGUARDANDO_HUMANO');
-    const preflight = await page.evaluate(() => {
+    const preflight = await page.evaluate((tipo, campo) => {
       const f = document.querySelector('#formEmitir'), s = document.querySelector('#tipoDocumento');
       return { form: f?.method === 'post' && new URL(f.action).origin === location.origin
           && new URL(f.action).pathname === location.pathname,
         autenticado: [...document.querySelectorAll('button')].some(e => e.innerText.trim() === 'Sair'),
-        cnpj: [...(s?.options ?? [])].some(e => e.value === 'CNPJ'),
-        alvo_vazio: document.querySelector('#cnpjBase')?.value === '',
+        opcao: [...(s?.options ?? [])].some(e => e.value === tipo),
+        campo: !!document.querySelector(campo),
+        alvo_vazio: (document.querySelector('#cnpjBase')?.value ?? '') === '' && (document.querySelector('#cpf')?.value ?? '') === '',
         csrf: !!f?.querySelector('input[name="__RequestVerificationToken"]'),
         sem_captcha_visivel: ![...document.querySelectorAll('iframe[src*="captcha" i]')].some(e => e.getClientRects().length) };
-    });
+    }, plano.tipo, plano.campo);
     if (!Object.values(preflight).every(Boolean)) throw Error('FORMULARIO_NAO_CONFERIDO');
-    await page.select('#tipoDocumento', 'CNPJ');
-    await page.type('#cnpjBase', plano.documento_base);
-    if (!(await page.evaluate(base => document.querySelector('#cnpjBase')?.value === base
-      && !document.querySelector('#btnEmitir')?.disabled, plano.documento_base))) throw Error('ALVO_NAO_CONFERIDO');
+    await page.select('#tipoDocumento', plano.tipo);
+    // O campo do CPF só aparece depois da troca do tipo (Blazor); digitar em campo oculto não pega.
+    await page.waitForSelector(plano.campo, { visible: true, timeout: 10000 });
+    await page.type(plano.campo, plano.documento_base);
+    // Compara só dígitos: o campo pode aplicar máscara.
+    if (!(await page.evaluate((campo, base) => (document.querySelector(campo)?.value ?? '').replace(/\D/g, '') === base
+      && !document.querySelector('#btnEmitir')?.disabled, plano.campo, plano.documento_base))) throw Error('ALVO_NAO_CONFERIDO');
     await marcarInicio({ ...plano, instante: new Date().toISOString() });
     await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout }), page.click('#btnEmitir')]);
     if (page.url().split('?')[0] !== `${origem}${RAIZ}/EmitirECND/CertidaoEmitida`) throw Error('RETORNO_NAO_CONFERIDO');
