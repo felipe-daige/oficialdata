@@ -96,7 +96,11 @@ it('a cotacao da consulta oferece o Pix da primeira consulta e some depois do de
 
     $r = $cotar($user);
     expect($r->json('saldo_suficiente'))->toBeFalse()
-        ->and($r->json('pix_primeira_consulta_reais'))->toEqual(5.0);
+        ->and($r->json('pix_primeira_consulta_reais'))->toEqual(5.0)
+        // A tela mostra o preço e quanto falta mesmo sem saldo (Luan, 08/12/2026): precisa da
+        // recarga mínima e de saber se quem cota é quem recarrega.
+        ->and($r->json('recarga_minima_reais'))->toEqual(app(\App\Services\PricingCatalogService::class)->getMinimumDeposit())
+        ->and($r->json('pode_recarregar'))->toBeTrue();
 
     app(SaldoService::class)->add($user, 0.5, 'purchase', 'Depósito anterior');
 
