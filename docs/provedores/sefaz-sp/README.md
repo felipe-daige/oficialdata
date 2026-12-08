@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP: caminho próprio (SIDEB) ABERTO em 08/12/2026 para CNPJ; CPF pela revenda
+# SEFAZ-SP: caminho próprio (SIDEB) ABERTO em 08/12/2026 para CNPJ e CPF
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -2491,3 +2491,9 @@ instante case com o `dataEmissao` do link ([smokes](smokes.md)).
 **Aberto para clientes em 08/12/2026** (Felipe): gate `cnd_estadual_direta_sp` descomentado e
 `RPA_SEFAZ_SP_BASE_URL=http://rpa:3018` (já no `.env`). Endpoint `cnd-estadual-sp` na faixa própria.
 Só CNPJ; CPF de SP continua pela revenda. Fechar: comentar o gate, `route:cache` e reciclar workers.
+
+**CPF pela fonte própria (08/12/2026, PR seguinte):** o formulário tem `tipoDocumento=CPF` e o campo
+`#cpf` (11 dígitos), que só fica visível depois da troca do tipo. O robô escolhe o tipo pelo DV
+(`planoSp`), digita os 11 dígitos e confere a positiva pelo parâmetro `cnpj` da URL, que leva o CPF
+inteiro. O PDF imprime `CPF: 000.000.000-00` e a data em dia/mês. O `numeroDocumento` do link de
+download para CPF foi suposto igual ao CPF inteiro; a primeira emissão pelo sistema confirma.

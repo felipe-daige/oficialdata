@@ -970,9 +970,9 @@ $fontesPublicasValidadas = [
     // PE: negativa de dívida ativa, inválida para licitação; só CNPJ próprio medido.
     // Provider/rota preparados; sessão contínua/terceiros pendentes. Abertura conjunta.
     // 'cnd_estadual_direta_pe',
-    // SP: SIDEB próprio ABERTO (Felipe, 08/12/2026), só CNPJ. Relogin automático no gov.br pelo
+    // SP: SIDEB próprio ABERTO (Felipe, 08/12/2026), CNPJ e CPF. Relogin automático no gov.br pelo
     // e-CNPJ + 2Captcha quando a sessão (teto de 1 h) cai; negativa e positiva conferidas com a origem.
-    // CPF segue pela revenda. Fechar = comentar a linha (route:cache). docs/provedores/sefaz-sp/README.md
+    // Fechar = comentar a linha (route:cache). docs/provedores/sefaz-sp/README.md
     'cnd_estadual_direta_sp',
     // PB: ponte própria/PDFs dos dois alvos/fila/API medidos; capacidade e abertura pendentes.
     // docs/provedores/sefaz-pb/README.md. Abertura conjunta, gate fechado.

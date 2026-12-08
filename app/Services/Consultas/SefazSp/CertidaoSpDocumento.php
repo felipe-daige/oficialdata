@@ -17,12 +17,14 @@ class CertidaoSpDocumento
     public static function deTexto(string $texto, string $documento, array $contexto = []): ?array
     {
         $texto = preg_replace('/\s+/u', ' ', Str::ascii($texto)) ?? '';
-        $base = substr($documento, 0, 8);
-        if (! preg_match('/^\d{14}$/', $documento)
+        // CNPJ: o PDF imprime só a base (`CNPJ: 63.112.970`). CPF (desde 08/12/2026): os 11 dígitos.
+        $cpf = preg_match('/^\d{11}$/', $documento) === 1;
+        $base = $cpf ? $documento : substr($documento, 0, 8);
+        if (! preg_match('/^(\d{11}|\d{14})$/', $documento)
             || ($contexto['documento_base_origem'] ?? null) !== $base
             || ! str_contains($texto, 'CERTIDAO NEGATIVA DE DEBITOS RELATIVOS AOS TRIBUTOS ESTADUAIS E A DIVIDA ATIVA DO ESTADO DE SAO PAULO')
-            || ! preg_match('/CNPJ:\s*([\d.]+)/i', $texto, $cnpj)
-            || preg_replace('/\D/', '', $cnpj[1]) !== $base
+            || ! preg_match($cpf ? '/CPF:\s*([\d.\-]+)/i' : '/CNPJ:\s*([\d.]+)/i', $texto, $impresso)
+            || preg_replace('/\D/', '', $impresso[1]) !== $base
             || ! preg_match('/Certidao n(?:o|[º°])?/i', $texto)
             || ! preg_match('/nao constam pendencias/i', $texto)
             || ! str_contains($texto, '(SFP)') || ! str_contains($texto, '(PGE)')

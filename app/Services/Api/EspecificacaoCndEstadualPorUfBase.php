@@ -290,9 +290,9 @@ abstract class EspecificacaoCndEstadualPorUfBase extends EspecificacaoApiBase
     }
 
     /**
-     * 🔴 **Quem aceita CPF é a ORIGEM, e dez das dezessete não aceitam** — medido em 10/11/2026
-     * contra `aceitaPessoa()` de cada fonte: AL, AM, AP, CE, DF, PB, RR, SC, SE e SP são **só
-     * CNPJ**; BA, GO, MA, MS, MT, MG e RS aceitam os dois.
+     * 🔴 **Quem aceita CPF é a ORIGEM, e nove das dezessete não aceitam** — medido em 10/11/2026
+     * contra `aceitaPessoa()` de cada fonte: AL, AM, AP, CE, DF, PB, RR, SC e SE são **só
+     * CNPJ**; BA, GO, MA, MS, MT, MG, RS e SP (desde 08/12/2026) aceitam os dois.
      *
      * Por isso a frase é DERIVADA da fonte, nunca escrita na subclasse: prometer CPF numa UF que só
      * atende CNPJ faria o integrador montar o pedido, receber `602` e descobrir pela recusa — e o
