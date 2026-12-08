@@ -580,3 +580,19 @@ que vem da certidão de SP).
 
 Contexto do alvo com cidade e inscrição; nenhum PDF guardado pela situação. Card conferido claro e
 escuro, computador e celular (lote 1340).
+
+## 2026-12-08: Boa Vista/RR, SAATRI (IPTU do exercício), sondagem
+
+`https://boavista.saatri.com.br/Imobiliario/EmitirIptu` (prefeitura 42), sem login: formulário
+`frm_EmitirIptu` com `Pstr_CpfCnpj` (obrigatório em Boa Vista), `Pstr_InscricaoImobiliaria` (máscara
+`99.99.999.9999.999.9`, 15 dígitos), `__RequestVerificationToken` e reCAPTCHA v2 (sitekey na
+página). POST simples, sem navegador: o reCAPTCHA saiu no 2Captcha em 47 s (~R$ 0,01).
+
+- Par público: inscrição `01.13.011.0129.001.0` (imóvel da Caixa à venda, Nova Cidade) + CNPJ da
+  Caixa → `hdn_Mensagem` = "Registro não localizado. Imóvel não localizado para o CPF/CNPJ … com a
+  Inscrição imobiliária …". O cadastro do imóvel retomado segue em nome de outra pessoa.
+- A resposta com imóvel achado é a tabela de PARCELAS do IPTU do ano (`Parcela`, `Vencimento`,
+  `Vl. Original`, `Desconto`, `Acréscimo`, `Vl. Atualizado`): IPTU do exercício, sem dívida ativa.
+  Certidão de débitos e o resto ficam atrás de login.
+
+Sem um par inscrição + CPF/CNPJ do dono não há como provar o caminho; não montado.
