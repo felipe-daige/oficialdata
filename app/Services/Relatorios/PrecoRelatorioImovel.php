@@ -20,17 +20,21 @@ class PrecoRelatorioImovel
      * @param  list<array{tipo_pessoa: string, uf?: ?string}>  $vendedores
      * @return array{bruto: float, nosso: float, emolumento: float, total: float, desconto_pct: ?float, custo_estimado: float, regra: string, vendedores: int, ufs: int}
      */
-    public function precificar(User $owner, array $vendedores, string $ufImovel, bool $comPrefeitura, float $emolumento, string $modo = 'compra'): array
+    public function precificar(User $owner, array $vendedores, string $ufImovel, bool $comPrefeitura, float $emolumento, string $modo = 'compra', int $rodadas = 1): array
     {
         $qtd = max(1, count($vendedores));
         $extras = (float) config('relatorios.imovel.precos.vendedor_extra', 29.00) * ($qtd - 1);
         $bruto = match ($modo) {
+            // Vigia até a escritura (Felipe, 07 e 08/12/2026): R$ 49 + R$ 19 por vendedor extra, mais o cartório.
+            'vigia' => round((float) config('relatorios.imovel.precos.vigia', 49.00)
+                + (float) config('relatorios.imovel.precos.vigia_vendedor_extra', 19.00) * ($qtd - 1), 2),
             'anunciar' => round((float) config('relatorios.imovel.precos.anunciar', 59.00), 2),
             // Kit da escritura (Felipe, 07/12/2026): R$ 99 + R$ 29 por vendedor extra, mais o cartório.
             'escritura' => round((float) config('relatorios.imovel.precos.escritura', 99.00) + $extras, 2),
             default => round((float) config('relatorios.imovel.precos.base', 129.00) + $extras, 2),
         };
-        $custo = CustoRelatorio::somar($this->composicao->todasDoPedido($vendedores ?: [['tipo_pessoa' => 'PF']], $ufImovel, $comPrefeitura, $modo));
+        // O vigia roda as fontes do vendedor em cada rodada: o piso conta todas.
+        $custo = round(CustoRelatorio::somar($this->composicao->todasDoPedido($vendedores ?: [['tipo_pessoa' => 'PF']], $ufImovel, $comPrefeitura, $modo)) * max(1, $rodadas), 2);
 
         $regra = 'tabela';
         $descontoPct = null;
