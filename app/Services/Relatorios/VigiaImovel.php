@@ -146,6 +146,14 @@ class VigiaImovel
 
             return;
         }
+        // A abertura da matrícula caiu depois da rodada final (exceção no meio): pede agora, nunca pula para o PDF
+        // com o emolumento da véspera cobrado e sem uso.
+        if (data_get($v, 'matricula') === null) {
+            $this->pedirMatriculaDaVespera($pedido);
+            $this->esperar($pedido, 30);
+
+            return;
+        }
         if (in_array(data_get($v, 'matricula.situacao'), ['pedida', 'lendo'], true)) {
             $this->acompanharMatricula($pedido);
 

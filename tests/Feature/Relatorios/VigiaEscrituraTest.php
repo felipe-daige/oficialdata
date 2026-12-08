@@ -531,3 +531,26 @@ it('os lotes das rodadas contam como lotes do pedido', function () {
     $pedido = new RelatorioPedido(['lotes' => ['processos' => [3], 'vigia-r1' => [7], 'vigia-final' => [9], 'vigia-matricula' => [11]]]);
     expect($pedido->todosLotes())->toBe([3, 7, 9, 11]);
 });
+
+it('rodada final feita sem a matrícula da véspera resolvida: pede a matrícula antes do PDF', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Storage::fake('local');
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    vigiaMatricula(30.00);
+    vigiaSemRequerente();
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaNaVespera($dono);
+    // A rodada final já apurada, e a abertura da matrícula caiu no meio (exceção depois da rodada).
+    $comp = (array) $pedido->composicao;
+    $comp['vigia']['rodadas'][] = ['n' => 1, 'data' => '2026-12-24T10:01:00+00:00', 'situacao' => 'ok', 'nao_conferidas' => [], 'final' => true];
+    $pedido->update(['composicao' => $comp]);
+
+    vigiaLotesFila($dono, [vigiaMatriculaDados($dono)]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 10:30'));
+    $pedido = vigiaPassar($pedido, 1);
+
+    expect($pedido->status)->toBe(RelatorioPedido::STATUS_VIGIANDO)
+        ->and(data_get($pedido->composicao, 'vigia.matricula.situacao'))->toBe('pedida')
+        ->and($pedido->lotesDa('vigia-matricula'))->toHaveCount(1);
+});
