@@ -126,7 +126,7 @@ class ComparativoEconomia
             if (in_array($chave, $inclusas, true)) {
                 continue;
             }
-            $eixo = EixoFranquia::de($chave, (bool) ($caps['escada_ordinarias'] ?? false), $investigativo, \App\Support\Planos\EscadaPlanos::cartorioNaCota($caps));
+            $eixo = EixoFranquia::de($chave, (bool) ($caps['escada_ordinarias'] ?? false), $investigativo, \App\Support\Planos\EscadaPlanos::cartorioNaCota($caps), \App\Support\Planos\EscadaPlanos::diaria($caps));
             $unidades = EixoFranquia::unidades($chave, (bool) ($caps['escada_ordinarias'] ?? false), $investigativo);
             for ($i = 0; $i < $n; $i++) {
                 if ($eixo !== null && $restante[$eixo] >= $unidades) {

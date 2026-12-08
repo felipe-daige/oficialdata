@@ -36,6 +36,12 @@ final class EscadaPlanos
         ] : []);
     }
 
+    /** O plano destas capabilities vende cota DIÁRIA (flag ligada e `consultas_inclusas_dia` > 0)? */
+    public static function diaria(array $caps): bool
+    {
+        return self::cotaDiaria() && (int) ($caps['consultas_inclusas_dia'] ?? 0) > 0;
+    }
+
     /** A escada vende cota DIÁRIA de consultas (flag `planos.cota_diaria.ativa`, 08/12/2026)? */
     public static function cotaDiaria(): bool
     {
