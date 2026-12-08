@@ -18,10 +18,18 @@ troca, por `consultas.crf_fgts_provider` (`infosimples` | `rpa_crf_fgts`), como 
   página da consulta a partir de 12 nós do check-host.net (Brasil, Reino Unido, EUA, Europa, Ásia),
   e devolve o certificado padrão da Azion (`CN=azion.com`) pelo ISP BR e pelo IP da VPS; nos mesmos
   servidores da Azion, `www.caixa.gov.br` responde com o certificado certo pelos dois caminhos.
-  Notícias e a resposta da Caixa no Reclame Aqui (04/12) descrevem a mesma pane desde 01/12. Então
-  nem a revenda nem um IP inglês emitiriam agora. O ISP BR **não está reprovado nem aprovado**: o
-  `403` de 06/11 era outra coisa (bloqueio por IP com o site no ar) e precisa ser remedido quando o
-  portal voltar, antes de comprar IP no Reino Unido. Última CRF entregue pela revenda: 07/11.
+  Notícias e a resposta da Caixa no Reclame Aqui (04/12) descrevem a mesma pane desde 01/12, e a
+  Caixa orienta ir à agência. Remedido em 08/12 às 9h: `404` em 11 de 12 países, e o nosso robô com
+  Chrome pelo ISP BR para em `net::ERR_CERT_COMMON_NAME_INVALID`, o erro que qualquer navegador vê.
+  Então nem a revenda nem IP nenhum emitem agora. **O ISP BR está reprovado, não é dúvida aberta:**
+  em 06/11, com o site no ar, o Azion devolveu `403` citando o IP dele; em 08/12 o
+  `canalfgts.caixa.gov.br`, outro site da Caixa na mesma Azion, devolve `403` com a página que cita
+  o IP pelo ISP BR e pela VPS, enquanto o nó brasileiro do check-host passa com `302` (os nós de
+  fora levam `403`: aquele site bloqueia o exterior, então não serve para medir o IP inglês). Quando
+  o portal voltar, o caminho provado é 1 IP ISP do Reino Unido. Vigia no host:
+  `/usr/local/bin/oficialdata-vigia-crf.sh` (timer `oficialdata-vigia-crf`) roda o robô uma vez no
+  CNPJ da casa, R$ 0, quando a borda voltar a servir o domínio, avisa os admins e se desliga.
+  Última CRF entregue pela revenda: 07/11.
 - [ ] 🔴 **2026-11-06,21h — o Azion recusa TAMBÉM o IP direto da VPS, e isso corrige a leitura de
   19h.** Mesma varredura, par honesto, com controle direto no mesmo contêiner: pelo ISP BR o Azion
   devolveu `403` citando *"Your IP **200.234.132.153**"* e **direto** devolveu `403` citando *"Your
