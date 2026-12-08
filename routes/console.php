@@ -293,6 +293,11 @@ Schedule::command('rfb:cnpj-indexavel-sync')->cron(\App\Support\AgendaCargas::cr
 // Dia 28, longe da carga da RFB do dia 15: o pico de disco é de ~13 GB e os dois não podem somar.
 // docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md §8
 Schedule::command('pgfn:devedores-sync')->cron(\App\Support\AgendaCargas::cron('pgfn'))->withoutOverlapping();
+// Listas públicas (OFAC, ONU, ICIJ, lista suja do MTE) no banco `rfb`; no-op quando o arquivo da
+// origem é igual ao publicado. docs/plataforma/camada-consultas/listas-publicas.md
+foreach (['ofac', 'onu', 'mte_escravo', 'icij'] as $lista) {
+    Schedule::command('listas:sync', [$lista])->cron(\App\Support\AgendaCargas::cron('lista_'.$lista))->withoutOverlapping()->runInBackground();
+}
 // Os horários das três cargas acima moram em `App\Support\AgendaCargas` — é de lá que o painel
 // `/app/admin/bases-locais` lê "próxima execução". O botão "atualizar agora" do painel só grava um
 // PEDIDO; quem executa é este comando, aqui no scheduler, porque a carga da PGFN leva ~17 min e o

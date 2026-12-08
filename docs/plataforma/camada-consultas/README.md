@@ -181,6 +181,7 @@ Registro/configuração não comprovam saúde externa ou homologação.
 | **CND municipal direto na prefeitura** — WebCidadão, captcha pelo CapSolver, município fora do provedor | [`webcidadao.md`](webcidadao.md) |
 | **CND estadual direto na SEFAZ-MG** — CDT por mTLS com o certificado A1, sem provedor e sem RPA; a consulta é um `GET` que já devolve o PDF. **NO AR desde 2026-08-28** | [`sefaz-mg-cdt.md`](sefaz-mg-cdt.md) |
 | **Fontes de sanção por caminho próprio** — CEIS/CNEP/CEPIM/leniência/CEAF (API CGU) + TCU; qual provider está ativo, tiers de dificuldade das 21 restantes, comprovante oficial impresso do Portal da Transparência | [`fontes-sancao-caminho-proprio.md`](fontes-sancao-caminho-proprio.md) |
+| **Listas públicas em base própria** — OFAC, ONU, ICIJ e lista suja do MTE carregadas no `rfb` (`listas:sync`), provider `listas_publicas`, R$ 0, troca por `.env` | [`listas-publicas.md`](listas-publicas.md) |
 | Comprovante oficial da CGU no desfecho **negativo** — **congelado** (decisão: negativo fica no sintético) | [`comprovante-oficial-cgu-negativo.md`](comprovante-oficial-cgu-negativo.md) |
 
 ### Fora daqui

@@ -2,11 +2,14 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Fontes\Concerns\UsaListaPublicaLocal;
 use App\Services\Consultas\Fontes\FonteListaInfoSimples;
 
 /** Busca nominal na lista consolidada de sanções do Conselho de Segurança da ONU. */
 class OnuSancoesFonte extends FonteListaInfoSimples
 {
+    use UsaListaPublicaLocal;
+
     public function chave(): string
     {
         return 'onu_sancoes';
@@ -15,11 +18,6 @@ class OnuSancoesFonte extends FonteListaInfoSimples
     public function slug(): string
     {
         return 'onu/sancoes';
-    }
-
-    public function pronta(): bool
-    {
-        return parent::pronta() && $this->validadaParaPublico();
     }
 
     public function aceitaPessoa(): array

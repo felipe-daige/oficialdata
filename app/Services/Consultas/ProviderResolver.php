@@ -261,6 +261,9 @@ class ProviderResolver
             // Mesma natureza do `rfb_dump`: dados abertos da PGFN (dívida ativa) carregados no banco
             // `rfb`. Só é alcançado quando `consultas.pgfn_devedores_provider` vira.
             'pgfn_dados_abertos' => app(\App\Services\Consultas\Providers\PgfnDadosAbertosProvider::class),
+            // OFAC, ONU, ICIJ e lista suja do MTE carregadas no `rfb` por `listas:sync`. Só é
+            // alcançado quando `consultas.<chave>_provider` da fonte vira `listas_publicas`.
+            'listas_publicas' => app(\App\Services\Consultas\Providers\ListasPublicasProvider::class),
             // Bot de Telegram de terceiro, alcançado pela ponte MTProto — sem API, sem envelope
             // e sem contrato. Entra aqui pelo mesmo motivo da CETESB: herdar job, progresso,
             // estorno, trilha e detecção de saúde em vez de reimplementar tudo num caminho à parte.

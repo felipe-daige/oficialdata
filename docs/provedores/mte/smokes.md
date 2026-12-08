@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, evidencias, mte]
 ---
@@ -188,3 +188,9 @@ atendente780462 preservados. Isso afasta falha exclusiva do navegador, sem ident
 causa do502. MTE fora/auto; nenhum documento, autenticação, emissão ou custo novo.
 
 19/11/2026 19:46 BRT — `MteCertidaoService::emitir` no CNPJ da casa pelo atendente novo (modo perfil, Chrome `:93`): `sucesso`, PDF arquivado em `rpa/mte/`, 28,3 s ponta a ponta. Origem gratuita, R$ 0.
+
+## 2026-12-07: carga real da base própria, R$ 0
+
+`listas:sync` com download real da origem aberta para um schema descartável do banco de teste
+da worktree (`smoke_listas`, apagado no fim). Nenhuma chamada à InfoSimples, nenhum custo.
+PDF de 07/12/2026: 505 de 505 linhas com nome e documento, 2 s; CPF/CNPJ da 1ª linha = sucesso, CNPJ fora da lista = nao_encontrado. Nada ligado em produção. [Detalhe](../../plataforma/camada-consultas/listas-publicas.md).

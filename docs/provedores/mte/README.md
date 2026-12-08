@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-19
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, origem, mte]
 ---
@@ -24,6 +24,11 @@ concluir quem executa a consulta.
 
 Providers declarados no registry: `infosimples`, `mte_sit`.
 
+**Base própria (`listas_publicas`, 07/12/2026):** `sit_trabalho_escravo` também roda sobre o arquivo aberto da
+origem carregado no banco `rfb` por `listas:sync`, R$ 0, com o envelope da revenda. Troca por
+`.env` (`CONSULTAS_SIT_TRABALHO_ESCRAVO_PROVIDER=listas_publicas`), reversível; padrão segue `infosimples`. Estado: pronta para ligar.
+Contrato, carga e busca: [listas públicas](../../plataforma/camada-consultas/listas-publicas.md).
+
 ## Próximos passos e manutenção
 
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
@@ -32,6 +37,7 @@ Providers declarados no registry: `infosimples`, `mte_sit`.
 
 ## Log
 
+- 2026-12-07: Caminho próprio `listas_publicas` para `sit_trabalho_escravo` (código, carga real em schema descartável, testes); padrão segue `infosimples`.
 - 2026-11-20 — Perfil do Chrome do e-CNPJ no volume (`/estado/chromes/ecnpj/perfil`); relançado por `chrome-perfil.sh` sem perder a sessão. Emissão real no CNPJ da casa: 1ª `erro` (Turnstile, logo após 502 da origem às 00:37 BRT), 2ª `sucesso` em 25,1 s, R$ 0.
 - 2026-11-19 — **Atendente de volta (parado desde 10/11, `FALHA_CDP` do modo porta).** Chrome do e-CNPJ relançado no MESMO perfil (`/tmp/govbr-diagnostico-20261019/perfil`, display `:93`); login gov.br pelo certificado e-CNPJ pediu só captcha (dispositivo confiável), resolvido pelo Felipe no VNC. `mte-atendente.mjs` dispensa `--porta` no modo perfil e, com `RPA_CONSENTIMENTO_AUTOMATICO=1`, reconecta sem reativação humana; lançador `docker/rpa/ferramentas/mte-atendente.sh`, linha `mte` no religador do host. Emissão real no CNPJ da casa: `sucesso` em 28,3 s, R$ 0.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.

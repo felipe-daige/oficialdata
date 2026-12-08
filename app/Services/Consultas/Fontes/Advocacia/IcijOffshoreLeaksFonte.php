@@ -2,11 +2,14 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Fontes\Concerns\UsaListaPublicaLocal;
 use App\Services\Consultas\Fontes\FonteListaInfoSimples;
 
 /** Busca nominal na base Offshore Leaks do ICIJ. */
 class IcijOffshoreLeaksFonte extends FonteListaInfoSimples
 {
+    use UsaListaPublicaLocal;
+
     public function chave(): string
     {
         return 'icij_offshore_leaks';
@@ -15,11 +18,6 @@ class IcijOffshoreLeaksFonte extends FonteListaInfoSimples
     public function slug(): string
     {
         return 'icij/offshore-leaks';
-    }
-
-    public function pronta(): bool
-    {
-        return parent::pronta() && $this->validadaParaPublico();
     }
 
     public function aceitaPessoa(): array

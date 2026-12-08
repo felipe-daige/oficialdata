@@ -49,7 +49,7 @@ final class OrigemExecucao
     ];
 
     /** Providers que leem base mantida pela OficialData. */
-    public const PROVIDERS_BASE_PROPRIA = ['pgfn_dados_abertos', 'rfb_dump', 'derivado'];
+    public const PROVIDERS_BASE_PROPRIA = ['pgfn_dados_abertos', 'rfb_dump', 'derivado', 'listas_publicas'];
 
     /** Faturam (emolumento, solver), mas o caminho é nosso direto na origem oficial. */
     public const PAGOS_DIRETOS = ['rpa_onr', 'rpa_ridigital_certidao', 'rpa_ridigital_vm'];

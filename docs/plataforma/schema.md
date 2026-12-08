@@ -311,6 +311,9 @@ apenas no banco de teste; produção ainda sem delta/gates novos.
 | `estabelecimentos_contatos` | variável | `ContatoEstabelecimento` | View publicada: CNPJ → e-mail e até dois telefones oficiais |
 | `estabelecimentos_contatos_c<id>` | variável | *(sem model)* | Projeção compacta mensal de `Estabelecimentos*.zip`, `unlogged`; só linhas com contato |
 | `cnpj_indexavel` | 100 mil | `CnpjIndexavel` *(leitor)* | View publicada: a lista curada de CNPJs que `/sitemap-empresas.xml` oferece ao buscador — matriz ativa, porte "demais", natureza que não é pessoa física, as N maiores por capital (`rfb.cnpj_indexavel.limite`, padrão 100 mil). `posicao` é a ordem estável (desempate por CNPJ). Carga `rfb:cnpj-indexavel-sync`. [`../produtos/consulta-publica/`](../produtos/consulta-publica/README.md) |
+| `lista_ofac` · `lista_onu` · `lista_icij` · `lista_mte_escravo` | 40 mil · 4 mil · 1,6 M · 505 (07/12/2026) | *(view)* | Listas públicas publicadas (OFAC, ONU, ICIJ, lista suja do MTE): `origem_id`, `nome`, `documento`, `tokens text[]` (GIN), `dados jsonb` no envelope da revenda. Carga `listas:sync`; provider `listas_publicas`. [`camada-consultas/listas-publicas.md`](camada-consultas/listas-publicas.md) |
+| `lista_<lista>_c<id>` | idem | *(sem model)* | Tabela de uma carga; a view troca para ela no fim e as anteriores são apagadas |
+| `lista_publica_carga` | 1/dia por lista | *(sem model)* | Ledger das quatro listas: tabela, versão da origem, hash dos arquivos (arquivo igual não recarrega), bytes, linhas, erro |
 | `cnpj_indexavel_c<id>` · `_emp_c<id>` · `_mat_c<id>` | 100 mil · transitórias | *(sem model)* | Snapshot final e as duas projeções de trabalho (empresas elegíveis de `Empresas*.zip`, matrizes ativas de `Estabelecimentos*.zip`), `unlogged`. As transitórias somam ~1 GB e são apagadas no fim da carga — sobrando alguma, a carga seguinte descarta |
 
 Migrations em `database/migrations-rfb/`, path próprio:
