@@ -2126,6 +2126,10 @@ class ConsultaController extends Controller
                     'uso_justo' => ['teto' => $e->teto],
                 ], Response::HTTP_TOO_MANY_REQUESTS);
             }
+            // Desconto por volume no mês (07/12/2026): a MESMA posição por célula que o débito usa
+            // (`aplicarVolume`), senão um lote que atravessa a divisa mostra um total e cobra outro.
+            $porAlvoCotado = app(\App\Services\Consultas\ExecutarLoteAvulsoService::class)
+                ->aplicarVolume($user, $porAlvoCotado, $celulasCobertasPelaFranquia, collect($matriz->alvosComFonte())->all())['precos_por_alvo'];
             $porAlvo = collect($porAlvoCotado);
             $franquiaValorCoberto = max(0.0, round($totalAntesDaCota - (float) $porAlvo->sum('total'), 2));
 

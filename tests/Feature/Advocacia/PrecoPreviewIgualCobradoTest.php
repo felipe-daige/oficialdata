@@ -165,3 +165,41 @@ it('a tela declara quais fontes têm preço de repasse', function () {
         ->assertOk()
         ->assertSee('data-preco-a-partir-de="1"', escape: false);
 });
+
+// Desconto por volume no mês (07/12/2026): o resumo aplica a MESMA posição de cada célula que o débito.
+// Sem isto, um lote que atravessa a divisa mostrava todas as células na faixa do 1º ato, o executar
+// cobrava menos e o "total_confirmado" recusava a compra com "O valor mudou" a cada nova cotação.
+it('volume: o resumo de um lote que atravessa a divisa é o que sai do saldo', function () {
+    Bus::fake();
+    foreach (range(1, 9) as $i) {
+        app(\App\Services\Consultas\VolumeMensal::class)
+            ->registrar($this->user, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, 'registradores_matricula', "antes:{$i}", null);
+    }
+    app(\App\Services\Consultas\VolumeMensal::class)->esquecer();
+    // Dois participantes: a execução junta linhas da MESMA pessoa num alvo só (comportamento anterior).
+    $outro = \Illuminate\Support\Facades\DB::table('participantes')->insertGetId([
+        'cliente_id' => donoTeste($this->user->id), 'user_id' => $this->user->id, 'documento' => '52998224725',
+        'razao_social' => 'OUTRO ALVO', 'uf' => 'SP', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $dados = [
+        array_merge(['tipo' => 'participante', 'id' => $this->participanteId], imovelCompleto()),
+        array_merge(['tipo' => 'participante', 'id' => $outro], imovelCompleto(), ['imovel_matricula' => '21917']),
+    ];
+
+    $preview = $this->actingAs($this->user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
+        'fontes' => ['registradores_matricula'], 'quantidade' => 2, 'tipos_pessoa' => ['PF'], 'dados_pf' => $dados,
+    ])->assertOk();
+
+    // 10º ato na Padrão (29,90) e 11º na Volume (14,90), cada um com 23,08 + 0,48.
+    expect((float) $preview->json('custo_total_reais'))->toBe(round(23.08 + 0.48 + 29.90 + 23.08 + 0.48 + 14.90, 2));
+
+    $saldoAntes = app(\App\Services\SaldoService::class)->getBalance($this->user);
+    $this->actingAs($this->user)->postJson('/app/consulta/nova/fontes/executar', [
+        'participante_ids' => [$this->participanteId, $outro], 'fontes' => ['registradores_matricula'],
+        'tab_id' => 'tab-volume-divisa', 'dados_pf' => $dados,
+        'total_confirmado' => (float) $preview->json('custo_total_reais'),
+    ])->assertOk();
+
+    expect(round($saldoAntes - app(\App\Services\SaldoService::class)->getBalance($this->user->fresh()), 2))
+        ->toBe((float) $preview->json('custo_total_reais'));
+});
