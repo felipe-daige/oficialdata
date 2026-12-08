@@ -524,7 +524,7 @@ final class PaginaEndpointApi
                 .($proxima === null ? 'Você já está na faixa mais barata.' : "{$seguinte} a partir do {$proxima}º.");
         }
 
-        return ['titulo' => 'Preço por volume no mês', 'regra' => $regra, 'link' => Marca::urlApi('/precos'), 'conta' => $linha];
+        return ['titulo' => 'Preço por volume no mês', 'regra' => $regra, 'link' => Marca::urlApi('/precos-por-volume'), 'conta' => $linha];
     }
 
     // ── limites ─────────────────────────────────────────────────────────────────────────────

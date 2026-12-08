@@ -132,11 +132,7 @@ final class PrecoPrevistoOnr
         }
         $taxaDe = self::TAXA_DE[$chave][0];
         if ($taxaDe === null) {
-            return \App\Support\Api\PrecoVitrineApi::daConsulta([
-                'padrao' => (float) config('api.faixa_propria_avulsa', 0.33),
-                'volume' => (float) config('api.faixas_volume.base_033.volume', 0.25),
-                'atacado' => (float) config('api.faixas_volume.base_033.atacado', 0.19),
-            ]);
+            return \App\Support\Api\PrecoVitrineApi::daConsulta(\App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'));
         }
 
         return \App\Support\Api\PrecoVitrineApi::doCartorio($taxaDe);

@@ -148,6 +148,8 @@ class DocsController extends Controller
             'siteHost' => parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'oficialdata.com.br',
 
             'taxasOnr' => \App\Support\Consultas\PrecoOnr::taxasAvulsasApi(),
+            'escadaCartorio' => app(\App\Services\Api\PrecosCartorioApi::class)->escadaCartorio(),
+            'urlPrecos' => Marca::urlApi('/precos-por-volume'),
             'ufs' => $ufs,
             // Os extremos pintam de verde e âmbar. Terços da lista ordenada, não faixa fixa em
             // reais: a tabela de emolumento muda por lei estadual, e um corte cravado envelhece.
@@ -178,8 +180,63 @@ class DocsController extends Controller
         ]);
     }
 
+    /**
+     * Preços e desconto por volume (Felipe, 07/12/2026: "deixar bem claro isso na documentação"). A
+     * página que se manda para quem pergunta "quanto custa": as duas escadas, a regra de contagem em
+     * linguagem de cliente, exemplos calculados e o que fica fora das faixas.
+     *
+     * 🔴 Nenhum número digitado: escadas de `PrecosCartorioApi`/`FaixaPrecoApi`, divisas de
+     * `VolumeMensal`, exemplos de `VolumeMensal::totalNoMes`, preços fixos de config.
+     */
+    public function precos(): View
+    {
+        $cartorio = app(\App\Services\Api\PrecosCartorioApi::class)->escadaCartorio();
+        $api = [
+            'divisas' => \App\Services\Consultas\VolumeMensal::divisas(\App\Support\Consultas\EixoFranquia::VOLUME_API),
+            'base_033' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'),
+            'base_066' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_066'),
+        ];
+        $matricula = collect($cartorio['linhas'])->firstWhere('chave', 'registradores_matricula');
+        $escadaMatricula = ['padrao' => $matricula['padrao'], 'volume' => $matricula['volume'], 'atacado' => $matricula['atacado']];
+
+        $exemplosCartorio = [];
+        foreach ([10, 30, 100] as $n) {
+            $exemplosCartorio[$n] = \App\Services\Consultas\VolumeMensal::totalNoMes(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, $escadaMatricula, $n);
+        }
+        $exemplosApi = [];
+        foreach ([500, 2000, 10000] as $n) {
+            $exemplosApi[$n] = \App\Services\Consultas\VolumeMensal::totalNoMes(\App\Support\Consultas\EixoFranquia::VOLUME_API, $api['base_033'], $n);
+        }
+
+        return view('api_docs.layout', [
+            'view' => 'api_docs.precos',
+            'seo' => [
+                'title' => 'Preços e desconto por volume: '.Marca::nome(),
+                'description' => 'Sem mensalidade: cada pedido tem preço fixo, que cai com o volume do mês. '
+                    .'Faixas Padrão, Volume e Atacado para o cartório e para as demais APIs.',
+                'canonical' => Marca::urlApi('/precos-por-volume'),
+            ],
+            'cartorio' => $cartorio,
+            'api' => $api,
+            'exemplosCartorio' => $exemplosCartorio,
+            'exemplosApi' => $exemplosApi,
+            'leitura' => (float) config('api.leitura_matricula.preco_avulso', 2.90),
+            'buscaNacional' => (float) config('api.busca_nacional.preco_avulso', 3.90),
+            'protestos' => (float) config('api.precos_por_fonte.protestos', 0.0),
+            'versao' => (string) config('api.versao', 'v1'),
+            'urlPdf' => Marca::urlApi('/docs/precos.pdf'),
+            'urlDocs' => Marca::urlApi('/docs'),
+        ]);
+    }
+
     /** Tabela comercial pública, com valores e faixas derivados do catálogo e da configuração. */
     public function precosPdf()
+    {
+        return \App\Support\PdfReport::render('api_docs.precos-pdf', $this->dadosPrecosPdf())->download('oficialdata-precos-api.pdf');
+    }
+
+    /** @return array<string, mixed> os dados da tabela de preços em PDF (também lidos pelo teste) */
+    public function dadosPrecosPdf(): array
     {
         $consultas = [];
         foreach ($this->catalogo->publicas() as $spec) {
@@ -215,7 +272,7 @@ class DocsController extends Controller
             ];
         }
 
-        return \App\Support\PdfReport::render('api_docs.precos-pdf', [
+        return [
             'consultas' => $consultas,
             'hoje' => HoraBr::agora('d/m/Y'),
             'base' => Marca::urlApi(),
@@ -223,7 +280,15 @@ class DocsController extends Controller
             'tarifaApi' => (float) config('api.faixa_propria_avulsa', 0.33),
             'documentosOnr' => $documentosOnr,
             'custoExecucaoOnr' => (float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
-        ])->download('oficialdata-precos-api.pdf');
+            // Desconto por volume no mês (07/12/2026): as duas escadas.
+            'escadaCartorio' => app(\App\Services\Api\PrecosCartorioApi::class)->escadaCartorio(),
+            'escadaApi' => [
+                'divisas' => \App\Services\Consultas\VolumeMensal::divisas(\App\Support\Consultas\EixoFranquia::VOLUME_API),
+                'base_033' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'),
+                'base_066' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_066'),
+            ],
+            'urlPrecos' => Marca::urlApi('/precos-por-volume'),
+        ];
     }
 
     /** OpenAPI 3.1 derivado do catálogo, não versionado em disco. */

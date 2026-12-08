@@ -57,7 +57,7 @@ final class CatalogoGuiaApis
                     continue;
                 }
                 $chave = number_format($api['avulso'], 2, '.', '').'|'.number_format((float) $api['atacado'], 2, '.', '');
-                $faixas[$chave] ??= ['avulso' => $api['avulso'], 'atacado' => (float) $api['atacado'], 'total' => 0, 'nomes' => []];
+                $faixas[$chave] ??= ['avulso' => $api['avulso'], 'volume' => (float) ($api['volume'] ?? $api['avulso']), 'atacado' => (float) $api['atacado'], 'total' => 0, 'nomes' => []];
                 $faixas[$chave]['total']++;
                 $faixas[$chave]['nomes'][] = $api['nome'];
             }
@@ -133,13 +133,14 @@ final class CatalogoGuiaApis
         ];
 
         if ($par !== null) {
-            return $base + ['avulso' => $par['avulso'], 'atacado' => $par['atacado'], 'emolumento' => $par['emolumento'], 'a_partir' => false];
+            return $base + ['avulso' => $par['avulso'], 'volume' => $par['escada']['volume'] ?? null, 'atacado' => $par['atacado'], 'emolumento' => $par['emolumento'], 'a_partir' => false];
         }
 
         // Cadeia dominial: sem escada na vitrine, mas com a taxa da família por `PrecoOnr`.
         if (in_array($chave, PrecoOnr::FONTES_COM_TAXA, true)) {
             return $base + [
                 'avulso' => PrecoOnr::taxaAvulsaApi($chave) ?: PrecoOnr::taxaAvulsaApi('registradores_certidao'),
+                'volume' => PrecoOnr::taxaDaFaixa($chave, 'volume') ?? PrecoOnr::taxaDaFaixa('registradores_certidao', 'volume'),
                 'atacado' => PrecoOnr::taxaDaFaixa($chave, 'atacado') ?? PrecoOnr::taxaDaFaixa('registradores_certidao', 'atacado'),
                 'emolumento' => true,
                 'a_partir' => false,
@@ -150,9 +151,12 @@ final class CatalogoGuiaApis
         // da fatura (`FaixaPrecoApi`) em cada UF que a spec publica.
         $tabela = array_filter($spec->precos(), fn ($p) => is_numeric($p) && $p > 0);
         $atacados = [];
+        $volumes = [];
         foreach (array_keys($tabela) as $uf) {
             try {
-                $atacados[] = FaixaPrecoApi::escada($chave, ['uf' => $uf, 'canal' => MargemOnrResolver::CANAL_API])['atacado'];
+                $escadaUf = FaixaPrecoApi::escada($chave, ['uf' => $uf, 'canal' => MargemOnrResolver::CANAL_API]);
+                $volumes[] = $escadaUf['volume'];
+                $atacados[] = $escadaUf['atacado'];
             } catch (\LogicException) {
                 // UF sem faixa: fica de fora do "desde".
             }
@@ -160,6 +164,7 @@ final class CatalogoGuiaApis
 
         return $base + [
             'avulso' => $tabela === [] ? null : (float) min($tabela),
+            'volume' => $volumes === [] ? null : (float) min($volumes),
             'atacado' => $atacados === [] ? null : (float) min($atacados),
             'emolumento' => false,
             'a_partir' => $tabela !== [] && min($tabela) !== max($tabela),

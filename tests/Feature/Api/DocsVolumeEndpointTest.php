@@ -41,7 +41,7 @@ it('a página de uma consulta de R$ 0,66 mostra a escada dela e não diz revenda
 it('o índice da documentação não fala mais em assinante', function () {
     $html = $this->get('https://api.oficialdata.com.br/docs')->assertOk()->getContent();
 
-    expect($html)->not->toContain('Assinante')->not->toContain('plano Integrador')->toContain('/precos');
+    expect($html)->not->toContain('Assinante')->not->toContain('Integrador')->toContain('/precos-por-volume');
 });
 
 it('logado, o bloco diz em que faixa a conta está', function () {

@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\SubscriptionPlan;
 use App\Services\Api\PrecosCartorioApi;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,37 +27,18 @@ it('soma ao emolumento a taxa da API, que é a da tela', function () {
     expect($matricula['desde'])->toBe(round($matricula['minimo'] + 999 + 0.48, 2));
 });
 
-it('compara API avulsa, Escritório e Integrador em uma única tabela com os preços vigentes', function () {
-    $dados = ['comparativo' => app(PrecosCartorioApi::class)->comparativo()];
+it('a escada do cartório sai da config, com o Escritório ao lado', function () {
+    $escada = app(PrecosCartorioApi::class)->escadaCartorio();
 
-    expect($dados['comparativo']['mensal'])->toBe(197.0)
-        ->and($dados['comparativo']['economia_mensal_escritorio'])->toBe(100.0)
-        ->and($dados['comparativo']['desconto_mensal_escritorio'])->toBe(33)
-        ->and(array_column($dados['comparativo']['linhas'], 'avulso'))->toBe([29.90, 29.90, 39.90])
-        ->and(array_column($dados['comparativo']['linhas'], 'plano'))->toBe([2.90, 3.90, 4.90])
-        ->and(array_column($dados['comparativo']['linhas'], 'desconto_percentual'))->toBe([90, 86, 87])
-        ->and(array_column($dados['comparativo']['linhas'], 'equilibrio'))->toBe([8, 8, 6]);
+    expect($escada['divisas'])->toBe(['padrao' => 10, 'volume' => 50])
+        ->and(array_column($escada['linhas'], 'chave'))->toBe(['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial'])
+        ->and(array_column($escada['linhas'], 'padrao'))->toBe([29.90, 29.90, 39.90, 59.90])
+        ->and(array_column($escada['linhas'], 'volume'))->toBe([14.90, 14.90, 19.90, 29.90])
+        ->and(array_column($escada['linhas'], 'atacado'))->toBe([4.90, 4.90, 7.90, 11.90])
+        ->and(array_column($escada['linhas'], 'escritorio'))->toBe([2.90, 3.90, 4.90, 7.90]);
 
-    Http::assertNothingSent();
-});
-
-it('recalcula o desconto e o equilíbrio da proposta sem anunciar números fixos', function () {
-    config()->set('planos.onr.taxas', [
-        'pesquisa_previa_bens' => 8.0, 'registradores_matricula' => 12.0, 'registradores_certidao' => 16.0,
-    ]);
-    config()->set('planos.integradores.integrador.mensal', 8800);
-    config()->set('planos.integradores.integrador.taxas', [
-        'pesquisa_previa_bens' => 3.0, 'registradores_matricula' => 4.0, 'registradores_certidao' => 5.0,
-    ]);
-    SubscriptionPlan::where('codigo', 'escritorio')->update(['preco_mensal_centavos' => 49900]);
-
-    $dados = ['comparativo' => app(PrecosCartorioApi::class)->comparativo()];
-
-    expect($dados['comparativo']['escritorio_mensal'])->toBe(499.0)
-        ->and($dados['comparativo']['mensal'])->toBe(88.0)
-        ->and($dados['comparativo']['desconto_minimo'])->toBe(62)
-        ->and($dados['comparativo']['desconto_maximo'])->toBe(68)
-        ->and(array_column($dados['comparativo']['linhas'], 'equilibrio'))->toBe([18, 11, 8]);
-
+    // Total de taxa no mês para 100 matrículas: 10 x 29,90 + 40 x 14,90 + 50 x 4,90.
+    expect(app(PrecosCartorioApi::class)->totalNoMes('registradores_matricula', 100))->toBe(1140.0)
+        ->and(app(PrecosCartorioApi::class)->totalNoMes('registradores_matricula', 10))->toBe(299.0);
     Http::assertNothingSent();
 });

@@ -261,14 +261,13 @@ class GeradorOpenApi
         // Leitura da matrícula por IA (docs/plataforma/api/leitura-matricula.md): opcional, à parte,
         // sobre o PDF já entregue. Preço lido do config para a doc nunca divergir da cobrança.
         $avulso = number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.');
-        $assinante = number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.');
         $paths['/v1/consultas/{protocolo}/leitura'] = [
             'post' => [
                 'tags' => ['Token'],
                 'summary' => 'Ler a matrícula com IA (opcional, cobra à parte)',
                 'description' => 'Lê o PDF de Visualização de Matrícula ou Certidão de Inteiro Teor JÁ entregue pelo '
                     .'protocolo e devolve imóvel, dono atual, cadeia de donos, ônus e alertas em JSON. Não fala com o '
-                    ."cartório de novo. Cobra R\$ {$avulso} por documento (R\$ {$assinante} no plano Integrador); pedir "
+                    ."cartório de novo. Cobra R\$ {$avulso} por documento, preço fixo; pedir "
                     .'de novo o mesmo documento devolve a mesma leitura sem cobrar. Sem corpo.'
                     ."\n\nResponde `202` e leva de 15 a 75 s: acompanhe pelo GET no mesmo endereço. Documento ilegível "
                     .'(`611`) ou falha nossa (`615`) devolvem o valor ao saldo. A leitura é automatizada e não '

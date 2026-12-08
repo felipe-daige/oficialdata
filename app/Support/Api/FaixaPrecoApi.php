@@ -66,7 +66,16 @@ final class FaixaPrecoApi
      */
     public static function escada(string $chaveFonte, array $alvo = []): array
     {
-        $base = self::baseDe($chaveFonte, $alvo);
+        return self::escadaDaBase(self::baseDe($chaveFonte, $alvo));
+    }
+
+    /**
+     * A escada de uma base de custo (`base_033` ou `base_066`), direto da config.
+     *
+     * @return array{padrao: float, volume: float, atacado: float}
+     */
+    public static function escadaDaBase(string $base): array
+    {
         $escada = (array) config('api.faixas_volume.'.$base, []);
 
         // A Padrão é o avulso canônico do canal (`api.faixa_propria_avulsa` / `api.preco_revenda_avulsa`),

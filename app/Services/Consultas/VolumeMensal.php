@@ -81,6 +81,21 @@ final class VolumeMensal
         };
     }
 
+    /**
+     * Quanto somam N cobranças no mês, marginal pela escada (vitrine e exemplos da documentação).
+     *
+     * @param  array{padrao: float, volume: float, atacado: float}  $escada
+     */
+    public static function totalNoMes(string $eixo, array $escada, int $quantidade): float
+    {
+        $d = self::divisas($eixo);
+        $padrao = min($quantidade, $d['padrao']);
+        $volume = max(0, min($quantidade, $d['volume']) - $d['padrao']);
+        $atacado = max(0, $quantidade - $d['volume']);
+
+        return round($padrao * $escada['padrao'] + $volume * $escada['volume'] + $atacado * $escada['atacado'], 2);
+    }
+
     /** Grava a cobrança no ledger e devolve o id da linha, para o estorno. */
     public function registrar(User $user, string $eixo, string $fonte, string $alvo, ?int $loteId): ?int
     {

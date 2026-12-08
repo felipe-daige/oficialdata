@@ -79,7 +79,7 @@
                 <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{fonte}</code>: executa e debita. Responde <strong>202</strong> com protocolo.</li>
                 <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}</code>: o resultado. Não cobra e não chama a origem de novo.</li>
                 <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}/documento</code>: o arquivo, quando a fonte emite um.</li>
-                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{protocolo}/leitura</code>: opcional, só matrícula e inteiro teor: a IA lê o PDF e devolve os dados em JSON. Cobra à parte (R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}; R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }} no Integrador); acompanhe por <code class="font-mono bg-gray-100 rounded px-1">GET</code> no mesmo endereço.</li>
+                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{protocolo}/leitura</code>: opcional, só matrícula e inteiro teor: a IA lê o PDF e devolve os dados em JSON. Cobra à parte (R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}, preço fixo); acompanhe por <code class="font-mono bg-gray-100 rounded px-1">GET</code> no mesmo endereço.</li>
             </ol>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
                 Basta enviar o token e os dados no passo 2. Cada POST inicia uma nova consulta,
@@ -304,7 +304,7 @@
         Sem mensalidade, com desconto por volume no mês: <strong>Padrão</strong> é o preço do começo do
         mês e <strong>Atacado</strong>, o da faixa mais barata. Só o que passa de cada faixa fica mais
         barato, e a contagem recomeça no dia 1º. A regra completa está em
-        <a href="{{ \App\Support\Marca::urlApi('/precos') }}" class="underline">Preços e desconto por volume</a>.
+        <a href="{{ \App\Support\Marca::urlApi('/precos-por-volume') }}" class="underline">Preços e desconto por volume</a>.
         Acordos vigentes prevalecem.
         Nas APIs de cartório o valor é a nossa taxa por requisição: o emolumento do cartório é
         cobrado à parte, pelo valor da UF do alvo, que varia. O número que vale é sempre o do

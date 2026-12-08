@@ -20,7 +20,7 @@ use App\Support\PdfReport;
  * (`semPrecos` tira todo valor em R$ e as seções de contratação).
  *
  * 🔴 **Nenhum número na view**: a lista e os preços saem de {@see CatalogoGuiaApis} (catálogo de
- * specs + vitrine de preços), as taxas de cartório de `PrecoOnr`/`planos.integradores`, a cobertura
+ * specs + vitrine de preços), as taxas e as escadas de volume de `PrecoOnr`/`FaixaPrecoApi`, a cobertura
  * das specs do registro de imóveis.
  *
  * 🔴 **Custo = o que o CLIENTE paga** (emolumento + taxa). A execução do cartório não é citada
@@ -179,7 +179,7 @@ final class GuiaApisPdf
     }
 
     /**
-     * Capítulo do registro de imóveis: serviços, taxas, Integrador, cobertura por UF e limites.
+     * Capítulo do registro de imóveis: serviços, taxas, escadas de volume, cobertura por UF e limites.
      *
      * @return array<string, mixed>
      */
@@ -188,7 +188,6 @@ final class GuiaApisPdf
         $execucao = (float) app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48);
         $previaSpec = $this->catalogo->porSlug('pesquisa-previa-bens');
         $documentos = $this->precos->documentosOnr($execucao);
-        $comparativo = $this->precos->comparativo();
 
         $servicos = [];
         foreach (self::SERVICOS as $chave => $slug) {
@@ -214,11 +213,12 @@ final class GuiaApisPdf
             'email' => Marca::emailSuporte(),
             'servicos' => $servicos,
             'taxas' => PrecoOnr::taxasAvulsasApi() + [PrecoOnr::CADEIA => PrecoOnr::taxaAvulsaApi(PrecoOnr::CADEIA)],
-            'integrador' => [
-                'mensal' => $comparativo['mensal'],
-                'taxas' => (array) config('planos.integradores.integrador.taxas', []),
-                'desconto_minimo' => $comparativo['desconto_minimo'],
-                'linhas' => $comparativo['linhas'],
+            // Desconto por volume no mês (07/12/2026), no lugar do Integrador: as duas escadas.
+            'volume' => $this->precos->escadaCartorio(),
+            'volumeConsultas' => [
+                'divisas' => \App\Services\Consultas\VolumeMensal::divisas(\App\Support\Consultas\EixoFranquia::VOLUME_API),
+                'base_033' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'),
+                'base_066' => \App\Support\Api\FaixaPrecoApi::escadaDaBase('base_066'),
             ],
             'cobertura' => $this->cobertura($previa, $documentos),
             'coberturaPrevia' => $previaSpec !== null && method_exists($previaSpec, 'cobertura') ? (array) $previaSpec->cobertura() : [],

@@ -242,7 +242,7 @@ class FerramentasAssistente
                 'cartorio' => $noMes(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO),
                 'consultas' => $noMes(\App\Support\Consultas\EixoFranquia::VOLUME_API),
             ]],
-            'doc_url' => '/apis', 'precos_url' => \App\Support\Marca::urlApi('/precos'), 'tokens_url' => '/app/apis/tokens'];
+            'doc_url' => '/apis', 'precos_url' => \App\Support\Marca::urlApi('/precos-por-volume'), 'tokens_url' => '/app/apis/tokens'];
 
         // Abertas = integráveis e publicáveis; uma por chave de fonte (canônica). Spec sem chave entra sozinha.
         $abertas = [];
