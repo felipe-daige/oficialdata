@@ -27,7 +27,49 @@ final class EscadaPlanos
             // Escada pública: `desconto` único (extras e relatórios). Ofertas de topo: só relatórios.
             'desconto_relatorios_pct' => (int) ($oferta['desconto'] ?? $oferta['desconto_relatorios']),
             'fontes_inclusas' => [],
-        ];
+        ] + (isset($oferta['consultas_dia']) ? [
+            // Cota DIÁRIA (08/12/2026): só a oferta que a traz, e o seeder só a junta com a flag
+            // ligada ({@see cotaDiaria}). Empresarial e Parceiro não têm `consultas_dia`: seguem mensais.
+            'consultas_inclusas_dia' => (int) $oferta['consultas_dia'],
+            'cartorio_inclusos_dia' => (int) ($oferta['cartorio_dia'] ?? 0),
+            'excedente_cota' => (float) config('planos.cota_diaria.excedente', 0.50),
+        ] : []);
+    }
+
+    /** O plano destas capabilities vende cota DIÁRIA (flag ligada e `consultas_inclusas_dia` > 0)? */
+    public static function diaria(array $caps): bool
+    {
+        return self::cotaDiaria() && (int) ($caps['consultas_inclusas_dia'] ?? 0) > 0;
+    }
+
+    /**
+     * Cota de consultas num mês de 30 dias: a do dia × 30 no plano de cota diária, a do mês no resto.
+     * Para conta que precisa de um número mensal (economia do plano, valor da unidade); é o teto,
+     * porque a cota do dia que sobra não passa para o dia seguinte.
+     */
+    public static function cotaMensalEquivalente(array $caps): int
+    {
+        return self::diaria($caps) ? (int) $caps['consultas_inclusas_dia'] * 30 : (int) ($caps['consultas_inclusas_mes'] ?? 0);
+    }
+
+    /** A escada vende cota DIÁRIA de consultas (flag `planos.cota_diaria.ativa`, 08/12/2026)? */
+    public static function cotaDiaria(): bool
+    {
+        return (bool) config('planos.cota_diaria.ativa', false);
+    }
+
+    /**
+     * A oferta da escada para o seeder: `planos.escada.{codigo}` com a cota diária junta quando a
+     * flag está ligada. `null` = o código não é da escada.
+     */
+    public static function oferta(string $codigo): ?array
+    {
+        $oferta = config('planos.escada.'.$codigo);
+        if (! is_array($oferta)) {
+            return null;
+        }
+
+        return self::cotaDiaria() ? $oferta + (array) config('planos.cota_diaria.escada.'.$codigo, []) : $oferta;
     }
 
     public static function caps(User|int|null $user): array
@@ -95,7 +137,9 @@ final class EscadaPlanos
      */
     public static function cartorioNaCota(array $caps): bool
     {
-        return false;
+        // Cota diária (08/12/2026): o Escritório e o Comercial ganham atos de cartório por dia sem
+        // taxa, num eixo PRÓPRIO (`EixoFranquia::CARTORIO`), que não gasta as consultas.
+        return self::cotaDiaria() && (int) ($caps['cartorio_inclusos_dia'] ?? 0) > 0;
     }
 
     /**
@@ -111,21 +155,39 @@ final class EscadaPlanos
         if (($caps['escada_ordinarias'] ?? false) !== true) {
             return null;
         }
-        $degraus = array_keys((array) config('planos.onr.taxas_por_degrau', []));
+        $degraus = array_keys(self::taxasPorDegrau());
         if (array_key_exists('cartorio_na_cota', $caps)) {
             return $caps['cartorio_na_cota'] ? (end($degraus) ?: null) : null;
         }
 
-        $cota = (int) ($caps['consultas_inclusas_mes'] ?? 0);
+        // Cota diária (08/12/2026): o degrau sai da cota POR DIA, contra a de cada plano da escada.
+        $diaria = self::diaria($caps);
+        $cota = (int) ($diaria ? $caps['consultas_inclusas_dia'] : ($caps['consultas_inclusas_mes'] ?? 0));
         $degrau = null;
         foreach ($degraus as $codigo) {
-            $minimo = config("planos.escada.{$codigo}.consultas");
+            $minimo = $diaria ? config("planos.cota_diaria.escada.{$codigo}.consultas_dia") : config("planos.escada.{$codigo}.consultas");
             if ($minimo !== null && $cota >= (int) $minimo) {
                 $degrau = $codigo;
             }
         }
 
         return $degrau;
+    }
+
+    /**
+     * Taxas de cartório por degrau: `planos.onr.taxas_por_degrau` e, com a cota diária, o degrau
+     * próprio do Comercial (`planos.cota_diaria.taxas_cartorio_corporativo`). Fonte única para quem
+     * lê a tabela (preço, texto de guia, vitrine).
+     *
+     * @return array<string, array<string, float>>
+     */
+    public static function taxasPorDegrau(): array
+    {
+        $taxas = (array) config('planos.onr.taxas_por_degrau', []);
+
+        return self::cotaDiaria()
+            ? $taxas + ['corporativo' => (array) config('planos.cota_diaria.taxas_cartorio_corporativo', [])]
+            : $taxas;
     }
 
     public static function ordinaria(string $chave): bool

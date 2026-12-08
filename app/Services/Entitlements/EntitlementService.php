@@ -154,6 +154,14 @@ class EntitlementService
                 $plano->capabilities ?? [],
                 $subscription->acordo_personalizado['beneficios'] ?? [],
             );
+            // 🔴 Cota DIÁRIA (08/12/2026) não é herdada do Comercial: o acordo vendeu cota MENSAL, e
+            // trocá-la por decisão unilateral mudaria o contrato. Só vale se o acordo a gravar. A linha
+            // `personalizado` não conta: o `PlanoPersonalizadoSeeder` a copia do Comercial.
+            foreach (['consultas_inclusas_dia', 'cartorio_inclusos_dia', 'excedente_cota'] as $diaria) {
+                if (! array_key_exists($diaria, (array) ($subscription->acordo_personalizado['beneficios'] ?? []))) {
+                    unset($capabilities[$diaria]);
+                }
+            }
             // Acordos legados só entram no novo pacote por concessão explícita.
             $capabilities['escada_ordinarias'] = (bool) ($subscription->acordo_personalizado['beneficios']['escada_ordinarias'] ?? false);
             // Cotas herdadas do enterprise antigo não são cláusulas negociadas: acompanham
@@ -411,6 +419,44 @@ class EntitlementService
     public function consultasInclusasMes(User $user): ?int
     {
         $valor = $this->capabilityDePreco($user, 'consultas_inclusas_mes');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    /**
+     * Consultas por DIA (meia-noite de São Paulo) do plano, ou `null` quando o plano não vende cota
+     * diária ou a flag `planos.cota_diaria.ativa` está desligada (08/12/2026). Mesmo plano da cota
+     * mensal (`capabilityDePreco`): contratado ou trial manual. Acordo personalizado não grava a
+     * capability e segue mensal.
+     */
+    public function consultasInclusasDia(User $user): ?int
+    {
+        return $this->cotaDiariaDe($user, 'consultas_inclusas_dia');
+    }
+
+    /** Atos de cartório por dia sem taxa (só emolumento), ou `null` sem cota diária de cartório. */
+    public function cartorioInclusoDia(User $user): ?int
+    {
+        return $this->cotaDiariaDe($user, 'cartorio_inclusos_dia');
+    }
+
+    /** Excedente fixo da cota diária, em R$, ou `null` sem cota diária. */
+    public function excedenteCota(User $user): ?float
+    {
+        if ($this->consultasInclusasDia($user) === null) {
+            return null;
+        }
+        $valor = $this->capabilityDePreco($user, 'excedente_cota');
+
+        return is_numeric($valor) && (float) $valor >= 0 ? (float) $valor : null;
+    }
+
+    private function cotaDiariaDe(User $user, string $chave): ?int
+    {
+        if (! \App\Support\Planos\EscadaPlanos::cotaDiaria()) {
+            return null;
+        }
+        $valor = $this->capabilityDePreco($user, $chave);
 
         return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
     }

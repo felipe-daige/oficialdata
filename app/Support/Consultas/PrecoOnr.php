@@ -144,6 +144,11 @@ final class PrecoOnr
      */
     private static function faixaDoAto(string $fonte, array $alvo, int $userId): ?array
     {
+        // Cota diária (08/12/2026): na TELA o desconto é o plano; a faixa de volume fica só na API,
+        // senão quem não assina e faz 51+ atos pagaria menos que o assinante do Essencial.
+        if (\App\Support\Planos\EscadaPlanos::cotaDiaria() && ($alvo['canal'] ?? null) !== MargemOnrResolver::CANAL_API) {
+            return null;
+        }
         $posicao = $alvo['_posicao_volume'][$fonte] ?? null;
         if (! is_numeric($posicao)) {
             $user = $userId > 0 ? User::find($userId) : null;
@@ -272,7 +277,7 @@ final class PrecoOnr
             return null;
         }
         $degrau = \App\Support\Planos\EscadaPlanos::degrauCartorio(\App\Support\Planos\EscadaPlanos::caps($user));
-        $taxa = $degrau === null ? null : config("planos.onr.taxas_por_degrau.{$degrau}.{$fonte}");
+        $taxa = $degrau === null ? null : (\App\Support\Planos\EscadaPlanos::taxasPorDegrau()[$degrau][$fonte] ?? null);
 
         return is_numeric($taxa) ? max(0.0, (float) $taxa) : null;
     }
@@ -290,7 +295,12 @@ final class PrecoOnr
     public static function taxaNaCota(string $fonte, User|int|null $user): ?float
     {
         $user = is_int($user) ? User::find($user) : $user;
-        $degrau = \App\Support\Planos\EscadaPlanos::degrauCartorio(\App\Support\Planos\EscadaPlanos::caps($user));
+        $caps = \App\Support\Planos\EscadaPlanos::caps($user);
+        // Cota DIÁRIA de cartório (08/12/2026): dentro dela o ato sai só pelo emolumento.
+        if ($user !== null && \App\Support\Planos\EscadaPlanos::cartorioNaCota($caps)) {
+            return 0.0;
+        }
+        $degrau = \App\Support\Planos\EscadaPlanos::degrauCartorio($caps);
         if ($user === null || $degrau === null) {
             return null;
         }
@@ -299,11 +309,11 @@ final class PrecoOnr
             return 0.0;
         }
 
-        return (float) config("planos.onr.taxas_por_degrau.{$degrau}.{$fonte}", 0.0);
+        return (float) (\App\Support\Planos\EscadaPlanos::taxasPorDegrau()[$degrau][$fonte] ?? 0.0);
     }
 
     /** Nome de cada degrau nos textos ao cliente. O último vale "do X em diante" (é o topo da escada). */
-    private const NOMES_DEGRAU = ['essencial' => 'Essencial', 'profissional' => 'Profissional', 'escritorio' => 'Escritório'];
+    private const NOMES_DEGRAU = ['essencial' => 'Essencial', 'profissional' => 'Profissional', 'escritorio' => 'Escritório', 'corporativo' => 'Comercial'];
 
     /**
      * As taxas por degrau em uma frase — pesquisa prévia, visualização e inteiro teor, nessa ordem.
@@ -317,7 +327,7 @@ final class PrecoOnr
     public static function textoTaxasNaCota(): string
     {
         $real = fn (float $v): string => 'R$ '.(floor($v) == $v ? (string) (int) $v : number_format($v, 2, ',', '.'));
-        $taxas = (array) config('planos.onr.taxas_por_degrau', []);
+        $taxas = \App\Support\Planos\EscadaPlanos::taxasPorDegrau();
         $ultimo = array_key_last($taxas);
 
         $partes = [];

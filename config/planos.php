@@ -297,6 +297,36 @@ return [
         'corporativo' => ['consultas' => 320, 'partes' => 5, 'processos' => 100, 'essencial' => 1, 'completo' => 0, 'desconto' => 80],
     ],
 
+    // Cota DIÁRIA de consultas (Felipe, 08/12/2026; spec docs/superpowers/specs/2026-12-08-planos-
+    // cota-diaria-design.md). Ligada, os quatro planos da escada vendem "N consultas por dia" no
+    // lugar da cota mensal de `escada.*.consultas`: dentro da cota R$ 0, fora `excedente` na tela
+    // (na API vale a faixa do canal), revenda pelo preço do Gratuito (sem `margem_avulsa`) e
+    // cartório com a taxa do degrau, com atos diários sem taxa no Escritório e no Comercial.
+    // Desligada, nada muda. Ligar: env + config:cache em app/worker/scheduler + restart dos workers
+    // + `db:seed --class=SubscriptionPlanSeeder --force` (preço do Comercial e capabilities).
+    // Conta com acordo personalizado ou Parceiro segue a cota MENSAL que contratou.
+    'cota_diaria' => [
+        'ativa' => (bool) env('PLANOS_COTA_DIARIA', false),
+        // R$ por consulta da cota além do dia, na tela. Nunca acima do preço do Gratuito da fonte.
+        'excedente' => 0.50,
+        // Pior caso (cota cheia 30 dias a R$ 0,04 + cartório a R$ 0,05 o ato) medido em 08/12/2026:
+        // lucro de R$ 29,65 · 62,65 · 157,95 · 287,15 por mês depois de 15% de impostos e taxas.
+        'escada' => [
+            'essencial' => ['consultas_dia' => 10, 'cartorio_dia' => 0],
+            'profissional' => ['consultas_dia' => 25, 'cartorio_dia' => 0],
+            'escritorio' => ['consultas_dia' => 75, 'cartorio_dia' => 3],
+            'corporativo' => ['consultas_dia' => 175, 'cartorio_dia' => 8],
+        ],
+        // Mensalidade do Comercial com a cota diária (era R$ 899): lida pelo seeder.
+        'mensal_corporativo' => 59900,
+        // Vigia `planos:vigiar-cota-diaria`: avisa (não bloqueia) a conta que passa disso no dia.
+        'alarme' => ['unidades_caras_dia' => 50, 'dias_cota_cheia' => 5],
+        // Degrau de cartório PRÓPRIO do Comercial (até aqui ele herdava o do Escritório). Fica fora de
+        // `onr.taxas_por_degrau` de propósito: lá ele valeria também com a flag desligada.
+        // `EscadaPlanos::taxasPorDegrau()` junta os dois.
+        'taxas_cartorio_corporativo' => ['pesquisa_previa_bens' => 1.90, 'registradores_matricula' => 1.90, 'registradores_certidao' => 2.90, 'registradores_cadeia_dominial' => 4.90],
+    ],
+
     // Planos INVESTIGATIVOS (2026-10-14, spec docs/superpowers/specs/2026-10-14-planos-investigativos-design.md):
     // para quem só quer CPF. Base = Gratuito + estas cotas. `localizacao` null = ilimitada, com `teto_dia`.
     'investigativos' => [

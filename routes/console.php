@@ -386,6 +386,8 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 // API é parar em silêncio: o cliente faz polling num protocolo que ninguém processa. Avisa admin por
 // e-mail + Telegram quando um job passa de `api.sonda.idade_maxima_minutos` esperando; 1 aviso/hora.
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
+// Cota diária (08/12/2026): fim do dia de São Paulo, quando o uso do dia já está fechado. Só avisa.
+Schedule::command('planos:vigiar-cota-diaria')->dailyAt('23:50')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // Vigia do gasto do assistente (tetos por faixa, dia comercial em SP): acusa conta acima do teto.
 Schedule::command('assistente:vigiar-gasto')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('pdpj:vigiar-recusa')->everyFifteenMinutes()->withoutOverlapping(5);

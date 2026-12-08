@@ -6,10 +6,18 @@
     $franquia = \App\Support\Consultas\FranquiaConsumo::paraUsuario($usuarioCota->id);
 
     $ordinarias = \App\Support\Planos\EscadaPlanos::ativa($usuarioCota);
+    // Cota diária (08/12/2026): o medidor é do dia e o texto não fala em "ordinárias".
+    $diaria = (bool) ($franquia['consultas']['diaria'] ?? false);
     $eixos = array_values(array_filter([
-        $franquia['consultas']['limite'] !== null ? $franquia['consultas'] + [
+        $franquia['consultas']['limite'] !== null ? $franquia['consultas'] + ($diaria ? [
+            'rotulo' => 'consultas hoje (inclui certidões)', 'sufixo' => 'hoje',
+            'cabecalho' => ['consultas livres hoje', 'livres hoje'],
+        ] : [
             'rotulo' => $ordinarias ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo',
             'cabecalho' => $ordinarias ? ['consultas ordinárias livres', 'ordinárias livres'] : null,
+        ]) : null,
+        ($franquia['cartorio']['limite'] ?? null) !== null ? $franquia['cartorio'] + [
+            'rotulo' => 'atos de cartório sem taxa hoje', 'sufixo' => 'hoje',
         ] : null,
         $franquia['localizacao']['limite'] !== null ? $franquia['localizacao'] + [
             'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada($usuarioCota) ? 'localizações hoje (uso justo)' : 'localizações', 'sufixo' => 'no ciclo',
@@ -115,10 +123,16 @@
 
             <details class="mt-3 text-sm text-gray-600">
                 <summary class="cursor-pointer">
+                    @if($diaria)
+                        A cota renova todo dia à meia-noite. Além dela, cada consulta sai pelo saldo.
+                    @else
                     O excedente é cobrado do saldo pelo preço do seu plano.
+                    @endif
                     <span class="font-semibold" style="color: var(--ui-action)">Entenda as cotas</span>
                 </summary>
-                @if($ordinarias)
+                @if($diaria)
+                    <p class="mt-2 leading-relaxed">Consultas e certidões usam a mesma cota do dia: uma unidade por fonte e alvo. Além dela, R$ {{ number_format((float) config('planos.cota_diaria.excedente', 0.5), 2, ',', '.') }} por consulta. Fontes de terceiros e cartório têm preço próprio, exibido antes de confirmar.</p>
+                @elseif($ordinarias)
                     <p class="mt-2 leading-relaxed">Consultas e certidões ordinárias usam a mesma cota: uma unidade por fonte e alvo. Extraordinárias e cartórios são cobrados à parte, com preço antes de confirmar.</p>
                 @else
                 <p class="mt-2 leading-relaxed">Fontes mais caras podem consumir mais de uma consulta. Certidões de tribunais elegíveis têm cota própria e contam uma cada, assim como as pesquisas de protesto (resumo) e de dívida ativa (CADIN). Processos são vagas de monitoramento, não varreduras.</p>

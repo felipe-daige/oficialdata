@@ -18,9 +18,9 @@
     <p class="od-home-juridico__cobranca">Cobrança mensal</p>
 
     <div class="od-home-juridico__cota">
-        <p class="od-home-juridico__quantidade"><strong>{{ $juridico['consultas'] === null ? 'Sob consulta' : number_format($juridico['consultas'], 0, ',', '.') }}</strong>@if($juridico['consultas'] !== null)<span>/mês</span>@endif</p>
+        <p class="od-home-juridico__quantidade"><strong>{{ $juridico['consultas'] === null ? 'Sob consulta' : number_format($juridico['consultas'], 0, ',', '.') }}</strong>@if($juridico['consultas'] !== null)<span>{{ $juridico['por'] ?? '/mês' }}</span>@endif</p>
         <p class="od-home-juridico__incluido">consultas incluídas</p>
-        <p class="od-home-juridico__nota-cota">Consultas e certidões elegíveis compartilham a cota.</p>
+        <p class="od-home-juridico__nota-cota">{{ ($juridico['diaria'] ?? false) ? 'Renova todo dia. Consultas e certidões elegíveis compartilham a cota.' : 'Consultas e certidões elegíveis compartilham a cota.' }}</p>
     </div>
 
     <ul class="od-home-juridico__comparacao">
@@ -29,6 +29,6 @@
         <li><span>Novos processos</span><strong>{{ $juridico['buscas'] }} {{ $juridico['buscas'] === 1 ? 'busca' : 'buscas' }}<small>/semana</small></strong></li>
         <li><span>{{ $juridico['extras_label'] }}</span><strong>{{ $juridico['extras_valor'] }}</strong></li>
     </ul>
-    <p class="od-home-juridico__nota-extras">Desconto conforme o plano em consultas extraordinárias, excedentes e relatórios.</p>
+    <p class="od-home-juridico__nota-extras">{{ ($juridico['diaria'] ?? false) ? 'Fontes de terceiros têm preço próprio, exibido antes do clique.' : 'Desconto conforme o plano em consultas extraordinárias, excedentes e relatórios.' }}</p>
     <a class="od-home-offer__cta" href="{{ route('signup', ['plano' => $coluna['codigo']]) }}">Assinar<span class="sr-only"> · {{ $coluna['nome'] }}</span><span aria-hidden="true">→</span></a>
 </article>
