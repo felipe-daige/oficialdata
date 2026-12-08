@@ -2,8 +2,12 @@
 
 namespace App\Support\Api;
 
+use App\Models\User;
 use App\Services\Api\Contracts\EspecificacaoApi;
 use App\Services\Api\ExemplosConsultaApi;
+use App\Services\Consultas\VolumeMensal;
+use App\Support\Consultas\EixoFranquia;
+use App\Support\Marca;
 use App\Support\TextoDoc;
 use App\Support\Uf;
 use Illuminate\Support\Carbon;
@@ -64,7 +68,7 @@ final class PaginaEndpointApi
      * @param  array<string, mixed>|null  $cobertura
      * @return array<string, mixed>
      */
-    public function montar(EspecificacaoApi $spec, array $precos, ?array $cobertura, string $baseApi, bool $precosDaConta = false): array
+    public function montar(EspecificacaoApi $spec, array $precos, ?array $cobertura, string $baseApi, bool $precosDaConta = false, ?User $conta = null): array
     {
         $coberturaTribunais = method_exists($spec, 'coberturaTribunais') ? $spec->coberturaTribunais() : null;
         $par = PrecoVitrineApi::de($spec);
@@ -72,6 +76,7 @@ final class PaginaEndpointApi
         $limites = $spec->limites();
         $unidade = method_exists($spec, 'unidadeDePreco') ? (string) $spec->unidadeDePreco() : 'consulta';
         $preco = $this->preco($spec, $precos, $par, $unidade, $precosDaConta);
+        $preco['volume'] = $this->volume($par, $conta);
         $campos = $this->arvoreDeCampos($spec->camposResposta());
         [$aviso, $detalhes] = $this->notas($spec->notas());
         $exemplo202 = $spec->exemploResposta();
@@ -168,7 +173,7 @@ final class PaginaEndpointApi
         $validos = $preco['valores'];
 
         $fatoPreco = match (true) {
-            $par !== null => ['valor' => self::reais($par['avulso']), 'nota' => self::reais($par['assinante']).' assinante'.($par['emolumento'] ? ', mais emolumento' : '')],
+            $par !== null => ['valor' => self::reais($par['avulso']), 'nota' => ($par['escada'] !== null ? 'até '.self::reais($par['atacado']).' por volume' : 'preço fixo').($par['emolumento'] ? ', mais emolumento' : '')],
             $validos === [] => ['valor' => 'A definir', 'nota' => 'preço ainda não publicado'],
             count($validos) === 1 => ['valor' => self::reais((float) reset($validos)), 'nota' => 'por '.$unidade],
             default => ['valor' => self::reais(min($validos)), 'nota' => 'a partir de, varia por UF'],
@@ -420,9 +425,15 @@ final class PaginaEndpointApi
         }
 
         $topo = [];
-        if ($par !== null) {
-            $topo[] = ['rotulo' => 'Avulso', 'valor' => self::reais($par['avulso']), 'nota' => $emolumento ? 'taxa por pedido' : 'por '.$unidade.', sem assinatura'];
-            $topo[] = ['rotulo' => 'Assinante', 'valor' => self::reais($par['assinante']), 'nota' => 'plano Integrador e teste'];
+        if ($par !== null && $par['escada'] !== null) {
+            // Desconto por volume no mês (07/12/2026): as três faixas, com as divisas do contador.
+            $d = $par['divisas'];
+            $de = $par['contador'] === 'cartorio' ? 'atos' : 'chamadas';
+            $topo[] = ['rotulo' => 'Padrão', 'valor' => self::reais($par['escada']['padrao']), 'nota' => "1 a {$d['padrao']} {$de} no mês"];
+            $topo[] = ['rotulo' => 'Volume', 'valor' => self::reais($par['escada']['volume']), 'nota' => ($d['padrao'] + 1)." a {$d['volume']} {$de}"];
+            $topo[] = ['rotulo' => 'Atacado', 'valor' => self::reais($par['escada']['atacado']), 'nota' => 'a partir de '.($d['volume'] + 1).' '.$de];
+        } elseif ($par !== null) {
+            $topo[] = ['rotulo' => 'Preço', 'valor' => self::reais($par['avulso']), 'nota' => 'por '.$unidade.', preço fixo'];
         } elseif ($validos === []) {
             $topo[] = ['rotulo' => 'Preço', 'valor' => 'A definir', 'nota' => 'ainda não publicado'];
         } elseif (count($validos) === 1) {
@@ -458,14 +469,11 @@ final class PaginaEndpointApi
                 ? 'Referência por UF da sua conta: menor emolumento medido na UF, execução aplicável e a sua taxa. O orçamento calcula sobre o imóvel do pedido.'
                 : 'Preços da sua conta por UF'.($emolumento ? ', com emolumento, execução aplicável e a taxa do seu plano.' : '.');
         } elseif ($porReferencia && $par !== null) {
-            $nota[] = 'Total de referência por UF no avulso: menor emolumento medido na UF, execução aplicável e a taxa de '.self::reais($par['avulso']).'. O emolumento muda conforme o município e o cartório; o orçamento calcula sobre o imóvel do pedido.';
+            $nota[] = 'Total de referência por UF na faixa Padrão: menor emolumento medido na UF, execução aplicável e a taxa de '.self::reais($par['avulso']).'. O emolumento muda conforme o município e o cartório; o orçamento calcula sobre o imóvel do pedido.';
         } elseif ($emolumento && $lista !== []) {
-            $nota[] = 'Total avulso por UF, com emolumento, execução aplicável e a taxa de '.self::reais($par['avulso']).'.';
+            $nota[] = 'Total por UF na faixa Padrão, com emolumento, execução aplicável e a taxa de '.self::reais($par['avulso']).'.';
         } elseif ($emolumento && $validos !== []) {
-            $nota[] = 'Exemplo de total no avulso, já com o emolumento: '.self::reais((float) min($validos)).'. O emolumento muda conforme o cartório.';
-        }
-        if (! $daConta && $emolumento && $par['avulso'] > $par['assinante'] && $lista !== []) {
-            $nota[] = 'Para o assinante, cada total cai '.self::reais($par['avulso'] - $par['assinante']).'.';
+            $nota[] = 'Exemplo de total na faixa Padrão, já com o emolumento: '.self::reais((float) min($validos)).'. O emolumento muda conforme o cartório.';
         }
         if ($semValor !== [] && $lista !== []) {
             $nota[] = $porReferencia
@@ -484,6 +492,39 @@ final class PaginaEndpointApi
             'unidade' => $unidade,
             'da_conta' => $daConta,
         ];
+    }
+
+    /**
+     * O bloco "Preço por volume no mês" (Felipe, 07/12/2026: "deixar bem claro isso na documentação"):
+     * a regra em linguagem de cliente, o link para a página de preços e, logado, a faixa da conta.
+     *
+     * @return array{titulo: string, regra: string, link: string, conta: ?string}|null
+     */
+    private function volume(?array $par, ?User $conta): ?array
+    {
+        if ($par === null || $par['escada'] === null) {
+            return null;
+        }
+        $cartorio = $par['contador'] === 'cartorio';
+        $regra = 'Só o que passa de cada faixa fica mais barato. A contagem soma toda a sua conta, na plataforma e na API'
+            .($cartorio ? ', com todos os produtos de cartório' : '').', e recomeça no dia 1º, horário de Brasília.'
+            .($cartorio ? ' Emolumento do cartório à parte.' : '');
+
+        $linha = null;
+        if ($conta !== null) {
+            $eixo = $cartorio ? EixoFranquia::VOLUME_CARTORIO : EixoFranquia::VOLUME_API;
+            $noMes = app(VolumeMensal::class)->noMes($conta, $eixo);
+            $posicao = $noMes + 1;
+            $nomes = ['padrao' => 'Padrão', 'volume' => 'Volume', 'atacado' => 'Atacado'];
+            $faixa = VolumeMensal::faixa($eixo, $posicao);
+            $proxima = VolumeMensal::proximaFaixaEm($eixo, $posicao);
+            $unidade = $cartorio ? ($noMes === 1 ? 'ato de cartório' : 'atos de cartório') : ($noMes === 1 ? 'chamada' : 'chamadas');
+            $seguinte = $faixa === 'padrao' ? 'Volume' : 'Atacado';
+            $linha = "{$noMes} {$unidade} neste mês: o próximo sai na faixa {$nomes[$faixa]}. "
+                .($proxima === null ? 'Você já está na faixa mais barata.' : "{$seguinte} a partir do {$proxima}º.");
+        }
+
+        return ['titulo' => 'Preço por volume no mês', 'regra' => $regra, 'link' => Marca::urlApi('/precos'), 'conta' => $linha];
     }
 
     // ── limites ─────────────────────────────────────────────────────────────────────────────

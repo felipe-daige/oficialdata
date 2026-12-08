@@ -12,7 +12,7 @@ use App\Support\Consultas\PrecoOnr;
  * preço de cada uma. Fonte única do Guia das APIs (`GuiaApisPdf`), o PDF canônico da API: uma API
  * aberta amanhã entra nele sem ninguém escrever lista.
  *
- * Preço: o par avulso × Integrador da vitrine (`PrecoVitrineApi::de`). Quando a vitrine não
+ * Preço: Padrão e Atacado da escada de volume da vitrine (`PrecoVitrineApi::de`). Quando a vitrine não
  * publica par (cadeia dominial, que é orçada pelo cartório), cai na taxa de cartório quando há
  * uma, senão no menor preço de tabela da spec, marcado "a partir de".
  *
@@ -22,7 +22,7 @@ use App\Support\Consultas\PrecoOnr;
 final class CatalogoGuiaApis
 {
     /**
-     * @return array<string, array{label: string, apis: list<array{slug: string, nome: string, avulso: ?float, assinante: ?float, emolumento: bool, a_partir: bool, beta: bool, orgao: string, sigla: ?string, logo: ?string}>}>
+     * @return array<string, array{label: string, apis: list<array{slug: string, nome: string, avulso: ?float, atacado: ?float, emolumento: bool, a_partir: bool, beta: bool, orgao: string, sigla: ?string, logo: ?string}>}>
      */
     public static function secoes(): array
     {
@@ -46,18 +46,18 @@ final class CatalogoGuiaApis
      * Quantas APIs custam cada par de preço, do mais comum ao mais raro (cartório à parte).
      *
      * @param  array<string, array{label: string, apis: list<array<string, mixed>>}>  $secoes
-     * @return list<array{avulso: float, assinante: float, total: int, nomes: list<string>}>
+     * @return list<array{avulso: float, atacado: float, total: int, nomes: list<string>}>
      */
     public static function faixas(array $secoes): array
     {
         $faixas = [];
         foreach ($secoes as $secao) {
             foreach ($secao['apis'] as $api) {
-                if ($api['emolumento'] || $api['avulso'] === null || $api['assinante'] === null || $api['a_partir']) {
+                if ($api['emolumento'] || $api['avulso'] === null || $api['atacado'] === null || $api['a_partir']) {
                     continue;
                 }
-                $chave = number_format($api['avulso'], 2, '.', '').'|'.number_format((float) $api['assinante'], 2, '.', '');
-                $faixas[$chave] ??= ['avulso' => $api['avulso'], 'assinante' => (float) $api['assinante'], 'total' => 0, 'nomes' => []];
+                $chave = number_format($api['avulso'], 2, '.', '').'|'.number_format((float) $api['atacado'], 2, '.', '');
+                $faixas[$chave] ??= ['avulso' => $api['avulso'], 'atacado' => (float) $api['atacado'], 'total' => 0, 'nomes' => []];
                 $faixas[$chave]['total']++;
                 $faixas[$chave]['nomes'][] = $api['nome'];
             }
@@ -117,7 +117,7 @@ final class CatalogoGuiaApis
         return ['nome' => $nome, 'sigla' => $sigla, 'logo' => $orgao['logo']];
     }
 
-    /** @return array{slug: string, nome: string, avulso: ?float, assinante: ?float, emolumento: bool, a_partir: bool, beta: bool, orgao: string, sigla: ?string, logo: ?string} */
+    /** @return array{slug: string, nome: string, avulso: ?float, atacado: ?float, emolumento: bool, a_partir: bool, beta: bool, orgao: string, sigla: ?string, logo: ?string} */
     private static function linha(EspecificacaoApi $spec): array
     {
         $par = PrecoVitrineApi::de($spec);
@@ -133,29 +133,26 @@ final class CatalogoGuiaApis
         ];
 
         if ($par !== null) {
-            return $base + ['avulso' => $par['avulso'], 'assinante' => $par['assinante'], 'emolumento' => $par['emolumento'], 'a_partir' => false];
+            return $base + ['avulso' => $par['avulso'], 'atacado' => $par['atacado'], 'emolumento' => $par['emolumento'], 'a_partir' => false];
         }
 
-        // Cadeia dominial: sem par na vitrine, mas com a taxa da certidão por `PrecoOnr`.
+        // Cadeia dominial: sem escada na vitrine, mas com a taxa da família por `PrecoOnr`.
         if (in_array($chave, PrecoOnr::FONTES_COM_TAXA, true)) {
-            $integrador = config("planos.integradores.integrador.taxas.{$chave}")
-                ?? config('planos.integradores.integrador.taxas.registradores_certidao');
-
             return $base + [
                 'avulso' => PrecoOnr::taxaAvulsaApi($chave) ?: PrecoOnr::taxaAvulsaApi('registradores_certidao'),
-                'assinante' => is_numeric($integrador) ? (float) $integrador : null,
+                'atacado' => PrecoOnr::taxaDaFaixa($chave, 'atacado') ?? PrecoOnr::taxaDaFaixa('registradores_certidao', 'atacado'),
                 'emolumento' => true,
                 'a_partir' => false,
             ];
         }
 
-        // Preço por UF (CND estadual unificada): "desde", nos dois degraus, pelo mesmo cálculo da
-        // fatura (`FaixaPrecoApi`) em cada UF que a spec publica.
+        // Preço por UF (CND estadual unificada): "desde", no Padrão e no Atacado, pelo mesmo cálculo
+        // da fatura (`FaixaPrecoApi`) em cada UF que a spec publica.
         $tabela = array_filter($spec->precos(), fn ($p) => is_numeric($p) && $p > 0);
-        $assinantes = [];
+        $atacados = [];
         foreach (array_keys($tabela) as $uf) {
             try {
-                $assinantes[] = FaixaPrecoApi::precoDoDegrau($chave, true, ['uf' => $uf, 'canal' => MargemOnrResolver::CANAL_API]);
+                $atacados[] = FaixaPrecoApi::escada($chave, ['uf' => $uf, 'canal' => MargemOnrResolver::CANAL_API])['atacado'];
             } catch (\LogicException) {
                 // UF sem faixa: fica de fora do "desde".
             }
@@ -163,7 +160,7 @@ final class CatalogoGuiaApis
 
         return $base + [
             'avulso' => $tabela === [] ? null : (float) min($tabela),
-            'assinante' => $assinantes === [] ? null : (float) min($assinantes),
+            'atacado' => $atacados === [] ? null : (float) min($atacados),
             'emolumento' => false,
             'a_partir' => $tabela !== [] && min($tabela) !== max($tabela),
         ];

@@ -34,7 +34,8 @@
 
     // Doc pública mostra o avulso (quem lê ainda não assina); logado, o preço é o da conta.
     $precosDaConta = ! $docsPublica && isset($precos);
-    $pagina = app(\App\Support\Api\PaginaEndpointApi::class)->montar($spec, $precos ?? $spec->precos(), $cobertura ?? null, $baseApi, $precosDaConta);
+    $pagina = app(\App\Support\Api\PaginaEndpointApi::class)->montar($spec, $precos ?? $spec->precos(), $cobertura ?? null, $baseApi, $precosDaConta,
+        $precosDaConta ? app(\App\Support\AccountContext::class)->owner() : null);
     $cab = $pagina['cabecalho'];
     $preco = $pagina['preco'];
 @endphp
@@ -228,6 +229,15 @@
                         <div><span>{{ $item['rotulo'] }}</span><b>{{ $item['valor'] }}</b><small>{{ $item['nota'] }}</small></div>
                     @endforeach
                 </div>
+                @if ($preco['volume'] !== null)
+                    <div class="epd-volume" data-preco-volume>
+                        <h3 class="epd-h3" id="volume">{{ $preco['volume']['titulo'] }}</h3>
+                        @if ($preco['volume']['conta'] !== null)
+                            <p class="epd-volume__conta" data-preco-volume-conta><b>{{ $preco['volume']['conta'] }}</b></p>
+                        @endif
+                        <p class="epd-nota">{{ $preco['volume']['regra'] }} <a href="{{ $preco['volume']['link'] }}" target="_blank" rel="noopener">Como funciona o desconto por volume</a></p>
+                    </div>
+                @endif
 
                 @if ($preco['lista'] !== [])
                     <h3 class="epd-h3" id="por-uf">Por UF <small>{{ $preco['da_conta'] ? 'preços da sua conta' : ($preco['por_referencia'] ? 'referência no avulso' : 'total no avulso') }}</small></h3>

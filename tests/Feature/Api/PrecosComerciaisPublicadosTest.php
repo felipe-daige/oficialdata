@@ -59,7 +59,7 @@ it('linha em preparação no marketplace: preço previsto ou "Preço a definir",
         if ($previsto === null) {
             expect($linha->textContent)->toContain('Preço a definir')->not->toContain('R$');
         } else {
-            expect($linha->textContent)->toContain('previsto · assinante')->not->toContain('Preço a definir');
+            expect($linha->textContent)->toContain('previsto')->not->toContain('assinante')->not->toContain('Preço a definir');
         }
     }
 });

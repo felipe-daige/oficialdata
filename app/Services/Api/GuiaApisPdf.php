@@ -82,16 +82,16 @@ final class GuiaApisPdf
         foreach ($secoes as $chave => $secao) {
             $pares = [];
             foreach ($secao['apis'] as $api) {
-                if (! $api['emolumento'] && ! $api['a_partir'] && $api['avulso'] !== null && $api['assinante'] !== null) {
-                    $par = number_format((float) $api['avulso'], 2, '.', '').'|'.number_format((float) $api['assinante'], 2, '.', '');
+                if (! $api['emolumento'] && ! $api['a_partir'] && $api['avulso'] !== null && $api['atacado'] !== null) {
+                    $par = number_format((float) $api['avulso'], 2, '.', '').'|'.number_format((float) $api['atacado'], 2, '.', '');
                     $pares[$par] = ($pares[$par] ?? 0) + 1;
                 }
             }
             arsort($pares);
             $padrao = null;
             if ($pares !== []) {
-                [$avulso, $assinante] = array_map('floatval', explode('|', (string) array_key_first($pares)));
-                $padrao = ['avulso' => $avulso, 'assinante' => $assinante];
+                [$avulso, $atacado] = array_map('floatval', explode('|', (string) array_key_first($pares)));
+                $padrao = ['avulso' => $avulso, 'atacado' => $atacado];
             }
 
             $grupos = CatalogoGuiaApis::grupos($secao['apis']);
@@ -106,7 +106,7 @@ final class GuiaApisPdf
                     }
                     $api['no_padrao'] = $padrao !== null && ! $api['emolumento'] && ! $api['a_partir']
                         && abs((float) $api['avulso'] - $padrao['avulso']) < 0.005
-                        && abs((float) $api['assinante'] - $padrao['assinante']) < 0.005;
+                        && abs((float) $api['atacado'] - $padrao['atacado']) < 0.005;
                 }
                 unset($api);
             }

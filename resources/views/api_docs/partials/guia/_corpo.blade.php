@@ -78,7 +78,7 @@
                     <tr>
                         <td><span class="semi">{{ $loop->first ? 'Preço padrão' : 'Preço próprio' }}</span>@if(! $loop->first)<div class="d">{{ implode(', ', array_slice($faixa['nomes'], 0, 2)) }}{{ count($faixa['nomes']) > 2 ? ' e mais '.(count($faixa['nomes']) - 2) : '' }}</div>@endif</td>
                         <td>{{ $reais($faixa['avulso']) }}</td>
-                        <td class="ofer">{{ $reais($faixa['assinante']) }}</td>
+                        <td class="ofer">{{ $reais($faixa['atacado']) }}</td>
                         <td class="qt">{{ $faixa['total'] }}</td>
                     </tr>
                 @endforeach
@@ -89,7 +89,7 @@
                     <tr>
                         <td><span class="semi">Registro de imóveis</span><div class="d">taxa do serviço, mais o emolumento do cartório</div></td>
                         <td>desde {{ $reais(min(array_column($cart, 'avulso'))) }}</td>
-                        <td class="ofer">desde {{ $reais(min(array_filter(array_column($cart, 'assinante'), 'is_numeric'))) }}</td>
+                        <td class="ofer">desde {{ $reais(min(array_filter(array_column($cart, 'atacado'), 'is_numeric'))) }}</td>
                         <td class="qt">{{ count($cart) }}</td>
                     </tr>
                 @endif
@@ -160,7 +160,7 @@
                     <td class="c">{{ count($secao['apis']) }} {{ $plural(count($secao['apis']), 'consulta', 'consultas') }}, {{ count($secao['grupos']) }} {{ $plural(count($secao['grupos']), 'origem', 'origens') }}</td>
                 </tr></table>
                 @if($comPrecos && $secao['padrao'])
-                    <div class="a-area-preco">Preço de cada consulta: <span class="v">{{ $reais($secao['padrao']['avulso']) }}</span> avulso, <span class="i">{{ $reais($secao['padrao']['assinante']) }}</span> no Integrador{{ $foraDoPadrao ? '; a consulta com preço próprio mostra o dela' : '' }}.</div>
+                    <div class="a-area-preco">Preço de cada consulta: <span class="v">{{ $reais($secao['padrao']['avulso']) }}</span> avulso, <span class="i">{{ $reais($secao['padrao']['atacado']) }}</span> no Integrador{{ $foraDoPadrao ? '; a consulta com preço próprio mostra o dela' : '' }}.</div>
                 @elseif($comPrecos && $cart)
                     <div class="a-area-preco">Taxa do serviço, <span class="v">avulso</span> e <span class="i">no Integrador</span>, mais o emolumento do cartório, que varia por cartório e estado.</div>
                 @endif

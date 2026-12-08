@@ -17,7 +17,7 @@
                         <td>
                             {{ $api['nome_curto'] }}<br><span class="slug">{{ $api['slug'] }}</span>
                             @if($comPrecos && ! $api['no_padrao'] && $api['avulso'] !== null)
-                                <div class="pr"><span class="av">{{ $api['a_partir'] ? 'desde ' : '' }}{{ $reais($api['avulso']) }}</span>@if($api['assinante'] !== null)<span class="in">{{ $reais($api['assinante']) }}</span>@endif @if($api['emolumento'])<span class="em">+ emolumento</span>@endif</div>
+                                <div class="pr"><span class="av">{{ $api['a_partir'] ? 'desde ' : '' }}{{ $reais($api['avulso']) }}</span>@if($api['atacado'] !== null)<span class="in">{{ $reais($api['atacado']) }}</span>@endif @if($api['emolumento'])<span class="em">+ emolumento</span>@endif</div>
                             @endif
                         </td>
                     @endforeach
