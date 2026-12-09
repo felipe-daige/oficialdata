@@ -257,8 +257,10 @@
         'juridico' => ['Jurídico', 'M12 3v17M5 21h14M3 7h18M6 8l-4 8h8L6 8Zm12 0-4 8h8l-4-8Z'],
         'dividas' => ['Dívidas e restrições', 'M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h3'],
     ];
-    $ordemPublicos = ['advogados', 'imobiliarias', 'contadores'];
+    // Contabilidade desvinculada da vitrine (09/12/2026): o contador sai do "Para quem".
+    $ordemPublicos = ['advogados', 'imobiliarias'];
     $verticaisHeader = collect(\App\Support\Landing\VerticaisSolucoes::all())
+        ->filter(fn ($v) => in_array($v['slug'], $ordemPublicos, true))
         ->sortBy(fn ($v) => array_search($v['slug'], $ordemPublicos, true))->values();
 @endphp
 <header class="lp-header" @if($headerApi) data-public-header="api" @endif>

@@ -219,21 +219,25 @@
 .home-live .faq details[open] summary::after { content: '+'; transform: rotate(45deg); color: #ffffff; background: var(--brand); border-color: var(--brand); }
 @media (prefers-reduced-motion: reduce) { .home-live .faq summary::after { transition: none; } }
 
-/* ---------- Faixa "Feita para quem precisa decidir" (09/12/2026, abaixo do topo) ---------- */
-.home-live .faixa-publicos { border-bottom: 1px solid var(--line); background: var(--surface); }
-.home-live .faixa-publicos__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 20px; min-height: 64px; padding: 10px 0; box-sizing: border-box; }
-.home-live .faixa-publicos__rotulo { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.home-live .faixa-publicos__lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.home-live .faixa-publicos__lista a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--ink); text-decoration: none; transition: border-color .2s, color .2s, background-color .2s; }
-.home-live .faixa-publicos__lista a:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
-.home-live .faixa-publicos__lista a:focus-visible, .home-live .faixa-publicos__contador:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.home-live .faixa-publicos__lista svg { width: 18px; height: 18px; color: var(--brand); }
-.home-live .faixa-publicos__contador { font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; }
-.home-live .faixa-publicos__contador:hover { color: var(--brand); }
-@media (max-width: 899px) {
-  .home-live .faixa-publicos__in { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .home-live .faixa-publicos__in::-webkit-scrollbar { display: none; }
-  .home-live .faixa-publicos__lista { flex-wrap: nowrap; }
-  .home-live .faixa-publicos__lista a, .home-live .faixa-publicos__rotulo, .home-live .faixa-publicos__contador { white-space: nowrap; }
+/* ---------- Faixa "Feita para quem precisa decidir": letreiro escuro (09/12/2026) ---------- */
+.home-live .faixa-publicos { position: relative; display: flex; align-items: center; height: 64px; overflow: hidden; background: #0b1526; border-top: 1px solid #1b2a44; border-bottom: 1px solid #1b2a44; }
+.home-live .faixa-publicos__rotulo { position: relative; z-index: 2; flex: none; display: flex; align-items: center; height: 100%; padding: 0 28px 0 max(var(--home-margem, 24px), calc((100% - 1280px) / 2)); font-size: 12px; font-weight: 700; line-height: 1.35; letter-spacing: .1em; text-transform: uppercase; color: #8fa6c4; background: #0b1526; box-shadow: 28px 0 24px -10px #0b1526; }
+.home-live .faixa-publicos__janela { flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 92%, transparent); }
+.home-live .faixa-publicos__trilho { display: flex; width: max-content; }
+.home-live .faixa-publicos__lista { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
+.home-live .faixa-publicos__lista li { display: flex; align-items: center; }
+.home-live .faixa-publicos__lista li::after { content: ''; flex: none; width: 5px; height: 5px; border-radius: 999px; background: #34507a; }
+.home-live .faixa-publicos__lista a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 22px; font-size: 16px; font-weight: 600; color: #ffffff; text-decoration: none; white-space: nowrap; transition: color .2s; }
+.home-live .faixa-publicos__lista a:hover { color: #9cc2ff; }
+.home-live .faixa-publicos__lista a:focus-visible { outline: 3px solid #9cc2ff; outline-offset: -3px; border-radius: 8px; }
+.home-live .faixa-publicos__lista svg { flex: none; width: 20px; height: 20px; color: #6aa5ff; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-live .faixa-publicos__trilho { animation: faixa-letreiro 48s linear infinite; }
+  .home-live .faixa-publicos:hover .faixa-publicos__trilho, .home-live .faixa-publicos:focus-within .faixa-publicos__trilho { animation-play-state: paused; }
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .home-live .faixa-publicos__janela { overflow-x: auto; scrollbar-width: none; }
+  .home-live .faixa-publicos__lista[aria-hidden] { display: none; }
+}
+@media (max-width: 699px) { .home-live .faixa-publicos__rotulo { display: none; } }
+@keyframes faixa-letreiro { from { transform: translateX(0); } to { transform: translateX(-50%); } }
