@@ -35,12 +35,12 @@ it('compra desligada não abre formulário, não cota e não vende, e a vitrine 
     $this->get($this->h.'/produtos/posso-comprar/pedir')->assertNotFound();
     $this->postJson($this->h.'/produtos/posso-comprar/cotar', compraCorpo())->assertNotFound();
     $this->postJson($this->h.'/produtos/posso-comprar/pagar', compraCorpo())->assertNotFound();
-    $this->get($this->h.'/produtos/posso-comprar')->assertOk()->assertDontSee('Pedir este relatório');
+    $this->get($this->h.'/produtos/posso-comprar')->assertOk()->assertDontSee('Pedir esta ficha');
 });
 
 it('mostra o botão e o formulário com os aceites, sem travessão', function () {
-    $this->get($this->h.'/produtos/posso-comprar')->assertOk()->assertSee('Pedir este relatório');
-    $this->get($this->h.'/produtos/vigia-ate-a-escritura')->assertDontSee('Pedir este relatório');
+    $this->get($this->h.'/produtos/posso-comprar')->assertOk()->assertSee('Pedir esta ficha');
+    $this->get($this->h.'/produtos/vigia-ate-a-escritura')->assertDontSee('Pedir esta ficha');
     $r = $this->get($this->h.'/produtos/posso-comprar/pedir')->assertOk()->assertSee('name="aceite_interesse"', false)->assertSee('noindex,nofollow', false);
     expect($r->getContent())->not->toContain('—')->not->toContain('oficialdata.com.br/js/')->not->toContain('checked');
 });
@@ -228,7 +228,7 @@ it('portão admin esconde o kit de quem não é admin', function () {
 
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
     $this->actingAs($admin)->get($this->h.'/produtos/kit-da-escritura')->assertOk()
-        ->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir este relatório');
+        ->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir esta ficha');
     expect(App\Support\Ficha\PrecosVitrine::todos()['kit-da-escritura'])->toMatchArray(['base' => 99.0, 'extra' => 29.0]);
 });
 

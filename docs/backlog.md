@@ -5,6 +5,11 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 09/12/2026 — Vitrine da [Ficha do Imóvel](produtos/ficha-do-imovel.md) para corretor e imobiliária: escolha de ficha animada, consultas avulsas sem preço com página e mapa de cobertura, página de ficha direta.
+- [ ] 09/12/2026 — Ficha: pedido pela foto da matrícula ou do RG no WhatsApp (a página diz "em desenvolvimento").
+- [ ] 09/12/2026 — Ficha: PDF com a marca da imobiliária nos planos (a página diz "Em breve").
+- [ ] 09/12/2026 — Ficha: teste grátis, falta definir o que inclui (hoje a página diz só "Criar a conta é grátis").
+- [ ] 09/12/2026 — Ficha: score de crédito do vendedor no Posso comprar? (o R2 consulta dívida ativa, CADIN e protestos, mas não score).
 - [x] 09/12/2026 — [Home "Investigação"](produtos/landing.md): produto único, topo na primeira tela, 6 categorias, planos enxutos e sem preço por consulta.
 - [ ] 09/12/2026 — Planos simplificados (escada + Investigação em uma família só, 3 ou 4 planos) depois da [home "Investigação"](produtos/landing.md).
 - [ ] 09/12/2026 — Páginas por categoria (`/pessoas`, `/empresas`, `/imoveis`, `/veiculos`, `/juridico`, `/dividas`) ligadas aos cards da [home](produtos/landing.md).

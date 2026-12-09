@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Services\Ficha\AssinaturaFicha;
 use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\PedidoFichaService;
+use App\Support\Ficha\CoberturaFicha;
+use App\Support\Ficha\DocumentosFicha;
+use App\Support\Ficha\DocumentosFichaPagina;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
@@ -37,14 +40,10 @@ class SiteFichaController extends Controller
         }
 
         return view('ficha.inicio', [
-            'titulo' => MarcaFicha::NOME.': confira o imóvel antes de fechar negócio',
-            'descricao' => 'Matrícula explicada, dívidas e processos do vendedor, '.(ProdutosFicha::possoAlugar() ? 'análise do inquilino, ' : '').'IPTU e certidões do imóvel, em português simples.',
+            'titulo' => MarcaFicha::NOME.': o imóvel e quem assina, conferidos antes do negócio',
+            'descricao' => 'Matrícula de qualquer estado e quem assina conferidos num PDF com sinal verde, amarelo ou vermelho. Para corretores e imobiliárias.',
             'canonical' => MarcaFicha::url('/'),
             'produtos' => ProdutosFicha::todos(),
-            'documentos' => \App\Support\Ficha\DocumentosFicha::todos(),
-            'paginas' => PaginaFicha::todas(),
-            'precos' => self::precos(),
-            'ufs' => self::UFS,
             // Os planos só aparecem quando dá para assinar: com a venda desligada, /planos não existe.
             'planos' => config('app.ficha_compra') ? app(AssinaturaFicha::class)->planos() : collect(),
         ]);
@@ -82,10 +81,31 @@ class SiteFichaController extends Controller
         return config('app.ficha_compra') ? PrecosVitrine::todos() : [];
     }
 
+    /** Página de uma consulta avulsa: o que vem, para que serve, onde atende. O pedido segue em `/documentos/{slug}/pedir`. */
+    public function documento(string $documento): View
+    {
+        $doc = DocumentosFicha::buscar($documento);
+        abort_if($doc === null || ! $doc['disponivel'], 404);
+        $pagina = DocumentosFichaPagina::de($documento);
+        $ficha = $pagina['ficha'] !== null ? ProdutosFicha::buscar($pagina['ficha']) : null;
+
+        return view('ficha.documento', [
+            'titulo' => $doc['nome'].' | '.MarcaFicha::NOME,
+            'descricao' => $doc['descricao'],
+            'canonical' => MarcaFicha::url('/documentos/'.$documento),
+            'doc' => $doc,
+            'pagina' => $pagina,
+            'cobertura' => CoberturaFicha::de($documento),
+            // A faixa da ficha relacionada só aparece se ela puder ser pedida por quem olha.
+            'ficha' => $ficha !== null && $ficha['disponivel'] ? $ficha : null,
+            'venda' => (bool) config('app.ficha_compra'),
+        ]);
+    }
+
     public function certidoes(): View
     {
         return view('ficha.certidoes', [
-            'titulo' => 'Documentos avulsos | '.MarcaFicha::NOME,
+            'titulo' => 'Consultas avulsas | '.MarcaFicha::NOME,
             'descricao' => 'Matrícula, certidão de inteiro teor e pesquisa prévia de imóveis, pedidas pela internet.',
             'canonical' => MarcaFicha::url('/certidoes'),
             'documentos' => \App\Support\Ficha\DocumentosFicha::todos(),
