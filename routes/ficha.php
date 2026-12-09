@@ -21,7 +21,8 @@ if (! MarcaFicha::ativo()) {
 Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::get('/', [SiteFichaController::class, 'inicio'])->name('inicio');
     Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->name('produto');
-    Route::get('/certidoes', [SiteFichaController::class, 'certidoes'])->name('certidoes');
+    // A lista de consultas avulsas virou seção do início (09/12/2026): o endereço antigo leva até ela.
+    Route::get('/certidoes', fn () => redirect()->to(MarcaFicha::url('/').'#documentos', 301))->name('certidoes');
 
     // Compra avulsa, atrás de FICHA_COMPRA. O pedido já pago segue acessível.
     $vendaveis = implode('|', array_keys(\App\Services\Ficha\PedidoFichaService::PRODUTOS));

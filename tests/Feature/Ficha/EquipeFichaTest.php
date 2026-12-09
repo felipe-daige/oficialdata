@@ -256,5 +256,5 @@ it('o aviso de pronto vai para quem pediu; se a pessoa saiu da equipe, vai para 
 });
 
 it('a página de planos diz quantos usuários cada plano tem', function () {
-    $this->get($this->h.'/planos')->assertOk()->assertSeeInOrder(['Entrada', '1 usuário', 'Corretor', '1 usuário', 'Imobiliária', '3 usuários', 'Rede', '10 usuários']);
+    $this->get($this->h.'/planos?plano=ficha_entrada')->assertOk()->assertSeeInOrder(['Entrada', '1 usuário', 'Corretor', '1 usuário', 'Imobiliária', '3 usuários', 'Rede', '10 usuários']);
 });

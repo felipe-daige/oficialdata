@@ -24,9 +24,13 @@ class PlanoFichaController extends Controller
 {
     public function __construct(private AssinaturaFicha $assinaturas, private LoginFicha $login) {}
 
-    public function planos(): Response
+    public function planos(Request $request): Response
     {
         $this->exigir();
+        // Os planos são uma seção do início (09/12/2026); esta tela é só o passo de assinar o plano escolhido.
+        if (! $request->filled('plano')) {
+            return redirect()->to(MarcaFicha::url('/').'#planos');
+        }
         $conta = $this->conta();
 
         return $this->tela('ficha.planos', [

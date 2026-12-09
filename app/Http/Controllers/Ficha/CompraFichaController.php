@@ -107,7 +107,7 @@ class CompraFichaController extends Controller
             'finalidadeMin' => (int) config('advocacia.sensivel.finalidade_min', 10),
             'titulo' => 'Pedir: '.$doc['nome'].' | '.MarcaFicha::NOME,
             'descricao' => 'Informe os dados, veja o preço e pague no Pix.',
-            'canonical' => MarcaFicha::url('/certidoes'),
+            'canonical' => MarcaFicha::url('/documentos/'.$doc['slug']),
             'privado' => true,
             'conta' => $conta,
             // Conta sem CPF ou CNPJ: pede quem é o solicitante do documento.

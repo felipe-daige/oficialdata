@@ -192,7 +192,7 @@
                         @endforeach
                     </tbody>
                 </table>
-                <p class="fi-secao__nota">Sem fidelidade. O crédito que sobra passa para o mês seguinte. Em breve, todo plano inclui o PDF com a marca da sua imobiliária. <a class="fi-link" href="{{ MarcaFicha::url('/planos') }}">Como funciona o plano</a></p>
+                <p class="fi-secao__nota">Sem fidelidade. O crédito que sobra passa para o mês seguinte. Em breve, todo plano inclui o PDF com a marca da sua imobiliária.</p>
             </div>
         </section>
     @endif
@@ -235,3 +235,30 @@
         </div>
     </section>
 @endsection
+
+@push('scripts')
+    <script>
+        // Menu que acompanha a rolagem: acende o item da seção que está na tela. Sem suporte, nada acende.
+        (function () {
+            if (!('IntersectionObserver' in window)) return;
+            var links = document.querySelectorAll('[data-secao]');
+            var secoes = ['fichas', 'documentos', 'como', 'planos'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+            var visiveis = {};
+            var acender = function () {
+                var atual = null;
+                secoes.forEach(function (s) { if (!atual && visiveis[s.id]) atual = s.id; });
+                links.forEach(function (a) {
+                    var ativo = a.getAttribute('data-secao') === atual;
+                    a.classList.toggle('fi-nav__ativo', ativo);
+                    if (ativo) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+                });
+            };
+            var observador = new IntersectionObserver(function (entradas) {
+                entradas.forEach(function (e) { visiveis[e.target.id] = e.isIntersecting; });
+                acender();
+            }, { rootMargin: '-90px 0px -55% 0px' });
+            secoes.forEach(function (s) { observador.observe(s); });
+        })();
+    </script>
+@endpush
+

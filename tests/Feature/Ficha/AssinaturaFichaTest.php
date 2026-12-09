@@ -192,7 +192,7 @@ it('mensalidade paga ativa o plano, dá o crédito e manda o e-mail com a marca 
 });
 
 it('a página de planos mostra os quatro; com a venda desligada ela não existe', function () {
-    $r = $this->get($this->h.'/planos')->assertOk()->assertSee('Entrada')->assertSee('Corretor')->assertSee('Imobiliária')->assertSee('Rede')
+    $r = $this->get($this->h.'/planos?plano=ficha_entrada')->assertOk()->assertSee('Entrada')->assertSee('Corretor')->assertSee('Imobiliária')->assertSee('Rede')
         ->assertSee('R$ 99')->assertSee('R$ 1.199');
     expect($r->getContent())->not->toContain('—');
 
