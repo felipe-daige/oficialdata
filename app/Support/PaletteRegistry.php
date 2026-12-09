@@ -57,6 +57,13 @@ class PaletteRegistry
             ['label' => 'Mensagens', 'href' => '/app/mensagens', 'grupo' => 'Escritório', 'keywords' => ['chat', 'conversas', 'equipe', 'geral', 'colegas']],
             ['label' => 'Tarefas', 'href' => '/app/tarefas', 'grupo' => 'Escritório', 'keywords' => ['delegar', 'tarefas', 'equipe', 'conversas', 'responsavel', 'entrega', 'revisao']],
             ['label' => 'Histórico de consultas', 'href' => '/app/consulta/historico', 'grupo' => 'Consultas', 'keywords' => ['lotes', 'resultados', 'comprovante', 'anteriores']],
+            // Telas próprias do registro de imóveis (09/12/2026), cada uma com a trava da sua tela.
+            ['label' => 'Certidões do imóvel', 'href' => '/app/consultas/certidoes-imovel', 'grupo' => 'Consultas', 'keywords' => ['onus', 'vintenaria', 'propriedade', 'situacao juridica', 'transcricao', 'penhor', 'usucapiao', 'cartorio', 'registro de imoveis', 'matricula'], 'gate' => 'onr_certidoes'],
+            ['label' => 'Monitor registral', 'href' => '/app/consultas/monitor-registral', 'grupo' => 'Consultas', 'keywords' => ['monitorar matricula', 'acompanhar imovel', 'penhora', 'hipoteca', 'venda', 'cartorio', 'matricula'], 'gate' => 'onr_monitor'],
+            ['label' => 'Pesquisa prévia no Brasil inteiro', 'href' => '/app/consultas/pesquisa-nacional', 'grupo' => 'Consultas', 'keywords' => ['imoveis', 'bens', 'cpf', 'cnpj', 'todos os estados', 'nacional', 'matriculas'], 'gate' => 'onr_nacional'],
+            ['label' => 'Pesquisa qualificada de imóveis', 'href' => '/app/consultas/pesquisa-qualificada', 'grupo' => 'Consultas', 'keywords' => ['imoveis', 'bens', 'cpf', 'cnpj', 'onus', 'direito ativo', 'cartorios'], 'gate' => 'onr_qualificada'],
+            ['label' => 'Protocolo eletrônico de títulos', 'href' => '/app/consultas/protocolo-eletronico', 'grupo' => 'Consultas', 'keywords' => ['e-protocolo', 'escritura', 'contrato', 'registrar', 'prenotacao', 'cartorio'], 'gate' => 'onr_eprotocolo'],
+            ['label' => 'Certidão de cadeia dominial', 'href' => '/app/consultas/cadeia-dominial', 'grupo' => 'Consultas', 'keywords' => ['donos anteriores', 'proprietarios', 'historico do imovel', 'cartorio', 'matricula'], 'gate' => 'onr_cadeia'],
             // Uma entrada só desde 2026-08-17: `/app/monitoramento` é o painel, e a vitrine de
             // contratação saiu daqui de propósito enquanto espera a F2 (o toggle de recorrência na
             // revisão de `/app/consultas`). Anunciar `/contratar` no Ctrl+K seria oferecer a porta
@@ -159,6 +166,13 @@ class PaletteRegistry
             // Mesmo gate da rota, de cada ferramenta e do item da sidebar: ator real id 1.
             'assistente' => \App\Services\Assistente\AcessoAssistente::permitido(request()),
             'clearance_busca' => (bool) config('clearance.busca_avulsa.habilitada'),
+            // Mesmas travas das telas do registro de imóveis (o controller de cada uma responde 404 fora delas).
+            'onr_certidoes' => \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::habilitadaPara($user),
+            'onr_monitor' => \App\Services\Consultas\Cartorio\MonitorRegistral::habilitadaPara($user),
+            'onr_nacional' => \App\Services\Consultas\Cartorio\PesquisaNacional::habilitadaPara($user),
+            'onr_qualificada' => \App\Services\Consultas\Cartorio\PesquisaQualificada::habilitadaPara($user),
+            'onr_eprotocolo' => \App\Services\Consultas\Cartorio\EProtocolo::habilitadaPara($user),
+            'onr_cadeia' => \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::habilitada(),
             'admin' => (bool) $user?->is_admin,
             // Mesmo gate da tela, da aba e da sidebar: abrir para cliente é mudar só lá.
             'radar' => \App\Services\Monitoramento\RadarDistribuicaoService::liberadoPara($user),

@@ -71,6 +71,9 @@
                 || !terms.every(term => search.get(card).includes(term));
             if (!card.hidden) count++;
         });
+        root.querySelectorAll('[data-api-subgrupo]').forEach(sub => {
+            sub.hidden = ![...sub.querySelectorAll('[data-api-card]')].some(card => !card.hidden);
+        });
         root.querySelectorAll('[data-api-grupo]').forEach(group => {
             group.hidden = ![...group.querySelectorAll('[data-api-card]')].some(card => !card.hidden);
         });

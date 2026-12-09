@@ -51,6 +51,21 @@ class CategoriaApi
     ];
 
     /**
+     * O destaque da documentação em subgrupos, no caminho de uso do registro de imóveis (Felipe, 09/12/2026): encontrar os
+     * imóveis, ler e certificar a matrícula, acompanhar e registrar; depois IPTU e processos, e por fim as demais certidões
+     * ({@see SUBGRUPO_RESTO}). Até 08/12 IPTU e busca nacional abriam o destaque (decisão de 02/12/2026): voltar é mover a linha.
+     */
+    private const SUBGRUPOS_DESTAQUE = [
+        'Encontre os imóveis de uma pessoa' => ['pesquisa-previa-bens', 'pesquisa-previa-nacional', 'pesquisa-qualificada'],
+        'Leia e certifique a matrícula' => ['visualizacao-matricula', 'certidao-inteiro-teor', 'certidao-cadeia-dominial'],
+        'Acompanhe e registre' => ['monitor-registral', 'protocolo-eletronico'],
+        'IPTU e processos' => ['certidao-iptu', EspecificacaoBuscaProcessualNacional::SLUG],
+    ];
+
+    /** O que o destaque tem e nenhum subgrupo nomeia: as certidões por tipo e o que entrar depois. */
+    public const SUBGRUPO_RESTO = 'Mais certidões do registro de imóveis';
+
+    /**
      * Fechadas que o card mostra como "Beta" (Felipe, 02/12/2026: só o desenho). A porta continua
      * fechada e o filtro segue contando como em desenvolvimento.
      */
@@ -126,8 +141,10 @@ class CategoriaApi
                 'cor' => CorCategoria::de($chave),
                 'destaque' => $chave === self::DESTAQUE,
                 'specs' => $chave === self::DESTAQUE
-                    ? self::naOrdemDeUso($porGrupo[$chave], $vitrine)
+                    ? ($vitrine ? array_merge(...array_values(self::subgruposDestaque($porGrupo[$chave]))) : self::naOrdemDeUso($porGrupo[$chave]))
                     : self::abertasPrimeiro($porGrupo[$chave]),
+                // Só na documentação: os blocos do destaque, cada um com o seu título.
+                'subgrupos' => $vitrine && $chave === self::DESTAQUE ? self::subgruposDestaque($porGrupo[$chave]) : [],
             ];
         }
 
@@ -143,13 +160,35 @@ class CategoriaApi
         return $specs;
     }
 
+    /**
+     * Os subgrupos do destaque, na ordem de {@see SUBGRUPOS_DESTAQUE}; o resto, abertas antes das fechadas, de A a Z.
+     *
+     * @param  array<string, EspecificacaoApi>  $specs
+     * @return array<string, array<string, EspecificacaoApi>>
+     */
+    private static function subgruposDestaque(array $specs): array
+    {
+        $saida = [];
+        foreach (self::SUBGRUPOS_DESTAQUE as $rotulo => $slugs) {
+            $bloco = array_intersect_key(array_replace(array_flip($slugs), $specs), array_flip($slugs), $specs);
+            if ($bloco !== []) {
+                $saida[$rotulo] = $bloco;
+            }
+        }
+        $resto = array_diff_key($specs, ...array_values($saida));
+        if ($resto !== []) {
+            $saida[self::SUBGRUPO_RESTO] = self::abertasPrimeiro($resto);
+        }
+
+        return $saida;
+    }
+
     /** @param array<string, EspecificacaoApi> $specs */
-    private static function naOrdemDeUso(array $specs, bool $vitrine = false): array
+    private static function naOrdemDeUso(array $specs): array
     {
         $cadeia = array_keys((array) config('api.onr_taxas', []));
-        // Na documentação, IPTU e busca nacional abrem o destaque (Felipe, 02/12/2026); fora dela, a
-        // seção do registro de imóveis segue abrindo pela cadeia do cartório.
-        $posicao = array_flip($vitrine ? [...self::DESTAQUE_EXTRA, ...$cadeia] : [...$cadeia, ...self::DESTAQUE_EXTRA]);
+        // Fora da documentação, a seção do registro de imóveis abre pela cadeia do cartório.
+        $posicao = array_flip([...$cadeia, ...self::DESTAQUE_EXTRA]);
         $de = fn (EspecificacaoApi $s): int => $posicao[(string) $s->chaveFonte()] ?? $posicao[$s->slug()] ?? PHP_INT_MAX;
         // Extras e cadeia (na ordem acima), as demais abertas e, por último, as em desenvolvimento.
         uasort($specs, fn (EspecificacaoApi $a, EspecificacaoApi $b) => $de($a) <=> $de($b)
