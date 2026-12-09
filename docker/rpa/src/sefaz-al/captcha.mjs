@@ -1,4 +1,6 @@
 /** Classificação de imagem na mesma aba; até 4 tarefas pagas por chamada, sem solver alternativo nem token comprado. */
+const MAXIMO_GIROS_AL = 8;
+
 export async function resolverCaptchaAl(page, { classificar, registrar, limite = 4, driver } = {}) {
   if (typeof classificar !== 'function' || typeof registrar !== 'function' || !Number.isInteger(limite) || limite < 1 || limite > 4) throw Error('ORCAMENTO_AL_INVALIDO');
   const d = driver ?? await import('../hcaptcha-canvas.js');
@@ -15,6 +17,8 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
     for (let i = 0; i < 3 && img?.animado === true && img.forma === 'grade'; i++) { await new Promise(r => setTimeout(r, 1500));img = await d.lerRodada(page, frame); }
     return img;
   };
+  const tratavel = texto => !Array.isArray(d.ENUNCIADOS_TRATAVEIS) || (d.ENUNCIADOS_TRATAVEIS.some(e => e.re.test(texto))
+    && !(d.ENUNCIADO_ADVERSARIO instanceof RegExp && d.ENUNCIADO_ADVERSARIO.test(texto)));
   let tarefas = 0, custoUsd = 0, custoConhecido = true;
   const resumo = estado => ({ estado, tarefas, custo_usd: custoConhecido ? custoUsd : null, custo_parcial_usd: custoUsd });
   // Quem chama deve reservar a intenção antes de entrar aqui: o callback nativo valida na origem.
@@ -24,14 +28,18 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
   while (tarefas < limite) {
     if (tarefas > 0 && (await d.estadoToken(page)).estado !== 'pendente') return resumo('TOKEN_NATIVO');
     const frame = d.quadroDesafio(page);if (!frame) return resumo('DESAFIO_A_CONFERIR');
-    // Girar é de graça, classificar é pago: recarrega até um enunciado que o trabalhador resolve (censo
-    // TJPA, que é de CANVAS). Na grade o GridTask cobre os enunciados e girar só gastava ~16 s (AL, 09/12).
-    const forma = typeof d.formaDoDesafio === 'function' ? await d.formaDoDesafio(frame).catch(() => null) : 'canvas';
-    if (forma === 'canvas' && typeof d.girarAteTratavel === 'function') {
-      const { texto } = await d.girarAteTratavel(page, frame) ?? {};
-      // Esgotou os giros num enunciado fora do censo (ex.: "coloque o cano em falta", arrastar): não paga;
-      // a próxima sessão sorteia outro desafio de graça (AL, 09/12/2026).
-      if (Array.isArray(d.ENUNCIADOS_TRATAVEIS) && typeof texto === 'string' && !d.ENUNCIADOS_TRATAVEIS.some(e => e.re.test(texto))) return resumo('ENUNCIADO_NAO_TRATAVEL');
+    // Girar é de graça, classificar é pago. Recarrega até cair em GRADE (o GridTask cobre os enunciados)
+    // ou num CANVAS do censo do driver (TJPA). Medido no AL em 09/12/2026: o recarregar alterna canvas e
+    // grade, e o `girarAteTratavel` do driver, cujo censo é só de canvas, passava pela grade sem parar.
+    // Esgotados os giros sem nada tratável, não paga: a próxima sessão sorteia outro desafio de graça.
+    if (typeof d.formaDoDesafio === 'function' && typeof d.recarregarDesafio === 'function') {
+      let pronto = false;
+      for (let giro = 0; ; giro++) {
+        const forma = await d.formaDoDesafio(frame).catch(() => null);
+        pronto = forma !== 'canvas' || tratavel(await d.enunciadoDe(frame).catch(() => ''));
+        if (pronto || giro >= MAXIMO_GIROS_AL || !await d.recarregarDesafio(page, frame).catch(() => false)) break;
+      }
+      if (!pronto) return resumo('ENUNCIADO_NAO_TRATAVEL');
     }
     let imagem;
     try { imagem = await lerEstavel(frame); } catch (e) {
