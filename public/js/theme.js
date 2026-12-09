@@ -29,6 +29,11 @@
         const label = next === 'dark' ? 'Ativar modo escuro' : 'Ativar modo claro';
 
         document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+            const action = button.querySelector('[data-theme-action]');
+            if (action) {
+                action.textContent = label;
+                button.hidden = false;
+            }
             button.setAttribute('aria-label', label);
             button.setAttribute('title', label);
             button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');

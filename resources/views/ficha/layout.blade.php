@@ -6,8 +6,8 @@
      *
      * 🔴 Nada de `asset()` aqui: o `.env` de produção tem ASSET_URL=https://oficialdata.com.br, e
      * todo `asset()` apontaria para o domínio da OficialData. A fonte, pedida de outro domínio, cai
-     * no bloqueio de CORS do navegador. Por isso CSS e fonte saem de `MarcaFicha::url()`, e o tema
-     * é um script próprio em vez do `partials.theme-head` (que carrega `asset('js/theme.js')`).
+     * no bloqueio de CORS do navegador. Os assets, inclusive o script compartilhado de tema,
+     * saem do domínio da Ficha via MarcaFicha::url().
      */
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Marca;
@@ -17,16 +17,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="light dark">
-    <script>
-        (function () {
-            var root = document.documentElement, tema = null;
-            try { tema = window.localStorage.getItem('oficialdata-theme'); } catch (_) {}
-            if (tema !== 'light' && tema !== 'dark') tema = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            root.dataset.theme = tema;
-            root.style.colorScheme = tema;
-        })();
-    </script>
+    @include('partials.theme-head', ['themeScriptUrl' => MarcaFicha::url('js/theme.js')])
     <title>{{ $titulo }}</title>
     <meta name="description" content="{{ $descricao }}">
     {{-- Ícone embutido: /favicon.ico é arquivo estático da OficialData, servido em qualquer host. É o símbolo do logo
@@ -127,28 +118,6 @@
     </script>
     @endunless
     @endif
-    <script>
-        // Botão de tema. A escolha fica no mesmo localStorage que o script do topo da página lê.
-        document.querySelectorAll('[data-tema]').forEach(function (b) {
-            var raiz = document.documentElement;
-            var rotular = function () { b.title = b.lastElementChild.textContent = raiz.dataset.theme === 'dark' ? 'Usar o tema claro' : 'Usar o tema escuro'; };
-            b.hidden = false;
-            rotular();
-            b.addEventListener('tema', rotular);
-            b.addEventListener('click', function () {
-                var trocar = function () {
-                    var novo = raiz.dataset.theme === 'dark' ? 'light' : 'dark';
-                    raiz.dataset.theme = novo;
-                    raiz.style.colorScheme = novo;
-                    try { window.localStorage.setItem('oficialdata-theme', novo); } catch (_) {}
-                    document.querySelectorAll('[data-tema]').forEach(function (o) { o.dispatchEvent(new Event('tema')); });
-                };
-                // A página inteira esmaece de um tema para o outro. Sem suporte ou com movimento reduzido, troca na hora.
-                if (document.startViewTransition && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(trocar).ready.catch(function () {}); // clique rápido cancela a anterior
-                else trocar();
-            });
-        });
-    </script>
     @if (in_array($area ?? null, ['pedidos', 'documentos'], true))
         <script src="{{ MarcaFicha::url('js/ficha-fundo-painel.js') }}?v={{ filemtime(public_path('js/ficha-fundo-painel.js')) }}" defer></script>
     @endif

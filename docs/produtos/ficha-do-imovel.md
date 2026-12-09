@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 09/12/2026 — Troca circular de tema no site, nas telas de conta e na área logada, com o mesmo controle da OficialData.
+
 - [x] 09/12/2026 — Vitrine para corretor e imobiliária (decisão do Felipe, 09/12): início com escolha de ficha animada, catálogo das 12 consultas avulsas sem preço, página de cada consulta (`/documentos/{slug}`) com mapa de cobertura (`CoberturaFicha`) e página de ficha direta, sem preço fora dos planos.
 
 - [x] 07/12/2026 — Relatórios abre o catálogo na primeira visita sem pedidos e prioriza acompanhamento, pendências e histórico para quem já pediu.
@@ -232,7 +234,7 @@ Manrope, e duas marcas próprias: o **carimbo** do resultado e o **verde-limão 
   formulário espremido à direita e o exemplo colado à esquerda em monitor largo).
 - **Botão de tema** (`ficha/partials/tema.blade.php`): no topo, no menu do celular e nas telas de conta.
   Grava em `localStorage` `oficialdata-theme`; sem escolha, segue o sistema. A troca
-  esmaece a página inteira em 0,45 s (View Transitions); com movimento reduzido, é na hora.
+  revela o tema a partir do botão em 400 ms. Com movimento reduzido ou sem suporte a View Transitions, é imediata.
 - **Fontes:** Manrope e Courier Prime (só nos trechos de documento) hospedadas em `public/css/fonts/`,
   licença OFL ao lado. É exceção da marca: a OficialData segue em Inter.
 - **Cores em hex**, claro e escuro por variável (`--fi-*`); situação por `fi-tom--*`. Piso de 14 px.
