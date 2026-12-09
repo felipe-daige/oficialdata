@@ -24,7 +24,7 @@ final class CndEstadualAdministrativa
      *
      * @var list<string>
      */
-    public const UFS_COM_CAMINHO = ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'PB', 'DF', 'AM', 'CE', 'RR', 'SP', 'SC'];
+    public const UFS_COM_CAMINHO = ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'PB', 'DF', 'AM', 'CE', 'RR', 'SP', 'SC', 'SE'];
 
     /**
      * Documento já obtido na origem, emissão autônoma ainda não fechada — e o que falta em cada um.
