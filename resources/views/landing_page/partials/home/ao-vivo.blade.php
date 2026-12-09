@@ -4,7 +4,6 @@
 @include('landing_page.partials.home.para-quem')
 
 @include('landing_page.partials.home.consultas')
-@include('landing_page.partials.home.consulta-agora')
 @include('landing_page.partials.home.como-funciona')
 @include('landing_page.partials.home.planos')
 @include('landing_page.partials.home.api')

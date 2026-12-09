@@ -104,14 +104,16 @@ it('esconde o item cuja fonte saiu do catálogo', function () {
         ->and(array_map(homeInvestigacaoTexto(...), iterator_to_array($chips)))->not->toContain('Sanções');
 });
 
-it('tem uma consulta só, sem chips', function () {
+it('leva a consulta grátis de CNPJ por um link no topo, sem faixa de busca', function () {
+    // Felipe, 09/12/2026: a faixa "Faça uma consulta agora" saiu da home. O CNPJ grátis traz 44% dos
+    // cadastros, mas pelo Google direto em /consulta/{cnpj}; na home basta o link.
     $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
 
-    expect($xpath->query('//form[@data-busca]')->length)->toBe(1)
-        ->and($xpath->query('//section[@id="consulta-agora"]//form[@data-busca]//input[@name="cnpj"][@placeholder="CPF, CNPJ ou matrícula"]')->length)->toBe(1)
+    expect($xpath->query('//section[@id="consulta-agora"]')->length)->toBe(0)
+        ->and($xpath->query('//*[@data-home-live]//form[@data-busca]')->length)->toBe(0)
         ->and($xpath->query('//*[@data-exemplo]')->length)->toBe(0)
         ->and($xpath->query('//*[@id="ferramentas"]')->length)->toBe(0)
-        ->and($xpath->query('//*[@id="demo-consultar"]')->length)->toBe(0);
+        ->and($xpath->query('//section[@id="topo"]//a[@href="'.route('consulta').'"][contains(normalize-space(.), "Consulte um CNPJ grátis")]')->length)->toBe(1);
 });
 
 it('não mostra preço por consulta na home e diz que nos planos é de graça', function () {
