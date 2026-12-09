@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-08
+atualizado: 2026-12-09
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -220,8 +220,29 @@ do rol da cidade, até 30).
 - 🔴 **A resposta dos cartórios ainda não é lida pelo sistema** (nem na tela da OficialData): o pedido protocolado
   fica `processando`. Felipe, 04/12/2026: vende-se já e a entrega se decide no primeiro pedido real.
 
+### Pesquisa prévia no Brasil inteiro (09/12/2026)
+
+A prévia de um estado em vários estados num pedido, com a taxa uma vez. Preço na hora, como a prévia de um estado.
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/documento/pesquisa-nacional` | preço do Gratuito: `taxa` 29,90 uma vez + o cartório de cada estado (`emolumento` = soma), `estados[]` (`uf`, `valor`), `liberado` | não |
+| `POST /v1/documentos/pesquisa-nacional` | abre o protocolo: `referencia` (até 28), `emolumento_max` (a soma); `202` com `protocolo` | não (conta isenta) |
+
+Corpo: `documento`, `nome` opcional, `finalidade` e `ufs[]` (só estados com valor em `rpa.onr.cobertura_por_uf`). Fechada
+junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
+
+- O protocolo é um lote a R$ 0 que junta um lote de prévia por estado, cada um aberto pela mesma porta da prévia de um
+  estado (`DocumentosApi::pedir`, referência `{referencia}-{UF}`). O teto do dia conta o cartório nos estados, não no
+  protocolo (`CartorioIsentoHoje` ignora o lote com `documento_parceiro.nacional`).
+- Situação: `processando` até o último estado; `pronto` quando algum saiu, com um PDF só (`pdfunite`, guardado em
+  `comprovantes/{user}/nacional-{id}.pdf`) e `devolvido` = o cartório dos estados que não saíram; `falhou` quando nenhum
+  saiu (tudo de volta, a taxa junto). Estado em conferência não volta. `devolvido_cartorio` diz quanto do devolvido é
+  cartório, que o parceiro devolve inteiro (sem a proporção do desconto do plano).
+
 ## Log
 
+- 2026-12-09: pesquisa prévia no Brasil inteiro para parceiro isento (`/v1/orcamento/documento/pesquisa-nacional`, `/v1/documentos/pesquisa-nacional`), um protocolo que junta um lote de prévia por estado e um PDF só; `devolvido_cartorio` no acompanhamento dos documentos.
 - 2026-12-08: vigia até a escritura (`modo=vigia`, `escritura_em`, `aviso.telefone`, `vigia_ufs`, bloco `vigia` no status). Portão da Ficha `FICHA_VIGIA=admin`; nenhum pedido real ainda.
 - 2026-12-07: kit da escritura (`modo=escritura`, `vendedores[].uf`, `escritura_ufs` em `opcoes`,
   `resultado.documentos`). Nenhum pedido real ainda: o primeiro pago é do Felipe.

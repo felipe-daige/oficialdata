@@ -56,6 +56,52 @@ class DocumentosApiController extends Controller
             billable: false, price: 0.0, request: $request), $request);
     }
 
+    /** Pesquisa prévia no Brasil inteiro: o preço sai na hora, como o da prévia de um estado. */
+    public function orcarNacional(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarNacional($request, false);
+
+        try {
+            return RespostaApi::sucessoSemCobranca([$this->documentos->orcarNacional($this->conta(), $dados)], $request);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Orçamento recusado.', [$e->getMessage()], $request);
+        }
+    }
+
+    public function pedirNacional(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarNacional($request, true);
+
+        try {
+            $lote = $this->documentos->pedirNacional($this->conta(), $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$this->projetar($lote)],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function validarNacional(Request $request, bool $pedido): array
+    {
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:28', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0']] : [];
+
+        return $request->validate($comum + [
+            'documento' => ['required', 'string', 'max:20'],
+            'nome' => ['nullable', 'string', 'max:200'],
+            'finalidade' => ['required', 'string', 'max:2000'],
+            'ufs' => ['required', 'array', 'min:1', 'max:27'],
+            'ufs.*' => ['string', 'size:2'],
+        ]);
+    }
+
     public function acompanhar(Request $request, string $protocolo): JsonResponse
     {
         if (($negado = $this->porta($request)) !== null) {
@@ -267,6 +313,8 @@ class DocumentosApiController extends Controller
             'motivo' => $s['motivo'],
             // Sem débito do lado de cá: é quanto o parceiro devolve ao cliente dele.
             'devolvido' => $s['devolvido'],
+            // A parte do devolvido que é cartório (volta inteira, sem a proporção do desconto do plano); nula quando não se separa.
+            'devolvido_cartorio' => $s['devolvido_cartorio'] ?? null,
             'preco' => $s['preco'],
             'em_conferencia' => $s['em_conferencia'],
             'prazo' => $s['prazo'],

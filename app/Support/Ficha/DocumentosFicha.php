@@ -23,6 +23,8 @@ final class DocumentosFicha
         $linhas = [
             ['matricula', 'Matrícula do imóvel', 'O conteúdo da matrícula, para ler. Não tem fé pública.', 'matricula', 'imovel', 'registradores_matricula', 'Costuma sair em minutos.'],
             ['inteiro-teor', 'Certidão de inteiro teor', 'A matrícula completa, com fé pública. É a que o cartório de notas pede na escritura.', 'inteiro-teor', 'imovel', 'registradores_certidao', 'Até 4 horas úteis, conforme o cartório.'],
+            // Brasil inteiro (09/12/2026): a mesma prévia em vários estados num pedido, a taxa uma vez e o cartório de cada estado.
+            ['pesquisa-nacional', 'Pesquisa prévia no Brasil inteiro', 'Em quais cartórios de vários estados o CPF ou CNPJ aparece, num pedido só. É indício: só a matrícula confirma quem é o dono.', 'pesquisa-nacional', 'nacional', 'pesquisa_previa_bens', 'Cada estado costuma sair em minutos; alguns levam mais.'],
             ['pesquisa-previa', 'Pesquisa prévia de imóveis', 'Em quais cartórios de um estado o CPF ou CNPJ aparece. É indício: só a matrícula confirma quem é o dono.', 'pesquisa-previa', 'pessoa', 'pesquisa_previa_bens', 'Costuma sair em minutos.'],
             ['certidao-onus', 'Certidão de ônus e alienações', 'Se o imóvel tem penhora, hipoteca ou outra garantia registrada.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
             ['certidao-propriedade', 'Certidão de propriedade', 'Se uma pessoa tem ou não imóvel registrado no cartório.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],

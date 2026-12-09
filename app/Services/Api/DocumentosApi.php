@@ -45,6 +45,12 @@ class DocumentosApi
     /** Certidão de débitos do imóvel na prefeitura: sem cartório, preço fechado e falha sempre devolvida. */
     public const IPTU = 'cnd_imovel_municipal';
 
+    /** Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo que junta um lote de prévia por estado. */
+    public const NACIONAL = 'pesquisa-nacional';
+
+    /** Estado que não abriu lote até aqui é dado como não pesquisado (o cartório não foi chamado). */
+    private const NACIONAL_SEM_LOTE_MINUTOS = 10;
+
     private const SEM_COTACAO = 'Não conseguimos cotar o cartório agora. Tente de novo em instantes.';
 
     /** Finalidade LGPD do cadastro de quem pede matrícula ou inteiro teor: é o titular pedindo para si. */
@@ -429,6 +435,196 @@ class DocumentosApi
         });
     }
 
+    /**
+     * Pesquisa prévia no Brasil inteiro: o preço do Gratuito da prévia, com a taxa uma vez e o cartório de cada estado.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function orcarNacional(Account $conta, array $dados): array
+    {
+        $ufs = $this->ufsNacional($dados);
+        $soma = round(array_sum($ufs), 2);
+        $motivo = $this->bloqueioNacional($conta, $dados, $ufs, $soma);
+
+        return $this->preco('pesquisa_previa_bens', $soma)
+            + ['estados' => array_map(fn ($uf, $v) => ['uf' => $uf, 'valor' => $v], array_keys($ufs), array_values($ufs))]
+            + ['liberado' => $motivo === null, 'motivo' => $motivo];
+    }
+
+    /**
+     * Abre o protocolo (R$ 0) e um lote de prévia por estado, cada um pela mesma porta da prévia de um estado
+     * ({@see pedir()}), com a referência `{referencia}-{UF}`. A mesma referência devolve o mesmo protocolo.
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function pedirNacional(Account $conta, array $dados, string $referencia, float $emolumentoMax): ConsultaLote
+    {
+        $mae = Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $dados, $referencia, $emolumentoMax) {
+            if (($existente = $this->daReferencia($conta, $referencia)) !== null) {
+                return $existente;
+            }
+            $ufs = $this->ufsNacional($dados);
+            $soma = round(array_sum($ufs), 2);
+            $motivo = $soma > round($emolumentoMax, 2)
+                ? 'O valor do cartório subiu: era '.round($emolumentoMax, 2).', agora é '.$soma.'.'
+                : $this->bloqueioNacional($conta, $dados, $ufs, $soma);
+            if ($motivo !== null) {
+                throw new RuntimeException($motivo);
+            }
+            $preco = $this->preco('pesquisa_previa_bens', $soma);
+
+            return ConsultaLote::create([
+                'user_id' => $conta->owner_user_id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
+                'creditos_cobrados' => 0, 'tab_id' => 'doc-'.$referencia, 'fontes_selecionadas' => ['pesquisa_previa_bens'], 'origem' => ConsultaLote::ORIGEM_PARCEIRO,
+                'resultado_resumo' => ['documento_parceiro' => ['referencia' => $referencia, 'doc' => self::NACIONAL, 'chave' => 'pesquisa_previa_bens',
+                    'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total'])),
+                    'nacional' => ['ufs' => $ufs, 'lotes' => [], 'falhas' => []]]],
+            ]);
+        });
+        // Fora da trava: a prévia de cada estado pega a mesma trava da conta.
+        $nacional = (array) data_get($mae->resultado_resumo, 'documento_parceiro.nacional');
+        foreach ((array) $nacional['ufs'] as $uf => $emolumento) {
+            if (isset($nacional['lotes'][$uf]) || isset($nacional['falhas'][$uf])) {
+                continue;
+            }
+            try {
+                $nacional['lotes'][$uf] = $this->pedir($conta, 'pesquisa-previa', ['uf' => $uf] + $dados, $referencia.'-'.$uf, (float) $emolumento)->id;
+            } catch (RuntimeException $e) {
+                $nacional['falhas'][$uf] = $e->getMessage();
+            }
+            $resumo = (array) $mae->resultado_resumo;
+            data_set($resumo, 'documento_parceiro.nacional', $nacional);
+            $mae->update(['resultado_resumo' => $resumo]);
+        }
+
+        return $mae->fresh();
+    }
+
+    /**
+     * Os estados pedidos com o cartório de cada um, em ordem. Só vende estado com valor conhecido (o mesmo rol da
+     * pesquisa nacional da tela).
+     *
+     * @return array<string, float>
+     */
+    private function ufsNacional(array $dados): array
+    {
+        $ufs = array_values(array_unique(array_map(fn ($u) => strtoupper(trim((string) $u)), (array) ($dados['ufs'] ?? []))));
+        if ($ufs === []) {
+            throw new RuntimeException('Escolha pelo menos um estado.');
+        }
+        $valores = [];
+        foreach ($ufs as $uf) {
+            $valor = config('rpa.onr.cobertura_por_uf.'.$uf.'.valor');
+            if (! is_numeric($valor) || (float) $valor <= 0) {
+                throw new RuntimeException('O estado '.$uf.' não tem valor de cartório conhecido e não pode ser pedido.');
+            }
+            $valores[$uf] = round((float) $valor, 2);
+        }
+        ksort($valores);
+
+        return $valores;
+    }
+
+    /** Por que não vende agora: a pesquisa nacional fechada, o teto do dia com todos os estados e a trava de cada estado. */
+    private function bloqueioNacional(Account $conta, array $dados, array $ufs, float $soma): ?string
+    {
+        if (! \App\Services\Consultas\Cartorio\PesquisaNacional::habilitadaPara($conta->owner)) {
+            return 'Este documento não está à venda agora.';
+        }
+        if (round($this->hoje->valor($conta) + $soma, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
+            return 'O limite diário de cartório desta conta foi atingido.';
+        }
+        foreach (array_keys($ufs) as $uf) {
+            if (($motivo = $this->bloqueio($conta, 'pesquisa_previa_bens', $this->alvo($conta, 'pesquisa-previa', ['uf' => $uf] + $dados), 0.0)) !== null) {
+                return $motivo;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * O protocolo do Brasil inteiro: processando até o último estado; pronto quando algum saiu, com os comprovantes
+     * num PDF só e o cartório dos que não saíram devolvido; falhou quando nenhum saiu. Estado em conferência não volta.
+     *
+     * @param  array<string, mixed>  $saida
+     * @return array<string, mixed>
+     */
+    private function situacaoNacional(ConsultaLote $mae, array $saida): array
+    {
+        $n = (array) data_get($mae->resultado_resumo, 'documento_parceiro.nacional');
+        $prontos = [];
+        $devolver = 0.0;
+        $conferencia = false;
+        $pendente = false;
+        foreach ((array) $n['ufs'] as $uf => $emolumento) {
+            $id = $n['lotes'][$uf] ?? null;
+            $filho = $id === null ? null : ConsultaLote::find((int) $id);
+            if ($filho === null) {
+                if (isset($n['falhas'][$uf]) || $mae->created_at->lte(now()->subMinutes(self::NACIONAL_SEM_LOTE_MINUTOS))) {
+                    $devolver += (float) $emolumento;
+                } else {
+                    $pendente = true;
+                }
+
+                continue;
+            }
+            $s = $this->situacao($filho);
+            match ($s['status']) {
+                'pronto' => $prontos[$uf] = (string) $s['arquivo'],
+                'falhou' => $s['em_conferencia'] ? $conferencia = true : $devolver += (float) $emolumento,
+                default => $pendente = true,
+            };
+        }
+        $devolver = round($devolver, 2);
+        if ($pendente) {
+            return array_merge($saida, ['prazo' => 'Cada estado costuma sair em minutos; alguns levam mais.', 'fonte' => null]);
+        }
+        $base = ['prazo' => null, 'fonte' => null, 'em_conferencia' => $conferencia, 'devolvido_cartorio' => $devolver];
+        if ($prontos === []) {
+            // Nada saiu: sem conferência, volta tudo, a taxa junto.
+            return array_merge($saida, $base, ['status' => 'falhou', 'devolvido' => $conferencia ? $devolver : $saida['preco'],
+                'motivo' => 'Nenhum estado pôde ser pesquisado.']);
+        }
+        $arquivo = $this->juntarComprovantes($mae, $prontos);
+        if ($arquivo === null) {
+            return array_merge($saida, ['prazo' => 'Montando o documento com os estados.', 'fonte' => null]);
+        }
+
+        return array_merge($saida, $base, ['status' => 'pronto', 'arquivo' => $arquivo, 'devolvido' => $devolver]);
+    }
+
+    /**
+     * Um PDF com o comprovante de cada estado pronto, na ordem dos estados. Feito uma vez e guardado ao lado dos
+     * comprovantes; `null` se não deu para juntar agora (a próxima leitura tenta de novo).
+     *
+     * @param  array<string, string>  $prontos  UF => caminho no disco
+     */
+    private function juntarComprovantes(ConsultaLote $mae, array $prontos): ?string
+    {
+        $destino = "comprovantes/{$mae->user_id}/nacional-{$mae->id}.pdf";
+        $disco = Storage::disk('local');
+        if ($disco->exists($destino)) {
+            return $destino;
+        }
+        if (count($prontos) === 1) {
+            $disco->copy(reset($prontos), $destino);
+
+            return $destino;
+        }
+        $processo = new \Symfony\Component\Process\Process(['pdfunite', ...array_map(fn ($c) => $disco->path($c), array_values($prontos)), $disco->path($destino)]);
+        $processo->setTimeout(60)->run();
+        if (! $processo->isSuccessful() || ! $disco->exists($destino)) {
+            report(new RuntimeException('documentos: não juntou os comprovantes do protocolo '.$mae->id.': '.trim($processo->getErrorOutput())));
+
+            return null;
+        }
+
+        return $destino;
+    }
+
     /** Só lote aberto por esta API e da própria conta. */
     public function doProtocolo(Account $conta, string $protocolo): ?ConsultaLote
     {
@@ -460,6 +656,11 @@ class DocumentosApi
         $saida = ['status' => 'processando', 'motivo' => null, 'em_conferencia' => false, 'devolvido' => 0.0, 'preco' => $preco,
             'prazo' => $chave === 'registradores_certidao' ? 'Até 4 horas úteis, conforme o cartório.' : null, 'arquivo' => null, 'fonte' => $fonte,
             'orcamento' => null];
+
+        // Brasil inteiro: o protocolo junta os estados (cada um é um lote de prévia).
+        if (data_get($lote->resultado_resumo, 'documento_parceiro.nacional') !== null) {
+            return $this->situacaoNacional($lote, $saida);
+        }
 
         $arquivo = $bloco['comprovante_arquivo'] ?? null;
         if (is_string($arquivo) && str_starts_with($arquivo, "comprovantes/{$lote->user_id}/") && ! str_contains($arquivo, '..')

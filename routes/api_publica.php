@@ -251,6 +251,9 @@ Route::prefix('v1')
         // Documentos do ONR avulsos, só para parceiro isento (mesmo doc, seção "Documentos").
         Route::controller(\App\Http\Controllers\Api\V1\DocumentosApiController::class)->name('documentos.')->group(function () {
             // Certidão de IPTU (07/12/2026): prefeitura, não cartório; preço fechado em `api.relatorios.preco_certidao_iptu`.
+            // Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo, um lote de prévia por estado.
+            Route::post('/orcamento/documento/pesquisa-nacional', 'orcarNacional')->name('nacional.orcar');
+            Route::post('/documentos/pesquisa-nacional', 'pedirNacional')->name('nacional.pedir');
             Route::post('/orcamento/documento/{doc}', 'orcar')->where('doc', 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu')->name('orcar');
             Route::post('/documentos/{doc}', 'pedir')->where('doc', 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu')->name('pedir');
             // Certidões por tipo do RI Digital (F2): cotação assíncrona no robô, depois o pedido.
