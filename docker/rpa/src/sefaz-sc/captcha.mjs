@@ -31,6 +31,12 @@ export async function resolverNativoSc(page, { registrar, classificar, limiteRod
       imagemBytes = outra;
     }
     const imagem = imagemBytes.toString('base64');
+    // 09/12/2026: comparar fotos pixel a pixel acusava "imagem mudou" com o mesmo desafio (2 de 2 rodadas
+    // no atendente). A identidade do desafio é o endereço das imagens dos ladrilhos + o enunciado: só mudam
+    // quando o reCAPTCHA troca o desafio de verdade.
+    const assinatura = async () => [await frame.$$eval('.rc-imageselect-tile img', es => es.map(e => e.src).join('|')).catch(() => ''),
+      await frame.$eval('.rc-imageselect-instructions', e => e.innerText).catch(() => '')].join('#');
+    const assinaturaAntes = await assinatura();
     const instrucao = await frame.$eval('.rc-imageselect-instructions', e => e.innerText);
     const n = await frame.$$eval('.rc-imageselect-tile', es => es.length);
     if (![9, 16].includes(n)) throw Error('GRADE_SC_NAO_HOMOLOGADA');
@@ -47,7 +53,7 @@ export async function resolverNativoSc(page, { registrar, classificar, limiteRod
     if (!Array.isArray(indices) || (!indices.length && !nenhuma) || new Set(indices).size !== indices.length || indices.some(i => !Number.isInteger(i) || i < 1 || i > n)) throw Error('CLASSIFICACAO_SC_INVALIDA');
     // Se a imagem mudou durante a inferência, as coordenadas já não pertencem ao desafio.
     const atual = Buffer.from(await grade.screenshot());
-    if (hash(atual) !== hash(Buffer.from(imagem, 'base64'))) {
+    if (await assinatura() !== assinaturaAntes) {
       if (rodada >= Math.min(limiteRodadas, 2)) return { estado: 'IMAGEM_SC_MUDOU_SEM_RESPOSTA', ...gastos };
       // Sem clicar nas coordenadas antigas: pede outro desafio e usa a rodada autorizada que sobra.
       await registrar('IMAGEM_MUDOU_NOVA_RODADA', { rodada });
@@ -55,7 +61,7 @@ export async function resolverNativoSc(page, { registrar, classificar, limiteRod
       await new Promise(r => setTimeout(r, esperaNovaRodadaMs));
       continue;
     }
-    if (automatico && resposta.imagem_sha256 !== hash(atual)) throw Error('PAREAMENTO_SC_DIVERGENTE');
+    if (automatico && resposta.imagem_sha256 !== hash(Buffer.from(imagem, 'base64'))) throw Error('PAREAMENTO_SC_DIVERGENTE');
     await registrar(automatico ? 'CLASSIFICACAO_AUTOMATICA' : 'CLASSIFICACAO_ASSISTIDA',
       { rodada, indices, ...(automatico ? resposta : { modo: 'INSPECAO_VISUAL_LOCAL' }), ...gastos });
     const tiles = await frame.$$('.rc-imageselect-tile');for (const i of indices) await tiles[i - 1].click();
@@ -93,4 +99,42 @@ export async function resolverNativoSc(page, { registrar, classificar, limiteRod
     }
   }
   return { estado: 'LIMITE_VISUAL_SEM_TOKEN', ...gastos };
+}
+
+/**
+ * Modo token (09/12/2026): em vez de classificar imagens, pede ao 2Captcha o token do reCAPTCHA v2
+ * (RecaptchaV2TaskProxyless, mesmo caminho da CEAT em produção) e o põe no `g-recaptcha-response`.
+ * O SC usa reCAPTCHA v2 comum (api2, render explícito, sem callback). A grade por imagem errava por
+ * variações do desafio (recusa, grade dinâmica, troca de imagem). Uma tarefa por pedido.
+ */
+export async function resolverTokenSc(page, { registrar, chave, fetchImpl = fetch, dormir = ms => new Promise(r => setTimeout(r, ms)),
+  agora = Date.now, tetoMs = 120000 } = {}) {
+  if (typeof registrar !== 'function' || typeof chave !== 'string' || chave.length < 16) throw Error('TOKEN_SC_SEM_ORCAMENTO');
+  const anchor = page.frames().find(f => f.url().includes('/recaptcha/') && f.url().includes('/anchor'));
+  const sitekey = anchor ? new URL(anchor.url()).searchParams.get('k') : null;
+  if (!sitekey || !/^[\w-]{20,60}$/.test(sitekey)) return { estado: 'SITEKEY_SC_AUSENTE', custo_externo_reais: 0, tarefas: 0 };
+  const api = async (rota, dados) => (await fetchImpl('https://api.2captcha.com/' + rota, { method: 'POST', redirect: 'error',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientKey: chave, ...dados }), signal: AbortSignal.timeout(20000) })).json();
+  await registrar('TOKEN_RESERVADO', { sitekey });
+  const criada = await api('createTask', { task: { type: 'RecaptchaV2TaskProxyless', websiteURL: page.url(), websiteKey: sitekey } }).catch(() => ({}));
+  await registrar('TOKEN_CRIADO', { task_id: criada.taskId ?? null, erro: criada.errorCode ?? null });
+  if (!criada.taskId || criada.errorId) return { estado: 'TOKEN_SC_RECUSADO', custo_externo_reais: null, tarefas: 1, custo_usd: null };
+  let r;
+  for (const fim = agora() + tetoMs; agora() < fim;) {
+    await dormir(5000);
+    try { r = await api('getTaskResult', { taskId: criada.taskId }); } catch { r = undefined;continue; }
+    if (r?.errorId || r?.status === 'ready') break;
+  }
+  const custo = typeof r?.cost === 'string' && /^\d+(?:\.\d+)?$/.test(r.cost) ? Number(r.cost) : null;
+  const token = r?.status === 'ready' ? (r.solution?.gRecaptchaResponse ?? r.solution?.token ?? null) : null;
+  await registrar('TOKEN_RETORNO', { task_id: criada.taskId, pronto: !!token, erro: r?.errorCode ?? null, custo_usd: custo });
+  const gastos = { custo_externo_reais: null, tarefas: 1, custo_usd: custo, custo_parcial_usd: custo ?? 0 };
+  if (typeof token !== 'string' || token.length < 20) return { estado: 'TOKEN_SC_SEM_SOLUCAO', ...gastos };
+  await page.evaluate(t => {
+    for (const el of document.querySelectorAll('textarea[name="g-recaptcha-response"]')) { el.value = t;el.innerHTML = t; }
+    // Script que pergunte ao widget (e não ao campo) recebe o mesmo token.
+    if (window.grecaptcha && typeof window.grecaptcha.getResponse === 'function') window.grecaptcha.getResponse = () => t;
+  }, token);
+  const presente = await page.evaluate(() => (document.querySelector('[name="g-recaptcha-response"]')?.value.length ?? 0) > 20);
+  return presente ? { estado: 'TOKEN_NATIVO', modo: 'TOKEN_2CAPTCHA', rodadas: 1, ...gastos } : { estado: 'TOKEN_SC_NAO_APLICADO', ...gastos };
 }

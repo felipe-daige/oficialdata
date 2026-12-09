@@ -267,3 +267,11 @@ emitiu sozinha: negativa nova, 1 tarefa, US$ 0,006, 30 s.
   CNPJ numérico com DV válido. Gate `cnd_estadual_direta_sc` aberto.
 - Unit nova `infra/oficialdata-sefaz-sc.service.in` (porta 3024 no nó CJF), chave do 2Captcha em
   `/etc/oficialdata-sefaz-sc.env` (root, 600).
+
+**Modo token (09/12/2026, padrão da unit):** a grade por imagem errava por variações do desafio (recusa,
+grade dinâmica, troca de imagem). Com `RPA_SEFAZ_SC_CAPTCHA=token` o robô pede ao 2Captcha o token do
+reCAPTCHA v2 (sitekey lida do iframe `anchor`, mesmo caminho da CEAT), preenche `g-recaptcha-response` e
+faz `grecaptcha.getResponse` devolver o token; se o clique no Buscar não gerar POST em 8 s, dispara o
+mesmo evento pelo WebForms (a guarda segue conferindo o corpo e aceita uma consulta). Custo medido
+US$ 0,0155 por emissão; a reserva do livro passa a US$ 0,02 nesse modo. A grade por imagem segue no
+código (comparação de desafio pela assinatura DOM, não por foto) para quando o token não servir.

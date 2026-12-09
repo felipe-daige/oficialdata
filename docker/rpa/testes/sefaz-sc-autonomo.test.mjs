@@ -39,3 +39,31 @@ test('leitor do 2Captcha segue esperando quando uma consulta vem ilegível', asy
   assert.equal(r.estado, 'CLASSIFICADO');assert.deepEqual(r.indices, [1, 5]);assert.equal(r.custo_tarefa_usd, '0.006');
   assert.ok(!registros.includes('GRID_INDETERMINADA'));
 });
+
+import { resolverTokenSc } from '../src/sefaz-sc/captcha.mjs';
+function paginaToken({ sitekey = '6Lc84kQiAAAAAJR5eZ-COz0IM5GNx-g_XbdLoPVa' } = {}) {
+  let valor = '';
+  return { valor: () => valor, page: {
+    url: () => 'https://sat.sef.sc.gov.br/tax.NET/Sat.CtaCte.Web/SolicitacaoCnd.aspx',
+    frames: () => [{ url: () => `https://www.google.com/recaptcha/api2/anchor?ar=1&k=${sitekey}&size=normal` }],
+    evaluate: async (fn, t) => { if (typeof t === 'string') { valor = t;return; } return valor.length > 20; } } };
+}
+const resposta = seq => async () => { const r = seq.shift();return r === 'HTML' ? { json: async () => { throw SyntaxError('<'); } } : { json: async () => r }; };
+
+test('modo token: pede o token com a sitekey da página, aguenta consulta ilegível e preenche o campo', async () => {
+  const f = paginaToken(), tipos = [];let corpo;
+  const seq = [{ errorId: 0, taskId: 9 }, 'HTML', { status: 'ready', cost: '0.0155', solution: { gRecaptchaResponse: 'x'.repeat(400) } }];
+  const r = await resolverTokenSc(f.page, { registrar: async t => tipos.push(t), chave: 'k'.repeat(32), fetchImpl: async (url, o) => { if (url.endsWith('createTask')) corpo = JSON.parse(o.body);return resposta(seq)(); }, dormir: async () => {} });
+  assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(r.custo_usd, 0.0155);assert.equal(f.valor().length, 400);
+  assert.equal(corpo.task.type, 'RecaptchaV2TaskProxyless');assert.equal(corpo.task.websiteKey, '6Lc84kQiAAAAAJR5eZ-COz0IM5GNx-g_XbdLoPVa');
+  assert.deepEqual(tipos, ['TOKEN_RESERVADO', 'TOKEN_CRIADO', 'TOKEN_RETORNO']);
+});
+
+test('modo token: sem sitekey não gasta; sem solução não preenche', async () => {
+  let chamadas = 0;
+  const semChave = await resolverTokenSc(paginaToken({ sitekey: '' }).page, { registrar: async () => {}, chave: 'k'.repeat(32), fetchImpl: async () => { chamadas++; } });
+  assert.equal(semChave.estado, 'SITEKEY_SC_AUSENTE');assert.equal(chamadas, 0);
+  const f = paginaToken(), seq = [{ errorId: 0, taskId: 9 }, { errorId: 1, errorCode: 'ERROR_CAPTCHA_UNSOLVABLE' }];
+  const r = await resolverTokenSc(f.page, { registrar: async () => {}, chave: 'k'.repeat(32), fetchImpl: resposta(seq), dormir: async () => {} });
+  assert.equal(r.estado, 'TOKEN_SC_SEM_SOLUCAO');assert.equal(f.valor(), '');
+});

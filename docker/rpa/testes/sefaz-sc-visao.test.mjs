@@ -28,7 +28,7 @@ function pagina({ mudou = false, token = true, dinamico = false } = {}) {
  const grade = { screenshot: async () => Buffer.from((mudou && ++fotos > 2) || (dinamico && cliques) ? 'outra' : 'imagem') };
  const frame = { url: () => 'https://www.google.com/recaptcha/api2/bframe', waitForSelector: async () => {},
   $: async () => ({ evaluateHandle: async () => ({ asElement: () => grade }) }), $eval: async () => dinamico ? 'Selecione faixas de pedestre. Clique em Confirmar quando não houver mais nenhuma.' : 'semáforos',
-  waitForFunction: async () => {}, $$eval: async () => 9, evaluate: async () => 'Tente novamente.', $$: async () => Array.from({ length: 9 }, () => ({ click: async () => { cliques++; } })), click: async () => { verificacoes++; } };
+  waitForFunction: async () => {}, $$eval: async sel => sel === '.rc-imageselect-tile img' ? ((mudou && fotos > 2) ? 'desafio-B' : 'desafio-A') : 9, evaluate: async () => 'Tente novamente.', $$: async () => Array.from({ length: 9 }, () => ({ click: async () => { cliques++; } })), click: async () => { verificacoes++; } };
  const page = { frames: () => [{ url: () => 'https://www.google.com/recaptcha/api2/anchor', click: async () => {} }, frame],
   evaluate: async () => false, waitForFunction: async () => { if (++esperas === 1 || !token) throw Error('sem token'); } };
  return { page, cliques: () => cliques, verificacoes: () => verificacoes };
