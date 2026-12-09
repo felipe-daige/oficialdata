@@ -43,26 +43,26 @@
             </div>
 
             {{-- Tela ilustrativa do sistema montando uma ficha: imóvel e vendedor lado a lado, fontes ao vivo. --}}
-            <div class="fi-tela" aria-hidden="true">
-                <div class="fi-tela__barra"><span></span><span></span><span></span><em>fichadoimovel.com.br / pedidos</em></div>
-                <div class="fi-tela__corpo">
-                    <div class="fi-tela__menu">
+            <div class="fi-mock" aria-hidden="true">
+                <div class="fi-mock__barra"><span></span><span></span><span></span><em>fichadoimovel.com.br / pedidos</em></div>
+                <div class="fi-mock__corpo">
+                    <div class="fi-mock__menu">
                         <b>ficha</b>
                         <i>@include('ficha.partials.icone', ['nome' => 'casa'])Início</i>
                         <i class="ativo">@include('ficha.partials.icone', ['nome' => 'lista'])Pedidos<u>3</u></i>
                         <i>@include('ficha.partials.icone', ['nome' => 'equipe'])Clientes</i>
                         <i>@include('ficha.partials.icone', ['nome' => 'documento'])Documentos</i>
                         <i>@include('ficha.partials.icone', ['nome' => 'cartao'])Plano</i>
-                        <div class="fi-tela__credito"><small>Crédito do mês</small><strong>62% usado</strong><span><span></span></span></div>
+                        <div class="fi-mock__credito"><small>Crédito do mês</small><strong>62% usado</strong><span><span></span></span></div>
                     </div>
-                    <div class="fi-tela__conteudo">
-                        <p class="fi-tela__topo"><small>Pedido · Posso comprar?</small><span class="fi-tela__aviso">Atenção: 1 ponto</span></p>
-                        <div class="fi-tela__partes">
+                    <div class="fi-mock__conteudo">
+                        <p class="fi-mock__topo"><small>Pedido · Posso comprar?</small><span class="fi-mock__aviso">Atenção: 1 ponto</span></p>
+                        <div class="fi-mock__partes">
                             <p><small>Imóvel</small><strong>Matrícula 48.213</strong><span>4º RI de São Paulo</span></p>
                             <p><small>Vendedor</small><strong>Roberto A.</strong><span>CPF 287.***.***-22</span></p>
                         </div>
-                        <ul class="fi-tela__fontes">
-                            <li class="fi-tela__fontes-cab"><span>Fontes consultadas</span><span>6 de 7 prontas</span></li>
+                        <ul class="fi-mock__fontes">
+                            <li class="fi-mock__fontes-cab"><span>Fontes consultadas</span><span>6 de 7 prontas</span></li>
                             <li><span>Registro de imóveis</span><b class="fi-tom--verde">Sem ônus</b></li>
                             <li><span>Tribunal de Justiça de SP</span><b class="fi-tom--verde">Nada consta</b></li>
                             <li><span>Justiça Federal (TRF3)</span><b class="fi-tom--verde">Nada consta</b></li>
@@ -71,7 +71,7 @@
                             <li><span>Débitos trabalhistas (CNDT)</span><b class="fi-tom--verde">Nada consta</b></li>
                             <li><span>IPTU na prefeitura</span><b>Consultando</b></li>
                         </ul>
-                        <p class="fi-tela__pdf">@include('ficha.partials.icone', ['nome' => 'documento'])<span>Ficha pronta em PDF</span><small>Exemplo ilustrativo</small></p>
+                        <p class="fi-mock__pdf">@include('ficha.partials.icone', ['nome' => 'documento'])<span>Ficha pronta em PDF</span><small>Exemplo ilustrativo</small></p>
                     </div>
                 </div>
             </div>
