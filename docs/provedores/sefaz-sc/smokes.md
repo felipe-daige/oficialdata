@@ -163,3 +163,8 @@ pendente. Evidências127Node da rodada no pacote
   US$ 0,0155 cada): 12h07 sucesso (82 s); 12h09 clique sem POST (consulta indeterminada, sem envio);
   com `grecaptcha.getResponse` respondendo o token e o reenvio do evento Buscar: 12h12 sucesso (20 s) e
   12h13 sucesso (95 s). Total SC no dia ~US$ 0,12.
+- 09/12/2026, 12h34–12h38 — Pelo atendente (release `daa07ae2`, token): o clique não postou e o plano B
+  `__doPostBack` mandou o formulário inteiro; a Fazenda devolveu a página completa com a lista de CNDs já
+  emitidas e o robô, que lê só a atualização parcial, parou em `DELTA_SC_INVALIDO` (sem emissão). Plano B
+  trocado por clique via JavaScript e, por último, `PageRequestManager._doPostBack` (parcial). Release
+  temporária: 2 negativas novas (68 s e 15 s).
