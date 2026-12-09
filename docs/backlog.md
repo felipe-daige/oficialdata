@@ -10,6 +10,7 @@ tags: [backlog]
 - [x] 09/12/2026 — Vitrine da [Ficha do Imóvel](produtos/ficha-do-imovel.md) para corretor e imobiliária: escolha de ficha animada, consultas avulsas sem preço com página e mapa de cobertura, página de ficha direta.
 - [x] 09/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): "O que você vai fazer?" mostra a folha do PDF com um sinal por ficha; em breve visíveis, bens por CPF como link.
 - [x] 09/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): consultas avulsas do início com um ícone por documento.
+- [x] 09/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): slogan "puxe a ficha" e botão "Puxar uma ficha" no topo e no fim do início.
 - [ ] 09/12/2026 — Ficha: link para baixar uma ficha de exemplo em PDF abaixo da folha do início (falta gerar o PDF).
 - [ ] 09/12/2026 — Ficha: pedido pela foto da matrícula ou do RG no WhatsApp (a página diz "em desenvolvimento").
 - [ ] 09/12/2026 — Ficha: PDF com a marca da imobiliária nos planos (a página diz "Em breve").

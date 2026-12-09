@@ -18,12 +18,13 @@ const FICHA_HOST = 'https://fichadoimovel.com.br';
 it('início: marca, topo, escolha de ficha, consultas, como funciona, diferenciais, planos e dúvidas', function () {
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
     $r = $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['Pare de perder a tarde atrás de', 'Começar grátis', 'Ver como funciona',
+        ->assertSeeTextInOrder(['Antes de captar, vender ou alugar,', 'puxe a ficha', 'Puxar uma ficha', 'Ver como funciona', 'Criar a conta é grátis.',
             'O que você vai fazer?', 'Vou comprar ou vender', 'Vou captar um imóvel', 'Vou alugar',
             'Precisa só de um documento?', 'Da matrícula ao PDF, em três passos.', 'Pelo WhatsApp: em desenvolvimento',
             'Imóvel e pessoas no mesmo pedido.', 'Perguntas frequentes', 'Antes da chave,'])
         ->assertSee('Ficha do Imóvel')->assertSee('Um produto OficialData')
         ->assertSee('href="'.FICHA_HOST.'/criar-conta"', false)
+        ->assertSee('href="#fichas">Puxar uma ficha', false)->assertDontSeeText('Começar grátis')
         ->assertSee('<link rel="canonical" href="https://fichadoimovel.com.br/">', false)
         ->assertSee('<meta name="robots" content="noindex,nofollow">', false)
         ->assertDontSeeText('Clearance')->assertDontSeeText('EFD')->assertDontSee('Aivra');
@@ -51,7 +52,7 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['Pare de perder a tarde atrás de', 'O que você vai fazer?', 'Precisa só de um documento?', 'Pesquisa qualificada', 'Certidão de IPTU', 'Da matrícula ao PDF', 'Faz ficha toda semana?'])
+        ->assertSeeTextInOrder(['Antes de captar, vender ou alugar,', 'O que você vai fazer?', 'Precisa só de um documento?', 'Pesquisa qualificada', 'Certidão de IPTU', 'Da matrícula ao PDF', 'Faz ficha toda semana?'])
         ->assertDontSee('@include', false)
         ->assertSee('id="planos"', false)
         ->assertSeeInOrder(['>Entrada<', 'R$ 99', 'R$ 129', '10% de desconto', '1 usuário',
