@@ -5,9 +5,10 @@ owner: Felipe
 tags: [provedor, consultei, catalogo, preco, veicular]
 ---
 
-> **Contrato técnico (auth, execução, códigos): [`README.md`](README.md).** Este arquivo serve para
-> *localizar* a consulta e saber o **preço**. Não tem campo de resposta. **Nunca inferir contrato
-> daqui.** Ledger do que já foi provado pago: [`smokes.md`](smokes.md).
+> **Contrato técnico (auth, execução, códigos): [`README.md`](README.md).** Campos de resposta de
+> cada consulta: [`respostas.md`](respostas.md). Este arquivo serve para *localizar* a consulta e
+> saber o **preço**. **Nunca inferir contrato daqui.** Ledger do que já foi provado pago:
+> [`smokes.md`](smokes.md).
 
 # Consultei: catálogo e preços do painel
 
@@ -15,11 +16,12 @@ Raspado em 2026-12-09 do painel `https://app.iconsultei.com.br` (conta "Aivra", 
 Cliente/Administrador), lendo a ficha de cada consulta **sem executar nenhuma**. São **65
 consultas em 5 grupos**. O painel é white-label da Credintegra (`credintegra.com.br`, versão 2.3.3).
 
-- **Código** é o `HfCodigoProduto` da ficha (campo escondido do formulário). É o candidato mais
-  provável a identificador do produto na API, mas isso **não está confirmado**: a documentação da
-  API não está no painel (ver README §2).
-- **Preço** é o que o painel mostra para esta conta, pré-pago, por consulta executada. Não diz se
-  resposta vazia ("nada consta") é cobrada.
+- **Código** é o `HfCodigoProduto` da ficha e é o mesmo `CodigoProduto` da API (confirmado na
+  documentação em 2026-12-09).
+- **Preço** é o que o painel mostra para esta conta, pré-pago, por consulta executada. **A
+  documentação da API não publica preço** e a resposta não diz o valor cobrado: o preço da API se
+  presume igual ao do painel (mesma conta, mesmo saldo) e se confirma pela diferença de saldo na 1ª
+  chamada paga (README §6). Também não se sabe ainda se resposta vazia ("nada consta") cobra.
 - **Entrada** é o campo do formulário da tela; "(opcional)" é como o painel marca, mesmo quando o
   campo é o único da consulta.
 - A coluna da direita é o texto da ficha, copiado como está. Várias fichas não têm texto.
@@ -27,9 +29,8 @@ consultas em 5 grupos**. O painel é white-label da Credintegra (`credintegra.co
 🔴 **Busca de veículos por CPF/CNPJ = código 1027, R$ 25,20.** É 14 vezes o custo da Direct Data
 (`HistoricoVeiculosNacional`, R$ 1,80, base anual), e a da Sollos (#139, R$ 4,90) voltou vazia em 4
 alvos com veículo conhecido (`../sollos/smokes.md`, 07/10/2026). O que justificaria pagar mais é
-base atual (dono de hoje); só um smoke mostra. O 1333 "CONSULTEI CAR CPF/CNPJ" (R$ 24,90) não tem
-descrição: "CAR" pode ser carro ou Cadastro Ambiental Rural, a confirmar com a Consultei antes de
-pagar por ele.
+base atual (dono de hoje); só um smoke mostra. O 1333 "CONSULTEI CAR CPF/CNPJ" (R$ 24,90) é a mesma
+lista de veículos sem o pacote cadastral que o 1027 traz junto ("CAR" = carro; ver `respostas.md`).
 
 ## Veicular (26)
 
@@ -125,7 +126,7 @@ pagar por ele.
 
 | Assunto | Consultei | Já existe |
 |---|---|---|
-| Veículos por CPF/CNPJ | 1027, R$ 25,20 | Direct Data `historico_veicular`, R$ 1,80, base ANUAL sem data do retrato, provada em 27/08/2026 (`../directdata/README.md` §6); `pronta()` = false em 09/12/2026. Sollos #139 R$ 4,90, reprovada (vazia) |
+| Veículos por CPF/CNPJ | 1027, R$ 25,20 (com cadastral) · 1333, R$ 24,90 (só veículos) | Direct Data `historico_veicular`, R$ 1,80, base ANUAL sem data do retrato, provada em 27/08/2026 (`../directdata/README.md` §6); `pronta()` = false em 09/12/2026. Sollos #139 R$ 4,90, reprovada (vazia) |
 | Veículo por placa | 1028 proprietário R$ 8,00 · 1025 agregado R$ 8,00 · BIN R$ 11,70 | Direct Data (`ConsultaVeicular`, ver `../directdata/README.md`) |
 | Protesto nacional | 1760, R$ 1,90 | Sollos #217 no ar (`protestos`) |
 | CNDT | 1322, R$ 9,90 | Robô próprio `rpa_cndt` (R$ 0 de provedor) |
