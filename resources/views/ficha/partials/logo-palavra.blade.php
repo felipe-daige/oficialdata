@@ -1,0 +1,2 @@
+{{-- A palavra "ficha" no desenho da logo, para usar dentro de um título. Decorativa: quem inclui põe o texto
+     "ficha" ao lado em .fi-sr. Tamanho e alinhamento pela linha de base em .fi-logo-palavra. Sem quebra de linha antes nem depois do <svg>: viraria espaço no título. --}}<svg class="fi-logo-palavra" xmlns="http://www.w3.org/2000/svg" viewBox="-3 -91 276 127" aria-hidden="true" focusable="false">@include('ficha.partials.logo-ficha-grupo')</svg>

@@ -392,6 +392,18 @@ it('ficha fechada aparece em breve na escolha, sem pedir', function () {
         ->and($m[0])->toContain('Em breve')->not->toContain('/pedir');
 });
 
+it('faixa final: "ficha" no desenho da logo, com o texto para leitor de tela', function () {
+    config(['app.ficha_compra' => true]);
+    $r = $this->get(FICHA_HOST.'/')->assertOk()->assertSeeText('Antes da chave, a ficha.');
+    preg_match('#<h2 id="titulo-final">.*?</h2>#s', $r->getContent(), $h2);
+    $telhado = 'M59.1 -58L73.1 -78L87.1 -58Z';
+    expect($h2[0])->toContain('<span class="fi-sr">ficha</span>')->toContain('class="fi-logo-palavra"')
+        ->toContain('aria-hidden="true"')->toContain($telhado)
+        ->toMatch('#</svg></span>\.</h2>#')
+        // A logo do topo usa o mesmo grupo: o telhado do i aparece nela e na faixa.
+        ->and(substr_count($r->getContent(), $telhado))->toBeGreaterThanOrEqual(2);
+});
+
 it('consultas avulsas do início: cada uma com o seu ícone, sem repetir', function () {
     $slugs = array_merge(...array_values(DocumentosFichaPagina::GRUPOS));
     $icones = file_get_contents(resource_path('views/ficha/partials/icone.blade.php'));

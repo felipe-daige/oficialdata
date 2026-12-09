@@ -893,7 +893,9 @@ html[data-theme="dark"] .fi-folha__frente { border: 1px solid var(--fi-pauta); b
 .fi-diferencas li { padding-top: 1.25rem; border-top: 3px solid var(--fi-titulo); }
 .fi-diferencas h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: 1.125rem; }
 .fi-diferencas p { margin-top: .4rem; color: var(--fi-tinta-suave); }
-.fi-final__grifo { padding: 0 .4rem; border-radius: 6px; background: var(--fi-limao); color: #092518; }
+/* "ficha" no desenho da logo (logo-palavra): a caixa limão tem 127 unidades e a linha de base fica a 36 do pé. */
+.fi-logo-palavra { display: inline-block; height: 1.2em; width: auto; aspect-ratio: 276 / 127; vertical-align: -.34em; }
+.fi-final__palavra { white-space: nowrap; margin-left: .05em; }
 
 /* Página da ficha: legenda simples das cores (fichas sem regra própria). */
 .fi-legenda { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: .75rem; max-width: 46rem; }
