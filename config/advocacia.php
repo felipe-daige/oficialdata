@@ -994,6 +994,10 @@ $fontesPublicasValidadas = [
     // (autorização por pedido, teto mensal no atendente, ~US$ 0,006 por emissão medido às 10h06); trava
     // do piloto removida. Só CNPJ. `pronta()` exige `rpa.sefaz_sc.base_url`. docs/provedores/sefaz-sc/README.md
     'cnd_estadual_direta_sc',
+    // RR: ABERTA em 09/12/2026 (Felipe). Captcha de imagem lido por OCR pago do 2Captcha (ImageToText,
+    // US$ 0,0055 medido), autorização por pedido com teto mensal no atendente; trava do piloto removida e
+    // razão social do alvo enviada quando o portal não preenche. Só CNPJ. docs/provedores/sefaz-rr/README.md
+    'cnd_estadual_direta_rr',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

@@ -8,7 +8,7 @@ test('RR OCR pago reserva antes da única compra e envia somente a imagem', asyn
   return { ok: true, json: async () => ({ status: 'ready', cost: '0.0005', solution: { text: 'SPADE' } }) };
  } });
  const r = await ler(imagem, async t => { etapa = t; });assert.equal(r.texto, 'spade');assert.equal(r.custo_usd, '0.0005');assert.equal(r.custo_externo_reais, null);
- assert.deepEqual(Object.keys(pedidos[0].task).sort(), ['body', 'case', 'maxLength', 'minLength', 'type']);
+ assert.deepEqual(Object.keys(pedidos[0].task).sort(), ['body', 'case', 'maxLength', 'minLength', 'numeric', 'type']);
  assert.equal(pedidos[0].task.body, imagem.toString('base64'));await assert.rejects(ler(imagem, async () => {}));assert.equal(n, 1);
 });
 test('RR OCR pago falha de checkpoint não compra e timeout não repete tarefa', async () => {

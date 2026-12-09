@@ -1,11 +1,17 @@
 /** RR GeneXus: preparação e emissão possuem reservas e limites próprios. */
 export const ENTRADA_RR = 'https://portalweb.sefaz.rr.gov.br/cnd/servlet/wp_siate_emitircndcentralservicopublica';
+/** CNPJ numérico com DV válido. Até 09/12/2026 o RR aceitava só os CNPJs do piloto. */
+export function cnpjValidoRr(cnpj) {
+  if (typeof cnpj !== 'string' || !/^\d{14}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false;
+  const dv = n => { let s = 0, p = n - 7;for (let i = 0; i < n; i++) { s += Number(cnpj[i]) * p--;if (p < 2) p = 9; } const r = s % 11;return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(cnpj[12]) && dv(13) === Number(cnpj[13]);
+}
 export const EVENTOS_RR = { tipo: 'EVDMNTIPODOCUMENTOCONTRIBUINTE.ISVALID.', documento: 'EVCONTRIBUINTEDOCUMENTO.ISVALID.', atualizar: 'ERFR.', confirmar: "E'CONFIRMAR'.", dialogo: 'EJSMSGBOX.ONCLICKOK.' };
 export function conferirPedidoRr(url, metodo, corpo, documento) {
   const u = new URL(url);
   // O foco nativo acrescentou um nonce GeneXus seguido de gx-no-cache (medido antes do envio).
   if (u.origin + u.pathname !== ENTRADA_RR || (u.search && !/^\?[a-f0-9]{32},gx-no-cache(?:=\d{13})?$/i.test(u.search))
-    || metodo !== 'POST' || typeof corpo !== 'string' || corpo.length > 100000 || !['63112970000107', '44230464000160'].includes(documento)) throw Error('PEDIDO_RR_FORA_CONTRATO');
+    || metodo !== 'POST' || typeof corpo !== 'string' || corpo.length > 100000 || !cnpjValidoRr(documento)) throw Error('PEDIDO_RR_FORA_CONTRATO');
   const p = new URLSearchParams(corpo);
   for (const k of ['vDMNTIPODOCUMENTOCONTRIBUINTE', 'vCONTRIBUINTEDOCUMENTO', 'GXState', 'cfield']) if (p.getAll(k).length !== 1) throw Error('CAMPO_RR_AUSENTE_OU_DUPLICADO');
   const s = JSON.parse(p.get('GXState')), evento = s._EventName;
