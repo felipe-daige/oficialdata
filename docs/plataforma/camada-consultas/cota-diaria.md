@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-08
+atualizado: 2026-12-09
 owner: Felipe / Claude
 tags: [consultas, planos, cota, franquia, preco, cartorio]
 ---
@@ -22,9 +22,12 @@ traz `consultas_inclusas_dia`.
 | Escritório | R$ 297 | 75 | 3 | 2,90 / 3,90 / 4,90 |
 | Comercial (`corporativo`) | **R$ 599** (era 899) | 175 | 8 | 1,90 / 1,90 / 2,90 (cadeia 4,90) |
 
-Gratuito sem cota (avulso de sempre). Empresarial sai da tabela: card "Sob consulta". Acordo
-personalizado e Parceiro seguem na cota **mensal** do acordo. Trial manual do Comercial ganha os 175
-por dia.
+Gratuito sem cota (avulso de sempre). Empresarial sai da tabela: card "Sob consulta", acordo de cota
+**mensal** acima do Comercial (Felipe, 09/12/2026). Acordo personalizado segue na cota **mensal** do
+acordo, a não ser que grave a cota diária (`beneficios.consultas_inclusas_dia`, campo "Cota diária" do
+formulário). **Parceiro Brasil Salomão** (09/12/2026) = o Comercial diário com 15% de desconto, R$ 509:
+a oferta (`ofertas.parceiro_brasil_salomao.plano`) grava no acordo as condições do Comercial, cota
+diária incluída (`AcordoComercial::condicoesDaOferta`). Trial manual do Comercial ganha os 175 por dia.
 
 ### Investigação (08/12/2026, fase 2)
 
@@ -62,11 +65,14 @@ de provedor, ao contrário da localização (mensalidade fixa da ponte). Os cód
 - **Contas de mês** (economia do plano, valor da unidade): `EscadaPlanos::cotaMensalEquivalente()` =
   dia × 30, um teto. Por isso a economia anunciada é a de quem usa a cota todo dia, e a unidade
   vale pouco: na busca nacional pela cota, R$ 49 ÷ 300 não cobre a reserva de R$ 0,95 dos outros
-  tribunais e o TJBA PJe fica sem orçamento (`OrcamentoCustoConsulta`). Decisão pendente abaixo.
+  tribunais e o TJBA PJe ficava sem orçamento (`OrcamentoCustoConsulta`).
+- **Busca nacional fora da cota diária** (09/12/2026): `FranquiaCota::buscaUsaCota()` é falso na
+  cota diária, então a busca sai pelo preço dela (R$ 3,90 avulso, `api.busca_nacional`), na tela e
+  na API. Acordo de cota mensal continua gastando 1 unidade.
 - **Vitrine**: `MatrizPlanos` (card, matriz, resumo), `HomeAoVivo`, páginas de preço, dúvidas, llms,
   tela de planos, catálogo ("Na cota" / "À parte"), modal de processos e proposta em PDF. Nenhum
-  texto da escada ao cliente fala em "ordinária" ou "extraordinária"; o medidor mensal de acordo e
-  Parceiro ainda fala.
+  texto da escada ao cliente fala em "ordinária" ou "extraordinária"; o medidor mensal de acordo
+  ainda fala.
 - **Vigia**: `planos:vigiar-cota-diaria`, 23:50 SP. Avisa o admin (e-mail e Telegram) quando a conta
   passa de 50 consultas em fontes pagas (custo > R$ 0,01) no dia, ou bate a cota cheia 5 dias
   seguidos (`planos.cota_diaria.alarme`). Só avisa.
@@ -87,14 +93,14 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 ## Pendências
 
 - [x] Ligar a flag (08/12/2026, pedido do Felipe).
-- [ ] Seção Brasil Salomão da proposta em PDF: a comparação "Escritório Especial 150 por mês x
-      Escritório" perde sentido com 75 por dia.
-- [ ] Empresarial (480 por mês) e Parceiro (480 por mês, R$ 699) ficam abaixo do Comercial de
-      R$ 599 com 175 por dia: rever a oferta.
+- [x] Seção Brasil Salomão da proposta em PDF: uma opção só, Parceiro x Comercial; o "Escritório
+      Especial" saiu (09/12/2026).
+- [x] Parceiro: Comercial diário com 15% de desconto, R$ 509. Empresarial fica "Sob consulta", acordo
+      de cota mensal (Felipe, 09/12/2026).
 - [x] Planos Investigação na mesma lógica (fase 2, 08/12/2026).
 - [x] Flag e textos mensais da escada removidos (fase 2, 08/12/2026).
-- [ ] Busca nacional pela cota diária: quantas unidades ela vale (hoje 1, e o TJBA PJe fica sem
-      orçamento). Decisão do Felipe.
+- [x] Busca nacional fora da cota diária, pelo preço dela (09/12/2026, decisão delegada pelo
+      Felipe).
 
 ## Log
 
@@ -103,3 +109,5 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
   Vigia `planos:vigiar-cota-diaria` agendado às 23:50. Backup do `.env` e dos planos em `/root`.
 - 08/12/2026: fase 2: flag e ramos mensais da escada fora do código; Investigação 5/15 por dia
   (Ilimitado sem mudança); testes antigos reescritos para a grade diária.
+- 09/12/2026: Parceiro = Comercial diário a R$ 509 (acordo grava a cota diária; formulário do acordo
+  ganhou "Cota diária"); PDF Brasil Salomão reescrito; busca nacional fora da cota diária.

@@ -34,7 +34,8 @@ dataset('planos de cobrança dos relatórios', [
     'Escritório' => ['escritorio', 50, 0, 0],
     'Comercial' => ['corporativo', 80, 1, 0],
     'Empresarial' => ['empresarial', 80, 1, 1],
-    'Parceiro' => ['parceiro_brasil_salomao', 80, 1, 1],
+    // Parceiro = Comercial da cota diária com desconto (09/12/2026): 1 Essencial, sem Completo.
+    'Parceiro' => ['parceiro_brasil_salomao', 80, 1, 0],
     // Trial manual = Comercial (R$ 899) por 7 dias (Felipe, 2026-10-13): 1 Essencial, sem Completo.
     'Trial Comercial' => ['trial_empresarial_admin', 80, 1, 0],
 ]);
@@ -123,11 +124,11 @@ test('orçamento, pedido e débito dos cinco relatórios seguem o plano da conta
     // Profissional 4, Escritório 2,90 e Comercial 1,90 (degrau próprio desde 08/12/2026; o trial empresta
     // o Comercial); sem plano, a tabela.
     $taxaPesquisa = match ($codigo) {
-        'empresarial', 'parceiro_brasil_salomao' => 0.0,
+        'empresarial' => 0.0,
         'essencial' => 6.0,
         'profissional' => 4.0,
         'escritorio' => 2.9,
-        'corporativo', 'trial_empresarial_admin' => 1.9,
+        'corporativo', 'trial_empresarial_admin', 'parceiro_brasil_salomao' => 1.9,
         default => 15.0,
     };
     expect($bens['base_total'])->toBe($desconto === 80 ? 11.77 : round(49 * (1 - $desconto / 100), 2))
@@ -146,30 +147,29 @@ function contaEscadaOrdinarias(string $codigo = 'corporativo'): User
     return $user->fresh();
 }
 
-function parceiroEscadaOrdinarias(): User
+/** Acordo de topo, de cota mensal: o Empresarial (o Parceiro virou o Comercial diário em 09/12/2026). */
+function topoEscadaOrdinarias(): User
 {
     $user = contaEscadaOrdinarias('free');
     (new PlanoPersonalizadoSeeder)->run();
     $user->subscription()->update([
         'subscription_plan_id' => SubscriptionPlan::where('codigo', 'personalizado')->value('id'),
-        'acordo_personalizado' => json_encode(AcordoComercial::condicoesDaOferta('parceiro_brasil_salomao')),
+        'acordo_personalizado' => json_encode(AcordoComercial::condicoesDaOferta('empresarial')),
     ]);
 
     return $user->fresh();
 }
 
-test('as ofertas de 699 e 1299 têm benefícios idênticos e superam o Comercial', function () {
-    $user = parceiroEscadaOrdinarias();
-    $parceiro = EscadaPlanos::caps($user);
-    $oferta = AcordoComercial::condicoesDaOferta('empresarial');
+test('a oferta Empresarial supera o Comercial nas cotas do mês', function () {
+    $user = topoEscadaOrdinarias();
+    $topo = EscadaPlanos::caps($user);
     $comercial = SubscriptionPlan::where('codigo', 'corporativo')->firstOrFail();
-    expect($parceiro['consultas_inclusas_mes'])->toBe(480)
-        ->and($parceiro['certidoes_inclusas_mes'])->toBe(0)
-        ->and($parceiro['partes_inclusas'])->toBe(10)
-        ->and($parceiro['oabs_monitoradas'])->toBe(15)
-        ->and($parceiro['relatorios_essencial_inclusos_mes'])->toBe(1)
-        ->and($parceiro['relatorios_completo_inclusos_mes'])->toBe(1)
-        ->and($oferta['cotas'])->toBe(AcordoComercial::condicoesDaOferta('parceiro_brasil_salomao')['cotas'])
+    expect($topo['consultas_inclusas_mes'])->toBe(480)
+        ->and($topo['certidoes_inclusas_mes'])->toBe(0)
+        ->and($topo['partes_inclusas'])->toBe(10)
+        ->and($topo['oabs_monitoradas'])->toBe(15)
+        ->and($topo['relatorios_essencial_inclusos_mes'])->toBe(1)
+        ->and($topo['relatorios_completo_inclusos_mes'])->toBe(1)
         ->and($comercial->capability('consultas_inclusas_mes'))->toBe(320)
         ->and($comercial->capability('partes_inclusas'))->toBe(5);
 });
@@ -196,8 +196,8 @@ test('fontes futuras e caras não entram automaticamente na cota; cartório ONR 
         ->and(EixoFranquia::unidades('certidao_stj', true))->toBe(1);
 });
 
-test('extraordinária do Parceiro cobra custo mais dez centavos com gross-up', function () {
-    $user = parceiroEscadaOrdinarias();
+test('extraordinária do Empresarial cobra custo mais dez centavos com gross-up', function () {
+    $user = topoEscadaOrdinarias();
     $catalogo = app(CatalogoFontesAvulsas::class);
     expect($catalogo->precoDe('cnd_federal', [], $user->id))->toBe(0.48)
         ->and(EscadaPlanos::comImpostos(0.4))->toBe(0.48)
@@ -205,7 +205,7 @@ test('extraordinária do Parceiro cobra custo mais dez centavos com gross-up', f
 });
 
 test('acordo legado não migra para ordinárias sem concessão explícita', function () {
-    $user = parceiroEscadaOrdinarias();
+    $user = topoEscadaOrdinarias();
     $user->subscription()->update(['acordo_personalizado' => json_encode(['modo_consultas' => 'custo'])]);
     $caps = EscadaPlanos::caps($user->fresh());
     expect($caps['escada_ordinarias'])->toBeFalse()
@@ -232,7 +232,7 @@ test('cortesia de relatório é reservada pelo pedido e estorno total devolve a 
 });
 
 test('UF extra e custo acima do orçamento não recebem cortesia', function () {
-    $user = parceiroEscadaOrdinarias();
+    $user = topoEscadaOrdinarias();
     $cota = app(FranquiaRelatorios::class);
     expect($cota->cobre($user, 'essencial', 2, 0, 0, 1))->toBeFalse()
         ->and($cota->cobre($user, 'essencial', 1, 1, 0, 1))->toBeFalse()
@@ -241,7 +241,7 @@ test('UF extra e custo acima do orçamento não recebem cortesia', function () {
 });
 
 test('partes têm teto de custo por combinação e intervalo semanal', function () {
-    $user = parceiroEscadaOrdinarias();
+    $user = topoEscadaOrdinarias();
     $vigilancia = Mockery::mock(VigilanciaPartes::class)->makePartial();
     $vigilancia->shouldReceive('custoCombinacao')->with('8.26', 1, null)->andReturn(0.08);
     $vigilancia->shouldReceive('custoCombinacao')->with('8.26', 2, null)->andReturn(0.09);
@@ -333,7 +333,7 @@ test('trial aprovado também concede as cotas do Comercial a quem tem plano meno
 });
 
 test('verificação de parte mantém sete dias mesmo quando vira o ciclo', function () {
-    $user = parceiroEscadaOrdinarias();
+    $user = topoEscadaOrdinarias();
     $motor = Mockery::mock(VigilanciaPartes::class)->makePartial();
     $motor->shouldReceive('custoCombinacao')->andReturn(0.08);
     app()->instance(VigilanciaPartes::class, $motor);

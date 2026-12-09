@@ -34,8 +34,14 @@ it('assinante integrador, sem cota ordinária, paga 2,90', function () {
         ->toMatchArray(['coberta' => false, 'total' => 2.90, 'motivo' => 'assinante']);
 });
 
-it('plano com cota de consultas sai a R$ 0 e coberto', function () {
-    $cotado = PrecoBuscaNacional::cotar(contaBuscaNacional('escritorio'), FONTES_BUSCA_TESTE);
+it('plano da escada, de cota diária, paga a busca fora da cota', function () {
+    // 09/12/2026: a unidade do dia não paga uma busca de dezenas de tribunais.
+    expect(PrecoBuscaNacional::cotar(contaBuscaNacional('escritorio'), FONTES_BUSCA_TESTE))
+        ->toMatchArray(['coberta' => false, 'total' => 3.90, 'motivo' => 'avulso']);
+});
+
+it('cota mensal (acordo) sai a R$ 0 e coberto', function () {
+    $cotado = PrecoBuscaNacional::cotar(cotaMensalNoPlano(contaBuscaNacional('escritorio')), FONTES_BUSCA_TESTE);
 
     expect($cotado)->toMatchArray(['coberta' => true, 'total' => 0.0, 'motivo' => 'cota'])
         ->and(array_values($cotado['precos']))->toBe([0.0, 0.0, 0.0]);
@@ -86,7 +92,7 @@ it('o reaproveitamento custa 0,30', function () {
 });
 
 it('reservarBusca grava UMA linha de 1 unidade e a cota passa a refletir o consumo', function () {
-    $dono = contaBuscaNacional('escritorio');
+    $dono = cotaMensalNoPlano(contaBuscaNacional('escritorio'));
     $cota = app(FranquiaCota::class);
     $limite = $cota->limite($dono, EixoFranquia::CONSULTAS);
 

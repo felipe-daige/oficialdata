@@ -11,7 +11,8 @@ use App\Support\Planos\EscadaPlanos;
  * Preço da busca processual nacional pela API — por BUSCA, não por tribunal.
  *
  * Decidido pelo Felipe (11/11/2026): R$ 3,90 avulso, R$ 2,90 assinante, e quem tem cota de
- * consultas gasta 1 unidade e paga R$ 0. FIXADOS em 12/11/2026 (custo real medido: R$ 0,30 a
+ * consultas gasta 1 unidade e paga R$ 0. Desde 09/12/2026 só a cota MENSAL (acordos): na cota
+ * diária da escada a busca sai pelo preço ({@see FranquiaCota::buscaUsaCota()}). FIXADOS em 12/11/2026 (custo real medido: R$ 0,30 a
  * R$ 0,66 por busca), em `config('api.busca_nacional')` para mudar sem deploy.
  *
  * 🔴 **Não passa por `CatalogoFontesAvulsas::precificar()`.** Aquele soma tribunal a tribunal (com o
@@ -64,7 +65,10 @@ final class PrecoBuscaNacional
     public static function totalPara(User $dono, int $quantidade, int $cotaJaReservada = 0): float
     {
         $pagas = max(0, $quantidade - CortesiaBuscaNacional::restantes($dono));
-        $cota = max(0, app(FranquiaCota::class)->restante($dono, \App\Support\Consultas\EixoFranquia::CONSULTAS) - $cotaJaReservada);
+        $franquia = app(FranquiaCota::class);
+        $cota = $franquia->buscaUsaCota($dono)
+            ? max(0, $franquia->restante($dono, \App\Support\Consultas\EixoFranquia::CONSULTAS) - $cotaJaReservada)
+            : 0;
 
         return round(max(0, $pagas - $cota) * self::precoForaDaCota($dono), 2);
     }

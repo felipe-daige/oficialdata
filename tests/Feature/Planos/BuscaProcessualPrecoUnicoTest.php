@@ -67,13 +67,13 @@ function contaBuscaUnica(string $codigo): App\Models\User
     return $user->fresh();
 }
 
-function parceiroBuscaUnica(): App\Models\User
+function topoBuscaUnica(): App\Models\User
 {
     $user = contaBuscaUnica('free');
     (new Database\Seeders\PlanoPersonalizadoSeeder)->run();
     $user->subscription()->update([
         'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'personalizado')->value('id'),
-        'acordo_personalizado' => json_encode(App\Support\Consultas\AcordoComercial::condicoesDaOferta('parceiro_brasil_salomao')),
+        'acordo_personalizado' => json_encode(App\Support\Consultas\AcordoComercial::condicoesDaOferta('empresarial')),
     ]);
 
     return $user->fresh();
@@ -104,14 +104,14 @@ test('comercial paga o excedente da cota diária uma vez pela busca, não por tr
 });
 
 test('topo paga uma margem por busca, não uma por tribunal', function () {
-    $topo = parceiroBuscaUnica();
+    $topo = topoBuscaUnica();
 
     expect(precoBuscaUnica($topo, array_slice(TRIBUNAIS_BUSCA_UNICA, 0, 3))['total'])->toBe(0.33)
         ->and(precoBuscaUnica($topo, TRIBUNAIS_BUSCA_UNICA)['total'])->toBe(0.48);
 });
 
 test('o rateio fecha no total e nenhum tribunal sai de graça', function () {
-    foreach ([contaBuscaUnica('free'), contaBuscaUnica('corporativo'), parceiroBuscaUnica()] as $user) {
+    foreach ([contaBuscaUnica('free'), contaBuscaUnica('corporativo'), topoBuscaUnica()] as $user) {
         foreach ([['tjsp_esaj_primeiro_grau'], array_slice(TRIBUNAIS_BUSCA_UNICA, 0, 3), TRIBUNAIS_BUSCA_UNICA] as $chaves) {
             $r = precoBuscaUnica($user, $chaves);
 
