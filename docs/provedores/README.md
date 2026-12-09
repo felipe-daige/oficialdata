@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-12-09
 owner: Claude
 tags: [provedor, integracao, pago, contrato]
 ---
@@ -68,6 +68,7 @@ Estado **medido no código em 2026-08-26**, não declarado.
 | **Asaas** | [`asaas/`](asaas/README.md) | Gateway de pagamento (receber + **pagar** guia de junta por QR Pix) | **Sandbox provado ponta a ponta 2026-09-25** (guia autorizada → `DONE`; pagamento fora do serviço → `REFUSED`). Produção CONFIGURADA 2026-09-25 (chave, whitelist, webhook com token próprio); `ASAAS_AMBIENTE` segue `sandbox` até o 1º pedido real. Conta bancária da PJ `PENDING` no Asaas |
 | **Skynet** | [`skynet/`](skynet/README.md) | Agregador privado de descoberta via bot Telegram; nome e ficha investigativa PF | **Em produção na investigação.** `/nome` e `/cpf3` ligados; R$ 1,00 cada |
 | **Sollos Consultas** | [`sollos/`](sollos/README.md) | Bureau de crédito, protesto nacional, cadastral licenciado (Quod), veículos e processos agregados; substitui a Consultei (2026-10-07) | **No ar desde 2026-10-07:** `protestos` (com datas, #217) e `protestos_resumo` (sem datas, #39/#40). Conta pós-paga, token fixo no `.env` |
+| **Consultei** | [`consultei/`](consultei/README.md) | Bureau revendedor (painel white-label Credintegra): veicular, CRLV-e, cadastral, crédito e jurídico; 65 consultas | **Em avaliação (2026-12-09)** pela busca de veículos por CPF/CNPJ (código 1027, R$ 25,20). Catálogo raspado do painel sem chamada paga; doc da API ainda não recebida; conta pré-paga com saldo R$ 0 |
 | **MinhaReceita** | *(sem dir)* | Cadastral gratuito (`minhareceita.org`) | **Em produção** via `MinhaReceitaProvider`. Sem contrato pago a documentar — se um dia cobrar, ganha dir |
 | **CNPJ.ws (API pública)** | *(sem dir — origem pública e gratuita)* | **Reserva** do cadastral quando a minhareceita cai (5xx/sem conexão) — mesmo dump da RFB, outro formato | **Em produção desde 2026-09-30** (queda da minhareceita, lote #815). Tradução para o shape da minhareceita em `CnpjWsCadastro`, chamada de dentro do `MinhaReceitaProvider::consultar()`. 🔴 Plano público = **3 req/min por IP** (`x-ratelimit-limit`), por isso só reserva e desligada na página pública de CNPJ (`reserva => false`). Não traz o histórico de forma de tributação: regime sai estimado. 429/queda da reserva mantém o `retry` original. Desligar: `CNPJWS_RESERVA_CADASTRO=false` |
 | **SERPRO** | [`serpro/`](serpro/README.md) | APIs oficiais pagas (CND, Dívida Ativa, CPF, CNPJ, NF-e) — pós-pago por faixa mensal, e-CNPJ | **Não contratado (2026-09-25).** CND a R$ 0,8788 na faixa 1 contra venda de R$ 0,40 e robô próprio a R$ 0. Tabelas em `catalogo.md` |
