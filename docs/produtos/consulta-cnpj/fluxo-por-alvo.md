@@ -450,6 +450,7 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 
 ## Log
 
+- 2026-12-09: ícone em cada item da janela "Consultas do imóvel" (Felipe), placa na cor de ação do tema, decorativo (`aria-hidden`). Conferido no Chrome sem tela, 1366 e 390 px, claro e escuro.
 - 2026-12-09: atalho do imóvel com todas as consultas do imóvel (links agrupados, mesma trava de cada tela) e as seis telas do registro de imóveis no Ctrl+K. Conferido no Chrome sem tela em 1366 e 390 px, claro e escuro.
 - 2026-11-26: **Etapa de alvos em `/app/consultas`** (pedido do Felipe). `fontesIndex` desenha a tela quando a tradução de `destinoNoFluxoPorAlvo` já é a própria URL (`ehEstaUrl`); alvo na carteira ou query a limpar redireciona uma vez. `/consultas` e `/app/consultas/alvos` dão 301 para `/app/consultas` com a query; `ConsultaPorAlvo::entrada()` é sempre `/app/consultas`. A etapa 2 segue em `/app/consultas?fluxo=alvos&alvo=…`. Tour reconhece as duas URLs. Testes: `ConsultaPorAlvoTest` (301 com parâmetros, sem laço) e `ConsultaAlvosTourEChipsTest`.
 - 2026-10-15 — Abas Buscar ou adicionar / Colar lista sobem para entre o título e o campo (estavam abaixo do painel que trocam), como controle segmentado; no celular, duas metades iguais. Revisado no Chrome headless em 1440/390 px, claro/escuro, nos dois modos. Contador discreto “N de 50 selecionados” à direita sob o campo (`#ca-limite`), em tom de aviso acima do limite; conferido com 0, 3 e 52 alvos.

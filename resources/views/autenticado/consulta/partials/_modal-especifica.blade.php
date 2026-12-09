@@ -10,6 +10,23 @@
     $cadeiaNoModal = \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::habilitada()
         && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial.solicitar');
     $atorImovel = auth()->user();
+    // Ícone por item (Felipe, 09/12/2026): traço de 24 px, decorativo (o nome do item já diz tudo ao leitor de tela).
+    $iconesImovel = [
+        'visualizacao' => '<path d="M2.04 12.32a1 1 0 0 1 0-.64C3.42 7.51 7.36 4.5 12 4.5s8.57 3.01 9.96 7.18a1 1 0 0 1 0 .64C20.58 16.49 16.64 19.5 12 19.5s-8.57-3.01-9.96-7.18Z"/><circle cx="12" cy="12" r="3"/>',
+        'inteiro_teor' => '<path d="M14 2.25H6.75A1.5 1.5 0 0 0 5.25 3.75v16.5a1.5 1.5 0 0 0 1.5 1.5h10.5a1.5 1.5 0 0 0 1.5-1.5V7.5L14 2.25Z"/><path d="M14 2.25V7.5h4.75M9 14.25l2.25 2.25L15 12"/>',
+        'cadeia' => '<path d="M13.19 8.69a4.5 4.5 0 0 1 1.24 7.24l-4.5 4.5a4.5 4.5 0 0 1-6.36-6.36l1.76-1.76m13.34-.62 1.76-1.76a4.5 4.5 0 0 0-6.36-6.36l-4.5 4.5a4.5 4.5 0 0 0 1.24 7.24"/>',
+        'certidoes' => '<path d="M8.25 6.75V4.5a1.5 1.5 0 0 1 1.5-1.5h6.75l3.75 3.75v10.5a1.5 1.5 0 0 1-1.5 1.5h-2.25"/><path d="M14.25 21H5.25a1.5 1.5 0 0 1-1.5-1.5V9a1.5 1.5 0 0 1 1.5-1.5h5.25l5.25 5.25v6.75a1.5 1.5 0 0 1-1.5 1.5ZM7.5 15h5.25M7.5 18h3.75"/>',
+        'monitor' => '<path d="M14.86 17.08a23.85 23.85 0 0 0 5.45-1.31A8.97 8.97 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.97 8.97 0 0 1-2.31 6.02 23.85 23.85 0 0 0 5.46 1.31m5.71 0a24.26 24.26 0 0 1-5.71 0m5.71 0a3 3 0 1 1-5.71 0"/>',
+        'previa' => '<path d="M19.5 10.5c0 7.14-7.5 11.25-7.5 11.25S4.5 17.64 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10.5" r="3"/>',
+        'nacional' => '<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3c2.5 2.5 3.75 5.5 3.75 9S14.5 18.5 12 21M12 3C9.5 5.5 8.25 8.5 8.25 12S9.5 18.5 12 21"/>',
+        'qualificada' => '<path d="M12 2.71A11.96 11.96 0 0 1 3.6 6 11.99 11.99 0 0 0 3 9.75c0 5.59 3.82 10.29 9 11.62 5.18-1.33 9-6.03 9-11.62 0-1.31-.21-2.57-.6-3.75h-.15c-3.2 0-6.1-1.25-8.25-3.29Z"/><path d="m9 12.75 2.25 2.25L15 9.75"/>',
+        'protocolo' => '<path d="M6 12 3.27 3.13A59.77 59.77 0 0 1 21.49 12 59.77 59.77 0 0 1 3.27 20.88L6 12Zm0 0h7.5"/>',
+        'iptu' => '<path d="M19.5 4.76V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.76c0-1.11.81-2.06 1.91-2.19a48.5 48.5 0 0 1 11.18 0c1.1.13 1.91 1.08 1.91 2.19Z"/><path d="m9 14.25 6-6M9.75 9h.01M14.25 13.5h.01"/>',
+        'situacao' => '<path d="M3 21h18M5.25 21V10.5M9.75 21V10.5M14.25 21V10.5M18.75 21V10.5M12 3l8.25 4.5H3.75L12 3Z"/>',
+        'avcb' => '<path d="M15.36 5.21A8.25 8.25 0 0 1 12 21a8.25 8.25 0 0 1-5.96-13.95A8.29 8.29 0 0 0 9 9.6a8.98 8.98 0 0 1 3.36-6.87 8.21 8.21 0 0 0 3 2.48Z"/><path d="M12 18a3.75 3.75 0 0 0 .5-7.47 5.99 5.99 0 0 0-1.93 3.55 5.98 5.98 0 0 1-2.13-1A3.75 3.75 0 0 0 12 18Z"/>',
+    ];
+    $iconeImovel = fn (string $chave) => '<span class="ce-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
+        .($iconesImovel[$chave] ?? '').'</svg></span>';
     $empresaImovel = (string) ($empresaPropriaRef ?? '');
     // Consulta do imóvel pela prefeitura: vai direto às fontes, associada à empresa própria, como a matrícula avulsa.
     $comFonte = fn (string $fonte) => '/app/consultas?'.http_build_query(array_filter(['fluxo' => $empresaImovel !== '' ? 'alvos' : null,
@@ -18,25 +35,25 @@
     $atalhosImovel = array_filter(array_map(fn ($itens) => array_values(array_filter($itens)), [
         'Mais pela matrícula' => [
             \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::habilitadaPara($atorImovel) && $certidoesAbertas > 0
-                ? ['Certidões do imóvel', $certidoesAbertas.' certidões do registro: ônus, vintenária, propriedade e outras. O cartório informa o valor antes do pedido.', '/app/consultas/certidoes-imovel'] : null,
+                ? ['Certidões do imóvel', $certidoesAbertas.' certidões do registro: ônus, vintenária, propriedade e outras. O cartório informa o valor antes do pedido.', '/app/consultas/certidoes-imovel', 'certidoes'] : null,
             \App\Services\Consultas\Cartorio\MonitorRegistral::habilitadaPara($atorImovel)
-                ? ['Monitor registral', 'Acompanha a matrícula e avisa quando entra ato novo, como penhora, hipoteca ou venda.', '/app/consultas/monitor-registral'] : null,
+                ? ['Monitor registral', 'Acompanha a matrícula e avisa quando entra ato novo, como penhora, hipoteca ou venda.', '/app/consultas/monitor-registral', 'monitor'] : null,
         ],
         'Encontrar imóveis de uma pessoa' => [
-            ['Pesquisa prévia por estado', 'Em quais matrículas de um estado o CPF ou CNPJ aparece. Escolha a pessoa e siga: a pesquisa já vem marcada.', '/app/consultas?fonte=pesquisa_previa_bens'],
+            ['Pesquisa prévia por estado', 'Em quais matrículas de um estado o CPF ou CNPJ aparece. Escolha a pessoa e siga: a pesquisa já vem marcada.', '/app/consultas?fonte=pesquisa_previa_bens', 'previa'],
             \App\Services\Consultas\Cartorio\PesquisaNacional::habilitadaPara($atorImovel)
-                ? ['Pesquisa prévia no Brasil inteiro', 'A mesma pesquisa em todos os estados, num pedido só.', '/app/consultas/pesquisa-nacional'] : null,
+                ? ['Pesquisa prévia no Brasil inteiro', 'A mesma pesquisa em todos os estados, num pedido só.', '/app/consultas/pesquisa-nacional', 'nacional'] : null,
             \App\Services\Consultas\Cartorio\PesquisaQualificada::habilitadaPara($atorImovel)
-                ? ['Pesquisa qualificada', 'Confirma, nos cartórios escolhidos, os imóveis em que a pessoa tem direito ativo e os ônus de cada um.', '/app/consultas/pesquisa-qualificada'] : null,
+                ? ['Pesquisa qualificada', 'Confirma, nos cartórios escolhidos, os imóveis em que a pessoa tem direito ativo e os ônus de cada um.', '/app/consultas/pesquisa-qualificada', 'qualificada'] : null,
         ],
         'Registrar um título' => [
             \App\Services\Consultas\Cartorio\EProtocolo::habilitadaPara($atorImovel)
-                ? ['Protocolo eletrônico', 'Envia a escritura ou o contrato para registro no cartório de imóveis e acompanha até o registro.', '/app/consultas/protocolo-eletronico'] : null,
+                ? ['Protocolo eletrônico', 'Envia a escritura ou o contrato para registro no cartório de imóveis e acompanha até o registro.', '/app/consultas/protocolo-eletronico', 'protocolo'] : null,
         ],
         'Prefeitura e bombeiros' => [
-            ['Certidão de débitos do imóvel (IPTU)', 'Emitida pela prefeitura pela inscrição imobiliária.', $comFonte('cnd_imovel_municipal')],
-            ['Situação fiscal do imóvel', 'IPTU do ano em aberto e débitos em dívida ativa, pela inscrição imobiliária.', $comFonte('situacao_fiscal_imovel')],
-            ['AVCB do imóvel (SP)', 'Auto de vistoria do Corpo de Bombeiros pelo endereço do imóvel.', $comFonte('avcb_imovel')],
+            ['Certidão de débitos do imóvel (IPTU)', 'Emitida pela prefeitura pela inscrição imobiliária.', $comFonte('cnd_imovel_municipal'), 'iptu'],
+            ['Situação fiscal do imóvel', 'IPTU do ano em aberto e débitos em dívida ativa, pela inscrição imobiliária.', $comFonte('situacao_fiscal_imovel'), 'situacao'],
+            ['AVCB do imóvel (SP)', 'Auto de vistoria do Corpo de Bombeiros pelo endereço do imóvel.', $comFonte('avcb_imovel'), 'avcb'],
         ],
     ]));
 @endphp
@@ -47,17 +64,18 @@
             <p id="ce-alcance" class="ca-sub"></p>
             <fieldset id="ce-servicos" class="ce-servicos" hidden>
                 <legend>Qual serviço você quer solicitar?</legend>
-                <label class="ce-servico"><input type="radio" name="servico" value="registradores_matricula"><span><strong>Visualização da matrícula</strong><span class="ca-sub">Imagem para consulta e leitura, sem valor de certidão.</span></span></label>
-                <label class="ce-servico"><input type="radio" name="servico" value="registradores_certidao"><span><strong>Certidão de inteiro teor</strong><span class="ca-sub">Documento com fé pública, emitido pelo cartório. A emissão pode levar horas úteis.</span></span></label>
+                <label class="ce-servico"><input type="radio" name="servico" value="registradores_matricula">{!! $iconeImovel('visualizacao') !!}<span><strong>Visualização da matrícula</strong><span class="ca-sub">Imagem para consulta e leitura, sem valor de certidão.</span></span></label>
+                <label class="ce-servico"><input type="radio" name="servico" value="registradores_certidao">{!! $iconeImovel('inteiro_teor') !!}<span><strong>Certidão de inteiro teor</strong><span class="ca-sub">Documento com fé pública, emitido pelo cartório. A emissão pode levar horas úteis.</span></span></label>
                 @if($cadeiaNoModal)
-                    <label class="ce-servico"><input type="radio" name="servico" value="registradores_cadeia_dominial"><span><strong>Certidão de cadeia dominial <small class="ce-beta">Beta</small></strong><span class="ca-sub">Sequência de proprietários do imóvel, certificada pelo cartório. O cartório informa o valor e você aprova antes de qualquer cobrança.</span></span></label>
+                    <label class="ce-servico"><input type="radio" name="servico" value="registradores_cadeia_dominial">{!! $iconeImovel('cadeia') !!}<span><strong>Certidão de cadeia dominial <small class="ce-beta">Beta</small></strong><span class="ca-sub">Sequência de proprietários do imóvel, certificada pelo cartório. O cartório informa o valor e você aprova antes de qualquer cobrança.</span></span></label>
                 @endif
                 @foreach($atalhosImovel as $grupoAtalho => $itensAtalho)
                     <div class="ce-outros">
                         <p class="ce-grupo-titulo">{{ $grupoAtalho }}</p>
-                        @foreach($itensAtalho as [$nomeAtalho, $textoAtalho, $urlAtalho])
+                        @foreach($itensAtalho as [$nomeAtalho, $textoAtalho, $urlAtalho, $iconeAtalho])
                             <a class="ce-atalho" href="{{ $urlAtalho }}" data-link data-ce-sair>
-                                <span><strong>{{ $nomeAtalho }}</strong><span class="ca-sub">{{ $textoAtalho }}</span></span>
+                                {!! $iconeImovel($iconeAtalho) !!}
+                                <span class="ce-atalho-texto"><strong>{{ $nomeAtalho }}</strong><span class="ca-sub">{{ $textoAtalho }}</span></span>
                                 <span class="ce-atalho-seta" aria-hidden="true">→</span>
                             </a>
                         @endforeach
