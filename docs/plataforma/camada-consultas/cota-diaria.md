@@ -27,7 +27,7 @@ Gratuito sem cota (avulso de sempre). Empresarial sai da tabela: card "Sob consu
 acordo, a não ser que grave a cota diária (`beneficios.consultas_inclusas_dia`, campo "Cota diária" do
 formulário). **Parceiro Brasil Salomão** (09/12/2026) = o Comercial diário com 15% de desconto, R$ 509:
 a oferta (`ofertas.parceiro_brasil_salomao.plano`) grava no acordo as condições do Comercial, cota
-diária incluída (`AcordoComercial::condicoesDaOferta`). Trial manual do Comercial ganha os 175 por dia.
+diária incluída (`AcordoComercial::condicoesDaOferta`). Trial manual empresta o Escritório desde 09/12/2026: 75 por dia e 3 atos de cartório sem taxa (até então, o Comercial e seus 175).
 
 ### Investigação (08/12/2026, fase 2)
 
@@ -111,3 +111,4 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
   (Ilimitado sem mudança); testes antigos reescritos para a grade diária.
 - 09/12/2026: Parceiro = Comercial diário a R$ 509 (acordo grava a cota diária; formulário do acordo
   ganhou "Cota diária"); PDF Brasil Salomão reescrito; busca nacional fora da cota diária.
+- 09/12/2026: trial manual passa do Comercial para o Escritório (75 por dia, 3 atos de cartório).

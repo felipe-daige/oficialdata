@@ -5,7 +5,7 @@ namespace App\Support;
 /** Oferta pública: pedido de trial sujeito à aprovação manual, sem saldo. */
 final class TrialOferta
 {
-    /** Trial do Comercial, 7 dias. O nome é legado (já foi o Empresarial) e está gravado no banco. */
+    /** Trial manual de 7 dias (hoje o Escritório). O nome é legado (já foi o Empresarial e o Comercial) e está gravado no banco. */
     public const MANUAL_COMERCIAL = 'trial_empresarial_admin';
 
     /** Trial de integrador: o plano Integrador por 15 dias (Felipe, 11/11/2026). */
@@ -25,7 +25,7 @@ final class TrialOferta
     {
         return [
             self::MANUAL_COMERCIAL => [
-                'plano' => (string) config('trial.plano_manual_codigo', 'corporativo'),
+                'plano' => (string) config('trial.plano_manual_codigo', 'escritorio'),
                 'dias' => (int) config('trial.validade_dias', 7),
             ],
             self::MANUAL_INTEGRADOR => [
@@ -76,13 +76,13 @@ final class TrialOferta
     }
 
     /**
-     * Nome comercial do plano que o trial manual empresta — hoje o Comercial (R$ 899), lido do
-     * banco por `trial.plano_manual_codigo`. Literal de queda para ambiente sem planos semeados.
+     * Nome comercial do plano que o trial manual empresta — hoje o Escritório, lido do banco por
+     * `trial.plano_manual_codigo`. Literal de queda para ambiente sem planos semeados.
      */
     public static function plano(): string
     {
-        return (string) (\App\Models\SubscriptionPlan::where('codigo', config('trial.plano_manual_codigo', 'corporativo'))->value('nome')
-            ?: 'Comercial');
+        return (string) (\App\Models\SubscriptionPlan::where('codigo', config('trial.plano_manual_codigo', 'escritorio'))->value('nome')
+            ?: 'Escritório');
     }
 
     public static function valorEPrazo(): string

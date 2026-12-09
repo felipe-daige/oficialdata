@@ -99,11 +99,12 @@ test('Escritório e Comercial têm cota diária de cartório; Essencial e Profis
         ->and(\App\Support\Consultas\EixoFranquia::de('registradores_cadeia_dominial', true, false, true))->toBeNull();
 })->with([['essencial', 0], ['profissional', 0], ['escritorio', 3], ['corporativo', 8]]);
 
-test('o trial manual do Comercial ganha a cota diária do Comercial', function () {
+test('o trial manual ganha a cota diária do Escritório', function () {
     $user = contaCotaDiaria('free');
     $user->forceFill(['trial_used' => true, 'trial_started_at' => now(), 'trial_expires_at' => now()->addDays(7), 'trial_source' => 'trial_empresarial_admin'])->save();
 
-    expect(app(\App\Services\Consultas\FranquiaCota::class)->limite($user->fresh(), 'consultas'))->toBe(175);
+    expect(app(\App\Services\Consultas\FranquiaCota::class)->limite($user->fresh(), 'consultas'))->toBe(75)
+        ->and(app(\App\Services\Consultas\FranquiaCota::class)->limite($user->fresh(), 'cartorio'))->toBe(3);
 });
 
 test('acordo do Empresarial segue na cota MENSAL', function () {
