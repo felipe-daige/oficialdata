@@ -211,3 +211,13 @@
 @keyframes descobre-anel { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes descobre-entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes descobre-carga { from { width: 0; } to { width: 100%; } }
+
+/* ---------- Perguntas frequentes: abrir e fechar animados (09/12/2026) ---------- */
+.home-live .faq details { overflow: hidden; }
+.home-live .faq summary { align-items: center; transition: color .2s ease; }
+.home-live .faq summary:hover, .home-live .faq summary:focus-visible { color: var(--brand); }
+.home-live .faq summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.home-live .faq summary::after { content: '+'; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 20px; transition: transform .3s cubic-bezier(.2, .7, .2, 1), background-color .2s, color .2s, border-color .2s; }
+.home-live .faq summary:hover::after { border-color: var(--brand); color: var(--brand); }
+.home-live .faq details[open] summary::after { content: '+'; transform: rotate(45deg); color: #ffffff; background: var(--brand); border-color: var(--brand); }
+@media (prefers-reduced-motion: reduce) { .home-live .faq summary::after { transition: none; } }

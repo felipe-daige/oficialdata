@@ -27,19 +27,22 @@
     $limite = $limite ?? null;
     $limiteEstreito = $limiteEstreito ?? ($limite === null ? null : max(1, (int) ceil($limite / 2)));
     $temCorte = $limite !== null && count($fontes) > $limite;
+    // Filtro pelos seis assuntos da home (09/12/2026). Pessoas e Empresas são o antigo CPF/CNPJ.
+    $contagensAssunto = \App\Support\Landing\AssuntosCatalogo::contagens($fontes);
 @endphp
 <div class="od-cat-vitrine" data-cat-vitrine
      @if($temCorte) data-cat-limite="{{ $limite }}" data-cat-limite-estreito="{{ $limiteEstreito }}" @endif>
     <div class="od-cat-tools">
         <label class="sr-only" for="{{ $id }}-busca">Buscar fonte</label>
         <input type="search" id="{{ $id }}-busca" class="od-cat-busca" data-cat-busca
-               placeholder="Buscar por fonte, órgão ou assunto: ex.: certidão, TJSP, imóvel"
+               placeholder="Buscar por fonte ou órgão: certidão, TJSP, matrícula"
                autocomplete="off">
 
-        <div class="od-cat-filtros" role="group" aria-label="Filtrar por documento">
-            <button type="button" data-cat-filtro="" aria-pressed="true">Todas <span>{{ count($fontes) }}</span></button>
-            <button type="button" data-cat-filtro="PJ" aria-pressed="false">CNPJ <span>{{ $totalPj }}</span></button>
-            <button type="button" data-cat-filtro="PF" aria-pressed="false">CPF <span>{{ $totalPf }}</span></button>
+        <div class="od-cat-filtros" role="group" aria-label="Filtrar por assunto">
+            <button type="button" data-cat-assunto="" aria-pressed="true">Todas <span>{{ count($fontes) }}</span></button>
+            @foreach(\App\Support\Landing\AssuntosCatalogo::ROTULOS as $chaveAssunto => $rotuloAssunto)
+                <button type="button" data-cat-assunto="{{ $chaveAssunto }}" aria-pressed="false">{{ $rotuloAssunto }} <span>{{ $contagensAssunto[$chaveAssunto] }}</span></button>
+            @endforeach
         </div>
     </div>
 
@@ -89,7 +92,7 @@
         border: 1px solid #cbd5e1; border-radius: 9px; background: #fff;
     }
     .od-cat-busca:focus { outline: none; border-color: #1e4fa0; box-shadow: 0 0 0 3px rgba(30, 79, 160, .14); }
-    .od-cat-filtros { display: flex; gap: .35rem; }
+    .od-cat-filtros { display: flex; flex-wrap: wrap; gap: .35rem; }
     .od-cat-filtros button {
         display: inline-flex; align-items: center; gap: .35rem;
         min-height: 42px; padding: .4rem .85rem; cursor: pointer;
@@ -105,8 +108,8 @@
     .od-cat-contador { margin-bottom: .9rem; font-size: 0.875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6b7280; }
     .od-cat-vazio { padding: 2rem 0; text-align: center; font-size: .875rem; color: #6b7280; }
     @media (max-width: 620px) {
-        .od-cat-filtros { width: 100%; }
-        .od-cat-filtros button { flex: 1; justify-content: center; }
+        .od-cat-filtros { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .od-cat-filtros button { flex: none; }
     }
 
     .od-cat-grid { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
@@ -115,27 +118,39 @@
        esconde nada e a busca só mexia no contador. Mesmo motivo do `:not([open])` do modal. */
     .od-cat-card[hidden] { display: none; }
     .od-cat-card {
-        display: flex; flex-direction: column; gap: .5rem;
-        border: 1px solid #e5e7eb; border-radius: 12px; padding: .9rem 1rem;
-        background: #fff; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+        display: flex; flex-direction: column; min-height: 232px;
+        border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px;
+        background: #fff; color: #111827; text-decoration: none;
+        transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
     }
     .od-cat-card:hover, .od-cat-card:focus-visible {
         border-color: #1e4fa0; box-shadow: 0 14px 30px -22px rgba(19, 58, 115, .8); transform: translateY(-1px);
     }
-    .od-cat-card__top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-    .od-cat-card__top img { width: 28px; height: 28px; object-fit: contain; }
-    .od-cat-card__preco { font-size: 0.875rem; font-weight: 800; color: #133a73; }
-    .od-cat-card h3 { font-size: .875rem; font-weight: 700; line-height: 1.3; }
-    .od-cat-card p { font-size: 0.875rem; color: #6b7280; line-height: 1.5; }
-    .od-cat-card footer { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: auto; padding-top: .3rem; }
+    .od-cat-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+    .od-cat-card__marca { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border: 1px solid #e5e7eb; border-radius: 12px; }
+    .od-cat-card__marca img { width: 100%; height: 100%; object-fit: contain; padding: 5px; }
+    .od-cat-card__marca > * { border-radius: 0; }
+    .od-cat-card__selos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
+    .od-cat-card__categoria { margin-top: 12px; font-size: 12px; font-weight: 700; letter-spacing: .05em; line-height: 1.4; text-transform: uppercase; color: #6b7280; }
+    .od-cat-card__nome {
+        margin-top: 4px; font-size: 15px; font-weight: 700; line-height: 1.3; color: #111827;
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.6em;
+    }
+    .od-cat-card__desc {
+        margin: 6px 0 14px; font-size: 14px; line-height: 1.45; color: #6b7280;
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    }
+    .od-cat-card__rodape { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: 12px; border-top: 1px solid #eef2f7; }
+    .od-cat-card__docs { font-size: 13px; font-weight: 600; color: #374151; }
+    .od-cat-card__preco { font-size: 14px; font-weight: 800; color: #133a73; white-space: nowrap; }
     .od-cat-card__tag {
         border-radius: 999px; background: #f3f4f6; padding: .15rem .5rem;
-        font-size: 0.875rem; font-weight: 700; color: #374151;
+        font-size: 12px; font-weight: 700; color: #374151;
     }
     .od-cat-card__tag--alerta { background: #fef3c7; color: #92400e; }
     .od-cat-card__breve {
-        display: inline-block; margin-right: .35rem; border-radius: 999px; padding: .1rem .5rem;
-        background-color: #fef3c7; color: #92400e; font-size: .75rem; font-weight: 700; vertical-align: 1px;
+        display: inline-block; border-radius: 999px; padding: .1rem .5rem;
+        background-color: #fef3c7; color: #92400e; font-size: 12px; font-weight: 700;
     }
     [data-theme="dark"] .od-home-catalog .od-cat-card__breve,
     [data-theme="dark"] .od-imoveis .od-cat-card__breve { background-color: #3a2e1a; color: #f1d18b; }
@@ -205,13 +220,15 @@
             var textoExpandir = expandir ? expandir.querySelector('span').textContent : '';
             var aberto = false;
             var itens = Array.prototype.slice.call(raiz.querySelectorAll('[data-cat-item]'));
-            var botoes = Array.prototype.slice.call(raiz.querySelectorAll('[data-cat-filtro]'));
+            var botoes = Array.prototype.slice.call(raiz.querySelectorAll('[data-cat-assunto]'));
             var limiteLargo = parseInt(raiz.dataset.catLimite || '0', 10);
             var limiteEstreito = parseInt(raiz.dataset.catLimiteEstreito || raiz.dataset.catLimite || '0', 10);
             // Uma coluna no celular: os 12 cartões que ocupam três linhas no desktop viram uma
             // parede de rolagem. O corte muda com a largura, não com o conteúdo.
             var estreito = window.matchMedia('(max-width: 640px)');
-            var pessoa = '';
+            var assunto = '';
+            var rotulos = {};
+            botoes.forEach(function (b) { rotulos[b.dataset.catAssunto] = b.childNodes[0].textContent.trim(); });
 
             function limiteAtual() { return estreito.matches ? limiteEstreito : limiteLargo; }
 
@@ -226,14 +243,14 @@
                 // aparece — cortar aí esconderia justamente o que a pessoa pediu.
                 var limite = limiteAtual();
                 var cortando = limite > 0 && !raiz.hasAttribute('data-cat-expandido')
-                    && termo === '' && pessoa === '';
+                    && termo === '' && assunto === '';
                 var casaram = 0;
                 var visiveis = 0;
 
                 itens.forEach(function (item) {
-                    var casaPessoa = pessoa === '' || item.dataset.pessoa.indexOf(pessoa) !== -1;
+                    var casaAssunto = assunto === '' || (' ' + item.dataset.assunto + ' ').indexOf(' ' + assunto + ' ') !== -1;
                     var casaTermo = termo === '' || semAcento(item.dataset.busca).indexOf(termo) !== -1;
-                    var casa = casaPessoa && casaTermo;
+                    var casa = casaAssunto && casaTermo;
 
                     if (casa) { casaram++; }
 
@@ -244,7 +261,7 @@
 
                 contador.textContent = (cortando ? visiveis + ' de ' + casaram : casaram)
                     + (casaram === 1 ? ' fonte' : ' fontes')
-                    + (pessoa === 'PJ' ? ' que aceitam CNPJ' : pessoa === 'PF' ? ' que aceitam CPF' : ' no catálogo');
+                    + (assunto === '' ? ' no catálogo' : ' em ' + rotulos[assunto]);
                 vazio.hidden = casaram > 0;
 
                 if (expandir) {
@@ -258,7 +275,7 @@
 
             botoes.forEach(function (botao) {
                 botao.addEventListener('click', function () {
-                    pessoa = botao.dataset.catFiltro;
+                    assunto = botao.dataset.catAssunto;
                     botoes.forEach(function (outro) {
                         outro.setAttribute('aria-pressed', outro === botao ? 'true' : 'false');
                     });
@@ -278,9 +295,9 @@
                 function recolherCatalogo() {
                     raiz.removeAttribute('data-cat-expandido');
                     busca.value = '';
-                    pessoa = '';
+                    assunto = '';
                     botoes.forEach(function (botao) {
-                        botao.setAttribute('aria-pressed', botao.dataset.catFiltro === '' ? 'true' : 'false');
+                        botao.setAttribute('aria-pressed', botao.dataset.catAssunto === '' ? 'true' : 'false');
                     });
                     aplicar();
                     raiz.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -301,8 +318,20 @@
             // antes de abrir). Sem estado duplicado: quem manda continua sendo o `aplicar()`.
             raiz.__odCat = {
                 filtrar: function (desejado) {
-                    var alvo = botoes.filter(function (b) { return b.dataset.catFiltro === desejado; })[0];
-                    if (alvo) { alvo.click(); }
+                    // Compatível com quem ainda pede por documento: PF = Pessoas, PJ = Empresas.
+                    desejado = {PF: 'pessoas', PJ: 'empresas'}[desejado] || desejado || '';
+                    var alvo = botoes.filter(function (b) { return b.dataset.catAssunto === desejado; })[0];
+                    if (alvo) {
+                        alvo.click();
+                        // No celular a linha de filtros rola de lado: o assunto pedido precisa aparecer.
+                        // Depois do quadro: o modal abre logo após o filtro, e fechado não tem largura.
+                        var faixa = alvo.parentElement;
+                        requestAnimationFrame(function () {
+                            if (faixa && faixa.scrollWidth > faixa.clientWidth) {
+                                faixa.scrollLeft = alvo.offsetLeft - faixa.offsetLeft - (faixa.clientWidth - alvo.offsetWidth) / 2;
+                            }
+                        });
+                    }
                     busca.value = '';
                     aplicar();
                 },
