@@ -175,4 +175,9 @@ Captcha total: 9 tarefas × US$ 0,006 = US$ 0,054. Emissão R$ 0. Todas pelo `Rp
 | 13h16 | CNPJ da casa | **SUCESSO** depois da decisão de seguir o portal: PDF vigente de 03/11 (2 tarefas, 90 s) |
 | 13h18 | CPF do dono | sem emissão: foto da grade mudou durante a classificação (1 tarefa) |
 | 13h24 | CPF do dono | **SUCESSO** com grade comparada pelo DOM: A0FD-F261-94FD-465C (2 tarefas, 77 s) |
+| 14h08 | CNPJ da casa, provider em produção | sem emissão, sem custo: o giro grátis passou por grades e desistiu em canvas fora do censo nas 3 sessões. Corrigido: giro para na grade |
+| 14h13 | CNPJ da casa, provider em produção | **SUCESSO** (release a9d2ddc6): 1 sessão, 4 rodadas de grade (US$ 0,024), 192 s; certidão vigente 56AC-A0C2-B761-49C4 arquivada |
+
+Depois disso: `RPA_SEFAZ_AL_BASE_URL=http://rpa-cjf:3027` no `.env`, caches e workers refeitos, unit
+`oficialdata-sefaz-al` habilitada no boot. Captcha do dia: 13 rodadas, US$ 0,078.
 

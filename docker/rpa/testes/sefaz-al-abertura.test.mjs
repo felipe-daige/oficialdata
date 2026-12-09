@@ -95,11 +95,32 @@ test('AL success:false com HTTP 200 (como medido na origem) emite, como o própr
 });
 
 test('AL canvas com enunciado fora do censo depois dos giros não paga', async () => {
+  let recargas = 0;
   const driver = { ENUNCIADOS_TRATAVEIS: [{ re: /la[çc]os fechados/i }], estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
-    formaDoDesafio: async () => 'canvas', girarAteTratavel: async () => ({ texto: 'Coloque o cano em falta para o coelho poder atravessar' }),
-    lerRodada: async () => assert.fail('não lê nem paga'), enunciadoDe: async () => '' };
+    formaDoDesafio: async () => 'canvas', recarregarDesafio: async () => { recargas++;return true; },
+    lerRodada: async () => assert.fail('não lê nem paga'), enunciadoDe: async () => 'Arraste o cano para ajudar o coelho a chegar ao outro lado' };
   const r = await resolverCaptchaAl({}, { driver, registrar: async () => {}, classificar: async () => assert.fail('não paga') });
-  assert.equal(r.estado, 'ENUNCIADO_NAO_TRATAVEL');assert.equal(r.tarefas, 0);
+  assert.equal(r.estado, 'ENUNCIADO_NAO_TRATAVEL');assert.equal(r.tarefas, 0);assert.equal(recargas, 8);
+});
+
+test('AL giro que cai na grade para de girar e paga a grade (medido em 09/12: canvas e grade se alternam)', async () => {
+  let recargas = 0;const formas = ['canvas', 'canvas', 'grade'];
+  const driver = { ENUNCIADOS_TRATAVEIS: [{ re: /la[çc]os fechados/i }], estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+    formaDoDesafio: async () => formas[Math.min(recargas, 2)], recarregarDesafio: async () => { recargas++;return true; },
+    enunciadoDe: async () => recargas < 2 ? 'Por favor, arraste a nave espacial até à estrela' : 'Toque nos itens com o mesmo número de rodas que o exemplo',
+    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', assinatura: 'g' }), responderDesafio: async () => ({ estado: 'TOKEN' }) };
+  const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async p => { assert.equal(p.tipo, 'GridTask');return { resposta: [1, 5], custo_usd: '0.006' }; } });
+  assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(recargas, 2);assert.equal(r.tarefas, 1);
+});
+
+test('AL canvas adversário ("número que pertence") também gira', async () => {
+  let recargas = 0;
+  const driver = { ENUNCIADOS_TRATAVEIS: [{ re: /id[êe]nticos/i }], ENUNCIADO_ADVERSARIO: /n[úu]mero que pertence/i, estadoToken: async () => ({ estado: 'pendente' }),
+    armarCaixa: async () => {}, quadroDesafio: () => ({}), formaDoDesafio: async () => 'canvas', recarregarDesafio: async () => { recargas++;return true; },
+    enunciadoDe: async () => recargas === 0 ? 'Clique no número que pertence aos idênticos' : 'Clique nos idênticos',
+    lerRodada: async () => ({ forma: 'canvas', imagem: 'aW1hZ2Vt', assinatura: 'c' }), responderDesafio: async () => ({ estado: 'TOKEN' }) };
+  const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async () => ({ resposta: [{ x: 1, y: 1 }], custo_usd: '0.006' }) });
+  assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(recargas, 1);
 });
 
 test('AL orçamento de tarefas esgotado encerra sem nova sessão', async t => {
@@ -154,20 +175,20 @@ test('AL classificador tolera consulta ilegível no meio da espera sem criar out
 test('AL gira de graça antes de pagar e, após resposta recusada, recarrega e segue no orçamento', async () => {
   const ordem = [];let rodada = 0;
   const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
-    girarAteTratavel: async () => { ordem.push('giro'); }, recarregarDesafio: async () => { ordem.push('recarga');return true; },
+    formaDoDesafio: async () => 'canvas', recarregarDesafio: async () => { ordem.push('recarga');return true; },
     lerRodada: async () => ({ forma: 'canvas', imagem: 'aW1hZ2Vt', assinatura: 'a' + rodada }), enunciadoDe: async () => 'Clique nos laços fechados',
     responderDesafio: async () => ({ estado: ++rodada === 1 ? 'RECUSADO' : 'TOKEN' }) };
   const r = await resolverCaptchaAl({}, { driver, limite: 4, registrar: async () => {},
     classificar: async () => { ordem.push('paga');return { resposta: [{ x: 1, y: 1 }], custo_usd: '0.006' }; } });
   assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(r.tarefas, 2);
-  assert.deepEqual(ordem, ['giro', 'paga', 'recarga', 'giro', 'paga']);
+  assert.deepEqual(ordem, ['paga', 'recarga', 'paga']);
   await assert.rejects(resolverCaptchaAl({}, { driver, limite: 5, registrar: async () => {}, classificar: async () => ({}) }));
 });
 
 test('AL grade lida como animada na troca de rodada é relida; canvas animado segue recusado', async () => {
   let leituras = 0, giros = 0;
   const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
-    formaDoDesafio: async () => 'grade', girarAteTratavel: async () => { giros++; },
+    formaDoDesafio: async () => 'grade', recarregarDesafio: async () => { giros++;return true; },
     lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', assinatura: 'g', animado: ++leituras === 1 }),
     enunciadoDe: async () => 'Toque nos itens com o mesmo número de rodas que o exemplo', responderDesafio: async () => ({ estado: 'TOKEN' }) };
   const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async p => { assert.equal(p.tipo, 'GridTask');return { resposta: [2, 4, 9], custo_usd: '0.006' }; } });
