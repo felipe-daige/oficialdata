@@ -209,6 +209,7 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'cnd-estadual-ce',
         'cnd-estadual-df',
         'cnd-estadual-go',
+        'cnd-estadual-ma',
         'cnd-estadual-ms',
         'cnd-estadual-mt',
         'cnd-estadual-pb',
@@ -433,10 +434,13 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
     // 🔴 O exemplo de `somenteAdmin()` era a `cndt`, que abriu em 10/11/2026. Agora é uma UF da
     // família da CND estadual cujo gate está fechado: a rota existe para admin provar o ato, e o
-    // cliente toma 404. SP era o exemplo até abrir em 08/12/2026; agora é MA.
+    // cliente toma 404. SP era o exemplo até abrir em 08/12/2026, depois MA, que abriu em 09/12: o gate
+    // do MA é fechado aqui mesmo, para o exemplo não depender do que está aberto.
     expect(app(CatalogoApisProprias::class)->porSlug('certidao-inteiro-teor')->somenteAdmin())->toBeFalse()
-        ->and(app(CatalogoApisProprias::class)->porSlug('cndt')->somenteAdmin())->toBeFalse()
-        ->and(app(CatalogoApisProprias::class)->porSlug('cnd-estadual-ma')->somenteAdmin())->toBeTrue();
+        ->and(app(CatalogoApisProprias::class)->porSlug('cndt')->somenteAdmin())->toBeFalse();
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_ma'])));
+    app()->forgetInstance(CatalogoApisProprias::class);
+    expect(app(CatalogoApisProprias::class)->porSlug('cnd-estadual-ma')->somenteAdmin())->toBeTrue();
     expect(app(EspecificacaoPesquisaPreviaBens::class)->integravel())->toBeTrue();
 });
 
