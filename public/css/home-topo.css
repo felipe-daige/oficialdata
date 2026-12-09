@@ -100,3 +100,16 @@
 .home-live .consulta-agora__texto h2 { font-size: 22px; }
 .home-live .consulta-agora__texto p { margin-top: 4px; font-size: 15px; color: var(--muted); }
 .home-live .consulta-agora__campo { flex: 2 1 460px; min-width: 0; }
+
+/* ---------- Como funciona e Para quem ---------- */
+.home-live .como-funciona { padding: 24px 0 72px; }
+.home-live .como-funciona h2 { font-size: clamp(26px, 2.6vw, 34px); letter-spacing: -.02em; }
+.home-live .como-funciona__passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin: 28px 0 0; padding: 0; list-style: none; }
+.home-live .como-funciona__passos li { display: flex; gap: 16px; align-items: flex-start; padding: 22px; background: var(--surface); border-top: 3px solid var(--brand); border-radius: 0 0 16px 16px; }
+.home-live .como-funciona__n { font-size: 28px; font-weight: 800; line-height: 1; color: var(--brand); }
+.home-live .como-funciona__passos h3 { font-size: 18px; }
+.home-live .como-funciona__passos p { margin-top: 4px; font-size: 15px; color: var(--muted); }
+.home-live .para-quem__contador { margin-top: 24px; font-size: 15px; color: var(--muted); }
+.home-live .para-quem__contador a { font-weight: 600; color: var(--brand); text-decoration: none; }
+.home-live .para-quem__contador a:hover { text-decoration: underline; }
+@media (min-width: 1180px) { .home-live .publicos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

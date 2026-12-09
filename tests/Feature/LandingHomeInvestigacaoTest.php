@@ -115,3 +115,28 @@ it('mantém o preço por consulta no catálogo das outras páginas', function ()
 
     expect($xpath->query('//dialog[@id="modal-catalogo"]//*[contains(@class, "od-cat-card__preco")][contains(., "R$")]')->length)->toBeGreaterThan(0);
 });
+
+it('explica em três passos e fala com quatro públicos', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+
+    $passos = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="como-funciona"]//ol/li//h3')));
+    expect($passos)->toBe(['Digite o documento', 'Escolha o que consultar', 'Receba com a origem']);
+
+    expect(homeInvestigacaoTexto($xpath->query('//section[@id="para-quem"]//h2')->item(0)))->toBe('Para quem precisa decidir');
+    $publicos = $xpath->query('//section[@id="para-quem"]//li[@class="publico"]');
+    expect($publicos->length)->toBe(4);
+    $esperado = [
+        ['Advocacia', route('solucoes.vertical', ['vertical' => 'advogados']), 'advogados'],
+        ['Imobiliárias', route('solucoes.vertical', ['vertical' => 'imobiliarias']), 'imoveis'],
+        ['Crédito e cobrança', route('solucoes.ferramenta', ['ferramenta' => 'investigacao']), 'investigacao'],
+        ['Empresas e consultorias', route('solucoes.ferramenta', ['ferramenta' => 'relatorios']), 'empresas'],
+    ];
+    foreach ($esperado as $i => [$titulo, $href, $imagem]) {
+        $li = $publicos->item($i);
+        expect(homeInvestigacaoTexto($xpath->query('.//h3', $li)->item(0)))->toBe($titulo)
+            ->and($xpath->query('.//h3//a', $li)->item(0)->getAttribute('href'))->toBe($href)
+            ->and($xpath->query('.//img', $li)->item(0)->getAttribute('src'))->toContain('/images/landing/home/para-quem/'.$imagem.'-640.webp');
+    }
+    expect($xpath->query('//section[@id="para-quem"]//a[@href="'.route('solucoes.vertical', ['vertical' => 'contadores']).'"][contains(., "Veja a área fiscal")]')->length)->toBe(1)
+        ->and($xpath->query('//a[@data-termo-catalogo]')->length)->toBe(0);
+});
