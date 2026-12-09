@@ -20,6 +20,31 @@
             const io=new IntersectionObserver(([e])=>publicos.toggleAttribute('data-anima',e.isIntersecting));
             io.observe(publicos);controller.signal.addEventListener('abort',()=>io.disconnect(),{once:true});
         }
+        // Perguntas frequentes (09/12/2026): altura animada ao abrir e fechar o <details>, com a
+        // resposta entrando de leve. Movimento reduzido: o abrir nativo, sem animação.
+        if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'animate' in Element.prototype){
+            home.querySelectorAll('.faq details').forEach(item=>{
+                const resumo=item.querySelector('summary'), corpo=item.querySelector('summary + *');
+                if(!resumo||!corpo)return;
+                const animar=(de,para,depois)=>{
+                    item.dataset.animando='1';
+                    const a=item.animate({height:[de+'px',para+'px']},{duration:320,easing:'cubic-bezier(.2,.7,.2,1)'});
+                    a.onfinish=a.oncancel=()=>{delete item.dataset.animando;depois();};
+                };
+                on(resumo,'click',e=>{
+                    e.preventDefault();
+                    if(item.dataset.animando)return;
+                    const de=item.offsetHeight;
+                    if(!item.open){
+                        item.open=true;
+                        animar(de,item.offsetHeight,()=>{});
+                        corpo.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:280,delay:60,easing:'ease-out',fill:'backwards'});
+                    }else{
+                        animar(de,resumo.offsetHeight+(item.offsetHeight-item.clientHeight),()=>{item.open=false;});
+                    }
+                });
+            });
+        }
         // "O que você descobre" (09/12/2026): seletor no estilo stories. Passa sozinho a cada 5 s
         // enquanto a seção está na tela e ninguém tocou numa aba; com movimento reduzido, não gira.
         const descobre=home.querySelector('[data-descobre]');

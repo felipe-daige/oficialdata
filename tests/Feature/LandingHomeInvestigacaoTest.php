@@ -79,7 +79,7 @@ it('mostra as seis categorias como seletor, com duas linhas de etiquetas e um ex
         $exemplo = $xpath->query('.//*[@data-descobre-exemplo]', $painel)->item(0);
         expect(homeInvestigacaoTexto($exemplo))->toContain('Exemplo')
             ->and($xpath->query('.//*[@data-descobre-linha]', $exemplo)->length)->toBe(4)
-            ->and($xpath->query('.//a[@href="#consulta-agora"]', $painel)->length)->toBe(1);
+            ->and($xpath->query('.//button[@data-abrir="modal-catalogo"][@data-cat-abrir-assunto]', $painel)->length)->toBe(1);
     }
 
     $dividas = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//*[@id="cat-dividas"]//ul[contains(@class, "descobre__chips")]/li')));
@@ -211,4 +211,43 @@ it('para o card da categoria abaixo do cabeçalho fixo ao vir do menu', function
     // O menu leva a /#cat-*; sem margem de rolagem o título do card some sob o cabeçalho (72 px).
     $css = file_get_contents(public_path('css/home-topo.css'));
     expect($css)->toMatch('/\.descobre__painel\s*\{[^}]*scroll-margin-top:\s*(8[0-9]|9[0-9]|1[0-9]{2})px/');
+});
+
+it('filtra o catálogo por assunto e os botões do seletor abrem o catálogo já filtrado', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+    $contagens = \App\Support\Landing\AssuntosCatalogo::contagens(\App\Support\Landing\ResumoFontesPublicas::catalogoPublico());
+
+    $modal = $xpath->query('//dialog[@id="modal-catalogo"]')->item(0);
+    $pilulas = $xpath->query('.//button[@data-cat-assunto]', $modal);
+    expect(array_map(fn ($b) => $b->getAttribute('data-cat-assunto'), iterator_to_array($pilulas)))
+        ->toBe(['', 'pessoas', 'empresas', 'imoveis', 'veiculos', 'juridico', 'dividas'])
+        ->and($xpath->query('.//*[@data-cat-filtro]', $modal)->length)->toBe(0);
+    foreach ($pilulas as $pilula) {
+        $assunto = $pilula->getAttribute('data-cat-assunto');
+        if ($assunto !== '') {
+            expect(homeInvestigacaoTexto($xpath->query('.//span', $pilula)->item(0)))->toBe((string) $contagens[$assunto]);
+        }
+    }
+
+    $matricula = $xpath->query('.//a[contains(@class, "od-cat-card")][contains(@href, "fonte=registradores_matricula")]', $modal)->item(0);
+    expect(explode(' ', $matricula->getAttribute('data-assunto')))->toContain('imoveis');
+
+    $mapa = ['cat-pessoas' => 'pessoas', 'cat-empresas' => 'empresas', 'cat-imoveis' => 'imoveis', 'cat-veiculos' => 'veiculos', 'cat-juridico' => 'juridico', 'cat-dividas' => 'dividas'];
+    foreach ($mapa as $painel => $assunto) {
+        $botao = $xpath->query('//*[@id="'.$painel.'"]//button[@data-abrir="modal-catalogo"]')->item(0);
+        expect($botao->getAttribute('data-cat-abrir-assunto'))->toBe($assunto)
+            ->and(homeInvestigacaoTexto($botao))->toContain($contagens[$assunto] === 1 ? 'Ver 1 consulta' : 'Ver as '.$contagens[$assunto].' consultas');
+    }
+});
+
+it('mostra o cartão do catálogo no padrão da plataforma', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $card = $xpath->query('//dialog[@id="modal-catalogo"]//a[contains(@class, "od-cat-card")][contains(@href, "fonte=registradores_matricula")]')->item(0);
+
+    expect($xpath->query('.//*[contains(@class, "od-cat-card__marca")]', $card)->length)->toBe(1)
+        ->and(homeInvestigacaoTexto($xpath->query('.//*[contains(@class, "od-cat-card__categoria")]', $card)->item(0)))->toBe('Registro de imóveis')
+        ->and($xpath->query('.//h3[contains(@class, "od-cat-card__nome")]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//p[contains(@class, "od-cat-card__desc")]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[contains(@class, "od-cat-card__docs")]', $card)->length)->toBe(1);
 });

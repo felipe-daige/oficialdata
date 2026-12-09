@@ -571,7 +571,7 @@
 .home-live .od-cat-modal .od-cat-card:focus-visible { outline: 2px solid var(--tinta-info); outline-offset: 2px; }
 @media (max-width: 620px) {
  .home-live .od-cat-modal .od-cat-tools { padding: 12px; }
- .home-live .od-cat-modal .od-cat-filtros { width: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
- .home-live .od-cat-modal .od-cat-filtros button { padding: .4rem .35rem; gap: 4px; }
+ .home-live .od-cat-modal .od-cat-filtros { width: 100%; display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 5px; }
+ .home-live .od-cat-modal .od-cat-filtros button { flex: none; padding: .4rem .6rem; gap: 4px; white-space: nowrap; }
  .home-live .od-cat-modal .od-cat-filtros button span { padding-inline: .3rem; }
 }

@@ -85,6 +85,7 @@
             ]],
         ],
     ];
+    $contagensAssunto = \App\Support\Landing\AssuntosCatalogo::contagens($homeAoVivo['grupos']->collapse());
     $assuntos = collect($assuntos)
         ->map(fn ($a) => $a + ['itens' => array_values(array_merge(array_intersect_key($a['exemplos'] ?? [], $porChave), $a['destaques'] ?? []))])
         ->filter(fn ($a) => $a['itens'] !== [])
@@ -124,7 +125,9 @@
                         @endforeach
                     </ul>
                     <div class="descobre__acoes">
-                        <a class="btn descobre__cta" href="#consulta-agora">Consultar {{ $assunto['alvo'] }} <span aria-hidden="true">→</span></a>
+                        @php($chaveAssunto = substr($assunto['id'], 4))
+                        @php($totalAssunto = $contagensAssunto[$chaveAssunto] ?? 0)
+                        <button type="button" class="btn descobre__cta" data-abrir="modal-catalogo" data-cat-abrir-assunto="{{ $chaveAssunto }}" aria-haspopup="dialog">{{ $totalAssunto === 1 ? 'Ver 1 consulta' : 'Ver as '.$totalAssunto.' consultas' }} <span aria-hidden="true">→</span></button>
                         @isset($assunto['link'])
                             <a class="descobre__link" href="{{ route($assunto['link'][1], $assunto['link'][2]) }}">{{ $assunto['link'][0] }}</a>
                         @endisset
