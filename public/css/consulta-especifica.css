@@ -16,10 +16,17 @@
 .ce-servico .ce-beta { display:inline-block; vertical-align:middle; margin-left:6px; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; line-height:20px; color:var(--ui-tint-action-text); background-color:var(--ui-tint-action-bg); border:1px solid var(--ui-tint-action-border); }
 /* Atalho do imóvel (09/12/2026): outras consultas em links, agrupados; somem quando um rádio é escolhido. */
 .ce-grupo-titulo { margin:20px 0 4px; font-size:14px; font-weight:600; color:var(--ui-text-soft); }
-.ce-atalho { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--ui-border); border-radius:10px; padding:14px 16px; margin:8px 0; color:var(--ui-text); text-decoration:none; min-height:44px; }
+.ce-atalho { display:flex; align-items:center; gap:14px; border:1px solid var(--ui-border); border-radius:10px; padding:14px 16px; margin:8px 0; color:var(--ui-text); text-decoration:none; min-height:44px; }
 .ce-atalho:hover { border-color:var(--ui-action); background:var(--ui-tint-action-bg); }
 .ce-atalho span span { display:block; margin-top:4px; }
+.ce-atalho-texto { flex:1; min-width:0; }
 .ce-atalho-seta { flex-shrink:0; font-size:18px; color:var(--ui-action); }
+/* Ícone de cada item (09/12/2026): placa na cor de ação do tema; menor na grade compacta, depois da escolha. */
+.ce-icone { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:10px; color:var(--ui-action); background:var(--ui-tint-action-bg); }
+.ce-servico { align-items:flex-start; }
+.ce-servico input { margin-top:10px; }
+.ce-modal .ce-servicos:has(input:checked) .ce-icone { width:32px; height:32px; }
+.ce-modal .ce-servicos:has(input:checked) .ce-servico input { margin-top:0; }
 .ce-modal .ce-servicos:has(input:checked) .ce-outros { display:none; }
 .ce-grade { display:grid; grid-template-columns:1fr 2fr; gap:0 12px; }
 .ce-largura { grid-column:1/-1; }

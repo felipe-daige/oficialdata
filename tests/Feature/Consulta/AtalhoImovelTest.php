@@ -40,6 +40,10 @@ it('o atalho do imóvel oferece as telas do registro, a pesquisa prévia e a pre
         ->toContain(e('/app/consultas?fluxo=alvos&alvo=cliente%3A7&fonte=avcb_imovel'))
         ->toContain('Encontrar imóveis de uma pessoa')->toContain('Registrar um título')->toContain('data-ce-sair')
         ->not->toContain('—');
+
+    // Um ícone por item (Felipe, 09/12/2026): rádios da matrícula e cada link, decorativo para leitor de tela.
+    $itens = substr_count($html, 'class="ce-servico"') + substr_count($html, 'class="ce-atalho"');
+    expect(substr_count($html, 'class="ce-icone" aria-hidden="true"'))->toBe($itens)->and($itens)->toBeGreaterThan(10);
 });
 
 it('produto fechado para a conta não aparece no atalho', function () {
