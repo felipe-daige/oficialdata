@@ -88,9 +88,7 @@
     </div>
     <div class="a-doc-detalhe" data-doc-detalhe></div>
     </div>
-    <dialog data-form-painel class="pedido-painel" aria-labelledby="pedido-titulo">
-        <header><button type="button" autofocus>Voltar às certidões</button><h2 id="pedido-titulo"></h2></header>
-    </dialog>
+    @include('ficha.partials.gaveta', ['fechar' => 'Fechar e voltar às certidões'])
 @endsection
 @push('scripts')
     <script src="{{ MarcaFicha::url('js/ficha-painel.js') }}?v={{ filemtime(public_path('js/ficha-painel.js')) }}" defer></script>

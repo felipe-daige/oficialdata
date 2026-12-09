@@ -12,10 +12,13 @@
             </nav>
             @endunless
 
+            {{-- Na gaveta o topo já diz o nome e para que serve: o formulário começa nos campos. --}}
+            @unless ($painel)
             <section class="a-bloco">
                 <h2>{{ $doc['nome'] }}</h2>
                 <p>{{ $doc['descricao'] }}</p>
             </section>
+            @endunless
 
             @if ($certidao)
                 <section class="a-bloco" id="ficha-certidao" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}" data-catalogo="{{ json_encode($catalogo) }}">
