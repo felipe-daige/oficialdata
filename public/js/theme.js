@@ -35,6 +35,15 @@
         });
     }
 
+    // `[data-tema-escuro]` (resources/css/dark-theme.css): atributo de presença só no escuro, que
+    // deixa o tema claro descartar de graça as regras de `[style*=]`. Espelha toda troca de
+    // `data-theme`, venha deste arquivo ou de quem mais a fizer.
+    function espelharEscuro() {
+        root.toggleAttribute('data-tema-escuro', root.dataset.theme === 'dark');
+    }
+    espelharEscuro();
+    new MutationObserver(espelharEscuro).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
     function applyTheme(theme, persist, announce) {
         const previous = root.dataset.theme;
         root.dataset.theme = theme;

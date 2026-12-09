@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-28
+atualizado: 2026-12-09
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -420,6 +420,13 @@ nem preto puro.
   `.auth-control` e tokens `--od-*`). O tema escuro remapeia esse vocabulário; não se cria uma
   árvore paralela de views ou classes por página.
 - PDFs e relatórios de impressão permanecem claros: são documentos, não superfícies da aplicação.
+- 🔴 **Regra de cor inline (`[style*=...]`) começa por `[data-tema-escuro]`, nunca por
+  `[data-theme="dark"]` (09/12/2026).** O navegador testa cada `[style*=]` em todo elemento; o atributo
+  de presença, que só existe no escuro, deixa o tema claro descartá-las pelo filtro de ancestrais.
+  Na etapa de fontes da consulta, o recálculo de estilo caiu de 1,3–1,8 s para 0,3–0,9 s e, com o
+  observador da pílula de rolagem restrito aos modais, a carga em CPU 4× mais lenta de 10–18 s para
+  ~6 s; claro e escuro, 1440 e 390 px, saíram idênticos pixel a pixel. `theme-head` e `theme.js`
+  ligam o atributo (o `theme.js` espelha qualquer troca de `data-theme`).
 
 ## Assinatura canônica da marca
 

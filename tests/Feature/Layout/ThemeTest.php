@@ -125,3 +125,22 @@ it('centraliza a paleta escura em tokens sem alterar os tokens claros', function
         ->toContain('.apexcharts-tooltip')
         ->toContain('.od-tool .od-tool__card');
 });
+
+/**
+ * 09/12/2026: regra que casa substring de `style=` roda em todo elemento. Começando por
+ * `[data-tema-escuro]` (presença só no escuro), o tema claro a descarta pelo filtro de ancestrais;
+ * com `[data-theme="dark"]` ela custava ~1 s de recálculo de estilo na etapa de fontes da consulta.
+ */
+it('mantém as regras de cor inline atrás do atributo que só existe no escuro', function () {
+    $css = file_get_contents(resource_path('css/dark-theme.css'));
+    $head = file_get_contents(resource_path('views/partials/theme-head.blade.php'));
+    $script = file_get_contents(public_path('js/theme.js'));
+
+    $lentas = collect(preg_split('/\R/', $css))
+        ->filter(fn (string $linha) => str_contains($linha, '[data-theme="dark"]') && str_contains($linha, '[style*='));
+
+    expect($lentas->values()->all())->toBe([])
+        ->and(substr_count($css, '[data-tema-escuro]'))->toBeGreaterThan(30)
+        ->and($head)->toContain("root.setAttribute('data-tema-escuro', '')")
+        ->and($script)->toContain("toggleAttribute('data-tema-escuro'");
+});

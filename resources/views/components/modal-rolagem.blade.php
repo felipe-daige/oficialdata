@@ -139,11 +139,20 @@
 
             // Abertura de modal = troca de classe/estilo/`hidden` (Blade) ou nó novo (modal em JS).
             // Mudança dentro da própria âncora é ignorada, senão o observador acorda a si mesmo.
+            // 🔴 Só acorda quando a mudança toca um corpo de modal: no próprio corpo, dentro dele, num
+            // ancestral (o modal que abre) ou num nó novo que traz um (09/12/2026). Antes, qualquer
+            // troca de classe na página agendava a varredura, e cada varredura força layout: na etapa
+            // de fontes da consulta (330 cards marcados por JS) eram ~0,6 s de tela travada na carga.
+            const tocaCorpo = function (no) {
+                return !!(no && no.nodeType === 1
+                    && (no.closest('[data-mp-corpo]') || no.querySelector('[data-mp-corpo]')));
+            };
             const ligar = function () {
                 new MutationObserver(function (mudancas) {
                     for (const m of mudancas) {
                         const alvo = m.target.nodeType === 1 ? m.target : m.target.parentElement;
                         if (alvo && alvo.closest && alvo.closest('.mp-rolar-ancora')) continue;
+                        if (!tocaCorpo(alvo) && !Array.from(m.addedNodes).some(tocaCorpo)) continue;
                         varrer();
                         return;
                     }

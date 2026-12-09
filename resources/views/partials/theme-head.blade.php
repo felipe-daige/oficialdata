@@ -17,6 +17,8 @@
         } catch (_) {}
         theme = theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         root.dataset.theme = theme;
+        // Presença só no escuro: ver `[data-tema-escuro]` em resources/css/dark-theme.css.
+        if (theme === 'dark') root.setAttribute('data-tema-escuro', ''); else root.removeAttribute('data-tema-escuro');
         root.dataset.themePreference = saved || 'system';
         root.style.colorScheme = theme;
     })();
