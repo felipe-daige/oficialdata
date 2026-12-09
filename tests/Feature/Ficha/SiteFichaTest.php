@@ -57,12 +57,16 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
         ->assertSee('Conta profissional, em breve');
 });
 
-it('documentos avulsos abrem, com um nome só no menu, no caminho, no título e na aba', function () {
+it('consultas avulsas: um nome só no menu, no título e no caminho, em 3 grupos, sem preço', function () {
+    config(['app.ficha_compra' => true]);
     $r = $this->get(FICHA_HOST.'/certidoes')->assertOk()
-        ->assertSee('Certidão de inteiro teor')->assertSee('Quem foi dono antes')
-        ->assertSee('<h1>Documentos avulsos</h1>', false)->assertSee('<title>Documentos avulsos | Ficha do Imóvel</title>', false)
-        ->assertSee('/ Documentos avulsos</p>', false);
-    expect($r->getContent())->not->toContain('Certidões avulsas')->not->toContain('Certidões do imóvel');
+        ->assertSee('<h1>Consultas avulsas</h1>', false)->assertSee('<title>Consultas avulsas | Ficha do Imóvel</title>', false)
+        ->assertSee('/ Consultas avulsas</p>', false)
+        ->assertSeeTextInOrder(['Matrícula e certidões', 'Pesquisas de imóveis', 'Registro, monitor e IPTU']);
+    foreach (DocumentosFicha::todos() as $d) {
+        $r->assertSee('href="'.FICHA_HOST.'/documentos/'.$d['slug'].'"', false);
+    }
+    expect($r->getContent())->not->toContain('R$')->not->toContain('—')->not->toContain('Documentos avulsos');
 });
 
 it('produto que o motor ainda não entrega aparece como em breve', function () {
@@ -229,25 +233,6 @@ it('toda página tem o botão de tema, inclusive as telas de conta', function ()
         $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
         expect(substr_count($html, '<button class="fi-tema"'))->toBe($botoes)->and($html)->toContain("localStorage.setItem('oficialdata-theme'");
     }
-});
-
-it('documentos avulsos: os à venda com Pedir e os outros em breve, sem botão e sem travessão', function () {
-    config(['app.ficha_compra' => true]);
-    $r = $this->get(FICHA_HOST.'/certidoes')->assertOk()
-        ->assertSee('href="'.FICHA_HOST.'/documentos/matricula/pedir"', false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/inteiro-teor/pedir"', false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-previa/pedir"', false)
-        ->assertSeeInOrder(['Matrícula do imóvel', 'R$ 29,90 + cartório', 'Certidão de inteiro teor', 'R$ 39,90 + cartório'], false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-onus/pedir"', false)->assertSee('href="'.FICHA_HOST.'/documentos/outras-certidoes/pedir"', false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/quem-foi-dono/pedir"', false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-qualificada/pedir"', false)
-        // A certidão de IPTU é da prefeitura: preço fechado, sem "+ cartório".
-        ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-iptu/pedir"', false)
-        ->assertSeeInOrder(['Certidão de IPTU', 'R$ 7,90</span>'], false)->assertDontSee('R$ 7,90 + cartório');
-    expect($r->getContent())->not->toContain('—');
-
-    config(['app.ficha_compra' => false]);
-    $this->get(FICHA_HOST.'/certidoes')->assertOk()->assertSee('Matrícula do imóvel')->assertDontSee('/documentos/matricula/pedir', false);
 });
 
 it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve não existe', function () {

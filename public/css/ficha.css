@@ -719,3 +719,17 @@ a.fi-catalogo__item:focus-visible { outline: 2px solid var(--fi-foco); outline-o
 .fi-mapa__amostra { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--fi-pauta); }
 .fi-mapa__nota { margin: 0; color: var(--fi-tinta-suave); font-size: .875rem; }
 @media (max-width: 380px) { .fi-mapa__grade { grid-template-columns: repeat(6, 34px); grid-template-rows: repeat(9, 34px); } }
+
+/* Catálogo das consultas avulsas em 3 grupos (início e /certidoes), sem preço. */
+.fi-catalogo { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.25rem; align-items: start; }
+.fi-catalogo__grupo { padding: 1.35rem 1.35rem .5rem; background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-radius: 16px; }
+.fi-catalogo__titulo { display: flex; align-items: center; gap: .65rem; margin: 0 0 .5rem; color: var(--fi-titulo); font-size: 1.125rem; }
+.fi-catalogo__titulo span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--fi-faixa); }
+.fi-catalogo__titulo svg { width: 18px; height: 18px; }
+.fi-catalogo ul { list-style: none; margin: 0; padding: 0; }
+.fi-catalogo li a { display: grid; grid-template-columns: 1fr auto; gap: .15rem .75rem; align-items: center; padding: .8rem 0; border-top: 1px solid var(--fi-pauta); color: inherit; text-decoration: none; }
+.fi-catalogo li a strong { grid-column: 1; }
+.fi-catalogo li a span { grid-column: 1; color: var(--fi-tinta-suave); font-size: .9375rem; line-height: 1.4; }
+.fi-catalogo li a svg { grid-column: 2; grid-row: 1 / span 2; width: 18px; height: 18px; color: var(--fi-titulo); transition: transform .2s ease; }
+.fi-catalogo li a:hover strong { color: var(--fi-titulo); text-decoration: underline; text-underline-offset: 4px; }
+.fi-catalogo li a:hover svg { transform: translateX(3px); }

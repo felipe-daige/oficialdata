@@ -109,7 +109,7 @@ class SiteFichaController extends Controller
     public function certidoes(): View
     {
         return view('ficha.certidoes', [
-            'titulo' => 'Documentos avulsos | '.MarcaFicha::NOME,
+            'titulo' => 'Consultas avulsas | '.MarcaFicha::NOME,
             'descricao' => 'Matrícula, certidão de inteiro teor e pesquisa prévia de imóveis, pedidas pela internet.',
             'canonical' => MarcaFicha::url('/certidoes'),
             'documentos' => \App\Support\Ficha\DocumentosFicha::todos(),

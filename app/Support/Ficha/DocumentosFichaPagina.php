@@ -25,7 +25,7 @@ final class DocumentosFichaPagina
     private const ESCRITURA = 'Para a escritura, o tabelião costuma aceitar certidão emitida há até 30 dias.';
 
     /**
-     * @return array{grupo: string, entrega: string, recebe: list<string>, exemplo: list<array{0: string, 1: string}>, usos: list<string>, precisa: list<string>, fonte: string, validade: ?string, ficha: ?string, traz: ?string}
+     * @return array{grupo: string, curto: string, entrega: string, recebe: list<string>, exemplo: list<array{0: string, 1: string}>, usos: list<string>, precisa: list<string>, fonte: string, validade: ?string, ficha: ?string, traz: ?string}
      */
     public static function de(string $slug): array
     {
@@ -40,6 +40,7 @@ final class DocumentosFichaPagina
     {
         return [
             'matricula' => [
+                'curto' => 'O conteúdo da matrícula, para ler.',
                 'entrega' => 'A matrícula em PDF',
                 'recebe' => ['O texto completo da matrícula', 'Sem fé pública: serve para ler, não para a escritura'],
                 'exemplo' => [['Matrícula', '48.213, 4º RI de São Paulo'], ['Dono atual', 'José Exemplo da Silva'], ['Último ato', 'Hipoteca cancelada em 2023'], ['Páginas', '4']],
@@ -47,6 +48,7 @@ final class DocumentosFichaPagina
                 'precisa' => self::MATRICULA, 'ficha' => 'posso-comprar', 'traz' => 'a matrícula explicada e a situação do vendedor.',
             ],
             'inteiro-teor' => [
+                'curto' => 'A matrícula com fé pública, a que a escritura pede.',
                 'entrega' => 'A certidão em PDF',
                 'recebe' => ['Com fé pública', 'Aceita pelo tabelião na escritura'],
                 'exemplo' => [['Certidão', 'Inteiro teor'], ['Matrícula', '48.213, 4º RI de São Paulo'], ['Emitida em', '09/12/2026'], ['Assinatura', 'Digital, do cartório']],
@@ -54,6 +56,7 @@ final class DocumentosFichaPagina
                 'precisa' => self::MATRICULA, 'validade' => self::ESCRITURA, 'ficha' => 'kit-da-escritura', 'traz' => 'o inteiro teor e as certidões do vendedor.',
             ],
             'certidao-onus' => [
+                'curto' => 'Penhora, hipoteca ou outra garantia registrada.',
                 'entrega' => 'A certidão em PDF',
                 'recebe' => ['Com fé pública', 'Penhora, hipoteca e outras garantias'],
                 'exemplo' => [['Penhora', 'Nada consta'], ['Hipoteca', 'Cancelada em 2023'], ['Alienação fiduciária', 'Nada consta']],
@@ -61,6 +64,7 @@ final class DocumentosFichaPagina
                 'precisa' => self::MATRICULA, 'validade' => self::ESCRITURA, 'ficha' => 'posso-comprar', 'traz' => 'os ônus da matrícula explicados e a situação do vendedor.',
             ],
             'certidao-propriedade' => [
+                'curto' => 'Se a pessoa tem imóvel registrado no cartório.',
                 'entrega' => 'A certidão em PDF',
                 'recebe' => ['Com fé pública', 'A resposta do cartório escolhido'],
                 'exemplo' => [['Pessoa', 'CPF ***.482.117-**'], ['Cartório', '2º RI de Campinas'], ['Resultado', 'Consta 1 imóvel']],
@@ -68,6 +72,7 @@ final class DocumentosFichaPagina
                 'precisa' => ['Nome e CPF ou CNPJ da pessoa', 'O cartório que vai responder'],
             ],
             'outras-certidoes' => [
+                'curto' => 'Vintenária, pacto antenupcial, convenção e outras.',
                 'entrega' => 'A certidão escolhida, em PDF',
                 'recebe' => ['Com fé pública', 'O tipo que você escolher'],
                 'exemplo' => [['Tipo', 'Vintenária'], ['Matrícula', '17.902, 1º RI de Belo Horizonte'], ['Período', 'Os últimos 20 anos de registros']],
@@ -75,6 +80,7 @@ final class DocumentosFichaPagina
                 'precisa' => ['O tipo de certidão', 'O número da matrícula ou os dados que o tipo pede'],
             ],
             'pesquisa-previa' => [
+                'curto' => 'Em quais cartórios de um estado o CPF ou CNPJ aparece.',
                 'entrega' => 'A lista de cartórios',
                 'recebe' => ['Os cartórios onde a pessoa aparece', 'Indício, não prova de propriedade'],
                 'exemplo' => [['2º RI de Campinas', '1 indício'], ['1º RI de Santos', '2 indícios'], ['Demais cartórios de SP', 'Nada encontrado']],
@@ -82,6 +88,7 @@ final class DocumentosFichaPagina
                 'precisa' => self::PESSOA, 'ficha' => 'imoveis-da-pessoa', 'traz' => 'a busca nos cartórios e nos cadastros de bens da União.',
             ],
             'pesquisa-nacional' => [
+                'curto' => 'A mesma busca em vários estados, num pedido.',
                 'entrega' => 'A lista de cartórios por estado',
                 'recebe' => ['Vários estados num pedido', 'Indício, não prova de propriedade'],
                 'exemplo' => [['São Paulo', '3 indícios'], ['Minas Gerais', '1 indício'], ['Rio de Janeiro e Paraná', 'Nada encontrado']],
@@ -89,6 +96,7 @@ final class DocumentosFichaPagina
                 'precisa' => ['O CPF ou CNPJ da pessoa', 'Os estados da busca'], 'ficha' => 'imoveis-da-pessoa', 'traz' => 'a busca nos cartórios e nos cadastros de bens da União.',
             ],
             'pesquisa-qualificada' => [
+                'curto' => 'Confirma os imóveis da pessoa nos cartórios escolhidos.',
                 'entrega' => 'A resposta de cada cartório',
                 'recebe' => ['Os imóveis registrados em nome da pessoa', 'Nos cartórios que você escolher'],
                 'exemplo' => [['2º RI de Campinas', 'Matrícula 102.330'], ['1º RI de Santos', 'Matrículas 8.411 e 8.412']],
@@ -96,6 +104,7 @@ final class DocumentosFichaPagina
                 'precisa' => ['O CPF ou CNPJ da pessoa', 'Os cartórios que vão responder'],
             ],
             'quem-foi-dono' => [
+                'curto' => 'Os donos do imóvel ao longo dos anos.',
                 'entrega' => 'A lista de donos em PDF',
                 'recebe' => ['Os donos ao longo dos anos', 'O valor do cartório antes de pagar'],
                 'exemplo' => [['2023', 'José Exemplo da Silva'], ['2016', 'Maria Exemplo'], ['2004', 'Construtora Exemplo']],
@@ -103,6 +112,7 @@ final class DocumentosFichaPagina
                 'precisa' => self::MATRICULA, 'ficha' => 'posso-comprar', 'traz' => 'os processos dos donos anteriores recentes.',
             ],
             'protocolo-eletronico' => [
+                'curto' => 'Envia a escritura ao cartório e acompanha até o registro.',
                 'entrega' => 'O protocolo e o acompanhamento',
                 'recebe' => ['O número da prenotação', 'Aviso de registro ou de exigência'],
                 'exemplo' => [['Prenotação', 'Nº 512.330'], ['Situação', 'Em análise no cartório'], ['Próximo aviso', 'Registro ou exigência']],
@@ -110,6 +120,7 @@ final class DocumentosFichaPagina
                 'precisa' => ['A escritura ou o contrato em PDF', 'O cartório do imóvel'],
             ],
             'monitor-registral' => [
+                'curto' => 'Avisa por 30 dias se a matrícula mudar.',
                 'entrega' => 'Aviso por e-mail',
                 'recebe' => ['30 dias de acompanhamento', 'Aviso se a matrícula mudar'],
                 'exemplo' => [['Matrícula', '48.213, 4º RI de São Paulo'], ['Acompanhando até', '08/01/2027'], ['Alterações', 'Nenhuma até agora']],
@@ -117,6 +128,7 @@ final class DocumentosFichaPagina
                 'precisa' => self::MATRICULA, 'ficha' => 'vigia-ate-a-escritura', 'traz' => 'a matrícula e o vendedor acompanhados até a escritura.',
             ],
             'certidao-iptu' => [
+                'curto' => 'IPTU em atraso, nas cidades atendidas.',
                 'entrega' => 'A certidão da prefeitura em PDF',
                 'recebe' => ['A situação do IPTU', 'Sem taxa de cartório'],
                 'exemplo' => [['Inscrição', '012.345.678-9'], ['Situação', 'Sem débito'], ['Emitida por', 'Prefeitura de Sorocaba']],

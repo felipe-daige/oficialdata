@@ -4,4 +4,4 @@
 @if (config('app.ficha_compra'))
     <a href="{{ MarcaFicha::url('/planos') }}">Planos</a>
 @endif
-<a href="{{ MarcaFicha::url('/certidoes') }}">Documentos avulsos</a>
+<a href="{{ MarcaFicha::url('/certidoes') }}">Consultas avulsas</a>
