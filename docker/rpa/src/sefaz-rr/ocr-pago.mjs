@@ -17,7 +17,7 @@ export function criarOcrPagoRr({ chave, autorizado = false, fetchImpl = fetch,
     await registrar('OCR_PAGO_RESERVADA', { imagem_sha256: sha, max_tarefas: 1, fornecedor: '2captcha' });
     let criada, r;
     try {
-      criada = await api('createTask', { task: { type: 'ImageToTextTask', body: imagem.toString('base64'), case: false, minLength: 3, maxLength: 10 } });
+      criada = await api('createTask', { task: { type: 'ImageToTextTask', body: imagem.toString('base64'), case: false, numeric: 2, minLength: 3, maxLength: 10 } });
       await registrar('OCR_PAGO_CRIADA', { task_id: criada.taskId ?? null, erro: criada.errorCode ?? null });
       if (!criada.taskId || criada.errorId) throw Error('OCR_PAGO_RR_CRIACAO_RECUSADA');
       const fim = agora() + 90000;
@@ -29,7 +29,10 @@ export function criarOcrPagoRr({ chave, autorizado = false, fetchImpl = fetch,
       await registrar('OCR_PAGO_INDETERMINADA', { task_id: criada?.taskId ?? null, custo_usd: null });throw Error('OCR_PAGO_RR_SEM_REPETICAO');
     }
     const custo = typeof r?.cost === 'string' && /^\d+(?:\.\d+)?$/.test(r.cost) ? r.cost : null;
-    const texto = r?.status === 'ready' && !r.errorId && typeof r.solution?.text === 'string' ? r.solution.text.trim().toLowerCase() : '';
+    // O captcha do RR é só letras minúsculas: pedimos `numeric: 2` (só letras) e, se ainda vier dígito,
+    // desfazemos as trocas medidas (09/12/2026: "tail" lido como "tai1").
+    const bruto = r?.status === 'ready' && !r.errorId && typeof r.solution?.text === 'string' ? r.solution.text.trim().toLowerCase() : '';
+    const texto = bruto.replace(/1/g, 'l').replace(/0/g, 'o');
     const resultado = { estado: /^[a-z]{3,10}$/.test(texto) ? 'LEITURA_AUTOMATICA' : 'OCR_SEM_CONSENSO', texto,
       imagem_sha256: sha, motor: '2CAPTCHA_IMAGE_TO_TEXT', duracao_ms: agora() - inicio, task_id: criada.taskId,
       custo_usd: custo, custo_externo_reais: null };

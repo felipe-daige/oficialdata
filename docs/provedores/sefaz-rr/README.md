@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, sefaz-rr, cnd-estadual, descoberta]
 ---
 
-# SEFAZ-RR — job completo comprovado no alvo próprio
+# SEFAZ-RR — aberta em 09/12/2026: emissão autônoma com OCR pago e teto mensal
 
 Estado vigente: [prova integral de 04/11,21h48](#job-corrigido-integral--04112026-21h48-brt).
 Protocolo19 emitiu e entregou PDF original pela API sem intervenção manual, com uma tarefa2Captcha.
@@ -312,3 +312,17 @@ Evidências desta prova e da descobertaSE: `assets-privados/sefaz-rr-pago-se-202
 138artefatos, manifestoSHA256`005045185544cb5a73c70738c2a963f3ec74b0e2c74fedaa5c1287f8d8455c79`.
 Pacotes anteriores intactos; capturas cifradas, arquivoAPI e custo efetivo preservados, sem
 credenciais temporárias/valores de chaves em claro. Próxima frente: [SE](../sefaz-se/README.md).
+
+## 09/12/2026 — autonomia e abertura
+
+Teste real no CNPJ da casa com o OCR pago (`ocr-pago.mjs`, ImageToText do 2Captcha) ligado num script:
+negativa nova em 15 s, US$ 0,0055. Modo autônomo em seguida: o portal preencheu a razão social sozinho;
+1ª leitura "tai1" para a imagem "tail" (regra só aceita letras), corrigida pedindo `numeric: 2` e trocando
+1→l e 0→o; depois 2 emissões novas em 15 s cada.
+
+- `certidao.mjs`: modo autônomo (`RPA_SEFAZ_RR_AUTONOMO=1`): autorização por pedido (1 emissão, 1 OCR pago)
+  com teto mensal `RPA_SEFAZ_RR_TETO_USD_MES` (padrão US$ 3) no livro `/estado/sefaz-rr-api/autonomo-livro.jsonl`
+  (reserva US$ 0,01); OCR pago de uso único criado por pedido.
+- Trava do piloto removida (`medicao`, `entrega`, `navegacao`, provider, fonte): qualquer CNPJ válido.
+  A razão social do alvo vai no pedido (`nome`) e só é digitada se o portal não preencher.
+- Unit nova `infra/oficialdata-sefaz-rr.service.in` (porta 3025 no nó CJF), chave em `/etc/oficialdata-sefaz-rr.env`.

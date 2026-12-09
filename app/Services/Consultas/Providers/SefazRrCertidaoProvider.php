@@ -20,21 +20,28 @@ class SefazRrCertidaoProvider implements ConsultaProvider
         return 'sefaz_rr_certidao';
     }
 
+    /** CNPJ numérico com DV válido. Até 09/12/2026 só o CNPJ da casa (piloto). */
+    public static function documentoAceito(string $doc): bool
+    {
+        return preg_match('/^\d{14}$/', $doc) === 1 && Documento::valido($doc);
+    }
+
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $doc = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
         $owner = (string) ($params['responsavel_api_id'] ?? '');
-        if ($doc !== '63112970000107' || ! Str::isUuid($params['pedido_id'] ?? '') || ! preg_match('/^[1-9]\d{0,15}$/', $owner)) {
+        if (! self::documentoAceito($doc) || ! Str::isUuid($params['pedido_id'] ?? '') || ! preg_match('/^[1-9]\d{0,15}$/', $owner)) {
             return $this->falha('fatal', 'RR exige alvo próprio medido e intenção vinculada ao responsável.');
         }
 
-        return $this->conferirEntrega(app(RpaClient::class)->sefazRrCertidao($doc, $params['pedido_id'], $owner), $doc, (int) $owner);
+        return $this->conferirEntrega(app(RpaClient::class)->sefazRrCertidao($doc, $params['pedido_id'], $owner, false,
+            isset($params['razao_social']) ? (string) $params['razao_social'] : null), $doc, (int) $owner);
     }
 
     public function conferirEntrega(array $r, string $doc, int $owner): RespostaProvider
     {
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
-        if ($owner < 1 || $doc !== '63112970000107' || ($r['estado'] ?? '') !== 'SUCESSO'
+        if ($owner < 1 || ! self::documentoAceito($doc) || ($r['estado'] ?? '') !== 'SUCESSO'
             || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-') || strlen($pdf) > 5 * 1024 * 1024
             || ! hash_equals((string) ($r['sha256'] ?? ''), hash('sha256', $pdf))) {
             return $this->falha('retry', 'RR não entregou original conferível. Confira a intenção anterior; não reenviamos nem usamos revenda.');

@@ -869,14 +869,16 @@ class RpaClient
     }
 
     /** RR: entrega de original existente, intenção/dono; sem configuração não envia. */
-    public function sefazRrCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    public function sefazRrCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false, ?string $nome = null): array
     {
         if (trim((string) config('rpa.sefaz_rr.base_url', '')) === '') {
             return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço RR não está configurado; nenhum pedido enviado.');
         }
 
         return $this->chamar('post', '/sefaz-rr/'.($recuperar ? 'recuperar' : 'certidao'),
-            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            // `nome`: razão social do alvo, usada só se o portal não preencher sozinho (09/12/2026).
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel]
+                + ($recuperar || trim((string) $nome) === '' ? [] : ['nome' => mb_substr(trim((string) $nome), 0, 150)]),
             (int) config('rpa.sefaz_rr.timeout', 150));
     }
 

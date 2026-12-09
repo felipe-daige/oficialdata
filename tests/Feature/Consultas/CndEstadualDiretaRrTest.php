@@ -70,3 +70,19 @@ it('RR prontidão do piloto é independente do gate público e recusa reutiliza�
     expect($f->prontaParaPilotoAdministrativo())->toBeFalse();
     Http::assertNothingSent();
 });
+
+it('RR aceita qualquer CNPJ válido desde 09/12/2026 e manda a razão social do alvo ao robô', function () {
+    config()->set('rpa.token', 'teste');
+    config()->set('rpa.sefaz_rr.base_url', 'http://rpa-rr.test');
+    Illuminate\Support\Facades\Http::fake(['rpa-rr.test/*' => Illuminate\Support\Facades\Http::response(['estado' => 'FALHA', 'codigo' => 'RR_EMISSAO_INDETERMINADA_SEM_REENVIO'])]);
+    $f = new App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRrFonte;
+    $alvo = ['uf' => 'RR', 'documento' => '19131243000197', 'razao_social' => 'ACME COMERCIO LTDA'];
+    expect($f->aplicavelPara($alvo))->toBeTrue()->and($f->params($alvo)['razao_social'])->toBe('ACME COMERCIO LTDA')
+        ->and($f->aplicavelPara(['uf' => 'RR', 'documento' => '19131243000198']))->toBeFalse();
+    $r = app(App\Services\Consultas\Providers\SefazRrCertidaoProvider::class)->consultar('', $f->params($alvo)
+        + ['pedido_id' => (string) Illuminate\Support\Str::uuid(), 'responsavel_api_id' => '1']);
+    expect($r->status)->toBe('retry');
+    Illuminate\Support\Facades\Http::assertSent(fn ($req) => $req['documento'] === '19131243000197' && $req['nome'] === 'ACME COMERCIO LTDA');
+    expect(app(App\Services\Consultas\Providers\SefazRrCertidaoProvider::class)->consultar('', ['documento' => '19131243000198',
+        'pedido_id' => (string) Illuminate\Support\Str::uuid(), 'responsavel_api_id' => '1'])->status)->toBe('fatal');
+});
