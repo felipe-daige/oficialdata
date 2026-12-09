@@ -128,8 +128,6 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 .fi-menu .fi-tema:not([hidden]) { display: flex; justify-content: flex-start; align-items: center; gap: .75rem; width: 100%; height: auto; padding: .8rem 0; border: 0; background: none; font: inherit; font-weight: 600; }
 .fi-menu .fi-tema span { position: static; width: auto; height: auto; clip-path: none; }
 .fi-tema:hover { background: var(--fi-faixa); }
-/* Troca de tema: a página inteira esmaece (View Transitions, chamada no layout). */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: ease-in-out; }
 html[data-theme="dark"] .fi-tema__lua, html:not([data-theme="dark"]) .fi-tema__sol { display: none; }
 
 /* Botão */

@@ -23,7 +23,7 @@
         root.style.colorScheme = theme;
     })();
 </script>
-<script src="{{ asset('js/theme.js') }}?v={{ filemtime(public_path('js/theme.js')) }}" defer></script>
+<script src="{{ $themeScriptUrl ?? asset('js/theme.js') }}?v={{ filemtime(public_path('js/theme.js')) }}" defer></script>
 <style>
     html[data-theme-reveal]::view-transition { pointer-events: none; }
     html[data-theme-reveal]::view-transition-old(root),

@@ -260,7 +260,8 @@ it('toda página tem o botão de tema, inclusive as telas de conta', function ()
     config(['app.ficha_compra' => true]);
     foreach (['/' => 2, '/produtos/posso-comprar' => 2, '/documentos/matricula' => 2, '/entrar' => 1, '/criar-conta' => 1, '/senha' => 1] as $url => $botoes) {
         $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
-        expect(substr_count($html, '<button class="fi-tema"'))->toBe($botoes)->and($html)->toContain("localStorage.setItem('oficialdata-theme'");
+        expect(substr_count($html, 'data-theme-toggle hidden'))->toBe($botoes)
+            ->and($html)->toContain('src="'.FICHA_HOST.'/js/theme.js?v=', "localStorage.getItem('oficialdata-theme')");
     }
 });
 
