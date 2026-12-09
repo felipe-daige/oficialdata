@@ -2,6 +2,13 @@
 export async function resolverCaptchaAl(page, { classificar, registrar, limite = 4, driver } = {}) {
   if (typeof classificar !== 'function' || typeof registrar !== 'function' || !Number.isInteger(limite) || limite < 1 || limite > 4) throw Error('ORCAMENTO_AL_INVALIDO');
   const d = driver ?? await import('../hcaptcha-canvas.js');
+  // Na troca de rodada da GRADE os ladrilhos entram aos poucos e a heurística de animação do driver
+  // dispara (medido no AL em 09/12/2026: rodada 2 estática lida como animada). Relê antes de desistir.
+  const lerEstavel = async frame => {
+    let img = await d.lerRodada(page, frame);
+    for (let i = 0; i < 3 && img?.animado === true && img.forma === 'grade'; i++) { await new Promise(r => setTimeout(r, 1500));img = await d.lerRodada(page, frame); }
+    return img;
+  };
   let tarefas = 0, custoUsd = 0, custoConhecido = true;
   const resumo = estado => ({ estado, tarefas, custo_usd: custoConhecido ? custoUsd : null, custo_parcial_usd: custoUsd });
   // Quem chama deve reservar a intenção antes de entrar aqui: o callback nativo valida na origem.
@@ -11,14 +18,16 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
   while (tarefas < limite) {
     if (tarefas > 0 && (await d.estadoToken(page)).estado !== 'pendente') return resumo('TOKEN_NATIVO');
     const frame = d.quadroDesafio(page);if (!frame) return resumo('DESAFIO_A_CONFERIR');
-    // Girar é de graça, classificar é pago: recarrega até um enunciado que o trabalhador resolve (censo TJPA).
-    if (typeof d.girarAteTratavel === 'function') await d.girarAteTratavel(page, frame);
+    // Girar é de graça, classificar é pago: recarrega até um enunciado que o trabalhador resolve (censo
+    // TJPA, que é de CANVAS). Na grade o GridTask cobre os enunciados e girar só gastava ~16 s (AL, 09/12).
+    const forma = typeof d.formaDoDesafio === 'function' ? await d.formaDoDesafio(frame).catch(() => null) : 'canvas';
+    if (forma === 'canvas' && typeof d.girarAteTratavel === 'function') await d.girarAteTratavel(page, frame);
     let imagem;
-    try { imagem = await d.lerRodada(page, frame); } catch (e) {
+    try { imagem = await lerEstavel(frame); } catch (e) {
       // Canvas apagado depois de recusa é desafio fechado: rodada nova pelo recarregar do widget, sem custo.
       if ((await d.estadoToken(page)).estado !== 'pendente') return resumo('TOKEN_NATIVO');
       if (typeof d.recarregarDesafio !== 'function' || !await d.recarregarDesafio(page, frame)) throw e;
-      imagem = await d.lerRodada(page, frame);
+      imagem = await lerEstavel(frame);
     }
     const instrucao = await d.enunciadoDe(frame);
     if (!['canvas', 'grade'].includes(imagem.forma)) return resumo('FORMA_NAO_HOMOLOGADA');
@@ -34,7 +43,7 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
     if (!Array.isArray(r?.resposta)) return resumo('CLASSIFICACAO_SEM_SOLUCAO');
     if (r.resposta.length < 1 || (maximoCliques && r.resposta.length > maximoCliques)) return resumo('CLASSIFICACAO_FORA_DO_ENUNCIADO');
     // O OCR/classificador pago não pode devolver pontos para outra imagem da mesma aba.
-    const atual = await d.lerRodada(page, frame), enunciadoAtual = await d.enunciadoDe(frame);
+    const atual = await lerEstavel(frame), enunciadoAtual = await d.enunciadoDe(frame);
     const mudou = imagem.assinatura !== atual.assinatura || imagem.imagem !== atual.imagem
       || imagem.forma !== atual.forma || JSON.stringify(imagem.caixa) !== JSON.stringify(atual.caixa)
       || instrucao !== enunciadoAtual || atual.animado === true;

@@ -3,8 +3,8 @@
  * criado com `wx` antes de transmitir, e reserva existente nunca abre outro navegador.
  *
  * Desde 09/12/2026 (abertura): qualquer CPF ou CNPJ; captcha que não fecha numa sessão abre outra
- * (até 3), enquanto NENHUM POST emissor saiu e o orçamento de classificação do pedido (4 tarefas)
- * não acabou. Recusa da origem ao POST emissor fica gravada e volta igual nos replays.
+ * (até 3, nenhuma começa depois de 150 s; uma sessão medida leva ~90 s), enquanto NENHUM POST emissor
+ * saiu e o orçamento de classificação do pedido (4 tarefas) não acabou. O Laravel espera 280 s. Recusa da origem ao POST emissor fica gravada e volta igual nos replays.
  */
 import { readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
@@ -27,7 +27,7 @@ async function existe(dir, nome) {
 const recusaGravada = r => falha('AL_NAO_EMITIU', { origem_respondeu: true, http: r.http ?? null, mensagem_origem: r.mensagem_origem ?? null });
 export function criarAtendimentoAl({ base, token, comChrome, emitir = false, autorizacao = null, classificar,
   preparar = prepararFormularioAl, resolver = resolverDesafioAl, submeter = submeterAl, vigiar = vigiarAl, limiteEsperaMs = 45000,
-  maxSessoes = 3, prazoNovaSessaoMs = 75000, agora = Date.now } = {}) {
+  maxSessoes = 3, prazoNovaSessaoMs = 150000, agora = Date.now } = {}) {
   const finalizar = async (dir, p, recuperacao = false) => {
     if (!await existe(dir, 'resultado.json')) {
       const post = JSON.parse(await readFile(join(dir, 'emissao.json'), 'utf8'));

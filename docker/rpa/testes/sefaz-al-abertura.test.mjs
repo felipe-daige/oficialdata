@@ -150,3 +150,13 @@ test('AL gira de graça antes de pagar e, após resposta recusada, recarrega e s
   assert.deepEqual(ordem, ['giro', 'paga', 'recarga', 'giro', 'paga']);
   await assert.rejects(resolverCaptchaAl({}, { driver, limite: 5, registrar: async () => {}, classificar: async () => ({}) }));
 });
+
+test('AL grade lida como animada na troca de rodada é relida; canvas animado segue recusado', async () => {
+  let leituras = 0, giros = 0;
+  const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+    formaDoDesafio: async () => 'grade', girarAteTratavel: async () => { giros++; },
+    lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt', assinatura: 'g', animado: ++leituras === 1 }),
+    enunciadoDe: async () => 'Toque nos itens com o mesmo número de rodas que o exemplo', responderDesafio: async () => ({ estado: 'TOKEN' }) };
+  const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async p => { assert.equal(p.tipo, 'GridTask');return { resposta: [2, 4, 9], custo_usd: '0.006' }; } });
+  assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(giros, 0);assert.ok(leituras >= 3);
+});

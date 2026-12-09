@@ -802,7 +802,8 @@ return [
     // AL: manutenção e entrega de original medido; URL vazia não usa outro nó.
     'sefaz_al' => [
         'base_url' => env('RPA_SEFAZ_AL_BASE_URL', ''),
-        'timeout' => (int) env('RPA_SEFAZ_AL_TIMEOUT', 150),
+        // Até 3 sessões de captcha por pedido (~90 s cada, a última começa até 150 s): 280 s cobre.
+        'timeout' => (int) env('RPA_SEFAZ_AL_TIMEOUT', 280),
     ],
     // SC: emissão pelo job assistida; autonomia do captcha ainda pendente.
     'sefaz_sc' => [
