@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteNaoIdempotente;
+use App\Services\Consultas\Providers\SefazCeCertidaoProvider;
 
 /** Mesmo produto estadual; HTML é original, impressão PDF é derivada. Gate fechado. */
 class CndEstadualDiretaCeFonte extends CndEstadualDiretaPortalFonteBase implements FonteNaoIdempotente
@@ -33,7 +34,7 @@ class CndEstadualDiretaCeFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function aplicavelPara(array $alvo): bool
     {
-        return parent::aplicavelPara($alvo) && in_array($this->documento($alvo), ['63112970000107', '44230464000160'], true);
+        return parent::aplicavelPara($alvo) && SefazCeCertidaoProvider::documentoAceito($this->documento($alvo));
     }
 
     public function motivoSemReteste(): string

@@ -986,6 +986,10 @@ $fontesPublicasValidadas = [
     'cnd_estadual_direta_pb',
     'cnd_estadual_direta_df',
     'cnd_estadual_direta_am',
+    // CE: ABERTA em 09/12/2026 (Felipe, cobertura própria das UFs). Negativa CADINE com reCAPTCHA nativo
+    // (sem solver pago), provada em 03/11; a trava dos 2 CNPJs do piloto saiu do robô e do Laravel.
+    // Só CNPJ. `pronta()` exige `rpa.sefaz_ce.base_url` (`rpa-cjf:3023`). docs/provedores/sefaz-ce/README.md
+    'cnd_estadual_direta_ce',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

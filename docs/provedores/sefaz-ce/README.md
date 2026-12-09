@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, sefaz-ce, cnd-estadual, piloto]
 ---
 
-# SEFAZ-CE — negativa CADINE própria e recuperação privada pela API
+# SEFAZ-CE — negativa CADINE própria; aberta para qualquer CNPJ em 09/12/2026
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -214,3 +214,8 @@ continuidade permanecem pendentes; nenhum gate foi aberto.
 04/11,17h38 BRT — monitor mantém atendente responde/GET200(372ms)/arquivos própria+terceiro
 conferidos, sem emissão nova. Leitura17h42 confirmou os mesmosPID/início/perfilSP/PE. Sem
 renovação/login por este monitor; disponibilidade contínua permanece não homologada.
+
+- 09/12/2026 — Abertura (Felipe, cobertura própria das UFs com a revenda sem saldo): a trava dos dois
+  CNPJs do piloto saiu de `planoCe` e do Laravel (provider e fonte); gate `cnd_estadual_direta_ce`
+  na lista liberada; só CNPJ. Para valer: `RPA_SEFAZ_CE_BASE_URL=http://rpa-cjf:3023`, release nova,
+  unit `oficialdata-sefaz-ce` com `RPA_SEFAZ_CE_EMITIR=true` e emissão real no CNPJ da casa.
