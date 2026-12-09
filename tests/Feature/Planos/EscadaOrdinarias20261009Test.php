@@ -36,8 +36,8 @@ dataset('planos de cobrança dos relatórios', [
     'Empresarial' => ['empresarial', 80, 1, 1],
     // Parceiro = Comercial da cota diária com desconto (09/12/2026): 1 Essencial, sem Completo.
     'Parceiro' => ['parceiro_brasil_salomao', 80, 1, 0],
-    // Trial manual = Comercial (R$ 899) por 7 dias (Felipe, 2026-10-13): 1 Essencial, sem Completo.
-    'Trial Comercial' => ['trial_empresarial_admin', 80, 1, 0],
+    // Trial manual = Escritório por 7 dias (Felipe, 09/12/2026; era o Comercial): 50%, sem relatório incluso.
+    'Trial Escritório' => ['trial_empresarial_admin', 50, 0, 0],
 ]);
 
 test('orçamento, pedido e débito dos cinco relatórios seguem o plano da conta', function (string $codigo, int $desconto, int $essenciais, int $completos) {
@@ -122,13 +122,13 @@ test('orçamento, pedido e débito dos cinco relatórios seguem o plano da conta
     $bens = app(App\Services\Relatorios\PrecoRelatorioBens::class)->precificar($owner, 'PJ', ['SP']);
     // Taxa da prévia pelo degrau do plano (`planos.onr.taxas_por_degrau`, 09/11/2026): Essencial 6,
     // Profissional 4, Escritório 2,90 e Comercial 1,90 (degrau próprio desde 08/12/2026; o trial empresta
-    // o Comercial); sem plano, a tabela.
+    // o Escritório desde 09/12/2026); sem plano, a tabela.
     $taxaPesquisa = match ($codigo) {
         'empresarial' => 0.0,
         'essencial' => 6.0,
         'profissional' => 4.0,
-        'escritorio' => 2.9,
-        'corporativo', 'trial_empresarial_admin', 'parceiro_brasil_salomao' => 1.9,
+        'escritorio', 'trial_empresarial_admin' => 2.9,
+        'corporativo', 'parceiro_brasil_salomao' => 1.9,
         default => 15.0,
     };
     expect($bens['base_total'])->toBe($desconto === 80 ? 11.77 : round(49 * (1 - $desconto / 100), 2))
@@ -264,7 +264,7 @@ test('formulário só registra pedido e enfileira aviso, sem liberar saldo ou tr
     Queue::assertPushed(AvisarPedidoTrialAdminJob::class, fn ($job) => $job->qualificacaoId === $pedido->id);
 });
 
-test('somente admin aprova sete dias do Comercial e a expiração remove as vantagens', function () {
+test('somente admin aprova sete dias do Escritório e a expiração remove as vantagens', function () {
     Queue::fake();
     $user = User::factory()->create(['email_verified_at' => now(), 'trial_used' => false]);
     $service = app(BonusQualificacaoService::class);
@@ -274,11 +274,11 @@ test('somente admin aprova sete dias do Comercial e a expiração remove as vant
     $user = $user->fresh();
     expect($user->trial_expires_at->diffInDays($user->trial_started_at, true))->toBe(7.0)
         ->and($user->hasActiveTrial())->toBeTrue()
-        ->and(EscadaPlanos::caps($user)['consultas_inclusas_mes'])->toBe(320)
-        ->and(app(EntitlementService::class)->oabsMonitoradasInclusas($user))->toBe(10)
-        ->and(app(EntitlementService::class)->planFor($user)->codigo)->toBe('corporativo')
-        ->and(app(EntitlementService::class)->planFor($user)->nome)->toBe('Comercial (trial)')
-        ->and(app(EntitlementService::class)->margemAvulsa($user))->toBe(['tipo' => 'desconto', 'valor' => 80.0])
+        ->and(app(EntitlementService::class)->consultasInclusasDia($user))->toBe(75)
+        ->and(app(EntitlementService::class)->oabsMonitoradasInclusas($user))->toBe(5)
+        ->and(app(EntitlementService::class)->planFor($user)->codigo)->toBe('escritorio')
+        ->and(app(EntitlementService::class)->planFor($user)->nome)->toBe('Escritório (trial)')
+        ->and(app(EntitlementService::class)->margemAvulsa($user))->toBe(['tipo' => 'desconto', 'valor' => 50.0])
         ->and((float) $user->trial_credits_granted)->toBe(0.0);
     $this->travelTo($user->trial_expires_at->copy()->addSecond());
     expect($user->fresh()->hasActiveTrial())->toBeFalse()
@@ -299,7 +299,7 @@ test('aviso de pedido usa o WhatsApp do admin e não duplica após confirmação
     $user = User::factory()->create(['email_verified_at' => now(), 'trial_used' => false]);
     $pedido = app(BonusQualificacaoService::class)->enviar($user, []);
     $whatsapp = Mockery::mock(EvolutionWhatsappService::class);
-    $whatsapp->shouldReceive('enviarTexto')->once()->with('5567999844366', Mockery::on(fn ($texto) => str_contains($texto, 'Novo pedido de trial do Comercial') && str_contains($texto, $user->email)))->andReturn(['key' => ['id' => 'teste']]);
+    $whatsapp->shouldReceive('enviarTexto')->once()->with('5567999844366', Mockery::on(fn ($texto) => str_contains($texto, 'Novo pedido de trial do Escritório') && str_contains($texto, $user->email)))->andReturn(['key' => ['id' => 'teste']]);
     $job = new AvisarPedidoTrialAdminJob($pedido->id);
     $job->handle($whatsapp);
     $job->handle($whatsapp);
@@ -319,17 +319,16 @@ test('aprovação não pode ser repetida nem conceder bônus de saldo', function
         ->and($user->fresh()->trial_expires_at->equalTo($expira))->toBeTrue();
 });
 
-test('trial aprovado também concede as cotas do Comercial a quem tem plano menor', function () {
+test('trial aprovado também concede as cotas do Escritório a quem tem plano menor', function () {
     Queue::fake();
     $user = contaEscadaOrdinarias('essencial');
     $user->forceFill(['email_verified_at' => now(), 'trial_used' => false])->save();
     $service = app(BonusQualificacaoService::class);
     $pedido = $service->enviar($user, []);
     $service->concluir($pedido, User::factory()->create(['is_admin' => true]));
-    expect(EscadaPlanos::caps($user->fresh())['consultas_inclusas_mes'])->toBe(320)
-        ->and(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(320);
+    expect(app(EntitlementService::class)->consultasInclusasDia($user->fresh()))->toBe(75);
     $this->travelTo($user->fresh()->trial_expires_at->copy()->addSecond());
-    expect(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(15);
+    expect(app(EntitlementService::class)->consultasInclusasDia($user->fresh()))->toBe(10);
 });
 
 test('verificação de parte mantém sete dias mesmo quando vira o ciclo', function () {

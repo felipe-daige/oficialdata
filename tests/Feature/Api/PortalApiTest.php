@@ -420,8 +420,8 @@ it('header do portal mostra saldo e cota do dono e avatar do membro', function (
     $header = $xpath->query('//header[@data-layout-header]')->item(0);
     expect($header)->not->toBeNull();
     $texto = $header->textContent;
-    // O trial empresta o Comercial: 175 consultas por dia desde 08/12/2026 (era 320 por mês).
-    expect($texto)->toContain('123,45')->toContain('Plano Trial')->toContain('175/175');
+    // O trial empresta o Escritório desde 09/12/2026: 75 consultas por dia.
+    expect($texto)->toContain('123,45')->toContain('Plano Trial')->toContain('75/75');
     expect($xpath->query('.//*[contains(@class,"avatar-usuario")]', $header)->item(0)->textContent)->toBe('MS');
     expect($xpath->query('.//a[contains(@class,"topbar__recarregar")]', $header)->length)->toBe(0);
 });

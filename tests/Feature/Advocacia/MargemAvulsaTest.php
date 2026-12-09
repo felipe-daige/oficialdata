@@ -112,17 +112,17 @@ test('🔴 trial legado não compra a custo + %: a margem avulsa lê o plano CON
         ->and($novo()->precoDe($sensivel, [], $user->id))->toBe($antesSensivel)->toBeGreaterThanOrEqual(1.0);
 });
 
-test('trial manual segue o Comercial fora da cota, com o piso de R$ 1 de quem não assina', function () {
-    // Decisão de 13/10/2026: 7 dias do Comercial, 80% sobre a tabela e piso (o de R$ 1,00 vem de 10/09).
+test('trial manual segue o Escritório fora da cota, com o piso de R$ 1 de quem não assina', function () {
+    // Decisão de 09/12/2026: 7 dias do Escritório, 50% sobre a tabela e piso (o de R$ 1,00 vem de 10/09).
     (new \Database\Seeders\SubscriptionPlanSeeder)->run();
     $user = \App\Models\User::factory()->create(['credits' => 0]);
     $user->forceFill(['trial_used' => true, 'trial_source' => 'trial_empresarial_admin', 'trial_started_at' => now()->subHour(),
         'trial_expires_at' => now()->addDays(7)])->save();
     $catalogo = app(CatalogoFontesAvulsas::class);
 
-    expect(app(\App\Services\Entitlements\EntitlementService::class)->planFor($user->fresh())->codigo)->toBe('corporativo')
+    expect(app(\App\Services\Entitlements\EntitlementService::class)->planFor($user->fresh())->codigo)->toBe('escritorio')
         ->and($catalogo->precoDe('sintegra', [], $user->id))
-        ->toBe(max(1.0, $catalogo->precoDe('sintegra', [], usuarioNoPlano('corporativo')->id)));
+        ->toBe(max(1.0, $catalogo->precoDe('sintegra', [], usuarioNoPlano('escritorio')->id)));
 });
 
 test('margemAvulsa() só aceita forma válida', function () {

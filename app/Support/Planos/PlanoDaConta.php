@@ -55,7 +55,7 @@ final class PlanoDaConta
         $acordoVigente = $assinatura?->vigente()
             && $assinatura->plan?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO;
 
-        // Trial resolve o Corporativo em `planFor`, e o console precisa da diferença:
+        // Trial resolve o plano do trial em `planFor`, e o console precisa da diferença:
         // benefício com data de morte não é assinatura contratada.
         $trial = $dono->hasActiveTrial() && ! $acordoVigente;
 
