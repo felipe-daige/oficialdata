@@ -103,6 +103,8 @@ final class ProdutosFicha
                     'Aviso por e-mail e WhatsApp se surgir processo ou protesto contra o vendedor',
                     'A matrícula conferida no início e na véspera da escritura',
                     'Um relatório final antes de assinar',
+                    // Opcional, pago à parte pelo preço do avulso (Felipe, 09/12/2026); incluído pela área depois do pagamento.
+                    'Opcional: o monitor do cartório, que avisa se a matrícula mudar (R$ 39,90 + cartório)',
                 ],
                 'prazo' => 'Acompanha até a data da escritura, por até 60 dias.',
                 'disponivel' => self::vigia(),

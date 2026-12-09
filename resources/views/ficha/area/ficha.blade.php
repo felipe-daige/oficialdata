@@ -95,6 +95,17 @@
                     @endif
                 </ol>
             </section>
+            @if ($c['monitorVigia'] ?? null)
+                <section class="a-ficha__monitor">
+                    <h3>Monitor do cartório</h3>
+                    @if ($c['monitorVigia']['incluir'])
+                        <p>O cartório acompanha a matrícula por 30 dias e avisa se entrar penhora, hipoteca, venda ou outro registro. R$ 39,90 mais o valor do cartório, pago à parte.</p>
+                        <a class="a-btn a-btn--linha" href="{{ $c['monitorVigia']['url'] }}">Incluir o monitor do cartório</a>
+                    @else
+                        <p><a href="{{ $c['monitorVigia']['url'] }}">{{ $c['monitorVigia']['situacao'] }}</a></p>
+                    @endif
+                </section>
+            @endif
             <footer><p>Pode fechar esta página. Se aparecer algo, avisamos por e-mail e, se você informou o celular, pelo WhatsApp da OficialData.</p></footer>
             @break
 

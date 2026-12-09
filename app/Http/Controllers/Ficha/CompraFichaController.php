@@ -131,6 +131,9 @@ class CompraFichaController extends Controller
             },
             'ufs' => ComposicaoEssencial::UFS,
             'ufInicial' => $ufInicial,
+            // Monitor pedido a partir do Vigia: o imóvel já preenchido e o vigia a que ele se liga.
+            'prefill' => array_map(fn ($v) => is_string($v) ? mb_substr(trim($v), 0, 100) : '',
+                array_intersect_key($request->query(), array_flip(['municipio', 'cartorio', 'matricula', 'vigia']))),
         ]));
     }
 
@@ -422,6 +425,8 @@ class CompraFichaController extends Controller
                 'monitor.municipio' => 'required|string|max:100',
                 'monitor.cartorio' => 'required|integer|min:1',
                 'monitor.matricula' => 'required|string|max:20',
+                // O vigia de onde o monitor foi pedido (o código do pedido dele).
+                'vigia' => 'nullable|string|max:64',
                 // A cotação que o cliente viu: o pedido usa o preço dela.
                 'cotacao' => [$pagar ? 'required' : 'nullable', 'integer', 'min:1'],
                 'solicitante.documento' => 'nullable|string|max:20',
