@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 09/12/2026 — Troca manual de tema com revelação circular no [design system](plataforma/design-system/README.md).
 - [x] 09/12/2026 — [Home "Investigação"](produtos/landing.md): produto único, topo na primeira tela, 6 categorias, planos enxutos e sem preço por consulta.
 - [ ] 09/12/2026 — Planos simplificados (escada + Investigação em uma família só, 3 ou 4 planos) depois da [home "Investigação"](produtos/landing.md).
 - [ ] 09/12/2026 — Páginas por categoria (`/pessoas`, `/empresas`, `/imoveis`, `/veiculos`, `/juridico`, `/dividas`) ligadas aos cards da [home](produtos/landing.md).

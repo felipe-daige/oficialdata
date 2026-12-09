@@ -1115,6 +1115,8 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 
 ## Log de progresso
 
+- 2026-12-09 — O alternador global revela o novo tema em 400 ms a partir do centro do botão. Movimento reduzido, navegadores sem View Transitions e sincronização automática aplicam o tema imediatamente.
+
 - 2026-11-20 — `x-modal-rolagem` aceita `data-mp-rodape`: pílula sobe acima do rodapé fixo; aplicado ao drawer da investigação completa. Revisão em página isolada 1280/390 px claro/escuro.
 
 - 2026-10-14 — “Gerar relatório” padronizado; botão/modal compartilhado revistos em lista/ficha de cliente e resultado, desktop/celular claro/escuro com teclado/hover e sem overflow. [Evidências](../../produtos/consulta-cnpj/resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026).
