@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: congelado
 atualizado: 2026-12-09
 owner: Felipe
 tags: [provedor, consultei, catalogo, preco, veicular]

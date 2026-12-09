@@ -20,7 +20,7 @@ Não guardar aqui resposta bruta, CPF, nome, endereço ou telefone de alvo. O JS
 - `homologa.aspx` nas 56 consultas com degustação, chave pública da doc: todas `CODIGO 1`. Dumps em
   `assets-privados/smokes/consultei-homologacao-20261209/respostas/`; estrutura em `respostas.md`.
 
-## Plano do 1º smoke (aguarda saldo e o "ok" do Felipe)
+## Plano do 1º smoke (arquivado: decisão de 2026-12-09 foi não usar)
 
 Pergunta: a busca de veículos por CPF/CNPJ (código 1027, R$ 25,20) acha veículo onde a Sollos #139
 voltou vazia, e traz algo além da base anual da Direct Data (dono atual, data do retrato)?

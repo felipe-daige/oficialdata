@@ -1,11 +1,17 @@
 ---
-status: em-andamento
+status: congelado
 atualizado: 2026-12-09
 owner: Felipe
 tags: [provedor, consultei, contrato, veicular, credito]
 ---
 
 # Consultei: contrato da API
+
+> 🔴 **Decisão do Felipe em 2026-12-09: não usar.** Preço de varejo (R$ 1,90 a R$ 49,90; veículos por
+> CPF/CNPJ R$ 24,90 a R$ 25,20 contra R$ 1,80 da Direct Data) e o que não é veicular já temos mais
+> barato (Sollos, robô próprio, base própria). Nenhuma chamada paga feita. O diretório fica como
+> referência caso um dia valha (ex.: CRLV-e, gravame, leilão). Credenciais seguem no `.env`, conta
+> com saldo R$ 0, então não há como gastar sem recarga.
 
 > **Catálogo e preços: [`catalogo.md`](catalogo.md).** O que cada consulta devolve:
 > [`respostas.md`](respostas.md). Ledger de chamadas pagas: [`smokes.md`](smokes.md).
