@@ -77,6 +77,7 @@ beforeEach(function () {
         return match (true) {
             str_ends_with($u, '/v1/documentos/cadeia') => Http::response($m['pedir_cadeia'][1], $m['pedir_cadeia'][0]),
             str_ends_with($u, '/v1/orcamento/documento/pesquisa-qualificada') => Http::response(motorResposta(['cotacao' => 78, 'status' => 'cotando'], 202), 202),
+            str_ends_with($u, '/v1/orcamento/documento/monitor-registral') => Http::response(motorResposta(['cotacao' => 77, 'status' => 'cotando'], 202), 202),
             str_ends_with($u, '/v1/documentos/pesquisa-qualificada') => Http::response($m['pedir_cert'][1], $m['pedir_cert'][0]),
             str_ends_with($u, '/v1/documentos/900/aprovar') => Http::response($m['aprovar'][1], $m['aprovar'][0]),
             str_contains($u, '/v1/orcamento/certidao/cotacoes/') => Http::response(motorResposta($m['cotacao'])),
@@ -455,6 +456,70 @@ it('Brasil inteiro: pronto baixa o PDF dos estados e o estado que não saiu devo
     $p->refresh();
     expect($p->status)->toBe(FichaPedido::PRONTO)->and(Storage::disk('local')->get($p->arquivo_path))->toBe('%PDF-1.4 documento')
         ->and((float) $p->devolvido)->toBe(16.9);
+});
+
+/* Monitor da matrícula (09/12/2026): cotação no robô como a certidão, e acompanhamento sem PDF até o fim do período. */
+function motorMonDados(array $s = []): array
+{
+    return array_replace_recursive(['monitor' => ['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1', 'matricula' => '12345'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+function motorMonPedido(): FichaPedido
+{
+    $GLOBALS['motor']['cotacao'] = ['cotacao' => 77, 'status' => 'cotada', 'taxa' => 39.9, 'execucao' => 0.0, 'nosso' => 39.9, 'emolumento' => 70.4,
+        'total' => 110.3, 'desconto_sobre' => 39.9, 'piso' => 19.9, 'versao' => 'v1', 'prazo' => 'de 09/12/2026 a 08/01/2027', 'liberado' => true, 'motivo' => null];
+    $p = app(PedidoFichaService::class)->criar(motorMonDados(['cotacao' => 77]), '10.0.0.1', 'teste', 'documento-monitor-registral');
+    motorPagar($p);
+
+    return $p->refresh();
+}
+
+it('monitor: o formulário pede o imóvel, cota no robô, paga com a cotação e envia com quem pede', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $this->get($h.'/documentos/monitor-registral/pedir')->assertOk()->assertSee('name="monitor[matricula]"', false)->assertSee('Monitor da matrícula');
+    $r = $this->postJson($h.'/documentos/monitor-registral/cotar', array_diff_key(motorMonDados(), ['comprador' => 1]))->assertOk()->assertJson(['cotando' => true]);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/orcamento/documento/monitor-registral') && $req['matricula'] === '12345'
+        && $req['uf'] === 'SP' && (int) $req['cartorio'] === 1);
+
+    $p = motorMonPedido();
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->valor)->toBe(110.3)->and($p->emolumento)->toBe(70.4)->and($p->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/documentos/monitor-registral') && (int) $req['cotacao'] === 77
+        && $req['referencia'] === 'ficha-'.$p->id && (float) $req['emolumento_max'] === 70.4 && $req['solicitante']['documento'] === '52998224725');
+});
+
+it('monitor: monitorando fica em produção sem alarme de parado; a mudança na matrícula avisa o cliente e fecha sem PDF', function () {
+    $p = motorMonPedido();
+    $monitor = ['protocolo_onr' => 'MR123456', 'inicio' => '09/12/2026', 'termino' => '08/01/2027', 'encerramento' => null, 'status_onr' => null];
+    motorApi(['status' => ['status' => 'monitorando', 'monitor' => $monitor] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->travel(5)->days();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->alertado_em)->toBeNull()->and($p->dados['motor']['monitor']['termino'])->toBe('08/01/2027');
+    Notification::assertNotSentTo($this->admin, PedidoFichaAtencaoAdmin::class);
+
+    motorApi(['status' => ['status' => 'concluido', 'monitor' => ['encerramento' => 'ocorrencia'] + $monitor] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::PRONTO)->and($p->arquivo_path)->toBeNull();
+    Notification::assertSentToTimes($p->user, App\Notifications\Ficha\MonitorFichaEncerradoNotification::class, 1);
+    Notification::assertSentTo($p->user, App\Notifications\Ficha\MonitorFichaEncerradoNotification::class,
+        fn ($n) => str_contains($n->toMail($p->user)->subject, 'mudança') && str_contains((string) $n->toMail($p->user)->viewData['texto'], '12345'));
+    Notification::assertNotSentTo($p->user, RelatorioFichaProntoNotification::class);
+});
+
+it('monitor: fim do período sem mudança também avisa, com o texto certo', function () {
+    $p = motorMonPedido();
+    motorApi(['status' => ['status' => 'concluido', 'monitor' => ['protocolo_onr' => 'MR1', 'inicio' => '09/12/2026', 'termino' => '08/01/2027',
+        'encerramento' => 'prazo', 'status_onr' => 'Finalizado']] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    Notification::assertSentTo($p->user, App\Notifications\Ficha\MonitorFichaEncerradoNotification::class,
+        fn ($n) => str_contains($n->toMail($p->user)->subject, 'sem mudança'));
 });
 
 function motorCertDados(array $s = []): array

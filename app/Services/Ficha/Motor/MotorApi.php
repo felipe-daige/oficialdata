@@ -44,7 +44,7 @@ class MotorApi implements MotorRelatorios
         }
         $p = (array) $r->json('data.0');
         // Certidão por tipo e pesquisa qualificada: o robô cota e o preço chega por `cotacao()`.
-        if (in_array($this->documento($pedido), ['certidao', 'qualificada'], true)) {
+        if (in_array($this->documento($pedido), ['certidao', 'qualificada', 'monitor'], true)) {
             if (! $r->successful() || (int) ($p['cotacao'] ?? 0) === 0) {
                 report(new RuntimeException('ficha: cotação da certidão respondeu '.$r->status()));
                 throw new RuntimeException(self::SEM_PRECO);
@@ -159,6 +159,8 @@ class MotorApi implements MotorRelatorios
             'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null,
             // Vigia até a escritura: agenda, rodadas e avisos, em todo status.
             'vigia' => is_array($d['vigia'] ?? null) ? $d['vigia'] : null,
+            // Monitor da matrícula: protocolo, período e, no fim, o motivo (`ocorrencia` ou `prazo`).
+            'monitor' => is_array($d['monitor'] ?? null) ? $d['monitor'] : null,
             // Cadeia orçada: o preço ao cliente já com o desconto do plano do dono, mais a versão e o prazo.
             'orcamento' => is_array($d['orcamento'] ?? null) ? $this->comDesconto($pedido->user, $d['orcamento'])
                 + ['versao' => (string) $d['orcamento']['versao'], 'vence_em' => (string) $d['orcamento']['vence_em']] : null];
@@ -250,6 +252,12 @@ class MotorApi implements MotorRelatorios
         if ($doc === 'qualificada') {
             return ['documento/pesquisa-qualificada', ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'uf' => $pedido['uf'],
                 'municipio' => $pedido['qualificada']['municipio'], 'cartorios' => array_map('intval', (array) $pedido['qualificada']['cartorios'])]];
+        }
+        if ($doc === 'monitor') {
+            $m = (array) $pedido['monitor'];
+
+            return ['documento/monitor-registral', ['uf' => $m['uf'], 'municipio' => $m['municipio'], 'cartorio' => (int) $m['cartorio'],
+                'matricula' => $m['matricula']] + array_filter(['solicitante' => $pedido['solicitante'] ?? null])];
         }
         if ($doc === 'pesquisa-nacional') {
             return ['documento/pesquisa-nacional', ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'],
