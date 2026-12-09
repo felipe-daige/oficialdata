@@ -14,7 +14,7 @@
                 @foreach ($slugs as $slug)
                     @php $d = DocumentosFicha::buscar($slug); @endphp
                     @continue($d === null || ! $d['disponivel'])
-                    <li><a href="{{ MarcaFicha::url('/documentos/'.$slug) }}"><strong>{{ $d['nome'] }}</strong><span>{{ DocumentosFichaPagina::de($slug)['curto'] }}</span>@include('ficha.partials.icone', ['nome' => 'seta'])</a></li>
+                    <li><a href="{{ MarcaFicha::url('/documentos/'.$slug) }}"><i class="fi-catalogo__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</i><strong>{{ $d['nome'] }}</strong><span>{{ DocumentosFichaPagina::de($slug)['curto'] }}</span>@include('ficha.partials.icone', ['nome' => 'seta', 'classe' => 'fi-catalogo__seta'])</a></li>
                 @endforeach
             </ul>
         </div>
