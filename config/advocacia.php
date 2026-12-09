@@ -994,6 +994,11 @@ $fontesPublicasValidadas = [
     // (autorização por pedido, teto mensal no atendente, ~US$ 0,006 por emissão medido às 10h06); trava
     // do piloto removida. Só CNPJ. `pronta()` exige `rpa.sefaz_sc.base_url`. docs/provedores/sefaz-sc/README.md
     'cnd_estadual_direta_sc',
+    // SE: ABERTA em 09/12/2026 (Felipe). Robô entra no portal com o A1 da casa e emite para qualquer CNPJ
+    // ou CPF (medido: CPF do dono emitido logado com o nosso CNPJ). Sem captcha, R$ 0. A trava do piloto
+    // (só o CNPJ da casa) saiu do robô e do Laravel. `pronta()` exige `rpa.sefaz_se.base_url`
+    // (`rpa-cjf:3028`). docs/provedores/sefaz-se/README.md
+    'cnd_estadual_direta_se',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md

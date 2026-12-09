@@ -56,7 +56,7 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperar
     ...(ufs.includes('PB') && pb ? { pb: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('DF') && df ? { df: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('AM') && am ? { am: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
-    ...(ufs.includes('SE') && se ? { se: { estado: 'SEM_SESSAO', funcional: 'RECUPERACAO_NOMINAL_EM_VALIDACAO' } } : {}),
+    ...(ufs.includes('SE') && se ? { se: { estado: 'LOGIN_A1_POR_PEDIDO', funcional: 'EMISSAO_AUTONOMA' } } : {}),
     ...(ufs.includes('RR') && rr ? { rr: { estado: 'SEM_SESSAO', funcional: 'EMISSAO_AUTONOMA_EM_VALIDACAO' } } : {}),
     ...(ufs.includes('SC') && sc ? { sc: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('AL') && al ? { al: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
