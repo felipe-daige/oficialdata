@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-09
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -821,6 +821,7 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-12-09 — [x] Destaque da documentação em subgrupos, no caminho de uso (Felipe): *Encontre os imóveis de uma pessoa* (prévia, nacional, qualificada), *Leia e certifique a matrícula* (visualização, inteiro teor, cadeia), *Acompanhe e registre* (monitor, e-Protocolo), *IPTU e processos* e *Mais certidões do registro de imóveis* (`CategoriaApi::SUBGRUPOS_DESTAQUE`, `SUBGRUPO_RESTO`). IPTU e busca nacional deixaram de abrir o destaque (decisão de 02/12); voltar é mover a linha. Texto de abertura novo; o filtro esconde o subgrupo sem card. Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - 2026-12-07 — [x] `documento_oficial` publicado em toda API cuja fonte entrega documento da origem (IPTU geral + 42 cidades, CNDT, CND estadual unificada, CND municipal, TJMG ×2, TRF6 ×3; antes só as 27 da CND estadual por UF), e `documento_url` nos campos de resposta delas. Helpers `comDocumentoOficial`/`comDocumentoUrl` na `EspecificacaoApiBase`, decididos pela fonte, e guarda em `DocumentoOficialTest` que varre o catálogo. Motivo: cliente de IPTU (conta 165) fez 7 consultas, 7 certidões emitidas, nenhum PDF, porque a doc não citava o parâmetro.
 - 2026-12-07 — [x] `certidao-iptu` devolve `status_consulta` (`SUCESSO`, `NAO_ENCONTRADO`, `INDISPONIVEL`) como matrícula, inteiro teor e AVCB. O app do mesmo cliente lê esse campo e mostrava as certidões emitidas como "A OficialData não concluiu a solicitação". ⚠️ CNDT, CND estadual/municipal, TJMG e TRF6 também não trazem o campo; fica para outra tarefa.
 - 2026-12-02 — [x] Documentação (Felipe): o destaque abre por IPTU e busca processual nacional, antes da cadeia do registro de imóveis (só na vitrine; `CategoriaApi::naOrdemDeUso`); a busca nacional ganha selo "Beta" e o preço dela (R$ 3,90 / R$ 2,90) só no desenho (`CategoriaApi::SELO_BETA_FECHADA`), com a porta fechada. Os quatro produtos do RI Digital que faltavam ganham taxa por família.

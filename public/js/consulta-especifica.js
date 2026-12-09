@@ -96,6 +96,10 @@
         }
         var brl = function (v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
         var esc = contexto.esc;
+        // Links do atalho do imóvel levam a outra tela: fecha a janela antes, para a navegação do SPA não deixá-la aberta.
+        raiz.querySelectorAll('[data-ce-sair]').forEach(function (link) {
+            link.addEventListener('click', function () { if (modal.open) modal.close(); });
+        });
         function chaveCampo() { return tipo === 'imovel' ? 'imovel_matricula' : tipo === 'placa' ? 'placa' : 'telefone'; }
         var validacao = window.prepararValidacaoConsultaModal(form, function (el) {
             var valor = el.value.trim();
@@ -236,8 +240,8 @@
             // Matrícula sempre pede escolha explícita antes de revelar o acervo.
             $('ce-servicos').hidden = tipo !== 'imovel';
             form.querySelectorAll('[name=servico]').forEach(function (el) { el.checked = false; });
-            $('ce-titulo').textContent = tipo === 'imovel' ? 'Consultar matrícula' : nomes[fonte];
-            $('ce-alcance').textContent = tipo === 'imovel' ? 'Escolha o documento e depois informe ou selecione uma matrícula da conta.' : tipo === 'placa' ? 'Confirmação de dados veiculares em base privada. Não comprova propriedade nem oferece um dossiê completo.' : 'Informações sobre o titular associado ao número em base privada, sujeitas a conferência.';
+            $('ce-titulo').textContent = tipo === 'imovel' ? 'Consultas do imóvel' : nomes[fonte];
+            $('ce-alcance').textContent = tipo === 'imovel' ? 'Escolha o documento pela matrícula ou outra consulta do imóvel, mais abaixo.' : tipo === 'placa' ? 'Confirmação de dados veiculares em base privada. Não comprova propriedade nem oferece um dossiê completo.' : 'Informações sobre o titular associado ao número em base privada, sujeitas a conferência.';
             $('ce-valor-label').textContent = tipo === 'imovel' ? 'Número da matrícula ou CNM' : tipo === 'placa' ? 'Placa do veículo' : 'Telefone ou celular com DDD';
             $('ce-valor').value = d.imovel_matricula || d.telefone || d.placa || '';
             window.CamposConsulta.aplicarMascaraEntrada($('ce-valor'), tipo === 'imovel' ? 'imovel_matricula' : tipo === 'placa' ? 'placa' : 'telefone');

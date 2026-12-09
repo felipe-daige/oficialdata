@@ -269,7 +269,7 @@
         }
         var entrada = 'pessoa';
         var entradas = {
-            imovel: { label: 'Número da matrícula', placeholder: 'Ex.: 12345', campo: 'imovel_matricula', max: 40, ajuda: 'Ao continuar, escolha se quer cotar a visualização ou a certidão de inteiro teor. Depois, informe o estado, município e cartório do imóvel.' },
+            imovel: { label: 'Número da matrícula', placeholder: 'Ex.: 12345', campo: 'imovel_matricula', max: 40, ajuda: 'Ao continuar, escolha o serviço do imóvel: visualização, inteiro teor, certidões, monitor e outros. Depois, informe o estado, município e cartório.' },
             telefone: { label: 'Telefone ou celular com DDD', placeholder: 'Ex.: (11) 99999-9999', campo: 'telefone', fonte: 'titular_telefone', max: 20, ajuda: 'Comece pelo número para consultar informações sobre o titular.' },
             placa: { label: 'Placa do veículo', placeholder: 'Ex.: ABC1D23', campo: 'placa', fonte: 'confirmacao_veicular', max: 8, ajuda: 'Comece pela placa para consultar informações do veículo.' }
         };

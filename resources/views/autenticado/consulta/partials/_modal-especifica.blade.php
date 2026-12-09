@@ -2,8 +2,44 @@
 {{-- Cadeia dominial (BETA) entra como 3º serviço da matrícula, mas NÃO passa pela cotação do
      motor: o pedido é R$ 0 e o cartório orça depois (OrcamentoCadeiaDominial). Só aparece com o
      portão ligado e a rota no cache. docs/provedores/onr/cadeia-dominial.md --}}
-@php($cadeiaNoModal = \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::habilitada()
-    && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial.solicitar'))
+{{-- Atalho do imóvel com TODAS as consultas (Felipe, 09/12/2026): o que se pede pela matrícula aqui mesmo (os rádios) e,
+     abaixo, links para as telas próprias e para o catálogo com a fonte já marcada. Cada link usa a MESMA trava da sua tela
+     (`habilitadaPara`): o que a conta não pode abrir não aparece. Some quando um rádio é escolhido (CSS). --}}
+{{-- Um bloco PHP só: a forma de uma linha junto de um bloco no mesmo arquivo quebra a compilação do Blade. --}}
+@php
+    $cadeiaNoModal = \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::habilitada()
+        && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial.solicitar');
+    $atorImovel = auth()->user();
+    $empresaImovel = (string) ($empresaPropriaRef ?? '');
+    // Consulta do imóvel pela prefeitura: vai direto às fontes, associada à empresa própria, como a matrícula avulsa.
+    $comFonte = fn (string $fonte) => '/app/consultas?'.http_build_query(array_filter(['fluxo' => $empresaImovel !== '' ? 'alvos' : null,
+        'alvo' => $empresaImovel !== '' ? $empresaImovel : null, 'fonte' => $fonte]));
+    $certidoesAbertas = count(array_filter(array_keys(\App\Support\Onr\CertidoesRiTipo::PRODUTOS), fn ($c) => \App\Support\Onr\CertidoesRiTipo::aberta($c)));
+    $atalhosImovel = array_filter(array_map(fn ($itens) => array_values(array_filter($itens)), [
+        'Mais pela matrícula' => [
+            \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::habilitadaPara($atorImovel) && $certidoesAbertas > 0
+                ? ['Certidões do imóvel', $certidoesAbertas.' certidões do registro: ônus, vintenária, propriedade e outras. O cartório informa o valor antes do pedido.', '/app/consultas/certidoes-imovel'] : null,
+            \App\Services\Consultas\Cartorio\MonitorRegistral::habilitadaPara($atorImovel)
+                ? ['Monitor registral', 'Acompanha a matrícula e avisa quando entra ato novo, como penhora, hipoteca ou venda.', '/app/consultas/monitor-registral'] : null,
+        ],
+        'Encontrar imóveis de uma pessoa' => [
+            ['Pesquisa prévia por estado', 'Em quais matrículas de um estado o CPF ou CNPJ aparece. Escolha a pessoa e siga: a pesquisa já vem marcada.', '/app/consultas?fonte=pesquisa_previa_bens'],
+            \App\Services\Consultas\Cartorio\PesquisaNacional::habilitadaPara($atorImovel)
+                ? ['Pesquisa prévia no Brasil inteiro', 'A mesma pesquisa em todos os estados, num pedido só.', '/app/consultas/pesquisa-nacional'] : null,
+            \App\Services\Consultas\Cartorio\PesquisaQualificada::habilitadaPara($atorImovel)
+                ? ['Pesquisa qualificada', 'Confirma, nos cartórios escolhidos, os imóveis em que a pessoa tem direito ativo e os ônus de cada um.', '/app/consultas/pesquisa-qualificada'] : null,
+        ],
+        'Registrar um título' => [
+            \App\Services\Consultas\Cartorio\EProtocolo::habilitadaPara($atorImovel)
+                ? ['Protocolo eletrônico', 'Envia a escritura ou o contrato para registro no cartório de imóveis e acompanha até o registro.', '/app/consultas/protocolo-eletronico'] : null,
+        ],
+        'Prefeitura e bombeiros' => [
+            ['Certidão de débitos do imóvel (IPTU)', 'Emitida pela prefeitura pela inscrição imobiliária.', $comFonte('cnd_imovel_municipal')],
+            ['Situação fiscal do imóvel', 'IPTU do ano em aberto e débitos em dívida ativa, pela inscrição imobiliária.', $comFonte('situacao_fiscal_imovel')],
+            ['AVCB do imóvel (SP)', 'Auto de vistoria do Corpo de Bombeiros pelo endereço do imóvel.', $comFonte('avcb_imovel')],
+        ],
+    ]));
+@endphp
 <dialog id="ca-especifica" class="ca-nome-modal ce-modal" aria-labelledby="ce-titulo"@if($cadeiaNoModal) data-url-cadeia="{{ route('app.consulta.cadeia-dominial.solicitar') }}"@endif>
     <div class="ca-nome-head"><h2 id="ce-titulo">Consulta específica</h2><button type="button" class="ca-btn ca-modal-fechar" data-ce-fechar aria-label="Fechar consulta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <form id="ce-form">
@@ -16,6 +52,17 @@
                 @if($cadeiaNoModal)
                     <label class="ce-servico"><input type="radio" name="servico" value="registradores_cadeia_dominial"><span><strong>Certidão de cadeia dominial <small class="ce-beta">Beta</small></strong><span class="ca-sub">Sequência de proprietários do imóvel, certificada pelo cartório. O cartório informa o valor e você aprova antes de qualquer cobrança.</span></span></label>
                 @endif
+                @foreach($atalhosImovel as $grupoAtalho => $itensAtalho)
+                    <div class="ce-outros">
+                        <p class="ce-grupo-titulo">{{ $grupoAtalho }}</p>
+                        @foreach($itensAtalho as [$nomeAtalho, $textoAtalho, $urlAtalho])
+                            <a class="ce-atalho" href="{{ $urlAtalho }}" data-link data-ce-sair>
+                                <span><strong>{{ $nomeAtalho }}</strong><span class="ca-sub">{{ $textoAtalho }}</span></span>
+                                <span class="ce-atalho-seta" aria-hidden="true">→</span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endforeach
             </fieldset>
             <div id="ce-dados" hidden>
                 <label class="ca-f ce-identificador"><span id="ce-valor-label">Identificador</span>

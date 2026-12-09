@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-12-09
 owner: OficialData
 tags: [produtos, consulta-cnpj, ux, piloto]
 ---
@@ -166,6 +166,11 @@ Verificação final:12 cenários de edição/CND e10 regressões de barras/sideb
 **Ordem solicitada pelo usuário:** escolher o serviço ANTES da matrícula; depois permitir digitar ou selecionar uma matrícula existente na conta.
 
 1. Escolha explícita, sem serviço pré-confirmado: **Visualização da matrícula** (`registradores_matricula`) ou **Certidão de inteiro teor** (`registradores_certidao`). Explicar em uma linha a diferença entre visualização e certidão. Trocar a opção preserva a identificação do imóvel e exige nova cotação.
+   - **Todas as consultas do imóvel (Felipe, 09/12/2026):** abaixo dos rádios, links agrupados para o resto: *Mais pela
+     matrícula* (certidões por tipo, monitor registral), *Encontrar imóveis de uma pessoa* (pesquisa prévia por estado com
+     `?fonte=pesquisa_previa_bens`, Brasil inteiro, qualificada), *Registrar um título* (protocolo eletrônico) e *Prefeitura e
+     bombeiros* (IPTU, situação fiscal e AVCB, direto às fontes com a empresa própria como alvo). Cada link usa a trava
+     `habilitadaPara` da sua tela; somem quando um rádio é escolhido. Título da janela: "Consultas do imóvel". Teste: `AtalhoImovelTest`.
    - **Certidão de cadeia dominial · Beta** (`registradores_cadeia_dominial`, desde 26/11/2026, só com o portão da cadeia ligado e a rota no cache): 3º serviço do mesmo modal, com a mesma matrícula/UF/município/cartório (lista de cartórios do inteiro teor) e a finalidade declarada ao cartório. **Não passa pela cotação/executor**: o botão vira "Pedir orçamento ao cartório" e envia o pedido R$ 0 a `POST /app/consultas/cadeia-dominial` (JSON), que leva à tela de aprovação do orçamento. Sem associação a alvo: o pedido fica na empresa própria, como na tela da cadeia. Contrato: `docs/provedores/onr/cadeia-dominial.md`.
 2. Após escolher, revelar campo “Número da matrícula ou CNM”, conforme formatos suportados, e lista inicial limitada das matrículas disponíveis na conta. A lista aparece mesmo sem termo; digitar filtra os itens. Manter sempre a alternativa “Informar outra matrícula”.
 3. Dois blocos: **Já consultadas** (parâmetros efetivamente usados nas consultas de matrícula) e **Encontradas em consultas** (bens com matrícula encontrados no acervo autorizado). “Existentes” não significa uma busca em todas as contas nem acesso remoto a cartórios.
@@ -445,6 +450,7 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 
 ## Log
 
+- 2026-12-09: atalho do imóvel com todas as consultas do imóvel (links agrupados, mesma trava de cada tela) e as seis telas do registro de imóveis no Ctrl+K. Conferido no Chrome sem tela em 1366 e 390 px, claro e escuro.
 - 2026-11-26: **Etapa de alvos em `/app/consultas`** (pedido do Felipe). `fontesIndex` desenha a tela quando a tradução de `destinoNoFluxoPorAlvo` já é a própria URL (`ehEstaUrl`); alvo na carteira ou query a limpar redireciona uma vez. `/consultas` e `/app/consultas/alvos` dão 301 para `/app/consultas` com a query; `ConsultaPorAlvo::entrada()` é sempre `/app/consultas`. A etapa 2 segue em `/app/consultas?fluxo=alvos&alvo=…`. Tour reconhece as duas URLs. Testes: `ConsultaPorAlvoTest` (301 com parâmetros, sem laço) e `ConsultaAlvosTourEChipsTest`.
 - 2026-10-15 — Abas Buscar ou adicionar / Colar lista sobem para entre o título e o campo (estavam abaixo do painel que trocam), como controle segmentado; no celular, duas metades iguais. Revisado no Chrome headless em 1440/390 px, claro/escuro, nos dois modos. Contador discreto “N de 50 selecionados” à direita sob o campo (`#ca-limite`), em tom de aviso acima do limite; conferido com 0, 3 e 52 alvos.
 

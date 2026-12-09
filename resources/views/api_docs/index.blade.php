@@ -169,14 +169,22 @@
 
                 @if ($emDestaque)
                     <p class="text-sm text-gray-600 leading-relaxed max-w-3xl mb-2">
-                        Registro de imóveis de ponta a ponta: localize os imóveis de um CPF ou CNPJ,
-                        leia a matrícula e peça a certidão com fé pública. E mais: a certidão de IPTU do
-                        imóvel e a busca nacional de processos.
+                        Registro de imóveis de ponta a ponta: encontre os imóveis de um CPF ou CNPJ, no estado ou
+                        no Brasil inteiro, e confirme nos cartórios; leia a matrícula e peça a certidão com fé
+                        pública; acompanhe a matrícula e protocole escrituras e contratos no cartório. E mais: a
+                        certidão de IPTU do imóvel e a busca nacional de processos.
                     </p>
                 @endif
 
+                {{-- Subgrupos só no destaque da documentação (`CategoriaApi::SUBGRUPOS_DESTAQUE`, 09/12/2026); as demais
+                     seções são um bloco só, sem título. O filtro esconde o subgrupo que ficar sem card. --}}
+                @foreach (($secao['subgrupos'] ?? []) ?: ['' => $secao['specs']] as $rotuloBloco => $specsBloco)
+                <div class="api-ref-subgrupo" data-api-subgrupo>
+                @if ($rotuloBloco !== '')
+                    <h3 class="api-ref-subgrupo-titulo">{{ $rotuloBloco }}</h3>
+                @endif
                 <div class="api-ref-grade">
-                    @foreach ($secao['specs'] as $slug => $spec)
+                    @foreach ($specsBloco as $slug => $spec)
                         @php
                             $aberta = $spec->integravel();
                             // Do Padrão ao Atacado da escada de volume do mês (07/12/2026); no cartório,
@@ -295,6 +303,8 @@
                         </a>
                     @endforeach
                 </div>
+                </div>
+                @endforeach
             </section>
     @endforeach
         </div>
