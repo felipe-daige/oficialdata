@@ -24,8 +24,11 @@ class RelatorioPedido extends Model
 
     public const STATUS_FALHOU = 'falhou';
 
+    /** Vigia até a escritura: base feita, acompanhando o vendedor até a véspera (semanas, não minutos). */
+    public const STATUS_VIGIANDO = 'vigiando';
+
     /** Estados em que um novo pedido para o mesmo documento seria compra repetida. */
-    public const ABERTOS = [self::STATUS_FILA, self::STATUS_PROCESSANDO, self::STATUS_AGUARDANDO_DADOS];
+    public const ABERTOS = [self::STATUS_FILA, self::STATUS_PROCESSANDO, self::STATUS_AGUARDANDO_DADOS, self::STATUS_VIGIANDO];
 
     public const ETAPA_IDENTIFICACAO = 'identificacao';
 
@@ -34,6 +37,9 @@ class RelatorioPedido extends Model
     public const ETAPA_PROCESSOS = 'processos';
 
     public const ETAPA_MONTAGEM = 'montagem';
+
+    /** Vigia: rodadas semanais, véspera e relatório final ({@see \App\Services\Relatorios\VigiaImovel}). */
+    public const ETAPA_VIGIA = 'vigia';
 
     public const ETAPAS = [
         self::ETAPA_IDENTIFICACAO => 'Identificação',
@@ -127,6 +133,12 @@ class RelatorioPedido extends Model
         $ids = [];
         foreach (array_keys(self::ETAPAS) as $etapa) {
             $ids = array_merge($ids, $this->lotesDa($etapa));
+        }
+        // Vigia: as rodadas, a final e a matrícula da véspera (`vigia-*`) também são lotes do pedido.
+        foreach (array_keys((array) ($this->lotes ?? [])) as $etapa) {
+            if (str_starts_with((string) $etapa, 'vigia-')) {
+                $ids = array_merge($ids, $this->lotesDa((string) $etapa));
+            }
         }
 
         return array_values(array_unique($ids));

@@ -43,9 +43,12 @@ class ExecutarRelatorioImovel
             RelatorioPedido::ETAPA_IDENTIFICACAO => $this->documento($pedido),
             RelatorioPedido::ETAPA_PRINCIPAL => $this->leitura($pedido),
             RelatorioPedido::ETAPA_PROCESSOS => $this->esperarPessoas($pedido),
-            RelatorioPedido::ETAPA_MONTAGEM => data_get($pedido->composicao, 'opcoes.modo') === 'escritura'
-                ? app(MontarRelatorioEscritura::class)->gerar($pedido)
-                : app(MontarRelatorioImovel::class)->gerar($pedido),
+            RelatorioPedido::ETAPA_MONTAGEM => match (data_get($pedido->composicao, 'opcoes.modo')) {
+                'escritura' => app(MontarRelatorioEscritura::class)->gerar($pedido),
+                'vigia' => app(VigiaImovel::class)->iniciar($pedido),
+                default => app(MontarRelatorioImovel::class)->gerar($pedido),
+            },
+            RelatorioPedido::ETAPA_VIGIA => app(VigiaImovel::class)->andar($pedido),
             default => null,
         };
     }
@@ -168,8 +171,8 @@ class ExecutarRelatorioImovel
             $comp['leitura_id'] = $leitura?->id;
             $pedido->update(['composicao' => $comp]);
 
-            // O kit não cobra a leitura à parte: sem ela, não há o que devolver.
-            if (($leitura === null || ! $leitura->concluida()) && ($opcoes['modo'] ?? null) !== 'escritura') {
+            // O kit e o vigia não cobram a leitura à parte: sem ela, não há o que devolver.
+            if (($leitura === null || ! $leitura->concluida()) && ! in_array($opcoes['modo'] ?? null, ['escritura', 'vigia'], true)) {
                 $this->pedidos->estornarParcial($pedido, self::MOTIVO_ESTORNO_LEITURA, LeituraMatriculaService::preco(),
                     'leitura da matrícula não saiu com segurança (o relatório segue sem ela)');
                 $comp = (array) $pedido->fresh()->composicao;
@@ -184,8 +187,8 @@ class ExecutarRelatorioImovel
 
         $conf = $this->conferencia->conferir($vendedores, (array) ($dadosLeitura['proprietarios_atuais'] ?? []));
         $modo = (string) ($opcoes['modo'] ?? 'compra');
-        // Pronto para anunciar e o kit não consultam donos anteriores (o kit já abriu as pessoas).
-        $donos = in_array($modo, ['anunciar', 'escritura'], true) ? ['consultar' => [], 'sem_documento' => []]
+        // Pronto para anunciar, o kit e o vigia não consultam donos anteriores (o kit já abriu as pessoas).
+        $donos = in_array($modo, ['anunciar', 'escritura', 'vigia'], true) ? ['consultar' => [], 'sem_documento' => []]
             : $this->composicao->donosAnteriores($dadosLeitura, array_column($vendedores, 'documento'));
 
         if ($modo !== 'escritura') {

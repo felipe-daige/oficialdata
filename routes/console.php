@@ -113,6 +113,8 @@ Schedule::command('onr:conferir-monitores')->everyFiveMinutes()->withoutOverlapp
 Schedule::command('onr:conferir-eprotocolos')->everyFiveMinutes()->withoutOverlapping(30);
 Schedule::command('relatorios:reconciliar-cartorio')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:compensar-cobertura')->everyFiveMinutes()->withoutOverlapping(10);
+// Vigia até a escritura: rodadas semanais, véspera e relatório final (o job faz; isto só acorda).
+Schedule::command('relatorios:vigiar')->hourly()->withoutOverlapping(30);
 Schedule::command('relatorios:retencao --registrar --excluir-vencidos')->dailyAt('03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(30);
 
 // Reteste das consultas penduradas por indisponibilidade da origem (docs/plataforma/camada-consultas/saude-fontes.md).

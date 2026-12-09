@@ -442,3 +442,88 @@ it('kit pronto traz a lista de documentos sem caminho de arquivo', function () {
         ->and($resultado)->not->toHaveKey('semaforo')
         ->and($resultado['paginas'])->toBe(9);
 });
+
+/* Vigia até a escritura pela API (modo=vigia do relatório do imóvel). Cartório e catálogo falsos. */
+
+function vigiaApi(): void
+{
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['registradores_matricula', 'tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau',
+        'trf6_eproc_processos', 'trf6_eproc_segundo_grau', 'protestos']);
+    $cat->shouldReceive('aceitaTipo')->andReturn(true);
+    $cat->shouldReceive('fonteDe')->andReturn(null);
+    $cat->shouldReceive('precificar')->andReturnUsing(fn () => ['precos' => [], 'total' => 0.0, 'bruto' => 0.0, 'desconto_reais' => 0.0, 'kit' => null]);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+    // O registro do `beforeEach` é um mock vazio: o vigia precisa do real (custo das fontes de processos).
+    app()->forgetInstance(FonteRegistry::class);
+    $original = app(FonteRegistry::class);
+    $matricula = Mockery::mock(RegistradoresMatriculaFonte::class);
+    $matricula->shouldReceive('contextoPedido')->andReturn(['preco' => ['emolumento' => 44.10]]);
+    $matricula->shouldReceive('motivoVendaBloqueada')->andReturn(null);
+    $registry = Mockery::mock(FonteRegistry::class);
+    $registry->shouldReceive('get')->andReturnUsing(fn ($c) => $c === 'registradores_matricula' ? $matricula : $original->get($c));
+    app()->instance(FonteRegistry::class, $registry);
+}
+
+function corpoVigia(array $s = []): array
+{
+    return corpoImovel(array_replace(['modo' => 'vigia', 'referencia' => 'ficha-vigia-1', 'escritura_em' => '2026-12-28', 'aviso' => ['telefone' => '67999844366'],
+        'imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Belo Horizonte', 'uf' => 'MG']], $s));
+}
+
+it('orçamento do vigia responde 49 mais as duas matrículas', function () {
+    $this->travelTo(Carbon\CarbonImmutable::parse('2026-12-08 13:00'));
+    vigiaApi();
+    [, , $t] = contaRelatorios();
+
+    $this->postJson('/v1/orcamento/relatorio-imovel', corpoVigia(), hRelatorios($t))->assertOk()
+        ->assertJsonPath('data.0.nosso', 49.0)->assertJsonPath('data.0.emolumento', 88.2)
+        ->assertJsonPath('data.0.total', 137.2)->assertJsonPath('data.0.liberado', true);
+});
+
+it('pedido do vigia sem data da escritura responde 422 sem abrir', function () {
+    $this->travelTo(Carbon\CarbonImmutable::parse('2026-12-08 13:00'));
+    vigiaApi();
+    [, , $t] = contaRelatorios();
+
+    $corpo = corpoVigia();
+    unset($corpo['escritura_em']);
+    $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/relatorios/relatorio-imovel', corpoVigia(['escritura_em' => '28/12/2026']), hRelatorios($t))->assertStatus(422);
+    expect(RelatorioPedido::count())->toBe(0);
+});
+
+it('acompanhar o vigia devolve vigiando, a agenda e os avisos, sem CPF', function () {
+    $this->travelTo(Carbon\CarbonImmutable::parse('2026-12-08 13:00'));
+    vigiaApi();
+    [, , $t] = contaRelatorios();
+    $id = (int) $this->postJson('/v1/relatorios/relatorio-imovel', corpoVigia(), hRelatorios($t))->assertStatus(202)->json('data.0.protocolo');
+    $p = RelatorioPedido::find($id);
+    expect(data_get($p->composicao, 'opcoes'))->toMatchArray(['modo' => 'vigia', 'escritura_em' => '2026-12-28', 'aviso' => ['telefone' => '67999844366']]);
+
+    $comp = (array) $p->composicao;
+    $comp['vigia'] = ['escritura_em' => '2026-12-28', 'vespera_em' => '2026-12-24T10:00:00+00:00', 'proxima_rodada' => '2026-12-15T13:00:00+00:00',
+        'base' => ['vendedores' => [['nome' => 'MARIA DA SILVA', 'processos' => ['1' => ['numero' => '1']], 'protestos' => []]]],
+        'vistos' => ['vendedores' => [['nome' => 'MARIA DA SILVA', 'processos' => [], 'protestos' => []]]],
+        'rodadas' => [['n' => 0, 'data' => '2026-12-08T13:05:00+00:00', 'situacao' => 'base', 'nao_conferidas' => ['protestos']]],
+        'alertas' => [['id' => 'a1', 'tipo' => 'processo', 'vendedor' => 'MARIA DA SILVA', 'texto' => 'MARIA DA SILVA: processo que não aparecia na primeira consulta.', 'data' => '2026-12-15T13:05:00+00:00']]];
+    $p->update(['status' => RelatorioPedido::STATUS_VIGIANDO, 'etapa' => RelatorioPedido::ETAPA_VIGIA, 'composicao' => $comp]);
+
+    $r = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk();
+    expect($r->json('data.0.status'))->toBe('vigiando')
+        ->and($r->json('data.0.vigia'))->toMatchArray(['escritura_em' => '2026-12-28', 'vespera_em' => '2026-12-24T10:00:00+00:00',
+            'proxima_rodada' => '2026-12-15T13:00:00+00:00', 'matricula_vespera' => true])
+        ->and($r->json('data.0.vigia.rodadas.0'))->toBe(['data' => '2026-12-08T13:05:00+00:00', 'situacao' => 'base', 'nao_conferidas' => ['protestos']])
+        ->and($r->json('data.0.vigia.alertas.0'))->toBe(['id' => 'a1', 'tipo' => 'processo', 'vendedor' => 'MARIA DA SILVA',
+            'texto' => 'MARIA DA SILVA: processo que não aparecia na primeira consulta.', 'data' => '2026-12-15T13:05:00+00:00'])
+        ->and($r->json('data.0.vigia'))->not->toHaveKeys(['base', 'vistos'])
+        ->and($r->getContent())->not->toContain('11144477735');
+});
+
+it('opções trazem o mapa do vigia', function () {
+    vigiaApi();
+    [, , $t] = contaRelatorios();
+    $r = $this->getJson('/v1/relatorios/opcoes', hRelatorios($t))->assertOk();
+
+    expect($r->json('data.0.vigia_ufs.MG.acesa'))->toBeTrue()->and($r->json('data.0.vigia_ufs.SP.acesa'))->toBeFalse();
+});

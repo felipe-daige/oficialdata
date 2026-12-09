@@ -13,6 +13,8 @@ use App\Services\SaldoService;
 use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
+use App\Support\Relatorios\AgendaVigia;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +32,8 @@ class PedidoRelatorioImovel
     public const ESTADO_FORA_ESCRITURA = 'Ainda não emitimos o kit da escritura neste estado.';
 
     public const PJ_FORA_ESCRITURA = 'Vendedor empresa ainda não entra no kit da escritura.';
+
+    public const VIGIA_FORA = 'Ainda não vigiamos imóveis neste estado.';
 
     public const SEM_COTACAO = 'Não conseguimos cotar a matrícula deste cartório. Confira o número do cartório, o município e a UF, ou use uma matrícula que você já comprou.';
 
@@ -88,8 +92,9 @@ class PedidoRelatorioImovel
         $acervo = null;
         $imovel = array_map(fn ($v) => trim((string) $v), (array) ($dados['imovel'] ?? []));
 
-        // O kit pede inteiro teor novo: a escritura exige certidão recente, então o acervo não entra.
-        if (! empty($dados['acervo_resultado_id']) && $modo !== 'escritura') {
+        // O kit pede inteiro teor novo (a escritura exige certidão recente) e o vigia compara a matrícula
+        // de hoje com a da véspera: nos dois, o acervo não entra.
+        if (! empty($dados['acervo_resultado_id']) && ! in_array($modo, ['escritura', 'vigia'], true)) {
             $resultado = ConsultaResultado::with('lote')->find((int) $dados['acervo_resultado_id']);
             $doc = $resultado !== null && (int) $resultado->lote?->user_id === (int) $owner->id
                 ? LeituraMatriculaService::documentoDoResultado($resultado) : null;
@@ -116,6 +121,7 @@ class PedidoRelatorioImovel
         if (! in_array($imovel['uf'] ?? '', ComposicaoEssencial::UFS, true)) {
             throw new \RuntimeException('Informe a UF do imóvel.');
         }
+        $vigia = $modo === 'vigia' ? $this->dadosVigia($dados, $imovel['uf']) : null;
         if ($modo === 'escritura') {
             if (! $this->composicao->escrituraAcesa($imovel['uf'], 'PF')) {
                 throw new \RuntimeException(self::ESTADO_FORA_ESCRITURA);
@@ -130,9 +136,10 @@ class PedidoRelatorioImovel
         $sql = preg_replace('/\D/', '', (string) ($dados['sql'] ?? '')) ?: null;
         // O SQL só é pedido na tela para imóvel em São Paulo capital: informado = imóvel na capital.
         // O bloco da prefeitura de SP (pelo SQL) é análise do R2; o kit leva só a certidão de IPTU.
-        $prefeitura = $modo !== 'escritura' && $sql !== null && $this->composicao->prefeitura($imovel['uf'], 'São Paulo', $sql) !== [];
+        $prefeitura = ! in_array($modo, ['escritura', 'vigia'], true) && $sql !== null && $this->composicao->prefeitura($imovel['uf'], 'São Paulo', $sql) !== [];
         // Antes do débito: inscrição fora do formato da cidade escolhida recusa o pedido inteiro.
-        $iptu = $this->iptu($dados, $imovel['uf'], $sql);
+        // O vigia não leva IPTU: acompanha o vendedor e a matrícula.
+        $iptu = $modo === 'vigia' ? null : $this->iptu($dados, $imovel['uf'], $sql);
 
         $emolumento = 0.0;
         $onus = false;
@@ -149,6 +156,11 @@ class PedidoRelatorioImovel
                 throw new \RuntimeException(self::SEM_COTACAO);
             }
         }
+        // Vigia: a matrícula do início e, fora da janela do cartório, a da véspera, cobradas já (só o cartório).
+        if ($vigia !== null) {
+            $vigia['emolumento_vespera'] = $vigia['matricula_vespera'] ? (float) $emolumento : 0.0;
+            $emolumento = round($emolumento + $vigia['emolumento_vespera'], 2);
+        }
 
         return [
             'modo' => $modo,
@@ -160,8 +172,8 @@ class PedidoRelatorioImovel
             'acervo' => $acervo,
             'prefeitura' => $prefeitura,
             'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar('imovel', $vendedores[0]['tipo_pessoa'], [$imovel['uf']], $imovel['uf'], $vendedores[0]['documento'], ['vendedores' => $vendedores, 'imovel' => $imovel, 'modo' => $modo]),
-            'preco' => $this->preco->precificar($owner, $vendedores, $imovel['uf'], $prefeitura, $emolumento, $modo),
-        ];
+            'preco' => $this->preco->precificar($owner, $vendedores, $imovel['uf'], $prefeitura, $emolumento, $modo, $vigia['rodadas'] ?? 1),
+        ] + ($vigia === null ? [] : array_diff_key($vigia, ['rodadas' => true]));
     }
 
     /**
@@ -212,6 +224,7 @@ class PedidoRelatorioImovel
         $finalidade = (string) config(match ($orc['modo']) {
             'anunciar' => 'relatorios.imovel.finalidade_anunciar',
             'escritura' => 'relatorios.imovel.finalidade_escritura',
+            'vigia' => 'relatorios.imovel.finalidade_vigia',
             default => 'relatorios.imovel.finalidade_padrao',
         });
         $pedido = DB::transaction(function () use ($owner, $ator, $orc, $primeiro, $preco, $finalidade, $isento, $referencia) {
@@ -239,6 +252,7 @@ class PedidoRelatorioImovel
                     'iptu' => $orc['iptu'],
                     'vendedores' => $orc['vendedores'],
                     'acervo' => $orc['acervo'],
+                ] + array_intersect_key($orc, array_flip(['escritura_em', 'aviso', 'matricula_vespera', 'emolumento_vespera'])) + [
                     // LGPD: finalidade declarada pelo aceite da tela.
                     'aceite_legitimo_interesse' => true,
                     'aceite_em' => now()->toIso8601String(),
@@ -353,8 +367,36 @@ class PedidoRelatorioImovel
         return match ($modo) {
             'anunciar' => 'Relatório Pronto para anunciar',
             'escritura' => 'Kit da escritura',
+            'vigia' => 'Vigia até a escritura',
             default => 'Relatório Compra de imóvel',
         };
+    }
+
+    /**
+     * Vigia: estado aceso, data da escritura na janela e o celular do aviso (opcional; inválido vira nulo).
+     *
+     * @return array{escritura_em: string, aviso: array{telefone: ?string}, matricula_vespera: bool, rodadas: int}
+     */
+    private function dadosVigia(array $dados, string $uf): array
+    {
+        $limites = AgendaVigia::limites();
+        $data = (string) ($dados['escritura_em'] ?? '');
+        $dia = preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) ? CarbonImmutable::createFromFormat('!Y-m-d', $data, 'America/Sao_Paulo') : null;
+        if ($dia === null || $dia->format('Y-m-d') !== $data || $dia->lt($limites['min']) || $dia->gt($limites['max'])) {
+            throw new \RuntimeException('A data da escritura precisa estar entre '.$limites['min']->format('d/m/Y').' e '.$limites['max']->format('d/m/Y').'.');
+        }
+        if (! $this->composicao->vigiaAcesa($uf)) {
+            throw new \RuntimeException(self::VIGIA_FORA);
+        }
+        $telefone = preg_replace('/\D/', '', (string) data_get($dados, 'aviso.telefone', ''));
+        $inicio = CarbonImmutable::now();
+
+        return [
+            'escritura_em' => $data,
+            'aviso' => ['telefone' => in_array(strlen($telefone), [10, 11], true) ? $telefone : null],
+            'matricula_vespera' => AgendaVigia::matriculaNaVespera($inicio, $dia),
+            'rodadas' => AgendaVigia::rodadasPrevistas($inicio, $dia),
+        ];
     }
 
     /**
