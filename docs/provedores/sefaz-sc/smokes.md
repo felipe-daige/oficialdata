@@ -158,3 +158,8 @@ pendente. Evidências127Node da rodada no pacote
   espera imagens prontas e duas fotos iguais; se mudar, pede outro desafio e usa a 2ª rodada. Achado junto:
   o resolver da TELA não tinha SC (nem RR/SE) na lista de UFs próprias e o da chave `cnd_estadual_propria`
   não tinha SP/SC; só a API roteava SC ao robô.
+- 09/12/2026, 12h04–12h13 — Grade por imagem com a assinatura de desafio: 2 falhas novas (grade dinâmica
+  sem estabilizar; erro técnico). Modo token (`RPA_SEFAZ_SC_CAPTCHA=token`, RecaptchaV2TaskProxyless,
+  US$ 0,0155 cada): 12h07 sucesso (82 s); 12h09 clique sem POST (consulta indeterminada, sem envio);
+  com `grecaptcha.getResponse` respondendo o token e o reenvio do evento Buscar: 12h12 sucesso (20 s) e
+  12h13 sucesso (95 s). Total SC no dia ~US$ 0,12.
