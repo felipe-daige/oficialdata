@@ -2,7 +2,7 @@
     // Topo da home (09/12/2026): produto único, investigação. A rede à direita é um EXEMPLO com dados
     // fictícios (CPF zerado, telefone mascarado): mostra o que uma investigação devolve, nunca dado real.
     // Posições dos cards em % da caixa de referência 600×520, as mesmas do viewBox das linhas, para as
-    // curvas acompanharem a escala. Spec: docs/superpowers/specs/2026-12-09-landing-investigacao-design.md (local).
+    // curvas acompanharem a escala. Contrato da home: docs/produtos/landing.md.
     $icones = [
         'imovel' => 'm2 11 10-8 10 8M5 10v11h14V10M10 21v-7h4v7',
         'empresa' => 'M3 21h18M5 21V3h11v18m0-14h4v14M8 7h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1',

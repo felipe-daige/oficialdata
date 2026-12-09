@@ -140,3 +140,48 @@ it('explica em três passos e fala com quatro públicos', function () {
     expect($xpath->query('//section[@id="para-quem"]//a[@href="'.route('solucoes.vertical', ['vertical' => 'contadores']).'"][contains(., "Veja a área fiscal")]')->length)->toBe(1)
         ->and($xpath->query('//a[@data-termo-catalogo]')->length)->toBe(0);
 });
+
+it('fecha com API, seis perguntas e as duas saídas', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+
+    expect(homeInvestigacaoTexto($xpath->query('//section[@id="api"]')->item(0)))->toContain('Leve as consultas para o seu sistema.')
+        ->and($xpath->query('//section[@id="api"]//a[@href="'.route('apis').'"]')->length)->toBe(1);
+
+    $perguntas = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="duvidas"]//details/summary')));
+    expect($perguntas)->toBe([
+        'Preciso ser advogado para usar?',
+        'Como eu pago?',
+        'De onde vêm os dados?',
+        'Posso consultar qualquer pessoa?',
+        'Tem API?',
+        'Posso testar o plano '.\App\Support\TrialOferta::plano().'?',
+    ]);
+
+    $fecho = $xpath->query('//section[contains(@class, "od-fecho")]')->item(0);
+    $links = array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($xpath->query('.//a', $fecho)));
+    expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('Comece pela primeira consulta.')
+        ->and($links)->toBe([['Começar grátis', route('signup')], ['Falar com especialista', config('support.comercial_whatsapp_url')]])
+        ->and($html)->not->toContain('O que ainda está em desenvolvimento?');
+});
+
+it('anuncia investigação no título e no menu', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+
+    expect(homeInvestigacaoTexto($xpath->query('//title')->item(0)))->toContain('Investigação de pessoas, empresas e imóveis');
+
+    $categorias = ['pessoas', 'empresas', 'imoveis', 'veiculos', 'juridico', 'dividas'];
+    $menu = $xpath->query('//details[@id="solutions-menu"]')->item(0);
+    expect(homeInvestigacaoTexto($menu))->toContain('O que consultar', 'Para quem');
+    foreach ($categorias as $cat) {
+        $href = route('home').'#cat-'.$cat;
+        expect($xpath->query('.//a[@href="'.$href.'"]', $menu)->length)->toBe(1)
+            ->and($xpath->query('//*[@id="mobile-menu"]//a[@href="'.$href.'"]')->length)->toBe(1);
+    }
+    $verticais = array_map(
+        fn ($a) => $a->getAttribute('href'),
+        iterator_to_array($xpath->query('.//*[@data-menu-para-quem]//a', $menu)),
+    );
+    expect($verticais)->toBe(['/solucoes/advogados', '/solucoes/imobiliarias', '/solucoes/contadores']);
+});

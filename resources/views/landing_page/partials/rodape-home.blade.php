@@ -11,7 +11,7 @@
         <nav class="od-home-footer__links" aria-label="Links do rodapé">
             <a href="/sobre">Sobre a OficialData</a>
             @foreach(\App\Support\Landing\FerramentasPublicas::all() as $slugFerramenta => $ferramenta)
-                <a href="/solucoes/{{ $slugFerramenta }}">{{ $ferramenta['nome'] }}</a>
+                <a href="{{ route('solucoes.ferramenta', ['ferramenta' => $slugFerramenta]) }}">{{ $ferramenta['nome'] }}</a>
             @endforeach
             <a href="/solucoes/advogados">Advocacia</a>
             <a href="/precos">Preços</a>

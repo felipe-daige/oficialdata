@@ -118,3 +118,20 @@
 .home-live .od-home-offer__regra { margin: 14px 0 18px; font-size: 14px; color: var(--muted); }
 .home-live .od-home-offer--featured .od-home-offer__regra { color: inherit; opacity: .85; }
 @media (min-width: 900px) { .home-live .od-home-offers__grid { grid-template-columns: repeat(var(--home-plans-count, 3), minmax(0, 1fr)); } }
+
+/* ---------- API e fechamento ---------- */
+.home-live .home-api { background: #0f2a4d; color: #dce6f2; }
+[data-theme="dark"] .home-live .home-api { background: #0d203b; }
+.home-live .home-api__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding: 56px 0; }
+.home-live .home-api__texto { flex: 1 1 420px; }
+.home-live .home-api h2 { color: #ffffff; font-size: clamp(26px, 2.6vw, 34px); letter-spacing: -.02em; }
+.home-live .home-api p { margin-top: 8px; font-size: 17px; }
+.home-live .home-api__acoes { display: flex; flex-wrap: wrap; gap: 12px; }
+.home-live .home-cta--branco { color: #0f2a4d; background: #ffffff; box-shadow: none; }
+.home-live .home-cta--branco:hover { color: #0f2a4d; background: #e9f0f9; }
+.home-live .home-cta--contorno { font-weight: 600; color: #ffffff; background: transparent; border-color: #5b7aa3; box-shadow: none; }
+.home-live .home-cta--contorno:hover { color: #ffffff; background: transparent; border-color: #ffffff; }
+.home-live .od-fecho .od-fecho__acoes { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.home-live .od-fecho .od-fecho__acoes .od-fecho__cta { margin-top: 0; }
+.home-live .od-fecho .od-fecho__cta--contorno { background: transparent; border-color: #5b7aa3; box-shadow: none; }
+.home-live .od-fecho .od-fecho__cta--contorno:hover { background: transparent; border-color: #ffffff; }

@@ -1,9 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-12-08
+atualizado: 2026-12-09
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 09/12/2026 — [Home "Investigação"](produtos/landing.md): produto único, topo na primeira tela, 6 categorias, planos enxutos e sem preço por consulta.
+- [ ] 09/12/2026 — Planos simplificados (escada + Investigação em uma família só, 3 ou 4 planos) depois da [home "Investigação"](produtos/landing.md).
+- [ ] 09/12/2026 — Páginas por categoria (`/pessoas`, `/empresas`, `/imoveis`, `/veiculos`, `/juridico`, `/dividas`) ligadas aos cards da [home](produtos/landing.md).
+- [ ] 09/12/2026 — Imagem de compartilhamento (OG) da home com o slogan novo "Investigue antes de decidir." ([landing](produtos/landing.md)).
+- [ ] 09/12/2026 — Captação de leads só de empresas (base pública do CNPJ), produto próprio fora da home.
+- [ ] 09/12/2026 — Decidir se /precos, /consulta e /solucoes/* também escondem o preço por consulta, como a [home](produtos/landing.md).
 
 - [ ] 08/12/2026 — [Notas fiscais](produtos/admin/notas-fiscais.md) sob pedido no console; próximos passos possíveis: envio da nota ao cliente e emissão automática (decisão do Felipe), regime confirmado com o contador.
 - [x] 08/12/2026 — [Cota diária de consultas](plataforma/camada-consultas/cota-diaria.md) nos planos da escada, ligada em produção em 08/12/2026.
