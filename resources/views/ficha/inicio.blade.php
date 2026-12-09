@@ -2,20 +2,14 @@
 
 @php
     use App\Support\Ficha\CoberturaFicha;
+    use App\Support\Ficha\EscolhaFicha;
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Ficha\PrecosVitrine;
     $venda = (bool) config('app.ficha_compra');
     $brl = fn (float $v) => PrecosVitrine::brl($v);
-    // A escolha de ficha (desenho de 09/12/2026): o que a pessoa vai fazer, na ordem do corretor.
-    $opcoes = [
-        'posso-comprar' => ['Vou comprar ou vender', 'casa', 'Vender'],
-        'pronto-para-anunciar' => ['Vou captar um imóvel', 'chave', 'Captar'],
-        'posso-alugar' => ['Vou alugar', 'perfil', 'Alugar'],
-        'kit-da-escritura' => ['Vou para a escritura', 'pasta', 'Escritura'],
-        'vigia-ate-a-escritura' => ['Quero acompanhar até assinar', 'relogio', 'Até a escritura'],
-        'imoveis-da-pessoa' => ['Quero achar imóveis de alguém', 'lupa', 'Investigar'],
-    ];
-    $fichas = collect($opcoes)->map(fn ($o, $slug) => collect($produtos)->firstWhere('slug', $slug))->filter();
+    // A escolha de ficha (desenho de 09/12/2026): grupos pelo andamento do negócio e a folha de exemplo.
+    $escolha = EscolhaFicha::porGrupo($produtos);
+    $bens = collect($produtos)->firstWhere('slug', EscolhaFicha::BENS);
     $estadosMatricula = count(CoberturaFicha::de('matricula')['atende']);
 @endphp
 
@@ -82,36 +76,72 @@
         <div class="fi-largura">
             <p class="fi-rotulo">Fichas</p>
             <h2 id="titulo-fichas">O que você vai fazer?</h2>
-            <p class="fi-secao__apoio">Escolha e veja a ficha certa para esse momento: o que ela confere e o que vem no PDF.</p>
-            {{-- Rádio + :has() no CSS: troca o painel sem JavaScript. Sem :has(), todos os painéis aparecem. --}}
-            <div class="fi-escolha">
-                <fieldset class="fi-escolha__opcoes">
-                    <legend class="fi-sr">O que você vai fazer</legend>
-                    @foreach ($fichas as $slug => $p)
-                        <label class="fi-escolha__opcao">
-                            <input type="radio" name="ficha-escolha" value="{{ $slug }}" @checked($loop->first)>
-                            <span class="fi-escolha__icone">@include('ficha.partials.icone', ['nome' => $opcoes[$slug][1]])</span>
-                            <span class="fi-escolha__textos"><strong>{{ $opcoes[$slug][0] }}</strong><small>{{ $p['nome'] }}</small></span>
-                            @unless ($p['disponivel'])<span class="fi-escolha__breve">Em breve</span>@endunless
-                        </label>
-                    @endforeach
-                </fieldset>
-                <div class="fi-escolha__paineis">
-                    @foreach ($fichas as $slug => $p)
-                        <article class="fi-escolha__painel" data-painel="{{ $slug }}">
-                            <p class="fi-escolha__chips"><span class="fi-selo">{{ $opcoes[$slug][2] }}</span>@unless ($p['disponivel'])<span class="fi-selo fi-selo--neutro">Em breve</span>@endunless</p>
-                            <h3>{{ $p['nome'] }}</h3>
-                            <p class="fi-escolha__pergunta">{{ $p['pergunta'] }}</p>
-                            <ul class="fi-escolha__itens">
-                                @foreach ($p['recebe'] as $item)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ preg_replace('/\s*\(R\$[^)]*\)/u', '', $item) }}</span></li>@endforeach
-                            </ul>
-                            <div class="fi-escolha__acoes">
-                                @if ($venda && $p['disponivel'])
-                                    <a class="fi-botao" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">Pedir esta ficha</a>
-                                @endif
-                                <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/produtos/'.$slug) }}">Ver tudo sobre esta ficha</a>
+            <p class="fi-secao__apoio">Escolha o momento do negócio e veja a ficha que chega em PDF.</p>
+            {{-- Rádio + :has() no CSS: troca o painel sem JavaScript. Sem :has(), todos os painéis aparecem.
+                 O script do fim liga a animação da folha só quando a seção aparece (sem ele, nada anima). --}}
+            <div class="fi-escolha" data-escolha>
+                <div class="fi-escolha__lado">
+                    <fieldset class="fi-escolha__opcoes">
+                        <legend class="fi-sr">O que você vai fazer</legend>
+                        @foreach ($escolha as $grupo => $opcoes)
+                            <p class="fi-escolha__grupo" aria-hidden="true">{{ EscolhaFicha::GRUPOS[$grupo] }}</p>
+                            <div class="fi-escolha__lista fi-escolha__lista--{{ $grupo }}">
+                                @foreach ($opcoes as $slug => $p)
+                                    <label class="fi-escolha__opcao">
+                                        <input type="radio" name="ficha-escolha" value="{{ $slug }}" @checked($loop->parent->first && $loop->first)>
+                                        <span class="fi-escolha__icone">@include('ficha.partials.icone', ['nome' => $p['icone']])</span>
+                                        <span class="fi-escolha__textos"><strong>{{ $p['rotulo'] }}</strong><b>{{ $p['curto'] }}</b><small>{{ $p['nome'] }}</small>@unless ($p['disponivel'])<span class="fi-escolha__breve">Em breve</span>@endunless</span>
+                                        @if ($p['disponivel'])<span class="fi-escolha__seta">@include('ficha.partials.icone', ['nome' => 'seta'])</span>@endif
+                                    </label>
+                                @endforeach
                             </div>
-                        </article>
+                        @endforeach
+                    </fieldset>
+                    @if ($bens)
+                        <a class="fi-escolha__bens" href="{{ MarcaFicha::url('/produtos/'.EscolhaFicha::BENS) }}">
+                            @include('ficha.partials.icone', ['nome' => 'lupa'])
+                            <span><strong>{{ $bens['nome'] }}</strong><small>Busca por CPF ou CNPJ nos cartórios</small></span>
+                            @include('ficha.partials.icone', ['nome' => 'seta'])
+                        </a>
+                    @endif
+                </div>
+                <div class="fi-escolha__paineis">
+                    @foreach ($escolha as $opcoes)
+                        @foreach ($opcoes as $slug => $p)
+                            @php($folha = $p['folha'])
+                            <article class="fi-escolha__painel" data-painel="{{ $slug }}">
+                                <div class="fi-escolha__texto">
+                                    @unless ($p['disponivel'])<p class="fi-escolha__chips"><span class="fi-selo fi-selo--neutro">Em breve</span></p>@endunless
+                                    <h3>{{ $p['nome'] }}</h3>
+                                    <p class="fi-escolha__pergunta">{{ $p['pergunta'] }}</p>
+                                </div>
+                                <figure class="fi-folha" aria-label="Exemplo ilustrativo da ficha {{ $p['nome'] }} em PDF">
+                                    <p class="fi-folha__rotulo" aria-hidden="true">@include('ficha.partials.icone', ['nome' => 'documento'])O PDF que você recebe</p>
+                                    <div class="fi-folha__papel"><div class="fi-folha__frente">
+                                        <p class="fi-folha__topo"><strong>{{ MarcaFicha::NOME }}</strong><span>Exemplo ilustrativo</span></p>
+                                        <span class="fi-folha__barra" aria-hidden="true"></span>
+                                        <div class="fi-folha__corpo">
+                                            <div class="fi-folha__cabeca">
+                                                <div><p class="fi-folha__titulo">{{ $p['nome'] }}</p><p class="fi-folha__meta fi-datilo">{{ $folha['meta'] }}</p></div>
+                                                <p class="fi-carimbo fi-tom--{{ $folha['tom'] }}"><strong>{{ $folha['carimbo'] }}</strong>{{ $folha['data'] }}</p>
+                                            </div>
+                                            <ul class="fi-folha__linhas">
+                                                @foreach ($folha['linhas'] as [$tom, $titulo, $texto, $achado])
+                                                    <li class="fi-tom--{{ $tom }}">@include('ficha.partials.icone', ['nome' => EscolhaFicha::ICONE_TOM[$tom]])<span><strong>{{ $titulo }}</strong><span class="fi-folha__texto">{{ $texto }}</span></span><em>{{ $achado }}</em></li>
+                                                @endforeach
+                                            </ul>
+                                            <p class="fi-folha__caixa fi-tom--{{ $folha['caixa'][0] }}"><strong>{{ $folha['caixa'][1] }}</strong>{{ $folha['caixa'][2] }}</p>
+                                        </div>
+                                    </div></div>
+                                </figure>
+                                <div class="fi-escolha__acoes">
+                                    @if ($venda && $p['disponivel'])
+                                        <a class="fi-botao" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">Pedir esta ficha @include('ficha.partials.icone', ['nome' => 'seta'])</a>
+                                    @endif
+                                    <a class="fi-link fi-escolha__mais" href="{{ MarcaFicha::url('/produtos/'.$slug) }}">Ver tudo sobre esta ficha</a>
+                                </div>
+                            </article>
+                        @endforeach
                     @endforeach
                 </div>
             </div>
@@ -238,6 +268,20 @@
 
 @push('scripts')
     <script>
+        // A folha de exemplo anima quando a escolha aparece na tela, não antes (rodaria fora da vista).
+        // Sem suporte ou com movimento reduzido, ela fica parada e inteira.
+        (function () {
+            var escolha = document.querySelector('[data-escolha]');
+            if (!escolha || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            escolha.classList.add('fi-escolha--espera');
+            var observador = new IntersectionObserver(function (entradas) {
+                if (!entradas[0].isIntersecting) return;
+                escolha.classList.replace('fi-escolha--espera', 'fi-escolha--anima');
+                observador.disconnect();
+            }, { rootMargin: '0px 0px -25% 0px' });
+            observador.observe(escolha);
+        })();
+
         // Menu que acompanha a rolagem: acende o item da seção que está na tela. Sem suporte, nada acende.
         (function () {
             if (!('IntersectionObserver' in window)) return;

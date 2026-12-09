@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
 use App\Services\Relatorios\ComposicaoBens;
 use App\Support\Ficha\DocumentosFicha;
+use App\Support\Ficha\EscolhaFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
@@ -30,7 +31,7 @@ it('início: marca, topo, escolha de ficha, consultas, como funciona, diferencia
     }
     $html = $r->getContent();
     expect($html)->not->toContain('—')->not->toContain('score')->not->toContain('fichas grátis')
-        ->and(substr_count($html, 'name="ficha-escolha"'))->toBe(count(ProdutosFicha::todos()))
+        ->and(substr_count($html, 'name="ficha-escolha"'))->toBe(count(EscolhaFicha::opcoes()))
         ->and(preg_replace('#<section[^>]*id="planos".*?</section>#s', '', $html))->not->toContain('R$');
 });
 
@@ -391,10 +392,59 @@ it('ficha fechada aparece em breve na escolha, sem pedir', function () {
 
 it('cada opção da escolha acende só o seu painel, sem JavaScript', function () {
     $css = file_get_contents(public_path('css/ficha.css'));
-    foreach (ProdutosFicha::todos() as $p) {
-        expect($css)->toContain('.fi-escolha:has(input[value="'.$p['slug'].'"]:checked) [data-painel="'.$p['slug'].'"]');
+    foreach (array_keys(EscolhaFicha::opcoes()) as $slug) {
+        expect($css)->toContain('.fi-escolha:has(input[value="'.$slug.'"]:checked) [data-painel="'.$slug.'"]');
     }
-    expect($css)->toContain('prefers-reduced-motion');
+    expect($css)->toContain('prefers-reduced-motion')->not->toContain('[data-painel="'.EscolhaFicha::BENS.'"]');
+});
+
+it('escolha: dois grupos pelo andamento do negócio, em breve sem pedir e bens por CPF como link', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'admin', 'app.ficha_vigia' => 'admin']);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()
+        ->assertSeeTextInOrder(['Antes do negócio', 'Vou comprar ou vender', 'Vou captar um imóvel', 'Vou alugar',
+            'Depois do sinal', 'Vou acompanhar até assinar', 'Vou para a escritura', 'Quais imóveis essa pessoa tem?'])
+        ->assertSee('href="'.FICHA_HOST.'/produtos/imoveis-da-pessoa"', false)
+        ->assertDontSee('value="imoveis-da-pessoa"', false)
+        ->getContent();
+
+    // Só a primeira opção vem marcada; aberta pede, fechada só leva à página.
+    expect(preg_match_all('#name="ficha-escolha" value="[^"]+"\s+checked#', $html))->toBe(1)
+        ->and($html)->toMatch('#value="posso-comprar"\s+checked#');
+    foreach (['posso-comprar', 'pronto-para-anunciar', 'posso-alugar'] as $slug) {
+        expect($html)->toContain(FICHA_HOST.'/produtos/'.$slug.'/pedir');
+    }
+    foreach (['vigia-ate-a-escritura', 'kit-da-escritura'] as $slug) {
+        preg_match('#data-painel="'.$slug.'".*?</article>#s', $html, $m);
+        expect($m[0])->toContain('Em breve')->not->toContain('/pedir');
+    }
+});
+
+it('escolha: cada painel mostra a folha do PDF com carimbo, achados e o que fazer', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+
+    foreach (EscolhaFicha::opcoes() as $slug => $o) {
+        preg_match('#data-painel="'.$slug.'".*?</article>#s', $html, $m);
+        $folha = $o['folha'];
+        expect($m[0])->toContain('class="fi-carimbo fi-tom--'.$folha['tom'].'"')
+            ->toContain(e($folha['carimbo']))->toContain(e($folha['caixa'][1]))->toContain('Exemplo ilustrativo');
+        foreach ($folha['linhas'] as [$tom, $titulo, $texto, $achado]) {
+            expect($m[0])->toContain('<em>'.e($achado).'</em>')->and(EscolhaFicha::ICONE_TOM)->toHaveKey($tom);
+        }
+    }
+
+    // Os três sinais aparecem nas fichas de antes do negócio, um em cada.
+    $tons = array_map(fn ($o) => $o['folha']['tom'], array_filter(EscolhaFicha::opcoes(), fn ($o) => $o['grupo'] === 'antes'));
+    expect(array_values($tons))->toEqualCanonicalizing(['verde', 'amarelo', 'vermelho']);
+});
+
+it('escolha: a folha só anima quando aparece e respeita o movimento reduzido', function () {
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    $css = file_get_contents(public_path('css/ficha.css'));
+    expect($html)->toContain('data-escolha')->toContain("classList.replace('fi-escolha--espera', 'fi-escolha--anima')")
+        ->toContain('prefers-reduced-motion: reduce')
+        ->and($css)->toContain('@media (prefers-reduced-motion: no-preference) {')
+        ->toContain('.fi-escolha--anima .fi-folha .fi-carimbo');
 });
 
 it('formulário mostra inquilino, aluguel, aceite e fiador opcional', function () {
