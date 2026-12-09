@@ -4,7 +4,6 @@
   <div class="wrap consulta-agora__in">
     <div class="consulta-agora__texto">
       <h2 id="consulta-agora-titulo">Faça uma consulta agora</h2>
-      <p>CNPJ grátis, sem cadastro. CPF e matrícula com a sua conta.</p>
     </div>
     <div class="consulta-agora__campo">
       @include('landing_page.partials.home.busca', ['buscaId' => 'busca-agora'])
