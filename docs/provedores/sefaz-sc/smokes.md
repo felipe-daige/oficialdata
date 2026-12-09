@@ -153,3 +153,8 @@ pendente. Evidências127Node da rodada no pacote
   classificada (US$ 0,006), reCAPTCHA respondeu "Tente novamente" e o resolvedor parou na 1ª recusa, sem
   POST. Correção: com rodada autorizada sobrando (máx. 2), lê o desafio novo. 10h44, autônomo com a correção
   em release temporária: negativa nova em 24 s, 1 tarefa. Total SC no dia: 4 tarefas, US$ 0,024.
+- 09/12/2026, ~11h — Segundo pedido pelo atendente (release `f52261dc`): GridTask classificada, mas
+  `IMAGEM_SC_MUDOU_SEM_RESPOSTA` (foto da grade tirada com ladrilhos carregando), sem POST. Correção:
+  espera imagens prontas e duas fotos iguais; se mudar, pede outro desafio e usa a 2ª rodada. Achado junto:
+  o resolver da TELA não tinha SC (nem RR/SE) na lista de UFs próprias e o da chave `cnd_estadual_propria`
+  não tinha SP/SC; só a API roteava SC ao robô.

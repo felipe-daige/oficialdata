@@ -1,7 +1,7 @@
 /** Widget nativo e classificador escolhido na mesma sessão; sem token externo ou refresh. */
 import { createHash } from 'node:crypto';
 const hash = b => createHash('sha256').update(b).digest('hex');
-export async function resolverNativoSc(page, { registrar, classificar, limiteRodadas = 2, esperaNovaRodadaMs = 2500 } = {}) {
+export async function resolverNativoSc(page, { registrar, classificar, limiteRodadas = 2, esperaNovaRodadaMs = 2500, esperaEstavelMs = 400 } = {}) {
   let gastos = { custo_externo_reais: 0 };
   const temToken = () => page.evaluate(() => (document.querySelector('[name="g-recaptcha-response"]')?.value.length ?? 0) > 20);
   const anchor = page.frames().find(f => f.url().includes('/recaptcha/') && f.url().includes('/anchor'));
@@ -19,7 +19,18 @@ export async function resolverNativoSc(page, { registrar, classificar, limiteRod
     const tile = await frame.$('.rc-imageselect-tile');
     const gradeHandle = await tile.evaluateHandle(e => e.closest('table'));
     const grade = gradeHandle.asElement();if (!grade) throw Error('GRADE_SC_AUSENTE');
-    const imagem = Buffer.from(await grade.screenshot()).toString('base64');
+    // 09/12/2026: foto tirada com os ladrilhos ainda carregando não batia com a de antes do clique
+    // (IMAGEM_SC_MUDOU_SEM_RESPOSTA). Espera as imagens prontas e duas fotos iguais seguidas.
+    await frame.waitForFunction(() => [...document.querySelectorAll('.rc-imageselect-tile img')]
+      .every(e => e.complete && e.naturalWidth > 0), { timeout: 8000 }).catch(() => {});
+    let imagemBytes = Buffer.from(await grade.screenshot());
+    for (let i = 0; i < 8; i++) {
+      await new Promise(r => setTimeout(r, esperaEstavelMs));
+      const outra = Buffer.from(await grade.screenshot());
+      if (hash(outra) === hash(imagemBytes)) break;
+      imagemBytes = outra;
+    }
+    const imagem = imagemBytes.toString('base64');
     const instrucao = await frame.$eval('.rc-imageselect-instructions', e => e.innerText);
     const n = await frame.$$eval('.rc-imageselect-tile', es => es.length);
     if (![9, 16].includes(n)) throw Error('GRADE_SC_NAO_HOMOLOGADA');
@@ -36,7 +47,14 @@ export async function resolverNativoSc(page, { registrar, classificar, limiteRod
     if (!Array.isArray(indices) || (!indices.length && !nenhuma) || new Set(indices).size !== indices.length || indices.some(i => !Number.isInteger(i) || i < 1 || i > n)) throw Error('CLASSIFICACAO_SC_INVALIDA');
     // Se a imagem mudou durante a inferência, as coordenadas já não pertencem ao desafio.
     const atual = Buffer.from(await grade.screenshot());
-    if (hash(atual) !== hash(Buffer.from(imagem, 'base64'))) return { estado: 'IMAGEM_SC_MUDOU_SEM_RESPOSTA', ...gastos };
+    if (hash(atual) !== hash(Buffer.from(imagem, 'base64'))) {
+      if (rodada >= Math.min(limiteRodadas, 2)) return { estado: 'IMAGEM_SC_MUDOU_SEM_RESPOSTA', ...gastos };
+      // Sem clicar nas coordenadas antigas: pede outro desafio e usa a rodada autorizada que sobra.
+      await registrar('IMAGEM_MUDOU_NOVA_RODADA', { rodada });
+      await frame.click('#recaptcha-reload-button').catch(() => {});
+      await new Promise(r => setTimeout(r, esperaNovaRodadaMs));
+      continue;
+    }
     if (automatico && resposta.imagem_sha256 !== hash(atual)) throw Error('PAREAMENTO_SC_DIVERGENTE');
     await registrar(automatico ? 'CLASSIFICACAO_AUTOMATICA' : 'CLASSIFICACAO_ASSISTIDA',
       { rodada, indices, ...(automatico ? resposta : { modo: 'INSPECAO_VISUAL_LOCAL' }), ...gastos });

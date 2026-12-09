@@ -24,7 +24,8 @@ test('SC motor devolve hash da imagem classificada e tempo/custo sem confundir c
 });
 function pagina({ mudou = false, token = true, dinamico = false } = {}) {
  let esperas = 0, cliques = 0, fotos = 0, verificacoes = 0;
- const grade = { screenshot: async () => Buffer.from((mudou && ++fotos > 1) || (dinamico && cliques) ? 'outra' : 'imagem') };
+ // `mudou`: as duas fotos da espera de estabilidade batem; a 3ª (antes do clique) já é outra.
+ const grade = { screenshot: async () => Buffer.from((mudou && ++fotos > 2) || (dinamico && cliques) ? 'outra' : 'imagem') };
  const frame = { url: () => 'https://www.google.com/recaptcha/api2/bframe', waitForSelector: async () => {},
   $: async () => ({ evaluateHandle: async () => ({ asElement: () => grade }) }), $eval: async () => dinamico ? 'Selecione faixas de pedestre. Clique em Confirmar quando não houver mais nenhuma.' : 'semáforos',
   waitForFunction: async () => {}, $$eval: async () => 9, evaluate: async () => 'Tente novamente.', $$: async () => Array.from({ length: 9 }, () => ({ click: async () => { cliques++; } })), click: async () => { verificacoes++; } };
@@ -52,7 +53,7 @@ test('SC recusa visual usa só a rodada autorizada que sobra e nunca passa de du
 test('SC imagem alterada antes do clique ou resposta sem confiança não envia seleção', async () => {
  const f = pagina({ mudou: true }), classificar = await criarVisaoSc({ executar: async () => ({ largura: 300, altura: 300,
   deteccoes: [{ classe: 9, score: .8, caixa: [10, 10, 30, 50] }] }) });
- assert.equal((await resolverNativoSc(f.page, { classificar, registrar: async () => {} })).estado, 'IMAGEM_SC_MUDOU_SEM_RESPOSTA');assert.equal(f.cliques(), 0);
+ assert.equal((await resolverNativoSc(f.page, { classificar, registrar: async () => {}, limiteRodadas: 1, esperaEstavelMs: 0 })).estado, 'IMAGEM_SC_MUDOU_SEM_RESPOSTA');assert.equal(f.cliques(), 0);
  const q = pagina();assert.equal((await resolverNativoSc(q.page, { classificar: async () => ({ modo: 'MODELO_LOCAL_AUTOMATICO', estado: 'CLASSIFICADO', indices: [] }), registrar: async () => {} })).estado, 'CLASSIFICACAO_SEM_CONFIANCA');assert.equal(q.cliques(), 0);
 });
 test('SC grade dinâmica relê células repostas sem Verificar prematuramente, respeitando limite', async () => {
@@ -67,4 +68,11 @@ test('SC grade dinâmica verifica só após classificação explícita sem image
   estado: ++n === 1 ? 'CLASSIFICADO' : 'SEM_IMAGENS_CORRESPONDENTES', modo: 'GRID_AUTOMATICO_2CAPTCHA', indices: n === 1 ? [1] : [],
   imagem_sha256: createHash('sha256').update(Buffer.from(d.imagem, 'base64')).digest('hex'), tarefas: n, custo_usd: n * .006, custo_parcial_usd: n * .006 }) });
  assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(r.modo, 'GRID_AUTOMATICO_2CAPTCHA');assert.equal(n, 2);assert.equal(f.verificacoes(), 1);assert.equal(r.custo_externo_reais, null);assert.equal(r.custo_usd, .012);
+});
+test('SC imagem mudou na 1ª rodada: pede outro desafio, classifica de novo na 2ª e só então clica', async () => {
+ const f = pagina({ mudou: true });let n = 0;const eventos = [];
+ const classificar = await criarVisaoSc({ executar: async () => { n++;return { largura: 300, altura: 300, deteccoes: [{ classe: 9, score: .9, caixa: [10, 10, 30, 50] }] }; } });
+ const r = await resolverNativoSc(f.page, { classificar, registrar: async t => eventos.push(t), esperaNovaRodadaMs: 0, esperaEstavelMs: 0 });
+ assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(n, 2);assert.equal(f.cliques(), 1);
+ assert.equal(eventos.filter(t => t === 'IMAGEM_MUDOU_NOVA_RODADA').length, 1);
 });
