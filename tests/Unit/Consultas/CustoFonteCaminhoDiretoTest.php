@@ -78,3 +78,23 @@ test('fonte de ciclo do SAJ com o pedido direto ligado custa o da direta', funct
 
     expect(CustoFonte::de('certidao_tjsp_civel'))->toBe(0.44);
 });
+
+/**
+ * TJMS cível (09/12/2026): desde 23/11/2026 o pedido sai pelo eproc do TJMS e não há revenda por
+ * baixo (o modelo da InfoSimples sumiu do SAJ). Sem declarar o protocolo direto, a linha antiga de
+ * `custo_provedor_ciclo` (R$ 0,44) seguia valendo: a certidão saía da cota diária e o assinante
+ * pagava R$ 4,90, enquanto as irmãs do TJMS ficavam "na cota".
+ */
+test('TJMS cível pelo eproc com o pedido direto ligado custa o da direta e entra na cota', function () {
+    config()->set('advocacia.custo_provedor_ciclo.certidao_tjms', 0.44);
+    config()->set('advocacia.custo_provedor.certidao_tjms_direta', null);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjms_direta']);
+    config()->set('consultas.providers.eproc_certidoes.protocolo_direto', true);
+
+    expect(CustoFonte::de('certidao_tjms'))->toBe(0.0)
+        ->and(\App\Support\Planos\EscadaPlanos::ordinaria('certidao_tjms'))->toBeTrue();
+
+    config()->set('consultas.providers.eproc_certidoes.protocolo_direto', false);
+
+    expect(CustoFonte::de('certidao_tjms'))->toBe(0.44);
+});

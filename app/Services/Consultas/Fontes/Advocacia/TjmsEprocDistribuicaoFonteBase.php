@@ -67,6 +67,18 @@ abstract class TjmsEprocDistribuicaoFonteBase extends EprocCertidaoDiretaFonteBa
         return $this->pronta() && $this->protocoloLigado();
     }
 
+    /**
+     * O PEDIDO sai por aqui? Só config, sem rede: quem pergunta é `CustoFonte`, de dentro do laço do
+     * catálogo. Sem revenda por baixo, ligado o protocolo o ciclo não tem chamada paga, e a linha
+     * antiga de `custo_provedor_ciclo.certidao_tjms` (R$ 0,44, do SAJ pela InfoSimples) deixa de
+     * valer. Sem este método a certidão cível saía da cota diária e o assinante pagava R$ 4,90
+     * (09/12/2026), enquanto falências e inventários, pela mesma porta, ficavam na cota.
+     */
+    public function protocoloDiretoConfigurado(): bool
+    {
+        return $this->protocoloLigado();
+    }
+
     public function aplicavelPara(array $alvo): bool
     {
         return ! $this->semSessao() && $this->dadosBastam($alvo) && ! $this->tetoDiarioAtingido();
