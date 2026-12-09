@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Consultas\Cartorio\EProtocolo;
+use App\Services\Consultas\Cartorio\MonitorRegistral;
 use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Support\Ficha\CoberturaFicha;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,7 +39,7 @@ it('qualificada: 26 com valor', function () {
     expect(CoberturaFicha::de('pesquisa-qualificada')['atende'])->toHaveCount(26)->not->toContain('MA');
 });
 
-it('monitor e e-Protocolo batem com a lista do robô', function () {
+it('monitor e e-Protocolo usam as mesmas listas do pedido, que batem com o robô', function () {
     $ufs = function (string $arquivo, string $constante): array {
         $js = file_get_contents(base_path($arquivo));
         if (! preg_match('/'.$constante.' = Object\.freeze\(([\s\S]+?)\);/', $js, $m)) {
@@ -48,10 +50,14 @@ it('monitor e e-Protocolo batem com a lista do robô', function () {
         return array_values(array_unique($u[1]));
     };
 
-    expect(CoberturaFicha::UFS_MONITOR)->toEqualCanonicalizing($ufs('docker/rpa-onr/src/onr/ridigital/mr-pedido.js', 'UFS_MR'))
-        ->and(CoberturaFicha::UFS_EPROTOCOLO)->toEqualCanonicalizing($ufs('docker/rpa-onr/src/onr/ridigital/ep-pedido.js', 'UFS_EP'))
-        ->and(CoberturaFicha::de('monitor-registral')['atende'])->toHaveCount(15)
-        ->and(CoberturaFicha::de('protocolo-eletronico')['atende'])->toHaveCount(23);
+    expect(MonitorRegistral::UFS)->toEqualCanonicalizing($ufs('docker/rpa-onr/src/onr/ridigital/mr-pedido.js', 'UFS_MR'))
+        ->and(EProtocolo::UFS)->toEqualCanonicalizing($ufs('docker/rpa-onr/src/onr/ridigital/ep-pedido.js', 'UFS_EP'))
+        ->and(defined(CoberturaFicha::class.'::UFS_MONITOR'))->toBeFalse()
+        ->and(CoberturaFicha::de('monitor-registral')['atende'])->toEqualCanonicalizing(MonitorRegistral::UFS)
+        ->and(CoberturaFicha::de('protocolo-eletronico')['atende'])->toEqualCanonicalizing(EProtocolo::UFS);
+    foreach (array_diff(array_keys(CoberturaFicha::GRADE), EProtocolo::UFS) as $fora) {
+        expect(CoberturaFicha::de('protocolo-eletronico')['nota'])->toContain($fora);
+    }
 });
 
 it('IPTU: cidades contadas por estado, sem estado inteiro', function () {

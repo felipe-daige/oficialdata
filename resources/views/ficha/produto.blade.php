@@ -103,6 +103,26 @@
                 </ul>
             </div>
         </section>
+    @else
+        {{-- Fichas sem regra própria: a legenda simples; na busca de imóveis, indício e confirmação. --}}
+        <section class="fi-secao fi-secao--folha" aria-labelledby="titulo-regra">
+            <div class="fi-largura">
+                @if ($slug === 'imoveis-da-pessoa')
+                    <h2 id="titulo-regra">Como ler o resultado</h2>
+                    <ul class="fi-legenda">
+                        <li class="fi-tom--info"><strong>Indício</strong><span>O CPF ou CNPJ aparece no cartório ou no cadastro.</span></li>
+                        <li class="fi-tom--verde"><strong>Confirmação</strong><span>Só a matrícula confirma quem é o dono.</span></li>
+                    </ul>
+                @else
+                    <h2 id="titulo-regra">Como ler o sinal</h2>
+                    <ul class="fi-legenda">
+                        <li class="fi-tom--verde"><strong>Verde</strong><span>Nada encontrado que atrapalhe o negócio.</span></li>
+                        <li class="fi-tom--amarelo"><strong>Amarelo</strong><span>Algo para esclarecer ou negociar antes de assinar.</span></li>
+                        <li class="fi-tom--vermelho"><strong>Vermelho</strong><span>Algo sério. Fale com um advogado antes de seguir.</span></li>
+                    </ul>
+                @endif
+            </div>
+        </section>
     @endif
 
     <section class="fi-secao fi-secao--menta" id="em-maos" aria-labelledby="titulo-maos">

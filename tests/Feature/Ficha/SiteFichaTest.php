@@ -511,3 +511,24 @@ it('inteiro teor e ônus avisam a validade de 30 dias para a escritura', functio
     }
     $this->get(FICHA_HOST.'/documentos/matricula')->assertOk()->assertDontSee('até 30 dias');
 });
+
+it('toda página de ficha explica o resultado e diz o que a ficha não é', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'todos', 'app.ficha_vigia' => 'todos']);
+    foreach (ProdutosFicha::todos() as $p) {
+        $this->get(FICHA_HOST.'/produtos/'.$p['slug'])->assertOk()
+            ->assertSeeTextInOrder(['O que vem na ficha', 'Como ler o', 'Tenha em mãos', 'O que a ficha não é']);
+    }
+});
+
+it('registro da escritura avisa que o cartório calcula o registro depois, à parte', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/documentos/protocolo-eletronico')->assertOk()
+        ->assertSee('O cartório calcula o registro depois, à parte.')
+        ->assertDontSee('O preço e a taxa do cartório aparecem antes do Pix.');
+});
+
+it('o início não promete pagamento sem cartão nem mostra menu que a área não tem', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    expect($html)->not->toContain('Pix, sem cartão')->not->toContain('>Clientes<');
+});

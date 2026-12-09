@@ -14,7 +14,7 @@
                 </ul>
                 @if ($venda)
                     <a class="fi-botao" href="{{ MarcaFicha::url('/documentos/'.$doc['slug'].'/pedir') }}">Pedir agora</a>
-                    <p class="fi-doc__nota">{{ $doc['cartorio'] ? 'O preço e a taxa do cartório aparecem antes do Pix.' : 'O preço aparece antes do Pix.' }} Sem criar conta.</p>
+                    <p class="fi-doc__nota">{{ $pagina['nota'] ?? ($doc['cartorio'] ? 'O preço e a taxa do cartório aparecem antes do Pix.' : 'O preço aparece antes do Pix.') }} Sem criar conta.</p>
                 @else
                     <p class="fi-doc__nota">Os pedidos ainda não estão abertos.</p>
                 @endif

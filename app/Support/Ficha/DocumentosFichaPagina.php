@@ -25,14 +25,14 @@ final class DocumentosFichaPagina
     private const ESCRITURA = 'Para a escritura, o tabelião costuma aceitar certidão emitida há até 30 dias.';
 
     /**
-     * @return array{grupo: string, curto: string, entrega: string, recebe: list<string>, exemplo: list<array{0: string, 1: string}>, usos: list<string>, precisa: list<string>, fonte: string, validade: ?string, ficha: ?string, traz: ?string}
+     * @return array{grupo: string, curto: string, entrega: string, recebe: list<string>, exemplo: list<array{0: string, 1: string}>, usos: list<string>, precisa: list<string>, fonte: string, validade: ?string, ficha: ?string, traz: ?string, nota: ?string}
      */
     public static function de(string $slug): array
     {
         $p = self::paginas()[$slug] ?? throw new \InvalidArgumentException("Consulta sem página: {$slug}");
         $grupo = array_key_first(array_filter(self::GRUPOS, fn (array $s) => in_array($slug, $s, true)));
 
-        return $p + ['grupo' => $grupo, 'fonte' => self::RI, 'validade' => null, 'ficha' => null, 'traz' => null];
+        return $p + ['grupo' => $grupo, 'fonte' => self::RI, 'validade' => null, 'ficha' => null, 'traz' => null, 'nota' => null];
     }
 
     /** @return array<string, array<string, mixed>> */
@@ -118,6 +118,7 @@ final class DocumentosFichaPagina
                 'exemplo' => [['Prenotação', 'Nº 512.330'], ['Situação', 'Em análise no cartório'], ['Próximo aviso', 'Registro ou exigência']],
                 'usos' => ['Registrar a escritura sem ir ao cartório.', 'Garantir a prioridade com a prenotação no mesmo dia.', 'Saber na hora se o cartório fez alguma exigência.'],
                 'precisa' => ['A escritura ou o contrato em PDF', 'O cartório do imóvel'],
+                'nota' => 'O preço da prenotação aparece antes do Pix. O cartório calcula o registro depois, à parte.',
             ],
             'monitor-registral' => [
                 'curto' => 'Avisa por 30 dias se a matrícula mudar.',

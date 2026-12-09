@@ -2,17 +2,19 @@
 
 namespace App\Support\Ficha;
 
+use App\Services\Consultas\Cartorio\EProtocolo;
+use App\Services\Consultas\Cartorio\MonitorRegistral;
 use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Support\Onr\TabelaPublicaOnr;
 
 /**
  * Onde cada consulta avulsa da Ficha atende, para o mapa da página dela. Nada escrito à mão: cada
  * linha sai da mesma fonte que o pedido usa (preço por UF, cobertura da prévia, tabela pública do RI
- * Digital, lista de cidades de IPTU do motor e as listas de UF dos robôs).
+ * Digital, lista de cidades de IPTU do motor e as listas de UF que o pedido usa).
  *
  * 🔴 `TabelaPublicaOnr` é AMOSTRA (um cartório por estado): ônus, propriedade e qualificada dizem
- * isso na nota. As listas dos robôs (JS) não são lidas pelo PHP: `UFS_MONITOR` e `UFS_EPROTOCOLO`
- * repetem `UFS_MR` e `UFS_EP`, e `CoberturaFichaTest` compara com os arquivos do robô.
+ * isso na nota. Monitor e e-Protocolo usam `MonitorRegistral::UFS` e `EProtocolo::UFS`, as mesmas do
+ * formulário de pedido; `CoberturaFichaTest` compara essas listas com as do robô.
  */
 final class CoberturaFicha
 {
@@ -28,13 +30,6 @@ final class CoberturaFicha
         'SC' => [3, 8],
         'RS' => [3, 9],
     ];
-
-    /** Igual a `UFS_MR` de docker/rpa-onr/src/onr/ridigital/mr-pedido.js. */
-    public const UFS_MONITOR = ['DF', 'ES', 'MG', 'MS', 'MT', 'PA', 'PB', 'PI', 'PR', 'RJ', 'RO', 'RS', 'SC', 'SE', 'SP'];
-
-    /** Igual a `UFS_EP` de docker/rpa-onr/src/onr/ridigital/ep-pedido.js. */
-    public const UFS_EPROTOCOLO = ['AL', 'AM', 'BA', 'CE', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RR',
-        'RS', 'SC', 'SE', 'SP', 'TO'];
 
     private const AMOSTRA = 'Levantamento com um cartório por estado. A cotação confirma o cartório do seu imóvel.';
 
@@ -53,8 +48,8 @@ final class CoberturaFicha
             'certidao-onus' => self::mapa(array_keys(TabelaPublicaOnr::valores('certidao_onus')), TabelaPublicaOnr::orcadosDepois('certidao_onus'), self::AMOSTRA),
             'certidao-propriedade' => self::mapa(array_keys(TabelaPublicaOnr::valores('certidao_propriedade')),
                 TabelaPublicaOnr::orcadosDepois('certidao_propriedade'), self::AMOSTRA),
-            'protocolo-eletronico' => self::mapa(self::UFS_EPROTOCOLO, [], 'AC, AP, DF e RO ainda não recebem por aqui.'),
-            'monitor-registral' => self::mapa(self::UFS_MONITOR, [], 'Em alguns estados, só em parte das cidades.'),
+            'protocolo-eletronico' => self::mapa(EProtocolo::UFS, [], self::lista(array_diff(array_keys(self::GRADE), EProtocolo::UFS)).' ainda não recebem por aqui.'),
+            'monitor-registral' => self::mapa(MonitorRegistral::UFS, [], 'Em alguns estados, só em parte das cidades.'),
             'certidao-iptu' => self::iptu(),
             'outras-certidoes' => self::cotacao('Cada tipo depende do cartório. A cotação mostra se ele emite e o valor antes de você pagar.'),
             'quem-foi-dono' => self::cotacao('O cartório informa se atende e o valor antes de você aprovar.'),
@@ -98,11 +93,18 @@ final class CoberturaFicha
             }
         }
         arsort($cidades);
-        $ufs = array_keys($cidades);
-        $lista = count($ufs) > 1 ? implode(', ', array_slice($ufs, 0, -1)).' e '.end($ufs) : implode('', $ufs);
+        $lista = self::lista(array_keys($cidades));
 
         return ['modo' => 'mapa', 'atende' => [], 'orcamento' => [], 'cidades' => $cidades,
             'resumo' => array_sum($cidades).' cidades', 'nota' => 'Cidades de '.$lista.'. A lista aparece no pedido.'];
+    }
+
+    /** @param  list<string>  $ufs  "SP, MG, RJ e ES" */
+    private static function lista(array $ufs): string
+    {
+        $ufs = array_values($ufs);
+
+        return count($ufs) > 1 ? implode(', ', array_slice($ufs, 0, -1)).' e '.end($ufs) : implode('', $ufs);
     }
 
     private static function cotacao(string $nota): array

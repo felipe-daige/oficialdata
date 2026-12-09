@@ -35,7 +35,7 @@
                     <a class="fi-abre__secundario" href="#como">Ver como funciona</a>
                 </div>
                 <ul class="fi-abre__selos">
-                    @foreach (['Direto do cartório e dos tribunais', 'Matrícula nos '.$estadosMatricula.' estados', 'Pagamento por Pix, sem cartão', 'Sem mensalidade obrigatória'] as $selo)
+                    @foreach (['Direto do cartório e dos tribunais', 'Matrícula nos '.$estadosMatricula.' estados', 'Pedido avulso por Pix', 'Sem mensalidade obrigatória'] as $selo)
                         <li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $selo }}</span></li>
                     @endforeach
                 </ul>
@@ -44,15 +44,15 @@
 
             {{-- Tela ilustrativa do sistema montando uma ficha: imóvel e vendedor lado a lado, fontes ao vivo. --}}
             <div class="fi-mock" aria-hidden="true">
-                <div class="fi-mock__barra"><span></span><span></span><span></span><em>fichadoimovel.com.br / pedidos</em></div>
+                <div class="fi-mock__barra"><span></span><span></span><span></span><em>fichadoimovel.com.br / app / relatorios</em></div>
                 <div class="fi-mock__corpo">
                     <div class="fi-mock__menu">
                         <b>ficha</b>
-                        <i>@include('ficha.partials.icone', ['nome' => 'casa'])Início</i>
-                        <i class="ativo">@include('ficha.partials.icone', ['nome' => 'lista'])Pedidos<u>3</u></i>
-                        <i>@include('ficha.partials.icone', ['nome' => 'equipe'])Clientes</i>
-                        <i>@include('ficha.partials.icone', ['nome' => 'documento'])Documentos</i>
-                        <i>@include('ficha.partials.icone', ['nome' => 'cartao'])Plano</i>
+                        <i class="ativo">@include('ficha.partials.icone', ['nome' => 'lista'])Relatórios<u>3</u></i>
+                        <i>@include('ficha.partials.icone', ['nome' => 'documento'])Certidões avulsas</i>
+                        <i>@include('ficha.partials.icone', ['nome' => 'historico'])Histórico</i>
+                        <i>@include('ficha.partials.icone', ['nome' => 'cartao'])Plano e crédito</i>
+                        <i>@include('ficha.partials.icone', ['nome' => 'equipe'])Equipe</i>
                         <div class="fi-mock__credito"><small>Crédito do mês</small><strong>62% usado</strong><span><span></span></span></div>
                     </div>
                     <div class="fi-mock__conteudo">

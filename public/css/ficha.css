@@ -801,3 +801,8 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 .fi-diferencas h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: 1.125rem; }
 .fi-diferencas p { margin-top: .4rem; color: var(--fi-tinta-suave); }
 .fi-final__grifo { padding: 0 .4rem; border-radius: 6px; background: var(--fi-limao); color: #092518; }
+
+/* Página da ficha: legenda simples das cores (fichas sem regra própria). */
+.fi-legenda { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: .75rem; max-width: 46rem; }
+.fi-legenda li { display: flex; gap: 1rem; align-items: center; padding: .9rem 1.1rem; background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-radius: 12px; }
+.fi-legenda strong { flex: none; min-width: 7.5rem; padding: .25rem .75rem; border-radius: 999px; background: var(--tom-fundo); color: var(--tom); text-align: center; font-size: .875rem; }
