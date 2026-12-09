@@ -205,6 +205,8 @@ it('fora do horário e relogin recusado repetem sem veredito e o relogin avisa n
         ->push(['estado' => 'FALHA', 'codigo' => 'FORA_DO_HORARIO_ORIGEM', 'recuperavel' => true])
         ->push(['estado' => 'FALHA', 'codigo' => 'RELOGIN_FALHOU', 'motivo' => 'FREIO_LIMITE_DIARIO', 'rodadas' => 0, 'recuperavel' => true])]);
     \Illuminate\Support\Facades\Log::spy();
+    // O relogin recusado também avisa o admin no WhatsApp (job); aqui só o contrato do provider.
+    \Illuminate\Support\Facades\Queue::fake();
     $provider = app(SefazSpCertidaoProvider::class);
     $fora = $provider->consultar('', ['documento' => '18236120000158']);
     expect($fora->status)->toBe('retry')->and($fora->mensagem)->toContain('6h às 21h');
