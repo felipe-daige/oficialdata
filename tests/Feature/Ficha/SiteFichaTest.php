@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
 use App\Services\Relatorios\ComposicaoBens;
 use App\Support\Ficha\DocumentosFicha;
+use App\Support\Ficha\DocumentosFichaPagina;
 use App\Support\Ficha\EscolhaFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
@@ -388,6 +389,26 @@ it('ficha fechada aparece em breve na escolha, sem pedir', function () {
     $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
     expect(preg_match('#data-painel="kit-da-escritura".*?</article>#s', $html, $m))->toBe(1)
         ->and($m[0])->toContain('Em breve')->not->toContain('/pedir');
+});
+
+it('consultas avulsas do início: cada uma com o seu ícone, sem repetir', function () {
+    $slugs = array_merge(...array_values(DocumentosFichaPagina::GRUPOS));
+    $icones = file_get_contents(resource_path('views/ficha/partials/icone.blade.php'));
+    expect(array_keys(DocumentosFichaPagina::ICONES))->toEqualCanonicalizing($slugs)
+        ->and(array_unique(DocumentosFichaPagina::ICONES))->toHaveCount(count($slugs));
+    foreach (DocumentosFichaPagina::ICONES as $nome) {
+        expect($icones)->toContain("'".$nome."' =>");
+    }
+
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    preg_match('#<section[^>]*id="documentos".*?</section>#s', $html, $secao);
+    foreach ($slugs as $slug) {
+        if (! (DocumentosFicha::buscar($slug)['disponivel'] ?? false)) {
+            continue;
+        }
+        expect($secao[0])->toMatch('#href="'.preg_quote(FICHA_HOST.'/documentos/'.$slug, '#').'"><i class="fi-catalogo__icone">#');
+    }
+    expect(substr_count($secao[0], 'class="fi-catalogo__icone"'))->toBe(substr_count($secao[0], 'fi-catalogo__seta'));
 });
 
 it('cada opção da escolha acende só o seu painel, sem JavaScript', function () {

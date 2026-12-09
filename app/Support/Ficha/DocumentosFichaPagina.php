@@ -16,6 +16,15 @@ final class DocumentosFichaPagina
         'Registro, monitor e IPTU' => ['protocolo-eletronico', 'monitor-registral', 'certidao-iptu'],
     ];
 
+    /** Um ícone por consulta no catálogo do início (nomes de `ficha.partials.icone`), sem repetir. */
+    public const ICONES = [
+        'matricula' => 'olho', 'inteiro-teor' => 'certificado', 'certidao-onus' => 'cadeado',
+        'certidao-propriedade' => 'casa', 'outras-certidoes' => 'pasta',
+        'pesquisa-previa' => 'lupa-lista', 'pesquisa-nacional' => 'mapa', 'pesquisa-qualificada' => 'escudo',
+        'quem-foi-dono' => 'historico',
+        'protocolo-eletronico' => 'enviar', 'monitor-registral' => 'sino', 'certidao-iptu' => 'recibo',
+    ];
+
     private const RI = 'Cartório de registro de imóveis, pelo sistema oficial dos cartórios.';
 
     private const MATRICULA = ['O número da matrícula', 'O número e a cidade do cartório'];

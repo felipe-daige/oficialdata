@@ -651,12 +651,17 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-catalogo__titulo span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--fi-faixa); }
 .fi-catalogo__titulo svg { width: 18px; height: 18px; }
 .fi-catalogo ul { list-style: none; margin: 0; padding: 0; }
-.fi-catalogo li a { display: grid; grid-template-columns: 1fr auto; gap: .15rem .75rem; align-items: center; padding: .8rem 0; border-top: 1px solid var(--fi-pauta); color: inherit; text-decoration: none; }
-.fi-catalogo li a strong { grid-column: 1; }
-.fi-catalogo li a span { grid-column: 1; color: var(--fi-tinta-suave); font-size: .9375rem; line-height: 1.4; }
-.fi-catalogo li a svg { grid-column: 2; grid-row: 1 / span 2; width: 18px; height: 18px; color: var(--fi-titulo); transition: transform .2s ease; }
+.fi-catalogo li a { display: grid; grid-template-columns: auto 1fr auto; gap: .15rem .85rem; align-items: center; padding: .8rem 0; border-top: 1px solid var(--fi-pauta); color: inherit; text-decoration: none; }
+/* Um ícone por consulta (DocumentosFichaPagina::ICONES), em quadrado neutro para não competir com o do grupo. */
+.fi-catalogo__icone { grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--fi-neutro); color: var(--fi-titulo); font-style: normal; transition: background .2s ease; }
+.fi-catalogo__icone svg { width: 19px; height: 19px; }
+.fi-catalogo li a strong { grid-column: 2; }
+.fi-catalogo li a span { grid-column: 2; color: var(--fi-tinta-suave); font-size: .9375rem; line-height: 1.4; }
+.fi-catalogo__seta { grid-column: 3; grid-row: 1 / span 2; width: 18px; height: 18px; color: var(--fi-titulo); transition: transform .2s ease; }
 .fi-catalogo li a:hover strong { color: var(--fi-titulo); text-decoration: underline; text-underline-offset: 4px; }
-.fi-catalogo li a:hover svg { transform: translateX(3px); }
+.fi-catalogo li a:hover .fi-catalogo__icone { background: var(--fi-faixa); }
+.fi-catalogo li a:hover .fi-catalogo__seta { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .fi-catalogo__seta, .fi-catalogo__icone { transition: none; } }
 
 /* Página da ficha (09/12/2026): o que vem em lista, "Tenha em mãos" com o prazo ao lado. */
 .fi-cta__aviso { margin-top: .75rem; color: var(--fi-hero-suave); font-size: .9375rem; }
