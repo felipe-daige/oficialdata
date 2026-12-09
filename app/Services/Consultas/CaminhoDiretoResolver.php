@@ -225,6 +225,7 @@ class CaminhoDiretoResolver
                 // SP e SC abriram em 08-09/12/2026 e faltavam aqui (a lista da tela também não tinha SC).
                 'SP' => $this->estadualSp,
                 'SC' => $this->estadualSc,
+                'AL' => $this->estadualAl,
                 default => null,
             };
 

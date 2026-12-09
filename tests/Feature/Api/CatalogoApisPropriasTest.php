@@ -144,6 +144,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
     config(['rpa.sefaz_sc.base_url' => 'http://rpa-cjf:3024']);
     // RR (09/12/2026): atendente 3025 no nó CJF.
     config(['rpa.sefaz_rr.base_url' => 'http://rpa-cjf:3025']);
+    // AL (09/12/2026): atendente 3027 no nó CJF.
+    config(['rpa.sefaz_al.base_url' => 'http://rpa-cjf:3027']);
     // Monitor registral: API aberta junto com a tela (06/12/2026).
     config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
     // e-Protocolo: API aberta junto com a tela (07/12/2026).
@@ -201,6 +203,7 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         // (`reemissao_vigente`, emissão 07/10), que é como o PNDFIS responde. No mesmo smoke MA
         // devolveu `retry` e PR `403` de reputação de egresso DEPOIS de comprar o token: as duas seguem
         // fechadas por MEDIÇÃO, e é por isso que não estão nesta lista.
+        'cnd-estadual-al',
         'cnd-estadual-am',
         'cnd-estadual-ap',
         'cnd-estadual-ba',

@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { mkdtemp, readFile, rm, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { criarAtendimentoAl, criarAutorizacaoAutonomaAl } from '../src/sefaz-al/certidao.mjs';
+import { EMISSAO_AL, VALIDACAO_AL, planoAl, conferirPedidoAl, mensagemRecusaAl } from '../src/sefaz-al/medicao.mjs';
+import { conferirIntencaoAl, documentoValidoAl } from '../src/sefaz-al/entrega.mjs';
+import { diretorioAl } from '../src/sefaz-al/arquivos.mjs';
+import { criarClassificadorAl } from '../src/sefaz-al/classificador.mjs';
+import { resolverCaptchaAl } from '../src/sefaz-al/captcha.mjs';
+const pdf = await readFile(new URL('../../../tests/Fixtures/SefazAl/negativa-original.pdf', import.meta.url));
+const uuid = 'ef180093-3f79-4042-9e14-c15736816d22';
+const token = 'CHAVE_LOCAL_EXCLUSIVA_DO_TESTE';
+const CPF = '52998224725', OUTRO_CNPJ = '11222333000181';
+
+test('AL aceita qualquer CPF ou CNPJ com DV e monta o corpo do tipo certo', () => {
+  for (const d of ['63112970000107', OUTRO_CNPJ, CPF]) assert.equal(documentoValidoAl(d), true);
+  for (const d of ['63112970000108', '52998224726', '11111111111', '00000000000000', '123', 63112970000107]) assert.equal(documentoValidoAl(d), false);
+  assert.equal(conferirIntencaoAl({ documento: CPF, pedido_id: uuid, responsavel_id: '7' }).documento, CPF);
+  assert.throws(() => conferirIntencaoAl({ documento: '52998224726', pedido_id: uuid, responsavel_id: '7' }));
+  const pf = planoAl(CPF);assert.equal(pf.tipo, 'CPF');
+  conferirPedidoAl(JSON.stringify({ numeroDocumento: CPF, tipoDocumento: 'CPF' }), pf);
+  assert.throws(() => conferirPedidoAl(JSON.stringify({ numeroDocumento: CPF, tipoDocumento: 'CNPJ' }), pf));
+  assert.equal(planoAl(OUTRO_CNPJ).tipo, 'CNPJ');
+  assert.equal(mensagemRecusaAl(Buffer.from('{"mensagem":"  Contribuinte   com pendências "}')), 'Contribuinte com pendências');
+  assert.equal(mensagemRecusaAl(Buffer.from('<html>')), null);
+});
+
+// Sessão simulada: `roteiro` diz, por sessão, o que o captcha/validação/emissão fazem.
+async function fixture(t, documento, roteiro) {
+  const p = { documento, pedido_id: uuid, responsavel_id: '42' };
+  const base = await mkdtemp(tmpdir() + '/al-abre-');t.after(() => rm(base, { recursive: true, force: true }));
+  const { dir } = diretorioAl(base, p);let sessoes = 0, posts = 0;
+  const corpo = JSON.stringify({ numeroDocumento: documento, tipoDocumento: documento.length === 11 ? 'CPF' : 'CNPJ' });
+  let atual, guarda;
+  const novaPagina = () => {
+    const cdp = new EventEmitter();let transmitido = false;
+    cdp.send = async (m, d) => {
+      if (m === 'Fetch.getResponseBody') {
+        if (d.requestId === 'e1') return { body: Buffer.from(atual.emissao === 'recusa' ? '{"mensagem":"Existem pendências para o contribuinte."}' : JSON.stringify({ conteudo: pdf.toString('base64') })).toString('base64'), base64Encoded: true };
+        return { body: Buffer.from(JSON.stringify({ success: atual.validacao !== 'false' })).toString('base64'), base64Encoded: true };
+      }
+      // continueRequest vale para o pedido e para a resposta: só o primeiro é transmissão.
+      if (m === 'Fetch.continueRequest' && d.requestId === 'e1' && !transmitido) { transmitido = true;posts++; }
+      return {};
+    };cdp.detach = async () => {};
+    return { target: () => ({ createCDPSession: async () => cdp }), close: async () => {}, browserContext: () => ({ cookies: async () => [] }), cdp };
+  };
+  const evento = async (page, requestId, url, postData, status) => {
+    page.cdp.emit('Fetch.requestPaused', { requestId, request: { url, method: 'POST', postData }, ...(status ? { responseStatusCode: status } : {}) });await guarda.drenar();
+  };
+  const opts = { base, token, emitir: true, autorizacao: { ...p, maximo_tarefas: 4 }, classificar: async () => assert.fail('sem classificador real'),
+    comChrome: async (_r, f) => { atual = roteiro[sessoes++];return f(novaPagina()); }, preparar: async () => {},
+    vigiar: async (...a) => { guarda = await (await import('../src/sefaz-al/medicao.mjs')).vigiarAl(...a);return guarda; },
+    resolver: async page => {
+      if (atual.captcha !== 'ok') return { estado: 'DESAFIO_RECUSADO', tarefas: atual.tarefas ?? 2, custo_usd: 0.012, custo_parcial_usd: 0.012 };
+      await evento(page, 'v1', VALIDACAO_AL, 'TOKEN_LOCAL_NATIVO_COM_VINTE_CARACTERES');
+      await evento(page, 'v1', VALIDACAO_AL, 'TOKEN_LOCAL_NATIVO_COM_VINTE_CARACTERES', 200);
+      return { estado: 'TOKEN_NATIVO', tarefas: 1, custo_usd: 0.006, custo_parcial_usd: 0.006 };
+    },
+    limiteEsperaMs: 50 };
+  // O submit simulado precisa da página da sessão corrente: guardada pelo vigia.
+  let paginaAtual;const vigiarOriginal = opts.vigiar;
+  opts.vigiar = async (page, ...r) => { paginaAtual = page;return vigiarOriginal(page, ...r); };
+  opts.submeter = async () => {
+    await evento(paginaAtual, 'e1', EMISSAO_AL, corpo);
+    await evento(paginaAtual, 'e1', EMISSAO_AL, corpo, atual.emissao === 'recusa' ? 422 : 200);
+  };
+  return { p, dir, opts, a: () => criarAtendimentoAl(opts), contagens: () => ({ sessoes, posts }) };
+}
+
+test('AL captcha que não fecha abre nova sessão; a segunda emite uma vez para um CPF', async t => {
+  const f = await fixture(t, CPF, [{ captcha: 'falha' }, { captcha: 'ok' }]);
+  const r = await f.a().consultar(f.p);
+  assert.equal(r.estado, 'SUCESSO');assert.deepEqual(Buffer.from(r.pdf_base64, 'base64'), pdf);
+  assert.deepEqual(f.contagens(), { sessoes: 2, posts: 1 });
+  const custo = JSON.parse(await readFile(f.dir + '/classificacao.json', 'utf8'));
+  assert.equal(custo.tarefas, 3);assert.equal(custo.sessoes, 2);assert.ok(Math.abs(custo.custo_usd - 0.018) < 1e-9);
+  assert.equal((await f.a().consultar(f.p)).emissao_nova, false);assert.equal(f.contagens().sessoes, 2);
+});
+
+test('AL validação recusada repete sessão só enquanto há orçamento e nunca transmite o POST emissor', async t => {
+  const f = await fixture(t, OUTRO_CNPJ, [{ captcha: 'ok', validacao: 'false' }, { captcha: 'ok', validacao: 'false' }, { captcha: 'ok', validacao: 'false' }, { captcha: 'ok' }]);
+  const r = await f.a().consultar(f.p);
+  assert.equal(r.codigo, 'AL_VALIDACAO_RECUSADA_SEM_EMISSAO');assert.deepEqual(f.contagens(), { sessoes: 3, posts: 0 });
+  assert.equal((await readdir(f.dir)).includes('emissao.json'), false);
+  // Replay não abre navegador: pedido já reservado vai à recuperação, que não acha original.
+  assert.equal((await f.a().consultar(f.p)).estado, 'FALHA');assert.equal(f.contagens().sessoes, 3);
+});
+
+test('AL orçamento de tarefas esgotado encerra sem nova sessão', async t => {
+  const f = await fixture(t, OUTRO_CNPJ, [{ captcha: 'falha', tarefas: 4 }, { captcha: 'ok' }]);
+  const r = await f.a().consultar(f.p);
+  assert.equal(r.codigo, 'AL_CAPTCHA_NAO_CONCLUIDO_SEM_EMISSAO');assert.equal(r.tarefas, 4);assert.deepEqual(f.contagens(), { sessoes: 1, posts: 0 });
+});
+
+test('AL recusa da origem ao POST emissor vira AL_NAO_EMITIU com a mensagem, gravada e sem repetir', async t => {
+  const f = await fixture(t, OUTRO_CNPJ, [{ captcha: 'ok', emissao: 'recusa' }, { captcha: 'ok' }]);
+  const r = await f.a().consultar(f.p);
+  assert.equal(r.codigo, 'AL_NAO_EMITIU');assert.equal(r.origem_respondeu, true);assert.equal(r.http, 422);
+  assert.equal(r.mensagem_origem, 'Existem pendências para o contribuinte.');assert.deepEqual(f.contagens(), { sessoes: 1, posts: 1 });
+  const replay = await f.a().consultar(f.p);assert.equal(replay.codigo, 'AL_NAO_EMITIU');assert.equal(replay.mensagem_origem, r.mensagem_origem);
+  assert.deepEqual(f.contagens(), { sessoes: 1, posts: 1 });
+});
+
+test('AL autorização autônoma reserva o pior caso no livro do mês e para no teto', async () => {
+  let livro = '';const ler = async () => livro, anexar = async (_f, l) => { livro += l; };
+  const agora = () => Date.parse('2026-12-09T15:00:00Z');
+  const aut = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.05, agora, ler, anexar });
+  const p = { documento: CPF, pedido_id: uuid, responsavel_id: '1' };
+  const a1 = await aut(p), a2 = await aut({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d23' });
+  assert.equal(a1.maximo_tarefas, 4);assert.equal(a1.documento, CPF);assert.ok(a2);
+  assert.equal(await aut({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d24' }), null);
+  assert.equal(livro.trim().split('\n').length, 2);assert.equal(JSON.parse(livro.split('\n')[0]).mes, '2026-12');
+  // Mês novo (horário de São Paulo) zera a conta.
+  const jan = criarAutorizacaoAutonomaAl({ livro: '/x', tetoUsd: 0.05, agora: () => Date.parse('2027-01-01T03:30:00Z'), ler, anexar });
+  assert.ok(await jan({ ...p, pedido_id: 'ef180093-3f79-4042-9e14-c15736816d25' }));
+});
+
+test('AL teto mensal atingido recusa antes de reservar o pedido ou abrir navegador', async t => {
+  const f = await fixture(t, OUTRO_CNPJ, [{ captcha: 'ok' }]);
+  const r = await criarAtendimentoAl({ ...f.opts, autorizacao: async () => null }).consultar(f.p);
+  assert.equal(r.codigo, 'AL_TETO_MENSAL_CAPTCHA_SEM_EMISSAO');assert.equal(f.contagens().sessoes, 0);
+  await assert.rejects(readFile(f.dir + '/reserva.json'));
+});
+
+test('AL classificador tolera consulta ilegível no meio da espera sem criar outra tarefa', async () => {
+  const rotas = [];let consultas = 0;
+  const classificar = criarClassificadorAl({ chave: token, dormir: async () => {}, fetchImpl: async u => {
+    rotas.push(u.split('/').pop());
+    if (u.endsWith('/createTask')) return { ok: true, json: async () => ({ taskId: 9 }) };
+    if (++consultas === 1) return { ok: true, json: async () => { throw SyntaxError('HTML'); } };
+    if (consultas === 2) return { ok: false, json: async () => ({}) };
+    return { ok: true, json: async () => ({ status: 'ready', cost: '0.006', solution: { coordinates: [{ x: 1, y: 2 }] } }) };
+  } });
+  const r = await classificar({ tipo: 'CoordinatesTask', imagem: 'aW1hZ2Vt', instrucao: 'Clique nos laços fechados' });
+  assert.deepEqual(r.resposta, [{ x: 1, y: 2 }]);assert.equal(rotas.filter(x => x === 'createTask').length, 1);assert.equal(consultas, 3);
+});
+
+test('AL gira de graça antes de pagar e, após resposta recusada, recarrega e segue no orçamento', async () => {
+  const ordem = [];let rodada = 0;
+  const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+    girarAteTratavel: async () => { ordem.push('giro'); }, recarregarDesafio: async () => { ordem.push('recarga');return true; },
+    lerRodada: async () => ({ forma: 'canvas', imagem: 'aW1hZ2Vt', assinatura: 'a' + rodada }), enunciadoDe: async () => 'Clique nos laços fechados',
+    responderDesafio: async () => ({ estado: ++rodada === 1 ? 'RECUSADO' : 'TOKEN' }) };
+  const r = await resolverCaptchaAl({}, { driver, limite: 4, registrar: async () => {},
+    classificar: async () => { ordem.push('paga');return { resposta: [{ x: 1, y: 1 }], custo_usd: '0.006' }; } });
+  assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(r.tarefas, 2);
+  assert.deepEqual(ordem, ['giro', 'paga', 'recarga', 'giro', 'paga']);
+  await assert.rejects(resolverCaptchaAl({}, { driver, limite: 5, registrar: async () => {}, classificar: async () => ({}) }));
+});

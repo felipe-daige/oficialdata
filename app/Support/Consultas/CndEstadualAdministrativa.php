@@ -24,20 +24,19 @@ final class CndEstadualAdministrativa
      *
      * @var list<string>
      */
-    public const UFS_COM_CAMINHO = ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'PB', 'DF', 'AM', 'CE', 'RR', 'SP', 'SC'];
+    public const UFS_COM_CAMINHO = ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'PB', 'DF', 'AM', 'CE', 'RR', 'SP', 'SC', 'AL'];
 
     /**
      * Documento já obtido na origem, emissão autônoma ainda não fechada — e o que falta em cada um.
      *
      * Não é "disponível" (o gate recusa) nem "não existe" (o caminho está medido). O mapa mostra a
-     * diferença porque ela é a fila de trabalho: são as UFs mais perto de entrar (SP e SC saíram daqui em 08-09/12/2026, abertas).
+     * diferença porque ela é a fila de trabalho: são as UFs mais perto de entrar (SP, SC e AL saíram daqui em 08-09/12/2026, abertas).
      *
      * @var array<string, string>
      */
     public const UFS_EM_HOMOLOGACAO = [
         // Nota vazia = o mapa mostra o ESTADO e nada mais; a UF segue em homologação.
         'PE' => '',
-        'AL' => 'Documento obtido; emissão pendente.',
     ];
 
     public static function ator(): ?User
@@ -104,7 +103,7 @@ final class CndEstadualAdministrativa
             // provisionado para o piloto pode habilitar novos pedidos; URL/token não bastam.
             'sefaz_rr_certidao' => $origem instanceof \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRrFonte
                 && $origem->prontaParaPilotoAdministrativo(),
-            // PE: equivalência; SP: autonomia; AL/SC: emissão pelo job ainda pendente.
+            // PE: equivalência. SP, SC e AL abriram (gate), não passam por aqui.
             default => false,
         };
     }

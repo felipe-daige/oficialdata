@@ -1,11 +1,17 @@
 [Unit]
-Description=SEFAZ AL isolated recovery (issuance closed)
+Description=CND AL propria - hCaptcha por clique (2Captcha CoordinatesTask) autonomo com teto mensal (aberta 09/12/2026)
 After=docker.service
 Requires=docker.service
+
 [Service]
 Type=simple
-ExecStart=/usr/bin/docker exec -e RPA_ESTADUAIS_UFS=AL -e RPA_ESTADUAIS_PORTA=3027 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-al-api/processo -e RPA_ESTADUAIS_REVISAO=@REVISAO@ -e RPA_SEFAZ_AL_EMITIR=false oficialdata-rpa-cjf-1 node @PACOTE@/src/sefaz-estaduais/servidor.mjs
-ExecStop=/usr/bin/docker exec -u 0 oficialdata-rpa-cjf-1 node @PACOTE@/src/sefaz-al/parar.mjs
+# RPA_SEFAZ_AL_CLASSIFICADOR_CHAVE (chave do 2Captcha) vem do arquivo root:600, nunca da linha de comando.
+EnvironmentFile=/etc/oficialdata-sefaz-al.env
+ExecStart=/usr/bin/docker exec -u www-data -e DISPLAY=:99 -e RPA_ESTADUAIS_UFS=AL -e RPA_ESTADUAIS_PORTA=3027 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-al-api/atendente -e RPA_SEFAZ_AL_ATOS_DIR=/estado/sefaz-al-api/atos -e RPA_SEFAZ_AL_EMITIR=true -e RPA_SEFAZ_AL_AUTONOMO=1 -e RPA_SEFAZ_AL_TETO_USD_MES=5 -e RPA_SEFAZ_AL_CLASSIFICADOR_CHAVE -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+ExecStop=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-al-api/atendente oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/parar.mjs
 Restart=on-failure
-RestartPreventExitStatus=2
 RestartSec=10
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

@@ -1,14 +1,22 @@
 /** AL: validação hCaptcha e emissão são atos separados, cada qual reservado antes de transmitir. */
+import { documentoValidoAl } from './entrega.mjs';
 export const ENTRADA_AL = 'https://contribuinte.sefaz.al.gov.br/certidao/#/emitir-certidao';
 const ORIGEM = new URL(ENTRADA_AL).origin;
 export const EMISSAO_AL = ORIGEM + '/certidao/sfz-certidao-api/api/public/emitirCertidao';
 export const VALIDACAO_AL = ORIGEM + '/certidao/sfz-certidao-api/api/public/validaHcaptcha';
 export function planoAl(documento) {
-  if (!['63112970000107', '44230464000160'].includes(documento)) throw Error('ALVO_AL_NAO_AUTORIZADO');
-  return { uf: 'AL', documento, maximo_validacoes: 1, maximo_posts_emissores: 1, solver_pago: false, gate_aberto: false };
+  if (!documentoValidoAl(documento)) throw Error('ALVO_AL_NAO_AUTORIZADO');
+  // Valor do mat-select = texto da opção (bundle de 09/12/2026: CACEAL, CNPJ, CPF); o corpo leva só dígitos.
+  return { uf: 'AL', documento, tipo: documento.length === 11 ? 'CPF' : 'CNPJ', maximo_validacoes: 1, maximo_posts_emissores: 1 };
 }
 export function conferirPedidoAl(corpo, p) {
-  if (corpo !== JSON.stringify({ numeroDocumento: p.documento, tipoDocumento: 'CNPJ' })) throw Error('PEDIDO_AL_DIVERGENTE');
+  if (corpo !== JSON.stringify({ numeroDocumento: p.documento, tipoDocumento: p.tipo })) throw Error('PEDIDO_AL_DIVERGENTE');
+}
+/** Recusa da origem ao POST emissor (HTTP fora de 200 ou corpo sem PDF): mensagem curta, nunca o corpo inteiro. */
+export function mensagemRecusaAl(bytes) {
+  let j;try { j = JSON.parse(Buffer.from(bytes ?? '').toString()); } catch { return null; }
+  const m = [j?.mensagem, j?.message, j?.detail, j?.title, j?.erro].find(v => typeof v === 'string' && v.trim());
+  return m ? m.replace(/\s+/g, ' ').trim().slice(0, 500) : null;
 }
 export function extrairPdfAl(bytes) {
   if (bytes.subarray(0, 5).toString() === '%PDF-') return bytes;

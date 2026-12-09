@@ -1,6 +1,6 @@
-/** Classificação de imagem na mesma aba; orçamento explícito por intenção, sem solver alternativo. */
-export async function resolverCaptchaAl(page, { classificar, registrar, limite = 2, driver } = {}) {
-  if (typeof classificar !== 'function' || typeof registrar !== 'function' || !Number.isInteger(limite) || limite < 1 || limite > 2) throw Error('ORCAMENTO_AL_INVALIDO');
+/** Classificação de imagem na mesma aba; até 4 tarefas pagas por chamada, sem solver alternativo nem token comprado. */
+export async function resolverCaptchaAl(page, { classificar, registrar, limite = 4, driver } = {}) {
+  if (typeof classificar !== 'function' || typeof registrar !== 'function' || !Number.isInteger(limite) || limite < 1 || limite > 4) throw Error('ORCAMENTO_AL_INVALIDO');
   const d = driver ?? await import('../hcaptcha-canvas.js');
   let tarefas = 0, custoUsd = 0, custoConhecido = true;
   const resumo = estado => ({ estado, tarefas, custo_usd: custoConhecido ? custoUsd : null, custo_parcial_usd: custoUsd });
@@ -9,8 +9,18 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
   if (token.estado === 'pronto') return resumo('TOKEN_NATIVO');
   await d.armarCaixa(page);
   while (tarefas < limite) {
+    if (tarefas > 0 && (await d.estadoToken(page)).estado !== 'pendente') return resumo('TOKEN_NATIVO');
     const frame = d.quadroDesafio(page);if (!frame) return resumo('DESAFIO_A_CONFERIR');
-    const imagem = await d.lerRodada(page, frame), instrucao = await d.enunciadoDe(frame);
+    // Girar é de graça, classificar é pago: recarrega até um enunciado que o trabalhador resolve (censo TJPA).
+    if (typeof d.girarAteTratavel === 'function') await d.girarAteTratavel(page, frame);
+    let imagem;
+    try { imagem = await d.lerRodada(page, frame); } catch (e) {
+      // Canvas apagado depois de recusa é desafio fechado: rodada nova pelo recarregar do widget, sem custo.
+      if ((await d.estadoToken(page)).estado !== 'pendente') return resumo('TOKEN_NATIVO');
+      if (typeof d.recarregarDesafio !== 'function' || !await d.recarregarDesafio(page, frame)) throw e;
+      imagem = await d.lerRodada(page, frame);
+    }
+    const instrucao = await d.enunciadoDe(frame);
     if (!['canvas', 'grade'].includes(imagem.forma)) return resumo('FORMA_NAO_HOMOLOGADA');
     if (imagem.animado === true) return resumo('IMAGEM_ANIMADA_NAO_HOMOLOGADA');
     imagem.enunciado = instrucao;
@@ -41,7 +51,11 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
       ...(nativo.estado === 'TOKEN' ? {} : { texto_desafio: typeof frame.evaluate === 'function' ? await frame.evaluate(() => document.body.innerText.slice(0, 2000)).catch(() => null) : null,
         tela: typeof page.screenshot === 'function' ? await page.screenshot().then(b => Buffer.from(b).toString('base64')).catch(() => null) : null }) });
     if (nativo.estado === 'TOKEN') return resumo('TOKEN_NATIVO');
-    if (erroVisivel) return resumo('DESAFIO_RECUSADO');
+    if (erroVisivel || nativo.estado === 'RECUSADO') {
+      // Resposta errada: com orçamento sobrando, pede rodada nova de graça em vez de perder o portão.
+      if (tarefas < limite && typeof d.recarregarDesafio === 'function' && await d.recarregarDesafio(page, frame)) continue;
+      return resumo('DESAFIO_RECUSADO');
+    }
     if (nativo.estado !== 'OUTRA_RODADA') return resumo('DESAFIO_RECUSADO_OU_INDETERMINADO');
   }
   return resumo('ORCAMENTO_ESGOTADO_SEM_REPETICAO');

@@ -12,7 +12,10 @@ use App\Support\Documento;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 
-/** AL em manutenção: entrega de original conferido; classificação paga não é fallback. */
+/**
+ * CND estadual de AL pelo robô próprio (hCaptcha por clique, 2Captcha CoordinatesTask). Aberta em
+ * 09/12/2026 para qualquer CNPJ ou CPF; até então só o CNPJ da casa (piloto). Sem revenda por baixo.
+ */
 class SefazAlCertidaoProvider implements ConsultaProvider
 {
     public function nome(): string
@@ -20,21 +23,39 @@ class SefazAlCertidaoProvider implements ConsultaProvider
         return 'sefaz_al_certidao';
     }
 
+    /** CPF ou CNPJ numérico com DV válido. */
+    public static function documentoAceito(string $doc): bool
+    {
+        return preg_match('/^(\d{11}|\d{14})$/', $doc) === 1 && Documento::valido($doc);
+    }
+
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $doc = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
         $owner = (string) ($params['responsavel_api_id'] ?? '');
-        if ($doc !== '63112970000107' || ! Str::isUuid($params['pedido_id'] ?? '') || ! preg_match('/^[1-9]\d{0,15}$/', $owner)) {
-            return $this->falha('fatal', 'AL exige alvo próprio medido e intenção vinculada ao responsável.');
+        if (! self::documentoAceito($doc) || ! Str::isUuid($params['pedido_id'] ?? '') || ! preg_match('/^[1-9]\d{0,15}$/', $owner)) {
+            return $this->falha('fatal', 'AL exige CPF ou CNPJ válido e intenção vinculada ao responsável.');
+        }
+        $r = app(RpaClient::class)->sefazAlCertidao($doc, $params['pedido_id'], $owner);
+        $codigo = (string) ($r['codigo'] ?? '');
+        if ($codigo === 'AL_NAO_EMITIU') {
+            $msg = trim((string) ($r['mensagem_origem'] ?? ''));
+
+            return $this->falha('fatal', 'A SEFAZ-AL não emitiu a certidão'.($msg !== '' ? ': '.$msg : '.'), true);
+        }
+        // Robô encerrou sem POST emissor (captcha, validação ou teto do mês): nada saiu na origem,
+        // repetir o mesmo pedido só cairia na recuperação. Falha final, sem cobrança.
+        if (str_ends_with($codigo, '_SEM_EMISSAO')) {
+            return $this->falha('fatal', 'AL: o captcha da SEFAZ não liberou a emissão; nada foi emitido nem cobrado.');
         }
 
-        return $this->conferirEntrega(app(RpaClient::class)->sefazAlCertidao($doc, $params['pedido_id'], $owner), $doc, (int) $owner);
+        return $this->conferirEntrega($r, $doc, (int) $owner);
     }
 
     public function conferirEntrega(array $r, string $doc, int $owner): RespostaProvider
     {
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
-        if ($owner < 1 || $doc !== '63112970000107' || ($r['estado'] ?? '') !== 'SUCESSO'
+        if ($owner < 1 || ! self::documentoAceito($doc) || ($r['estado'] ?? '') !== 'SUCESSO'
             || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-') || strlen($pdf) > 5 * 1024 * 1024
             || ! hash_equals((string) ($r['sha256'] ?? ''), hash('sha256', $pdf))) {
             return $this->falha('retry', 'AL não entregou original conferível. Confira a intenção anterior; não reenviamos nem usamos revenda.');
@@ -61,8 +82,8 @@ class SefazAlCertidaoProvider implements ConsultaProvider
             'certidao_pdf_sha256' => hash('sha256', $pdf)], billable: false, price: 0.0, origemRespondeu: true);
     }
 
-    private function falha(string $status, string $mensagem): RespostaProvider
+    private function falha(string $status, string $mensagem, ?bool $respondeu = null): RespostaProvider
     {
-        return new RespostaProvider($status, 0, [], $mensagem, billable: false, price: 0.0);
+        return new RespostaProvider($status, 0, ['errors' => [$mensagem]], $mensagem, billable: false, price: 0.0, origemRespondeu: $respondeu);
     }
 }

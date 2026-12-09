@@ -59,7 +59,7 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperar
     ...(ufs.includes('SE') && se ? { se: { estado: 'SEM_SESSAO', funcional: 'RECUPERACAO_NOMINAL_EM_VALIDACAO' } } : {}),
     ...(ufs.includes('RR') && rr ? { rr: { estado: 'SEM_SESSAO', funcional: 'EMISSAO_AUTONOMA_EM_VALIDACAO' } } : {}),
     ...(ufs.includes('SC') && sc ? { sc: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
-    ...(ufs.includes('AL') && al ? { al: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
+    ...(ufs.includes('AL') && al ? { al: { estado: 'SEM_SESSAO', funcional: 'EMISSAO_AUTONOMA' } } : {}),
     ...(ufs.includes('CE') && ce ? { ce: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}) });
   return createServer(async (req, res) => {
     const enviar = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8',

@@ -62,7 +62,7 @@ const UFS_REVENDA_REPROVADAS = ['ES', 'PR', 'PI'];
  * No mesmo smoke MA devolveu `retry` (portal não responde ao formulário) e PR `403` de reputação de
  * egresso DEPOIS de comprar o token do reCAPTCHA: seguem fechadas por MEDIÇÃO, não por decisão.
  */
-const UFS_PROPRIAS_VENDIDAS = ['MG', 'RS', 'MT', 'GO', 'BA', 'MS', 'SP', 'AP', 'PB', 'DF', 'AM', 'CE', 'SC', 'RR'];
+const UFS_PROPRIAS_VENDIDAS = ['MG', 'RS', 'MT', 'GO', 'BA', 'MS', 'SP', 'AP', 'PB', 'DF', 'AM', 'CE', 'SC', 'RR', 'AL'];
 
 /** @return array<string, EspecificacaoCndEstadualPorUfBase> */
 function familiaPorUf(): array
@@ -184,7 +184,7 @@ it('a canônica da chave `cnd_estadual` é a unificada, não uma UF', function (
  * Só as SEIS vendidas estão abertas; as outras onze são rota de admin.
  *
  * 🔴 **Quebrar de propósito:** acrescentar `integravel(): true` numa UF nova faz esta asserção cair,
- * e é esse o ponto. Dos dezessete caminhos, três seguem com o gate FECHADO, e abrir um deles
+ * e é esse o ponto. Dos dezessete caminhos, dois seguem com o gate FECHADO, e abrir um deles
  * publicaria endpoint que devolve `602` sem cobrar — cobertura anunciada que ninguém tem.
  *
  * 🔴 **Sete dos onze não abrem nem descomentando o gate:** `pronta()` delas exige
@@ -196,13 +196,13 @@ it('a canônica da chave `cnd_estadual` é a unificada, não uma UF', function (
  * onze herdam a derivação, que no app-test e em produção dá `false`: é o piso que impede uma UF de
  * ser anunciada por descuido, não a decisão de vender.
  */
-it('abrem as quatorze próprias vendidas e as sete de revenda provadas; as 3 de gate fechado são admin', function () {
+it('abrem as quinze próprias vendidas e as sete de revenda provadas; as 2 de gate fechado são admin', function () {
     // AP, PB, DF e AM abriram em 07-08/12/2026 e só ficam prontas com o endereço do atendente; o
     // teste fixa os quatro endereços para não depender do `.env` de quem roda.
     config(['rpa.sefaz_ap.base_url' => 'http://rpa:3018', 'rpa.sefaz_pb.base_url' => 'http://rpa:3019',
         'rpa.sefaz_df.base_url' => 'http://rpa-cjf:3020', 'rpa.sefaz_am.base_url' => 'http://rpa-cjf:3021',
         'rpa.sefaz_ce.base_url' => 'http://rpa-cjf:3023', 'rpa.sefaz_sc.base_url' => 'http://rpa-cjf:3024',
-        'rpa.sefaz_rr.base_url' => 'http://rpa-cjf:3025']);
+        'rpa.sefaz_rr.base_url' => 'http://rpa-cjf:3025', 'rpa.sefaz_al.base_url' => 'http://rpa-cjf:3027']);
     $catalogo = app(CatalogoApisProprias::class);
     $abertas = [];
     $admin = [];
@@ -235,12 +235,12 @@ it('abrem as quatorze próprias vendidas e as sete de revenda provadas; as 3 de 
     sort($esperadas);
 
     expect($abertas)->toBe($esperadas)
-        // As 3 de caminho nosso com gate FECHADO (eram 14 antes de GO, BA e MS abrirem na noite de
+        // As 2 de caminho nosso com gate FECHADO (eram 14 antes de GO, BA e MS abrirem na noite de
         // 10/11). Nenhuma cai na revenda por isso: a autorização de 10/11 foi para as dez SEM
         // caminho, e `cnd_estadual_revenda_ufs` é lista escrita justamente para que estas 11 não
         // entrem sozinhas.
-        // SP, AP, PB, DF, AM (07-08/12/2026), CE, SC e RR (09/12) saíram da lista (abertas): ficam AL MA SE.
-        ->and($admin)->toHaveCount(3);
+        // SP, AP, PB, DF, AM (07-08/12/2026), CE, SC, RR e AL (09/12) saíram da lista (abertas): ficam MA e SE.
+        ->and($admin)->toHaveCount(2);
 
     // 🔴 As três reprovadas na sondagem não têm endpoint NENHUM — nem de admin. `somenteAdmin()`
     // exige caminho próprio, e elas não têm; `integravel()` lê a lista, e elas não estão nela.
